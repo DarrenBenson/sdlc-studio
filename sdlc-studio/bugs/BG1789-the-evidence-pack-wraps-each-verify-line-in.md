@@ -1,6 +1,6 @@
 # BG1789: The evidence pack wraps each Verify line in single backticks, so a Verify line that holds a code span breaks the pack's markdown
 
-> **Status:** Open
+> **Status:** Fixed
 > **Severity:** Low
 > **Points:** 1
 > **Affects:** .claude/skills/sdlc-studio/scripts/evidence_pack.py, .claude/skills/sdlc-studio/scripts/tests/test_evidence_pack_build.py, changelog.d/BG1789.md
@@ -28,8 +28,10 @@ Wrap each Verify line in a backtick fence one longer than the longest backtick r
 
 - [ ] **AC1** A passed criterion whose Verify line holds a backtick code span renders in the pack as one code span, fenced by a backtick run longer than any inside it and padded with a space where the text begins or ends with a backtick, so the line reads back as the Verify text whole.
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_evidence_pack_build.py
+  - **Verified:** yes (2026-11-28)
 - [ ] **AC2** A Verify line with no backtick still renders in single backticks, so a pack whose Verify lines hold none rebuilds byte for byte as before.
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_evidence_pack_build.py::UnitEntryTests::test_entry_has_change_criteria_and_independent_reviewer
+  - **Verified:** yes (2026-11-28)
 
 ## Revision History
 

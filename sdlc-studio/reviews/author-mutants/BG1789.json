@@ -1,0 +1,106 @@
+{
+  "unit": "BG1789",
+  "digest": "ad8cc099004ff1b7 at 7c33165ef207",
+  "report": "sdlc-studio/.local/lane/landed/agent-a57129131edc765b7/BG1789-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "fence capped at three backticks (the qa finding)",
+      "file": ".claude/skills/sdlc-studio/scripts/evidence_pack.py",
+      "old": "fence = \"`\" * (max((len(run) for run in re.findall(r\"`+\", text)), default=0) + 1)",
+      "new": "fence = \"`\" * min(max((len(run) for run in re.findall(r\"`+\", text)), default=0) + 1, 3)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_evidence_pack_build.py::VerifySpanTests::test_each_verify_line_reads_back_whole_as_one_code_span",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "fence capped at four backticks",
+      "file": ".claude/skills/sdlc-studio/scripts/evidence_pack.py",
+      "old": "fence = \"`\" * (max((len(run) for run in re.findall(r\"`+\", text)), default=0) + 1)",
+      "new": "fence = \"`\" * min(max((len(run) for run in re.findall(r\"`+\", text)), default=0) + 1, 4)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_evidence_pack_build.py::VerifySpanTests::test_each_verify_line_reads_back_whole_as_one_code_span",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "fence sized by the last run",
+      "file": ".claude/skills/sdlc-studio/scripts/evidence_pack.py",
+      "old": "fence = \"`\" * (max((len(run) for run in re.findall(r\"`+\", text)), default=0) + 1)",
+      "new": "fence = \"`\" * (([len(run) for run in re.findall(r\"`+\", text)] or [0])[-1] + 1)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_evidence_pack_build.py::VerifySpanTests::test_each_verify_line_reads_back_whole_as_one_code_span",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "fence sized by the first run",
+      "file": ".claude/skills/sdlc-studio/scripts/evidence_pack.py",
+      "old": "fence = \"`\" * (max((len(run) for run in re.findall(r\"`+\", text)), default=0) + 1)",
+      "new": "fence = \"`\" * (([len(run) for run in re.findall(r\"`+\", text)] or [0])[0] + 1)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_evidence_pack_build.py::VerifySpanTests::test_each_verify_line_reads_back_whole_as_one_code_span",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "fence always one backtick",
+      "file": ".claude/skills/sdlc-studio/scripts/evidence_pack.py",
+      "old": "fence = \"`\" * (max((len(run) for run in re.findall(r\"`+\", text)), default=0) + 1)",
+      "new": "fence = \"`\"",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_evidence_pack_build.py::VerifySpanTests::test_each_verify_line_reads_back_whole_as_one_code_span",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "fence two longer than the longest run",
+      "file": ".claude/skills/sdlc-studio/scripts/evidence_pack.py",
+      "old": "fence = \"`\" * (max((len(run) for run in re.findall(r\"`+\", text)), default=0) + 1)",
+      "new": "fence = \"`\" * (max((len(run) for run in re.findall(r\"`+\", text)), default=0) + 2)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_evidence_pack_build.py::VerifySpanTests::test_each_verify_line_reads_back_whole_as_one_code_span",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "no padding",
+      "file": ".claude/skills/sdlc-studio/scripts/evidence_pack.py",
+      "old": "pad = \" \" if text.startswith(\"`\") or text.endswith(\"`\") else \"\"",
+      "new": "pad = \"\"",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_evidence_pack_build.py::VerifySpanTests::test_each_verify_line_reads_back_whole_as_one_code_span",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "padding only when the text begins with a backtick",
+      "file": ".claude/skills/sdlc-studio/scripts/evidence_pack.py",
+      "old": "pad = \" \" if text.startswith(\"`\") or text.endswith(\"`\") else \"\"",
+      "new": "pad = \" \" if text.startswith(\"`\") else \"\"",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_evidence_pack_build.py::VerifySpanTests::test_each_verify_line_reads_back_whole_as_one_code_span",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "padding only when the text ends with a backtick",
+      "file": ".claude/skills/sdlc-studio/scripts/evidence_pack.py",
+      "old": "pad = \" \" if text.startswith(\"`\") or text.endswith(\"`\") else \"\"",
+      "new": "pad = \" \" if text.endswith(\"`\") else \"\"",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_evidence_pack_build.py::VerifySpanTests::test_each_verify_line_reads_back_whole_as_one_code_span",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "reader accepts text after the closing run",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_evidence_pack_build.py",
+      "old": "if close is None or n + close.end() != len(tail):",
+      "new": "if close is None:",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_evidence_pack_build.py::VerifySpanTests::test_the_reader_refuses_a_line_that_is_not_one_span",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "reader strips no padding",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_evidence_pack_build.py",
+      "old": "        content = content[1:-1]\n",
+      "new": "        content = content\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_evidence_pack_build.py::VerifySpanTests::test_each_verify_line_reads_back_whole_as_one_code_span",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}
