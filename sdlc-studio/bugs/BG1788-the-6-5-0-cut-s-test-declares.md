@@ -1,6 +1,6 @@
 # BG1788: The 6.5.0 cut's test declares CHANGELOG.md its census subject, so a CHANGELOG-only commit selects unit suites and the push gate's selection test is red
 
-> **Status:** Open
+> **Status:** Fixed
 > **Severity:** Low
 > **Points:** 1
 > **Affects:** tools/tests/test_lean_release_cut_v65.py, tools/tests/test_precommit_selection.py
@@ -28,8 +28,10 @@ Remove the `# test-census-subject: CHANGELOG.md` header from `tools/tests/test_l
 
 - [ ] **AC1** A commit that changes CHANGELOG.md alone selects no unit suite beyond the sweeps every commit runs, as US0220 pins.
   - **Verify:** pytest tools/tests/test_precommit_selection.py::SkipTests::test_changelog_skips
+  - **Verified:** yes (2026-11-28)
 - [ ] **AC2** The 6.5.0 cut's test module still passes, and still runs in the push's full suite.
   - **Verify:** pytest tools/tests/test_lean_release_cut_v65.py
+  - **Verified:** yes (2026-11-28)
 
 ## Revision History
 

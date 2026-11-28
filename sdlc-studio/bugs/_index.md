@@ -6,9 +6,9 @@
 
 | Status | Count |
 | --- | --- |
-| Open | 49 |
+| Open | 48 |
 | In Progress | 0 |
-| Fixed | 1269 |
+| Fixed | 1270 |
 | Verified | 0 |
 | Closed | 88 |
 | Won't Fix | 324 |
@@ -863,7 +863,7 @@
 | [BG1785](BG1785-two-test-modules-print-a-diagnostic-on-a.md) | Two test modules print a diagnostic on a green run, so main's full suite is over its noise budget and the push gate refuses it | Fixed | Low | 2026-11-28 | 2026-11-28 |
 | [BG1786](BG1786-two-sprint-lane-return-agent-calls-for-one.md) | Two `sprint lane return --agent` calls for one agent transcript count its priced spend twice in the run | Open | Low | 2026-11-28 | 2026-11-28 |
 | [BG1787](BG1787-after-a-release-cut-folds-the-last-fragment.md) | After a release cut folds the last fragment, the changelog.d directory leaves the tree and the fragment check passes every commit until a fragment is written | Open | Low | 2026-11-28 | 2026-11-28 |
-| [BG1788](BG1788-the-6-5-0-cut-s-test-declares.md) | The 6.5.0 cut's test declares CHANGELOG.md its census subject, so a CHANGELOG-only commit selects unit suites and the push gate's selection test is red | Open | Low | 2026-11-28 | 2026-11-28 |
+| [BG1788](BG1788-the-6-5-0-cut-s-test-declares.md) | The 6.5.0 cut's test declares CHANGELOG.md its census subject, so a CHANGELOG-only commit selects unit suites and the push gate's selection test is red | Fixed | Low | 2026-11-28 | 2026-11-28 |
 
 ## Archived Releases
 
