@@ -7,6 +7,7 @@ report JSON, stories and verdict ledger; none reads this repository's real repor
 from __future__ import annotations
 
 import json
+import re
 import subprocess
 import sys
 import tempfile
@@ -625,6 +626,79 @@ class UnitEntryTests(unittest.TestCase):
                           "Verify: `pytest tests/test_gadget.py::SizeTests::test_size`", two)
             self.assertIn("- Criteria not ticked: AC2.", two)
             self.assertIn("- Independent review: none recorded.", two)
+
+
+def read_span(tail: str) -> str | None:
+    """The content of the one CommonMark code span `tail` must be whole, or None when it is not
+    one: an opening backtick run, the content up to the first backtick run of the same length,
+    and nothing after that run. One space is stripped from each side of the content when it both
+    begins and ends with one and is not all spaces, as CommonMark reads a span."""
+    opening = re.match(r"`+", tail)
+    if not opening:
+        return None
+    n = opening.end()
+    close = next((m for m in re.finditer(r"`+", tail[n:]) if len(m.group()) == n), None)
+    if close is None or n + close.end() != len(tail):
+        return None
+    content = tail[n:n + close.start()]
+    if content.startswith(" ") and content.endswith(" ") and content.strip(" "):
+        content = content[1:-1]
+    return content
+
+
+#: (criterion, its Verify text, the span the pack renders it as): a plain line, an inner span,
+#: a text that begins with a backtick, one that ends with one, and one holding a double run
+#: after a single one, so the fence is one longer than the longest run, not the first.
+SPAN_CASES = (
+    ("AC1", "pytest tests/test_widget.py::ColourTests::test_colour",
+     "`pytest tests/test_widget.py::ColourTests::test_colour`"),
+    ("AC2", "manual run `widget --draw` and read its colour",
+     "``manual run `widget --draw` and read its colour``"),
+    ("AC3", "`widget --draw` prints the colour",
+     "`` `widget --draw` prints the colour ``"),
+    ("AC4", "manual the install gives `pip install widget`",
+     "`` manual the install gives `pip install widget` ``"),
+    ("AC5", "manual `a` then ``b`` both draw",
+     "```manual `a` then ``b`` both draw```"),
+)
+
+
+class VerifySpanTests(unittest.TestCase):
+    """A Verify line renders as one code span that reads back as the Verify text whole, however
+    many backticks the text holds."""
+
+    def test_each_verify_line_reads_back_whole_as_one_code_span(self) -> None:
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            project(root)
+            write(root, S1, "# US0001: Widgets carry a colour\n\n> **Status:** Done\n"
+                  "> **Points:** 3\n\n## Acceptance Criteria\n\n" + "".join(
+                      f"- [x] **{ac}:** Given widget case {ac}, when drawn, then it holds.\n"
+                      f"  - **Verify:** {verify}\n" for ac, verify, _ in SPAN_CASES))
+            gitutil.git(["add", "-A"], root)
+            gitutil.git(["commit", "-q", "-m", "verify lines holding backticks"], root)
+            proc = run_pack(root, "RPT0001", "RPT0002")
+            self.assertEqual(proc.returncode, 0, proc.stderr)
+            entry = section((root / PACK_REL).read_text(encoding="utf-8"), "US0001")
+            self.assertEqual(passed_ids(entry), [ac for ac, _, _ in SPAN_CASES])
+            for ac, verify, rendered in SPAN_CASES:
+                with self.subTest(ac):
+                    line = next(ln for ln in entry if ln.startswith(f"  - {ac}:"))
+                    self.assertTrue(line.startswith(
+                        f"  - {ac}: Given widget case {ac}, when drawn, then it holds. Verify: "),
+                        line)
+                    tail = line.split(" Verify: ", 1)[1]
+                    self.assertEqual(tail, rendered)
+                    self.assertEqual(read_span(tail), verify, "the span reads back whole")
+
+    def test_the_reader_refuses_a_line_that_is_not_one_span(self) -> None:
+        self.assertEqual(read_span("`a b`"), "a b")
+        self.assertEqual(read_span("`` `a` ``"), "`a`")
+        self.assertEqual(read_span("`  `"), "  ", "an all-space span keeps its spaces")
+        self.assertEqual(read_span("`a``b`"), "a``b", "a longer run inside does not close it")
+        self.assertIsNone(read_span("plain"))
+        self.assertIsNone(read_span("`manual gives `pip``"), "the base's nested span")
+        self.assertIsNone(read_span("``a``b``"), "a span with text after it")
 
 
 class IndependenceAuthorityTests(unittest.TestCase):

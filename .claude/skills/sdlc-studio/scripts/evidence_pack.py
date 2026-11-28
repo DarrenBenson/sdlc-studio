@@ -400,6 +400,16 @@ def _issue_text(issue: tuple[str, str, str]) -> str:
     return f"{label}: {detail.rstrip('.') or 'no detail recorded'}."
 
 
+def _code_span(text: str) -> str:
+    """`text` as one CommonMark code span that reads back as `text` whole: fenced by a backtick
+    run one longer than the longest run inside it, and padded with a space on each side when it
+    begins or ends with a backtick, the one space a reader strips from each side. Text with no
+    backtick keeps its single-backtick span and no padding."""
+    fence = "`" * (max((len(run) for run in re.findall(r"`+", text)), default=0) + 1)
+    pad = " " if text.startswith("`") or text.endswith("`") else ""
+    return f"{fence}{pad}{text}{pad}{fence}"
+
+
 def _entry(unit: str, rid: str, row: dict, text: str | None, reviews: list[dict],
            issues: list[tuple[str, str, str]], signature: dict) -> list[str]:
     title = _title(unit, text)
@@ -410,8 +420,8 @@ def _entry(unit: str, rid: str, row: dict, text: str | None, reviews: list[dict]
     out = [f"### {unit}: {title}", "", f"- What changed: {title} ({pts})."]
     if passed:
         out.append("- Criteria passed:")
-        out += [f"  - {ac}: {words} Verify: `{verify}`" if verify else f"  - {ac}: {words}"
-                for ac, words, verify in passed]
+        out += [f"  - {ac}: {words} Verify: {_code_span(verify)}" if verify
+                else f"  - {ac}: {words}" for ac, words, verify in passed]
     else:
         out.append("- Criteria passed: none ticked.")
     if open_:
