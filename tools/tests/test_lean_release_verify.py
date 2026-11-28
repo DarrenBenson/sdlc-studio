@@ -8,7 +8,9 @@ ruling that tolerates red evidence. One of them also wrote into the tree the gat
 This module runs ONLY the named criteria, through the same `verify_ac.verify_story` call and the
 same per-verifier ceiling the release gate's verify lane uses, several stories at a time as that
 lane runs them (`_run_all`). A criterion whose Verify lines are each a bare `pytest <node>` is a
-test of this suite, so it is checked to still select a test rather than run a second time. It
+test of this suite, so it is checked to still select a test rather than run a second time. So is
+one whose Verify lines are each a `shell` run of `python3 -m pytest` over one module of this suite
+with a `-k` selection, checked under that line's own environment (`_shell_pytest_selection`). It
 never runs the corpus lane: a criterion that runs every criterion would recurse, and would take
 the 25 minutes the lane does.
 
@@ -19,12 +21,14 @@ from __future__ import annotations
 
 import os
 import re
+import shlex
 import shutil
 import subprocess
 import sys
 import tempfile
 import unittest
 from pathlib import Path
+from types import SimpleNamespace
 from unittest import mock
 
 REPO = Path(__file__).resolve().parents[2]
@@ -141,6 +145,57 @@ def _baseline_ids(metric: str) -> set[str]:
     raise AssertionError(f"{BASELINE.name} carries no {metric} row")
 
 
+#: The directories that hold this suite's modules, each of which the push's full suite runs.
+SUITE_DIRS = ("tools/tests", ".claude/skills/sdlc-studio/scripts/tests")
+#: A leading shell word that sets the command's own environment.
+_ENV_WORD = re.compile(r"[A-Za-z_][A-Za-z0-9_]*=")
+
+
+def _shell_pytest_selection(line: str) -> tuple[dict[str, str], str] | None:
+    """`(environment, selector)` for a Verify line that is a `shell` run of this suite's pytest
+    over one of its modules, `shell [NAME=value ...] python3 -m pytest [-q] <module> -k <expr>`,
+    or None for any other line. The selector is the bare `pytest <module> -k <expr>` naming what
+    the run selects, and the environment is the line's own. The command is the one `verify_ac`
+    builds for the shell, read with the shell's operators split out, so a line that chains,
+    redirects, substitutes a parameter or a command, or carries another flag, is not this
+    shape."""
+    try:
+        kind, command = verify_ac._build_command(line.strip())
+    except ValueError:
+        return None
+    if kind != "shell" or "$" in command or "`" in command:
+        return None
+    lexer = shlex.shlex(command, posix=True, punctuation_chars=True)
+    lexer.whitespace_split = True
+    try:
+        words = list(lexer)
+    except ValueError:
+        return None
+    env = {}
+    while words and _ENV_WORD.match(words[0]):
+        name, _, value = words.pop(0).partition("=")
+        env[name] = value
+    if words[:3] != ["python3", "-m", "pytest"]:
+        return None
+    words = words[3:]
+    if words[:1] == ["-q"]:
+        words = words[1:]
+    if len(words) != 3 or words[1] != "-k":
+        return None
+    module, _, expression = words
+    if Path(module).parent.as_posix() not in SUITE_DIRS or not (REPO / module).is_file():
+        return None
+    return env, f"pytest {shlex.quote(module)} -k {shlex.quote(expression)}"
+
+
+def _selects_under(env: dict[str, str], selector: str) -> bool | None:
+    """`verify_ac.selector_resolves` on `selector`, collected afresh under `env`. Its cache keeps
+    one node list per file whatever environment collected it, so it is emptied for the call and
+    restored after, as the environment is."""
+    with mock.patch.dict(os.environ, env), mock.patch.dict(verify_ac._COLLECT_CACHE, clear=True):
+        return verify_ac.selector_resolves(selector, REPO)
+
+
 class ReleaseVerifyTests(unittest.TestCase):
     @boundary
     def test_the_measured_red_criteria_pass_or_are_retired(self) -> None:
@@ -185,6 +240,18 @@ class ReleaseVerifyTests(unittest.TestCase):
                     with self.subTest(criterion=f"{sid}::{ac}", kind="resolves"):
                         for line in block.verifiers:
                             self.assertIs(verify_ac.selector_resolves(line, REPO), True,
+                                          f"{line} no longer selects a test")
+                elif all(map(_shell_pytest_selection, block.verifiers)):
+                    # A shell run of `python3 -m pytest` over one of this suite's modules with a
+                    # `-k` names tests of this suite too, which the push's full suite runs beside
+                    # this one, so executing the line here ran them again, nested under the
+                    # verifier ceiling, where a 100-second rehearsal timed out on a loaded runner.
+                    # The release gate still executes the line. What the push's suite cannot see
+                    # is a selection that selects nothing, read here under the line's own
+                    # environment.
+                    with self.subTest(criterion=f"{sid}::{ac}", kind="selects"):
+                        for line in block.verifiers:
+                            self.assertIs(_selects_under(*_shell_pytest_selection(line)), True,
                                           f"{line} no longer selects a test")
                 else:
                     executable.setdefault(sid, set()).add(ac)
@@ -289,6 +356,153 @@ class ReleaseVerifyTests(unittest.TestCase):
 
     def _porcelain(self, root: Path, env: dict) -> str:
         return self._git(root, env, "status", "--porcelain")
+
+
+#: US0666 AC1's Verify line: a shell run of a 100-second rehearsal that this check executed nested.
+US0666_LINE = ("shell SDLC_STUDIO_BOUNDARY_SUITE=1 python3 -m pytest -q "
+               ".claude/skills/sdlc-studio/scripts/tests/test_gate.py "
+               "-k the_rehearsal_lane_runs_at_the_push_and_release_boundaries")
+#: A fixture module whose one test exists only when its environment asks for it, so a selection
+#: of that test collected under any other environment selects nothing; and a module beside it.
+_PROBE = ('import os\n\nif os.environ.get("SDLC_RV_PROBE") == "1":\n'
+          '    def test_only_with_the_probe():\n        pass\n\n\ndef test_always():\n    pass\n')
+_OTHER = "def test_only_in_the_other_module():\n    pass\n"
+_PROBE_LINE = "shell python3 -m pytest -q tools/tests/test_probe.py -k only_with_the_probe"
+_PROBE_ENV_LINE = _PROBE_LINE.replace("shell ", "shell SDLC_RV_PROBE=1 ", 1)
+
+
+class ShellPytestVerifierTests(unittest.TestCase):
+    """A `shell` Verify line that runs this suite's pytest over one module with a `-k` is checked
+    to still select a test, under the line's own environment, and is not executed again."""
+
+    def _fixture(self, root: Path) -> None:
+        (root / "tools" / "tests").mkdir(parents=True)
+        (root / "pytest.ini").write_text("[pytest]\n", encoding="utf-8")
+        (root / "tools" / "tests" / "test_probe.py").write_text(_PROBE, encoding="utf-8")
+        (root / "tools" / "tests" / "test_other.py").write_text(_OTHER, encoding="utf-8")
+
+    def _story(self, root: Path, sid: str, criteria: tuple[str | tuple[str, ...], ...]) -> None:
+        """A Done story whose criterion N carries the Nth entry's Verify line, or lines."""
+        body = "".join(
+            f"- [ ] **AC{i}** criterion {i}\n" + "".join(
+                f"  - **Verify:** {line}\n" for line in ((lines,) if isinstance(lines, str)
+                                                         else lines))
+            for i, lines in enumerate(criteria, 1))
+        folder = root / "sdlc-studio" / "stories"
+        folder.mkdir(parents=True, exist_ok=True)
+        (folder / f"{sid}-x.md").write_text(
+            f"# {sid}: x\n\n> **Status:** Done\n\n## Acceptance Criteria\n\n{body}",
+            encoding="utf-8")
+
+    def _measured(self, root: Path, ids: tuple[str, ...], executed: list) -> None:
+        """The measured-red check over `ids` in `root`, recording what it hands `_run_all`."""
+        def run_all(executable, _root, _scratch):
+            executed.append({sid: set(acs) for sid, acs in executable.items()})
+            return {sid: SimpleNamespace(failures=[], passed=sorted(acs))
+                    for sid, acs in executable.items()}
+        here = sys.modules[__name__]
+        with mock.patch.object(here, "REPO", root), mock.patch.object(here, "MEASURED_RED", ids), \
+                mock.patch.object(here, "_run_all", run_all):
+            check = ReleaseVerifyTests("test_the_measured_red_criteria_pass_or_are_retired")
+            check.test_the_measured_red_criteria_pass_or_are_retired()
+
+    def test_us0666_ac1_is_read_as_a_selection_under_its_own_environment(self) -> None:
+        [block] = [b for b in verify_ac.criteria_blocks(_story(REPO, "US0666").read_text("utf-8"))
+                   if b.ac_id == "AC1"]
+        self.assertEqual(block.verifiers, [US0666_LINE])
+        selection = _shell_pytest_selection(US0666_LINE)
+        self.assertEqual(selection, (
+            {"SDLC_STUDIO_BOUNDARY_SUITE": "1"},
+            "pytest .claude/skills/sdlc-studio/scripts/tests/test_gate.py "
+            "-k the_rehearsal_lane_runs_at_the_push_and_release_boundaries"))
+        self.assertIs(_selects_under(*selection), True)
+
+    def test_the_environment_and_the_quiet_flag_are_optional(self) -> None:
+        module = "tools/tests/test_lean_release_verify.py"
+        self.assertEqual(_shell_pytest_selection(f"shell python3 -m pytest {module} -k pooled"),
+                         ({}, f"pytest {module} -k pooled"))
+        self.assertEqual(
+            _shell_pytest_selection(f"shell A=1 B=two python3 -m pytest -q {module} "
+                                    "-k 'pooled and not tracked'"),
+            ({"A": "1", "B": "two"}, f"pytest {module} -k 'pooled and not tracked'"))
+        # A word is split where the shell splits it, on whitespace, so a `:` stays in its value.
+        self.assertEqual(
+            _shell_pytest_selection(f"shell PYTHONPATH=tools:. python3 -m pytest {module} -k a"),
+            ({"PYTHONPATH": "tools:."}, f"pytest {module} -k a"))
+
+    def test_a_shell_line_of_any_other_shape_still_executes(self) -> None:
+        module = "tools/tests/test_lean_release_verify.py"
+        for line in (
+                "shell true", "shell", "manual - checked by hand", f"pytest {module} -k pooled",
+                f"shell python3 -m pytest -q {module}",
+                f"shell python3 -m pytest -q {module} -k pooled && touch x",
+                f"shell python3 -m pytest -q {module} -k pooled;true",
+                f"shell python3 -m pytest -q {module} -k pooled 2>&1",
+                f"shell python3 -m pytest -x {module} -k pooled",
+                f"shell python3 -m pytest -q {module} {module} -k pooled",
+                f"shell python3 -m pytest -q {module} -x pooled",
+                f'shell python3 -m pytest -q {module} -k "$(echo pooled)"',
+                f'shell python3 -m pytest -q {module} -k "`echo pooled`"',
+                f"shell X=$HOME python3 -m pytest -q {module} -k pooled",
+                f'shell python3 -m pytest -q {module} -k "pooled',
+                f"shell python -m pytest -q {module} -k pooled",
+                f"shell python3 -m unittest -q {module} -k pooled",
+                "shell python3 -m pytest -q conftest.py -k pooled",
+                "shell python3 -m pytest -q .claude/skills/sdlc-studio/scripts/verify_ac.py -k a",
+                "shell python3 -m pytest -q tools/tests/test_no_such_module.py -k pooled",
+                f"shell python3 -m pytest -q tools/tests/../tests/{Path(module).name} -k pooled"):
+            with self.subTest(line=line):
+                self.assertIsNone(_shell_pytest_selection(line))
+
+    def test_the_selection_is_collected_under_the_lines_own_environment(self) -> None:
+        with tempfile.TemporaryDirectory() as d, \
+                mock.patch.object(sys.modules[__name__], "REPO", Path(d)):
+            self._fixture(Path(d))
+            self.assertNotIn("SDLC_RV_PROBE", os.environ)
+            # A node list cached under another environment, which must not answer for any line.
+            key, stale = ("tools/tests/test_probe.py", d), ["tools/tests/test_probe.py::x"]
+            with mock.patch.dict(verify_ac._COLLECT_CACHE, {key: stale}):
+                for line, selects, pattern in ((_PROBE_LINE, False, "only_with_the_probe"),
+                                               (_PROBE_ENV_LINE, True, "only_with_the_probe"),
+                                               (_PROBE_LINE, False, "only_with_the_probe"),
+                                               (_PROBE_LINE, False, "x")):
+                    with self.subTest(line=line, k=pattern):
+                        line = line.replace("only_with_the_probe", pattern)
+                        self.assertIs(_selects_under(*_shell_pytest_selection(line)), selects)
+                self.assertEqual(verify_ac._COLLECT_CACHE[key], stale)
+            self.assertNotIn("SDLC_RV_PROBE", os.environ, "the line's environment outlived it")
+            self.assertNotIn(key, verify_ac._COLLECT_CACHE)
+
+    def test_a_selection_only_another_module_answers_is_not_taken_as_selecting(self) -> None:
+        with tempfile.TemporaryDirectory() as d, \
+                mock.patch.object(sys.modules[__name__], "REPO", Path(d)):
+            self._fixture(Path(d))
+            line = _PROBE_LINE.replace("only_with_the_probe", "only_in_the_other_module")
+            self.assertIs(_selects_under(*_shell_pytest_selection(line)), False)
+            other = line.replace("test_probe.py", "test_other.py")
+            self.assertIs(_selects_under(*_shell_pytest_selection(other)), True)
+
+    def test_the_measured_check_selects_such_a_line_and_executes_any_other(self) -> None:
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            self._fixture(root)
+            chained = _PROBE_ENV_LINE.replace("-k only_with_the_probe", "-k always && true")
+            self._story(root, "US9001", (_PROBE_ENV_LINE, chained, "shell true",
+                                         (_PROBE_ENV_LINE, "shell true")))
+            executed: list = []
+            self._measured(root, ("US9001::AC1", "US9001::AC2", "US9001::AC3", "US9001::AC4"),
+                           executed)
+            self.assertEqual(executed, [{"US9001": {"AC2", "AC3", "AC4"}}])
+
+    def test_a_shell_selection_that_selects_nothing_reads_red_and_is_not_executed(self) -> None:
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            self._fixture(root)
+            self._story(root, "US9002", (_PROBE_LINE,))
+            executed: list = []
+            with self.assertRaisesRegex(AssertionError, "no longer selects a test"):
+                self._measured(root, ("US9002::AC1",), executed)
+            self.assertEqual(executed, [])
 
 
 if __name__ == "__main__":
