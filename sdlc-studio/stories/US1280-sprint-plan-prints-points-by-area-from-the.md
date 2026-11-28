@@ -45,6 +45,7 @@
 - **Given** `sdlc-studio/rfcs/RFC0063-human-in-the-lead-the-accountable-engineering-lead.md`
 - **When** its `Decomposed-into` line and the WS7 row of its Phased Plan are read
 - **Then** both name CR0722, and `reference-sprint.md` describes the two share lines and the disagreement flag where it describes the plan's output. Fails on: the WS7 row still reading 'CR (new)' with no id, which leaves the deferral tracked by nothing
+- **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_sprint_machinery_share.py::MachineryShareTests::test_rfc0063_names_cr0722_and_the_reference_describes_both_shares
 
 ## Revision History
 

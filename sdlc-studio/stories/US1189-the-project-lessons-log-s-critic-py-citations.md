@@ -31,6 +31,7 @@
 - **Given** the same citations and `critic.py` at the unit's own commit
 - **When** `lessons.py revalidate --check-citations` (US1188) is run over the log, or each line is read by hand where that command has not landed
 - **Then** none of the `critic.py` citations in L-0001 to L-0270 is reported: every one is within the window of the symbol it names. Fails on: citations still 16 lines short of their symbols
+- **Verify:** pytest tools/tests/test_lessons_log_citations.py::LessonsLogCitationTests::test_each_critic_citation_is_within_the_window_of_its_symbol
 
 ### AC3: L-0370's reason says the index lane reports and never blocks
 

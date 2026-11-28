@@ -3001,6 +3001,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   (`US-01JQK3F8`) as it does a v2 one, spelled with or without its dash, and no longer reads a
   five-digit id as its four-digit prefix. The waiver stays per token: a placeholder the record
   does not list still errors beside ones it does.
+- `release_cut.py evidence-pack` now writes a passed criterion's Verify line that holds backticks
+  as one code span that reads back as the Verify text whole. The span is fenced by a backtick run
+  one longer than the longest run inside the text, with one space of padding on each side when
+  the text begins or ends with a backtick. Before, every Verify line was wrapped in single
+  backticks, so a Verify line holding a code span of its own closed the outer span early, the
+  rest of the line rendered as loose text, and markdownlint refused the pack (MD038), as it
+  refused the 6.5.0 pack. A Verify line with no backtick keeps its single-backtick span, so the
+  committed 6.4.0 pack rebuilds byte for byte.
 
 ## [6.4.0] - 2026-11-16
 
