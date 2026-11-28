@@ -96,13 +96,7 @@ BG1786 (Low) overstates a unit's spend only when one builder transcript is retur
 
 **0 of 33 unit(s) measured; 20 of 33 forecast at plan time.**
 
-**Priced cost: 246,155,542 priced input-equivalent tokens**, 2,437,184 per point over 101 delivered points. Read once per message from the main thread and every subagent transcript. Estimated US dollars: $681.72, $6.75 per point, covering 100.0% of the priced tokens; price table effective 2026-11-12. Each component is its count times its weight.
-
-- input: 20,450 x1
-- output: 8,467,166 x5
-- cache write 5m: 44,811,985 x1.25
-- cache write 1h: 3,367,482 x2
-- cache read: 1,410,493,172 x0.1
+**Priced cost: not stated.** the token actual already recorded was reused, not re-captured, so no component was read again; the row keeps the Priced/pt it was recorded with
 
 **Sprint tokens/point: 561,060** (56,667,083 tokens over 101 delivered points, harness-tracked). The token count is deterministic (supply it with `accuracy --tokens N`) - not UNMEASURED. A descriptive velocity, never a target.
 

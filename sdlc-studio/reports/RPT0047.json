@@ -4,7 +4,7 @@
   "report_id": "RPT0047",
   "run_id": "RUN-01M8B7DJ",
   "retro_id": "RETRO0161",
-  "generated_at": "2026-11-28T08:04:26Z",
+  "generated_at": "2026-11-28T15:39:02Z",
   "window_end": "2026-11-28T08:04:26Z",
   "signature": null,
   "sections": [
@@ -49,7 +49,7 @@
         },
         "verified_sha": {
           "key": "verified_sha",
-          "value": "fcc2cb1f6fa120ca2c5623c076be812ae98ae069",
+          "value": "e8a21bc9a694d122e51aa4bfab471c30ed3ebb60",
           "source": "sdlc-studio/reports/runs/RUN-01M8B7DJ.json"
         }
       },
@@ -2601,7 +2601,7 @@
       "figures": {
         "findings_scan": {
           "key": "findings_scan",
-          "value": "3 open finding(s) raised in the run, 5 close gap(s), 0 carried unit(s)",
+          "value": "3 open finding(s) raised in the run, 3 close gap(s), 0 carried unit(s)",
           "source": "sdlc-studio/reports/runs/RUN-01M8B7DJ.json"
         }
       },
@@ -2688,40 +2688,6 @@
           "issue_detail": {
             "key": "issue_detail",
             "value": "RETRO0161: builder's cache-read share 50.8% is 10.4 points below its mean 61.2% over 5 signed page(s) (RPT0042, RPT0043, RPT0044, RPT0045, RPT0046), more than 10. The retro names builder under `## Cost`",
-            "source": "sdlc-studio/reports/runs/RUN-01M8B7DJ.json"
-          }
-        },
-        {
-          "issue_id": {
-            "key": "issue_id",
-            "value": "retro-validate",
-            "source": "sdlc-studio/reports/runs/RUN-01M8B7DJ.json"
-          },
-          "issue_priority": {
-            "key": "issue_priority",
-            "value": "close gap",
-            "source": "sdlc-studio/reports/runs/RUN-01M8B7DJ.json"
-          },
-          "issue_detail": {
-            "key": "issue_detail",
-            "value": "- missing cache-read cause - the close recorded builder's cache-read share 50.8%, -10.4 points against its mean 61.2% over 5 signed page(s), more than 10 down: add a `## Cost` bullet naming builder that says why",
-            "source": "sdlc-studio/reports/runs/RUN-01M8B7DJ.json"
-          }
-        },
-        {
-          "issue_id": {
-            "key": "issue_id",
-            "value": "gate",
-            "source": "sdlc-studio/reports/runs/RUN-01M8B7DJ.json"
-          },
-          "issue_priority": {
-            "key": "issue_priority",
-            "value": "close gap",
-            "source": "sdlc-studio/reports/runs/RUN-01M8B7DJ.json"
-          },
-          "issue_detail": {
-            "key": "issue_detail",
-            "value": "retro: batch retro RETRO0161 incomplete - missing cache-read cause - the close recorded builder's cache-read share 50.8%, -10.4 points against its mean 61.2% over 5 signed page(s), more than 10 down: add a `## Cost` bullet naming builder that says why",
             "source": "sdlc-studio/reports/runs/RUN-01M8B7DJ.json"
           }
         },
@@ -3622,7 +3588,7 @@
           },
           "dora_value": {
             "key": "dora_value",
-            "value": "48h 49m",
+            "value": "49h 36m",
             "source": "git log"
           },
           "dora_mapping": {
@@ -3637,7 +3603,7 @@
           },
           "dora_source": {
             "key": "dora_source",
-            "value": "git history - first to last of 77 commit(s)",
+            "value": "git history - first to last of 78 commit(s)",
             "source": "git log"
           }
         },
@@ -4727,6 +4693,7 @@
       "not_measured": null
     }
   ],
+  "findings_window_end": "2026-11-28T15:39:02Z",
   "record_paths": "portable",
   "token_ratio": "every-delivered-unit-delegated",
   "restore_pairing": "next-success-after-failure",
@@ -5158,5 +5125,5 @@
   "usd_prices": "per-model-prices-and-delegated-dollars",
   "cost_forecast": "forecast-actual-ratio",
   "dispatch_effort": "per-role-from-plan",
-  "fingerprint": "ebab171432692e88"
+  "fingerprint": "f16524d7f0c0d553"
 }

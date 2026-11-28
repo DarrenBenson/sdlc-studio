@@ -7,7 +7,7 @@ v6.5.0 is ready to tag with spend limits, delegated-signature evidence and a per
 **Verdict: Judged achieved** - v6.5.0 is cut (US1330) with every batch unit Done or Fixed and the release bar met (48 open, all Low); the tag waits only on the release gate and CI
 
 > **Run:** 2026-11-26T06:08:57Z to 2026-11-28T08:04:26Z (49.9h)
-> **Verified on:** fcc2cb1f6fa120ca2c5623c076be812ae98ae069   **Fingerprint:** ebab171432692e88
+> **Verified on:** e8a21bc9a694d122e51aa4bfab471c30ed3ebb60   **Fingerprint:** f16524d7f0c0d553
 
 ## Estimates
 
@@ -121,7 +121,7 @@ size, plan and added together: 101.
 
 ## Known issues handed over
 
-3 open finding(s) raised in the run, 5 close gap(s), 0 carried unit(s)
+3 open finding(s) raised in the run, 3 close gap(s), 0 carried unit(s)
 
 | Issue | Priority | Detail |
 | --- | --- | --- |
@@ -130,8 +130,6 @@ size, plan and added together: 101.
 | BG1787 | Low | After a release cut folds the last fragment, the changelog.d directory leaves the tree and the fragment check passes every commit until a fragment is written - not-stop-ship, ruled by orchestrator |
 | cost | close gap | RETRO0161: 2,437,184 priced input-equivalent tokens per gate-cleared point (246,155,542 over 101 point(s)) is 1.60 x the baseline 1,524,792 per point, the median of the 5 most recent priced runs (RETRO0156, RETRO0157, RETRO0158, RETRO0159, RETRO0160), over 1.5 x. Per unit (priced span): US1332 73,496,065; US1334 63,922,478; US1337 37,766,893; US1340 22,592,049; US1338 60,095,586; US1335 49,228,036; US1294 45,248,604; US1295 43,077,954; US1234 111,041,000; US1235 46,036,812; US1341 50,241,480; US1342 26,465,414; US1343 45,873,572; US1330 NOT MEASURED; US1345 115,149,984; US1346 115,612,015; US1347 42,085,744; US1348 104,629,378; BG1764 42,620,219; US1339 43,773,126; BG1773 47,935,015; US1233 84,885,564; US1349 36,543,047; US1350 54,260,657; US1351 33,180,630; US1352 39,551,009; US1353 45,042,142; BG1765 244,018,062; US1333 112,413,789; BG1772 63,101,447; US1336 121,705,018; BG1768 108,610,327; US1344 200,348,201; unattributed remainder 0, clamped from -2,084,395,775: the unit spans overlap, so their costs sum past the run's total. The retro names the cause under `## Cost` |
 | cache-read | close gap | RETRO0161: builder's cache-read share 50.8% is 10.4 points below its mean 61.2% over 5 signed page(s) (RPT0042, RPT0043, RPT0044, RPT0045, RPT0046), more than 10. The retro names builder under `## Cost` |
-| retro-validate | close gap | - missing cache-read cause - the close recorded builder's cache-read share 50.8%, -10.4 points against its mean 61.2% over 5 signed page(s), more than 10 down: add a `## Cost` bullet naming builder that says why |
-| gate | close gap | retro: batch retro RETRO0161 incomplete - missing cache-read cause - the close recorded builder's cache-read share 50.8%, -10.4 points against its mean 61.2% over 5 signed page(s), more than 10 down: add a `## Cost` bullet naming builder that says why |
 | report-hold:index-drift | close gap | 1 index/indexes disagree with the tree - sdlc-studio/rfcs/_index.md: RFC0069 request-derivable |
 
 ## Sign-off
@@ -219,7 +217,7 @@ wrote no cache reads not available, never 0.
 | Key | This run | Mapping | Elite band | Derived from |
 | --- | --- | --- | --- | --- |
 | Deployment frequency | 3 | a push to main IS the deployment in this trunk-based repository: there is no separate deploy step, and CI on that commit is what decides whether the change stood up | on demand | forge runs 46122746674/46104193230/46006619606 - 3 push-triggered run(s) on main in the run window |
-| Lead time for changes | 48h 49m | the span from the run's first commit on main to its last - per-commit lead time is not derived, because the work is committed locally and pushed in batches | under a day | git history - first to last of 77 commit(s) |
+| Lead time for changes | 49h 36m | the span from the run's first commit on main to its last - per-commit lead time is not derived, because the work is committed locally and pushed in batches | under a day | git history - first to last of 78 commit(s) |
 | Change failure rate | 0% | a push to main IS the deployment in this trunk-based repository: there is no separate deploy step, and CI on that commit is what decides whether the change stood up; the rate is the share of push-triggered CI runs on main that concluded failure or timed out - a cancelled or skipped run is not a failed deployment | 0-15% | forge runs 46122746674/46104193230/46006619606 - 3 deployment(s); 0 failed on none |
 | Time to restore | no restore needed | per red streak on main, in creation order, the span from its first failure's conclusion to the conclusion of the first push-triggered run created after it that concluded success, floored at zero; the median over the window's restored streaks, or not restored while the window's last streak is still red | under an hour | forge runs 46122746674/46104193230/46006619606 - no push-triggered run on main concluded failure |
 
