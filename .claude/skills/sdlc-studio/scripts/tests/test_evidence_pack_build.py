@@ -647,8 +647,10 @@ def read_span(tail: str) -> str | None:
 
 
 #: (criterion, its Verify text, the span the pack renders it as): a plain line, an inner span,
-#: a text that begins with a backtick, one that ends with one, and one holding a double run
-#: after a single one, so the fence is one longer than the longest run, not the first.
+#: a text that begins with a backtick, one that ends with one, one holding a double run after a
+#: single one, so the fence is one longer than the longest run, not the first, one holding a
+#: triple run, and one holding a run of four ahead of a triple run, so the fence is neither
+#: capped at three or four backticks nor sized by the last run.
 SPAN_CASES = (
     ("AC1", "pytest tests/test_widget.py::ColourTests::test_colour",
      "`pytest tests/test_widget.py::ColourTests::test_colour`"),
@@ -660,12 +662,17 @@ SPAN_CASES = (
      "`` manual the install gives `pip install widget` ``"),
     ("AC5", "manual `a` then ``b`` both draw",
      "```manual `a` then ``b`` both draw```"),
+    ("AC6", "manual a fence ```py block``` in the guide",
+     "````manual a fence ```py block``` in the guide````"),
+    ("AC7", "manual ````x```` then ```y``` both draw",
+     "`````manual ````x```` then ```y``` both draw`````"),
 )
 
 
 class VerifySpanTests(unittest.TestCase):
-    """A Verify line renders as one code span that reads back as the Verify text whole, however
-    many backticks the text holds."""
+    """A Verify line renders as one code span that reads back as the Verify text whole, for each
+    Verify text in SPAN_CASES: one with no backtick, one that begins with a backtick, one that
+    ends with one, and ones whose longest backtick run is one, two, three and four long."""
 
     def test_each_verify_line_reads_back_whole_as_one_code_span(self) -> None:
         with tempfile.TemporaryDirectory() as d:
