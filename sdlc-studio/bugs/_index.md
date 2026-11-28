@@ -8,12 +8,12 @@
 | --- | --- |
 | Open | 48 |
 | In Progress | 0 |
-| Fixed | 1271 |
+| Fixed | 1272 |
 | Verified | 0 |
 | Closed | 88 |
 | Won't Fix | 324 |
 | Superseded | 58 |
-| **Total** | **1789** |
+| **Total** | **1790** |
 
 ## All Bugs
 
@@ -865,6 +865,7 @@
 | [BG1787](BG1787-after-a-release-cut-folds-the-last-fragment.md) | After a release cut folds the last fragment, the changelog.d directory leaves the tree and the fragment check passes every commit until a fragment is written | Open | Low | 2026-11-28 | 2026-11-28 |
 | [BG1788](BG1788-the-6-5-0-cut-s-test-declares.md) | The 6.5.0 cut's test declares CHANGELOG.md its census subject, so a CHANGELOG-only commit selects unit suites and the push gate's selection test is red | Fixed | Low | 2026-11-28 | 2026-11-28 |
 | [BG1789](BG1789-the-evidence-pack-wraps-each-verify-line-in.md) | The evidence pack wraps each Verify line in single backticks, so a Verify line that holds a code span breaks the pack's markdown | Fixed | Low | 2026-11-28 | 2026-11-28 |
+| [BG1790](BG1790-ci-run-46178928301-is-red-on-tools-tests.md) | CI run 46178928301 is red on `tools/tests/test_lean_release_verify.py`::ReleaseVerifyTests::`test_the_measured_red_criteria_pass_or_are_retired` | Fixed | High | 2026-11-28 | 2026-11-28 |
 
 ## Archived Releases
 

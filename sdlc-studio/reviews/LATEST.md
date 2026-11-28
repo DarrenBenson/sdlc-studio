@@ -34,7 +34,8 @@ D0545.
 - **The person owns the PRD and the PVD** (US1339, US1340).
 - **Bugs fixed in their own unit:** BG1764, BG1765, BG1768, BG1772 and BG1773 in the batch, and
   BG1777 to BG1785 and BG1788, filed and fixed during the run. BG1789 (the evidence pack's
-  Verify-line code span) was filed and fixed after the sign, before the tag, as BG1506 was for 6.4.0.
+  Verify-line code span) and BG1790 (a nested rehearsal run that timed out and turned CI red)
+  were filed and fixed after the sign, before the tag, as BG1506 was for 6.4.0.
 
 ## What is owed
 
@@ -56,6 +57,9 @@ D0545.
   and the push boundary refused it on US0220's skip test (BG1788).
 - Lint a generated release page before its commit: the 6.5.0 evidence pack nested a Verify
   line's own code span inside its wrapper, and tag-check refuses a hand-edited pack (BG1789).
+- A shell Verify line that runs this suite's pytest ran its test a second time, nested, inside
+  the release-verify check, and a 100-second rehearsal timed out there on a loaded CI runner
+  (BG1790). The check now asks such a line only whether it still selects a test.
 - Commit a close's paperwork before closing again, since the close refuses an uncommitted change
   to a file a batch unit declares. Then sign, and commit any other paperwork after the sign,
   because the sign hashes the working tree.
