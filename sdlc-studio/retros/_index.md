@@ -170,3 +170,4 @@ lessons are promoted to the skill tier via `lessons add --global`. Template:
 | [RETRO-0158](RETRO0158-the-eighteen-lows-the-operator-kept-are-fixed.md) | The eighteen Lows the operator kept are fixed with fourteen more from their files; each fix's test fails without it | 2026-11-24 | -- | -- |
 | [RETRO-0159](RETRO0159-open-bugs-fall-under-fifty-as-forty-six.md) | Open bugs fall under fifty as forty-six Lows are fixed; each fix's test fails without it | 2026-11-25 | -- | -- |
 | [RETRO-0160](RETRO0160-v6-5-0-is-ready-to-tag-its.md) | v6.5.0 is ready to tag: its notes, pages and specs say only what the code does, under the release bar | 2026-11-26 | -- | -- |
+| [RETRO-0161](RETRO0161-v6-5-0-is-cut-and-ready-to.md) | v6.5.0 is cut and ready to tag, with the solution review, one persona per agent and spend limits in force | 2026-11-28 | -- | -- |
