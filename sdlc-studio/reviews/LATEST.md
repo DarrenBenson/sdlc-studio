@@ -3,57 +3,59 @@
 > Stamped by `sprint close` - edit the prose below, not this block.
 <!-- close-status:end -->
 
-**RUN-01M7SS62, run eighteen, is SIGNED (2026-11-19).** It is the first of D0537's cost-per-point
-runs: 15 units, 48 points, all on independent APPROVEs, for $126.81 ($2.64 per point) against a
-$146.44 forecast, metered across every subagent transcript for the first time (BG1605). Six units
-took a repair round. The engineering second seat on the nine high-risk units (D0540) rejected
-five, and six of its blocking defects were ones the qa seat had passed; D0541 and D0542 set how
-the two seats' verdicts are recorded. The operator delegated the signature (D0539), and the
-orchestrator signed over RPT0037 after a rehearsal in a throwaway copy; RETRO0001 was untouched.
+**RUN-01M8B7DJ, run twenty-eight, is SIGNED (2026-11-28).** It is the last of the thirteen runs
+that built 6.5 (sixteen to twenty-eight): 33 units and 101 points, all Done or Fixed on
+independent approvals, for $681.72 ($6.75 a point) against a $616.02 forecast. It cut v6.5.0
+(US1330, f2440fd9b) with 48 open bugs, all Low, which meets D0560's bar of fewer than 50 and
+none at Medium or above. The orchestrator signed over RPT0047 as the operator's delegate under
+D0545.
 
-> Goal: "Toward cost per unit: one drive step per hand-back, replayed machine-run mutants,
-> configurable CI red-run rules, cost measured or flagged." Judged **achieved**.
+> Goal: "v6.5.0 is ready to tag with spend limits, delegated-signature evidence and a
+> person-owned PRD, its pages matching the code." Judged **achieved**.
 
 ## What landed
 
-- **The wave driver and one-step hand-back** (US1196, US1197, US1198): `sprint.py drive` runs a
-  wave from build to paperwork and `drive step --after <agent>` turns each hand-back into the
-  next prompt; it resumes a landing stopped after its commit and holds at an unanswered stop.
-- **Landing and repair** (US1192, US1193, US1195): `lane land` takes several worktrees as one
-  commit, `--resume` restarts a stopped landing, and `lane brief --repair` quotes the REJECT
-  verbatim; lane land now prices each unit's return from the agent transcript.
-- **Machine-run mutants** (US1200, US1201, US1202): `mutation.py run --edits` runs a builder's
-  edit list, the self-check records the runner's report whole with any hand-run rows, and the
-  QA brief replays the author's mutants, marking a disagreement, within lane land's bound.
-- **CI red-run rules** (US1236, US1237, US1238): a red main is read before the next push,
-  `ci.rerun_limit` and the wait timeout are configurable, and `gate.py --red-run` answers rerun,
-  stop or regression across every flaky bug's record.
-- **Cost measured or flagged** (BG1605, BG1607): a run opened where no transcript store is found
-  warns at plan, and sign writes the accuracy block to the run's own retro.
-- **BG1622**, taken in-run (D0544): the plan's new warning leaked into test output and held every
-  push above the green-run noise budget until two tests captured it.
+- **The v6.5.0 cut** (US1330): versions, the CHANGELOG section, install pins and the specs'
+  baseline, with the notes, help pages and PRD, TRD and TSD describing the widened release
+  (US1341, US1342, US1343).
+- **The solution review** (EP0385, US1344 to US1348): a unit of 3 points or more writes an
+  approach note that its panel judges before any code, and `lane land` refuses one without an
+  agreed approach.
+- **One persona per agent** (EP0386, US1349 to US1353, D0648): a brief carries one identity,
+  each panel seat records its own rounds, and every seat's spend counts against the unit.
+- **Spend limits and effort** (US1332, US1333, US1336): a run stops on spend as well as minutes
+  and units, the plan stamps the spend appetite, and effort can be set per kind of unit.
+- **Cache spend** (US1334, US1335, US1337, US1338): each role's cache-read share is set against
+  its last five signed runs, a fall of more than 10 points needs a retro cause, and cache writes
+  split into growth and re-writes.
+- **Release records and delegation** (US1233 to US1235, US1294, US1295): the cut writes a
+  committed record of each release, change failure rate is derived from those records, and a
+  delegated signature names its decision.
+- **The person owns the PRD and the PVD** (US1339, US1340).
+- **Bugs fixed in their own unit:** BG1764, BG1765, BG1768, BG1772 and BG1773 in the batch, and
+  BG1777 to BG1785 and BG1788, filed and fixed during the run. BG1789 (the evidence pack's
+  Verify-line code span) was filed and fixed after the sign, before the tag, as BG1506 was for 6.4.0.
 
 ## What is owed
 
-- **Runs nineteen to twenty-one** follow D0537's order; US1194 and US1199 open run nineteen.
-- **Filed in the run, not taken:** BG1609 to BG1621, BG1623 to BG1629, CR0746 and CR0747, ruled
-  not-stop-ship in RETRO0151. BG1610 (a timed-out land orphans its hooks) and BG1614 (lane accept
-  records a second seat against the qa brief) shaped how this run was driven. BG1608 (the goal's
-  word limit is checked late) was filed at grooming.
-- **Release blockers named at the close:** BG1516 and BG1517, the TRD's high-severity gaps on
-  the headless lane runner and Verify-line shell execution, which a release cannot carry.
-- **Carried from run seventeen and the website run:** BG1591 to BG1598, BG1600, BG1602 to BG1604,
-  BG1606, CR0743, CR0745 and RFC0068.
-- **Carried from run sixteen:** BG1570 to BG1578, BG1581 to BG1585, BG1587 to BG1589, BG1590,
-  CR0740 and CR0741.
-- **Carried from run fifteen:** BG1495 to BG1497, BG1499, BG1500, BG1502, BG1504, BG1505,
-  CR0713, CR0673, CR0710, US1168, and the after-tag bugs BG1508, BG1510 to BG1514 and BG1301.
+- **The tag:** D0639 lets the delegate tag v6.5.0 once `gate.py --release`, `release_cut.py
+  record-green` and `tag-check` pass on the commit that carries the regenerated evidence page and
+  the 6.5.0 evidence pack. The release workflow publishes the archives. The site deploy is the
+  operator's.
+- **Handed over, none stop-ship:** BG1786 and BG1787 (Low), and CR0758, whose placement is the
+  operator's to rule. RFC0069's index row waits on the operator's ruling on it.
+- **The 48 open Lows** are triaged to v6.6 and listed by id on `docs/known-issues.md`.
 
 ## Learned the hard way
 
-- Give a landing the machine to itself: a suite-sized job beside `lane land` pushed its hooks
-  past the 1800s limit and orphaned them (BG1610).
-- Change nothing between the close and the sign: four files committed after the close made sign
-  refuse RPT0037, and the close had to run again.
-- A new stderr line from a command the tests run in-process is test noise until captured: run
-  the noise gate on its callers before hand-in (BG1622).
+- The release cut folds its own fragment, so its commit carries `Changelog: none - <why>` from
+  the start (LC-037); once `changelog.d/` is gone the fragment check is off (BG1787).
+- Rehearse a cut through the gate host (LC-036): it judges the staged tree as a commit of its
+  own, and a test that reads git history sees that commit.
+- A `test-census-subject` header naming CHANGELOG.md made a CHANGELOG-only commit select tests,
+  and the push boundary refused it on US0220's skip test (BG1788).
+- Lint a generated release page before its commit: the 6.5.0 evidence pack nested a Verify
+  line's own code span inside its wrapper, and tag-check refuses a hand-edited pack (BG1789).
+- Commit a close's paperwork before closing again, since the close refuses an uncommitted change
+  to a file a batch unit declares. Then sign, and commit any other paperwork after the sign,
+  because the sign hashes the working tree.
