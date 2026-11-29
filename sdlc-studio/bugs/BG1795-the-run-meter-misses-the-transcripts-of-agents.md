@@ -32,8 +32,28 @@ _Not yet written: why this defect got through the review of the unit that shippe
 
 ## Acceptance Criteria
 
-- [ ] **AC1** The behaviour described is corrected: Claude Code writes the transcript of each agent its Workflow tool spawns one folder below the session's subagents folder, at `subagents/workflows/<run...
-- [ ] **AC2** The proposed fix lands, pinned by a test: Read `subagents/**/agent-*.jsonl` at every site that globs the subagents folder, still once per message id, and count a workflow agent under its own role in...
+### AC1: the run meter reads a Workflow agent's transcript
+
+- **Given** a fixture session folder holding `subagents/agent-a1.jsonl` and
+  `subagents/workflows/wf_x/agent-a2.jsonl`, each with one usage record under its own message id,
+  and a copy of a1's record under the same message id in the nested folder
+- **When** `run_state.session_tokens` reads the session
+- **Then** a1 and a2 are each counted once, the message id seen in both folders is counted once,
+  and a fixture holding only the flat transcript reads exactly as it does at HEAD
+- **Fails on:** HEAD, which counts a1 and not a2
+- **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_meter_workflow_agents.py::WorkflowAgentTests::test_the_meter_reads_a_workflow_agent
+- **Caller:** `sprint.py report`, whose actuals come from `run_state.session_tokens`
+
+### AC2: the cost anatomy and verdict provenance read it too
+
+- **Given** the same fixture
+- **When** `sprint.py cost --anatomy` reads the session and verdict provenance looks up a2 by its
+  agent id
+- **Then** the anatomy counts a2 under the role its own transcript and metadata give, its total
+  equals the meter's, and the provenance lookup finds a2's transcript
+- **Fails on:** HEAD, whose anatomy omits a2 and whose lookup finds nothing for it
+- **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_meter_workflow_agents.py::WorkflowAgentTests::test_the_anatomy_and_provenance_read_a_workflow_agent
+- **Caller:** `sprint.py cost --anatomy`, and `critic.py`, which reads verdict provenance
 
 ## Revision History
 

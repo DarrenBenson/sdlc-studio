@@ -1,7 +1,7 @@
 # RFC-0069: What a long wait inside an agent costs once its prompt cache expires, and whether builders and round-two reviewers should avoid one
 
-> **Status:** In Review
-> **Decomposed-into:** EP0383
+> **Status:** Accepted
+> **Decomposed-into:** EP0383, EP0387
 > **Date:** 2026-11-25
 > **Created-by:** sdlc-studio file
 > **Raised-by:** sdlc-studio; agent; v1
@@ -26,10 +26,19 @@ A first. B, C and D each trade cost against something (B against the builder's o
 
 | # | Decision | Status |
 | --- | --- | --- |
-| D1 | Choose between: A. Measure first: the cost anatomy splits each agent's cache writes into growth (new turns) and re-writes after a gap longer than the cache lifetime, from the timestamps it already reads., B. A builder hands the full suite to the push gate and runs only the test modules its change selects., C. Round two goes to a fresh agent of the same seat, briefed with its own round-one verdict, instead of a resume. This needs a ruling, since `lane accept` takes a round-two verdict only from the reviewer whose REJECT stands. or D. Keep resumes, but resume inside the cache lifetime, or use the one-hour cache where the wait is known to be long. | Open |
+| D1 | Choose between: A. Measure first: the cost anatomy splits each agent's cache writes into growth (new turns) and re-writes after a gap longer than the cache lifetime, from the timestamps it already reads., B. A builder hands the full suite to the push gate and runs only the test modules its change selects., C. Round two goes to a fresh agent of the same seat, briefed with its own round-one verdict, instead of a resume. This needs a ruling, since `lane accept` takes a round-two verdict only from the reviewer whose REJECT stands. or D. Keep resumes, but resume inside the cache lifetime, or use the one-hour cache where the wait is known to be long. | Resolved: A (D0635, EP0383) and D for builders in 6.5.1 (operator, D0663); B and C not taken |
+
+## Decision
+
+**Outcome:** Accepted on 2026-11-29 by the operator (D0663): option A, taken for 6.5 by D0635 and delivered by EP0383, and option D for builders, delivered in 6.5.1 by US1361.
+
+A's measurement changed the picture this RFC began from. Of the ~$126 run 28 spent re-caching after the five-minute expiry, about $3 followed a builder's long command, the wait B targets; about $122 followed a resume after an agent's turn had ended, builders sent back for a repair (mean gap 34 minutes to 2.6 hours) and reviewers resumed for round two (mean 3.9 hours). Re-priced at a one-hour cache, builders save about $22-33 a run like 28 and repairs $7-8, while reviewers cost $17-23 more, since their gaps run past the hour and a one-hour write costs 1.6 times a five-minute one. So the shipped builder definition, which builders and repairs run under, sets Claude Code's one-hour cache and the reviewer keeps the default. B is not taken, as it targets about $3 a run. C is not taken: RFC0070's light re-review (D0659) already narrows the reviewer resumes. The cut, US1360, records it in the TRD as ADR-017.
+
+**Decomposed into:** EP0383 (A) and US1361 in EP0387 (D).
 
 ## Revision History
 
 | Date | Author | Change |
 | --- | --- | --- |
 | 2026-11-25 | sdlc-studio | Filed |
+| 2026-11-29 | sdlc-studio | Accepted: D1 resolved to A and D for builders (D0663); ADR-017 owed by US1360 |

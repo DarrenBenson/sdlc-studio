@@ -7,7 +7,7 @@
 | Status | Count |
 | --- | --- |
 | Proposed | 0 |
-| Draft | 160 |
+| Draft | 162 |
 | Ready | 0 |
 | Planned | 0 |
 | In Progress | 0 |
@@ -17,7 +17,7 @@
 | Deferred | 0 |
 | Superseded | 94 |
 | Blocked | 0 |
-| **Total** | **1360** |
+| **Total** | **1362** |
 
 ## All Stories
 
@@ -398,6 +398,8 @@
 | [US1358](US1358-a-high-risk-unit-s-second-seat-is.md) | A high-risk unit's second seat is owed at round one only, so a repair is re-reviewed by the seat whose REJECT stands | Draft | EP0387 | 2026-11-29 | 2026-11-29 |
 | [US1359](US1359-the-sprint-report-shows-what-the-review-spend.md) | The sprint report shows what the review spend bought: rounds per unit, rejections by kind, regressions caught per 100 units and dollars per point beside the last five signed runs | Draft | EP0387 | 2026-11-29 | 2026-11-29 |
 | [US1360](US1360-cut-v6-5-1.md) | Cut v6.5.1 | Draft | EP0387 | 2026-11-29 | 2026-11-29 |
+| [US1361](US1361-builders-and-repair-agents-keep-their-prompt-cache.md) | Builders and repair agents keep their prompt cache for an hour, so a repair after a review round reads its context instead of writing it again | Draft | EP0387 | 2026-11-29 | 2026-11-29 |
+| [US1362](US1362-an-irreversible-action-waits-for-the-operator-on.md) | An irreversible action waits for the operator on its own while every independent lane of an autonomous run keeps going | Draft | EP0387 | 2026-11-29 | 2026-11-29 |
 
 ## Archived Releases
 

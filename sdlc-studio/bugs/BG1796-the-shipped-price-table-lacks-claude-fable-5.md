@@ -3,6 +3,7 @@
 > **Status:** Open
 > **Severity:** Low
 > **Points:** 2
+> **Depends on:** BG1795
 > **Affects:** .claude/skills/sdlc-studio/templates/model-prices.json, .claude/skills/sdlc-studio/scripts/lib/prices.py, .claude/skills/sdlc-studio/scripts/lib/run_state.py, .claude/skills/sdlc-studio/scripts/tests/test_prices_anthropic_2026_11.py, changelog.d/, .claude/skills/sdlc-studio/scripts/tests/test_prices.py, .claude/skills/sdlc-studio/scripts/tests/test_run_state.py
 > **Escaped:** yes
 > **Shipped-in:** v6.5.0
@@ -32,8 +33,30 @@ _Not yet written: why this defect got through the review of the unit that shippe
 
 ## Acceptance Criteria
 
-- [ ] **AC1** The behaviour described is corrected: `templates/model-prices.json` (effective 2026-11-06) carries no entry for `claude-fable-5-2` or `claude-mythos-5-2`, so a run on Anthropic's most capable...
-- [ ] **AC2** The proposed fix lands, pinned by a test: Add `claude-fable-5-2` and `claude-mythos-5-2` at the list's rates and a `long_context` block on `claude-haiku-5-5` for prompts over 100,000 tokens, each dated...
+### AC1: Fable 5.2 and Mythos 5.2 are priced at the list
+
+- **Given** `templates/model-prices.json`
+- **When** `prices.load` reads it and the run meter prices a fixture transcript whose one usage
+  record is `claude-fable-5-2`
+- **Then** `claude-fable-5-2` and `claude-mythos-5-2` each carry the list's rates read on
+  2026-11-29 ($8 input, $40 output, $10 five-minute and $16 one-hour cache writes, $0.20 cache read
+  a million tokens), re-checked against Anthropic's pricing page when built and dated with their
+  source, and the fixture's record is priced, not reported unpriced
+- **Fails on:** HEAD, which has no row for either model
+- **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_prices_anthropic_2026_11.py::AnthropicPricesTests::test_fable_and_mythos_5_2_are_priced_at_the_list
+- **Caller:** `sprint.py report`, which prices the run's dollars from the table
+
+### AC2: a Haiku 5.5 request over 100,000 prompt tokens is priced at the long rate
+
+- **Given** a fixture transcript with two `claude-haiku-5-5` records, one whose prompt (input plus
+  cache writes plus cache read) is 150,000 tokens and one of 50,000
+- **When** the run meter prices the session
+- **Then** the first is priced at $0.50 input, $2.50 output, $0.625 and $1.00 cache writes and
+  $0.05 cache read a million tokens, and the second at the base rate, each judged per request
+  rather than from the model's total
+- **Fails on:** HEAD, which prices both at the base rate
+- **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_prices_anthropic_2026_11.py::AnthropicPricesTests::test_a_haiku_request_over_100k_prices_at_the_long_rate
+- **Caller:** `sprint.py report`, which prices the run's dollars from the table
 
 ## Revision History
 

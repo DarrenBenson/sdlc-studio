@@ -1,6 +1,6 @@
 # RFC-0070: What a review should block, what a re-review should judge, and what a project's review spend buys, so a unit stops paying for rounds that catch no defect
 
-> **Status:** In Review
+> **Status:** Accepted
 > **Decomposed-into:** EP0387
 > **Size:** M
 > **Affects:** .claude/skills/sdlc-studio/scripts/critic.py, .claude/skills/sdlc-studio/scripts/lib/lanes.py, .claude/skills/sdlc-studio/scripts/sprint_report.py, .claude/skills/sdlc-studio/templates/personas/amigos
@@ -30,10 +30,19 @@ A, C and D for 6.5.1, with the 6.5.1 cut; E is 6.6. A rather than B because a ru
 
 | # | Decision | Status |
 | --- | --- | --- |
-| D1 | Choose between: A. A new origin tag, [gap], for a finding on the unit's own diff that is a test-thoroughness gap (a surviving mutant, an unpinned sentence or branch) or a wording point in a docstring, help page or changelog fragment. A [gap] never blocks: critic.py record refuses a BLOCKING item that quotes one. The builder fixes it inside the unit, and the unit moves to Done or Fixed once a commit naming it lands after the verdict and its criteria pass, with no further review round. Only [regression] and a [new] behaviour defect block., B. Keep the tags, and change only the brief's and the seat cards' words to say a test or wording gap should not block. No command enforces it., C. A re-review judges the repair: the rejoinder brief scopes the diff to the commits since the REJECT plus the prior round's probes, at the light tier unless a prior blocking finding was a [regression], and only the seat whose REJECT stands re-reviews. A high-risk unit's second seat is owed at round one only; a seat that approved with nothing blocking is not re-briefed for a repair., D. The sprint report gains a review-yield section: rounds per unit, rejections by kind ([regression], blocking [new], [gap]), regressions caught per 100 units, and dollars per point beside the last five signed runs, so a project can see what its review spend buys. or E. Fewer orchestrator turns: one shipped command chains land, brief and accept, and the paperwork commit becomes a command. Larger; for 6.6. | Open |
+| D1 | Choose between: A. A new origin tag, [gap], for a finding on the unit's own diff that is a test-thoroughness gap (a surviving mutant, an unpinned sentence or branch) or a wording point in a docstring, help page or changelog fragment. A [gap] never blocks: critic.py record refuses a BLOCKING item that quotes one. The builder fixes it inside the unit, and the unit moves to Done or Fixed once a commit naming it lands after the verdict and its criteria pass, with no further review round. Only [regression] and a [new] behaviour defect block., B. Keep the tags, and change only the brief's and the seat cards' words to say a test or wording gap should not block. No command enforces it., C. A re-review judges the repair: the rejoinder brief scopes the diff to the commits since the REJECT plus the prior round's probes, at the light tier unless a prior blocking finding was a [regression], and only the seat whose REJECT stands re-reviews. A high-risk unit's second seat is owed at round one only; a seat that approved with nothing blocking is not re-briefed for a repair., D. The sprint report gains a review-yield section: rounds per unit, rejections by kind ([regression], blocking [new], [gap]), regressions caught per 100 units, and dollars per point beside the last five signed runs, so a project can see what its review spend buys. or E. Fewer orchestrator turns: one shipped command chains land, brief and accept, and the paperwork commit becomes a command. Larger; for 6.6. | Resolved: A, C and D for 6.5.1 (operator, D0659); B not taken; E is 6.6, carried by CR0672 |
+
+## Decision
+
+**Outcome:** Accepted, options A, C and D, on 2026-11-29 by the operator (D0659).
+
+A finding that is only a test-thoroughness gap or a wording point is tagged [gap] and never blocks: `critic.py record` refuses a BLOCKING item that quotes one, and the unit closes once a commit naming the gap lands. A re-review judges the repair at the light tier, briefed only to the seat whose REJECT stands. The sprint report gains a review-yield section. B is not taken, because a rule only a brief states is weak (LL0027). E, fewer orchestrator turns, is 6.6 work carried by CR0672 (EP0326): its `sprint drive` and `drive step` are built but were little used in runs 16 to 28, so 6.6 starts by finding out why. v6.5.1 also takes BG1795 and BG1796 (D0660), so the meter that shows the saving reads correctly. The cut, US1360, records it in the TRD as ADR-016.
+
+**Decomposed into:** EP0387 (US1354 to US1360).
 
 ## Revision History
 
 | Date | Author | Change |
 | --- | --- | --- |
 | 2026-11-29 | sdlc-studio | Filed |
+| 2026-11-29 | sdlc-studio | Accepted: D1 resolved to A, C and D (D0659); ADR-016 owed by US1360 |

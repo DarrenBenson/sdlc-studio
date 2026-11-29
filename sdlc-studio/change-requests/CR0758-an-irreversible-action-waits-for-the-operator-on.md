@@ -1,6 +1,7 @@
 # CR-0758: An irreversible action waits for the operator on its own, and the rest of an autonomous run keeps going
 
-> **Status:** Proposed
+> **Status:** In Progress
+> **Decomposed-into:** EP0387
 > **Priority:** medium
 > **Type:** Feature
 > **Affects:** .claude/skills/sdlc-studio/reference-sprint.md, .claude/skills/sdlc-studio/reference-agent-prompt-template.md
