@@ -5089,7 +5089,8 @@ class ModuleAloneLaneTests(unittest.TestCase):
     as an empty partition; export an absolute PYTHONPATH; hand the children the PYTEST_PLUGINS
     the lane was given; give them an empty one; strip it from the gate's own environment before
     the collect; delete it unguarded; rebuild the children's environment from an allow-list;
-    strip it in every descendant through a sitecustomize."""
+    strip it in every descendant through a sitecustomize; strip only the last of the entries it
+    names; hand the serial-phase children the gate's own environment."""
 
     def _gate(self, *extra, root, env=None):
         import subprocess  # noqa: PLC0415
@@ -5168,10 +5169,11 @@ class ModuleAloneLaneTests(unittest.TestCase):
         return root
 
     def test_a_nested_pytest_is_not_handed_the_plugins_the_lane_was_given(self) -> None:
-        """The lane's unittest children get no PYTEST_PLUGINS: a pytest plugin named there never
-        loads under unittest, so a nested pytest a test starts with a PYTHONPATH of its own would
-        inherit a plugin it cannot import. A plugin a test names for its own nested pytest still
-        loads, and the partition's collect, a pytest process, still loads the lane's plugin."""
+        """The lane's unittest children, in either phase, get no PYTEST_PLUGINS however many
+        plugins it names: a pytest plugin named there never loads under unittest, so a nested
+        pytest a test starts with a PYTHONPATH of its own would inherit a plugin it cannot import.
+        A plugin a test names for its own nested pytest still loads, and the partition's collect,
+        a pytest process, still loads the lane's plugins."""
         root = pathlib.Path(tempfile.mkdtemp(prefix="module_alone_plugins_")); self.addCleanup(_shutil.rmtree, root, True)
         tests = root / ".claude" / "skills" / "sdlc-studio" / "scripts" / "tests"
         tests.mkdir(parents=True)
@@ -5179,11 +5181,13 @@ class ModuleAloneLaneTests(unittest.TestCase):
         # outer/ and inner/ sit outside the tests directory, so the collect never imports them
         outer, inner = root / "outer", root / "inner"
         outer.mkdir(); inner.mkdir()
-        # a plugin importable only from the gate's own PYTHONPATH, logging each import
-        (outer / "lane_outer_plugin.py").write_text(
-            "import pathlib\n"
-            "with open(pathlib.Path(__file__).resolve().parents[1] / 'outer-loads.log', 'a') as fh:\n"
-            "    fh.write('loaded\\n')\n", encoding="utf-8")
+        # two plugins importable only from the gate's own PYTHONPATH, each logging its import: the
+        # lane is armed with both, the way a wrapper appends its own plugin to an operator's
+        for name in ("lane_outer_plugin", "lane_outer_second"):
+            (outer / f"{name}.py").write_text(
+                "import pathlib\n"
+                "with open(pathlib.Path(__file__).resolve().parents[1] / 'outer-loads.log', 'a') as fh:\n"
+                "    fh.write('loaded ' + __name__ + '\\n')\n", encoding="utf-8")
         (inner / "test_plain.py").write_text("def test_plain():\n    pass\n", encoding="utf-8")
         (inner / "inner_plugin.py").write_text("", encoding="utf-8")
         (inner / "test_needs_plugin.py").write_text(
@@ -5202,9 +5206,11 @@ class ModuleAloneLaneTests(unittest.TestCase):
             nested + "class T(unittest.TestCase):\n    def test_own_path(self):\n"
             "        rc, last = nested('test_plain.py', {**os.environ, 'PYTHONPATH': INNER})\n"
             "        self.assertEqual(0, rc, last)\n", encoding="utf-8")
-        # the child's own environment: no PYTEST_PLUGINS, and a variable the gate was given kept
+        # the child's own environment: no PYTEST_PLUGINS, and a variable the gate was given kept.
+        # Marked serial_only, so the serial phase, where the real red modules ran, is checked too
         (tests / "test_o_no_plugins.py").write_text(
-            "import os, unittest\n\nclass T(unittest.TestCase):\n    def test_env(self):\n"
+            "import os, unittest\nimport pytest\n\n@pytest.mark.serial_only\n"
+            "class T(unittest.TestCase):\n    def test_env(self):\n"
             "        self.assertIsNone(os.environ.get('PYTEST_PLUGINS'))\n"
             "        self.assertEqual('kept', os.environ.get('MODULE_ALONE_SENTINEL'))\n", encoding="utf-8")
         # a test naming a plugin for its own nested pytest, on the inherited path PREPENDED, so
@@ -5217,17 +5223,20 @@ class ModuleAloneLaneTests(unittest.TestCase):
         log = root / "outer-loads.log"
         given = {k: v for k, v in os.environ.items() if k != "PYTEST_PLUGINS"}
         given.update(MODULE_ALONE_SENTINEL="kept", PYTHONPATH=str(outer))
+        phases = r"\[PASS\] module-alone \[[0-9.]+s\]: 3 module\(s\) alone under unittest from .*: 2 in the " \
+                 r"parallel phase on [0-9]+ workers, 1 in the serial phase after it \(test_o_no_plugins\)"
         armed = self._gate("--boundary", "release", "--only", "module-alone", root=root,
-                           env={**given, "PYTEST_PLUGINS": "lane_outer_plugin"})
+                           env={**given, "PYTEST_PLUGINS": "lane_outer_plugin,lane_outer_second"})
         self.assertEqual(0, armed.returncode, armed.stdout + armed.stderr)
-        self.assertRegex(armed.stdout, r"\[PASS\] module-alone \[[0-9.]+s\]: 3 module\(s\) alone under unittest from ")
-        self.assertEqual(["loaded"], log.read_text(encoding="utf-8").splitlines() if log.exists() else [],
-                         "the partition's collect, and nothing else, should load the lane's plugin")
+        self.assertRegex(armed.stdout, phases)
+        self.assertEqual(["loaded lane_outer_plugin", "loaded lane_outer_second"],
+                         sorted(log.read_text(encoding="utf-8").splitlines()) if log.exists() else [],
+                         "the partition's collect, and nothing else, should load the lane's plugins")
         log.unlink(missing_ok=True)
         # the control: the same fixture with no PYTEST_PLUGINS at all is green and loads nothing
         bare = self._gate("--boundary", "release", "--only", "module-alone", root=root, env=given)
         self.assertEqual(0, bare.returncode, bare.stdout + bare.stderr)
-        self.assertRegex(bare.stdout, r"\[PASS\] module-alone \[[0-9.]+s\]: 3 module\(s\) alone under unittest from ")
+        self.assertRegex(bare.stdout, phases)
         self.assertEqual("", log.read_text(encoding="utf-8") if log.exists() else "")
 
     @live_repository
