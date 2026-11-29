@@ -42,6 +42,32 @@ LAND = ("import runpy, sys\n"
         f"lanes.COMMIT_TIMEOUT = {BOUND}\n"
         "sys.argv = [sys.argv[2], *sys.argv[3:]]\n"
         "runpy.run_path(sys.argv[0], run_name='__main__')\n")
+#: how long WATCHED holds back each `arm`, in seconds: a kill sent in that window, after the
+#: command has started and before the watchdog holds its group id, leaves the command running
+HOLD = 0.5
+#: a prelude that wraps `lanes._watchdog` in the process it starts, the watchdog itself real:
+#: each `arm(pgid)` waits HOLD seconds, hands the group id over through the real `arm`, and only
+#: then writes it to `armed.<pgid>`, which `_pid` reads, in the directory `sys.argv[2]` named
+#: when the prelude ran (kept, as the code after it may rewrite `sys.argv`); `sys.argv[1]` is
+#: the scripts directory
+WATCHED = ("import contextlib, os, sys, time\n"
+           "sys.path.insert(0, sys.argv[1])\n"
+           "from lib import lanes\n"
+           "real, marks = lanes._watchdog, sys.argv[2]\n"
+           "@contextlib.contextmanager\n"
+           "def watched(*args, **kwargs):\n"
+           "    with real(*args, **kwargs) as arm:\n"
+           "        def armed(pgid):\n"
+           f"            time.sleep({HOLD})\n"
+           "            arm(pgid)\n"
+           "            with open(os.path.join(marks, f'armed.{pgid}'), 'w') as out:\n"
+           "                out.write(f'{pgid}\\n')\n"
+           "        yield armed\n"
+           "lanes._watchdog = watched\n")
+#: `sprint.py` run as a command under WATCHED: `sys.argv[3]` is the script, the rest its arguments
+WATCHED_SPRINT = WATCHED + ("import runpy\n"
+                            "sys.argv = [sys.argv[3], *sys.argv[4:]]\n"
+                            "runpy.run_path(sys.argv[0], run_name='__main__')\n")
 
 
 def _running(pid: int) -> bool:
@@ -179,20 +205,26 @@ class LandCommitTimeoutKillsHooksTests(base._LaneFixture):
         os.kill(os.getpid(), signal.SIGINT)
 
     def test_a_land_stopped_while_the_hook_runs_leaves_neither_running(self) -> None:
-        """MUTANT: `_bounded` runs the commit with no watchdog. `lane land` stopped as a group
-        (a `timeout` around it, a harness ending the command) dies by the SIGTERM, and the
-        commit's own session kept its hook and the hook's child out of that group's reach."""
+        """MUTANT: `_bounded` runs the commit with no watchdog: none is handed the hook's group,
+        so the wait for `armed.<pgid>` times out. `lane land` stopped as a group (a `timeout`
+        around it, a harness ending the command) dies by the SIGTERM, and the commit's own
+        session kept its hook and the hook's child out of that group's reach. MUTANT: the land
+        is stopped once the hook's child has started, not once the commit's watchdog is armed
+        (no wait for `armed.<pgid>`): WATCHED holds the arm back HOLD seconds, so the watchdog
+        reads end-of-file with no group id and the hook runs on."""
         self._stage("src/a.py", "A = 2\n")
         self._hand_in()
         land = subprocess.Popen(
-            [sys.executable, "-B", str(base.SPRINT), "lane", "land", "--worktree", str(self.wt),
-             "--units", A, "--root", str(self.root)], cwd=str(self.root), env=self._env(),
+            [sys.executable, "-B", "-c", WATCHED_SPRINT, str(base.SCRIPTS), str(self.dir),
+             str(base.SPRINT), "lane", "land", "--worktree", str(self.wt), "--units", A,
+             "--root", str(self.root)], cwd=str(self.root), env=self._env(),
             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
         self.addCleanup(_sigkill, land.pid)
         deadline = time.monotonic() + 60
         while not (self.dir / "child.pid").exists() and time.monotonic() < deadline:
             time.sleep(0.02)
         hook, child = self._pid("hook.pid"), self._pid("child.pid")
+        self._pid(f"armed.{os.getpgid(hook)}")
         os.killpg(land.pid, signal.SIGTERM)
         self.assertEqual(-signal.SIGTERM, land.wait(30), "the land outlived its own stop")
         self.assertFalse(_outlives(hook, 5.0), "the commit-msg hook outlived the stopped land")
@@ -217,22 +249,24 @@ class LandCommitTimeoutKillsHooksTests(base._LaneFixture):
 
     def test_the_watchdog_gives_the_group_the_bound_s_own_grace(self) -> None:
         """MUTANT: the watchdog is started with KILL_GRACE whatever grace `_bounded` was handed.
-        This process killed outright while the command runs, the watchdog's SIGTERM leaves a
-        member three seconds to stop, more than KILL_GRACE and less than the grace given."""
+        This process killed outright while the command runs, once the watchdog holds the
+        command's group id, the watchdog's SIGTERM leaves a member three seconds to stop, more
+        than KILL_GRACE and less than the grace given. MUTANT: the runner is killed once the
+        command has written `hook.pid`, not once the watchdog is armed (no wait for
+        `armed.<pgid>`): WATCHED holds the arm back HOLD seconds, so the watchdog reads
+        end-of-file with no group id and leaves the command running."""
         marker = self.dir / "stopped"
         script = (f"trap 'sleep 3; echo stopped > \"{marker}\"; exit 0' TERM; "
                   f"echo $$ > \"{self.dir}/hook.pid\"; sleep 300 & wait")
-        runner = ("import subprocess, sys\n"
-                  "sys.path.insert(0, sys.argv[1])\n"
-                  "from lib import lanes\n"
-                  "lanes._bounded(['sh', '-c', sys.argv[2]], 600, 6)\n")
-        held = subprocess.Popen([sys.executable, "-B", "-c", runner, str(base.SCRIPTS), script],
-                                env=self._env())
+        runner = WATCHED + "lanes._bounded(['sh', '-c', sys.argv[3]], 600, 6)\n"
+        held = subprocess.Popen([sys.executable, "-B", "-c", runner, str(base.SCRIPTS),
+                                 str(self.dir), script], env=self._env())
         self.addCleanup(_sigkill, held.pid)
         deadline = time.monotonic() + 30
         while not (self.dir / "hook.pid").exists() and time.monotonic() < deadline:
             time.sleep(0.02)
         hook = self._pid("hook.pid")
+        self._pid(f"armed.{os.getpgid(hook)}")
         held.kill()
         held.wait(10)
         self.assertFalse(_outlives(hook, 10.0), "the watchdog left the command running")
