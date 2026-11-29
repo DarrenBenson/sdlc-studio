@@ -43,10 +43,10 @@ D0545.
 
 ## What is owed
 
-- **The tag:** D0639 lets the delegate tag v6.5.0 once `gate.py --release`, `release_cut.py
-  record-green` and `tag-check` pass on the commit that carries the regenerated evidence page and
-  the 6.5.0 evidence pack. The release workflow publishes the archives. The site deploy is the
-  operator's.
+- **Nothing for the release itself: v6.5.0 is tagged and published** (2026-11-29, on 288f0820f,
+  under D0639). `gate.py --release` was green and recorded, CI was green and `tag-check` passed
+  there. The tag push's release boundary was green, and the release workflow published the tar.gz
+  and zip with their checksums. The site deploy is the operator's.
 - **Handed over, none stop-ship:** BG1786 and BG1787 (Low), and CR0758, whose placement is the
   operator's to rule. RFC0069's index row waits on the operator's ruling on it.
 - **The 49 open Lows** are triaged to v6.6 and listed by id on `docs/known-issues.md`: the 48
