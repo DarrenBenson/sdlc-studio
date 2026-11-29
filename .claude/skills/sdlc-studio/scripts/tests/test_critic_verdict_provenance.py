@@ -389,25 +389,31 @@ class VerdictProvenanceTests(unittest.TestCase):
 
     def test_a_same_project_reviewer_resolves_from_its_own_folder(self) -> None:
         """AC5. The session lies under B's own folder, where r1 wrote the file, and a decoy of
-        the same session id under A's folder, where agent x9 wrote it. MUTANT: the other
-        projects' folders read ahead of the repository's own (the row names x9)."""
+        the same session id under A's folder, where agent x9 wrote it. The temporary folder's
+        name, which `record` prints, holds `-x9-`, so the decoy's absence is read from the
+        output's own words, `agent x9`, never from the bare id. MUTANT: the other projects'
+        folders read ahead of the repository's own (the row names x9)."""
         from lib import run_state  # noqa: PLC0415 - the store's own folder naming
-        with tempfile.TemporaryDirectory() as d:
+        x9 = "x9"
+        with tempfile.TemporaryDirectory(prefix=f"tmp-{x9}-") as d:
             base = Path(d)
             root, cwd, home, store, argv, written = self._briefed(base)
             path = Path(argv[argv.index("--from-verdict") + 1])
             folder_a = store / run_state.harness_project_slug(base / "proj-a")
             decoy = _Transcripts(folder_a, base / "proj-a")
             decoy.said(None, "00:00", "run the review")
-            decoy.said("x9", "00:06", f"Review it. Verdict file: {path}")
-            decoy.tool("x9", "00:08", "Write", file_path=str(path), content=written)
+            decoy.said(x9, "00:06", f"Review it. Verdict file: {path}")
+            decoy.tool(x9, "00:08", "Write", file_path=str(path), content=written)
             decoy.flush()
             _session(store / run_state.harness_project_slug(root), root, path, written).flush()
             out = self._recorded(cwd, root, argv, _store_env(home))
             self.assertEqual(_cell(written.encode(), path, f"session:{SESSION}", "agent:r1"),
                              critic.read_verdicts(root)[-1]["source"])
             self.assertNotIn("another project", out)
-            self.assertNotIn("x9", out)
+            # the printed path holds the decoy's id, so a bare-id check here would always fail
+            self.assertIn(f"-{x9}-", out)
+            self.assertNotIn(f"agent {x9}", out)
+            self.assertIn("written by agent r1", out)
             # The repository's own folder holding only the session's subagents still holds the
             # session: read there, not from the decoy. MUTANT: a folder chosen by its main
             # thread's transcript alone.
