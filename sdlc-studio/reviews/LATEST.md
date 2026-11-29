@@ -36,9 +36,10 @@ D0545.
   BG1777 to BG1785 and BG1788, filed and fixed during the run. BG1789 (the evidence pack's
   Verify-line code span), BG1790 (a nested rehearsal run that timed out and turned CI red),
   BG1791 (the release boundary's module-alone lane handed the noise gate's pytest plugin to the
-  modules it runs under unittest, and refused the tag push) and BG1792 (two watchdog tests killed
-  the lane before its watchdog was armed) were filed and fixed after the sign, before the tag, as
-  BG1506 was for 6.4.0.
+  modules it runs under unittest, and refused the tag push), BG1792 (two watchdog tests killed
+  the lane before its watchdog was armed) and BG1794 (a provenance test read a decoy's two-letter
+  id out of a random temporary path and turned CI red) were filed and fixed after the sign,
+  before the tag, as BG1506 was for 6.4.0.
 
 ## What is owed
 
@@ -68,6 +69,10 @@ D0545.
 - A shell Verify line that runs this suite's pytest ran its test a second time, nested, inside
   the release-verify check, and a 100-second rehearsal timed out there on a loaded CI runner
   (BG1790). The check now asks such a line only whether it still selects a test.
+- A test that asserts a short id is absent from output that prints a temporary path fails at
+  random when the path happens to contain it (BG1794, CI run 46224468480). Assert on the words
+  that would name it. `gate.py --red-run` files the bug itself only when the failed test is given
+  as a path node id.
 - Commit a close's paperwork before closing again, since the close refuses an uncommitted change
   to a file a batch unit declares. Then sign, and commit any other paperwork after the sign,
   because the sign hashes the working tree.

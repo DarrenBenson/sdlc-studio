@@ -8,12 +8,12 @@
 | --- | --- |
 | Open | 49 |
 | In Progress | 0 |
-| Fixed | 1274 |
+| Fixed | 1275 |
 | Verified | 0 |
 | Closed | 88 |
 | Won't Fix | 324 |
 | Superseded | 58 |
-| **Total** | **1793** |
+| **Total** | **1794** |
 
 ## All Bugs
 
@@ -869,6 +869,7 @@
 | [BG1791](BG1791-the-release-boundary-s-module-alone-lane-hands.md) | The release boundary's module-alone lane hands the green-run noise gate's pytest plugin to every module it runs under unittest, so two modules go red and every tag push is refused | Fixed | High | 2026-11-29 | 2026-11-29 |
 | [BG1792](BG1792-two-watchdog-tests-in-test-lane-land-commit.md) | Two watchdog tests in `test_lane_land_commit_timeout_group` kill the lane once the hook has started, before the watchdog is armed, so under load the watchdog never fires and they read red | Fixed | Low | 2026-11-29 | 2026-11-29 |
 | [BG1793](BG1793-lib-lanes-py-bounded-arms-its-watchdog-only.md) | lib/lanes.py `_bounded` arms its watchdog only after Popen returns, so a lane process that dies between the two leaves the command it started running | Open | Low | 2026-11-29 | 2026-11-29 |
+| [BG1794](BG1794-ci-run-46224468480-is-red-on-claude-skills.md) | CI run 46224468480 is red on `.claude/skills/sdlc-studio/scripts/tests/test_critic_verdict_provenance.py`::VerdictProvenanceTests::`test_a_same_project_reviewer_resolves_from_its_own_folder` | Fixed | High | 2026-11-29 | 2026-11-29 |
 
 ## Archived Releases
 

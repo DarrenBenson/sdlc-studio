@@ -1,0 +1,70 @@
+{
+  "unit": "BG1794",
+  "digest": "467ec8a1ce33b29b at 40203ba2122a",
+  "report": "sdlc-studio/.local/lane/landed/agent-a20af855c96e9a7e7/BG1794-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "the decoy's absence checked as the bare id again, the defect itself",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_critic_verdict_provenance.py",
+      "old": "self.assertNotIn(f\"agent {x9}\", out)",
+      "new": "self.assertNotIn(x9, out)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_critic_verdict_provenance.py::VerdictProvenanceTests::test_a_same_project_reviewer_resolves_from_its_own_folder",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the temporary folder given no prefix holding the decoy's id",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_critic_verdict_provenance.py",
+      "old": "tempfile.TemporaryDirectory(prefix=f\"tmp-{x9}-\")",
+      "new": "tempfile.TemporaryDirectory()",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_critic_verdict_provenance.py::VerdictProvenanceTests::test_a_same_project_reviewer_resolves_from_its_own_folder",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the decoy's sentence asserted present instead of absent",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_critic_verdict_provenance.py",
+      "old": "self.assertNotIn(f\"agent {x9}\", out)",
+      "new": "self.assertIn(f\"agent {x9}\", out)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_critic_verdict_provenance.py::VerdictProvenanceTests::test_a_same_project_reviewer_resolves_from_its_own_folder",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the positive control on r1's sentence inverted",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_critic_verdict_provenance.py",
+      "old": "self.assertNotIn(f\"agent {x9}\", out)\n            self.assertIn(\"written by agent r1\", out)",
+      "new": "self.assertNotIn(f\"agent {x9}\", out)\n            self.assertNotIn(\"written by agent r1\", out)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_critic_verdict_provenance.py::VerdictProvenanceTests::test_a_same_project_reviewer_resolves_from_its_own_folder",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the printed path's decoy id asserted absent",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_critic_verdict_provenance.py",
+      "old": "self.assertIn(f\"-{x9}-\", out)",
+      "new": "self.assertNotIn(f\"-{x9}-\", out)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_critic_verdict_provenance.py::VerdictProvenanceTests::test_a_same_project_reviewer_resolves_from_its_own_folder",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the decoy id set to the briefed reviewer's, r1",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_critic_verdict_provenance.py",
+      "old": "x9 = \"x9\"",
+      "new": "x9 = \"r1\"",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_critic_verdict_provenance.py::VerdictProvenanceTests::test_a_same_project_reviewer_resolves_from_its_own_folder",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the decoy id emptied",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_critic_verdict_provenance.py",
+      "old": "x9 = \"x9\"",
+      "new": "x9 = \"\"",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_critic_verdict_provenance.py::VerdictProvenanceTests::test_a_same_project_reviewer_resolves_from_its_own_folder",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}
