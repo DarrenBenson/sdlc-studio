@@ -5090,7 +5090,8 @@ class ModuleAloneLaneTests(unittest.TestCase):
     the lane was given; give them an empty one; strip it from the gate's own environment before
     the collect; delete it unguarded; rebuild the children's environment from an allow-list;
     strip it in every descendant through a sitecustomize; strip only the last of the entries it
-    names; hand the serial-phase children the gate's own environment."""
+    names; pop it only when it names more than one plugin; hand the serial-phase children the
+    gate's own environment."""
 
     def _gate(self, *extra, root, env=None):
         import subprocess  # noqa: PLC0415
@@ -5181,8 +5182,9 @@ class ModuleAloneLaneTests(unittest.TestCase):
         # outer/ and inner/ sit outside the tests directory, so the collect never imports them
         outer, inner = root / "outer", root / "inner"
         outer.mkdir(); inner.mkdir()
-        # two plugins importable only from the gate's own PYTHONPATH, each logging its import: the
-        # lane is armed with both, the way a wrapper appends its own plugin to an operator's
+        # two plugins importable only from the gate's own PYTHONPATH, each logging its import. The
+        # lane is armed with the first alone, the shape a wrapper arms when no operator value is
+        # exported, then with both, the shape it arms when it appends its own to an operator's
         for name in ("lane_outer_plugin", "lane_outer_second"):
             (outer / f"{name}.py").write_text(
                 "import pathlib\n"
@@ -5225,14 +5227,16 @@ class ModuleAloneLaneTests(unittest.TestCase):
         given.update(MODULE_ALONE_SENTINEL="kept", PYTHONPATH=str(outer))
         phases = r"\[PASS\] module-alone \[[0-9.]+s\]: 3 module\(s\) alone under unittest from .*: 2 in the " \
                  r"parallel phase on [0-9]+ workers, 1 in the serial phase after it \(test_o_no_plugins\)"
-        armed = self._gate("--boundary", "release", "--only", "module-alone", root=root,
-                           env={**given, "PYTEST_PLUGINS": "lane_outer_plugin,lane_outer_second"})
-        self.assertEqual(0, armed.returncode, armed.stdout + armed.stderr)
-        self.assertRegex(armed.stdout, phases)
-        self.assertEqual(["loaded lane_outer_plugin", "loaded lane_outer_second"],
-                         sorted(log.read_text(encoding="utf-8").splitlines()) if log.exists() else [],
-                         "the partition's collect, and nothing else, should load the lane's plugins")
-        log.unlink(missing_ok=True)
+        for plugins in (["lane_outer_plugin"], ["lane_outer_plugin", "lane_outer_second"]):
+            armed = self._gate("--boundary", "release", "--only", "module-alone", root=root,
+                               env={**given, "PYTEST_PLUGINS": ",".join(plugins)})
+            self.assertEqual(0, armed.returncode, f"armed with {plugins}: {armed.stdout}{armed.stderr}")
+            self.assertRegex(armed.stdout, phases, f"armed with {plugins}")
+            self.assertEqual([f"loaded {p}" for p in plugins],
+                             sorted(log.read_text(encoding="utf-8").splitlines()) if log.exists() else [],
+                             f"armed with {plugins}: the partition's collect, and nothing else, should load "
+                             "the lane's plugins")
+            log.unlink(missing_ok=True)
         # the control: the same fixture with no PYTEST_PLUGINS at all is green and loads nothing
         bare = self._gate("--boundary", "release", "--only", "module-alone", root=root, env=given)
         self.assertEqual(0, bare.returncode, bare.stdout + bare.stderr)
