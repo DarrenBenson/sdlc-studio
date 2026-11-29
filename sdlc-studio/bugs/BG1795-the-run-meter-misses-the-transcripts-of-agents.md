@@ -1,0 +1,42 @@
+# BG1795: The run meter misses the transcripts of agents a Workflow spawns
+
+> **Status:** Open
+> **Severity:** Low
+> **Points:** 2
+> **Affects:** .claude/skills/sdlc-studio/scripts/lib/run_state.py, .claude/skills/sdlc-studio/scripts/lib/cost_anatomy.py, .claude/skills/sdlc-studio/scripts/lib/verdict_provenance.py, .claude/skills/sdlc-studio/scripts/tests/test_meter_workflow_agents.py, changelog.d/, .claude/skills/sdlc-studio/scripts/tests/test_run_state.py, .claude/skills/sdlc-studio/scripts/tests/test_cost_anatomy.py
+> **Escaped:** yes
+> **Shipped-in:** v6.5.0
+> **Evidence:** Independent recount of session acd73b30 on 2026-11-29: 1,550 transcripts, 245 of them under `subagents/workflows/wf_fe1e3fc5-85d`/; run 28's window recounted to the cent ($681.72) because no workflow ran inside it
+> **Created:** 2026-11-29
+> **Created-by:** sdlc-studio file
+> **Raised-by:** sdlc-studio; agent; v1
+> **Raised-in-batch:** none open - raised outside a delivery batch, 2026-11-29T11:52:32Z
+
+## Summary
+
+Claude Code writes the transcript of each agent its Workflow tool spawns one folder below the session's subagents folder, at `subagents/workflows/<run id>/agent-*.jsonl`. The run meter (`run_state._collect`), the unit reader beside it, the cost-by-role anatomy (`cost_anatomy`) and verdict provenance read `subagents/agent-*.jsonl` only, so a run that drives agents through a Workflow reads short by their whole spend and says nothing, where the meter's own rule is that a short figure is the expensive failure. Seen on 2026-11-29 by an independent recount of this repository's session: it holds 245 such transcripts (one workflow on 2026-11-17, 1,520 calls, $142.86 at list prices). None fell inside a run's window, so no signed figure is wrong; the skill's own commands do not spawn Workflow agents, which is why this is Low.
+
+## Steps to Reproduce
+
+1. In a fixture session folder put one agent transcript at `subagents/agent-a1.jsonl` and one at `subagents/workflows/wf_x/agent-a2.jsonl`, each with one usage record under its own message id.
+2. Read the session with `run_state.session_tokens` and with `sprint cost --anatomy`.
+3. Both readings count a1's tokens and not a2's.
+
+## Proposed Fix
+
+Read `subagents/**/agent-*.jsonl` at every site that globs the subagents folder, still once per message id, and count a workflow agent under its own role in the anatomy. Test a nested transcript beside a flat one, with a positive control that the flat-only fixture reads as before.
+
+## Root Cause
+
+_Not yet written: why this defect got through the review of the unit that shipped it, and what would have caught it._
+
+## Acceptance Criteria
+
+- [ ] **AC1** The behaviour described is corrected: Claude Code writes the transcript of each agent its Workflow tool spawns one folder below the session's subagents folder, at `subagents/workflows/<run...
+- [ ] **AC2** The proposed fix lands, pinned by a test: Read `subagents/**/agent-*.jsonl` at every site that globs the subagents folder, still once per message id, and count a workflow agent under its own role in...
+
+## Revision History
+
+| Date | Author | Change |
+| --- | --- | --- |
+| 2026-11-29 | sdlc-studio | Filed |
