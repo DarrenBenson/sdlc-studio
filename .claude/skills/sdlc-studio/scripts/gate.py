@@ -1058,14 +1058,21 @@ def _module_alone(root: str) -> dict:
                           f"because a partition read as empty would run the marked modules beside the others"}
     serial = {Path(ln.split("::", 1)[0]).stem for ln in collect.stdout.splitlines() if "::" in ln}
     serial &= set(modules)
-    # EXACTLY the hook's environment: `tools/skill-tests.sh` exports the tests directory as a
-    # path RELATIVE to the root it runs from, and one module (`test_repo_hygiene`) is green under
-    # that form and red under an absolute one - the first cut of this lane refused every push
-    # from this clone on that difference alone.
+    # The hook's environment, less `PYTEST_PLUGINS` (below): `tools/skill-tests.sh` exports the
+    # tests directory as a path RELATIVE to the root it runs from, and one module
+    # (`test_repo_hygiene`) is green under that form and red under an absolute one - the first
+    # cut of this lane refused every push from this clone on that difference alone.
     env = dict(os.environ)
     env["PYTHONPATH"] = (str(tests_dir.relative_to(root))
                          + (os.pathsep + env["PYTHONPATH"] if env.get("PYTHONPATH") else ""))
     env.pop("PYTEST_CURRENT_TEST", None)
+    # A pytest plugin named in `PYTEST_PLUGINS` never loads under unittest, so one that removes
+    # its own arming as pytest loads it never does; a nested pytest a test starts with a
+    # `PYTHONPATH` of its own inherits a plugin it may not be able to import and exits on the
+    # ImportError. Only the children's copy loses it: the collect above, a pytest process, keeps
+    # the plugins the lane was given, and a test that names a plugin for its own nested pytest
+    # still sets it there.
+    env.pop("PYTEST_PLUGINS", None)
 
     # A hung module must name itself, never hang the push: half an hour per module by default,
     # an operator knob for a slower machine

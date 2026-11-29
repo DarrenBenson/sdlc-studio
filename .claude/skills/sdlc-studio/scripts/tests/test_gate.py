@@ -5086,13 +5086,16 @@ class ModuleAloneLaneTests(unittest.TestCase):
     failing module without its failure line; run each module from the tests directory instead
     of --root; run the modules serially; ignore the serial_only marker; read the marker by a
     source scan; drop the no-output fallback; name the LAST failure line; read a failed collect
-    as an empty partition; export an absolute PYTHONPATH."""
+    as an empty partition; export an absolute PYTHONPATH; hand the children the PYTEST_PLUGINS
+    the lane was given; give them an empty one; strip it from the gate's own environment before
+    the collect; delete it unguarded; rebuild the children's environment from an allow-list;
+    strip it in every descendant through a sitecustomize."""
 
-    def _gate(self, *extra, root):
+    def _gate(self, *extra, root, env=None):
         import subprocess  # noqa: PLC0415
         scripts = pathlib.Path(__file__).resolve().parents[1]
         return subprocess.run([sys.executable, str(scripts / "gate.py"), "--root", str(root), *extra],
-                              capture_output=True, text=True, timeout=600, check=False)
+                              capture_output=True, text=True, timeout=600, check=False, env=env)
 
     def _fixture(self) -> pathlib.Path:
         root = pathlib.Path(tempfile.mkdtemp(prefix="module_alone_")); self.addCleanup(_shutil.rmtree, root, True)
@@ -5163,6 +5166,69 @@ class ModuleAloneLaneTests(unittest.TestCase):
             "        self.fail('red in the serial phase')\n",
             encoding="utf-8")
         return root
+
+    def test_a_nested_pytest_is_not_handed_the_plugins_the_lane_was_given(self) -> None:
+        """The lane's unittest children get no PYTEST_PLUGINS: a pytest plugin named there never
+        loads under unittest, so a nested pytest a test starts with a PYTHONPATH of its own would
+        inherit a plugin it cannot import. A plugin a test names for its own nested pytest still
+        loads, and the partition's collect, a pytest process, still loads the lane's plugin."""
+        root = pathlib.Path(tempfile.mkdtemp(prefix="module_alone_plugins_")); self.addCleanup(_shutil.rmtree, root, True)
+        tests = root / ".claude" / "skills" / "sdlc-studio" / "scripts" / "tests"
+        tests.mkdir(parents=True)
+        (root / "sdlc-studio").mkdir()
+        # outer/ and inner/ sit outside the tests directory, so the collect never imports them
+        outer, inner = root / "outer", root / "inner"
+        outer.mkdir(); inner.mkdir()
+        # a plugin importable only from the gate's own PYTHONPATH, logging each import
+        (outer / "lane_outer_plugin.py").write_text(
+            "import pathlib\n"
+            "with open(pathlib.Path(__file__).resolve().parents[1] / 'outer-loads.log', 'a') as fh:\n"
+            "    fh.write('loaded\\n')\n", encoding="utf-8")
+        (inner / "test_plain.py").write_text("def test_plain():\n    pass\n", encoding="utf-8")
+        (inner / "inner_plugin.py").write_text("", encoding="utf-8")
+        (inner / "test_needs_plugin.py").write_text(
+            "import sys\n\ndef test_plugin_loaded():\n    assert 'inner_plugin' in sys.modules\n", encoding="utf-8")
+        # the nested pytest's last line leads the message: the lane names a module by its first
+        # `...Error` line, and the ImportError is the nested pytest's last
+        nested = (
+            "import os, subprocess, sys, unittest\n"
+            "INNER = os.path.join(os.getcwd(), 'inner')\n\n"
+            "def nested(target, env):\n"
+            "    r = subprocess.run([sys.executable, '-B', '-m', 'pytest', '-q', '-p', 'no:cacheprovider',\n"
+            "                        os.path.join(INNER, target)], env=env, capture_output=True, text=True, check=False)\n"
+            "    return r.returncode, next((ln for ln in reversed((r.stdout + r.stderr).splitlines()) if ln.strip()), 'no output')\n\n")
+        # a nested pytest with a PYTHONPATH of its own, replacing the inherited one
+        (tests / "test_n_nested.py").write_text(
+            nested + "class T(unittest.TestCase):\n    def test_own_path(self):\n"
+            "        rc, last = nested('test_plain.py', {**os.environ, 'PYTHONPATH': INNER})\n"
+            "        self.assertEqual(0, rc, last)\n", encoding="utf-8")
+        # the child's own environment: no PYTEST_PLUGINS, and a variable the gate was given kept
+        (tests / "test_o_no_plugins.py").write_text(
+            "import os, unittest\n\nclass T(unittest.TestCase):\n    def test_env(self):\n"
+            "        self.assertIsNone(os.environ.get('PYTEST_PLUGINS'))\n"
+            "        self.assertEqual('kept', os.environ.get('MODULE_ALONE_SENTINEL'))\n", encoding="utf-8")
+        # a test naming a plugin for its own nested pytest, on the inherited path PREPENDED, so
+        # anything the lane put on that path reaches the nested pytest too
+        (tests / "test_p_own_plugin.py").write_text(
+            nested + "class T(unittest.TestCase):\n    def test_own_plugin(self):\n"
+            "        path = INNER + (os.pathsep + os.environ['PYTHONPATH'] if os.environ.get('PYTHONPATH') else '')\n"
+            "        rc, last = nested('test_needs_plugin.py', {**os.environ, 'PYTHONPATH': path, 'PYTEST_PLUGINS': 'inner_plugin'})\n"
+            "        self.assertEqual(0, rc, last)\n", encoding="utf-8")
+        log = root / "outer-loads.log"
+        given = {k: v for k, v in os.environ.items() if k != "PYTEST_PLUGINS"}
+        given.update(MODULE_ALONE_SENTINEL="kept", PYTHONPATH=str(outer))
+        armed = self._gate("--boundary", "release", "--only", "module-alone", root=root,
+                           env={**given, "PYTEST_PLUGINS": "lane_outer_plugin"})
+        self.assertEqual(0, armed.returncode, armed.stdout + armed.stderr)
+        self.assertRegex(armed.stdout, r"\[PASS\] module-alone \[[0-9.]+s\]: 3 module\(s\) alone under unittest from ")
+        self.assertEqual(["loaded"], log.read_text(encoding="utf-8").splitlines() if log.exists() else [],
+                         "the partition's collect, and nothing else, should load the lane's plugin")
+        log.unlink(missing_ok=True)
+        # the control: the same fixture with no PYTEST_PLUGINS at all is green and loads nothing
+        bare = self._gate("--boundary", "release", "--only", "module-alone", root=root, env=given)
+        self.assertEqual(0, bare.returncode, bare.stdout + bare.stderr)
+        self.assertRegex(bare.stdout, r"\[PASS\] module-alone \[[0-9.]+s\]: 3 module\(s\) alone under unittest from ")
+        self.assertEqual("", log.read_text(encoding="utf-8") if log.exists() else "")
 
     @live_repository
     def test_the_push_boundary_runs_every_module_alone_and_names_the_one_that_fails(self) -> None:
