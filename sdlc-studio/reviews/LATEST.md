@@ -34,8 +34,11 @@ D0545.
 - **The person owns the PRD and the PVD** (US1339, US1340).
 - **Bugs fixed in their own unit:** BG1764, BG1765, BG1768, BG1772 and BG1773 in the batch, and
   BG1777 to BG1785 and BG1788, filed and fixed during the run. BG1789 (the evidence pack's
-  Verify-line code span) and BG1790 (a nested rehearsal run that timed out and turned CI red)
-  were filed and fixed after the sign, before the tag, as BG1506 was for 6.4.0.
+  Verify-line code span), BG1790 (a nested rehearsal run that timed out and turned CI red),
+  BG1791 (the release boundary's module-alone lane handed the noise gate's pytest plugin to the
+  modules it runs under unittest, and refused the tag push) and BG1792 (two watchdog tests killed
+  the lane before its watchdog was armed) were filed and fixed after the sign, before the tag, as
+  BG1506 was for 6.4.0.
 
 ## What is owed
 
@@ -45,7 +48,8 @@ D0545.
   operator's.
 - **Handed over, none stop-ship:** BG1786 and BG1787 (Low), and CR0758, whose placement is the
   operator's to rule. RFC0069's index row waits on the operator's ruling on it.
-- **The 48 open Lows** are triaged to v6.6 and listed by id on `docs/known-issues.md`.
+- **The 49 open Lows** are triaged to v6.6 and listed by id on `docs/known-issues.md`: the 48
+  at the cut and BG1793, the watchdog-arming window BG1792's review found in `lib/lanes.py`.
 
 ## Learned the hard way
 
@@ -57,6 +61,10 @@ D0545.
   and the push boundary refused it on US0220's skip test (BG1788).
 - Lint a generated release page before its commit: the 6.5.0 evidence pack nested a Verify
   line's own code span inside its wrapper, and tag-check refuses a hand-edited pack (BG1789).
+- The tag push runs a third gate, the release boundary (the full suite and every module alone
+  under unittest), which neither the push gate nor `gate.py --release` runs. Rehearse it on the
+  candidate before the tag with `bash tools/remote-gate.sh push --commit <sha> --boundary
+  release`. Its first run refused v6.5.0 on BG1791, the cause BG1514 had read as load at 6.4.0.
 - A shell Verify line that runs this suite's pytest ran its test a second time, nested, inside
   the release-verify check, and a 100-second rehearsal timed out there on a loaded CI runner
   (BG1790). The check now asks such a line only whether it still selects a test.

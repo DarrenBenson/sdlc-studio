@@ -3009,6 +3009,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   rest of the line rendered as loose text, and markdownlint refused the pack (MD038), as it
   refused the 6.5.0 pack. A Verify line with no backtick keeps its single-backtick span, so the
   committed 6.4.0 pack rebuilds byte for byte.
+- `gate.py --boundary release`'s `module-alone` lane no longer passes the `PYTEST_PLUGINS` it was
+  started with to the test modules it runs under unittest. The boundary can run under a wrapper
+  that arms a pytest plugin through `PYTEST_PLUGINS` and `PYTHONPATH`, a plugin that removes its
+  own arming when a pytest loads it. Before, that plugin never loaded under unittest, so it never
+  removed its arming, and a test that started its own pytest with a `PYTHONPATH` of its own
+  inherited a plugin that pytest could not import. The lane's `[FAIL] module-alone` line named
+  each red module with the first error line of its first failing test, which carried that
+  `ImportError: Error importing plugin "<name>"` or was an assertion of the test's own. Two
+  modules went red that way, and the lane refused every release tag push whose boundary ran under
+  such a wrapper. If you export `PYTEST_PLUGINS` in your shell, it no longer reaches a pytest a
+  test starts under `module-alone`: a test that needs a plugin there names it in that pytest's own
+  environment, and keeps it.
 
 ## [6.4.0] - 2026-11-16
 

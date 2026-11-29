@@ -91,8 +91,9 @@ buy honestly.
 | `BG1757` | Low | A commit can stage a review-ledger row whose ruling cites a decision the commit does not carry |
 | `BG1786` | Low | Two `sprint lane return --agent` calls for one agent transcript count its priced spend twice in the run |
 | `BG1787` | Low | After a release cut folds the last fragment, the changelog.d directory leaves the tree and the fragment check passes every commit until a fragment... |
+| `BG1793` | Low | lib/lanes.py `_bounded` arms its watchdog only after Popen returns, so a lane process that dies between the two leaves the command it started running |
 
-48 findings: 0 Medium, 48 Low.
+49 findings: 0 Medium, 49 Low.
 
 ## Not carried
 
