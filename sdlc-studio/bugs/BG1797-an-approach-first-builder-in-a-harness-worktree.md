@@ -3,7 +3,7 @@
 > **Status:** Open
 > **Severity:** Low
 > **Points:** 2
-> **Affects:** .claude/skills/sdlc-studio/scripts/sprint.py, .claude/skills/sdlc-studio/scripts/lib/lanes.py, .claude/skills/sdlc-studio/help/sprint.md, .claude/skills/sdlc-studio/scripts/tests/test_approach_note_survives_worktree.py, .claude/skills/sdlc-studio/scripts/tests/test_sprint.py, changelog.d/BG1797.md
+> **Affects:** .claude/skills/sdlc-studio/scripts/sprint.py, .claude/skills/sdlc-studio/scripts/lib/lanes.py, .claude/skills/sdlc-studio/help/sprint.md, .claude/skills/sdlc-studio/scripts/tests/test_approach_note_survives_worktree.py, .claude/skills/sdlc-studio/scripts/tests/test_sprint.py, .claude/skills/sdlc-studio/scripts/tests/test_solution_review_lane_brief.py, .claude/skills/sdlc-studio/scripts/tests/test_solution_review_panel_relay.py, .claude/skills/sdlc-studio/scripts/tests/test_solution_review_land.py, changelog.d/BG1797.md
 > **Evidence:** RUN-01M8P5VR, unit US1354, 2026-11-30: worktree .claude/worktrees/agent-a17ad20c72e724c0a absent from `git worktree list` after the approach hand-back; `critic.py approach panel` refused 'the note ... names no file'.
 > **Created:** 2026-11-30
 > **Created-by:** sdlc-studio file
@@ -27,28 +27,28 @@ Keep the approach hand-in where the harness does not clean it: have the approach
 
 ## Acceptance Criteria
 
-### AC1: the approach-first brief names a note path that outlives the builder's worktree
+### AC1: the approach-first brief names a hand-in place that outlives the builder's worktree
 
 - **Given** an open run whose batch holds a unit `review.solution_review` names
 - **When** `sprint.py lane brief --units <id>` prints its brief
-- **Then** the approach section tells the builder to write the note and HANDOFF.md to the main
-  checkout's `sdlc-studio/.local/lane/` by absolute path, not to a path inside the builder's own
-  worktree, and a unit the setting does not name gets no such section
-- **Fails on:** HEAD, whose brief names `sdlc-studio/.local/lane/<id>-approach.md` relative to the
-  builder's worktree, which the harness removes with the note when nothing tracked changed
-- **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_approach_note_survives_worktree.py::ApproachNoteSurvivesTests::test_the_brief_names_the_main_checkout_note
+- **Then** the approach section names a place inside the builder's worktree for the note and
+  HANDOFF.md that git reports as an untracked change, so the harness keeps a worktree that
+  holds no other change, and never names the old ignored note path for a worktree lane; a unit
+  the setting does not name gets no such section
+- **Fails on:** HEAD, whose brief names `sdlc-studio/.local/lane/<id>-approach.md` inside the
+  builder's worktree only, which the harness removes with the note when nothing tracked changed
+- **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_approach_note_survives_worktree.py::ApproachNoteSurvivesTests::test_the_brief_names_a_hand_in_place_that_keeps_the_worktree
 - **Caller:** `sprint.py lane brief`, the builder's whole brief
 
 ### AC2: the landing finds the note where the brief put it
 
-- **Given** a builder worktree whose hand-in holds no approach note, and the main checkout's
-  `sdlc-studio/.local/lane/<id>-approach.md` with every panel seat's GO recorded against its digest
-- **When** `sprint.py lane land --worktree <path> --units <id>` runs its approach check
-- **Then** the check passes on the root's note, the note is copied with the hand-in to
-  `sdlc-studio/.local/lane/landed/<worktree>/`, and with neither note present the refusal names
-  the root path the brief gave
+- **Given** a builder worktree holding the unit's approach note in the place AC1's brief named
+  and none under its `sdlc-studio/.local/lane/`
+- **When** `sprint.py lane land --worktree <path> --units <id>` looks for the note
+- **Then** the landing's approach check passes on it once every panel seat's GO is recorded against its digest, and with no note present the
+  refusal names the place the brief gave
 - **Fails on:** HEAD, which reads the note only from the worktree's hand-in and refuses
-- **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_approach_note_survives_worktree.py::ApproachNoteSurvivesTests::test_the_landing_reads_the_root_note
+- **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_approach_note_survives_worktree.py::ApproachNoteSurvivesTests::test_the_landing_reads_the_note_from_the_hand_in_place
 - **Caller:** `sprint.py lane land`, and `sprint.py drive step`, which lands through it
 
 ## Impact

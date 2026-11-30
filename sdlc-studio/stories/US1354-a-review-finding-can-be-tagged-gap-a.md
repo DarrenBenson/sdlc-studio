@@ -6,7 +6,7 @@
 > **Created:** 2026-11-29
 > **Created-by:** sdlc-studio new
 > **Raised-by:** sdlc-studio; agent; v1
-> **Affects:** .claude/skills/sdlc-studio/scripts/critic.py, .claude/skills/sdlc-studio/scripts/tests/test_critic_record_shapes.py, .claude/skills/sdlc-studio/scripts/tests/test_critic_review_gap_tag.py, .claude/skills/sdlc-studio/help/sprint.md, .claude/skills/sdlc-studio/reference-sprint.md, changelog.d/, changelog.d/US1354.md
+> **Affects:** .claude/skills/sdlc-studio/scripts/critic.py, .claude/skills/sdlc-studio/scripts/reconcile.py, .claude/skills/sdlc-studio/scripts/tests/test_critic_record_shapes.py, .claude/skills/sdlc-studio/scripts/tests/test_critic_review_gap_tag.py, .claude/skills/sdlc-studio/help/sprint.md, .claude/skills/sdlc-studio/reference-sprint.md, changelog.d/, changelog.d/US1354.md
 > **Epic:** EP0387
 > **Points:** 3
 > **Persona:** Abena Osei

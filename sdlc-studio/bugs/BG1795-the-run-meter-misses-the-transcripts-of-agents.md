@@ -28,7 +28,16 @@ Read `subagents/**/agent-*.jsonl` at every site that globs the subagents folder,
 
 ## Root Cause
 
-_Not yet written: why this defect got through the review of the unit that shipped it, and what would have caught it._
+US1091 (fcb7f0717, 2026-10-22) made the meter read every subagent transcript, and at the time
+every one sat directly in `subagents/`, so `subagents/agent-*.jsonl` was the whole set. Claude
+Code's Workflow tool later began writing its agents one folder lower, at
+`subagents/workflows/<run id>/`; the first such folder in this repository's sessions is dated
+2026-11-17, within the 6.5 runs. Nothing re-checked the glob against the harness's layout: the
+meter's tests build their own flat fixture folders, so they pin the layout the code assumed
+rather than the one the harness writes (LL0020), and the same glob was copied into the cost
+anatomy (US1124) and verdict provenance without a shared reader. What would have
+caught it is one transcript-listing helper the three readers share, tested against a fixture
+shaped like a real session folder, which is the fix BG1795 lands.
 
 ## Acceptance Criteria
 

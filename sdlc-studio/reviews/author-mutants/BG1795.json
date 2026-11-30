@@ -1,0 +1,169 @@
+{
+  "unit": "BG1795",
+  "digest": "7f0a5237fc397478 at 17827a7e1c88",
+  "report": "sdlc-studio/.local/lane/landed/agent-ac2a9abc061b57655/BG1795-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "M1 the Workflow folder not read",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/run_state.py",
+      "old": "return sorted(folder.glob(flat)) + sorted(folder.glob(nested))",
+      "new": "return sorted(folder.glob(flat))",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_meter_workflow_agents.py::WorkflowAgentTests::test_the_meter_reads_a_workflow_agent",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "M2 the flat folder dropped for the Workflow one",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/run_state.py",
+      "old": "return sorted(folder.glob(flat)) + sorted(folder.glob(nested))",
+      "new": "return sorted(folder.glob(nested))",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_meter_workflow_agents.py::WorkflowAgentTests::test_the_meter_reads_a_workflow_agent",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "M3 one folder down under any name, not workflows/<run id>",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/run_state.py",
+      "old": "WORKFLOW_GLOB = f\"workflows/*/{SUBAGENT_GLOB}\"",
+      "new": "WORKFLOW_GLOB = f\"*/{SUBAGENT_GLOB}\"",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_meter_workflow_agents.py::WorkflowAgentTests::test_the_meter_reads_a_workflow_agent",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "M4 Workflow transcripts read before the flat ones",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/run_state.py",
+      "old": "return sorted(folder.glob(flat)) + sorted(folder.glob(nested))",
+      "new": "return sorted(folder.glob(nested)) + sorted(folder.glob(flat))",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_meter_workflow_agents.py::WorkflowAgentTests::test_the_anatomy_and_provenance_read_a_workflow_agent",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "M5 the meter's _collect left on the flat glob",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/run_state.py",
+      "old": "    files = subagent_files(folder)\n",
+      "new": "    files = sorted(folder.glob(SUBAGENT_GLOB)) if folder.is_dir() else []\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_meter_workflow_agents.py::WorkflowAgentTests::test_the_meter_reads_a_workflow_agent",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "M6 a Workflow transcript read twice",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/run_state.py",
+      "old": "    files = subagent_files(folder)\n",
+      "new": "    files = subagent_files(folder) + sorted(folder.glob(WORKFLOW_GLOB))\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_meter_workflow_agents.py::WorkflowAgentTests::test_the_meter_reads_a_workflow_agent",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "M7 the anatomy's file list left flat",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/cost_anatomy.py",
+      "old": "    files = run_state.subagent_files(folder)\n",
+      "new": "    files = sorted(folder.glob(run_state.SUBAGENT_GLOB)) if folder.is_dir() else []\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_meter_workflow_agents.py::WorkflowAgentTests::test_the_anatomy_and_provenance_read_a_workflow_agent",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "M8 an agent keyed by its folder, not its transcript's name",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/cost_anatomy.py",
+      "old": "key = agent_key(path.stem) if side == \"subagents\" else None",
+      "new": "key = agent_key(path.parent.name) if side == \"subagents\" else None",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_meter_workflow_agents.py::WorkflowAgentTests::test_the_anatomy_and_provenance_read_a_workflow_agent",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "M9 verdict provenance's contexts left flat",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/verdict_provenance.py",
+      "old": "        for f in run_state.subagent_files(sub)\n",
+      "new": "        for f in (sorted(sub.glob(run_state.SUBAGENT_GLOB)) if sub.is_dir() else [])\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_meter_workflow_agents.py::WorkflowAgentTests::test_the_anatomy_and_provenance_read_a_workflow_agent",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "M10 any folder two levels down read (*/*/)",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/run_state.py",
+      "old": "WORKFLOW_GLOB = f\"workflows/*/{SUBAGENT_GLOB}\"",
+      "new": "WORKFLOW_GLOB = f\"*/*/{SUBAGENT_GLOB}\"",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_meter_workflow_agents.py::WorkflowAgentTests::test_the_meter_reads_a_workflow_agent",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "M11 any depth below workflows/ read (workflows/**/)",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/run_state.py",
+      "old": "WORKFLOW_GLOB = f\"workflows/*/{SUBAGENT_GLOB}\"",
+      "new": "WORKFLOW_GLOB = f\"workflows/**/{SUBAGENT_GLOB}\"",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_meter_workflow_agents.py::WorkflowAgentTests::test_the_meter_reads_a_workflow_agent",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "M12 the unit reader's own session left on the flat path",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/run_state.py",
+      "old": "    found = subagent_files(folder, agent_id) if folder is not None and plain else []\n    path = found[0] if found else None\n",
+      "new": "    path = folder / f\"agent-{agent_id}.jsonl\" if folder is not None and plain else None\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_meter_workflow_agents.py::WorkflowAgentTests::test_lane_return_prices_a_workflow_agent_here_and_in_another_project",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "M13 the cross-project search left on the flat path",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/run_state.py",
+      "old": "            for f in subagent_files(sub, agent_id):\n",
+      "new": "            for f in [sub / f\"agent-{agent_id}.jsonl\"]:\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_meter_workflow_agents.py::WorkflowAgentTests::test_lane_return_prices_a_workflow_agent_here_and_in_another_project",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "M14 the per-agent filter dropped, so any agent's transcript is taken",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/run_state.py",
+      "old": "    flat = SUBAGENT_GLOB if agent_id is None else SUBAGENT_GLOB.replace(\"*\", agent_id)\n",
+      "new": "    flat = SUBAGENT_GLOB\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_meter_workflow_agents.py::WorkflowAgentTests::test_lane_return_prices_a_workflow_agent_here_and_in_another_project",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "M15 the foreign reading names the Workflow folder, not the session's subagents directory",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/run_state.py",
+      "old": "hits.append((f.stat().st_mtime, str(f), f, sub))",
+      "new": "hits.append((f.stat().st_mtime, str(f), f, f.parent))",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_meter_workflow_agents.py::WorkflowAgentTests::test_lane_return_prices_a_workflow_agent_here_and_in_another_project",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "T1 the test expects a1's usage on a2's row, so a1 and a2 must differ",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_meter_workflow_agents.py",
+      "old": "self.assertEqual(meter._parts(AGENT_A2), roles[\"reviewer\"][\"components\"])",
+      "new": "self.assertEqual(meter._parts(meter.AGENT_A), roles[\"reviewer\"][\"components\"])",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_meter_workflow_agents.py::WorkflowAgentTests::test_the_anatomy_and_provenance_read_a_workflow_agent",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "T2 the flat control expects the nested fixture's transcript count",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_meter_workflow_agents.py",
+      "old": "self.assertIn(\"1 subagent transcript\", alone[\"basis\"])",
+      "new": "self.assertIn(\"2 subagent transcript\", alone[\"basis\"])",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_meter_workflow_agents.py::WorkflowAgentTests::test_the_meter_reads_a_workflow_agent",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "T3 the unit-reader test expects a1's usage for w3, so w3 and a1 must differ",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_meter_workflow_agents.py",
+      "old": "self.assertEqual(meter._parts(AGENT_A2), here[\"components\"])",
+      "new": "self.assertEqual(meter._parts(meter.AGENT_A), here[\"components\"])",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_meter_workflow_agents.py::WorkflowAgentTests::test_lane_return_prices_a_workflow_agent_here_and_in_another_project",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}
