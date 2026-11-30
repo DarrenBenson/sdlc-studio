@@ -788,7 +788,12 @@ fingerprint. A hook refusal prints the hook's output and the worktree to resume 
 staged change, the worktree and the root's branch as they were; a rebase conflict is aborted
 and its files named. Exit 2 is a refusal before anything was committed, 1 a landing that
 stopped or a unit left unbriefed. Re-run it after a repair: a committed branch is not committed
-twice.
+twice. After a REJECT, the QA brief a repair's landing writes for the seat whose REJECT stands is
+that REJECT's re-review: the REJECT quoted with the probes its findings name, and the diff taken
+from the commit its brief was cut at, at the light tier unless a finding of that REJECT is a
+`[regression]` or its tier is absent, unknown or shallower than the band. A carried unit, a brief
+cut on another clone, and a repair with no commit of the unit changing its Affects keep the brief
+`critic.py brief` writes for a first review.
 
 A unit `review.solution_review` names (its `min_points` or `risk_classes`; off by default)
 takes a solution review before code, and `lane land` refuses it, exit 2 before anything moves,
@@ -963,7 +968,8 @@ For a builder's hand-back, from its worktree `agent-<id>`, `drive step` lands th
 the self-check, writes the QA brief and prices the return from the agent's transcript; the same
 command finishes a landing that stopped after its commit with `lane land --resume`, from its land
 record once the worktree is gone. For a repair builder's, the reviewer's prompt is the round's
-rejoinder (`critic.py brief --rejoinder`, quoting the unanswered REJECT), addressed to the
+rejoinder (`critic.py brief --rejoinder`, quoting the unanswered REJECT, scoped to the repair as
+`lane land`'s brief is), addressed to the
 reviewer who rejected, to resume rather than replace. For a reviewer's hand-back, whose verdict
 is in the file its prompt named, it records the verdict: an APPROVE is verified, moved, returned
 and its paperwork committed, and a REJECT under `review.max_rounds` is answered by the repair

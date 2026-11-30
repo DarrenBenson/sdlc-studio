@@ -417,7 +417,8 @@ def tier_covers(root, rid, verdict: dict | None) -> bool:
         for a fact nobody could have recorded.
       * a tier at least as deep as the band demands -> COVERS.
       * a `light` verdict on a unit the band tiers `full` -> DOES NOT cover, unless the band
-        rose with no widening of the unit's own Affects (`_scope_not_widened`).
+        rose with no widening of the unit's own Affects (`_scope_not_widened`), or it is a
+        repair's re-review that answers its reviewer's full REJECT (`_answers_full_reject`).
 
     A band that cannot be resolved demands `full`, so an unreadable unit fails towards
     demanding the deeper review rather than accepting the shallower one.
@@ -434,7 +435,71 @@ def tier_covers(root, rid, verdict: dict | None) -> bool:
     depth = str((verdict or {}).get("tier") or "").strip().split(" ")[0]
     if not (depth == "light" and critic.tier_for(root, rid) == "full"):
         return True
-    return _scope_not_widened(root, rid, verdict)
+    return _scope_not_widened(root, rid, verdict) or _answers_full_reject(root, rid, verdict)
+
+
+def _answered_full_reject(root, rid, verdict: dict) -> dict | None:
+    """The REJECT a light APPROVE answers, when the ledger's rows make it a repair's re-review
+    of a full-tier round: the APPROVE's tier was derived, not chosen (`EXPLICIT_SUFFIX`); its
+    reviewer's previous live row on the unit is a REJECT; that REJECT's tier cell opens with
+    `full`, the band's tier here (so `full (explicit)` is full); and no finding of it is a
+    `[regression]` (`critic.blocking_findings`). None otherwise. The reviewer is matched by
+    `critic.answered_reject`, the authority's own reading. Read from the ledger's rows alone,
+    never from the `.local` brief notes, so every clone answers alike."""
+    if critic.EXPLICIT_SUFFIX.strip() in str(verdict.get("tier") or ""):
+        return None
+    previous = critic.answered_reject(root, rid, verdict)
+    if (previous is None
+            or str(previous.get("tier") or "").strip().split(" ")[0] != "full"):
+        return None
+    if any(f["origin"] == critic.ORIGIN_REGRESSION
+           for f in critic.blocking_findings(str(previous.get("issues") or ""))):
+        return None
+    return previous
+
+
+def _answers_full_reject(root, rid, verdict: dict) -> bool:
+    """Whether a light APPROVE on a unit whose band tiers full covers as the re-review of a
+    repair (`critic.repair_scope`): it answers its reviewer's full REJECT
+    (`_answered_full_reject`), and every file the unit declares today was declared at the parent
+    of the commit that recorded that REJECT's row (`critic.affects_when_recorded`), since a file
+    a repair adds was never judged at full. The REJECT's row, not the APPROVE's, is read from
+    history, so the count holds at `record` once the REJECT's row is committed; where git cannot
+    place it (not yet committed, a shallow clone, no repository) it fails towards the deeper
+    review. The widening refusal is this path's alone: once the APPROVE's own row is committed,
+    `_scope_not_widened` reads the Affects at that commit's parent instead."""
+    reject = _answered_full_reject(root, rid, verdict)
+    then = critic.affects_when_recorded(root, rid, reject) if reject else None
+    found = sdlc_md.find_by_id(Path(root), rid) if then is not None else None
+    if not found:
+        return False
+    return set(sdlc_md.affects_files(sdlc_md.read_text_safe(found[0]))) <= set(then)
+
+
+def repair_count_pending(root, rid, verdict: dict) -> str | None:
+    """The REJECT a light APPROVE will count against once its row is committed, named as
+    `<reviewer>'s REJECT of <unit> (<date>)`, or None. Only when the ledger's rows make the
+    APPROVE a repair's re-review of a full round (`_answered_full_reject`), history cannot place
+    that REJECT's row, and HEAD's ledger does not hold it (its brief fingerprint is absent from
+    `git show HEAD:<ledger>`), as in drive's order, which commits a REJECT's row only with the
+    APPROVE that answers it. A row HEAD's ledger holds (a shallow clone), a REJECT with no
+    fingerprint, or no HEAD, is None. Read by `critic.under_depth_notice` alone, so the census
+    never pays for it."""
+    reject = _answered_full_reject(root, rid, verdict)
+    fp = critic._brief_key(reject) if reject else ""
+    if not fp or critic.affects_when_recorded(root, rid, reject) is not None:
+        return None
+    rootp = Path(root)
+    if not critic._head_commit(rootp):
+        return None
+    try:
+        rel = critic.verdicts_path(rootp).resolve().relative_to(rootp.resolve()).as_posix()
+    except ValueError:
+        return None
+    shown = critic._git(rootp, "show", f"HEAD:./{rel}")
+    if shown is not None and shown.returncode == 0 and fp.encode() in shown.stdout:
+        return None
+    return f"{reject.get('reviewer')}'s REJECT of {sdlc_md.norm_id(rid)} ({reject.get('date')})"
 
 
 def _scope_not_widened(root, rid, verdict: dict) -> bool:

@@ -1904,5 +1904,124 @@ class RetiredUnbuiltTests(unittest.TestCase):
             self.assertEqual(["decomposed"], u["missing"])
 
 
+
+class RepairApproveCoverageTests(unittest.TestCase):
+    """US1357: a derived light APPROVE on a unit whose band tiers full counts when its reviewer's
+    previous row on the unit is a REJECT recorded at full with no `[regression]` finding, and the
+    unit's Affects have not widened since that REJECT's row was committed. The APPROVE's own row
+    is never committed here, so HEAD's `_scope_not_widened` path cannot count it: every case
+    below exercises the new path alone."""
+
+    UID = "US0002"
+    CRITIC = Path(__file__).resolve().parent.parent / "critic.py"
+
+    def _commit(self, root: Path, message: str, *paths: str) -> None:
+        gitutil.git(["add", "-A", *paths], cwd=root)
+        gitutil.git(["commit", "-qm", message], cwd=root)
+
+    def _rejected(self, root: Path, *, tier: str = "full", explicit: bool = False,
+                  tag: str = "[new]", commit: bool = True, verdict: str = "reject"):
+        """US0002, banding full and delivered in a repository, rejected by `qa` at `tier`, the
+        REJECT's row committed unless `commit` is false; the loaded conformance module."""
+        TierCoverageTests._unit(self, root, self.UID, heavy=True)
+        gitutil.git(["init", "-q"], cwd=root)
+        self._commit(root, "US0002 delivered")
+        mod = _load()
+        self.assertEqual("full", mod.critic.tier_for(root, self.UID), "premise: a full band")
+        mod.critic.record_verdict(root, self.UID, verdict, reviewer="qa", author="dev",
+                                  issues=(f"{tag} it does not work (src/mod0.py:1)"
+                                          if verdict == "reject" else "none"),
+                                  brief="0123456789ab", tier=tier, tier_explicit=explicit)
+        if commit:
+            self._commit(root, "docs(US0002): record the REJECT")
+        return mod
+
+    def _approved(self, mod, root: Path, *, reviewer: str = "qa",
+                  explicit: bool = False) -> dict:
+        if reviewer == "qa":
+            mod.critic.record_verdict(root, self.UID, "approve", reviewer=reviewer,
+                                      author="dev", brief="ba9876543210", tier="light",
+                                      tier_explicit=explicit)
+        else:   # written by hand: `record` refuses a round two from another reviewer
+            with mod.critic.verdicts_path(root).open("a", encoding="utf-8") as fh:
+                fh.write(f"| {self.UID} | APPROVE | {reviewer} | dev | 2026-11-30 | "
+                         f"ba9876543210 | light | - | none |\n")
+        return mod.critic._live_verdict_rows(root, self.UID)[-1]
+
+    def _record(self, root: Path, *args: str) -> subprocess.CompletedProcess:
+        return subprocess.run([sys.executable, "-B", str(self.CRITIC), "record", "--unit",
+                               self.UID, *args, "--root", str(root)], capture_output=True,
+                              text=True, timeout=300, env=gitutil.git_env(), check=False)
+
+    def test_a_light_repair_approve_counts_after_its_reviewers_full_reject(self) -> None:
+        """Mutants: each guard removed in turn (the derived tier, the same reviewer, a REJECT
+        rather than any row, the REJECT's
+        first word `full`, no `[regression]`, the widening check, the REJECT's row placed in
+        history); the first word read whole, so `full (explicit)` fails."""
+        def covers(why: str, want: bool, approve: dict = {}, **reject) -> None:
+            with tempfile.TemporaryDirectory() as d:
+                root = Path(d)
+                mod = self._rejected(root, **reject)
+                if approve.get("widen"):
+                    (root / "src" / "mod5.py").write_text("x = 1\n", encoding="utf-8")
+                    story = root / "sdlc-studio" / "stories" / f"{self.UID}-x.md"
+                    story.write_text(story.read_text(encoding="utf-8").replace(
+                        "src/mod4.py", "src/mod4.py, src/mod5.py"), encoding="utf-8")
+                    self._commit(root, "US0002 repair widens its Affects")
+                row = self._approved(mod, root, reviewer=approve.get("reviewer", "qa"),
+                                     explicit=approve.get("explicit", False))
+                self.assertEqual(want, mod.tier_covers(root, self.UID, row), why)
+
+        covers("a derived light APPROVE answering its reviewer's full [new] REJECT", True)
+        covers("a full (explicit) REJECT is full", True, explicit=True)
+        covers("an explicit light APPROVE", False, {"explicit": True})
+        covers("a REJECT holding a [regression]", False, tag="[regression]")
+        covers("a REJECT recorded at light", False, tier="light")
+        covers("an APPROVE from another reviewer", False, {"reviewer": "qa-two"})
+        covers("its reviewer's previous row a full APPROVE, not a REJECT", False,
+               verdict="approve")
+        covers("Affects widened since the REJECT", False, {"widen": True})
+        covers("the REJECT's row not yet committed", False, commit=False)
+
+    def test_record_says_the_count_waits_on_the_paperwork_commit(self) -> None:
+        """Drive's order: the REJECT's row is still uncommitted when the repair's light APPROVE
+        is recorded, so `critic.py record` names the paperwork commit, not a deeper review; with
+        the REJECT committed it says nothing. A `[regression]` REJECT, and a shallow clone whose
+        HEAD ledger already holds the REJECT's row, keep "Brief the deeper review". Mutants: the
+        pending words given whatever the ledger facts; given whenever history cannot place the
+        REJECT's row."""
+        approve = ("--verdict", "approve", "--reviewer", "qa", "--author", "dev",
+                   "--issues", "none", "--brief", "ba9876543210", "--tier", "light")
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            self._rejected(root)
+            said = self._record(root, *approve)
+            self.assertEqual(0, said.returncode, said.stderr)
+            self.assertNotIn("does not count it", said.stderr)
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            self._rejected(root, commit=False)
+            (root / "src" / "mod0.py").write_text("x = 2\n", encoding="utf-8")
+            self._commit(root, "fix(US0002): the repair", "src")
+            said = self._record(root, *approve)
+            self.assertEqual(0, said.returncode, said.stderr)
+            self.assertIn("counts once the paperwork commit records qa's REJECT of US0002",
+                          said.stderr)
+            self.assertNotIn("Brief the deeper review", said.stderr)
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            mod = self._rejected(root, tag="[regression]", commit=False)
+            self._approved(mod, root)
+            self.assertIn("Brief the deeper review", mod.critic.under_depth_notice(root, self.UID))
+        with tempfile.TemporaryDirectory() as d, tempfile.TemporaryDirectory() as c:
+            mod = self._rejected(Path(d))
+            clone = Path(c) / "clone"
+            gitutil.git(["clone", "-q", "--depth", "1", f"file://{d}", str(clone)], cwd=Path(c))
+            self._approved(mod, clone)
+            notice = mod.critic.under_depth_notice(clone, self.UID) or ""
+            self.assertIn("Brief the deeper review", notice)
+            self.assertNotIn("paperwork commit", notice)
+
+
 if __name__ == "__main__":
     unittest.main()

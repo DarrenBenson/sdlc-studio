@@ -181,8 +181,11 @@ def saved_brief_fingerprint(text: str) -> str:
     """`brief_fingerprint` of a saved QA brief as the brief was printed: without the reviewer
     line a repair's landing put at its head. The one function `record --brief-file`,
     `lanes._brief_of` and `resume_brief._approved` hash a saved brief through, so each files and
-    reads a verdict against the same value."""
-    return brief_fingerprint(_REVIEWER_LINE_RE.sub("", text, count=1))
+    reads a verdict against the same value. A saved re-review (it holds `_REJOINDER_MARK`, as the
+    plain brief after a repair does) is hashed as its footer printed it, by
+    `rejoinder_fingerprint`."""
+    body = _REVIEWER_LINE_RE.sub("", text, count=1)
+    return rejoinder_fingerprint(body) if _REJOINDER_MARK in body else brief_fingerprint(body)
 
 
 #: The section `critic.py brief` prints after the return contract, naming the file the reviewer
@@ -1168,6 +1171,24 @@ def _unanswered_rejects(rows: list[dict]) -> list[dict]:
             continue
         out.append(r)
     return out
+
+
+def answered_reject(repo_root: Path | str, unit: str, verdict: dict) -> dict | None:
+    """The REJECT `verdict` answers: its reviewer's previous live delivery row on `unit`
+    (`_live_verdict_rows`), when that row is a REJECT, else None, as for a verdict the rows do
+    not hold. The reviewer is matched by `_id`, as `_unanswered_rejects` matches a REJECT to the
+    APPROVE that answers it."""
+    who, previous = _id(verdict.get("reviewer", "")), None
+    for row in _live_verdict_rows(repo_root, unit):
+        if row == verdict:
+            break
+        if who and _id(row.get("reviewer", "")) == who:
+            previous = row
+    else:
+        return None
+    if previous is None or str(previous.get("verdict") or "").upper() != REJECT:
+        return None
+    return previous
 
 
 def _brief_key(row: dict) -> str:
@@ -4449,11 +4470,12 @@ def _brief_scope(root: Path, unit: str) -> dict:
 
 def note_brief(root: Path | str, unit: str, seat: str, tier: str, fp: str,
                rejoinder: bool, explicit: bool, verdict_file: str | None = None,
-               commit: str = "") -> None:
+               commit: str = "", since: str = "") -> None:
     """Append what this brief was taken over, the verdict file it issued, so an issued file can
     be told from a hand-made one, and the commit it was cut at (none outside a repository), so a
-    verdict recorded against its fingerprint names the revision it judged. Best-effort: a brief
-    is never refused for it."""
+    verdict recorded against its fingerprint names the revision it judged. `since` is the commit
+    a bounded re-review's diff was taken from (`repair_scope`), so `rebrief_notice` knows the
+    brief is one no plain render reproduces. Best-effort: a brief is never refused for it."""
     try:
         row = {"fp": fp, "unit": sdlc_md.norm_id(unit), "seat": seat, "tier": tier,
                "explicit": explicit, "rejoinder": rejoinder, **_brief_scope(Path(root), unit)}
@@ -4461,6 +4483,8 @@ def note_brief(root: Path | str, unit: str, seat: str, tier: str, fp: str,
             row["verdict_file"] = verdict_file
         if commit:
             row["commit"] = commit
+        if since:
+            row["since"] = since
         path = Path(root) / BRIEF_NOTES_REL
         path.parent.mkdir(parents=True, exist_ok=True)
         with path.open("a", encoding="utf-8") as fh:
@@ -4677,6 +4701,9 @@ def rebrief_notice(root: Path | str, unit: str, fp: str) -> str | None:
     """The warning for a verdict recorded against brief `fp` when the unit's Affects or criteria
     have changed since that brief was printed, or None. A fingerprint no brief here noted (a
     hand-written prompt, a brief taken in another clone) says nothing: it is stored, not judged.
+    A bounded re-review's note (it records `since`) is not rendered again: its diff and tier come
+    from the repair, which a render at the band's tier does not reproduce, so the warning names
+    what changed and the re-brief, and claims no new fingerprint.
     """
     uid = sdlc_md.norm_id(unit)
     noted = _noted_row(root, uid, fp)
@@ -4689,10 +4716,10 @@ def rebrief_notice(root: Path | str, unit: str, fp: str) -> str | None:
         if not changed:
             return None
         seat, explicit = noted["seat"], bool(noted["explicit"])
-        rejoinder = bool(noted.get("rejoinder"))
+        rejoinder, scoped = bool(noted.get("rejoinder")), bool(noted.get("since"))
         # A derived tier is derived again: the widening that moved the scope can move the band.
         tier = noted["tier"] if explicit else tier_for(root, uid)
-        base = brief(root, uid, seat, tier)
+        base = "" if scoped else brief(root, uid, seat, tier)
     except (KeyError, OSError, ValueError):
         return None
     # the way the footer printed it: a rejoinder's fingerprint is its base plus the phase
@@ -4702,9 +4729,10 @@ def rebrief_notice(root: Path | str, unit: str, fp: str) -> str | None:
         again += f" --tier {tier}"
     if rejoinder:
         again += " --rejoinder"
+    now = "" if scoped else f", so its brief is now {new}"
     return (f"warning: {uid} was briefed as {fp}, and its {' and '.join(changed)} changed "
-            f"since, so its brief is now {new}; this verdict was recorded against the earlier "
-            f"scope. Re-brief the seat: {again}")
+            f"since{now}; this verdict was recorded against the earlier scope. Re-brief the "
+            f"seat: {again}")
 
 
 def affects_when_recorded(repo_root: Path | str, unit: str, verdict: dict) -> list[str] | None:
@@ -4746,7 +4774,10 @@ def affects_when_recorded(repo_root: Path | str, unit: str, verdict: dict) -> li
 
 def under_depth_notice(repo_root: Path | str, unit: str) -> str | None:
     """The warning for a unit whose latest live APPROVE is shallower than its risk band now
-    demands, as conformance judges it (`conformance.tier_covers`), or None."""
+    demands, as conformance judges it (`conformance.tier_covers`), or None. A repair's light
+    re-review that will count once its full REJECT's row is committed
+    (`conformance.repair_count_pending`) is told that commit is the remedy, not a deeper
+    review."""
     uid = sdlc_md.norm_id(unit)
     approves = [r for r in _live_verdict_rows(repo_root, uid)
                 if str(r.get("verdict") or "").upper() == APPROVE]
@@ -4756,10 +4787,17 @@ def under_depth_notice(repo_root: Path | str, unit: str) -> str | None:
     row = approves[-1]
     if conformance.tier_covers(repo_root, uid, row):
         return None
-    return (f"warning: {uid}'s APPROVE by {row.get('reviewer')} on {row.get('date')} (brief "
+    said = (f"warning: {uid}'s APPROVE by {row.get('reviewer')} on {row.get('date')} (brief "
             f"{_brief_key(row) or '-'}) was taken at tier {row.get('tier')}, and its risk band "
-            f"now demands the full tier, so conformance does not count it. Brief the deeper "
-            f"review: critic.py brief --unit {uid} --seat <seat>")
+            f"now demands the full tier")
+    # A repair's light re-review whose full REJECT's row is not yet committed, as in drive's
+    # order: the remedy is that paperwork commit, not a deeper review.
+    if pending := conformance.repair_count_pending(repo_root, uid, row):
+        return (f"{said}; it counts once the paperwork commit records {pending}, which its "
+                f"widening check reads, and no deeper review is owed unless the unit's Affects "
+                f"widen")
+    return (f"{said}, so conformance does not count it. Brief the deeper review: critic.py "
+            f"brief --unit {uid} --seat <seat>")
 
 
 def brief_diff_cap(repo_root: Path | str, tier: str) -> int:
@@ -4983,15 +5021,18 @@ def brief(repo_root: Path | str, unit: str, seat: str, tier: str = "full") -> st
 
 
 def checked_brief(repo_root: Path | str, unit: str, seat: str,
-                  tier: str = "full") -> tuple[str, str]:
+                  tier: str = "full", since: dict | None = None) -> tuple[str, str]:
     """`brief`'s text, and the text its practice and claim-inventory checks read: the same brief
     less its UNIT DIFF section. The diff quotes the tree, so a practice the unit's own commit
-    quotes or removes would otherwise satisfy the check the brief itself fails."""
+    quotes or removes would otherwise satisfy the check the brief itself fails. `since` is a
+    re-review's `repair_scope`: the diff is taken from the commit the REJECT's brief was cut at,
+    and the scope says so; None, as every first brief passes, changes nothing."""
     with sdlc_md.corpus_cache():
-        return _brief(repo_root, unit, seat, tier)
+        return _brief(repo_root, unit, seat, tier, since)
 
 
-def _brief(repo_root: Path | str, unit: str, seat: str, tier: str) -> tuple[str, str]:
+def _brief(repo_root: Path | str, unit: str, seat: str, tier: str,
+           since: dict | None = None) -> tuple[str, str]:
     """`checked_brief`'s body, run with the corpus cache open."""
     if tier not in TIERS:
         raise ValueError(f"unknown review tier {tier!r} - one of {', '.join(TIERS)}")
@@ -5018,7 +5059,16 @@ def _brief(repo_root: Path | str, unit: str, seat: str, tier: str) -> tuple[str,
     files = " ".join(shlex.quote(a) for a in affects)
     judged, carried = carried_review_base(root, unit)
     base = judged or run_state.unit_run_base_ref(root, unit)
-    if judged:
+    if since:
+        # A RE-REVIEW of a bounded repair: the rounds before it judged the delivery up to the
+        # commit the standing REJECT's brief was cut at, so the diff is taken from there.
+        base, n = since["since"][:12], since.get("round")
+        rounds = "in round 1" if n in (1, None) else f"in rounds 1 to {n}"
+        scope += (f"\n{sdlc_md.display_id(root, unit)} as delivered up to commit {base} was "
+                  f"judged {rounds}, whose REJECT this re-review answers; it is judged again "
+                  f"only where the repair touches it. The UNIT DIFF below is taken from {base}: "
+                  f"git diff {base}" + (f" -- {files}" if files else ""))
+    elif judged:
         scope += (f"\nDiff against the commit {sdlc_md.display_id(root, carried)}'s capping "
                   f"REJECT judged (it was carried at the review cap): git diff {base}"
                   + (f" -- {files}" if files else ""))
@@ -5032,6 +5082,9 @@ def _brief(repo_root: Path | str, unit: str, seat: str, tier: str) -> tuple[str,
     depth = ("Full adversarial pass: try to make each test FAIL (mutations), probe "
              "boundaries and silent-failure paths, verify claims by EXECUTION, not reading."
              if full_tier else
+             "Lighter independent pass over the repair: check it answers the prior findings "
+             "and does what the ACs say, and nothing else; run the named suite once."
+             if since else
              "Lighter independent pass (mechanical/doc-tier unit): check the change does "
              "what its ACs say and nothing else; run the named suite once.")
     # THE BOUNDED BRIEF. The claim-inventory pass reads every Resolution, docstring, comment and
@@ -5124,22 +5177,53 @@ def rejoinder_brief(repo_root: Path | str, unit: str, seat: str,
 
 def checked_rejoinder_brief(repo_root: Path | str, unit: str, seat: str,
                             prior_verdict_text: str, tier: str = "full",
-                            rebuilt: bool = False) -> tuple[str, str]:
+                            rebuilt: bool = False,
+                            scope: dict | None = None) -> tuple[str, str]:
     """`rejoinder_brief`'s text, and the text its checks read: the same re-review over the base
     brief less its UNIT DIFF (`checked_brief`), and less the quoted prior verdict. The quote is
     the earlier reviewer's words, as the diff is the tree's, so a practice or surface it names
-    would otherwise satisfy the check this brief's own sections fail."""
+    would otherwise satisfy the check this brief's own sections fail.
+
+    `scope` is the bounded repair (`repair_scope`): the base brief's diff is taken from the
+    commit the REJECT's brief was cut at, and the prior verdict's findings are listed after the
+    quote, each with the probes it names (`prior_findings_block`). That list is the earlier
+    reviewer's words too, so the checked text leaves it out, and it sits after the re-review
+    mark, so `rejoinder_fingerprint` does not cover it."""
     parse_verdict_block(prior_verdict_text, strict=False)  # form only; ValueError on malformed
-    base, checked = checked_brief(repo_root, unit, seat, tier)
+    base, checked = checked_brief(repo_root, unit, seat, tier, since=scope)
     # The earlier file's UNIT/BRIEF header is dropped from the quote: it is not the verdict, and
     # a reviewer copying it would head the new file with the earlier brief's name.
     prior = _VERDICT_HEADER_RE.sub("", prior_verdict_text, count=1).strip()
     how = REBUILT_QUOTE if rebuilt else "verbatim"
-    return _rejoinder_text(base, prior, how), _rejoinder_text(checked, "", how)
+    probes = prior_findings_block(prior) if scope else ""
+    return _rejoinder_text(base, prior, how, probes), _rejoinder_text(checked, "", how)
 
 
-def _rejoinder_text(base: str, prior: str, how: str) -> str:
-    """The re-review brief over `base`, quoting the prior verdict `prior` as `how` says."""
+#: The heading of a bounded re-review's list of the prior verdict's findings and their probes.
+PRIOR_FINDINGS_HEADING = "--- PRIOR FINDINGS TO RE-CHECK ---"
+
+
+def prior_findings_block(prior: str) -> str:
+    """Each finding of the prior verdict `prior`, in order and of every origin, its rulings left
+    out, each followed by the probes `_PROBE` finds in it (a test path or node, a `file:line`;
+    a file named in prose matches too), or by a line saying it names none."""
+    _verdict, issues = parse_verdict_block(prior, strict=False)
+    lines = [PRIOR_FINDINGS_HEADING, "",
+             "Each finding of your prior verdict, with the probes it names to re-run against "
+             "the repair:"]
+    for item in split_items(_unescape_outside_spans(str(issues or "").strip())):
+        if not item.strip(" -") or _RULINGS_ITEM.match(item):
+            continue
+        named = list(dict.fromkeys(m.group(0) for m in _PROBE.finditer(item)))
+        lines.append(f"- {' '.join(item.split())}")
+        lines.append(f"  re-run: {', '.join(named)}" if named else
+                     "  no probe named; re-check it against the repair")
+    return "\n".join(lines) + "\n\n"
+
+
+def _rejoinder_text(base: str, prior: str, how: str, probes: str = "") -> str:
+    """The re-review brief over `base`, quoting the prior verdict `prior` as `how` says, then
+    `probes`, a bounded re-review's findings block, when there is one."""
     return f"""{base}
 
 --- RE-REVIEW (rejoinder) ---
@@ -5148,7 +5232,7 @@ This is a RE-REVIEW after repairs to your prior verdict. Your prior verdict, {ho
 
 {prior}
 
-The author's repairs summary (if any) accompanies this brief separately. It is a CLAIM,
+{probes}The author's repairs summary (if any) accompanies this brief separately. It is a CLAIM,
 not evidence: before you may approve, RE-EXECUTE the probes and mutants your prior
 verdict named - re-apply each mutant and watch its killing test FAIL, re-run each live
 probe - and confirm the tree is byte-identical after your mutations. A repair whose
@@ -5240,22 +5324,75 @@ def ledger_prior_verdict(root: Path | str, unit: str, seat: str) -> tuple[str, b
             f"from, is {VERDICT_FILE_NOTES[state]}, so the prior verdict is rebuilt from the row")
 
 
+def repair_scope(root: Path | str, unit: str, seat: str) -> dict | None:
+    """The bounded repair a re-review of `seat`'s standing REJECT judges, or None. A dict of the
+    REJECT `row`, the commit its brief was cut at (`since`, from the brief note of its
+    fingerprint, as `carry_at_cap` reads it), its `round`, and whether a finding of it is a
+    `[regression]` (`blocking_findings`, which never returns a `[gap]`).
+
+    None, so the brief is the one HEAD writes, unless all of these hold: one standing REJECT
+    for the seat (`seat_standing_reject`); the unit is not carried (`carried_by`), since a
+    carried redelivery keeps the diff from the commit its capping REJECT judged; its brief noted
+    a commit, which a brief taken on another clone, or a REJECT recorded with no brief, has not;
+    HEAD descends from that commit, so a rebased delivery is never shown as the repair; and a
+    commit since it both names the unit (its subject or a `Refs:` line) and changes one of its
+    Affects, so a ledger-only paperwork commit is no repair. Git that cannot answer is None."""
+    uid = sdlc_md.norm_id(unit)
+    try:
+        if carried_by(root, uid):
+            return None
+        row = seat_standing_reject(root, uid, seat)
+    except (OSError, ValueError):
+        return None
+    fp = _brief_key(row)
+    since = str(((_noted_row(root, uid, fp) if fp else None) or {}).get("commit") or "")
+    found = sdlc_md.find_by_id(root, uid)
+    affects = sdlc_md.affects_files(sdlc_md.read_text_safe(found[0])) if found else []
+    if not since or not affects:
+        return None
+    rootp = Path(root)
+    ancestor = _git(rootp, "merge-base", "--is-ancestor", since, "HEAD")
+    if ancestor is None or ancestor.returncode != 0:
+        return None
+    import verify_ac  # noqa: PLC0415 - sibling; its reading of a unit's commits is the one kept
+    try:
+        touching = _git_text(rootp, "log", "--format=%H", f"{since}..HEAD", "--",
+                             *affects).decode("utf-8", "replace").split()
+        mine = verify_ac._unit_commit_shas(rootp, since, uid) if touching else set()
+    except (ValueError, verify_ac.CoverageUnavailable):
+        return None
+    if not set(touching) & set(mine):
+        return None
+    regression = any(f["origin"] == ORIGIN_REGRESSION
+                     for f in blocking_findings(str(row.get("issues") or "")))
+    return {"row": row, "since": since, "round": row.get("round"), "regression": regression}
+
+
 def rejoinder_tier(root: Path | str, unit: str, seat: str) -> tuple[str, str | None]:
-    """`(tier, source)` for a `--rejoinder` brief given no `--tier`: the tier the unit's risk
-    band derives (`tier_for`), unless the seat's standing REJECT (`seat_standing_reject`) was
-    recorded at a deeper one, which the re-review then takes, `source` naming that REJECT. A
-    re-review checks the REJECT's findings at no less depth than they were found, and a REJECT
-    no deeper than the band changes nothing. With no single standing REJECT to read, or one
-    recorded with no tier, the band's tier and no source."""
+    """`(tier, how)` for a re-review given no `--tier`, `how` being the footer's words for where
+    the tier came from, or None for the band's.
+
+    A bounded repair (`repair_scope`) is re-reviewed light when no finding of the seat's
+    standing REJECT is a `[regression]` and that REJECT's tier cell opens with a known tier no
+    shallower than the band: the rounds before it judged the delivery up to its brief's commit
+    at that depth. Otherwise, or with no bounded repair, the tier the unit's risk band derives
+    (`tier_for`), unless the standing REJECT was recorded at a deeper one, which the re-review
+    then takes, `how` naming that REJECT: a re-review checks the REJECT's findings at no less
+    depth than they were found. With no single standing REJECT to read, or one recorded with no
+    tier, the band's tier and None."""
     band = tier_for(root, unit)
     try:
         row = seat_standing_reject(root, unit, seat)
     except (OSError, ValueError):
         return band, None
     taken = str(row.get("tier") or "").split(" ", 1)[0]
+    named = f"{row.get('reviewer')}'s REJECT of {sdlc_md.norm_id(unit)} ({row.get('date')})"
+    scope = repair_scope(root, unit, seat)
+    if (scope and not scope["regression"] and taken in TIERS
+            and TIERS.index(taken) <= TIERS.index(band)):
+        return "light", f"a re-review of the repair: no blocking finding of {named} is a [regression]"
     if taken in TIERS and TIERS.index(taken) < TIERS.index(band):
-        return taken, (f"{row.get('reviewer')}'s REJECT of {sdlc_md.norm_id(unit)} "
-                       f"({row.get('date')})")
+        return taken, f"inherited from {named}, the verdict this re-review answers"
     return band, None
 
 
@@ -5947,11 +6084,10 @@ def _record_footer(root: Path | str, unit: str, tier: str, explicit: bool, fp: s
     reviewer is `seat`, the one briefed, and the author is the seat the unit's lane brief
     recorded as building it, or the engineering seat, said so, when no lane recorded one.
 
-    `source` names the REJECT a rejoinder took its tier from (`rejoinder_tier`), printed as the
-    tier's source in place of the risk band."""
-    how = ("chosen" if explicit else
-           f"inherited from {source}, the verdict this re-review answers" if source else
-           "derived from the unit's risk band")
+    `source` is where a re-review's tier came from, in `rejoinder_tier`'s words (a bounded
+    repair's light tier, or the REJECT it was inherited from), printed in place of the risk
+    band."""
+    how = "chosen" if explicit else source or "derived from the unit's risk band"
     shown = sdlc_md.display_id(root, unit)
     built_by = run_state.lane_seat(root, unit)
     reviewer = seat_signature(root, seat)
@@ -5974,8 +6110,15 @@ def _record_footer(root: Path | str, unit: str, tier: str, explicit: bool, fp: s
 def cmd_brief(args: argparse.Namespace) -> int:
     import persona_resolve  # noqa: PLC0415 - sibling; the refusal its resolver raises
     try:
-        if getattr(args, "rejoinder", None):
-            src, rebuilt, quoted = args.rejoinder, False, None
+        # After a REJECT, the plain brief of a bounded repair (`repair_scope`) for the seat whose
+        # REJECT stands is that REJECT's re-review, as `lane land` writes it; `--rejoinder` reads
+        # the same scope.
+        scope = repair_scope(args.root, args.unit, args.seat)
+        rejoinder, plain = getattr(args, "rejoinder", None), False
+        if not rejoinder and scope:
+            rejoinder, plain = LEDGER_REJOINDER, True
+        if rejoinder:
+            src, rebuilt, quoted = rejoinder, False, None
             if src == LEDGER_REJOINDER:
                 # chosen from the ledger before anything prints: no REJECT is a refusal
                 prior, rebuilt, quoted = ledger_prior_verdict(args.root, args.unit, args.seat)
@@ -5988,7 +6131,11 @@ def cmd_brief(args: argparse.Namespace) -> int:
             tier, source = ((args.tier, None) if explicit
                             else rejoinder_tier(args.root, args.unit, args.seat))
             text, checked = checked_rejoinder_brief(args.root, args.unit, args.seat, prior,
-                                                    tier, rebuilt)
+                                                    tier, rebuilt, scope)
+            if plain:
+                # the plain brief's replay of the author's mutants, kept after the contract,
+                # outside every fingerprint
+                text += "\n\n" + author_mutants_section(args.root, args.unit, tier)
             # The re-review brief carries the same blocks as the first one, so it is refused on
             # the same terms, over its text less its diff and the prior verdict it quotes,
             # before anything reaches stdout.
@@ -6002,7 +6149,8 @@ def cmd_brief(args: argparse.Namespace) -> int:
             fp = rejoinder_fingerprint(text)
             path = _print_with_verdict_file(args.root, args.unit, text, fp)
             note_brief(args.root, args.unit, args.seat, tier, fp, rejoinder=True,
-                       explicit=explicit, verdict_file=str(path), commit=head)
+                       explicit=explicit, verdict_file=str(path), commit=head,
+                       since=scope["since"] if scope else "")
             if unseen:
                 print(unseen, file=sys.stderr)
             # A repair is the author's work too, so a re-review is preceded by the same check.
@@ -6218,12 +6366,10 @@ def cmd_record(args: argparse.Namespace) -> int:
         except OSError as exc:
             print(f"record refused: {exc}", file=sys.stderr)
             return 2
-        # Hashed the way the footer that printed it was. A saved REJOINDER's footer carries its
-        # base brief plus the phase, never the prior verdict quoted beneath, so hashing the
-        # whole file recorded a value no footer printed. A first-round brief is hashed whole,
-        # as its footer is.
-        brief = (rejoinder_fingerprint(saved) if _REJOINDER_MARK in saved
-                 else saved_brief_fingerprint(saved))
+        # Hashed the way the footer that printed it was, by the one reader of a saved brief: a
+        # saved re-review by its base brief plus the phase, never the prior verdict quoted
+        # beneath, and a first-round brief whole, each less a landing's reviewer line.
+        brief = saved_brief_fingerprint(saved)
     # The origin axis asks what THIS UNIT'S DIFF did - regression, new, or already true of the
     # tree, decided against the base ref.
     if unclassified := unclassified_findings(args.issues):
