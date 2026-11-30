@@ -16,13 +16,16 @@ import shutil
 import sys
 import tempfile
 import unittest
+import unittest.mock
 from pathlib import Path
 
 SCRIPTS = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(SCRIPTS))
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from lib import prices  # noqa: E402
 from lib import run_state  # noqa: E402
+import test_meter_reads_true as meter  # noqa: E402 - US1091's harness store and workspace
 
 SHIPPED = SCRIPTS.parent / "templates" / "model-prices.json"
 PAGE = "https://platform.claude.com/docs/en/about-claude/pricing"
@@ -52,8 +55,13 @@ def _record(msg_id: str, model: str, comps: dict) -> str:
 
 
 #: A Haiku request whose prompt (input, both cache writes and cache read) is 150,000 tokens.
-LONG_REQUEST = {"input": 10_000, "output": 2_000, "cache_write_5m": 30_000,
-                "cache_write_1h": 10_000, "cache_read": 100_000}
+#: Its input and cache read are 49,000 and either cache write alone leaves it at 99,500, so it
+#: crosses the threshold only when both writes are counted.
+LONG_REQUEST = {"input": 10_000, "output": 2_000, "cache_write_5m": 50_500,
+                "cache_write_1h": 50_500, "cache_read": 39_000}
+#: One of 104,000 tokens, 26,000 of each prompt component: leaving any one out reads 78,000.
+EVERY_PART_REQUEST = {"input": 26_000, "output": 1_000, "cache_write_5m": 26_000,
+                      "cache_write_1h": 26_000, "cache_read": 26_000}
 #: One whose prompt is 50,000 tokens.
 SHORT_REQUEST = {"input": 5_000, "output": 1_000, "cache_write_5m": 4_000,
                  "cache_write_1h": 1_000, "cache_read": 40_000}
@@ -131,6 +139,11 @@ class AnthropicPricesTests(unittest.TestCase):
         self.assertTrue(math.isclose(got["usd"], _usd(EDGE_REQUEST, HAIKU_BASE), rel_tol=1e-12))
         self.assertIsNone(got["lower_bound"], "the long id named at zero marks it exact")
 
+    def test_every_prompt_component_counts_toward_the_threshold(self) -> None:
+        reading = self._meter(_record("msg_every", HAIKU, EVERY_PART_REQUEST))
+        self.assertEqual(EVERY_PART_REQUEST,
+                         reading[run_state.BY_MODEL][HAIKU + prices.LONG_CONTEXT_ID])
+
     def test_the_memo_reading_books_each_request_as_the_whole_read_does(self) -> None:
         (self.root / "sdlc-studio").mkdir()
         lines = (_record("msg_long", HAIKU, LONG_REQUEST), _record("msg_short", HAIKU, SHORT_REQUEST))
@@ -151,6 +164,77 @@ class AnthropicPricesTests(unittest.TestCase):
                          split[HAIKU], "the total and the short request, under the model")
         got = run_state.usd(split, prices.load(self.root))
         self.assertIn("lower bound", got["lower_bound"] or "")
+
+
+def _scaled(comps: dict, n: int) -> dict:
+    return {c: v * n for c, v in comps.items()}
+
+
+class AStampBookedBeforeTheChangeTests(meter._Case):
+    """A run opened on a stamp that booked a Haiku request over 100,000 tokens under the model
+    (as the meter did before BG1796) and closed on one that books it under the long-context id:
+    the run's Haiku spend is priced at the base rate and labelled a lower bound, never at the
+    long rate as exact, nor booked to `mixed` and left unpriced. The pre-change open stamp is
+    taken with `_booking_table` returning None, which books every request under its model."""
+
+    def _run(self, *, before: bool, short: int, pre_open: str = HAIKU) -> tuple[dict, dict]:
+        rs = self.rs
+        ws = self.workspace(agents=False)
+        ws.tx._append(ws.tx.main, [_record("pre_long", pre_open, LONG_REQUEST)])
+        if before:
+            with unittest.mock.patch.object(rs, "_booking_table", lambda: None):
+                ws.open()
+        else:
+            ws.open()
+        ws.tx._append(ws.tx.main, [_record(f"in_{i}", HAIKU, SHORT_REQUEST)
+                                   for i in range(short)])
+        self.assertIsNotNone(rs.stamp_tokens(ws.root, "close"))
+        total = rs.run_token_total(rs.read(ws.root))
+        live = meter._live("lib.prices")
+        got = rs.usd(total[rs.BY_MODEL], live.load(ws.root), totalled=total[rs.FROM_TOTAL])
+        return total, got
+
+    def _priced_at_base_and_labelled(self, short: int) -> None:
+        total, got = self._run(before=True, short=short)
+        split = total[self.rs.BY_MODEL]
+        self.assertNotIn(self.rs.SESSION_MODEL_MIXED, split, "the span is not booked whole")
+        self.assertEqual(_scaled(SHORT_REQUEST, short), split[HAIKU], "the in-run spend alone")
+        self.assertNotIn(HAIKU + prices.LONG_CONTEXT_ID, split,
+                         "the pre-open request is not booked as in-run long-context spend")
+        self.assertIn(HAIKU, total[self.rs.FROM_TOTAL])
+        self.assertTrue(math.isclose(got["usd"], short * _usd(SHORT_REQUEST, HAIKU_BASE),
+                                     rel_tol=1e-9), got)
+        self.assertIn(f"a lower bound for {HAIKU}", got["lower_bound"] or "")
+
+    def test_more_short_requests_than_the_long_one_read_the_base_rate_as_a_lower_bound(self):
+        self._priced_at_base_and_labelled(10)
+
+    def test_fewer_short_requests_than_the_long_one_are_not_booked_to_mixed(self) -> None:
+        self._priced_at_base_and_labelled(3)
+
+    def test_a_run_opened_after_the_change_stays_exact(self) -> None:
+        total, got = self._run(before=False, short=10)
+        self.assertEqual(_zero(), total[self.rs.BY_MODEL][HAIKU + prices.LONG_CONTEXT_ID])
+        self.assertTrue(math.isclose(got["usd"], 10 * _usd(SHORT_REQUEST, HAIKU_BASE),
+                                     rel_tol=1e-9))
+        self.assertIsNone(got["lower_bound"])
+
+    def test_a_model_the_old_stamp_never_named_is_booked_per_request(self) -> None:
+        """The old stamp names Opus only, so nothing it booked can be misread as Haiku's."""
+        rs = self.rs
+        ws = self.workspace(agents=False)
+        ws.tx._append(ws.tx.main, [_record("pre_opus", meter.MODEL, SHORT_REQUEST)])
+        with unittest.mock.patch.object(rs, "_booking_table", lambda: None):
+            ws.open()
+        ws.tx._append(ws.tx.main, [_record("in_long", HAIKU, LONG_REQUEST)])
+        self.assertIsNotNone(rs.stamp_tokens(ws.root, "close"))
+        total = rs.run_token_total(rs.read(ws.root))
+        self.assertEqual(LONG_REQUEST, total[rs.BY_MODEL][HAIKU + prices.LONG_CONTEXT_ID])
+        self.assertNotIn(HAIKU, total[rs.FROM_TOTAL])
+
+
+def _zero() -> dict:
+    return dict.fromkeys(LONG_REQUEST, 0)
 
 
 if __name__ == "__main__":

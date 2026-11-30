@@ -2001,6 +2001,34 @@ def _priced_delta(spans: list[list[dict]]) -> dict:
                 bool(max(rows, key=lambda r: r["tokens"]).get("subagents")) for rows in spans)}
 
 
+def _one_booking(splits: list[dict]) -> list[dict]:
+    """One session's `BY_MODEL` splits, oldest first, on one booking. A split that names a model
+    without its long-context id booked that model's every request under the model, as a stamp
+    taken before the Claude meter booked by prompt size did, or a reading of records
+    with no message id. When another split of the session names the id, each split's id is
+    folded into its model, so the delta subtracts like from like: a long request made before
+    the first reading is then not read as spend at the long rate, the model's spend is priced
+    at its base rate, and `from_total` lists the model, so `usd` labels the figure a lower
+    bound. The splits as given when no model is booked both ways."""
+    longs = {k for s in splits for k in s if k.endswith(prices.LONG_CONTEXT_ID)}
+    folded = {k[:-len(prices.LONG_CONTEXT_ID)] for k in longs}
+    folded = {m for m in folded
+              if any(m in s and m + prices.LONG_CONTEXT_ID not in s for s in splits)}
+    if not folded:
+        return splits
+    out = []
+    for s in splits:
+        one = dict(s)
+        for m in folded:
+            if m + prices.LONG_CONTEXT_ID in one:
+                long = one.pop(m + prices.LONG_CONTEXT_ID) or {}
+                base = one.get(m) or {}
+                one[m] = {c: int(base.get(c) or 0) + int(long.get(c) or 0)
+                          for c in TOKEN_COMPONENTS}
+        out.append(one)
+    return out
+
+
 def _split_delta(rows: list[dict], span: dict, by_model: dict) -> set[str]:
     """Add one session's per-model delta to `by_model`: each model's component, last reading
     less first, from the readings' `BY_MODEL` splits, a model a reading's split does not name
@@ -2010,11 +2038,16 @@ def _split_delta(rows: list[dict], span: dict, by_model: dict) -> set[str]:
     catches a split `_split_fields` synthesised from a name that changed within the span:
     read per name, it would book the opening reading's whole history as spend under the name
     that left and the closing reading's whole total under the name that came. Returns the
-    models this session read from a total (`from_total`): a span booked whole is one."""
+    models this session read from a total (`from_total`): a span booked whole is one.
+
+    The splits are first put on one booking (`_one_booking`), so a reading that booked a model's
+    long requests under the model is never subtracted from one that books them under its
+    long-context id."""
     if all(isinstance(r.get(BY_MODEL), dict) for r in rows):
+        splits = _one_booking([r[BY_MODEL] for r in rows])
         delta = {}
-        for m in sorted({m for r in rows for m in r[BY_MODEL]}):
-            vals = {c: [int((r[BY_MODEL].get(m) or {}).get(c) or 0) for r in rows]
+        for m in sorted({m for s in splits for m in s}):
+            vals = {c: [int((s.get(m) or {}).get(c) or 0) for s in splits]
                     for c in TOKEN_COMPONENTS}
             delta[m] = {c: max(0, max(v) - min(v)) for c, v in vals.items()}
         if all(sum(d[c] for d in delta.values()) == span[c] for c in TOKEN_COMPONENTS):
