@@ -1,8 +1,116 @@
 {
   "unit": "BG1796",
-  "digest": "f816a017454d5d78 at 3bb79d35910f",
+  "digest": "ecdc59a2bf3c0544 at 9568ea4421ba",
   "report": "sdlc-studio/.local/lane/landed/agent-a416de6b14c8c1148/BG1796-mutation-edits.json",
   "mutants": [
+    {
+      "mutant": "straddle: the fold never fires",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/run_state.py",
+      "old": "    if not folded:\n        return splits",
+      "new": "    if True:\n        return splits",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_prices_anthropic_2026_11.py::AStampBookedBeforeTheChangeTests::test_more_short_requests_than_the_long_one_read_the_base_rate_as_a_lower_bound",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "straddle: _split_delta subtracts the splits as given",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/run_state.py",
+      "old": "        splits = _one_booking([r[BY_MODEL] for r in rows])",
+      "new": "        splits = [r[BY_MODEL] for r in rows]",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_prices_anthropic_2026_11.py::AStampBookedBeforeTheChangeTests::test_fewer_short_requests_than_the_long_one_are_not_booked_to_mixed",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "straddle: the long id dropped rather than folded into the model",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/run_state.py",
+      "old": "one[m] = {c: int(base.get(c) or 0) + int(long.get(c) or 0)",
+      "new": "one[m] = {c: int(base.get(c) or 0) + 0 * int(long.get(c) or 0)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_prices_anthropic_2026_11.py::AStampBookedBeforeTheChangeTests::test_more_short_requests_than_the_long_one_read_the_base_rate_as_a_lower_bound",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "straddle: fold whenever any split names a long id",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/run_state.py",
+      "old": "    folded = {m for m in folded\n              if any(m in s and m + prices.LONG_CONTEXT_ID not in s for s in splits)}\n",
+      "new": "",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_prices_anthropic_2026_11.py::AStampBookedBeforeTheChangeTests::test_a_run_opened_after_the_change_stays_exact",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "straddle: fold when a split lacks the long id though it never named the model",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/run_state.py",
+      "old": "if any(m in s and m + prices.LONG_CONTEXT_ID not in s for s in splits)",
+      "new": "if any(m + prices.LONG_CONTEXT_ID not in s for s in splits)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_prices_anthropic_2026_11.py::AStampBookedBeforeTheChangeTests::test_a_model_the_old_stamp_never_named_is_booked_per_request",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "test: the straddle's open stamp taken on the new booking",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_prices_anthropic_2026_11.py",
+      "old": "        if before:\n",
+      "new": "        if False:\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_prices_anthropic_2026_11.py::AStampBookedBeforeTheChangeTests::test_more_short_requests_than_the_long_one_read_the_base_rate_as_a_lower_bound",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "prompt counts input and cache read only",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/run_state.py",
+      "old": "    return prices.request_id(model, token_meters.prompt_tokens(parts), table)",
+      "new": "    return prices.request_id(model, parts['input'] + parts['cache_read'], table)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_prices_anthropic_2026_11.py::AnthropicPricesTests::test_a_haiku_request_over_100k_prices_at_the_long_rate",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "prompt leaves out the five-minute write",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/run_state.py",
+      "old": "    return prices.request_id(model, token_meters.prompt_tokens(parts), table)",
+      "new": "    return prices.request_id(model, token_meters.prompt_tokens(parts) - parts['cache_write_5m'], table)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_prices_anthropic_2026_11.py::AnthropicPricesTests::test_a_haiku_request_over_100k_prices_at_the_long_rate",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "prompt leaves out the one-hour write",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/run_state.py",
+      "old": "    return prices.request_id(model, token_meters.prompt_tokens(parts), table)",
+      "new": "    return prices.request_id(model, token_meters.prompt_tokens(parts) - parts['cache_write_1h'], table)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_prices_anthropic_2026_11.py::AnthropicPricesTests::test_a_haiku_request_over_100k_prices_at_the_long_rate",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "prompt leaves out the cache read",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/run_state.py",
+      "old": "    return prices.request_id(model, token_meters.prompt_tokens(parts), table)",
+      "new": "    return prices.request_id(model, token_meters.prompt_tokens(parts) - parts['cache_read'], table)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_prices_anthropic_2026_11.py::AnthropicPricesTests::test_every_prompt_component_counts_toward_the_threshold",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "prompt leaves out the input",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/run_state.py",
+      "old": "    return prices.request_id(model, token_meters.prompt_tokens(parts), table)",
+      "new": "    return prices.request_id(model, token_meters.prompt_tokens(parts) - parts['input'], table)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_prices_anthropic_2026_11.py::AnthropicPricesTests::test_every_prompt_component_counts_toward_the_threshold",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "test fixture: the every-part request loses its cache read",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_prices_anthropic_2026_11.py",
+      "old": "\"cache_write_1h\": 26_000, \"cache_read\": 26_000}",
+      "new": "\"cache_write_1h\": 26_000, \"cache_read\": 0}",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_prices_anthropic_2026_11.py::AnthropicPricesTests::test_every_prompt_component_counts_toward_the_threshold",
+      "result": "killed",
+      "answer": ""
+    },
     {
       "mutant": "Fable 5.2 output at Fable 5.1's $50",
       "file": ".claude/skills/sdlc-studio/templates/model-prices.json",
@@ -49,15 +157,6 @@
       "answer": ""
     },
     {
-      "mutant": "the prompt counts input alone, not cache writes and read",
-      "file": ".claude/skills/sdlc-studio/scripts/lib/run_state.py",
-      "old": "token_meters.prompt_tokens(parts)",
-      "new": "parts['input']",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_prices_anthropic_2026_11.py::AnthropicPricesTests::test_a_haiku_request_over_100k_prices_at_the_long_rate",
-      "result": "killed",
-      "answer": ""
-    },
-    {
       "mutant": "no booking table, so nothing is booked per request",
       "file": ".claude/skills/sdlc-studio/scripts/lib/run_state.py",
       "old": "    return _shipped_table(str(path), st.st_mtime_ns, st.st_size)",
@@ -96,8 +195,8 @@
     {
       "mutant": "test fixture: the long request moved to exactly 100,000",
       "file": ".claude/skills/sdlc-studio/scripts/tests/test_prices_anthropic_2026_11.py",
-      "old": "\"cache_write_1h\": 10_000, \"cache_read\": 100_000}",
-      "new": "\"cache_write_1h\": 10_000, \"cache_read\": 50_000}",
+      "old": "\"cache_write_5m\": 50_500,\n                \"cache_write_1h\": 50_500,",
+      "new": "\"cache_write_5m\": 50_500,\n                \"cache_write_1h\": 500,",
       "test": ".claude/skills/sdlc-studio/scripts/tests/test_prices_anthropic_2026_11.py::AnthropicPricesTests::test_a_haiku_request_over_100k_prices_at_the_long_rate",
       "result": "killed",
       "answer": ""
@@ -126,6 +225,15 @@
       "old": "LIST_5_2 = {\"input\": 8.0, \"output\": 40.0,",
       "new": "LIST_5_2 = {\"input\": 10.0, \"output\": 50.0,",
       "test": ".claude/skills/sdlc-studio/scripts/tests/test_prices_anthropic_2026_11.py::AnthropicPricesTests::test_fable_and_mythos_5_2_are_priced_at_the_list",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "test: the Grok lines keep their message id, so the meter books them per request",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_report_usd.py",
+      "old": "    del rec[\"message\"][\"id\"]\n",
+      "new": "",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_report_usd.py::GrokSessionTotalOnThePageTests::test_the_dollar_cost_row_says_a_lower_bound_and_round_trips",
       "result": "killed",
       "answer": ""
     }

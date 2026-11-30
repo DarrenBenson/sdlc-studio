@@ -1,6 +1,7 @@
 # US1357: A re-review brief judges the repair: the commits since the REJECT and the prior round's probes, at the light tier unless a prior blocking finding was a regression
 
 > **Status:** Draft
+> **Gap hold:** open since 9568ea4421badd585d4ab1e18815c4b62c9a3899
 > **Risk-class:** high
 > **Delivers:** RFC0070
 > **Created:** 2026-11-29

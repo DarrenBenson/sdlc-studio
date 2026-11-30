@@ -1,6 +1,7 @@
 # US1355: An APPROVE whose only findings are [gap] holds the unit until a commit naming it lands and its criteria pass, with no further review round
 
 > **Status:** Draft
+> **Gap hold:** open since 38063eff37f4efea0e00074de16a1bc5367a00da
 > **Risk-class:** high
 > **Delivers:** RFC0070
 > **Created:** 2026-11-29

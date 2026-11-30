@@ -1,6 +1,7 @@
 # US1362: An irreversible action waits for the operator on its own while every independent lane of an autonomous run keeps going
 
 > **Status:** Draft
+> **Gap hold:** open since 31943268947aedbb81169acfbda24b42a1f574ce
 > **Risk-class:** elevated
 > **Delivers:** CR0758
 > **Created:** 2026-11-29
