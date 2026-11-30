@@ -135,6 +135,20 @@ class _Refused(Exception):
     """A refusal before anything moved: exit 2."""
 
 
+#: The lane record's stage for a unit `lane accept` held for its [gap] findings (US1355).
+GAPS_OWED = "gaps-owed"
+
+
+def _gap_stop(unit: str, status=None, output: str = "", kept: str | None = None) -> _Stop:
+    """The stop for a unit held for its [gap] findings, naming the close as its resume."""
+    return _Stop(decision_record(
+        unit, "accept", REFUSAL, status, output, kept,
+        resume=f"sprint.py lane accept --unit {unit}, once a commit naming {unit} that fixes "
+               f"its [gap] findings has landed",
+        quote=[f"{unit}'s APPROVE holds [gap] findings the builder fixes inside the unit; the "
+               f"close moves it with no further review round"]), status or 1)
+
+
 # -- shared ---------------------------------------------------------------------------------
 
 def run_script(root: Path, script: str, *args: str, timeout: int = STEP_TIMEOUT,
@@ -458,6 +472,10 @@ def _walk_steps(w: _Wave, unit: str) -> None:
         # terminal in the tree and not at HEAD: the stop that left its move uncommitted is
         # unanswered, and a re-run never carries it forward
         raise _Stop(_uncommitted_record(root, unit, w.again), 1)
+    if lanes.gaps_unclosed(root, unit) and not lanes.standing_reject(root, unit):
+        # US1355: held for its [gap] findings, so neither a fresh brief nor the old verdict
+        # again: the close moves it once the fix lands. A standing REJECT goes on to its repair.
+        raise _gap_stop(unit)
     first = _resume_at(root, unit, wt)
     if first != "build":
         w.say(f"{unit}: resuming at {first}")
@@ -577,6 +595,9 @@ def _walk_accept(w: _Wave, unit: str, ctx: dict) -> str | None:
             quote=[rejected.group(0).rstrip(";"), *_blocking(done.stdout),
                    "drive briefs and spawns no repair: the repair-scope brief is the "
                    "command under resume"]), done.returncode)
+    if done.returncode and lanes.gap_hold_said(done.stdout, unit):
+        raise _gap_stop(unit, done.returncode, done.stdout + done.stderr,
+                        keep(w.root, unit, "accept", done))
     # a warning from an accept that exited 0 follows the move: committing the paperwork answers it
     _stop_for(w.root, unit, "accept", done,
               f"{paperwork_command(w.root, unit)}, then {w.again}"
@@ -795,7 +816,7 @@ def _resolve_reviewer(root: Path, agent: str, unit: str | None, record: dict) ->
     the verdict file the unit's brief named, so no reviewer is recorded."""
     waiting = {k: e for k, e in record.items() if e.get("stage") == "review"}
     resumed = [k for k, e in record.items()
-               if e.get("stage") == "accepted" and e.get("reviewer") == agent]
+               if e.get("stage") in ("accepted", GAPS_OWED) and e.get("reviewer") == agent]
     if unit:
         key = sdlc_md.norm_id(unit)
         if key in resumed:
@@ -847,6 +868,17 @@ def _after_reviewer(root: Path, agent: str, unit: str | None, state: dict,
         _save(root, record)
         return ([f"{unit} accept: recorded already; its paperwork is committed"]
                 + _next_prompt(root, unit, state, record))
+    if entry.get("stage") == GAPS_OWED:
+        # held for its [gap] findings: the same stop until the close has moved it, then on as
+        # an accepted unit is
+        if not _status(root, unit)[1]:
+            raise _gap_stop(unit)
+        if not _finished(root, unit):
+            raise _Stop(_uncommitted_record(root, unit, again), 1)
+        entry["stage"] = "done"
+        _save(root, record)
+        return ([f"{unit} accept: its [gap] findings are closed; its paperwork is committed"]
+                + _next_prompt(root, unit, state, record))
     if not _written(verdict):
         raise _Refused(f"agent {agent} has written no verdict to {verdict}, so nothing was "
                        f"recorded")
@@ -855,6 +887,12 @@ def _after_reviewer(root: Path, agent: str, unit: str | None, state: dict,
     rejected = re.search(rf"^{re.escape(unit)}: REJECT recorded, round \S+", done.stdout, re.M)
     own = {sdlc_md.norm_id(u) for u in state.get("batch") or []}
     if not rejected:
+        if done.returncode and lanes.gap_hold_said(done.stdout, unit):
+            # saved first, so a re-run takes the entry up again without accepting twice
+            entry.update(stage=GAPS_OWED, reviewer=agent)
+            _save(root, record)
+            raise _gap_stop(unit, done.returncode, done.stdout + done.stderr,
+                            keep(root, unit, "accept", done))
         warned = done.returncode == 0 and warnings(done.stderr, own)
         if warned:
             # recorded and moved: this step, run again, resumes from the recorded accept

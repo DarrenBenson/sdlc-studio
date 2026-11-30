@@ -95,7 +95,10 @@ runs `verify_ac.py run`, moves the unit with `transition.py set` and returns its
 `sprint.py lane return`, each through its own entry point. A unit in the top risk class takes
 two independent seats: an APPROVE that leaves it without a second seat's is recorded and held
 for that seat (`critic.hold_for_second_seat`), whose verdict shares its round, and the unit is
-moved only on the APPROVE that completes the pair. Under `review.author_self_check:
+moved only on the APPROVE that completes the pair. An APPROVE holding a [gap] finding is
+recorded and held, `Gap hold: open since <HEAD>` written on the unit; `lane accept` with no
+`--verdict` (`close_gaps`) moves it once a commit naming it and changing a declared file has
+landed since and its criteria pass, with no review round. Under `review.author_self_check:
 block` it refuses an APPROVE on a unit with no current self-check (`critic.self_check_gap`, the
 check `critic.py brief` applies), as after a commit to its Affects that no `lane land` checked,
 and records a REJECT, which moves nothing, with that gap named. Exit 2
@@ -1721,21 +1724,33 @@ def _accept(root: Path, unit: str, verdict: Path, reviewer: str, author: str | N
              f"independent seats and a second seat is owed ({owed}). Its APPROVE, accepted "
              f"here, moves the unit; {rejected}")
         return 1
+    gaps = gaps_owed(root, unit)
+    if gaps:
+        # US1355: the builder fixes a [gap] inside the unit, so the APPROVE holds it until a
+        # commit naming it lands; `close_gaps` then moves it with no further review round
+        return _hold_gaps(root, unit, target, gaps, passthrough)
     ran = _script(root, "verify_ac.py", "run", "--id", unit, "--timeout", str(timeout))
     if ran.returncode:
         _say(f"{unit}: NOT moved to {target}: `verify_ac.py run` exited {ran.returncode}, so a "
              f"criterion is not green:\n{_tail(ran.stdout + ran.stderr)}", err=True)
         return 1
-    moved = _script(root, "transition.py", "set", "--id", unit, "--status", target)
-    if moved.returncode:
-        finish = _return_argv(unit, target, rnd, timeout, passthrough)
-        _say(f"{unit}: NOT moved to {target}: `transition.py set` exited {moved.returncode}:"
-             f"\n{_tail(moved.stderr + moved.stdout)}\nThe verdict is recorded and the criteria "
-             f"are green: once the move is possible, run `transition.py set --id {unit} --status "
-             f"{target}`, then `sprint.py {shlex.join(finish)}` to clear its lane, as this "
-             f"command would have", err=True)
-        return 1
-    _say(f"{unit}: moved to {target}")
+    return _move_and_return(root, unit, target, rnd, timeout, passthrough)
+
+
+def _move_and_return(root: Path, unit: str, target: str, rnd: str, timeout: int,
+                     passthrough: list[str], move: bool = True) -> int:
+    """Move a unit whose criteria are green to `target` (unless `move` is False, for one already
+    there) and return its lane; the exit status. A refused move names the two commands that
+    finish it by hand."""
+    if move:
+        moved = _script(root, "transition.py", "set", "--id", unit, "--status", target)
+        if moved.returncode:
+            _say(f"{unit}: NOT moved to {target}: `transition.py set` exited {moved.returncode}:"
+                 f"\n{_tail(moved.stderr + moved.stdout)}\nThe verdict is recorded and the "
+                 f"criteria are green: {_finish_by_hand(unit, target, rnd, timeout, passthrough)}"
+                 f", as this command would have", err=True)
+            return 1
+        _say(f"{unit}: moved to {target}")
     back = _script(root, "sprint.py", *_return_argv(unit, target, rnd, timeout, passthrough))
     if back.stdout.strip():
         _say(back.stdout.rstrip())
@@ -1761,6 +1776,235 @@ def accept(root: Path | str, unit: str | None, verdict: Path | str | None,
     except LandError as exc:
         _say(f"sprint lane accept: {exc}", err=True)
         return exc.code
+
+
+# -- the gap hold (US1355) ------------------------------------------------------------------
+
+#: The metadata field `lane accept` writes on a unit it holds for its [gap] findings:
+#: `open since <sha>`, the root's HEAD at the hold, and `closed by <sha>`, the commit the close
+#: moved it on. On the tracked artefact, so every clone holding the committed record reads it.
+GAP_HOLD = "Gap hold"
+GAP_OPEN, GAP_CLOSED = "open since", "closed by"
+_GAP_VALUE = re.compile(r"^(open since|closed by) ([0-9a-f]{40})$")
+_SHA = re.compile(r"[0-9a-f]{40}")
+
+
+def _finish_by_hand(unit: str, target: str, rnd: str, timeout: int,
+                    passthrough: list[str]) -> str:
+    finish = _return_argv(unit, target, rnd, timeout, passthrough)
+    return (f"once the move is possible, run `transition.py set --id {unit} --status {target}`, "
+            f"then `sprint.py {shlex.join(finish)}` to clear its lane")
+
+
+def gap_hold(root: Path | str, unit: str) -> tuple[str, str] | None:
+    """`unit`'s `Gap hold` field as (`open since` or `closed by`, sha), or None when it has none
+    or one of another shape."""
+    found = sdlc_md.find_by_id(Path(root), unit)
+    text = sdlc_md.read_text_safe(Path(found[0])) if found else ""
+    m = _GAP_VALUE.match((sdlc_md.extract_field(text or "", GAP_HOLD) or "").strip())
+    return (m.group(1), m.group(2)) if m else None
+
+
+def at_terminal(root: Path | str, unit: str) -> bool:
+    """Whether `unit`'s artefact is at a terminal status for its type."""
+    found = sdlc_md.find_by_id(Path(root), unit)
+    if not found:
+        return False
+    raw = sdlc_md.extract_field(sdlc_md.read_text_safe(Path(found[0])) or "", "Status") or ""
+    status = sdlc_md.canonical_status(raw, sdlc_md.status_vocab(found[1], Path(root))) or raw.strip()
+    return sdlc_md.is_terminal_status(found[1], status)
+
+
+def _latest_by_seat(root: Path | str, unit: str) -> dict:
+    """Each seat's latest verdict row in `unit`'s current delivery (`critic.delivery_rounds`),
+    the reading `critic.second_seat_owed` makes."""
+    import critic  # noqa: PLC0415 - sibling; it owns the ledger
+    latest: dict = {}
+    for row in critic.delivery_rounds(root, unit):
+        latest[critic.verdict_seat(root, row.get("reviewer") or "")] = row
+    return latest
+
+
+def gaps_owed(root: Path | str, unit: str) -> list[str]:
+    """The [gap] findings of each seat's latest verdict in `unit`'s current delivery, where that
+    verdict is an APPROVE, as `critic.parse_findings` reads them. Other findings are not listed."""
+    import critic  # noqa: PLC0415 - sibling; it owns the finding reader
+    out: list[str] = []
+    for row in _latest_by_seat(root, unit).values():
+        if str(row.get("verdict") or "").upper() == critic.APPROVE:
+            out += [f["text"] for f in critic.parse_findings(row.get("issues") or "")
+                    if f.get("kind") == critic.KIND_GAP]
+    return out
+
+
+def gaps_unclosed(root: Path | str, unit: str) -> list[str]:
+    """The [gap] findings `unit` still owes: none once its `Gap hold` reads `closed by`; those of
+    `gaps_owed` while it reads `open since`, at any status, so a hand move does not carry them
+    past the seal; with no field, those of `gaps_owed` only short of its terminal status, so a
+    unit moved before holds existed is not reopened."""
+    hold = gap_hold(root, unit)
+    if hold and hold[0] == GAP_CLOSED:
+        return []
+    if not hold and at_terminal(root, unit):
+        return []
+    return gaps_owed(root, unit)
+
+
+def standing_reject(root: Path | str, unit: str) -> str:
+    """Why a held unit may not move yet, or "": a seat whose latest verdict in the current
+    delivery is a REJECT, or the reason `critic.second_seat_owed` gives."""
+    import critic  # noqa: PLC0415 - sibling; it owns the ledger
+    rejecting = sorted(seat for seat, row in _latest_by_seat(root, unit).items()
+                       if str(row.get("verdict") or "").upper() == critic.REJECT)
+    if rejecting:
+        return f"the {', '.join(rejecting)} seat's REJECT stands"
+    return critic.second_seat_owed(root, unit)
+
+
+def gap_hold_said(text: str, unit: str) -> bool:
+    """Whether `lane accept`'s output says it held `unit` for its [gap] findings."""
+    return bool(re.search(rf"^{re.escape(unit)}: NOT moved to \S+: its APPROVE holds \d+ "
+                          r"\[gap\] finding", text or "", re.M))
+
+
+def _hold_gaps(root: Path, unit: str, target: str, gaps: list[str],
+               passthrough: list[str]) -> int:
+    """Write `open since <HEAD>` on the unit, list its gaps and the command that closes them."""
+    head = _run_git(root, "rev-parse", "HEAD")
+    sha = head.stdout.strip()
+    if head.returncode or not _SHA.fullmatch(sha):
+        _say(f"{unit}: NOT moved to {target}, and its gap hold was not written: git could not "
+             f"read HEAD ({_tail(head.stderr) or 'no output'})", err=True)
+        return 1
+    put = _script(root, "transition.py", "annotate", "--id", unit, "--field", GAP_HOLD,
+                  "--value", f"{GAP_OPEN} {sha}")
+    if put.returncode:
+        _say(f"{unit}: NOT moved to {target}, and its gap hold was not written: `transition.py "
+             f"annotate` exited {put.returncode}:\n{_tail(put.stderr + put.stdout)}", err=True)
+        return 1
+    _say(f"{unit}: NOT moved to {target}: its APPROVE holds {len(gaps)} [gap] finding(s), the "
+         f"builder's to fix inside the unit:")
+    for gap in gaps:
+        _say(f"  [gap] {gap}")
+    close = shlex.join(["sprint.py", "lane", "accept", "--unit", unit, *passthrough])
+    _say(f"Once a commit naming {unit} that fixes them has landed, run:\n  {close}\nIt moves "
+         f"{unit} once its criteria pass, with no further review round")
+    return 1
+
+
+def _closing_commits(root: Path, unit: str, head: str) -> tuple[list[str], list[str]]:
+    """The commits in `head..HEAD` that name `unit` (`verify_ac`'s reading: the subject or a
+    `Refs:` line) and change a file its Affects declares, newest first, and those that name it
+    and change none. Git failing is a LandError, never read as no commit."""
+    import engagement_floor  # noqa: PLC0415 - sibling; the one Affects reader the hook shares
+    import verify_ac  # noqa: PLC0415 - sibling; its reading of a unit's commits is the one kept
+    try:
+        named = verify_ac._unit_commit_shas(root, head, unit)  # noqa: SLF001
+    except verify_ac.CoverageUnavailable as exc:
+        raise LandError(f"{exc}, so whether a commit closes {unit}'s gaps is not known and "
+                        f"nothing was moved", 1) from None
+    log = _run_git(root, "-c", "core.quotePath=false", "log", "--no-renames", "--name-only",
+                   "--format=%x00%H", f"{head}..HEAD")
+    if log.returncode:
+        raise LandError(f"git could not list {head[:12]}..HEAD ({_tail(log.stderr)}), so "
+                        f"nothing was moved", 1)
+    found = sdlc_md.find_by_id(root, unit)
+    keys = engagement_floor.declared_keys(root, sdlc_md.read_text_safe(Path(found[0])) or "")
+    shas, bare = [], []
+    for chunk in log.stdout.split("\0")[1:]:
+        sha, *names = [ln.strip() for ln in chunk.splitlines() if ln.strip()] or [""]
+        if sha not in named:
+            continue
+        covers = any(engagement_floor.declaration_covers(n, k) for n in names for k in keys)
+        (shas if covers else bare).append(sha)
+    return shas, bare
+
+
+def close_gaps(root: Path | str, unit: str | None, terminal: dict[str, str], timeout: int = 300,
+               passthrough: list[str] | None = None, unspecified=None) -> int:
+    """`lane accept --unit` with no `--verdict`: move a unit held for its [gap] findings once a
+    commit naming it has landed since the hold and its criteria pass, with no review round. It
+    records no verdict and writes no brief; it writes `closed by <sha>` on the unit, moves it
+    (a unit already terminal is not moved again) and returns its lane. `unspecified`, given,
+    returns the unit's criteria with no Verify line. The exit status: 2 a refusal with nothing
+    held to close, 1 a hold not yet closable, 0 moved and returned."""
+    try:
+        if not unit or not str(unit).strip():
+            raise LandError("name --unit: the unit whose gap hold is closed", 2)
+        return _close_gaps(Path(root).resolve(), str(unit).strip(), terminal, timeout,
+                           passthrough or [], unspecified)
+    except LandError as exc:
+        _say(f"sprint lane accept: {exc}", err=True)
+        return exc.code
+
+
+def _close_gaps(root: Path, unit: str, terminal: dict[str, str], timeout: int,
+                passthrough: list[str], unspecified) -> int:
+    import critic  # noqa: PLC0415 - sibling; it owns the ledger
+    found = sdlc_md.find_by_id(root, unit)
+    if not found:
+        raise LandError(f"no artefact with id {unit}", 2)
+    target = terminal.get(found[1])
+    if not target:
+        raise LandError(f"{unit} is a {found[1]}: lane accept moves only a "
+                        f"{' or a '.join(sorted(terminal))}", 2)
+    unit = sdlc_md.display_id(root, unit)
+    hold, done = gap_hold(root, unit), at_terminal(root, unit)
+    rows = critic.delivery_rounds(root, unit)
+    rnd = str((rows[-1].get("round") if rows else None) or "UNKNOWN")
+    if hold and hold[0] == GAP_CLOSED:
+        if done:
+            raise LandError(f"{unit}'s gap hold was closed by {hold[1][:12]} and it is "
+                            f"{target}: nothing was run", 2)
+        raise LandError(f"{unit}'s gap hold was closed by {hold[1][:12]}, but {unit} is not "
+                        f"{target} and nothing was run: "
+                        f"{_finish_by_hand(unit, target, rnd, timeout, passthrough)}", 2)
+    if done and not hold:
+        raise LandError(f"{unit} is already {target} and holds no gap hold: nothing was run", 2)
+    if hold and (why := standing_reject(root, unit)):
+        raise LandError(f"{unit}: NOT moved to {target}: {why}, so its gap hold does not move "
+                        f"it: the repair is reviewed and accepted with --verdict", 1)
+    gaps = gaps_owed(root, unit)
+    if not gaps:
+        raise LandError(f"name --verdict: {unit}'s latest verdicts hold no [gap] finding, so "
+                        f"nothing is held for `lane accept --unit` alone to close", 2)
+    listed = "\n".join(f"  [gap] {g}" for g in gaps)
+    if not hold:
+        head = _run_git(root, "rev-parse", "HEAD").stdout.strip() or "unknown"
+        still = standing_reject(root, unit)
+        raise LandError(f"the ledger holds {len(gaps)} [gap] finding(s) on {unit}'s latest "
+                        f"APPROVE, but no `{GAP_HOLD}` field anchors them, so the commit they "
+                        f"are owed from is not known and nothing was run:\n{listed}\nAnchor "
+                        f"them with `transition.py annotate --id {unit} --field \"{GAP_HOLD}\" "
+                        f"--value \"{GAP_OPEN} <sha>\"`, naming the commit they are owed from "
+                        f"(HEAD is {head})"
+                        + (f"; the close then still refuses while {still}" if still else ""), 2)
+    if unspecified and (missing := unspecified()):
+        raise LandError(f"{unit}'s {', '.join(missing)} {'has' if len(missing) == 1 else 'have'} "
+                        f"no Verify line, so its lane return would report it blocked; nothing "
+                        f"was run. Give each one a Verify line, then run this again", 2)
+    shas, bare = _closing_commits(root, unit, hold[1])
+    if not shas:
+        said = [f"{unit}: NOT moved to {target}: {len(gaps)} [gap] finding(s) still owed:",
+                listed, f"  no commit names {unit} since the hold ({hold[1][:12]}) and changes "
+                        f"a file its Affects declares"]
+        said += [f"  {sha[:12]} names {unit} but changes no file its Affects declares"
+                 for sha in bare]
+        _say("\n".join(said))
+        return 1
+    ran = _script(root, "verify_ac.py", "run", "--id", unit, "--timeout", str(timeout))
+    if ran.returncode:
+        _say(f"{unit}: NOT moved to {target}: `verify_ac.py run` exited {ran.returncode}, so a "
+             f"criterion is not green:\n{_tail(ran.stdout + ran.stderr)}", err=True)
+        return 1
+    put = _script(root, "transition.py", "annotate", "--id", unit, "--field", GAP_HOLD,
+                  "--value", f"{GAP_CLOSED} {shas[0]}")
+    if put.returncode:
+        _say(f"{unit}: NOT moved to {target}: `transition.py annotate` exited "
+             f"{put.returncode}:\n{_tail(put.stderr + put.stdout)}", err=True)
+        return 1
+    _say(f"{unit}: its [gap] findings closed by {shas[0][:12]}, with no review round")
+    return _move_and_return(root, unit, target, rnd, timeout, passthrough, move=not done)
 
 
 # -- sprint lane run ------------------------------------------------------------------------

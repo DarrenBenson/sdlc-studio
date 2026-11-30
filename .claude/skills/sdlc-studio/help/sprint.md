@@ -847,6 +847,23 @@ carrying bug's id at the review cap. A red criterion leaves the unit where it wa
 verifier's output. Exit 2 is a refusal before anything was recorded, 1 a unit not moved or a
 non-zero return, 0 a unit moved and returned.
 
+An APPROVE whose findings include a `[gap]` is recorded and held: it moves nothing, writes
+`Gap hold: open since <sha>` on the unit, lists each gap (gaps only) and names the command that
+closes them, `lane accept --unit <id>` with the flags it was given and no `--verdict`:
+
+```bash
+python3 <skill>/scripts/sprint.py lane accept --unit US0123
+```
+
+It moves the unit, with no review round, once a commit naming it (its subject or a `Refs:` line)
+has landed since the hold and changed a file its Affects declares, and `verify_ac.py run`
+passes. It writes `Gap hold: closed by <sha>`, records no verdict and writes no brief, then
+returns the lane as an APPROVE's accept does; the brief a gap fix's `lane land` writes needs no
+reviewer. It refuses before such a commit, on a red criterion, while a seat's REJECT stands or a
+second seat is owed, and once the hold is closed, so a re-run never returns the lane twice; with
+no hold it refuses as a missing `--verdict` does, exit 2. A held unit moved to Done by hand still
+owes its gaps: `sign` stops at it and the close's `review-coverage` row names it.
+
 See where a session's tokens went, by role, and the tool outputs that cost most:
 
 ```bash

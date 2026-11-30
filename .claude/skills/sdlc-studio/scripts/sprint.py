@@ -6897,7 +6897,14 @@ def seal_bar_unmet(root, uid: str) -> list[str]:
     Done in the pre-flight's `review-coverage` row.
     """
     import conformance  # noqa: PLC0415 - deferred sibling, as elsewhere in this module
-    return conformance.critiqued_unmet(root, sdlc_md.norm_id(uid))
+    from lib import lanes  # noqa: PLC0415 - only the gap hold's reader is needed
+    unmet = list(conformance.critiqued_unmet(root, sdlc_md.norm_id(uid)))
+    # US1355: [gap] findings a held unit still owes, read from the ledger and its tracked
+    # `Gap hold` field, so a hand move to Done does not carry them under the signature
+    if gaps := lanes.gaps_unclosed(root, uid):
+        unmet.append(f"{len(gaps)} [gap] finding(s) owed ({gaps[0][:60]}): land their fix and "
+                     f"run `sprint.py lane accept --unit {sdlc_md.display_id(root, uid)}`")
+    return unmet
 
 
 def awaits_only_signature(root, uid: str, kind: str, status: str) -> bool:
@@ -8584,20 +8591,39 @@ def coverage_blockers(root, state) -> list:
     batch = [u for u in (sdlc_md.norm_id(x) for x in (state.get("batch") or [])) if u]
     if not batch:
         return []
+    out = []
     try:
         missing = uncovered_units(root, batch)
     except Exception as exc:  # noqa: BLE001 - a read-only report never fails the preflight
         sdlc_md.debug("sprint.coverage_blockers", exc)
-        return []
-    if not missing:
-        return []
-    return [{"stage": "review-coverage",
-             "detail": (f"{len(missing)} of {len(batch)} unit(s) are covered by no independent "
-                        f"review: {', '.join(sdlc_md.display_id(root, u) for u in missing[:8])}"
-                        f"{', ...' if len(missing) > 8 else ''}"),
-             "remedy": ("review each one and record its delivery verdict with "
-                        "`critic.py record --units <ids> --reviewer <who> --author <who> "
-                        "--verdict APPROVE` - a self-review does not clear it")}]
+        missing = []
+    if missing:
+        out.append({"stage": "review-coverage",
+                    "detail": (f"{len(missing)} of {len(batch)} unit(s) are covered by no "
+                               f"independent review: "
+                               f"{', '.join(sdlc_md.display_id(root, u) for u in missing[:8])}"
+                               f"{', ...' if len(missing) > 8 else ''}"),
+                    "remedy": ("review each one and record its delivery verdict with "
+                               "`critic.py record --units <ids> --reviewer <who> --author <who> "
+                               "--verdict APPROVE` - a self-review does not clear it")})
+    # US1355: a unit already at its terminal status that still owes [gap] findings (moved by
+    # hand while held) is one `sign` refuses; the unanswered-unit hold never reads a terminal
+    # unit, so it is named here. Its own guard fails closed: an unreadable hold blocks.
+    try:
+        from lib import lanes  # noqa: PLC0415 - only the gap hold's reader is needed
+        owing = [u for u in batch if lanes.at_terminal(root, u) and lanes.gaps_unclosed(root, u)]
+    except Exception as exc:  # noqa: BLE001 - reported as a blocker, never as no hold
+        return out + [{"stage": "review-coverage",
+                       "detail": f"the batch's [gap] holds could not be read ({exc})",
+                       "remedy": "repair the unit records or the review ledger, then close again"}]
+    if owing:
+        out.append({"stage": "review-coverage",
+                    "detail": (f"{len(owing)} unit(s) at their terminal status still owe [gap] "
+                               f"findings: "
+                               f"{', '.join(sdlc_md.display_id(root, u) for u in owing)}"),
+                    "remedy": ("land each one's gap fix and run `sprint.py lane accept --unit "
+                               "<id>`, which records the closing commit and returns the lane")})
+    return out
 
 
 def close_preflight(root, retro_id: str | None = None, *, record_cost: bool = True,
@@ -11167,8 +11193,9 @@ def cmd_lane(args: argparse.Namespace) -> int:
     the lane claimed. Exit 2 on a refusal, 1 on a blocked return - so a wrapper script cannot
     treat either as a delivery. `land` commits a builder's staged worktree and lands it, and
     `accept` records its reviewer's verdict and on an APPROVE verifies, moves and returns it,
-    holding a high-risk unit's until a second seat approves too; the steps and exit statuses of
-    both are `lib/lanes.py`'s.
+    holding a high-risk unit's until a second seat approves too, and one holding a [gap] finding
+    until a commit naming the unit lands; with no `--verdict` it closes that gap hold
+    (`lanes.close_gaps`). The steps and exit statuses of both are `lib/lanes.py`'s.
     """
     if args.action == "land":
         # Before the landing commits anything or moves main: a commit made now would carry an
@@ -11191,6 +11218,12 @@ def cmd_lane(args: argparse.Namespace) -> int:
         for flag, values in (("--proof", args.proof), ("--gap", args.gap)):
             passthrough += [arg for value in values or [] for arg in (flag, value)]
         unit = getattr(args, "unit", None)
+        if getattr(args, "verdict", None) is None:
+            # no verdict to record: the close of an APPROVE held for its [gap] findings (US1355)
+            return lanes.close_gaps(args.root, unit, _SIGNOFF_TERMINAL,
+                                    timeout=args.timeout or LANE_VERIFY_TIMEOUT,
+                                    passthrough=passthrough,
+                                    unspecified=lambda: _unspecified_criteria(args.root, unit))
         given = getattr(args, "reviewer", None)
         reviewer, refusal = _lane_reviewer_cell(args.root, unit, given)
         carried, refused = _lane_carried_reviewer(args.root, unit, given, reviewer)
@@ -15898,7 +15931,9 @@ def build_parser() -> argparse.ArgumentParser:
                     help="(accept) the unit whose verdict is recorded; its QA brief is the one "
                          "lane land wrote to sdlc-studio/.local/briefs/<unit>-qa.txt")
     ln.add_argument("--verdict", default=None, metavar="FILE",
-                    help="(accept) the reviewer's returned VERDICT/ISSUES/BLOCKING block")
+                    help="(accept) the reviewer's returned VERDICT/ISSUES/BLOCKING block; with "
+                         "none, accept closes a unit held for its [gap] findings once a commit "
+                         "naming it has landed, with no review round")
     ln.add_argument("--reviewer", default=None,
                     help="(accept) the reviewer the verdict is recorded under; for a unit "
                          "carried at the review cap, the reviewer whose REJECT it carried, "

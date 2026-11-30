@@ -79,7 +79,9 @@ def _status(root: Path, uid: str) -> str:
     return line.split("**Status:**", 1)[1].strip()
 
 
-class LaneAcceptTests(unittest.TestCase):
+class AcceptFixture:
+    """The throwaway repository, its briefs and self-check, and the `lane accept` driver, shared
+    with `test_lane_accept_gaps_owed`; a plain mixin, so it holds no tests of its own."""
 
     def setUp(self) -> None:
         self._tmp = tempfile.TemporaryDirectory()
@@ -139,6 +141,9 @@ class LaneAcceptTests(unittest.TestCase):
 
     def _scripts(self) -> list[str]:
         return [f"{script} {args[0]}" for script, args in self.calls]
+
+
+class LaneAcceptTests(AcceptFixture, unittest.TestCase):
 
     def test_an_approve_records_verifies_transitions_and_returns(self) -> None:
         rc, out, err = self._accept(GREEN, APPROVE, "--agent", "agent-x",
