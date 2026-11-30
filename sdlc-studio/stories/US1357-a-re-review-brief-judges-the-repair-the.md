@@ -6,7 +6,7 @@
 > **Created:** 2026-11-29
 > **Created-by:** sdlc-studio new
 > **Raised-by:** sdlc-studio; agent; v1
-> **Affects:** .claude/skills/sdlc-studio/scripts/critic.py, .claude/skills/sdlc-studio/scripts/tests/test_critic_rejoinder_tier.py, .claude/skills/sdlc-studio/scripts/tests/test_critic_rejoinder_from_ledger.py, .claude/skills/sdlc-studio/scripts/tests/test_critic_rejoinder_repair_scope.py, .claude/skills/sdlc-studio/help/sprint.md, changelog.d/, changelog.d/US1357.md
+> **Affects:** .claude/skills/sdlc-studio/scripts/critic.py, .claude/skills/sdlc-studio/scripts/conformance.py, .claude/skills/sdlc-studio/scripts/tests/test_conformance.py, .claude/skills/sdlc-studio/reference-scripts-review.md, .claude/skills/sdlc-studio/scripts/tests/test_critic_rejoinder_tier.py, .claude/skills/sdlc-studio/scripts/tests/test_critic_rejoinder_from_ledger.py, .claude/skills/sdlc-studio/scripts/tests/test_critic_rejoinder_repair_scope.py, .claude/skills/sdlc-studio/help/sprint.md, changelog.d/, changelog.d/US1357.md
 > **Epic:** EP0387
 > **Points:** 5
 > **Depends on:** US1354
