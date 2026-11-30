@@ -23,7 +23,7 @@ Decomposed from RFC0070. Delivers the work RFC0070 requested.
 - [ ] [US1358: A high-risk unit's second seat is owed at round one only, so a repair is re-reviewed by the seat whose REJECT stands](../stories/US1358-a-high-risk-unit-s-second-seat-is.md)
 - [ ] [US1359: The sprint report shows what the review spend bought: rounds per unit, rejections by kind, regressions caught per 100 units and dollars per point beside the last five signed runs](../stories/US1359-the-sprint-report-shows-what-the-review-spend.md)
 - [ ] [US1360: Cut v6.5.1](../stories/US1360-cut-v6-5-1.md)
-- [ ] [US1361: Builders and repair agents keep their prompt cache for an hour, so a repair after a review round reads its context instead of writing it again](../stories/US1361-builders-and-repair-agents-keep-their-prompt-cache.md)
+- [x] [US1361: Builders and repair agents keep their prompt cache for an hour, so a repair after a review round reads its context instead of writing it again](../stories/US1361-builders-and-repair-agents-keep-their-prompt-cache.md)
 - [ ] [US1362: An irreversible action waits for the operator on its own while every independent lane of an autonomous run keeps going](../stories/US1362-an-irreversible-action-waits-for-the-operator-on.md)
 
 ## Revision History

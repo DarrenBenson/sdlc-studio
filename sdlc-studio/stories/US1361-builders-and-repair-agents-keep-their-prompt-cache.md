@@ -1,6 +1,6 @@
 # US1361: Builders and repair agents keep their prompt cache for an hour, so a repair after a review round reads its context instead of writing it again
 
-> **Status:** Draft
+> **Status:** Done
 > **Risk-class:** elevated
 > **Delivers:** RFC0069
 > **Created:** 2026-11-29
@@ -31,6 +31,7 @@
   definition's frontmatter, such as the tool restriction, still pass with the nested key
 - **Fails on:** HEAD, whose builder frontmatter carries no cache key
 - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_agent_definitions.py::AgentDefinitionTests::test_the_builder_keeps_its_cache_for_an_hour_and_the_reviewer_does_not
+- **Verified:** yes (2026-11-30)
 - **Caller:** the sprint wave and `sprint.py lane`, which spawn builders and repair agents as `sdlc-builder`
 
 ### AC2: a new project is seeded with it, and this repository's copy matches
@@ -42,6 +43,7 @@
   template byte for byte
 - **Fails on:** HEAD, whose seeded builder carries no cache key
 - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_agent_definitions.py::AgentDefinitionTests::test_init_seeds_the_builder_s_one_hour_cache
+- **Verified:** yes (2026-11-30)
 - **Caller:** `init.py`, agents stage
 
 ### AC3: the Build step says why the two agents cache differently, and the limits
@@ -57,6 +59,7 @@
   subagent
 - **Fails on:** HEAD's Build step, which says nothing about the cache
 - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_agent_definitions.py::AgentDefinitionTests::test_the_build_step_says_why_builders_cache_for_an_hour
+- **Verified:** yes (2026-11-30)
 - **Caller:** the sprint orchestrator, which reads the Build step before it spawns a builder
 
 ## Revision History
