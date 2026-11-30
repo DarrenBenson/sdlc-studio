@@ -3483,7 +3483,7 @@ SCHEMA = 2
 #: The front page, in order, and the appendix beneath it.
 FRONT_PAGE = ("goal", "estimates", "delivered", "known_issues", "signoff")
 APPENDIX = ("goal_judgement", "cost", "dora", "release_cfr", "calibration", "solution_review",
-            "rulings",
+            "review_yield", "rulings",
             "waivers", "lane_yield", "lessons")
 
 
@@ -3782,6 +3782,9 @@ def _unit_ledger(root: Path, state: dict, state_rel: str, filed_points: dict | N
         # unit's time: it reads NOT MEASURED. The close settles every open span it can measure
         # before deriving; one it leaves open is a lane briefed and never returned (US0979).
         still_open = bool(act.get("open"))
+        # The rows `rounds` counts, read once for their verdicts and their Issues cells.
+        run_rows = (_run_rows(uid, by_unit.get(uid, []), frozen, state, later.get(uid), window)
+                    if ledger_found else None)
         out.append({
             "id": uid, "rel": _rel(root, path) if path else state_rel,
             "planned": uid in planned, "added": uid not in planned and uid in added,
@@ -3811,10 +3814,11 @@ def _unit_ledger(root: Path, state: dict, state_rel: str, filed_points: dict | N
                        if isinstance(frozen, dict) else
                        len(_counted_rows(uid, verdicts, state, later.get(uid), window))),
             # The verdict of each row `rounds` counts, read by the same rule.
-            "verdicts": (None if not ledger_found else
-                         [str(r.get("verdict") or "").strip().upper()
-                          for r in _run_rows(uid, by_unit.get(uid, []), frozen, state,
-                                             later.get(uid), window)]),
+            "verdicts": (None if run_rows is None else
+                         [str(r.get("verdict") or "").strip().upper() for r in run_rows]),
+            # Each of those rows' Issues cell, in the same order, for the Review yield.
+            "issues": (None if run_rows is None else
+                       [str(r.get("issues") or "") for r in run_rows]),
             "rounds_rel": ledger_rel})
     return out
 
@@ -5043,6 +5047,173 @@ def _solution_review_section(root: Path, state: dict, state_rel: str, ledger: li
     return _section("solution_review", title, rows=rows)
 
 
+#: The earlier signed runs the Review yield sets this run's dollars per point beside.
+YIELD_COST_RUNS = 5
+_YIELD_NO_ROWS = "no delivery verdict row was recorded in the run"
+#: The yield figures a run with no verdict row to read states as NOT MEASURED, never 0.
+YIELD_FIGURES = ("yield_units", "yield_rounds_per_unit", "yield_rejections",
+                 "yield_rejections_regression", "yield_rejections_new", "yield_rejections_gap",
+                 "yield_regressions_caught", "yield_regressions_per_hundred")
+#: The `BLOCKING:` label `critic.py record` puts on a finding the reviewer's BLOCKING section
+#: named, matched as `critic._mark_blocking` matches it.
+_BLOCKING_LABEL = re.compile(r"^\s*BLOCKING\s*:", re.IGNORECASE)
+#: The clauses of a Dollars per point basis that qualify its figure: the price table it was
+#: priced from, with any STALE mark, and a lower bound. Anchored at the clause's start, so the
+#: forecast clause, which names a price table later in its text, is not one.
+_QUALIFIER = re.compile(r"(?:price table effective|a lower bound)\b")
+YIELD_REGRESSION, YIELD_NEW, YIELD_GAP = "regression", "new", "gap"
+
+
+def _yield_kinds(issues: str) -> set[str]:
+    """The kinds of finding one REJECT row's Issues cell names, each item read as
+    `critic.parse_findings` reads it: `regression` for a `[regression]`, labelled or not; `gap`
+    for a `[gap]`; `new` for a `[new]` that is no gap and carries the `BLOCKING:` label, or, in a
+    cell carrying no label at all, as rows written before the label do, any such `[new]`.
+    `critic.blocking_findings` is not used for `new`, because it returns every `[new]`, marked
+    or not."""
+    import critic  # noqa: PLC0415 - deferred sibling, as elsewhere in this module
+    items = critic.split_items(critic._unescape_outside_spans((issues or "").strip()))
+    labelled = any(_BLOCKING_LABEL.match(i) for i in items)
+    kinds = set()
+    for item in items:
+        for f in critic.parse_findings(item):
+            if f.get("kind") == critic.KIND_GAP:
+                kinds.add(YIELD_GAP)
+            elif f["origin"] == critic.ORIGIN_REGRESSION:
+                kinds.add(YIELD_REGRESSION)
+            elif f["origin"] == critic.ORIGIN_NEW and (
+                    _BLOCKING_LABEL.match(item) or not labelled):
+                kinds.add(YIELD_NEW)
+    return kinds
+
+
+def page_dollars_per_point(rep: dict) -> tuple[dict, dict] | None:
+    """A filed page's Estimates Dollars per point row as `(est_actual, est_basis)`, the first
+    such row whose actual is a figure, or None when the page has none. The evidence index and
+    the Review yield both read it here, so they cannot read two different rows."""
+    for row in _section_of(rep, "estimates").get("rows") or []:
+        if ((row.get("est_measure") or {}).get("value") == "Dollars per point"
+                and isinstance(row.get("est_actual"), dict)):
+            basis = row.get("est_basis")
+            return row["est_actual"], basis if isinstance(basis, dict) else {}
+    return None
+
+
+def _dollar_qualifiers(basis) -> str:
+    """The clauses of a Dollars per point basis that begin `price table effective` (with any
+    STALE mark the clause carries) or `a lower bound`, in the order filed, else `none stated`."""
+    got = [c.strip() for c in str(basis or "").split(";") if _QUALIFIER.match(c.strip())]
+    return "; ".join(got) or "none stated"
+
+
+def _states_dollars(got: tuple[dict, dict] | None) -> bool:
+    """Does a page's Dollars per point row state a figure, rather than none or NOT MEASURED?"""
+    value = got[0].get("value") if got else None
+    return bool(value) and value not in (NOT_MEASURED, UNMEASURED)
+
+
+def dollars_per_point_baseline(root, run_id: str | None, before: str) -> list[dict]:
+    """The `YIELD_COST_RUNS` most recent earlier runs' dollars per point, oldest signature
+    first, each `{report_id, run_id, signed_at, figure, qualifiers}`. Only pages signed before
+    `before`, and none of the run `run_id`, count: the bound and the exclusion
+    `cache_read_baseline` uses. Then, a rule of this function's own, each run counts once, by
+    its latest page left, and a run whose latest page states no dollars per point, or states
+    NOT MEASURED, contributes nothing, even where an older page of it states one."""
+    bound = _at(before)
+    if bound is None:
+        raise ReportError(f"the dollars per point look-back needs a moment to look back from, "
+                          f"and {before!r} is not one")
+    latest: dict[str, dict] = {}
+    for rep in _signed_reports(root):
+        if rep.get("run_id") == run_id or _at(rep["signature"]["signed_at"]) >= bound:
+            continue
+        latest[str(rep.get("run_id"))] = rep
+    kept = [rep for rep in sorted(latest.values(), key=_signed_key)
+            if _states_dollars(page_dollars_per_point(rep))][-YIELD_COST_RUNS:]
+    out = []
+    for rep in kept:
+        actual, basis = page_dollars_per_point(rep)
+        out.append({"report_id": str(rep.get("report_id")), "run_id": str(rep.get("run_id")),
+                    "signed_at": str(rep["signature"]["signed_at"]), "figure": actual,
+                    "qualifiers": _dollar_qualifiers(basis.get("value"))})
+    return out
+
+
+def _yield_counts(judged: list[dict], vrel: str) -> dict:
+    """The yield figures over `judged`, the units with one or more counted verdict rows."""
+    import critic  # noqa: PLC0415 - deferred sibling, as elsewhere in this module
+    n = len(judged)
+    rejects = [(u["id"], _yield_kinds(issues)) for u in judged
+               for verdict, issues in zip(u["verdicts"] or [], u["issues"] or [])
+               if verdict == critic.REJECT]
+    caught = {uid for uid, kinds in rejects if YIELD_REGRESSION in kinds}
+    got = {"yield_units": n,
+           "yield_rounds_per_unit": f"{sum(u['rounds'] for u in judged) / n:.2f}",
+           "yield_rejections": len(rejects),
+           **{f"yield_rejections_{kind}": sum(1 for _u, k in rejects if kind in k)
+              for kind in (YIELD_REGRESSION, YIELD_NEW, YIELD_GAP)},
+           "yield_regressions_caught": len(caught),
+           "yield_regressions_per_hundred": f"{100 * len(caught) / n:.1f}"}
+    return {k: fig(k, v, vrel) for k, v in got.items()}
+
+
+def _yield_cost_row(run: str, report: str, signed: str, figure: dict, qualifiers: str,
+                    named: str) -> dict:
+    """One dollars row. `named` is the Source cell: a filed page's path, or for this run a fixed
+    phrase, since the run record's path moves when the run is archived and the cell is in the
+    digest."""
+    source = figure["source"]
+    return {"yield_run": fig("yield_run", run, source),
+            "yield_report": fig("yield_report", report, source),
+            "yield_signed": fig("yield_signed", signed, source),
+            "yield_usd_per_point": figure,
+            "yield_qualifiers": fig("yield_qualifiers", qualifiers, source),
+            "yield_source": fig("yield_source", named, source)}
+
+
+def _review_yield_section(root: Path, run_id: str | None, state_rel: str, ledger: list[dict],
+                          estimates: dict, before: str) -> dict:
+    """What the run's review spend bought. Over the units the delivery review judged in the run
+    (a unit with one or more verdict rows counted, as the Delivered table counts them): verdict
+    rows per unit, one per seat per round, to two places; the REJECT rows, and those naming each
+    kind `_yield_kinds` reads, a row naming two counted under both; the units with a REJECT
+    naming a regression, each once, and that over the judged units times one hundred, to one
+    place. With no row counted, or no ledger, each of those reads NOT MEASURED, never 0. Beside
+    them, the earlier runs' dollars per point from `dollars_per_point_baseline` and this run's
+    as its Estimates state it, each with the qualifiers its page filed with the figure."""
+    import critic  # noqa: PLC0415 - deferred sibling, as elsewhere in this module
+    vrel = _rel(root, critic.verdicts_path(root, "delivery"))
+    judged = [u for u in ledger if u["rounds"]]
+    figures = {"yield_ledger": fig("yield_ledger", vrel, vrel)}
+    if judged:
+        figures.update(_yield_counts(judged, vrel))
+    else:
+        why = (_YIELD_NO_ROWS if any(u["rounds"] is not None for u in ledger)
+               else f"no verdict ledger at {vrel}")
+        figures.update({k: unmeasured(k, vrel, why) for k in YIELD_FIGURES})
+    earlier = dollars_per_point_baseline(root, run_id, before)
+    found = ("" if len(earlier) == YIELD_COST_RUNS else
+             "; none was found" if not earlier else f"; only {len(earlier)} were found")
+    figures["yield_cost_basis"] = fig(
+        "yield_cost_basis", f"the {YIELD_COST_RUNS} most recent runs signed before this page "
+                            f"was generated whose latest such page states a dollars per point, "
+                            f"the run's own pages left out{found}", REPORTS_REL)
+    rows = [_yield_cost_row(e["run_id"], e["report_id"], e["signed_at"][:10],
+                            {**e["figure"], "key": "yield_usd_per_point",
+                             "source": f"{REPORTS_REL}/{e['report_id']}.json"},
+                            e["qualifiers"], f"{REPORTS_REL}/{e['report_id']}.json")
+            for e in earlier]
+    own = next(((r["est_actual"], r.get("est_basis") or {}) for r in estimates.get("rows") or []
+                if (r.get("est_measure") or {}).get("value") == "Dollars per point"), None)
+    figure = (dict(own[0]) if own else unmeasured(
+        "yield_usd_per_point", state_rel, "this page's Estimates state no Dollars per point"))
+    figure["key"] = "yield_usd_per_point"
+    rows.append(_yield_cost_row("this run", "this page", "not signed", figure,
+                                _dollar_qualifiers((own[1] if own else {}).get("value")),
+                                "this page's Estimates"))
+    return _section("review_yield", "Review yield", figures, rows)
+
+
 def release_rate(root, until: str | None) -> dict:
     """The release change failure rate over the 90 days ending on `until` (`YYYY-MM-DD`, today
     when None) with the 14-day settling period, as `escape.failure_rate` derives it, the one
@@ -5173,7 +5344,7 @@ PORTABLE_PATHS = "record_paths"
 #: The evidence annex version a page is filed under, as `reference-evidence-schema.md`'s masthead
 #: states it, stamped on the envelope as `run_state.EVIDENCE_SCHEMA`. A page filed before the
 #: stamp carries none and is re-derived without one. An envelope field, never a figure.
-EVIDENCE_SCHEMA_VERSION = "1.1"
+EVIDENCE_SCHEMA_VERSION = "1.2"
 
 #: The envelope mark of a page whose tokens ratio is withheld unless every delivered unit's
 #: delegated spend was supplied (`_tokens_ratio_withheld`). A page filed before the rule carries
@@ -5309,7 +5480,8 @@ def build_report(root, retro_id: str, as_of: str | None = None,
                  cost_forecast_rule: bool = True, effort_rule: bool = True,
                  filed_effort: dict | None = None, cache_trend_rule: bool = True,
                  cache_writes_rule: bool = True, solution_review_rule: bool = True,
-                 release_cfr_rule: bool = True, filed_release_cfr: dict | None = None) -> dict:
+                 release_cfr_rule: bool = True, filed_release_cfr: dict | None = None,
+                 review_yield_rule: bool = True) -> dict:
     """The report of record for `retro_id`'s run: every figure derived, every figure sourced.
 
     Read-only. Raises `ReportError` when the run cannot be reported honestly - no sprint goal
@@ -5354,6 +5526,9 @@ def build_report(root, retro_id: str, as_of: str | None = None,
     page's own handed in by `revalidate`, and neither is read afresh.
     `solution_review_rule` sets the units that took a solution review beside those that took
     none, after Calibration; a re-derivation passes whether the page carries it too.
+    `review_yield_rule` states what the run's review bought, after Solution review
+    (`_review_yield_section`); a re-derivation passes whether the page carries it, so a page
+    filed before it re-derives without it.
     """
     root = Path(root)
     state, read_rel = _run_state_for(root, run_id, record)
@@ -5488,6 +5663,9 @@ def build_report(root, retro_id: str, as_of: str | None = None,
         _solution_review_section(root, state, state_rel, ledger,
                                  (state.get("started_at"), _iso(end)))
         if solution_review_rule else None,
+        _review_yield_section(root, state.get("run_id"), state_rel, ledger, estimates,
+                              generated_at)
+        if review_yield_rule else None,
         _rulings_section(state, state_rel),
         # Bounded at both ends by the run's own window, like DORA, so a decision taken before
         # or after the run cannot move a signed page.
@@ -6801,6 +6979,7 @@ def revalidate(root, report_id: str, record: dict | None = None) -> dict:
                          cache_trend_rule=bool(_section_of(basis, "cache_read_trend")),
                          cache_writes_rule=bool(_section_of(basis, "cost_cache_writes")),
                          solution_review_rule=bool(_section_of(basis, "solution_review")),
+                         review_yield_rule=bool(_section_of(basis, "review_yield")),
                          release_cfr_rule=bool(_section_of(basis, "release_cfr")),
                          # The page's own section, used only where no signed page is replayed.
                          filed_release_cfr=_page_readings(stored)["release_cfr"],
@@ -7350,10 +7529,8 @@ def _evidence_row(rep: dict) -> tuple[str, str]:
     verdict = ((goal.get("figures") or {}).get("goal_verdict")
                or goal.get("not_measured") or {}).get("value", "not recorded")
     note = ((goal.get("figures") or {}).get("goal_verdict_note") or {}).get("value", "")
-    dollars = next((row["est_actual"].get("value") for row in
-                    _section_of(rep, "estimates").get("rows") or []
-                    if (row.get("est_measure") or {}).get("value") == "Dollars per point"
-                    and isinstance(row.get("est_actual"), dict)), "not recorded")
+    got = page_dollars_per_point(rep)
+    dollars = got[0].get("value") if got else "not recorded"
     built, signed = _at(rep.get("generated_at")), _at(rep["signature"]["signed_at"])
     hours = f"{(signed - built).total_seconds() / 3600:.1f}" if built else "not recorded"
     cells = (rep.get("run_id"), rep.get("report_id"), verdict,

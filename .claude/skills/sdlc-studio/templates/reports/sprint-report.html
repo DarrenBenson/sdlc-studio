@@ -340,6 +340,25 @@ footer { border-top:1px solid var(--line); padding-top:18px; color:var(--muted);
   <p class="unmeasured"><b>Solution review: NOT MEASURED</b> - {{solution_review_reason}}</p>
 <!-- end -->
 <!-- end -->
+<!-- when: review_yield_present -->
+  <p class="lede"><strong>Review yield.</strong> What the run's review spend bought, over every unit the delivery review judged in the run. Rounds count verdict rows, one per seat per round, to two places; the Solution review section splits its units by group to one place. A REJECT naming two kinds of finding counts under both. A blocking new finding is a [new] marked BLOCKING. A [gap] never blocks, so the gap count is of REJECTs that named one beside a blocking finding. Regressions caught counts each unit once, so a regression named again after a failed repair does not count twice.</p>
+  <ul>
+    <li>Read from {{yield_ledger}}</li>
+    <li>Units the delivery review judged: {{yield_units}}</li>
+    <li>Verdict rows per judged unit: {{yield_rounds_per_unit}}</li>
+    <li>REJECTs: {{yield_rejections}}, of which {{yield_rejections_regression}} name a [regression], {{yield_rejections_new}} a [new] marked BLOCKING and {{yield_rejections_gap}} a [gap]</li>
+    <li>Units whose REJECTs named a [regression]: {{yield_regressions_caught}} of {{yield_units}}, {{yield_regressions_per_hundred}} per hundred judged units</li>
+  </ul>
+  <p>This run's dollars per point beside {{yield_cost_basis}}. Each earlier figure is shown as its page filed it, under that run's own meter and price table, and is never re-priced, so part of a difference can be measurement.</p>
+  <div class="scroll"><table>
+    <thead><tr><th scope="col">Run</th><th scope="col">Report</th><th scope="col">Signed</th><th scope="col" class="num">Dollars per point</th><th scope="col">Qualifiers</th><th scope="col">Source</th></tr></thead>
+    <tbody>
+<!-- repeat: review_yield -->
+      <tr><th scope="row">{{yield_run}}</th><td>{{yield_report}}</td><td>{{yield_signed}}</td><td class="num">{{yield_usd_per_point}}</td><td>{{yield_qualifiers}}</td><td>{{yield_source}}</td></tr>
+<!-- end -->
+    </tbody>
+  </table></div>
+<!-- end -->
 
   <h3>Rulings</h3>
 <!-- when: rulings_measured -->

@@ -300,6 +300,31 @@ units, of the priced tokens of the agents recorded against each unit.
 **Solution review: NOT MEASURED** - {{solution_review_reason}}
 <!-- end -->
 <!-- end -->
+<!-- when: review_yield_present -->
+
+**Review yield.** What the run's review spend bought, over every unit the delivery review judged
+in the run. Rounds count verdict rows, one per seat per round, to two places; the Solution review
+section splits its units by group to one place. A REJECT naming two kinds of finding counts under
+both. A blocking new finding is a `[new]` marked BLOCKING. A [gap] never blocks, so the gap count is
+of REJECTs that named one beside a blocking finding. Regressions caught counts each unit once, so a
+regression named again after a failed repair does not count twice.
+
+- Read from {{yield_ledger}}
+- Units the delivery review judged: {{yield_units}}
+- Verdict rows per judged unit: {{yield_rounds_per_unit}}
+- REJECTs: {{yield_rejections}}, of which {{yield_rejections_regression}} name a [regression], {{yield_rejections_new}} a [new] marked BLOCKING and {{yield_rejections_gap}} a [gap]
+- Units whose REJECTs named a [regression]: {{yield_regressions_caught}} of {{yield_units}}, {{yield_regressions_per_hundred}} per hundred judged units
+
+This run's dollars per point beside {{yield_cost_basis}}. Each earlier figure is shown as its page
+filed it, under that run's own meter and price table, and is never re-priced, so part of a
+difference can be measurement.
+
+| Run | Report | Signed | Dollars per point | Qualifiers | Source |
+| --- | --- | --- | --- | --- | --- |
+<!-- repeat: review_yield -->
+| {{yield_run}} | {{yield_report}} | {{yield_signed}} | {{yield_usd_per_point}} | {{yield_qualifiers}} | {{yield_source}} |
+<!-- end -->
+<!-- end -->
 
 ### Rulings
 

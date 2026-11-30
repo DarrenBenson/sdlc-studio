@@ -68,6 +68,14 @@ with no baseline reports not-attributable rather than a number, and it states pl
 cannot attribute, so `--tokens N` is the manual override and `--elapsed-hours H` supplies the
 elapsed the run-state cannot know. Read-only.
 
+The report's Review yield appendix shows what the run's review spend bought: verdict rows per
+judged unit, the run's REJECTs by the kind of finding they name (`[regression]`, a `[new]` marked
+BLOCKING, `[gap]`), the units whose REJECTs named a regression per hundred judged units, and this
+run's dollars per point beside the five most recent earlier signed runs that state one. A `[gap]`
+never blocks, so the gap column counts REJECTs that named one beside a blocking finding. A figure
+with nothing to read says so: a run with no verdict row reads NOT MEASURED, never 0, and fewer than
+five earlier runs are listed with how many were found.
+
 **The meter reads the harness running the session, and the headline is the priced cost.**
 It reads one harness's store. `SDLC_STUDIO_HARNESS` (`claude`, `codex`, `copilot`, `opencode`
 or `cursor`) chooses it, else the one harness the environment signals, else the one whose store

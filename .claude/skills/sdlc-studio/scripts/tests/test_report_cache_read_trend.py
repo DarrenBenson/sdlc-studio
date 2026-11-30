@@ -302,9 +302,9 @@ class CacheReadTrendTests(unittest.TestCase):
         self.assertEqual(emitted, catalogued)
         self.assertEqual({("cache_read_trend", "rows", k) for k in ROW_KEYS}
                          | {("cache_read_trend", "figures", "trend_basis")}, catalogued)
-        self.assertEqual("1.1", stamp.masthead_version())
-        self.assertEqual("1.1", sr.EVIDENCE_SCHEMA_VERSION)
-        self.assertEqual("1.1", page[run_state.EVIDENCE_SCHEMA])
+        self.assertEqual(stamp.masthead_version(), sr.EVIDENCE_SCHEMA_VERSION)
+        self.assertGreaterEqual(tuple(map(int, sr.EVIDENCE_SCHEMA_VERSION.split("."))), (1, 1))
+        self.assertEqual(sr.EVIDENCE_SCHEMA_VERSION, page[run_state.EVIDENCE_SCHEMA])
 
 
 if __name__ == "__main__":

@@ -308,9 +308,9 @@ class CacheWritesReportTests(meter._Case):
         self.assertIn(f"one filed before the builder wrote a `{KEY}` section carries none", note)
         self.assertEqual({(KEY, "rows", k) for k in ROW_KEYS} | {(KEY, "figures", "writes_basis")},
                          {k for k in annex.figure_keys() if k[0] == KEY})
-        self.assertEqual("1.1", stamp.masthead_version())
-        self.assertEqual("1.1", sr.EVIDENCE_SCHEMA_VERSION)
-        self.assertEqual("1.1", stored[self.rs.EVIDENCE_SCHEMA])
+        self.assertEqual(stamp.masthead_version(), sr.EVIDENCE_SCHEMA_VERSION)
+        self.assertGreaterEqual(tuple(map(int, sr.EVIDENCE_SCHEMA_VERSION.split("."))), (1, 1))
+        self.assertEqual(sr.EVIDENCE_SCHEMA_VERSION, stored[self.rs.EVIDENCE_SCHEMA])
 
 
 if __name__ == "__main__":

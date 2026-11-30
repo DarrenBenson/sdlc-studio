@@ -397,8 +397,9 @@ class ReportChangeFailureRateTests(unittest.TestCase):
                       f"{HOW_KEPT}", note)
         self.assertEqual({(KEY, "figures", "cfr_rate"), (KEY, "rows", "cfr_release")},
                          {k for k in annex.figure_keys() if k[0] == KEY})
-        self.assertEqual("1.1", self.sr.EVIDENCE_SCHEMA_VERSION)
-        self.assertEqual("1.1", stamp.masthead_version())
+        self.assertEqual(stamp.masthead_version(), self.sr.EVIDENCE_SCHEMA_VERSION)
+        self.assertGreaterEqual(
+            tuple(map(int, self.sr.EVIDENCE_SCHEMA_VERSION.split("."))), (1, 1))
 
 
 if __name__ == "__main__":

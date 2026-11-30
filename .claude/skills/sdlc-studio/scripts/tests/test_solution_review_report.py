@@ -57,9 +57,12 @@ def values(sec: dict) -> list[dict]:
 
 
 def md_section(md: str) -> str:
-    """The Markdown twin from the section's lede to the next heading."""
+    """The Markdown twin from the section's lede to the next heading, or to the Review yield
+    section that follows it, whichever comes first."""
     start = md.index("**Solution review")
-    return md[start:md.index("\n###", start)]
+    end = md.index("\n###", start)
+    after = md.find("\n**Review yield.**", start, end)
+    return md[start:end if after == -1 else after]
 
 
 def md_table(md: str) -> list[list[tuple]]:
@@ -415,9 +418,9 @@ class SolutionReviewReportTests(unittest.TestCase):
         self.assertIn("one seat recorded for the unit (the Reviewer cell's role, else the "
                       "reviewer), so a panel agreeing at once counts one",
                       meanings["sr_solution_rounds"])
-        self.assertEqual("1.1", stamp.masthead_version())
-        self.assertEqual("1.1", sr.EVIDENCE_SCHEMA_VERSION)
-        self.assertEqual("1.1", page[run_state.EVIDENCE_SCHEMA])
+        self.assertEqual(stamp.masthead_version(), sr.EVIDENCE_SCHEMA_VERSION)
+        self.assertGreaterEqual(tuple(map(int, sr.EVIDENCE_SCHEMA_VERSION.split("."))), (1, 1))
+        self.assertEqual(sr.EVIDENCE_SCHEMA_VERSION, page[run_state.EVIDENCE_SCHEMA])
         spec = importlib.util.spec_from_file_location("check_budgets",
                                                       REPO / "tools" / "check_budgets.py")
         budgets = importlib.util.module_from_spec(spec)

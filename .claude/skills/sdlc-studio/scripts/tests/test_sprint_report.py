@@ -5340,5 +5340,24 @@ class ReportWriteIsAtomicTests(ReportOfRecordBase):
         self.assertEqual(md.stat().st_mode & 0o777, 0o604)
 
 
+class ReviewYieldRederivationTests(ReportOfRecordBase):
+    """US1359: a page filed before the Review yield section re-derives without it."""
+
+    def test_a_page_filed_without_the_review_yield_re_derives_without_it(self) -> None:
+        """MUTANT: `revalidate` passes `review_yield_rule=True` whatever the page carries - the
+        page filed before the section then re-derives with it and reads INVALIDATED."""
+        fixture_run(self.root)
+        as_of = "2026-09-15T14:00:00Z"
+        before = sr.build_report(self.root, FIX_RETRO, as_of=as_of, review_yield_rule=False)
+        self.assertNotIn("review_yield", [s["key"] for s in before["sections"]])
+        old = sr.file_report(self.root, before)
+        check = sr.revalidate(self.root, old)
+        self.assertTrue(check["valid"], check.get("changes"))
+        # A page filed with the section re-derives with it, to the same fingerprint.
+        after = sr.build_report(self.root, FIX_RETRO, as_of=as_of)
+        self.assertIn("review_yield", [s["key"] for s in after["sections"]])
+        self.assertNotEqual(before["fingerprint"], after["fingerprint"])
+
+
 if __name__ == "__main__":
     unittest.main()
