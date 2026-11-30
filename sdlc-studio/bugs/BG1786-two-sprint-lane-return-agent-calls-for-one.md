@@ -28,12 +28,14 @@ Record a transcript once per run in `lane return`, as `approach spend` now does:
 
 ### AC1: a second return of one transcript is not counted twice
 
-- **Given** an open run with one unit and a fixture agent transcript of known priced spend
-- **When** `sprint.py lane return --units <id> --agent <agent id>` runs twice for that agent
-- **Then** the run's delegated spend holds the transcript once, the second call exits 0 saying the
-  transcript is already recorded and naming the unit it is recorded against, and the report's
-  tokens for the unit equal one reading
-- **Fails on:** HEAD, which records the transcript twice (10,880 for one 5,440 reading)
+- **Given** an open run with two units and a fixture agent transcript of known priced spend
+- **When** `sprint.py lane return --units <A> --agent <agent id>` runs twice, then
+  `sprint.py lane return --units <B> --agent <agent id>` once
+- **Then** the run's delegated spend holds the transcript once; the second and third calls exit 0,
+  saying the transcript is already recorded and naming <A>; the report's tokens for <A> equal one
+  reading and <B> shows none
+- **Fails on:** HEAD, whose third call records the transcript against both units (10,880 for one
+  5,440 reading) and whose second call says nothing
 - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_lane_return_once_per_transcript.py::ReturnOncePerTranscriptTests::test_a_second_return_of_one_transcript_counts_once
 - **Caller:** `sprint.py lane return`, whose record `sprint.py report` prices
 

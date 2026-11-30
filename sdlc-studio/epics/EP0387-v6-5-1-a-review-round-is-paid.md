@@ -3,7 +3,7 @@
 > **Status:** Draft
 > **Parent:** CR0758
 > **Parent:** RFC0069
-> **Derived Point Total:** 33
+> **Derived Point Total:** 36
 > **Parent:** RFC0070
 > **Created:** 2026-11-29
 > **Created-by:** sdlc-studio new
