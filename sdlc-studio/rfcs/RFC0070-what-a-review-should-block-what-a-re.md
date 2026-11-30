@@ -24,7 +24,7 @@ From run 21 (2026-11-21) the dollars per point of this repository's sprints rose
 
 ## Recommendation
 
-A, C and D for 6.5.1, with the 6.5.1 cut; E is 6.6. A rather than B because a rule stated only in a brief is weak (LL0027): the record command is where it holds. A keeps D0561's intent, that a reviewer's gap is fixed inside the unit, without paying a review round to check it. C keeps independence: a fresh reviewer still judges every repair, on the repair. D makes the trade visible to every project rather than only to this one. Expected effect: rounds per unit back near 1.3 and dollars per point near $3, with regressions caught per 100 units no worse, measured on 6.6's first runs against runs 21 to 26.
+A, C and D for 6.5.1, with the 6.5.1 cut; E is 6.6. A rather than B because a rule stated only in a brief is weak (LL0027): the record command is where it holds. A keeps D0561's intent, that a reviewer's gap is fixed inside the unit, without paying a review round to check it. C keeps independence: a fresh reviewer still judges every repair, on the repair. D makes the trade visible to every project rather than only to this one. Expected effect: rounds per unit back near 1.3 and regressions caught per 100 units no worse, against runs 21 to 26; and, for v6.5.1 as a whole with RFC0069's one-hour builder cache, dollars per point 13 to 23% below run 28's $6.75 (about $5.20 to $5.90), measured on 6.6's first runs (revised from near $3 by D0665). It does not return to $3, because orchestrator turns (26% of run 28's spend), 4.8 agents per unit and the growth of critic.py and lib/lanes.py are left for 6.6.
 
 ## Open Decisions
 
@@ -46,3 +46,4 @@ A finding that is only a test-thoroughness gap or a wording point is tagged [gap
 | --- | --- | --- |
 | 2026-11-29 | sdlc-studio | Filed |
 | 2026-11-29 | sdlc-studio | Accepted: D1 resolved to A, C and D (D0659); ADR-016 owed by US1360 |
+| 2026-11-30 | sdlc-studio | Expected effect revised to 13 to 23% below $6.75 a point for v6.5.1 (D0665) |
