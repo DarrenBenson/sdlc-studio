@@ -353,7 +353,7 @@ class SolutionReviewLandTests(unittest.TestCase):
         self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
         self.assertFalse(self.wt.exists())
         said = lanes.restore_for_repair(self.root, unit)
-        return self.wt / LANE / f"{unit}-approach.md", said
+        return self.wt / ".sdlc-hand-in" / f"{unit}-approach.md", said
 
     def test_a_repair_s_recreated_worktree_holds_the_kept_note(self) -> None:
         """AC1, AC2: the recreated worktree holds the unit's kept approach note byte for byte
@@ -369,7 +369,8 @@ class SolutionReviewLandTests(unittest.TestCase):
         import critic  # noqa: PLC0415 - a sibling script, on the path
         ok, why = critic.approach_agreed(self.root, A, note)
         self.assertTrue(ok, why)
-        self.assertEqual(_git(self.wt, "status", "--porcelain"), "")
+        # the restored note is the one untracked change: where the lane brief names it
+        self.assertEqual(_git(self.wt, "status", "--porcelain"), "?? .sdlc-hand-in/")
 
     def test_a_unit_with_no_kept_note_gets_none(self) -> None:
         """Positive control: a unit whose landing kept no note, and a sibling's kept note,
@@ -382,6 +383,7 @@ class SolutionReviewLandTests(unittest.TestCase):
         self.assertIn("recreated the worktree", said)
         self.assertNotIn("approach note", said)
         self.assertFalse((self.wt / LANE).exists())
+        self.assertFalse((self.wt / ".sdlc-hand-in").exists())
 
     def test_the_agreed_line_waits_for_the_markdown_check(self) -> None:
         """In-process: the agreed line is printed after the markdown check and before the

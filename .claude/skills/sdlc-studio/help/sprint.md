@@ -784,11 +784,17 @@ twice.
 
 A unit `review.solution_review` names (its `min_points` or `risk_classes`; off by default)
 takes a solution review before code, and `lane land` refuses it, exit 2 before anything moves,
-unless the worktree's hand-in holds its approach note, `sdlc-studio/.local/lane/<unit>-approach.md`,
-and, with no panel set, the unit's latest row in `sdlc-studio/reviews/solution-reviews.md` is a
+unless the worktree holds its approach note, read from `.sdlc-hand-in/<unit>-approach.md` at the
+worktree's top first and then from `sdlc-studio/.local/lane/<unit>-approach.md`, and, with no panel set, the unit's latest row in `sdlc-studio/reviews/solution-reviews.md` is a
 GO recorded against the
 note's digest as it stands. A missing note is refused with its path and
-`sprint.py lane brief --units <id>`, which tells the builder to write it; no verdict, a CHANGES
+`sprint.py lane brief --units <id>`, which tells a worktree lane's builder to write it, and the
+approach-hold HANDOFF.md, in `.sdlc-hand-in/`: untracked and not ignored, so `git status` shows
+it and a harness that removes an unchanged worktree at hand-back keeps this one. An
+`Isolation: home` lane, which has no worktree, keeps both under `sdlc-studio/.local/lane/`.
+`lane land` refuses a staged path under `.sdlc-hand-in/`, keeps the folder under `landed/` and
+clears it once every file in it has a byte-equal kept copy, or leaves it and the worktree with a
+warning; `lane brief --repair` restores a kept note there. No verdict, a CHANGES
 round, or a GO bound to an earlier text of the note (any edit, whitespace included, voids it;
 the path is not compared) is refused naming which, with `critic.py approach brief` to brief a
 seat on the note and `critic.py approach record` to record its verdict. Every refused unit is

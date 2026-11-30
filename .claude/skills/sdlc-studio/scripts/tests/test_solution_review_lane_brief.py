@@ -29,7 +29,8 @@ from lib import lanes, run_state  # noqa: E402
 
 ON = "review:\n  solution_review:\n    min_points: 2\n"
 REASON = "3 points, at or above `review.solution_review.min_points` 2"
-NOTE_PATH = "sdlc-studio/.local/lane/US0101-approach.md"
+#: a worktree lane keeps its note at its worktree's top, where git reports it (BG1797)
+NOTE_PATH = ".sdlc-hand-in/US0101-approach.md"
 HOLD = ("Do none of the steps below this section (running the criteria, the self-check passes, "
         "the hand-in files, staging) until a GO is recorded on the note.")
 UNNAMED = re.compile(r"-approach\.md|approach note|solution review", re.I)
@@ -99,7 +100,7 @@ class SolutionReviewLaneBriefTests(unittest.TestCase):
     @staticmethod
     def _hand_ins(out: str) -> list[str]:
         return [ln.strip() for ln in out.splitlines()
-                if ln.startswith("    sdlc-studio/.local/lane/")]
+                if ln.startswith(("    sdlc-studio/.local/lane/", "    .sdlc-hand-in/"))]
 
     # -- the criteria ------------------------------------------------------------------------
 
@@ -124,7 +125,7 @@ class SolutionReviewLaneBriefTests(unittest.TestCase):
             self.assertIn(f"`## {heading}`", section)
         self.assertEqual(len(critic.APPROACH_HEADINGS), 5)
         self.assertIn(HOLD, section)
-        self.assertIn("write sdlc-studio/.local/lane/HANDOFF.md saying the approach awaits "
+        self.assertIn("write .sdlc-hand-in/HANDOFF.md saying the approach awaits "
                       "review, stage nothing, and hand back HANDOFF", section)
         unnamed = self._brief("US0102")
         self.assertEqual(unnamed, bare, "the setting adds nothing to an unnamed unit's brief")

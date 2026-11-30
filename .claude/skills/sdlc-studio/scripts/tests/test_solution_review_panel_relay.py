@@ -27,7 +27,8 @@ REPO = Path(__file__).resolve().parents[5]
 SCRIPTS = Path(__file__).resolve().parents[1]
 HELP = Path(__file__).resolve().parents[2] / "help" / "sprint.md"
 UNIT = "US0101"
-NOTE = f"sdlc-studio/.local/lane/{UNIT}-approach.md"
+#: a worktree lane keeps its note at its worktree's top, where git reports it (BG1797)
+NOTE = f".sdlc-hand-in/{UNIT}-approach.md"
 AUTHOR = "Dani Okafor (engineering)"
 QA, PRODUCT, PERSONA = "Sam Eriksson (qa)", "Lena Marsh (product)", "Abena Osei (persona)"
 PANEL = ("review:\n  solution_review:\n    min_points: 2\n"
@@ -133,7 +134,7 @@ class SolutionReviewPanelRelayTests(unittest.TestCase):
         self.assertEqual("- Abena Osei (persona): awaiting a review", lines[qa + 4])
         self.assertIn(f"Revise {NOTE} to answer, under the heading each changes, qa 1, qa 2, "
                       f"naming the seat and the item", sec)
-        self.assertIn(f"write sdlc-studio/.local/lane/HANDOFF.md", sec)
+        self.assertIn("write .sdlc-hand-in/HANDOFF.md", sec)
         self.assertIn("hand back HANDOFF.", sec)
         self.assertNotIn("agreed", sec)
         self.assertNotIn("Build to", sec)

@@ -54,7 +54,8 @@ another's, and the root's where none does. One it would
 refuse, a required surface missing above all, stops the landing with exit 2 and nothing moved:
 the worktree, its staged change and the root's branch are as they were, so the builder repairs
 the hand-in in place. A unit `review.solution_review` names is refused the same way, every
-one named in one message, unless its worktree's hand-in holds its approach note and its latest
+one named in one message, unless its worktree holds its approach note, read from
+`.sdlc-hand-in/` at the worktree's top first and then from the hand-in, and its latest
 solution review is a GO bound to the note's digest as it stands; each agreed unit's line is
 printed once the markdown below passes. Each worktree's staged markdown is then linted, each file under the
 markdownlint config nearest above it in the worktree (a dot-directory's page with none of its
@@ -129,6 +130,11 @@ from pathlib import Path
 from lib import sdlc_md
 
 HAND_IN = Path("sdlc-studio") / ".local" / "lane"
+#: Where a worktree lane's approach-first builder keeps its approach note and HANDOFF.md: the
+#: worktree's own top, untracked and not ignored, so `git status` reports it and a harness that
+#: removes an unchanged worktree at hand-back keeps this one. The ignored HAND_IN alone
+#: shows nothing. The landing reads the note here first, then under HAND_IN.
+APPROACH_HAND_IN = Path(".sdlc-hand-in")
 LANDED = HAND_IN / "landed"
 BRIEFS = Path("sdlc-studio") / ".local" / "briefs"
 #: beside a unit whose latest landing wrote no brief: that landing, and why it wrote none
@@ -349,15 +355,24 @@ def _put_back_record(wt_top: Path, units: list[str], target: str) -> None:
 
 def _refuse_leftovers(lanes_: list[_Lane], code: int) -> None:
     """Refuse, before any commit, a worktree holding a change no commit of the lane carries: an
-    unstaged edit or an untracked file outside the hand-in path, naming each. Exempt are what
-    the commit step clears itself, each unit's own artefact (`_discard_own_artefacts`) and the
-    builder's own self-check record (`_put_back_record`). Nothing is discarded here: a leftover
-    is the builder's to stage or remove."""
+    unstaged edit or an untracked file outside the hand-in path and APPROACH_HAND_IN, naming
+    each, or a staged path under APPROACH_HAND_IN, which is not ignored, so `git add -A` sweeps
+    it in. Exempt are what the commit step clears itself, each unit's own artefact
+    (`_discard_own_artefacts`) and the builder's own self-check record (`_put_back_record`).
+    Nothing is discarded here: a leftover is the builder's to stage or remove."""
     hand_in = HAND_IN.as_posix() + "/"
+    folder = APPROACH_HAND_IN.as_posix() + "/"
     for lane in lanes_:
+        staged = [p for p in _paths(lane.top, "diff", "--cached", "--name-only", "-z")
+                  if p.startswith(folder)]
+        if staged:
+            raise LandError(f"{lane.top} has staged {', '.join(sorted(staged))}: {folder} holds "
+                            f"the lane's approach note and HANDOFF.md, never a commit. Nothing "
+                            f"was committed and no hook ran: unstage them with `git reset -q -- "
+                            f"{folder}`, then land again", code)
         exempt = {*_own_artefacts(lane.top, lane.units), *_record_writes(lane.top, lane.units)}
         left = {path: how for path, how in _loose(lane.top).items()
-                if path not in exempt and not path.startswith(hand_in)}
+                if path not in exempt and not path.startswith((hand_in, folder))}
         if left:
             named = ", ".join(f"{path} ({how})" for path, how in sorted(left.items()))
             raise LandError(f"{lane.top} holds unstaged changes or untracked files no commit "
@@ -529,6 +544,15 @@ def report_hand_in_name(unit: str) -> str:
     keys the other two: the lane brief points the runner's `--report` there and the landing
     records it through `--mutants-from`."""
     return f"{sdlc_md.norm_id(unit)}-mutation-edits.json"
+
+
+def approach_note(lane_top: Path, unit: str) -> Path:
+    """The approach note the landing judges for `unit` in the worktree `lane_top`: the one in
+    APPROACH_HAND_IN when it is a file, else the legacy one under HAND_IN (a lane briefed before
+    BG1797, or a note put back there by hand)."""
+    name = approach_hand_in_name(unit)
+    folder = lane_top / APPROACH_HAND_IN / name
+    return folder if folder.is_file() else lane_top / HAND_IN / name
 
 
 def approach_hand_in_name(unit: str) -> str:
@@ -873,8 +897,9 @@ def restore_for_repair(root: Path | str, unit: str) -> str:
     is, and a branch that already exists is not moved. The same worktree already in place on
     its branch is said to be, so a second brief of the repair, or of another unit of the same
     lane, is not read as a failure. A worktree it recreates is given the unit's approach note
-    the landing kept (`LANDED`/<worktree>/<unit>-approach.md), copied byte for byte into the
-    hand-in folder, so the GO recorded against the note's digest still binds; a unit whose
+    the landing kept (`LANDED`/<worktree>/<unit>-approach.md), copied byte for byte into
+    APPROACH_HAND_IN, where the lane brief names it, so the GO recorded against the note's
+    digest still binds; a unit whose
     landing kept no note is given none."""
     root_top = _top(Path(root), "the root")
     uid = sdlc_md.norm_id(unit)
@@ -916,9 +941,10 @@ def restore_for_repair(root: Path | str, unit: str) -> str:
     name = approach_hand_in_name(unit)
     kept = root_top / LANDED / names[at] / name
     if kept.is_file():
-        (path / HAND_IN).mkdir(parents=True, exist_ok=True)
-        shutil.copyfile(kept, path / HAND_IN / name)
-        line += (f"; restored the approach note {name} to {HAND_IN.as_posix()}, byte for byte, "
+        (path / APPROACH_HAND_IN).mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(kept, path / APPROACH_HAND_IN / name)
+        line += (f"; restored the approach note {name} to {APPROACH_HAND_IN.as_posix()}, byte "
+                 f"for byte, "
                  f"so its recorded GO still binds by digest")
     return line
 
@@ -999,7 +1025,8 @@ def _refuse_self_checks(root_top: Path, lanes_: list[_Lane]) -> None:
 
 def _refuse_unagreed_approaches(root_top: Path, lanes_: list[_Lane]) -> None:
     """Each unit `review.solution_review` names refused, before anything moves, unless its
-    worktree's hand-in holds its approach note and its latest solution review is a GO recorded
+    worktree holds its approach note (`approach_note`: APPROACH_HAND_IN first, then the
+    hand-in) and its latest solution review is a GO recorded
     against the note's digest as it stands (`critic.approach_agreed`: only the digest is
     bound, not the path the verdict's row names). Every unit of every worktree is judged and
     one refusal names each one refused. With both settings at their defaults nothing is read; a
@@ -1022,17 +1049,19 @@ def _refuse_unagreed_approaches(root_top: Path, lanes_: list[_Lane]) -> None:
                 continue
             if reason is None:
                 continue
-            note = lane.top / HAND_IN / approach_hand_in_name(unit)
+            note = approach_note(lane.top, unit)
             brief = (f"brief a seat on it with `critic.py approach brief --unit {unit} --seat "
                      f"<role> --note {note}`, have its verdict recorded with `critic.py approach "
                      f"record`, then land again")
             if not note.is_file():
-                said = (f"{unit} ({reason}): its lane holds no approach note at {note}. Write "
+                folder = lane.top / APPROACH_HAND_IN / note.name
+                said = (f"{unit} ({reason}): its lane holds no approach note at {folder} (nor at "
+                        f"the legacy {note}). Write "
                         f"it as `sprint.py lane brief --units {unit}` directs, {brief}.")
                 kept = root_top / LANDED / lane.name / note.name
                 if kept.is_file():
                     said += (f" A repair's recreated worktree holds no hand-in: if the approach "
-                             f"is unchanged, copy {kept} back to {note}; its digest is "
+                             f"is unchanged, copy {kept} back to {folder}; its digest is "
                              f"unchanged, so its GO still holds.")
                 refused.append(said)
                 continue
@@ -1121,7 +1150,9 @@ def _preflight(root: Path, worktrees: list[Path], units: list[str]) -> list[_Lan
 def _keep_hand_ins(root_top: Path, lanes_: list[_Lane]) -> None:
     """Step 1: each worktree's hand-in copied to its own directory under `LANDED`, emptied
     first: a repair round reuses the worktree's name, and the self-check recorded later is read
-    only from this landing's hand-in."""
+    only from this landing's hand-in. APPROACH_HAND_IN is copied whole, at any depth, to
+    `.sdlc-hand-in/` there, and each unit's judged note (`approach_note`) beside the hand-in,
+    where a repair's `restore_for_repair` reads it."""
     for lane in lanes_:
         # spelt out from LANDED here, where it is written, as the TRD's `.local` row reads it
         lane.keep = keep = root_top / LANDED / lane.name
@@ -1132,7 +1163,30 @@ def _keep_hand_ins(root_top: Path, lanes_: list[_Lane]) -> None:
         for path in sorted(hand_in.glob("*")) if hand_in.is_dir() else []:
             if path.is_file():
                 shutil.copy2(path, keep / path.name)
+        if (lane.top / APPROACH_HAND_IN).is_dir():
+            shutil.copytree(lane.top / APPROACH_HAND_IN, keep / APPROACH_HAND_IN)
+        for unit in lane.units:
+            if (note := approach_note(lane.top, unit)).is_file():
+                shutil.copy2(note, keep / note.name)
         _say(f"hand-in copied to {keep.relative_to(root_top)}")
+
+
+def _clear_approach_hand_in(lane: _Lane) -> str | None:
+    """APPROACH_HAND_IN removed from the lane's worktree once every file in it, at any depth, has
+    a byte-equal copy the landing kept, so the unforced worktree removal is not refused for it;
+    None, or the first file without one, when the folder is left in place."""
+    folder = lane.top / APPROACH_HAND_IN
+    if not folder.is_dir():
+        return None
+    kept = lane.keep / APPROACH_HAND_IN
+    for path in sorted(folder.rglob("*")):
+        if path.is_dir():
+            continue
+        copy = kept / path.relative_to(folder)
+        if not copy.is_file() or copy.read_bytes() != path.read_bytes():
+            return path.relative_to(lane.top).as_posix()
+    shutil.rmtree(folder)
+    return None
 
 
 def _remove_all(root_top: Path, lanes_: list[_Lane]) -> bool:
@@ -1151,6 +1205,13 @@ def _remove_all(root_top: Path, lanes_: list[_Lane]) -> bool:
                      f"{_tail(follow.stdout + follow.stderr)}", err=True)
                 ok = False
                 continue
+        if differs := _clear_approach_hand_in(lane):
+            ok = False
+            _say(f"WARNING the worktree {lane.top} was left in place: {differs} has no "
+                 f"byte-equal copy under {lane.keep}, so {APPROACH_HAND_IN.as_posix()}/ was "
+                 f"not cleared; keep what it holds, then remove the folder and the worktree",
+                 err=True)
+            continue
         left = _remove(root_top, lane.top, lane.branch)
         if left:
             ok = False

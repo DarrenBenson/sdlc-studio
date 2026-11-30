@@ -50,7 +50,7 @@ import re
 import shlex
 import subprocess
 import sys
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from lib import persona_goals, run_state, sdlc_md  # noqa: E402
@@ -3277,7 +3277,9 @@ def lane_dispatch(repo_root: Path | str, unit_ids: list[str],
         try:
             if review_error:
                 raise ValueError(review_error)
-            review = _solution_review_state(root, contract["id"]) if review_on else None
+            review = (_solution_review_state(root, contract["id"],
+                                             main_checkout=lane_home_isolated(contract["text"]))
+                      if review_on else None)
         except (OSError, ValueError) as exc:
             refused.append({"id": contract["id"],
                             "refusal": f"{contract['id']} ({Path(contract['path']).name}): its "
@@ -3588,15 +3590,19 @@ def lane_brief_text(brief: dict) -> str:
         lines += ["", brief["self_check"]]
     lines += ["", *_lane_builder_commands(brief["id"], affects, brief.get("points"),
                                           main_checkout=bool(brief.get("home_isolated")),
-                                          approach=bool(review))]
+                                          approach=review["note"] if review else None)]
     return "\n".join(lines)
 
 
-def _solution_review_state(root: Path, uid: str) -> dict | None:
+def _solution_review_state(root: Path, uid: str, main_checkout: bool = False) -> dict | None:
     """What `uid`'s lane brief says of its solution review: None when `review.solution_review`
-    does not name it, else why it does (`reason`), the note's path under LANE_HAND_IN (`note`)
-    and the unit's last row of the verdict ledger in file order (`latest`: its round, verdict,
-    digest and changes), or None before any verdict. Raises what the readers raise."""
+    does not name it, else why it does (`reason`), the note's path (`note`) and the unit's last
+    row of the verdict ledger in file order (`latest`: its round, verdict, digest and changes),
+    or None before any verdict. The note's path is relative to the builder's top: a worktree
+    lane's is under `lanes.APPROACH_HAND_IN`, untracked and not ignored, so git reports it and
+    a harness that removes an unchanged worktree at hand-back keeps this one; a
+    `main_checkout` lane, which has no worktree, keeps LANE_HAND_IN. Raises what the readers
+    raise."""
     import critic  # noqa: PLC0415 - deferred sibling; the solution review's own readers
     from lib import lanes  # noqa: PLC0415 - one key for the note's name
     reason = critic.solution_review_reason(root, uid)
@@ -3605,7 +3611,8 @@ def _solution_review_state(root: Path, uid: str) -> dict | None:
     rows = critic.read_solution_reviews(root, uid)
     latest = ({k: rows[-1][k] for k in ("round", "verdict", "digest", "changes")}
               if rows else None)
-    state = {"reason": reason, "note": f"{LANE_HAND_IN}/{lanes.approach_hand_in_name(uid)}",
+    place = LANE_HAND_IN if main_checkout else lanes.APPROACH_HAND_IN.as_posix()
+    state = {"reason": reason, "note": f"{place}/{lanes.approach_hand_in_name(uid)}",
              "latest": latest}
     # An unset panel is never read further, so its one-seat brief stands as it was.
     if critic.solution_review_panel(root):
@@ -3614,6 +3621,21 @@ def _solution_review_state(root: Path, uid: str) -> dict | None:
 
 
 _ROW_KEYS = ("round", "verdict", "digest", "changes")
+
+
+def _approach_hold(note: str) -> tuple[str, str]:
+    """Where a held approach-first builder writes HANDOFF.md, beside its note, and the sentence
+    that says why a worktree lane keeps both in `lanes.APPROACH_HAND_IN` ("" for a lane that
+    keeps them under LANE_HAND_IN)."""
+    from lib import lanes  # noqa: PLC0415 - one key for the brief and the landing
+    folder = str(PurePosixPath(note).parent)
+    if folder != lanes.APPROACH_HAND_IN.as_posix():
+        return f"{folder}/{LANE_HAND_OFF}", ""
+    return (f"{folder}/{LANE_HAND_OFF}",
+            f" Keep both in {folder}/ at your worktree's top, untracked, not ignored and never "
+            f"staged: a worktree whose status shows nothing may be removed by the harness when "
+            f"you hand back, with anything under the ignored {LANE_HAND_IN}/, and `sprint lane "
+            f"land` clears the folder once its files are kept.")
 
 
 def _panel_relay_state(root: Path, uid: str, rows: list[dict]) -> dict:
@@ -3702,10 +3724,11 @@ def _panel_relay_lines(uid: str, review: dict) -> list[str]:
                       f"digest {digest} ({', '.join(rounds)}). Build to {note} as agreed.",
                 f"Editing the note voids every GO: each is bound to {digest}, and `sprint lane "
                 f"land` refuses a note whose digest is not {digest}."]
+    hand_off, keep = _approach_hold(note)
     hold = (f"Do none of the steps below this section (running the criteria, the self-check "
             f"passes, the hand-in files, staging) until every seat on the panel has a GO on the "
-            f"note as it stands. Instead write {LANE_HAND_IN}/{LANE_HAND_OFF} saying the "
-            f"approach awaits review, stage nothing, and hand back HANDOFF.")
+            f"note as it stands. Instead write {hand_off} saying the "
+            f"approach awaits review, stage nothing, and hand back HANDOFF.{keep}")
     if not panel["seats"]:
         return [*out, f"{panel['why']}: no GO can settle its approach, so `sprint lane land` "
                       f"refuses it.", hold]
@@ -3730,10 +3753,11 @@ def _solution_review_lines(uid: str, review: dict) -> list[str]:
     import critic  # noqa: PLC0415 - deferred sibling; the note's headings are critic's own
     note, latest = review["note"], review.get("latest")
     head = ["--- SOLUTION REVIEW ---", f"{uid} takes a solution review: {review['reason']}."]
+    hand_off, keep = _approach_hold(note)
     hold = (f"Do none of the steps below this section (running the criteria, the self-check "
             f"passes, the hand-in files, staging) until a GO is recorded on the note. Instead "
-            f"write {LANE_HAND_IN}/{LANE_HAND_OFF} saying the approach awaits review, stage "
-            f"nothing, and hand back HANDOFF.")
+            f"write {hand_off} saying the approach awaits review, stage "
+            f"nothing, and hand back HANDOFF.{keep}")
     if latest and latest["verdict"] == "GO":
         return [*head, f"The approach is agreed: GO at round {latest['round']} against note "
                        f"digest {latest['digest']}. Build to {note} as agreed.",
@@ -3868,7 +3892,7 @@ def lane_home_isolated(text: str) -> bool:
 
 
 def _lane_builder_commands(uid: str, affects: list[str], points: int | None = None,
-                           main_checkout: bool = False, approach: bool = False) -> list[str]:
+                           main_checkout: bool = False, approach: str | None = None) -> list[str]:
     """The builder's closing commands for `uid`: run its criteria, write the hand-in files,
     stage exactly its Affects and stop, within the call budget its points give. The builder
     neither commits nor records its self-check; `sprint lane land` commits from the hand-in
@@ -3880,11 +3904,11 @@ def _lane_builder_commands(uid: str, affects: list[str], points: int | None = No
     mutant's test must name. A unit with test files the mutation runner can run none of
     (`critic.runner_can_run`) is sent by its self-check to the hand-run route alone, so it
     hands in no runner report, and may name a mutant's test by its path, as the record
-    accepts. An `approach` unit, one `review.solution_review` names, also hands in its approach
-    note, named beside the claims file by `lanes.approach_hand_in_name`."""
+    accepts. A unit `review.solution_review` names also hands in its approach note at
+    `approach`, the path its solution review section names, listed beside the claims file; a
+    worktree lane's sits at its worktree's top, outside LANE_HAND_IN."""
     import critic  # noqa: PLC0415 - deferred sibling; the record's own vocabulary
     import file_finding  # noqa: PLC0415 - sibling; the test-path rule the record reads
-    from lib import lanes  # noqa: PLC0415 - one key for the brief and the landing
     claims, mutants = _lane_hand_in_files(uid)
     required, optional = critic.claim_surfaces(affects)
     tests = [a for a in affects if file_finding.is_test_path(a)]
@@ -3904,8 +3928,10 @@ def _lane_builder_commands(uid: str, affects: list[str], points: int | None = No
              f"  Run its criteria: verify_ac.py run --id {uid} --dry-run",
              f"  Hand in, under {LANE_HAND_IN}/ at the project root:",
              f"    {claims} - the claim inventory above, each as {{surface, claim, ruling}}",
-             *([f"    {LANE_HAND_IN}/{lanes.approach_hand_in_name(uid)} - the approach note, "
-                f"written first under its five headings and agreed by a GO before any code"]
+             *([f"    {approach} - the approach note, "
+                + ("" if approach.startswith(f"{LANE_HAND_IN}/") else
+                   "at your worktree's top, outside the folder above, ")
+                + "written first under its five headings and agreed by a GO before any code"]
                if approach else []),
              *mutation,
              f"    The values the record accepts, word for word, and no others - surface: "
