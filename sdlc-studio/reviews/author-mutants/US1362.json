@@ -1,0 +1,160 @@
+{
+  "unit": "US1362",
+  "digest": "cae01ed238fef3bc at 94a9226cb24c",
+  "report": "sdlc-studio/.local/lane/landed/agent-aa30ebd2a538e3cfd/US1362-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "the sprint section no longer says only that action waits",
+      "file": ".claude/skills/sdlc-studio/reference-sprint.md",
+      "old": "only that action waits",
+      "new": "that action and the run wait",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_irreversible_action_waits_alone.py::IrreversibleWaitTests::test_the_sprint_reference_says_only_the_action_waits",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the sprint rule asks the operator by blocking",
+      "file": ".claude/skills/sdlc-studio/reference-sprint.md",
+      "old": "the run asks without blocking,",
+      "new": "the run asks,",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_irreversible_action_waits_alone.py::IrreversibleWaitTests::test_the_sprint_reference_says_only_the_action_waits",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the sprint rule allows a blocking question tool",
+      "file": ".claude/skills/sdlc-studio/reference-sprint.md",
+      "old": "for a unit, never with a question tool",
+      "new": "for a unit, or with a question tool",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_irreversible_action_waits_alone.py::IrreversibleWaitTests::test_the_sprint_reference_says_only_the_action_waits",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the sprint rule drops the plain message",
+      "file": ".claude/skills/sdlc-studio/reference-sprint.md",
+      "old": "with a plain message to",
+      "new": "with a message to",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_irreversible_action_waits_alone.py::IrreversibleWaitTests::test_the_sprint_reference_says_only_the_action_waits",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the sprint rule names decision list in place of decision defer",
+      "file": ".claude/skills/sdlc-studio/reference-sprint.md",
+      "old": "`sprint.py decision defer` for a unit",
+      "new": "`sprint.py decision list` for a unit",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_irreversible_action_waits_alone.py::IrreversibleWaitTests::test_the_sprint_reference_says_only_the_action_waits",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the sprint rule holds every other lane",
+      "file": ".claude/skills/sdlc-studio/reference-sprint.md",
+      "old": "every independent lane keeps",
+      "new": "no independent lane keeps",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_irreversible_action_waits_alone.py::IrreversibleWaitTests::test_the_sprint_reference_says_only_the_action_waits",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the sprint rule drops reviewing from what the lanes keep doing",
+      "file": ".claude/skills/sdlc-studio/reference-sprint.md",
+      "old": "building, landing and reviewing",
+      "new": "building and landing",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_irreversible_action_waits_alone.py::IrreversibleWaitTests::test_the_sprint_reference_says_only_the_action_waits",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the sprint rule drops the AskUserQuestion example",
+      "file": ".claude/skills/sdlc-studio/reference-sprint.md",
+      "old": "such as Claude Code's AskUserQuestion, and",
+      "new": "and",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_irreversible_action_waits_alone.py::IrreversibleWaitTests::test_the_sprint_reference_says_only_the_action_waits",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the sprint rule no longer limits itself to the operator being away",
+      "file": ".claude/skills/sdlc-studio/reference-sprint.md",
+      "old": "batch) while the\noperator is away, only",
+      "new": "batch), only",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_irreversible_action_waits_alone.py::IrreversibleWaitTests::test_the_sprint_reference_says_only_the_action_waits",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the section says the run stops again",
+      "file": ".claude/skills/sdlc-studio/reference-sprint.md",
+      "old": "### A question only the operator can answer\n\nWhen",
+      "new": "### A question only the operator can answer\n\nThe run stops for exactly two things. When",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_irreversible_action_waits_alone.py::IrreversibleWaitTests::test_the_sprint_reference_says_only_the_action_waits",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the section no longer names what is irreversible",
+      "file": ".claude/skills/sdlc-studio/reference-sprint.md",
+      "old": "(a push, a tag, a release, a deletion outside\nthe batch) ",
+      "new": "",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_irreversible_action_waits_alone.py::IrreversibleWaitTests::test_the_sprint_reference_says_only_the_action_waits",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the section holds a second rule sentence",
+      "file": ".claude/skills/sdlc-studio/reference-sprint.md",
+      "old": "Everything else is decided inside the run,",
+      "new": "Elsewhere only that action waits too. Everything else is decided inside the run,",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_irreversible_action_waits_alone.py::IrreversibleWaitTests::test_the_sprint_reference_says_only_the_action_waits",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the template's rule sentence is gone",
+      "file": ".claude/skills/sdlc-studio/reference-agent-prompt-template.md",
+      "old": "only that action waits",
+      "new": "the action waits",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_irreversible_action_waits_alone.py::IrreversibleWaitTests::test_the_prompt_template_carries_the_same_rule",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the template drops reviewing from what the lanes keep doing",
+      "file": ".claude/skills/sdlc-studio/reference-agent-prompt-template.md",
+      "old": "building, landing and reviewing.",
+      "new": "building and landing.",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_irreversible_action_waits_alone.py::IrreversibleWaitTests::test_the_prompt_template_carries_the_same_rule",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the template drops the AskUserQuestion example",
+      "file": ".claude/skills/sdlc-studio/reference-agent-prompt-template.md",
+      "old": "such as Claude Code's AskUserQuestion,",
+      "new": "such as AskUserQuestion,",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_irreversible_action_waits_alone.py::IrreversibleWaitTests::test_the_prompt_template_carries_the_same_rule",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the template allows a blocking question tool",
+      "file": ".claude/skills/sdlc-studio/reference-agent-prompt-template.md",
+      "old": "`sprint.py decision defer` for a unit, never with",
+      "new": "`sprint.py decision defer` for a unit, or with",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_irreversible_action_waits_alone.py::IrreversibleWaitTests::test_the_prompt_template_carries_the_same_rule",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the template carries the rule twice",
+      "file": ".claude/skills/sdlc-studio/reference-agent-prompt-template.md",
+      "old": "and every independent lane keeps building, landing and reviewing.\n",
+      "new": "and every independent lane keeps building, landing and reviewing.\n\nAgain, only that action waits.\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_irreversible_action_waits_alone.py::IrreversibleWaitTests::test_the_prompt_template_carries_the_same_rule",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

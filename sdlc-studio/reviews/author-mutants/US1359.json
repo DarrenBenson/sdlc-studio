@@ -1,13 +1,94 @@
 {
   "unit": "US1359",
-  "digest": "863ba898adf0a6f8 at b3fde120097f",
+  "digest": "b8843ca7148ed6d6 at 9ad3565d4760",
   "report": "sdlc-studio/.local/lane/landed/agent-a7bd4627e8001f32d/US1359-mutation-edits.json",
   "mutants": [
     {
+      "mutant": "each item parsed a second time",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
+      "old": "    for item, f in zip(items, findings):",
+      "new": "    for item, f in [(i, g) for i in items for g in critic.parse_findings(i)]:",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_report_review_yield.py::ReviewYieldTests::test_a_quoted_tag_behind_an_escaped_semicolon_is_no_finding",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the cell split without unescaping",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
+      "old": "critic.split_items(critic._unescape_outside_spans((issues or \"\").strip()))",
+      "new": "critic.split_items((issues or \"\").strip())",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_report_review_yield.py::ReviewYieldTests::test_a_quoted_tag_behind_an_escaped_semicolon_is_no_finding",
+      "result": "survived",
+      "answer": "equivalent: split_items splits only on an unescaped ';' and reads only '\\;' and '\\\\' as escapes, while _unescape removes a backslash only before '_', '*' or a linking '[', so dropping it changes neither how many items the cell holds nor whether an item opens with the BLOCKING: label; the call is kept so the walk is critic's own"
+    },
+    {
+      "mutant": "the rulings item kept among the items",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
+      "old": "             if not critic._RULINGS_ITEM.match(i)]",
+      "new": "             ]",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_report_review_yield.py::ReviewYieldTests::test_a_quoted_tag_behind_an_escaped_semicolon_is_no_finding",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "none stated renamed",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
+      "old": "return \"; \".join(got) or \"none stated\"",
+      "new": "return \"; \".join(got) or \"none\"",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_report_review_yield.py::ReviewYieldTests::test_a_figure_with_nothing_to_measure_says_so",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "UNMEASURED dropped from _states_dollars",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
+      "old": "value not in (NOT_MEASURED, UNMEASURED)",
+      "new": "value not in (NOT_MEASURED,)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_report_review_yield.py::ReviewYieldTests::test_a_figure_with_nothing_to_measure_says_so",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "this run's missing-figure reason emptied",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
+      "old": "\"this page's Estimates state no Dollars per point\"",
+      "new": "\"\"",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_report_review_yield.py::ReviewYieldTests::test_a_figure_with_nothing_to_measure_says_so",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "look-back bounded at the run's end",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
+      "old": "_review_yield_section(root, state.get(\"run_id\"), state_rel, ledger, estimates,\n                              generated_at)",
+      "new": "_review_yield_section(root, state.get(\"run_id\"), state_rel, ledger, estimates,\n                              _iso(end))",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_report_review_yield.py::ReviewYieldTests::test_the_look_back_and_the_judged_units_read_as_the_annex_says",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "judged narrowed to delivered units",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
+      "old": "    judged = [u for u in ledger if u[\"rounds\"]]",
+      "new": "    judged = [u for u in ledger if u[\"rounds\"] and u[\"delivered\"]]",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_report_review_yield.py::ReviewYieldTests::test_the_look_back_and_the_judged_units_read_as_the_annex_says",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "one earlier run read as were",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
+      "old": "{'was' if len(earlier) == 1 else 'were'}",
+      "new": "were",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_report_review_yield.py::ReviewYieldTests::test_the_look_back_and_the_judged_units_read_as_the_annex_says",
+      "result": "killed",
+      "answer": ""
+    },
+    {
       "mutant": "blocking new read without the BLOCKING label",
       "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
-      "old": "_BLOCKING_LABEL.match(item) or not labelled):",
-      "new": "True):",
+      "old": "(_BLOCKING_LABEL.match(item) or not labelled):",
+      "new": "(True):",
       "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_report_review_yield.py::ReviewYieldTests::test_the_report_shows_what_the_review_spend_bought",
       "result": "killed",
       "answer": ""
@@ -15,8 +96,8 @@
     {
       "mutant": "blocking new without the legacy fallback",
       "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
-      "old": "_BLOCKING_LABEL.match(item) or not labelled):",
-      "new": "_BLOCKING_LABEL.match(item)):",
+      "old": "(_BLOCKING_LABEL.match(item) or not labelled):",
+      "new": "(_BLOCKING_LABEL.match(item)):",
       "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_report_review_yield.py::ReviewYieldTests::test_the_report_shows_what_the_review_spend_bought",
       "result": "killed",
       "answer": ""
@@ -24,8 +105,8 @@
     {
       "mutant": "gap never counted, as blocking_findings reads it",
       "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
-      "old": "                kinds.add(YIELD_GAP)",
-      "new": "                pass",
+      "old": "            kinds.add(YIELD_GAP)",
+      "new": "            pass",
       "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_report_review_yield.py::ReviewYieldTests::test_the_report_shows_what_the_review_spend_bought",
       "result": "killed",
       "answer": ""
@@ -168,8 +249,8 @@
     {
       "mutant": "only N were found dropped",
       "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
-      "old": "f\"; only {len(earlier)} were found\")",
-      "new": "\"\")",
+      "old": "\"; none was found\" if not earlier else\n             f\"; only {len(earlier)} {'was' if len(earlier) == 1 else 'were'} found\")",
+      "new": "\"; none was found\" if not earlier else \"\")",
       "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_report_review_yield.py::ReviewYieldTests::test_a_figure_with_nothing_to_measure_says_so",
       "result": "killed",
       "answer": ""
@@ -243,6 +324,15 @@
       "old": "(\"RPT0031\", \"2026-09-01T10:00:00Z\"",
       "new": "(\"RPT0031\", \"2026-09-07T11:00:00Z\"",
       "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_report_review_yield.py::ReviewYieldTests::test_the_report_shows_what_the_review_spend_bought",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "test: the escaped semicolon written bare",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_report_review_yield.py",
+      "old": "the quoted \\; [new] tag",
+      "new": "the quoted; [new] tag",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_report_review_yield.py::ReviewYieldTests::test_a_quoted_tag_behind_an_escaped_semicolon_is_no_finding",
       "result": "killed",
       "answer": ""
     }

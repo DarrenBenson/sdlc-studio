@@ -1,6 +1,6 @@
 # US1359: The sprint report shows what the review spend bought: rounds per unit, rejections by kind, regressions caught per 100 units and dollars per point beside the last five signed runs
 
-> **Status:** Draft
+> **Status:** Done
 > **Risk-class:** elevated
 > **Delivers:** RFC0070
 > **Created:** 2026-11-29
@@ -31,6 +31,7 @@
   five earlier runs', each figure naming its source
 - **Fails on:** HEAD's report, which has no such section
 - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_sprint_report_review_yield.py::ReviewYieldTests::test_the_report_shows_what_the_review_spend_bought
+- **Verified:** yes (2026-11-30)
 - **Caller:** `sprint.py close`, which writes the report
 
 ### AC2: a figure with nothing to measure says so
@@ -40,6 +41,7 @@
 - **Then** the first shows the two runs it has and says only two were found; the second says the
   yield was not measured rather than printing zeros
 - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_sprint_report_review_yield.py::ReviewYieldTests::test_a_figure_with_nothing_to_measure_says_so
+- **Verified:** yes (2026-11-30)
 - **Caller:** `sprint.py close`
 
 ## Revision History
