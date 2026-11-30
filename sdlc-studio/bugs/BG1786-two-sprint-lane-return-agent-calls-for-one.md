@@ -3,7 +3,7 @@
 > **Status:** Open
 > **Severity:** Low
 > **Points:** 2
-> **Affects:** .claude/skills/sdlc-studio/scripts/sprint.py, .claude/skills/sdlc-studio/scripts/tests/test_lane_return_agent_prefix.py, changelog.d/BG1786.md, .claude/skills/sdlc-studio/scripts/tests/test_sprint.py
+> **Affects:** .claude/skills/sdlc-studio/scripts/sprint.py, .claude/skills/sdlc-studio/scripts/tests/test_lane_return_once_per_transcript.py, changelog.d/BG1786.md, .claude/skills/sdlc-studio/scripts/tests/test_sprint.py
 > **Evidence:** Run twenty-eight, US1353 qa round 2 (2026-11-28, about 03:20Z): two `lane return` calls on a fixture recorded 10,880 for one 5,440 reading; sprint.py is unchanged by US1353.
 > **Created:** 2026-11-28
 > **Created-by:** sdlc-studio file
@@ -26,8 +26,25 @@ Record a transcript once per run in `lane return`, as `approach spend` now does:
 
 ## Acceptance Criteria
 
-- [ ] **AC1** The behaviour described is corrected: `sprint lane return --agent <id>` adds the agent transcript's priced spend to the run each time it runs, so returning the same agent twice (a retried return...
-- [ ] **AC2** The proposed fix lands, pinned by a test: Record a transcript once per run in `lane return`, as `approach spend` now does: a second return of a transcript already recorded refuses or replaces, naming...
+### AC1: a second return of one transcript is not counted twice
+
+- **Given** an open run with one unit and a fixture agent transcript of known priced spend
+- **When** `sprint.py lane return --units <id> --agent <agent id>` runs twice for that agent
+- **Then** the run's delegated spend holds the transcript once, the second call exits 0 saying the
+  transcript is already recorded and naming the unit it is recorded against, and the report's
+  tokens for the unit equal one reading
+- **Fails on:** HEAD, which records the transcript twice (10,880 for one 5,440 reading)
+- **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_lane_return_once_per_transcript.py::ReturnOncePerTranscriptTests::test_a_second_return_of_one_transcript_counts_once
+- **Caller:** `sprint.py lane return`, whose record `sprint.py report` prices
+
+### AC2: different transcripts for one unit still add up
+
+- **Given** the same run and two different agent transcripts (a builder and its repair)
+- **When** `lane return --agent` runs once for each
+- **Then** both are recorded and the unit's spend is their sum
+- **Fails on:** a guard keyed on the unit rather than the transcript, which drops the repair
+- **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_lane_return_once_per_transcript.py::ReturnOncePerTranscriptTests::test_two_transcripts_for_one_unit_both_count
+- **Caller:** `sprint.py lane return`
 
 ## Revision History
 

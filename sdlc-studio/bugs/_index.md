@@ -1,19 +1,19 @@
 # Bug Index
 
-**Last Updated:** 2026-11-29
+**Last Updated:** 2026-11-30
 
 ## Summary
 
 | Status | Count |
 | --- | --- |
-| Open | 51 |
+| Open | 52 |
 | In Progress | 0 |
 | Fixed | 1275 |
 | Verified | 0 |
 | Closed | 88 |
 | Won't Fix | 324 |
 | Superseded | 58 |
-| **Total** | **1796** |
+| **Total** | **1797** |
 
 ## All Bugs
 
@@ -872,6 +872,7 @@
 | [BG1794](BG1794-ci-run-46224468480-is-red-on-claude-skills.md) | CI run 46224468480 is red on `.claude/skills/sdlc-studio/scripts/tests/test_critic_verdict_provenance.py`::VerdictProvenanceTests::`test_a_same_project_reviewer_resolves_from_its_own_folder` | Fixed | High | 2026-11-29 | 2026-11-29 |
 | [BG1795](BG1795-the-run-meter-misses-the-transcripts-of-agents.md) | The run meter misses the transcripts of agents a Workflow spawns | Open | Low | 2026-11-29 | 2026-11-29 |
 | [BG1796](BG1796-the-shipped-price-table-lacks-claude-fable-5.md) | The shipped price table lacks Claude Fable 5.2 and Mythos 5.2, and Haiku 5.5's price for prompts over 100,000 tokens | Open | Low | 2026-11-29 | 2026-11-29 |
+| [BG1797](BG1797-an-approach-first-builder-in-a-harness-worktree.md) | An approach-first builder in a harness worktree loses its note when the harness removes the unchanged worktree | Open | Low | 2026-11-30 | 2026-11-30 |
 
 ## Archived Releases
 
