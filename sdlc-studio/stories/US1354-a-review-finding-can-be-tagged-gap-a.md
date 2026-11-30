@@ -1,6 +1,6 @@
 # US1354: A review finding can be tagged [gap], a test or wording gap on the unit's own diff, and critic.py record refuses one marked blocking
 
-> **Status:** Draft
+> **Status:** Done
 > **Risk-class:** high
 > **Delivers:** RFC0070
 > **Created:** 2026-11-29
@@ -33,6 +33,7 @@
 - **Fails on:** HEAD, where `[gap]` is no origin tag, so the finding is unclassified and the record
   refuses it
 - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_critic_review_gap_tag.py::GapTagTests::test_a_gap_finding_is_recorded_and_never_blocks
+- **Verified:** yes (2026-11-30)
 - **Caller:** `critic.py record`, which `sprint.py lane accept` calls
 
 ### AC2: a [gap] marked blocking is refused, and a [new] one is not
@@ -46,6 +47,7 @@
 - **Fails on:** HEAD, which refuses the first for an unclassified finding rather than for a blocking
   gap
 - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_critic_review_gap_tag.py::GapTagTests::test_a_blocking_gap_is_refused_and_a_blocking_new_is_recorded
+- **Verified:** yes (2026-11-30)
 - **Caller:** `critic.py record`
 
 ### AC3: the brief's verdict contract says what blocks and what is a [gap]
@@ -58,6 +60,7 @@
   says a behaviour defect; and `critic.neutrality_violations` of the brief is empty
 - **Fails on:** HEAD, whose contract lists three origins and lets any `[new]` finding block
 - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_critic_review_gap_tag.py::GapTagTests::test_the_brief_contract_names_gap_and_what_blocks
+- **Verified:** yes (2026-11-30)
 - **Caller:** `critic.py brief`, which `sprint.py lane land` calls
 
 ## Revision History
