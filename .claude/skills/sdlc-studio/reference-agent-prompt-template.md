@@ -332,6 +332,16 @@ resumed session does not re-ask. See
 `reference-decisions.md#execution-contract` for *when* pausing is
 justified at all - structure governs *how* to ask, not whether.
 
+An unattended run asks in this format without holding its other lanes,
+as `reference-sprint.md` says. When an autonomous run meets an
+irreversible action (a push, a tag, a release, a deletion outside the
+batch) or one outside its operating domain (this repository and the
+approved batch) while the operator is away, only that action waits: the
+run asks without blocking, with a plain message to the operator or
+`sprint.py decision defer` for a unit, never with a question tool that
+blocks the orchestrator's turn, such as Claude Code's AskUserQuestion,
+and every independent lane keeps building, landing and reviewing.
+
 ## Inter-Epic Context {#inter-epic-context}
 
 When implementing later epics that depend on earlier ones (e.g. EP0004 depends on EP0001):

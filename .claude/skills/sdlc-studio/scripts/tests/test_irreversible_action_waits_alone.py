@@ -1,0 +1,92 @@
+"""US1362: an irreversible action waits for the operator on its own while every independent lane
+of an autonomous run keeps going.
+
+`reference-sprint.md`'s section "A question only the operator can answer" holds the rule in one
+sentence: only that action waits, the run asks without blocking, and the other lanes keep going.
+`reference-agent-prompt-template.md` carries the same sentence word for word, and the test reads it
+from both pages, so the two cannot drift apart.
+"""
+# test-census-subject: .claude/skills/sdlc-studio/reference-sprint.md
+from __future__ import annotations
+
+import re
+import unittest
+from pathlib import Path
+
+SKILL = Path(__file__).resolve().parents[2]
+SPRINT_REF = SKILL / "reference-sprint.md"
+TEMPLATE = SKILL / "reference-agent-prompt-template.md"
+HEADING = "### A question only the operator can answer"
+#: The phrase that marks the rule sentence: exactly one sentence of each page carries it.
+MARKER = "only that action waits"
+#: What the rule sentence says, each phrase matched with runs of whitespace folded to one space.
+RULE_PHRASES = (
+    "an irreversible action",
+    "outside its operating domain",
+    "while the operator is away",
+    "only that action waits",
+    "the run asks without blocking",
+    "with a plain message to the operator or `sprint.py decision defer` for a unit",
+    "never with a question tool that blocks the orchestrator's turn, such as Claude Code's "
+    "AskUserQuestion",
+    "every independent lane keeps building, landing and reviewing",
+)
+#: What the section names as irreversible, so the rule's "irreversible action" has a referent.
+IRREVERSIBLE = "a push, a tag, a release, a deletion outside the batch"
+#: What the section said before US1362 ("The run stops for exactly two things") and must not say.
+STOPS = re.compile(r"\brun\s+stops\b|\bstops\s+for\s+exactly\b", re.I)
+#: A sentence ends at a full stop, question or exclamation mark followed by whitespace and a
+#: capital, a backtick, bold or a bracket; a full stop inside `sprint.py` is not followed by space.
+SENTENCE_END = re.compile(r"(?<=[.!?])\s+(?=[A-Z`*(\[])")
+
+
+def _fold(text: str) -> str:
+    return re.sub(r"\s+", " ", text).strip()
+
+
+def _section(text: str, heading: str) -> str:
+    """The body under `heading`, up to the next heading of level three or above."""
+    start = text.index(heading) + len(heading)
+    end = re.search(r"^#{1,3} ", text[start:], re.M)
+    return text[start:start + end.start()] if end else text[start:]
+
+
+def _rule_sentences(text: str) -> list[str]:
+    """Every sentence saying MARKER, read paragraph by paragraph, so a heading or a fence after
+    the sentence's paragraph never runs on into it."""
+    return [s for block in re.split(r"\n[ \t]*\n", text)
+            for s in SENTENCE_END.split(_fold(block)) if MARKER in s]
+
+
+class IrreversibleWaitTests(unittest.TestCase):
+
+    def _sprint_rule(self) -> tuple[str, str]:
+        page = SPRINT_REF.read_text(encoding="utf-8")
+        self.assertIn(HEADING, page, f"{SPRINT_REF.name} has no section {HEADING!r}")
+        section = _section(page, HEADING)
+        rules = _rule_sentences(section)
+        self.assertEqual(len(rules), 1,
+                         f"the section must hold exactly one sentence saying {MARKER!r}: {rules}")
+        return section, rules[0]
+
+    def test_the_sprint_reference_says_only_the_action_waits(self):
+        section, rule = self._sprint_rule()
+        for phrase in RULE_PHRASES:
+            self.assertIn(phrase, rule, f"the rule sentence does not say {phrase!r}: {rule}")
+        self.assertIn(IRREVERSIBLE, _fold(section),
+                      "the section no longer names what an irreversible action is")
+        said = STOPS.search(_fold(section))
+        self.assertIsNone(said, f"the section still says the run stops: {said and said.group(0)!r}")
+
+    def test_the_prompt_template_carries_the_same_rule(self):
+        _, rule = self._sprint_rule()
+        carried = _rule_sentences(TEMPLATE.read_text(encoding="utf-8"))
+        self.assertEqual(len(carried), 1,
+                         f"{TEMPLATE.name} must hold exactly one sentence saying {MARKER!r}: "
+                         f"{carried}")
+        self.assertEqual(carried[0], rule,
+                         f"{TEMPLATE.name}'s rule sentence differs from {SPRINT_REF.name}'s")
+
+
+if __name__ == "__main__":
+    unittest.main()
