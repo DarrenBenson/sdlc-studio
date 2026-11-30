@@ -2351,8 +2351,8 @@ def blocking_findings(rows: list[dict], unit_id: str) -> list[str]:
     spans included, as rows written before spans were left alone carry them there. They are
     undone before the split, as `parse_findings` does: after it, a reviewer's own backslash is
     lost. A finding whose
-    OWN origin tag is pre-existing, or one marked non-blocking, did not hold the unit; one that
-    merely quotes a pre-existing tag did. A `RULINGS:` item is the reviewer's rulings, skipped
+    OWN origin tag is pre-existing, one whose own tag is the never-blocking [gap], or one marked
+    non-blocking, did not hold the unit; one that merely quotes either tag did. A `RULINGS:` item is the reviewer's rulings, skipped
     as `parse_findings` skips it."""
     import critic  # noqa: PLC0415 - lazy: critic owns the verdict ledger's reader
     me = sdlc_md.norm_id(unit_id)
@@ -2366,7 +2366,8 @@ def blocking_findings(rows: list[dict], unit_id: str) -> list[str]:
             tag = critic._ORIGIN_TAG.match(item)
             if (not item or item == "-" or "non-blocking" in item.lower()
                     or critic._RULINGS_ITEM.match(item)
-                    or (tag and tag.group(1).lower().replace(" ", "-") == "pre-existing")):
+                    or (tag and tag.group(1).lower().replace(" ", "-")
+                        in ("pre-existing", critic.KIND_GAP))):
                 continue
             found[_cut_finding(item)] = None
             if len(found) == HISTORY_MAX_FINDINGS:

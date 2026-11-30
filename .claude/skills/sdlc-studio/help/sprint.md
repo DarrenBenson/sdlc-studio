@@ -377,8 +377,14 @@ python3 <skill>/scripts/critic.py record --unit US0001 --verdict REJECT --review
 ```
 
 `[regression]` (the diff broke something that worked at the base ref) and `[new]` (the diff
-introduced a defect) block; `[pre-existing]` (already true of the tree, or already recorded in
-an open Bug or CR) is reported and does not block. A finding with no tag is refused, and nothing
+introduced a behaviour defect) block; `[pre-existing]` (already true of the tree, or already
+recorded in an open Bug or CR) is reported and does not block. `[gap]` marks a
+test-thoroughness gap where the code does what its criteria say (a surviving mutant, an
+unpinned sentence or branch), or a wording point in a docstring, help page or changelog
+fragment, on the unit's own diff. It is recorded as the unit's own finding and never blocks: a
+review whose only findings are gaps is an APPROVE listing them, and `critic.py record` refuses
+a BLOCKING item that quotes a gap and a REJECT whose only own findings are gaps. The builder
+still owes the fix inside the unit; the record does not check it. A finding with no tag is refused, and nothing
 is written. `sprint.py review-batch`
 is retired, and so are `critic.py evidence` and `critic.py sprint-review`. Reviewer and author
 must differ - a self-review is the context that wrote the code agreeing with itself, and it

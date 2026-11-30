@@ -200,6 +200,15 @@ class RecordDryRunTests(unittest.TestCase):
                                     "carry no origin"),
             "an odd backtick": (("--verdict", "reject", "--issues", "[new] `w is wrong"),
                                 "odd number of backticks"),
+            "an untagged finding names [gap]": (("--verdict", "reject", "--issues", "w is wrong"),
+                                                "[gap]"),
+            "a blocking gap": (("--verdict", "reject", "--issues", "BLOCKING: [gap] w has no test"),
+                               "a [gap] never blocks"),
+            "a gap-only REJECT": (("--verdict", "reject", "--issues", "[gap] w has no test"),
+                                  "is an APPROVE that lists them"),
+            "a gap and a pre-existing REJECT": (("--verdict", "reject", "--issues",
+                                                 "[gap] w has no test; [pre-existing] BG0001 slow"),
+                                                "is an APPROVE that lists them"),
         }
         for label, (args, said) in cases.items():
             with self.subTest(case=label):
@@ -227,6 +236,17 @@ class RecordDryRunTests(unittest.TestCase):
         self.assertIn("resolve to no artefact", r.stderr)
         self.assertEqual(before, _snapshot(self.root))
 
+    def test_a_reject_with_a_gap_beside_a_new_passes_the_dry_run(self) -> None:
+        """US1354: the gap-only refusal's positive control, and `record --help` naming [gap].
+        Mutants: the gap-only refusal firing beside a [new]; the help's [gap] cut."""
+        r = self._record("--verdict", "reject", "--issues", "[new] w is wrong; [gap] w has no test",
+                         "--dry-run")
+        self.assertEqual(0, r.returncode, r.stderr)
+        self.assertIn("US0101 REJECT would be recorded", r.stdout)
+        r = _cli(self.root, "record", "--help")
+        self.assertEqual(0, r.returncode, r.stderr)
+        self.assertIn("[gap]", r.stdout)
+
     def test_a_round_past_the_cap_is_refused_by_the_dry_run(self) -> None:
         """The review cap is judged as the record judges it: two REJECT rounds recorded, a
         third is refused by the dry run with nothing written."""
@@ -238,6 +258,49 @@ class RecordDryRunTests(unittest.TestCase):
         self.assertEqual(2, r.returncode, r.stdout)
         self.assertIn("refused for US0101", r.stderr)
         self.assertEqual(before, _snapshot(self.root))
+
+
+class GapShapeTests(unittest.TestCase):
+    """US1354: the shapes a [gap] reaches the record in, past the per-item tag parser."""
+
+    def setUp(self) -> None:
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root = Path(tmp.name)
+        _project(self.root)
+
+    def _from(self, block: str, *extra: str) -> subprocess.CompletedProcess:
+        verdict = self.root / "verdict.txt"
+        verdict.write_text(block, encoding="utf-8")
+        return _cli(self.root, "record", "--unit", "US0101", "--reviewer", "qa-seat", "--author",
+                    "eng-seat", "--from-verdict", str(verdict), *extra)
+
+    def test_a_gap_on_the_next_line_after_an_open_bracket_is_its_own_finding(self) -> None:
+        """Mutant: `gap` out of `_FINDING_START`, which swallows the gap into the open bracket of
+        the finding before it."""
+        r = self._from("VERDICT: REJECT\nISSUES: [new] w returns 2 (widget.py:2\n"
+                       "[gap] w has no test\nBLOCKING: w returns 2\n")
+        self.assertEqual(0, r.returncode, r.stderr)
+        found = critic.parse_findings(critic.read_verdicts(self.root)[-1]["issues"])
+        self.assertEqual([("new", None), ("new", "gap")],
+                         [(f["origin"], f.get("kind")) for f in found])
+
+    def test_a_gap_after_blocking_none_is_refused_not_kept_as_a_remark(self) -> None:
+        """Mutant: `gap` out of `_ANY_ORIGIN_TAG`, which turns `BLOCKING: none [gap] ...` into a
+        remark and records the APPROVE."""
+        before = _snapshot(self.root)
+        r = self._from("VERDICT: APPROVE\nISSUES: [gap] w has no test\n"
+                       "BLOCKING: none [gap] w has no test\n", "--dry-run")
+        self.assertEqual(2, r.returncode, r.stdout)
+        self.assertNotIn("would be recorded", r.stdout)
+        before["verdict.txt"] = (self.root / "verdict.txt").read_bytes()
+        self.assertEqual(before, _snapshot(self.root))
+
+    def test_the_drift_key_keeps_a_gap_apart_from_a_new(self) -> None:
+        """Mutant: the transcription-drift key rendering a gap as [new], so a transcription
+        that retags a reviewer's [gap] as [new] reads as no drift."""
+        self.assertEqual(["[gap] x"], critic._finding_keys("[ GAP ] x"))
+        self.assertNotEqual(critic._finding_keys("[gap] x"), critic._finding_keys("[new] x"))
 
 
 class LedgerAsteriskTests(unittest.TestCase):

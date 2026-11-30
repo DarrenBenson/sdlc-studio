@@ -1631,12 +1631,14 @@ def split_items(text: str) -> list[str]:
     return out
 
 
-#: Where a FINDING starts on a new line of a returned block: its origin tag, behind an optional
-#: list bullet and the tool's own `BLOCKING:` label.
+#: Where a FINDING starts on a new line of a returned block: its tag (one of the three origins,
+#: or the `[gap]` kind), behind an optional list bullet and the tool's own `BLOCKING:` label.
 _FINDING_START = re.compile(
     r"[ \t]*(?:(?:[-*+]|\d+[.)])[ \t]+)?(?:BLOCKING\s*:\s*)?"
-    r"\[\s*(?:regression|new|pre[- ]existing)\s*\]", re.IGNORECASE)
-_ANY_ORIGIN_TAG = re.compile(r"\[\s*(?:regression|new|pre[- ]existing)\s*\]", re.IGNORECASE)
+    r"\[\s*(?:regression|new|pre[- ]existing|gap)\s*\]", re.IGNORECASE)
+#: Any finding tag anywhere in a text: the three origins and the `[gap]` kind.
+_ANY_ORIGIN_TAG = re.compile(r"\[\s*(?:regression|new|pre[- ]existing|gap)\s*\]",
+                             re.IGNORECASE)
 _LEADING_BULLET = re.compile(r"^(?:[-*+]|\d+[.)])[ \t]+")
 _OPENERS, _CLOSERS = "([{", ")]}"
 
@@ -2463,6 +2465,11 @@ ORIGIN_REGRESSION = "regression"      # the diff broke something that worked at 
 ORIGIN_NEW = "new"                    # the diff introduced a defect that did not exist
 ORIGIN_PRE_EXISTING = "pre-existing"  # already true of the tree at the base ref
 ORIGINS = (ORIGIN_REGRESSION, ORIGIN_NEW, ORIGIN_PRE_EXISTING)
+#: A KIND, not a fourth origin: a `[gap]` is a test-thoroughness gap (a surviving mutant, an
+#: unpinned sentence or branch) or a wording point on the unit's own diff, so its origin is always
+#: `new` and the coverage gate counts it against the unit. Only a gap finding carries the `kind`
+#: key, read with `f.get("kind")`; `blocking_findings` never returns one.
+KIND_GAP = "gap"
 
 #: How a finding declares its origin in an `--issues` string: a leading `[origin]` tag on each
 #: semicolon-separated item. The findings channel is free text everywhere it is written, so the
@@ -2471,9 +2478,10 @@ ORIGINS = (ORIGIN_REGRESSION, ORIGIN_NEW, ORIGIN_PRE_EXISTING)
 #: The optional `BLOCKING:` prefix is the TOOL's own doing, not the reviewer's: `--from-verdict`
 #: folds the block's BLOCKING section into the issues text, so an item that arrived correctly
 #: tagged reaches the parser behind that label. Refusing it would refuse a compliant reviewer
-#: for something the parser did to their answer.
+#: for something the parser did to their answer. The `[gap]` kind is matched here too, and
+#: `parse_findings` reads it as origin `new`.
 _ORIGIN_TAG = re.compile(
-    r"^\s*(?:BLOCKING\s*:\s*)?\[\s*(regression|new|pre[- ]existing)\s*\]\s*(.*)$",
+    r"^\s*(?:BLOCKING\s*:\s*)?\[\s*(regression|new|pre[- ]existing|gap)\s*\]\s*(.*)$",
     re.IGNORECASE | re.DOTALL)
 
 #: What a clean pass says. An APPROVE finding nothing is the common case and must stay legal,
@@ -2487,6 +2495,8 @@ def parse_findings(issues: str) -> list[dict]:
     An item with no `[origin]` tag comes back with `origin: None`, which is what
     `unclassified_findings` refuses on. Absent is kept distinct from any real value: guessing
     an origin is exactly the judgement the classification exists to force somebody to make.
+    A `[gap]` comes back as origin `new` with `kind` `gap`, in any case or inner spacing; no
+    other finding carries a `kind` key.
     """
     text = (issues or "").strip()
     if text.lower() in _NO_FINDINGS:
@@ -2499,7 +2509,9 @@ def parse_findings(issues: str) -> list[dict]:
         if _RULINGS_ITEM.match(item):
             continue
         m = _ORIGIN_TAG.match(item)
-        if m:
+        if m and m.group(1).lower() == KIND_GAP:
+            out.append({"origin": ORIGIN_NEW, "kind": KIND_GAP, "text": m.group(2).strip()})
+        elif m:
             origin = m.group(1).lower().replace(" ", "-")
             out.append({"origin": origin, "text": m.group(2).strip()})
         else:
@@ -2526,9 +2538,26 @@ def unclassified_findings(issues: str) -> list[str]:
 
 
 def blocking_findings(issues: str) -> list[dict]:
-    """Only regression and new. A pre-existing finding is reported, never blocking."""
+    """Only a regression and a new behaviour defect. A pre-existing finding is reported and a
+    [gap] is the builder's to fix inside the unit; neither blocks."""
     return [f for f in parse_findings(issues)
-            if f["origin"] in (ORIGIN_REGRESSION, ORIGIN_NEW)]
+            if f["origin"] in (ORIGIN_REGRESSION, ORIGIN_NEW) and f.get("kind") != KIND_GAP]
+
+
+#: The tool's own label on a finding the reviewer's BLOCKING section named.
+_BLOCKING_LABEL = re.compile(r"^\s*BLOCKING\s*:", re.IGNORECASE)
+
+
+def blocking_gap_findings(issues: str) -> list[str]:
+    """The text of each finding that opens with the `BLOCKING:` label and the `[gap]` tag, read
+    as `parse_findings` reads the cell. A `[gap]` later in a finding is never matched, so a
+    blocking `[new]` that names the tag in its prose is not one."""
+    out = []
+    for item in split_items(_unescape_outside_spans((issues or "").strip())):
+        m = _ORIGIN_TAG.match(item)
+        if m and _BLOCKING_LABEL.match(item) and m.group(1).lower() == KIND_GAP:
+            out.append(m.group(2).strip())
+    return out
 
 
 def non_blocking_findings(issues: str) -> list[dict]:
@@ -3030,19 +3059,27 @@ ISSUES: <semicolon-separated findings, each one TAGGED with its origin and carry
         file:line evidence - or 'none'. Decide the origin by EXECUTION (`git log -S`, or
         re-probe at the base ref), never by impression:
           [regression]   this diff broke something that worked at the base ref
-          [new]          this diff introduced a defect that did not exist
+          [new]          this diff introduced a behaviour defect that did not exist
           [pre-existing] already true of the tree, or already recorded in an open Bug/CR
                          (cite the id) - reported, and it does NOT hold the gate
+          [gap]          a test-thoroughness gap in this diff where the code does what its
+                         criteria say (a surviving mutant, an unpinned sentence or branch),
+                         or a wording point in a docstring, help page or changelog fragment -
+                         the builder fixes it inside the unit, and it never holds the gate,
+                         so a review whose only findings are [gap]s returns VERDICT: APPROVE
+                         listing them. A surviving mutant over wrong code is [new]
         e.g. ISSUES: [regression] verify_ac crashes on empty Affects (verify_ac.py:88);
                      [pre-existing] BG0123 the gate is slow>
-        An origin tag after a ';' or a line break always starts a new finding, so write \\;
-        before a quoted tag, even inside a code span. Any other ';' ends a finding unless
+        An origin tag after a ';' or a line break always starts a new finding, and so does
+        a [gap], so write \\; before a quoted tag, even inside a code
+        span. Any other ';' ends a finding unless
         brackets or a code span closed within that finding enclose it; write \\; to keep one.
         A code span must not begin or end with whitespace: markdownlint's MD038 refuses it,
         so the record does. Quote the value without the space and say in prose it has one.
-BLOCKING: <the subset that must be fixed before Done, or 'none'. Each item quotes the start
-          of its ISSUES finding (no tag needed), and that finding is recorded once, marked
-          blocking>
+BLOCKING: <the subset that must be fixed before Done, or 'none'. Only [regression] and [new]
+          findings can block, never a [gap]. Each item quotes the start of its ISSUES finding
+          (no tag needed) and takes that finding's tag, and that finding is recorded once,
+          marked blocking>
 RULINGS: <optional. On a re-review, each prior finding ruled CLOSED, OVER-CLAIMED or MOVED,
          quoting its start; otherwise any remark that is not a finding. Kept on the row as
          rulings and never read as a finding, so a defect that survived is an ISSUES finding
@@ -3193,8 +3230,10 @@ def _practices_block(tier: str) -> str:
 def missing_claim_surfaces(brief_text: str) -> list[str]:
     """The prose surfaces the claim-inventory pass fails to name, so removing one is detectable.
     All four (Resolutions, docstrings, comments, CHANGELOG) must be named or the omitted one is
-    exempted from the pass."""
-    body = _normalise_brief(brief_text)
+    exempted from the pass. The return contract is left out, as `neutrality_violations` leaves
+    it out: it is the reply format, and its `[gap]` line's "changelog fragment" names no surface
+    of the pass."""
+    body = _normalise_brief(brief_text).replace(_normalise_brief(_RETURN_CONTRACT), "")
     return [s for s in CLAIM_SURFACES if not re.search(re.escape(s), body, re.I)]
 
 
@@ -4545,8 +4584,8 @@ def _finding_keys(issues: str) -> list[str]:
     """The findings a block or an `--issues` value carries, as the ledger reads them (no
     `RULINGS:` item, no `BLOCKING:` label, the origin tag's spelling settled), each with its
     whitespace folded: what a transcription has to keep, and nothing a reflow moves."""
-    return [(f"[{f['origin']}] " if f["origin"] else "") + " ".join(f["text"].split())
-            for f in parse_findings(issues)]
+    return [(f"[{f.get('kind') or f['origin']}] " if f["origin"] else "")
+            + " ".join(f["text"].split()) for f in parse_findings(issues)]
 
 
 def transcription_drift(root: Path | str, unit: str, fp: str, verdict: str,
@@ -6197,12 +6236,34 @@ def cmd_record(args: argparse.Namespace) -> int:
               "    [regression]   the diff broke something that worked at the base ref\n"
               "    [new]          the diff introduced a defect that did not exist\n"
               "    [pre-existing] already true of the tree - reported, and it does not block\n"
+              "    [gap]          a test or wording gap on this diff - the builder fixes it "
+              "inside the unit, and it never blocks\n"
               "  e.g. --issues \"[regression] verify_ac crashes on an empty Affects; "
               "[pre-existing] BG0123 slow gate\"\n"
               "  An unescaped ';' can end a finding, and the text after it, carrying no tag of "
               "its own, is refused here: write \\; to keep a semicolon inside one finding "
               "(\"[new] a\\; b\" records one).",
               file=sys.stderr)
+        return 2
+    # A [gap] is the unit's own finding, and it never blocks: the brief's words alone would be a
+    # weak rule, so the record holds it. Both refusals come before the dry run and every write.
+    if gaps := blocking_gap_findings(args.issues):
+        listed = "\n".join(f"  - {g[:120]}" for g in gaps)
+        print("record refused: a [gap] never blocks, and only [regression] and [new] can:\n"
+              f"{listed}\n"
+              "  Keep it in ISSUES as a [gap] and out of BLOCKING: a review whose only own "
+              "findings are [gap]s is an APPROVE that lists them. If it is a behaviour defect, "
+              "retag the ISSUES finding [new]: a BLOCKING item takes the tag of the ISSUES "
+              "finding it quotes, so retagging the BLOCKING item alone is refused again. "
+              "Nothing was written", file=sys.stderr)
+        return 2
+    if (str(args.verdict).upper() == REJECT and not blocking_findings(args.issues)
+            and (gaps := [f["text"] for f in parse_findings(args.issues)
+                          if f.get("kind") == KIND_GAP])):
+        listed = "\n".join(f"  - {g[:120]}" for g in gaps)
+        print("record refused: this REJECT's only own findings are [gap]s, and a [gap] never "
+              "holds the gate: a verdict whose only own findings are [gap]s is an APPROVE that "
+              f"lists them:\n{listed}\n  Nothing was written", file=sys.stderr)
         return 2
 
     if getattr(args, "dry_run", False):
@@ -7510,9 +7571,10 @@ def build_parser() -> argparse.ArgumentParser:
                         "and never counts as the unit's independent review")
     r.add_argument("--issues", default="",
                    help="the findings, separated by ';', each tagged with what this unit's "
-                        "diff did: [regression], [new] or [pre-existing]; an untagged finding "
-                        "is refused, and only [regression] and [new] block. Write \\; to keep "
-                        "a semicolon inside one finding")
+                        "diff did: [regression], [new] or [pre-existing], or [gap] for a test "
+                        "or wording gap on it; an untagged finding is refused, and only "
+                        "[regression] and [new] block, never a [gap]. Write \\; to keep a "
+                        "semicolon inside one finding")
     r.add_argument("--brief", default="",
                    help="optional: the fingerprint `critic.py brief` printed for the prompt this "
                         "seat was given, stored on the row as given")
