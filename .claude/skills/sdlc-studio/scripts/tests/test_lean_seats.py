@@ -9,6 +9,7 @@ shipped amigo templates a greenfield project falls back to.
 Driven through `persona_resolve.main resolve --render review`, the entry point a review brief
 uses, once against this repository and once against a throwaway project with no seats.
 """
+# test-census-subject: .claude/skills/sdlc-studio/scripts/persona_resolve.py
 from __future__ import annotations
 
 import contextlib
@@ -83,6 +84,108 @@ class RatchetWatchTests(unittest.TestCase):
         lands in one source only - half the ratchet watch ships."""
         self._assert_pushes_back("qa", "ever caught a real defect", "lane whose refusals caught none")
         self._assert_pushes_back("product", "serves the machinery", "persona goal")
+
+
+persona_review = loader.load_script("persona_review")
+
+#: US1356: the review render's rule on which findings block, in the words of the brief's verdict
+#: contract (US1354). Both halves must sit in one sentence: the blocking kinds, and the gap kind
+#: with its tag and the promise that it never blocks.
+_ONLY_BEHAVIOUR_BLOCKS = re.compile(
+    r"\bonly an? `\[regression\]` or an? `\[new\]` behaviour defect blocks\b", re.I)
+_GAP_NEVER_BLOCKS = re.compile(
+    r"\btest-thoroughness\b.*\bwording\b.*\btagged `\[gap\]`.*\bnever blocks\b", re.I)
+#: The sections the cards' dual-render note names as the review render.
+_REVIEW_RENDER = ("Lens", "Pushes Back When", "Shadow", "Hand-back")
+SEATS = ("engineering", "product", "qa")
+
+
+def _sentences(body: str) -> list[str]:
+    """Each sentence of `body`, a bullet or paragraph never running into the next."""
+    out: list[str] = []
+    for block in re.split(r"^- |\n\s*\n", body, flags=re.M):
+        out += [s for s in re.split(r"(?<=[.?!])\s+", " ".join(block.split())) if s]
+    return out
+
+
+def _sections(charter: str) -> dict[str, str]:
+    """Every `## <heading>` body of the rendered charter, keyed by its bare heading."""
+    return {m.group(1).split("*")[0].strip(): m.group(2) for m in
+            re.finditer(r"^## ([^\n]*)\n(.*?)(?=^## |\Z)", charter, re.M | re.S)}
+
+
+class SeatCardBlockingTests(unittest.TestCase):
+    """US1356: each review render says, in one sentence, that only a `[regression]` or a `[new]`
+    behaviour defect blocks and that a test-thoroughness or wording gap is tagged `[gap]`, and
+    each card still passes `persona_review.py check`."""
+
+    def _assert_says_what_blocks(self, label: str, root: Path, card: Path, seat: str) -> None:
+        self.assertEqual(str(card.resolve()), _resolve(root, seat, "--path-only").strip())
+        sections = _sections(_resolve(root, seat))
+        rule = [(h, s) for h, body in sections.items() for s in _sentences(body)
+                if _ONLY_BEHAVIOUR_BLOCKS.search(s) and _GAP_NEVER_BLOCKS.search(s)]
+        self.assertEqual(1, len(rule), f"the {label} {seat} render states the blocking rule in "
+                         f"{len(rule)} sentences, not exactly one: {rule}")
+        self.assertIn(rule[0][0], _REVIEW_RENDER, f"the {label} {seat} rule sits in "
+                      f"'{rule[0][0]}', outside the review render")
+
+    def _assert_passes_standard(self, root: Path, card: Path) -> None:
+        out, err = io.StringIO(), io.StringIO()
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+            rc = persona_review.main(["check", "--root", str(root),
+                                      "--card", str(card.relative_to(root))])
+        self.assertEqual(0, rc, out.getvalue() + err.getvalue())
+        self.assertIn("blocks=0", out.getvalue() + err.getvalue())
+
+    def test_the_rule_matcher_refuses_a_split_or_a_blocking_gap(self) -> None:
+        """The control under both criteria: the matchers and the sentence cutter find the rule
+        whole, and find nothing when it is split across sentences or bullets, says a `[gap]`
+        blocks, drops `behaviour` or names `[pre-existing]` in place of `[new]`."""
+        whole = ("- Which findings block? Only a `[regression]` or a `[new]` behaviour defect "
+                 "blocks; a\n  test-thoroughness gap or a wording point is tagged `[gap]` and "
+                 "never blocks.\n")
+
+        def rule(body: str) -> list[str]:
+            return [s for s in _sentences(body)
+                    if _ONLY_BEHAVIOUR_BLOCKS.search(s) and _GAP_NEVER_BLOCKS.search(s)]
+
+        self.assertEqual(1, len(rule(whole)), _sentences(whole))
+        for bad in (whole.replace("blocks; a", "blocks. A"),
+                    whole.replace("blocks; a", "blocks\n- a"),
+                    whole.replace("and never blocks", "and blocks"),
+                    whole.replace(" behaviour defect", " defect"),
+                    whole.replace("`[new]`", "`[pre-existing]`")):
+            with self.subTest(bad=bad):
+                self.assertNotEqual(bad, whole)
+                self.assertEqual([], rule(bad))
+
+    def test_each_shipped_seat_card_says_what_blocks(self) -> None:
+        """AC1. MUTANTS: a shipped card says a `[gap]` blocks, drops the word behaviour, splits
+        the rule across two bullets or states it twice; the section reader keeps the render
+        marker in the heading, so no Lens is found to hold the rule."""
+        for seat in SEATS:
+            with self.subTest(seat=seat), tempfile.TemporaryDirectory() as bare, \
+                    tempfile.TemporaryDirectory() as checked:
+                greenfield = Path(bare)
+                (greenfield / "sdlc-studio").mkdir()
+                shipped = SKILL / "templates" / "personas" / "amigos" / f"{seat}.md"
+                self._assert_says_what_blocks("shipped", greenfield, shipped, seat)
+                # The standard judges a project card, so the shipped one is checked as the
+                # seat card of a second fixture project that adopts it unchanged.
+                seats = Path(checked) / "sdlc-studio" / "personas" / "seats"
+                seats.mkdir(parents=True)
+                (seats / f"{seat}.md").write_bytes(shipped.read_bytes())
+                self._assert_passes_standard(Path(checked), seats / f"{seat}.md")
+
+    def test_the_repository_s_seat_cards_say_what_blocks(self) -> None:
+        """AC2. MUTANTS: this repository's override card keeps its old Lens while the shipped
+        one gains the rule, drops `only`, or puts the rule under a heading outside the review
+        render, so the review a brief here frames does not say what blocks."""
+        for seat in SEATS:
+            with self.subTest(seat=seat):
+                card = REPO / "sdlc-studio" / "personas" / "seats" / f"{seat}.md"
+                self._assert_says_what_blocks("repository", REPO, card, seat)
+                self._assert_passes_standard(REPO, card)
 
 
 if __name__ == "__main__":

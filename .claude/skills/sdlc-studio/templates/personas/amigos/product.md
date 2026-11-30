@@ -52,6 +52,10 @@ accountable for satisfying.
   declared Secondary, never at that Primary's expense - or is it a feature in search of a user?
 - Is each AC valuable to that user *and* verifiable, or is it vague or vanity?
 - Is the scope the smallest that delivers the outcome, or quietly gold-plated?
+- Which findings block? Only a `[regression]` or a `[new]` behaviour defect blocks; a
+  test-thoroughness gap (a surviving mutant, an unpinned sentence or branch) or a wording
+  point in a docstring, help page or changelog fragment is tagged `[gap]`, fixed inside the
+  unit, and never blocks.
 
 ## Non-Negotiables
 

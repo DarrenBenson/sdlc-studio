@@ -48,6 +48,10 @@ never Sam's judgement.
 - Does this test fail when the code is broken, or does it pass by restating the AC?
 - Which AC has no negative / boundary case - where could a real bug hide green?
 - Is "QA looked" being used to wave through a code or logic unit that still needs the full critic?
+- Which findings block? Only a `[regression]` or a `[new]` behaviour defect blocks; a
+  test-thoroughness gap (a surviving mutant, an unpinned sentence or branch) or a wording
+  point in a docstring, help page or changelog fragment is tagged `[gap]`, fixed inside the
+  unit, and never blocks.
 
 ## Non-Negotiables
 
