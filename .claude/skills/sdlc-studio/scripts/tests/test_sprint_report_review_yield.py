@@ -17,6 +17,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
+import critic  # noqa: E402
 import sprint_report as sr  # noqa: E402
 import test_sprint_report as tsr  # noqa: E402 - the fixture run
 
@@ -217,10 +218,13 @@ class ReviewYieldTests(unittest.TestCase):
         """AC2. MUTANTS: the "only N were found" clause dropped; the unmeasured branch removed
         with the divisor floored at one, so zeros print; the reason emptied; the guard widened to
         a zero count, so a judged run with no regression reads NOT MEASURED; the missing ledger
-        read as a ledger with no row."""
-        # Run A: two earlier signed runs state a dollars per point.
+        read as a ledger with no row; a page stating UNMEASURED taken as one stating a figure;
+        this run's missing figure given no reason, or its qualifiers no `none stated`."""
+        # Run A: two earlier signed runs state a dollars per point; a newer one states the
+        # per-unit UNMEASURED marker, which is no figure, so it is passed over.
         write_ledger(self.root, ROWS)
-        for page in PAGES[1:3]:
+        for page in PAGES[1:3] + (("RPT0040", "2026-09-04T10:00:00Z", "RUN-UM", sr.UNMEASURED,
+                                   PLAIN),):
             write_page(self.root, *page)
         filed, md, html = self._file(self.root)
         sec = section(filed)
@@ -229,6 +233,12 @@ class ReviewYieldTests(unittest.TestCase):
                          [r["yield_report"]["value"] for r in sec["rows"]])
         for text in (md, html):
             self.assertIn("left out; only 2 were found", text)
+        # This run's Estimates state no dollars per point: its row says so, never $0.
+        own = sec["rows"][-1]
+        self.assertEqual((NM, "this page's Estimates state no Dollars per point", "none stated"),
+                         (own["yield_usd_per_point"]["value"],
+                          own["yield_usd_per_point"].get("reason"),
+                          own["yield_qualifiers"]["value"]))
 
         # Run B: the ledger holds no row for the run's units, and no earlier page.
         b = Path(self.tmp) / "b"
@@ -266,6 +276,40 @@ class ReviewYieldTests(unittest.TestCase):
                          ("US0102", "REJECT", "BLOCKING: [new] the total is wrong (x.py:9)")))
         got = values(section(sr.build_report(c, tsr.FIX_RETRO, as_of=AS_OF)))
         self.assertEqual((2, "1.00", 1, 0, 1, 0, 0, "0.0"), tuple(got[k] for k in YIELD_KEYS))
+
+    def test_a_quoted_tag_behind_an_escaped_semicolon_is_no_finding(self) -> None:
+        """MUTANTS: each item split again by `parse_findings` - the `[new]` a regression quotes
+        behind an escaped semicolon is then counted as a blocking new finding; the rulings item
+        kept among the items - a cell that opens with one then reads each finding's label from
+        the item before it, and its labelled `[new]` is lost."""
+        cell = r"BLOCKING: [regression] the export drops the quoted \; [new] tag (x.py:3)"
+        ruled = "RULINGS: kept as filed; [gap] a (g.py:1); BLOCKING: [new] b (n.py:2)"
+        write_ledger(self.root, (("US0101", "REJECT", cell), ("US0101", "APPROVE", "none"),
+                                 ("US0102", "REJECT", ruled)))
+        stored = [r["issues"] for r in critic.read_verdicts(self.root) if r["unit"] == "US0101"]
+        self.assertEqual([critic.ORIGIN_REGRESSION],
+                         [f["origin"] for f in critic.parse_findings(stored[0])])
+        got = values(section(sr.build_report(self.root, tsr.FIX_RETRO, as_of=AS_OF)))
+        self.assertEqual((2, 1, 1, 1), (got["yield_rejections"],
+                                        got["yield_rejections_regression"],
+                                        got["yield_rejections_new"], got["yield_rejections_gap"]))
+
+    def test_the_look_back_and_the_judged_units_read_as_the_annex_says(self) -> None:
+        """MUTANTS: the look-back bounded at the run's end rather than the page's generation, so a
+        page signed between the two is lost; the judged units narrowed to delivered ones, so a
+        carried unit's REJECT is lost; one earlier run read as "only 1 were found"."""
+        tsr.reopen_a_delivered_unit(self.root)   # US0101 is carried, not delivered
+        write_ledger(self.root, (("US0101", "REJECT", "BLOCKING: [regression] a (x.py:1)"),
+                                 ("US0102", "APPROVE", "none")))
+        # The fixture run ended at 13:00; this page is generated at 14:00.
+        write_page(self.root, "RPT0041", "2026-09-15T13:30:00Z", "RUN-LATE", "$1.11", PLAIN)
+        sec = section(sr.build_report(self.root, tsr.FIX_RETRO, as_of=AS_OF))
+        got = values(sec)
+        self.assertEqual((2, 1, "50.0"), (got["yield_units"], got["yield_regressions_caught"],
+                                          got["yield_regressions_per_hundred"]))
+        self.assertEqual(["RPT0041", "this page"],
+                         [r["yield_report"]["value"] for r in sec["rows"]])
+        self.assertTrue(got["yield_cost_basis"].endswith("; only 1 was found"))
 
 
 if __name__ == "__main__":

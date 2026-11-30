@@ -325,7 +325,7 @@ The keys of each row, by the list the row sits in (**In**).
 | `review_yield` | `figures` | `yield_rejections_gap` | Those naming a `[gap]`, which never blocks, so each named one beside a blocking finding. |
 | `review_yield` | `figures` | `yield_regressions_caught` | The judged units with a REJECT naming a `[regression]`, each unit once. |
 | `review_yield` | `figures` | `yield_regressions_per_hundred` | That over the judged units times one hundred, to one place. |
-| `review_yield` | `figures` | `yield_cost_basis` | Which earlier runs the dollars rows are: the five most recent signed before the page was generated whose latest such page states a dollars per point, the run's own left out, ending `only N were found` or `none was found` below five. |
+| `review_yield` | `figures` | `yield_cost_basis` | Which earlier runs the dollars rows are: the five most recent signed before the page was generated whose latest such page states a dollars per point, the run's own left out, ending `only N were found` (`only 1 was found`) or `none was found` below five. |
 | `review_yield` | `rows` | `yield_run` | The run: each earlier one, oldest signature first, then `this run`. |
 | `review_yield` | `rows` | `yield_report` | Its signed page, or `this page`. |
 | `review_yield` | `rows` | `yield_signed` | The page's signing date, or `not signed`. |

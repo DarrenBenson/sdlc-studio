@@ -5065,25 +5065,28 @@ YIELD_REGRESSION, YIELD_NEW, YIELD_GAP = "regression", "new", "gap"
 
 
 def _yield_kinds(issues: str) -> set[str]:
-    """The kinds of finding one REJECT row's Issues cell names, each item read as
-    `critic.parse_findings` reads it: `regression` for a `[regression]`, labelled or not; `gap`
-    for a `[gap]`; `new` for a `[new]` that is no gap and carries the `BLOCKING:` label, or, in a
-    cell carrying no label at all, as rows written before the label do, any such `[new]`.
-    `critic.blocking_findings` is not used for `new`, because it returns every `[new]`, marked
-    or not."""
+    """The kinds of finding one REJECT row's Issues cell names, the cell read once by
+    `critic.parse_findings`: `regression` for a `[regression]`, labelled or not; `gap` for a
+    `[gap]`; `new` for a `[new]` that is no gap and carries the `BLOCKING:` label, or, in a cell
+    carrying no label at all, as rows written before the label do, any such `[new]`. A finding's
+    label is read from its own item, the cell walked as `parse_findings` walks it (unescaped,
+    split, the rulings item left out), which yields one item per finding in the same order; an
+    item is never parsed a second time, so a tag a finding quotes behind an escaped `\\;` stays
+    inside that finding. `critic.blocking_findings` is not used for `new`, because it returns
+    every `[new]`, marked or not."""
     import critic  # noqa: PLC0415 - deferred sibling, as elsewhere in this module
-    items = critic.split_items(critic._unescape_outside_spans((issues or "").strip()))
+    findings = critic.parse_findings(issues)
+    items = [i for i in critic.split_items(critic._unescape_outside_spans((issues or "").strip()))
+             if not critic._RULINGS_ITEM.match(i)]
     labelled = any(_BLOCKING_LABEL.match(i) for i in items)
     kinds = set()
-    for item in items:
-        for f in critic.parse_findings(item):
-            if f.get("kind") == critic.KIND_GAP:
-                kinds.add(YIELD_GAP)
-            elif f["origin"] == critic.ORIGIN_REGRESSION:
-                kinds.add(YIELD_REGRESSION)
-            elif f["origin"] == critic.ORIGIN_NEW and (
-                    _BLOCKING_LABEL.match(item) or not labelled):
-                kinds.add(YIELD_NEW)
+    for item, f in zip(items, findings):
+        if f.get("kind") == critic.KIND_GAP:
+            kinds.add(YIELD_GAP)
+        elif f["origin"] == critic.ORIGIN_REGRESSION:
+            kinds.add(YIELD_REGRESSION)
+        elif f["origin"] == critic.ORIGIN_NEW and (_BLOCKING_LABEL.match(item) or not labelled):
+            kinds.add(YIELD_NEW)
     return kinds
 
 
@@ -5193,7 +5196,8 @@ def _review_yield_section(root: Path, run_id: str | None, state_rel: str, ledger
         figures.update({k: unmeasured(k, vrel, why) for k in YIELD_FIGURES})
     earlier = dollars_per_point_baseline(root, run_id, before)
     found = ("" if len(earlier) == YIELD_COST_RUNS else
-             "; none was found" if not earlier else f"; only {len(earlier)} were found")
+             "; none was found" if not earlier else
+             f"; only {len(earlier)} {'was' if len(earlier) == 1 else 'were'} found")
     figures["yield_cost_basis"] = fig(
         "yield_cost_basis", f"the {YIELD_COST_RUNS} most recent runs signed before this page "
                             f"was generated whose latest such page states a dollars per point, "
