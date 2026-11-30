@@ -132,6 +132,7 @@ class ApproachNoteSurvivesTests(unittest.TestCase):
                 hand_in = [ln for ln in out.splitlines() if f"{A}-approach.md - the approach" in ln]
                 self.assertEqual(len(hand_in), 1, out)
                 self.assertRegex(hand_in[0], _relative(f"{A}-approach.md"))
+                self.assertIn("at your worktree's top, outside the folder above,", hand_in[0])
         with self.subTest(panel=True):
             (root / "sdlc-studio" / ".config.yaml").write_text(PANEL, encoding="utf-8")
             (root / "sdlc-studio" / "reviews" / "solution-reviews.md").unlink()
@@ -150,6 +151,9 @@ class ApproachNoteSurvivesTests(unittest.TestCase):
             self.assertIn(f"{LEGACY}/{H}-approach.md", out)
             self.assertIn(f"write {LEGACY}/HANDOFF.md", out)
             self.assertNotIn(FOLDER, out)
+            # a home lane has no worktree: nothing sends it to one, nor says it may be removed
+            self.assertNotIn("worktree's top", out)
+            self.assertNotIn("may be removed by the harness", out)
         with self.subTest(unit="unnamed"):
             out = self._brief(root, B)
             self.assertNotIn("--- SOLUTION REVIEW ---", out)
@@ -198,14 +202,13 @@ class ApproachNoteSurvivesTests(unittest.TestCase):
     def test_the_landing_reads_the_note_from_the_hand_in_place(self) -> None:
         """AC2: with the note in the worktree's `.sdlc-hand-in/`, at its top per the
         orchestrator's ruling, and none under sdlc-studio/.local/lane/, the land passes on it,
-        keeps the folder at any depth, clears it and removes the worktree; a hook-refused land
-        keeps the note to land on a re-run; a file changed since it was kept leaves the folder
-        and the worktree; the folder's note is judged before the legacy one; the exemption
-        covers the folder alone; a staged folder path is refused; with no note the refusal
-        names the folder. MUTANTS: the legacy path read only, or first; either note accepted;
-        the exemption without its slash; no staged check; the folder cleared at step 1; no
-        byte-equal guard; a top-level-only copy; no kept note; the folder unnamed."""
-        note = self._agreed()
+        keeps the folder at any depth, clears it and removes the worktree; the folder's note is
+        judged before the legacy one; with no note the refusal names the folder, and the
+        `critic.py approach brief` command it prints, run, briefs a note written there. The
+        guards beside it are the tests that follow, one landing each, so this Verify stays
+        short on a loaded host. MUTANTS: the legacy path read only, or first; a top-level-only
+        copy; no kept note; the folder unnamed in the refusal or its command."""
+        self._agreed()
         land._write(self.wt, f"{FOLDER}/sub/deep.md", "deep\n")
         done = self._land(A)
         self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
@@ -215,86 +218,106 @@ class ApproachNoteSurvivesTests(unittest.TestCase):
         self.assertFalse(self.wt.exists(), done.stdout + done.stderr)
         self.assertNotIn(FOLDER, land._git(self.root, "show", "--stat", "--format=", "main"))
 
-        with self.subTest(case="a hook-refused land keeps the note and a re-run lands"):
-            self._fresh()
-            note = self._agreed()
-            self._hook(1)
-            done = self._land(A)
-            self.assertNotEqual(done.returncode, 0, done.stdout + done.stderr)
-            self.assertEqual(note.read_bytes(), land.NOTE.encode())
-            self._hook(0)
-            done = self._land(A)
-            self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
-            self.assertFalse(self.wt.exists())
-
-        with self.subTest(case="a file changed since it was kept leaves folder and worktree"):
-            self._fresh()
-            note = self._agreed()
-            land._write(self.wt, f"{FOLDER}/HANDOFF.md", "awaits\n")
-            self._hook(1)
-            self.assertNotEqual(self._land(A).returncode, 0)
-            land._write(self.wt, f"{FOLDER}/HANDOFF.md", "changed after it was kept\n")
-            self._hook(0)
-            done = subprocess.run(
-                [sys.executable, "-B", str(land.SPRINT), "lane", "land", "--resume",
-                 "--worktree", str(self.wt), "--units", A, "--root", str(self.root)],
-                capture_output=True, text=True, timeout=600,
-                cwd=str(self.root), env=gitutil.git_env(), check=False)
-            self.assertEqual(done.returncode, 1, done.stdout + done.stderr)
-            self.assertIn("WARNING", done.stderr)
-            self.assertIn(f"{FOLDER}/HANDOFF.md", self._flat(done.stderr))
-            self.assertTrue(note.is_file())
-            self.assertTrue((self.wt / FOLDER / "HANDOFF.md").is_file())
-
         with self.subTest(case="the folder's note is judged first"):
             self._fresh()
             land._write(self.wt, f"{land.LANE}/{A}-approach.md", "# stale\n")
-            note = self._agreed(land.NOTE + "\nnew\n")
+            self._agreed(land.NOTE + "\nnew\n")
             done = self._land(A)
             self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
             self.assertEqual(self._kept(f"{A}-approach.md").read_bytes(),
                              (land.NOTE + "\nnew\n").encode())
 
-        with self.subTest(case="a GO on the legacy note alone does not pass a changed folder"):
+        with self.subTest(case="no note: the refusal and the command it prints name the folder"):
             self._fresh()
             self._hand_in(self.wt, A)
-            legacy = self.wt / land.LANE / f"{A}-approach.md"
-            land._write(legacy.parent, legacy.name, land.NOTE)
-            self._record_go(A, "go", legacy)
-            self._folder_note(land.NOTE + "\nchanged\n")
-            done = self._land(A)
-            self.assertEqual(done.returncode, 2, done.stdout + done.stderr)
-            self.assertIn(str(self.wt / FOLDER / f"{A}-approach.md"), self._flat(done.stderr))
-
-        with self.subTest(case="a near-miss beside the folder is a leftover"):
-            self._fresh()
-            self._agreed()
-            land._write(self.wt, f"{FOLDER}.bak/x", "x\n")
             done = self._land(A)
             self.assertEqual(done.returncode, 2, done.stdout + done.stderr)
             said = self._flat(done.stderr)
-            self.assertIn(f"{FOLDER}.bak/x", said)
-            self.assertNotIn(f"{FOLDER}/", said)
+            folder_note = self.wt / FOLDER / f"{A}-approach.md"
+            self.assertIn(f"no approach note at {folder_note}", said)
+            printed = re.search(r"`(critic\.py approach brief --unit (\S+) --seat <role> "
+                                r"--note (\S+))`", said)
+            self.assertIsNotNone(printed, said)
+            self.assertEqual(printed.group(3), str(folder_note))
 
-        with self.subTest(case="a staged folder path is refused before anything moves"):
-            self._fresh()
-            note = self._agreed()
-            land._git(self.wt, "add", "--", f"{FOLDER}/{A}-approach.md")
-            before = land._git(self.root, "rev-parse", "main")
-            done = self._land(A)
-            self.assertEqual(done.returncode, 2, done.stdout + done.stderr)
-            self.assertIn(f"{FOLDER}/{A}-approach.md", self._flat(done.stderr))
-            self.assertIn("staged", self._flat(done.stderr))
-            self.assertEqual(land._git(self.root, "rev-parse", "main"), before)
+            def run_printed() -> subprocess.CompletedProcess:
+                return subprocess.run(
+                    [sys.executable, "-B", str(land.CRITIC), "approach", "brief", "--unit",
+                     printed.group(2), "--seat", "qa", "--note", printed.group(3), "--root",
+                     str(self.root)], capture_output=True, text=True, timeout=600,
+                    cwd=str(self.root), env=gitutil.git_env(), check=False)
+            self.assertNotEqual(run_printed().returncode, 0)  # the note is not written yet
+            self._folder_note()
+            briefed = run_printed()
+            self.assertEqual(briefed.returncode, 0, briefed.stdout + briefed.stderr)
 
-        with self.subTest(case="no note anywhere: the refusal names the folder"):
-            self._fresh()
-            self._hand_in(self.wt, A)
-            done = self._land(A)
-            self.assertEqual(done.returncode, 2, done.stdout + done.stderr)
-            self.assertIn(str(self.wt / FOLDER / f"{A}-approach.md"), self._flat(done.stderr))
+    def test_a_hook_refused_land_keeps_the_note_for_a_re_run(self) -> None:
+        """The folder is cleared after the commit, never at step 1, so a hook-refused land
+        leaves the note in place and a re-run lands. MUTANT: the folder cleared at step 1."""
+        note = self._agreed()
+        self._hook(1)
+        done = self._land(A)
+        self.assertNotEqual(done.returncode, 0, done.stdout + done.stderr)
+        self.assertEqual(note.read_bytes(), land.NOTE.encode())
+        self._hook(0)
+        done = self._land(A)
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        self.assertFalse(self.wt.exists())
 
+    def test_a_file_changed_since_it_was_kept_leaves_folder_and_worktree(self) -> None:
+        """A file at any depth of the folder, changed after the landing kept it, leaves the
+        folder and the worktree with a WARNING and exit 1. MUTANTS: no byte-equal guard; the
+        guard checking presence only; the guard reading the folder's top level only."""
+        note = self._agreed()
+        land._write(self.wt, f"{FOLDER}/sub/deep.md", "awaits\n")
+        self._hook(1)
+        self.assertNotEqual(self._land(A).returncode, 0)
+        land._write(self.wt, f"{FOLDER}/sub/deep.md", "changed after it was kept\n")
+        self._hook(0)
+        done = subprocess.run(
+            [sys.executable, "-B", str(land.SPRINT), "lane", "land", "--resume",
+             "--worktree", str(self.wt), "--units", A, "--root", str(self.root)],
+            capture_output=True, text=True, timeout=600,
+            cwd=str(self.root), env=gitutil.git_env(), check=False)
+        self.assertEqual(done.returncode, 1, done.stdout + done.stderr)
+        self.assertIn("WARNING", done.stderr)
+        self.assertIn(f"{FOLDER}/sub/deep.md", self._flat(done.stderr))
+        self.assertTrue(note.is_file())
+        self.assertTrue((self.wt / FOLDER / "sub" / "deep.md").is_file())
 
+    def test_a_go_on_the_legacy_note_alone_does_not_pass_a_changed_folder(self) -> None:
+        """The folder's note is judged when it exists, so a GO bound to the legacy note's
+        digest does not pass a different folder note. MUTANT: either note accepted."""
+        self._hand_in(self.wt, A)
+        legacy = self.wt / land.LANE / f"{A}-approach.md"
+        land._write(legacy.parent, legacy.name, land.NOTE)
+        self._record_go(A, "go", legacy)
+        self._folder_note(land.NOTE + "\nchanged\n")
+        done = self._land(A)
+        self.assertEqual(done.returncode, 2, done.stdout + done.stderr)
+        self.assertIn(str(self.wt / FOLDER / f"{A}-approach.md"), self._flat(done.stderr))
 
+    def test_a_near_miss_beside_the_folder_is_a_leftover(self) -> None:
+        """The leftover exemption covers `.sdlc-hand-in/` with its slash and nothing beside it.
+        MUTANT: the prefix compared without its trailing slash."""
+        self._agreed()
+        land._write(self.wt, f"{FOLDER}.bak/x", "x\n")
+        done = self._land(A)
+        self.assertEqual(done.returncode, 2, done.stdout + done.stderr)
+        said = self._flat(done.stderr)
+        self.assertIn(f"{FOLDER}.bak/x", said)
+        self.assertNotIn(f"{FOLDER}/", said)
+
+    def test_a_staged_folder_path_is_refused_before_anything_moves(self) -> None:
+        """The folder is not ignored, so `git add -A` could stage it: a staged path under it is
+        refused, exit 2, before any commit. MUTANT: no staged check."""
+        self._agreed()
+        land._git(self.wt, "add", "--", f"{FOLDER}/{A}-approach.md")
+        before = land._git(self.root, "rev-parse", "main")
+        done = self._land(A)
+        self.assertEqual(done.returncode, 2, done.stdout + done.stderr)
+        self.assertIn(f"{FOLDER}/{A}-approach.md", self._flat(done.stderr))
+        self.assertIn("staged", self._flat(done.stderr))
+        self.assertEqual(land._git(self.root, "rev-parse", "main"), before)
 if __name__ == "__main__":
     unittest.main()

@@ -1053,11 +1053,12 @@ def _refuse_unagreed_approaches(root_top: Path, lanes_: list[_Lane]) -> None:
             if reason is None:
                 continue
             note = approach_note(lane.top, unit)
+            folder = lane.top / APPROACH_HAND_IN / note.name
+            # with no note on disk, the command names the folder, where the brief puts it
             brief = (f"brief a seat on it with `critic.py approach brief --unit {unit} --seat "
-                     f"<role> --note {note}`, have its verdict recorded with `critic.py approach "
-                     f"record`, then land again")
+                     f"<role> --note {note if note.is_file() else folder}`, have its verdict "
+                     f"recorded with `critic.py approach record`, then land again")
             if not note.is_file():
-                folder = lane.top / APPROACH_HAND_IN / note.name
                 said = (f"{unit} ({reason}): its lane holds no approach note at {folder} (nor at "
                         f"the legacy {note}). Write "
                         f"it as `sprint.py lane brief --units {unit}` directs, {brief}.")

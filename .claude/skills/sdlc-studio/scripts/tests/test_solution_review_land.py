@@ -185,6 +185,8 @@ class SolutionReviewLandTests(unittest.TestCase):
         said = self._flat(done.stderr)
         self.assertIn("no solution review is recorded", said)
         self.assertIn(f"critic.py approach brief --unit {A}", said)
+        # the command names the note the landing judged, here the legacy one
+        self.assertIn(f"--seat <role> --note {note}`", said)
 
         self._record(A, "changes", note, changes="read AC1 again\n")
         done = self._land(A)
@@ -342,6 +344,8 @@ class SolutionReviewLandTests(unittest.TestCase):
         said = self._flat(done.stderr)
         self.assertIn(str(kept), said)
         self.assertIn(str(self.wt / LANE / f"{A}-approach.md"), said)
+        # copied back where the lane brief names the note, so the worktree shows a change
+        self.assertIn(f"back to {self.wt / '.sdlc-hand-in' / f'{A}-approach.md'};", said)
         self.assertIn("its GO still holds", said)
 
     def _landed_then_restored(self, unit: str, body: str) -> tuple[Path, str]:
