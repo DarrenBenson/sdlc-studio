@@ -1,0 +1,133 @@
+{
+  "unit": "BG1786",
+  "digest": "61abaf0f0e2d3197 at 38063eff37f4",
+  "report": "sdlc-studio/.local/lane/landed/agent-a9506c374f9c597ce/BG1786-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "the stray guard removed",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "and not land and _lane_counted_elsewhere(",
+      "new": "and not land and False and _lane_counted_elsewhere(",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lane_return_once_per_transcript.py::ReturnOncePerTranscriptTests::test_a_second_return_of_one_transcript_counts_once",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the same-unit replace line removed",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "            if r.get(\"unit\") in mine:\n",
+      "new": "            if False:\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lane_return_once_per_transcript.py::ReturnOncePerTranscriptTests::test_a_second_return_of_one_transcript_counts_once",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the outside-units test inverted",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "strays = [r for r in held if r.get(\"unit\") not in mine",
+      "new": "strays = [r for r in held if r.get(\"unit\") in mine",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lane_return_once_per_transcript.py::ReturnOncePerTranscriptTests::test_a_second_return_of_one_transcript_counts_once",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the holders keyed on any transcript, not this one",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "if isinstance(r, dict) and r.get(\"transcript\") == reading.get(\"source\")]",
+      "new": "if isinstance(r, dict) and bool(r.get(\"transcript\"))]",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lane_return_once_per_transcript.py::ReturnOncePerTranscriptTests::test_two_transcripts_for_one_unit_both_count",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the split carve-out dropped",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "split = len(mine) == 1 and any(",
+      "new": "split = False and any(",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lane_return_once_per_transcript.py::ReturnOncePerTranscriptTests::test_a_split_lane_is_not_refused",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the carve-out widened to returns of several units",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "split = len(mine) == 1 and any(",
+      "new": "split = len(mine) >= 1 and any(",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lane_return_once_per_transcript.py::ReturnOncePerTranscriptTests::test_two_units_of_a_three_unit_split_are_refused",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the carve-out keyed on any returned unit holding a share",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "split = len(mine) == 1 and any(r.get(\"unit\") == mine[0] and share(r) for r in held)",
+      "new": "split = any(r.get(\"unit\") in mine and share(r) for r in held)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lane_return_once_per_transcript.py::ReturnOncePerTranscriptTests::test_a_split_unit_returned_with_a_new_partner_is_refused",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a record with no unit no longer a stray",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "strays = [r for r in held if r.get(\"unit\") not in mine",
+      "new": "strays = [r for r in held if r.get(\"unit\") and r.get(\"unit\") not in mine",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lane_return_once_per_transcript.py::ReturnOncePerTranscriptTests::test_a_record_with_no_unit_holds_the_transcript",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the joint-return hint printed for a seat's record",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "and not str(r.get(\"note\") or \"\").startswith(critic._SPEND_OPENS)",
+      "new": "and True",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lane_return_once_per_transcript.py::ReturnOncePerTranscriptTests::test_a_seat_record_is_not_counted_again_by_a_return_of_another_unit",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the joint-return hint printed for a record with no unit",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "if all(r.get(\"unit\") and not",
+      "new": "if all(True and not",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lane_return_once_per_transcript.py::ReturnOncePerTranscriptTests::test_a_record_with_no_unit_holds_the_transcript",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the suggested units not de-duplicated",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "sorted({*(r[\"unit\"] for r in held if r.get(\"unit\")), *mine})",
+      "new": "sorted([*(r[\"unit\"] for r in held if r.get(\"unit\")), *mine])",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lane_return_once_per_transcript.py::ReturnOncePerTranscriptTests::test_two_units_of_a_three_unit_split_are_refused",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "test: AC1 expects the page row to read two readings",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_lane_return_once_per_transcript.py",
+      "old": "self.assertEqual(ONE, self._row_tokens(ws, A))",
+      "new": "self.assertEqual(2 * ONE, self._row_tokens(ws, A))",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lane_return_once_per_transcript.py::ReturnOncePerTranscriptTests::test_a_second_return_of_one_transcript_counts_once",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "test: AC2 expects the builder's reading alone",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_lane_return_once_per_transcript.py",
+      "old": "both = ONE + meter._tokens(meter._parts(REPAIR))",
+      "new": "both = ONE",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lane_return_once_per_transcript.py::ReturnOncePerTranscriptTests::test_two_transcripts_for_one_unit_both_count",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "test: the suggested units expected with duplicates",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_lane_return_once_per_transcript.py",
+      "old": "f\"--units {A},{B},{C} --agent b7\"",
+      "new": "f\"--units {A},{B},{A},{B},{C} --agent b7\"",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lane_return_once_per_transcript.py::ReturnOncePerTranscriptTests::test_two_units_of_a_three_unit_split_are_refused",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

@@ -1,6 +1,6 @@
 # BG1796: The shipped price table lacks Claude Fable 5.2 and Mythos 5.2, and Haiku 5.5's price for prompts over 100,000 tokens
 
-> **Status:** Open
+> **Status:** Fixed
 > **Severity:** Low
 > **Points:** 2
 > **Depends on:** BG1795
@@ -52,6 +52,7 @@ have caught it at the first run on Fable 5.2.
   source, and the fixture's record is priced, not reported unpriced
 - **Fails on:** HEAD, which has no row for either model
 - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_prices_anthropic_2026_11.py::AnthropicPricesTests::test_fable_and_mythos_5_2_are_priced_at_the_list
+- **Verified:** yes (2026-11-30)
 - **Caller:** `sprint.py report`, which prices the run's dollars from the table
 
 ### AC2: a Haiku 5.5 request over 100,000 prompt tokens is priced at the long rate
@@ -64,6 +65,7 @@ have caught it at the first run on Fable 5.2.
   rather than from the model's total
 - **Fails on:** HEAD, which prices both at the base rate
 - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_prices_anthropic_2026_11.py::AnthropicPricesTests::test_a_haiku_request_over_100k_prices_at_the_long_rate
+- **Verified:** yes (2026-11-30)
 - **Caller:** `sprint.py report`, which prices the run's dollars from the table
 
 ## Revision History
