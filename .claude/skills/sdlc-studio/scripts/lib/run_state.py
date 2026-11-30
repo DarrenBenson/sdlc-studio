@@ -1075,25 +1075,30 @@ def store_folders(repo_root: Path | str) -> list[Path]:
     return [own, *others]
 
 
-def subagent_files(folder: Path) -> list[Path]:
+def subagent_files(folder: Path, agent_id: str | None = None) -> list[Path]:
     """Every subagent transcript in the subagents directory `folder`: the flat ones
     (`SUBAGENT_GLOB`), then each a Workflow spawned (`WORKFLOW_GLOB`), each group sorted; [] when
-    `folder` is not a directory. A file in any other layout below it is not one."""
+    `folder` is not a directory. A file in any other layout below it is not one. Given
+    `agent_id`, a plain name, only that agent's: `agent-<agent_id>.jsonl` in either layout."""
     if not folder.is_dir():
         return []
-    return sorted(folder.glob(SUBAGENT_GLOB)) + sorted(folder.glob(WORKFLOW_GLOB))
+    flat = SUBAGENT_GLOB if agent_id is None else SUBAGENT_GLOB.replace("*", agent_id)
+    nested = WORKFLOW_GLOB.replace(SUBAGENT_GLOB, flat)
+    return sorted(folder.glob(flat)) + sorted(folder.glob(nested))
 
 
-def _agent_elsewhere(folders: list[Path], agent_id: str) -> Path | None:
-    """The newest `agent-<agent_id>.jsonl` in any session's subagents directory of `folders`,
-    or None when none holds one."""
+def _agent_elsewhere(folders: list[Path], agent_id: str) -> tuple[Path, Path] | None:
+    """The newest transcript of agent `agent_id`, flat or a Workflow's (`subagent_files`), in
+    any session's subagents directory of `folders`, as (transcript, that subagents directory);
+    None when none holds one."""
     hits = []
     for folder in folders:
-        for f in folder.glob(f"*/{SUBAGENTS_DIR}/agent-{agent_id}.jsonl"):
-            with contextlib.suppress(OSError):
-                if f.is_file():
-                    hits.append((f.stat().st_mtime, str(f), f))
-    return max(hits)[2] if hits else None
+        for sub in folder.glob(f"*/{SUBAGENTS_DIR}"):
+            for f in subagent_files(sub, agent_id):
+                with contextlib.suppress(OSError):
+                    if f.is_file():
+                        hits.append((f.stat().st_mtime, str(f), f, sub))
+    return max(hits)[2:] if hits else None
 
 
 def price(components: dict) -> int:
@@ -1451,7 +1456,8 @@ def claude_tokens(repo_root: Path | str, transcripts_dir: Path | str | None = No
 def agent_transcript_tokens(repo_root: Path | str, agent_id: str,
                             transcripts_dir: Path | str | None = None, env=None) -> dict:
     """ONE subagent's reading: its own transcript, `agent-<agent_id>.jsonl` in the CURRENT
-    session's subagents directory (the session `claude_tokens` reads), each message counted once
+    session's subagents directory (the session `claude_tokens` reads), flat or a Workflow's
+    (`subagent_files`, the flat one first), each message counted once
     and each component priced from `TOKEN_WEIGHTS` (`_aggregate`).
 
     With no transcripts folder named (`transcripts_dir`, `TRANSCRIPTS_ENV`), a builder spawned
@@ -1472,12 +1478,13 @@ def agent_transcript_tokens(repo_root: Path | str, agent_id: str,
     plain = bool(re.fullmatch(r"[A-Za-z0-9_-]+", agent_id or ""))
     others = [] if pinned or not plain else store_folders(repo_root)[1:]
     folder = main.parent / main.stem / SUBAGENTS_DIR if main is not None else None
-    path = folder / f"agent-{agent_id}.jsonl" if folder is not None and plain else None
+    found = subagent_files(folder, agent_id) if folder is not None and plain else []
+    path = found[0] if found else None
     elsewhere = None
     if (path is None or not path.is_file()) and others:
         elsewhere = _agent_elsewhere(others, agent_id)
     if elsewhere is not None:
-        path, folder = elsewhere, elsewhere.parent
+        path, folder = elsewhere
     elif main is None and not others:
         return {"priced": None, "searched": str(d),
                 "reason": f"no session transcript (*.jsonl) in {d}, so agent {agent_id!r} has "

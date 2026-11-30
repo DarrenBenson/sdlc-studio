@@ -20,8 +20,10 @@ from __future__ import annotations
 import contextlib
 import io
 import json
+import os
 import sys
 import unittest
+import unittest.mock
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -31,6 +33,10 @@ import test_meter_reads_true as meter  # noqa: E402 - US1091's harness store and
 #: a2's one message, unlike a1's in every component, so a reading that drops or doubles it
 #: moves every figure
 AGENT_A2 = meter._usage(7, 70, 1_100, 0, 13_000)
+#: two transcripts in layouts the harness does not write, unlike a1's, a2's and each other's,
+#: so a reader that reaches either moves the reading
+STRAY_Z1 = meter._usage(3, 30, 900, 0, 9_000)
+STRAY_Z2 = meter._usage(2, 20, 400, 0, 4_000)
 #: the file a2 writes, which verdict provenance must trace to a2
 WRITTEN = "APPROVE\n"
 
@@ -56,17 +62,24 @@ class WorkflowAgentTests(meter._Case):
         """AC1. MUTANTS: the Workflow folder not read, or a folder one level down read in its
         place (a2's message drops from every figure); the flat folder dropped for the Workflow
         one (the nested fixture reads one transcript, not two, and the flat-only control reads
-        the main thread alone); a Workflow transcript read twice (three transcripts read)."""
+        the main thread alone); a Workflow transcript read twice (three transcripts read); any
+        folder two levels down read (`*/*/`, z1 under `other/x/` is counted) or any depth below
+        `workflows/` (`workflows/**/`, z2 under `workflows/wf_x/deeper/` is counted)."""
         tx = meter._Transcripts(self.tmp / "nested")
         tx.main_says("msg_main_1", meter.MAIN_1)
         tx.agent_says("a1", "msg_agent_a", meter.AGENT_A)
         tx._append(_nested(tx), _a2_lines(self.tmp / "out.md"))
+        tx._append(tx.subagents / "other" / "x" / "agent-z1.jsonl",
+                   tx._records("msg_z1", STRAY_Z1, None, "/work/repo"))
+        tx._append(tx.subagents / "workflows" / "wf_x" / "deeper" / "agent-z2.jsonl",
+                   tx._records("msg_z2", STRAY_Z2, None, "/work/repo"))
         reading = self.rs.session_tokens(self.tmp / "repo", tx.dir)
 
         main, agents = meter._sum(meter.MAIN_1), meter._sum(meter.AGENT_A, AGENT_A2)
         both = {c: main[c] + agents[c] for c in meter.COMPONENTS}
         self.assertEqual(agents, reading["subagents"],
-                         "a1 and a2 each once, a1's message seen in both folders once")
+                         "a1 and a2 each once, a1's message seen in both folders once, and "
+                         "neither transcript in another layout read")
         self.assertEqual(main, reading["main"])
         self.assertEqual(both, reading["components"])
         self.assertEqual(meter._tokens(both), reading["tokens"])
@@ -131,6 +144,45 @@ class WorkflowAgentTests(meter._Case):
         self.assertEqual("agent-a2",
                          provenance._writer(contexts, target, WRITTEN.encode("utf-8")),
                          "a2's write of the verdict file is traced to a2")
+
+    def test_lane_return_prices_a_workflow_agent_here_and_in_another_project(self) -> None:
+        """The unit reader behind `sprint lane return --agent` (`agent_transcript_tokens`) finds a
+        Workflow agent's transcript by its id, in the lane repository's own session and, as
+        BG1513's search does for a flat one, in another project's; a flat agent reads as before.
+        MUTANTS: the own session's lookup left on the flat path (w3 prices to None); the
+        cross-project search left on the flat path (w4 prices to None)."""
+        home = self.tmp / "home"
+        projects = home / ".claude" / "projects"
+        repo = self.tmp / "repo"
+        repo.mkdir()
+        moved = unittest.mock.patch.dict(os.environ, {"HOME": str(home)})
+        moved.start()
+        self.addCleanup(moved.stop)
+        own = meter._Transcripts(projects / self.rs.harness_project_slug(repo))
+        own.main_says("msg_main_1", meter.MAIN_1)
+        own.agent_says("a1", "msg_agent_a", meter.AGENT_A)
+        w3 = own.subagents / "workflows" / "wf_y" / "agent-w3.jsonl"
+        own._append(w3, own._records("msg_w3", AGENT_A2, None, "/work/repo"))
+        other = meter._Transcripts(projects / "-elsewhere-project")
+        other.main_says("msg_other_1", meter.MAIN_1)
+        w4 = other.subagents / "workflows" / "wf_z" / "agent-w4.jsonl"
+        other._append(w4, other._records("msg_w4", STRAY_Z1, None, "/work/elsewhere"))
+
+        here = self.rs.agent_transcript_tokens(repo, "w3", env={})
+        self.assertEqual(str(w3), here.get("source"), here.get("reason"))
+        self.assertEqual(meter._parts(AGENT_A2), here["components"])
+        self.assertEqual(meter._priced(meter._parts(AGENT_A2)), here["priced"])
+        self.assertNotIn(self.rs.ELSEWHERE, here)
+
+        there = self.rs.agent_transcript_tokens(repo, "w4", env={})
+        self.assertEqual(str(w4), there.get("source"), there.get("reason"))
+        self.assertEqual(meter._parts(STRAY_Z1), there["components"])
+        self.assertEqual(str(other.subagents), there[self.rs.ELSEWHERE],
+                         "the foreign session's subagents directory is the one named")
+
+        flat = self.rs.agent_transcript_tokens(repo, "a1", env={})
+        self.assertEqual(str(own.subagents / "agent-a1.jsonl"), flat.get("source"))
+        self.assertEqual(meter._parts(meter.AGENT_A), flat["components"])
 
 
 if __name__ == "__main__":
