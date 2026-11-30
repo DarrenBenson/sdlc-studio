@@ -10289,7 +10289,17 @@ def _lane_agent_totals(root: Path, args: argparse.Namespace, results: list[dict]
     minutes its land did. A transcript that spans nothing records none; the land, where no
     `--minutes` can be given, says why, and a return says nothing, as before it read the span.
     `args.land` is `lane land`'s own pricing (`_lane_land_price`), which keeps no earlier record
-    in place of its reading."""
+    in place of its reading.
+
+    A return that prices the `--agent` transcript itself, rather than keeping or re-recording a
+    share, records it once (`_lane_counted_elsewhere`): where the run already holds the
+    transcript against a unit outside the return's units, or against none, the return records
+    nothing and says so, naming that unit and its record's note, so this return does not count
+    the transcript a second time. The split shares of a one-unit return's own lane are the one
+    exemption. A unit of the return already holding the transcript has that record replaced, as
+    `run_state.record_delegated_tokens` does, and the return says so; a seat agent's
+    `solution review (<seat>)` record is replaced by a builder record the same way. `lane land`
+    is not guarded."""
     tokens, minutes = getattr(args, "tokens", None), getattr(args, "minutes", None)
     agent, land = getattr(args, "agent", None), bool(getattr(args, "land", False))
     # The id is taken with or without the `agent-` prefix `lane land` prints it with, so the
@@ -10351,6 +10361,9 @@ def _lane_agent_totals(root: Path, args: argparse.Namespace, results: list[dict]
             model = model if model is not None else kept.get("model")
             shares = [(kept["tokens"], _lane_kept_reading(kept), minutes,
                        kept[run_state.APPORTIONED])]
+    if shares is None and reading is not None and not land and _lane_counted_elsewhere(
+            root, agent, reading, [res["unit"] for res in results]):
+        return
     if shares is None and reading is not None and minutes is None:
         minutes, why = _lane_transcript_minutes(Path(reading["source"]))
         if minutes is None and land:
@@ -10394,6 +10407,54 @@ def _lane_agent_totals(root: Path, args: argparse.Namespace, results: list[dict]
             print(f"WARNING --tokens was recorded off the batch: {got.get('unit')} was never in "
                   f"the open run's batch, so the total counts in the run's but no per-unit row "
                   f"shows it", file=sys.stderr)
+
+
+def _lane_counted_elsewhere(root: Path, agent: str, reading: dict, units: list[str]) -> bool:
+    """Whether a return of `units` pricing `agent`'s transcript `reading` must record nothing
+    because the open run already counts the transcript elsewhere: a record of it against a unit
+    outside `units`, or against none, is a stray, and each stray is named on stderr with its
+    record's note. A one-unit return whose unit holds a share of the transcript split by points
+    (`APPORTIONED`) finds the other units' shares of that split are its own lane's, not strays.
+    When every stray names a unit and none is a seat agent's `approach spend` record, the line
+    suggests the joint return over every holder's unit and the return's own, which splits the
+    transcript between them by points. With no stray, a record of the transcript against one of
+    `units` is said to be replaced, naming its note, and False is returned so the return records
+    in its place. A run state that cannot be read is said UNKNOWN and holds no stray."""
+    import critic  # noqa: PLC0415 - deferred sibling, as elsewhere in this module
+    mine = [sdlc_md.norm_id(u) for u in units]
+    state = _lane_run_state("transcript_holders", lambda: run_state.read(root), {},
+                            f"the run state could not be read, so whether agent-{agent}'s "
+                            f"transcript is already recorded in the run is UNKNOWN")
+    held = [r for r in state.get(run_state.DELEGATED) or []
+            if isinstance(r, dict) and r.get("transcript") == reading.get("source")]
+
+    def share(r: dict) -> bool:
+        return isinstance(r.get(run_state.APPORTIONED), dict)
+
+    split = len(mine) == 1 and any(r.get("unit") == mine[0] and share(r) for r in held)
+    strays = [r for r in held if r.get("unit") not in mine
+              and not (split and r.get("unit") and share(r))]
+    if not strays:
+        for r in held:
+            if r.get("unit") in mine:
+                print(f"{r['unit']}: agent-{agent}'s transcript is already recorded against "
+                      f"{r['unit']} as {r.get('note')!r}, so this reading replaces that record "
+                      f"rather than adding to it", file=sys.stderr)
+        return False
+    places = ", and ".join(
+        f"{'against ' + r['unit'] if r.get('unit') else 'with no unit'} as {r.get('note')!r}"
+        for r in strays)
+    hint = ""
+    if all(r.get("unit") and not str(r.get("note") or "").startswith(critic._SPEND_OPENS)
+           for r in strays):
+        together = ",".join(sorted({*(r["unit"] for r in held if r.get("unit")), *mine}))
+        hint = (f"; if one builder built them all, return them together (--units {together} "
+                f"--agent {agent}), which splits it between them by points")
+    print(f"WARNING --agent {agent} was not recorded: its transcript "
+          f"{Path(reading['source']).name} is already recorded in the run {places}, and a "
+          f"transcript counts once in the run, so this return does not count it again{hint}",
+          file=sys.stderr)
+    return True
 
 
 def _lane_transcript_minutes(path: Path) -> tuple[float | None, str]:
