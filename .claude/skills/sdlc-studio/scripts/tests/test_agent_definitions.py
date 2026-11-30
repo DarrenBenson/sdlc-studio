@@ -8,6 +8,10 @@ below are shared for that purpose.
 
 `SpawnSiteTests` pins where they are spawned (US1132): every spawn site the references name, the
 wave that launches its first agent alone, and the builder traps the lane brief's lessons carry.
+
+US1361 adds to `AgentDefinitionTests` the builder's one-hour prompt cache: the nested
+`experimental.cacheTtl` key in the shipped builder and in the copy `init` seeds, none in the
+reviewer, and the Build step's reason for the difference.
 """
 # test-census-subject: .claude/skills/sdlc-studio/templates/agents/sdlc-builder.md
 # test-census-subject: .claude/skills/sdlc-studio/templates/agents/sdlc-reviewer.md
@@ -21,6 +25,8 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+
+import yaml
 
 SKILL = Path(__file__).resolve().parents[2]
 REPO = SKILL.parents[2]
@@ -56,12 +62,20 @@ def clean_up_missing(text: str) -> list[str]:
     return [clause for clause, pattern in CLEAN_UP.items() if not pattern.search(body)]
 
 
-def frontmatter(text: str) -> dict[str, str]:
-    """The `key: value` lines between a definition's opening `---` fences, or {} with none."""
+def frontmatter(text: str) -> dict:
+    """The block between a definition's opening `---` fences read with `yaml.safe_load`, so a
+    nested key such as `experimental.cacheTtl` keeps its nesting; {} with no block."""
     m = re.match(r"---\n(.*?)\n---\n", text, re.S)
     if not m:
         return {}
-    return dict(line.split(":", 1) for line in m.group(1).splitlines() if ":" in line)
+    return yaml.safe_load(m.group(1)) or {}
+
+
+def cache_ttl(meta: dict) -> object:
+    """The `cacheTtl` under a definition's `experimental` map, None when the map or the key is
+    absent. A top-level `cacheTtl` is not read: Claude Code takes the key only inside the map."""
+    experimental = meta.get("experimental")
+    return experimental.get("cacheTtl") if isinstance(experimental, dict) else None
 
 
 def section(text: str, heading: str) -> str | None:
@@ -189,6 +203,59 @@ class AgentDefinitionTests(unittest.TestCase):
         self.assertEqual([], clean_up_missing(ours.read_text(encoding="utf-8")),
                          f"{ours} is silent on the clean-up rule")
 
+    def test_the_builder_keeps_its_cache_for_an_hour_and_the_reviewer_does_not(self) -> None:
+        """US1361 AC1. The builder's frontmatter carries `experimental: {cacheTtl: 1h}`, the
+        nested key Claude Code's sub-agents page documents, and no top-level `cacheTtl`; the
+        reviewer's carries neither, so it keeps the five-minute default. MUTANTS: the key
+        dropped, set to `5m`, or moved to the top level; the key copied to the reviewer. The
+        controls: a top-level `cacheTtl: 1h` reads as no cache key, a nested one as `1h`."""
+        builder = frontmatter(self._read("sdlc-builder.md"))
+        reviewer = frontmatter(self._read("sdlc-reviewer.md"))
+        self.assertEqual({"cacheTtl": "1h"}, builder.get("experimental"),
+                         "the builder keeps no one-hour cache under `experimental`")
+        self.assertNotIn("cacheTtl", builder, "a top-level `cacheTtl` is ignored by Claude Code")
+        self.assertIsNone(cache_ttl(reviewer), "the reviewer must keep the five-minute default")
+        self.assertNotIn("cacheTtl", reviewer)
+        self.assertIsNone(cache_ttl(frontmatter("---\nname: x\ncacheTtl: 1h\n---\n")))
+        self.assertEqual("1h", cache_ttl(frontmatter(
+            "---\nname: x\nexperimental:\n  cacheTtl: 1h\n---\n")))
+
+    def test_init_seeds_the_builder_s_one_hour_cache(self) -> None:
+        """US1361 AC2. `init`'s agents stage, run on a project with no `.claude/agents/`, seeds
+        a builder carrying the nested one-hour key and a reviewer carrying none, and this
+        repository's builder copy matches the template byte for byte. MUTANTS: the key dropped
+        from the template; this repository's copy left without it; the key added to the
+        reviewer."""
+        sys.path.insert(0, str(SKILL / "scripts"))
+        import init  # noqa: PLC0415 - the agents stage a new project is seeded by
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp) / "consumer"
+            root.mkdir()
+            agents = root / ".claude" / "agents"
+            self.assertFalse(agents.exists())
+            created = init.stage_agents(root)["created"]
+            for name in DEFINITIONS:
+                self.assertIn(f".claude/agents/{name}", created)
+            builder = frontmatter((agents / "sdlc-builder.md").read_text(encoding="utf-8"))
+            reviewer = frontmatter((agents / "sdlc-reviewer.md").read_text(encoding="utf-8"))
+        self.assertEqual({"cacheTtl": "1h"}, builder.get("experimental"),
+                         "the seeded builder keeps no one-hour cache")
+        self.assertNotIn("cacheTtl", builder)
+        self.assertIsNone(cache_ttl(reviewer), "the seeded reviewer carries a cache key")
+        ours = REPO / ".claude" / "agents" / "sdlc-builder.md"
+        self.assertEqual((TEMPLATES / "sdlc-builder.md").read_bytes(), ours.read_bytes(),
+                         f"{ours} has drifted from the shipped template")
+
+    def test_the_build_step_says_why_builders_cache_for_an_hour(self) -> None:
+        """US1361 AC3. reference-sprint.md's Build step says why the builder caches for an hour
+        and the reviewer for five minutes, the version and billing limits, and the two overrides.
+        MUTANTS: any one clause dropped; the write-cost ratio misstated; the version misstated;
+        one override's name dropped."""
+        build = " ".join(passage(*SPAWN_SITES["reference-sprint.md Build step"]).split())
+        self.assertTrue(build, "reference-sprint.md has no Build step")
+        missing = [clause for clause, pattern in BUILD_CACHE.items() if not pattern.search(build)]
+        self.assertEqual([], missing, "the Build step omits these cache clauses")
+
 
 # US1132: the references that spawn a builder or reviewer, each with the passage that does it, from
 # its opening marker to the marker after it. reference-sprint.md's wave step is its Build step.
@@ -208,6 +275,21 @@ SPAWNS = {"reference-epic.md wave example": ("sdlc-builder",),
           "reference-sprint.md Build step": ("sdlc-builder",),
           "reference-sprint.md Review step": ("sdlc-reviewer",)}
 LEAN = {"sdlc-builder", "sdlc-reviewer"}
+#: US1361: the Build step's cache clauses, one pattern per clause, over whitespace-joined text.
+BUILD_CACHE = {
+    "the builder caches for an hour so a repair reads its context": re.compile(
+        r"`sdlc-builder`[^.]*one-hour prompt cache[^.]*so a repair resumed within the hour reads "
+        r"its context instead of writing it again"),
+    "the reviewer keeps five minutes, and why": re.compile(
+        r"`sdlc-reviewer` keeps the five-minute default[^.]*because a round-two resume usually "
+        r"comes later than an hour and a one-hour write costs 1\.6 times a five-minute one"),
+    "the version and the usage-credit limit": re.compile(
+        r"needs Claude Code 2\.1\.248 or later and is ignored while a subscription draws on "
+        r"usage credits"),
+    "the two overrides": re.compile(
+        r"`subagentPromptCacheTtl` or `CLAUDE_CODE_SUBAGENT_PROMPT_CACHE_TTL` overrides it for "
+        r"every subagent"),
+}
 SUBAGENT_TYPE = re.compile(r'subagent_type="([^"]+)"')
 FALLBACK = re.compile(r"`general-purpose`[^.]*\b(fallback|no agent config)\b", re.I)
 #: the durable builder traps (run six's builder brief, run seven's builder notes), each by a

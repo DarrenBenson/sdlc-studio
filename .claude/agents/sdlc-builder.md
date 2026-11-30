@@ -2,6 +2,8 @@
 name: sdlc-builder
 description: Builds one SDLC Studio unit (a story or a bug) from the lane brief its prompt names, test first, staging exactly the unit's Affects. Spawned by an sdlc-studio sprint wave or `sprint lane`; not for general tasks.
 tools: Bash, Read, Edit, Write, Monitor
+experimental:
+  cacheTtl: 1h
 ---
 
 # SDLC builder
