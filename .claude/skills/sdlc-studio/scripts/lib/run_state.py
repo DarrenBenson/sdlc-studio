@@ -1328,6 +1328,38 @@ def _save_memo(path: Path | None, before: dict | None, after: dict | None) -> No
         pass
 
 
+def _booking_table():
+    """The shipped price table, whose long-context thresholds the Claude meter books each
+    request by (`_aggregate`), so every reading of a session books alike whichever caller reads
+    it; None when the table cannot be read, and each request is then booked under its model.
+    A project's `pricing.models` reprices the split when it is priced: a long-context id the
+    project's entry drops is priced at its base's one rate (`_priced_split`)."""
+    path = Path(prices.TABLE_PATH)
+    try:
+        st = path.stat()
+    except OSError:
+        return None
+    return _shipped_table(str(path), st.st_mtime_ns, st.st_size)
+
+
+@functools.lru_cache(maxsize=4)
+def _shipped_table(path: str, _mtime_ns: int, _size: int):
+    """The table at `path`, read once per version of the file (its mtime and size)."""
+    try:
+        return prices.load(path=path)
+    except prices.PriceTableError:
+        return None
+
+
+def _request_key(model: str, parts: dict, table) -> str:
+    """The id one request of `model`, its components `parts`, is booked under in `BY_MODEL`:
+    its long-context id when its prompt reaches that price's threshold (`prices.request_id`),
+    else `model`."""
+    if table is None or not model:
+        return model
+    return prices.request_id(model, token_meters.prompt_tokens(parts), table)
+
+
 def _aggregate(collected: dict, until=None) -> dict:
     """The reading `collected` gives, ONCE per assistant message, of the records at or before
     `until` (a datetime) when it is given. RAISES `_MeterError` when a record cannot be placed
@@ -1338,7 +1370,16 @@ def _aggregate(collected: dict, until=None) -> dict:
     records billed a message once per block. One reading per id is kept, the LARGEST
     of each component across its repeats: an earlier record can carry a smaller output count
     than the message's last. A record with no id is counted by itself: nothing tells two of them
-    apart. An id is booked to the side, main thread or subagents, it was first read on."""
+    apart. An id is booked to the side, main thread or subagents, it was first read on.
+
+    Each message, one request, is booked in `BY_MODEL` under the id its own prompt bills
+    (`_request_key`), so a Claude Haiku 5.5 request over 100,000 prompt tokens is priced at the
+    long-context rate and the others at the base rate, never judged from the model's total. A
+    model with a long-context price whose records all carry an id names that id even at zero,
+    as `token_meters.book` does, which tells `usd` the split is exact. A record with no id is
+    booked under its model as a total, since a memo sums those (`_file_records`), and a model
+    with one keeps the lower-bound label unless one of its requests reached the long rate."""
+    table = _booking_table()
     per_message: dict[str, tuple[str, dict]] = {}
     msg_model: dict[str, str] = {}
     sides = {"main": _zero(), "subagents": _zero()}
@@ -1368,8 +1409,13 @@ def _aggregate(collected: dict, until=None) -> dict:
         held = per_message.get(msg_id)
         per_message[msg_id] = (side, parts) if held is None else (
             held[0], {c: max(held[1][c], parts[c]) for c in TOKEN_COMPONENTS})
+    totals = set(by_model)
     for msg_id, (side, parts) in per_message.items():
-        split = by_model.setdefault(msg_model[msg_id], _zero())
+        model = msg_model[msg_id]
+        long = prices.long_context(model, table) if table is not None and model else None
+        if long is not None and model not in totals:
+            by_model.setdefault(long.model, _zero())
+        split = by_model.setdefault(_request_key(model, parts, table), _zero())
         for c in TOKEN_COMPONENTS:
             sides[side][c] += parts[c]
             split[c] += parts[c]

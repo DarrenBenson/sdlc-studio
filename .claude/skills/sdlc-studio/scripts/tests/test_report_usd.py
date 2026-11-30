@@ -96,6 +96,13 @@ def _line(msg_id: str, usage: dict, model: str) -> str:
                                    "content": [{"type": "text"}], "usage": usage}})
 
 
+def _total_line(usage: dict, model: str) -> str:
+    """`_line` with no message id: the meter reads it as a total, not as one request (BG1796)."""
+    rec = json.loads(_line("unused", usage, model))
+    del rec["message"]["id"]
+    return json.dumps(rec)
+
+
 class ReportUsdTests(meter._Case):
     def setUp(self) -> None:
         super().setUp()
@@ -939,9 +946,11 @@ class GrokSessionTotalOnThePageTests(meter._Case):
         sr = self.sr
         ws = self.workspace()
         ws.open()
+        # BG1796: the Claude meter books a record with a message id request by request, so the
+        # Grok records carry none and are read as a session total, which is what this pins.
         ws.tx._append(ws.tx.main, [_line("m_opus", MAIN_OPUS, OPUS),
-                                   _line("m_grok", MAIN_HAIKU, self.GROK)])
-        ws.tx._append(ws.tx.subagents / "agent-g1.jsonl", [_line("g_1", BUILD_1, self.GROK)])
+                                   _total_line(MAIN_HAIKU, self.GROK)])
+        ws.tx._append(ws.tx.subagents / "agent-g1.jsonl", [_total_line(BUILD_1, self.GROK)])
         rc, out = ws.lane("return", "--units", "US0101", "--agent", "g1")
         self.assertEqual(0, rc, out)
         self.assertIsNotNone(self.rs.stamp_tokens(ws.root, "close"))
