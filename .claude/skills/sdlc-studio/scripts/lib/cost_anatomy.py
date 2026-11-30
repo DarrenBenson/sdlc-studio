@@ -1,8 +1,9 @@
 """`sprint cost --anatomy`: where a session's tokens went, by role and by tool output.
 
 It reads the transcripts the token meter reads (`run_state`): the session's own file and each
-subagent's `agent-<id>.jsonl` beside it, through the meter's own reader, so each message is
-counted once at its largest usage record and each component is priced from `TOKEN_WEIGHTS`.
+subagent's `agent-<id>.jsonl` beside it, a Workflow's agents' among them
+(`run_state.subagent_files`), through the meter's own reader, so each message is counted once
+at its largest usage record and each component is priced from `TOKEN_WEIGHTS`.
 
 A subagent's role comes from the run's own records and from nothing else: an agent `sprint lane
 return --agent` recorded against a unit is that unit's builder, or its repair when the unit's
@@ -566,7 +567,7 @@ def anatomy(repo_root: Path | str, transcripts_dir: Path | str | None = None,
     if main is None:
         raise AnatomyError(f"no session transcript (*.jsonl) in {d}", store=False)
     folder = main.parent / main.stem / run_state.SUBAGENTS_DIR
-    files = sorted(folder.glob(run_state.SUBAGENT_GLOB)) if folder.is_dir() else []
+    files = run_state.subagent_files(folder)
     state = run_state.read(repo_root)
     roles = agent_roles(state, critic.read_verdicts(repo_root), project_seats(repo_root))
     return build(main, files, roles, window=run_window(state, session),

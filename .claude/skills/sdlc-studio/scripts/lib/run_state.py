@@ -211,6 +211,9 @@ REDERIVES = "of"
 #: in `<session-id>/subagents/agent-*.jsonl`, a depth-2 agent in the same flat directory.
 SUBAGENTS_DIR = "subagents"
 SUBAGENT_GLOB = "agent-*.jsonl"
+#: Where it writes the transcript of each agent its Workflow tool spawns: two folders below the
+#: subagents directory, in `workflows/<run id>/agent-*.jsonl`.
+WORKFLOW_GLOB = f"workflows/*/{SUBAGENT_GLOB}"
 #: The meter's memo: what each transcript of the last reading held, so the next reading parses
 #: only the bytes appended since. Runtime state; deleting it costs one whole re-read.
 METER_MEMO_REL = Path("sdlc-studio") / ".local" / "meter-reads.json"
@@ -1072,6 +1075,15 @@ def store_folders(repo_root: Path | str) -> list[Path]:
     return [own, *others]
 
 
+def subagent_files(folder: Path) -> list[Path]:
+    """Every subagent transcript in the subagents directory `folder`: the flat ones
+    (`SUBAGENT_GLOB`), then each a Workflow spawned (`WORKFLOW_GLOB`), each group sorted; [] when
+    `folder` is not a directory. A file in any other layout below it is not one."""
+    if not folder.is_dir():
+        return []
+    return sorted(folder.glob(SUBAGENT_GLOB)) + sorted(folder.glob(WORKFLOW_GLOB))
+
+
 def _agent_elsewhere(folders: list[Path], agent_id: str) -> Path | None:
     """The newest `agent-<agent_id>.jsonl` in any session's subagents directory of `folders`,
     or None when none holds one."""
@@ -1257,7 +1269,7 @@ def _collect(main: Path, memo: dict | None = None) -> dict:
     records: list = []
     fresh = {str(main): _file_records(main, "main", records, memo)}
     folder = main.parent / main.stem / SUBAGENTS_DIR
-    files = sorted(folder.glob(SUBAGENT_GLOB)) if folder.is_dir() else []
+    files = subagent_files(folder)
     for f in files:
         fresh[str(f)] = _file_records(f, "subagents", records, memo)
     note = (None if files else

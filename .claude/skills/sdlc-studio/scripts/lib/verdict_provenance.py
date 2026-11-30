@@ -9,7 +9,9 @@ There is one reader per harness. Claude Code's comes first; every other harness 
 `unknown`, and says so. The harness is the one `token_meters.select` chooses, so
 `SDLC_STUDIO_HARNESS` wins outright. Claude Code keeps a session's main thread at
 `<transcripts>/<session>.jsonl` and each subagent's at
-`<transcripts>/<session>/subagents/agent-<id>.jsonl`; the session is the one
+`<transcripts>/<session>/subagents/agent-<id>.jsonl`, or two folders lower,
+`subagents/workflows/<run id>/agent-<id>.jsonl`, for an agent a Workflow spawned
+(`run_state.subagent_files`); the session is the one
 `CLAUDE_CODE_SESSION_ID` names, and the folder is `SDLC_STUDIO_TRANSCRIPTS` when set, the only
 one read; else the first folder of the harness's projects store holding the session, this
 repo's own first (`run_state.store_folders`), so a reviewer spawned from a session started in
@@ -190,7 +192,7 @@ def _contexts(repo_root: Path, session: str, env: Mapping) -> tuple[Path, list]:
     sub = folder / session / run_state.SUBAGENTS_DIR
     return folder, [(MAIN, folder / f"{session}.jsonl")] + [
         (_AGENT_PREFIX + f.stem[len(_AGENT_PREFIX):], f)
-        for f in (sorted(sub.glob(run_state.SUBAGENT_GLOB)) if sub.is_dir() else [])
+        for f in run_state.subagent_files(sub)
         if _PLAIN.fullmatch(f.stem[len(_AGENT_PREFIX):])]
 
 
