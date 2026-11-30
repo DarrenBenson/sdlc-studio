@@ -6,7 +6,7 @@
 > **Created:** 2026-11-29
 > **Created-by:** sdlc-studio new
 > **Raised-by:** sdlc-studio; agent; v1
-> **Affects:** .claude/skills/sdlc-studio/scripts/sprint_report.py, .claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py, .claude/skills/sdlc-studio/scripts/tests/test_sprint_report_review_yield.py, .claude/skills/sdlc-studio/help/sprint.md, changelog.d/, changelog.d/US1359.md
+> **Affects:** .claude/skills/sdlc-studio/scripts/sprint_report.py, .claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py, .claude/skills/sdlc-studio/scripts/tests/test_sprint_report_review_yield.py, .claude/skills/sdlc-studio/help/sprint.md, .claude/skills/sdlc-studio/reference-evidence-schema.md, .claude/skills/sdlc-studio/templates/core/sprint-report.md, .claude/skills/sdlc-studio/templates/reports/sprint-report.html, sdlc-studio/prd.md, tools/check_budgets.py, .claude/skills/sdlc-studio/scripts/tests/test_solution_review_report.py, .claude/skills/sdlc-studio/scripts/tests/test_report_cache_read_trend.py, sdlc-studio/trd.md, .claude/skills/sdlc-studio/scripts/tests/test_report_cache_writes.py, .claude/skills/sdlc-studio/scripts/tests/test_report_change_failure_rate.py, changelog.d/, changelog.d/US1359.md
 > **Epic:** EP0387
 > **Points:** 3
 > **Depends on:** US1354

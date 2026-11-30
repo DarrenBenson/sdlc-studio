@@ -4,7 +4,7 @@
 > **Severity:** Low
 > **Points:** 2
 > **Depends on:** BG1795
-> **Affects:** .claude/skills/sdlc-studio/templates/model-prices.json, .claude/skills/sdlc-studio/scripts/lib/prices.py, .claude/skills/sdlc-studio/scripts/lib/run_state.py, .claude/skills/sdlc-studio/scripts/tests/test_prices_anthropic_2026_11.py, changelog.d/, .claude/skills/sdlc-studio/scripts/tests/test_prices.py, .claude/skills/sdlc-studio/scripts/tests/test_run_state.py
+> **Affects:** .claude/skills/sdlc-studio/templates/model-prices.json, .claude/skills/sdlc-studio/scripts/lib/prices.py, .claude/skills/sdlc-studio/scripts/lib/run_state.py, .claude/skills/sdlc-studio/scripts/tests/test_prices_anthropic_2026_11.py, changelog.d/, .claude/skills/sdlc-studio/scripts/tests/test_prices.py, .claude/skills/sdlc-studio/scripts/tests/test_run_state.py, .claude/skills/sdlc-studio/scripts/tests/test_report_usd.py
 > **Escaped:** yes
 > **Shipped-in:** v6.5.0
 > **Evidence:** `https://platform.claude.com/docs/en/about-claude/pricing` read 2026-11-29; run 28's open stamp `by_model` lists claude-fable-5-2 and claude-haiku-5-5
@@ -29,7 +29,15 @@ Add `claude-fable-5-2` and `claude-mythos-5-2` at the list's rates and a `long_c
 
 ## Root Cause
 
-_Not yet written: why this defect got through the review of the unit that shipped it, and what would have caught it._
+Every Anthropic row came in with US1122 (3b5fcba94, 2026-11-06), copied from the pricing page as
+read that day, before Fable 5.2 and Mythos 5.2 were listed. Haiku 5.5's over-100,000 rate was
+noted then and set aside, because the Claude meter books a session total per model and a total
+cannot be priced per prompt. BG1331 (fc48ced84, 2026-11-12) built request-by-request pricing for
+Grok's long prompts in the Cursor and OpenCode readers only and left the Claude meter booking per
+model. Nothing re-read the list before v6.5.0: `prices.stale` warns only after 90 days, so a
+23-day-old table raised nothing, and a model missing from the table is reported as not priced
+rather than refused. A check that every model a run's `by_model` names is in the table would
+have caught it at the first run on Fable 5.2.
 
 ## Acceptance Criteria
 
