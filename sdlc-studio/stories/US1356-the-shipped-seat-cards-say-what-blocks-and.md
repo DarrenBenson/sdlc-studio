@@ -1,6 +1,6 @@
 # US1356: The shipped seat cards say what blocks and what is a [gap]
 
-> **Status:** Draft
+> **Status:** Done
 > **Risk-class:** elevated
 > **Delivers:** RFC0070
 > **Created:** 2026-11-29
@@ -31,6 +31,7 @@
   `persona_review.py check` passes on each card
 - **Fails on:** HEAD, whose review renders say nothing about which findings block
 - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_lean_seats.py::SeatCardBlockingTests::test_each_shipped_seat_card_says_what_blocks
+- **Verified:** yes (2026-11-30)
 - **Caller:** `critic.py brief --seat <seat>`, which frames the brief with the review render
 
 ### AC2: this repository's seat cards say the same
@@ -41,6 +42,7 @@
 - **Then** each review render carries the same rule, and `persona_review.py check` passes
 - **Fails on:** HEAD's cards, which say nothing about which findings block
 - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_lean_seats.py::SeatCardBlockingTests::test_the_repository_s_seat_cards_say_what_blocks
+- **Verified:** yes (2026-11-30)
 - **Caller:** `critic.py brief --seat <seat>` in this repository
 
 ## Revision History

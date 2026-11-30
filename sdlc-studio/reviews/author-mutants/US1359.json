@@ -1,0 +1,250 @@
+{
+  "unit": "US1359",
+  "digest": "863ba898adf0a6f8 at b3fde120097f",
+  "report": "sdlc-studio/.local/lane/landed/agent-a7bd4627e8001f32d/US1359-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "blocking new read without the BLOCKING label",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
+      "old": "_BLOCKING_LABEL.match(item) or not labelled):",
+      "new": "True):",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_report_review_yield.py::ReviewYieldTests::test_the_report_shows_what_the_review_spend_bought",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "blocking new without the legacy fallback",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
+      "old": "_BLOCKING_LABEL.match(item) or not labelled):",
+      "new": "_BLOCKING_LABEL.match(item)):",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_report_review_yield.py::ReviewYieldTests::test_the_report_shows_what_the_review_spend_bought",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "gap never counted, as blocking_findings reads it",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
+      "old": "                kinds.add(YIELD_GAP)",
+      "new": "                pass",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_report_review_yield.py::ReviewYieldTests::test_the_report_shows_what_the_review_spend_bought",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "APPROVE rows counted as rejections",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
+      "old": "               if verdict == critic.REJECT]",
+      "new": "               if verdict]",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_report_review_yield.py::ReviewYieldTests::test_the_report_shows_what_the_review_spend_bought",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "regressions caught counted by REJECT row",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
+      "old": "f\"{100 * len(caught) / n:.1f}\"",
+      "new": "f\"{100 * sum(1 for _u, k in rejects if YIELD_REGRESSION in k) / n:.1f}\"",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_report_review_yield.py::ReviewYieldTests::test_the_report_shows_what_the_review_spend_bought",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "per hundred over the REJECTs",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
+      "old": "f\"{100 * len(caught) / n:.1f}\"",
+      "new": "f\"{100 * len(caught) / len(rejects):.1f}\"",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_report_review_yield.py::ReviewYieldTests::test_the_report_shows_what_the_review_spend_bought",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "every ledger unit counted as judged",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
+      "old": "    judged = [u for u in ledger if u[\"rounds\"]]",
+      "new": "    judged = [u for u in ledger if u[\"rounds\"] is not None]",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_report_review_yield.py::ReviewYieldTests::test_the_report_shows_what_the_review_spend_bought",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "six earlier runs",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
+      "old": "YIELD_COST_RUNS = 5",
+      "new": "YIELD_COST_RUNS = 6",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_report_review_yield.py::ReviewYieldTests::test_the_report_shows_what_the_review_spend_bought",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "one page per run removed",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
+      "old": "        latest[str(rep.get(\"run_id\"))] = rep\n    kept = ",
+      "new": "        latest[str(rep.get(\"report_id\"))] = rep\n    kept = ",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_report_review_yield.py::ReviewYieldTests::test_the_report_shows_what_the_review_spend_bought",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "NOT MEASURED pages dropped before one page per run",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
+      "old": "        latest[str(rep.get(\"run_id\"))] = rep\n    kept = ",
+      "new": "        if _states_dollars(page_dollars_per_point(rep)):\n            latest[str(rep.get(\"run_id\"))] = rep\n    kept = ",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_report_review_yield.py::ReviewYieldTests::test_the_report_shows_what_the_review_spend_bought",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a page signed at the bound taken",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
+      "old": "        if rep.get(\"run_id\") == run_id or _at(rep[\"signature\"][\"signed_at\"]) >= bound:\n            continue\n        latest[str(rep.get(\"run_id\"))] = rep",
+      "new": "        if rep.get(\"run_id\") == run_id or _at(rep[\"signature\"][\"signed_at\"]) > bound:\n            continue\n        latest[str(rep.get(\"run_id\"))] = rep",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_report_review_yield.py::ReviewYieldTests::test_the_report_shows_what_the_review_spend_bought",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "this run's own page taken",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
+      "old": "        if rep.get(\"run_id\") == run_id or _at(rep[\"signature\"][\"signed_at\"]) >= bound:\n            continue\n        latest[str(rep.get(\"run_id\"))] = rep",
+      "new": "        if _at(rep[\"signature\"][\"signed_at\"]) >= bound:\n            continue\n        latest[str(rep.get(\"run_id\"))] = rep",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_report_review_yield.py::ReviewYieldTests::test_the_report_shows_what_the_review_spend_bought",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "pages picked and ordered by report id",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
+      "old": "sorted(latest.values(), key=_signed_key)",
+      "new": "sorted(latest.values(), key=lambda r: str(r.get(\"report_id\")))",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_report_review_yield.py::ReviewYieldTests::test_the_report_shows_what_the_review_spend_bought",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "qualifier match not anchored at a clause start",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
+      "old": "_QUALIFIER.match(c.strip())",
+      "new": "_QUALIFIER.search(c.strip())",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_report_review_yield.py::ReviewYieldTests::test_the_report_shows_what_the_review_spend_bought",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "lower-bound qualifier lost",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
+      "old": "r\"(?:price table effective|a lower bound)\\b\"",
+      "new": "r\"(?:price table effective)\\b\"",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_report_review_yield.py::ReviewYieldTests::test_the_report_shows_what_the_review_spend_bought",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "this run's row read from the Dollar cost row",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
+      "old": ".get(\"value\") == \"Dollars per point\"), None)",
+      "new": ".get(\"value\") == \"Dollar cost\"), None)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_report_review_yield.py::ReviewYieldTests::test_the_report_shows_what_the_review_spend_bought",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "annex left at 1.1",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
+      "old": "EVIDENCE_SCHEMA_VERSION = \"1.2\"",
+      "new": "EVIDENCE_SCHEMA_VERSION = \"1.1\"",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_report_review_yield.py::ReviewYieldTests::test_the_report_shows_what_the_review_spend_bought",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "Issues cells out of step with verdicts",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
+      "old": "[str(r.get(\"issues\") or \"\") for r in run_rows]",
+      "new": "[str(r.get(\"issues\") or \"\") for r in reversed(run_rows)]",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_report_review_yield.py::ReviewYieldTests::test_the_report_shows_what_the_review_spend_bought",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "only N were found dropped",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
+      "old": "f\"; only {len(earlier)} were found\")",
+      "new": "\"\")",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_report_review_yield.py::ReviewYieldTests::test_a_figure_with_nothing_to_measure_says_so",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "none was found dropped",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
+      "old": "\"; none was found\" if not earlier else",
+      "new": "\"\" if not earlier else",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_report_review_yield.py::ReviewYieldTests::test_a_figure_with_nothing_to_measure_says_so",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "zeros printed for a run with no verdict row",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
+      "old": "    if judged:\n        figures.update(_yield_counts(judged, vrel))",
+      "new": "    if ledger:\n        figures.update(_yield_counts(judged or ledger[:1], vrel))",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_report_review_yield.py::ReviewYieldTests::test_a_figure_with_nothing_to_measure_says_so",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the not-measured reason emptied",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
+      "old": "_YIELD_NO_ROWS = \"no delivery verdict row was recorded in the run\"",
+      "new": "_YIELD_NO_ROWS = \"\"",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_report_review_yield.py::ReviewYieldTests::test_a_figure_with_nothing_to_measure_says_so",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "guard widened to a zero regression count",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
+      "old": "    if judged:\n        figures.update(_yield_counts(judged, vrel))",
+      "new": "    if judged and _yield_counts(judged, vrel)[\"yield_regressions_caught\"][\"value\"]:\n        figures.update(_yield_counts(judged, vrel))",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_report_review_yield.py::ReviewYieldTests::test_a_figure_with_nothing_to_measure_says_so",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "missing ledger read as a ledger with no row",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
+      "old": "_YIELD_NO_ROWS if any(u[\"rounds\"] is not None for u in ledger)",
+      "new": "_YIELD_NO_ROWS if True",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_report_review_yield.py::ReviewYieldTests::test_a_figure_with_nothing_to_measure_says_so",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "revalidate adds the section to a page filed without it",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
+      "old": "review_yield_rule=bool(_section_of(basis, \"review_yield\")),",
+      "new": "review_yield_rule=True,",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py::ReviewYieldRederivationTests::test_a_page_filed_without_the_review_yield_re_derives_without_it",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "test: US0107's legacy REJECT made an APPROVE",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_report_review_yield.py",
+      "old": "(\"US0107\", \"REJECT\", \"[new] the legacy row",
+      "new": "(\"US0107\", \"APPROVE\", \"[new] the legacy row",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_report_review_yield.py::ReviewYieldTests::test_the_report_shows_what_the_review_spend_bought",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "test: RPT0031 signed newest, so signing order equals report-id order",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_report_review_yield.py",
+      "old": "(\"RPT0031\", \"2026-09-01T10:00:00Z\"",
+      "new": "(\"RPT0031\", \"2026-09-07T11:00:00Z\"",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_report_review_yield.py::ReviewYieldTests::test_the_report_shows_what_the_review_spend_bought",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

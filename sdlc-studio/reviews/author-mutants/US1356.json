@@ -1,0 +1,124 @@
+{
+  "unit": "US1356",
+  "digest": "cc3a8b0251168906 at fb8cdcad8719",
+  "report": "sdlc-studio/.local/lane/landed/agent-a6591efe769b46330/US1356-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "shipped qa card says a [gap] blocks",
+      "file": ".claude/skills/sdlc-studio/templates/personas/amigos/qa.md",
+      "old": "unit, and never blocks.",
+      "new": "unit, and blocks.",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lean_seats.py::SeatCardBlockingTests::test_each_shipped_seat_card_says_what_blocks",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "shipped engineering card drops the word behaviour",
+      "file": ".claude/skills/sdlc-studio/templates/personas/amigos/engineering.md",
+      "old": "`[new]` behaviour defect blocks",
+      "new": "`[new]` defect blocks",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lean_seats.py::SeatCardBlockingTests::test_each_shipped_seat_card_says_what_blocks",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "shipped product card splits the rule across two bullets",
+      "file": ".claude/skills/sdlc-studio/templates/personas/amigos/product.md",
+      "old": "defect blocks; a\n  test-thoroughness",
+      "new": "defect blocks.\n- A\n  test-thoroughness",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lean_seats.py::SeatCardBlockingTests::test_each_shipped_seat_card_says_what_blocks",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "shipped qa card states the rule twice",
+      "file": ".claude/skills/sdlc-studio/templates/personas/amigos/qa.md",
+      "old": "## Pushes Back When\n\n",
+      "new": "## Pushes Back When\n\n- Only a `[regression]` or a `[new]` behaviour defect blocks; a test-thoroughness or wording gap is tagged `[gap]` and never blocks.\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lean_seats.py::SeatCardBlockingTests::test_each_shipped_seat_card_says_what_blocks",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "this repository's engineering card keeps its old Lens",
+      "file": "sdlc-studio/personas/seats/engineering.md",
+      "old": "- Which findings block? Only a `[regression]` or a `[new]` behaviour defect blocks; a\n  test-thoroughness gap (a surviving mutant, an unpinned sentence or branch) or a wording\n  point in a docstring, help page or changelog fragment is tagged `[gap]`, fixed inside the\n  unit, and never blocks.\n",
+      "new": "",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lean_seats.py::SeatCardBlockingTests::test_the_repository_s_seat_cards_say_what_blocks",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "this repository's qa card moves the rule out of the review render",
+      "file": "sdlc-studio/personas/seats/qa.md",
+      "old": "## Lens *(review render)*",
+      "new": "## Lens as built *(review render)*",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lean_seats.py::SeatCardBlockingTests::test_the_repository_s_seat_cards_say_what_blocks",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "this repository's product card drops only",
+      "file": "sdlc-studio/personas/seats/product.md",
+      "old": "Only a `[regression]`",
+      "new": "A `[regression]`",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lean_seats.py::SeatCardBlockingTests::test_the_repository_s_seat_cards_say_what_blocks",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the cutter lets a bullet run into the next",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_lean_seats.py",
+      "old": "for block in re.split(r\"^- |\\n\\s*\\n\", body, flags=re.M):",
+      "new": "for block in [body]:",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lean_seats.py::SeatCardBlockingTests::test_the_rule_matcher_refuses_a_split_or_a_blocking_gap",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the cutter never cuts at a sentence end",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_lean_seats.py",
+      "old": "re.split(r\"(?<=[.?!])\\s+\", \" \".join(block.split()))",
+      "new": "[\" \".join(block.split())]",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lean_seats.py::SeatCardBlockingTests::test_the_rule_matcher_refuses_a_split_or_a_blocking_gap",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the gap matcher no longer asks for never blocks",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_lean_seats.py",
+      "old": ".*\\bnever blocks\\b\", re.I)",
+      "new": "\", re.I)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lean_seats.py::SeatCardBlockingTests::test_the_rule_matcher_refuses_a_split_or_a_blocking_gap",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the blocking matcher lets behaviour go",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_lean_seats.py",
+      "old": "behaviour defect blocks\\b\", re.I)",
+      "new": "(?:behaviour )?defect blocks\\b\", re.I)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lean_seats.py::SeatCardBlockingTests::test_the_rule_matcher_refuses_a_split_or_a_blocking_gap",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the blocking matcher takes any tag for [new]",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_lean_seats.py",
+      "old": "`\\[new\\]`",
+      "new": "`\\[[a-z-]+\\]`",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lean_seats.py::SeatCardBlockingTests::test_the_rule_matcher_refuses_a_split_or_a_blocking_gap",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the section reader keeps the render marker in the heading",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_lean_seats.py",
+      "old": "m.group(1).split(\"*\")[0].strip()",
+      "new": "m.group(1).strip()",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lean_seats.py::SeatCardBlockingTests::test_each_shipped_seat_card_says_what_blocks",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

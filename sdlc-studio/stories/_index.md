@@ -7,12 +7,12 @@
 | Status | Count |
 | --- | --- |
 | Proposed | 0 |
-| Draft | 162 |
+| Draft | 160 |
 | Ready | 0 |
 | Planned | 0 |
 | In Progress | 0 |
 | Review | 0 |
-| Done | 1010 |
+| Done | 1012 |
 | Won't Implement | 96 |
 | Deferred | 0 |
 | Superseded | 94 |
@@ -391,9 +391,9 @@
 | [US1351](US1351-critic-py-approach-panel-names-one-brief-and.md) | critic.py approach panel names one brief and one reply file per seat, and approach brief frames the unit's stakeholder persona | Done | EP0386 | 2026-11-27 | 2026-11-27 |
 | [US1352](US1352-sprint-lane-brief-relays-each-seat-s-reply.md) | sprint lane brief relays each seat's reply to the builder, and this repository seats a three-member approach panel | Done | EP0386 | 2026-11-27 | 2026-11-27 |
 | [US1353](US1353-a-seat-agent-s-spend-on-a-unit.md) | A seat agent's spend on a unit's solution review is recorded against the unit, so its tokens per unit count every seat | Done | EP0386 | 2026-11-27 | 2026-11-27 |
-| [US1354](US1354-a-review-finding-can-be-tagged-gap-a.md) | A review finding can be tagged [gap], a test or wording gap on the unit's own diff, and critic.py record refuses one marked blocking | Draft | EP0387 | 2026-11-29 | 2026-11-29 |
+| [US1354](US1354-a-review-finding-can-be-tagged-gap-a.md) | A review finding can be tagged [gap], a test or wording gap on the unit's own diff, and critic.py record refuses one marked blocking | Done | EP0387 | 2026-11-29 | 2026-11-29 |
 | [US1355](US1355-an-approve-whose-only-findings-are-gap-holds.md) | An APPROVE whose only findings are [gap] holds the unit until a commit naming it lands and its criteria pass, with no further review round | Draft | EP0387 | 2026-11-29 | 2026-11-29 |
-| [US1356](US1356-the-shipped-seat-cards-say-what-blocks-and.md) | The shipped seat cards say what blocks and what is a [gap] | Draft | EP0387 | 2026-11-29 | 2026-11-29 |
+| [US1356](US1356-the-shipped-seat-cards-say-what-blocks-and.md) | The shipped seat cards say what blocks and what is a [gap] | Done | EP0387 | 2026-11-29 | 2026-11-29 |
 | [US1357](US1357-a-re-review-brief-judges-the-repair-the.md) | A re-review brief judges the repair: the commits since the REJECT and the prior round's probes, at the light tier unless a prior blocking finding was a regression | Draft | EP0387 | 2026-11-29 | 2026-11-29 |
 | [US1358](US1358-a-high-risk-unit-s-second-seat-is.md) | A high-risk unit's second seat is owed at round one only, so a repair is re-reviewed by the seat whose REJECT stands | Draft | EP0387 | 2026-11-29 | 2026-11-29 |
 | [US1359](US1359-the-sprint-report-shows-what-the-review-spend.md) | The sprint report shows what the review spend bought: rounds per unit, rejections by kind, regressions caught per 100 units and dollars per point beside the last five signed runs | Draft | EP0387 | 2026-11-29 | 2026-11-29 |

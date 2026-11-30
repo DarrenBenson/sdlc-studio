@@ -1,0 +1,133 @@
+{
+  "unit": "BG1796",
+  "digest": "f816a017454d5d78 at 3bb79d35910f",
+  "report": "sdlc-studio/.local/lane/landed/agent-a416de6b14c8c1148/BG1796-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "Fable 5.2 output at Fable 5.1's $50",
+      "file": ".claude/skills/sdlc-studio/templates/model-prices.json",
+      "old": "\"model\": \"claude-fable-5-2\", \"input\": 8.0, \"output\": 40.0",
+      "new": "\"model\": \"claude-fable-5-2\", \"input\": 8.0, \"output\": 50.0",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_prices_anthropic_2026_11.py::AnthropicPricesTests::test_fable_and_mythos_5_2_are_priced_at_the_list",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "Mythos 5.2 one-hour write at 5.1's $20",
+      "file": ".claude/skills/sdlc-studio/templates/model-prices.json",
+      "old": "\"model\": \"claude-mythos-5-2\", \"input\": 8.0, \"output\": 40.0, \"cache_read\": 0.2, \"cache_write_5m\": 10.0, \"cache_write_1h\": 16.0",
+      "new": "\"model\": \"claude-mythos-5-2\", \"input\": 8.0, \"output\": 40.0, \"cache_read\": 0.2, \"cache_write_5m\": 10.0, \"cache_write_1h\": 20.0",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_prices_anthropic_2026_11.py::AnthropicPricesTests::test_fable_and_mythos_5_2_are_priced_at_the_list",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "Haiku threshold from 100,000 rather than over it",
+      "file": ".claude/skills/sdlc-studio/templates/model-prices.json",
+      "old": "\"from_prompt_tokens\": 100001",
+      "new": "\"from_prompt_tokens\": 100000",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_prices_anthropic_2026_11.py::AnthropicPricesTests::test_a_haiku_request_of_exactly_100k_prices_at_the_base_rate",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "Haiku long input at the base $0.10",
+      "file": ".claude/skills/sdlc-studio/templates/model-prices.json",
+      "old": "\"long_context\": {\"from_prompt_tokens\": 100001, \"input\": 0.5,",
+      "new": "\"long_context\": {\"from_prompt_tokens\": 100001, \"input\": 0.1,",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_prices_anthropic_2026_11.py::AnthropicPricesTests::test_a_haiku_request_over_100k_prices_at_the_long_rate",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the meter books every request under its model",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/run_state.py",
+      "old": "    return prices.request_id(model, token_meters.prompt_tokens(parts), table)",
+      "new": "    return model",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_prices_anthropic_2026_11.py::AnthropicPricesTests::test_a_haiku_request_over_100k_prices_at_the_long_rate",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the prompt counts input alone, not cache writes and read",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/run_state.py",
+      "old": "token_meters.prompt_tokens(parts)",
+      "new": "parts['input']",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_prices_anthropic_2026_11.py::AnthropicPricesTests::test_a_haiku_request_over_100k_prices_at_the_long_rate",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "no booking table, so nothing is booked per request",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/run_state.py",
+      "old": "    return _shipped_table(str(path), st.st_mtime_ns, st.st_size)",
+      "new": "    return None",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_prices_anthropic_2026_11.py::AnthropicPricesTests::test_a_haiku_request_over_100k_prices_at_the_long_rate",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the long id is not named at zero",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/run_state.py",
+      "old": "        if long is not None and model not in totals:\n            by_model.setdefault(long.model, _zero())",
+      "new": "        if long is not None and model not in totals:\n            pass",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_prices_anthropic_2026_11.py::AnthropicPricesTests::test_a_haiku_request_of_exactly_100k_prices_at_the_base_rate",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the long id named even beside a no-id total",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/run_state.py",
+      "old": "        if long is not None and model not in totals:",
+      "new": "        if long is not None:",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_prices_anthropic_2026_11.py::AnthropicPricesTests::test_a_record_with_no_message_id_is_a_total_and_keeps_its_lower_bound",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "test: the memo test never makes the memo's folder",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_prices_anthropic_2026_11.py",
+      "old": "        (self.root / \"sdlc-studio\").mkdir()\n",
+      "new": "",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_prices_anthropic_2026_11.py::AnthropicPricesTests::test_the_memo_reading_books_each_request_as_the_whole_read_does",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "test fixture: the long request moved to exactly 100,000",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_prices_anthropic_2026_11.py",
+      "old": "\"cache_write_1h\": 10_000, \"cache_read\": 100_000}",
+      "new": "\"cache_write_1h\": 10_000, \"cache_read\": 50_000}",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_prices_anthropic_2026_11.py::AnthropicPricesTests::test_a_haiku_request_over_100k_prices_at_the_long_rate",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "test fixture: the short request moved over 100,000",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_prices_anthropic_2026_11.py",
+      "old": "\"cache_write_1h\": 1_000, \"cache_read\": 40_000}",
+      "new": "\"cache_write_1h\": 1_000, \"cache_read\": 140_000}",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_prices_anthropic_2026_11.py::AnthropicPricesTests::test_a_haiku_request_over_100k_prices_at_the_long_rate",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "test constant: the long input rate typed as the base",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_prices_anthropic_2026_11.py",
+      "old": "HAIKU_LONG = {\"input\": 0.5,",
+      "new": "HAIKU_LONG = {\"input\": 0.1,",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_prices_anthropic_2026_11.py::AnthropicPricesTests::test_a_haiku_request_over_100k_prices_at_the_long_rate",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "test constant: the 5.2 list typed as 5.1's",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_prices_anthropic_2026_11.py",
+      "old": "LIST_5_2 = {\"input\": 8.0, \"output\": 40.0,",
+      "new": "LIST_5_2 = {\"input\": 10.0, \"output\": 50.0,",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_prices_anthropic_2026_11.py::AnthropicPricesTests::test_fable_and_mythos_5_2_are_priced_at_the_list",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

@@ -1,0 +1,133 @@
+{
+  "unit": "US1361",
+  "digest": "2acd744b0454213a at b6966ff36c68",
+  "report": "sdlc-studio/.local/lane/landed/agent-aa5a2a9c7f3c2db52/US1361-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "the builder template's cache key dropped",
+      "file": ".claude/skills/sdlc-studio/templates/agents/sdlc-builder.md",
+      "old": "experimental:\n  cacheTtl: 1h\n",
+      "new": "",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_agent_definitions.py::AgentDefinitionTests::test_the_builder_keeps_its_cache_for_an_hour_and_the_reviewer_does_not",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the builder template's cache set to 5m",
+      "file": ".claude/skills/sdlc-studio/templates/agents/sdlc-builder.md",
+      "old": "  cacheTtl: 1h\n",
+      "new": "  cacheTtl: 5m\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_agent_definitions.py::AgentDefinitionTests::test_the_builder_keeps_its_cache_for_an_hour_and_the_reviewer_does_not",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the builder template's cache key moved to the top level",
+      "file": ".claude/skills/sdlc-studio/templates/agents/sdlc-builder.md",
+      "old": "experimental:\n  cacheTtl: 1h\n",
+      "new": "cacheTtl: 1h\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_agent_definitions.py::AgentDefinitionTests::test_the_builder_keeps_its_cache_for_an_hour_and_the_reviewer_does_not",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the seeded builder's cache key dropped from the template init reads",
+      "file": ".claude/skills/sdlc-studio/templates/agents/sdlc-builder.md",
+      "old": "experimental:\n  cacheTtl: 1h\n",
+      "new": "",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_agent_definitions.py::AgentDefinitionTests::test_init_seeds_the_builder_s_one_hour_cache",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "this repository's builder copy left without the key",
+      "file": ".claude/agents/sdlc-builder.md",
+      "old": "experimental:\n  cacheTtl: 1h\n",
+      "new": "",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_agent_definitions.py::AgentDefinitionTests::test_init_seeds_the_builder_s_one_hour_cache",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the Build step's builder reason dropped",
+      "file": ".claude/skills/sdlc-studio/reference-sprint.md",
+      "old": ", so a repair resumed within the hour reads its context instead of writing it again",
+      "new": "",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_agent_definitions.py::AgentDefinitionTests::test_the_build_step_says_why_builders_cache_for_an_hour",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the Build step's reviewer reason dropped",
+      "file": ".claude/skills/sdlc-studio/reference-sprint.md",
+      "old": ", because a round-two resume usually comes later than an hour and a one-hour write costs 1.6 times a five-minute one",
+      "new": "",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_agent_definitions.py::AgentDefinitionTests::test_the_build_step_says_why_builders_cache_for_an_hour",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the write-cost ratio misstated",
+      "file": ".claude/skills/sdlc-studio/reference-sprint.md",
+      "old": "costs 1.6 times",
+      "new": "costs 2 times",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_agent_definitions.py::AgentDefinitionTests::test_the_build_step_says_why_builders_cache_for_an_hour",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the version misstated",
+      "file": ".claude/skills/sdlc-studio/reference-sprint.md",
+      "old": "Claude Code 2.1.248 or later",
+      "new": "Claude Code 2.1.242 or later",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_agent_definitions.py::AgentDefinitionTests::test_the_build_step_says_why_builders_cache_for_an_hour",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the usage-credit limit dropped",
+      "file": ".claude/skills/sdlc-studio/reference-sprint.md",
+      "old": " and is ignored while a subscription draws on usage credits",
+      "new": "",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_agent_definitions.py::AgentDefinitionTests::test_the_build_step_says_why_builders_cache_for_an_hour",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "one override's name dropped",
+      "file": ".claude/skills/sdlc-studio/reference-sprint.md",
+      "old": "`subagentPromptCacheTtl` or ",
+      "new": "",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_agent_definitions.py::AgentDefinitionTests::test_the_build_step_says_why_builders_cache_for_an_hour",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the test's frontmatter reader back to the flat key: value split",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_agent_definitions.py",
+      "old": "    return yaml.safe_load(m.group(1)) or {}\n",
+      "new": "    return dict(line.split(\":\", 1) for line in m.group(1).splitlines() if \":\" in line)\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_agent_definitions.py::AgentDefinitionTests::test_the_builder_keeps_its_cache_for_an_hour_and_the_reviewer_does_not",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the test's cache_ttl also reading a top-level cacheTtl",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_agent_definitions.py",
+      "old": "experimental.get(\"cacheTtl\") if isinstance(experimental, dict) else None",
+      "new": "experimental.get(\"cacheTtl\") if isinstance(experimental, dict) else meta.get(\"cacheTtl\")",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_agent_definitions.py::AgentDefinitionTests::test_the_builder_keeps_its_cache_for_an_hour_and_the_reviewer_does_not",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the test's Build-step passage taken from the Review step instead",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_agent_definitions.py",
+      "old": "passage(*SPAWN_SITES[\"reference-sprint.md Build step\"])",
+      "new": "passage(*SPAWN_SITES[\"reference-sprint.md Review step\"])",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_agent_definitions.py::AgentDefinitionTests::test_the_build_step_says_why_builders_cache_for_an_hour",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

@@ -1,0 +1,151 @@
+{
+  "unit": "BG1797",
+  "digest": "5e6567c6569f82b7 at 86411c3a756e",
+  "report": "sdlc-studio/.local/lane/landed/agent-adf6a98392a176957/BG1797-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "the landing reads the legacy note only",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/lanes.py",
+      "old": "    return folder if folder.is_file() else lane_top / HAND_IN / name",
+      "new": "    return lane_top / HAND_IN / name",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_approach_note_survives_worktree.py::ApproachNoteSurvivesTests::test_the_landing_reads_the_note_from_the_hand_in_place",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the legacy note is read first",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/lanes.py",
+      "old": "    return folder if folder.is_file() else lane_top / HAND_IN / name",
+      "new": "    return lane_top / HAND_IN / name if (lane_top / HAND_IN / name).is_file() else folder",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_approach_note_survives_worktree.py::ApproachNoteSurvivesTests::test_the_landing_reads_the_note_from_the_hand_in_place",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the folder prefix loses its trailing slash",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/lanes.py",
+      "old": "    folder = APPROACH_HAND_IN.as_posix() + \"/\"",
+      "new": "    folder = APPROACH_HAND_IN.as_posix()",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_approach_note_survives_worktree.py::ApproachNoteSurvivesTests::test_the_landing_reads_the_note_from_the_hand_in_place",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a staged folder path is not refused",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/lanes.py",
+      "old": "        if staged:",
+      "new": "        if False and staged:",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_approach_note_survives_worktree.py::ApproachNoteSurvivesTests::test_the_landing_reads_the_note_from_the_hand_in_place",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the clear checks presence, not bytes",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/lanes.py",
+      "old": "        if not copy.is_file() or copy.read_bytes() != path.read_bytes():",
+      "new": "        if not copy.is_file():",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_approach_note_survives_worktree.py::ApproachNoteSurvivesTests::test_the_landing_reads_the_note_from_the_hand_in_place",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the clear deletes without checking",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/lanes.py",
+      "old": "        if not copy.is_file() or copy.read_bytes() != path.read_bytes():",
+      "new": "        if False:",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_approach_note_survives_worktree.py::ApproachNoteSurvivesTests::test_the_landing_reads_the_note_from_the_hand_in_place",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the folder is kept top level only",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/lanes.py",
+      "old": "            shutil.copytree(lane.top / APPROACH_HAND_IN, keep / APPROACH_HAND_IN)",
+      "new": "            (keep / APPROACH_HAND_IN).mkdir(); [shutil.copy2(f, keep / APPROACH_HAND_IN / f.name) for f in (lane.top / APPROACH_HAND_IN).iterdir() if f.is_file()]",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_approach_note_survives_worktree.py::ApproachNoteSurvivesTests::test_the_landing_reads_the_note_from_the_hand_in_place",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the judged note is not kept beside the hand-in",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/lanes.py",
+      "old": "                shutil.copy2(note, keep / note.name)",
+      "new": "                pass",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_approach_note_survives_worktree.py::ApproachNoteSurvivesTests::test_the_landing_reads_the_note_from_the_hand_in_place",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the no-note refusal does not name the folder",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/lanes.py",
+      "old": "its lane holds no approach note at {folder} (nor at \"",
+      "new": "its lane holds no approach note at {note} (nor at \"",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_approach_note_survives_worktree.py::ApproachNoteSurvivesTests::test_the_landing_reads_the_note_from_the_hand_in_place",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a repair restores the note to the legacy path",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/lanes.py",
+      "old": "        shutil.copyfile(kept, path / APPROACH_HAND_IN / name)",
+      "new": "        (path / HAND_IN).mkdir(parents=True, exist_ok=True); shutil.copyfile(kept, path / HAND_IN / name)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_solution_review_land.py::SolutionReviewLandTests::test_a_repair_s_recreated_worktree_holds_the_kept_note",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a worktree lane's brief keeps the legacy place",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "    place = LANE_HAND_IN if main_checkout else lanes.APPROACH_HAND_IN.as_posix()",
+      "new": "    place = LANE_HAND_IN",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_approach_note_survives_worktree.py::ApproachNoteSurvivesTests::test_the_brief_names_a_hand_in_place_that_keeps_the_worktree",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a home lane's brief is given the folder",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "    place = LANE_HAND_IN if main_checkout else lanes.APPROACH_HAND_IN.as_posix()",
+      "new": "    place = lanes.APPROACH_HAND_IN.as_posix()",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_approach_note_survives_worktree.py::ApproachNoteSurvivesTests::test_the_brief_names_a_hand_in_place_that_keeps_the_worktree",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the one-seat hold drops the keep sentence",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "            f\"nothing, and hand back HANDOFF.{keep}\")",
+      "new": "            f\"nothing, and hand back HANDOFF.\")",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_approach_note_survives_worktree.py::ApproachNoteSurvivesTests::test_the_brief_names_a_hand_in_place_that_keeps_the_worktree",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the panel hold drops the keep sentence",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "            f\"approach awaits review, stage nothing, and hand back HANDOFF.{keep}\")",
+      "new": "            f\"approach awaits review, stage nothing, and hand back HANDOFF.\")",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_approach_note_survives_worktree.py::ApproachNoteSurvivesTests::test_the_brief_names_a_hand_in_place_that_keeps_the_worktree",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the hand-in list keeps the legacy note path",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "             *([f\"    {approach} - the approach note, \"",
+      "new": "             *([f\"    {LANE_HAND_IN}/{uid}-approach.md - the approach note, \"",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_approach_note_survives_worktree.py::ApproachNoteSurvivesTests::test_the_brief_names_a_hand_in_place_that_keeps_the_worktree",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "HANDOFF.md is put under the legacy folder",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "    return (f\"{folder}/{LANE_HAND_OFF}\",\n",
+      "new": "    return (f\"{LANE_HAND_IN}/{LANE_HAND_OFF}\",\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_approach_note_survives_worktree.py::ApproachNoteSurvivesTests::test_the_brief_names_a_hand_in_place_that_keeps_the_worktree",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}
