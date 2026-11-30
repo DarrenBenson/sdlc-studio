@@ -1,0 +1,322 @@
+{
+  "unit": "US1354",
+  "digest": "3e1351e85c837fca at 2691ce126a7e",
+  "report": "sdlc-studio/.local/lane/landed/agent-a17ad20c72e724c0a/US1354-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "gap out of _ORIGIN_TAG",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "    r\"^\\s*(?:BLOCKING\\s*:\\s*)?\\[\\s*(regression|new|pre[- ]existing|gap)\\s*\\]\\s*(.*)$\",\n",
+      "new": "    r\"^\\s*(?:BLOCKING\\s*:\\s*)?\\[\\s*(regression|new|pre[- ]existing)\\s*\\]\\s*(.*)$\",\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_critic_review_gap_tag.py::GapTagTests::test_a_gap_finding_is_recorded_and_never_blocks",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a gap given origin pre-existing",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "            out.append({\"origin\": ORIGIN_NEW, \"kind\": KIND_GAP, \"text\": m.group(2).strip()})\n",
+      "new": "            out.append({\"origin\": ORIGIN_PRE_EXISTING, \"kind\": KIND_GAP, \"text\": m.group(2).strip()})\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_critic_review_gap_tag.py::GapTagTests::test_a_gap_finding_is_recorded_and_never_blocks",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the gap tag compared before it is folded",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "        if m and m.group(1).lower() == KIND_GAP:\n",
+      "new": "        if m and m.group(1) == KIND_GAP:\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_critic_review_gap_tag.py::GapTagTests::test_a_gap_finding_is_recorded_and_never_blocks",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the gap exclusion cut from blocking_findings",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "            if f[\"origin\"] in (ORIGIN_REGRESSION, ORIGIN_NEW) and f.get(\"kind\") != KIND_GAP]\n",
+      "new": "            if f[\"origin\"] in (ORIGIN_REGRESSION, ORIGIN_NEW)]\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_critic_review_gap_tag.py::GapTagTests::test_a_gap_finding_is_recorded_and_never_blocks",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the blocking-gap refusal firing on any gap",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "        if m and _BLOCKING_LABEL.match(item) and m.group(1).lower() == KIND_GAP:\n",
+      "new": "        if m and m.group(1).lower() == KIND_GAP:\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_critic_review_gap_tag.py::GapTagTests::test_a_gap_finding_is_recorded_and_never_blocks",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the blocking-gap refusal removed",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "    if gaps := blocking_gap_findings(args.issues):\n",
+      "new": "    if gaps := []:\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_critic_review_gap_tag.py::GapTagTests::test_a_blocking_gap_is_refused_and_a_blocking_new_is_recorded",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the refusal's only-[regression]-and-[new] clause cut",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "        print(\"record refused: a [gap] never blocks, and only [regression] and [new] can:\\n\"\n",
+      "new": "        print(\"record refused: a [gap] never blocks:\\n\"\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_critic_review_gap_tag.py::GapTagTests::test_a_blocking_gap_is_refused_and_a_blocking_new_is_recorded",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the refusal's retag remedy cut",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "              \"retag the ISSUES finding [new]: a BLOCKING item takes the tag of the ISSUES \"\n",
+      "new": "              \"retag it [new]: a BLOCKING item takes the tag of the ISSUES \"\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_critic_review_gap_tag.py::GapTagTests::test_a_blocking_gap_is_refused_and_a_blocking_new_is_recorded",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a gap matched in any cell holding a BLOCKING label",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "        if m and _BLOCKING_LABEL.match(item) and m.group(1).lower() == KIND_GAP:\n",
+      "new": "        if m and _BLOCKING_LABEL.search(issues or \"\") and m.group(1).lower() == KIND_GAP:\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_critic_review_gap_tag.py::GapTagTests::test_a_blocking_gap_is_refused_and_a_blocking_new_is_recorded",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the gap tag found anywhere in a blocking item",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "        if m and _BLOCKING_LABEL.match(item) and m.group(1).lower() == KIND_GAP:\n",
+      "new": "        if _BLOCKING_LABEL.match(item) and \"[gap]\" in item.lower():\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_critic_review_gap_tag.py::GapTagTests::test_a_blocking_gap_is_refused_and_a_blocking_new_is_recorded",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a blocking [new] matched as a gap",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "        if m and _BLOCKING_LABEL.match(item) and m.group(1).lower() == KIND_GAP:\n",
+      "new": "        if m and _BLOCKING_LABEL.match(item) and m.group(1).lower() in (KIND_GAP, ORIGIN_NEW):\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_critic_review_gap_tag.py::GapTagTests::test_a_blocking_gap_is_refused_and_a_blocking_new_is_recorded",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the blocking-gap refusal skipped under the dry run",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "    if gaps := blocking_gap_findings(args.issues):\n",
+      "new": "    if not getattr(args, \"dry_run\", False) and (gaps := blocking_gap_findings(args.issues)):\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_critic_record_shapes.py::RecordDryRunTests::test_a_verdict_record_would_refuse_is_refused_by_the_dry_run",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the gap-only REJECT refusal removed",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "    if (str(args.verdict).upper() == REJECT and not blocking_findings(args.issues)\n",
+      "new": "    if (False and not blocking_findings(args.issues)\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_critic_review_gap_tag.py::GapTagTests::test_a_gap_only_reject_is_refused_from_a_verdict_file",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the gap-only refusal requiring every finding to be a gap",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "    if (str(args.verdict).upper() == REJECT and not blocking_findings(args.issues)\n",
+      "new": "    if (str(args.verdict).upper() == REJECT and all(f.get(\"kind\") == KIND_GAP for f in parse_findings(args.issues))\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_critic_review_gap_tag.py::GapTagTests::test_a_gap_only_reject_is_refused_from_a_verdict_file",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the gap-only refusal firing beside a [new]",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "    if (str(args.verdict).upper() == REJECT and not blocking_findings(args.issues)\n",
+      "new": "    if (str(args.verdict).upper() == REJECT and True\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_critic_record_shapes.py::RecordDryRunTests::test_a_reject_with_a_gap_beside_a_new_passes_the_dry_run",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the contract's [gap] line deleted",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "          [gap]          a test-thoroughness gap in this diff where the code does what its\n",
+      "new": "          a test-thoroughness gap in this diff where the code does what its\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_critic_review_gap_tag.py::GapTagTests::test_the_brief_contract_names_gap_and_what_blocks",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "'or a wording point in' cut",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "                         or a wording point in a docstring, help page or changelog fragment -\n",
+      "new": "                         in a docstring, help page or changelog fragment -\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_critic_review_gap_tag.py::GapTagTests::test_the_brief_contract_names_gap_and_what_blocks",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "'behaviour' cut from the [new] line",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "          [new]          this diff introduced a behaviour defect that did not exist\n",
+      "new": "          [new]          this diff introduced a defect that did not exist\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_critic_review_gap_tag.py::GapTagTests::test_the_brief_contract_names_gap_and_what_blocks",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "'never holds the gate' cut",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "                         the builder fixes it inside the unit, and it never holds the gate,\n",
+      "new": "                         the builder fixes it inside the unit,\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_critic_review_gap_tag.py::GapTagTests::test_the_brief_contract_names_gap_and_what_blocks",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the APPROVE clause cut",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "                         so a review whose only findings are [gap]s returns VERDICT: APPROVE\n",
+      "new": "                         so a review whose only findings are [gap]s returns\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_critic_review_gap_tag.py::GapTagTests::test_the_brief_contract_names_gap_and_what_blocks",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "[gap] dropped from the splitting sentence",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "a new finding, and so does\n        a [gap], so write",
+      "new": "a new finding, so\n        write",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_critic_review_gap_tag.py::GapTagTests::test_the_brief_contract_names_gap_and_what_blocks",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the BLOCKING clause cut",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "          findings can block, never a [gap]. Each item quotes the start of its ISSUES finding\n",
+      "new": "          Each item quotes the start of its ISSUES finding\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_critic_review_gap_tag.py::GapTagTests::test_the_brief_contract_names_gap_and_what_blocks",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the APPROVE clause wrapped to open a line with VERDICT:",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "                         so a review whose only findings are [gap]s returns VERDICT: APPROVE\n",
+      "new": "                         so a review whose only findings are [gap]s returns\nVERDICT: APPROVE\n\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_critic_review_gap_tag.py::GapTagTests::test_the_brief_contract_names_gap_and_what_blocks",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "gap out of _FINDING_START",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "    r\"\\[\\s*(?:regression|new|pre[- ]existing|gap)\\s*\\]\", re.IGNORECASE)\n",
+      "new": "    r\"\\[\\s*(?:regression|new|pre[- ]existing)\\s*\\]\", re.IGNORECASE)\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_critic_record_shapes.py::GapShapeTests::test_a_gap_on_the_next_line_after_an_open_bracket_is_its_own_finding",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "gap out of _ANY_ORIGIN_TAG",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "_ANY_ORIGIN_TAG = re.compile(r\"\\[\\s*(?:regression|new|pre[- ]existing|gap)\\s*\\]\",\n",
+      "new": "_ANY_ORIGIN_TAG = re.compile(r\"\\[\\s*(?:regression|new|pre[- ]existing)\\s*\\]\",\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_critic_record_shapes.py::GapShapeTests::test_a_gap_after_blocking_none_is_refused_not_kept_as_a_remark",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the drift key rendering a gap as [new]",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "    return [(f\"[{f.get('kind') or f['origin']}] \" if f[\"origin\"] else \"\")\n",
+      "new": "    return [(f\"[{f['origin']}] \" if f[\"origin\"] else \"\")\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_critic_record_shapes.py::GapShapeTests::test_the_drift_key_keeps_a_gap_apart_from_a_new",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the unclassified refusal's [gap] line cut",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "              \"    [gap]          a test or wording gap on this diff - the builder fixes it \"\n",
+      "new": "              \"    a test or wording gap on this diff - the builder fixes it \"\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_critic_record_shapes.py::RecordDryRunTests::test_a_verdict_record_would_refuse_is_refused_by_the_dry_run",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the --issues help's [gap] cut",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "                   help=\"the findings, separated by ';', each tagged with what this unit's \"\n                        \"diff did: [regression], [new] or [pre-existing], or [gap] for a test \"\n                        \"or wording gap on it; an untagged finding is refused, and only \"\n                        \"[regression] and [new] block, never a [gap]. Write \\\\; to keep a \"\n                        \"",
+      "new": "                   help=\"the findings, separated by ';', each tagged with what this unit's \"\n                        \"diff did: [regression], [new] or [pre-existing]; an untagged finding is refused, and only \"\n                        \"[regression] and [new] block. Write \\\\; to keep a \"\n                        \"",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_critic_record_shapes.py::RecordDryRunTests::test_a_reject_with_a_gap_beside_a_new_passes_the_dry_run",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "reconcile's gap skip removed",
+      "file": ".claude/skills/sdlc-studio/scripts/reconcile.py",
+      "old": "                        in (\"pre-existing\", critic.KIND_GAP))):\n",
+      "new": "                        in (\"pre-existing\",))):\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_critic_review_gap_tag.py::GapHistoryTests::test_a_brief_history_lists_no_gap_among_blocking_defects",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "TEST: AC1's APPROVE marks its gap blocking",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_critic_review_gap_tag.py",
+      "old": "                                 \"BLOCKING: none\\n\", \"approve.txt\")\n",
+      "new": "                                 \"BLOCKING: the docstring\\n\", \"approve.txt\")\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_critic_review_gap_tag.py::GapTagTests::test_a_gap_finding_is_recorded_and_never_blocks",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "TEST: AC2 case h tagged [gap], not [new]",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_critic_review_gap_tag.py",
+      "old": "            \"h: the same file tagged [new]\": (f\"[new] {FINDING}\", QUOTE, [FINDING]),\n",
+      "new": "            \"h: the same file tagged [new]\": (f\"[gap] {FINDING}\", QUOTE, [FINDING]),\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_critic_review_gap_tag.py::GapTagTests::test_a_blocking_gap_is_refused_and_a_blocking_new_is_recorded",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "TEST: AC3's slicer cut at a tag inside a line",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_critic_review_gap_tag.py",
+      "old": "                if out_lines and (head.startswith(TAGS) or head.startswith((\"e.g.\", \"BLOCKING:\"))):\n",
+      "new": "                if out_lines and (any(t in head for t in TAGS) or head.startswith((\"e.g.\", \"BLOCKING:\"))):\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_critic_review_gap_tag.py::GapTagTests::test_the_brief_contract_names_gap_and_what_blocks",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "TEST: the history row's gap tagged [new]",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_critic_review_gap_tag.py",
+      "old": "                         \"issues\": f\"BLOCKING: [new] the widget returns 2; {tag} the docstring \"\n",
+      "new": "                         \"issues\": f\"BLOCKING: [new] the widget returns 2; [new] the docstring \"\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_critic_review_gap_tag.py::GapHistoryTests::test_a_brief_history_lists_no_gap_among_blocking_defects",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "TEST: the positive control carries only a gap",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_critic_record_shapes.py",
+      "old": "        r = self._record(\"--verdict\", \"reject\", \"--issues\", \"[new] w is wrong; [gap] w has no test\",\n",
+      "new": "        r = self._record(\"--verdict\", \"reject\", \"--issues\", \"[gap] w has no test\",\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_critic_record_shapes.py::RecordDryRunTests::test_a_reject_with_a_gap_beside_a_new_passes_the_dry_run",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "TEST: the gap-only file approves rather than rejects",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_critic_review_gap_tag.py",
+      "old": "        r = _record_file(root, fp, f\"VERDICT: REJECT\\nISSUES: {issues}\\nBLOCKING: none\\n\",\n",
+      "new": "        r = _record_file(root, fp, f\"VERDICT: APPROVE\\nISSUES: {issues}\\nBLOCKING: none\\n\",\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_critic_review_gap_tag.py::GapTagTests::test_a_gap_only_reject_is_refused_from_a_verdict_file",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

@@ -6,9 +6,9 @@
 
 | Status | Count |
 | --- | --- |
-| Open | 52 |
+| Open | 51 |
 | In Progress | 0 |
-| Fixed | 1275 |
+| Fixed | 1276 |
 | Verified | 0 |
 | Closed | 88 |
 | Won't Fix | 324 |
@@ -870,7 +870,7 @@
 | [BG1792](BG1792-two-watchdog-tests-in-test-lane-land-commit.md) | Two watchdog tests in `test_lane_land_commit_timeout_group` kill the lane once the hook has started, before the watchdog is armed, so under load the watchdog never fires and they read red | Fixed | Low | 2026-11-29 | 2026-11-29 |
 | [BG1793](BG1793-lib-lanes-py-bounded-arms-its-watchdog-only.md) | lib/lanes.py `_bounded` arms its watchdog only after Popen returns, so a lane process that dies between the two leaves the command it started running | Open | Low | 2026-11-29 | 2026-11-29 |
 | [BG1794](BG1794-ci-run-46224468480-is-red-on-claude-skills.md) | CI run 46224468480 is red on `.claude/skills/sdlc-studio/scripts/tests/test_critic_verdict_provenance.py`::VerdictProvenanceTests::`test_a_same_project_reviewer_resolves_from_its_own_folder` | Fixed | High | 2026-11-29 | 2026-11-29 |
-| [BG1795](BG1795-the-run-meter-misses-the-transcripts-of-agents.md) | The run meter misses the transcripts of agents a Workflow spawns | Open | Low | 2026-11-29 | 2026-11-29 |
+| [BG1795](BG1795-the-run-meter-misses-the-transcripts-of-agents.md) | The run meter misses the transcripts of agents a Workflow spawns | Fixed | Low | 2026-11-29 | 2026-11-29 |
 | [BG1796](BG1796-the-shipped-price-table-lacks-claude-fable-5.md) | The shipped price table lacks Claude Fable 5.2 and Mythos 5.2, and Haiku 5.5's price for prompts over 100,000 tokens | Open | Low | 2026-11-29 | 2026-11-29 |
 | [BG1797](BG1797-an-approach-first-builder-in-a-harness-worktree.md) | An approach-first builder in a harness worktree loses its note when the harness removes the unchanged worktree | Open | Low | 2026-11-30 | 2026-11-30 |
 

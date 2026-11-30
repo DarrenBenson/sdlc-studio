@@ -1,6 +1,6 @@
 # BG1795: The run meter misses the transcripts of agents a Workflow spawns
 
-> **Status:** Open
+> **Status:** Fixed
 > **Severity:** Low
 > **Points:** 2
 > **Affects:** .claude/skills/sdlc-studio/scripts/lib/run_state.py, .claude/skills/sdlc-studio/scripts/lib/cost_anatomy.py, .claude/skills/sdlc-studio/scripts/lib/verdict_provenance.py, .claude/skills/sdlc-studio/scripts/tests/test_meter_workflow_agents.py, changelog.d/, .claude/skills/sdlc-studio/scripts/tests/test_run_state.py, .claude/skills/sdlc-studio/scripts/tests/test_cost_anatomy.py
@@ -51,6 +51,7 @@ shaped like a real session folder, which is the fix BG1795 lands.
   and a fixture holding only the flat transcript reads exactly as it does at HEAD
 - **Fails on:** HEAD, which counts a1 and not a2
 - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_meter_workflow_agents.py::WorkflowAgentTests::test_the_meter_reads_a_workflow_agent
+- **Verified:** yes (2026-11-30)
 - **Caller:** `sprint.py report`, whose actuals come from `run_state.session_tokens`
 
 ### AC2: the cost anatomy and verdict provenance read it too
@@ -62,6 +63,7 @@ shaped like a real session folder, which is the fix BG1795 lands.
   equals the meter's, and the provenance lookup finds a2's transcript
 - **Fails on:** HEAD, whose anatomy omits a2 and whose lookup finds nothing for it
 - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_meter_workflow_agents.py::WorkflowAgentTests::test_the_anatomy_and_provenance_read_a_workflow_agent
+- **Verified:** yes (2026-11-30)
 - **Caller:** `sprint.py cost --anatomy`, and `critic.py`, which reads verdict provenance
 
 ## Revision History
