@@ -47,8 +47,18 @@ D0545.
   under D0639). `gate.py --release` was green and recorded, CI was green and `tag-check` passed
   there. The tag push's release boundary was green, and the release workflow published the tar.gz
   and zip with their checksums. The site deploy is the operator's.
-- **Handed over, none stop-ship:** BG1786 and BG1787 (Low), and CR0758, whose placement is the
-  operator's to rule. RFC0069's index row waits on the operator's ruling on it.
+- **Handed over, none stop-ship:** BG1786 and BG1787 (Low). CR0758 joins v6.5.1 as US1362
+  (D0664), and RFC0069 is Accepted (D0663).
+- **Next: the v6.5.1 fast follow, in a fresh session** (D0658 to D0666). EP0387 holds eleven
+  units and 34 points: US1354 to US1359, US1361, US1362, BG1795, BG1796 and the cut US1360,
+  planned with `sprint plan --worklist` in four waves. They build RFC0070's options A, C and D
+  (D0659), the builder's one-hour prompt cache (D0663), the irreversible-action change (D0664)
+  and the meter and price-table fixes (D0660). The orchestrator plans, builds, signs with
+  `sprint sign --delegated --decision D0661` and tags v6.5.1 once D0639's readiness holds, never
+  with `--no-verify`. Expected cost: $5.20 to $5.90 a point, against run 28's $6.75 (D0665).
+- **Then v6.6, back to $3 a point** (D0666): fewer orchestrator turns first, starting from why
+  CR0672's `sprint drive` went unused, with regressions caught per 100 units no lower than in
+  runs 21 to 26.
 - **The 49 open Lows** are triaged to v6.6 and listed by id on `docs/known-issues.md`: the 48
   at the cut and BG1793, the watchdog-arming window BG1792's review found in `lib/lanes.py`.
 
