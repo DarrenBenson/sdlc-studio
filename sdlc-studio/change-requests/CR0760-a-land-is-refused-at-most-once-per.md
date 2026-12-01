@@ -1,6 +1,7 @@
 # CR-0760: A land is refused at most once per cause: the builder brief states what the land and commit gates will check, and a builder can run the commit's own selection before hand-back
 
-> **Status:** Proposed
+> **Status:** In Progress
+> **Decomposed-into:** EP0388
 > **Priority:** High
 > **Type:** Improvement
 > **Size:** M

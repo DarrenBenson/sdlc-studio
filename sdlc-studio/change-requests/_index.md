@@ -6,9 +6,9 @@
 
 | Status | Count |
 | --- | --- |
-| Proposed | 3 |
+| Proposed | 1 |
 | Approved | 0 |
-| In Progress | 75 |
+| In Progress | 77 |
 | Complete | 573 |
 | Rejected | 36 |
 | Deferred | 8 |
@@ -171,8 +171,8 @@
 | [CR-0757](CR0757-a-subagent-carries-exactly-one-persona-and-a.md) | A subagent carries exactly one persona, and a unit's solution review is a panel with one agent per seat and its stakeholder | Complete | High | Feature | 2026-11-26 | EP0386 |
 | [CR-0758](CR0758-an-irreversible-action-waits-for-the-operator-on.md) | An irreversible action waits for the operator on its own, and the rest of an autonomous run keeps going | Complete | medium | Feature | 2026-11-27 | EP0387 |
 | [CR-0759](CR0759-the-default-review-returns-to-v6-4-s.md) | The default review returns to v6.4's level: anything heavier is opt-in and earns its place | Complete | P1 | Improvement | 2026-11-30 | US1363, EP0387 |
-| [CR-0760](CR0760-a-land-is-refused-at-most-once-per.md) | A land is refused at most once per cause: the builder brief states what the land and commit gates will check, and a builder can run the commit's own selection before hand-back | Proposed | High | Improvement | 2026-12-01 | -- |
-| [CR-0761](CR0761-a-sprint-costs-less-per-point-in-any.md) | A sprint costs less per point in any harness and with any model: builders on a cheaper tier, a fresh agent rather than a cold resume, an orchestrator handover, and a measured docs effort default | Proposed | High | Improvement | 2026-12-01 | -- |
+| [CR-0760](CR0760-a-land-is-refused-at-most-once-per.md) | A land is refused at most once per cause: the builder brief states what the land and commit gates will check, and a builder can run the commit's own selection before hand-back | In Progress | High | Improvement | 2026-12-01 | EP0388 |
+| [CR-0761](CR0761-a-sprint-costs-less-per-point-in-any.md) | A sprint costs less per point in any harness and with any model: builders on a cheaper tier, a fresh agent rather than a cold resume, an orchestrator handover, and a measured docs effort default | In Progress | High | Improvement | 2026-12-01 | EP0389 |
 
 ## Archived Releases
 

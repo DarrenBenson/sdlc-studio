@@ -1,6 +1,6 @@
 # US1279: A decision rules the high-risk trigger, and US1034, US1035, EP0284 and CR0622 are reconciled with it
 
-> **Status:** Draft
+> **Status:** Ready
 > **Risk-class:** standard
 > **Delivers:** CR0721
 > **Created:** 2026-11-17

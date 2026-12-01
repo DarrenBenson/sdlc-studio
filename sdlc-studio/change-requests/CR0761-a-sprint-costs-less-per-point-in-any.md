@@ -1,6 +1,8 @@
 # CR-0761: A sprint costs less per point in any harness and with any model: builders on a cheaper tier, a fresh agent rather than a cold resume, an orchestrator handover, and a measured docs effort default
 
-> **Status:** Proposed
+> **Status:** In Progress
+> **Unrefined:** AC5
+> **Decomposed-into:** EP0389
 > **Priority:** High
 > **Type:** Improvement
 > **Size:** L

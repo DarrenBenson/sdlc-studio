@@ -7,8 +7,8 @@
 | Status | Count |
 | --- | --- |
 | Proposed | 0 |
-| Draft | 153 |
-| Ready | 0 |
+| Draft | 151 |
+| Ready | 11 |
 | Planned | 0 |
 | In Progress | 0 |
 | Review | 0 |
@@ -17,7 +17,7 @@
 | Deferred | 0 |
 | Superseded | 94 |
 | Blocked | 0 |
-| **Total** | **1365** |
+| **Total** | **1374** |
 
 ## All Stories
 
@@ -316,11 +316,11 @@
 | [US1276](US1276-the-reap-in-the-mutation-runner-does-not.md) | The reap in the mutation runner does not raise where killpg or SIGKILL is absent | Draft | EP0358 | 2026-11-17 | 2026-11-17 |
 | [US1277](US1277-the-windows-smoke-job-runs-a-named-subset.md) | The Windows smoke job runs a named subset of the script tests and fails when one fails | Draft | EP0358 | 2026-11-17 | 2026-11-17 |
 | [US1278](US1278-the-tsd-states-the-script-tier-s-supported.md) | The TSD states the script tier's supported platforms and the id lock's limit on Windows | Draft | EP0358 | 2026-11-17 | 2026-11-17 |
-| [US1279](US1279-a-decision-rules-the-high-risk-trigger-and.md) | A decision rules the high-risk trigger, and US1034, US1035, EP0284 and CR0622 are reconciled with it | Draft | EP0359 | 2026-11-17 | 2026-11-17 |
+| [US1279](US1279-a-decision-rules-the-high-risk-trigger-and.md) | A decision rules the high-risk trigger, and US1034, US1035, EP0284 and CR0622 are reconciled with it | Ready | EP0359 | 2026-11-17 | 2026-11-17 |
 | [US1280](US1280-sprint-plan-prints-points-by-area-from-the.md) | Sprint plan prints points by area from the tags and from a path map, naming any unit whose tag disagrees | Draft | EP0360 | 2026-11-17 | 2026-11-17 |
 | [US1281](US1281-sprint-plan-reports-a-missing-maintenance-declaration-over.md) | Sprint plan reports a missing maintenance declaration over one third machinery and still exits 0 | Draft | EP0360 | 2026-11-17 | 2026-11-17 |
 | [US1282](US1282-the-sprint-report-carries-the-same-two-machinery.md) | The sprint report carries the same two machinery shares as the plan printed | Draft | EP0360 | 2026-11-17 | 2026-11-17 |
-| [US1283](US1283-rfc0060-reads-partially-superseded-and-names-d0253-d0254.md) | RFC0060 reads partially superseded and names D0253, D0254 and D0290, and D0236 is superseded in the log | Draft | EP0361 | 2026-11-17 | 2026-11-17 |
+| [US1283](US1283-rfc0060-reads-partially-superseded-and-names-d0253-d0254.md) | RFC0060 reads partially superseded and names D0253, D0254 and D0290, and D0236 is superseded in the log | Ready | EP0361 | 2026-11-17 | 2026-11-17 |
 | [US1284](US1284-adr-006-states-the-strength-of-its-five.md) | ADR-006 states the strength of its five-run evidence, names bad-plan propagation, and its instance count is tested | Draft | EP0362 | 2026-11-17 | 2026-11-17 |
 | [US1285](US1285-the-disclosure-lane-reads-a-committed-baseline-fails.md) | The disclosure lane reads a committed baseline, fails on a new finding and prints one line when nothing is new | Draft | EP0363 | 2026-11-17 | 2026-11-17 |
 | [US1286](US1286-the-disclosure-baseline-may-only-shrink-and-the.md) | The disclosure baseline may only shrink, and the TSD rows say the lane fails on a rise against it | Draft | EP0363 | 2026-11-17 | 2026-11-17 |
@@ -403,6 +403,15 @@
 | [US1363](US1363-an-approve-whose-only-findings-are-gap-s.md) | An APPROVE whose only findings are [gap]s moves the unit by default, listing the gaps as owed; the gap hold is an opt-in setting | Done | EP0387 | 2026-11-30 | 2026-11-30 |
 | [US1364](US1364-this-repository-reviews-at-the-shipped-v6-4.md) | This repository reviews at the shipped v6.4 level: approach panels off, the author self-check reported, and a second seat only for the gate files | Done | EP0387 | 2026-11-30 | 2026-11-30 |
 | [US1365](US1365-a-review-brief-replays-the-author-s-recorded.md) | A review brief replays the author's recorded mutants only when `review.mutant_replay` is on; by default it carries none, as at v6.4 | Done | EP0387 | 2026-12-01 | 2026-12-01 |
+| [US1366](US1366-sprint-lane-brief-states-the-self-check-s.md) | `sprint lane brief` states the self-check's claim-surface rules and the command that lists the commit's selected test modules | Ready | EP0388 | 2026-12-01 | 2026-12-01 |
+| [US1367](US1367-sprint-lane-land-leaves-no-tracked-file-deleted.md) | `sprint lane land` leaves no tracked file deleted at the root after it writes a self-check record | Ready | EP0388 | 2026-12-01 | 2026-12-01 |
+| [US1368](US1368-file-finding-py-refuses-a-flag-passed-field.md) | `file_finding.py` refuses a flag-passed field carrying a completed-substitution mark and accepts the same text through `--fields-file` | Ready | EP0388 | 2026-12-01 | 2026-12-01 |
+| [US1369](US1369-a-land-waits-for-or-names-a-push.md) | A land waits for, or names, a push gate holding the gate host before its commit hooks start | Ready | EP0388 | 2026-12-01 | 2026-12-01 |
+| [US1370](US1370-sprint-drive-step-commits-a-light-re-review.md) | `sprint drive step` commits a light re-review's paperwork answering a full REJECT without a refusal from the conformance lane | Ready | EP0388 | 2026-12-01 | 2026-12-01 |
+| [US1371](US1371-sprint-cost-anatomy-and-sprint-report-name-reviewer.md) | `sprint cost --anatomy` and `sprint report` name reviewer agents as reviewers and show spend by role and by model, naming unpriced tokens | Ready | EP0389 | 2026-12-01 | 2026-12-01 |
+| [US1372](US1372-routing-takes-a-tier-for-each-role-the.md) | `routing` takes a tier for each role, the lane brief names the roles that inherit the session's model, and a reviewer is never routed below its builder without a decision row | Ready | EP0389 | 2026-12-01 | 2026-12-01 |
+| [US1373](US1373-a-lane-resumes-an-agent-only-while-its.md) | A lane resumes an agent only while its prompt cache is likely warm, and past that starts a fresh agent from a short handover, counting resumes and fresh starts in the report | Ready | EP0389 | 2026-12-01 | 2026-12-01 |
+| [US1374](US1374-past-its-context-budget-the-orchestrator-hands-over.md) | Past its context budget the orchestrator hands over to a fresh context at the next wave boundary, and a harness that cannot restart it records the skip | Ready | EP0389 | 2026-12-01 | 2026-12-01 |
 
 ## Archived Releases
 
