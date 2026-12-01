@@ -299,13 +299,20 @@ print(json.dumps({"deterministic": [{"kind": "stale-version", "detail": "%s"}]})
 """ % STAMP
 
 
-def at_cut(rel: str) -> str:
-    """`rel` at the commit that cut 6.5.0: the v6.5.0 tag's tree once this clone holds the tag,
-    else the working tree, which is what the cut will tag."""
-    ref = _run("git", "-C", str(REPO), "rev-parse", "-q", "--verify", f"refs/tags/{TAG}")
+def at_cut(rel: str, root: Path = REPO) -> str:
+    """`rel` at the commit that cut 6.5.0: the v6.5.0 tag's tree once the clone at `root` holds
+    the tag; without the tag, the working tree only before the cut, while CHANGELOG.md has no
+    `## [6.5.0]` section, since that tree is what the cut will tag. After the cut a copy without
+    the tag, such as the plain file copy `FrozenNotesTests` runs this module in, raises
+    `unittest.SkipTest` naming the tag: its working tree has moved on past 6.5.0 (BG1798)."""
+    ref = _run("git", "-C", str(root), "rev-parse", "-q", "--verify", f"refs/tags/{TAG}")
     if ref.returncode != 0:
-        return (REPO / rel).read_text(encoding="utf-8")
-    proc = _run("git", "-C", str(REPO), "show", f"{TAG}:{rel}")
+        if re.search(r"^## \[6\.5\.0\]", (root / "CHANGELOG.md").read_text(encoding="utf-8"),
+                     re.M):
+            raise unittest.SkipTest(f"{root} holds no {TAG} tag and its CHANGELOG has cut 6.5.0, "
+                                    "so its working tree is not the cut's tree")
+        return (root / rel).read_text(encoding="utf-8")
+    proc = _run("git", "-C", str(root), "show", f"{TAG}:{rel}")
     if proc.returncode != 0:
         raise AssertionError(f"git show {TAG}:{rel} failed: {proc.stderr}")
     return proc.stdout
