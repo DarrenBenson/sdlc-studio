@@ -1,6 +1,6 @@
 # BG1800: A project's second release record names every report signed before its first release as shipped in the second
 
-> **Status:** Open
+> **Status:** Fixed
 > **Severity:** Medium
 > **Points:** 2
 > **Affects:** .claude/skills/sdlc-studio/scripts/release_cut.py, .claude/skills/sdlc-studio/scripts/tests/test_release_record_reports.py, .claude/skills/sdlc-studio/reference-scripts-domain.md, changelog.d/, .claude/skills/sdlc-studio/scripts/tests/test_release_cut.py
@@ -33,6 +33,7 @@ In `_shipped_reports`, once a record exists, also leave out the reports signed a
 - **Then** the `1.2.0` record's reports are exactly `["RPT0004"]`
 - **Fails on:** HEAD, whose `1.2.0` record also names RPT0001 and RPT0002
 - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_release_record_reports.py::ReleaseRecordReportsTests::test_a_later_record_names_only_reports_since_the_previous_release
+- **Verified:** yes (2026-12-01)
 - **Caller:** `release_cut.py changelog-cut`, which the release cut runs
 
 ### AC2: the first record and a project with no tag are unchanged
@@ -42,6 +43,7 @@ In `_shipped_reports`, once a record exists, also leave out the reports signed a
 - **Then** the first names the reports not signed at the previous tag's commit, and the untagged one names every signed report, as at HEAD
 - **Fails on:** a fix that drops the tag rule for the first record or leaves an untagged project's record empty
 - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_release_record_reports.py::ReleaseRecordReportsTests::test_the_first_record_and_an_untagged_project_are_unchanged
+- **Verified:** yes (2026-12-01)
 - **Caller:** `release_cut.py changelog-cut`
 
 ## Revision History

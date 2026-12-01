@@ -1,0 +1,61 @@
+{
+  "unit": "BG1800",
+  "digest": "d41433bf54e814a3 at 6f539dd72dd7",
+  "report": "sdlc-studio/.local/lane/landed/agent-aa99486f6083bc087/BG1800-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "later records leave out the newest tag, not the first record's",
+      "file": ".claude/skills/sdlc-studio/scripts/release_cut.py",
+      "old": "before = records[0].get(\"previous\") if records else tag",
+      "new": "before = tag",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_release_record_reports.py::ReleaseRecordReportsTests::test_a_report_signed_between_a_later_cut_and_its_tag_ships_with_the_next",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the first record drops the tag rule",
+      "file": ".claude/skills/sdlc-studio/scripts/release_cut.py",
+      "old": "before = records[0].get(\"previous\") if records else tag",
+      "new": "before = records[0].get(\"previous\") if records else None",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_release_record_reports.py::ReleaseRecordReportsTests::test_the_first_record_and_an_untagged_project_are_unchanged",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the tag's reports replace the named ones instead of joining them",
+      "file": ".claude/skills/sdlc-studio/scripts/release_cut.py",
+      "old": "named |= {rep.get",
+      "new": "named = {rep.get",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_release_record_reports.py::ReleaseRecordReportsTests::test_a_later_record_names_only_reports_since_the_previous_release",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the tag rule applies to the first record only, as at HEAD",
+      "file": ".claude/skills/sdlc-studio/scripts/release_cut.py",
+      "old": "if isinstance(before, str) and before:",
+      "new": "if not records and isinstance(before, str) and before:",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_release_record_reports.py::ReleaseRecordReportsTests::test_a_later_record_names_only_reports_since_the_previous_release",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "earlier records' reports are not left out",
+      "file": ".claude/skills/sdlc-studio/scripts/release_cut.py",
+      "old": "named = {rid for rec in records for rid in rec[\"reports\"]}",
+      "new": "named = set()",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_release_record_reports.py::ReleaseRecordReportsTests::test_a_later_record_names_only_reports_since_the_previous_release",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a deleted first-record tag is skipped silently",
+      "file": ".claude/skills/sdlc-studio/scripts/release_cut.py",
+      "old": "if isinstance(before, str) and before:",
+      "new": "if isinstance(before, str) and before and _git_bytes(root, [\"tag\", \"-l\", before], \"tags\").strip():",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_release_record_reports.py::ReleaseRecordReportsTests::test_a_later_cut_refuses_when_the_first_records_tag_is_gone",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}
