@@ -46,6 +46,14 @@ Kept (D0387). To plan it:
 - The Notes' conditionals ('if the operator follows the panel and drops the field'; 'only if the operator rules CR0622 in') are settled by D0356 and should be struck
 - Depends on US1029, US1032 and US1033 (all Draft)
 
+## Supersession (2026-12-01, D0678)
+
+Superseded by US1152 to US1154, which delivered the second seat from the `Risk-class` that CR0696 derives from `risk.components` (D0511, restated in D0678). The criteria above are the abandoned design and are not built: `critic.py seats` and `review.second_seat` do not exist at HEAD. The 2026-10-21 triage items are each resolved:
+
+- The AGENTS.md and reference-sprint.md wording change: struck. US1152 to US1154 carry the delivered wording, and this story's Affects is no longer a build contract.
+- The Notes' conditionals about the operator's ruling: struck. D0356 settled the second seat and D0511 ruled its trigger.
+- The dependency on US1029, US1032 and US1033: struck as moot. Per-seat rounds (US1032, US1033) stay CR0622 work under D0523.
+
 ## Revision History
 
 | Date | Author | Change |
@@ -53,3 +61,4 @@ Kept (D0387). To plan it:
 | 2026-10-09 | sdlc-studio | Created via `new` (deterministic) |
 | 2026-10-09 | Claude Opus 5.5 (engineering seat) | Groomed from the D0355 breakdown G10 after the refine panel's review |
 | 2026-10-21 | Claude Opus 5.5 | Triage, 2026-10-21 (D0387, D0388): kept and groomed - fields, criteria or notes corrected on the triage's evidence; see the Triage section where present |
+| 2026-12-01 | Dani Okafor (engineering) | US1279: supersession and triage items resolved against D0678 |

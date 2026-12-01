@@ -26,6 +26,7 @@ _None yet: add them here, or on the stories `refine` decomposes this into._
 - Confirmed: every round of every unit can be briefed for one seat. Corrected on 2026-10-09 by the G10 breakdown (D0355): recording a second seat DOES need a new ledger shape. The ledger numbers every verdict on a unit as one sequence of rounds, so an engineering APPROVE then an SRE REJECT records the REJECT as round 2 and carries the unit at the cap, and the opposite order is refused. D0341 and US0872 chose one reviewer per unit for this reason; this CR reverses them for high-risk units.
 - Priority Medium stands; Size M. Related: CR-0620 (choose seats by what a change touches); refine together.
 - 2026-11-17 (BG1523): D0523 relates D0341, D0356 and D0460. The second seat shipped in v6.4.0 through CR0696 without this CR's per-seat rounds, so until US1032 and US1033 land it runs on the single-sequence ledger: at the default cap of 2 its REJECT after a first-seat APPROVE is round 2 and the unit is carried, and after a REJECT then an APPROVE its verdict is refused in plain words. Per-seat rounds remain this CR's work.
+- 2026-12-01 (CR0721): the delivered design for the trigger is CR0696 and US1152 to US1154: a high-risk unit is one of the top `Risk-class` from `risk.components`, and `sprint plan` names its second seat. The points and paths thresholds proposed here (and US1034, US1035) are not built, ruled in D0678 (restating D0511). EP0284 carries the same pointer.
 
 ## Revision History
 
@@ -37,6 +38,7 @@ _None yet: add them here, or on the stories `refine` decomposes this into._
 | 2026-10-21 | sdlc-studio | Retitled: was 'A second, different seat on high-risk units - or a different seat on round 2' |
 | 2026-10-21 | Claude Opus 5.5 | Triage, 2026-10-21 (D0387, D0388): kept and groomed - fields, criteria or notes corrected on the triage's evidence; see the Triage section where present |
 | 2026-11-17 | Dani Okafor (engineering) | BG1523: cites D0523, which states the second seat's interim behaviour on the single-sequence ledger |
+| 2026-12-01 | Dani Okafor (engineering) | US1279: names CR0696, US1152 to US1154 and D0678 as the delivered design |
 
 ## Amigo Consult
 

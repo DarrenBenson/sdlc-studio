@@ -27,6 +27,10 @@ Decomposed from CR0620. Delivers the work CR0620 requested.
 - [ ] [US1037: Each seat's goal-review brief carries that seat's own questions](../stories/US1037-each-seat-s-goal-review-brief-carries-that.md)
 - [ ] [US1038: The QA seat's goal-review brief lists the batch criteria no executable check covers](../stories/US1038-the-qa-seat-s-goal-review-brief-lists.md)
 
+## Delivered design for the high-risk second seat
+
+US1034 and US1035 are Superseded: a high-risk unit is defined by its `Risk-class` from `risk.components`, as CR0696 specified and US1152 to US1154 delivered, not by the points and paths thresholds. Decision D0678 (restating D0511) holds the ruling; per-seat rounds (US1032, US1033) remain this epic's work.
+
 ## Revision History
 
 | Date | Author | Change |
