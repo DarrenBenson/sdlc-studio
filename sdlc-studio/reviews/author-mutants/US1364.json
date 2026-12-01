@@ -1,6 +1,6 @@
 {
   "unit": "US1364",
-  "digest": "52e946b1bce500ae at c39b72f99a13",
+  "digest": "41c0bde1fa329a36 at c800e08c2af4",
   "report": "sdlc-studio/.local/lane/landed/agent-afd1c351d6500fb8d/US1364-mutation-edits.json",
   "mutants": [
     {
@@ -126,6 +126,33 @@
       "old": "    .claude/skills/sdlc-studio/scripts/gate.py: high\n",
       "new": "    .claude/skills/sdlc-studio/scripts/gate.py: elevated\n",
       "test": "tools/tests/test_repo_risk_map.py::RepoRiskMapTests::test_a_bug_touching_a_gate_reads_high",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "upgrade page back to 'this repository's own values'",
+      "file": "docs/existing-users.md",
+      "old": "they are example values that turn the review on, not a\n   recommended default:",
+      "new": "they are this repository's own values rather than a\n   recommended default:",
+      "test": "tools/tests/test_lean_docs_v65.py::DocsV65Tests::test_the_upgrade_page_says_how_to_turn_on_the_solution_review",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "upgrade page drops 'example values'",
+      "file": "docs/existing-users.md",
+      "old": "they are example values that turn the review on, not a",
+      "new": "they are values that turn the review on, not a",
+      "test": "tools/tests/test_lean_docs_v65.py::DocsV65Tests::test_the_upgrade_page_says_how_to_turn_on_the_solution_review",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "upgrade page adds the false clause beside the new one",
+      "file": "docs/existing-users.md",
+      "old": "a builder writes an approach note before any code",
+      "new": "a builder, as with this repository's own values, writes an approach note before any code",
+      "test": "tools/tests/test_lean_docs_v65.py::DocsV65Tests::test_the_upgrade_page_says_how_to_turn_on_the_solution_review",
       "result": "killed",
       "answer": ""
     },

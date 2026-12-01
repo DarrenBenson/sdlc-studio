@@ -1,7 +1,7 @@
 # US1357: A re-review brief judges the repair: the commits since the REJECT and the prior round's probes, at the light tier unless a prior blocking finding was a regression
 
-> **Status:** Draft
-> **Gap hold:** open since 9568ea4421badd585d4ab1e18815c4b62c9a3899
+> **Status:** Done
+> **Gap hold:** closed by 53d135f889b788f89e4cad17c72e0b265b9e54f9
 > **Risk-class:** high
 > **Delivers:** RFC0070
 > **Created:** 2026-11-29
@@ -32,6 +32,7 @@
 - **Fails on:** HEAD, where the re-review brief takes the REJECT's full tier and the unit's whole
   diff
 - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_critic_rejoinder_repair_scope.py::RepairScopeTests::test_a_re_review_brief_judges_the_repair_at_the_light_tier
+- **Verified:** yes (2026-12-01)
 - **Caller:** `critic.py brief`, which `sprint.py lane land` calls after a repair
 
 ### AC2: a prior blocking regression keeps the full tier
@@ -40,6 +41,7 @@
 - **When** the same brief is written
 - **Then** its tier is full and its diff is still c2's alone
 - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_critic_rejoinder_repair_scope.py::RepairScopeTests::test_a_prior_regression_keeps_the_full_tier
+- **Verified:** yes (2026-12-01)
 - **Caller:** `critic.py brief`
 
 ### AC3: a first review is unchanged
@@ -48,6 +50,7 @@
 - **When** `critic.py brief --unit <id> --seat qa` runs
 - **Then** the brief's diff, tier and contents are those HEAD writes
 - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_critic_rejoinder_repair_scope.py::RepairScopeTests::test_a_first_review_brief_is_unchanged
+- **Verified:** yes (2026-12-01)
 - **Caller:** `critic.py brief`
 
 ## Revision History
