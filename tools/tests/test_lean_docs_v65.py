@@ -915,12 +915,15 @@ class DocsV65Tests(unittest.TestCase):
         start = raw.find("7. **Turn on the solution review when you want it.**")
         self.assertNotEqual(start, -1, "the 6.5 section has no solution review item")
         item = _flat(re.split(r"\n(?=\d+\. )", raw[start:])[0])  # its fence and paragraphs
-        for needle in ("It is off at the shipped defaults", "this repository's own values rather "
-                       "than a recommended default", "`risk.components`", "`sprint lane land` refuses "
+        for needle in ("It is off at the shipped defaults", "they are example values that turn the "
+                       "review on, not a recommended default", "`risk.components`", "`sprint lane land` refuses "
                        "a unit the settings name until a seat's GO stands on its approach note",
                        "`critic.py approach brief`", "`critic.py approach record`", LANES_LINK):
             self.assertIn(needle, item, f"the solution review item does not say {needle!r}")
         self.assertNotRegex(item, r"\b(?:US|BG|CR|RFC|EP|D)\d{4}\b", "the item names an id")
+        # Since D0672 this repository's config holds the shipped off values (US1364).
+        self.assertNotIn("this repository's own values", item,
+                         "the item calls the example lines this repository's own values")
         _links_resolve(self, item, UPGRADE)
         self.assertEqual(risk_class.CONFIG_KEY, "risk.components")
         verbs = _verbs(critic.build_parser())

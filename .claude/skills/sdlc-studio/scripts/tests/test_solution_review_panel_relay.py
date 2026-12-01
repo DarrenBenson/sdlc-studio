@@ -7,7 +7,6 @@ import contextlib
 import io
 import os
 import shutil
-import subprocess
 import sys
 import tempfile
 import unittest
@@ -24,7 +23,6 @@ critic = loader.load_script("critic")
 sprint = loader.load_script("sprint")
 
 REPO = Path(__file__).resolve().parents[5]
-SCRIPTS = Path(__file__).resolve().parents[1]
 HELP = Path(__file__).resolve().parents[2] / "help" / "sprint.md"
 UNIT = "US0101"
 #: a worktree lane keeps its note at its worktree's top, where git reports it (BG1797)
@@ -183,24 +181,16 @@ class SolutionReviewPanelRelayTests(unittest.TestCase):
         self.assertIn("read from the note the ledger names", sec)
         self.assertIn(f"- qa: GO at round 1 against an earlier note digest, {row['digest']}", sec)
 
-    def test_an_unset_panel_keeps_the_one_seat_brief_and_this_repository_seats_the_panel(
-            self) -> None:
-        """AC3. MUTANTS: `panel_state` read with the panel unset; the `> ` quote dropped; this
-        repository's panel line removed; a phrase of the help sentence cut."""
+    def test_an_unset_panel_keeps_the_one_seat_brief_and_help_says_what_it_does(self) -> None:
+        """AC3. MUTANTS: `panel_state` read with the panel unset; the `> ` quote dropped; a
+        phrase of the help sentence cut. This repository's own panel is no longer read: D0672
+        turned it off (US1364)."""
         self.config(UNSET)
         self.record(QA, "go")
         before = self.brief()
         with unittest.mock.patch.object(critic, "panel_state", side_effect=AssertionError):
             self.assertEqual(before, self.brief())
         self.assertIn("The approach is agreed: GO at round 1", before)
-        # this repository seats the panel
-        shown = subprocess.run(
-            [sys.executable, str(SCRIPTS / "config.py"), "show", "--key",
-             "review.solution_review.panel", "--root", str(REPO)],
-            capture_output=True, text=True, timeout=60)
-        self.assertEqual(0, shown.returncode, shown.stderr)
-        for seat in ("qa", "product", "persona"):
-            self.assertIn(seat, shown.stdout)
         # a relayed reply holding an identity sentence stays quoted: one identity read
         import test_one_identity_brief as one  # noqa: PLC0415 - the identity reader
         self.config(PANEL)

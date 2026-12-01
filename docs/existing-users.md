@@ -82,7 +82,7 @@ what 6.5 changes in how you work.
    such role ([cost regression](../.claude/skills/sdlc-studio/reference-sprint.md#cost-regression)).
 7. **Turn on the solution review when you want it.** It is off at the shipped defaults. Once on,
    a builder writes an approach note before any code and a seat reviews it. These lines in
-   `sdlc-studio/.config.yaml` turn it on; they are this repository's own values rather than a
+   `sdlc-studio/.config.yaml` turn it on; they are example values that turn the review on, not a
    recommended default:
 
    ```yaml

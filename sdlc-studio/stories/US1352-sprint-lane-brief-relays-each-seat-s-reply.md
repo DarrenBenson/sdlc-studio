@@ -50,14 +50,15 @@ As an engineering lead, I want the builder's brief to show every seat's reply by
 - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_solution_review_panel_relay.py::SolutionReviewPanelRelayTests::test_the_brief_says_agreed_only_on_one_note_text
 - **Verified:** yes (2026-11-28)
 
-### AC3: an unset panel keeps the one-seat brief, this repository seats the panel, and help says what it does
+### AC3: an unset panel keeps the one-seat brief, and help says what it does
 
-- **Given** the same story with the panel unset and one GO recorded, this repository's
-  sdlc-studio/.config.yaml, and help/sprint.md's Lanes section
-- **When** the lane brief is printed, again with `critic.panel_state` patched to raise; `config.py
-  show --key review.solution_review.panel` is run on this repository; and the help page is read
+- **Given** the same story with the panel unset and one GO recorded, and help/sprint.md's Lanes
+  section
+- **When** the lane brief is printed, again with `critic.panel_state` patched to raise, and the
+  help page is read
 - **Then** the two briefs are byte-equal, so an unset panel is never read and US1346's one-seat block
-  stands; this repository reads `[qa, product, persona]`; the relayed brief of AC1, given a qa reply
+  stands; this repository no longer reads `[qa, product, persona]`, since D0672 turned its panel
+  off, so that check is dropped; the relayed brief of AC1, given a qa reply
   that itself holds "You are the qa review seat", reads exactly one identity in
   `test_one_identity_brief`; and the Lanes section has one sentence naming
   `review.solution_review.panel`, saying each seat on it is its own agent and its own review, and
@@ -65,7 +66,7 @@ As an engineering lead, I want the builder's brief to show every seat's reply by
 - **Fails on:** HEAD, where on this repository `config.py show --key review.solution_review.panel`
   printed "config: no key ..." and exited 1 (E4), and help/sprint.md has 0 matches for
   `solution_review.panel` or "solution review" (E11)
-- **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_solution_review_panel_relay.py::SolutionReviewPanelRelayTests::test_an_unset_panel_keeps_the_one_seat_brief_and_this_repository_seats_the_panel
+- **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_solution_review_panel_relay.py::SolutionReviewPanelRelayTests::test_an_unset_panel_keeps_the_one_seat_brief_and_help_says_what_it_does
 - **Verified:** yes (2026-11-28)
 
 ### AC4: the run report counts a unit's solution review rounds as its highest round
@@ -118,3 +119,4 @@ As an engineering lead, I want the builder's brief to show every seat's reply by
 | --- | --- | --- |
 | 2026-11-27 | sdlc-studio | Created via `new` (deterministic) |
 | 2026-11-27 | engineering seat; product seat (D0648) | Groomed for run twenty-eight from the CR0757 breakdown: engineering draft with the product seat's six rulings and changes C1-C23 folded in |
+| 2026-12-01 | Dani Okafor (engineering, US1364) | AC3 re-stated under D0672: this repository turned its panel off, so the check that it reads `[qa, product, persona]` is dropped from the heading, Given, When and Then, and the Verify line names `test_an_unset_panel_keeps_the_one_seat_brief_and_help_says_what_it_does` |
