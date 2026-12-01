@@ -1,6 +1,6 @@
 # BG1797: An approach-first builder in a harness worktree loses its note when the harness removes the unchanged worktree
 
-> **Status:** Open
+> **Status:** Fixed
 > **Severity:** Low
 > **Points:** 2
 > **Affects:** .claude/skills/sdlc-studio/scripts/sprint.py, .claude/skills/sdlc-studio/scripts/lib/lanes.py, .claude/skills/sdlc-studio/help/sprint.md, .claude/skills/sdlc-studio/scripts/tests/test_approach_note_survives_worktree.py, .claude/skills/sdlc-studio/scripts/tests/test_sprint.py, .claude/skills/sdlc-studio/scripts/tests/test_solution_review_lane_brief.py, .claude/skills/sdlc-studio/scripts/tests/test_solution_review_panel_relay.py, .claude/skills/sdlc-studio/scripts/tests/test_solution_review_land.py, changelog.d/BG1797.md
@@ -38,6 +38,7 @@ Keep the approach hand-in where the harness does not clean it: have the approach
 - **Fails on:** HEAD, whose brief names `sdlc-studio/.local/lane/<id>-approach.md` inside the
   builder's worktree only, which the harness removes with the note when nothing tracked changed
 - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_approach_note_survives_worktree.py::ApproachNoteSurvivesTests::test_the_brief_names_a_hand_in_place_that_keeps_the_worktree
+- **Verified:** yes (2026-12-01)
 - **Caller:** `sprint.py lane brief`, the builder's whole brief
 
 ### AC2: the landing finds the note where the brief put it
@@ -49,6 +50,7 @@ Keep the approach hand-in where the harness does not clean it: have the approach
   refusal names the place the brief gave
 - **Fails on:** HEAD, which reads the note only from the worktree's hand-in and refuses
 - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_approach_note_survives_worktree.py::ApproachNoteSurvivesTests::test_the_landing_reads_the_note_from_the_hand_in_place
+- **Verified:** yes (2026-12-01)
 - **Caller:** `sprint.py lane land`, and `sprint.py drive step`, which lands through it
 
 ## Impact
