@@ -95,10 +95,11 @@ review:
   # lanes the same pre-flight called advisory, so the converged branch was unreachable at any
   # cap. That is fixed (BG0635), and D0177's interim authorisation expired with it.
   #
-  # `block`, not the shipped `report` (US1089, D0382, D0383): `critic.py brief` refuses a unit
-  # whose author has recorded no self-check (`critic.py self-check record`) of its current diff,
-  # so no reviewer here is briefed on work its author has not checked first.
-  author_self_check: block
+  # `report`, the shipped value (D0672, which ends US1089's `block` here): `critic.py brief`
+  # writes the brief for a unit whose author has recorded no self-check of its current diff and
+  # prints the missing record as a note after the self-check section, naming
+  # `critic.py self-check record`. `block` refuses that brief instead; an operator may set it back.
+  author_self_check: report
   #
   # `medium`, not the shipped `high` (D0560, D0642): the close's goal judgement rules an open
   # defect at or above this BLOCKING, the severity a unit carried at the cap is filed at reads it
@@ -108,19 +109,20 @@ review:
   # this setting and the bar the page names drift apart.
   blocking_priority: medium
   #
-  # On here, off as shipped (D0647): a unit of 3 points or more, or of high risk, takes a
-  # solution review, and `sprint lane land` refuses it until the qa seat, the product seat and,
-  # when its story names a Persona, that persona each have a GO on one approach note digest.
-  # The building seat, and the persona of a unit that names none, are skipped; a one-seat GO
-  # recorded earlier no longer agrees a unit.
+  # Off, the shipped values (D0672, which ends D0647's panel here): with `min_points` 0 and
+  # `risk_classes` empty no unit takes a solution review, so `sprint lane brief` asks for no
+  # approach note and `sprint lane land` needs no GO, and `panel` is empty. An operator may still
+  # ask for one: set `min_points` or `risk_classes`, and name the seats in `panel`.
   solution_review:
-    min_points: 3
-    risk_classes: [high]
-    panel: [qa, product, persona]
+    min_points: 0
+    risk_classes: []
+    panel: []
 
 # The component map (D0520, US1313): a path prefix to its risk class, standard < elevated < high.
-# The gates are high: a defect in one passes work it never judged. The rest of the skill's
-# scripts are elevated, and everything the map does not name is standard. Prefixes are the
+# Only the gate files are high (D0672): gate.py and the hooks under .githooks, where a defect
+# passes work it never judged, so a unit touching them takes a second review seat. The rest
+# of the skill's scripts, critic.py, transition.py, sprint.py and verify_ac.py among them, are
+# elevated, one seat, and everything the map does not name is standard. Prefixes are the
 # repository-relative paths a unit's Affects names, matched on whole segments, and every prefix
 # a path lies under counts, so the gate files keep high inside the elevated scripts directory
 # and sprint_report.py stays elevated beside sprint.py. A bug's class is the highest its Affects
@@ -131,10 +133,6 @@ risk:
   components:
     .claude/skills/sdlc-studio/scripts: elevated
     .claude/skills/sdlc-studio/scripts/gate.py: high
-    .claude/skills/sdlc-studio/scripts/critic.py: high
-    .claude/skills/sdlc-studio/scripts/transition.py: high
-    .claude/skills/sdlc-studio/scripts/sprint.py: high
-    .claude/skills/sdlc-studio/scripts/verify_ac.py: high
     .githooks: high
 
 engagement_floor:

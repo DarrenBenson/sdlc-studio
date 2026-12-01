@@ -31,8 +31,8 @@
 - **AC4:** Given a project with `review.author_self_check` unset, when the brief runs with no current record, then it prints the brief and stderr names the missing or stale record; given `off`, then stderr says nothing of it; and `templates/config-defaults.yaml` and `reference-config.md` give the key with default `report`
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_critic_self_check_refusal.py::SelfCheckRefusalTests::test_the_setting_decides_refuse_report_or_silence
   - **Verified:** yes (2026-10-26)
-- **AC5:** Given this repository, when its `sdlc-studio/.config.yaml` and AGENTS.md are read, then the config sets `review.author_self_check: block`, and the AGENTS.md paragraph led by `Exercise every claim through the shipped entry point before asking for review.` names `critic.py self-check record` and `review.author_self_check` and names neither `CR0520` nor `lane-check`
-  - **Verify:** pytest tools/tests/test_author_self_check_repo.py::AuthorSelfCheckRepoTests::test_this_repository_blocks_and_says_so
+- **AC5:** Given this repository, when its `sdlc-studio/.config.yaml` and AGENTS.md are read, then the config sets `review.author_self_check: report` (D0672; `block` until then), and the AGENTS.md paragraph led by `Exercise every claim through the shipped entry point before asking for review.` names `critic.py self-check record` and `review.author_self_check` and names neither `CR0520` nor `lane-check`
+  - **Verify:** pytest tools/tests/test_author_self_check_repo.py::AuthorSelfCheckRepoTests::test_this_repository_reports_and_says_so
   - **Verified:** yes (2026-10-26)
 
 ## Notes
@@ -43,7 +43,7 @@
 - AC2 must fail on: the `--rejoinder` path or the light tier skipping the check.
 - AC3 must fail on: a matching record still refused (the positive control).
 - AC4 must fail on: the shipped default set to `block`, which only a test leaving the key unset can see; `off` still printing.
-- AC5 must fail on: AGENTS.md keeping 'Ungated until CR0520 ships `verify_ac lane-check`' beside the new names; this repository's config left at the default.
+- AC5 must fail on: AGENTS.md keeping 'Ungated until CR0520 ships `verify_ac lane-check`' beside the new names; this repository's config set to `block`, which D0672 ended.
 - Goal review amendment round, 2026-10-21 (engineering): AC4's repository clause and AC5 read this repository's own files, so they live in `tools/tests`, which never installs, not in the shipped `scripts/tests`.
 - Limits, stated: the digest covers whole files, so a sibling unit's edit to a shared Affects file stales a record, which is a change to what is reviewed. `critic.py record` stores a fingerprint no brief here noted, by design for a brief taken in another clone, so a hand-written brief is not stopped here; AGENTS.md's rule against hand-written briefs covers it. Depends on US1088.
 - Run order (Goal review amendment round, 2026-10-21, both seats): BG1000, US1087 and US1088 are built and committed before US1089, and no unit in the run is briefed for review until US1089 is committed and a self-check is recorded for that unit, so every brief critic.py issues in this run passes the gate.
@@ -56,3 +56,4 @@
 | 2026-10-20 | sdlc-studio | Created via `new` (deterministic) |
 | 2026-10-21 | Claude Opus 5.5 | Regroomed on the run-three goal review's two rounds (engineering, product and qa seats; D0384) |
 | 2026-10-22 | sdlc | Correction (US1087 QA review, 2026-10-22): e58c7bcd's D0386 paragraph names host-proven tree 0be4e30d, the tree of its worktree original cb49765b; the cherry-pick on main has tree 25bf3cdc, proven only within the push tip 69951ff0 (gate green) |
+| 2026-12-01 | Dani Okafor (engineering, US1364) | AC5 superseded by D0672: this repository reports the self-check; its Then line says `report` and its Verify line names `test_this_repository_reports_and_says_so` |

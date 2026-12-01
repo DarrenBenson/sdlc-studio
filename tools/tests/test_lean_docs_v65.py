@@ -929,11 +929,12 @@ class DocsV65Tests(unittest.TestCase):
         self.assertTrue(fence, "the 6.5 section gives no YAML lines to turn the review on")
         lines = textwrap.dedent(fence.group(1)) + "\n"
         self.assertIn("solution_review", yaml.safe_load(lines).get("review", {}))
-        # "this repository's own values": the fence is the settings in this repository's config.
-        own = yaml.safe_load(_read(REPO / "sdlc-studio" / ".config.yaml"))
-        self.assertEqual(yaml.safe_load(lines)["review"]["solution_review"],
-                         own["review"]["solution_review"],
-                         "the page's lines are not this repository's own values")
+        # The fence's example values, fixed here: they were this repository's own until D0672
+        # set its config to the shipped off values (US1364), so they are no longer read from it.
+        self.assertEqual({"min_points": 3, "risk_classes": ["high"],
+                          "panel": ["qa", "product", "persona"]},
+                         yaml.safe_load(lines)["review"]["solution_review"],
+                         "the page's lines are not the example values")
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             _write(root, "sdlc-studio/stories/US0001-a-story.md",

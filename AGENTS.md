@@ -26,7 +26,7 @@ rule that matters is gated in the command people run (LL0027); one stated here a
 | `transition -> Done` | a story whose executable ACs have not passed |
 | `transition -> Fixed` | a bug nothing speaks for, or whose recorded `verify_ac` run is red |
 | `sprint close` | an uncommitted change to a file a batch unit declares |
-| `critic.py brief` | a unit whose author recorded no self-check of its current diff |
+| `critic.py brief` | a unit or seat it cannot find; a missing self-check is only noted |
 | `sprint sign` | a report not the run's, a changed page or tree, or a principal who authored or reviewed a unit |
 
 **Enable the hooks once per clone: `bash tools/enable-hooks.sh`.** It installs the
@@ -70,7 +70,8 @@ it. Read `reference-scripts.md`, the catalogue, before hand-doing anything mecha
 **Exercise every claim through the shipped entry point before asking for review.** Put each
 claim in the fragment and criteria through the CLI in a throwaway fixture, refusals with a
 positive control beside each ([exercising claims](CONTRIBUTING.md#exercising-claims)). This repo
-sets `review.author_self_check: block`: record the pass with `critic.py self-check record`.
+sets `review.author_self_check: report` (D0672): a brief notes a missing pass rather than
+refusing; record it with `critic.py self-check record`.
 
 **Ship the paperwork in the same commit as the code.** Every behaviour or doc change carries
 its `changelog.d/<UNIT-ID>.md` fragment (`lessons/LL0004`).

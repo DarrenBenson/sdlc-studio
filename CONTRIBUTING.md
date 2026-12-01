@@ -178,8 +178,11 @@ direct push can never satisfy was removed from branch protection under the same 
 The refusals the table in `AGENTS.md` abbreviates, in full: `transition -> Fixed` refuses a bug
 nothing speaks for (no ticked criterion, no `Verify:` line); `sprint close` records uncovered
 units, unanswered items and failing lanes as known issues on the report rather than refusing;
-`critic.py brief` refuses under `review.author_self_check: block`; `sprint sign` refuses a page
-that no longer re-derives to what was filed and a tree changed since the close.
+`sprint sign` refuses a page that no longer re-derives to what was filed and a tree changed since
+the close. `critic.py brief` refuses a unit whose author recorded no self-check of its current
+diff only under `review.author_self_check: block`. This repository sets
+`review.author_self_check: report`, the shipped value (D0672), so the brief is written with a note
+naming the missing record, and `critic.py self-check record` is still how the pass is recorded.
 
 ### Exercising claims
 

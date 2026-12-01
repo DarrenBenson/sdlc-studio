@@ -865,8 +865,6 @@ class SpecsV65Tests(unittest.TestCase):
                     "review.solution_review.panel"):
             self.assertEqual(stated[key], flags[key][0])
         self.assertIn("`[qa, product, persona]`", flags["review.solution_review.panel"][1])
-        self.assertRegex(_read(REPO / "sdlc-studio" / ".config.yaml"),
-                         r"(?m)^  solution_review:\n(?:.*\n)*?    panel: \[qa, product, persona\]$")
         ledger = critic.solution_reviews_path("").as_posix()
         self.assertEqual(f"sdlc-studio/reviews/{critic.SOLUTION_REVIEW_FILE}", ledger)
         self.assertEqual(ledger, trd_refresh.until_tracked_records()[1])
