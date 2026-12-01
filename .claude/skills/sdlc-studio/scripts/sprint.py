@@ -6900,7 +6900,8 @@ def seal_bar_unmet(root, uid: str) -> list[str]:
     from lib import lanes  # noqa: PLC0415 - only the gap hold's reader is needed
     unmet = list(conformance.critiqued_unmet(root, sdlc_md.norm_id(uid)))
     # US1355: [gap] findings a held unit still owes, read from the ledger and its tracked
-    # `Gap hold` field, so a hand move to Done does not carry them under the signature
+    # `Gap hold` field, so a hand move to Done does not carry them under the signature; a unit
+    # moved under the default `review.gap_hold: off` holds nothing (US1363)
     if gaps := lanes.gaps_unclosed(root, uid):
         unmet.append(f"{len(gaps)} [gap] finding(s) owed ({gaps[0][:60]}): land their fix and "
                      f"run `sprint.py lane accept --unit {sdlc_md.display_id(root, uid)}`")
@@ -8607,8 +8608,8 @@ def coverage_blockers(root, state) -> list:
                                "`critic.py record --units <ids> --reviewer <who> --author <who> "
                                "--verdict APPROVE` - a self-review does not clear it")})
     # US1355: a unit already at its terminal status that still owes [gap] findings (moved by
-    # hand while held) is one `sign` refuses; the unanswered-unit hold never reads a terminal
-    # unit, so it is named here. Its own guard fails closed: an unreadable hold blocks.
+    # hand while held, never one moved under the default `review.gap_hold: off`) is one `sign`
+    # refuses; the unanswered-unit hold never reads a terminal unit, so it is named here. Its own guard fails closed: an unreadable hold blocks.
     try:
         from lib import lanes  # noqa: PLC0415 - only the gap hold's reader is needed
         owing = [u for u in batch if lanes.at_terminal(root, u) and lanes.gaps_unclosed(root, u)]
@@ -11254,9 +11255,9 @@ def cmd_lane(args: argparse.Namespace) -> int:
     the lane claimed. Exit 2 on a refusal, 1 on a blocked return - so a wrapper script cannot
     treat either as a delivery. `land` commits a builder's staged worktree and lands it, and
     `accept` records its reviewer's verdict and on an APPROVE verifies, moves and returns it,
-    holding a high-risk unit's until a second seat approves too, and one holding a [gap] finding
-    until a commit naming the unit lands; with no `--verdict` it closes that gap hold
-    (`lanes.close_gaps`). The steps and exit statuses of both are `lib/lanes.py`'s.
+    holding a high-risk unit's until a second seat approves too; one holding a [gap] finding moves
+    with its gaps listed as owed, or under `review.gap_hold: on` is held until a commit naming the
+    unit lands, and with no `--verdict` it closes that gap hold (`lanes.close_gaps`). The steps and exit statuses of both are `lib/lanes.py`'s.
     """
     if args.action == "land":
         # Before the landing commits anything or moves main: a commit made now would carry an

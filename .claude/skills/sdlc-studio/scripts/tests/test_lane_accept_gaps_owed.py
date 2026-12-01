@@ -43,6 +43,8 @@ class GapsOwedTests(AcceptFixture, unittest.TestCase):
 
     def setUp(self) -> None:
         super().setUp()
+        # US1363: the hold is opt-in, so this module, which pins it, switches it on
+        _write(self.root, "sdlc-studio/.config.yaml", "review:\n  gap_hold: on\n")
         _unit(self.root, EXTRA, "true")
         self._briefed(EXTRA)
         _write(self.root, "src/a.py", "A = 2\n")
@@ -243,7 +245,8 @@ class GapsOwedTests(AcceptFixture, unittest.TestCase):
         wave re-run goes on to brief that seat, and the close refuses while it is owed."""
         hr = "US0104"
         # a declared risk map, so the unit's `Risk-class: high` tag is read as the top class
-        _write(self.root, "sdlc-studio/.config.yaml", "risk:\n  components:\n    src/pay: high\n")
+        _write(self.root, "sdlc-studio/.config.yaml",
+               "risk:\n  components:\n    src/pay: high\nreview:\n  gap_hold: on\n")
         _write(self.root, f"sdlc-studio/stories/{hr}-lane.md",
                f"# {hr}: lane\n\n> **Status:** Review\n> **Risk-class:** high\n"
                f"> **Points:** 2\n> **Epic:** EP0001\n> **Affects:** src/a.py, "

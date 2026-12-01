@@ -473,8 +473,9 @@ def _walk_steps(w: _Wave, unit: str) -> None:
         # unanswered, and a re-run never carries it forward
         raise _Stop(_uncommitted_record(root, unit, w.again), 1)
     if lanes.gaps_unclosed(root, unit) and not lanes.standing_reject(root, unit):
-        # US1355: held for its [gap] findings, so neither a fresh brief nor the old verdict
-        # again: the close moves it once the fix lands. A standing REJECT goes on to its repair.
+        # US1355: held for its [gap] findings (`review.gap_hold: on`, or a hold written before
+        # it), so neither a fresh brief nor the old verdict again: the close moves it once the
+        # fix lands. A standing REJECT goes on to its repair.
         raise _gap_stop(unit)
     first = _resume_at(root, unit, wt)
     if first != "build":

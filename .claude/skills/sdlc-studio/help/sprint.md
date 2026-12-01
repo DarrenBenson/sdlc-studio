@@ -391,8 +391,8 @@ test-thoroughness gap where the code does what its criteria say (a surviving mut
 unpinned sentence or branch), or a wording point in a docstring, help page or changelog
 fragment, on the unit's own diff. It is recorded as the unit's own finding and never blocks: a
 review whose only findings are gaps is an APPROVE listing them, and `critic.py record` refuses
-a BLOCKING item that quotes a gap and a REJECT whose only own findings are gaps. The builder
-still owes the fix inside the unit; the record does not check it. A finding with no tag is refused, and nothing
+a BLOCKING item that quotes a gap and a REJECT whose only own findings are gaps. The gap is
+owed; under `review.gap_hold: on` the builder fixes it inside the unit before it moves. A finding with no tag is refused, and nothing
 is written. `sprint.py review-batch`
 is retired, and so are `critic.py evidence` and `critic.py sprint-review`. Reviewer and author
 must differ - a self-review is the context that wrote the code agreeing with itself, and it
@@ -856,11 +856,12 @@ carrying bug's id at the review cap. A red criterion leaves the unit where it wa
 verifier's output. Exit 2 is a refusal before anything was recorded, 1 a unit not moved or a
 non-zero return, 0 a unit moved and returned.
 
-An APPROVE whose findings include a `[gap]` is recorded and held: it moves nothing, writes
-`Gap hold: open since <sha>` on the unit, lists each gap (gaps only) and names the command that
-closes them, `lane accept --unit <id>` with no `--verdict`, carrying only the `lane return`
-flags it was given (`--agent`, `--tokens`, `--minutes`, `--model`, `--proof`, `--gap`), not
-`--timeout` or `--root`:
+By default an APPROVE whose only findings are `[gap]`s moves the unit as any APPROVE does and
+lists each gap as owed. `review.gap_hold: on` is the opt-in hold: such an APPROVE is recorded
+and moves nothing, writes `Gap hold: open since <sha>` on the unit, lists each gap (gaps only)
+and names the command that closes them, `lane accept --unit <id>` with no `--verdict`, carrying
+only the `lane return` flags it was given (`--agent`, `--tokens`, `--minutes`, `--model`,
+`--proof`, `--gap`), not `--timeout` or `--root`:
 
 ```bash
 python3 <skill>/scripts/sprint.py lane accept --unit US0123

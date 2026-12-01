@@ -85,6 +85,13 @@ review:
   #                      author self-check section printed so the author knows what to record
   # `report` is the default so a project upgrading is not refused on its first review.
   author_self_check: report
+  # What `sprint.py lane accept` does with an APPROVE whose findings include a [gap] (a test or
+  # wording gap on the unit's own diff). Its only reader is `lanes.gap_hold_on`.
+  #   off  (default)  move the unit on its passing criteria and list each gap as owed
+  #   on              hold the unit, writing `Gap hold: open since <sha>` on it, until a commit
+  #                   naming it lands; `lane accept --unit <id>` then moves it
+  # A value it does not recognise reads as `on`. `off` is the default so an upgrade adds no builder round.
+  gap_hold: off
   # Globs of the files the project's build consumes (a static site's pages, components and
   # data, such as `src/pages/*`; `*` crosses a `/`). `critic.py caller-check` reads a file one
   # covers as no mechanism, as it reads an `.md` or `.mdx` page, so a unit changing only such

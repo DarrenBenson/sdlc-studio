@@ -97,8 +97,9 @@ runs `verify_ac.py run`, moves the unit with `transition.py set` and returns its
 `sprint.py lane return`, each through its own entry point. A unit in the top risk class takes
 two independent seats: an APPROVE that leaves it without a second seat's is recorded and held
 for that seat (`critic.hold_for_second_seat`), whose verdict shares its round, and the unit is
-moved only on the APPROVE that completes the pair. An APPROVE holding a [gap] finding is
-recorded and held, `Gap hold: open since <HEAD>` written on the unit; `lane accept` with no
+moved only on the APPROVE that completes the pair. An APPROVE holding a [gap] finding moves
+the unit by default, listing each gap as owed; under `review.gap_hold: on` (`gap_hold_on`) it is
+recorded and held, `Gap hold: open since <HEAD>` written on the unit, and `lane accept` with no
 `--verdict` (`close_gaps`) moves it once a commit naming it and changing a declared file has
 landed since and its criteria pass, with no review round. Under `review.author_self_check:
 block` it refuses an APPROVE on a unit with no current self-check (`critic.self_check_gap`, the
@@ -1745,10 +1746,17 @@ def _accept(root: Path, unit: str, verdict: Path, reviewer: str, author: str | N
              f"here, moves the unit; {rejected}")
         return 1
     gaps = gaps_owed(root, unit)
-    if gaps:
-        # US1355: the builder fixes a [gap] inside the unit, so the APPROVE holds it until a
-        # commit naming it lands; `close_gaps` then moves it with no further review round
+    if gaps and gap_hold_on(root):
+        # US1355, opted into: the builder fixes a [gap] inside the unit, so the APPROVE holds it
+        # until a commit naming it lands; `close_gaps` then moves it with no further review round
         return _hold_gaps(root, unit, target, gaps, passthrough)
+    if gaps:
+        # US1363 (D0670), the default: the gaps are listed as owed and the unit moves on its
+        # passing criteria, with no `Gap hold` field written
+        _say(f"{unit}: {len(gaps)} [gap] finding(s) owed, recorded on its APPROVE and not held "
+             f"(review.gap_hold is off):")
+        for gap in gaps:
+            _say(f"  [gap] {gap}")
     ran = _script(root, "verify_ac.py", "run", "--id", unit, "--timeout", str(timeout))
     if ran.returncode:
         _say(f"{unit}: NOT moved to {target}: `verify_ac.py run` exited {ran.returncode}, so a "
@@ -1807,6 +1815,20 @@ GAP_HOLD = "Gap hold"
 GAP_OPEN, GAP_CLOSED = "open since", "closed by"
 _GAP_VALUE = re.compile(r"^(open since|closed by) ([0-9a-f]{40})$")
 _SHA = re.compile(r"[0-9a-f]{40}")
+#: The `review.gap_hold` strings read as `off`, the default; YAML reads a bare `off` or `no` as
+#: False and a bare `on` or `yes` as True.
+_GAP_HOLD_OFF = ("", "off", "false", "no", "none")
+
+
+def gap_hold_on(root: Path | str) -> bool:
+    """Whether the project's `review.gap_hold` is `on`, which holds an APPROVE carrying a [gap]
+    finding until a commit naming the unit lands (US1355). `off`, the default (D0670), moves the
+    unit and lists its gaps as owed. Any other value reads as `on`, so a typo keeps the hold
+    rather than dropping it silently."""
+    raw = sdlc_md.project_override(root, "review.gap_hold", None)
+    if raw is None or raw is False:
+        return False
+    return raw is True or str(raw).strip().lower() not in _GAP_HOLD_OFF
 
 
 def _finish_by_hand(unit: str, target: str, rnd: str, timeout: int,
@@ -1859,13 +1881,15 @@ def gaps_owed(root: Path | str, unit: str) -> list[str]:
 
 def gaps_unclosed(root: Path | str, unit: str) -> list[str]:
     """The [gap] findings `unit` still owes: none once its `Gap hold` reads `closed by`; those of
-    `gaps_owed` while it reads `open since`, at any status, so a hand move does not carry them
-    past the seal; with no field, those of `gaps_owed` only short of its terminal status, so a
-    unit moved before holds existed is not reopened."""
+    `gaps_owed` while it reads `open since`, at any status and whatever `review.gap_hold` says,
+    so a hand move does not carry them past the seal; with no field, none under the default
+    `review.gap_hold: off`, whose gaps are listed as owed and hold nothing, and under `on` those
+    of `gaps_owed` only short of its terminal status, so a unit moved before holds existed is
+    not reopened."""
     hold = gap_hold(root, unit)
     if hold and hold[0] == GAP_CLOSED:
         return []
-    if not hold and at_terminal(root, unit):
+    if not hold and (at_terminal(root, unit) or not gap_hold_on(root)):
         return []
     return gaps_owed(root, unit)
 
