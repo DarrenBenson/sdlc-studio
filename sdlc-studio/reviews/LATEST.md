@@ -38,12 +38,16 @@ The orchestrator signed over RPT0048 as the operator's delegate under D0661.
 
 ## What is owed
 
-- **The v6.5.1 tag, under D0661.** It needs:
-  - `gate.py --release` green on the gate host, and recorded;
-  - CI green and `tag-check` passing on the candidate;
-  - the release boundary rehearsed green on the candidate.
+- **Nothing for the release itself: v6.5.1 is tagged and published** (2026-12-01, on e74c5939c,
+  under D0661):
+  - `gate.py --release` was green and recorded there;
+  - CI was green and `tag-check` passed;
+  - the release boundary was rehearsed green, then passed again on the tag push;
+  - the release workflow (run 46626900482) published the tar.gz and zip, each sha256-checked
+    after download;
+  - the installed copy is forward-ported and in sync.
 
-  The tag is never pushed with `--no-verify`. The site deploy belongs to the other session (D0662).
+  The site deploy belongs to the other session (D0662).
 - **Handed over, none stop-ship:** BG1799 (Low, the weekly corpus-verify timeout) and CR0760
   (High, land and brief refusals that each cost an orchestrator turn). The [gap]s owed on
   US1360, US1363, US1364, US1365, BG1786, BG1798 and BG1800 are listed in RETRO0162.
