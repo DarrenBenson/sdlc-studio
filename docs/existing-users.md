@@ -51,8 +51,9 @@ a pre-release below its final, so this happens once. Then run `migrate --apply` 
 
 ### From 6.5.0 to 6.5.1
 
-A project on 6.5.0 reinstalls and runs `migrate`, which restamps `sdlc-studio/.version`. The rest
-of this list is what 6.5.1 changes in how you work
+A project on 6.5.0 reinstalls, runs `migrate` (the dry run, which writes nothing) and then
+`migrate --apply`, which restamps `sdlc-studio/.version`. The rest of this list is what 6.5.1
+changes in how you work
 ([the 6.5.1 release notes](release-notes-v6.5.1.md)).
 
 1. **Your review gets cheaper with no change.** v6.5.0 raised the cost per point for no measured
@@ -62,11 +63,13 @@ of this list is what 6.5.1 changes in how you work
    wording point on the unit's own diff) recorded as owed while the unit moves once its criteria
    pass.
 2. **Each heavier check is opt-in.** Each ships off; turn one on in `sdlc-studio/.config.yaml`
-   only where the sprint report's Review yield appendix shows it catching defects. The solution
-   review is `review.solution_review` (`min_points`, `risk_classes`, `panel`), set as in step 7
-   of the 6.5 list below; the gap hold, which keeps a unit whose APPROVE carries a `[gap]` until a
-   commit naming it lands, is `review.gap_hold: on`; and the brief's replay of the author's
-   recorded mutants is `review.mutant_replay: on`.
+   only where the sprint report's Review yield appendix shows it catching defects. The brief's
+   replay of the author's recorded mutants, which 6.5.0 ran on every brief, is
+   `review.mutant_replay: on`. The gap hold, new in 6.5.1, keeps a unit whose APPROVE carries a
+   `[gap]` until a commit naming it lands, and is `review.gap_hold: on`. The solution review,
+   which 6.5.0 also shipped off, is `review.solution_review`, set as in step 7 of the 6.5 list
+   below: `min_points` or `risk_classes` turns it on, and `panel` alone, which names the seats,
+   turns nothing on.
 3. **Take up the builder's one-hour cache by hand.** `init` seeds it into a new project, but an
    existing project's `.claude/agents/sdlc-builder.md` is left as it is. Add these two lines to
    its frontmatter; Claude Code reads them from version 2.1.248, and a harness without the

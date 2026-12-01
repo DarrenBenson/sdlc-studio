@@ -10,8 +10,8 @@ Every entry is in [the CHANGELOG's 6.5.1 section](../CHANGELOG.md#651---2026-12-
 
 ## Why this release
 
-v6.5.0 raised the cost per point for no measured gain. Runs seven to twenty, on 6.4, cost $2.00
-to $2.90 a point; run twenty-eight, which finished 6.5.0, cost $6.75, and the run building this
+v6.5.0 raised the cost per point for no measured gain. Runs seven to twenty cost $2.00 to
+$2.90 a point; run twenty-eight, which finished 6.5.0, cost $6.75, and the run building this
 release tracked $6.40 to $7.50 before it changed course. That extra review caught 2 to 4 more
 regressions per 100 units inside the runs, and no fewer defects escaped into a release. Review
 rounds per unit rose from 1.36 to 2.13 and REJECTs per unit from 0.32 to 1.0, mostly over test
@@ -32,7 +32,7 @@ operator returned the default review to v6.4's level (D0670) and shipped it in t
 
   | Check | Setting | What turning it on does |
   | --- | --- | --- |
-  | The solution review | `review.solution_review` (`min_points`, `risk_classes`, `panel`) | A seat, or a panel of seats, reviews the builder's approach note before any code |
+  | The solution review | `review.solution_review`: `min_points` or `risk_classes` turns it on, and `panel` names its seats | A seat, or a panel of seats, reviews the builder's approach note before any code |
   | The gap hold | `review.gap_hold` (US1363) | `sprint lane accept` holds a unit whose APPROVE carries a `[gap]` until a commit naming it lands, then `sprint.py lane accept --unit <id>` moves it |
   | The brief's mutant replay | `review.mutant_replay` (US1365) | `critic.py brief` replays the author's recorded mutants and prints each one's recorded and replayed verdicts |
 
@@ -81,9 +81,12 @@ python3 "$CLAUDE_SKILL_DIR/scripts/migrate.py" --apply    # restamps sdlc-studio
 ```
 
 **Your review gets cheaper with no change.** A project that set none of the three settings
-above gets v6.4's level on upgrade. To keep a check 6.5.0 ran, turn its setting on in
-`sdlc-studio/.config.yaml`: `review.gap_hold: on`, `review.mutant_replay: on`, or a
-`review.solution_review` block naming `min_points`, `risk_classes` or `panel`.
+above gets v6.4's level on upgrade. Of the three, only the mutant replay is a check 6.5.0 ran by
+default: set `review.mutant_replay: on` in `sdlc-studio/.config.yaml` to keep it. The gap hold is
+new in 6.5.1 and ships off; `review.gap_hold: on` turns it on, and costs a builder round trip
+for each APPROVE that carries a `[gap]`. The solution review already shipped off in 6.5.0, so a
+project that turned it on keeps its settings: it takes a unit only when `min_points` or
+`risk_classes` names it, and `panel` alone, which names the seats, turns nothing on.
 
 **The builder's cache is yours to take up.** `init` seeds the one-hour cache into a new
 project's `.claude/agents/sdlc-builder.md`, but an existing project's copy is left as it is.

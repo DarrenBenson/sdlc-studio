@@ -18,6 +18,7 @@ import json
 import re
 import subprocess
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -45,6 +46,8 @@ def _load(name: str, path: Path):
 
 
 check_links = _load("_cut_v651_check_links", REPO / "tools" / "check_links.py")
+sys.path.insert(0, str(SCRIPTS))
+import critic  # noqa: E402
 #: The shipped git-fixture helper, so every git child runs with the skill tests' confinement.
 gitutil = _load("_cut_v651_gitutil", SCRIPTS / "tests" / "gitutil.py")
 #: The 6.5.0 cut's pin check, which already reads the release from package.json.
@@ -78,10 +81,12 @@ FOLDED = {
 NOTES_SAY = ("## What changed for your review cost", "for no measured gain", "v6.4's level",
              "D0670", "CR0759", "`review.solution_review`", "`review.gap_hold`", "US1363",
              "`review.mutant_replay`", "US1365", "one-hour prompt cache", "US1361", "BG1795",
-             "BG1796", "An irreversible action waits on its own", "US1362")
+             "BG1796", "An irreversible action waits on its own", "US1362",
+             "The gap hold is new in 6.5.1", "`panel` alone")
 #: What the upgrade page's 6.5.1 section must tell an upgrading project.
 UPGRADE_SAYS = ("for no measured gain", "v6.4's level", "D0670", "`review.solution_review`",
-                "`review.gap_hold: on`", "`review.mutant_replay: on`", "cacheTtl: 1h")
+                "`review.gap_hold: on`", "`review.mutant_replay: on`", "cacheTtl: 1h",
+                "The gap hold, new in 6.5.1", "`panel` alone")
 #: Each ADR this cut adds: its number, the decision its Status cites, and what its Decision says.
 ADRS = {
     "016": ("D0659 as amended by D0670", ("D0659", "D0670"),
@@ -229,6 +234,19 @@ def upgrade_problems(page: str) -> list[str]:
     problems += [f"the 6.5.1 section does not say {phrase!r}" for phrase in UPGRADE_SAYS
                  if phrase not in section]
     return problems
+
+
+def solution_review_takes(settings: str) -> bool:
+    """Whether `critic.solution_review_reason`, which `sprint lane land` reads, takes a 3-point
+    unit for a solution review under the `review.solution_review` block `settings`."""
+    with tempfile.TemporaryDirectory(prefix="us1360_sr_") as d:
+        root = Path(d)
+        (root / "sdlc-studio" / "stories").mkdir(parents=True)
+        (root / "sdlc-studio" / ".config.yaml").write_text(
+            "review:\n  solution_review:\n" + settings, encoding="utf-8")
+        (root / "sdlc-studio" / "stories" / "US0001-a-unit.md").write_text(
+            "# US0001: A unit\n\n> **Status:** Ready\n> **Points:** 3\n", encoding="utf-8")
+        return critic.solution_review_reason(root, "US0001") is not None
 
 
 def disclosure_problems(notes: str, page: str) -> list[str]:
@@ -430,6 +448,20 @@ class ReleaseCutTests(unittest.TestCase):
                     upgrade[end:]
                 self.assertEqual([f"the 6.5.1 section does not say {phrase!r}"],
                                  upgrade_problems(cut))
+
+        # The upgrade advice holds against the code and the 6.5.0 tag (the round-1 REJECT): the
+        # pages say `panel` alone turns nothing on, and the gap hold is new in 6.5.1.
+        self.assertFalse(solution_review_takes("    panel: [qa]\n"))
+        self.assertTrue(solution_review_takes("    min_points: 3\n    panel: [qa]\n"))
+        self.assertTrue(solution_review_takes("    risk_classes: [standard]\n"))
+        for rel, text in ((NOTES, notes), (UPGRADE, upgrade[start:end])):
+            with self.subTest(advice=rel):
+                self.assertNotIn("To keep a check 6.5.0 ran", _flat(text))
+        defaults = ".claude/skills/sdlc-studio/templates/config-defaults.yaml"
+        shipped = _git("show", f"v6.5.0:{defaults}")
+        if shipped.returncode == 0:
+            self.assertNotIn("gap_hold", shipped.stdout, "the gap hold shipped in 6.5.0")
+            self.assertIn("gap_hold", _read(defaults))
 
         if page is None:
             self.skipTest(how)

@@ -18,7 +18,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   that state one, each with the price table and lower-bound qualifiers its page filed. A run with
   no verdict row reads NOT MEASURED, never 0, and fewer than five earlier runs are listed with how
   many were found. The evidence annex moves to version 1.2 for the new section.
-- `sprint lane accept` holds an APPROVE whose findings include a `[gap]`: it records the
+- When `review.gap_hold` is on (opt-in since US1363), `sprint lane accept` holds an APPROVE
+  whose findings include a `[gap]`: it records the
   verdict, writes `Gap hold: open since <sha>` on the unit, lists each gap and names
   `sprint.py lane accept --unit <id>`, which moves the unit with no review round once a commit
   naming it (its subject or a `Refs:` line) and changing a file its Affects declares has landed
@@ -115,8 +116,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Each shipped review seat card, the QA, product and engineering amigos, now says in its Lens
   which findings block: only a `[regression]` or a `[new]` behaviour defect blocks, and a
   test-thoroughness gap (a surviving mutant, an unpinned sentence or branch) or a wording point
-  in a docstring, help page or changelog fragment is tagged `[gap]`, fixed inside the unit, and
-  never blocks. The review render a `critic.py brief` frames therefore agrees with the verdict
+  in a docstring, help page or changelog fragment is tagged `[gap]`, fixed inside the unit
+  (since US1363, recorded as owed unless `review.gap_hold` is on), and never blocks. The review render a `critic.py brief` frames therefore agrees with the verdict
   contract the record enforces. A project whose own seat cards override the shipped ones keeps
   its own words until it adds the same line; this repository's three cards carry it.
 
