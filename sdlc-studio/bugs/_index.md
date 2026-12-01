@@ -6,14 +6,14 @@
 
 | Status | Count |
 | --- | --- |
-| Open | 48 |
+| Open | 49 |
 | In Progress | 0 |
 | Fixed | 1280 |
 | Verified | 0 |
 | Closed | 88 |
 | Won't Fix | 324 |
 | Superseded | 58 |
-| **Total** | **1798** |
+| **Total** | **1799** |
 
 ## All Bugs
 
@@ -874,6 +874,7 @@
 | [BG1796](BG1796-the-shipped-price-table-lacks-claude-fable-5.md) | The shipped price table lacks Claude Fable 5.2 and Mythos 5.2, and Haiku 5.5's price for prompts over 100,000 tokens | Fixed | Low | 2026-11-29 | 2026-11-29 |
 | [BG1797](BG1797-an-approach-first-builder-in-a-harness-worktree.md) | An approach-first builder in a harness worktree loses its note when the harness removes the unchanged worktree | Fixed | Low | 2026-11-30 | 2026-11-30 |
 | [BG1798](BG1798-a-copy-of-the-repository-without-the-v6.md) | A copy of the repository without the v6.5.0 tag reads the cut's annex version from the working tree, so the frozen-notes test reddens once 6.5.1 moves the version | Fixed | Low | 2026-12-01 | 2026-12-01 |
+| [BG1799](BG1799-the-weekly-corpus-verify-run-reads-us0031-ac3.md) | The weekly corpus-verify run reads US0031 AC3 and US0284 AC4 red because `test_gate.py`'s GateRealWrapperTests took 554 s in the batch, past the 450 s per-verifier ceiling | Open | Low | 2026-12-01 | 2026-12-01 |
 
 ## Archived Releases
 
