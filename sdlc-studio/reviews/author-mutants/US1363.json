@@ -1,0 +1,106 @@
+{
+  "unit": "US1363",
+  "digest": "239b8b6a7d585ff2 at f1dd355d7180",
+  "report": "sdlc-studio/.local/lane/landed/agent-acbe34927e3755d28/US1363-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "hold unconditional again",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/lanes.py",
+      "old": "    if gaps and gap_hold_on(root):\n",
+      "new": "    if gaps:\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gap_hold_opt_in.py::GapHoldOptInTests::test_by_default_a_gap_only_approve_moves_the_unit",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "hold dropped altogether",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/lanes.py",
+      "old": "    if gaps and gap_hold_on(root):\n",
+      "new": "    if False:\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gap_hold_opt_in.py::GapHoldOptInTests::test_with_gap_hold_on_the_unit_is_held",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "owed gaps not listed",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/lanes.py",
+      "old": "        for gap in gaps:\n            _say(f\"  [gap] {gap}\")\n    ran =",
+      "new": "    ran =",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gap_hold_opt_in.py::GapHoldOptInTests::test_by_default_a_gap_only_approve_moves_the_unit",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "owed line drops the word owed",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/lanes.py",
+      "old": "finding(s) owed, recorded on its APPROVE",
+      "new": "finding(s) noted, recorded on its APPROVE",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gap_hold_opt_in.py::GapHoldOptInTests::test_by_default_a_gap_only_approve_moves_the_unit",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "gaps_unclosed ignores the setting",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/lanes.py",
+      "old": "    if not hold and (at_terminal(root, unit) or not gap_hold_on(root)):\n",
+      "new": "    if not hold and at_terminal(root, unit):\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gap_hold_opt_in.py::GapHoldOptInTests::test_close_and_sign_pass_a_unit_moved_by_default",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "gaps_unclosed drops the terminal rule",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/lanes.py",
+      "old": "    if not hold and (at_terminal(root, unit) or not gap_hold_on(root)):\n",
+      "new": "    if not hold and not gap_hold_on(root):\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gap_hold_opt_in.py::GapHoldOptInTests::test_close_and_sign_pass_a_unit_moved_by_default",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "quoted off not read as off",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/lanes.py",
+      "old": "_GAP_HOLD_OFF = (\"\", \"off\", \"false\", \"no\", \"none\")",
+      "new": "_GAP_HOLD_OFF = (\"\", \"false\", \"no\", \"none\")",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gap_hold_opt_in.py::GapHoldOptInTests::test_by_default_a_gap_only_approve_moves_the_unit",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "unknown value read as off",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/lanes.py",
+      "old": "    return raw is True or str(raw).strip().lower() not in _GAP_HOLD_OFF\n",
+      "new": "    return raw is True\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gap_hold_opt_in.py::GapHoldOptInTests::test_close_and_sign_pass_a_unit_moved_by_default",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "default shipped on",
+      "file": ".claude/skills/sdlc-studio/templates/config-defaults.yaml",
+      "old": "  gap_hold: off\n",
+      "new": "  gap_hold: on\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gap_hold_opt_in.py::GapHoldOptInTests::test_the_setting_is_documented_with_its_default",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "config row names the wrong default",
+      "file": ".claude/skills/sdlc-studio/reference-config.md",
+      "old": "| `review.gap_hold` | `off` |",
+      "new": "| `review.gap_hold` | `on` |",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gap_hold_opt_in.py::GapHoldOptInTests::test_the_setting_is_documented_with_its_default",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "help keeps the unconditional hold",
+      "file": ".claude/skills/sdlc-studio/help/sprint.md",
+      "old": "By default an APPROVE whose only findings are `[gap]`s moves the unit as any APPROVE does and\nlists each gap as owed.",
+      "new": "An APPROVE whose findings include a `[gap]` is recorded and held: it holds.",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gap_hold_opt_in.py::GapHoldOptInTests::test_the_setting_is_documented_with_its_default",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}
