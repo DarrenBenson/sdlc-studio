@@ -3,7 +3,7 @@
 > **Status:** Open
 > **Severity:** Medium
 > **Points:** 2
-> **Affects:** .claude/skills/sdlc-studio/scripts/release_cut.py, .claude/skills/sdlc-studio/scripts/tests/test_release_record_reports.py, changelog.d/, .claude/skills/sdlc-studio/scripts/tests/test_release_cut.py
+> **Affects:** .claude/skills/sdlc-studio/scripts/release_cut.py, .claude/skills/sdlc-studio/scripts/tests/test_release_record_reports.py, .claude/skills/sdlc-studio/reference-scripts-domain.md, changelog.d/, .claude/skills/sdlc-studio/scripts/tests/test_release_cut.py
 > **Evidence:** US1360's builder, 2026-12-01: the 6.5.1 cut's record in its worktree named RPT0002-RPT0034 and RPT0047, against the 6.5.0 record's RPT0035-RPT0046
 > **Created:** 2026-12-01
 > **Created-by:** sdlc-studio file
