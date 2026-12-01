@@ -462,12 +462,16 @@ def _answers_full_reject(root, rid, verdict: dict) -> bool:
     """Whether a light APPROVE on a unit whose band tiers full covers as the re-review of a
     repair (`critic.repair_scope`): it answers its reviewer's full REJECT
     (`_answered_full_reject`), and every file the unit declares today was declared at the parent
-    of the commit that recorded that REJECT's row (`critic.affects_when_recorded`), since a file
-    a repair adds was never judged at full. The REJECT's row, not the APPROVE's, is read from
-    history, so the count holds at `record` once the REJECT's row is committed; where git cannot
-    place it (not yet committed, a shallow clone, no repository) it fails towards the deeper
-    review. The widening refusal is this path's alone: once the APPROVE's own row is committed,
-    `_scope_not_widened` reads the Affects at that commit's parent instead."""
+    of the commit that recorded that REJECT's row (`critic.affects_when_recorded`). A file
+    added after that commit is refused here, yet a repair that adds a file is still counted at
+    light, its re-review brief carrying the added file whole in its diff: in drive's order the
+    REJECT's row is committed with the APPROVE, after the repair, so the added file is already
+    declared at that commit's parent; with the REJECT's row committed first,
+    `_scope_not_widened` counts the APPROVE once its own row is committed, reading the Affects
+    at that commit's parent. The REJECT's row, not the
+    APPROVE's, is read from history, so the count holds at `record` once the REJECT's row is
+    committed; where git cannot place it (not yet committed, a shallow clone, no repository) it
+    fails towards the deeper review."""
     reject = _answered_full_reject(root, rid, verdict)
     then = critic.affects_when_recorded(root, rid, reject) if reject else None
     found = sdlc_md.find_by_id(Path(root), rid) if then is not None else None

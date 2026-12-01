@@ -190,8 +190,11 @@ class GapsOwedTests(AcceptFixture, unittest.TestCase):
         with unittest.mock.patch.object(drive, "_resume_at", side_effect=LookupError("resumed")):
             with self.assertRaisesRegex(LookupError, "resumed"):
                 drive._walk_steps(wave, GREEN)
-        # a unit with no hold is told to name --verdict, a REJECT standing or not
-        self._accept(RED, _verdict(RED, BLOCKER, "REJECT", BLOCKER), "--author", "r")
+        # a unit with no hold is told to name --verdict, a REJECT standing or not; a REJECT's
+        # [gap] finding is not owed, only an APPROVE's is
+        self._accept(RED, _verdict(RED, f"{BLOCKER}; [gap] q is unpinned", "REJECT", BLOCKER),
+                     "--author", "r")
+        self.assertEqual(lanes.gaps_owed(self.root, RED), [])
         for uid in (EXTRA, RED):
             with self.subTest(uid):
                 rc, out, err = self._close(uid)
@@ -202,13 +205,6 @@ class GapsOwedTests(AcceptFixture, unittest.TestCase):
     def test_a_held_unit_moved_by_hand_still_owes_its_gaps(self) -> None:
         self._accept(GREEN, _verdict(GREEN, GAPS))
         self.assertFalse(sprint.awaits_only_signature(self.root, GREEN, "story", "Review"))
-        root = str(self.root)
-        for argv in (["verify_ac.py", "run", "--id", GREEN],
-                     ["transition.py", "set", "--id", GREEN, "--status", "Done"]):
-            done = subprocess.run([sys.executable, str(SCRIPTS / argv[0]), *argv[1:], "--root",
-                                   root], capture_output=True, text=True, timeout=300,
-                                  check=False)
-            self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
         state = {"batch": [GREEN, EXTRA]}
 
         def owes() -> tuple[bool, bool]:
@@ -219,6 +215,15 @@ class GapsOwedTests(AcceptFixture, unittest.TestCase):
                       for b in sprint.coverage_blockers(self.root, state))
             return seal, row
 
+        # still at Review, the held unit is the unanswered-unit hold's, not the gap row's
+        self.assertFalse(owes()[1])
+        root = str(self.root)
+        for argv in (["verify_ac.py", "run", "--id", GREEN],
+                     ["transition.py", "set", "--id", GREEN, "--status", "Done"]):
+            done = subprocess.run([sys.executable, str(SCRIPTS / argv[0]), *argv[1:], "--root",
+                                   root], capture_output=True, text=True, timeout=300,
+                                  check=False)
+            self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
         self.assertEqual(owes(), (True, True))
         sha = self._change("src/a.py", "A = 6\n", f"fix({GREEN}): close the gaps")
         self.calls.clear()
@@ -283,6 +288,70 @@ class GapsOwedTests(AcceptFixture, unittest.TestCase):
             with self.assertRaisesRegex(LookupError, "resumed"):
                 drive._walk_steps(wave, RED)
 
+    def _edit(self, uid: str, old: str, new: str) -> None:
+        path = next((self.root / "sdlc-studio").glob(f"*/{uid}-lane.md"))
+        text = path.read_text(encoding="utf-8")
+        self.assertIn(old, text)
+        path.write_text(text.replace(old, new), encoding="utf-8")
+
+    def test_a_unit_with_no_hold_field_is_refused_then_exempt_at_its_terminal_status(self) -> None:
+        """A unit whose APPROVE holds gaps and no `Gap hold` field, as one moved before holds
+        existed: the close refuses it, and once it is terminal it owes nothing. Mutants: the
+        no-field refusal removed; `gaps_unclosed`'s terminal exemption removed."""
+        self._accept(EXTRA, _verdict(EXTRA, GAPS), "--author", "b")
+        field = f"> **{lanes.GAP_HOLD}:** {lanes.GAP_OPEN} {lanes.gap_hold(self.root, EXTRA)[1]}\n"
+        self._edit(EXTRA, field, "")
+        rc, out, err = self._close(EXTRA)
+        self.assertEqual(rc, 2, out + err)
+        self.assertIn(f"no `{lanes.GAP_HOLD}` field anchors them", err)
+        self._edit(EXTRA, "**Status:** Review", "**Status:** Done")
+        self.assertEqual(lanes.gaps_owed(self.root, EXTRA), list(GAP_TEXTS))
+        self.assertEqual(lanes.gaps_unclosed(self.root, EXTRA), [])
+
+    def test_the_close_refuses_a_missing_verify_line_and_a_closed_hold_short_of_done(self) -> None:
+        """Mutants: the close's no-Verify-line refusal removed; its closed-but-not-terminal
+        refusal removed."""
+        self._accept(GREEN, _verdict(GREEN, GAPS))
+        self._edit(GREEN, "- **Verify:** shell true\n", "- **Verify:** shell true\n\n"
+                   "### AC2: also works\n")
+        self._change("src/a.py", "A = 9\n", f"fix({GREEN}): close the gaps")
+        self.calls.clear()
+        rc, out, err = self._close(GREEN)
+        self.assertEqual(rc, 2, out + err)
+        self.assertIn("has no Verify line", err)
+        self.assertEqual(self.calls, [])
+        self._edit(GREEN, f"{lanes.GAP_OPEN} ", f"{lanes.GAP_CLOSED} ")
+        rc, out, err = self._close(GREEN)
+        self.assertEqual(rc, 2, out + err)
+        self.assertIn(f"but {GREEN} is not Done and nothing was run", err)
+
+    def test_a_failed_write_holds_nothing_and_moves_nothing(self) -> None:
+        """Mutants: the hold's unreadable-HEAD refusal removed; the hold's `transition.py
+        annotate` failure ignored; the close's own annotate failure ignored."""
+        failed = subprocess.CompletedProcess(["transition.py"], 1, "", "torn")
+        for name, value in (("_run_git", subprocess.CompletedProcess(["git"], 128, "", "bad")),
+                            ("_script", failed)):
+            with self.subTest(name):
+                out, err = io.StringIO(), io.StringIO()
+                with unittest.mock.patch.object(lanes, name, return_value=value), \
+                        contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+                    rc = lanes._hold_gaps(self.root, EXTRA, "Done", list(GAP_TEXTS), [])
+                self.assertEqual(rc, 1)
+                self.assertIn("its gap hold was not written", err.getvalue())
+                self.assertNotIn("Once a commit naming", out.getvalue())
+        self._accept(GREEN, _verdict(GREEN, GAPS))
+        self._change("src/a.py", "A = 9\n", f"fix({GREEN}): close the gaps")
+        real = lanes._script
+
+        def annotate_fails(root, script, *args, **kw):
+            return failed if args[:1] == ("annotate",) else real(root, script, *args, **kw)
+
+        with unittest.mock.patch.object(lanes, "_script", annotate_fails):
+            rc, out, err = self._close(GREEN)
+        self.assertEqual(rc, 1, out + err)
+        self.assertIn("`transition.py annotate` exited 1", err)
+        self.assertEqual(_status(self.root, GREEN), "Review")
+
     def test_drive_names_the_close_after_a_gap_hold(self) -> None:
         rc, held, err = self._accept(GREEN, _verdict(GREEN, GAPS))
         self.assertEqual(rc, 1, held + err)
@@ -327,6 +396,10 @@ class GapsOwedTests(AcceptFixture, unittest.TestCase):
             self.assertEqual(ran, [])
             self._change("src/a.py", "A = 7\n", f"fix({GREEN}): close the gaps")
             self.assertEqual(self._close(GREEN)[0], 0)
+            # closed and moved, but the move is not committed: the stop holds
+            with self.assertRaises(drive._Stop):
+                drive._after_reviewer(self.root, "rev1", GREEN, {}, record)
+            self.assertEqual(record[GREEN]["stage"], drive.GAPS_OWED)
             self._commit(f"docs({GREEN}): record the close")
             said = drive._after_reviewer(self.root, "rev1", GREEN, {}, record)
         self.assertEqual(record[GREEN]["stage"], "done")

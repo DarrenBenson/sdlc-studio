@@ -1909,8 +1909,9 @@ class RepairApproveCoverageTests(unittest.TestCase):
     """US1357: a derived light APPROVE on a unit whose band tiers full counts when its reviewer's
     previous row on the unit is a REJECT recorded at full with no `[regression]` finding, and the
     unit's Affects have not widened since that REJECT's row was committed. The APPROVE's own row
-    is never committed here, so HEAD's `_scope_not_widened` path cannot count it: every case
-    below exercises the new path alone."""
+    is committed only in the widened repair's paperwork cases, where a repair that adds a file
+    is counted; in every other case HEAD's `_scope_not_widened` path cannot count it, so each
+    exercises the new path alone."""
 
     UID = "US0002"
     CRITIC = Path(__file__).resolve().parent.parent / "critic.py"
@@ -1967,9 +1968,12 @@ class RepairApproveCoverageTests(unittest.TestCase):
                     story = root / "sdlc-studio" / "stories" / f"{self.UID}-x.md"
                     story.write_text(story.read_text(encoding="utf-8").replace(
                         "src/mod4.py", "src/mod4.py, src/mod5.py"), encoding="utf-8")
-                    self._commit(root, "US0002 repair widens its Affects")
+                    self._commit(root, "US0002 repair widens its Affects", "src",
+                                 "sdlc-studio/stories")
                 row = self._approved(mod, root, reviewer=approve.get("reviewer", "qa"),
                                      explicit=approve.get("explicit", False))
+                if approve.get("paperwork"):
+                    self._commit(root, "docs(US0002): record the APPROVE")
                 self.assertEqual(want, mod.tier_covers(root, self.UID, row), why)
 
         covers("a derived light APPROVE answering its reviewer's full [new] REJECT", True)
@@ -1981,6 +1985,11 @@ class RepairApproveCoverageTests(unittest.TestCase):
         covers("its reviewer's previous row a full APPROVE, not a REJECT", False,
                verdict="approve")
         covers("Affects widened since the REJECT", False, {"widen": True})
+        # a repair that adds a file counts once the paperwork commit records the APPROVE, in
+        # drive's order (the REJECT's row committed with it) and with the REJECT's committed first
+        for commit in (False, True):
+            covers(f"a widened repair after its paperwork, REJECT committed first: {commit}",
+                   True, {"widen": True, "paperwork": True}, commit=commit)
         covers("the REJECT's row not yet committed", False, commit=False)
 
     def test_record_says_the_count_waits_on_the_paperwork_commit(self) -> None:

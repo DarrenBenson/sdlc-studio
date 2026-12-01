@@ -160,7 +160,8 @@ class RepairScopeTests(unittest.TestCase):
         `rejoinder_tier`; the findings block dropped, or holding only blocking findings, only the
         first finding or only findings with a probe; the scope sentence dropped; the plain-brief
         switch removed; an explicit tier overridden; `saved_brief_fingerprint` hashing a saved
-        re-review whole."""
+        re-review whole; an explicit `--rejoinder FILE` swapped for the ledger's REJECT; the
+        later-round wording fixed at round 1."""
         _rejected(self.root)
         _repaired(self.root)
         r = _brief(self.root)
@@ -201,6 +202,17 @@ class RepairScopeTests(unittest.TestCase):
         self.assertNotIn(critic.AUTHOR_MUTANTS_HEADING, again.stdout)
         chosen = _brief(self.root, "--rejoinder", "--tier", "full")
         self.assertEqual("review tier: full (chosen)", _tier_line(chosen.stderr))
+        # an explicit FILE is quoted over the scoped diff, not the ledger's REJECT
+        own = self.root / "sdlc-studio/.local/own-rejoinder.txt"
+        own.write_text(VERDICT.format(tag="[new]").replace("the widget returns 2",
+                                                           "the gizmo hums"), encoding="utf-8")
+        filed = _brief(self.root, "--rejoinder", str(own))
+        self.assertEqual(0, filed.returncode, filed.stderr)
+        self.assertIn("the gizmo hums", filed.stdout)
+        # a later round names every round before it
+        later = critic.checked_brief(self.root, UNIT, "qa", "light",
+                                     since={"since": self.c1, "round": 3})[0]
+        self.assertIn(f"up to commit {self.c1[:12]} was judged in rounds 1 to 3", later)
 
     def test_a_prior_regression_keeps_the_full_tier(self) -> None:
         """AC2, and a REJECT recorded shallower than the band or with no tier. Mutants: the
@@ -228,7 +240,8 @@ class RepairScopeTests(unittest.TestCase):
     def test_a_first_review_brief_is_unchanged(self) -> None:
         """AC3. Mutants: the switch keyed on any noted brief rather than a standing REJECT;
         `repair_scope` reading another seat's REJECT, which here answers the brief noted at c1,
-        so only the seat keeps it from scoping the qa brief."""
+        so only the seat keeps it from scoping the qa brief; a first light brief given the
+        repair's depth line."""
         first = _brief(self.root)
         self.assertEqual(0, first.returncode, first.stderr)
         noted = FINGERPRINT.search(first.stderr).group(1)
@@ -252,12 +265,16 @@ class RepairScopeTests(unittest.TestCase):
                        "--brief", noted,
                        "--issues", "[new] the widget returns 2 (src/widget.py:2)")
             self.assertEqual(0, rec.returncode, rec.stderr)
+        # a first brief at light is the mechanical pass, not a repair's
+        light = critic.brief(self.root, UNIT, "qa", "light")
+        self.assertIn("Lighter independent pass (mechanical/doc-tier unit)", light)
 
     def test_a_repair_with_no_bounded_scope_keeps_the_brief_head_writes(self) -> None:
         """No commit since the REJECT's brief, only the ledger-only paperwork commit, a carried
         unit and a noted commit HEAD does not descend from each give no scope, and the plain
         brief is HEAD's; a scoped note's re-brief warning claims no fingerprint. Mutants: rule 5
         removed (the no-commit case), rule 5's Affects filter removed (the paperwork-only case),
+        rule 5's names-the-unit filter removed (another unit's commit to a shared file),
         rule 2 removed (the carried case), rule 4 removed (the side-branch case); `rebrief_notice`
         re-rendering a scoped note."""
         _rejected(self.root)
@@ -267,6 +284,9 @@ class RepairScopeTests(unittest.TestCase):
         plain = _brief(self.root)
         self.assertNotIn(RE_REVIEW, plain.stdout)
         self.assertIn("brief its re-review with", plain.stderr)
+        _write(self.root, "src/extra.py", BODY + "DELIVERED = 2\nOTHER = 1\n")
+        _commit(self.root, "feat(US0102): another unit changes the shared module")
+        self.assertIsNone(critic.repair_scope(self.root, UNIT, "qa"), "another unit's commit")
         _write(self.root, "src/widget.py", BODY + "DELIVERED = 2\n" + REPAIR_LINE + "\n")
         _commit(self.root, f"fix({UNIT}): the widget is repaired")
         scope = critic.repair_scope(self.root, UNIT, "qa")

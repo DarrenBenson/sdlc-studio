@@ -4825,8 +4825,9 @@ def under_depth_notice(repo_root: Path | str, unit: str) -> str | None:
     # order: the remedy is that paperwork commit, not a deeper review.
     if pending := conformance.repair_count_pending(repo_root, uid, row):
         return (f"{said}; it counts once the paperwork commit records {pending}, which its "
-                f"widening check reads, and no deeper review is owed unless the unit's Affects "
-                f"widen")
+                f"widening check reads, and no deeper review is owed: a file the repair added "
+                f"to the unit's Affects is declared by then, and only a file added after that "
+                f"commit is refused")
     return (f"{said}, so conformance does not count it. Brief the deeper review: critic.py "
             f"brief --unit {uid} --seat <seat>")
 

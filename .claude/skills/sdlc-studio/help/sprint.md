@@ -858,7 +858,9 @@ non-zero return, 0 a unit moved and returned.
 
 An APPROVE whose findings include a `[gap]` is recorded and held: it moves nothing, writes
 `Gap hold: open since <sha>` on the unit, lists each gap (gaps only) and names the command that
-closes them, `lane accept --unit <id>` with the flags it was given and no `--verdict`:
+closes them, `lane accept --unit <id>` with no `--verdict`, carrying only the `lane return`
+flags it was given (`--agent`, `--tokens`, `--minutes`, `--model`, `--proof`, `--gap`), not
+`--timeout` or `--root`:
 
 ```bash
 python3 <skill>/scripts/sprint.py lane accept --unit US0123
