@@ -17,7 +17,7 @@
 ## Steps to Reproduce
 
 1. On main at bc6535e8e run: python3 -m pytest -q tools/tests/test_lean_release_notes.py::FrozenNotesTests::test_filing_a_finding_reddens_no_test
-2. It fails after about 9 minutes: test_lean_release_notes_v65 ReleaseNotesTests.test_the_widened_release_names_its_new_refusals, AssertionError 1 != 0 : mutant anchor not unique: 'version 1.2.'
+2. It fails after about 9 minutes: test_lean_release_notes_v65 ReleaseNotesTests.test_the_widened_release_names_its_new_refusals, `AssertionError: 1 != 0`, with the message "mutant anchor not unique: 'version 1.2.'"
 
 ## Proposed Fix
 

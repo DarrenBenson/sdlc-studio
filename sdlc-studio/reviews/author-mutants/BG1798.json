@@ -1,0 +1,106 @@
+{
+  "unit": "BG1798",
+  "digest": "8da40b53f44a728c at 0ef2b3bb18e9",
+  "report": "sdlc-studio/.local/lane/landed/agent-a4119fa8659cc57a2/BG1798-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "never skip after the cut",
+      "file": "tools/tests/test_lean_release_notes_v65.py",
+      "old": "if re.search(r\"^## \\[6\\.5\\.0\\]\", (root / \"CHANGELOG.md\")",
+      "new": "if False and re.search(r\"^## \\[6\\.5\\.0\\]\", (root / \"CHANGELOG.md\")",
+      "test": "tools/tests/test_lean_release_notes_at_cut.py::AtCutTests::test_a_copy_without_the_tag_after_the_cut_skips",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "skip whenever the tag is absent, before the cut too",
+      "file": "tools/tests/test_lean_release_notes_v65.py",
+      "old": "if re.search(r\"^## \\[6\\.5\\.0\\]\", (root / \"CHANGELOG.md\")",
+      "new": "if True or re.search(r\"^## \\[6\\.5\\.0\\]\", (root / \"CHANGELOG.md\")",
+      "test": "tools/tests/test_lean_release_notes_at_cut.py::AtCutTests::test_a_copy_without_the_tag_after_the_cut_skips",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the cut section read as [6.4.0]",
+      "file": "tools/tests/test_lean_release_notes_v65.py",
+      "old": "r\"^## \\[6\\.5\\.0\\]\", (root",
+      "new": "r\"^## \\[6\\.4\\.0\\]\", (root",
+      "test": "tools/tests/test_lean_release_notes_at_cut.py::AtCutTests::test_a_copy_without_the_tag_after_the_cut_skips",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the section search without re.M",
+      "file": "tools/tests/test_lean_release_notes_v65.py",
+      "old": "re.M):\n            raise unittest.SkipTest",
+      "new": "0):\n            raise unittest.SkipTest",
+      "test": "tools/tests/test_lean_release_notes_at_cut.py::AtCutTests::test_a_copy_without_the_tag_after_the_cut_skips",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the skip reason drops the tag",
+      "file": "tools/tests/test_lean_release_notes_v65.py",
+      "old": "holds no {TAG} tag and",
+      "new": "holds no tag and",
+      "test": "tools/tests/test_lean_release_notes_at_cut.py::AtCutTests::test_a_copy_without_the_tag_after_the_cut_skips",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the tag lookup ignores root",
+      "file": "tools/tests/test_lean_release_notes_v65.py",
+      "old": "_run(\"git\", \"-C\", str(root), \"rev-parse\", \"-q\", \"--verify\", f\"refs/tags/{TAG}\")",
+      "new": "_run(\"git\", \"-C\", str(REPO), \"rev-parse\", \"-q\", \"--verify\", f\"refs/tags/{TAG}\")",
+      "test": "tools/tests/test_lean_release_notes_at_cut.py::AtCutTests",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "with the tag, read the working tree",
+      "file": "tools/tests/test_lean_release_notes_v65.py",
+      "old": "failed: {proc.stderr}\")\n    return proc.stdout",
+      "new": "failed: {proc.stderr}\")\n    return (root / rel).read_text(encoding=\"utf-8\")",
+      "test": "tools/tests/test_lean_release_notes_at_cut.py::AtCutTests::test_with_the_tag_the_cut_tree_is_read",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "with the tag, skip after the cut as well",
+      "file": "tools/tests/test_lean_release_notes_v65.py",
+      "old": "    if ref.returncode != 0:\n        if re.search",
+      "new": "    if True:\n        if re.search",
+      "test": "tools/tests/test_lean_release_notes_at_cut.py::AtCutTests::test_with_the_tag_the_cut_tree_is_read",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "test: the after-cut fixture carries [6.5.1], not [6.5.0]",
+      "file": "tools/tests/test_lean_release_notes_at_cut.py",
+      "old": "## [6.5.0] - 2026-11-29",
+      "new": "## [6.5.1] - 2026-11-29",
+      "test": "tools/tests/test_lean_release_notes_at_cut.py::AtCutTests::test_a_copy_without_the_tag_after_the_cut_skips",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "test: the fixture repository is never tagged",
+      "file": "tools/tests/test_lean_release_notes_at_cut.py",
+      "old": "self._git(root, \"tag\", v65.TAG)",
+      "new": "pass",
+      "test": "tools/tests/test_lean_release_notes_at_cut.py::AtCutTests::test_with_the_tag_the_cut_tree_is_read",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "test: the fixture working tree never moves past the tag",
+      "file": "tools/tests/test_lean_release_notes_at_cut.py",
+      "old": "(root / SCRIPT).write_text(MOVED_ON, encoding=\"utf-8\")\n        cases",
+      "new": "pass\n        cases",
+      "test": "tools/tests/test_lean_release_notes_at_cut.py::AtCutTests::test_with_the_tag_the_cut_tree_is_read",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}
