@@ -1,6 +1,6 @@
 # Story Index
 
-**Last Updated:** 2026-11-30
+**Last Updated:** 2026-12-01
 
 ## Summary
 
@@ -12,12 +12,12 @@
 | Planned | 0 |
 | In Progress | 0 |
 | Review | 0 |
-| Done | 1015 |
+| Done | 1016 |
 | Won't Implement | 96 |
 | Deferred | 0 |
 | Superseded | 94 |
 | Blocked | 0 |
-| **Total** | **1364** |
+| **Total** | **1365** |
 
 ## All Stories
 
@@ -395,13 +395,14 @@
 | [US1355](US1355-an-approve-whose-only-findings-are-gap-holds.md) | An APPROVE whose only findings are [gap] holds the unit until a commit naming it lands and its criteria pass, with no further review round | Draft | EP0387 | 2026-11-29 | 2026-11-29 |
 | [US1356](US1356-the-shipped-seat-cards-say-what-blocks-and.md) | The shipped seat cards say what blocks and what is a [gap] | Done | EP0387 | 2026-11-29 | 2026-11-29 |
 | [US1357](US1357-a-re-review-brief-judges-the-repair-the.md) | A re-review brief judges the repair: the commits since the REJECT and the prior round's probes, at the light tier unless a prior blocking finding was a regression | Draft | EP0387 | 2026-11-29 | 2026-11-29 |
-| [US1358](US1358-a-high-risk-unit-s-second-seat-is.md) | A high-risk unit's second seat is owed at round one only, so a repair is re-reviewed by the seat whose REJECT stands | Draft | EP0387 | 2026-11-29 | 2026-11-29 |
+| [US1358](US1358-a-high-risk-unit-s-second-seat-is.md) | A high-risk unit's second seat is owed at round one only, so a repair is re-reviewed by the seat whose REJECT stands | Done | EP0387 | 2026-11-29 | 2026-11-29 |
 | [US1359](US1359-the-sprint-report-shows-what-the-review-spend.md) | The sprint report shows what the review spend bought: rounds per unit, rejections by kind, regressions caught per 100 units and dollars per point beside the last five signed runs | Done | EP0387 | 2026-11-29 | 2026-11-29 |
 | [US1360](US1360-cut-v6-5-1.md) | Cut v6.5.1 | Draft | EP0387 | 2026-11-29 | 2026-11-29 |
 | [US1361](US1361-builders-and-repair-agents-keep-their-prompt-cache.md) | Builders and repair agents keep their prompt cache for an hour, so a repair after a review round reads its context instead of writing it again | Done | EP0387 | 2026-11-29 | 2026-11-29 |
 | [US1362](US1362-an-irreversible-action-waits-for-the-operator-on.md) | An irreversible action waits for the operator on its own while every independent lane of an autonomous run keeps going | Done | EP0387 | 2026-11-29 | 2026-11-29 |
 | [US1363](US1363-an-approve-whose-only-findings-are-gap-s.md) | An APPROVE whose only findings are [gap]s moves the unit by default, listing the gaps as owed; the gap hold is an opt-in setting | Draft | EP0387 | 2026-11-30 | 2026-11-30 |
 | [US1364](US1364-this-repository-reviews-at-the-shipped-v6-4.md) | This repository reviews at the shipped v6.4 level: approach panels off, the author self-check reported, and a second seat only for the gate files | Draft | EP0387 | 2026-11-30 | 2026-11-30 |
+| [US1365](US1365-a-review-brief-replays-the-author-s-recorded.md) | A review brief replays the author's recorded mutants only when `review.mutant_replay` is on; by default it carries none, as at v6.4 | Draft | EP0387 | 2026-12-01 | 2026-12-01 |
 
 ## Archived Releases
 

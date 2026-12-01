@@ -137,7 +137,7 @@
 | [EP0384](EP0384-the-person-owns-every-document-and-the-seats.md) | The person owns every document, and the seats check the work under delegated authority | Done | 2 | -- | 2026-11-26 | 2026-11-26 |
 | [EP0385](EP0385-a-seat-reviews-a-builder-s-approach-before.md) | A seat reviews a builder's approach before it writes code, and the code review stays independent | Done | 5 | -- | 2026-11-26 | 2026-11-26 |
 | [EP0386](EP0386-a-subagent-carries-one-persona-and-a-unit.md) | A subagent carries one persona, and a unit's solution review is a panel of one agent per seat and its stakeholder | Done | 5 | -- | 2026-11-27 | 2026-11-27 |
-| [EP0387](EP0387-v6-5-1-a-review-round-is-paid.md) | v6.5.1: a review round is paid for only when it can catch a defect | In Progress | 11 | -- | 2026-11-29 | 2026-11-29 |
+| [EP0387](EP0387-v6-5-1-a-review-round-is-paid.md) | v6.5.1: a review round is paid for only when it can catch a defect | In Progress | 12 | -- | 2026-11-29 | 2026-11-29 |
 
 ## Archived Releases
 

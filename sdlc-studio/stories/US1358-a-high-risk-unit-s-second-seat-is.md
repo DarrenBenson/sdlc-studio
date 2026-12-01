@@ -1,7 +1,7 @@
 # US1358: A high-risk unit's second seat is owed at round one only, so a repair is re-reviewed by the seat whose REJECT stands
 
-> **Status:** Draft
-> **Risk-class:** high
+> **Status:** Done
+> **Risk-class:** elevated
 > **Delivers:** RFC0070
 > **Created:** 2026-11-29
 > **Created-by:** sdlc-studio new
@@ -29,6 +29,7 @@
   that stands
 - **Fails on:** HEAD, where every land writes the qa seat's brief, whichever seat's REJECT stands
 - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_second_seat.py::RepairSeatTests::test_a_repair_land_briefs_only_the_rejecting_seat
+- **Verified:** yes (2026-12-01)
 - **Caller:** `sprint.py lane land`
 
 ### AC2: the rejecting seat's APPROVE moves the unit on the standing APPROVE
@@ -39,6 +40,7 @@
 - **Then** the story moves to Done, with no second brief written and the qa APPROVE counted as the
   second seat
 - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_lane_accept_second_seat_brief.py::RepairSeatTests::test_the_rejecting_seat_s_approve_moves_the_unit_on_the_standing_approve
+- **Verified:** yes (2026-12-01)
 - **Caller:** `sprint.py lane accept`
 
 ### AC3: a first delivery still owes two seats
@@ -48,6 +50,7 @@
 - **Then** the land writes the qa brief and the accept holds the APPROVE for the second seat, as at
   HEAD
 - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_second_seat.py::RepairSeatTests::test_a_first_delivery_still_owes_two_seats
+- **Verified:** yes (2026-12-01)
 - **Caller:** `sprint.py lane land`, `sprint.py lane accept`
 
 ## Revision History

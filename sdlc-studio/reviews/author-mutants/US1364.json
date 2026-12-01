@@ -1,0 +1,205 @@
+{
+  "unit": "US1364",
+  "digest": "52e946b1bce500ae at c39b72f99a13",
+  "report": "sdlc-studio/.local/lane/landed/agent-afd1c351d6500fb8d/US1364-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "min_points back to 3",
+      "file": "sdlc-studio/.config.yaml",
+      "old": "    min_points: 0\n",
+      "new": "    min_points: 3\n",
+      "test": "tools/tests/test_repo_review_level.py::RepoReviewLevelTests::test_no_unit_here_takes_a_solution_review",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "risk_classes back to [high]",
+      "file": "sdlc-studio/.config.yaml",
+      "old": "    risk_classes: []\n",
+      "new": "    risk_classes: [high]\n",
+      "test": "tools/tests/test_repo_review_level.py::RepoReviewLevelTests::test_no_unit_here_takes_a_solution_review",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "panel seated again",
+      "file": "sdlc-studio/.config.yaml",
+      "old": "    panel: []\n",
+      "new": "    panel: [qa, product, persona]\n",
+      "test": "tools/tests/test_repo_review_level.py::RepoReviewLevelTests::test_no_unit_here_takes_a_solution_review",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "comment drops 'may still ask'",
+      "file": "sdlc-studio/.config.yaml",
+      "old": "An operator may still\n",
+      "new": "An operator can\n",
+      "test": "tools/tests/test_repo_review_level.py::RepoReviewLevelTests::test_no_unit_here_takes_a_solution_review",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "comment drops D0672",
+      "file": "sdlc-studio/.config.yaml",
+      "old": "(D0672, which ends D0647's panel here)",
+      "new": "(which ends D0647's panel here)",
+      "test": "tools/tests/test_repo_review_level.py::RepoReviewLevelTests::test_no_unit_here_takes_a_solution_review",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "self-check back to block",
+      "file": "sdlc-studio/.config.yaml",
+      "old": "  author_self_check: report\n",
+      "new": "  author_self_check: block\n",
+      "test": "tools/tests/test_author_self_check_repo.py::AuthorSelfCheckRepoTests::test_this_repository_reports_and_says_so",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "AGENTS.md says block",
+      "file": "AGENTS.md",
+      "old": "sets `review.author_self_check: report` (D0672)",
+      "new": "sets `review.author_self_check: block` (D0672)",
+      "test": "tools/tests/test_author_self_check_repo.py::AuthorSelfCheckRepoTests::test_this_repository_reports_and_says_so",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "AGENTS.md paragraph drops D0672",
+      "file": "AGENTS.md",
+      "old": "`review.author_self_check: report` (D0672): a brief",
+      "new": "`review.author_self_check: report`: a brief",
+      "test": "tools/tests/test_author_self_check_repo.py::AuthorSelfCheckRepoTests::test_this_repository_reports_and_says_so",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "AGENTS.md row says the brief refuses",
+      "file": "AGENTS.md",
+      "old": "a missing self-check is only noted |",
+      "new": "a unit whose author recorded no self-check |",
+      "test": "tools/tests/test_author_self_check_repo.py::AuthorSelfCheckRepoTests::test_this_repository_reports_and_says_so",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "AGENTS.md over budget",
+      "file": "AGENTS.md",
+      "old": "a missing self-check is only noted |",
+      "new": "a missing self-check is only noted in the brief it writes |",
+      "test": "tools/tests/test_author_self_check_repo.py::AuthorSelfCheckRepoTests::test_this_repository_reports_and_says_so",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "CONTRIBUTING.md says block",
+      "file": "CONTRIBUTING.md",
+      "old": "`review.author_self_check: report`, the shipped value (D0672)",
+      "new": "`review.author_self_check: block`, the shipped value (D0672)",
+      "test": "tools/tests/test_author_self_check_repo.py::AuthorSelfCheckRepoTests::test_this_repository_reports_and_says_so",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "AGENTS.md rule names the retired CR0520 again",
+      "file": "AGENTS.md",
+      "old": "record it with `critic.py self-check record`.",
+      "new": "record it with `critic.py self-check record` (CR0520).",
+      "test": "tools/tests/test_author_self_check_repo.py::AuthorSelfCheckRepoTests::test_this_repository_reports_and_says_so",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "gate.py bug control: refine.py mapped high",
+      "file": "sdlc-studio/.config.yaml",
+      "old": "    .claude/skills/sdlc-studio/scripts/gate.py: high\n",
+      "new": "    .claude/skills/sdlc-studio/scripts/gate.py: high\n    .claude/skills/sdlc-studio/scripts/refine.py: high\n",
+      "test": "tools/tests/test_repo_risk_map.py::RepoRiskMapTests::test_a_bug_touching_a_gate_reads_high",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "gate.py elevated, read by the bug test",
+      "file": "sdlc-studio/.config.yaml",
+      "old": "    .claude/skills/sdlc-studio/scripts/gate.py: high\n",
+      "new": "    .claude/skills/sdlc-studio/scripts/gate.py: elevated\n",
+      "test": "tools/tests/test_repo_risk_map.py::RepoRiskMapTests::test_a_bug_touching_a_gate_reads_high",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "critic.py high again",
+      "file": "sdlc-studio/.config.yaml",
+      "old": "    .claude/skills/sdlc-studio/scripts/gate.py: high\n",
+      "new": "    .claude/skills/sdlc-studio/scripts/gate.py: high\n    .claude/skills/sdlc-studio/scripts/critic.py: high\n",
+      "test": "tools/tests/test_repo_risk_map.py::RepoRiskMapTests::test_only_the_gate_files_are_high",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "transition.py high again",
+      "file": "sdlc-studio/.config.yaml",
+      "old": "    .claude/skills/sdlc-studio/scripts/gate.py: high\n",
+      "new": "    .claude/skills/sdlc-studio/scripts/gate.py: high\n    .claude/skills/sdlc-studio/scripts/transition.py: high\n",
+      "test": "tools/tests/test_repo_risk_map.py::RepoRiskMapTests::test_only_the_gate_files_are_high",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "sprint.py high again",
+      "file": "sdlc-studio/.config.yaml",
+      "old": "    .claude/skills/sdlc-studio/scripts/gate.py: high\n",
+      "new": "    .claude/skills/sdlc-studio/scripts/gate.py: high\n    .claude/skills/sdlc-studio/scripts/sprint.py: high\n",
+      "test": "tools/tests/test_repo_risk_map.py::RepoRiskMapTests::test_only_the_gate_files_are_high",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "verify_ac.py high again",
+      "file": "sdlc-studio/.config.yaml",
+      "old": "    .claude/skills/sdlc-studio/scripts/gate.py: high\n",
+      "new": "    .claude/skills/sdlc-studio/scripts/gate.py: high\n    .claude/skills/sdlc-studio/scripts/verify_ac.py: high\n",
+      "test": "tools/tests/test_repo_risk_map.py::RepoRiskMapTests::test_only_the_gate_files_are_high",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "gate.py elevated",
+      "file": "sdlc-studio/.config.yaml",
+      "old": "    .claude/skills/sdlc-studio/scripts/gate.py: high\n",
+      "new": "    .claude/skills/sdlc-studio/scripts/gate.py: elevated\n",
+      "test": "tools/tests/test_repo_risk_map.py::RepoRiskMapTests::test_only_the_gate_files_are_high",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "gate.py class misspelt",
+      "file": "sdlc-studio/.config.yaml",
+      "old": "    .claude/skills/sdlc-studio/scripts/gate.py: high\n",
+      "new": "    .claude/skills/sdlc-studio/scripts/gate.py: hgih\n",
+      "test": "tools/tests/test_repo_risk_map.py::RepoRiskMapTests::test_only_the_gate_files_are_high",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": ".githooks elevated",
+      "file": "sdlc-studio/.config.yaml",
+      "old": "    .githooks: high\n",
+      "new": "    .githooks: elevated\n",
+      "test": "tools/tests/test_repo_risk_map.py::RepoRiskMapTests::test_only_the_gate_files_are_high",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "expected example panel drops a seat, so it no longer matches the page",
+      "file": "tools/tests/test_lean_docs_v65.py",
+      "old": "\"panel\": [\"qa\", \"product\", \"persona\"]},",
+      "new": "\"panel\": [\"qa\", \"product\"]},",
+      "test": "tools/tests/test_lean_docs_v65.py::DocsV65Tests::test_the_upgrade_page_says_how_to_turn_on_the_solution_review",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}
