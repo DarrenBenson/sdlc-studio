@@ -15,7 +15,7 @@ ran in, so the table cannot show it; CR0743 adds that record.
 ## The runs
 
 <!-- BEGIN GENERATED -->
-The newest report this page covers is RPT0047, signed at 2026-11-28T15:46:28Z.
+The newest report this page covers is RPT0048, signed at 2026-12-01T07:38:54Z.
 
 Each column reads one field of the report its row names:
 
@@ -30,6 +30,7 @@ Each column reads one field of the report its row names:
 
 | Run | Report | Goal verdict | Verdict note | Dollars per point | Model | Hours to signature | Signed by |
 | --- | --- | --- | --- | --- | --- | --- | --- |
+| RUN-01M8P5VR | RPT0048 | Judged achieved | - | $5.70 | claude-opus-5-5 | 0.1 | Darren Benson (entered under delegation, authorised by decision D0661) |
 | RUN-01M8B7DJ | RPT0047 | Judged achieved | - | $6.75 | claude-opus-5-5, claude-sonnet-5-5 | 0.1 | Darren Benson (entered under delegation, authorised by decision D0545) |
 | RUN-01M89MN1 | RPT0046 | Judged partial | The notes, pages and specs of 6.5 as first scoped say only what the code does (US1327-US1329, US1331 Done) and the release bar holds (48 open, all Low), but v6.5.0 is not yet ready to tag: the operator widened the release (D0635, D0638), so the cut (US1330) and the widened paperwork (US1341-US1343) moved to run twenty-eight. | $9.81 | claude-opus-5-5 | 0.1 | Darren Benson (entered under delegation, authorised by decision D0545) |
 | RUN-01M87B5M | RPT0045 | Judged achieved | - | $4.70 | claude-opus-5-5, claude-sonnet-5-5 | 0.2 | Darren Benson (entered under delegation, authorised by decision D0545) |
