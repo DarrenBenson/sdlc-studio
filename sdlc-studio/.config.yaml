@@ -207,6 +207,12 @@ capacity:
   minutes: 5760
   units: 64
 
+# D0677: for run thirty, docs units run at lower reasoning effort, to measure the effect before
+# CR0761 changes the shipped default. Code and bug units keep the session's effort.
+routing:
+  effort:
+    docs: {builder: low, reviewer: medium}
+
 two_backlog:
   enforce: true  # this repo dogfoods the two-backlog workflow; keep the gates on
 
