@@ -1,6 +1,6 @@
 # US1363: An APPROVE whose only findings are [gap]s moves the unit by default, listing the gaps as owed; the gap hold is an opt-in setting
 
-> **Status:** Draft
+> **Status:** Done
 > **Parent:** CR0759
 > **Delivers:** CR0759
 > **Created:** 2026-11-30
@@ -27,6 +27,7 @@
 - **Then** the unit moves to Done (a bug to Fixed), no `Gap hold` field is written, and the output lists each gap as owed
 - **Fails on:** HEAD, which writes `Gap hold: open since <sha>` and moves nothing
 - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_gap_hold_opt_in.py::GapHoldOptInTests::test_by_default_a_gap_only_approve_moves_the_unit
+- **Verified:** yes (2026-12-01)
 - **Caller:** `sprint.py lane accept`, and `sprint.py drive step`, which calls it
 
 ### AC2: the hold is an opt-in setting
@@ -36,6 +37,7 @@
 - **Then** the unit is held as at HEAD, and `sprint.py lane accept --unit <id>` closes the hold once a commit naming the unit lands
 - **Fails on:** a change that drops the hold altogether rather than making it a setting
 - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_gap_hold_opt_in.py::GapHoldOptInTests::test_with_gap_hold_on_the_unit_is_held
+- **Verified:** yes (2026-12-01)
 - **Caller:** `sprint.py lane accept`
 
 ### AC3: the close and the sign pass a unit moved under the default
@@ -45,6 +47,7 @@
 - **Then** neither stops at that unit or names it as owing gaps
 - **Fails on:** a default that moves the unit while the close or the sign still treats its gaps as unclosed
 - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_gap_hold_opt_in.py::GapHoldOptInTests::test_close_and_sign_pass_a_unit_moved_by_default
+- **Verified:** yes (2026-12-01)
 - **Caller:** `sprint.py close` and `sprint.py sign`
 
 ### AC4: the setting is documented with its default
@@ -54,6 +57,7 @@
 - **Then** the defaults carry `gap_hold: off` under `review`, `reference-config.md` names the setting, its default and what `on` does, and both sprint pages describe the default as moving the unit with its gaps owed and the hold as opt-in
 - **Fails on:** HEAD's help, which describes the hold as unconditional
 - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_gap_hold_opt_in.py::GapHoldOptInTests::test_the_setting_is_documented_with_its_default
+- **Verified:** yes (2026-12-01)
 - **Caller:** an operator reading the help before upgrading
 
 ## Summary

@@ -7,12 +7,12 @@
 | Status | Count |
 | --- | --- |
 | Proposed | 0 |
-| Draft | 156 |
+| Draft | 155 |
 | Ready | 0 |
 | Planned | 0 |
 | In Progress | 0 |
 | Review | 0 |
-| Done | 1019 |
+| Done | 1020 |
 | Won't Implement | 96 |
 | Deferred | 0 |
 | Superseded | 94 |
@@ -400,7 +400,7 @@
 | [US1360](US1360-cut-v6-5-1.md) | Cut v6.5.1 | Draft | EP0387 | 2026-11-29 | 2026-11-29 |
 | [US1361](US1361-builders-and-repair-agents-keep-their-prompt-cache.md) | Builders and repair agents keep their prompt cache for an hour, so a repair after a review round reads its context instead of writing it again | Done | EP0387 | 2026-11-29 | 2026-11-29 |
 | [US1362](US1362-an-irreversible-action-waits-for-the-operator-on.md) | An irreversible action waits for the operator on its own while every independent lane of an autonomous run keeps going | Done | EP0387 | 2026-11-29 | 2026-11-29 |
-| [US1363](US1363-an-approve-whose-only-findings-are-gap-s.md) | An APPROVE whose only findings are [gap]s moves the unit by default, listing the gaps as owed; the gap hold is an opt-in setting | Draft | EP0387 | 2026-11-30 | 2026-11-30 |
+| [US1363](US1363-an-approve-whose-only-findings-are-gap-s.md) | An APPROVE whose only findings are [gap]s moves the unit by default, listing the gaps as owed; the gap hold is an opt-in setting | Done | EP0387 | 2026-11-30 | 2026-11-30 |
 | [US1364](US1364-this-repository-reviews-at-the-shipped-v6-4.md) | This repository reviews at the shipped v6.4 level: approach panels off, the author self-check reported, and a second seat only for the gate files | Done | EP0387 | 2026-11-30 | 2026-11-30 |
 | [US1365](US1365-a-review-brief-replays-the-author-s-recorded.md) | A review brief replays the author's recorded mutants only when `review.mutant_replay` is on; by default it carries none, as at v6.4 | Draft | EP0387 | 2026-12-01 | 2026-12-01 |
 
