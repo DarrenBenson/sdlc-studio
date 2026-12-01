@@ -171,3 +171,4 @@ lessons are promoted to the skill tier via `lessons add --global`. Template:
 | [RETRO-0159](RETRO0159-open-bugs-fall-under-fifty-as-forty-six.md) | Open bugs fall under fifty as forty-six Lows are fixed; each fix's test fails without it | 2026-11-25 | -- | -- |
 | [RETRO-0160](RETRO0160-v6-5-0-is-ready-to-tag-its.md) | v6.5.0 is ready to tag: its notes, pages and specs say only what the code does, under the release bar | 2026-11-26 | -- | -- |
 | [RETRO-0161](RETRO0161-v6-5-0-is-cut-and-ready-to.md) | v6.5.0 is cut and ready to tag, with the solution review, one persona per agent and spend limits in force | 2026-11-28 | -- | -- |
+| [RETRO-0162](RETRO0162-v6-5-1-is-ready-to-tag-and.md) | v6.5.1 is ready to tag and cuts what users pay per point, measured by a meter that counts every agent | 2026-12-01 | -- | -- |

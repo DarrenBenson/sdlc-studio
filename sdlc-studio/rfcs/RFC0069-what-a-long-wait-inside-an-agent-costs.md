@@ -1,6 +1,6 @@
 # RFC-0069: What a long wait inside an agent costs once its prompt cache expires, and whether builders and round-two reviewers should avoid one
 
-> **Status:** Accepted
+> **Status:** Delivered
 > **Decomposed-into:** EP0383, EP0387
 > **Date:** 2026-11-25
 > **Created-by:** sdlc-studio file

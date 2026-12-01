@@ -1,6 +1,6 @@
 # CR-0759: The default review returns to v6.4's level: anything heavier is opt-in and earns its place
 
-> **Status:** Proposed
+> **Status:** Complete
 > **Decomposed-into:** US1363, EP0387
 > **Created:** 2026-11-30
 > **Created-by:** sdlc-studio new

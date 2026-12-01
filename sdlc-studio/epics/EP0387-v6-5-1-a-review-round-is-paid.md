@@ -1,6 +1,6 @@
 # EP0387: v6.5.1: a review round is paid for only when it can catch a defect
 
-> **Status:** In Progress
+> **Status:** Done
 > **Parent:** CR0759
 > **Parent:** CR0758
 > **Parent:** RFC0069

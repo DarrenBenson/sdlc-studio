@@ -1,6 +1,6 @@
 # CR-0758: An irreversible action waits for the operator on its own, and the rest of an autonomous run keeps going
 
-> **Status:** In Progress
+> **Status:** Complete
 > **Decomposed-into:** EP0387
 > **Priority:** medium
 > **Type:** Feature

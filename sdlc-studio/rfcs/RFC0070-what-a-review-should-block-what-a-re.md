@@ -1,6 +1,6 @@
 # RFC-0070: What a review should block, what a re-review should judge, and what a project's review spend buys, so a unit stops paying for rounds that catch no defect
 
-> **Status:** Accepted
+> **Status:** Delivered
 > **Decomposed-into:** EP0387
 > **Size:** M
 > **Affects:** .claude/skills/sdlc-studio/scripts/critic.py, .claude/skills/sdlc-studio/scripts/lib/lanes.py, .claude/skills/sdlc-studio/scripts/sprint_report.py, .claude/skills/sdlc-studio/templates/personas/amigos
