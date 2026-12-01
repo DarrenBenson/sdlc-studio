@@ -80,3 +80,6 @@ One row per round of a seat's review of a builder's approach note, before any co
 | US1355 | 5 | GO | f4b472f08b95 | sdlc-studio/.local/solution-review/US1355-approach-as-reviewed-r5.md | Abena Osei (persona) | Dani Okafor (engineering) | 2026-11-30 | - |
 | BG1786 | 3 | GO | 7afb9bbbe49d | sdlc-studio/.local/solution-review/BG1786-approach-as-reviewed-r3.md | Sam Eriksson (qa) | Dani Okafor (engineering) | 2026-11-30 | - |
 | BG1786 | 3 | GO | 7afb9bbbe49d | sdlc-studio/.local/solution-review/BG1786-approach-as-reviewed-r3.md | Lena Marsh (product) | Dani Okafor (engineering) | 2026-11-30 | - |
+| US1358 | 1 | GO | 9743dccd411b | sdlc-studio/.local/solution-review/US1358-approach-as-reviewed-r1.md | Abena Osei (persona) | Dani Okafor (engineering) | 2026-11-30 | - |
+| US1358 | 1 | GO | 9743dccd411b | sdlc-studio/.local/solution-review/US1358-approach-as-reviewed-r1.md | Lena Marsh (product) | Dani Okafor (engineering) | 2026-11-30 | - |
+| US1358 | 1 | GO | 9743dccd411b | sdlc-studio/.local/solution-review/US1358-approach-as-reviewed-r1.md | Sam Eriksson (qa) | Dani Okafor (engineering) | 2026-11-30 | - |

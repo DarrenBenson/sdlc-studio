@@ -1,0 +1,97 @@
+{
+  "unit": "US1358",
+  "digest": "ca90db52ae9c28e2 at 102db97f40ca",
+  "report": "sdlc-studio/.local/lane/landed/agent-abb76bb90111b6e54/US1358-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "the land briefs the qa seat whichever seat rejected (HEAD)",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/lanes.py",
+      "old": "    seat = seat or \"qa\"\n",
+      "new": "    seat = \"qa\"\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_second_seat.py::RepairSeatTests::test_a_repair_land_briefs_only_the_rejecting_seat",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a first delivery is briefed to the product seat",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/lanes.py",
+      "old": "    seat = seat or \"qa\"\n",
+      "new": "    seat = seat or \"product\"\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_second_seat.py::RepairSeatTests::test_a_first_delivery_still_owes_two_seats",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the land's line names no standing APPROVE",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/lanes.py",
+      "old": "{fp.group(1) if fp else 'UNKNOWN'}\" + stands\n",
+      "new": "{fp.group(1) if fp else 'UNKNOWN'}\" + \"\"\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_second_seat.py::RepairSeatTests::test_a_repair_land_briefs_only_the_rejecting_seat",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the repair's brief is saved at <unit>-<seat>.txt, so accept finds no brief at <unit>-qa.txt and refuses with exit 2",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/lanes.py",
+      "old": "    rel = BRIEFS / f\"{unit}-qa.txt\"\n    resume = _reviewer_line(root_top, unit)\n",
+      "new": "    rel = BRIEFS / f\"{unit}-{seat}.txt\"\n    resume = _reviewer_line(root_top, unit)\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lane_accept_second_seat_brief.py::RepairSeatTests::test_the_rejecting_seat_s_approve_moves_the_unit_on_the_standing_approve",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the repair brief's role sentence still says the qa seat reviews it too",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "            if standing and rejecting == seat else\n",
+      "new": "            if False else\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_second_seat.py::RepairSeatTests::test_a_repair_land_briefs_only_the_rejecting_seat",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "repair_seat drops its top-class guard",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "    if not _top_class(repo_root, unit):\n        return \"\", []\n",
+      "new": "",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_second_seat.py::RepairSeatTests::test_repair_seat_names_the_rejecting_seat_only_when_it_can",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "repair_seat names a seatless reviewer as the seat to brief",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "    if seat not in _seat_cards(repo_root):\n",
+      "new": "    if False:\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_second_seat.py::RepairSeatTests::test_repair_seat_names_the_rejecting_seat_only_when_it_can",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "repair_seat names a seat after a latest APPROVE",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "    if not rows or str(rows[-1].get(\"verdict\") or \"\").upper() != REJECT:\n",
+      "new": "    if not rows:\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_second_seat.py::RepairSeatTests::test_repair_seat_names_the_rejecting_seat_only_when_it_can",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "repair_seat requires a standing APPROVE before it names the rejecting seat",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "    latest = {verdict_seat(repo_root, row.get(\"reviewer\") or \"\"): row for row in rows}\n    return seat, [",
+      "new": "    latest = {verdict_seat(repo_root, row.get(\"reviewer\") or \"\"): row for row in rows}\n    if not any(str(r.get(\"verdict\") or \"\").upper() == APPROVE for r in latest.values()):\n        return \"\", []\n    return seat, [",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_second_seat.py::RepairSeatTests::test_repair_seat_names_the_rejecting_seat_only_when_it_can",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "second_seat_owed asks for three approving seats",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "    if len(approving) >= 2:\n",
+      "new": "    if len(approving) >= 3:\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lane_accept_second_seat_brief.py::RepairSeatTests::test_the_rejecting_seat_s_approve_moves_the_unit_on_the_standing_approve",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

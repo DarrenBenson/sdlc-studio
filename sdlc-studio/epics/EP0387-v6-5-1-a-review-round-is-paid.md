@@ -1,9 +1,10 @@
 # EP0387: v6.5.1: a review round is paid for only when it can catch a defect
 
 > **Status:** In Progress
+> **Parent:** CR0759
 > **Parent:** CR0758
 > **Parent:** RFC0069
-> **Derived Point Total:** 36
+> **Derived Point Total:** 41
 > **Parent:** RFC0070
 > **Created:** 2026-11-29
 > **Created-by:** sdlc-studio new
@@ -24,7 +25,9 @@ Decomposed from RFC0070. Delivers the work RFC0070 requested.
 - [x] [US1359: The sprint report shows what the review spend bought: rounds per unit, rejections by kind, regressions caught per 100 units and dollars per point beside the last five signed runs](../stories/US1359-the-sprint-report-shows-what-the-review-spend.md)
 - [ ] [US1360: Cut v6.5.1](../stories/US1360-cut-v6-5-1.md)
 - [x] [US1361: Builders and repair agents keep their prompt cache for an hour, so a repair after a review round reads its context instead of writing it again](../stories/US1361-builders-and-repair-agents-keep-their-prompt-cache.md)
-- [ ] [US1362: An irreversible action waits for the operator on its own while every independent lane of an autonomous run keeps going](../stories/US1362-an-irreversible-action-waits-for-the-operator-on.md)
+- [x] [US1362: An irreversible action waits for the operator on its own while every independent lane of an autonomous run keeps going](../stories/US1362-an-irreversible-action-waits-for-the-operator-on.md)
+- [ ] [US1363: An APPROVE whose only findings are [gap]s moves the unit by default, listing the gaps as owed; the gap hold is an opt-in setting](../stories/US1363-an-approve-whose-only-findings-are-gap-s.md)
+- [ ] [US1364: This repository reviews at the shipped v6.4 level: approach panels off, the author self-check reported, and a second seat only for the gate files](../stories/US1364-this-repository-reviews-at-the-shipped-v6-4.md)
 
 ## Revision History
 

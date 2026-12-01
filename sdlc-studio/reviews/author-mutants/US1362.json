@@ -1,6 +1,6 @@
 {
   "unit": "US1362",
-  "digest": "cae01ed238fef3bc at 94a9226cb24c",
+  "digest": "3a3fb91e6e1e3e2c at 8d7caf8bbee0",
   "report": "sdlc-studio/.local/lane/landed/agent-aa30ebd2a538e3cfd/US1362-mutation-edits.json",
   "mutants": [
     {
@@ -152,6 +152,60 @@
       "file": ".claude/skills/sdlc-studio/reference-agent-prompt-template.md",
       "old": "and every independent lane keeps building, landing and reviewing.\n",
       "new": "and every independent lane keeps building, landing and reviewing.\n\nAgain, only that action waits.\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_irreversible_action_waits_alone.py::IrreversibleWaitTests::test_the_prompt_template_carries_the_same_rule",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "gap 1: a sentence after the rule says the run halts every lane",
+      "file": ".claude/skills/sdlc-studio/reference-sprint.md",
+      "old": "alone writes an answer.",
+      "new": "alone writes an answer. The run halts every lane until the operator answers.",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_irreversible_action_waits_alone.py::IrreversibleWaitTests::test_the_sprint_reference_says_only_the_action_waits",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "gap 1: a sentence before the rule says every lane waits",
+      "file": ".claude/skills/sdlc-studio/reference-sprint.md",
+      "old": "### A question only the operator can answer\n\nWhen",
+      "new": "### A question only the operator can answer\n\nEvery lane waits for the operator's answer. When",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_irreversible_action_waits_alone.py::IrreversibleWaitTests::test_the_sprint_reference_says_only_the_action_waits",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "gap 1: a sentence says the run pauses for the operator",
+      "file": ".claude/skills/sdlc-studio/reference-sprint.md",
+      "old": "Everything else is decided inside the run,",
+      "new": "The run pauses for the operator. Everything else is decided inside the run,",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_irreversible_action_waits_alone.py::IrreversibleWaitTests::test_the_sprint_reference_says_only_the_action_waits",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "gap 1: a sentence says a lane holds until the close",
+      "file": ".claude/skills/sdlc-studio/reference-sprint.md",
+      "old": "never silently defaulted.",
+      "new": "never silently defaulted. Each lane is held until the close.",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_irreversible_action_waits_alone.py::IrreversibleWaitTests::test_the_sprint_reference_says_only_the_action_waits",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "gap 2: the sprint rule gains 'once the operator answers' after the lanes",
+      "file": ".claude/skills/sdlc-studio/reference-sprint.md",
+      "old": "landing and reviewing. Everything",
+      "new": "landing and reviewing once the operator answers. Everything",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_irreversible_action_waits_alone.py::IrreversibleWaitTests::test_the_sprint_reference_says_only_the_action_waits",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "gap 2: the template rule gains 'once the operator answers' after the lanes",
+      "file": ".claude/skills/sdlc-studio/reference-agent-prompt-template.md",
+      "old": "building, landing and reviewing.",
+      "new": "building, landing and reviewing once the operator answers.",
       "test": ".claude/skills/sdlc-studio/scripts/tests/test_irreversible_action_waits_alone.py::IrreversibleWaitTests::test_the_prompt_template_carries_the_same_rule",
       "result": "killed",
       "answer": ""

@@ -1,7 +1,7 @@
 # US1362: An irreversible action waits for the operator on its own while every independent lane of an autonomous run keeps going
 
-> **Status:** Draft
-> **Gap hold:** open since 31943268947aedbb81169acfbda24b42a1f574ce
+> **Status:** Done
+> **Gap hold:** closed by 8d7caf8bbee086093722b33fcf9a51dd5e3d8b12
 > **Risk-class:** elevated
 > **Delivers:** CR0758
 > **Created:** 2026-11-29
@@ -33,6 +33,7 @@
   no longer says the run stops
 - **Fails on:** HEAD's "The run stops for exactly two things"
 - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_irreversible_action_waits_alone.py::IrreversibleWaitTests::test_the_sprint_reference_says_only_the_action_waits
+- **Verified:** yes (2026-11-30)
 - **Caller:** the sprint orchestrator, which reads this section when it meets an irreversible action
 
 ### AC2: the agent prompt template carries the same rule
@@ -43,6 +44,7 @@
   cannot drift apart, and the test reads that sentence from both pages
 - **Fails on:** HEAD's template, which says nothing about how an irreversible action waits
 - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_irreversible_action_waits_alone.py::IrreversibleWaitTests::test_the_prompt_template_carries_the_same_rule
+- **Verified:** yes (2026-11-30)
 - **Caller:** the sprint orchestrator, building a wave prompt from the template
 
 ## Revision History

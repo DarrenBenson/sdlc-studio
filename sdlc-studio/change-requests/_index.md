@@ -1,12 +1,12 @@
 # Change Request Index
 
-**Last Updated:** 2026-11-27
+**Last Updated:** 2026-11-30
 
 ## Summary
 
 | Status | Count |
 | --- | --- |
-| Proposed | 1 |
+| Proposed | 2 |
 | Approved | 0 |
 | In Progress | 76 |
 | Complete | 571 |
@@ -14,7 +14,7 @@
 | Deferred | 8 |
 | Superseded | 66 |
 | Blocked | 0 |
-| **Total** | **758** |
+| **Total** | **759** |
 
 ## All Changes
 
@@ -170,6 +170,7 @@
 | [CR-0756](CR0756-a-seat-reviews-a-builder-s-approach-before.md) | A seat reviews a builder's approach before it writes code, so the first code review judges work built to an agreed plan | Complete | High | Feature | 2026-11-26 | EP0385 |
 | [CR-0757](CR0757-a-subagent-carries-exactly-one-persona-and-a.md) | A subagent carries exactly one persona, and a unit's solution review is a panel with one agent per seat and its stakeholder | Complete | High | Feature | 2026-11-26 | EP0386 |
 | [CR-0758](CR0758-an-irreversible-action-waits-for-the-operator-on.md) | An irreversible action waits for the operator on its own, and the rest of an autonomous run keeps going | In Progress | medium | Feature | 2026-11-27 | EP0387 |
+| [CR-0759](CR0759-the-default-review-returns-to-v6-4-s.md) | The default review returns to v6.4's level: anything heavier is opt-in and earns its place | Proposed | P1 | Improvement | 2026-11-30 | US1363, EP0387 |
 
 ## Archived Releases
 
