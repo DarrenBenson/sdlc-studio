@@ -23,7 +23,9 @@ lane is then one command, so the minutes the commit hook takes are paid in no ag
    `--author` when given, else the building seat the unit's lane brief recorded, in its
    `<holder> (<role>)` form, else the worktree's directory name;
 7. write each unit's QA brief with `critic.py brief --seat qa` to
-   `sdlc-studio/.local/briefs/<unit>-qa.txt`, printing its review tier and fingerprint. A unit
+   `sdlc-studio/.local/briefs/<unit>-qa.txt`, printing its review tier and fingerprint; a
+   high-risk unit's repair is briefed to the seat whose REJECT stands instead, saved at the same
+   path, its line naming each other seat whose APPROVE stands (`critic.repair_seat`). A unit
    whose latest verdict is an unanswered REJECT has its brief open with a line naming that
    reviewer, to be resumed for round two, and the landing prints the line beside the path. A unit
    left with no brief has `<unit>-qa.none` beside it instead, naming this landing and why it
@@ -600,7 +602,10 @@ def _building_seat(root_top: Path, unit: str) -> str | None:
 
 
 def _record_and_brief(root_top: Path, keep: Path, unit: str, author: str) -> tuple[bool, str]:
-    """Record one unit's self-check on the root and write its QA brief; (ok, the unit's line).
+    """Record one unit's self-check on the root and write its review brief; (ok, the unit's
+    line). The brief is the qa seat's, except on a high-risk unit's repair, which is briefed to
+    the seat whose REJECT stands alone (`critic.repair_seat`), its line naming each other seat
+    whose APPROVE stands; either is saved at `<unit>-qa.txt`.
     A hand-in carrying the runner's report (`report_hand_in_name`) is recorded through
     `--mutants-from`, so its whole list is kept; its mutants file, when there is one beside it,
     through `--mutants` with it, so a mutant listed by hand is judged with the report's rows.
@@ -619,14 +624,20 @@ def _record_and_brief(root_top: Path, keep: Path, unit: str, author: str) -> tup
                   *given, "--author", author)
     if rec.returncode:
         return False, f"{unit}: self-check REFUSED and no brief written - {_tail(rec.stderr)}"
+    import critic  # noqa: PLC0415 - sibling; it names the seat a repair is briefed to
+    seat, standing = critic.repair_seat(root_top, unit)
+    seat = seat or "qa"
+    label = "QA brief" if seat == "qa" else f"{seat} seat's brief"
     try:
-        brief = _critic(root_top, "brief", "--unit", unit, "--seat", "qa")
+        brief = _critic(root_top, "brief", "--unit", unit, "--seat", seat)
     except subprocess.TimeoutExpired as exc:
-        return False, (f"{unit}: self-check recorded; QA brief NOT WRITTEN - `critic.py brief` "
+        return False, (f"{unit}: self-check recorded; {label} NOT WRITTEN - `critic.py brief` "
                        f"was stopped at {exc.timeout:g}s; write it with `critic.py brief "
-                       f"--unit {unit} --seat qa`")
+                       f"--unit {unit} --seat {seat}`")
     if brief.returncode or not brief.stdout.strip():
-        return False, f"{unit}: self-check recorded; QA brief REFUSED - {_tail(brief.stderr)}"
+        return False, f"{unit}: self-check recorded; {label} REFUSED - {_tail(brief.stderr)}"
+    # the saved review brief keeps its `-qa.txt` path whichever seat it briefs: `lane accept`,
+    # `sprint drive` and the resume brief read the brief a landing saved there
     rel = BRIEFS / f"{unit}-qa.txt"
     resume = _reviewer_line(root_top, unit)
     (root_top / rel).parent.mkdir(parents=True, exist_ok=True)
@@ -634,9 +645,15 @@ def _record_and_brief(root_top: Path, keep: Path, unit: str, author: str) -> tup
     (root_top / BRIEFS / NO_BRIEF.format(unit=unit)).unlink(missing_ok=True)
     tier = re.search(r"^review tier: (\S+)", brief.stderr, re.M)
     fp = re.search(r"^brief fingerprint: (\S+)", brief.stderr, re.M)
-    return True, (f"{unit}: self-check recorded; QA brief {rel}, review tier: "
+    stands = "".join(
+        f"\n  the {held} seat's APPROVE (round {row.get('round')}, {row.get('reviewer')}) "
+        f"stands, so the {held} seat is not briefed again"
+        for held, row in ((critic.verdict_seat(root_top, r.get("reviewer") or ""), r)
+                          for r in standing))
+    return True, (f"{unit}: self-check recorded; {label} {rel}, review tier: "
                   f"{tier.group(1) if tier else 'UNKNOWN'}, fingerprint: "
-                  f"{fp.group(1) if fp else 'UNKNOWN'}" + (f"\n  {resume}" if resume else ""))
+                  f"{fp.group(1) if fp else 'UNKNOWN'}" + stands
+                  + (f"\n  {resume}" if resume else ""))
 
 
 def _unbrief(root_top: Path, unit: str, why: str) -> None:
@@ -1603,7 +1620,8 @@ def _brief_of(root: Path, unit: str, verdict: Path | None = None,
         raise LandError(f"{rel} hashes to fingerprint {fp or 'NONE'}, and no note in "
                         f"{critic.BRIEF_NOTES_REL} records the review tier of a brief with that "
                         f"fingerprint, so the verdict would be recorded at no known depth. "
-                        f"Re-run `critic.py brief --unit {unit} --seat qa` and save it there", 2)
+                        f"Re-run `critic.py brief --unit {unit} --seat "
+                        f"{critic.repair_seat(root, unit)[0] or 'qa'}` and save it there", 2)
     if stem and issued is None:
         raise LandError(f"{verdict} opens with BRIEF: {stem}, which names no brief noted for "
                         f"{uid} in {critic.BRIEF_NOTES_REL}, so the brief its reviewer answered "
@@ -1620,8 +1638,9 @@ def _brief_of(root: Path, unit: str, verdict: Path | None = None,
         raise LandError(f"{rel} names the brief file {saved_stem}, which no note in "
                         f"{critic.BRIEF_NOTES_REL} records, so the landing that saved it cannot "
                         f"be placed before or after the brief that issued {verdict} and nothing "
-                        f"was recorded: run `critic.py brief --unit {unit} --seat qa` and save "
-                        f"its output at {rel}, then {again}", 2)
+                        f"was recorded: run `critic.py brief --unit {unit} --seat "
+                        f"{critic.repair_seat(root, unit)[0] or 'qa'}` and save its output at "
+                        f"{rel}, then {again}", 2)
     if n < landed_at:
         anchor = (f"the landing that saved {rel} (fingerprint {fp})" if saved_stem else
                   f"the last brief noted with {rel}'s fingerprint {fp}, taken as its landing "

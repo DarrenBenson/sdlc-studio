@@ -784,7 +784,11 @@ through the repository's hooks (never a bypass), rebases the branch onto the one
 checked out, fast-forwards that, and removes the worktree and its branch. It then records each
 unit's self-check on the root and writes its QA brief to
 `sdlc-studio/.local/briefs/<unit>-qa.txt`, one line per unit naming the review tier and brief
-fingerprint. A hook refusal prints the hook's output and the worktree to resume in, leaving the
+fingerprint. A high-risk unit's repair is briefed by `lane land` to the seat whose REJECT
+stands, alone: that brief is saved at the same `<unit>-qa.txt`, the path `lane accept` and
+`sprint drive` read whichever seat the brief is for, and the unit's line names each other seat
+whose APPROVE stands, which is not briefed again. A first delivery still takes the qa brief.
+A hook refusal prints the hook's output and the worktree to resume in, leaving the
 staged change, the worktree and the root's branch as they were; a rebase conflict is aborted
 and its files named. Exit 2 is a refusal before anything was committed, 1 a landing that
 stopped or a unit left unbriefed. Re-run it after a repair: a committed branch is not committed
@@ -847,7 +851,7 @@ file it issued is dated by the last note of its fingerprint; one naming a file n
 cannot be dated, so a verdict another noted brief issued is refused. The verdict is recorded under the author of the unit's latest self-check unless
 `--author` names one. On an APPROVE it runs `verify_ac.py run`, moves a story to Done or a
 bug to Fixed, and calls `lane return`, passing `--agent`, `--tokens`, `--minutes`, `--proof` and
-`--gap` through. A high-risk unit takes two independent seats: an APPROVE that leaves it without a second seat's is recorded and held, moves nothing and says the second seat is owed, and that seat's verdict shares the held round, its APPROVE moving the unit and its REJECT opening the repair below the review cap; a REJECT on a round held at the cap opens none. A REJECT moves nothing and prints the round and the BLOCKING findings, plus the
+`--gap` through. A high-risk unit takes two independent seats: an APPROVE that leaves it without a second seat's is recorded and held, moves nothing and says the second seat is owed, and that seat's verdict shares the held round, its APPROVE moving the unit and its REJECT opening the repair below the review cap; a REJECT on a round held at the cap opens none. When that REJECT's repair is landed, the rejecting seat's APPROVE moves the unit on the other seat's APPROVE that stands, which judged an earlier round's diff and counts as the second seat, with no further brief; a `[gap]` hold or a red criterion still stops the move. A REJECT moves nothing and prints the round and the BLOCKING findings, plus the
 carrying bug's id at the review cap. A red criterion leaves the unit where it was, named in the
 verifier's output. Exit 2 is a refusal before anything was recorded, 1 a unit not moved or a
 non-zero return, 0 a unit moved and returned.

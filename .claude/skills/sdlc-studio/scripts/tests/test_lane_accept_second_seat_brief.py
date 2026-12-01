@@ -18,6 +18,7 @@ return` run through their entry points.
 # test-census-subject: .claude/skills/sdlc-studio/scripts/lib/lanes.py
 from __future__ import annotations
 
+import json
 import re
 import subprocess
 import sys
@@ -31,6 +32,7 @@ import test_lane_accept as base  # noqa: E402 - the lane accept fixture and its 
 GREEN, RED, APPROVE, SCRIPTS = base.GREEN, base.RED, base.APPROVE, base.SCRIPTS
 critic = base.critic
 ENGINEER = "agent-x (engineering)"
+PRODUCT = "agent-y (product)"
 
 
 class LaneAcceptSecondSeatBriefTests(unittest.TestCase):
@@ -370,6 +372,79 @@ class SavedBriefDatingTests(unittest.TestCase):
         rc, out, err = self._accept(GREEN, f"UNIT: {GREEN}\nBRIEF: {path.stem}\n{APPROVE}",
                                     at=path, reviewer=ENGINEER)
         self.assertIn(f"against brief {fp}", out, err)
+
+
+class RepairFixture(base.AcceptFixture):
+    """US1358: high-risk US0101 whose round 1 holds the qa seat's APPROVE, held for the second
+    seat, and the product seat's REJECT sharing that round; shared with `test_second_seat`, and
+    a plain mixin, so it holds no tests of its own. No card's holder name shares a word with a
+    reviewer id, so `verdict_seat` reads the seat each id spells (asserted as a premise)."""
+
+    _rows = base.LaneAcceptTests._rows
+    _land_round = base.LaneAcceptTests._land_round
+    _brief = base.LaneAcceptTests._brief
+    _landed_fp = base.LaneAcceptTests._landed_fp
+    _scripts = base.LaneAcceptTests._scripts
+    _seat_brief = LaneAcceptSecondSeatBriefTests._seat_brief
+
+    def setUp(self) -> None:
+        LaneAcceptSecondSeatBriefTests.setUp(self)
+        base._write(self.root, "sdlc-studio/personas/seats/product.md",
+                    "<!-- role: product -->\n# Lena\n\ncharter\n\n## Lens\n\nx\n\n"
+                    "## Pushes Back When\n\nx\n\n## Shadow\n\nx\n")
+        self.assertEqual([critic.verdict_seat(self.root, who) for who in ("qa-seat", PRODUCT)],
+                         ["qa", "product"], "premise: each reviewer id reads as its own seat")
+
+    def _notes(self) -> list[dict]:
+        """Every brief note `critic.py brief` has written, oldest first."""
+        text = (self.root / critic.BRIEF_NOTES_REL).read_text(encoding="utf-8")
+        return [json.loads(line) for line in text.splitlines() if line.strip()]
+
+    def _split_round_one(self) -> None:
+        """Land round 1, hold the qa seat's APPROVE, then record the product seat's REJECT
+        against the brief `critic.py brief --seat product` issued; it shares round 1."""
+        landed = self._land_round("A = 2\n", f"feat({GREEN}): a is two")
+        self.assertEqual(landed.returncode, 0, landed.stdout + landed.stderr)
+        rc, out, err = self._accept(GREEN, APPROVE)
+        self.assertIn("only the qa seat has approved", " ".join(out.split()), err)
+        path, _fp, _tier = self._seat_brief(seat="product")
+        rc, out, err = self._accept(GREEN, f"UNIT: {GREEN}\nBRIEF: {path.stem}\n{base.REJECT}",
+                                    at=path, reviewer=PRODUCT)
+        self.assertIn(f"{GREEN}: REJECT recorded, round 1; nothing was moved", out, err)
+
+    def _land_repair(self) -> tuple[subprocess.CompletedProcess, list[dict]]:
+        """Land the repair: the landing, and the brief notes it added."""
+        before = len(self._notes())
+        landed = self._land_round("A = 3\n", f"fix({GREEN}): a is three")
+        self.assertEqual(landed.returncode, 0, landed.stdout + landed.stderr)
+        return landed, self._notes()[before:]
+
+
+class RepairSeatTests(RepairFixture, unittest.TestCase):
+
+    def test_the_rejecting_seat_s_approve_moves_the_unit_on_the_standing_approve(self) -> None:
+        """US1358 AC2. MUTANTS: the land saving the repair's brief at `<unit>-product.txt` (the
+        landing has cleared `<unit>-qa.txt`, so accept finds no brief and refuses with exit 2);
+        `second_seat_owed` asking for three approving seats (the APPROVE is held, exit 1)."""
+        self._split_round_one()
+        landed, _added = self._land_repair()
+        printed = re.search(rf"^{GREEN}: self-check recorded; product seat's brief .* "
+                            rf"fingerprint: (\S+)$", landed.stdout, re.M)
+        self.assertIsNotNone(printed, landed.stdout + landed.stderr)
+        notes = (self.root / critic.BRIEF_NOTES_REL).read_bytes()
+        self.calls.clear()
+        rc, out, err = self._accept(GREEN, APPROVE, reviewer=PRODUCT)
+        self.assertEqual(rc, 0, out + err)
+        self.assertEqual(base._status(self.root, GREEN), "Done")
+        self.assertEqual(self._scripts(), ["critic.py record", "verify_ac.py run",
+                                           "transition.py set", "sprint.py lane"])
+        self.assertEqual((self.root / critic.BRIEF_NOTES_REL).read_bytes(), notes,
+                         "lane accept wrote a second brief")
+        row = self._rows(GREEN)[-1]
+        self.assertEqual([row[1], row[2], row[5]], ["APPROVE", PRODUCT, printed.group(1)])
+        latest = {critic.verdict_seat(self.root, r["reviewer"]): (r["verdict"], r["round"])
+                  for r in critic.delivery_rounds(self.root, GREEN)}
+        self.assertEqual(latest, {"qa": ("APPROVE", 1), "product": ("APPROVE", 2)})
 
 
 if __name__ == "__main__":

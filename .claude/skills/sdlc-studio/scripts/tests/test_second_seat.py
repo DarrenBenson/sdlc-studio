@@ -21,6 +21,10 @@ sys.path.insert(0, str(SCRIPTS))
 import critic  # noqa: E402
 import retro  # noqa: E402
 from lib import run_state  # noqa: E402
+from lib import lanes  # noqa: E402
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import test_lane_accept_second_seat_brief as seatbrief  # noqa: E402 - US1358's fixture
 
 _MAP = "risk:\n  components:\n    src/pay: high\n"
 _AC = ("## Acceptance Criteria\n\n### AC1: the charge is taken once\n\n- **Given** x\n"
@@ -341,6 +345,62 @@ class SecondSeatLedgerLimitTests(unittest.TestCase):
             rc, _out, err = _verdict(root, unit, "engineering", "APPROVE")
             self.assertEqual(rc, 0, err)
             self.assertEqual([r["reviewer"] for r in _rows(root, unit)], ["qa", "engineering"])
+
+
+class RepairSeatTests(seatbrief.RepairFixture, unittest.TestCase):
+    """US1358: a high-risk unit's repair is briefed to the seat whose REJECT stands, alone."""
+
+    def test_a_repair_land_briefs_only_the_rejecting_seat(self) -> None:
+        """AC1. MUTANTS: the land briefing `--seat qa` whichever seat rejected (HEAD); the line
+        naming no standing APPROVE; the brief's role sentence left saying the qa seat reviews
+        it too."""
+        self._split_round_one()
+        landed, added = self._land_repair()
+        self.assertEqual([note.get("seat") for note in added], ["product"], added)
+        saved = self._brief().read_text(encoding="utf-8")
+        self.assertEqual(lanes.saved_brief_fingerprint(saved), added[0]["fp"])
+        said = " ".join(saved.split())
+        self.assertIn("The qa seat's APPROVE stands, so this repair is briefed to your seat "
+                      "alone: you judge the diff yourself.", said)
+        self.assertNotIn("reviews it too", said)
+        self.assertRegex(landed.stdout, rf"(?m)^{seatbrief.GREEN}: self-check recorded; product "
+                                        rf"seat's brief sdlc-studio/\.local/briefs/"
+                                        rf"{seatbrief.GREEN}-qa\.txt, review tier: \S+, "
+                                        rf"fingerprint: {added[0]['fp']}$")
+        # the reviewer as the ledger recorded it, in its `<holder> (<role>)` form
+        self.assertIn("  the qa seat's APPROVE (round 1, qa-seat (qa)) stands, so the qa seat is "
+                      "not briefed again", landed.stdout)
+
+    def test_a_first_delivery_still_owes_two_seats(self) -> None:
+        """AC3. MUTANTS: the land's default seat `product`; `second_seat_owed` taking one
+        seat's APPROVE as two."""
+        uid, before = seatbrief.GREEN, len(self._notes())
+        landed = self._land_round("A = 2\n", f"feat({uid}): a is two")
+        self.assertEqual(landed.returncode, 0, landed.stdout + landed.stderr)
+        self.assertEqual([note.get("seat") for note in self._notes()[before:]], ["qa"])
+        self._landed_fp(landed)  # the "QA brief <rel>" line, naming the brief on disk
+        self.assertNotIn("stands", landed.stdout)
+        rc, out, err = self._accept(uid, seatbrief.APPROVE)
+        self.assertEqual((rc, seatbrief.base._status(self.root, uid)), (1, "Review"), out + err)
+        self.assertIn("a second seat is owed (only the qa seat has approved)",
+                      " ".join(out.split()))
+        self.assertEqual(len(critic.held_rows(self.root, uid)), 1)
+
+    def test_repair_seat_names_the_rejecting_seat_only_when_it_can(self) -> None:
+        """`critic.repair_seat` on ledger rows alone. MUTANTS: each guard dropped (the class,
+        a seatless reviewer, a latest APPROVE); a standing APPROVE required."""
+        with tempfile.TemporaryDirectory() as d:
+            root = _root(d)
+            high, low = _story(root, 1, "high"), _story(root, 2, "standard")
+            eng = "agent-e (engineering)"
+            for name, unit, verdict, who, want in (
+                    ("no APPROVE stands", high, "REJECT", eng, ("engineering", [])),
+                    ("a seatless reviewer", high, "REJECT", "agent-7", ("", [])),
+                    ("a latest APPROVE", high, "APPROVE", eng, ("", [])),
+                    ("below the top class", low, "REJECT", eng, ("", []))):
+                with self.subTest(name):
+                    _ledger(root, (unit, verdict, who, "[new] a defect"))
+                    self.assertEqual(critic.repair_seat(root, unit), want)
 
 
 if __name__ == "__main__":

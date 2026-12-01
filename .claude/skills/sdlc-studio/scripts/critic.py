@@ -942,14 +942,39 @@ def next_round(repo_root: Path | str, unit: str, reviewer: str,
     return spent if _shares_round(repo_root, prior[-1] if prior else None, reviewer) else spent + 1
 
 
+def _top_class(repo_root: Path | str, unit: str) -> bool:
+    """Whether `unit` is in the top risk class, which takes two independent seats."""
+    from lib import risk_class  # noqa: PLC0415 - deferred; only class readers need the map
+    found = sdlc_md.find_by_id(Path(repo_root), unit)
+    text = sdlc_md.read_text_safe(Path(found[0])) if found else ""
+    return unit_risk_class(repo_root, text) == risk_class.CLASSES[-1]
+
+
+def repair_seat(repo_root: Path | str, unit: str) -> tuple[str, list[dict]]:
+    """The seat `sprint lane land` briefs on a top-risk-class `unit`'s repair, and the rows of
+    the APPROVEs that stand beside it. When the unit's current delivery (`delivery_rounds`)
+    ends in a REJECT from a seat the project has a card for (`_seat_cards`): that seat, whose
+    reviewer alone may record the next round (`round_refusal`), and each other seat's latest
+    row there that is an APPROVE. ("", []) below the top class, with no verdict, after an
+    APPROVE, or for a REJECT whose reviewer names no seat, so the land briefs the qa seat."""
+    if not _top_class(repo_root, unit):
+        return "", []
+    rows = delivery_rounds(repo_root, unit)
+    if not rows or str(rows[-1].get("verdict") or "").upper() != REJECT:
+        return "", []
+    seat = verdict_seat(repo_root, rows[-1].get("reviewer") or "")
+    if seat not in _seat_cards(repo_root):
+        return "", []
+    latest = {verdict_seat(repo_root, row.get("reviewer") or ""): row for row in rows}
+    return seat, [row for other, row in latest.items()
+                  if other != seat and str(row.get("verdict") or "").upper() == APPROVE]
+
+
 def second_seat_owed(repo_root: Path | str, unit: str) -> str:
     """Why a top-risk-class `unit` may not move on the APPROVE just recorded, or "". It takes two
     independent seats, so it moves once two seats' latest verdicts in its current delivery are
     APPROVEs and no seat's is a REJECT; below the top class one APPROVE moves it, as ever."""
-    from lib import risk_class  # noqa: PLC0415 - deferred; only class readers need the map
-    found = sdlc_md.find_by_id(Path(repo_root), unit)
-    text = sdlc_md.read_text_safe(Path(found[0])) if found else ""
-    if unit_risk_class(repo_root, text) != risk_class.CLASSES[-1]:
+    if not _top_class(repo_root, unit):
         return ""
     latest: dict[str, str] = {}
     for row in delivery_rounds(repo_root, unit):
@@ -4432,12 +4457,18 @@ def first_review_seat(repo_root: Path | str, unit: str) -> str:
 
 def _risk_class_block(root: Path, text: str, unit: str, seat: str) -> str:
     """The brief's risk-class section: empty below the top class, else the class and whether
-    this seat is the first or the second of the unit's two independent seats."""
+    this seat is the first or the second of the unit's two independent seats, or, on a repair
+    briefed to this seat alone (`repair_seat`), which seat's APPROVE stands."""
     from lib import risk_class  # noqa: PLC0415
     if unit_risk_class(root, text) != risk_class.CLASSES[-1]:
         return ""
     first = first_review_seat(root, unit)
-    role = ("You are the first of two independent seats; a second seat reviews it as well."
+    rejecting, standing = repair_seat(root, unit)
+    held = " and ".join(verdict_seat(root, row.get("reviewer") or "") for row in standing)
+    role = (f"The {held} seat's APPROVE stands, so this repair is briefed to your seat alone: "
+            f"you judge the diff yourself."
+            if standing and rejecting == seat else
+            "You are the first of two independent seats; a second seat reviews it as well."
             if seat == first else
             f"You are the second independent seat: the {first} seat reviews it too, and you "
             f"judge the diff yourself, not that seat's verdict.")
