@@ -6,9 +6,9 @@
 
 | Status | Count |
 | --- | --- |
-| Open | 51 |
+| Open | 49 |
 | In Progress | 0 |
-| Fixed | 1277 |
+| Fixed | 1279 |
 | Verified | 0 |
 | Closed | 88 |
 | Won't Fix | 324 |
@@ -861,7 +861,7 @@
 | [BG1783](BG1783-critic-py-approach-panel-reports-a-seat-s.md) | `critic.py approach panel` reports a seat's latest GO without saying it is on an older note, and its roster tells seats to record while their brief forbids it | Fixed | Low | 2026-11-28 | 2026-11-28 |
 | [BG1784](BG1784-a-parallel-sprint-drive-wave-can-run-one.md) | A parallel `sprint drive` wave can run one unit's paperwork commit while another unit's step runs git in the root, and the commit dies on index.lock | Fixed | Low | 2026-11-28 | 2026-11-28 |
 | [BG1785](BG1785-two-test-modules-print-a-diagnostic-on-a.md) | Two test modules print a diagnostic on a green run, so main's full suite is over its noise budget and the push gate refuses it | Fixed | Low | 2026-11-28 | 2026-11-28 |
-| [BG1786](BG1786-two-sprint-lane-return-agent-calls-for-one.md) | Two `sprint lane return --agent` calls for one agent transcript count its priced spend twice in the run | Open | Low | 2026-11-28 | 2026-11-28 |
+| [BG1786](BG1786-two-sprint-lane-return-agent-calls-for-one.md) | Two `sprint lane return --agent` calls for one agent transcript count its priced spend twice in the run | Fixed | Low | 2026-11-28 | 2026-11-28 |
 | [BG1787](BG1787-after-a-release-cut-folds-the-last-fragment.md) | After a release cut folds the last fragment, the changelog.d directory leaves the tree and the fragment check passes every commit until a fragment is written | Open | Low | 2026-11-28 | 2026-11-28 |
 | [BG1788](BG1788-the-6-5-0-cut-s-test-declares.md) | The 6.5.0 cut's test declares CHANGELOG.md its census subject, so a CHANGELOG-only commit selects unit suites and the push gate's selection test is red | Fixed | Low | 2026-11-28 | 2026-11-28 |
 | [BG1789](BG1789-the-evidence-pack-wraps-each-verify-line-in.md) | The evidence pack wraps each Verify line in single backticks, so a Verify line that holds a code span breaks the pack's markdown | Fixed | Low | 2026-11-28 | 2026-11-28 |
@@ -872,7 +872,7 @@
 | [BG1794](BG1794-ci-run-46224468480-is-red-on-claude-skills.md) | CI run 46224468480 is red on `.claude/skills/sdlc-studio/scripts/tests/test_critic_verdict_provenance.py`::VerdictProvenanceTests::`test_a_same_project_reviewer_resolves_from_its_own_folder` | Fixed | High | 2026-11-29 | 2026-11-29 |
 | [BG1795](BG1795-the-run-meter-misses-the-transcripts-of-agents.md) | The run meter misses the transcripts of agents a Workflow spawns | Fixed | Low | 2026-11-29 | 2026-11-29 |
 | [BG1796](BG1796-the-shipped-price-table-lacks-claude-fable-5.md) | The shipped price table lacks Claude Fable 5.2 and Mythos 5.2, and Haiku 5.5's price for prompts over 100,000 tokens | Fixed | Low | 2026-11-29 | 2026-11-29 |
-| [BG1797](BG1797-an-approach-first-builder-in-a-harness-worktree.md) | An approach-first builder in a harness worktree loses its note when the harness removes the unchanged worktree | Open | Low | 2026-11-30 | 2026-11-30 |
+| [BG1797](BG1797-an-approach-first-builder-in-a-harness-worktree.md) | An approach-first builder in a harness worktree loses its note when the harness removes the unchanged worktree | Fixed | Low | 2026-11-30 | 2026-11-30 |
 | [BG1798](BG1798-a-copy-of-the-repository-without-the-v6.md) | A copy of the repository without the v6.5.0 tag reads the cut's annex version from the working tree, so the frozen-notes test reddens once 6.5.1 moves the version | Open | Low | 2026-12-01 | 2026-12-01 |
 
 ## Archived Releases

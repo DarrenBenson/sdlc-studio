@@ -1,6 +1,6 @@
 # BG1786: Two `sprint lane return --agent` calls for one agent transcript count its priced spend twice in the run
 
-> **Status:** Open
+> **Status:** Fixed
 > **Severity:** Low
 > **Points:** 2
 > **Affects:** .claude/skills/sdlc-studio/scripts/sprint.py, .claude/skills/sdlc-studio/scripts/tests/test_lane_return_once_per_transcript.py, changelog.d/BG1786.md, .claude/skills/sdlc-studio/scripts/tests/test_sprint.py
@@ -37,6 +37,7 @@ Record a transcript once per run in `lane return`, as `approach spend` now does:
 - **Fails on:** HEAD, whose third call records the transcript against both units (10,880 for one
   5,440 reading) and whose second call says nothing
 - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_lane_return_once_per_transcript.py::ReturnOncePerTranscriptTests::test_a_second_return_of_one_transcript_counts_once
+- **Verified:** yes (2026-12-01)
 - **Caller:** `sprint.py lane return`, whose record `sprint.py report` prices
 
 ### AC2: different transcripts for one unit still add up
@@ -46,6 +47,7 @@ Record a transcript once per run in `lane return`, as `approach spend` now does:
 - **Then** both are recorded and the unit's spend is their sum
 - **Fails on:** a guard keyed on the unit rather than the transcript, which drops the repair
 - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_lane_return_once_per_transcript.py::ReturnOncePerTranscriptTests::test_two_transcripts_for_one_unit_both_count
+- **Verified:** yes (2026-12-01)
 - **Caller:** `sprint.py lane return`
 
 ## Revision History
