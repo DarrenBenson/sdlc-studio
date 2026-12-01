@@ -89,9 +89,9 @@ buy honestly.
 | `BG1755` | Low | The prose escaper spans a bare URL written straight against an author's code span so the two spans touch |
 | `BG1756` | Low | A plan refused for a criteria problem other than a missing Verify line names only the Affects and Points template |
 | `BG1757` | Low | A commit can stage a review-ledger row whose ruling cites a decision the commit does not carry |
-| `BG1786` | Low | Two `sprint lane return --agent` calls for one agent transcript count its priced spend twice in the run |
 | `BG1787` | Low | After a release cut folds the last fragment, the changelog.d directory leaves the tree and the fragment check passes every commit until a fragment... |
 | `BG1793` | Low | lib/lanes.py `_bounded` arms its watchdog only after Popen returns, so a lane process that dies between the two leaves the command it started running |
+| `BG1799` | Low | The weekly corpus-verify run reads US0031 AC3 and US0284 AC4 red because `test_gate.py`'s GateRealWrapperTests took 554 s in the batch, past the 45... |
 
 49 findings: 0 Medium, 49 Low.
 

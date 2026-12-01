@@ -7,6 +7,180 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [6.5.1] - 2026-12-01
+
+### Added
+
+- The sprint report gains a Review yield appendix, which `sprint.py close` files with the page:
+  verdict rows per judged unit, the run's REJECTs by the kind of finding they name (`[regression]`,
+  a `[new]` marked BLOCKING, `[gap]`), the units whose REJECTs named a regression per hundred
+  judged units, and this run's dollars per point beside the five most recent earlier signed runs
+  that state one, each with the price table and lower-bound qualifiers its page filed. A run with
+  no verdict row reads NOT MEASURED, never 0, and fewer than five earlier runs are listed with how
+  many were found. The evidence annex moves to version 1.2 for the new section.
+- `sprint lane accept` holds an APPROVE whose findings include a `[gap]`: it records the
+  verdict, writes `Gap hold: open since <sha>` on the unit, lists each gap and names
+  `sprint.py lane accept --unit <id>`, which moves the unit with no review round once a commit
+  naming it (its subject or a `Refs:` line) and changing a file its Affects declares has landed
+  since the hold and its criteria pass. That close records the commit as `Gap hold: closed by
+  <sha>`, writes no brief and records no verdict, and refuses on a red criterion, a standing
+  REJECT or an owed second seat, or a hold already closed. A paperwork commit that only records
+  the review does not close the gaps. `sign` and the close's `review-coverage` row read the hold
+  from the tracked record, so a held unit moved to Done by hand is not sealed, and `sprint
+  drive` stops a held unit with the close as its resume rather than briefing or accepting it
+  again.
+- A review finding can be tagged `[gap]`: a test-thoroughness gap on the unit's own diff where
+  the code does what its criteria say (a surviving mutant, an unpinned sentence or branch), or a
+  wording point in a docstring, help page or changelog fragment. `critic.py record` keeps it as
+  the unit's own finding (origin `new`, kind `gap`) and never counts it as blocking. It refuses
+  a BLOCKING item that quotes a `[gap]`, and a REJECT whose only own findings are gaps, naming
+  each and writing nothing. The brief's return contract lists `[gap]` beside the three origin
+  tags, says a review whose only findings are gaps is an APPROVE listing them, and says only
+  `[regression]` and a `[new]` behaviour defect block. The builder still owes the fix inside the
+  unit; no command checks it yet. From this release the retro's seat ledger no longer counts a
+  `[gap]` as a blocking finding, so `found_after_approval` figures from before and after the
+  upgrade are not like for like, and a brief's history section no longer lists a `[gap]` among
+  the blocking defects a review found.
+
+### Changed
+
+- A review brief no longer replays the author's recorded mutants by default. `critic.py brief`
+  replays the list the self-check keeps from `mutation.py run`, and adds the section of each
+  mutant's recorded and replayed verdicts, only when the new setting `review.mutant_replay` is
+  `on`. The default, `off`, returns the brief to v6.4's: it carries no replay section and starts
+  no mutation runner, for a first review and for the plain re-review after a repair, so a brief
+  no longer pays for a runner run of up to 600 seconds. Any other value refuses the brief, naming
+  the key and the values it accepts, rather than reading it as off. The self-check still keeps
+  its mutant list, so a project can turn the replay on later without recording it again. To keep
+  v6.5.0's behaviour, set `review.mutant_replay: on` in `sdlc-studio/.config.yaml`.
+- This repository now reviews its own work at the level the skill ships (US1364, D0670, D0672):
+  `review.solution_review` holds the shipped off values, so no unit takes an approach panel
+  unless an operator asks for one; `review.author_self_check` is `report`, so `critic.py brief`
+  notes a missing self-check rather than refusing the brief; and the risk map keeps the high
+  class, and so a second review seat, only for `scripts/gate.py` and `.githooks`, with
+  `critic.py`, `transition.py`, `sprint.py` and `verify_ac.py` elevated beside the other
+  scripts. AGENTS.md and CONTRIBUTING.md say so.
+- The `[gap]` hold is now an opt-in setting, `review.gap_hold`, which defaults to `off`. By
+  default `sprint lane accept` moves a unit whose APPROVE carries only `[gap]` findings once
+  its criteria pass, as any APPROVE does, writes no `Gap hold` field and lists each gap as
+  owed. `review.gap_hold: on` restores the hold: the unit stays put with `Gap hold: open since
+  <sha>` until a commit naming it and changing a file its Affects declares lands, and `sprint
+  lane accept --unit <id>` then moves it. A value it does not recognise reads as `on`, so a
+  typo keeps the hold. Under the default, `sign`, the close's `review-coverage` row and `sprint
+  drive` do not stop at a unit for its gaps. A hold already written is still closed the same
+  way, whatever the setting.
+- **An irreversible action waits for the operator on its own while every other lane keeps going (US1362).** `reference-sprint.md`'s section "A question only the operator can answer" no longer says the run stops for exactly two things. When an autonomous run meets an irreversible action (a push, a tag, a release, a deletion outside the batch) or one outside its operating domain while the operator is away, only that action waits: the run asks without blocking, with a plain message to the operator or `sprint.py decision defer` for a unit, never with a question tool that blocks the orchestrator's turn, such as Claude Code's AskUserQuestion, and every independent lane keeps building, landing and reviewing. `reference-agent-prompt-template.md` carries the same sentence word for word, and `test_irreversible_action_waits_alone.py` reads it from both pages, so the two cannot drift apart.
+- The shipped `sdlc-builder` subagent definition, which sprint builders and repair agents run
+  under, now keeps a one-hour prompt cache through `experimental: {cacheTtl: 1h}` in its
+  frontmatter, the nested key Claude Code's sub-agents page documents
+  (<https://code.claude.com/docs/en/sub-agents.md>). A builder sent back for a repair within the
+  hour reads its context from cache instead of writing it again. `sdlc-reviewer` keeps the
+  five-minute default: a round-two review usually resumes more than an hour later, and a one-hour
+  cache write costs 1.6 times a five-minute one. `init` seeds the key into a new project's
+  `.claude/agents/sdlc-builder.md`; the agents stage leaves an existing project's copy as it is,
+  so add the two lines to that copy's frontmatter by hand to take the change up. The key needs Claude Code 2.1.248 or
+  later and is ignored while a subscription draws on usage credits, and the
+  `subagentPromptCacheTtl` setting or the `CLAUDE_CODE_SUBAGENT_PROMPT_CACHE_TTL` environment
+  variable overrides it for every subagent. The sprint reference's Build step says the same.
+- The v6.5.1 release notes, `docs/release-notes-v6.5.1.md`, say why the default review returns
+  to v6.4's level: v6.5.0 raised the cost per point for no measured gain. They name each heavier
+  check now opt-in with its setting, `review.solution_review`, `review.gap_hold` and
+  `review.mutant_replay`, and `docs/existing-users.md` gains a From 6.5.0 to 6.5.1 section
+  telling an upgrading project the same. The TRD records ADR-016, D0659 as amended by D0670,
+  and ADR-017, D0663's one-hour prompt cache for builders. (US1360)
+- `sprint lane land` briefs a high-risk unit's repair to the seat whose REJECT stands, alone,
+  and its line names each other seat whose APPROVE stands, which is not briefed again. The
+  brief is saved at the same `sdlc-studio/.local/briefs/<unit>-qa.txt`, the path `lane accept`
+  reads whichever seat it is for. The rejecting seat's APPROVE then moves the unit on the other
+  seat's APPROVE that stands, which judged an earlier round's diff and counts as the second
+  seat, with no further brief. A first delivery still takes the qa brief and two seats.
+- After a REJECT, the plain QA brief for the seat whose REJECT stands, the one `sprint.py lane
+  land` writes after a repair, is now that REJECT's re-review (US1357). It quotes the prior
+  verdict, lists each finding with the probes it names, and takes its diff from the commit the
+  REJECT's brief was cut at, saying the rounds before judged the delivery up to there. It is at
+  the light tier, even on a high-risk unit, unless a finding of that REJECT is a `[regression]`
+  or its tier is absent, unknown or shallower than the band, so "light" can appear on a later
+  round of a unit whose band tiers full. Where the repair is bounded this way the brief no longer
+  names `--rejoinder` on stderr; `critic.py brief --rejoinder` gives the same re-review. A carried
+  unit, a brief cut on another clone, a commit HEAD does not descend from, and a repair with no
+  commit of the unit changing its Affects keep the brief HEAD writes.
+- `conformance` counts a derived light APPROVE on a unit whose band tiers full when its
+  reviewer's previous row on the unit is a REJECT recorded at full with no `[regression]`
+  finding, and the unit's Affects have not widened since that REJECT's row was committed. A
+  repair that adds a file to the Affects is still counted at light: its re-review brief carries
+  the added file whole, and once the paperwork commit records the APPROVE's row the file is
+  declared at that commit's parent. Until the REJECT's row is committed, as in `sprint.py
+  drive`'s order, `critic.py record` says the count waits on the paperwork commit, and no longer
+  asks for a deeper review.
+- Each shipped review seat card, the QA, product and engineering amigos, now says in its Lens
+  which findings block: only a `[regression]` or a `[new]` behaviour defect blocks, and a
+  test-thoroughness gap (a surviving mutant, an unpinned sentence or branch) or a wording point
+  in a docstring, help page or changelog fragment is tagged `[gap]`, fixed inside the unit, and
+  never blocks. The review render a `critic.py brief` frames therefore agrees with the verdict
+  contract the record enforces. A project whose own seat cards override the shipped ones keeps
+  its own words until it adds the same line; this repository's three cards carry it.
+
+### Fixed
+
+- A project's second release record no longer names every report signed before its first release.
+  Once a record exists, `release_cut.py changelog-cut` now also leaves out the reports signed at
+  the commit of the tag the first record names as `previous`, so a later record names only the
+  reports signed since the previous release was cut. The first record and an untagged project's
+  records are unchanged, and a cut whose first record names a tag git can no longer read is
+  refused by name, writing nothing. (BG1800)
+- The 6.5.0 release-notes test no longer reads a tag-less copy's working tree as the tree the
+  v6.5.0 tag cut. Once CHANGELOG.md carries the `## [6.5.0]` section, a copy without the tag skips
+  the checks that read the cut's files, naming the missing tag, so the plain file copy the
+  frozen-notes test runs at the push boundary no longer fails on 6.5.1's annex version 1.2. Before
+  the cut a copy without the tag still reads its working tree, and a clone holding the tag reads
+  the tag's tree as before. (BG1798)
+- An approach-first builder's note now outlives the hand-back of its worktree (BG1797).
+  `sprint lane brief` tells a worktree lane's builder to write the approach note and its
+  HANDOFF.md in `.sdlc-hand-in/` at the worktree's top. That folder is untracked and not
+  ignored, so `git status` shows it and a harness that removes an unchanged worktree keeps this
+  one. An `Isolation: home` lane keeps `sdlc-studio/.local/lane/`. `sprint lane land` reads the
+  note there first and then from `sdlc-studio/.local/lane/`. With no note, its refusal and the
+  `critic.py approach brief` command it prints both name the folder.
+  It refuses a staged path under the folder, keeps the folder at any depth under `landed/`, and
+  clears it before removing the worktree once every file has a byte-equal kept copy. A repair's
+  recreated worktree gets its kept note back in the folder.
+- The shipped price table now lists Claude Fable 5.2 and Claude Mythos 5.2 at Anthropic's list
+  read on 2026-11-30 ($8 input, $40 output, $10 five-minute and $16 one-hour cache writes, $0.20
+  cache read a million tokens), so a run on either reads in dollars rather than as not priced.
+  Claude Haiku 5.5 carries a long-context block for a prompt over 100,000 tokens ($0.50 input,
+  $2.50 output, $0.625 and $1 cache writes, $0.05 cache read), and the Claude run meter books each
+  request under the rate its own prompt bills, counting input, cache writes and cache read, so a
+  long Haiku request is priced at the long rate and a short one at the base rate. A transcript
+  record with no message id is still read as a total at the base rate, and the figure says it is
+  a lower bound unless another of that model's requests in the same reading reached the long
+  rate. A run opened before the upgrade and closed after it prices its Haiku spend at the base
+  rate and says the figure is a lower bound, since its opening stamp booked every Haiku request
+  under the model and cannot tell a long one apart; a request made before the open is not
+  counted as the run's spend.
+- The run meter now reads the transcript of each agent Claude Code's Workflow tool spawns, which
+  the harness writes two folders below the session's subagents directory, at
+  `subagents/workflows/<run id>/agent-*.jsonl`. Before, the meter, `sprint.py cost --anatomy`
+  and verdict provenance read only `subagents/agent-*.jsonl`, so a run that drove agents through
+  a Workflow read short by their whole spend. Where flat subagent transcripts sat beside them the
+  reading said nothing of it; where none did, it read the main thread alone as a lower bound.
+  Each message is still counted once, a message logged in both folders included. The anatomy
+  books a Workflow agent under the role the run's records give its agent id, as for any other
+  subagent, and its total is the meter's. Verdict provenance looks a Workflow agent up by its id
+  and traces a write to it. `sprint.py lane return --agent` now prices a Workflow agent by its
+  id too, in the lane repository's own session or in another project's. A session holding only
+  flat subagent transcripts reads as before, and a file in any other layout below the subagents
+  directory is still not read.
+- `sprint lane return --agent` no longer counts one transcript twice in the run (BG1786). A
+  return whose transcript the run already records against another unit, or against none,
+  records nothing. It says so on stderr, naming that unit and the record's note, so this return
+  does not count the transcript a second time. The split shares of a one-unit return's own lane
+  are the one exception. When every holder names a unit and none is a seat agent's
+  `approach spend` record, the warning suggests the joint return over all of their units, which
+  splits the transcript by points. A return of a unit already holding a record of that
+  transcript replaces the record, as before, and now says so, naming the unit and the replaced
+  record's note. Two different transcripts for one unit, a builder and its repair, are each
+  recorded and add up. `lane land`'s pricing is unchanged.
+
 ## [6.5.0] - 2026-11-28
 
 ### Breaking

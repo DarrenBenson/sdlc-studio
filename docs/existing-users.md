@@ -49,6 +49,38 @@ pre-release as equal to its final release, so it never offers you the final. Lat
 a pre-release below its final, so this happens once. Then run `migrate --apply` again: it restamps
 `sdlc-studio/.version` with the version you now run.
 
+### From 6.5.0 to 6.5.1
+
+A project on 6.5.0 reinstalls and runs `migrate`, which restamps `sdlc-studio/.version`. The rest
+of this list is what 6.5.1 changes in how you work
+([the 6.5.1 release notes](release-notes-v6.5.1.md)).
+
+1. **Your review gets cheaper with no change.** v6.5.0 raised the cost per point for no measured
+   gain, so 6.5.1 returns the default review to v6.4's level (D0670, CR0759): one seat per unit
+   unless your `risk.components` map classes the unit `high`, a second round only after a REJECT
+   that names a regression or a new defect, and a `[gap]` finding (a test-thoroughness gap or a
+   wording point on the unit's own diff) recorded as owed while the unit moves once its criteria
+   pass.
+2. **Each heavier check is opt-in.** Each ships off; turn one on in `sdlc-studio/.config.yaml`
+   only where the sprint report's Review yield appendix shows it catching defects. The solution
+   review is `review.solution_review` (`min_points`, `risk_classes`, `panel`), set as in step 7
+   of the 6.5 list below; the gap hold, which keeps a unit whose APPROVE carries a `[gap]` until a
+   commit naming it lands, is `review.gap_hold: on`; and the brief's replay of the author's
+   recorded mutants is `review.mutant_replay: on`.
+3. **Take up the builder's one-hour cache by hand.** `init` seeds it into a new project, but an
+   existing project's `.claude/agents/sdlc-builder.md` is left as it is. Add these two lines to
+   its frontmatter; Claude Code reads them from version 2.1.248, and a harness without the
+   setting ignores them:
+
+   ```yaml
+   experimental:
+     cacheTtl: 1h
+   ```
+
+4. **Add the `[gap]` line to your own seat cards.** A project whose seat cards override the
+   shipped ones keeps its own Lens until it says that only a `[regression]` or a `[new]`
+   behaviour defect blocks.
+
 ### From 6.4 to 6.5
 
 A project already on 6.4 installs PyYAML, reinstalls and runs `migrate`. The rest of this list is

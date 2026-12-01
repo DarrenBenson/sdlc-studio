@@ -1,9 +1,9 @@
 # Technical Requirements Document
 
 **Project:** SDLC Studio
-**Version:** 6.5.0
+**Version:** 6.5.1
 **Status:** Draft
-**Last Updated:** 2026-11-28
+**Last Updated:** 2026-12-01
 **PRD Reference:** [PRD](./prd.md)
 
 > Generated in **Generate mode** by reverse-engineering the skill's own source.
@@ -34,7 +34,7 @@ shared library, the data architecture (markdown artifacts plus JSON state, and t
 two id eras), the gate architecture, soft runtime dependencies, tool-neutral
 portability, and the architectural decisions (ADRs).
 
-Coverage: v6.5.0 as cut, plus the 6.6 work on `main` since. The document version
+Coverage: v6.5.1 as cut, plus the 6.6 work on `main` since. The document version
 tracks the product version; it is not itself a release artefact.
 
 Not covered: the per-command process flows (these live in the `reference-*.md`
@@ -1521,6 +1521,85 @@ unjudged at that boundary and says why, while minutes and units still judge. Bot
 - Negative: a reading that leaves delegated agents' spend out lets a run pass its appetite
   before the breaker sees it.
 
+### ADR-016: A review blocks only on a regression or a new defect, and a re-review judges the repair
+
+**Status:** Accepted (D0659 as amended by D0670, RFC0070 and CR0759, 2026-11-30)
+
+**Context:** Dollars per point rose from $2.00-2.90 in runs 7 to 20 to $6.75 in run 28, and
+priced tokens per point rose by the same factor, so the cause was volume, not price. Review
+rounds per unit went from 1.36 to 2.13, and REJECTs per unit from 0.32 to 1.0. Most of the extra
+rejections were test-thoroughness or wording findings on the unit's own diff, not regressions,
+each paying a full review round to confirm a fix the builder had already made. A re-review
+re-judged the whole unit, and a land briefed seats that had already approved. D0659 took
+RFC0070's options A, C and D. Mid-run, the run building them tracked $6.40-7.50 a point for 2 to
+4 more regressions caught per 100 units and no fall in release escapes, and its gap hold
+(US1355) would have cost every user a builder round trip for each APPROVE carrying a gap, so
+D0670 amended D0659: the default review returns to v6.4's level.
+
+**Alternatives considered:**
+
+- *Rewording the brief and seat cards only* (RFC0070 option B). Not taken: a rule only a brief
+  states is weak (LL0027), and nothing would hold it.
+- *Holding the unit until a commit fixes each gap* (US1355, D0659 as first taken). Kept as an
+  opt-in, not the default: shipped on, it raises every project's review cost on upgrade from
+  6.5.0, the opposite of the release's goal (D0671).
+- *Fewer orchestrator turns* (option E). Deferred to 6.6 under CR0672.
+
+**Decision:** A finding on the unit's own diff that is a test-thoroughness gap or a wording
+point carries the origin tag `[gap]`, which never blocks: `critic.py record` refuses a BLOCKING
+item that quotes one, and a REJECT whose only own findings are gaps. Only `[regression]` and a
+`[new]` behaviour defect block. By default `sprint lane accept` moves a unit whose APPROVE
+carries gaps once its criteria pass and lists each gap as owed; `review.gap_hold: on` holds the
+unit until a commit naming it lands. Heavier review is opt-in, each check kept only where the
+review-yield section shows its catch rate: the approach panel (`review.solution_review`), the
+gap hold (`review.gap_hold`) and the brief's replay of the author's mutants
+(`review.mutant_replay`) all ship off. A re-review's brief judges the repair: its diff runs from
+the commit the REJECT's brief was cut at, at the light tier unless a finding of that REJECT is a
+`[regression]`, and only the seat whose REJECT stands is briefed. The sprint report gains a
+review-yield section: rounds per unit, rejections by kind, regressions caught per 100 units and
+dollars per point beside the last five signed runs.
+
+**Consequences:**
+
+- Positive: a round is paid for only when it can catch a defect, a project upgrading from 6.5.0
+  pays no more for review than before, and every project can see what its review spend buys.
+- Negative: a `[gap]` is recorded as owed and confirmed by no reviewer, so a test gap can stay
+  open until the next review of that code; a project that wants 6.5.0's depth turns each
+  setting on.
+- Guard rail (D0666): regressions caught per 100 units must not fall below runs 21 to 26; the
+  review-yield section is where a fall shows.
+
+### ADR-017: Builders keep their prompt cache for an hour; reviewers keep five minutes
+
+**Status:** Accepted (D0663, RFC0069, 2026-11-29)
+
+**Context:** Claude Code caches a subagent's prompt for five minutes by default. A builder sent
+back for a repair, or a reviewer resumed for round two, usually returns after that, and pays to
+write its whole context again. Run 28 spent about $126 so, of which about $122 followed a resume
+and about $3 a long command inside a turn.
+
+**Alternatives considered:**
+
+- *A builder runs only the test modules its change selects* (RFC0069 option B). Not taken: it
+  targets the long command, about $3 a run.
+- *Round two goes to a fresh reviewer rather than a resume* (option C). Not taken: the light
+  re-review of ADR-016 already narrows those rounds, and it would need the same-reviewer rule
+  changed.
+- *A one-hour cache for every subagent.* Not taken: reviewers' resumes come later than an hour,
+  so each of their writes would cost 1.6 times as much for nothing.
+
+**Decision:** The shipped `sdlc-builder` definition, which builders and repair agents run under,
+sets `experimental: {cacheTtl: 1h}` in its frontmatter; `sdlc-reviewer` keeps the five-minute
+default. `init` seeds the key into a new project's builder definition, and an existing
+project's copy takes it by hand. A project or operator can override either for every subagent
+with `subagentPromptCacheTtl` or `CLAUDE_CODE_SUBAGENT_PROMPT_CACHE_TTL`.
+
+**Consequences:**
+
+- Positive: re-priced, run 28's builders and repairs would have spent about $30-40 less.
+- Negative: every builder write costs 1.6 times a five-minute one, and the key needs Claude Code
+  2.1.248 or later and is ignored while a subscription draws on usage credits.
+
 ## 12. Open Technical Questions
 
 - [ ] **Q:** Should the markdown command flows get executable conformance tests, or
@@ -1625,6 +1704,7 @@ touches the component. The constraints below span components.
 | 2026-11-20 | 6.4.0 | US1055: ADR-012's Built so far names the refusal of a project card that breaks a blocking rule or whose latest review failed, at every entry point that resolves it, and Not yet built keeps only the memory directory |
 | 2026-11-27 | 6.4.0 | The widened 6.5 (US1343): §10 and §13 no longer say tokens only warn, ADR-015 records the spend appetite (D0637), §6's committed records gain the release records and the solution review ledger, the `run-state.json` row names the spend axis and the decision behind each spend raise, and ADR-013's closing bullet names `sprint_report.py disclose` |
 | 2026-11-28 | 6.5.0 | US1330: the release cut. The Version field reads 6.5.0, and the Coverage line v6.5.0 as cut, plus the 6.6 work on `main` |
+| 2026-12-01 | 6.5.1 | US1360: the release cut. The Version field reads 6.5.1 and the Coverage line v6.5.1 as cut, plus the 6.6 work on `main`; ADR-016 records D0659 as amended by D0670 (RFC0070, CR0759): a review blocks only on a regression or a new defect, a `[gap]` is recorded as owed and moves the unit unless `review.gap_hold` is on, heavier review is opt-in, and a re-review judges the repair at the light tier; ADR-017 records D0663 (RFC0069): the builder definition keeps a one-hour prompt cache and the reviewer the five-minute default |
 
 ---
 

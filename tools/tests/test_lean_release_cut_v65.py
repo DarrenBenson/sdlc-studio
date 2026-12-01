@@ -193,7 +193,8 @@ def spec_problems(pages: dict[str, str]) -> list[str]:
 def spec_pages() -> tuple[dict[str, str] | None, str]:
     """`(pages, how)`: the specs as the v6.5.0 tag holds them once it exists, else the working
     tree's (the cut uncommitted, or committed with no tag yet). None when the tag is not in this
-    clone and package.json has moved past 6.5.0, so no tree read here is the cut."""
+    clone and package.json has moved past 6.5.0, a patch release such as 6.5.1 included, so no
+    tree read here is the cut."""
     tag = _git("rev-parse", "-q", "--verify", f"refs/tags/{TAG}^{{commit}}")
     if tag.returncode == 0:
         pages = {}
@@ -203,7 +204,7 @@ def spec_pages() -> tuple[dict[str, str] | None, str]:
                 raise AssertionError(f"{rel} is not in the {TAG} tag: {shown.stderr.strip()}")
             pages[rel] = shown.stdout
         return pages, f"the {TAG} tag"
-    if _core(release())[:2] > FLOOR[:2]:
+    if _core(release()) > FLOOR:
         return None, f"the {TAG} tag is not in this clone and package.json is {release()}"
     return {rel: _read(rel) for rel in SPECS}, "the working tree"
 

@@ -741,19 +741,23 @@ class SpecsV65Tests(unittest.TestCase):
     def test_the_trd_records_the_spend_breaker_and_the_release_record(self) -> None:
         """US1343 AC4. Mutants: the TRD at its base, with "A token budget that gates." in Won't
         Have, "tokens warn while minutes and units stop a run" in section 10, no ADR-015 and no
-        release record row; ADR-015 numbered out of turn, citing D0503 or not D0637, or dropping
-        an alternative, the unit, the late-never-early sentence, the unjudged meter sentence,
+        release record row; ADR-015 numbered out of turn, retitled, citing D0503 or not D0637, or
+        dropping an alternative, the unit, the late-never-early sentence, the unjudged meter sentence,
         the 0 default or the decision; the release row at another path than the fixture cut
         writes, naming another writer, or held pending while git tracks the file; the
         `run-state.json` row not naming a spend key `run_state.appetite_record` writes;
-        ADR-013's closing bullet not naming `sprint_report.py disclose` or the range."""
+        ADR-013's closing bullet not naming `sprint_report.py disclose` or the range. ADR-015 is
+        held to its title, its content and its fifteenth place in the sequence, not to being the
+        last ADR, so a later ADR such as 6.5.1's ADR-016 (US1360) leaves it green."""
         body = _body(_read(SPECS["trd"]))
         self.assertNotIn("A token budget that gates", _section(body, "Won't Have (This Version)"))
         self.assertNotIn("tokens warn while minutes and units stop a run",
                          _flat(_section(body, "10. Performance Requirements")))
         numbers = re.findall(r"^###\s+ADR-(\d+):", body, re.M)
         self.assertEqual(list(range(1, len(numbers) + 1)), [int(n) for n in numbers])
-        self.assertEqual("015", numbers[-1])
+        self.assertEqual(14, numbers.index("015") if "015" in numbers else None)
+        self.assertRegex(body, r"(?m)^### ADR-015: The spend appetite stops a run, counted in "
+                               r"priced input-equivalent tokens$")
         adr = _flat(trd_refresh._adr(body, "015"))  # noqa: SLF001
         self.assertRegex(adr, r"\*\*Status:\*\* Accepted \(D0637\b")
         self.assertTrue(trd_refresh._accepted("D0637"))  # noqa: SLF001
