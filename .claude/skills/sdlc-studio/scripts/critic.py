@@ -4155,8 +4155,9 @@ def recorded_mutants(repo_root: Path | str, unit: str) -> list[dict] | None:
 # so a kill a later change undid reaches the reviewer marked rather than as current. The
 # replay is the author's evidence re-run: it is never the reviewer's own mutation pass.
 #: The section's opening line. Like the verdict file mark, the section is added by `cmd_brief`
-#: for one briefing at every tier, outside `brief()`, so it is not shaped `--- NAME ---` and is
-#: never read as one of the tier sections `TIER_SECTIONS` declares.
+#: for one briefing at every tier when `review.mutant_replay` is `on`, outside `brief()`, so it
+#: is not shaped `--- NAME ---` and is never read as one of the tier sections `TIER_SECTIONS`
+#: declares.
 AUTHOR_MUTANTS_HEADING = ("The author's recorded mutants, replayed now (the author's own pass, "
                           "not the reviewer's mutation pass):")
 #: The marker on a line whose replayed verdict is not the recorded one.
@@ -4248,6 +4249,30 @@ def author_mutants_section(repo_root: Path | str, unit: str, tier: str) -> str:
         lines += ["", f"{off} of {len(kept)} replayed verdict(s) disagree with the record: judge "
                       f"each by its replay, not by what was recorded."]
     return "\n".join([*lines, AUTHOR_MUTANTS_END])
+
+
+# A brief replays the author's kept list only when the project asks: `review.mutant_replay`
+# is `off` by default, as at v6.4, so a brief starts no mutation runner (D0670). The self-check
+# still keeps its list, so a project turning the replay on later need not record it again.
+MUTANT_REPLAY_MODES = ("off", "on")
+MUTANT_REPLAY_DEFAULT = "off"
+
+
+def mutant_replay_mode(repo_root: Path | str) -> str:
+    """The project's `review.mutant_replay`: `off` (the default) or `on`.
+
+    An unrecognised value is refused by name, never read as `off`, so a typo cannot change
+    what a brief carries unseen. YAML reads a bare `on` as True and `off` as False."""
+    raw = sdlc_md.project_override(repo_root, "review.mutant_replay", None)
+    if raw is None or (isinstance(raw, str) and not raw.strip()):
+        return MUTANT_REPLAY_DEFAULT
+    if isinstance(raw, bool):
+        return "on" if raw else "off"
+    value = str(raw).strip().lower()
+    if value not in MUTANT_REPLAY_MODES:
+        raise ValueError(f"review.mutant_replay is `{raw}`, which is not one of "
+                         f"{', '.join(MUTANT_REPLAY_MODES)} - refused rather than read as off")
+    return value
 
 
 def strip_author_mutants(text: str) -> str:
@@ -6147,6 +6172,8 @@ def cmd_brief(args: argparse.Namespace) -> int:
         # the same scope.
         scope = repair_scope(args.root, args.unit, args.seat)
         rejoinder, plain = getattr(args, "rejoinder", None), False
+        # Read before anything prints, so an unknown value refuses every brief, replaying or not.
+        replay = mutant_replay_mode(args.root) == "on"
         if not rejoinder and scope:
             rejoinder, plain = LEDGER_REJOINDER, True
         if rejoinder:
@@ -6164,9 +6191,9 @@ def cmd_brief(args: argparse.Namespace) -> int:
                             else rejoinder_tier(args.root, args.unit, args.seat))
             text, checked = checked_rejoinder_brief(args.root, args.unit, args.seat, prior,
                                                     tier, rebuilt, scope)
-            if plain:
+            if plain and replay:
                 # the plain brief's replay of the author's mutants, kept after the contract,
-                # outside every fingerprint
+                # outside every fingerprint, under `review.mutant_replay: on`
                 text += "\n\n" + author_mutants_section(args.root, args.unit, tier)
             # The re-review brief carries the same blocks as the first one, so it is refused on
             # the same terms, over its text less its diff and the prior verdict it quotes,
@@ -6201,8 +6228,10 @@ def cmd_brief(args: argparse.Namespace) -> int:
             tier = args.tier or tier_for(args.root, args.unit)
             text, checked = checked_brief(args.root, args.unit, args.seat, tier)
             # The author's recorded mutants, replayed here in the verb rather than in `brief()`,
-            # which other readers render through and should not pay a replay for.
-            text += "\n\n" + author_mutants_section(args.root, args.unit, tier)
+            # which other readers render through and should not pay a replay for, and only
+            # under `review.mutant_replay: on`.
+            if replay:
+                text += "\n\n" + author_mutants_section(args.root, args.unit, tier)
             # The checks run here, in the verb, and never inside `brief()`, which other readers
             # also render through. Each tier is held to the practices and the claim inventory
             # its tables say it carries, so a light brief is asked for neither the mutation

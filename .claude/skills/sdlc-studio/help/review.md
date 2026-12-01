@@ -47,9 +47,10 @@ one at a time, in a scratch copy of the tree, runs its test there and prints one
 each: killed, survived, `not-applied` (an edit outside the unit's Affects, or whose old text is
 absent or not unique) or `error`. `critic.py self-check record` with `--mutants-from <report>`
 keeps the report's list in `sdlc-studio/reviews/author-mutants/<id>.json`; `--mutants
-mutants.json` takes a list written by hand instead. `critic.py brief` then replays that list
-against the tree as it stands, marks a mutant whose replayed verdict differs from its recorded
-one, and labels the replay the author's, not the reviewer's own mutation pass.
+mutants.json` takes a list written by hand instead. When `review.mutant_replay` is `on`,
+`critic.py brief` then replays that list against the tree as it stands, marks a mutant whose
+replayed verdict differs from its recorded one, and labels the replay the author's, not the
+reviewer's own mutation pass; by default, `off`, the brief replays nothing.
 
 The record is refused, naming the cause and writing nothing, when a claim is unruled, FALSE, or
 every claim is UNVERIFIABLE; when the commit message or a changelog fragment the unit's Affects

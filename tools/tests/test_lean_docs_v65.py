@@ -381,6 +381,7 @@ class DocsV65Tests(unittest.TestCase):
                        "`critic.py self-check record`", "`--mutants-from <report>`",
                        "`sdlc-studio/reviews/author-mutants/<id>.json`", "`critic.py brief`",
                        "replays that list against the tree",
+                       "When `review.mutant_replay` is `on`, `critic.py brief` then replays",
                        "verdict differs from its recorded one", "the author's",
                        "not the reviewer's own mutation pass",
                        "](../reference-review.md#author-self-check)"):
@@ -445,6 +446,7 @@ class DocsV65Tests(unittest.TestCase):
             self.assertTrue(listed.is_file(), "the record kept no mutant list")
 
             test.write_text("def test_w():\n    assert True\n", encoding="utf-8")
+            fx.write("sdlc-studio/.config.yaml", "review:\n  mutant_replay: on\n")  # the replay is opt-in
             brief = fx.run("critic.py", "brief", "--unit", "US0101", "--seat", "qa", "--root",
                            str(fx.root))
             self.assertEqual(brief.returncode, 0, brief.stderr)

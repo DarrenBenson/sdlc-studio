@@ -94,6 +94,8 @@ def _project(root: Path) -> str:
     """A repository holding US0101, which bands full, a run opened on it, and its delivery c1
     changing both Affects files; returns c1."""
     _write(root, ".gitignore", "sdlc-studio/.local/\n")
+    # the plain brief's replay of the author's mutants is opt-in (US1365)
+    _write(root, "sdlc-studio/.config.yaml", "review:\n  mutant_replay: on\n")
     for rel in ("src/widget.py", "src/extra.py"):
         _write(root, rel, BODY)
     _write(root, "sdlc-studio/personas/seats/qa.md",

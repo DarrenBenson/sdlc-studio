@@ -4188,6 +4188,8 @@ class BriefAuthorMutantsTests(unittest.TestCase):
         files = {
             "src/widget.py": cls.WIDGET, "tests/test_widget.py": cls.TESTS,
             "sdlc-studio/personas/seats/qa.md": "<!-- role: qa -->\n# Sam - QA amigo\n\ncharter\n\n## Lens\n\nx\n\n## Pushes Back When\n\nx\n\n## Shadow\n\nx\n",
+            # the replay is opt-in (US1365): this fixture turns it on
+            "sdlc-studio/.config.yaml": "review:\n  mutant_replay: on\n",
             "sdlc-studio/stories/US0101-widget.md": (
                 "# US0101: widget\n\n> **Status:** Review\n> **Points:** 2\n> **Epic:** EP0001\n"
                 "> **Affects:** src/widget.py, tests/test_widget.py, changelog.d/US0101.md\n\n"

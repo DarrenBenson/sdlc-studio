@@ -59,6 +59,8 @@ def _project(root: Path, verify: str = "shell true") -> None:
            f"# US0101: widget\n\n> **Status:** Review\n> **Points:** 2\n> **Epic:** EP0001\n"
            f"> **Affects:** {AFFECTS}\n\n## Acceptance Criteria\n\n### AC1: works\n"
            f"- **Verify:** {verify}\n")
+    # the brief reads the kept list only when it replays it, which is opt-in (US1365)
+    _write(root, "sdlc-studio/.config.yaml", "review:\n  mutant_replay: on\n")
 
 
 def _report(path: Path, **overrides) -> Path:

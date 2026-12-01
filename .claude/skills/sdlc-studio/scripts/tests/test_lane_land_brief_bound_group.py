@@ -69,6 +69,11 @@ class LandBriefBoundKillsReplayTests(base._LaneFixture):
         self.tmp = self.dir / "tmp"
         self.tmp.mkdir()
         self.pid = self.dir / "slow.pid"
+        # the landing's brief replays the kept mutant only under the opt-in (US1365)
+        base._write(self.root, "sdlc-studio/.config.yaml",
+                    "review:\n  author_self_check: block\n  mutant_replay: on\n")
+        base.gitutil.git(["add", "--", "sdlc-studio/.config.yaml"], self.root)
+        base.gitutil.git(["commit", "-q", "-m", "chore: the replay is on"], self.root)
 
     def _hand_in_a_slow_replay(self) -> None:
         """A's lane: its change, a test that sleeps, its fragment, and a self-check whose

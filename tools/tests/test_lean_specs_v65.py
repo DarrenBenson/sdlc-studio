@@ -449,6 +449,8 @@ class SpecsV65Tests(unittest.TestCase):
         self.assertIn(f"one verdict, {', '.join(results[:-1])} or {results[-1]}", runner)
         self.assertRegex(runner, r"An edit outside the unit's Affects[^.]*is reported "
                                  r"not-applied and never counted killed")
+        self.assertIn("When `review.mutant_replay` is `on`, `critic.py brief` then replays",
+                      runner)
         self.assertRegex(runner, r"`critic\.py brief` then replays the recorded list[^.]*"
                                  r"labelled the author's recorded mutants")
         self.assertIn("never counts as the reviewer's own mutation pass", runner)

@@ -479,9 +479,9 @@ answer}`: a declared test file's test, killed or survived, a survivor answered; 
 runner did not apply or judge is refused, and `--mutants MUTANTS.json` takes a list by hand (`[]`
 with no test file). Each row of `sdlc-studio/reviews/author-self-checks.md` holds the unit, author,
 date, both counts, and a digest of the Affects content, then the commit. A report's list is kept in
-`sdlc-studio/reviews/author-mutants/<id>.json`; the brief prints it as the author's recorded mutants,
-each mutant's recorded and replayed verdict, a disagreement marked. The replayed list is the
-author's evidence and does not count as the reviewer's own mutation pass.
+`sdlc-studio/reviews/author-mutants/<id>.json`; when `review.mutant_replay` is `on`, the brief
+prints it as the author's recorded mutants, each mutant's recorded and replayed verdict, a disagreement
+marked. The replayed list is the author's evidence and does not count as the reviewer's own mutation pass.
 
 `review.author_self_check` decides what a brief, first round or `--rejoinder` at either tier, does
 when the unit has no current row: `block` refuses it (exit 2 naming the missing or stale record and

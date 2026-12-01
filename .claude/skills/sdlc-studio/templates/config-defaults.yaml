@@ -92,6 +92,13 @@ review:
   #                   naming it lands; `lane accept --unit <id>` then moves it
   # A value it does not recognise reads as `on`. `off` is the default so an upgrade adds no builder round.
   gap_hold: off
+  # Whether `critic.py brief` replays the author's recorded mutants (the list the self-check
+  # keeps from `mutation.py run`) through the mutation runner, bounded at 600s, and adds the
+  # section of each mutant's recorded and replayed verdicts. `off` (the default, as at v6.4)
+  # replays nothing and starts no runner; `on` replays them in a first review and in the plain
+  # re-review after a repair. Any other value refuses the brief, naming it. The self-check
+  # keeps its list either way, so the replay can be turned on later.
+  mutant_replay: off
   # Globs of the files the project's build consumes (a static site's pages, components and
   # data, such as `src/pages/*`; `*` crosses a `/`). `critic.py caller-check` reads a file one
   # covers as no mechanism, as it reads an `.md` or `.mdx` page, so a unit changing only such

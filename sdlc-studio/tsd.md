@@ -311,8 +311,8 @@ working tree. Each edit gets one verdict, killed, survived, not-applied or error
 survived measured a mutant. An edit outside the unit's Affects, or whose old text is not in the
 file exactly once, is reported not-applied and never counted killed. The report goes to
 `.local/mutation-edits-<unit>.json` unless `--report` names another path, and
-`critic.py self-check record --mutants-from` records it. `critic.py brief` then replays the
-recorded list over the tree as it stands, in a section labelled the author's recorded mutants,
+`critic.py self-check record --mutants-from` records it. When `review.mutant_replay` is `on`,
+`critic.py brief` then replays the recorded list over the tree as it stands, in a section labelled the author's recorded mutants,
 with each recorded and replayed verdict and a disagreement marked; the replay never counts as the
 reviewer's own mutation pass.
 
