@@ -7,12 +7,12 @@
 | Status | Count |
 | --- | --- |
 | Proposed | 0 |
-| Draft | 154 |
+| Draft | 153 |
 | Ready | 0 |
 | Planned | 0 |
 | In Progress | 0 |
 | Review | 0 |
-| Done | 1021 |
+| Done | 1022 |
 | Won't Implement | 96 |
 | Deferred | 0 |
 | Superseded | 94 |
@@ -397,7 +397,7 @@
 | [US1357](US1357-a-re-review-brief-judges-the-repair-the.md) | A re-review brief judges the repair: the commits since the REJECT and the prior round's probes, at the light tier unless a prior blocking finding was a regression | Done | EP0387 | 2026-11-29 | 2026-11-29 |
 | [US1358](US1358-a-high-risk-unit-s-second-seat-is.md) | A high-risk unit's second seat is owed at round one only, so a repair is re-reviewed by the seat whose REJECT stands | Done | EP0387 | 2026-11-29 | 2026-11-29 |
 | [US1359](US1359-the-sprint-report-shows-what-the-review-spend.md) | The sprint report shows what the review spend bought: rounds per unit, rejections by kind, regressions caught per 100 units and dollars per point beside the last five signed runs | Done | EP0387 | 2026-11-29 | 2026-11-29 |
-| [US1360](US1360-cut-v6-5-1.md) | Cut v6.5.1 | Draft | EP0387 | 2026-11-29 | 2026-11-29 |
+| [US1360](US1360-cut-v6-5-1.md) | Cut v6.5.1 | Done | EP0387 | 2026-11-29 | 2026-11-29 |
 | [US1361](US1361-builders-and-repair-agents-keep-their-prompt-cache.md) | Builders and repair agents keep their prompt cache for an hour, so a repair after a review round reads its context instead of writing it again | Done | EP0387 | 2026-11-29 | 2026-11-29 |
 | [US1362](US1362-an-irreversible-action-waits-for-the-operator-on.md) | An irreversible action waits for the operator on its own while every independent lane of an autonomous run keeps going | Done | EP0387 | 2026-11-29 | 2026-11-29 |
 | [US1363](US1363-an-approve-whose-only-findings-are-gap-s.md) | An APPROVE whose only findings are [gap]s moves the unit by default, listing the gaps as owed; the gap hold is an opt-in setting | Done | EP0387 | 2026-11-30 | 2026-11-30 |

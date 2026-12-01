@@ -1,0 +1,151 @@
+{
+  "unit": "US1360",
+  "digest": "73e1b432686da98b at 8264e4734b94",
+  "report": "sdlc-studio/.local/lane/landed/agent-a6736bb8c0edc0b0b/US1360-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "version home left at 6.5.0",
+      "file": "package.json",
+      "old": "\"version\": \"6.5.1\",",
+      "new": "\"version\": \"6.5.0\",",
+      "test": "tools/tests/test_lean_release_cut_v651.py::ReleaseCutTests::test_every_version_home_and_the_section_name_651",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "6.5.1 heading not a release heading",
+      "file": "CHANGELOG.md",
+      "old": "## [6.5.1] - 2026-12-01",
+      "new": "## [6.5.1-rc] - 2026-12-01",
+      "test": "tools/tests/test_lean_release_cut_v651.py::ReleaseCutTests::test_every_version_home_and_the_section_name_651",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "pending check dropped",
+      "file": "tools/tests/test_lean_release_cut_v651.py",
+      "old": "        if unit in pending:",
+      "new": "        if False:",
+      "test": "tools/tests/test_lean_release_cut_v651.py::ReleaseCutTests::test_every_version_home_and_the_section_name_651",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "notes drop the why",
+      "file": "docs/release-notes-v6.5.1.md",
+      "old": "for no measured gain",
+      "new": "for little gain",
+      "test": "tools/tests/test_lean_release_cut_v651.py::ReleaseCutTests::test_the_notes_and_pins_name_651",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "upgrade page drops the replay setting",
+      "file": "docs/existing-users.md",
+      "old": "`review.mutant_replay: on`",
+      "new": "`review.mutant_replay`",
+      "test": "tools/tests/test_lean_release_cut_v651.py::ReleaseCutTests::test_the_notes_and_pins_name_651",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "README pin left at v6.5.0",
+      "file": "docs/enterprise.md",
+      "old": "`install.sh --version v6.5.1`",
+      "new": "`install.sh --version v6.5.0`",
+      "test": "tools/tests/test_lean_release_cut_v651.py::ReleaseCutTests::test_the_notes_and_pins_name_651",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "ADR-016 cites D0659 alone",
+      "file": "sdlc-studio/trd.md",
+      "old": "Accepted (D0659 as amended by D0670",
+      "new": "Accepted (D0659",
+      "test": "tools/tests/test_lean_release_cut_v651.py::ReleaseCutTests::test_the_trd_records_adr_016_and_017",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "decision log check always accepts",
+      "file": "tools/tests/test_lean_release_cut_v651.py",
+      "old": "    return [c.strip() for c in row.split(\"|\")][-4:-3] == [\"accepted\"]",
+      "new": "    return True",
+      "test": "tools/tests/test_lean_release_cut_v651.py::ReleaseCutTests::test_the_trd_records_adr_016_and_017",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "ADR-015 retitled",
+      "file": "sdlc-studio/trd.md",
+      "old": "### ADR-015: The spend appetite stops a run",
+      "new": "### ADR-015: The spend ceiling stops a run",
+      "test": "tools/tests/test_lean_specs_v65.py::SpecsV65Tests::test_the_trd_records_the_spend_breaker_and_the_release_record",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "ADR-015 numbered out of turn",
+      "file": "sdlc-studio/trd.md",
+      "old": "### ADR-015: The spend appetite",
+      "new": "### ADR-018: The spend appetite",
+      "test": "tools/tests/test_lean_specs_v65.py::SpecsV65Tests::test_the_trd_records_the_spend_breaker_and_the_release_record",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "spec_pages reads a tag-less 6.5.1 copy as the 6.5.0 cut",
+      "file": "tools/tests/test_lean_release_cut_v65.py",
+      "old": "    if _core(release()) > FLOOR:\n",
+      "new": "    if _core(release())[:2] > FLOOR[:2]:\n",
+      "test": "tools/tests/test_lean_release_cut_v65.py::ReleaseCutTests::test_the_specs_name_650_as_cut",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "r1: notes call the gap hold a 6.5.0 check",
+      "file": "docs/release-notes-v6.5.1.md",
+      "old": "The gap hold is\nnew in 6.5.1",
+      "new": "The gap hold is\na 6.5.0 check",
+      "test": "tools/tests/test_lean_release_cut_v651.py::ReleaseCutTests::test_the_notes_and_pins_name_651",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "r1: notes let panel alone turn the solution review on",
+      "file": "docs/release-notes-v6.5.1.md",
+      "old": "and `panel` alone, which names the seats, turns nothing on.",
+      "new": "or `panel`, which names the seats.",
+      "test": "tools/tests/test_lean_release_cut_v651.py::ReleaseCutTests::test_the_notes_and_pins_name_651",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "r1: upgrade page drops the gap hold's newness",
+      "file": "docs/existing-users.md",
+      "old": "The gap hold, new in 6.5.1, keeps",
+      "new": "The gap hold keeps",
+      "test": "tools/tests/test_lean_release_cut_v651.py::ReleaseCutTests::test_the_notes_and_pins_name_651",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "r1: upgrade page drops panel alone",
+      "file": "docs/existing-users.md",
+      "old": "`panel` alone, which names the seats,",
+      "new": "`panel`, which names the seats,",
+      "test": "tools/tests/test_lean_release_cut_v651.py::ReleaseCutTests::test_the_notes_and_pins_name_651",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "r1: old advice restored in the notes",
+      "file": "docs/release-notes-v6.5.1.md",
+      "old": "Of the three, only the mutant replay is a check 6.5.0 ran by\ndefault:",
+      "new": "To keep a check 6.5.0 ran, turn its setting on. Of the three, only the mutant replay is a check 6.5.0 ran by\ndefault:",
+      "test": "tools/tests/test_lean_release_cut_v651.py::ReleaseCutTests::test_the_notes_and_pins_name_651",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}
