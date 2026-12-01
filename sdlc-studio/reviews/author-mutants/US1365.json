@@ -1,0 +1,133 @@
+{
+  "unit": "US1365",
+  "digest": "1c57b14b45876da2 at 04ab9ffd777f",
+  "report": "sdlc-studio/.local/lane/landed/agent-a0aa37cd57e2cb424/US1365-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "the re-review replay site left ungated",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "            if plain and replay:\n",
+      "new": "            if plain:\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_brief_mutant_replay_opt_in.py::BriefMutantReplayOptInTests::test_by_default_a_brief_replays_nothing",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the first-review replay site left ungated",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "            if replay:\n                text += ",
+      "new": "            if True:\n                text += ",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_brief_mutant_replay_opt_in.py::BriefMutantReplayOptInTests::test_by_default_a_brief_replays_nothing",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the default read as on",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "MUTANT_REPLAY_DEFAULT = \"off\"",
+      "new": "MUTANT_REPLAY_DEFAULT = \"on\"",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_brief_mutant_replay_opt_in.py::BriefMutantReplayOptInTests::test_by_default_a_brief_replays_nothing",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "YAML's on (True) read as off",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "return \"on\" if raw else \"off\"",
+      "new": "return \"off\"",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_brief_mutant_replay_opt_in.py::BriefMutantReplayOptInTests::test_with_mutant_replay_on_the_brief_replays_and_a_bad_value_is_refused",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "an unknown value accepted as a mode",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "MUTANT_REPLAY_MODES = (\"off\", \"on\")",
+      "new": "MUTANT_REPLAY_MODES = (\"off\", \"on\", \"maybe\", \"always\")",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_brief_mutant_replay_opt_in.py::BriefMutantReplayOptInTests::test_with_mutant_replay_on_the_brief_replays_and_a_bad_value_is_refused",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the refusal no longer names the values accepted",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "f\"{', '.join(MUTANT_REPLAY_MODES)} - refused",
+      "new": "f\"the modes - refused",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_brief_mutant_replay_opt_in.py::BriefMutantReplayOptInTests::test_with_mutant_replay_on_the_brief_replays_and_a_bad_value_is_refused",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the defaults ship the replay on",
+      "file": ".claude/skills/sdlc-studio/templates/config-defaults.yaml",
+      "old": "  mutant_replay: off\n",
+      "new": "  mutant_replay: on\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_brief_mutant_replay_opt_in.py::BriefMutantReplayOptInTests::test_the_setting_is_documented_with_its_default",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the configuration row names the wrong default",
+      "file": ".claude/skills/sdlc-studio/reference-config.md",
+      "old": "| `review.mutant_replay` | `off` |",
+      "new": "| `review.mutant_replay` | `on` |",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_brief_mutant_replay_opt_in.py::BriefMutantReplayOptInTests::test_the_setting_is_documented_with_its_default",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the catalogue drops 'only when'",
+      "file": ".claude/skills/sdlc-studio/reference-scripts-review.md",
+      "old": "adds their section after the contract only when",
+      "new": "adds their section after the contract when",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_brief_mutant_replay_opt_in.py::BriefMutantReplayOptInTests::test_the_setting_is_documented_with_its_default",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the help page's replay made unconditional again",
+      "file": ".claude/skills/sdlc-studio/help/review.md",
+      "old": "When `review.mutant_replay` is `on`,\n`critic.py brief` then replays",
+      "new": "`critic.py brief` then replays",
+      "test": "tools/tests/test_lean_docs_v65.py::DocsV65Tests::test_the_review_help_names_the_authors_replayed_mutants",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the TSD's replay made unconditional again",
+      "file": "sdlc-studio/tsd.md",
+      "old": "When `review.mutant_replay` is `on`,\n`critic.py brief` then replays",
+      "new": "`critic.py brief` then replays",
+      "test": "tools/tests/test_lean_specs_v65.py::SpecsV65Tests::test_the_tsd_names_the_authors_mutants_and_the_red_run_policy",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the repair-scope fixture's opt-in dropped",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_critic_rejoinder_repair_scope.py",
+      "old": "    _write(root, \"sdlc-studio/.config.yaml\", \"review:\\n  mutant_replay: on\\n\")\n",
+      "new": "",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_critic_rejoinder_repair_scope.py::RepairScopeTests::test_a_re_review_brief_judges_the_repair_at_the_light_tier",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the kept list read even with the replay off",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "        replay = mutant_replay_mode(args.root) == \"on\"\n",
+      "new": "        replay = mutant_replay_mode(args.root) == \"on\"\n        recorded_mutants(args.root, args.unit)\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_brief_mutant_replay_opt_in.py::BriefMutantReplayOptInTests::test_by_default_a_brief_replays_nothing",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the kept-list fixture's opt-in dropped",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_critic_self_check_kept_list.py",
+      "old": "    _write(root, \"sdlc-studio/.config.yaml\", \"review:\\n  mutant_replay: on\\n\")\n",
+      "new": "",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_critic_self_check_kept_list.py::CriticKeptListWriteTests::test_a_kept_list_that_cannot_be_read_is_refused_by_name",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

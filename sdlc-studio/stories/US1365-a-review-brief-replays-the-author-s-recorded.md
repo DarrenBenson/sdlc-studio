@@ -1,6 +1,6 @@
 # US1365: A review brief replays the author's recorded mutants only when `review.mutant_replay` is on; by default it carries none, as at v6.4
 
-> **Status:** Draft
+> **Status:** Done
 > **Risk-class:** elevated
 > **Delivers:** CR0759
 > **Created:** 2026-12-01
@@ -26,6 +26,7 @@
 - **Then** neither brief carries the section headed "The author's recorded mutants, replayed now", the mutation runner is not started, and the brief exits 0
 - **Fails on:** HEAD, which replays every kept mutant through `mutation.py run` on each brief
 - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_brief_mutant_replay_opt_in.py::BriefMutantReplayOptInTests::test_by_default_a_brief_replays_nothing
+- **Verified:** yes (2026-12-01)
 - **Caller:** `critic.py brief`, and `sprint.py lane land` and `sprint.py drive step`, which brief the reviewer through it
 
 ### AC2: the replay is an opt-in setting, and a bad value is refused
@@ -35,6 +36,7 @@
 - **Then** the brief carries the replay section as at HEAD, each kept mutant with its recorded and replayed verdicts; and with `review.mutant_replay: maybe` the brief exits non-zero naming the key and the values it accepts, rather than reading the value as off
 - **Fails on:** a change that drops the replay altogether rather than making it a setting, or that reads an unknown value as off
 - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_brief_mutant_replay_opt_in.py::BriefMutantReplayOptInTests::test_with_mutant_replay_on_the_brief_replays_and_a_bad_value_is_refused
+- **Verified:** yes (2026-12-01)
 - **Caller:** `critic.py brief`
 
 ### AC3: the setting is documented with its default
@@ -44,6 +46,7 @@
 - **Then** the defaults carry `mutant_replay: off` under `review`, `reference-config.md` names the setting, its default and what `on` does, and `reference-scripts-review.md` says the brief replays the author's mutants only when it is on
 - **Fails on:** HEAD's pages, which describe the replay as part of every brief
 - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_brief_mutant_replay_opt_in.py::BriefMutantReplayOptInTests::test_the_setting_is_documented_with_its_default
+- **Verified:** yes (2026-12-01)
 - **Caller:** an operator reading the configuration reference before upgrading
 
 ## Summary
