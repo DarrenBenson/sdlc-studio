@@ -6,7 +6,7 @@
 > **Created:** 2026-11-17
 > **Created-by:** sdlc-studio new
 > **Raised-by:** sdlc-studio; agent; v1
-> **Affects:** sdlc-studio/rfcs/RFC0060-the-dark-factory-a-sprint-that-decides-for.md, sdlc-studio/decisions.md
+> **Affects:** sdlc-studio/rfcs/RFC0060-the-dark-factory-a-sprint-that-decides-for.md, sdlc-studio/decisions.md, sdlc-studio/rfcs/_index.md
 > **Epic:** EP0361
 > **Points:** 2
 > **Persona:** Abena Osei
