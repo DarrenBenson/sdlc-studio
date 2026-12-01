@@ -1,12 +1,12 @@
 # US1364: This repository reviews at the shipped v6.4 level: approach panels off, the author self-check reported, and a second seat only for the gate files
 
 > **Status:** Draft
-> **Risk-class:** standard
+> **Risk-class:** elevated
 > **Delivers:** CR0759
 > **Created:** 2026-11-30
 > **Created-by:** sdlc-studio new
 > **Raised-by:** sdlc-studio; agent; v1
-> **Affects:** sdlc-studio/.config.yaml, AGENTS.md, CONTRIBUTING.md, tools/tests/test_repo_risk_map.py, tools/tests/test_author_self_check_repo.py, tools/tests/test_repo_review_level.py, tools/tests/test_lean_docs_v65.py, tools/tests/test_lean_specs_v65.py, sdlc-studio/stories/US1089-critic-py-brief-refuses-a-unit-whose-author.md, sdlc-studio/stories/US1313-this-repository-s-config-declares-the-d0520-component.md, changelog.d/, changelog.d/US1364.md
+> **Affects:** sdlc-studio/.config.yaml, AGENTS.md, CONTRIBUTING.md, tools/tests/test_repo_risk_map.py, tools/tests/test_author_self_check_repo.py, tools/tests/test_repo_review_level.py, tools/tests/test_lean_docs_v65.py, tools/tests/test_lean_specs_v65.py, sdlc-studio/stories/US1089-critic-py-brief-refuses-a-unit-whose-author.md, sdlc-studio/stories/US1313-this-repository-s-config-declares-the-d0520-component.md, docs/existing-users.md, .claude/skills/sdlc-studio/scripts/tests/test_solution_review_panel_relay.py, sdlc-studio/stories/US1352-sprint-lane-brief-relays-each-seat-s-reply.md, changelog.d/, changelog.d/US1364.md
 > **Epic:** EP0387
 > **Points:** 2
 > **Persona:** Abena Osei
