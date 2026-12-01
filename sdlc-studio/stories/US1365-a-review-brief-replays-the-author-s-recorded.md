@@ -6,7 +6,7 @@
 > **Created:** 2026-12-01
 > **Created-by:** sdlc-studio new
 > **Raised-by:** sdlc-studio; agent; v1
-> **Affects:** .claude/skills/sdlc-studio/scripts/critic.py, .claude/skills/sdlc-studio/templates/config-defaults.yaml, .claude/skills/sdlc-studio/reference-config.md, .claude/skills/sdlc-studio/reference-scripts-review.md, .claude/skills/sdlc-studio/scripts/tests/test_brief_mutant_replay_opt_in.py, .claude/skills/sdlc-studio/scripts/tests/test_critic.py, .claude/skills/sdlc-studio/scripts/tests/test_critic_rejoinder_repair_scope.py, tools/tests/test_lean_docs_v65.py, tools/tests/test_lean_specs_v65.py, .claude/skills/sdlc-studio/help/review.md, .claude/skills/sdlc-studio/reference-review.md, sdlc-studio/tsd.md, changelog.d/, changelog.d/US1365.md
+> **Affects:** .claude/skills/sdlc-studio/scripts/critic.py, .claude/skills/sdlc-studio/templates/config-defaults.yaml, .claude/skills/sdlc-studio/reference-config.md, .claude/skills/sdlc-studio/reference-scripts-review.md, .claude/skills/sdlc-studio/scripts/tests/test_brief_mutant_replay_opt_in.py, .claude/skills/sdlc-studio/scripts/tests/test_critic.py, .claude/skills/sdlc-studio/scripts/tests/test_critic_rejoinder_repair_scope.py, tools/tests/test_lean_docs_v65.py, tools/tests/test_lean_specs_v65.py, .claude/skills/sdlc-studio/help/review.md, .claude/skills/sdlc-studio/reference-review.md, sdlc-studio/tsd.md, .claude/skills/sdlc-studio/scripts/tests/test_critic_self_check_kept_list.py, .claude/skills/sdlc-studio/scripts/tests/test_lane_land_brief_bound_group.py, changelog.d/, changelog.d/US1365.md
 > **Epic:** EP0387
 > **Points:** 2
 > **Persona:** Abena Osei
