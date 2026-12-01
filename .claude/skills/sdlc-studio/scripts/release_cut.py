@@ -124,21 +124,24 @@ def _previous_tag(root: Path) -> str | None:
 
 def _shipped_reports(root: Path, records: list[dict], tag: str | None) -> list[str]:
     """The ids of the signed reports this release shipped, oldest signature first: those no
-    earlier record names. For the first record, those not already signed as committed at the
-    previous tag's commit, or every signed report when there is no tag. So once a record exists,
-    a report signed between a cut and its tag is named by the next release's record. A report
-    file that cannot be read, or a tag git cannot read, raises ValueError."""
+    earlier record names and not already signed as committed at the commit of the tag the
+    records begin after. That tag is the previous tag for the first record, and the tag the
+    first record names as `previous` for every later one, so no later record names a report
+    signed at that tag's commit; with no such tag (an untagged project, or a first record naming
+    none), every signed report no earlier record names. So once a record exists, a report signed
+    between a cut and its tag is named by the next release's record. A report file that cannot
+    be read, or a tag git cannot read (the first record's tag deleted since, too), raises
+    ValueError."""
     import sprint_report  # noqa: PLC0415 - lazy: the reader the evidence page uses
     try:
         signed = [rep.get("report_id") for rep in sprint_report._signed_reports(root)]
-        if records:
-            named = {rid for rec in records for rid in rec["reports"]}
-        elif tag:
-            sha = _git_bytes(root, ["rev-parse", "--verify", "-q", f"refs/tags/{tag}^{{commit}}"],
-                             f"the tag {tag}").decode("utf-8", "replace").strip()
-            named = {rep.get("report_id") for rep in _signed_reports_at(root, sha)}
-        else:
-            named = set()
+        named = {rid for rec in records for rid in rec["reports"]}
+        before = records[0].get("previous") if records else tag
+        if isinstance(before, str) and before:
+            sha = _git_bytes(root, ["rev-parse", "--verify", "-q",
+                                    f"refs/tags/{before}^{{commit}}"],
+                             f"the tag {before}").decode("utf-8", "replace").strip()
+            named |= {rep.get("report_id") for rep in _signed_reports_at(root, sha)}
     except (sprint_report.ReportError, UnreadableRecord) as exc:
         raise ValueError(str(exc)) from exc
     return [rid for rid in signed if rid not in named]
