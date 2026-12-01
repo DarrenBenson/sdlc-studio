@@ -6,9 +6,9 @@
 
 | Status | Count |
 | --- | --- |
-| Open | 49 |
+| Open | 48 |
 | In Progress | 0 |
-| Fixed | 1279 |
+| Fixed | 1280 |
 | Verified | 0 |
 | Closed | 88 |
 | Won't Fix | 324 |
@@ -873,7 +873,7 @@
 | [BG1795](BG1795-the-run-meter-misses-the-transcripts-of-agents.md) | The run meter misses the transcripts of agents a Workflow spawns | Fixed | Low | 2026-11-29 | 2026-11-29 |
 | [BG1796](BG1796-the-shipped-price-table-lacks-claude-fable-5.md) | The shipped price table lacks Claude Fable 5.2 and Mythos 5.2, and Haiku 5.5's price for prompts over 100,000 tokens | Fixed | Low | 2026-11-29 | 2026-11-29 |
 | [BG1797](BG1797-an-approach-first-builder-in-a-harness-worktree.md) | An approach-first builder in a harness worktree loses its note when the harness removes the unchanged worktree | Fixed | Low | 2026-11-30 | 2026-11-30 |
-| [BG1798](BG1798-a-copy-of-the-repository-without-the-v6.md) | A copy of the repository without the v6.5.0 tag reads the cut's annex version from the working tree, so the frozen-notes test reddens once 6.5.1 moves the version | Open | Low | 2026-12-01 | 2026-12-01 |
+| [BG1798](BG1798-a-copy-of-the-repository-without-the-v6.md) | A copy of the repository without the v6.5.0 tag reads the cut's annex version from the working tree, so the frozen-notes test reddens once 6.5.1 moves the version | Fixed | Low | 2026-12-01 | 2026-12-01 |
 
 ## Archived Releases
 

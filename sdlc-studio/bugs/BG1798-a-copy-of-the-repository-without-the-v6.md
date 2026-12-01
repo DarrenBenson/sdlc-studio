@@ -1,6 +1,6 @@
 # BG1798: A copy of the repository without the v6.5.0 tag reads the cut's annex version from the working tree, so the frozen-notes test reddens once 6.5.1 moves the version
 
-> **Status:** Open
+> **Status:** Fixed
 > **Severity:** Low
 > **Points:** 1
 > **Affects:** tools/tests/test_lean_release_notes_v65.py, tools/tests/test_lean_release_notes_at_cut.py, changelog.d/
@@ -32,6 +32,7 @@ After the cut, `at_cut()` must not read the working tree as the cut's tree: when
 - **Then** it raises `unittest.SkipTest` naming the missing `v6.5.0` tag, so `python3 -m unittest test_lean_release_notes_v65` exits 0 in that copy; and before the cut (no `## [6.5.0]` section) it still returns the working tree's file
 - **Fails on:** HEAD, whose `at_cut()` returns the working tree's file after the cut, so `test_the_widened_release_names_its_new_refusals` fails with "mutant anchor not unique: 'version 1.2.'"
 - **Verify:** pytest tools/tests/test_lean_release_notes_at_cut.py::AtCutTests::test_a_copy_without_the_tag_after_the_cut_skips
+- **Verified:** yes (2026-12-01)
 - **Caller:** `tools/tests/test_lean_release_notes.py::FrozenNotesTests::test_filing_a_finding_reddens_no_test`, which runs the module in such a copy at the push boundary
 
 ### AC2: with the tag, the cut's own tree is read
@@ -41,6 +42,7 @@ After the cut, `at_cut()` must not read the working tree as the cut's tree: when
 - **Then** it returns the tagged file, naming version 1.1, not the working tree's
 - **Fails on:** a fix that skips whenever the working tree differs, or that always reads the working tree
 - **Verify:** pytest tools/tests/test_lean_release_notes_at_cut.py::AtCutTests::test_with_the_tag_the_cut_tree_is_read
+- **Verified:** yes (2026-12-01)
 - **Caller:** every test in `test_lean_release_notes_v65.py` that reads the cut's tree
 
 ## Revision History
