@@ -6,14 +6,14 @@
 
 | Status | Count |
 | --- | --- |
-| Open | 49 |
+| Open | 50 |
 | In Progress | 0 |
 | Fixed | 1280 |
 | Verified | 0 |
 | Closed | 88 |
 | Won't Fix | 324 |
 | Superseded | 58 |
-| **Total** | **1799** |
+| **Total** | **1800** |
 
 ## All Bugs
 
@@ -875,6 +875,7 @@
 | [BG1797](BG1797-an-approach-first-builder-in-a-harness-worktree.md) | An approach-first builder in a harness worktree loses its note when the harness removes the unchanged worktree | Fixed | Low | 2026-11-30 | 2026-11-30 |
 | [BG1798](BG1798-a-copy-of-the-repository-without-the-v6.md) | A copy of the repository without the v6.5.0 tag reads the cut's annex version from the working tree, so the frozen-notes test reddens once 6.5.1 moves the version | Fixed | Low | 2026-12-01 | 2026-12-01 |
 | [BG1799](BG1799-the-weekly-corpus-verify-run-reads-us0031-ac3.md) | The weekly corpus-verify run reads US0031 AC3 and US0284 AC4 red because `test_gate.py`'s GateRealWrapperTests took 554 s in the batch, past the 450 s per-verifier ceiling | Open | Low | 2026-12-01 | 2026-12-01 |
+| [BG1800](BG1800-a-project-s-second-release-record-names-every.md) | A project's second release record names every report signed before its first release as shipped in the second | Open | Medium | 2026-12-01 | 2026-12-01 |
 
 ## Archived Releases
 
