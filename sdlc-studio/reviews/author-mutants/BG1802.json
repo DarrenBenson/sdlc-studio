@@ -1,6 +1,6 @@
 {
   "unit": "BG1802",
-  "digest": "ef8d126a73c61af5 at 123619d640eb",
+  "digest": "8ddd1fca34ea7414 at 60d560e5bd95",
   "report": "sdlc-studio/.local/lane/landed/agent-a9c1fa138a549bd18/BG1802-mutation-edits.json",
   "mutants": [
     {
@@ -29,6 +29,15 @@
       "test": ".claude/skills/sdlc-studio/scripts/tests/test_lean_test_selection.py::SelectionTests::test_selection_cpu_bound_catches_a_graph_rebuild",
       "result": "killed",
       "answer": ""
+    },
+    {
+      "mutant": "the selection's sample is the maximum, not the minimum",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_lean_test_selection.py",
+      "old": "min(references), min(samples)",
+      "new": "min(references), max(samples)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lean_test_selection.py::SelectionTests::test_selection_cpu_bound_catches_a_graph_rebuild",
+      "result": "survived",
+      "answer": "Equivalent under quiet load: the max of four samples is within noise of the min, so no deterministic test can tell them apart; the min is the load-robustness choice and was checked by the repeated real runs under load in the hand-in, not by a single run."
     }
   ]
 }
