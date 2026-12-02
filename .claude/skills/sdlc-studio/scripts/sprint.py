@@ -3891,6 +3891,25 @@ def lane_home_isolated(text: str) -> bool:
     return raw.strip().strip("`").strip().lower() == LANE_HOME
 
 
+def _claim_surface_rules(required: list[str], affects: list[str]) -> str:
+    """One line on the claim surfaces the record accepts for this unit, from the same
+    `critic.claim_surfaces` result the surface list is read from: a fragment the Affects names
+    is required, a `changelog.d/` directory alone is no surface (the changelog claim uses
+    `CHANGELOG`), and a `.py` path is never a surface."""
+    fragments = required[1:]
+    if fragments:
+        fragment = (f"a claim from {', '.join(fragments)} is required"
+                    if len(fragments) == 1 else
+                    f"a claim from each of {', '.join(fragments)} is required")
+        rule = f"{fragment}"
+    elif any(a.rstrip("/") == "changelog.d" for a in affects):
+        rule = ("the changelog.d/ fragment path is not a surface here; the changelog claim "
+                "uses `CHANGELOG`")
+    else:
+        rule = "no fragment is declared, so the changelog claim uses `CHANGELOG`"
+    return f"  Claim-surface rules: {rule}; a .py path is never a claim surface."
+
+
 def _lane_builder_commands(uid: str, affects: list[str], points: int | None = None,
                            main_checkout: bool = False, approach: str | None = None) -> list[str]:
     """The builder's closing commands for `uid`: run its criteria, write the hand-in files,
@@ -3939,7 +3958,12 @@ def _lane_builder_commands(uid: str, affects: list[str], points: int | None = No
              f"bare, the evidence in the claim; result: {', '.join(critic.MUTANT_RESULTS)}"
              + (f"; each mutant's test: {test_rule}, {', '.join(tests)}" if tests else ""),
              f"    {LANE_HAND_IN}/commit-msg.txt - the commit message, naming {uid} in its "
-             f"subject, written last"]
+             f"subject, written last",
+             _claim_surface_rules(required, affects),
+             f"  Before handing back, stage your changes and run `python3 "
+             f"{SKILL_ROOT / 'scripts'}/gate.py --root . --suite-decision --staged`, the "
+             f"commit hook's own selection: run every module it selects, not only the unit's "
+             f"own."]
     if not affects:
         lines.append(f"  Stage: {uid} declares no Affects, so there is no path to stage - "
                      f"declare them first.")

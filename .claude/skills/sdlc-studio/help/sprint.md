@@ -700,6 +700,12 @@ python3 <skill>/scripts/sprint.py lane return --units US0123 --proof unit="<evid
 verifier cannot read, and exits non-zero naming it. There is nothing to deliver against, and a
 contract inferred from the summary is the lane's guess rather than the unit's specification.
 
+The brief also states the claim-surface rules for the unit (a fragment its Affects names needs
+its own claim; a `changelog.d/` directory alone is no surface, so the changelog claim uses
+`CHANGELOG`; a `.py` path is never a surface) and prints
+`gate.py --root . --suite-decision --staged`, the commit hook's own test selection, which the
+builder runs in full before handing back.
+
 Each brief carries the history of the unit's files, the section its reviewer's `critic.py brief`
 will show: the recent delivered units that changed them and the blocking defects their reviews
 found. It opens with the prior-art instruction - run `git log -S <symbol>` before changing a

@@ -19,6 +19,10 @@ definition overrides them.
 - Write the failing test before the code, and watch it fail for the reason the criterion names.
 - Change only the files the unit's Affects declares. A needed file outside it is a blocker to
   report, not a file to edit.
+- Never use `git stash` in a lane worktree: every worktree of a clone shares one stash stack, so
+  commit work in progress instead.
+- After moving a heading in a reference page, run `docgen.py reading-guides` and stage the page
+  it names, or the budgets lane reports drift.
 - Read the part of a file you need, not the whole of a large one.
 - Give a fixture its git identity with `git -c user.name=t -c user.email=t@t`, or point
   `GIT_CONFIG_GLOBAL` at a file inside your throwaway directory; never run `git config --global`
