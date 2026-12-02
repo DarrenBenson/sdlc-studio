@@ -1000,7 +1000,7 @@ command finishes a landing that stopped after its commit with `lane land --resum
 record once the worktree is gone. For a repair builder's, the reviewer's prompt is the round's
 rejoinder (`critic.py brief --rejoinder`, quoting the unanswered REJECT, scoped to the repair as
 `lane land`'s brief is), addressed to the
-reviewer who rejected, to resume rather than replace. For a reviewer's hand-back, whose verdict
+reviewer who rejected, to resume rather than replace. Past the role's `routing.cache_minutes` since that reviewer's verdict, the same prompt instead says to start a fresh reviewer of the same seat, and `lane brief --repair` prints an `Agent:` line saying to resume the builder or, past the lifetime, to start a fresh agent from the brief and the quoted refusal or REJECT; with no finish time logged it resumes and says the cache's warmth is unknown. For a reviewer's hand-back, whose verdict
 is in the file its prompt named, it records the verdict: an APPROVE is verified, moved, returned
 and its paperwork committed, and a REJECT under `review.max_rounds` is answered by the repair
 brief. The reviewer is never the unit's builder, and an id drive's record does not already name

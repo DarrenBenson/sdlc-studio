@@ -27,6 +27,12 @@ A, B, C, D = walk.A, walk.B, walk.C, "US0104"
 APPROVE = "VERDICT: APPROVE\nISSUES: none\nBLOCKING: none\n"
 FINDING = "the gate lets a red unit through"
 REJECT = f"VERDICT: REJECT\nISSUES: [new] {FINDING}\nBLOCKING: [new] {FINDING}\n"
+
+
+def lanes_log() -> Path:
+    return drive.lanes.AGENTS_LOG
+
+
 BUILD = meter._usage(40, 400, 5_000, 0, 120_000)  # noqa: SLF001
 _VERDICT_AT = re.compile(r"^(/.*/sdlc-studio/reviews/verdicts/.+\.txt)\nUNIT: (\S+)\nBRIEF: (\S+)\s*$",
                          re.M)
@@ -271,6 +277,36 @@ class SprintDriveStepTests(_StepFixture):
         self.assertRegex(text, rf"\nBLOCKING \(every finding[^\n]*\n\[new\] {FINDING}\n")
         self.assertIn("by qa-seat-US0101-ra (qa)", text)
         self.assertFalse((self.root / drive.PROMPTS / f"{B}-build.txt").exists())
+
+    def test_a_re_review_past_the_cache_lifetime_goes_to_a_fresh_reviewer(self) -> None:
+        """US1373 AC1 and AC3 through drive. The rejecting reviewer finished two hours before
+        the repair landed, so the round-two prompt starts a fresh reviewer with the REJECT
+        quoted, and a reviewer of the same seat who answers it is accepted. MUTANT: resume the
+        old reviewer whatever the time - the prompt opens `For reviewer agent ra`."""
+        self.round_one_reject()
+        log = self.root / lanes_log()
+        rows = [json.loads(ln) for ln in log.read_text(encoding="utf-8").splitlines()]
+        for row in rows:
+            if row["event"] == "finish" and row["role"] == "reviewer":
+                row["at"] = "2020-01-01T00:00:00Z"
+        log.write_text("".join(json.dumps(r) + "\n" for r in rows), encoding="utf-8")
+        self.builder("a2", A, "A = 3\n")
+        rc, out, err = self.step("a2")
+        self.assertEqual(0, rc, out + err)
+        text = Path(self.last(out)).read_text(encoding="utf-8")
+        self.assertTrue(text.startswith("For a fresh reviewer of round 2"), text[:200])
+        self.assertIn("start a FRESH agent", text)
+        self.assertIn("RE-REVIEW (rejoinder)", text)
+        self.assertIn(FINDING, text)
+        self.assertNotIn("resume reviewer agent ra", out)
+        # the repair went to the builder, finished a moment before its brief, and the reviewer
+        # was started fresh
+        self.assertEqual({"resumed": 1, "fresh": 1}, drive.lanes.agent_counts(
+            self.root, run_state.read(self.root)["run_id"]))
+        self.verdict(A, APPROVE, by="rb")
+        rc, out, err = self.step("rb")
+        self.assertEqual(0, rc, out + err)
+        self.assertEqual("Done", self.status_at(A))
 
     def test_a_repair_hand_back_is_landed_and_the_round_two_prompt_named(self) -> None:
         out, err = self.repair_landed()

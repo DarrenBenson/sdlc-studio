@@ -302,6 +302,10 @@ routing:
     reviewer: ""          #  answering a REJECT or a refused landing. Applies whatever enabled
     reviewer_below_builder: ""  # says; sprint plan refuses a reviewer tier below the builder's
                           #  unless this names a decision id recorded in decisions.md
+  cache_minutes:          # minutes an agent's prompt cache is likely warm, per role. A lane
+    builder: 5            #  resumes an agent finished within it and past it starts a fresh
+    repair: 5             #  agent from a short handover. 60 where the harness keeps an hour.
+    reviewer: 5           #  An unrecorded finish time resumes and says its warmth is unknown
   floor:                  # minimum tier per unit kind (bands below are lifted)
     bug: small            # a bug fix is never routed tiny (repro judgement)
     security: medium      # applied when the churn-weighted risk band is high

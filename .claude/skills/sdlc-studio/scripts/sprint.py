@@ -3626,6 +3626,21 @@ def lane_repair_text(scope: dict) -> str:
     return "\n".join(out)
 
 
+def _lane_agent_choice(root: Path | str, unit: str) -> dict:
+    """Whether a repair of `unit` resumes the builder that built it or starts a fresh agent:
+    `{state, line}` (`lanes.cache_decision`), the choice logged as a `resume` or `fresh` event
+    for the report. A builder finished past the repair role's cache lifetime is cold, so the
+    repair brief itself, the unit's brief and the quoted refusal or REJECT, is its handover; a
+    finish time not recorded is UNKNOWN and resumes, as before, saying so."""
+    from lib import lanes  # noqa: PLC0415 - only a repair brief needs it
+    decision = lanes.cache_decision(root, unit, "builder", "repair")
+    cold = decision["state"] == lanes.COLD
+    lanes.record_agent(root, unit, "repair", "fresh" if cold else "resume",
+                       state=decision["state"])
+    return {"state": decision["state"],
+            "line": lanes.resume_line(decision, f"the builder that built {unit}")}
+
+
 def lane_brief_text(brief: dict) -> str:
     """One lane's brief as the text handed to whoever (or whatever) picks the unit up: the
     criteria it is held to, its Affects, the base to build on and the fast-forward that reaches
@@ -11579,6 +11594,7 @@ def cmd_lane(args: argparse.Namespace) -> int:
             # builder that built the unit can be resumed where it worked.
             if (b.get("repair") if repairs is not None else lane_repair_scope(root, b["id"])):
                 b["worktree"] = _lane_restore_worktree(root, b["id"])
+                b["agent"] = _lane_agent_choice(root, b["id"])
         if getattr(args, "format", "text") == "json":
             print(json.dumps(dispatch, indent=2))
         else:
@@ -11591,6 +11607,8 @@ def cmd_lane(args: argparse.Namespace) -> int:
                     # they did and the line is never read as one of them.
                     print("")
                     print(brief["worktree"])
+                if brief.get("agent"):
+                    print(brief["agent"]["line"])
                 print("")
             if total := lane_total_line(dispatch["briefs"]):
                 print(total)
@@ -11608,6 +11626,9 @@ def cmd_lane(args: argparse.Namespace) -> int:
     # Cleared on RETURN, whatever the outcome: a blocked return is still a lane that came back,
     # and leaving the marker set would warn about a unit nobody is mid-way through.
     for res in results:
+        # the agent's finish time, which a later repair brief reads against its cache lifetime
+        from lib import lanes as _lanes  # noqa: PLC0415 - only a return records one
+        _lanes.record_agent(root, res["unit"], "builder", "finish")
         # Guarded like its two siblings above. This one matters MOST, not least: by the time it
         # runs, `lane_return` has already executed the unit's acceptance criteria, so a raise
         # here discards a completed verification and the operator cannot tell from the traceback

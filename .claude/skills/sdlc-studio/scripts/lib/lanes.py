@@ -680,6 +680,113 @@ def _reviewer_line(root_top: Path, unit: str) -> str | None:
             f"any other reviewer is refused at record")
 
 
+#: Where each agent finish, resume and fresh start is kept, one JSON object a line, so a later
+#: brief can tell whether an agent's prompt cache is likely still warm.
+AGENTS_LOG = Path("sdlc-studio") / ".local" / "agents.jsonl"
+#: The roles `routing.cache_minutes` sets a cache lifetime for, each in minutes.
+CACHE_ROLES = ("builder", "repair", "reviewer")
+#: The prompt cache's default lifetime, in minutes; a harness that keeps one longer sets it.
+DEFAULT_CACHE_MINUTES = 5.0
+WARM, COLD, UNKNOWN = "warm", "cold", "unknown"
+
+
+def cache_minutes(root: Path | str, role: str) -> float:
+    """The cache lifetime in minutes for `role` (`routing.cache_minutes.<role>`), the default
+    where the key is unset or is not a positive number."""
+    import config  # noqa: PLC0415 - sibling; only a resume decision reads settings
+    try:
+        raw = (config.get(Path(root), "routing.cache_minutes") or {}).get(role)
+        value = float(raw)
+    except (AttributeError, TypeError, ValueError, OSError):
+        return DEFAULT_CACHE_MINUTES
+    return value if value > 0 else DEFAULT_CACHE_MINUTES
+
+
+def record_agent(root: Path | str, unit: str, role: str, event: str, at: str | None = None,
+                 **extra) -> bool:
+    """Append one agent event for `unit` to `AGENTS_LOG`: `finish` (an agent of `role` ended),
+    `resume` or `fresh` (the lane's choice for the next agent of that role). Each carries the
+    open run's id so a report counts one run's. Best effort, True when written: a log that
+    cannot be written leaves the lane as it was, its warmth then UNKNOWN."""
+    from lib import run_state  # noqa: PLC0415 - only an event writer reads the run
+    root = Path(root)
+    try:
+        run_id = (run_state.read(root) or {}).get("run_id")
+        row = {"unit": sdlc_md.norm_id(unit), "role": role, "event": event,
+               "at": at or sdlc_md.now_iso8601(), "run_id": run_id, **extra}
+        path = root / AGENTS_LOG
+        path.parent.mkdir(parents=True, exist_ok=True)
+        with open(path, "a", encoding="utf-8") as fh:
+            fh.write(json.dumps(row) + "\n")
+        return True
+    except (OSError, ValueError, TypeError, run_state.RunStateError):
+        return False
+
+
+def read_agents(root: Path | str) -> list[dict]:
+    """Every event in `AGENTS_LOG`, oldest first; a line that is not an event is skipped."""
+    try:
+        text = (Path(root) / AGENTS_LOG).read_text(encoding="utf-8")
+    except (OSError, UnicodeDecodeError):
+        return []
+    rows = []
+    for line in text.splitlines():
+        try:
+            row = json.loads(line)
+        except ValueError:
+            continue
+        if isinstance(row, dict) and row.get("unit") and row.get("event"):
+            rows.append(row)
+    return rows
+
+
+def cache_decision(root: Path | str, unit: str, finished: str, lifetime: str,
+                   now: datetime | None = None) -> dict:
+    """Whether the last `finished`-role agent of `unit` is within `lifetime`-role's cache
+    lifetime: `{state, minutes, lifetime, at}`, state WARM, COLD, or UNKNOWN when no finish
+    time was recorded or the one recorded cannot be read (minutes and at then None)."""
+    uid = sdlc_md.norm_id(unit)
+    limit = cache_minutes(root, lifetime)
+    stamps = [r.get("at") for r in read_agents(root)
+              if r["unit"] == uid and r.get("role") == finished and r["event"] == "finish"]
+    done = sdlc_md.parse_iso8601(stamps[-1]) if stamps else None
+    if done is None:
+        return {"state": UNKNOWN, "minutes": None, "lifetime": limit, "at": None}
+    minutes = ((now or datetime.now(timezone.utc)) - done).total_seconds() / 60
+    return {"state": WARM if minutes <= limit else COLD, "minutes": minutes,
+            "lifetime": limit, "at": stamps[-1]}
+
+
+def resume_line(decision: dict, who: str) -> str:
+    """The sentence telling the orchestrator to resume `who` or start a fresh agent, and why."""
+    state, limit = decision["state"], f"{decision['lifetime']:g}"
+    if state == UNKNOWN:
+        return (f"Agent: resume {who} as before - its finish time was not recorded, so whether "
+                f"its prompt cache is still warm is UNKNOWN")
+    ago = f"finished {decision['minutes']:.0f} minute(s) ago, at {decision['at']}"
+    if state == WARM:
+        return (f"Agent: resume {who} - {ago}, within the {limit}-minute cache lifetime, so its "
+                f"cache is likely warm")
+    return (f"Agent: start a FRESH agent, resuming nobody - {who} {ago}, past the {limit}-minute "
+            f"cache lifetime, so resuming it would rewrite its whole context cold. This brief is "
+            f"the handover: the unit's brief and the last verdict or refusal, quoted")
+
+
+def agent_counts(root: Path | str, run_id: str | None = None) -> dict:
+    """`{resumed, fresh}`: the resume and fresh-start events logged, for `run_id` when given."""
+    rows = [r for r in read_agents(root) if run_id is None or r.get("run_id") == run_id]
+    return {"resumed": sum(r["event"] == "resume" for r in rows),
+            "fresh": sum(r["event"] == "fresh" for r in rows)}
+
+
+def fresh_reviewer_round(root: Path | str, unit: str, rnd: int) -> bool:
+    """True when the lane briefed a fresh reviewer for round `rnd` of `unit`, so a reviewer of
+    the seat that rejected answers that REJECT in the one agent's place."""
+    uid = sdlc_md.norm_id(unit)
+    return any(r["unit"] == uid and r["event"] == "fresh" and r.get("role") == "reviewer"
+               and r.get("round") == rnd for r in read_agents(root))
+
+
 def _building_seat(root_top: Path, unit: str) -> str | None:
     """The seat the unit's lane brief recorded as building it (`run_state.lane_seat`), in the
     `<holder> (<role>)` form `critic.seat_signature` gives; None when no brief recorded one."""

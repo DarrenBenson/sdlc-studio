@@ -747,6 +747,9 @@ def _after_builder(root: Path, agent: str, wt: Path, state: dict, record: dict) 
                        f"{', '.join(keys) if keys else 'no self-check'}, not units of the open "
                        f"run {state.get('run_id')}, so nothing was landed")
     units = list(stopped["units"]) if stopped else [batch[k] for k in keys]
+    for finished in units:
+        # the hand-back is where the builder's work ended, so its prompt cache starts to cool here
+        lanes.record_agent(root, finished, "builder", "finish")
     done = run_script(root, "sprint.py", "lane", "land", "--worktree", str(wt), "--units",
                       *units, *(["--resume"] if stopped else []),
                       timeout=lanes.COMMIT_TIMEOUT + 600)
@@ -771,13 +774,33 @@ def _after_builder(root: Path, agent: str, wt: Path, state: dict, record: dict) 
                     kept, resume=f"critic.py brief --unit {unit} --seat qa --rejoinder"),
                     brief.returncode)
             text = brief.stdout
-            path = _prompt(root, f"{key}-review-r{rnd}.txt",
-                           f"For reviewer agent {reviewer}, resumed for round {rnd} of {unit}: "
-                           f"this re-review answers that reviewer's own REJECT, so resume "
-                           f"agent {reviewer} with it rather than spawning a fresh "
-                           f"reviewer.\n\n{text}")
-            said = f"{unit}: repair landed; resume reviewer agent {reviewer} with its round " \
-                   f"{rnd} prompt:"
+            cache = lanes.cache_decision(root, unit, "reviewer", "reviewer")
+            if cache["state"] == lanes.COLD:
+                # past the cache lifetime: a fresh reviewer of the same seat answers the REJECT
+                # from this prompt alone, the unit's re-review brief quoting the REJECT
+                lanes.record_agent(root, unit, "reviewer", "fresh", round=rnd,
+                                   state=cache["state"])
+                note = lanes.resume_line(cache, f"reviewer agent {reviewer}")
+                path = _prompt(root, f"{key}-review-r{rnd}.txt",
+                               f"For a fresh reviewer of round {rnd} of {unit}: {note}. Its "
+                               f"verdict answers reviewer {reviewer}'s REJECT, quoted below.\n\n"
+                               f"{text}")
+                said = (f"{unit}: repair landed; {note}; round {rnd} handover prompt for a "
+                        f"fresh reviewer:")
+                reviewer = None
+            else:
+                lanes.record_agent(root, unit, "reviewer", "resume", round=rnd,
+                                   state=cache["state"])
+                path = _prompt(root, f"{key}-review-r{rnd}.txt",
+                               f"For reviewer agent {reviewer}, resumed for round {rnd} of "
+                               f"{unit}: this re-review answers that reviewer's own REJECT, so "
+                               f"resume agent {reviewer} with it rather than spawning a fresh "
+                               f"reviewer.\n\n{text}")
+                said = f"{unit}: repair landed; resume reviewer agent {reviewer} with its " \
+                       f"round {rnd} prompt:"
+                if cache["state"] == lanes.UNKNOWN:
+                    said += (" (its finish time was not recorded, so whether its cache is "
+                             "warm is UNKNOWN)")
         else:
             rnd, reviewer = 1, None
             text = (root / lanes.BRIEFS / f"{unit}-qa.txt").read_text(encoding="utf-8")

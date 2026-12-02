@@ -431,7 +431,7 @@ import json
 import sys
 
 OUTSIDE_THE_DIGEST = (("goal", "ended_at"), ("goal", "duration_hours"))
-SECTIONS_OUTSIDE_THE_DIGEST = ("lessons", "lane_yield")
+SECTIONS_OUTSIDE_THE_DIGEST = ("lessons", "lane_yield", "agent_starts")
 
 
 def figures(page):
@@ -476,13 +476,13 @@ record instead.
 
 #### Report sections outside the digest
 
-Whole sections read from stores that move after the run; the page still shows them as the close
-left them.
+Whole sections read from stores that move after the run; the page still shows them as the close left them.
 
 | Section | Why |
 | --- | --- |
 | `lessons` | It reads the lesson class store, which every later close moves. |
 | `lane_yield` | It reads a log held in one clone, whose refusals are classed by commits that land later. |
+| `agent_starts` | It reads the agent log held in one clone, which counts the resumes and fresh starts the lane chose. |
 
 ### Report schema 1
 

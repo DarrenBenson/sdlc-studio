@@ -577,6 +577,11 @@ def _write_verdict(repo_root, unit, verdict, reviewer, author, issues, phase, br
     # recorded as given and never refused.
     if phase == "delivery" and (seatless := _seatless_author_warning(repo_root, author)):
         print(f"WARNING: {seatless}", file=sys.stderr)
+    if phase == "delivery":
+        # the reviewer's work ended with this verdict: its cache is read from here by the next
+        # round's brief (`lanes.cache_decision`)
+        from lib import lanes  # noqa: PLC0415 - only a verdict writer stamps a finish
+        lanes.record_agent(repo_root, unit, "reviewer", "finish")
     return path, row
 
 
@@ -1172,12 +1177,27 @@ ROUND_RULE_SHIPPED = "2026-09-23"
 REPAIR_VERB_RETIRED = "2026-09-26"
 
 
+def _same_reviewer_or_seat(a: str, b: str) -> bool:
+    """True when two recorded Reviewer cells are one reviewer (`_id`) or name the same seat
+    (`recorded_seat`, a `(<role>)` group both carry): the fresh reviewer a lane briefs past its
+    predecessor's cache lifetime (US1373) stands in the seat of the one whose REJECT it answers.
+    A cell naming no seat, or a group that is no seat of the vocabulary (`(independent)`),
+    matches only by identity. `round_refusal` is what admits a fresh reviewer, so a row of
+    another agent of the seat exists only where the lane briefed one."""
+    if _id(a) == _id(b):
+        return True
+    import persona_resolve  # noqa: PLC0415 - sibling; the seat vocabulary
+    seat = recorded_seat(a)
+    return bool(seat) and seat in persona_resolve.SEATS and seat == recorded_seat(b)
+
+
 def _unanswered_rejects(rows: list[dict]) -> list[dict]:
     """Every REJECT in one unit's rows that no LATER APPROVE has answered, oldest first.
 
     A REJECT is answered by an APPROVE from the SAME reviewer at a later round: round 2 is the
     round-1 reviewer re-checking the fixes (`round_refusal` refuses any other reviewer), so the
-    key is (unit, reviewer, round). The brief fingerprint is a second key for an APPROVE dated
+    key is (unit, reviewer, round); a fresh reviewer of the same seat, briefed once the first
+    one's prompt cache had lapsed, answers too (`_same_reviewer_or_seat`). The brief fingerprint is a second key for an APPROVE dated
     before that rule (`ROUND_RULE_SHIPPED`), whose seats were named per round (`qa-seat-<epic>`
     against `qa-seat-close-r2`); dropping it would reopen the historical units it pairs. After
     the rule a fingerprint answers nothing, so no invented `--brief` can retire another seat's
@@ -1189,7 +1209,8 @@ def _unanswered_rejects(rows: list[dict]) -> list[dict]:
             continue
         fp, who = _brief_key(r), _id(r.get("reviewer", ""))
         if any(str(l.get("verdict") or "").upper().startswith(APPROVE)
-               and ((who and _id(l.get("reviewer", "")) == who)
+               and ((who and _same_reviewer_or_seat(l.get("reviewer", ""),
+                                                    r.get("reviewer", "")))
                     or (fp and _brief_key(l) == fp
                         and str(l.get("date") or "") < ROUND_RULE_SHIPPED))
                for l in rows[i + 1:]):
@@ -1207,7 +1228,7 @@ def answered_reject(repo_root: Path | str, unit: str, verdict: dict) -> dict | N
     for row in _live_verdict_rows(repo_root, unit):
         if row == verdict:
             break
-        if who and _id(row.get("reviewer", "")) == who:
+        if who and _same_reviewer_or_seat(row.get("reviewer", ""), verdict.get("reviewer", "")):
             previous = row
     else:
         return None
@@ -2251,11 +2272,26 @@ def round_refusal(repo_root: Path | str, unit: str, reviewer: str,
                 f"reviewed again")
     last = prior[-1] if prior else None
     if (last and str(last.get("verdict") or "").upper() == REJECT
-            and not same_identity(last.get("reviewer", ""), reviewer or "")):
+            and not same_identity(last.get("reviewer", ""), reviewer or "")
+            and not _fresh_reviewer_of_seat(repo_root, uid, last, reviewer, spent + 1)):
         return (f"round {spent + 1} of {uid} re-checks the fixes to "
                 f"{last.get('reviewer')}'s REJECT, so it must be recorded by "
                 f"{last.get('reviewer')}, not {reviewer}")
     return None
+
+
+def _fresh_reviewer_of_seat(repo_root: Path | str, unit: str, rejected: dict,
+                            reviewer: str | None, rnd: int) -> bool:
+    """True when `reviewer` is the fresh reviewer the lane briefed for round `rnd` of `unit`
+    (its prompt cache had lapsed, `lanes.fresh_reviewer_round`) and stands in the seat of the
+    reviewer whose REJECT `rejected` is. A lane that briefed no fresh reviewer for the round, or
+    a reviewer of another seat, is not it, so the same-reviewer rule holds as it did."""
+    if not reviewer:
+        return False
+    from lib import lanes  # noqa: PLC0415 - only a re-check of a REJECT reads the lane's log
+    return (lanes.fresh_reviewer_round(repo_root, unit, rnd)
+            and verdict_seat(repo_root, reviewer)
+            == verdict_seat(repo_root, str(rejected.get("reviewer") or "")))
 
 
 CARRIED_REASON = "carried at the review cap"

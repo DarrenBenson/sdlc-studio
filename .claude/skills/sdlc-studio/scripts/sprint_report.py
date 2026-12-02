@@ -2877,7 +2877,7 @@ OUTSIDE_THE_DIGEST = (("goal", "ended_at"), ("goal", "duration_hours"))
 #: page. The page still shows the store as the close left it, from the JSON of record. The lane
 #: yield reads a per-clone log whose refusals are classed by commits that land later, so it
 #: moves for the same reason.
-SECTIONS_OUTSIDE_THE_DIGEST = ("lessons", "lane_yield")
+SECTIONS_OUTSIDE_THE_DIGEST = ("lessons", "lane_yield", "agent_starts")
 
 
 def in_the_digest(section: str, key: str) -> bool:
@@ -4983,6 +4983,28 @@ def _cost_cache_writes_section(state: dict, state_rel: str, roles: dict,
         state_rel)}, rows)
 
 
+def _agent_starts_section(root: Path, run_id: str | None) -> dict | None:
+    """How often the run's lanes resumed an agent and how often they started a fresh one past
+    its prompt cache's lifetime, as two counts (`lanes.agent_counts`) from this clone's agent
+    log (`lanes.AGENTS_LOG`), for the run's own events. None when the run logged neither, so a
+    run before the choice existed, or in a clone with no log, shows no section. Outside the
+    digest (SECTIONS_OUTSIDE_THE_DIGEST): the log is per clone."""
+    from lib import lanes  # noqa: PLC0415 - only this section reads the agent log
+    if not run_id:
+        return None
+    counts = lanes.agent_counts(root, run_id)
+    if not (counts["resumed"] or counts["fresh"]):
+        return None
+    src = lanes.AGENTS_LOG.as_posix()
+    return _section("agent_starts", "Agent starts", {
+        "agent_resumes": fig("agent_resumes", counts["resumed"], src),
+        "agent_fresh_starts": fig("agent_fresh_starts", counts["fresh"], src),
+        "agent_starts_basis": fig(
+            "agent_starts_basis", "a resume is an agent resumed within its role's cache "
+            "lifetime, or one whose finish time was not recorded; a fresh start is an agent "
+            "briefed from a handover past it", src)})
+
+
 SR_TOOK, SR_NONE, SR_NOT_TAKEN = "took a solution review", "took none", "not taken"
 _SR_EMPTY = "no unit in this group was judged by the delivery review in the run"
 
@@ -5674,6 +5696,7 @@ def build_report(root, retro_id: str, as_of: str | None = None,
         if roles is not None and cache_trend_rule else None,
         _cost_cache_writes_section(metered, state_rel, roles, readings["cache_writes"])
         if roles is not None and cache_writes_rule else None,
+        _agent_starts_section(root, state.get("run_id")),
         _dora_section(root, start, f_end, *_ci_runs(root, state, state_rel, run_id),
                       restore_rule=restore_rule, cancelled_rule=cancelled_rule),
         _release_cfr_section(root, end, readings["release_cfr"] if filed is not None
