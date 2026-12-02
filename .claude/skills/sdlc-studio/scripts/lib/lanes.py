@@ -153,6 +153,16 @@ CRITIC = SCRIPTS / "critic.py"
 #: The commit runs the repository's hooks, which may run test suites: minutes, not seconds.
 COMMIT_TIMEOUT = 1800
 GIT_TIMEOUT = 120
+#: A push gate on the gate host writes this file in the clone's git common directory, which every
+#: worktree of the clone sees, for as long as it runs: JSON holding its `pid` and `since` (epoch
+#: seconds). Any project's push gate may write it; the land reads it, so it names no gate script.
+GATE_BUSY_MARKER = "sdlc-gate-busy"
+#: The longest a land waits for a held gate host before its commit hooks, in seconds, and how
+#: often it looks again; a marker older than GATE_MARKER_STALE seconds, or whose process is gone,
+#: is a gate that died and holds nothing.
+GATE_HOST_WAIT = 1500
+GATE_POLL = 5
+GATE_MARKER_STALE = 6 * 3600
 CRITIC_TIMEOUT = 600
 #: Lines of a failed step's own output that are printed; the commit's whole output is kept.
 TAIL = 40
@@ -252,11 +262,74 @@ def _critic(root: Path, *args: str) -> subprocess.CompletedProcess:
                     cwd=str(root), stdout=subprocess.PIPE, stderr=subprocess.PIPE)
 
 
+def _gate_busy(wt_top: Path) -> tuple[Path, dict | None] | None:
+    """The busy marker of a project with an `sdlc.gateHost`, and what it says; None when the
+    project names no host (no probe is made past that one config read) or the marker is absent.
+    A marker that cannot be read as a pid and a start time comes back as {} (held by no live gate)."""
+    if not _git(wt_top, "config", "--get", "sdlc.gateHost").stdout.strip():
+        return None
+    common = _git(wt_top, "rev-parse", "--git-common-dir").stdout.strip()
+    if not common:
+        return None
+    marker = (wt_top / common) / GATE_BUSY_MARKER
+    try:
+        raw = json.loads(marker.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return (marker, {}) if marker.exists() else None
+    return marker, raw if isinstance(raw, dict) else {}
+
+
+def _gate_live(info: dict) -> bool:
+    """Whether a marker's gate is still running: its process is there and it began within
+    GATE_MARKER_STALE seconds."""
+    pid, since = info.get("pid"), info.get("since")
+    if not isinstance(pid, int) or isinstance(pid, bool) or pid <= 0:
+        return False
+    if not isinstance(since, (int, float)) or time.time() - since > GATE_MARKER_STALE:
+        return False
+    try:
+        os.kill(pid, 0)
+    except ProcessLookupError:
+        return False
+    except PermissionError:
+        return True
+    return True
+
+
+def _await_gate_host(wt_top: Path) -> None:
+    """Before the commit's hooks: where a push gate holds the gate host, say so and wait for its
+    marker to clear for up to GATE_HOST_WAIT seconds, then stop with a LandError naming that
+    wait, rather than start hooks COMMIT_TIMEOUT would stop. A stale marker is said and not
+    waited on; a project with no gate host is not checked."""
+    seen = _gate_busy(wt_top)
+    if seen is None:
+        return
+    marker, info = seen
+    if not _gate_live(info or {}):
+        _say(f"the gate host's busy marker {marker} is stale (its gate is gone or older than "
+             f"{GATE_MARKER_STALE}s): not waiting on it")
+        return
+    _say(f"the gate host is held by a push gate (pid {info['pid']}, marker {marker}): waiting "
+         f"up to {GATE_HOST_WAIT}s for it to finish before the commit's hooks start")
+    deadline = time.monotonic() + GATE_HOST_WAIT
+    while time.monotonic() < deadline:
+        time.sleep(GATE_POLL)
+        seen = _gate_busy(wt_top)
+        if seen is None or not _gate_live(seen[1] or {}):
+            _say("the push gate has finished: starting the commit's hooks")
+            return
+    raise LandError(f"a push gate still held the gate host after {GATE_HOST_WAIT}s, so the "
+                    f"commit's hooks were not started and nothing was committed. Re-run lane "
+                    f"land when it finishes, or delete a leaked marker: {marker}")
+
+
 def _commit(wt_top: Path, msg: Path, log: Path, target: str, where: str) -> str:
     """Commit the staged change in `wt_top` through the hooks with the message at `msg`; the
     short sha, or a LandError carrying the hook's own output. `where` names the worktrees a
     refusal leaves to resume in. Past COMMIT_TIMEOUT the commit's whole process group, git, its
-    hooks and what they started, is stopped before the LandError is raised (`_bounded`)."""
+    hooks and what they started, is stopped before the LandError is raised (`_bounded`). A push
+    gate holding the gate host is waited for first (`_await_gate_host`)."""
+    _await_gate_host(wt_top)
     try:
         done = _bounded(["git", "-C", str(wt_top), "commit", "-F", str(msg)], COMMIT_TIMEOUT,
                         stdout=subprocess.PIPE, stderr=subprocess.STDOUT)

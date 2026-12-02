@@ -137,6 +137,14 @@ How a commit's selection is made, and why it is safe to keep it narrow:
   RUN-xxxx` (`--status red` for a failure, which is never reused). Every unknown - an absent,
   unreadable or malformed record, a red one, a tree that cannot be hashed - runs the suites.
 
+## The gate host's busy marker
+
+A push gate that runs on a gate host (`sdlc.gateHost`) holds a busy marker while it runs: this
+repository's `tools/remote-gate.sh` writes `sdlc-gate-busy`, JSON holding its `pid` and `since`, in the clone's
+git common directory before the remote run starts and removes it on every exit. `sprint lane land` reads it
+before its commit hooks start and waits for it to clear (see `help/sprint.md`). A project's own push gate may write
+the same file; a commit's selection through the host does not.
+
 ## `--release`: the one command before a tag
 
 The pre-tag ritual is otherwise two commands - the gate, plus a separate verify run whose exit

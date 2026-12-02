@@ -788,6 +788,12 @@ fingerprint. A high-risk unit's repair is briefed by `lane land` to the seat who
 stands, alone: that brief is saved at the same `<unit>-qa.txt`, the path `lane accept` and
 `sprint drive` read whichever seat the brief is for, and the unit's line names each other seat
 whose APPROVE stands, which is not briefed again. A first delivery still takes the qa brief.
+Where the project sets `sdlc.gateHost` and a push gate is running on it, `lane land` says the gate host is
+held by a push gate before it starts the commit's hooks, waits for the gate's marker to clear for up to 1500 s, then
+stops with a message naming that wait, so the hooks are not left to run into the 1800 s commit timeout. The marker
+is `sdlc-gate-busy` in the clone's git common directory, JSON holding the gate's `pid` and `since`; a marker whose
+process is gone, or older than six hours, is said to be stale and does not hold the land. A project with no
+`sdlc.gateHost` is not checked.
 A hook refusal prints the hook's output and the worktree to resume in, leaving the
 staged change, the worktree and the root's branch as they were; a rebase conflict is aborted
 and its files named. Exit 2 is a refusal before anything was committed, 1 a landing that

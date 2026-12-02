@@ -170,6 +170,34 @@ transport_failed() {
   exit "$TRANSPORT_FAILED"
 }
 
+# The busy marker (US1369): while a push, suite or release gate runs here, this file in the
+# clone's git common directory, which every worktree of the clone sees, holds this process's pid
+# and start time as JSON, and `sprint lane land` waits on it before it starts its commit hooks. A
+# commit's selection (`staged`) never writes it: a land's own hooks run one. It is removed on
+# every exit, a failure or an interrupt included, but only while it still holds this pid, so a
+# second gate's marker is left alone. Python does the write and the removal, being on the PATH
+# this side runs on where `mv` and `rm` are not.
+BUSY_MARKER="sdlc-gate-busy"
+busy_marker() {
+  python3 -c '
+import json, os, subprocess, sys, tempfile, time
+mode, pid = sys.argv[1], int(sys.argv[2])
+common = subprocess.run(["git", "rev-parse", "--git-common-dir"], capture_output=True, text=True).stdout.strip()
+path = os.path.join(os.path.abspath(common), sys.argv[3])
+if mode == "set":
+    fd, tmp = tempfile.mkstemp(dir=os.path.dirname(path), prefix=sys.argv[3] + ".")
+    with os.fdopen(fd, "w") as out:
+        json.dump({"pid": pid, "since": int(time.time())}, out)
+    os.replace(tmp, path)
+else:
+    try:
+        if json.load(open(path)).get("pid") == pid:
+            os.remove(path)
+    except (OSError, ValueError):
+        pass
+' "$1" "$$" "$BUSY_MARKER"
+}
+
 cmd_push() {
   parse "$@"
   [ "${#tests[@]}" -eq 0 ] || [ -n "$staged" ] \
@@ -203,6 +231,10 @@ cmd_push() {
   [[ $id =~ ^[A-Za-z0-9_-]+$ ]] || die "sdlc.gateCloneId may hold only letters, digits, '-' and '_': '$id'"
   run="$(python3 -c 'import uuid; print(uuid.uuid4().hex[:12])')" || die "could not mint a run id"
   local repo="$GATE_DIR/clones/$id.git"
+  if [ -z "$staged" ]; then
+    trap 'busy_marker clear' EXIT
+    busy_marker set || die "could not write the gate's busy marker"
+  fi
 
   # One bare repository per clone, so one clone's mirrored refs never narrow another's range,
   # prepared and listed in one call. The listing is what lets the send below DROP a tag or a
