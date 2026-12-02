@@ -1,6 +1,6 @@
 # US1367: `sprint lane land` leaves no tracked file deleted at the root after it writes a self-check record
 
-> **Status:** Ready
+> **Status:** Done
 > **Depends on:** US1369, US1370
 > **Risk-class:** elevated
 > **Delivers:** CR0760
@@ -27,6 +27,7 @@
 - **Then** `git status --porcelain` at the root shows no tracked file deleted by that record: either land committed the removal or its output named the path and the paperwork commit carried it
 - **Fails on:** HEAD, which leaves the deletion unstaged at the root, so the next commit's neutrality lane refuses
 - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_lane_land_self_check_paths.py::LaneLandSelfCheckPathsTests::test_a_removed_mutant_list_is_not_left_deleted_at_the_root
+- **Verified:** yes (2026-12-02)
 - **Caller:** `sprint.py lane land`, and `sprint.py drive step`, which lands through it
 
 ### AC2: a written self-check record is committed or named, and nothing else is
@@ -36,6 +37,7 @@
 - **Then** both files are committed or named exactly as in AC1, and land commits or names no path outside the records its own self-check step wrote
 - **Fails on:** a change that commits every modified file under `sdlc-studio/reviews/`, sweeping in another unit's records
 - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_lane_land_self_check_paths.py::LaneLandSelfCheckPathsTests::test_a_written_record_is_committed_or_named_and_nothing_else_is
+- **Verified:** yes (2026-12-02)
 - **Caller:** `sprint.py lane land`
 
 ## Summary

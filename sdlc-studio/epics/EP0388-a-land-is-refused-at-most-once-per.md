@@ -15,7 +15,7 @@ Decomposed from CR0760. Delivers the work CR0760 requested.
 ## Story Breakdown
 
 - [x] [US1366: `sprint lane brief` states the self-check's claim-surface rules and the command that lists the commit's selected test modules](../stories/US1366-sprint-lane-brief-states-the-self-check-s.md)
-- [ ] [US1367: `sprint lane land` leaves no tracked file deleted at the root after it writes a self-check record](../stories/US1367-sprint-lane-land-leaves-no-tracked-file-deleted.md)
+- [x] [US1367: `sprint lane land` leaves no tracked file deleted at the root after it writes a self-check record](../stories/US1367-sprint-lane-land-leaves-no-tracked-file-deleted.md)
 - [x] [US1368: `file_finding.py` refuses a flag-passed field carrying a completed-substitution mark and accepts the same text through `--fields-file`](../stories/US1368-file-finding-py-refuses-a-flag-passed-field.md)
 - [x] [US1369: A land waits for, or names, a push gate holding the gate host before its commit hooks start](../stories/US1369-a-land-waits-for-or-names-a-push.md)
 - [x] [US1370: `sprint drive step` commits a light re-review's paperwork answering a full REJECT without a refusal from the conformance lane](../stories/US1370-sprint-drive-step-commits-a-light-re-review.md)

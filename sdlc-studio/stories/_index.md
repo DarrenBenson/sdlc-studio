@@ -8,11 +8,11 @@
 | --- | --- |
 | Proposed | 0 |
 | Draft | 151 |
-| Ready | 5 |
+| Ready | 4 |
 | Planned | 0 |
 | In Progress | 0 |
 | Review | 0 |
-| Done | 1029 |
+| Done | 1030 |
 | Won't Implement | 96 |
 | Deferred | 0 |
 | Superseded | 94 |
@@ -404,7 +404,7 @@
 | [US1364](US1364-this-repository-reviews-at-the-shipped-v6-4.md) | This repository reviews at the shipped v6.4 level: approach panels off, the author self-check reported, and a second seat only for the gate files | Done | EP0387 | 2026-11-30 | 2026-11-30 |
 | [US1365](US1365-a-review-brief-replays-the-author-s-recorded.md) | A review brief replays the author's recorded mutants only when `review.mutant_replay` is on; by default it carries none, as at v6.4 | Done | EP0387 | 2026-12-01 | 2026-12-01 |
 | [US1366](US1366-sprint-lane-brief-states-the-self-check-s.md) | `sprint lane brief` states the self-check's claim-surface rules and the command that lists the commit's selected test modules | Done | EP0388 | 2026-12-01 | 2026-12-01 |
-| [US1367](US1367-sprint-lane-land-leaves-no-tracked-file-deleted.md) | `sprint lane land` leaves no tracked file deleted at the root after it writes a self-check record | Ready | EP0388 | 2026-12-01 | 2026-12-01 |
+| [US1367](US1367-sprint-lane-land-leaves-no-tracked-file-deleted.md) | `sprint lane land` leaves no tracked file deleted at the root after it writes a self-check record | Done | EP0388 | 2026-12-01 | 2026-12-01 |
 | [US1368](US1368-file-finding-py-refuses-a-flag-passed-field.md) | `file_finding.py` refuses a flag-passed field carrying a completed-substitution mark and accepts the same text through `--fields-file` | Done | EP0388 | 2026-12-01 | 2026-12-01 |
 | [US1369](US1369-a-land-waits-for-or-names-a-push.md) | A land waits for, or names, a push gate holding the gate host before its commit hooks start | Done | EP0388 | 2026-12-01 | 2026-12-01 |
 | [US1370](US1370-sprint-drive-step-commits-a-light-re-review.md) | `sprint drive step` commits a light re-review's paperwork answering a full REJECT without a refusal from the conformance lane | Done | EP0388 | 2026-12-01 | 2026-12-01 |
