@@ -61,7 +61,7 @@ row and its index Author column - the name alone there, since the typed triple i
 creation and the artefact is born clean: `--persona` and `--ac` (repeatable) for a story,
 with `role`, `capability` and `benefit` (text, story only) in a `--fields-file` document,
 `--summary --steps --fix` for a bug, `--ac` for a CR (`--impact --size` when known),
-`--summary --option --recommendation` for an RFC. A prose flag whose text shows a completed shell substitution (a space before punctuation, a collapsed space, a dangling preposition) is refused by `file_finding.py file` and `artifact.py new`, which mint nothing and name the field; `--fields-file` files the same text verbatim. A bug also carries its
+`--summary --option --recommendation` for an RFC. A `--title`, `--summary`, `--steps`, `--fix`, `--impact` or `--recommendation` flag whose text shows a completed shell substitution (a space before punctuation, a collapsed space, a dangling preposition) is refused by `file_finding.py file` and `artifact.py new`, which mint nothing and name the field; `--fields-file` files the same text verbatim. List flags such as `--ac` and `--option` are not checked. A bug also carries its
 GROOMING - `--affects "a.py, b.py"` (the files the unit will touch) and `--points N`
 (the job size on the modified Fibonacci scale, not its urgency) - and both creators REFUSE one without them,
 because `sprint plan` refuses to plan such a unit: it cannot be sized, and two units

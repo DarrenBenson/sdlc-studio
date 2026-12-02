@@ -139,10 +139,10 @@ How a commit's selection is made, and why it is safe to keep it narrow:
 
 ## The gate host's busy marker
 
-A push gate that runs on a gate host (`sdlc.gateHost`) holds a busy marker while it runs: this
-repository's `tools/remote-gate.sh` writes `sdlc-gate-busy`, JSON holding its `pid` and `since`, in the clone's
+A push gate that runs on a gate host (`sdlc.gateHost`) holds a busy marker while it runs: it
+writes `sdlc-gate-busy`, JSON holding its `pid` and `since`, in the clone's
 git common directory before the remote run starts and removes it on every exit. `sprint lane land` reads it
-before its commit hooks start and waits for it to clear (see `help/sprint.md`). A project's own push gate may write
+before its commit hooks start and waits for it to clear (see `help/sprint.md`). A project's own push gate script may write
 the same file; a commit's selection through the host does not.
 
 ## `--release`: the one command before a tag
