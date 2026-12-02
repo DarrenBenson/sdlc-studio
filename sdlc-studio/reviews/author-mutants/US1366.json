@@ -1,0 +1,79 @@
+{
+  "unit": "US1366",
+  "digest": "57aa18bc535fa5b5 at cd2f9d4ac5ab",
+  "report": "sdlc-studio/.local/lane/landed/agent-a36f3bd14c3388d5f/US1366-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "fragment rule printed for a dir-only unit",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "    if fragments:\n        fragment",
+      "new": "    if not fragments:\n        fragment",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lane_brief_hand_back_checks.py::LaneBriefHandBackChecksTests::test_the_brief_states_the_claim_surface_rules_for_the_unit",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "py rule dropped",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "a .py path is never a claim surface.\"",
+      "new": "a .py path is fine.\"",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lane_brief_hand_back_checks.py::LaneBriefHandBackChecksTests::test_the_brief_states_the_claim_surface_rules_for_the_unit",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "directory rule loses CHANGELOG",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "uses `CHANGELOG`\")\n    else",
+      "new": "uses nothing\")\n    else",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lane_brief_hand_back_checks.py::LaneBriefHandBackChecksTests::test_the_brief_states_the_claim_surface_rules_for_the_unit",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "staged dropped from the selection command",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "gate.py --root . --suite-decision --staged`, the",
+      "new": "gate.py --root . --suite-decision`, the",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lane_brief_hand_back_checks.py::LaneBriefHandBackChecksTests::test_the_brief_prints_the_commits_own_selection_command",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "not only the unit's own dropped",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "not only the unit's \"\n             f\"own.\"",
+      "new": "\"\n             f\"\"",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lane_brief_hand_back_checks.py::LaneBriefHandBackChecksTests::test_the_brief_prints_the_commits_own_selection_command",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "shared stack reason dropped",
+      "file": ".claude/skills/sdlc-studio/templates/agents/sdlc-builder.md",
+      "old": "shares one stash stack",
+      "new": "shares one stash",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lane_brief_hand_back_checks.py::LaneBriefHandBackChecksTests::test_the_builder_card_names_the_shared_stash_and_the_reading_guide_drift",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "reading-guides instruction dropped",
+      "file": ".claude/skills/sdlc-studio/templates/agents/sdlc-builder.md",
+      "old": "docgen.py reading-guides",
+      "new": "docgen.py surface",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lane_brief_hand_back_checks.py::LaneBriefHandBackChecksTests::test_the_builder_card_names_the_shared_stash_and_the_reading_guide_drift",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "commit instead dropped",
+      "file": ".claude/skills/sdlc-studio/templates/agents/sdlc-builder.md",
+      "old": "commit work in progress instead",
+      "new": "carry on",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lane_brief_hand_back_checks.py::LaneBriefHandBackChecksTests::test_the_builder_card_names_the_shared_stash_and_the_reading_guide_drift",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

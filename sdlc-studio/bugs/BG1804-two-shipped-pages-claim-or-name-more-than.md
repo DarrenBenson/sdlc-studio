@@ -1,6 +1,6 @@
 # BG1804: Two shipped pages claim or name more than the release ships: the prose-flag refusal and the gate host's busy marker
 
-> **Status:** Open
+> **Status:** Fixed
 > **Severity:** Medium
 > **Points:** 1
 > **Affects:** changelog.d/US1368.md, .claude/skills/sdlc-studio/reference-scripts-create.md, .claude/skills/sdlc-studio/help/gate.md, changelog.d/BG1804.md
@@ -25,8 +25,10 @@ Narrow the two claims to the fields the check covers, naming them, and say that 
 
 - [ ] **AC1** The US1368 fragment and reference-scripts-create.md name the prose fields the refusal checks and say list fields such as --ac are not checked
   - **Verify:** shell ! grep -n 'a prose field passed as a flag' changelog.d/US1368.md && grep -n -- '--ac' changelog.d/US1368.md .claude/skills/sdlc-studio/reference-scripts-create.md
+  - **Verified:** yes (2026-12-02)
 - [ ] **AC2** help/gate.md describes the gate host's busy marker without naming a repo-only tool
   - **Verify:** shell ! grep -n 'tools/remote-gate.sh' .claude/skills/sdlc-studio/help/gate.md && grep -n 'sdlc-gate-busy' .claude/skills/sdlc-studio/help/gate.md
+  - **Verified:** yes (2026-12-02)
 
 ## Revision History
 
