@@ -19,11 +19,11 @@
 
 ## Acceptance Criteria
 
-### AC1: RFC0060 reads Accepted (partially superseded)
+### AC1: RFC0060 reads Delivered (partially superseded)
 
 - **Given** RFC0060 and the RFC index
 - **When** the RFC's status is changed with the shipped tool and the index is read
-- **Then** the status line reads Accepted (partially superseded), the form RFC0009 uses, and the RFC index row agrees. Fails on: a status that still reads plain Accepted, or an index row edited by hand that the next reconcile would rewrite
+- **Then** the status line reads Delivered (partially superseded), the form RFC0009 uses (D0679), and the RFC index row agrees. Fails on: a status that still reads plain Delivered or reads Accepted, or an index row edited by hand that the next reconcile would rewrite
 - **Verify:** manual read the records the criterion names and confirm each reads as stated; paperwork only, no test can pin it
 
 ### AC2: The RFC names the decisions that overturned it and the rulings that stand
