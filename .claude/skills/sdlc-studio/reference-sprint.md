@@ -653,7 +653,7 @@ Below the role table each role's spend is split by model: tokens, priced tokens 
 from the anatomy recorded on the close's meter reading (`run_state.stamp_cost_roles`), so it re-derives at sign; it is NOT
 MEASURED when no reading in the window recorded one, or the anatomy could not be had or read a session other than the meter's.
 
-Below the table an orchestrator averaging over 150,000 tokens a call is flagged (`orchestrator_over_context_budget`);
+Below the table an orchestrator averaging over 150,000 tokens a call is flagged (`orchestrator_over_context_budget`), and `sprint.orchestrator_context_budget` makes `drive step` hand over at a wave's end past that context (a skip is recorded in `handover_skips`);
 `cache_writes` splits each role's writes into `growth` and re-writes after a gap over the kind's lifetime (`rewrite_5m` over 5
 minutes, `rewrite_1h` over 60), from the previous call's first usage record in the whole transcript, summing only the window's
 calls. A re-write counts the call's whole write, overstating by one turn; a role is `not available` when any agent in it has an

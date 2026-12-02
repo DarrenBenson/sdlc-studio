@@ -855,7 +855,7 @@ def _resolve_reviewer(root: Path, agent: str, unit: str | None, record: dict) ->
 
 
 def _after_reviewer(root: Path, agent: str, unit: str | None, state: dict,
-                    record: dict) -> list[str]:
+                    record: dict, cannot_restart: str | None = None) -> list[str]:
     import critic  # noqa: PLC0415
     key = _resolve_reviewer(root, agent, unit, record)
     entry = record[key]
@@ -869,7 +869,7 @@ def _after_reviewer(root: Path, agent: str, unit: str | None, state: dict,
         entry["stage"] = "done"
         _save(root, record)
         return ([f"{unit} accept: recorded already; its paperwork is committed"]
-                + _next_prompt(root, unit, state, record))
+                + _next_prompt(root, unit, state, record, cannot_restart))
     if entry.get("stage") == GAPS_OWED:
         # held for its [gap] findings: the same stop until the close has moved it, then on as
         # an accepted unit is
@@ -880,7 +880,7 @@ def _after_reviewer(root: Path, agent: str, unit: str | None, state: dict,
         entry["stage"] = "done"
         _save(root, record)
         return ([f"{unit} accept: its [gap] findings are closed; its paperwork is committed"]
-                + _next_prompt(root, unit, state, record))
+                + _next_prompt(root, unit, state, record, cannot_restart))
     if not _written(verdict):
         raise _Refused(f"agent {agent} has written no verdict to {verdict}, so nothing was "
                        f"recorded")
@@ -909,7 +909,7 @@ def _after_reviewer(root: Path, agent: str, unit: str | None, state: dict,
         lines = [ln.strip() for ln in done.stdout.splitlines() if ln.strip()]
         out = [f"{unit} accept: {'; '.join(lines)}"[:WIDTH]]
         out.append(f"{unit} paperwork: {_paperwork_step(root, unit)}")
-        return out + _next_prompt(root, unit, state, record)
+        return out + _next_prompt(root, unit, state, record, cannot_restart)
     kept = keep(root, unit, "accept", done)
     entry["reviewer"] = agent
     # the round the REJECT took, which a second seat shares with an APPROVE held for it
@@ -954,7 +954,49 @@ def _taken(root: Path, state: dict) -> dict[str, str]:
     return taken
 
 
-def _next_prompt(root: Path, unit: str, state: dict, record: dict) -> list[str]:
+def _skip_handover(root: Path, wave: int, reason: str) -> list[str]:
+    """Record that the handover at the end of `wave` was skipped, and why, in the run's
+    `handover_skips`, where `sprint.py report` reads it; the run goes on."""
+    entry = {"wave": wave, "reason": reason, "at": sdlc_md.now_iso8601()}
+
+    def apply(state: dict) -> dict:
+        state = state or {}
+        state["handover_skips"] = list(state.get("handover_skips") or []) + [entry]
+        return state
+
+    run_state._mutate(root, apply)  # noqa: SLF001 - the locked read-modify-write `update` wraps
+    return [f"handover skipped after wave {wave}: {reason}; the run continues in this context"]
+
+
+def _handover(root: Path, wave: int, cannot_restart: str | None = None) -> list[str]:
+    """At the end of wave `wave`: nothing below `sprint.orchestrator_context_budget`; past it,
+    the resume brief written and the order to continue in a fresh context with `sprint.py
+    resume`. A context the meter cannot read, or an orchestrator that `cannot_restart` (its
+    reason), skips the handover and records it (`_skip_handover`)."""
+    from lib import cost_anatomy, resume_brief  # noqa: PLC0415 - only a wave end needs them
+    got = cost_anatomy.session_context(root)
+    context, budget = got["context"], cost_anatomy.orchestrator_budget(root)
+    if context is None:
+        return _skip_handover(root, wave, f"the orchestrator's context could not be read "
+                                          f"({got['reason']})")
+    if context <= budget:
+        return []
+    if cannot_restart:
+        return _skip_handover(root, wave, f"the orchestrator cannot restart ({cannot_restart}); "
+                                          f"its context is {context:,} tokens, over {budget:,}")
+    try:
+        text = resume_brief.build(root)
+    except resume_brief.ResumeError as exc:
+        return _skip_handover(root, wave, f"the resume brief could not be written ({exc})")
+    path = root / "sdlc-studio" / ".local" / "resume-brief.md"
+    sdlc_md.atomic_write(path, text)
+    return [f"handover: the orchestrator holds {context:,} tokens of context, over the "
+            f"{budget:,}-token budget; wrote {path}. Continue in a fresh context with "
+            f"`sprint.py resume`"]
+
+
+def _next_prompt(root: Path, unit: str, state: dict, record: dict,
+                 cannot_restart: str | None = None) -> list[str]:
     """After `unit` is accepted: the builder prompt of its wave's next unit not yet briefed,
     building or landed (one neither drive's lane record nor `_taken` names), or what the wave
     waits on, or that it has ended."""
@@ -967,10 +1009,12 @@ def _next_prompt(root: Path, unit: str, state: dict, record: dict) -> list[str]:
     wave = every[k]
     left = [u for u in wave if not _status(root, u)[1]]
     if not left:
+        more = k + 1 < len(every)
         nxt = ("the next wave starts after `sprint.py handoff`, in a fresh session"
-               if k + 1 < len(every) else "every wave has ended: the close runs next")
-        return [f"wave {k + 1} of {len(every)} has ended: "
-                + "; ".join(f"{u} {_status(root, u)[0]}" for u in wave) + f". {nxt}"]
+               if more else "every wave has ended: the close runs next")
+        ended = [f"wave {k + 1} of {len(every)} has ended: "
+                 + "; ".join(f"{u} {_status(root, u)[0]}" for u in wave) + f". {nxt}"]
+        return (_handover(root, k + 1, cannot_restart) if more else []) + ended
     building = set().union(*[_affects(root, u) for u in left
                              if (record.get(sdlc_md.norm_id(u)) or {}).get("stage")
                              in ("build", "repair")])
@@ -998,9 +1042,12 @@ def _next_prompt(root: Path, unit: str, state: dict, record: dict) -> list[str]:
     return [f"{nxt}: the next unit's builder prompt:", str(path)]
 
 
-def step(root: Path | str, after: str, unit: str | None = None) -> int:
+def step(root: Path | str, after: str, unit: str | None = None,
+         cannot_restart: str | None = None) -> int:
     """Handle one agent's hand-back as one command; the exit status, the last line printed the
-    next prompt's path unless the step stopped."""
+    next prompt's path unless the step stopped. At a wave's end, past the orchestrator's
+    context budget, it writes the handover (`_handover`); `cannot_restart` names why this
+    orchestrator cannot restart, which records the handover as skipped."""
     root = Path(root).resolve()
     after = (after or "").strip()
     try:
@@ -1013,7 +1060,7 @@ def step(root: Path | str, after: str, unit: str | None = None) -> int:
             # the landing removed the worktree and then stopped: its land record names it
             wt = Path(stopped["paths"][0])
         lines = (_after_builder(root, after, wt, state, record) if wt is not None
-                 else _after_reviewer(root, after, unit, state, record))
+                 else _after_reviewer(root, after, unit, state, record, cannot_restart))
     except _Refused as exc:
         print(f"sprint drive step: {exc}", file=sys.stderr)
         return 2

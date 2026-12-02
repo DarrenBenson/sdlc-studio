@@ -1007,4 +1007,4 @@ waits on, or that it has ended. A REJECT at the round cap, like every other stop
 decision record, naming the cap and the operator's ruling owed, and no path. `--unit` names the
 unit a reviewer answered when several verdicts are written at once. Exit 2 is a refusal that
 changed nothing, such as an agent the run has no lane for. The prompts, and the record of which reviewer answers which unit, are kept under
-`sdlc-studio/.local/drive/`.
+`sdlc-studio/.local/drive/`. When a step ends a wave that is not the last and the orchestrator's context exceeds `sprint.orchestrator_context_budget` (150000 tokens by default), it writes the resume brief and says to continue in a fresh context with `sprint.py resume`; below the budget it asks nothing. A context the meter cannot read, or `--cannot-restart WHY` from an orchestrator that cannot restart, skips the handover: the run continues, the skip is recorded in the run's `handover_skips`, and `sprint.py report` prints it.

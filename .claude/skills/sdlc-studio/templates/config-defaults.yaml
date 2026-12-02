@@ -398,6 +398,7 @@ sprint:
   points_split_above: 8  # the Points: value above which the plan refuses a unit and asks for a split
   affects_check: warn    # warn | block - what an Affects the unit's own content contradicts does
   fresh_session: warn    # warn | block | off - a session over 80,000 tokens at `sprint resume` or `plan --write`: warn names its re-read cost, block also refuses resume, off reads nothing
+  orchestrator_context_budget: 150000  # tokens of orchestrator context past which `drive step` writes the resume brief at a wave's end and asks for a fresh context; an unreadable size or a harness that cannot restart skips it and is recorded
   wsjf_inputs_stale_days: 7  # days before the seats' scores in .local/wsjf-inputs.json read as stale (advisory)
 
 # Project lessons - how long a lesson stays valid before it must be re-validated. `lessons add`

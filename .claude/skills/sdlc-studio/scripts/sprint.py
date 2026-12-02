@@ -11596,7 +11596,8 @@ def cmd_drive(args: argparse.Namespace) -> int:
                   f"session of its own", file=sys.stderr)
             return 2
     else:
-        named = [f"--{flag}" for flag in ("after", "unit") if getattr(args, flag, None)]
+        named = [f"--{flag.replace('_', '-')}" for flag in ("after", "unit", "cannot_restart")
+                 if getattr(args, flag, None)]
         if named:
             print(f"sprint drive: {', '.join(named)} belong to `drive step`", file=sys.stderr)
             return 2
@@ -11610,7 +11611,8 @@ def cmd_drive(args: argparse.Namespace) -> int:
         print(refusal, file=sys.stderr)
         return 2
     if args.action == "step":
-        return drive.step(args.root, args.after, getattr(args, "unit", None))
+        return drive.step(args.root, args.after, getattr(args, "unit", None),
+                          getattr(args, "cannot_restart", None))
     return drive.walk(args.root, args.harness, model=args.model, timeout=args.timeout)
 
 
@@ -13186,7 +13188,13 @@ def cmd_report(args: argparse.Namespace) -> int:
         argv += ["--tokens", str(args.tokens)]
     if args.elapsed_hours is not None:
         argv += ["--elapsed-hours", str(args.elapsed_hours)]
-    return sprint_report.main(argv)
+    code = sprint_report.main(argv)
+    if code == 0:
+        for skip in (run_state.read(args.root) or {}).get("handover_skips") or []:
+            line = (f"handover skipped after wave {skip.get('wave')}: {skip.get('reason')} "
+                    f"({skip.get('at')})")
+            print(line, file=sys.stderr if args.format == "json" else sys.stdout)
+    return code
 
 
 def _abandon_open_run(root, state) -> None:
@@ -16063,6 +16071,10 @@ def build_parser() -> argparse.ArgumentParser:
     dr.add_argument("--unit", default=None,
                     help="(step) the unit a reviewer's verdict answers, when several units "
                          "await a written verdict")
+    dr.add_argument("--cannot-restart", default=None, metavar="WHY",
+                    help="(step) this orchestrator cannot restart in a fresh context: past the "
+                         "context budget at a wave's end the handover is skipped and recorded "
+                         "with WHY, and the run continues")
     dr.add_argument("--root", default=".", help="Repo root (default: .)")
     dr.set_defaults(func=cmd_drive)
 

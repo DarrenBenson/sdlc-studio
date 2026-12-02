@@ -547,6 +547,23 @@ def start_budget(repo_root) -> int | None:
     return raw if isinstance(raw, int) and not isinstance(raw, bool) and raw > 0 else None
 
 
+ORCHESTRATOR_BUDGET_KEY = "sprint.orchestrator_context_budget"
+
+
+def _configured_budget(repo_root):
+    import config  # noqa: PLC0415 - sibling script; only the handover budget reads the config
+    return config.get(repo_root, ORCHESTRATOR_BUDGET_KEY)
+
+
+def orchestrator_budget(repo_root) -> int:
+    """`sprint.orchestrator_context_budget` as a whole number of tokens: the context past which
+    the run hands over at its next wave boundary. Unset, `off` or not a positive whole number
+    reads as `ORCHESTRATOR_CONTEXT_BUDGET`, the figure the anatomy flags against."""
+    raw = _configured_budget(repo_root)
+    return (raw if isinstance(raw, int) and not isinstance(raw, bool) and raw > 0
+            else ORCHESTRATOR_CONTEXT_BUDGET)
+
+
 def build(main: Path, subagents: list[Path], roles: dict[str, str],
           window: dict | None = None, budget: int | None = None, table=None) -> dict:
     """The anatomy of the session whose transcript is `main`, its subagents' transcripts
