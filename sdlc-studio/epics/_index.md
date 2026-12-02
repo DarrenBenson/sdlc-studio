@@ -139,7 +139,7 @@
 | [EP0386](EP0386-a-subagent-carries-one-persona-and-a-unit.md) | A subagent carries one persona, and a unit's solution review is a panel of one agent per seat and its stakeholder | Done | 5 | -- | 2026-11-27 | 2026-11-27 |
 | [EP0387](EP0387-v6-5-1-a-review-round-is-paid.md) | v6.5.1: a review round is paid for only when it can catch a defect | Done | 12 | -- | 2026-11-29 | 2026-11-29 |
 | [EP0388](EP0388-a-land-is-refused-at-most-once-per.md) | A land is refused at most once per cause | In Progress | 5 | -- | 2026-12-01 | 2026-12-01 |
-| [EP0389](EP0389-a-sprint-costs-less-per-point-in-any.md) | A sprint costs less per point in any harness | In Progress | 4 | -- | 2026-12-01 | 2026-12-01 |
+| [EP0389](EP0389-a-sprint-costs-less-per-point-in-any.md) | A sprint costs less per point in any harness | In Progress | 5 | -- | 2026-12-01 | 2026-12-01 |
 
 ## Archived Releases
 

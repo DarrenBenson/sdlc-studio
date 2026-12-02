@@ -1,7 +1,7 @@
 # EP0389: A sprint costs less per point in any harness
 
 > **Status:** In Progress
-> **Derived Point Total:** 16
+> **Derived Point Total:** 21
 > **Parent:** CR0761
 > **Created:** 2026-12-01
 > **Created-by:** sdlc-studio new
@@ -18,6 +18,7 @@ Decomposed from CR0761. Delivers the work CR0761 requested.
 - [ ] [US1372: `routing` takes a tier for each role, the lane brief names the roles that inherit the session's model, and a reviewer is never routed below its builder without a decision row](../stories/US1372-routing-takes-a-tier-for-each-role-the.md)
 - [ ] [US1373: A lane resumes an agent only while its prompt cache is likely warm, and past that starts a fresh agent from a short handover, counting resumes and fresh starts in the report](../stories/US1373-a-lane-resumes-an-agent-only-while-its.md)
 - [ ] [US1374: Past its context budget the orchestrator hands over to a fresh context at the next wave boundary, and a harness that cannot restart it records the skip](../stories/US1374-past-its-context-budget-the-orchestrator-hands-over.md)
+- [ ] [US1375: Cut v6.6.0](../stories/US1375-cut-v6-6-0.md)
 
 ## Acceptance Criteria (Epic Level)
 

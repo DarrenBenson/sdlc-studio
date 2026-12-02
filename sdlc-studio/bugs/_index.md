@@ -6,14 +6,14 @@
 
 | Status | Count |
 | --- | --- |
-| Open | 50 |
+| Open | 52 |
 | In Progress | 0 |
 | Fixed | 1282 |
 | Verified | 0 |
 | Closed | 88 |
 | Won't Fix | 324 |
 | Superseded | 58 |
-| **Total** | **1802** |
+| **Total** | **1804** |
 
 ## All Bugs
 
@@ -878,6 +878,8 @@
 | [BG1800](BG1800-a-project-s-second-release-record-names-every.md) | A project's second release record names every report signed before its first release as shipped in the second | Fixed | Medium | 2026-12-01 | 2026-12-01 |
 | [BG1801](BG1801-two-drive-wave-tests-time-their-fake-builds.md) | Two drive-wave tests time their fake builds with sleeps, so they fail on a loaded machine and refuse every commit that selects them | Fixed | Medium | 2026-12-02 | 2026-12-02 |
 | [BG1802](BG1802-the-selection-speed-test-bounds-wall-clock-time.md) | The selection-speed test bounds wall-clock time, so a loaded gate host turns the push gate red | Open | Medium | 2026-12-02 | 2026-12-02 |
+| [BG1803](BG1803-three-suite-tests-hold-time-limits-sized-for.md) | Three suite tests hold time limits sized for an idle machine, so a loaded gate host turns the push gate red | Open | Medium | 2026-12-02 | 2026-12-02 |
+| [BG1804](BG1804-two-shipped-pages-claim-or-name-more-than.md) | Two shipped pages claim or name more than the release ships: the prose-flag refusal and the gate host's busy marker | Open | Medium | 2026-12-02 | 2026-12-02 |
 
 ## Archived Releases
 
