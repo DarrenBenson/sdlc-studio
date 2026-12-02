@@ -1641,8 +1641,9 @@ def role_tiers(root: Path) -> dict:
     `routing.roles.reviewer_below_builder` names a decision recorded in decisions.md. Read
     whether or not routing is enabled."""
     import route  # noqa: PLC0415 - sibling; the tier vocabulary is route's
-    routing = config.get(root, "routing", None) or {}
-    raw = routing.get("roles") if isinstance(routing, dict) else None
+    routing = config.get(root, "routing", None)
+    routing = routing if isinstance(routing, dict) else {}  # a non-mapping maps no role
+    raw = routing.get("roles")
     if raw is not None and not isinstance(raw, dict):
         raise RoleTierError(f"routing.roles must map builder, repair and reviewer to a tier, "
                             f"got {raw!r}; tiers: {', '.join(route.TIERS)}")

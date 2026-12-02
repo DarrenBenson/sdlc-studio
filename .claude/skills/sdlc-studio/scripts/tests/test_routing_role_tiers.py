@@ -105,6 +105,23 @@ class RoutingRoleTiersTests(unittest.TestCase):
             self.assertEqual(rc, 2)
             self.assertIn("routing.roles.approver", err)
 
+    def test_a_non_mapping_routing_still_briefs_the_lane(self) -> None:
+        """Regression: `routing: on` is not a mapping, so no role is mapped; `lane brief` prints
+        its brief and exits 0 as it did before role tiers, beside a mapping control.
+        MUTANTS: routing.models read off the raw value."""
+        with tempfile.TemporaryDirectory() as d:
+            root = base._project(d, "routing:\n  models: {medium: m}\n  roles: {builder: medium}\n")
+            [line] = _tier_lines(base._brief(root))  # control: a mapping names its role
+            self.assertIn("the builder on the medium tier (model m)", line)
+        for value in ("on", "[a]"):
+            with self.subTest(routing=value), tempfile.TemporaryDirectory() as d:
+                root = base._project(d, f"routing: {value}\n")
+                brief = base._brief(root)  # raises on a non-zero exit
+                self.assertIn(base.UID, brief)
+                [line] = _tier_lines(brief)
+                self.assertIn("inherit", line)
+                self.assertNotIn("medium", line)
+
     def test_this_repository_routes_builders_and_repairs_as_d0676_rules(self) -> None:
         """AC4: this repository's own config, read through the shipped setting reader."""
         sprint = base._live("sprint")
