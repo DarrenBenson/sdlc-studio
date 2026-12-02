@@ -1,6 +1,6 @@
 # EP0388: A land is refused at most once per cause
 
-> **Status:** Draft
+> **Status:** In Progress
 > **Derived Point Total:** 19
 > **Parent:** CR0760
 > **Created:** 2026-12-01
