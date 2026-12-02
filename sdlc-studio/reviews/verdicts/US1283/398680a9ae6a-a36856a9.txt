@@ -1,0 +1,6 @@
+UNIT: US1283
+BRIEF: 398680a9ae6a-a36856a9
+VERDICT: APPROVE
+ISSUES: none
+BLOCKING: none
+RULINGS: CLOSED "RFC0060 presents D0290's stop rule as current": bcc1714f9 names D0675 (US1362, CR0758) as superseding D0290's stop rule in the Open Decisions note (RFC0060:196), the D4 row (RFC0060:204), the WS4 row (RFC0060:258) and the Outcome (RFC0060:280), which matches decisions.md, where D0675's supersedes cell names D0290. D0290 is still named for declining the domain record and the machinery, and D0232, D0233 and D0235 still stand, so AC2 holds. CLOSED "AC3's revision history row is dated 2026-12-01": RFC0060:316 now reads 2026-12-02, the day the change landed. markdownlint-cli2 on the RFC reported 0 issues, and the repair touches only the RFC.

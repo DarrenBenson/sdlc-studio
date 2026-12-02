@@ -8,11 +8,11 @@
 | --- | --- |
 | Proposed | 0 |
 | Draft | 151 |
-| Ready | 10 |
+| Ready | 9 |
 | Planned | 0 |
 | In Progress | 0 |
 | Review | 0 |
-| Done | 1023 |
+| Done | 1024 |
 | Won't Implement | 96 |
 | Deferred | 0 |
 | Superseded | 94 |
@@ -320,7 +320,7 @@
 | [US1280](US1280-sprint-plan-prints-points-by-area-from-the.md) | Sprint plan prints points by area from the tags and from a path map, naming any unit whose tag disagrees | Draft | EP0360 | 2026-11-17 | 2026-11-17 |
 | [US1281](US1281-sprint-plan-reports-a-missing-maintenance-declaration-over.md) | Sprint plan reports a missing maintenance declaration over one third machinery and still exits 0 | Draft | EP0360 | 2026-11-17 | 2026-11-17 |
 | [US1282](US1282-the-sprint-report-carries-the-same-two-machinery.md) | The sprint report carries the same two machinery shares as the plan printed | Draft | EP0360 | 2026-11-17 | 2026-11-17 |
-| [US1283](US1283-rfc0060-reads-partially-superseded-and-names-d0253-d0254.md) | RFC0060 reads partially superseded and names D0253, D0254 and D0290, and D0236 is superseded in the log | Ready | EP0361 | 2026-11-17 | 2026-11-17 |
+| [US1283](US1283-rfc0060-reads-partially-superseded-and-names-d0253-d0254.md) | RFC0060 reads partially superseded and names D0253, D0254 and D0290, and D0236 is superseded in the log | Done | EP0361 | 2026-11-17 | 2026-11-17 |
 | [US1284](US1284-adr-006-states-the-strength-of-its-five.md) | ADR-006 states the strength of its five-run evidence, names bad-plan propagation, and its instance count is tested | Draft | EP0362 | 2026-11-17 | 2026-11-17 |
 | [US1285](US1285-the-disclosure-lane-reads-a-committed-baseline-fails.md) | The disclosure lane reads a committed baseline, fails on a new finding and prints one line when nothing is new | Draft | EP0363 | 2026-11-17 | 2026-11-17 |
 | [US1286](US1286-the-disclosure-baseline-may-only-shrink-and-the.md) | The disclosure baseline may only shrink, and the TSD rows say the lane fails on a rise against it | Draft | EP0363 | 2026-11-17 | 2026-11-17 |
