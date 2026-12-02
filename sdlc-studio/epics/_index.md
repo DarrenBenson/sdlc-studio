@@ -6,11 +6,11 @@
 
 | Status | Count |
 | --- | --- |
-| Draft | 60 |
+| Draft | 59 |
 | Ready | 0 |
 | Approved | 0 |
 | In Progress | 7 |
-| Done | 288 |
+| Done | 289 |
 | Superseded | 34 |
 | **Total** | **389** |
 
@@ -111,7 +111,7 @@
 | [EP0358](EP0358-windows-support-for-the-script-tier-is-stated.md) | Windows support for the script tier is stated, tested and safe in its cleanup paths | Draft | 4 | -- | 2026-11-17 | 2026-11-17 |
 | [EP0359](EP0359-one-definition-of-a-high-risk-unit-and.md) | One definition of a high-risk unit and its second seat stands in the backlog | Done | 1 | -- | 2026-11-17 | 2026-11-17 |
 | [EP0360](EP0360-the-sprint-plan-and-report-state-the-machinery.md) | The sprint plan and report state the machinery share by theme and by path | Draft | 3 | -- | 2026-11-17 | 2026-11-17 |
-| [EP0361](EP0361-rfc0060-and-d0236-show-the-decisions-that-cancelled.md) | RFC0060 and D0236 show the decisions that cancelled the dark factory plan | Draft | 1 | -- | 2026-11-17 | 2026-11-17 |
+| [EP0361](EP0361-rfc0060-and-d0236-show-the-decisions-that-cancelled.md) | RFC0060 and D0236 show the decisions that cancelled the dark factory plan | Done | 1 | -- | 2026-11-17 | 2026-11-17 |
 | [EP0362](EP0362-adr-006-states-how-far-its-five-run.md) | ADR-006 states how far its five-run evidence reaches and counts its instances correctly | Draft | 1 | -- | 2026-11-17 | 2026-11-17 |
 | [EP0363](EP0363-the-disclosure-lint-lane-fails-when-a-finding.md) | The disclosure lint lane fails when a finding appears that its committed baseline does not hold | Draft | 2 | -- | 2026-11-17 | 2026-11-17 |
 | [EP0364](EP0364-no-persona-prompt-template-ships-that-nothing-loads.md) | No persona prompt template ships that nothing loads or that teaches the retired persona model | Draft | 1 | -- | 2026-11-17 | 2026-11-17 |

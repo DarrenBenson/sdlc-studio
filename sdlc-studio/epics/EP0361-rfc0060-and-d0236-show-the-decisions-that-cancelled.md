@@ -1,6 +1,6 @@
 # EP0361: RFC0060 and D0236 show the decisions that cancelled the dark factory plan
 
-> **Status:** Draft
+> **Status:** Done
 > **Derived Point Total:** 2
 > **Parent:** CR0723
 > **Created:** 2026-11-17

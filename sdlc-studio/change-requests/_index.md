@@ -8,8 +8,8 @@
 | --- | --- |
 | Proposed | 1 |
 | Approved | 0 |
-| In Progress | 76 |
-| Complete | 574 |
+| In Progress | 75 |
+| Complete | 575 |
 | Rejected | 36 |
 | Deferred | 8 |
 | Superseded | 66 |
@@ -134,7 +134,7 @@
 | [CR-0720](CR0720-deliver-the-monthly-team-budget-the-primary-persona.md) | Deliver the monthly team budget the Primary persona's End goal 3 promises, or take it out of the card | Superseded | Medium | Improvement | 2026-11-17 | -- |
 | [CR-0721](CR0721-reconcile-draft-us1034-and-us1035-with-the-second.md) | Reconcile Draft US1034 and US1035 with the second seat that 6.4 delivered from the risk class under CR0696 | Complete | Medium | Improvement | 2026-11-17 | EP0359 |
 | [CR-0722](CR0722-tool-the-machinery-share-so-the-sprint-plan.md) | Tool the machinery share so the sprint plan and report state it by theme and by path, as RFC0063 WS7 rules | In Progress | Medium | Improvement | 2026-11-17 | EP0360 |
-| [CR-0723](CR0723-mark-rfc0060-partially-superseded-and-link-d0236-to.md) | Mark RFC0060 partially superseded and link D0236 to the decisions that cancelled its plan | In Progress | Medium | Improvement | 2026-11-17 | EP0361 |
+| [CR-0723](CR0723-mark-rfc0060-partially-superseded-and-link-d0236-to.md) | Mark RFC0060 partially superseded and link D0236 to the decisions that cancelled its plan | Complete | Medium | Improvement | 2026-11-17 | EP0361 |
 | [CR-0724](CR0724-adr-006-should-state-the-strength-of-its.md) | ADR-006 should state the strength of its N=5 evidence, its source's failure mode and the right instance count | In Progress | Low | Improvement | 2026-11-17 | EP0362 |
 | [CR-0725](CR0725-give-the-advisory-disclosure-lint-lane-a-committed.md) | Give the advisory disclosure lint lane a committed baseline that fails on a rise | In Progress | Low | Improvement | 2026-11-17 | EP0363 |
 | [CR-0726](CR0726-retire-or-rewire-the-three-unreferenced-persona-prompt.md) | Retire or rewire the three unreferenced persona prompt templates that teach the pre-Cooper persona model | In Progress | Low | Improvement | 2026-11-17 | EP0364 |
