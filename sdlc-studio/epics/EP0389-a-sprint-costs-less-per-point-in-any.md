@@ -17,7 +17,7 @@ Decomposed from CR0761. Delivers the work CR0761 requested.
 - [x] [US1371: `sprint cost --anatomy` and `sprint report` name reviewer agents as reviewers and show spend by role and by model, naming unpriced tokens](../stories/US1371-sprint-cost-anatomy-and-sprint-report-name-reviewer.md)
 - [ ] [US1372: `routing` takes a tier for each role, the lane brief names the roles that inherit the session's model, and a reviewer is never routed below its builder without a decision row](../stories/US1372-routing-takes-a-tier-for-each-role-the.md)
 - [ ] [US1373: A lane resumes an agent only while its prompt cache is likely warm, and past that starts a fresh agent from a short handover, counting resumes and fresh starts in the report](../stories/US1373-a-lane-resumes-an-agent-only-while-its.md)
-- [ ] [US1374: Past its context budget the orchestrator hands over to a fresh context at the next wave boundary, and a harness that cannot restart it records the skip](../stories/US1374-past-its-context-budget-the-orchestrator-hands-over.md)
+- [x] [US1374: Past its context budget the orchestrator hands over to a fresh context at the next wave boundary, and a harness that cannot restart it records the skip](../stories/US1374-past-its-context-budget-the-orchestrator-hands-over.md)
 - [ ] [US1375: Cut v6.6.0](../stories/US1375-cut-v6-6-0.md)
 
 ## Acceptance Criteria (Epic Level)

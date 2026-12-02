@@ -1,6 +1,6 @@
 # US1374: Past its context budget the orchestrator hands over to a fresh context at the next wave boundary, and a harness that cannot restart it records the skip
 
-> **Status:** Ready
+> **Status:** Done
 > **Depends on:** US1371
 > **Risk-class:** elevated
 > **Delivers:** CR0761
@@ -27,6 +27,7 @@
 - **Then** `sprint` writes the resume brief and tells the orchestrator to continue in a fresh context with `sprint.py resume`
 - **Fails on:** HEAD, where the budget is only a flag in the report
 - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_orchestrator_handover.py::OrchestratorHandoverTests::test_past_the_budget_at_a_wave_boundary_the_run_writes_the_handover
+- **Verified:** yes (2026-12-02)
 - **Caller:** `sprint.py drive step`, and `sprint.py handoff`
 
 ### AC2: below the budget nothing is asked
@@ -36,6 +37,7 @@
 - **Then** no handover is asked for
 - **Fails on:** a handover at every boundary, which pays a fresh context's start-up for nothing
 - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_orchestrator_handover.py::OrchestratorHandoverTests::test_below_the_budget_no_handover_is_asked
+- **Verified:** yes (2026-12-02)
 - **Caller:** `sprint.py drive step`
 
 ### AC3: an unreadable context or a harness that cannot restart is recorded and the run continues
@@ -45,6 +47,7 @@
 - **Then** the run continues, and the run's record and `sprint.py report` say the handover was skipped and why
 - **Fails on:** a run that stops, or a skip nobody can see
 - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_orchestrator_handover.py::OrchestratorHandoverTests::test_a_skipped_handover_is_recorded_and_the_run_continues
+- **Verified:** yes (2026-12-02)
 - **Caller:** `sprint.py drive step` and `sprint.py report`
 
 ## Summary
