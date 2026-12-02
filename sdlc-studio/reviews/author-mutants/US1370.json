@@ -1,31 +1,22 @@
 {
   "unit": "US1370",
-  "digest": "bc3a7a3e11b0b3fa at 5fe48726dab1",
+  "digest": "11ddc07fad30f082 at 6e43222b0c90",
   "report": "sdlc-studio/.local/lane/landed/agent-aa693e2bd6fed3063/US1370-mutation-edits.json",
   "mutants": [
     {
-      "mutant": "REJECT filter reads APPROVE rows",
-      "file": ".claude/skills/sdlc-studio/scripts/lib/drive.py",
-      "old": "kind(work[j]) == \"REJECT\"]",
-      "new": "kind(work[j]) == \"APPROVE\"]",
+      "mutant": "the hook-index count is never asked",
+      "file": ".claude/skills/sdlc-studio/scripts/conformance.py",
+      "old": "    if then is None and reject:\n        then = _affects_at_head_if_committing(root, rid, reject)\n",
+      "new": "",
       "test": ".claude/skills/sdlc-studio/scripts/tests/test_drive_paperwork_light_rereview.py::DrivePaperworkLightRereviewTests::test_drive_commits_a_light_rereview_answering_a_full_reject",
       "result": "killed",
       "answer": ""
     },
     {
-      "mutant": "no first commit is ever made",
-      "file": ".claude/skills/sdlc-studio/scripts/lib/drive.py",
-      "old": "    if not rows:\n        return None\n    ledger",
-      "new": "    if True:\n        return None\n    ledger",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_drive_paperwork_light_rereview.py::DrivePaperworkLightRereviewTests::test_drive_commits_a_light_rereview_answering_a_full_reject",
-      "result": "killed",
-      "answer": ""
-    },
-    {
-      "mutant": "first commit keeps every added row",
-      "file": ".claude/skills/sdlc-studio/scripts/lib/drive.py",
-      "old": "keep = set(range(len(work))) - set(added) | set(rejects)",
-      "new": "keep = set(range(len(work)))",
+      "mutant": "HEAD's Affects read as empty",
+      "file": ".claude/skills/sdlc-studio/scripts/conformance.py",
+      "old": "    return sdlc_md.affects_files(declared.stdout.decode(\"utf-8\", \"replace\"))",
+      "new": "    return []",
       "test": ".claude/skills/sdlc-studio/scripts/tests/test_drive_paperwork_light_rereview.py::DrivePaperworkLightRereviewTests::test_drive_commits_a_light_rereview_answering_a_full_reject",
       "result": "killed",
       "answer": ""

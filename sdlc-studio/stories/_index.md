@@ -8,11 +8,11 @@
 | --- | --- |
 | Proposed | 0 |
 | Draft | 151 |
-| Ready | 6 |
+| Ready | 5 |
 | Planned | 0 |
 | In Progress | 0 |
 | Review | 0 |
-| Done | 1027 |
+| Done | 1028 |
 | Won't Implement | 96 |
 | Deferred | 0 |
 | Superseded | 94 |
@@ -407,7 +407,7 @@
 | [US1367](US1367-sprint-lane-land-leaves-no-tracked-file-deleted.md) | `sprint lane land` leaves no tracked file deleted at the root after it writes a self-check record | Ready | EP0388 | 2026-12-01 | 2026-12-01 |
 | [US1368](US1368-file-finding-py-refuses-a-flag-passed-field.md) | `file_finding.py` refuses a flag-passed field carrying a completed-substitution mark and accepts the same text through `--fields-file` | Done | EP0388 | 2026-12-01 | 2026-12-01 |
 | [US1369](US1369-a-land-waits-for-or-names-a-push.md) | A land waits for, or names, a push gate holding the gate host before its commit hooks start | Done | EP0388 | 2026-12-01 | 2026-12-01 |
-| [US1370](US1370-sprint-drive-step-commits-a-light-re-review.md) | `sprint drive step` commits a light re-review's paperwork answering a full REJECT without a refusal from the conformance lane | Ready | EP0388 | 2026-12-01 | 2026-12-01 |
+| [US1370](US1370-sprint-drive-step-commits-a-light-re-review.md) | `sprint drive step` commits a light re-review's paperwork answering a full REJECT without a refusal from the conformance lane | Done | EP0388 | 2026-12-01 | 2026-12-01 |
 | [US1371](US1371-sprint-cost-anatomy-and-sprint-report-name-reviewer.md) | `sprint cost --anatomy` and `sprint report` name reviewer agents as reviewers and show spend by role and by model, naming unpriced tokens | Done | EP0389 | 2026-12-01 | 2026-12-01 |
 | [US1372](US1372-routing-takes-a-tier-for-each-role-the.md) | `routing` takes a tier for each role, the lane brief names the roles that inherit the session's model, and a reviewer is never routed below its builder without a decision row | Ready | EP0389 | 2026-12-01 | 2026-12-01 |
 | [US1373](US1373-a-lane-resumes-an-agent-only-while-its.md) | A lane resumes an agent only while its prompt cache is likely warm, and past that starts a fresh agent from a short handover, counting resumes and fresh starts in the report | Ready | EP0389 | 2026-12-01 | 2026-12-01 |

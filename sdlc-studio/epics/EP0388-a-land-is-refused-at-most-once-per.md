@@ -18,7 +18,7 @@ Decomposed from CR0760. Delivers the work CR0760 requested.
 - [ ] [US1367: `sprint lane land` leaves no tracked file deleted at the root after it writes a self-check record](../stories/US1367-sprint-lane-land-leaves-no-tracked-file-deleted.md)
 - [x] [US1368: `file_finding.py` refuses a flag-passed field carrying a completed-substitution mark and accepts the same text through `--fields-file`](../stories/US1368-file-finding-py-refuses-a-flag-passed-field.md)
 - [x] [US1369: A land waits for, or names, a push gate holding the gate host before its commit hooks start](../stories/US1369-a-land-waits-for-or-names-a-push.md)
-- [ ] [US1370: `sprint drive step` commits a light re-review's paperwork answering a full REJECT without a refusal from the conformance lane](../stories/US1370-sprint-drive-step-commits-a-light-re-review.md)
+- [x] [US1370: `sprint drive step` commits a light re-review's paperwork answering a full REJECT without a refusal from the conformance lane](../stories/US1370-sprint-drive-step-commits-a-light-re-review.md)
 
 ## Acceptance Criteria (Epic Level)
 

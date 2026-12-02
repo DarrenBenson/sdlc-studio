@@ -1,6 +1,6 @@
 # US1370: `sprint drive step` commits a light re-review's paperwork answering a full REJECT without a refusal from the conformance lane
 
-> **Status:** Ready
+> **Status:** Done
 > **Risk-class:** elevated
 > **Delivers:** CR0760
 > **Created:** 2026-12-01
@@ -26,6 +26,7 @@
 - **Then** the commit hooks accept it with no conformance refusal, and the REJECT row reaches history no later than the APPROVE that answers it
 - **Fails on:** HEAD, where the conformance lane refuses drive's single paperwork commit (US1360; worked round by hand in 5161ffebd)
 - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_drive_paperwork_light_rereview.py::DrivePaperworkLightRereviewTests::test_drive_commits_a_light_rereview_answering_a_full_reject
+- **Verified:** yes (2026-12-02)
 - **Caller:** `sprint.py drive step`
 
 ### AC2: a light re-review answering no recorded REJECT is still refused
@@ -35,6 +36,7 @@
 - **Then** the conformance lane refuses it, as today
 - **Fails on:** a fix that relaxes the rule instead of ordering the paperwork
 - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_drive_paperwork_light_rereview.py::DrivePaperworkLightRereviewTests::test_a_light_rereview_answering_no_recorded_reject_is_still_refused
+- **Verified:** yes (2026-12-02)
 - **Caller:** the pre-commit conformance lane, through `conformance.py`
 
 ## Summary
