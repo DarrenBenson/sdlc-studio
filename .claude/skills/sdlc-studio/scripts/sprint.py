@@ -1620,6 +1620,86 @@ def effort_setting(root: Path) -> dict:
     return out
 
 
+#: The roles `routing.roles` maps to a tier: the builder, the repair that answers a REJECT or a
+#: refused landing, and the reviewer. A role with no tier, or a tier `routing.models` does not
+#: map, inherits the session's model.
+ROLE_TIER_ROLES = ("builder", "repair", "reviewer")
+
+
+class RoleTierError(ValueError):
+    """`routing.roles` holds a value `sprint plan` refuses; the message names the key."""
+
+
+def role_tiers(root: Path) -> dict:
+    """`routing.roles` resolved against `routing.models` as `{roles, inherit, set, below}`.
+    `roles` maps each of `ROLE_TIER_ROLES` to `{tier, model}`: the tier is None for a role with
+    none, the model None when the project mapped no model to the tier; `inherit` lists the roles
+    that run on the session's model (no tier, or a tier with no model); `set` is whether any role
+    names a tier; `below` is the `(builder, reviewer)` tiers when the reviewer's is the smaller.
+    Raises RoleTierError on a key other than the roles and `reviewer_below_builder`, a value that
+    is not a tier `route.TIERS` names, and a reviewer below its builder unless
+    `routing.roles.reviewer_below_builder` names a decision recorded in decisions.md. Read
+    whether or not routing is enabled."""
+    import route  # noqa: PLC0415 - sibling; the tier vocabulary is route's
+    routing = config.get(root, "routing", None) or {}
+    raw = routing.get("roles") if isinstance(routing, dict) else None
+    if raw is not None and not isinstance(raw, dict):
+        raise RoleTierError(f"routing.roles must map builder, repair and reviewer to a tier, "
+                            f"got {raw!r}; tiers: {', '.join(route.TIERS)}")
+    raw = raw or {}
+    for key in raw:
+        if key not in (*ROLE_TIER_ROLES, "reviewer_below_builder"):
+            raise RoleTierError(f"routing.roles.{key} is not a key routing.roles takes: it "
+                                f"takes {', '.join(ROLE_TIER_ROLES)} and reviewer_below_builder")
+    models = routing.get("models") or {}
+    roles: dict = {}
+    for role in ROLE_TIER_ROLES:
+        tier = raw.get(role)
+        tier = tier.strip().lower() if isinstance(tier, str) else tier
+        if tier in (None, ""):
+            roles[role] = {"tier": None, "model": None}
+            continue
+        if tier not in route.TIERS:
+            raise RoleTierError(f"routing.roles.{role}: {tier!r} is not a tier; tiers: "
+                                f"{', '.join(route.TIERS)}")
+        model = models.get(tier) if isinstance(models, dict) else None
+        roles[role] = {"tier": tier, "model": str(model) if model else None}
+    inherit = [r for r in ROLE_TIER_ROLES if not roles[r]["model"]]
+    builder, reviewer = roles["builder"]["tier"], roles["reviewer"]["tier"]
+    below = (builder, reviewer) if (
+        builder and reviewer and route.TIERS.index(reviewer) < route.TIERS.index(builder)) else None
+    out = {"roles": roles, "inherit": inherit, "below": below, "reviewer_below_builder": None,
+           "set": any(v["tier"] for v in roles.values())}
+    if below:
+        decision = str(raw.get("reviewer_below_builder") or "").strip()
+        if not decision:
+            raise RoleTierError(
+                f"routing.roles: the reviewer's tier ({reviewer}) is below its builder's "
+                f"({builder}); a reviewer is never routed below the work it judges. Raise "
+                f"routing.roles.reviewer, or record the exception in sdlc-studio/decisions.md "
+                f"and name it in routing.roles.reviewer_below_builder")
+        if not _decision_recorded(root, decision):
+            raise RoleTierError(
+                f"routing.roles.reviewer_below_builder names {decision}, which "
+                f"sdlc-studio/decisions.md does not record, so the reviewer's tier ({reviewer}) "
+                f"below its builder's ({builder}) is refused")
+        out["reviewer_below_builder"] = decision
+    return out
+
+
+def _stamp_role_tiers(root: Path, out: list[dict]) -> None:
+    """Stamp `role_tiers` (`{role: {tier, model}}`) on each plan row when `routing.roles` names a
+    tier, which `plan --write` persists; a project that sets none gets rows as before, and a
+    setting that does not validate stamps nothing (`cmd_plan` has already refused it)."""
+    try:
+        setting = role_tiers(root)
+    except RoleTierError:
+        return
+    if setting["set"]:
+        for it in out:
+            it["role_tiers"] = setting["roles"]
+
+
 def effort_for(setting: dict, kind: str) -> dict:
     """The effort `setting` (`effort_setting`) resolves for a unit of `kind`: `{builder,
     reviewer}`, plus `kind` when any kind's entry sets a role, and the decision id when this
@@ -1662,6 +1742,7 @@ def _order_batch(root: Path, out: list[dict], deps: dict[str, set], order: str,
     """
     _enrich_routing(root, out)  # difficulty always; tier/model when routing.enabled
     _stamp_effort(root, out)    # effort always, routing enabled or not
+    _stamp_role_tiers(root, out)  # each role's tier when routing.roles names one
     if order == "wsjf":
         seat_inputs = {} if skip_personas else _wsjf_inputs(root)
         for it in out:
@@ -3258,6 +3339,10 @@ def lane_dispatch(repo_root: Path | str, unit_ids: list[str],
         effort = effort_setting(root)
     except EffortError:
         effort = None
+    try:
+        tiers = role_tiers(root)
+    except RoleTierError:
+        tiers = None
     base = _lane_base(root)
     # The solution review setting, read once per dispatch. Off, the default, reads nothing more,
     # so a project that never set it is briefed as before; a value of the wrong shape refuses
@@ -3302,7 +3387,8 @@ def lane_dispatch(repo_root: Path | str, unit_ids: list[str],
                  "seat_card": str(seat) if seat else None,
                  "seat": build_seat, "builder": builder,
                  "effort": effort and effort_for(effort, route.work_kind(
-                     root, contract["path"], contract["text"]))}
+                     root, contract["path"], contract["text"])),
+                 "role_tiers": tiers}
         if review:
             brief["solution_review"] = review
         briefs.append(brief)
@@ -3378,6 +3464,36 @@ def trd_constraints(root: Path, unit_text: str) -> list[dict]:
     return [r for r in rows
             if any(_component_names(p, f) for p in re.findall(r"`([^`]+)`", r["component"])
                    for f in files)]
+
+
+def _tier_brief_line(brief: dict) -> str:
+    """The model tier each role the unit's lane spawns runs on (`routing.roles` mapped through
+    `routing.models`), naming the roles that inherit the session's model. The roles named are
+    the builder, or the repair when the brief answers one, and the reviewer. A project that
+    declares no model for a role is never told one: the line names no id it did not declare."""
+    setting = brief.get("role_tiers")
+    if setting is None and "role_tiers" in brief:
+        return ("Model tier: routing.roles is not valid and `sprint plan` refuses it - spawn "
+                "every role on the session's own model until it is fixed.")
+    roles = ("repair" if brief.get("repair") else "builder", "reviewer")
+    if not setting:
+        return (f"Model tier: routing.roles is not set - the {' and '.join(roles)} inherit "
+                f"the session's model.")
+    parts, inherit = [], []
+    for role in roles:
+        row = setting["roles"][role]
+        if row["model"]:
+            parts.append(f"the {role} on the {row['tier']} tier (model {row['model']})")
+        else:
+            inherit.append(role)
+            if row["tier"]:
+                parts.append(f"the {role} is mapped to the {row['tier']} tier but "
+                             f"routing.models declares no model for it")
+    text = "Model tier: spawn " + (", ".join(parts) if parts else "no role on a mapped tier")
+    if inherit:
+        text += (f"; the {' and '.join(inherit)} inherit{'s' if len(inherit) == 1 else ''} "
+                 f"the session's model")
+    return text + " (routing.roles) - pass each to the agent spawn."
 
 
 def _effort_brief_line(brief: dict) -> str:
@@ -3559,6 +3675,7 @@ def lane_brief_text(brief: dict) -> str:
         lines.append(f"Building seat: {brief['builder']} - the review brief's record command "
                      f"names it as the unit's author.")
     lines.append(_effort_brief_line(brief))
+    lines.append(_tier_brief_line(brief))
     rules = brief.get("trd_constraints") or []
     lines.append("TRD constraints on the components this unit touches:" if rules
                  else TRD_NO_CONSTRAINTS)
@@ -13569,6 +13686,15 @@ def cmd_plan(args: argparse.Namespace) -> int:
     except EffortError as exc:
         print(f"plan refused: {exc}", file=sys.stderr)
         return 2
+    try:
+        tiers = role_tiers(Path(args.root))
+    except RoleTierError as exc:
+        print(f"plan refused: {exc}", file=sys.stderr)
+        return 2
+    if tiers["below"]:
+        print(f"tier: the reviewer's {tiers['below'][1]} is below its builder's "
+              f"{tiers['below'][0]}, accepted under {tiers['reviewer_below_builder']}",
+              file=sys.stderr)
     for kind, builder, reviewer in effort["below"]:
         print(f"effort: the reviewer's {reviewer} is below its builder's {builder}"
               f"{f' for the {kind} kind' if kind else ''}, accepted under "

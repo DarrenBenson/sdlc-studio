@@ -209,7 +209,12 @@ capacity:
 
 # D0677: for run thirty, docs units run at lower reasoning effort, to measure the effect before
 # CR0761 changes the shipped default. Code and bug units keep the session's effort.
+# D0676: builders and repairs run on the medium tier, mapped to the alias the operator's harness
+# accepts, so a newer Sonnet is picked up without a change here; the reviewer has no role entry
+# and inherits the session's model.
 routing:
+  models: {medium: sonnet}
+  roles: {builder: medium, repair: medium}
   effort:
     docs: {builder: low, reviewer: medium}
 

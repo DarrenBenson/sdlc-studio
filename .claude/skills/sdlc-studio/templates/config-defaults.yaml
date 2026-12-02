@@ -296,6 +296,12 @@ triage:
 routing:
   enabled: false
   models: {}              # e.g. {tiny: claude-haiku-4-5, medium: claude-sonnet-5, xlarge: claude-fable-5}
+  roles:                  # a tier for each role, from the tiers named in models; "" is no tier.
+    builder: ""           # A role with no tier, or a tier models does not map, inherits the
+    repair: ""            #  session's model and the lane brief says so. repair is a builder
+    reviewer: ""          #  answering a REJECT or a refused landing. Applies whatever enabled
+    reviewer_below_builder: ""  # says; sprint plan refuses a reviewer tier below the builder's
+                          #  unless this names a decision id recorded in decisions.md
   floor:                  # minimum tier per unit kind (bands below are lifted)
     bug: small            # a bug fix is never routed tiny (repro judgement)
     security: medium      # applied when the churn-weighted risk band is high

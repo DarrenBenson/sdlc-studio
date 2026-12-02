@@ -355,6 +355,14 @@ kind as for the defaults, unless
 `routing.effort.reviewer_below_builder` names a decision recorded in `sdlc-studio/decisions.md`
 ([routing](../reference-config.md#routing)).
 
+**Model tier for each role:** `routing.roles` maps `builder`, `repair` and `reviewer` to a tier
+that `routing.models` maps to the project's own model, whatever `routing.enabled` says. `sprint
+lane brief` names the tier and the model for the builder, or the repair under `--repair`, and for
+the reviewer; a role with no tier, or a tier with no model, inherits the session's model and the
+brief says so. `sprint plan` stamps `role_tiers` on each row, refuses an unknown role or tier, and
+refuses a reviewer tier below the builder's unless `routing.roles.reviewer_below_builder` names a
+decision recorded in `sdlc-studio/decisions.md` ([routing](../reference-config.md#routing)).
+
 ## How big should a batch be
 
 There is a trade-off, and no number is prescribed for it. The fixed per-sprint cost - the
