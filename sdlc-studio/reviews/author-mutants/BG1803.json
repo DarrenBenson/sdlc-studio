@@ -1,0 +1,16 @@
+{
+  "unit": "BG1803",
+  "digest": "e2298dc2204a6755 at fdf40c1a49db",
+  "report": "sdlc-studio/.local/lane/landed/agent-a246313fbd55d47f7/BG1803-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "cli_grammar hang guard of one second",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_cli_grammar.py",
+      "old": "HANG_GUARD = 1200",
+      "new": "HANG_GUARD = 1",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_cli_grammar.py::RealTreeMarkerTests::test_the_control_holds_with_no_fragment_directory",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}
