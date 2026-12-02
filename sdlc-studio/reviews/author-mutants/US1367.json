@@ -1,0 +1,34 @@
+{
+  "unit": "US1367",
+  "digest": "a874c6f037c7ef6b at 204be455ff01",
+  "report": "sdlc-studio/.local/lane/landed/agent-a2e0f43e6e8563eca/US1367-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "land never names the records",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/lanes.py",
+      "old": "        _name_record_changes(root_top, [u for lane in lanes_ for u in lane.units])\n",
+      "new": "",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lane_land_self_check_paths.py::LaneLandSelfCheckPathsTests::test_a_removed_mutant_list_is_not_left_deleted_at_the_root",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "names every record path, changed or not",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/lanes.py",
+      "old": "               if _git(root_top, \"status\", \"--porcelain\", \"--untracked-files=all\", \"--\",\n                       rel).stdout.strip()]",
+      "new": "               if rel]",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lane_land_self_check_paths.py::LaneLandSelfCheckPathsTests::test_a_written_record_is_committed_or_named_and_nothing_else_is",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "names the whole reviews folder's changes",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/lanes.py",
+      "old": "    changed = [rel for rel in _record_writes(root_top, units)",
+      "new": "    changed = [ln[3:] for ln in _git(root_top, 'status', '--porcelain', '--untracked-files=all', '--', 'sdlc-studio/reviews').stdout.splitlines()] or [rel for rel in _record_writes(root_top, units)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lane_land_self_check_paths.py::LaneLandSelfCheckPathsTests::test_a_written_record_is_committed_or_named_and_nothing_else_is",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

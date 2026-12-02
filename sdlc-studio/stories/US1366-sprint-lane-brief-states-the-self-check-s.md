@@ -1,6 +1,6 @@
 # US1366: `sprint lane brief` states the self-check's claim-surface rules and the command that lists the commit's selected test modules
 
-> **Status:** Ready
+> **Status:** Done
 > **Depends on:** US1371
 > **Risk-class:** elevated
 > **Delivers:** CR0760
@@ -27,6 +27,7 @@
 - **Then** the first brief says a claim from `changelog.d/<ID>.md` is required; the second says the fragment path is not a surface there and the changelog claim uses `CHANGELOG`; both say a `.py` path is never a claim surface; and the surfaces each brief lists are exactly those `critic.claim_surfaces` accepts for that unit's Affects
 - **Fails on:** HEAD, whose brief prints a flat list of surfaces and none of the three rules, which refused five lands in run twenty-nine
 - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_lane_brief_hand_back_checks.py::LaneBriefHandBackChecksTests::test_the_brief_states_the_claim_surface_rules_for_the_unit
+- **Verified:** yes (2026-12-02)
 - **Caller:** `sprint.py lane brief`, which the orchestrator hands to each builder
 
 ### AC2: the brief prints the command that lists the commit's own test selection
@@ -36,6 +37,7 @@
 - **Then** the brief prints the `gate.py --root . --suite-decision --staged` command the pre-commit hook runs, and tells the builder to run every module it selects, not only the unit's own, before handing back
 - **Fails on:** HEAD, which names no selection command, so builders ran their own modules and the commit gate failed on tests outside Affects four times in run twenty-nine
 - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_lane_brief_hand_back_checks.py::LaneBriefHandBackChecksTests::test_the_brief_prints_the_commits_own_selection_command
+- **Verified:** yes (2026-12-02)
 - **Caller:** `sprint.py lane brief`
 
 ### AC3: the builder card names the shared stash and the reading-guide drift
@@ -45,6 +47,7 @@
 - **Then** it tells a builder not to use `git stash` in a lane worktree, because every worktree of a clone shares one stash stack, and to commit work in progress instead; and to run `docgen.py reading-guides` after moving a heading in a reference page
 - **Fails on:** HEAD, whose card says neither
 - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_lane_brief_hand_back_checks.py::LaneBriefHandBackChecksTests::test_the_builder_card_names_the_shared_stash_and_the_reading_guide_drift
+- **Verified:** yes (2026-12-02)
 - **Caller:** `.claude/skills/sdlc-studio/templates/agents/sdlc-builder.md`, the agent definition a harness that supports one loads for each builder
 
 ## Summary

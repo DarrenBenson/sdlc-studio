@@ -1,0 +1,34 @@
+{
+  "unit": "BG1802",
+  "digest": "ef8d126a73c61af5 at 123619d640eb",
+  "report": "sdlc-studio/.local/lane/landed/agent-a9c1fa138a549bd18/BG1802-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "ratio bound widened to 100x",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_lean_test_selection.py",
+      "old": "GRAPH_RATIO_BOUND = 1.75",
+      "new": "GRAPH_RATIO_BOUND = 100.0",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lean_test_selection.py::SelectionTests::test_selection_cpu_bound_catches_a_graph_rebuild",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "ratio bound shrunk to 0.5x",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_lean_test_selection.py",
+      "old": "GRAPH_RATIO_BOUND = 1.75",
+      "new": "GRAPH_RATIO_BOUND = 0.5",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lean_test_selection.py::SelectionTests::test_selection_is_fast_on_this_repository",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "patched rebuild does not rebuild",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_lean_test_selection.py",
+      "old": "    _orig(root)\\n    return _orig(root)",
+      "new": "    return _orig(root)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lean_test_selection.py::SelectionTests::test_selection_cpu_bound_catches_a_graph_rebuild",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}
