@@ -465,19 +465,48 @@ def _answers_full_reject(root, rid, verdict: dict) -> bool:
     of the commit that recorded that REJECT's row (`critic.affects_when_recorded`). A file
     added after that commit is refused here, yet a repair that adds a file is still counted at
     light, its re-review brief carrying the added file whole in its diff: in drive's order the
-    REJECT's row is committed after the repair, ahead of the APPROVE's paperwork
-    (`drive.paperwork`), so the added file is already declared at that commit's parent;
-    `_scope_not_widened` counts the APPROVE once its own row is committed, reading the Affects
+    REJECT's row is committed with the APPROVE, after the repair, so the added file is
+    already declared at that commit's parent (`_affects_at_head_if_committing`); with the
+    REJECT's row committed first, `_scope_not_widened` counts the APPROVE once its own row is committed, reading the Affects
     at that commit's parent. The REJECT's row, not the
     APPROVE's, is read from history, so the count holds at `record` once the REJECT's row is
     committed; where git cannot place it (not yet committed, a shallow clone, no repository) it
     fails towards the deeper review."""
     reject = _answered_full_reject(root, rid, verdict)
     then = critic.affects_when_recorded(root, rid, reject) if reject else None
+    if then is None and reject:
+        then = _affects_at_head_if_committing(root, rid, reject)
     found = sdlc_md.find_by_id(Path(root), rid) if then is not None else None
     if not found:
         return False
     return set(sdlc_md.affects_files(sdlc_md.read_text_safe(found[0]))) <= set(then)
+
+
+def _affects_at_head_if_committing(root, rid, reject: dict) -> list[str] | None:
+    """The Affects `rid` declares at HEAD, the parent of the commit now being made, when that
+    commit records `reject`'s row: a commit hook's own index (`critic._hook_index`) holds the
+    ledger with the row's brief fingerprint and HEAD's ledger does not. Drive commits a REJECT's
+    row together with the light APPROVE that answers it, so the row is in the commit, not yet in
+    history. None outside a commit hook (`critic.py record` still waits on the paperwork
+    commit), for a row with no fingerprint, and whenever git cannot say."""
+    rootp, fp = Path(root), critic._brief_key(reject)
+    index = critic._hook_index(rootp) if fp else None
+    found = sdlc_md.find_by_id(rootp, rid) if index else None
+    if not found:
+        return None
+    try:
+        ledger = critic.verdicts_path(rootp).resolve().relative_to(rootp.resolve()).as_posix()
+        unit = Path(found[0]).resolve().relative_to(rootp.resolve()).as_posix()
+    except ValueError:
+        return None
+    staged = critic._git(rootp, "show", f":./{ledger}", index=index)
+    head = critic._git(rootp, "show", f"HEAD:./{ledger}")
+    declared = critic._git(rootp, "show", f"HEAD:./{unit}")
+    if (staged is None or staged.returncode != 0 or fp.encode() not in staged.stdout
+            or head is None or (head.returncode == 0 and fp.encode() in head.stdout)
+            or declared is None or declared.returncode != 0):
+        return None
+    return sdlc_md.affects_files(declared.stdout.decode("utf-8", "replace"))
 
 
 def repair_count_pending(root, rid, verdict: dict) -> str | None:
@@ -485,8 +514,9 @@ def repair_count_pending(root, rid, verdict: dict) -> str | None:
     `<reviewer>'s REJECT of <unit> (<date>)`, or None. Only when the ledger's rows make the
     APPROVE a repair's re-review of a full round (`_answered_full_reject`), history cannot place
     that REJECT's row, and HEAD's ledger does not hold it (its brief fingerprint is absent from
-    `git show HEAD:<ledger>`), as between `critic.py record` and drive's paperwork, which
-    commits the REJECT's row ahead of the APPROVE that answers it. A row HEAD's ledger holds (a shallow clone), a REJECT with no
+    `git show HEAD:<ledger>`), as in drive's order, which commits a REJECT's row only with the
+    APPROVE that answers it (the commit hook's count, `_affects_at_head_if_committing`, comes
+    after `record`). A row HEAD's ledger holds (a shallow clone), a REJECT with no
     fingerprint, or no HEAD, is None. Read by `critic.under_depth_notice` alone, so the census
     never pays for it."""
     reject = _answered_full_reject(root, rid, verdict)

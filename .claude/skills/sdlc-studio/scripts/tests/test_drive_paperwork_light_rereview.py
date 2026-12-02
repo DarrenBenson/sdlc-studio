@@ -2,9 +2,9 @@
 
 The conformance lane counts a derived light APPROVE as the re-review of a full REJECT only once
 the REJECT's row is in history (`conformance._answers_full_reject`), so drive's one paperwork
-commit of both rows was refused (US1360, worked round by hand in 5161ffebd). `drive.paperwork`
-commits the REJECT's row and verdict file first. The fixture's pre-commit hook runs that same
-conformance reading, `tier_covers`, over every live APPROVE row of the unit.
+commit of both rows was refused (US1360, worked round by hand in 5161ffebd). Inside a commit hook
+the lane now counts a REJECT row the commit itself records (`_affects_at_head_if_committing`). The fixture's pre-commit hook runs that same
+lane, `conformance.py check --changed` over the working tree, and refuses on the unit's missing review.
 """
 
 from __future__ import annotations
@@ -28,17 +28,11 @@ import test_conformance  # noqa: E402
 
 SCRIPTS = Path(__file__).resolve().parent.parent
 HOOK = """#!/bin/sh
-exec "{python}" -B -c '
-import sys
-sys.path.insert(0, "{scripts}")
-import conformance as c
-root, uid = ".", "US0002"
-bad = [r for r in c.critic._live_verdict_rows(root, uid)
-       if r["verdict"].upper() == "APPROVE" and not c.tier_covers(root, uid, r)]
-if bad:
-    print("conformance: the light re-review does not cover " + uid)
-    sys.exit(1)
-'
+out="$("{python}" -B "{scripts}/conformance.py" check --changed --root . 2>&1)"
+printf '%s\\n' "$out"
+# the fixture is no full project, so only the stage under test refuses: the unit's review
+printf '%s\\n' "$out" | grep -Eq "^  {unit} \\(Done\\): missing .*critiqued" && exit 1
+exit 0
 """
 
 
@@ -53,7 +47,8 @@ class DrivePaperworkLightRereviewTests(unittest.TestCase):
 
     def _hook(self) -> None:
         hook = self.root / ".git" / "hooks" / "pre-commit"
-        hook.write_text(HOOK.format(python=sys.executable, scripts=SCRIPTS), encoding="utf-8")
+        hook.write_text(HOOK.format(python=sys.executable, scripts=SCRIPTS, unit=self.UID),
+                        encoding="utf-8")
         hook.chmod(0o755)
 
     def _verdict_file(self, brief: str) -> str:
@@ -72,51 +67,54 @@ class DrivePaperworkLightRereviewTests(unittest.TestCase):
     def _log(self) -> list[str]:
         return gitutil.git(["log", "--format=%s"], cwd=self.root).stdout.decode().splitlines()
 
-    def _show(self, ref: str) -> str:
-        return gitutil.git(["show", f"{ref}:sdlc-studio/reviews/critic-verdicts.md"],
-                           cwd=self.root).stdout.decode()
+    def _story(self) -> Path:
+        return next((self.root / "sdlc-studio" / "stories").glob(f"{self.UID}-*.md"))
 
-    def test_drive_commits_a_light_rereview_answering_a_full_reject(self) -> None:
-        mod = self.fixture._rejected(self.root, commit=False)  # noqa: SLF001
-        name = self._verdict_file("0123456789ab")
-        ledger = self.root / drive.LEDGER   # a real row cites its verdict file in its Source
-        ledger.write_text(ledger.read_text(encoding="utf-8").replace(
-            "| full | - |", f"| full | sha256:x {name} |"), encoding="utf-8")
-        gitutil.git(["add", "-A"], cwd=self.root)
-        gitutil.git(["reset", "-q", "--", "sdlc-studio"], cwd=self.root)
+    def _reopen(self) -> None:
+        """The unit stands at Ready in history; `lane accept` moves it to Done by the paperwork."""
+        story = self._story()
+        story.write_text(story.read_text(encoding="utf-8").replace(
+            "**Status:** Done", "**Status:** Ready"), encoding="utf-8")
+        gitutil.git(["add", "--", str(story)], cwd=self.root)
+        gitutil.git(["commit", "-qm", "chore: the unit under review"], cwd=self.root)
+
+    def _done(self) -> None:
+        story = self._story()
+        story.write_text(story.read_text(encoding="utf-8").replace(
+            "**Status:** Ready", "**Status:** Done"), encoding="utf-8")
+
+    def _repair(self) -> None:
         (self.root / "src" / "mod0.py").write_text("x = 2\n", encoding="utf-8")
         gitutil.git(["add", "-A", "src"], cwd=self.root)
         gitutil.git(["commit", "-qm", "fix(US0002): the repair"], cwd=self.root)
+
+    def test_drive_commits_a_light_rereview_answering_a_full_reject(self) -> None:
+        """The REJECT's row and the light APPROVE answering it are both uncommitted, as drive
+        step leaves them, and the real conformance lane runs in the pre-commit hook."""
+        mod = self.fixture._rejected(self.root, commit=False)  # noqa: SLF001
+        self._reopen()
+        self._repair()
         self.fixture._approved(mod, self.root)  # noqa: SLF001
+        self._done()
         self._hook()
-        done, paths = self._paperwork()
+        done, _paths = self._paperwork()
         self.assertEqual(0, done.returncode, f"{done.stdout}{done.stderr} {self._log()}")
-        subjects = self._log()
-        self.assertEqual("docs(US0002): record US0002's REJECT ahead of its re-review",
-                         subjects[1])
-        self.assertTrue(subjects[0].startswith("docs(US0002): record US0002's review"))
-        first, last = self._show("HEAD~1"), self._show("HEAD")
-        self.assertIn("| REJECT |", first)
-        self.assertNotIn("| APPROVE |", first)
-        self.assertIn("| APPROVE |", last)
-        self.assertIn("| REJECT |", last, "the APPROVE's commit kept the REJECT row")
-        left = gitutil.git(["status", "--porcelain", "--", "sdlc-studio"],
-                           cwd=self.root).stdout.decode().splitlines()
-        self.assertEqual([], [ln for ln in left if ".local/" not in ln])
-        named = gitutil.git(["show", "--name-only", "--format=", "HEAD~1"],
-                            cwd=self.root).stdout.decode()
-        self.assertIn("verdicts/US0002/0123456789ab-", named)
+        self.assertEqual(4, len(self._log()), "one paperwork commit")
+        ledger = gitutil.git(["show", "HEAD:sdlc-studio/reviews/critic-verdicts.md"],
+                             cwd=self.root).stdout.decode()
+        self.assertIn("| REJECT |", ledger)
+        self.assertIn("| APPROVE |", ledger)
 
     def test_a_light_rereview_answering_no_recorded_reject_is_still_refused(self) -> None:
         mod = self.fixture._rejected(self.root, verdict="approve", commit=False)  # noqa: SLF001
-        self.assertEqual(0, len(self._log()) - 1)
-        # a derived light APPROVE whose previous row is no REJECT answers nothing
+        self._reopen()
         self.fixture._approved(mod, self.root)  # noqa: SLF001
+        self._done()
         self._hook()
         done, _paths = self._paperwork()
-        self.assertNotEqual(0, done.returncode)
-        self.assertIn("does not cover", done.stdout + done.stderr)
-        self.assertEqual(["US0002 delivered"], self._log())
+        self.assertNotEqual(0, done.returncode, done.stdout + done.stderr)
+        self.assertRegex(done.stdout + done.stderr, r"US0002 \(Done\): missing .*critiqued")
+        self.assertEqual(["chore: the unit under review", "US0002 delivered"], self._log())
 
 
 if __name__ == "__main__":

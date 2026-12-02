@@ -78,7 +78,6 @@ record, which prompt each unit was given and which reviewer answers it, is
 from __future__ import annotations
 
 import contextlib
-import difflib
 import json
 import os
 import re
@@ -328,86 +327,12 @@ def paperwork_command(root: Path, unit: str) -> str:
             f"-- {paths}")
 
 
-LEDGER = "sdlc-studio/reviews/critic-verdicts.md"
-
-
-def _rejects_first(root: Path, unit: str, paths: list[str]) -> tuple[list[str], list[str]]:
-    """The ledger text that holds only `unit`'s new REJECT rows beside HEAD's, and the verdict
-    files those rows cite, or ([], []) when the paperwork needs no such first commit: the
-    ledger is not among `paths`, its change is not a pure insertion of rows, or it adds no
-    REJECT row of `unit` beside an APPROVE row of `unit`. A light re-review's APPROVE counts as
-    the answer to a full REJECT only once that REJECT's row is in history, so the conformance
-    lane refuses the two committed together; the REJECT goes first."""
-    if LEDGER not in paths:
-        return [], []
-    shown = lanes._git(root, "show", f"HEAD:{LEDGER}")  # noqa: SLF001
-    ledger = root / LEDGER
-    if not ledger.is_file():
-        return [], []
-    head = [] if shown.returncode else shown.stdout.splitlines(keepends=True)
-    work = ledger.read_bytes().decode("utf-8").splitlines(keepends=True)
-    matcher = difflib.SequenceMatcher(None, head, work, autojunk=False)
-    added: list[int] = []
-    for tag, _i1, _i2, j1, j2 in matcher.get_opcodes():
-        if tag in ("replace", "delete"):
-            return [], []
-        if tag == "insert":
-            added.extend(range(j1, j2))
-    key = sdlc_md.norm_id(unit)
-
-    def kind(line: str) -> str:
-        cells = [c.strip() for c in line.split("|")[1:3]]
-        return cells[1].upper() if len(cells) == 2 and sdlc_md.norm_id(cells[0]) == key else ""
-    rejects = [j for j in added if kind(work[j]) == "REJECT"]
-    if not rejects or not any(kind(work[j]) == "APPROVE" for j in added):
-        return [], []
-    keep = set(range(len(work))) - set(added) | set(rejects)
-    names = {m for j in rejects for m in re.findall(r"[0-9a-f]{12}-[0-9a-f]{8}\.txt", work[j])}
-    files = [p for p in paths if p.rsplit("/", 1)[-1] in names
-             and p.startswith("sdlc-studio/reviews/verdicts/")]
-    return [work[j] for j in sorted(keep)], files
-
-
-def _commit_rejects_first(root: Path, unit: str, paths: list[str],
-                          new: list[str]) -> subprocess.CompletedProcess | None:
-    """Commit `unit`'s REJECT rows and their verdict files ahead of the APPROVE that answers
-    them (`_rejects_first`): the refused commit, or None when it was made or not needed. The
-    ledger's whole text is put back after, made or not."""
-    rows, files = _rejects_first(root, unit, paths)
-    if not rows:
-        return None
-    ledger = root / LEDGER
-    whole = ledger.read_bytes()
-    fresh = [p for p in (LEDGER, *files) if p in new]
-    try:
-        ledger.write_bytes("".join(rows).encode("utf-8"))
-        if fresh:
-            added = lanes._git(root, "add", "--intent-to-add", "--", *fresh)  # noqa: SLF001
-            if added.returncode:
-                return added
-        done = lanes._git(root, "commit", "-q", "-m",  # noqa: SLF001
-                          f"docs({unit}): record {unit}'s REJECT ahead of its re-review",
-                          "--only", "--", LEDGER, *files, timeout=lanes.COMMIT_TIMEOUT)
-        if done.returncode and fresh:
-            lanes._git(root, "reset", "-q", "--", *fresh)  # noqa: SLF001
-        return done if done.returncode else None
-    finally:
-        ledger.write_bytes(whole)
-
-
 def paperwork(root: Path, unit: str) -> tuple[subprocess.CompletedProcess | None, list[str]]:
     """Commit, through the hooks, every change under `sdlc-studio/` outside `.local/`, leaving
     out the artefact and the verdict folder of every other unit of the open run's batch, so a
     unit stopped beside this one keeps its move uncommitted: (the commit, or None with nothing
     to commit, and the paths). The commit names its paths, so nothing else staged in the root
-    is in it and stays staged; a refused commit leaves the root's index as it was. A unit's REJECT
-    row and its verdict file are committed first when its APPROVE row is among the changes
-    (`_commit_rejects_first`), so a light re-review counts against a REJECT already in history."""
-    paths, new = _paperwork_paths(root, unit)
-    if not paths:
-        return None, []
-    if refused := _commit_rejects_first(root, unit, paths, new):
-        return refused, paths
+    is in it and stays staged; a refused commit leaves the root's index as it was."""
     paths, new = _paperwork_paths(root, unit)
     if not paths:
         return None, []
