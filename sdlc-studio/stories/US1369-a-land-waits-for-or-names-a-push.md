@@ -1,6 +1,6 @@
 # US1369: A land waits for, or names, a push gate holding the gate host before its commit hooks start
 
-> **Status:** Ready
+> **Status:** Done
 > **Risk-class:** elevated
 > **Delivers:** CR0760
 > **Created:** 2026-12-01
@@ -26,6 +26,7 @@
 - **Then** before starting the commit hooks it says the gate host is held by a push gate, then waits for the marker to clear up to a bound it names, or stops with a message naming the wait; it does not start hooks the commit timeout would stop
 - **Fails on:** HEAD, which starts the hooks and is stopped at 1800 s (US1363, run twenty-nine)
 - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_lane_land_gate_host_busy.py::LaneLandGateHostBusyTests::test_a_land_waits_or_says_so_while_a_push_gate_holds_the_gate_host
+- **Verified:** yes (2026-12-02)
 - **Caller:** `sprint.py lane land`, and `sprint.py drive step`, which lands through it
 
 ### AC2: a stale marker does not block a land
@@ -35,6 +36,7 @@
 - **Then** it is not held, and it says the marker was stale
 - **Fails on:** a marker that, once leaked, holds every land until someone deletes it
 - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_lane_land_gate_host_busy.py::LaneLandGateHostBusyTests::test_a_stale_marker_does_not_block_a_land
+- **Verified:** yes (2026-12-02)
 - **Caller:** `sprint.py lane land`
 
 ### AC3: without a gate host a land makes no check
@@ -44,6 +46,7 @@
 - **Then** it behaves as today, and makes no probe and no wait
 - **Fails on:** a check that slows or breaks lands in a project without a gate host
 - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_lane_land_gate_host_busy.py::LaneLandGateHostBusyTests::test_without_a_gate_host_a_land_makes_no_check
+- **Verified:** yes (2026-12-02)
 - **Caller:** `sprint.py lane land`
 
 ### AC4: this repository's push gate holds the marker while it runs
@@ -53,6 +56,7 @@
 - **Then** it writes the busy marker before the remote run starts and removes it on every exit, including a failure or an interrupt
 - **Fails on:** HEAD, which writes no marker
 - **Verify:** pytest tools/tests/test_remote_gate_busy_marker.py::RemoteGateBusyMarkerTests::test_the_gate_holds_its_marker_while_it_runs_and_clears_it_on_exit
+- **Verified:** yes (2026-12-02)
 - **Caller:** `.githooks/pre-push`, which runs `tools/remote-gate.sh` on every push
 
 ## Summary
