@@ -1,0 +1,106 @@
+{
+  "unit": "US1371",
+  "digest": "8d53ba72a2e8a66b at b73995900156",
+  "report": "sdlc-studio/.local/lane/landed/agent-ae644122bedd41a5b/US1371-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "meta agentType not read",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/cost_anatomy.py",
+      "old": "meta.get(\"agentType\") == REVIEWER_AGENT_TYPE",
+      "new": "False",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_cost_anatomy_roles_by_model.py::CostAnatomyRolesByModelTests::test_a_reviewer_no_verdict_names_is_still_counted_as_a_reviewer",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "one brief section enough",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/cost_anatomy.py",
+      "old": "return all(mark in prompt for mark in BRIEF_MARKS)",
+      "new": "return any(mark in prompt for mark in BRIEF_MARKS)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_cost_anatomy_roles_by_model.py::CostAnatomyRolesByModelTests::test_a_reviewer_no_verdict_names_is_still_counted_as_a_reviewer",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "reviewer inference dropped",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/cost_anatomy.py",
+      "old": "if role == OTHER and side == \"subagents\" and spawned_reviewer(path):",
+      "new": "if False:",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_cost_anatomy_roles_by_model.py::CostAnatomyRolesByModelTests::test_a_reviewer_no_verdict_names_is_still_counted_as_a_reviewer",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "unpriced tokens left out of the exclusion",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/cost_anatomy.py",
+      "old": "gone = [m for m in models if m[\"usd\"] is None]",
+      "new": "gone = []",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_cost_anatomy_roles_by_model.py::CostAnatomyRolesByModelTests::test_tokens_from_an_unpriced_model_are_named_as_unpriced",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "every role's models booked to the orchestrator",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/cost_anatomy.py",
+      "old": "_add_models(row[\"by_model\"], by_model)",
+      "new": "_add_models(rows[ORCHESTRATOR][\"by_model\"], by_model)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_cost_anatomy_roles_by_model.py::CostAnatomyRolesByModelTests::test_spend_is_shown_by_role_and_by_model",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "report models figure dropped",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
+      "old": "    else:\n        figures[\"roles_models\"] = fig(\"roles_models\", \"; \".join(",
+      "new": "    elif False:\n        figures[\"roles_models\"] = fig(\"roles_models\", \"; \".join(",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_cost_anatomy_roles_by_model.py::CostAnatomyRolesByModelTests::test_spend_is_shown_by_role_and_by_model",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "report total drops the exclusion sentence",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
+      "old": "+ (mt[\"excludes\"] if mt.get(\"excludes\") else",
+      "new": "+ (\"\" if mt.get(\"excludes\") else",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_cost_anatomy_roles_by_model.py::CostAnatomyRolesByModelTests::test_tokens_from_an_unpriced_model_are_named_as_unpriced",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "long-context row tokens not summed",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/cost_anatomy.py",
+      "old": "held[\"tokens\"] += tokens",
+      "new": "held[\"tokens\"] += 0",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_cost_anatomy_roles_by_model.py::CostAnatomyRolesByModelTests::test_spend_is_shown_by_role_and_by_model",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "markdown template placeholder removed",
+      "file": ".claude/skills/sdlc-studio/templates/core/sprint-report.md",
+      "old": "**Spend by role and model.** {{roles_models}}.",
+      "new": "**Spend by role and model.**",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_cost_anatomy_roles_by_model.py::CostAnatomyRolesByModelTests::test_spend_is_shown_by_role_and_by_model",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "html template placeholder removed",
+      "file": ".claude/skills/sdlc-studio/templates/reports/sprint-report.html",
+      "old": "<strong>Spend by role and model.</strong> {{roles_models}}.",
+      "new": "<strong>Spend by role and model.</strong>",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_cost_anatomy_roles_by_model.py::CostAnatomyRolesByModelTests::test_spend_is_shown_by_role_and_by_model",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "roles_models flag never set",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
+      "old": "flags[\"roles_models_present\"] = \"roles_models\" in (sec.get(\"figures\") or {})",
+      "new": "flags[\"roles_models_present\"] = False",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_cost_anatomy_roles_by_model.py::CostAnatomyRolesByModelTests::test_spend_is_shown_by_role_and_by_model",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

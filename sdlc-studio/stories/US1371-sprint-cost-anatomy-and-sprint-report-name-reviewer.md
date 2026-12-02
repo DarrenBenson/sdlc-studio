@@ -1,6 +1,6 @@
 # US1371: `sprint cost --anatomy` and `sprint report` name reviewer agents as reviewers and show spend by role and by model, naming unpriced tokens
 
-> **Status:** Ready
+> **Status:** Done
 > **Risk-class:** elevated
 > **Delivers:** CR0761
 > **Created:** 2026-12-01
@@ -26,6 +26,7 @@
 - **Then** that agent's tokens are counted under the reviewer role, not under other
 - **Fails on:** HEAD, which counts an agent as a reviewer only when a recorded verdict names it
 - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_cost_anatomy_roles_by_model.py::CostAnatomyRolesByModelTests::test_a_reviewer_no_verdict_names_is_still_counted_as_a_reviewer
+- **Verified:** yes (2026-12-02)
 - **Caller:** `sprint.py cost --anatomy`
 
 ### AC2: spend is shown by role and by model
@@ -35,6 +36,7 @@
 - **Then** each shows, for each role, the tokens and the priced cost on each model
 - **Fails on:** HEAD, which shows spend by role and by model separately but not one split by the other
 - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_cost_anatomy_roles_by_model.py::CostAnatomyRolesByModelTests::test_spend_is_shown_by_role_and_by_model
+- **Verified:** yes (2026-12-02)
 - **Caller:** `sprint.py cost --anatomy` and `sprint.py report`
 
 ### AC3: tokens from an unpriced model are named
@@ -44,6 +46,7 @@
 - **Then** a row names that model as unpriced with its tokens, and the priced total says it excludes them
 - **Fails on:** a total that silently prices unknown tokens at zero
 - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_cost_anatomy_roles_by_model.py::CostAnatomyRolesByModelTests::test_tokens_from_an_unpriced_model_are_named_as_unpriced
+- **Verified:** yes (2026-12-02)
 - **Caller:** `sprint.py cost --anatomy` and `sprint.py report`
 
 ## Summary
