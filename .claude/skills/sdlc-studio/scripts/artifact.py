@@ -1687,6 +1687,8 @@ def cmd_new(args: argparse.Namespace) -> int:
         f["title"] = args.title
     # The values that DID cross a shell, and only those - reported from the ONE helper the filer
     # uses, so the two writers cannot drift into disagreeing about what a mangled field is.
+    if file_finding.refuse_completed_substitution(f, "new"):
+        return 2
     file_finding.report_shell_hazards(f)
     try:
         from_file = (file_finding.load_fields_file(args.fields_file, FIELDS_FILE_KEYS)

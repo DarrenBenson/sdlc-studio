@@ -2034,6 +2034,16 @@ class SharedHazardHelperTests(unittest.TestCase):
         self.assertFalse(hasattr(artifact, "shell_hazards"))
         self.assertFalse(hasattr(artifact, "report_shell_hazards"))
 
+    def test_new_refuses_a_flag_field_with_a_completed_substitution_mark(self) -> None:
+        """US1368: `artifact new` runs the filer's refusal, so a mangled flag mints nothing."""
+        with tempfile.TemporaryDirectory() as d:
+            repo = Path(d)
+            _index(repo, "bug", "| ID | Title | Status | Severity | Created | Updated |")
+            err = self._flag_create(repo, "run the audit .")
+            self.assertIn("refused", err)
+            self.assertIn("--steps", err)
+            self.assertEqual(list((repo / "sdlc-studio" / "bugs").glob("BG*.md")), [])
+
     def test_every_hazard_shape_is_reported_by_both(self) -> None:
         for steps in ("run `git status and read it", "capture $(git rev-parse HEAD)",
                       "continue the command \\"):

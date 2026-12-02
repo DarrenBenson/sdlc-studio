@@ -1216,7 +1216,8 @@ def substitution_fingerprints(value: str) -> list[str]:
 _QUOTING_MARKER = re.compile(r"<!--\s*quotes-shell-hazard:\s*\S.*?-->", re.IGNORECASE | re.DOTALL)
 
 
-def shell_hazards(fields: dict, keys: tuple[str, ...] | None = None) -> list[tuple[str, str]]:
+def shell_hazards(fields: dict, keys: tuple[str, ...] | None = None,
+                  completed_only: bool = False) -> list[tuple[str, str]]:
     """(field, what was found) for every value bearing the marks of a shell that already ate it.
 
     Two halves. The SURVIVING metacharacter: an UNBALANCED backtick (the pair's other half, and
@@ -1229,6 +1230,10 @@ def shell_hazards(fields: dict, keys: tuple[str, ...] | None = None) -> list[tup
     `keys` names the prose fields to inspect - the finding filer's `HAZARD_FIELDS` by default, or a
     caller's own prose keys (e.g. a sign-off `note`, a goal verdict) so a writer with a different
     field name is not silently unchecked.
+
+    `completed_only` keeps just the second half, the marks of a substitution that completed:
+    the marks a refusal may rest on, since a text that reads that way is not one a reader can
+    tell from honest prose.
 
     Detection only. The value is reported, never rewritten: a field quietly repaired is a
     success the tool did not achieve, and the author is the only one who knows what was lost."""
@@ -1250,6 +1255,9 @@ def shell_hazards(fields: dict, keys: tuple[str, ...] | None = None) -> list[tup
         # exempt the real cases too. The author states it, and the statement is in the field, so
         # a reader meets the exemption at the same place as the hazard.
         if _QUOTING_MARKER.search(scanned):
+            continue
+        if completed_only:
+            out.extend((key, what) for what in substitution_fingerprints(scanned))
             continue
         if scanned.count("`") % 2:
             out.append((key, "an unbalanced backtick - a backtick pair is command "
@@ -1289,6 +1297,27 @@ def report_shell_hazards(fields: dict, source: str = "the command line",
           "with the same field names. Nothing in it crosses a shell, so the text is stored "
           "exactly as written.", file=out)
     return found
+
+
+def refuse_completed_substitution(flags: dict, tool: str, stream=None) -> bool:
+    """True, after naming each field and mark on stderr, when a FLAG-passed field carries the
+    marks of a command substitution that completed. The caller then files nothing.
+
+    Only flag values are passed in: a `--fields-file` value crossed no shell, so the same text
+    is filed verbatim there. Unbalanced backticks, `$(` and a trailing backslash stay a warning
+    (`report_shell_hazards`); only the completed-substitution marks refuse."""
+    found = shell_hazards(flags, completed_only=True)
+    if not found:
+        return False
+    out = stream if stream is not None else sys.stderr
+    print(f"{tool} refused: {len(found)} flag field(s) carry the marks of a shell substitution "
+          f"that already completed, so what would be stored is already missing text:", file=out)
+    for key, what in found:
+        print(f"  --{key}: {what}", file=out)
+    print("  Fix: pass the field through `--fields-file finding.json` with the same field "
+          "names. Nothing in it crosses a shell, so the text is stored exactly as written. "
+          "Nothing was filed and no id was allocated.", file=out)
+    return True
 
 
 def resolve_prose_fields(fields_file: str | None, flag_fields: dict,
@@ -2758,6 +2787,8 @@ def cmd_file(args: argparse.Namespace) -> int:
         flags["title"] = args.title
     # The values that DID cross a shell, and only those: a `$(` that arrived intact through the
     # file is data, and warning about it would train the reader to ignore the warning.
+    if refuse_completed_substitution(flags, "file"):
+        return 1
     report_shell_hazards(flags)
     try:
         # `type` stands in for the `--type` flag, so the document can be the whole invocation.

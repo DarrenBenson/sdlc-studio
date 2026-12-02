@@ -10,6 +10,7 @@ could stay green while the detector rotted.
 from __future__ import annotations
 
 import importlib.util
+import io
 import re
 import sys
 import tempfile
@@ -241,6 +242,19 @@ class MeasuredCatchRateTests(unittest.TestCase):
             f"{len(flagged)} legitimate artefact field(s) of {len(sample)} were flagged. A "
             f"false positive trains a reader to ignore the warning, so a new fingerprint must "
             f"buy its catch rate without one")
+
+    def test_no_legitimate_artefact_field_is_refused_as_a_flag(self) -> None:
+        """US1368 AC3: the refusal rests on the same marks, so the clean corpus passes it."""
+        if not workspace.in_dev_repo():
+            self.skipTest(workspace.SKIP_REASON)
+        sample = legitimate_prose_sample(workspace.REPO)
+        self.assertGreaterEqual(len(sample), 800, "the legitimate sample collapsed")
+        refused = [path for path, text in sample
+                   if ff.shell_hazards({"summary": text}, completed_only=True)]
+        self.assertEqual(refused[:5], [], f"{len(refused)} clean field(s) would be refused")
+        # positive control: a mangled flag value is refused
+        self.assertTrue(ff.refuse_completed_substitution(
+            {"summary": "runs ."}, "file", stream=io.StringIO()))
 
     def test_a_flag_argument_is_not_read_as_a_hole(self) -> None:
         """A discriminating pair: `--root .` is a spelling, and the same sentence without the
