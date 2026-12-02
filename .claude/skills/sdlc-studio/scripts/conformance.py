@@ -465,8 +465,8 @@ def _answers_full_reject(root, rid, verdict: dict) -> bool:
     of the commit that recorded that REJECT's row (`critic.affects_when_recorded`). A file
     added after that commit is refused here, yet a repair that adds a file is still counted at
     light, its re-review brief carrying the added file whole in its diff: in drive's order the
-    REJECT's row is committed with the APPROVE, after the repair, so the added file is already
-    declared at that commit's parent; with the REJECT's row committed first,
+    REJECT's row is committed after the repair, ahead of the APPROVE's paperwork
+    (`drive.paperwork`), so the added file is already declared at that commit's parent;
     `_scope_not_widened` counts the APPROVE once its own row is committed, reading the Affects
     at that commit's parent. The REJECT's row, not the
     APPROVE's, is read from history, so the count holds at `record` once the REJECT's row is
@@ -485,8 +485,8 @@ def repair_count_pending(root, rid, verdict: dict) -> str | None:
     `<reviewer>'s REJECT of <unit> (<date>)`, or None. Only when the ledger's rows make the
     APPROVE a repair's re-review of a full round (`_answered_full_reject`), history cannot place
     that REJECT's row, and HEAD's ledger does not hold it (its brief fingerprint is absent from
-    `git show HEAD:<ledger>`), as in drive's order, which commits a REJECT's row only with the
-    APPROVE that answers it. A row HEAD's ledger holds (a shallow clone), a REJECT with no
+    `git show HEAD:<ledger>`), as between `critic.py record` and drive's paperwork, which
+    commits the REJECT's row ahead of the APPROVE that answers it. A row HEAD's ledger holds (a shallow clone), a REJECT with no
     fingerprint, or no HEAD, is None. Read by `critic.under_depth_notice` alone, so the census
     never pays for it."""
     reject = _answered_full_reject(root, rid, verdict)

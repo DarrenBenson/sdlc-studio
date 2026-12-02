@@ -943,7 +943,9 @@ Each unit walks seven steps, with one line printed per step: build (`lane run`, 
 it names), review (that brief run headless in the same CLI, in the root, which writes the verdict
 file), accept (`lane accept`), return (the priced `lane return` an APPROVE's accept runs) and
 paperwork (one commit through the hooks of the changes under `sdlc-studio/`, leaving out every
-other unit's artefact and verdict folder). Units with disjoint Affects build at once; a unit
+other unit's artefact and verdict folder; a unit's REJECT row and its verdict file go in a
+commit of their own first when its APPROVE row, a light re-review answering that full REJECT,
+is among the changes). Units with disjoint Affects build at once; a unit
 sharing a file with an earlier unit of the wave starts once that unit has landed. Landings,
 accepts and paperwork commits take the root one at a time. The current wave is the first wave of
 the plan holding a unit not yet at a terminal status, or at one with its paperwork uncommitted.
