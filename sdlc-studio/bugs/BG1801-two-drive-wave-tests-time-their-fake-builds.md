@@ -1,6 +1,6 @@
 # BG1801: Two drive-wave tests time their fake builds with sleeps, so they fail on a loaded machine and refuse every commit that selects them
 
-> **Status:** Open
+> **Status:** Fixed
 > **Severity:** Medium
 > **Points:** 2
 > **Affects:** .claude/skills/sdlc-studio/scripts/tests/test_sprint_drive.py, .claude/skills/sdlc-studio/scripts/tests/test_sprint_drive_wave.py, changelog.d/BG1801.md
@@ -25,10 +25,13 @@ Replace the sleeps with a rendezvous the fake builder honours: a spec key naming
 
 - [ ] **AC1** Two disjoint builds are shown to overlap when one of them starts three seconds late
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_sprint_drive_wave.py::SprintDriveWaveTests::test_disjoint_builds_overlap_when_one_starts_late
+  - **Verified:** yes (2026-12-02)
 - [ ] **AC2** The conflicting pair's first build lands first when it starts three seconds late
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_sprint_drive_wave.py::SprintDriveWaveTests::test_the_first_build_lands_first_when_it_starts_late
+  - **Verified:** yes (2026-12-02)
 - [ ] **AC3** A rendezvous whose partner never starts gives up within its bound
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_sprint_drive_wave.py::SprintDriveWaveTests::test_a_rendezvous_with_no_partner_gives_up_within_its_bound
+  - **Verified:** yes (2026-12-02)
 
 ## Revision History
 

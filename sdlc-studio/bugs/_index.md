@@ -6,9 +6,9 @@
 
 | Status | Count |
 | --- | --- |
-| Open | 50 |
+| Open | 49 |
 | In Progress | 0 |
-| Fixed | 1281 |
+| Fixed | 1282 |
 | Verified | 0 |
 | Closed | 88 |
 | Won't Fix | 324 |
@@ -876,7 +876,7 @@
 | [BG1798](BG1798-a-copy-of-the-repository-without-the-v6.md) | A copy of the repository without the v6.5.0 tag reads the cut's annex version from the working tree, so the frozen-notes test reddens once 6.5.1 moves the version | Fixed | Low | 2026-12-01 | 2026-12-01 |
 | [BG1799](BG1799-the-weekly-corpus-verify-run-reads-us0031-ac3.md) | The weekly corpus-verify run reads US0031 AC3 and US0284 AC4 red because `test_gate.py`'s GateRealWrapperTests took 554 s in the batch, past the 450 s per-verifier ceiling | Open | Low | 2026-12-01 | 2026-12-01 |
 | [BG1800](BG1800-a-project-s-second-release-record-names-every.md) | A project's second release record names every report signed before its first release as shipped in the second | Fixed | Medium | 2026-12-01 | 2026-12-01 |
-| [BG1801](BG1801-two-drive-wave-tests-time-their-fake-builds.md) | Two drive-wave tests time their fake builds with sleeps, so they fail on a loaded machine and refuse every commit that selects them | Open | Medium | 2026-12-02 | 2026-12-02 |
+| [BG1801](BG1801-two-drive-wave-tests-time-their-fake-builds.md) | Two drive-wave tests time their fake builds with sleeps, so they fail on a loaded machine and refuse every commit that selects them | Fixed | Medium | 2026-12-02 | 2026-12-02 |
 
 ## Archived Releases
 

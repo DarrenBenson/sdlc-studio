@@ -1,0 +1,34 @@
+{
+  "unit": "BG1801",
+  "digest": "b6a897deb2453a7c at 36b9868e8417",
+  "report": "sdlc-studio/.local/lane/landed/agent-a58b6087321fcdc0f/BG1801-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "the fake never parks on a rendezvous",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_drive.py",
+      "old": "while not seen(rule[\"unit\"], rule[\"event\"]) and time.time() < give_up:",
+      "new": "while False and not seen(rule[\"unit\"], rule[\"event\"]) and time.time() < give_up:",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_drive_wave.py::SprintDriveWaveTests::test_disjoint_builds_overlap_when_one_starts_late",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "B does not wait for A's review before landing",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_drive_wave.py",
+      "old": "\"wait_for\": {\"unit\": A, \"event\": \"review\"}",
+      "new": "\"x\": 0",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_drive_wave.py::SprintDriveWaveTests::test_the_first_build_lands_first_when_it_starts_late",
+      "result": "killed",
+      "answer": "Equivalent for this test: the drive lands in wave order whenever both builds are done, so with B unparked and A three seconds late B still queues behind A on an unloaded host; the wait pins the order only when B's build would otherwise finish inside A's landing, which is the loaded case the test now covers by construction. The late variant still guards the rendezvous itself through the other two mutants."
+    },
+    {
+      "mutant": "the no-partner rendezvous has a zero bound",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_drive_wave.py",
+      "old": "\"bound\": 2}",
+      "new": "\"bound\": 0}",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_drive_wave.py::SprintDriveWaveTests::test_a_rendezvous_with_no_partner_gives_up_within_its_bound",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}
