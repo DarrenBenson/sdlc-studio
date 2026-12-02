@@ -77,7 +77,23 @@ if found:
 unit = re.search(r"^Unit: (\\S+)", prompt, re.M).group(1)
 mine = spec[unit]
 probe = Path(mine["probe"]).read_text() if mine.get("probe") else None
+
+def seen(other, event):
+    if not log.exists():
+        return False
+    rows = [json.loads(ln) for ln in log.read_text().splitlines() if ln.strip()]
+    return any(r.get("unit") == other and (r.get("event") == event or r.get("role") == event)
+               for r in rows)
+
+# `late`: seconds before this build announces its start; `wait_for`: a rendezvous, the build
+# parks until {{unit, event}} is in the log (event: start, end or review), or `bound` seconds pass and it goes on regardless
+time.sleep(mine.get("late", 0))
 note(role="build", unit=unit, event="start", probe=probe)
+rule = mine.get("wait_for")
+if rule:
+    give_up = time.time() + rule.get("bound", 120)
+    while not seen(rule["unit"], rule["event"]) and time.time() < give_up:
+        time.sleep(0.05)
 time.sleep(mine.get("sleep", 0))
 for rel, body in mine["files"].items():
     Path(rel).parent.mkdir(parents=True, exist_ok=True)

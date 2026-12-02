@@ -105,8 +105,8 @@ class SprintDriveWaveTests(walk._DriveFixture):  # noqa: SLF001
 
     def test_disjoint_units_build_together_and_a_shared_file_waits(self) -> None:
         case = self._case(_Parallel, "run")
-        case.spec({A: {"files": _files(A, "src/a.py"), "sleep": 2},
-                   B: {"files": _files(B, "src/b.py"), "sleep": 2},
+        case.spec({A: {"files": _files(A, "src/a.py"), "wait_for": {"unit": B, "event": "start"}},
+                   B: {"files": _files(B, "src/b.py"), "wait_for": {"unit": A, "event": "start"}},
                    C: {"files": _files(C, "src/c.py"), "probe": "src/a.py"}})
         rc, out, err = case.drive()
         self.assertEqual(0, rc, out + err)
@@ -123,6 +123,28 @@ class SprintDriveWaveTests(walk._DriveFixture):  # noqa: SLF001
         for unit in (A, B, C):
             self.assertIn(f"feat({unit}): {unit} lands", landed)
             self.assertEqual("Done", case.status_at(unit))
+
+    def test_disjoint_builds_overlap_when_one_starts_late(self) -> None:
+        case = self._case(_Pair, "run")
+        case.spec({A: {"files": _files(A, "src/a.py"), "late": 3,
+                       "wait_for": {"unit": B, "event": "start"}},
+                   B: {"files": _files(B, "src/b.py"), "wait_for": {"unit": A, "event": "start"}}})
+        rc, out, err = case.drive()
+        self.assertEqual(0, rc, out + err)
+        start = {u: _sessions(case, u, "start")[0]["at"] for u in (A, B)}
+        end = {u: _sessions(case, u, "end")[0]["at"] for u in (A, B)}
+        self.assertLess(start[A], end[B], "B's build ended before A's began")
+        self.assertLess(start[B], end[A], "A's build ended before B's began")
+
+    def test_a_rendezvous_with_no_partner_gives_up_within_its_bound(self) -> None:
+        case = self._case(walk._DriveFixture, "run")
+        case.spec({A: {"files": _files(A, "src/a.py"),
+                       "wait_for": {"unit": C, "event": "start", "bound": 2}}})
+        rc, out, err = case.drive()
+        self.assertEqual(0, rc, out + err)
+        start, end = _sessions(case, A, "start")[0]["at"], _sessions(case, A, "end")[0]["at"]
+        self.assertGreaterEqual(end - start, 2, "the build did not wait for its partner")
+        self.assertLess(end - start, WAIT, "the build waited past its bound")
 
     def test_a_warning_on_a_green_step_stops_the_unit(self) -> None:
         case = self._case(_Pair, "run")
@@ -282,9 +304,17 @@ class SprintDriveWaveTests(walk._DriveFixture):  # noqa: SLF001
         self.assertEqual("Done", self.status_at(B))
 
     def test_a_rebase_conflict_stops_the_wave_and_keeps_the_first_landing(self) -> None:
+        self._conflict_wave(0)
+
+    def test_the_first_build_lands_first_when_it_starts_late(self) -> None:
+        self._conflict_wave(3)
+
+    def _conflict_wave(self, a_late: int) -> None:
+        """B's build ends only once A's review is done, so A reaches its landing first, however late A starts."""
         case = self._case(_SlowPair, "run")
-        case.spec({A: {"files": _files(A, "src/a.py", "src/shared.py")},
-                   B: {"files": _files(B, "src/b.py", "src/shared.py"), "sleep": 1}})
+        case.spec({A: {"files": _files(A, "src/a.py", "src/shared.py"), "late": a_late},
+                   B: {"files": _files(B, "src/b.py", "src/shared.py"),
+                       "wait_for": {"unit": A, "event": "review"}}})
         rc, out, err = case.drive()
         self.assertNotEqual(0, rc, out + err)
         text = "\n".join(case.record_of(out))
