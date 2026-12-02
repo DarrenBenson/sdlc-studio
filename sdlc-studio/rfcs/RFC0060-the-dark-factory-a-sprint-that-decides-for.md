@@ -193,7 +193,7 @@ managed while it is only visible by reading a decisions log after the fact.
 
 > Six of seven were ruled by the operator on 2026-09-21. D6 was ruled on 2026-11-17 through
 > RFC0065. All seven are recorded in the decisions log. D1 and D2 were later superseded by
-> D0253 and D0254; D3, D4 and D7 (D0232, D0233, D0235) stand, and D0290 declined the derived
+> D0253 and D0254; D3, D4 and D7 (D0232, D0233, D0235) stand as rulings, D0290 restated D4's stop rule and was itself superseded on that rule by D0675 (US1362, CR0758), and D0290 declined the derived
 > domain record and the stop-detection machinery.
 
 | # | Decision | Ruling | Recorded |
@@ -201,7 +201,7 @@ managed while it is only visible by reading a decisions log after the fact.
 | D1 | What may a goal clause's check be? | All three shapes: a `Verify:` selector, a named tool invocation with an expected verdict, and a persona-judged predicate - the third guarded (see below). Superseded by D0253: a goal is one sentence with no clauses and no checks | D0230 (superseded by D0253) |
 | D2 | Derived verdict versus the author's note | Derived wins; the disagreement is filed as a finding naming both. The close is not refused. Superseded by D0254: with no clauses there is no derived verdict; the goal verdict is recorded once from the batch units' outcomes | D0231 (superseded by D0254) |
 | D3 | Is a persona ruling binding? | Binding inside the ODD, advisory at its edge - so a seat can never ratify an ODD exit. Stands | D0232 |
-| D4 | What is on the andon cord? | Exactly two conditions: an irreversible action (push, tag, release, delete) and an ODD exit. Stands; D0290 restates it and builds no stop-detection machinery | D0233 |
+| D4 | What is on the andon cord? | Exactly two conditions: an irreversible action (push, tag, release, delete) and an ODD exit. D0233 stands as a ruling; D0290 restated it and built no stop-detection machinery, and D0675 (US1362, CR0758) superseded D0290's stop rule: an irreversible action waits for the operator on its own while every independent lane keeps going | D0233 |
 | D5 | Is there an escalation budget? | Not yet. The count is measured and reported every run; the budget is set at the second sprint on that number | D0234 |
 | D6 | Who signs when the human is away for days? | Closed by RFC0065: a closed run waits for the operator's signature and the next run may open on top of it; a delegated signature records its authorising decision and is disclosed in the signature block, the report and the evidence pack | D0503 |
 | D7 | Do persona rulings need author-independence? | No. The seat, the rationale and the rejected alternative are the audit trail. Stands | D0235 |
@@ -255,7 +255,7 @@ one being invented beside it.
 | WS1 | Goal as contract: clause authoring, plan-time refusal, close-time derivation, report section. Cancelled: D0253 and D0254 replaced clause-checked goals with a one-sentence goal | sdlc-studio | EP0258, CR0593 (both Superseded) | - |
 | WS2 | The ODD: recorded at plan time, checked at decision time, exits reported. Cancelled: D0290 declined the derived domain record and its plan refusal | sdlc-studio | EP0259 (Superseded) | WS1 |
 | WS3 | Persona authority: `rule` verb, recorded rulings, ruling-vs-escalation classification and counts. Not built as a workstream; D0232 and D0235 stand as rulings | sdlc-studio | none | WS2 |
-| WS4 | The andon cord: the stop conditions, the safe-stop state, the escalation budget. Declined as machinery by D0290 (CR0604 Rejected); the two stop conditions of D0233 stand | sdlc-studio | CR0604 (Rejected) | WS2, WS3 |
+| WS4 | The andon cord: the stop conditions, the safe-stop state, the escalation budget. Declined as machinery by D0290 (CR0604 Rejected); D0233's two stop conditions stand as a ruling, but D0290's stop rule was superseded by D0675 (US1362, CR0758) | sdlc-studio | CR0604 (Rejected) | WS2, WS3 |
 
 WS1 is the one that must ship first and the one that carries value alone: a sprint that still asks
 fourteen questions but proves its goal is strictly better than today. WS3 and WS4 are the pair that
@@ -277,7 +277,7 @@ and four of the five bugs are already changes to the code WS1 extends.
 
 ## Decision
 
-**Outcome:** Delivered (partially superseded) - Option C, four workstreams, six of seven open decisions ruled (D0230-D0235). D0253 and D0254 superseded D0230 and D0231, and D0290 declined the derived domain record and the stop-detection machinery; D0232, D0233 and D0235 stand.
+**Outcome:** Delivered (partially superseded) - Option C, four workstreams, six of seven open decisions ruled (D0230-D0235). D0253 and D0254 superseded D0230 and D0231, and D0290 declined the derived domain record and the stop-detection machinery; D0232, D0233 and D0235 stand as rulings, and D0675 (US1362, CR0758) superseded D0290's stop rule.
 
 **Rationale:** The two measurements this RFC rests on are the project's own: a goal recorded
 `achieved` over a High finding that contradicts it, and fourteen operator rulings in a single
@@ -313,4 +313,4 @@ unattended line with no real inspection at the end is the failure this RFC is na
 | 2026-09-21 | agent | Drafted: problem, four options, Option C recommended, 7 open decisions, 4 workstreams |
 | 2026-09-21 | operator | Accepted. D1-D5 and D7 ruled (D0230-D0235); D6 left open. WS1+WS2 folded into the five-Highs run (D0236) |
 | 2026-11-18 | agent | US1293: D6 closed with a pointer to RFC0065, whose ruling D0503 answers it |
-| 2026-12-01 | agent | US1283: status set to Delivered (partially superseded); D0253, D0254 and D0290 named as overturning D0230, D0231 and the ODD and andon workstreams; Decomposed-into entries show how each closed |
+| 2026-12-02 | agent | US1283: status set to Delivered (partially superseded); D0253, D0254 and D0290 named as overturning D0230, D0231 and the ODD and andon workstreams; Decomposed-into entries show how each closed |
