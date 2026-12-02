@@ -3,7 +3,7 @@
 > **Status:** Open
 > **Severity:** Medium
 > **Points:** 1
-> **Affects:** .claude/skills/sdlc-studio/scripts/tests/test_lean_test_selection.py, changelog.d/BG1802.md
+> **Affects:** .claude/skills/sdlc-studio/scripts/tests/test_lean_test_selection.py, changelog.d/BG1802.md, tools/tests/test_test_census.py
 > **Created:** 2026-12-02
 > **Created-by:** sdlc-studio file
 > **Raised-by:** sdlc-studio; agent; v1
