@@ -1446,8 +1446,6 @@ _SERIAL_BOUNDS = (
     "test_the_shipped_command_answers_a_corpus_shaped_fixture_with_the_headline_first",
     f"{SKILL_TESTS}/test_status.py::HintPerformanceTests::"
     "test_the_hint_command_answers_the_corpus_shaped_fixture_inside_the_bound",
-    f"{SKILL_TESTS}/test_lean_test_selection.py::SelectionTests::"
-    "test_selection_is_fast_on_this_repository",
     f"{SKILL_TESTS}/test_mutation.py::KilledMutantsCarryTheirKillerTests::"
     "test_a_backgrounded_child_does_not_hang_the_run",
     f"{SKILL_TESTS}/test_mutation.py::TheRunLeavesNothingBehindTests::"
