@@ -6,14 +6,14 @@
 
 | Status | Count |
 | --- | --- |
-| Open | 49 |
+| Open | 50 |
 | In Progress | 0 |
 | Fixed | 1282 |
 | Verified | 0 |
 | Closed | 88 |
 | Won't Fix | 324 |
 | Superseded | 58 |
-| **Total** | **1801** |
+| **Total** | **1802** |
 
 ## All Bugs
 
@@ -877,6 +877,7 @@
 | [BG1799](BG1799-the-weekly-corpus-verify-run-reads-us0031-ac3.md) | The weekly corpus-verify run reads US0031 AC3 and US0284 AC4 red because `test_gate.py`'s GateRealWrapperTests took 554 s in the batch, past the 450 s per-verifier ceiling | Open | Low | 2026-12-01 | 2026-12-01 |
 | [BG1800](BG1800-a-project-s-second-release-record-names-every.md) | A project's second release record names every report signed before its first release as shipped in the second | Fixed | Medium | 2026-12-01 | 2026-12-01 |
 | [BG1801](BG1801-two-drive-wave-tests-time-their-fake-builds.md) | Two drive-wave tests time their fake builds with sleeps, so they fail on a loaded machine and refuse every commit that selects them | Fixed | Medium | 2026-12-02 | 2026-12-02 |
+| [BG1802](BG1802-the-selection-speed-test-bounds-wall-clock-time.md) | The selection-speed test bounds wall-clock time, so a loaded gate host turns the push gate red | Open | Medium | 2026-12-02 | 2026-12-02 |
 
 ## Archived Releases
 
