@@ -1,0 +1,97 @@
+{
+  "unit": "US1373",
+  "digest": "57645d11c8701cd2 at 632f30900b11",
+  "report": "sdlc-studio/.local/lane/landed/agent-a4cd0bd5734a582c2/US1373-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "a builder past the lifetime still reads as warm",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/lanes.py",
+      "old": "\"state\": WARM if minutes <= limit else COLD,",
+      "new": "\"state\": WARM,",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_resume_cache_warm.py::ResumeCacheWarmTests::test_past_the_cache_lifetime_a_fresh_agent_is_briefed_with_a_short_handover",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the configured lifetime is ignored for the default",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/lanes.py",
+      "old": "return value if value > 0 else DEFAULT_CACHE_MINUTES",
+      "new": "return DEFAULT_CACHE_MINUTES",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_resume_cache_warm.py::ResumeCacheWarmTests::test_past_the_cache_lifetime_a_fresh_agent_is_briefed_with_a_short_handover",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "an unknown finish time starts a fresh agent",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/lanes.py",
+      "old": "return {\"state\": UNKNOWN, \"minutes\": None",
+      "new": "return {\"state\": COLD, \"minutes\": None",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_resume_cache_warm.py::ResumeCacheWarmTests::test_with_no_finish_time_the_lane_resumes_and_says_why",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a warm builder is told to start fresh",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "cold = decision[\"state\"] == lanes.COLD",
+      "new": "cold = decision[\"state\"] != lanes.COLD",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_resume_cache_warm.py::ResumeCacheWarmTests::test_within_the_cache_lifetime_the_lane_resumes_the_agent",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a fresh reviewer of any seat answers the REJECT",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "== verdict_seat(repo_root, str(rejected.get(\"reviewer\") or \"\")))",
+      "new": "== verdict_seat(repo_root, reviewer))",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_resume_cache_warm.py::ResumeCacheWarmTests::test_a_fresh_reviewer_of_the_same_seat_answers_its_seats_reject",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a fresh reviewer for the wrong round answers the REJECT",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "reviewer, spent + 1)",
+      "new": "reviewer, spent + 2)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_resume_cache_warm.py::ResumeCacheWarmTests::test_a_fresh_reviewer_of_the_same_seat_answers_its_seats_reject",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the report counts fresh starts as resumes",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
+      "old": "fig(\"agent_fresh_starts\", counts[\"fresh\"], src)",
+      "new": "fig(\"agent_fresh_starts\", counts[\"resumed\"], src)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_resume_cache_warm.py::ResumeCacheWarmTests::test_the_report_counts_resumes_and_fresh_starts_separately",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the counts take every run's events",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/lanes.py",
+      "old": "if run_id is None or r.get(\"run_id\") == run_id]",
+      "new": "if True]",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_resume_cache_warm.py::ResumeCacheWarmTests::test_the_report_counts_resumes_and_fresh_starts_separately",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "drive resumes the old reviewer whatever the time",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/drive.py",
+      "old": "if cache[\"state\"] == lanes.COLD:",
+      "new": "if False:",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_drive_step.py::SprintDriveStepTests::test_a_re_review_past_the_cache_lifetime_goes_to_a_fresh_reviewer",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a verdict stamps no reviewer finish time",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "lanes.record_agent(repo_root, unit, \"reviewer\", \"finish\")",
+      "new": "pass",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_drive_step.py::SprintDriveStepTests::test_a_re_review_past_the_cache_lifetime_goes_to_a_fresh_reviewer",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

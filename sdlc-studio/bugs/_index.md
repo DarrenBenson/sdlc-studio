@@ -6,9 +6,9 @@
 
 | Status | Count |
 | --- | --- |
-| Open | 52 |
+| Open | 51 |
 | In Progress | 0 |
-| Fixed | 1284 |
+| Fixed | 1285 |
 | Verified | 0 |
 | Closed | 88 |
 | Won't Fix | 324 |
@@ -877,7 +877,7 @@
 | [BG1799](BG1799-the-weekly-corpus-verify-run-reads-us0031-ac3.md) | The weekly corpus-verify run reads US0031 AC3 and US0284 AC4 red because `test_gate.py`'s GateRealWrapperTests took 554 s in the batch, past the 450 s per-verifier ceiling | Open | Low | 2026-12-01 | 2026-12-01 |
 | [BG1800](BG1800-a-project-s-second-release-record-names-every.md) | A project's second release record names every report signed before its first release as shipped in the second | Fixed | Medium | 2026-12-01 | 2026-12-01 |
 | [BG1801](BG1801-two-drive-wave-tests-time-their-fake-builds.md) | Two drive-wave tests time their fake builds with sleeps, so they fail on a loaded machine and refuse every commit that selects them | Fixed | Medium | 2026-12-02 | 2026-12-02 |
-| [BG1802](BG1802-the-selection-speed-test-bounds-wall-clock-time.md) | The selection-speed test bounds wall-clock time, so a loaded gate host turns the push gate red | Open | Medium | 2026-12-02 | 2026-12-02 |
+| [BG1802](BG1802-the-selection-speed-test-bounds-wall-clock-time.md) | The selection-speed test bounds wall-clock time, so a loaded gate host turns the push gate red | Fixed | Medium | 2026-12-02 | 2026-12-02 |
 | [BG1803](BG1803-three-suite-tests-hold-time-limits-sized-for.md) | Three suite tests hold time limits sized for an idle machine, so a loaded gate host turns the push gate red | Fixed | Medium | 2026-12-02 | 2026-12-02 |
 | [BG1804](BG1804-two-shipped-pages-claim-or-name-more-than.md) | Two shipped pages claim or name more than the release ships: the prose-flag refusal and the gate host's busy marker | Fixed | Medium | 2026-12-02 | 2026-12-02 |
 | [BG1805](BG1805-us1372-review-gaps-unpinned-role-tier-lines-brief.md) | US1372 review gaps: unpinned role-tier lines, brief wording, reference pages and plan crash on non-mapping routing | Open | Low | 2026-12-02 | 2026-12-02 |

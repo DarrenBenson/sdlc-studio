@@ -1,6 +1,6 @@
 # BG1802: The selection-speed test bounds wall-clock time, so a loaded gate host turns the push gate red
 
-> **Status:** Open
+> **Status:** Fixed
 > **Severity:** Medium
 > **Points:** 1
 > **Affects:** .claude/skills/sdlc-studio/scripts/tests/test_lean_test_selection.py, changelog.d/BG1802.md, tools/tests/test_test_census.py
@@ -25,8 +25,10 @@ Bound the selector's CPU time rather than its wall-clock time: take resource.get
 
 - [ ] **AC1** The selection-speed test bounds the selector's CPU time and passes while the machine is under heavy load
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_lean_test_selection.py::SelectionTests::test_selection_is_fast_on_this_repository
+  - **Verified:** yes (2026-12-02)
 - [ ] **AC2** Rebuilding the whole repository's import graph inside the selection still fails the selection-speed test
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_lean_test_selection.py::SelectionTests::test_selection_cpu_bound_catches_a_graph_rebuild
+  - **Verified:** yes (2026-12-02)
 
 ## Revision History
 

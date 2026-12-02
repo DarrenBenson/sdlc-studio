@@ -1,43 +1,34 @@
 {
   "unit": "BG1802",
-  "digest": "8ddd1fca34ea7414 at 60d560e5bd95",
+  "digest": "88d75b7eeb32e672 at f74d135e39a3",
   "report": "sdlc-studio/.local/lane/landed/agent-a9c1fa138a549bd18/BG1802-mutation-edits.json",
   "mutants": [
     {
-      "mutant": "ratio bound widened to 100x",
+      "mutant": "CPU ceiling shrunk to half a second",
       "file": ".claude/skills/sdlc-studio/scripts/tests/test_lean_test_selection.py",
-      "old": "GRAPH_RATIO_BOUND = 1.75",
-      "new": "GRAPH_RATIO_BOUND = 100.0",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lean_test_selection.py::SelectionTests::test_selection_cpu_bound_catches_a_graph_rebuild",
-      "result": "killed",
-      "answer": ""
-    },
-    {
-      "mutant": "ratio bound shrunk to 0.5x",
-      "file": ".claude/skills/sdlc-studio/scripts/tests/test_lean_test_selection.py",
-      "old": "GRAPH_RATIO_BOUND = 1.75",
-      "new": "GRAPH_RATIO_BOUND = 0.5",
+      "old": "CPU_CEILING_SECONDS = 30.0",
+      "new": "CPU_CEILING_SECONDS = 0.5",
       "test": ".claude/skills/sdlc-studio/scripts/tests/test_lean_test_selection.py::SelectionTests::test_selection_is_fast_on_this_repository",
       "result": "killed",
       "answer": ""
     },
     {
-      "mutant": "patched rebuild does not rebuild",
+      "mutant": "the driver stops counting builds",
       "file": ".claude/skills/sdlc-studio/scripts/tests/test_lean_test_selection.py",
-      "old": "    _orig(root)\\n    return _orig(root)",
-      "new": "    return _orig(root)",
+      "old": "    _calls.append(root)\n",
+      "new": "    pass\n",
       "test": ".claude/skills/sdlc-studio/scripts/tests/test_lean_test_selection.py::SelectionTests::test_selection_cpu_bound_catches_a_graph_rebuild",
       "result": "killed",
       "answer": ""
     },
     {
-      "mutant": "the selection's sample is the maximum, not the minimum",
+      "mutant": "the CPU ceiling is lifted entirely",
       "file": ".claude/skills/sdlc-studio/scripts/tests/test_lean_test_selection.py",
-      "old": "min(references), min(samples)",
-      "new": "min(references), max(samples)",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lean_test_selection.py::SelectionTests::test_selection_cpu_bound_catches_a_graph_rebuild",
+      "old": "CPU_CEILING_SECONDS = 30.0",
+      "new": "CPU_CEILING_SECONDS = 1e9",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lean_test_selection.py::SelectionTests::test_selection_is_fast_on_this_repository",
       "result": "survived",
-      "answer": "Equivalent under quiet load: the max of four samples is within noise of the min, so no deterministic test can tell them apart; the min is the load-robustness choice and was checked by the repeated real runs under load in the hand-in, not by a single run."
+      "answer": "Equivalent for any run that finishes: the ceiling guards a hang or gross regression, and no deterministic fast test can fail on a ceiling nothing reaches; the 0.5 s mutant shows the comparison is live."
     }
   ]
 }
