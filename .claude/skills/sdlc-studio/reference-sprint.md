@@ -190,7 +190,7 @@ a recorded waiver that answers none.
 
 ### The wave boundary {#wave-boundary}
 
-A wave boundary is the point where every lane of the wave is accepted and none is in flight. A builder's hand-back reaches only the session that spawned its agent, so no boundary falls with a lane in flight. At a boundary `sprint.py handoff` writes the resume brief, and the next wave starts in a fresh session with `sprint.py resume`.
+A wave boundary is the point where every lane of the wave is accepted and none is in flight. A builder's hand-back reaches only the session that spawned its agent, so no boundary falls with a lane in flight. At a boundary past `sprint.orchestrator_context_budget`, `drive step` writes what `sprint.py handoff` writes, the resume brief, and the next wave starts in a fresh session with `sprint.py resume`; below it the next wave starts in the same session.
 The close (the retro, the report, `sprint.py close` and `sprint.py sign`) runs in its own fresh session, started from the resume brief written at the last wave's boundary, never in that wave's session.
 
 `sprint.py drive --harness <cli>` walks a wave from its start to its boundary with no model between the steps: per unit build (`lane run`), land (`lane land`), brief, review (the QA brief run headless in the same CLI), accept (`lane accept`), return (the priced `lane return`) and paperwork (one commit through the hooks), units with disjoint Affects building at once and a unit sharing a file waiting for the earlier one to land.

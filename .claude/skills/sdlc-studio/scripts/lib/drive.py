@@ -968,31 +968,32 @@ def _skip_handover(root: Path, wave: int, reason: str) -> list[str]:
     return [f"handover skipped after wave {wave}: {reason}; the run continues in this context"]
 
 
-def _handover(root: Path, wave: int, cannot_restart: str | None = None) -> list[str]:
+def _handover(root: Path, wave: int, cannot_restart: str | None = None) -> tuple[list[str], bool]:
     """At the end of wave `wave`: nothing below `sprint.orchestrator_context_budget`; past it,
     the resume brief written and the order to continue in a fresh context with `sprint.py
-    resume`. A context the meter cannot read, or an orchestrator that `cannot_restart` (its
-    reason), skips the handover and records it (`_skip_handover`)."""
+    resume`, with True beside the lines. A context the meter cannot read, or an orchestrator
+    that `cannot_restart` (its reason), skips the handover and records it (`_skip_handover`)."""
     from lib import cost_anatomy, resume_brief  # noqa: PLC0415 - only a wave end needs them
     got = cost_anatomy.session_context(root)
     context, budget = got["context"], cost_anatomy.orchestrator_budget(root)
     if context is None:
         return _skip_handover(root, wave, f"the orchestrator's context could not be read "
-                                          f"({got['reason']})")
+                                          f"({got['reason']})"), False
     if context <= budget:
-        return []
+        return [], False
     if cannot_restart:
         return _skip_handover(root, wave, f"the orchestrator cannot restart ({cannot_restart}); "
-                                          f"its context is {context:,} tokens, over {budget:,}")
+                                          f"its context is {context:,} tokens, over "
+                                          f"{budget:,}"), False
     try:
         text = resume_brief.build(root)
     except resume_brief.ResumeError as exc:
-        return _skip_handover(root, wave, f"the resume brief could not be written ({exc})")
+        return _skip_handover(root, wave, f"the resume brief could not be written ({exc})"), False
     path = root / "sdlc-studio" / ".local" / "resume-brief.md"
     sdlc_md.atomic_write(path, text)
     return [f"handover: the orchestrator holds {context:,} tokens of context, over the "
             f"{budget:,}-token budget; wrote {path}. Continue in a fresh context with "
-            f"`sprint.py resume`"]
+            f"`sprint.py resume`"], True
 
 
 def _next_prompt(root: Path, unit: str, state: dict, record: dict,
@@ -1010,11 +1011,13 @@ def _next_prompt(root: Path, unit: str, state: dict, record: dict,
     left = [u for u in wave if not _status(root, u)[1]]
     if not left:
         more = k + 1 < len(every)
-        nxt = ("the next wave starts after `sprint.py handoff`, in a fresh session"
-               if more else "every wave has ended: the close runs next")
+        said, handed = _handover(root, k + 1, cannot_restart) if more else ([], False)
+        nxt = ("every wave has ended: the close runs next" if not more else
+               "the next wave starts in a fresh context with `sprint.py resume`" if handed
+               else "the next wave starts in this context")
         ended = [f"wave {k + 1} of {len(every)} has ended: "
                  + "; ".join(f"{u} {_status(root, u)[0]}" for u in wave) + f". {nxt}"]
-        return (_handover(root, k + 1, cannot_restart) if more else []) + ended
+        return said + ended
     building = set().union(*[_affects(root, u) for u in left
                              if (record.get(sdlc_md.norm_id(u)) or {}).get("stage")
                              in ("build", "repair")])
