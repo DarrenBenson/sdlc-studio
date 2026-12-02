@@ -6,11 +6,11 @@
 
 | Status | Count |
 | --- | --- |
-| Draft | 61 |
+| Draft | 60 |
 | Ready | 0 |
 | Approved | 0 |
 | In Progress | 7 |
-| Done | 287 |
+| Done | 288 |
 | Superseded | 34 |
 | **Total** | **389** |
 
@@ -109,7 +109,7 @@
 | [EP0356](EP0356-the-trd-describes-the-sequential-id-era-this.md) | The TRD describes the sequential id era this repository is pinned to | Draft | 1 | -- | 2026-11-17 | 2026-11-17 |
 | [EP0357](EP0357-the-eval-scenarios-have-a-stated-place-in.md) | The eval scenarios have a stated place in the release steps | Draft | 3 | -- | 2026-11-17 | 2026-11-17 |
 | [EP0358](EP0358-windows-support-for-the-script-tier-is-stated.md) | Windows support for the script tier is stated, tested and safe in its cleanup paths | Draft | 4 | -- | 2026-11-17 | 2026-11-17 |
-| [EP0359](EP0359-one-definition-of-a-high-risk-unit-and.md) | One definition of a high-risk unit and its second seat stands in the backlog | Draft | 1 | -- | 2026-11-17 | 2026-11-17 |
+| [EP0359](EP0359-one-definition-of-a-high-risk-unit-and.md) | One definition of a high-risk unit and its second seat stands in the backlog | Done | 1 | -- | 2026-11-17 | 2026-11-17 |
 | [EP0360](EP0360-the-sprint-plan-and-report-state-the-machinery.md) | The sprint plan and report state the machinery share by theme and by path | Draft | 3 | -- | 2026-11-17 | 2026-11-17 |
 | [EP0361](EP0361-rfc0060-and-d0236-show-the-decisions-that-cancelled.md) | RFC0060 and D0236 show the decisions that cancelled the dark factory plan | Draft | 1 | -- | 2026-11-17 | 2026-11-17 |
 | [EP0362](EP0362-adr-006-states-how-far-its-five-run.md) | ADR-006 states how far its five-run evidence reaches and counts its instances correctly | Draft | 1 | -- | 2026-11-17 | 2026-11-17 |

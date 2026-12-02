@@ -8,11 +8,11 @@
 | --- | --- |
 | Proposed | 0 |
 | Draft | 151 |
-| Ready | 11 |
+| Ready | 10 |
 | Planned | 0 |
 | In Progress | 0 |
 | Review | 0 |
-| Done | 1022 |
+| Done | 1023 |
 | Won't Implement | 96 |
 | Deferred | 0 |
 | Superseded | 94 |
@@ -316,7 +316,7 @@
 | [US1276](US1276-the-reap-in-the-mutation-runner-does-not.md) | The reap in the mutation runner does not raise where killpg or SIGKILL is absent | Draft | EP0358 | 2026-11-17 | 2026-11-17 |
 | [US1277](US1277-the-windows-smoke-job-runs-a-named-subset.md) | The Windows smoke job runs a named subset of the script tests and fails when one fails | Draft | EP0358 | 2026-11-17 | 2026-11-17 |
 | [US1278](US1278-the-tsd-states-the-script-tier-s-supported.md) | The TSD states the script tier's supported platforms and the id lock's limit on Windows | Draft | EP0358 | 2026-11-17 | 2026-11-17 |
-| [US1279](US1279-a-decision-rules-the-high-risk-trigger-and.md) | A decision rules the high-risk trigger, and US1034, US1035, EP0284 and CR0622 are reconciled with it | Ready | EP0359 | 2026-11-17 | 2026-11-17 |
+| [US1279](US1279-a-decision-rules-the-high-risk-trigger-and.md) | A decision rules the high-risk trigger, and US1034, US1035, EP0284 and CR0622 are reconciled with it | Done | EP0359 | 2026-11-17 | 2026-11-17 |
 | [US1280](US1280-sprint-plan-prints-points-by-area-from-the.md) | Sprint plan prints points by area from the tags and from a path map, naming any unit whose tag disagrees | Draft | EP0360 | 2026-11-17 | 2026-11-17 |
 | [US1281](US1281-sprint-plan-reports-a-missing-maintenance-declaration-over.md) | Sprint plan reports a missing maintenance declaration over one third machinery and still exits 0 | Draft | EP0360 | 2026-11-17 | 2026-11-17 |
 | [US1282](US1282-the-sprint-report-carries-the-same-two-machinery.md) | The sprint report carries the same two machinery shares as the plan printed | Draft | EP0360 | 2026-11-17 | 2026-11-17 |

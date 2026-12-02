@@ -1,6 +1,6 @@
 # CR-0721: Reconcile Draft US1034 and US1035 with the second seat that 6.4 delivered from the risk class under CR0696
 
-> **Status:** In Progress
+> **Status:** Complete
 > **Decomposed-into:** EP0359
 > **Priority:** Medium
 > **Type:** Improvement
