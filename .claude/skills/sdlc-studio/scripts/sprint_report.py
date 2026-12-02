@@ -4826,12 +4826,27 @@ def _cost_roles_section(state: dict, state_rel: str, replay: dict | None) -> dic
                      **{key: fig(key, cell(vals.get(name), kind), state_rel)
                         for key, name, kind in ROLE_COLUMNS}})
     t = got.get("total") or {}
+    total = (f"agents {cell(t.get('agents'))}, calls {cell(t.get('calls'))}, "
+             f"priced {cell(t.get('priced'))}")
+    if "model_total" in got:  # a reading taken before the model split states none
+        mt = got["model_total"] or {}
+        total += (f"; {cost_anatomy._usd(mt.get('usd'))} in dollars, "  # noqa: SLF001
+                  + (mt["excludes"] if mt.get("excludes") else
+                     "no unpriced model's tokens excluded"))
     figures = {"roles_session": fig("roles_session", f"{got.get('source')}, "
                                     f"{got.get('subagent_files')} subagent transcript(s)",
                                     state_rel),
-               "roles_total": fig("roles_total", f"agents {cell(t.get('agents'))}, calls "
-                                  f"{cell(t.get('calls'))}, priced {cell(t.get('priced'))}",
-                                  state_rel)}
+               "roles_total": fig("roles_total", total, state_rel)}
+    if "model_total" not in got:  # a reading taken before the model split
+        figures["roles_models"] = fig(
+            "roles_models", "not available - the closing reading predates the split by model",
+            state_rel)
+    else:
+        figures["roles_models"] = fig("roles_models", "; ".join(
+            f"{r.get('role')} on {m.get('model')}: {m.get('tokens'):,} tokens, "
+            + (cost_anatomy._usd(m["usd"]) if m.get("usd") is not None  # noqa: SLF001
+               else f"unpriced ({m.get('unpriced')})")
+            for r in got.get("roles") or [] for m in r.get("models") or []) or "none", state_rel)
     return _section("cost_roles", "Cost by role", figures, rows)
 
 
@@ -6435,6 +6450,9 @@ def render_context(report: dict, revalidation: dict | None = None) -> tuple[dict
         for key, f in (sec.get("figures") or {}).items():
             scope[key] = _cell(f)
         flags[f"{sec['key']}_rows"] = bool(sec.get("rows"))
+        # A closing reading taken before the model split carries no role-by-model figure.
+        if sec["key"] == "cost_roles":
+            flags["roles_models_present"] = "roles_models" in (sec.get("figures") or {})
         flags[f"{sec['key']}_units"] = bool(sec.get("unit_rows"))
         for field, name in (("rows", _ROW_LISTS.get(sec["key"], sec["key"])),
                             ("unit_rows", f"{sec['key']}_units")):

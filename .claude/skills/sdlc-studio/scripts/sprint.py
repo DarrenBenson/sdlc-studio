@@ -9548,7 +9548,7 @@ def _close_cost_roles(root, state: dict) -> tuple[dict, bool]:
     """`(reading, fresh)`: the spend by role this close judges. On a re-close with no reopen
     since the window the first filed page ended at (`_close_priced_total`'s test), the roles
     that close stamped in that window, `fresh` False. Otherwise the anatomy read now
-    (`run_state.read_cost_roles`), `fresh` True, judged only when it read the session the meter
+    (`cost_anatomy.closing_reading`), `fresh` True, judged only when it read the session the meter
     reads now (a reading held and not written), since the page's table is NOT MEASURED
     otherwise. Either is `{"reason"}` when there is nothing to judge."""
     import sprint_report  # noqa: PLC0415 - deferred sibling, as elsewhere in this module
@@ -9558,7 +9558,8 @@ def _close_cost_roles(root, state: dict) -> tuple[dict, bool]:
             sprint_report._metered(state, sprint_report._at(end)))  # noqa: SLF001
         return got or {"reason": "no closing reading in the run's window recorded the spend by "
                                  "role"}, False
-    got = run_state.read_cost_roles(root)
+    from lib import cost_anatomy  # noqa: PLC0415 - only the close reads the anatomy
+    got = cost_anatomy.closing_reading(root)
     probe = run_state._stamp(root, "report")  # noqa: SLF001 - held, not written
     if not probe:
         return {"reason": "the meter gives no reading, so no closing reading records the "
@@ -11079,7 +11080,7 @@ def cmd_cost(args: argparse.Namespace) -> int:
                   + (f"; the meter: {reading['reason']}" if reading.get("reason") else ""),
                   file=sys.stderr)
             return 1
-        got = cost_anatomy.from_reading(reading)
+        got = cost_anatomy.from_reading(reading, run_state.price_table(root)[0])
     print(json.dumps(got, indent=2) if args.format == "json" else cost_anatomy.render(got))
     return 0
 

@@ -194,6 +194,10 @@ part's share of the role's priced cost; context is input + cache write + cache r
 <!-- repeat: cost_roles -->
 | {{role_name}} | {{role_agents}} | {{role_calls}} | {{role_priced}} | {{role_share}} | {{role_cache_read}} | {{role_cache_write}} | {{role_output}} | {{role_first_context}} | {{role_avg_context}} |
 <!-- end -->
+<!-- when: roles_models_present -->
+
+**Spend by role and model.** {{roles_models}}.
+<!-- end -->
 <!-- end -->
 <!-- unless: cost_roles_measured -->
 

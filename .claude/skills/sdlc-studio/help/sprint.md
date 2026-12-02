@@ -891,6 +891,7 @@ usage record reads not available for its split. A Subagent starts section flags 
 carries more context than `cost.agent_start_budget` (30000 tokens by default; `off` flags none).
 Below the role table, an orchestrator averaging over 150,000 tokens of context a call is flagged
 with the remedy: hand off at each wave boundary with `sprint.py handoff` and `sprint.py resume`.
+It counts an agent whose own record shows a review (spawned as `sdlc-reviewer`, or given a `critic.py brief`) as a reviewer though no verdict names it, and shows each role's tokens and dollars on each model, naming a model with no price as unpriced and saying the priced total excludes it.
 `reference-sprint.md#cost-anatomy` has the detail.
 
 The pair also measures the unit. `lane brief` opens the unit's span (a unit already In Progress

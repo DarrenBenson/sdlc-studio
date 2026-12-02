@@ -9,8 +9,16 @@ A subagent's role comes from the run's own records and from nothing else: an age
 return --agent` recorded against a unit is that unit's builder, or its repair when the unit's
 first verdict names another agent as the author (the first agent returned for it when no verdict
 names one); an agent a recorded verdict names as its reviewer, which is the record `sprint lane
-accept` writes, is a reviewer. An agent no record names is `other`. Its prompt text is never read
-for a role: wording is not a record.
+accept` writes, is a reviewer. So is an agent no verdict names whose own transcript records a
+review: the harness's `agent-<id>.meta.json` names its `agentType` `sdlc-reviewer`, or its first
+prompt carries the sections `critic.py brief` assembles (`spawned_reviewer`). An agent no record
+names is `other`. Wording is never read for a role: a prompt that merely sounds like a review's
+is not a record.
+
+Each role's spend is also split by the model its messages name (`models` on a role and on the
+whole): tokens, priced tokens and US dollars from the price table. A model the table does not
+price is named `unpriced` with its tokens, never summed in as $0, and the priced total states
+that it excludes them.
 
 A context figure (the first call's, and the average per call) is the prompt a call was billed
 for: input + cache write + cache read. It is None, printed `not available`, wherever no per-call
@@ -51,7 +59,7 @@ import os
 import re
 from pathlib import Path
 
-from lib import run_state, sdlc_md
+from lib import prices, run_state, sdlc_md
 
 ORCHESTRATOR, BUILDER, REVIEWER, REPAIR, OTHER = (
     "orchestrator", "builder", "reviewer", "repair", "other")
@@ -214,13 +222,14 @@ def _largest(readings: list[list]) -> dict:
 
 
 def _usage_of(path: Path, records: list, seen: set,
-              largest: dict) -> tuple[dict, list[int] | None, dict]:
-    """`(components, contexts, booked)` of one transcript's `records`: its components once per
+              largest: dict) -> tuple[dict, list[int] | None, dict, dict]:
+    """`(components, contexts, booked, by_model)` of one transcript's `records`: its components once per
     message at the message's largest usage over every transcript (`largest`, then `_aggregate`),
     each call's context in the order the calls first appear, None when a usage record carries no
     message id, and `{message id: components}` of the calls booked here. A message id already
     read on an earlier transcript stays booked there, at that largest usage, as the meter books
-    it to the side it was first read on."""
+    it to the side it was first read on. `by_model` is the components split by the model each
+    message names (`run_state.BY_MODEL`), {} when the transcript adds nothing."""
     kept = [(side, msg_id, at, parts if msg_id is None else largest[msg_id], model)
             for side, msg_id, at, parts, model in records
             if msg_id is None or msg_id not in seen]
@@ -234,13 +243,14 @@ def _usage_of(path: Path, records: list, seen: set,
             calls[(msg_id, model)] = parts if held is None else {
                 c: max(held[c], parts[c]) for c in run_state.TOKEN_COMPONENTS}
     try:
-        comps = run_state._aggregate({"source": path, "records": kept, "files": 0,
-                                      "note": None})["components"] if kept else None
+        agg = run_state._aggregate({"source": path, "records": kept, "files": 0,
+                                    "note": None}) if kept else None
     except run_state._MeterError:
-        comps = None  # no usage, or none that counts: the transcript adds nothing
-    comps = dict(comps) if comps else run_state._zero()
+        agg = None  # no usage, or none that counts: the transcript adds nothing
+    comps = dict(agg["components"]) if agg else run_state._zero()
     per_call = all(rec[1] is not None for rec in kept)
-    return comps, ([_context(p) for p in calls.values()] if per_call else None), booked
+    return (comps, ([_context(p) for p in calls.values()] if per_call else None), booked,
+            dict(agg[run_state.BY_MODEL]) if agg else {})
 
 
 def _cache_writes(every: list, booked: dict) -> dict | None:
@@ -337,13 +347,118 @@ def _outputs_of(path: Path, role: str, agent: str, since=None) -> list[dict]:
     return out
 
 
+#: What a review's agent type is called in the harness's own record of it, and the sections
+#: `critic.py brief` assembles that no other prompt carries.
+REVIEWER_AGENT_TYPE = "sdlc-reviewer"
+BRIEF_MARKS = ("--- VERIFY COMMAND (run it from the repo root", "VERDICT: APPROVE or REJECT")
+UNPRICED = "unpriced"
+
+
+def _first_prompt(path: Path) -> str:
+    """The text of the first user record of the transcript `path`, "" when it has none or cannot
+    be read; only the lines up to it are read."""
+    try:
+        with path.open(encoding="utf-8", errors="replace") as fh:
+            for line in fh:
+                try:
+                    rec = json.loads(line)
+                except ValueError:
+                    continue
+                msg = rec.get("message") if isinstance(rec, dict) else None
+                if not (isinstance(msg, dict) and msg.get("role") == "user"):
+                    continue
+                content = msg.get("content")
+                if isinstance(content, list):
+                    content = "\n".join(str(b.get("text") or "") for b in content
+                                        if isinstance(b, dict))
+                if isinstance(content, str):
+                    return content
+    except OSError:
+        return ""
+    return ""
+
+
+def spawned_reviewer(path: Path) -> bool:
+    """Did the agent whose transcript is `path` run a review? True when the harness's
+    `<transcript>.meta.json` names its `agentType` `sdlc-reviewer`, or its first prompt carries
+    every section `critic.py brief` assembles (`BRIEF_MARKS`). Neither reads wording."""
+    try:
+        meta = json.loads(path.with_suffix(".meta.json").read_text(encoding="utf-8"))
+        if isinstance(meta, dict) and meta.get("agentType") == REVIEWER_AGENT_TYPE:
+            return True
+    except (OSError, ValueError):
+        pass
+    prompt = _first_prompt(path)
+    return all(mark in prompt for mark in BRIEF_MARKS)
+
+
 def _row(role: str) -> dict:
     return {"role": role, "agents": 0, "agent_ids": [], "calls": 0,
             "components": run_state._zero(), "contexts": [], "firsts": [], "per_call": True,
-            "cache_writes": dict.fromkeys(CACHE_WRITE_KEYS, 0)}
+            "cache_writes": dict.fromkeys(CACHE_WRITE_KEYS, 0), "by_model": {}}
 
 
-def _finish(rows: dict) -> list[dict]:
+def _add_models(into: dict, by_model: dict | None) -> None:
+    """Sum the per-model split `by_model` into `into`."""
+    for model, comps in (by_model or {}).items():
+        held = into.setdefault(model, run_state._zero())
+        for c in run_state.TOKEN_COMPONENTS:
+            held[c] += int((comps or {}).get(c) or 0)
+
+
+def model_rows(by_model: dict, table) -> list[dict]:
+    """`by_model` as rows, one per model holding tokens, in model order: `{model, tokens,
+    components, priced, usd, unpriced}`. `tokens` is every component, cache reads among them;
+    `priced` is the input-equivalent figure `TOKEN_WEIGHTS` gives; `usd` is the price table's
+    dollar figure, None with `unpriced` naming why when `table` does not price the model (or is
+    None). A model with no tokens has no row; a model and its long-context id are one row."""
+    split = (run_state._priced_split(by_model, table)  # noqa: SLF001
+             if table is not None else by_model)
+    out = []
+    for model in sorted(split):
+        comps = split[model]
+        tokens = sum(int(comps.get(c) or 0) for c in run_state.TOKEN_COMPONENTS)
+        if not tokens:
+            continue
+        got = run_state.usd({model: comps}, table) if table is not None else None
+        if got is not None and got["usd"] is not None:
+            usd, why = got["usd"], None
+        else:
+            usd = None
+            why = (got["unpriced"][0]["reason"] if got and got["unpriced"] else
+                   "the price table could not be read" if got is None else got["reason"])
+        name = (model.split(prices.LONG_CONTEXT_ID)[0] or "no model named")
+        held = next((r for r in out if r["model"] == name), None)
+        if held is None:
+            out.append({"model": name, "tokens": tokens, "components": dict(comps),
+                        "priced": run_state.price(comps), "usd": usd, "unpriced": why})
+            continue
+        # a long-context request is the same model at another rate: one row, the dollars summed
+        for c in run_state.TOKEN_COMPONENTS:
+            held["components"][c] += int(comps.get(c) or 0)
+        held["tokens"] += tokens
+        held["priced"] = run_state.price(held["components"])
+        held["usd"] = None if held["usd"] is None or usd is None else held["usd"] + usd
+        held["unpriced"] = held["unpriced"] or why
+    return out
+
+
+def _model_total(models: list[dict]) -> dict:
+    """The priced total over `models` (`model_rows`): `{usd, unpriced_tokens, unpriced,
+    excludes}`. `usd` sums the models the table prices, None when none is; `excludes` is the
+    sentence saying which tokens it leaves out, None when it leaves none."""
+    gone = [m for m in models if m["usd"] is None]
+    priced = [m["usd"] for m in models if m["usd"] is not None]
+    tokens = sum(m["tokens"] for m in gone)
+    text = None
+    if gone:
+        text = (f"the priced total excludes {tokens:,} tokens of unpriced model(s) "
+                + ", ".join(f"{m['model']} ({m['tokens']:,})" for m in gone))
+    return {"usd": sum(priced) if priced else None, "unpriced_tokens": tokens,
+            "unpriced": [m["model"] for m in gone], "excludes": text}
+
+
+def _finish(rows: dict, table=None) -> list[dict]:
     """The rows as the anatomy reports them: priced, shared, split and their contexts."""
     weights = run_state.TOKEN_WEIGHTS
     priced = {r: run_state.price(row["components"]) for r, row in rows.items()}
@@ -360,6 +475,7 @@ def _finish(rows: dict) -> list[dict]:
             "calls": row["calls"] if row["per_call"] else None,
             "priced": priced[role], "share": priced[role] / whole if whole else None,
             "components": comps, "cache_writes": row["cache_writes"],
+            "models": model_rows(row["by_model"], table),
             "split": ({"cache_read": weighed["cache_read"] / spend,
                        "cache_write": sum(weighed[c] for c in _WRITES) / spend,
                        "output": weighed["output"] / spend} if spend else None),
@@ -432,7 +548,7 @@ def start_budget(repo_root) -> int | None:
 
 
 def build(main: Path, subagents: list[Path], roles: dict[str, str],
-          window: dict | None = None, budget: int | None = None) -> dict:
+          window: dict | None = None, budget: int | None = None, table=None) -> dict:
     """The anatomy of the session whose transcript is `main`, its subagents' transcripts
     `subagents`, each subagent's role read from `roles` (`agent_roles`) and `other` when absent,
     over `window` (`run_window`; the whole session when None). Each subagent the window counts
@@ -441,7 +557,10 @@ def build(main: Path, subagents: list[Path], roles: dict[str, str],
     records give no per-call start in `start_not_available`; `over_start_budget` is None with no
     budget, or when no subagent the window counts can be judged. Each role's `cache_writes` sums
     its agents' splits (`_cache_writes`), None when any one of them is None. RAISES
-    `AnatomyError` on a transcript the meter would refuse."""
+    `AnatomyError` on a transcript the meter would refuse. A subagent no record in `roles` names
+    is a reviewer when its own transcript records a review (`spawned_reviewer`), else `other`.
+    `table` (`run_state.price_table`) prices each role's models; without one every model is
+    unpriced."""
     rows = {r: _row(r) for r in ROLES}
     seen: set = set()
     over: list[dict] | None = [] if budget is not None else None
@@ -472,8 +591,10 @@ def build(main: Path, subagents: list[Path], roles: dict[str, str],
             continue  # no call in the run's window: not one of its agents
         key = agent_key(path.stem) if side == "subagents" else None
         role = ORCHESTRATOR if side == "main" else roles.get(key or "", OTHER)
+        if role == OTHER and side == "subagents" and spawned_reviewer(path):
+            role = REVIEWER
         agent = path.stem if side == "subagents" else "session"
-        comps, contexts, booked = _usage_of(path, records, seen, largest)
+        comps, contexts, booked, by_model = _usage_of(path, records, seen, largest)
         writes = _cache_writes(every, booked)
         if side == "subagents" and over is not None:
             if not firsts:  # no message id, or no call: neither flagged nor cleared
@@ -487,6 +608,7 @@ def build(main: Path, subagents: list[Path], roles: dict[str, str],
         row = rows[role]
         row["agents"] += 1
         row["agent_ids"].append(agent)
+        _add_models(row["by_model"], by_model)
         for c in run_state.TOKEN_COMPONENTS:
             row["components"][c] += comps[c]
         if writes is None:
@@ -506,14 +628,25 @@ def build(main: Path, subagents: list[Path], roles: dict[str, str],
     for row in rows.values():
         for c in run_state.TOKEN_COMPONENTS:
             total[c] += row["components"][c]
-    finished = _finish(rows)
+    finished = _finish(rows, table)
     if over is not None and unjudged and not judged:
         over = None  # no subagent the window counts gives a start: the check cannot be read
     return {"source": str(main), "subagent_files": len(subagents), "start_context": start,
             "start_budget": budget, "over_start_budget": over,
             "start_not_available": unjudged if budget is not None else None, "window": window,
             "roles": finished, "total": _total(finished, total),
+            **_models_of(rows, table),
             **_orchestrator_budget(finished), "outputs": outputs[:TOP_OUTPUTS], "note": None}
+
+
+def _models_of(rows: dict, table) -> dict:
+    """`{"models", "model_total"}` over every role's models: each model's row (`model_rows`) and
+    the priced total with what it excludes (`_model_total`)."""
+    whole: dict = {}
+    for row in rows.values():
+        _add_models(whole, row["by_model"])
+    models = model_rows(whole, table)
+    return {"models": models, "model_total": _model_total(models)}
 
 
 def _total(finished: list[dict], comps: dict) -> dict:
@@ -524,14 +657,17 @@ def _total(finished: list[dict], comps: dict) -> dict:
             "priced": run_state.price(comps), "components": comps}
 
 
-def from_reading(reading: dict) -> dict:
+def from_reading(reading: dict, table=None) -> dict:
     """The anatomy a harness reading with no per-call records gives: its whole under `other`, no
     role attributed and every count, context and cache-write split not available, never 0."""
     comps = {c: int((reading.get("components") or {}).get(c) or 0)
              for c in run_state.TOKEN_COMPONENTS}
     rows = {r: _row(r) for r in ROLES}
     rows[OTHER]["components"] = dict(comps)
-    finished = _finish(rows)
+    split = reading.get(run_state.BY_MODEL)
+    _add_models(rows[OTHER]["by_model"], split if isinstance(split, dict) and split else
+                {reading.get("model") or "": comps})
+    finished = _finish(rows, table)
     for row in finished:
         row["calls"] = row["cache_writes"] = None
         if row["role"] != OTHER:
@@ -547,7 +683,7 @@ def from_reading(reading: dict) -> dict:
             "window": _whole(f"the {harness} reading is one session total, which no window "
                              f"divides"), "roles": finished,
             "total": _total(finished, comps) | {"priced": finished[-1]["priced"]},
-            **_orchestrator_budget(finished), "outputs": [],
+            **_models_of(rows, table), **_orchestrator_budget(finished), "outputs": [],
             "note": f"the {harness} reading is one session total with no per-call records, so no "
                     f"role is attributed: it is counted under other"}
 
@@ -571,7 +707,25 @@ def anatomy(repo_root: Path | str, transcripts_dir: Path | str | None = None,
     state = run_state.read(repo_root)
     roles = agent_roles(state, critic.read_verdicts(repo_root), project_seats(repo_root))
     return build(main, files, roles, window=run_window(state, session),
-                 budget=start_budget(repo_root))
+                 budget=start_budget(repo_root), table=run_state.price_table(repo_root)[0])
+
+
+def closing_reading(repo_root: Path | str, transcripts_dir: Path | str | None = None) -> dict:
+    """`run_state.read_cost_roles`' reading with each role's `models` and the whole's `models`
+    and `model_total` kept beside it, which is what the close records and the sprint report
+    states of spend by role and model. Never raises: `{"reason"}` when the anatomy cannot be
+    had."""
+    try:
+        got = anatomy(repo_root, transcripts_dir)
+    except Exception as exc:  # noqa: BLE001 - AnatomyError, or a reader that cannot load
+        return {"reason": f"the spend by role could not be read: {exc}"}
+    t = got.get("total") or {}
+    keys = (*run_state._ROLE_KEYS, "models")  # noqa: SLF001
+    return {"source": Path(str(got.get("source"))).stem,
+            "subagent_files": got.get("subagent_files"),
+            "roles": [{k: r.get(k) for k in keys} for r in got.get("roles") or []],
+            "total": {k: t.get(k) for k in ("agents", "calls", "priced")},
+            "models": got.get("models") or [], "model_total": got.get("model_total") or {}}
 
 
 def _cell(value, kind: str = "int") -> str:
@@ -625,6 +779,32 @@ def _cache_writes_lines(got: dict) -> list[str]:
     return lines
 
 
+def _usd(value) -> str:
+    return NOT_AVAILABLE if value is None else f"${value:,.2f}"
+
+
+def _models_lines(got: dict) -> list[str]:
+    """The block under the role table giving each role's spend on each model: tokens, priced
+    tokens and dollars. Each line is indented, so a reader taking a line whose first word is a
+    role name for a table row does not take one of these for the table's. A model the price
+    table does not know is named `unpriced`, and the last line says what the total excludes."""
+    lines = ["Spend by role and model (tokens are all five components, priced is "
+             "input-equivalent tokens, dollars come from the price table):"]
+    for row in got["roles"]:
+        for m in row.get("models") or []:
+            lines.append(f"  spend of {row['role']} on {m['model']}: {m['tokens']:,} tokens, "
+                         f"{m['priced']:,} priced, "
+                         + (_usd(m["usd"]) if m["usd"] is not None else
+                            f"{UNPRICED} ({m['unpriced']})"))
+    if len(lines) == 1:
+        lines.append(f"  {NOT_AVAILABLE}: no model-named usage record")
+    total = got.get("model_total") or {}
+    lines.append(f"  priced total: {_usd(total.get('usd'))}"
+                 + (f"; {total['excludes']}" if total.get("excludes") else
+                    "; every model's tokens are priced"))
+    return lines
+
+
 def render(got: dict) -> str:
     """The anatomy as `sprint cost --anatomy` prints it."""
     w = len(NOT_AVAILABLE)
@@ -657,6 +837,7 @@ def render(got: dict) -> str:
     lines.append(f"{'total':<12}" + "".join(f"  {c:>{w}}" for c in (
         _cell(t["agents"]), _cell(t["calls"]), _cell(t["priced"]))))
     lines.append(_orchestrator_line(got))
+    lines += ["", *_models_lines(got)]
     lines += ["", *_cache_writes_lines(got)]
     lines += ["", f"Subagent starts (each one's first call's context) against "
                   f"`{START_BUDGET_KEY}`:"]

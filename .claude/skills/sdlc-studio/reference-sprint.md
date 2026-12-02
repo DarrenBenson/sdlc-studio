@@ -643,13 +643,13 @@ cache-write and output shares, the first call's (over its agents) and average co
 | orchestrator | the session's own transcript |
 | builder | an agent `sprint lane return --agent` recorded against a unit: the one the unit's first verdict names as author, else the first returned |
 | repair | every other agent returned for that unit |
-| reviewer | an agent a recorded verdict names as reviewer (`sprint lane accept --reviewer`), with or without its `agent-` prefix |
-| other | an agent no record names; its prompt text is never read for a role |
+| reviewer | an agent a recorded verdict names as reviewer (`sprint lane accept --reviewer`), with or without its `agent-` prefix; or one no verdict names whose `agent-<id>.meta.json` names `agentType` `sdlc-reviewer`, or whose first prompt carries a `critic.py brief`'s sections |
+| other | an agent no record names; wording is never read for a role |
 
 It then names the ten costliest tool outputs (size in characters times the later calls of its own transcript) and what produced
 each. A context no per-call record gives (a session-total harness reading, usage records with no message id, a role with no
 calls) prints `not available`, never 0; with no Claude Code transcript the meter's reading is one total under other.
-`--transcripts DIR` names the directory; `--format json` prints the same figures. The report's cost appendix takes this table
+Below the role table each role's spend is split by model: tokens, priced tokens and dollars from the price table, one `spend of <role> on <model>` line per role and model, and a model the table does not list reads `unpriced` with its tokens; the priced total says it excludes them, never pricing them at $0. The report's `roles_total` and `roles_models` figures state the same. `--transcripts DIR` names the directory; `--format json` prints the same figures. The report's cost appendix takes this table
 from the anatomy recorded on the close's meter reading (`run_state.stamp_cost_roles`), so it re-derives at sign; it is NOT
 MEASURED when no reading in the window recorded one, or the anatomy could not be had or read a session other than the meter's.
 
