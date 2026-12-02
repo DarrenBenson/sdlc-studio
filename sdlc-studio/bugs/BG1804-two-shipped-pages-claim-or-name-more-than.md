@@ -15,7 +15,7 @@ US1368's changelog fragment (changelog.d/US1368.md) and reference-scripts-create
 
 ## Steps to Reproduce
 
-Read changelog.d/US1368.md and reference-scripts-create.md:64, then run file_finding.py file with --ac "the run  then fails": it files. Read help/gate.md's 'The gate host's busy marker' section: it names tools/remote-gate.sh.
+Read changelog.d/US1368.md and reference-scripts-create.md:64, then run file_finding.py file with an --ac value whose words are closed up around a removed token (two spaces where one word stood): it files. Read help/gate.md's 'The gate host's busy marker' section: it names tools/remote-gate.sh.
 
 ## Proposed Fix
 
