@@ -1,6 +1,6 @@
 # US1368: `file_finding.py` refuses a flag-passed field carrying a completed-substitution mark and accepts the same text through `--fields-file`
 
-> **Status:** Ready
+> **Status:** Done
 > **Risk-class:** elevated
 > **Delivers:** CR0760
 > **Created:** 2026-12-01
@@ -26,6 +26,7 @@
 - **Then** it exits non-zero, names the field and the mark, tells the caller to pass the field through `--fields-file`, allocates no id and writes no file
 - **Fails on:** HEAD, which warns and files anyway; in run twenty-nine such a text later turned the push gate red through `test_shell_hazard_rate.py`
 - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_file_finding_substitution_refusal.py::FileFindingSubstitutionRefusalTests::test_a_flag_field_with_a_substitution_mark_is_refused_and_mints_nothing
+- **Verified:** yes (2026-12-02)
 - **Caller:** `file_finding.py file`, and `artifact.py new`, which runs the same check
 
 ### AC2: the same text through `--fields-file` is filed verbatim
@@ -35,6 +36,7 @@
 - **Then** the finding is filed with the text unchanged and no refusal
 - **Fails on:** a refusal that also fires on a fields file, which leaves no way to file a finding whose text legitimately reads that way
 - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_file_finding_substitution_refusal.py::FileFindingSubstitutionRefusalTests::test_the_same_text_through_a_fields_file_is_filed_verbatim
+- **Verified:** yes (2026-12-02)
 - **Caller:** `file_finding.py file --fields-file`
 
 ### AC3: clean text is not refused
@@ -44,6 +46,7 @@
 - **Then** none is refused, and the false-positive rate the module pins still holds
 - **Fails on:** a refusal broad enough to block ordinary prose
 - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_shell_hazard_rate.py
+- **Verified:** yes (2026-12-02)
 - **Caller:** `file_finding.py file`
 
 ## Summary

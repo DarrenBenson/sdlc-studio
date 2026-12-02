@@ -1,0 +1,52 @@
+{
+  "unit": "US1368",
+  "digest": "e72bf4c0cf167581 at 219374ffdb22",
+  "report": "sdlc-studio/.local/lane/landed/agent-adbbd0c19c7fe6e75/US1368-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "refusal never fires",
+      "file": ".claude/skills/sdlc-studio/scripts/file_finding.py",
+      "old": "    if refuse_completed_substitution(flags, \"file\"):\n        return 1\n",
+      "new": "    if False:\n        return 1\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_file_finding_substitution_refusal.py::FileFindingSubstitutionRefusalTests::test_a_flag_field_with_a_substitution_mark_is_refused_and_mints_nothing",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "refusal exits zero",
+      "file": ".claude/skills/sdlc-studio/scripts/file_finding.py",
+      "old": "    if refuse_completed_substitution(flags, \"file\"):\n        return 1\n",
+      "new": "    if refuse_completed_substitution(flags, \"file\"):\n        return 0\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_file_finding_substitution_refusal.py::FileFindingSubstitutionRefusalTests::test_a_flag_field_with_a_substitution_mark_is_refused_and_mints_nothing",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "helper finds nothing",
+      "file": ".claude/skills/sdlc-studio/scripts/file_finding.py",
+      "old": "    found = shell_hazards(flags, completed_only=True)\n    if not found:\n        return False",
+      "new": "    found = []\n    if not found:\n        return False",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_shell_hazard_rate.py",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "refusal broadened to every hazard",
+      "file": ".claude/skills/sdlc-studio/scripts/file_finding.py",
+      "old": "found = shell_hazards(flags, completed_only=True)",
+      "new": "found = shell_hazards(flags, completed_only=False)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_file_finding_substitution_refusal.py::FileFindingSubstitutionRefusalTests::test_only_a_completed_substitution_refuses_other_hazards_still_warn",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "artifact new never refuses",
+      "file": ".claude/skills/sdlc-studio/scripts/artifact.py",
+      "old": "    if file_finding.refuse_completed_substitution(f, \"new\"):\n        return 2\n",
+      "new": "",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_artifact.py::SharedHazardHelperTests::test_new_refuses_a_flag_field_with_a_completed_substitution_mark",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}
