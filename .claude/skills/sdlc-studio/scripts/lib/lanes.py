@@ -21,7 +21,8 @@ lane is then one command, so the minutes the commit hook takes are paid in no ag
 5. remove the worktree and delete its branch;
 6. record each unit's self-check on the root with `critic.py self-check record`, under
    `--author` when given, else the building seat the unit's lane brief recorded, in its
-   `<holder> (<role>)` form, else the worktree's directory name;
+   `<holder> (<role>)` form, else the worktree's directory name, then name the records it wrote
+   that changed at the root (`LEFT_FOR_PAPERWORK`), for the paperwork commit to carry;
 7. write each unit's QA brief with `critic.py brief --seat qa` to
    `sdlc-studio/.local/briefs/<unit>-qa.txt`, printing its review tier and fingerprint; a
    high-risk unit's repair is briefed to the seat whose REJECT stands instead, saved at the same
@@ -414,6 +415,19 @@ def _record_writes(wt_top: Path, units: list[str]) -> list[str]:
     return [path.relative_to(wt_top).as_posix() for path in paths]
 
 
+def _name_record_changes(root_top: Path, units: list[str]) -> None:
+    """Name the paths the self-check records just written on the root changed (the ledger, and a
+    unit's kept mutant list written or removed), so `sprint drive step`'s paperwork commit, which
+    carries every change under `sdlc-studio/`, carries them: a removed tracked list left
+    unnamed is a deletion nobody made by hand, which the next commit's neutrality lane refuses.
+    Only the paths `_record_writes` names are read, never another record under `reviews/`."""
+    changed = [rel for rel in _record_writes(root_top, units)
+               if _git(root_top, "status", "--porcelain", "--untracked-files=all", "--",
+                       rel).stdout.strip()]
+    if changed:
+        _say(f"self-check records {LEFT_FOR_PAPERWORK}: {', '.join(changed)}")
+
+
 def _put_back_record(wt_top: Path, units: list[str], target: str) -> None:
     """Undo a builder's own `self-check record` in the worktree, left unstaged or untracked
     beside the staged change: the ledger is restored and a new mutants file removed, so neither
@@ -753,6 +767,8 @@ def _price(root_top: Path, name: str, units: list[str], price) -> None:
 
 #: A landing's steps, in order. Its land record names those it completed, and `--resume` runs
 #: the rest, so no step a stopped landing finished is run twice.
+#: how the land says it left a self-check record for the paperwork commit to carry
+LEFT_FOR_PAPERWORK = "left for the paperwork commit"
 LAND_STEPS = ("hand-in", "commit", "rebase", "fast-forward", "remove", "self-check", "price")
 #: the land record under `LANDED`, named for the first worktree landed, beside its kept hand-in
 LAND_RECORD = "{name}.land.json"
@@ -1376,6 +1392,7 @@ def _steps(root_top: Path, lanes_: list[_Lane], record: dict, author: str | None
                     ok = False
                     _unbrief(root_top, unit, f"{record['landing']} wrote no brief: {line}")
                 _say(line, err=not good)
+        _name_record_changes(root_top, [u for lane in lanes_ for u in lane.units])
         return ok
 
     def priced() -> bool:

@@ -753,7 +753,8 @@ def _after_builder(root: Path, agent: str, wt: Path, state: dict, record: dict) 
     _stop_for(root, units[0], "land", done, f"repair the lane in {wt}, then sprint.py drive "
                                             f"step --after {agent}", set(batch))
     out = [ln.strip() for ln in done.stdout.splitlines()
-           if "fast-forwarded to" in ln or "self-check recorded" in ln or "return priced" in ln]
+           if "fast-forwarded to" in ln or "self-check recorded" in ln or "return priced" in ln
+           or lanes.LEFT_FOR_PAPERWORK in ln]
     out += [ln.strip() for ln in done.stderr.splitlines() if "UNPRICED" in ln]
     paths = []
     for unit in units:

@@ -800,6 +800,7 @@ stops with a message naming that wait, so the hooks are not left to run into the
 is `sdlc-gate-busy` in the clone's git common directory, JSON holding the gate's `pid` and `since`; a marker whose
 process is gone, or older than six hours, is said to be stale and does not hold the land. A project with no
 `sdlc.gateHost` is not checked.
+The self-check records a land writes on the root (the ledger, and a unit's kept mutant list, which a record handed in with no runner report removes) are not committed by the land: it prints one line, `self-check records left for the paperwork commit: <paths>`, naming each of those paths that changed and no other, and the next `sprint drive step` paperwork commit carries them, so no tracked file is left deleted at the root.
 A hook refusal prints the hook's output and the worktree to resume in, leaving the
 staged change, the worktree and the root's branch as they were; a rebase conflict is aborted
 and its files named. Exit 2 is a refusal before anything was committed, 1 a landing that
