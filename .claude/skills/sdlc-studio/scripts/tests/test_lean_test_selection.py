@@ -305,68 +305,63 @@ class SelectionTests(unittest.TestCase):
         self.assertIn("no_such_module_us0880", proc.stdout + proc.stderr)
         self.assertNotEqual(0, proc.returncode, f"a collection error passed:\n{proc.stdout}")
 
-    # CPU time, not wall-clock: a loaded host stretches the wall but not the work (BG1802). The
-    # bound is the ratio of the selection's LEAST CPU to the least CPU of one graph build, over
-    # ROUNDS interleaved pairs, so a load change must hit every sample of one side to move it,
-    # and a second build inside the selection (about 2.2x) still shows.
-    # Both run only at the push, serially, and the hook's unittest fallback runs them (BG1144).
-    GRAPH_RATIO_BOUND = 1.75
-    ROUNDS = 4
+    # BG1802: neither test reads a clock. A loaded host stretches wall-clock time AND skews any
+    # ratio of two CPU samples taken one after the other, so the speed bound is a generous
+    # absolute CPU ceiling and the rebuild is counted, not timed. Both run only at the push,
+    # serially, and the hook's unittest fallback runs them (BG1144).
+    CPU_CEILING_SECONDS = 30.0
 
-    @staticmethod
-    def _child_cpu(code: str) -> tuple[float, "subprocess.CompletedProcess[str]"]:
-        """User plus system CPU seconds the child `python -c code` used, and its result."""
+    #: A driver run as `python -c` beside gate.py: it counts the calls the selection makes to the
+    #: import-graph build, runs the shipped `--suite-decision --changed` selection, and prints
+    #: the count on its own line after the selector's output.
+    COUNTING_DRIVER = """\
+import sys
+import gate
+_build, _calls = gate._selection_indexes, []
+def _counted(root):
+    _calls.append(root)
+    return _build(root)
+gate._selection_indexes = _counted
+code = gate.main(["--root", {root!r}, "--suite-decision", "--changed", {changed!r}])
+print("graph-builds: %d" % len(_calls))
+sys.exit(code)
+"""
+
+    def _run_selection(self) -> "tuple[float, subprocess.CompletedProcess[str]]":
+        """CPU seconds (user plus system, from the children's rusage) and the result of the
+        counting driver running the selection of `next_id.py`'s tests."""
         import resource
+        changed = f"{SKILL}/next_id.py"
+        code = self.COUNTING_DRIVER.format(root=str(REPO), changed=changed)
         before = resource.getrusage(resource.RUSAGE_CHILDREN)
         proc = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True,
                               timeout=120, cwd=str(SCRIPTS), env=gitutil.git_env())
         after = resource.getrusage(resource.RUSAGE_CHILDREN)
-        return ((after.ru_utime - before.ru_utime) + (after.ru_stime - before.ru_stime)), proc
-
-    def _assert_selection_cpu_bounded(self, patch: str = "") -> None:
-        """Run the selection over `next_id.py` after `patch` (code run once `gate` is imported)
-        and fail unless it answers within GRAPH_RATIO_BOUND times one graph build's CPU."""
-        changed = f"{SKILL}/next_id.py"
-        select = (f"import sys, gate\n{patch}\nsys.exit(gate.main(['--root', {str(REPO)!r}, "
-                  f"'--suite-decision', '--changed', {changed!r}]))")
-        graph = f"import gate; gate._selection_indexes({str(REPO)!r})"
-        references: list[float] = []
-        samples: list[float] = []
-        for _ in range(self.ROUNDS):        # interleaved, so load shifts land on both sides
-            cpu, built = self._child_cpu(graph)
-            self.assertEqual(built.returncode, 0, built.stderr)
-            references.append(cpu)
-            cpu, proc = self._child_cpu(select)
-            self.assertIn(f"suite-selector: {SKILL}/tests/test_next_id.py", proc.stdout,
-                          f"the selection did not answer, so its speed proves nothing:\n"
-                          f"{proc.stdout}{proc.stderr}")
-            samples.append(cpu)
-        reference, spent = min(references), min(samples)
-        self.assertLess(spent, reference * self.GRAPH_RATIO_BOUND,
-                        f"selection took {spent:.1f}s of CPU against {reference:.1f}s for one "
-                        f"import-graph build")
+        self.assertIn(f"suite-selector: {changed.rsplit('/', 1)[0]}/tests/test_next_id.py",
+                      proc.stdout,
+                      f"the selection did not answer, so its speed proves nothing:\n{proc.stdout}"
+                      f"{proc.stderr}")
+        return (after.ru_utime - before.ru_utime) + (after.ru_stime - before.ru_stime), proc
 
     @pytest.mark.serial_only
     @pytest.mark.boundary_only
     def test_selection_is_fast_on_this_repository(self) -> None:
-        """AC4. Bounds the selector's CPU time as a RATIO to one graph build, not in seconds: CPU
-        alone still stretches on a loaded host (4 s here at load 16), while the ratio of
-        minima over interleaved rounds holds, since a load spike must hit every sample of one
-        side to move it.
-        MUTANT: build the import graph again."""
-        self._assert_selection_cpu_bounded()
+        """AC4. Bounds the selector's CPU time by an absolute ceiling, a guard against a hang or
+        a gross regression that holds at load 30: CPU time alone stays near 4 s here at load 16,
+        well under it, where wall-clock time did not. The rebuild itself is caught by
+        `test_selection_cpu_bound_catches_a_graph_rebuild`, which counts and does not time."""
+        spent, _ = self._run_selection()
+        self.assertLess(spent, self.CPU_CEILING_SECONDS, f"selection took {spent:.1f}s of CPU")
 
     @pytest.mark.serial_only
     @pytest.mark.boundary_only
     def test_selection_cpu_bound_catches_a_graph_rebuild(self) -> None:
-        """BG1802 AC2: the same selection with the whole import graph built a second time inside
-        it, patched in the child process, fails the bound the speed test holds."""
-        rebuild = ("_orig = gate._selection_indexes\n"
-                   "def _twice(root):\n    _orig(root)\n    return _orig(root)\n"
-                   "gate._selection_indexes = _twice")
-        with self.assertRaises(AssertionError) as caught:
-            self._assert_selection_cpu_bounded(rebuild)
-        self.assertIn("of CPU against", str(caught.exception))
+        """BG1802 AC2. The selection builds the repository's import graph exactly once, counted
+        by the driver, so a selection that builds it again fails whatever the load. MUTANT: the
+        selector calls `_selection_indexes` a second time."""
+        _, proc = self._run_selection()
+        self.assertIn("graph-builds: 1\n", proc.stdout,
+                      f"the selection did not build the import graph exactly once:\n{proc.stdout}")
 
 
 #: Forty quick tests, each recording the xdist worker that ran it under its own index.
