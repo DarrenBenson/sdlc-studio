@@ -47,7 +47,7 @@ if waits:
             seen = {ln.split()[0] if ln.split()[1] == "end" else ln.split()[0] + "@start"
                     for ln in fh}
         if set(waits) <= seen:
-            open("released", "w").close()
+            open("released-" + name, "w").close()
             break
         time.sleep(0.05)
     if os.getppid() != parent:
@@ -220,9 +220,10 @@ class VerifyLaneWorkersTests(unittest.TestCase):
     def test_a_timeout_on_the_pool_still_reads_red(self) -> None:
         """AC2. MUTANTS: the worker catching the slow story's overrun and dropping its report
         (the lane reads green); the red stories re-run alone after the pool, keeping the second
-        verdict (the slow probe starts twice). Proved by order, not
+        verdict (the slow probe starts twice); the pool reduced to one worker (the quick probes run only
+        after the slow one is killed, so it never leaves `released-slow`). Proved by order, not
         seconds: each quick probe parks until the slow probe's start line is in the log, and the
-        slow probe parks until the three quick probes' end lines are, then leaves a `released` marker and hangs past the ceiling. `released` therefore means
+        slow probe parks until the three quick probes' end lines are, then leaves a `released-slow` marker and hangs past the ceiling. `released-slow` (the quick probes leave none) therefore means
         the others ran while it was open, and the lane's red verdict is its ceiling's overrun.
         The ceiling bounds a hung probe only; the quick probes need no time at all. The same
         workspace with one worker is the serial run compared (its slow probe never waits, and the quick probes' parking is
@@ -233,9 +234,9 @@ class VerifyLaneWorkersTests(unittest.TestCase):
         pooled = _lane(self.root, "3", timeout=_CEILING)
         runs = _intervals(self.root)
         log = (self.root / "ran.log").read_text(encoding="utf-8").splitlines()
-        released = (self.root / "released").is_file()
+        released = (self.root / "released-slow").is_file()
         (self.root / "ran.log").unlink()
-        (self.root / "released").unlink(missing_ok=True)
+        (self.root / "released-slow").unlink(missing_ok=True)
         _workspace_probe_no_wait(self.root)
         serial = _lane(self.root, "1", timeout=_CEILING)
         self.assertEqual(1, pooled["count"], pooled["detail"])
