@@ -306,10 +306,12 @@ class SelectionTests(unittest.TestCase):
         self.assertNotEqual(0, proc.returncode, f"a collection error passed:\n{proc.stdout}")
 
     # CPU time, not wall-clock: a loaded host stretches the wall but not the work (BG1802). The
-    # bound is a ratio to ONE build of the import graph measured beside it, so a slow or busy
-    # machine scales both sides and a second build inside the selection (about 2.2x) still shows.
+    # bound is the ratio of the selection's LEAST CPU to the least CPU of one graph build, over
+    # ROUNDS interleaved pairs, so a load change must hit every sample of one side to move it,
+    # and a second build inside the selection (about 2.2x) still shows.
     # Both run only at the push, serially, and the hook's unittest fallback runs them (BG1144).
     GRAPH_RATIO_BOUND = 1.75
+    ROUNDS = 4
 
     @staticmethod
     def _child_cpu(code: str) -> tuple[float, "subprocess.CompletedProcess[str]"]:
@@ -328,12 +330,18 @@ class SelectionTests(unittest.TestCase):
         select = (f"import sys, gate\n{patch}\nsys.exit(gate.main(['--root', {str(REPO)!r}, "
                   f"'--suite-decision', '--changed', {changed!r}]))")
         graph = f"import gate; gate._selection_indexes({str(REPO)!r})"
-        reference, built = self._child_cpu(graph)
-        self.assertEqual(built.returncode, 0, built.stderr)
-        spent, proc = self._child_cpu(select)
-        self.assertIn(f"suite-selector: {SKILL}/tests/test_next_id.py", proc.stdout,
-                      f"the selection did not answer, so its speed proves nothing:\n{proc.stdout}"
-                      f"{proc.stderr}")
+        references: list[float] = []
+        samples: list[float] = []
+        for _ in range(self.ROUNDS):        # interleaved, so load shifts land on both sides
+            cpu, built = self._child_cpu(graph)
+            self.assertEqual(built.returncode, 0, built.stderr)
+            references.append(cpu)
+            cpu, proc = self._child_cpu(select)
+            self.assertIn(f"suite-selector: {SKILL}/tests/test_next_id.py", proc.stdout,
+                          f"the selection did not answer, so its speed proves nothing:\n"
+                          f"{proc.stdout}{proc.stderr}")
+            samples.append(cpu)
+        reference, spent = min(references), min(samples)
         self.assertLess(spent, reference * self.GRAPH_RATIO_BOUND,
                         f"selection took {spent:.1f}s of CPU against {reference:.1f}s for one "
                         f"import-graph build")
@@ -342,8 +350,9 @@ class SelectionTests(unittest.TestCase):
     @pytest.mark.boundary_only
     def test_selection_is_fast_on_this_repository(self) -> None:
         """AC4. Bounds the selector's CPU time as a RATIO to one graph build, not in seconds: CPU
-        alone still stretches on a loaded host (4 s here at load 16), while the ratio holds
-        because the reference build is measured beside the selection under the same load.
+        alone still stretches on a loaded host (4 s here at load 16), while the ratio of
+        minima over interleaved rounds holds, since a load spike must hit every sample of one
+        side to move it.
         MUTANT: build the import graph again."""
         self._assert_selection_cpu_bounded()
 
