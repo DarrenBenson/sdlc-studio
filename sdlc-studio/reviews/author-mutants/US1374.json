@@ -1,68 +1,41 @@
 {
   "unit": "US1374",
-  "digest": "80fb3a4d39525941 at d3a7aa7577b8",
+  "digest": "7f9f3083dc0eded4 at e6cfb1443ece",
   "report": "sdlc-studio/.local/lane/landed/agent-a5855d8962146d493/US1374-mutation-edits.json",
   "mutants": [
     {
-      "mutant": "budget compared strictly: a context at the budget hands over",
+      "mutant": "below the budget the wave end names the handoff again",
       "file": ".claude/skills/sdlc-studio/scripts/lib/drive.py",
-      "old": "    if context <= budget:\n        return []",
-      "new": "    if context < budget:\n        return []",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_orchestrator_handover.py::OrchestratorHandoverTests::test_below_the_budget_no_handover_is_asked",
+      "old": "else \"the next wave starts in this context\"",
+      "new": "else \"the next wave starts after `sprint.py handoff`, in a fresh session\"",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_orchestrator_handover.py::DriveStepWaveEndTests::test_below_the_budget_the_step_names_no_handoff",
       "result": "killed",
       "answer": ""
     },
     {
-      "mutant": "cannot-restart ignored",
+      "mutant": "a handed-over wave end still says this context",
       "file": ".claude/skills/sdlc-studio/scripts/lib/drive.py",
-      "old": "    if cannot_restart:\n        return _skip_handover",
-      "new": "    if False:\n        return _skip_handover",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_orchestrator_handover.py::OrchestratorHandoverTests::test_a_skipped_handover_is_recorded_and_the_run_continues",
+      "old": "`sprint.py resume`\" if handed",
+      "new": "`sprint.py resume`\" if False",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_orchestrator_handover.py::DriveStepWaveEndTests::test_above_the_budget_the_step_names_the_one_handover",
       "result": "killed",
       "answer": ""
     },
     {
-      "mutant": "unreadable context not skipped",
+      "mutant": "below the budget reads as handed over",
       "file": ".claude/skills/sdlc-studio/scripts/lib/drive.py",
-      "old": "    if context is None:\n        return _skip_handover",
-      "new": "    if False:\n        return _skip_handover",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_orchestrator_handover.py::OrchestratorHandoverTests::test_a_skipped_handover_is_recorded_and_the_run_continues",
+      "old": "    if context <= budget:\n        return [], False",
+      "new": "    if context <= budget:\n        return [], True",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_orchestrator_handover.py::DriveStepWaveEndTests::test_below_the_budget_the_step_names_no_handoff",
       "result": "killed",
       "answer": ""
     },
     {
-      "mutant": "wave end never hands over",
+      "mutant": "a handed-over wave end also names the old handoff order",
       "file": ".claude/skills/sdlc-studio/scripts/lib/drive.py",
-      "old": "return (_handover(root, k + 1, cannot_restart) if more else []) + ended",
-      "new": "return ended",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_orchestrator_handover.py::OrchestratorHandoverTests::test_past_the_budget_at_a_wave_boundary_the_run_writes_the_handover",
-      "result": "killed",
-      "answer": ""
-    },
-    {
-      "mutant": "brief not written",
-      "file": ".claude/skills/sdlc-studio/scripts/lib/drive.py",
-      "old": "    sdlc_md.atomic_write(path, text)\n    return [f\"handover:",
-      "new": "    return [f\"handover:",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_orchestrator_handover.py::OrchestratorHandoverTests::test_past_the_budget_at_a_wave_boundary_the_run_writes_the_handover",
-      "result": "killed",
-      "answer": ""
-    },
-    {
-      "mutant": "report prints no skip",
-      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
-      "old": "    code = sprint_report.main(argv)\n    if code == 0:",
-      "new": "    code = sprint_report.main(argv)\n    if False:",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_orchestrator_handover.py::OrchestratorHandoverTests::test_a_skipped_handover_is_recorded_and_the_run_continues",
-      "result": "killed",
-      "answer": ""
-    },
-    {
-      "mutant": "skip not recorded",
-      "file": ".claude/skills/sdlc-studio/scripts/lib/drive.py",
-      "old": "    run_state._mutate(root, apply)  # noqa: SLF001",
-      "new": "    pass  # noqa: SLF001",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_orchestrator_handover.py::OrchestratorHandoverTests::test_a_skipped_handover_is_recorded_and_the_run_continues",
+      "old": "\"the next wave starts in a fresh context with `sprint.py resume`\" if handed",
+      "new": "\"the next wave starts after `sprint.py handoff`, in a fresh session\" if handed",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_orchestrator_handover.py::DriveStepWaveEndTests::test_above_the_budget_the_step_names_the_one_handover",
       "result": "killed",
       "answer": ""
     }

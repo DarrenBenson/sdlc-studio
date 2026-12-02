@@ -1,0 +1,79 @@
+{
+  "unit": "US1372",
+  "digest": "f5c4948e3d295e98 at 79473a72ab68",
+  "report": "sdlc-studio/.local/lane/landed/agent-aae9cbc9bd89fe5ec/US1372-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "reviewer-below-comparison-flipped",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "builder and reviewer and route.TIERS.index(reviewer) < route.TIERS.index(builder)) else None",
+      "new": "builder and reviewer and route.TIERS.index(reviewer) > route.TIERS.index(builder)) else None",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_routing_role_tiers.py::RoutingRoleTiersTests::test_a_reviewer_below_its_builder_is_refused_without_a_decision_row",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "absent-decision-accepted",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "        if not _decision_recorded(root, decision):\n            raise RoleTierError(",
+      "new": "        if False:\n            raise RoleTierError(",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_routing_role_tiers.py::RoutingRoleTiersTests::test_a_reviewer_below_its_builder_is_refused_without_a_decision_row",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "repair-brief-names-builder",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "roles = (\"repair\" if brief.get(\"repair\") else \"builder\", \"reviewer\")",
+      "new": "roles = (\"builder\", \"reviewer\")",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_routing_role_tiers.py::RoutingRoleTiersTests::test_a_role_tier_is_named_in_the_lane_brief_with_the_projects_model",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "model-id-dropped-from-line",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "parts.append(f\"the {role} on the {row['tier']} tier (model {row['model']})\")",
+      "new": "parts.append(f\"the {role} on the {row['tier']} tier\")",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_routing_role_tiers.py::RoutingRoleTiersTests::test_a_role_tier_is_named_in_the_lane_brief_with_the_projects_model",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "plan-row-carries-no-tier",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "            it[\"role_tiers\"] = setting[\"roles\"]",
+      "new": "            pass",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_routing_role_tiers.py::RoutingRoleTiersTests::test_a_role_tier_is_named_in_the_lane_brief_with_the_projects_model",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "unmapped-tier-names-a-model",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "model = models.get(tier) if isinstance(models, dict) else None",
+      "new": "model = (models.get(tier) or next(iter(models.values()), None)) if isinstance(models, dict) else None",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_routing_role_tiers.py::RoutingRoleTiersTests::test_a_role_with_no_mapped_tier_inherits_and_the_brief_says_so",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "repo-model-map-dropped",
+      "file": "sdlc-studio/.config.yaml",
+      "old": "  models: {medium: sonnet}\n",
+      "new": "  models: {}\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_routing_role_tiers.py::RoutingRoleTiersTests::test_this_repository_routes_builders_and_repairs_as_d0676_rules",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "repo-repair-role-dropped",
+      "file": "sdlc-studio/.config.yaml",
+      "old": "roles: {builder: medium, repair: medium}",
+      "new": "roles: {builder: medium}",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_routing_role_tiers.py::RoutingRoleTiersTests::test_this_repository_routes_builders_and_repairs_as_d0676_rules",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

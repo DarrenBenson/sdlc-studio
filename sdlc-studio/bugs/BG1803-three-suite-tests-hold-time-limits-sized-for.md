@@ -1,6 +1,6 @@
 # BG1803: Three suite tests hold time limits sized for an idle machine, so a loaded gate host turns the push gate red
 
-> **Status:** Open
+> **Status:** Fixed
 > **Severity:** Medium
 > **Points:** 3
 > **Affects:** .claude/skills/sdlc-studio/scripts/tests/test_verify_lane_workers.py, .claude/skills/sdlc-studio/scripts/tests/test_cli_grammar.py, tools/tests/test_lean_release_notes.py, changelog.d/BG1803.md
@@ -25,10 +25,13 @@ Make each test's limit independent of load while keeping its mutant caught. Give
 
 - [ ] **AC1** The verify-lane pool test proves the others ran while the slow probe did, and that the slow probe's overrun still reads red, by marker order rather than by wall-clock seconds, and still fails with its named mutants
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_verify_lane_workers.py::VerifyLaneWorkersTests::test_a_timeout_on_the_pool_still_reads_red
+  - **Verified:** yes (2026-12-02)
 - [ ] **AC2** The `cli_grammar` boundary pair's subprocess limit is a hang guard that holds with the machine under heavy load
   - **Verify:** shell SDLC_STUDIO_BOUNDARY_SUITE=1 python3 -m pytest -q .claude/skills/sdlc-studio/scripts/tests/test_cli_grammar.py::RealTreeMarkerTests::test_the_control_is_green_in_either_fragment_state .claude/skills/sdlc-studio/scripts/tests/test_cli_grammar.py::RealTreeMarkerTests::test_the_control_holds_with_no_fragment_directory
+  - **Verified:** yes (2026-12-02)
 - [ ] **AC3** The frozen-notes test's inner run has a hang guard that holds with the machine under heavy load, and still fails when filing a finding reddens a tools test
   - **Verify:** pytest tools/tests/test_lean_release_notes.py::FrozenNotesTests::test_filing_a_finding_reddens_no_test
+  - **Verified:** yes (2026-12-02)
 
 ## Revision History
 
