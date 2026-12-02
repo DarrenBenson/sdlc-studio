@@ -31,10 +31,27 @@ gate = loader.load_script("gate")
 GATE = Path(__file__).resolve().parent.parent / "gate.py"
 
 #: A verifier that logs its start and end around a sleep, then exits with the code it is given.
-PROBE = '''import sys, time
+PROBE = '''import os, sys, time
 name, sleep, code = sys.argv[1], float(sys.argv[2]), int(sys.argv[3])
+waits = sys.argv[4:]
 with open("ran.log", "a", encoding="utf-8") as fh:
     fh.write(f"{name} start {time.time()}\\n")
+if waits:
+    # Rendezvous: park until every named probe's line (`x` is its end, `x@start` its start) is
+    # in the log, then leave a marker.
+    # The bound is a hang guard only; the lane's own ceiling is what ends a parked probe.
+    # A parked probe whose shell the lane killed at its ceiling ends too, so it never releases late.
+    guard, parent = time.monotonic() + 120, os.getppid()
+    while time.monotonic() < guard and os.getppid() == parent:
+        with open("ran.log", encoding="utf-8") as fh:
+            seen = {ln.split()[0] if ln.split()[1] == "end" else ln.split()[0] + "@start"
+                    for ln in fh}
+        if set(waits) <= seen:
+            open("released", "w").close()
+            break
+        time.sleep(0.05)
+    if os.getppid() != parent:
+        sys.exit(1)
 time.sleep(sleep)
 with open("ran.log", "a", encoding="utf-8") as fh:
     fh.write(f"{name} end {time.time()}\\n")
@@ -78,9 +95,10 @@ PYTEST_INI = ("[pytest]\naddopts = -p no:cacheprovider\nmarkers =\n"
               "    serial_only: runs in the serial phase\n")
 
 
-def probe(name: str, sleep: float, code: int = 0) -> str:
-    """The Verify line that runs the probe."""
-    return f'shell "{sys.executable}" probe.py {name} {sleep} {code}'
+def probe(name: str, sleep: float, code: int = 0, *waits: str) -> str:
+    """The Verify line that runs the probe, parked first on each entry of `waits` (a probe name
+    for its end, `name@start` for its start) appearing in the log."""
+    return f'shell "{sys.executable}" probe.py {name} {sleep} {code} {" ".join(waits)}'.rstrip()
 
 
 def _workspace(root: Path, stories: list[tuple]) -> None:
@@ -98,6 +116,17 @@ def _workspace(root: Path, stories: list[tuple]) -> None:
         if verify:
             body += f"- **Verify:** {verify}\n"
         (folder / f"US{9100 + i}-s.md").write_text(body, encoding="utf-8")
+
+
+#: The lane ceiling the overrun test gives its slow probe: a hang guard, never a speed check.
+_CEILING = 10
+
+
+def _workspace_probe_no_wait(root: Path) -> None:
+    """Rewrite story US9101's Verify line so the slow probe hangs without parking, for the
+    serial comparison (parked first with one worker, it would wait on probes that cannot run)."""
+    path = root / "sdlc-studio" / "stories" / "US9101-s.md"
+    path.write_text(path.read_text(encoding="utf-8").replace(" f0 f1 f2", ""), encoding="utf-8")
 
 
 def _intervals(root: Path) -> dict[str, list[tuple[float, float]]]:
@@ -191,20 +220,31 @@ class VerifyLaneWorkersTests(unittest.TestCase):
     def test_a_timeout_on_the_pool_still_reads_red(self) -> None:
         """AC2. MUTANTS: the worker catching the slow story's overrun and dropping its report
         (the lane reads green); the red stories re-run alone after the pool, keeping the second
-        verdict (the slow probe starts twice). A 6 s probe under a 2 s ceiling, three 0.3 s
-        probes beside it; the same workspace with one worker is the serial run compared."""
-        _workspace(self.root, [("Done", probe("slow", 6), "")]
-                   + [("Done", probe(f"f{i}", 0.3), "") for i in range(3)])
-        pooled = _lane(self.root, "3", timeout=2)
+        verdict (the slow probe starts twice). Proved by order, not
+        seconds: each quick probe parks until the slow probe's start line is in the log, and the
+        slow probe parks until the three quick probes' end lines are, then leaves a `released` marker and hangs past the ceiling. `released` therefore means
+        the others ran while it was open, and the lane's red verdict is its ceiling's overrun.
+        The ceiling bounds a hung probe only; the quick probes need no time at all. The same
+        workspace with one worker is the serial run compared (its slow probe never waits, and the quick probes' parking is
+        harmless: the slow one has started before any of them runs)."""
+        quick = [f"f{i}" for i in range(3)]
+        _workspace(self.root, [("Done", probe("slow", 60, 0, *quick), "")]
+                   + [("Done", probe(n, 0, 0, "slow@start"), "") for n in quick])
+        pooled = _lane(self.root, "3", timeout=_CEILING)
         runs = _intervals(self.root)
+        log = (self.root / "ran.log").read_text(encoding="utf-8").splitlines()
+        released = (self.root / "released").is_file()
         (self.root / "ran.log").unlink()
-        serial = _lane(self.root, "1", timeout=2)
+        (self.root / "released").unlink(missing_ok=True)
+        _workspace_probe_no_wait(self.root)
+        serial = _lane(self.root, "1", timeout=_CEILING)
         self.assertEqual(1, pooled["count"], pooled["detail"])
         self.assertIn("[ids: US9101::AC1]", pooled["detail"])
         self.assertEqual(1, len(runs["slow"]), f"the slow verifier ran once: {runs}")
-        self.assertTrue(any(r[0][0] < runs["slow"][0][0] + 2
-                            for name, r in runs.items() if name != "slow"),
-                        f"the others ran while the slow one did: {runs}")
+        self.assertTrue(released, f"the others did not all end while the slow one was open: {log}")
+        slow_start = log.index(next(ln for ln in log if ln.startswith("slow start")))
+        self.assertTrue(all(any(ln.startswith(f"{n} end") for ln in log[slow_start:])
+                            for n in quick), f"the others ended before the slow start: {log}")
         self.assertEqual(1, len(_intervals(self.root)["slow"]))
         self.assertEqual((serial["count"], re.findall(r"\[ids: [^]]*\]", serial["detail"])),
                          (pooled["count"], re.findall(r"\[ids: [^]]*\]", pooled["detail"])))

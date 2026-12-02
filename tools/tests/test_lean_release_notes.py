@@ -64,6 +64,10 @@ def _copy_repository(dest: Path) -> None:
         shutil.copy2(src, dest / rel, follow_symlinks=False)
 
 
+#: The limit on the inner tools run: a hang guard, sized far beyond any loaded host's time.
+HANG_GUARD = 1800
+
+
 def _hook_lines(stderr: str) -> list[str]:
     return [ln for ln in stderr.splitlines() if ln.startswith("pre-push:")]
 
@@ -73,7 +77,9 @@ class FrozenNotesTests(unittest.TestCase):
     def test_filing_a_finding_reddens_no_test(self) -> None:
         """AC1. MUTANTS: (1) restore `ReleaseNotesClaimTests`; (2) restore the byte-identity case
         of `KnownIssuesPageTests`; (3) a new module asserting `ki.main(["check"]) == 0`, a live
-        comparison naming neither published path."""
+        comparison naming neither published path.
+        The inner run's `HANG_GUARD` (30 minutes) ends a hung run and is never a speed check, so
+        a gate host under heavy load still passes; only a red inner run fails the test."""
         own = Path(__file__).name
         readers = sorted(p.stem for p in (REPO / "tools" / "tests").glob("test_*.py")
                          if p.name != own
@@ -90,7 +96,7 @@ class FrozenNotesTests(unittest.TestCase):
                           "the extra finding is invisible to the generator, so it proves nothing")
             r = subprocess.run([sys.executable, "-B", "-m", "unittest", "-q", *readers],
                                cwd=copy / "tools" / "tests", capture_output=True, text=True,
-                               timeout=600, check=False,
+                               timeout=HANG_GUARD, check=False,
                                env={**_env(), "PYTHONDONTWRITEBYTECODE": "1"})
             self.assertEqual(0, r.returncode,
                              f"filing {new} turned the tools suite red ({readers}):\n"

@@ -440,6 +440,10 @@ _OPEN_WORK_SEED: dict[str, str] = {
 }
 _SEEDED_IDS = ("EP9101", "EP9102", "US9101")
 
+#: The limit on each verb subprocess: a hang guard, sized so a host at load 28 never trips it (the
+#: 83 s control sat close to its old 120 s limit on 2026-12-02). A hung verb still ends.
+HANG_GUARD = 1200
+
 
 def _seed_open_work(root: Path) -> None:
     for rel, text in _OPEN_WORK_SEED.items():
@@ -472,7 +476,7 @@ class RootIsReadNotJustParsed(unittest.TestCase):
     def _run(self, script: str, argv, root) -> str:
         proc = subprocess.run(
             [sys.executable, "-B", str(DIR / script), "--root", str(root), *argv],
-            capture_output=True, text=True, cwd=str(self.REPO), timeout=120)
+            capture_output=True, text=True, cwd=str(self.REPO), timeout=HANG_GUARD)
         return (proc.stdout or "") + (proc.stderr or "")
 
     def test_the_root_grammar_debt_set_is_empty(self) -> None:
@@ -493,7 +497,7 @@ class RootIsReadNotJustParsed(unittest.TestCase):
                 with self.subTest(argv=" ".join(argv)):
                     proc = subprocess.run(
                         [sys.executable, "-B", str(DIR / "changelog.py"), *argv],
-                        capture_output=True, text=True, cwd=str(self.REPO), timeout=120)
+                        capture_output=True, text=True, cwd=str(self.REPO), timeout=HANG_GUARD)
                     self.assertEqual(0, proc.returncode,
                                      f"{argv}: {proc.stderr.strip() or proc.stdout.strip()}")
                     self.assertIn("no stray fragments", proc.stdout,
@@ -806,7 +810,8 @@ class RealTreeMarkerTests(unittest.TestCase):
                    "go, which a release cut exercises at the boundary this runs at")
     def test_the_control_is_green_in_either_fragment_state(self) -> None:
         """AC4. MUTANT: put `changelog.py check` back in the inventory - it names a fragment only
-        while `changelog.d/` holds one, so the emptied state turns it red."""
+        while `changelog.d/` holds one, so the emptied state turns it red.
+        Each verb subprocess runs under `HANG_GUARD`, a hang guard and not a speed check."""
         self._control_in_fragment_states(("emptied", "one minted fragment"))
 
     @boundary_only("it copies the repository and runs the 83s control over it once. What defers "
@@ -819,7 +824,8 @@ class RealTreeMarkerTests(unittest.TestCase):
         the empty directory never reaches. Only the copy loses the directory, never the working
         tree. MUTANTS: list `changelog.d/` with an unguarded `iterdir()` (FileNotFoundError, as
         CI raised on 0abe99f6); recreate the directory before the control runs, so the absent
-        state is never the one exercised."""
+        state is never the one exercised. Each verb subprocess runs under `HANG_GUARD`, a hang guard
+        and not a speed check."""
         self._control_in_fragment_states(("absent",))
 
     def test_the_seed_gives_every_open_work_verb_an_answer_on_a_closed_corpus(self) -> None:
