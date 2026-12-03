@@ -35,9 +35,11 @@ Every project running sprints with `sprint drive` or `sprint lane`: each item is
 - [ ] `sprint drive step` lists no unit of an earlier closed run as awaiting a verdict
 - [ ] The review brief's verdict contract shows a BLOCKING item with its tag first, by example
 - [ ] `file_finding.py`'s shell-hazard check reads the acs and options fields
+- [ ] `sprint cost --anatomy` and the sprint report price every session of a run handed over under D0682, not only the newest session's transcripts
 
 ## Revision History
 
 | Date | Author | Change |
 | --- | --- | --- |
 | 2026-12-03 | sdlc-studio | Raised |
+| 2026-12-03 | Claude (orchestrator) | Added the meter criterion: at run thirty's close `sprint cost --anatomy` priced only the newest of the run's three sessions ($14.50 of $132.47) |
