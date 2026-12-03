@@ -49,6 +49,47 @@ pre-release as equal to its final release, so it never offers you the final. Lat
 a pre-release below its final, so this happens once. Then run `migrate --apply` again: it restamps
 `sdlc-studio/.version` with the version you now run.
 
+### From 6.5.1 to 6.6.0
+
+A project on 6.5.1 reinstalls, runs `migrate` (the dry run, which writes nothing) and then
+`migrate --apply`, which restamps `sdlc-studio/.version`. The rest of this list is what 6.6.0
+changes in your project's cost per point
+([the 6.6.0 release notes](release-notes-v6.6.0.md)).
+
+1. **A land is refused at most once per cause, with no setting.** `sprint lane brief` states the
+   self-check's claim-surface rules and the command the commit hook runs (CR0760); `sprint lane
+   land` names the self-check records it wrote rather than leaving a file deleted; and a land
+   waits for, or names, a push gate holding the gate host (US1369). A light re-review that
+   answers a full REJECT is counted against the REJECT its own commit records (US1370), so
+   `sprint drive step`'s paperwork commit passes the conformance lane.
+2. **A script that passes a mangled field now gets a refusal.** `file_finding.py` and `artifact.py
+   new` refuse a flag-passed `--title`, `--summary`, `--steps`, `--fix`, `--impact` or
+   `--recommendation` showing a completed shell substitution, where they warned and filed it.
+   Pass the text through `--fields-file` to file it verbatim. List flags such as `--ac` and
+   `--option` are not checked.
+3. **Spend is shown by role and model.** `sprint cost --anatomy` and the sprint report show each
+   role's tokens and dollars on each model, and name a model the price table does not list as
+   unpriced, with the priced total saying it excludes them.
+4. **Put builders and repairs on a cheaper tier if you want the saving.** `routing.roles` ships
+   empty, so every role inherits the session's model until you set it in
+   `sdlc-studio/.config.yaml`:
+
+   ```yaml
+   routing:
+     models: {medium: <your model id or alias>}
+     roles: {builder: medium, repair: medium}
+   ```
+
+   A reviewer tier below the builder's is refused unless `routing.roles.reviewer_below_builder`
+   names a decision recorded in `decisions.md`.
+5. **Match `routing.cache_minutes` to your builder's cache.** It ships at 5 for every role; if
+   you took 6.5.1's one-hour builder cache, set `routing.cache_minutes: {builder: 60, repair:
+   60}`, or a lane starts a fresh agent for a repair after five minutes while the cache is warm.
+6. **The orchestrator hands over past 150000 tokens of context.** Raise
+   `sprint.orchestrator_context_budget` to hand over later; `off` or a value that is not a
+   positive whole number reads as 150000 and does not turn it off. An orchestrator that cannot
+   restart passes `--cannot-restart WHY` to `sprint drive step`.
+
 ### From 6.5.0 to 6.5.1
 
 A project on 6.5.0 reinstalls, runs `migrate` (the dry run, which writes nothing) and then

@@ -1,9 +1,9 @@
 # Technical Requirements Document
 
 **Project:** SDLC Studio
-**Version:** 6.5.1
+**Version:** 6.6.0
 **Status:** Draft
-**Last Updated:** 2026-12-01
+**Last Updated:** 2026-12-03
 **PRD Reference:** [PRD](./prd.md)
 
 > Generated in **Generate mode** by reverse-engineering the skill's own source.
@@ -34,7 +34,7 @@ shared library, the data architecture (markdown artifacts plus JSON state, and t
 two id eras), the gate architecture, soft runtime dependencies, tool-neutral
 portability, and the architectural decisions (ADRs).
 
-Coverage: v6.5.1 as cut, plus the 6.6 work on `main` since. The document version
+Coverage: v6.6.0 as cut, plus the 6.7 work on `main` since. The document version
 tracks the product version; it is not itself a release artefact.
 
 Not covered: the per-command process flows (these live in the `reference-*.md`
@@ -1600,6 +1600,78 @@ with `subagentPromptCacheTtl` or `CLAUDE_CODE_SUBAGENT_PROMPT_CACHE_TTL`.
 - Negative: every builder write costs 1.6 times a five-minute one, and the key needs Claude Code
   2.1.248 or later and is ignored while a subscription draws on usage credits.
 
+### ADR-018: Builders and repairs run on a cheaper tier, named by role and tier, never by model id
+
+**Status:** Accepted (D0676, CR0761, 2026-12-01)
+
+**Context:** In RPT0048, builders and repairs were 61.9% of run twenty-nine's priced spend, all on
+the top model, at $5.70 a point against D0666's $3 target. The Sonnet tier costs half on every
+token type, so the same work on it falls to about $3.95 a point. The skill runs in several
+harnesses and does not always know a harness's models.
+
+**Alternatives considered:**
+
+- *Reviewers on the cheaper tier too.* Not taken: review strength is what catches regressions,
+  and D0666's guard rail watches regressions caught per 100 units.
+- *A model id in the shipped defaults.* Not taken: it breaks in a harness that does not know the
+  id, and goes stale with each release; a tier named in the project's own map picks up a newer
+  model with no change.
+- *Leave every agent on the session's model.* Not taken: it leaves the largest line of the spend
+  where it was.
+
+**Decision:** `routing.roles` maps the `builder`, `repair` and `reviewer` roles to a tier, which
+`routing.models` maps to the project's own model, whether or not `routing.enabled` is set. A role
+with no tier, or a tier the map lacks, inherits the session's model and `sprint lane brief` says
+so; `sprint plan` refuses an unknown role or tier, and a reviewer tier below the builder's unless
+`routing.roles.reviewer_below_builder` names a decision in `decisions.md`. The shipped default is
+empty. This repository routes builders and repairs to the `medium` tier mapped to the `sonnet`
+alias, with the reviewer inheriting; if regressions caught per 100 units fall below runs
+twenty-one to twenty-six, the change is rolled back.
+
+**Consequences:**
+
+- Positive: about 30% off the dollars per point on the same work, in any harness that can choose a
+  model, and a harness that cannot runs as before.
+- Negative: a project gets the saving only by mapping its own tiers, and a cheaper builder may
+  need more review rounds, which the guard rail measures.
+
+### ADR-019: A lane resumes an agent only while its cache is warm; the reviewer keeps five minutes
+
+**Status:** Accepted (D0677, CR0760, CR0761, 2026-12-01)
+
+**Context:** RPT0048 put five-minute cache writes at $80.82 of run twenty-nine, mostly from agents
+resumed after their cache had expired, and the orchestrator at 26.5% of the spend over 923 calls
+averaging 242k tokens of context. The operator ruled that v6.6's cost work is CR0760 and CR0761,
+that every cut works in any harness, and that docs units run at lower effort for one run to
+measure the effect.
+
+**Alternatives considered:**
+
+- *A one-hour cache for the reviewer.* Not taken: a round-two resume usually comes later than an
+  hour, and a one-hour write costs 1.6 times as much (ADR-017's reasoning stands).
+- *Name each harness's models in the skill.* Not taken: the skill must work with a model it does
+  not know, so it names roles and tiers and behaves as today where it cannot apply a cut.
+- *Change the shipped docs effort default now.* Not taken: it changes only if a measured run keeps
+  its review yield while its output cost falls, so run thirty alone sets it in this repository's
+  config.
+
+**Decision:** A lane logs each agent's finish time and resumes it only within
+`routing.cache_minutes` for its role (five minutes by default); past that, `sprint lane brief
+--repair` and `sprint drive step` start a fresh agent from the quoted refusal or REJECT, and the
+report counts resumes and fresh starts apart. Past `sprint.orchestrator_context_budget` (150000
+tokens by default) `sprint drive step` hands over to a fresh context at the next wave boundary,
+and a harness that cannot restart records the skip. A land is refused at most once per cause:
+the brief states what the land and commit gates will check. Every cut names roles and tiers, never
+a vendor's model id. The reviewer keeps the five-minute cache.
+
+**Consequences:**
+
+- Positive: no whole context rewritten for a cold resume, and the orchestrator's calls stop
+  averaging a context past its budget.
+- Negative: a fresh agent starts without the first one's working memory, so the handover must
+  carry the refusal or REJECT whole; a project that took the builder's one-hour cache must raise
+  `routing.cache_minutes` to match.
+
 ## 12. Open Technical Questions
 
 - [ ] **Q:** Should the markdown command flows get executable conformance tests, or
@@ -1705,6 +1777,7 @@ touches the component. The constraints below span components.
 | 2026-11-27 | 6.4.0 | The widened 6.5 (US1343): §10 and §13 no longer say tokens only warn, ADR-015 records the spend appetite (D0637), §6's committed records gain the release records and the solution review ledger, the `run-state.json` row names the spend axis and the decision behind each spend raise, and ADR-013's closing bullet names `sprint_report.py disclose` |
 | 2026-11-28 | 6.5.0 | US1330: the release cut. The Version field reads 6.5.0, and the Coverage line v6.5.0 as cut, plus the 6.6 work on `main` |
 | 2026-12-01 | 6.5.1 | US1360: the release cut. The Version field reads 6.5.1 and the Coverage line v6.5.1 as cut, plus the 6.6 work on `main`; ADR-016 records D0659 as amended by D0670 (RFC0070, CR0759): a review blocks only on a regression or a new defect, a `[gap]` is recorded as owed and moves the unit unless `review.gap_hold` is on, heavier review is opt-in, and a re-review judges the repair at the light tier; ADR-017 records D0663 (RFC0069): the builder definition keeps a one-hour prompt cache and the reviewer the five-minute default |
+| 2026-12-03 | 6.6.0 | US1375: the release cut. The Version field reads 6.6.0 and the Coverage line v6.6.0 as cut, plus the 6.7 work on `main`; ADR-018 records D0676 (CR0761): builders and repairs run on a cheaper tier named by role, never by model id; ADR-019 records D0677 (CR0760, CR0761): a lane resumes an agent only while its cache is warm, the orchestrator hands over past its context budget, and every cut works in any harness |
 
 ---
 

@@ -4,13 +4,13 @@ The defects SDLC Studio knows about and has chosen to ship. This page is the dis
 half of the release bar: a project that hides its open findings is asking to be trusted
 rather than read.
 
-## The bar v6.5 is held to
+## The bar v6.6 is held to
 
 **Fewer than 50 open bugs at the tag, and none at Medium or above.** The release waits for
 that target rather than for a date. A finding either reaches a terminal status or ships open at
 Low severity, listed below by id.
 
-**Low findings ship open, listed here by id, triaged to v6.6.** Each is a real
+**Low findings ship open, listed here by id, triaged to v6.7.** Each is a real
 defect with a reproduction and, in most cases, a proposed fix. None of them stops the
 lifecycle running. They are listed rather than closed, because closing a bug to make a
 release look clean is the practice this tool exists to prevent.
@@ -39,7 +39,7 @@ severity; it moved on 2026-08-11, because holding a release for findings that ar
 but not release-blocking had cost a month and was buying nothing a disclosure could not
 buy honestly.
 
-## Triaged to v6.6
+## Triaged to v6.7
 
 | Id | Severity | Finding |
 | --- | --- | --- |
@@ -92,8 +92,11 @@ buy honestly.
 | `BG1787` | Low | After a release cut folds the last fragment, the changelog.d directory leaves the tree and the fragment check passes every commit until a fragment... |
 | `BG1793` | Low | lib/lanes.py `_bounded` arms its watchdog only after Popen returns, so a lane process that dies between the two leaves the command it started running |
 | `BG1799` | Low | The weekly corpus-verify run reads US0031 AC3 and US0284 AC4 red because `test_gate.py`'s GateRealWrapperTests took 554 s in the batch, past the 45... |
+| `BG1805` | Low | US1372 review gaps: unpinned role-tier lines, brief wording, reference pages and plan crash on non-mapping routing |
+| `BG1807` | Low | US1373 review gaps: unpinned reject admission, builder finish writers and cache boundary, a double-counted repair brief, and a repair cache default... |
+| `BG1808` | Low | A fresh-start admission outlives the run that briefed it, and US1373's fresh-reviewer branches stay unpinned |
 
-49 findings: 0 Medium, 49 Low.
+52 findings: 0 Medium, 52 Low.
 
 ## Not carried
 

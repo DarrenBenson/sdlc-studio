@@ -478,16 +478,18 @@ class ReleaseCutTests(unittest.TestCase):
     def test_the_trd_records_adr_016_and_017(self) -> None:
         """AC3. Mutants: ADR-016 numbered out of turn or gone; its Status citing D0659 alone; a
         cited decision not accepted in the log; each part dropped; each phrase its Decision
-        owes dropped; ADR-017 citing another decision. Near miss that must pass: a later ADR-018
-        appended after ADR-017."""
+        owes dropped; ADR-017 citing another decision. Near miss that must pass: a later ADR
+        appended after the last one."""
         trd, decisions = _read(TRD), _read(DECISIONS)
         self.assertEqual([], adr_problems(trd, decisions))
         numbers = ADR_HEADING.findall(trd)
         self.assertEqual(numbers.index("015") + 1, numbers.index("016"))
         self.assertEqual(numbers.index("016") + 1, numbers.index("017"))
 
+        following = f"{int(numbers[-1]) + 1:03d}"
         later = trd.replace("## 12. Open Technical Questions",
-                            "### ADR-018: A later decision\n\n## 12. Open Technical Questions", 1)
+                            f"### ADR-{following}: A later decision\n\n"
+                            "## 12. Open Technical Questions", 1)
         self.assertEqual([], adr_problems(later, decisions))
         skipped = trd.replace("### ADR-016:", "### ADR-018:", 1)
         self.assertIn(f"the ADRs are numbered {ADR_HEADING.findall(skipped)}, not in turn",

@@ -1,8 +1,8 @@
 # Product Requirements Document
 
 **Project:** SDLC Studio
-**Version:** 6.5.1
-**Last Updated:** 2026-12-01
+**Version:** 6.6.0
+**Last Updated:** 2026-12-03
 **Status:** Generated (brownfield extraction; epics/stories validated and closed out 2026-07-09, commit 841471e)
 
 > Generated in **Generate mode** by reverse-engineering the skill's own source.
@@ -11,7 +11,7 @@
 > tests validate the spec against the implementation. Confidence markers and
 > status values are defined at the foot of this document.
 >
-> **Coverage:** v6.5.1 as cut, plus the 6.6 work on `main` since. The v6 line
+> **Coverage:** v6.6.0 as cut, plus the 6.7 work on `main` since. The v6 line
 > covers the refusal gates (the breakdown gate, the executable-criteria gate on
 > Done, the vacuous-verifier refusal), one independent review per unit and one
 > signature per run (`sprint sign`), the cost work that made the gate cheap enough
@@ -219,7 +219,7 @@ importing it.
 
 ## 3. Feature Inventory
 
-Baseline: v6.5.1 as cut, plus the 6.6 work on `main` (the skill is in production
+Baseline: v6.6.0 as cut, plus the 6.7 work on `main` (the skill is in production
 use); each row's Status column gives its feature's state. Confidence **[HIGH]**
 unless noted – extracted directly from source. The Epic column maps each feature to
 its owning epic (see `sdlc-studio/epics/`); a few rows delivered before the
@@ -886,6 +886,7 @@ none.
 | 2026-11-28 | 6.5.0 | Release cut (US1330): the Version field, the Coverage note and the Feature Inventory baseline read v6.5.0 as cut, plus the 6.6 work on `main` |
 | 2026-11-30 | 6.5.0 | Evidence annex and committed run record (US1359): the annex is at version 1.2, since the report of record gains the review yield section, what the run's review spend bought beside the dollars per point of the last five signed runs. |
 | 2026-12-01 | 6.5.1 | Release cut (US1360): the Version field, the Coverage note and the Feature Inventory baseline read v6.5.1 as cut, plus the 6.6 work on `main` |
+| 2026-12-03 | 6.6.0 | Release cut (US1375): the Version field, the Coverage note and the Feature Inventory baseline read v6.6.0 as cut, plus the 6.7 work on `main` |
 
 ---
 
