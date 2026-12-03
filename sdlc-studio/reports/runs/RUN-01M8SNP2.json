@@ -2326,6 +2326,11 @@
       "at": "2026-12-03T10:38:06Z",
       "outstanding": 0,
       "stages": []
+    },
+    {
+      "at": "2026-12-03T10:54:57Z",
+      "outstanding": 0,
+      "stages": []
     }
   ],
   "close_known_issues": [
@@ -2402,7 +2407,7 @@
           "BG1808"
         ]
       },
-      "recorded_at": "2026-12-03T10:40:20Z"
+      "recorded_at": "2026-12-03T10:57:09Z"
     }
   ],
   "close_goal_judgement": {
@@ -2411,7 +2416,7 @@
     "blocking": [],
     "caller_check": "4 unit(s) of 16 ship a mechanism with no named caller"
   },
-  "close_tree": "9fe6c1c49d69e11898698b57cbb275809d1c0a07",
+  "close_tree": "b3c2cc7fd90a1caf09eb208c596aa654c60ea7bb",
   "retro": "RETRO0163",
   "report_gate_clear": [
     "BG1801",
@@ -2431,7 +2436,7 @@
     "US1374",
     "US1375"
   ],
-  "verified_sha": "15f544de08491a3ea9dd91438d1b6d6e11f72aca",
+  "verified_sha": "f409851143a346f5747762038eac5602f5ceacd0",
   "ci_runs": {
     "source": "gh run list",
     "runs": [
@@ -2607,7 +2612,7 @@
     "skipped": 0
   },
   "report": "RPT0049",
-  "report_fingerprint": "536519a78e554adc",
+  "report_fingerprint": "3d3c338806b679b3",
   "report_window_end": "2026-12-03T10:46:00Z",
   "evidence_schema": "1.2"
 }

@@ -7,7 +7,7 @@ A sprint costs less per point in any harness, and its report shows where every t
 **Verdict: Judged partial** - Cost met: $2.60 a point over 51 points ($132.47), under D0666s $3 and 54% below run 29s $5.70, built on Sonnet with Opus review. Report part partial: spend by role and model and unpriced tokens now show per session (US1371), but sprint cost prices only the newest session, so a run handed over under D0682 needed pricing session by session (CR0762).
 
 > **Run:** 2026-12-01T20:47:38Z to 2026-12-03T10:46:00Z (38.0h)
-> **Verified on:** 15f544de08491a3ea9dd91438d1b6d6e11f72aca   **Fingerprint:** 536519a78e554adc
+> **Verified on:** f409851143a346f5747762038eac5602f5ceacd0   **Fingerprint:** 3d3c338806b679b3
 
 ## Estimates
 
@@ -188,7 +188,7 @@ wrote no cache reads not available, never 0.
 | Key | This run | Mapping | Elite band | Derived from |
 | --- | --- | --- | --- | --- |
 | Deployment frequency | 3 | a push to main IS the deployment in this trunk-based repository: there is no separate deploy step, and CI on that commit is what decides whether the change stood up | on demand | forge runs 47072205716/46932825066/46748113993 - 3 push-triggered run(s) on main in the run window |
-| Lead time for changes | 34h 51m | the span from the run's first commit on main to its last - per-commit lead time is not derived, because the work is committed locally and pushed in batches | under a day | git history - first to last of 63 commit(s) |
+| Lead time for changes | 35h 18m | the span from the run's first commit on main to its last - per-commit lead time is not derived, because the work is committed locally and pushed in batches | under a day | git history - first to last of 64 commit(s) |
 | Change failure rate | 33% | a push to main IS the deployment in this trunk-based repository: there is no separate deploy step, and CI on that commit is what decides whether the change stood up; the rate is the share of push-triggered CI runs on main that concluded failure or timed out - a cancelled or skipped run is not a failed deployment | 0-15% | forge runs 47072205716/46932825066/46748113993 - 3 deployment(s); 1 failed on d48a4a0bf48912a6af98063f74ee8607e8fde60d |
 | Time to restore | 15h 22m | per red streak on main, in creation order, the span from its first failure's conclusion to the conclusion of the first push-triggered run created after it that concluded success, floored at zero; the median over the window's restored streaks, or not restored while the window's last streak is still red | under an hour | forge runs 46932825066/47072205716 - each red streak on main restored by the first push-triggered run created after its first failure that concluded success |
 

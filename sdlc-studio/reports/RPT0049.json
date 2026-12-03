@@ -4,7 +4,7 @@
   "report_id": "RPT0049",
   "run_id": "RUN-01M8SNP2",
   "retro_id": "RETRO0163",
-  "generated_at": "2026-12-03T10:46:00Z",
+  "generated_at": "2026-12-03T11:02:48Z",
   "window_end": "2026-12-03T10:46:00Z",
   "signature": null,
   "sections": [
@@ -49,7 +49,7 @@
         },
         "verified_sha": {
           "key": "verified_sha",
-          "value": "15f544de08491a3ea9dd91438d1b6d6e11f72aca",
+          "value": "f409851143a346f5747762038eac5602f5ceacd0",
           "source": "sdlc-studio/reports/runs/RUN-01M8SNP2.json"
         }
       },
@@ -2511,7 +2511,7 @@
           },
           "dora_value": {
             "key": "dora_value",
-            "value": "34h 51m",
+            "value": "35h 18m",
             "source": "git log"
           },
           "dora_mapping": {
@@ -2526,7 +2526,7 @@
           },
           "dora_source": {
             "key": "dora_source",
-            "value": "git history - first to last of 63 commit(s)",
+            "value": "git history - first to last of 64 commit(s)",
             "source": "git log"
           }
         },
@@ -3959,6 +3959,7 @@
       "not_measured": null
     }
   ],
+  "findings_window_end": "2026-12-03T11:02:48Z",
   "record_paths": "portable",
   "token_ratio": "every-delivered-unit-delegated",
   "restore_pairing": "next-success-after-failure",
@@ -4418,5 +4419,5 @@
   "usd_prices": "per-model-prices-and-delegated-dollars",
   "cost_forecast": "forecast-actual-ratio",
   "dispatch_effort": "per-role-from-plan",
-  "fingerprint": "536519a78e554adc"
+  "fingerprint": "3d3c338806b679b3"
 }
