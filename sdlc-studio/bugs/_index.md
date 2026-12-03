@@ -1,19 +1,19 @@
 # Bug Index
 
-**Last Updated:** 2026-12-02
+**Last Updated:** 2026-12-03
 
 ## Summary
 
 | Status | Count |
 | --- | --- |
-| Open | 50 |
+| Open | 51 |
 | In Progress | 0 |
 | Fixed | 1285 |
 | Verified | 0 |
 | Closed | 88 |
 | Won't Fix | 325 |
 | Superseded | 58 |
-| **Total** | **1806** |
+| **Total** | **1807** |
 
 ## All Bugs
 
@@ -882,6 +882,7 @@
 | [BG1804](BG1804-two-shipped-pages-claim-or-name-more-than.md) | Two shipped pages claim or name more than the release ships: the prose-flag refusal and the gate host's busy marker | Fixed | Medium | 2026-12-02 | 2026-12-02 |
 | [BG1805](BG1805-us1372-review-gaps-unpinned-role-tier-lines-brief.md) | US1372 review gaps: unpinned role-tier lines, brief wording, reference pages and plan crash on non-mapping routing | Open | Low | 2026-12-02 | 2026-12-02 |
 | [BG1806](BG1806-bg1802-did-not-converge-in-review-round-2.md) | BG1802 did not converge in review: round 2 REJECT findings | Won't Fix | Low | 2026-12-02 | 2026-12-02 |
+| [BG1807](BG1807-us1373-review-gaps-unpinned-reject-admission-builder-finish.md) | US1373 review gaps: unpinned reject admission, builder finish writers and cache boundary, a double-counted repair brief, and a repair cache default shorter than the builder card's | Open | Low | 2026-12-03 | 2026-12-03 |
 
 ## Archived Releases
 
