@@ -1183,12 +1183,14 @@ def fresh_admits(repo_root: Path | str, rejected: dict, reviewer: str | None,
     briefed past its predecessor's cache lifetime (US1373): the lane's log
     (`lanes.fresh_reviewer_for`) holds a fresh start for this unit naming that very REJECT (its
     reviewer and date), `reviewer` stands in the seat of the one who rejected, read by
-    `verdict_seat` on both sides, and `reviewer` is not the unit's author. A REJECT the log
-    names no fresh start for, a reviewer of another seat, and the author are not admitted, so
-    the same-reviewer rule holds as it did."""
+    `verdict_seat` on both sides, and `reviewer` is not the unit's author, whether the APPROVE
+    row or the REJECT row names it. A REJECT the log names no fresh start for (within this run),
+    a reviewer of another seat, and the author are not admitted, so the same-reviewer rule holds
+    as it did."""
     if not reviewer or not str(rejected.get("unit") or "").strip():
         return False
-    if author and not independence(reviewer, author)[0]:
+    if any(who and not independence(reviewer, who)[0]
+           for who in (author, str(rejected.get("author") or ""))):
         return False
     if verdict_seat(repo_root, reviewer) != verdict_seat(repo_root,
                                                          str(rejected.get("reviewer") or "")):

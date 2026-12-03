@@ -304,8 +304,9 @@ routing:
                           #  unless this names a decision id recorded in decisions.md
   cache_minutes:          # minutes an agent's prompt cache is likely warm, per role. A lane
     builder: 5            #  resumes an agent finished within it and past it starts a fresh
-    repair: 5             #  agent from a short handover. 60 where the harness keeps an hour.
-    reviewer: 5           #  An unrecorded finish time resumes and says its warmth is unknown
+    repair: 60            #  agent from a short handover. repair resumes the builder, whose
+    reviewer: 5           #  card keeps an hour (cacheTtl: 1h). An unrecorded finish time
+                          #  resumes and says its warmth is unknown
   floor:                  # minimum tier per unit kind (bands below are lifted)
     bug: small            # a bug fix is never routed tiny (repro judgement)
     security: medium      # applied when the churn-weighted risk band is high

@@ -2,7 +2,7 @@
 
 A cold resume rewrites the agent's whole context (CR0761). `sprint lane brief --repair` and
 `sprint drive step` now read the finish time of the unit's last agent against the role's cache
-lifetime (`routing.cache_minutes`, five minutes by default): within it they say to resume, past
+lifetime (`routing.cache_minutes`, five minutes by default, an hour for a repair): within it they say to resume, past
 it they say to start a fresh agent and print the handover, and with no finish time recorded they
 resume as before and say the cache's warmth is unknown. A fresh reviewer of the seat that
 rejected answers its REJECT, and the report counts resumes and fresh starts apart.
@@ -129,8 +129,8 @@ class ResumeCacheWarmTests(unittest.TestCase):
 
     def test_within_the_cache_lifetime_the_lane_resumes_the_agent(self) -> None:
         """AC2. MUTANT: a change that starts a fresh agent whatever the time, which loses the
-        warm cache. The control: the same finish time, two hours back, against the default
-        five minutes is told to start fresh."""
+        warm cache. The control: the same finish time, two hours back, past the default
+        hour is told to start fresh."""
         lanes = _live("lib.lanes")
         root = self._rejected()
         lanes.record_agent(root, UNIT, "builder", "finish", at=_ago(1))
@@ -139,7 +139,7 @@ class ResumeCacheWarmTests(unittest.TestCase):
         said = self._lines(out)
         self.assertEqual(1, len(said), out)
         self.assertIn(f"resume the builder that built {UNIT}", said[0])
-        self.assertIn("within the 5-minute cache lifetime", said[0])
+        self.assertIn("within the 60-minute cache lifetime", said[0])
         self.assertNotIn("FRESH", said[0])
         self.assertEqual({"resumed": 1, "fresh": 0},
                          lanes.agent_counts(root, _live("lib.run_state").read(root)["run_id"]))
@@ -302,6 +302,201 @@ class ResumeCacheWarmTests(unittest.TestCase):
         self.assertEqual(0, rc, out + err)
         self.assertIn("UNKNOWN", self._lines(out)[0])
         self.assertNotIn("FRESH", out)
+
+
+    def _builder_finishes(self, root: Path) -> list[dict]:
+        lanes = _live("lib.lanes")
+        return [r for r in lanes.read_agents(root)
+                if r["unit"] == UNIT and r["role"] == "builder" and r["event"] == "finish"]
+
+    def test_a_lane_return_logs_the_builders_finish_time(self) -> None:
+        """AC1 (the `lane return` finish writer). MUTANT: the `record_agent` call after
+        `sprint.py lane return` removed. The control: a unit the command was not run for logs
+        no finish."""
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        root = Path(tmp.name).resolve()
+        _project(root)
+        self.assertEqual([], self._builder_finishes(root))
+        done = _cli("sprint.py", root, "lane", "return", "--units", UNIT)
+        self.assertEqual(0, done.returncode, done.stdout + done.stderr)
+        [row] = self._builder_finishes(root)
+        self.assertEqual(_live("lib.run_state").read(root)["run_id"], row["run_id"])
+        self.assertTrue(row["at"].endswith("Z"), row)
+
+    def test_drive_logs_the_builders_finish_when_its_hand_back_lands(self) -> None:
+        """AC1 (the `drive._after_builder` finish writer), the landing itself stubbed to a clean
+        exit. MUTANT: the `record_agent` call in `_after_builder` removed. The control: the same
+        call with a worktree that hands in no self-check is refused and logs no finish."""
+        drive, lanes = _live("lib.drive"), _live("lib.lanes")
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        root = Path(tmp.name).resolve()
+        _project(root)
+        _write(root, f"{lanes.BRIEFS}/{UNIT}-qa.txt", "the review brief\n")
+        wt = root / "wt" / "agent-abc123"
+        _write(wt, f"{lanes.HAND_IN}/{UNIT}-claims.json", "[]\n")
+        state = _live("lib.run_state").read(root)
+        ok = subprocess.CompletedProcess([], 0, "", "")
+        with unittest.mock.patch.object(drive, "run_script", return_value=ok):
+            drive._after_builder(root, "abc123", wt, state, {})
+        [row] = self._builder_finishes(root)
+        self.assertEqual("builder", row["role"])
+        bare = root / "wt" / "agent-def456"
+        bare.mkdir(parents=True)
+        with unittest.mock.patch.object(drive, "run_script", return_value=ok):
+            with self.assertRaises(Exception):
+                drive._after_builder(root, "def456", bare, state, {})
+        self.assertEqual(1, len(self._builder_finishes(root)))
+
+    def test_the_cache_boundary_is_warm_at_exactly_the_lifetime_and_cold_one_second_past(self) -> None:
+        """AC1 (the `minutes <= limit` boundary of `lanes.cache_decision`), a clock handed in so
+        no test waits. MUTANT: `<=` becomes `<`. The control: a second past the lifetime is
+        cold, and a finish a second short of it is warm."""
+        lanes = _live("lib.lanes")
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        root = Path(tmp.name).resolve()
+        _project(root)
+        lanes.record_agent(root, UNIT, "builder", "finish", at="2030-01-01T00:00:00Z")
+
+        def state(seconds: int) -> str:
+            now = datetime(2030, 1, 1, tzinfo=timezone.utc) + timedelta(seconds=seconds)
+            return lanes.cache_decision(root, UNIT, "builder", "reviewer", now=now)["state"]
+
+        self.assertEqual(lanes.WARM, state(5 * 60))
+        self.assertEqual(lanes.WARM, state(5 * 60 - 1))
+        self.assertEqual(lanes.COLD, state(5 * 60 + 1))
+
+    def test_answered_reject_names_the_reject_a_fresh_seat_reviewer_answers(self) -> None:
+        """AC1 (the admission branch of `critic.answered_reject`, the reading `conformance`
+        takes), with the APPROVE recorded by `critic.py record`. MUTANT: the branch removed, so
+        the reviewer is matched by identity only. The control: the identity match, the REJECT's
+        own reviewer approving, names the same REJECT."""
+        critic = _live("critic")
+        root = self._rejected()
+        self._fresh_for_reject(root)
+        done = _record(root, "approve", f"qa-seat-{UNIT}-rb")
+        self.assertEqual(0, done.returncode, done.stdout + done.stderr)
+        approve = critic.verdict_for(root, UNIT)
+        self.assertEqual("qa-seat-" + UNIT + "-rb", approve["reviewer"])
+        previous = critic.answered_reject(root, UNIT, approve)
+        self.assertIsNotNone(previous)
+        self.assertEqual("qa-seat-ra", previous["reviewer"])
+        self.assertEqual("REJECT", previous["verdict"].upper())
+        same = self._rejected()
+        approved = _record(same, "approve", "qa-seat-ra")
+        self.assertEqual(0, approved.returncode, approved.stdout + approved.stderr)
+        again = critic.answered_reject(same, UNIT, critic.verdict_for(same, UNIT))
+        self.assertEqual("qa-seat-ra", again["reviewer"])
+
+    def test_two_repair_briefs_for_one_unit_count_one_start_in_the_report(self) -> None:
+        """AC2, through `sprint.py lane brief --repair` and `sprint.py report`. MUTANT: the
+        dedupe removed, so the second print logs a second start. The controls: a brief for a
+        cold builder counts one fresh start however often it is printed."""
+        root = self._rejected()
+        for _ in range(2):
+            rc, out, err = _repair_brief(root)
+            self.assertEqual(0, rc, out + err)
+            self.assertEqual(1, len(self._lines(out)), out)
+        _write(root, "sdlc-studio/retros/RETRO9100-t.md",
+               f"# RETRO-9100: a sprint\n\n> **Batch:** {UNIT}\n\n## Delivered\n- shipped\n\n"
+               "## What went well\n- good\n\n## What was hard / what stalled\n- hard\n\n"
+               "## Lessons\n- a real lesson worth keeping for next time\n\n"
+               "## Actions raised\n| Finding | Disposition |\n| --- | --- |\n"
+               "| something | declined: not ours |\n")
+        text = _cli("sprint.py", root, "report", "--id", "RETRO9100")
+        self.assertEqual(0, text.returncode, text.stdout + text.stderr)
+        self.assertIn("Agent starts: 1 resumed, 0 fresh", text.stdout)
+        second = _record(root, "reject", "qa-seat-ra")  # a later REJECT is a repair of its own
+        self.assertEqual(0, second.returncode, second.stdout + second.stderr)
+        _repair_brief(root)
+        run = _live("lib.run_state").read(root)["run_id"]
+        self.assertEqual({"resumed": 2, "fresh": 0}, _live("lib.lanes").agent_counts(root, run))
+        cold = self._rejected()
+        _live("lib.lanes").record_agent(cold, UNIT, "builder", "finish", at=_ago(500))
+        _repair_brief(cold)
+        _repair_brief(cold)
+        run = _live("lib.run_state").read(cold)["run_id"]
+        self.assertEqual({"resumed": 0, "fresh": 1}, _live("lib.lanes").agent_counts(cold, run))
+
+    def test_the_shipped_repair_cache_default_is_the_builder_cards_cache_lifetime(self) -> None:
+        """AC3. MUTANT: the shipped `routing.cache_minutes.repair` back to 5, which briefs a
+        builder finished 30 minutes ago fresh although its card keeps an hour. The control: the
+        reviewer, whose card keeps the five-minute default, is still five."""
+        card = (SCRIPTS.parent / "templates" / "agents" / "sdlc-builder.md").read_text(
+            encoding="utf-8")
+        ttl = next(ln.split(":", 1)[1].strip() for ln in card.splitlines()
+                   if ln.strip().startswith("cacheTtl:"))
+        self.assertEqual("1h", ttl)
+        lanes = _live("lib.lanes")
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        root = Path(tmp.name).resolve()
+        self.assertEqual(60.0, lanes.cache_minutes(root, "repair"))
+        self.assertEqual(5.0, lanes.cache_minutes(root, "reviewer"))
+        warm = self._rejected()
+        lanes.record_agent(warm, UNIT, "builder", "finish", at=_ago(30))
+        said = self._lines(_repair_brief(warm)[1])
+        self.assertEqual(1, len(said))
+        self.assertIn("within the 60-minute cache lifetime", said[0])
+
+
+    def _fresh_flow(self, reject_author: str = "eng-seat", approver: str = "qa-seat-US0101-rb",
+                    approve_author: str = "dev", **over) -> tuple:
+        """A qa REJECT by qa-seat-ra (its author as given), the lane's fresh line for it, then
+        the APPROVE of `approver` recorded by `critic.py record`: (root, the record's result)."""
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        root = Path(tmp.name).resolve()
+        _project(root)
+        first = _cli("critic.py", root, "record", "--unit", UNIT, "--verdict", "reject",
+                     "--reviewer", "qa-seat-ra", "--author", reject_author, "--issues",
+                     f"[new] {FINDING}")
+        self.assertEqual(0, first.returncode, first.stdout + first.stderr)
+        self._fresh_for_reject(root, **over)
+        return root, _cli("critic.py", root, "record", "--unit", UNIT, "--verdict", "approve",
+                          "--reviewer", approver, "--author", approve_author, "--issues", "none")
+
+    def test_a_fresh_start_admits_a_reviewer_only_within_the_run_that_briefed_it(self) -> None:
+        """AC1, through `critic.py record` and `transition.py -> Done`. MUTANT: the run id test
+        removed from `lanes.fresh_reviewer_for`, so a line written in a past run admits a later
+        run's reviewer. The control: the same line and approver in the run that wrote it answer
+        the REJECT and Done passes."""
+        run_state = _live("lib.run_state")
+        root = self._rejected()
+        self._fresh_for_reject(root)
+        run_state.close_run(root, "stopped")
+        run_state.open_run(root, batch=[UNIT], goal="g")
+        later = _record(root, "approve", f"qa-seat-{UNIT}-rb")
+        blocked = self._done(root)
+        self.assertNotEqual(0, blocked.returncode, later.stdout + blocked.stdout)
+        self.assertIn("unanswered delivery REJECT", blocked.stdout + blocked.stderr)
+        same = self._rejected()
+        self._fresh_for_reject(same)
+        self.assertEqual(0, _record(same, "approve", f"qa-seat-{UNIT}-rb").returncode)
+        self.assertEqual(0, self._done(same).returncode)
+
+    def test_fresh_admits_refuses_a_reviewer_the_reject_row_names_as_author(self) -> None:
+        """AC2. MUTANT: `fresh_admits` checks the APPROVE row's author only. The control: the
+        same flow with the REJECT's author someone else admits the approver."""
+        root, refused = self._fresh_flow(reject_author=f"qa-seat-{UNIT}-rb")
+        self.assertNotEqual(0, refused.returncode, refused.stdout)
+        self.assertIn("must be recorded by qa-seat-ra", refused.stdout + refused.stderr)
+        self.assertNotEqual(0, self._done(root).returncode)
+        _root, fine = self._fresh_flow(reject_author="dev")
+        self.assertEqual(0, fine.returncode, fine.stdout + fine.stderr)
+
+    def test_a_fresh_line_must_name_the_rejects_reviewer_and_date(self) -> None:
+        """AC3. MUTANTS: the `reject_reviewer` match in `lanes.fresh_reviewer_for` removed; its
+        `reject_date` match removed. Each line below names one wrong half beside the right
+        other; the control names both."""
+        for over in ({"reject_reviewer": "someone else"}, {"reject_date": "2020-01-01"}):
+            _root, refused = self._fresh_flow(**over)
+            self.assertNotEqual(0, refused.returncode, over)
+            self.assertIn("must be recorded by qa-seat-ra", refused.stdout + refused.stderr)
+        _root, fine = self._fresh_flow()
+        self.assertEqual(0, fine.returncode, fine.stdout + fine.stderr)
 
 
 if __name__ == "__main__":

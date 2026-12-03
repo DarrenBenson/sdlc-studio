@@ -1496,7 +1496,8 @@ def _enrich_routing(root: Path, out: list[dict]) -> None:
     to no routing fields - routing must never break planning."""
     try:
         import route  # sibling - deferred so a broken estimator can't break import
-        routing = config.get(root, "routing", None) or {}
+        routing = config.get(root, "routing", None)
+        routing = routing if isinstance(routing, dict) else {}  # a non-mapping routes nothing
     except Exception:  # noqa: BLE001
         return
     enabled = bool(routing.get("enabled"))
@@ -3473,14 +3474,11 @@ def _tier_brief_line(brief: dict) -> str:
     the builder, or the repair when the brief answers one, and the reviewer. A project that
     declares no model for a role is never told one: the line names no id it did not declare."""
     setting = brief.get("role_tiers")
-    if setting is None and "role_tiers" in brief:
+    if setting is None:  # the dispatch stamps None for a setting `sprint plan` refuses
         return ("Model tier: routing.roles is not valid and `sprint plan` refuses it - spawn "
                 "every role on the session's own model until it is fixed.")
     roles = ("repair" if brief.get("repair") else "builder", "reviewer")
-    if not setting:
-        return (f"Model tier: routing.roles is not set - the {' and '.join(roles)} inherit "
-                f"the session's model.")
-    parts, inherit = [], []
+    parts, unmapped, inherit = [], [], []
     for role in roles:
         row = setting["roles"][role]
         if row["model"]:
@@ -3488,9 +3486,10 @@ def _tier_brief_line(brief: dict) -> str:
         else:
             inherit.append(role)
             if row["tier"]:
-                parts.append(f"the {role} is mapped to the {row['tier']} tier but "
-                             f"routing.models declares no model for it")
+                unmapped.append(f"the {role} is mapped to the {row['tier']} tier but "
+                                f"routing.models declares no model for it")
     text = "Model tier: spawn " + (", ".join(parts) if parts else "no role on a mapped tier")
+    text += "".join(f"; {note}" for note in unmapped)
     if inherit:
         text += (f"; the {' and '.join(inherit)} inherit{'s' if len(inherit) == 1 else ''} "
                  f"the session's model")
@@ -3636,8 +3635,21 @@ def _lane_agent_choice(root: Path | str, unit: str) -> dict:
     from lib import lanes  # noqa: PLC0415 - only a repair brief needs it
     decision = lanes.cache_decision(root, unit, "builder", "repair")
     cold = decision["state"] == lanes.COLD
-    lanes.record_agent(root, unit, "repair", "fresh" if cold else "resume",
-                       state=decision["state"])
+    # One start per repair, not per brief print: the repair is named by the REJECT or the refused
+    # landing it answers, and a brief printed again for it logs nothing more.
+    scope = lane_repair_scope(root, unit) or {}
+    reject, refusal = scope.get("reject") or {}, scope.get("refusal") or {}
+    import critic  # noqa: PLC0415 - deferred sibling, as elsewhere in this module
+    uid = sdlc_md.norm_id(unit)
+    held = sum(sdlc_md.norm_id(str(r.get("unit") or "")) == uid for r in critic.read_verdicts(root))
+    answers = (f"{reject.get('source')}|{reject.get('reviewer')}|{reject.get('date')}|"
+               f"{refusal.get('landing')}|{held}")  # the ledger's row count tells two REJECTs apart
+    run_id = (run_state.read(Path(root)) or {}).get("run_id")
+    if not any(r["unit"] == uid and r.get("role") == "repair" and r.get("run_id") == run_id
+               and r.get("repair_answers") == answers and r["event"] in ("resume", "fresh")
+               for r in lanes.read_agents(root)):
+        lanes.record_agent(root, unit, "repair", "fresh" if cold else "resume",
+                           state=decision["state"], repair_answers=answers)
     return {"state": decision["state"],
             "line": lanes.resume_line(decision, f"the builder that built {unit}")}
 

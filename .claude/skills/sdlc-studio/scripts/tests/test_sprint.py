@@ -18909,5 +18909,118 @@ class UnspecifiedCriterionNamedAtPlanTests(unittest.TestCase):
             self.assertNotIn("no Verify line", err)
 
 
+class Bg1805RoleTierTests(unittest.TestCase):
+    """BG1805: `sprint plan` survives a non-mapping `routing`, the role-tier brief lines are
+    pinned, and three pages say what the code does."""
+
+    SKILL = SCRIPT.parent.parent
+
+    @staticmethod
+    def _base():
+        import test_effort_setting as base
+        return base
+
+    def _tier_line(self, config: str, repair: bool = False) -> str:
+        base = self._base()
+        with tempfile.TemporaryDirectory() as d:
+            root = base._project(d, config)
+            if repair:
+                sprint = base._live("sprint")
+                base.run_state.open_run(root, batch=[base.UID], goal="g")
+                [rec] = sprint.lane_dispatch(root, [base.UID], "engineering")["briefs"]
+                rec["repair"] = {"unit": base.UID, "refusal": None, "reject": None}
+                text = sprint.lane_brief_text(rec)
+            else:
+                text = base._brief(root)
+        [line] = [ln for ln in text.splitlines() if ln.startswith("Model tier:")]
+        return line
+
+    @unittest.skipUnless(importlib.util.find_spec("yaml"), "config is read through PyYAML")
+    def test_plan_prints_its_plan_when_routing_is_a_truthy_non_mapping(self) -> None:
+        """AC1. MUTANT: `_enrich_routing` reads `routing.get` on the raw value again."""
+        base = self._base()
+        for cfg in ("routing: on\n", "routing: [a, b]\n", "routing: 7\n"):
+            with tempfile.TemporaryDirectory() as d:
+                rc, out, err = base._plan(base._project(d, cfg))
+                self.assertEqual(0, rc, err)
+                row = base._row(out)
+                self.assertEqual("US0101", row["id"])
+                self.assertNotIn("tier", row)
+        with tempfile.TemporaryDirectory() as d:  # control: a mapping still routes
+            rc, out, _err = base._plan(base._project(d, "routing:\n  enabled: true\n"))
+            self.assertEqual(0, rc)
+            self.assertIn("tier", base._row(out))
+
+    @unittest.skipUnless(importlib.util.find_spec("yaml"), "config is read through PyYAML")
+    def test_a_tier_with_no_model_is_briefed_as_a_sentence_naming_the_tier(self) -> None:
+        """AC2. MUTANT: the old fragment, `spawn the builder is mapped to ...`, restored."""
+        cfg = "routing:\n  models: {large: big-1}\n  roles: {builder: medium, reviewer: large}\n"
+        line = self._tier_line(cfg)
+        self.assertIn("Model tier: spawn the reviewer on the large tier (model big-1); the builder "
+                      "is mapped to the medium tier but routing.models declares no model for it; "
+                      "the builder inherits the session's model (routing.roles)", line)
+        self.assertNotIn("spawn the builder is mapped", line)
+        line = self._tier_line("routing:\n  roles: {repair: small}\n", repair=True)
+        self.assertIn("Model tier: spawn no role on a mapped tier; the repair is mapped to the "
+                      "small tier but routing.models declares no model for it; the repair and "
+                      "reviewer inherit the session's model", line)
+
+    @unittest.skipUnless(importlib.util.find_spec("yaml"), "config is read through PyYAML")
+    def test_an_invalid_routing_roles_is_briefed_as_refused_and_a_tier_is_case_folded(self) -> None:
+        """AC2. MUTANTS: the invalid-roles branch removed; `.strip().lower()` removed from the
+        tier read in `role_tiers`."""
+        line = self._tier_line("routing:\n  roles: on\n")
+        self.assertIn("routing.roles is not valid and `sprint plan` refuses it - spawn every role "
+                      "on the session's own model", line)
+        line = self._tier_line("routing:\n  models: {medium: acme-mid-7}\n"
+                               "  roles: {builder: ' Medium '}\n")  # control: valid, folded
+        self.assertIn("the builder on the medium tier (model acme-mid-7)", line)
+        self.assertNotIn("not valid", line)
+
+    @unittest.skipUnless(importlib.util.find_spec("yaml"), "config is read through PyYAML")
+    def test_the_unset_roles_brief_is_reached_through_lane_brief_with_no_dead_branch(self) -> None:
+        """AC3: with `routing.roles` unset the CLI brief takes the shared path, and the
+        unreachable `is not set` branch is gone. MUTANT: the branch restored."""
+        line = self._tier_line("")
+        self.assertIn("Model tier: spawn no role on a mapped tier; the builder and reviewer "
+                      "inherit the session's model", line)
+        self.assertNotIn("is not set", line)
+        self.assertNotIn("routing.roles is not set", SCRIPT.read_text(encoding="utf-8"))
+
+    @unittest.skipUnless(importlib.util.find_spec("yaml"), "config is read through PyYAML")
+    def test_the_pages_state_what_the_code_does(self) -> None:
+        """AC4. MUTANTS: the Model tier sentence back before the headless sentence; `lane run`
+        no longer said to read only `--model`; the plan said to stamp `role_tiers` always; the
+        `routing.roles` default given as `{}`."""
+        base = self._base()
+        ref = (self.SKILL / "reference-sprint.md").read_text(encoding="utf-8")
+        headless = ref.index("A headless lane (`sprint.py lane run`) cannot apply it")
+        self.assertGreater(ref.index("Spawn each role on the model the brief's `Model tier:`"),
+                           headless)
+        for page in ("reference-sprint.md", "help/sprint.md", "reference-config.md"):
+            flat = " ".join((self.SKILL / page).read_text(encoding="utf-8").split())
+            self.assertIn("`lane run` reads only", flat, page)
+        for page in ("help/sprint.md", "reference-config.md"):
+            flat = " ".join((self.SKILL / page).read_text(encoding="utf-8").split())
+            self.assertIn("stamps `role_tiers` on each row only when a role names a tier", flat)
+        # beside the behaviour: lane run's one model flag, and a plan stamping only on a tier
+        parser = _load().build_parser()
+        lane = parser._subparsers._group_actions[0].choices["lane"]
+        self.assertTrue(any("--model" in a.option_strings and a.help.startswith("(run)")
+                            for a in lane._actions))
+        with tempfile.TemporaryDirectory() as d:
+            _rc, out, _e = base._plan(base._project(d))
+            self.assertNotIn("role_tiers", base._row(out))
+        with tempfile.TemporaryDirectory() as d:
+            _rc, out, _e = base._plan(base._project(d, "routing:\n  roles: {builder: small}\n"))
+            self.assertIn("role_tiers", base._row(out))
+        import yaml
+        shipped = yaml.safe_load((self.SKILL / "templates" / "config-defaults.yaml")
+                                 .read_text(encoding="utf-8"))["routing"]["roles"]
+        cfg = " ".join((self.SKILL / "reference-config.md").read_text(encoding="utf-8").split())
+        rendered = "{" + ", ".join(f'{k}: "{v}"' for k, v in shipped.items()) + "}"
+        self.assertIn(f"| `{rendered}` |", cfg)
+
+
 if __name__ == "__main__":
     unittest.main()
