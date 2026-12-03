@@ -1,12 +1,12 @@
 # Change Request Index
 
-**Last Updated:** 2026-12-01
+**Last Updated:** 2026-12-03
 
 ## Summary
 
 | Status | Count |
 | --- | --- |
-| Proposed | 1 |
+| Proposed | 2 |
 | Approved | 0 |
 | In Progress | 74 |
 | Complete | 576 |
@@ -14,7 +14,7 @@
 | Deferred | 8 |
 | Superseded | 66 |
 | Blocked | 0 |
-| **Total** | **761** |
+| **Total** | **762** |
 
 ## All Changes
 
@@ -173,6 +173,7 @@
 | [CR-0759](CR0759-the-default-review-returns-to-v6-4-s.md) | The default review returns to v6.4's level: anything heavier is opt-in and earns its place | Complete | P1 | Improvement | 2026-11-30 | US1363, EP0387 |
 | [CR-0760](CR0760-a-land-is-refused-at-most-once-per.md) | A land is refused at most once per cause: the builder brief states what the land and commit gates will check, and a builder can run the commit's own selection before hand-back | Complete | High | Improvement | 2026-12-01 | EP0388 |
 | [CR-0761](CR0761-a-sprint-costs-less-per-point-in-any.md) | A sprint costs less per point in any harness and with any model: builders on a cheaper tier, a fresh agent rather than a cold resume, an orchestrator handover, and a measured docs effort default | In Progress | High | Improvement | 2026-12-01 | EP0389 |
+| [CR-0762](CR0762-a-lane-s-state-after-a-refusal-a.md) | A lane's state after a refusal, a cap or a stale brief is answered by a command, not a hand fix: run thirty's drive, accept and land frictions | Proposed | High | Improvement | 2026-12-03 | -- |
 
 ## Archived Releases
 

@@ -1,6 +1,6 @@
 # EP0389: A sprint costs less per point in any harness
 
-> **Status:** In Progress
+> **Status:** Done
 > **Derived Point Total:** 21
 > **Parent:** CR0761
 > **Created:** 2026-12-01
