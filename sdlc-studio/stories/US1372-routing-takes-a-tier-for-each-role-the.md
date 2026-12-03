@@ -1,6 +1,6 @@
 # US1372: `routing` takes a tier for each role, the lane brief names the roles that inherit the session's model, and a reviewer is never routed below its builder without a decision row
 
-> **Status:** Ready
+> **Status:** Done
 > **Depends on:** US1366
 > **Risk-class:** elevated
 > **Delivers:** CR0761
@@ -27,6 +27,7 @@
 - **Then** each brief names the role's tier and the model id the project mapped it to, and the plan's lane record stores the tier
 - **Fails on:** HEAD, which has no per-role tier
 - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_routing_role_tiers.py::RoutingRoleTiersTests::test_a_role_tier_is_named_in_the_lane_brief_with_the_projects_model
+- **Verified:** yes (2026-12-03)
 - **Caller:** `sprint.py lane brief`
 
 ### AC2: a role with no mapped tier inherits, and the brief says so
@@ -36,6 +37,7 @@
 - **Then** it says which roles inherit the session's model, and names no model id the project did not declare
 - **Fails on:** a default that names a vendor's model, which a harness on another vendor cannot spawn
 - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_routing_role_tiers.py::RoutingRoleTiersTests::test_a_role_with_no_mapped_tier_inherits_and_the_brief_says_so
+- **Verified:** yes (2026-12-03)
 - **Caller:** `sprint.py lane brief`
 
 ### AC3: a reviewer below its builder is refused without a decision row
@@ -45,6 +47,7 @@
 - **Then** it refuses, naming both tiers, unless `routing.roles.reviewer_below_builder` names a decision id present in `decisions.md`; an id absent from the log is refused too
 - **Fails on:** HEAD, which has no such check for tiers
 - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_routing_role_tiers.py::RoutingRoleTiersTests::test_a_reviewer_below_its_builder_is_refused_without_a_decision_row
+- **Verified:** yes (2026-12-03)
 - **Caller:** `sprint.py plan`
 
 ### AC4: this repository routes builders and repairs as D0676 rules
@@ -54,6 +57,7 @@
 - **Then** the builder and repair roles name the tier D0676 sets for them and the reviewer inherits; the config maps that tier to the alias the operator's harness accepts, not a dated model id
 - **Fails on:** HEAD, where D0676 is applied by hand
 - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_routing_role_tiers.py::RoutingRoleTiersTests::test_this_repository_routes_builders_and_repairs_as_d0676_rules
+- **Verified:** yes (2026-12-03)
 - **Caller:** `sprint.py lane brief`, run by this repository's orchestrator
 
 ## Summary
