@@ -783,21 +783,36 @@ def fresh_reviewer_for(root: Path | str, unit: str, rejected: dict) -> bool:
     """True when the lane briefed a fresh reviewer for `unit` to answer the REJECT `rejected`
     (a ledger row), the log's fresh start naming that REJECT's reviewer and date, so a reviewer
     of the seat that rejected answers it in the one agent's place. The start counts only within
-    the run that briefed it (its `run_id` is the open run's): a later run's reviewer is no
-    fresh reviewer of it. A REJECT no fresh start names, or one a past run's names, is answered
-    by its own reviewer alone."""
+    the run that briefed it (its `run_id` is the open run's), or, once that run has ended, for an
+    APPROVE recorded within it (`record_admitted`): a later run's reviewer is no fresh reviewer
+    of it. A REJECT no fresh start names, or one a past run's names, is answered by its own
+    reviewer alone."""
     from lib import run_state  # noqa: PLC0415 - only a re-check of a REJECT reads the run
     uid = sdlc_md.norm_id(unit)
     try:
-        run_id = (run_state.read(Path(root)) or {}).get("run_id")
+        open_run = (run_state.read(Path(root)) or {}).get("run_id")
     except run_state.RunStateError:
-        run_id = None
-    if not run_id:
-        return False
-    return any(r["unit"] == uid and r["event"] == "fresh" and r.get("role") == "reviewer"
-               and r.get("run_id") == run_id
-               and r.get("reject_reviewer") == rejected.get("reviewer")
-               and r.get("reject_date") == rejected.get("date") for r in read_agents(root))
+        open_run = None
+    rows = read_agents(root)
+
+    def names(r: dict) -> bool:
+        return (r["unit"] == uid and r.get("role") == "reviewer"
+                and r.get("reject_reviewer") == rejected.get("reviewer")
+                and r.get("reject_date") == rejected.get("date"))
+
+    # an APPROVE recorded in the line's own run left an `admitted` event there (`record_admitted`),
+    # which keeps it answering the REJECT once a later run opens
+    admitted = {r.get("run_id") for r in rows if r["event"] == "admitted" and names(r)}
+    return any(names(r) and r["event"] == "fresh" and r.get("run_id")
+               and (r["run_id"] == open_run or r["run_id"] in admitted) for r in rows)
+
+
+def record_admitted(root: Path | str, unit: str, rejected: dict) -> bool:
+    """Log that an APPROVE answering the REJECT `rejected` through a fresh start was recorded in
+    the open run, so `fresh_reviewer_for` still admits it after that run ends."""
+    return record_agent(root, unit, "reviewer", "admitted",
+                        reject_reviewer=rejected.get("reviewer"),
+                        reject_date=rejected.get("date"))
 
 
 def _building_seat(root_top: Path, unit: str) -> str | None:

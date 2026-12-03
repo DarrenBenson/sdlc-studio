@@ -3644,7 +3644,10 @@ def _lane_agent_choice(root: Path | str, unit: str) -> dict:
     held = sum(sdlc_md.norm_id(str(r.get("unit") or "")) == uid for r in critic.read_verdicts(root))
     answers = (f"{reject.get('source')}|{reject.get('reviewer')}|{reject.get('date')}|"
                f"{refusal.get('landing')}|{held}")  # the ledger's row count tells two REJECTs apart
-    run_id = (run_state.read(Path(root)) or {}).get("run_id")
+    try:
+        run_id = (run_state.read(Path(root)) or {}).get("run_id")
+    except run_state.RunStateError:  # as `record_agent` reads it: an unreadable state names no run
+        run_id = None
     if not any(r["unit"] == uid and r.get("role") == "repair" and r.get("run_id") == run_id
                and r.get("repair_answers") == answers and r["event"] in ("resume", "fresh")
                for r in lanes.read_agents(root)):

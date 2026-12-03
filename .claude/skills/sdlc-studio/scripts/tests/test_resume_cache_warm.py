@@ -345,7 +345,7 @@ class ResumeCacheWarmTests(unittest.TestCase):
         bare = root / "wt" / "agent-def456"
         bare.mkdir(parents=True)
         with unittest.mock.patch.object(drive, "run_script", return_value=ok):
-            with self.assertRaises(Exception):
+            with self.assertRaises(drive._Refused):
                 drive._after_builder(root, "def456", bare, state, {})
         self.assertEqual(1, len(self._builder_finishes(root)))
 
@@ -497,6 +497,72 @@ class ResumeCacheWarmTests(unittest.TestCase):
             self.assertIn("must be recorded by qa-seat-ra", refused.stdout + refused.stderr)
         _root, fine = self._fresh_flow()
         self.assertEqual(0, fine.returncode, fine.stdout + fine.stderr)
+
+
+    def test_a_unit_done_through_a_fresh_reviewer_stays_conformant_once_the_next_run_opens(self) -> None:
+        """BG1808's repair: the line's run is judged against the run that recorded the APPROVE,
+        through `critic.py record`, `transition.py` and `conformance.py check`. MUTANT: the line
+        is judged against the run open when the ledger is read, so run 2 revokes run 1's
+        answer. The control: the same ledger with no fresh line is not conformant."""
+        run_state = _live("lib.run_state")
+        root = self._rejected()
+        self._fresh_for_reject(root)
+        self.assertEqual(0, _record(root, "approve", f"qa-seat-{UNIT}-rb").returncode)
+        self.assertEqual(0, self._done(root).returncode)
+        self.assertEqual(0, _cli("conformance.py", root, "check").returncode)
+        run_state.close_run(root, "stopped")
+        run_state.open_run(root, batch=["US0999"], goal="g")
+        after = _cli("conformance.py", root, "check")
+        self.assertEqual(0, after.returncode, after.stdout + after.stderr)
+        self.assertNotIn("missing critiqued", after.stdout + after.stderr)
+        (root / _live("lib.lanes").AGENTS_LOG).unlink()  # control: without the lane's log
+        bare = _cli("conformance.py", root, "check")
+        self.assertNotEqual(0, bare.returncode, bare.stdout)
+
+    def test_a_fresh_line_written_outside_any_run_admits_nobody(self) -> None:
+        """BG1808 [gap]. MUTANT: the line's null run id is accepted when no run is open. The
+        control: the same flow with a run open admits the approver."""
+        root = self._rejected()
+        (root / _live("lib.run_state").REL).unlink()
+        self._fresh_for_reject(root)
+        refused = _record(root, "approve", f"qa-seat-{UNIT}-rb")
+        self.assertNotEqual(0, refused.returncode, refused.stdout)
+        self.assertIn("must be recorded by qa-seat-ra", refused.stdout + refused.stderr)
+        again = self._rejected()
+        self._fresh_for_reject(again)
+        self.assertEqual(0, _record(again, "approve", f"qa-seat-{UNIT}-rb").returncode)
+
+
+    def test_a_repair_brief_is_printed_over_an_unreadable_run_state(self) -> None:
+        """BG1807 repair: `lane brief` and `lane brief --repair` for a unit with a standing
+        REJECT print the brief and its Agent line when run-state.json does not parse, as they
+        did before the repair dedupe. MUTANT: the `RunStateError` guard in
+        `_lane_agent_choice` removed. The control: the same commands over a readable state."""
+        root = self._rejected()
+        good = _cli("sprint.py", root, "lane", "brief", "--units", UNIT, "--repair")
+        self.assertEqual(0, good.returncode, good.stdout + good.stderr)
+        (root / _live("lib.run_state").REL).write_text("{not json", encoding="utf-8")
+        for extra in (("--repair",), ()):
+            done = _cli("sprint.py", root, "lane", "brief", "--units", UNIT, *extra)
+            self.assertEqual(0, done.returncode, done.stdout + done.stderr)
+            self.assertNotIn("Traceback", done.stderr)
+            self.assertIn(f"Unit: {UNIT} ", done.stdout)
+            self.assertEqual(1, len(self._lines(done.stdout)), done.stdout)
+
+    def test_a_repair_brief_printed_in_a_later_run_counts_that_runs_start(self) -> None:
+        """BG1807 repair [gap]: the dedupe is within one run. MUTANT: the `run_id` condition of
+        the dedupe removed, so the later run's print is taken for the earlier run's start."""
+        run_state, lanes = _live("lib.run_state"), _live("lib.lanes")
+        root = self._rejected()
+        _repair_brief(root)
+        first = run_state.read(root)["run_id"]
+        run_state.close_run(root, "stopped")
+        run_state.open_run(root, batch=[UNIT], goal="g")
+        _repair_brief(root)
+        second = run_state.read(root)["run_id"]
+        self.assertNotEqual(first, second)
+        self.assertEqual({"resumed": 1, "fresh": 0}, lanes.agent_counts(root, first))
+        self.assertEqual({"resumed": 1, "fresh": 0}, lanes.agent_counts(root, second))
 
 
 if __name__ == "__main__":
