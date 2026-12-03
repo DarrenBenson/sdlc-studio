@@ -550,7 +550,7 @@ def _write_verdict(repo_root, unit, verdict, reviewer, author, issues, phase, br
         past_cap = (phase == "delivery" and bool(ruling)
                     and next_round(repo_root, unit, reviewer) > review_ceiling(repo_root))
         if phase == "delivery" and (why := round_refusal(repo_root, unit, reviewer, verdict,
-                                                         ruling)):
+                                                         ruling, author)):
             raise ValueError(why)
         if not path.exists():
             sdlc_md.atomic_write(path, _header(phase))
@@ -1106,7 +1106,7 @@ def verdict_for(repo_root: Path | str, unit: str, phase: str = "delivery"):
     here. Outside such a run, or with a run state that cannot be read, the whole ledger.
     """
     seen = _live_verdict_rows(repo_root, unit, phase)
-    unanswered = _unanswered_rejects(seen)
+    unanswered = _unanswered_rejects(seen, repo_root)
     # THE LATEST unanswered REJECT, and the tie-break is load-bearing rather than incidental:
     # reporting the EARLIEST instead leaves 18 units non-conformant rather than 19, and the unit
     # it drops is US0671 - the first one this bug's own Steps to Reproduce names as masked. The
@@ -1177,27 +1177,34 @@ ROUND_RULE_SHIPPED = "2026-09-23"
 REPAIR_VERB_RETIRED = "2026-09-26"
 
 
-def _same_reviewer_or_seat(a: str, b: str) -> bool:
-    """True when two recorded Reviewer cells are one reviewer (`_id`) or name the same seat
-    (`recorded_seat`, a `(<role>)` group both carry): the fresh reviewer a lane briefs past its
-    predecessor's cache lifetime (US1373) stands in the seat of the one whose REJECT it answers.
-    A cell naming no seat, or a group that is no seat of the vocabulary (`(independent)`),
-    matches only by identity. `round_refusal` is what admits a fresh reviewer, so a row of
-    another agent of the seat exists only where the lane briefed one."""
-    if _id(a) == _id(b):
-        return True
-    import persona_resolve  # noqa: PLC0415 - sibling; the seat vocabulary
-    seat = recorded_seat(a)
-    return bool(seat) and seat in persona_resolve.SEATS and seat == recorded_seat(b)
+def fresh_admits(repo_root: Path | str, rejected: dict, reviewer: str | None,
+                 author: str | None = "") -> bool:
+    """True when `reviewer` may answer the REJECT `rejected` as the fresh reviewer the lane
+    briefed past its predecessor's cache lifetime (US1373): the lane's log
+    (`lanes.fresh_reviewer_for`) holds a fresh start for this unit naming that very REJECT (its
+    reviewer and date), `reviewer` stands in the seat of the one who rejected, read by
+    `verdict_seat` on both sides, and `reviewer` is not the unit's author. A REJECT the log
+    names no fresh start for, a reviewer of another seat, and the author are not admitted, so
+    the same-reviewer rule holds as it did."""
+    if not reviewer or not str(rejected.get("unit") or "").strip():
+        return False
+    if author and not independence(reviewer, author)[0]:
+        return False
+    if verdict_seat(repo_root, reviewer) != verdict_seat(repo_root,
+                                                         str(rejected.get("reviewer") or "")):
+        return False
+    from lib import lanes  # noqa: PLC0415 - only a re-check of a REJECT reads the lane's log
+    return lanes.fresh_reviewer_for(repo_root, str(rejected["unit"]), rejected)
 
 
-def _unanswered_rejects(rows: list[dict]) -> list[dict]:
+def _unanswered_rejects(rows: list[dict], repo_root: Path | str | None = None) -> list[dict]:
     """Every REJECT in one unit's rows that no LATER APPROVE has answered, oldest first.
 
     A REJECT is answered by an APPROVE from the SAME reviewer at a later round: round 2 is the
     round-1 reviewer re-checking the fixes (`round_refusal` refuses any other reviewer), so the
-    key is (unit, reviewer, round); a fresh reviewer of the same seat, briefed once the first
-    one's prompt cache had lapsed, answers too (`_same_reviewer_or_seat`). The brief fingerprint is a second key for an APPROVE dated
+    key is (unit, reviewer, round). Given `repo_root`, a fresh reviewer of the same seat that
+    the lane's log names for this REJECT answers too (`fresh_admits`); without it, or with no
+    such line, only the reviewer who rejected does. The brief fingerprint is a second key for an APPROVE dated
     before that rule (`ROUND_RULE_SHIPPED`), whose seats were named per round (`qa-seat-<epic>`
     against `qa-seat-close-r2`); dropping it would reopen the historical units it pairs. After
     the rule a fingerprint answers nothing, so no invented `--brief` can retire another seat's
@@ -1209,8 +1216,9 @@ def _unanswered_rejects(rows: list[dict]) -> list[dict]:
             continue
         fp, who = _brief_key(r), _id(r.get("reviewer", ""))
         if any(str(l.get("verdict") or "").upper().startswith(APPROVE)
-               and ((who and _same_reviewer_or_seat(l.get("reviewer", ""),
-                                                    r.get("reviewer", "")))
+               and ((who and _id(l.get("reviewer", "")) == who)
+                    or (repo_root is not None
+                        and fresh_admits(repo_root, r, l.get("reviewer", ""), l.get("author", "")))
                     or (fp and _brief_key(l) == fp
                         and str(l.get("date") or "") < ROUND_RULE_SHIPPED))
                for l in rows[i + 1:]):
@@ -1228,7 +1236,11 @@ def answered_reject(repo_root: Path | str, unit: str, verdict: dict) -> dict | N
     for row in _live_verdict_rows(repo_root, unit):
         if row == verdict:
             break
-        if who and _same_reviewer_or_seat(row.get("reviewer", ""), verdict.get("reviewer", "")):
+        if who and _id(row.get("reviewer", "")) == who:
+            previous = row
+        elif (str(row.get("verdict") or "").upper() == REJECT
+              and fresh_admits(repo_root, row, verdict.get("reviewer", ""),
+                               verdict.get("author", ""))):
             previous = row
     else:
         return None
@@ -1266,7 +1278,7 @@ def standing_rejects(repo_root: Path | str, unit: str, phase: str = "delivery") 
     """
     live = _live_verdict_rows(repo_root, unit, phase)
     rejects = [v for v in live if str(v.get("verdict") or "").upper().startswith(REJECT)]
-    return _unanswered_rejects(live) or rejects[-1:]
+    return _unanswered_rejects(live, repo_root) or rejects[-1:]
 
 
 # --- Supersession (a verdict row retired by addition) ----------------------------------
@@ -2220,7 +2232,8 @@ def review_ceiling(repo_root: Path | str) -> int:
 
 
 def round_refusal(repo_root: Path | str, unit: str, reviewer: str,
-                  verdict: str | None = None, ruling: str | None = None) -> str | None:
+                  verdict: str | None = None, ruling: str | None = None,
+                  author: str | None = "") -> str | None:
     """Why a further delivery `verdict` on `unit` by `reviewer` must not be written, or None.
 
     Two rules: no round past the cap, and a round after a REJECT comes from the reviewer who
@@ -2252,7 +2265,7 @@ def round_refusal(repo_root: Path | str, unit: str, reviewer: str,
             return f"{at_cap}. {ruling_refusal(repo_root, uid, ruling)}"
         bug = carried_by(repo_root, uid)
         owed = [r.get("reviewer") or "" for r in
-                _unanswered_rejects(_live_verdict_rows(repo_root, uid, "delivery"))]
+                _unanswered_rejects(_live_verdict_rows(repo_root, uid, "delivery"), repo_root)]
         if bug and owed:
             if (str(verdict or "").upper() == APPROVE
                     and any(same_identity(w, reviewer or "") for w in owed)):
@@ -2273,25 +2286,11 @@ def round_refusal(repo_root: Path | str, unit: str, reviewer: str,
     last = prior[-1] if prior else None
     if (last and str(last.get("verdict") or "").upper() == REJECT
             and not same_identity(last.get("reviewer", ""), reviewer or "")
-            and not _fresh_reviewer_of_seat(repo_root, uid, last, reviewer, spent + 1)):
+            and not fresh_admits(repo_root, last, reviewer, author)):
         return (f"round {spent + 1} of {uid} re-checks the fixes to "
                 f"{last.get('reviewer')}'s REJECT, so it must be recorded by "
                 f"{last.get('reviewer')}, not {reviewer}")
     return None
-
-
-def _fresh_reviewer_of_seat(repo_root: Path | str, unit: str, rejected: dict,
-                            reviewer: str | None, rnd: int) -> bool:
-    """True when `reviewer` is the fresh reviewer the lane briefed for round `rnd` of `unit`
-    (its prompt cache had lapsed, `lanes.fresh_reviewer_round`) and stands in the seat of the
-    reviewer whose REJECT `rejected` is. A lane that briefed no fresh reviewer for the round, or
-    a reviewer of another seat, is not it, so the same-reviewer rule holds as it did."""
-    if not reviewer:
-        return False
-    from lib import lanes  # noqa: PLC0415 - only a re-check of a REJECT reads the lane's log
-    return (lanes.fresh_reviewer_round(repo_root, unit, rnd)
-            and verdict_seat(repo_root, reviewer)
-            == verdict_seat(repo_root, str(rejected.get("reviewer") or "")))
 
 
 CARRIED_REASON = "carried at the review cap"
@@ -5358,7 +5357,7 @@ def seat_standing_reject(root: Path | str, unit: str, seat: str) -> dict:
     carried = carried_by(root, uid)
     rows = (_live_verdict_rows(root, uid, "delivery") if carried
             else delivery_rounds(root, uid))
-    rejects = [r for r in _unanswered_rejects(rows)
+    rejects = [r for r in _unanswered_rejects(rows, root)
                if not declared or seat_for(root, r.get("reviewer", "")) == role]
     latest = {_id(r.get("reviewer", "")): r for r in rejects}
     if not latest:
@@ -6620,7 +6619,7 @@ def _dry_run_verdict(args: argparse.Namespace, unit: str, brief: str) -> None:
     for value in (args.reviewer, args.author, brief, _code_urls(args.issues)):
         _clean(value)
     if why := round_refusal(args.root, unit, args.reviewer, verdict,
-                            getattr(args, "ruling", None)):
+                            getattr(args, "ruling", None), args.author):
         raise ValueError(why)
     print(f"dry run: {sdlc_md.norm_id(unit)} {verdict} would be recorded [delivery]; "
           f"nothing was written")

@@ -778,8 +778,12 @@ def _after_builder(root: Path, agent: str, wt: Path, state: dict, record: dict) 
             if cache["state"] == lanes.COLD:
                 # past the cache lifetime: a fresh reviewer of the same seat answers the REJECT
                 # from this prompt alone, the unit's re-review brief quoting the REJECT
+                import critic  # noqa: PLC0415 - sibling; the REJECT the fresh reviewer answers
+                standing = critic.verdict_for(root, unit) or {}
                 lanes.record_agent(root, unit, "reviewer", "fresh", round=rnd,
-                                   state=cache["state"])
+                                   state=cache["state"],
+                                   reject_reviewer=standing.get("reviewer"),
+                                   reject_date=standing.get("date"))
                 note = lanes.resume_line(cache, f"reviewer agent {reviewer}")
                 path = _prompt(root, f"{key}-review-r{rnd}.txt",
                                f"For a fresh reviewer of round {rnd} of {unit}: {note}. Its "

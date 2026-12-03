@@ -147,30 +147,95 @@ class ResumeCacheWarmTests(unittest.TestCase):
         lanes.record_agent(cold, UNIT, "builder", "finish", at=_ago(120))
         self.assertIn("start a FRESH agent", self._lines(_repair_brief(cold)[1])[0])
 
+    def _fresh_for_reject(self, root: Path, **over) -> None:
+        """The lane's log line for a fresh reviewer briefed to answer the unit's standing REJECT,
+        naming that REJECT's reviewer and date as `drive step` writes them."""
+        row = _live("critic").verdict_for(root, UNIT)
+        fields = {"round": 2, "reject_reviewer": row["reviewer"], "reject_date": row["date"],
+                  **over}
+        _live("lib.lanes").record_agent(root, UNIT, "reviewer", "fresh", **fields)
+
+    def _done(self, root: Path) -> subprocess.CompletedProcess:
+        """The unit's criteria run, then the move to Done, both through their own commands."""
+        _cli("verify_ac.py", root, "run", "--id", UNIT)
+        return _cli("transition.py", root, "set", "--id", UNIT, "--status", "Done")
+
     def test_a_fresh_reviewer_of_the_same_seat_answers_its_seats_reject(self) -> None:
-        """AC3. MUTANT: a record that accepts round two only from the agent that wrote round
-        one, so the fresh reviewer is refused. The controls: with no fresh reviewer briefed for
-        the round, another agent of the seat is still refused; and a reviewer of another seat
-        is refused even where a fresh one was briefed."""
-        lanes = _live("lib.lanes")
+        """AC3, in the id shape `lane accept` records (`qa-seat-<unit>-<agent>`), recorded with
+        `critic.py record` and then the Done gate (`transition.py`). MUTANT: a record that
+        accepts round two only from the agent that wrote round one; a seat read on one side of
+        the gate only, so the record admits and Done still refuses the REJECT. The controls: no
+        log line, a line naming another REJECT, a reviewer of another seat and the unit's own
+        author are each refused, and the Done gate holds the REJECT through all of them."""
         root = self._rejected()
-        refused = _record(root, "approve", "qa-seat-rb")
+        refused = _record(root, "approve", f"qa-seat-{UNIT}-rb")
         self.assertNotEqual(0, refused.returncode, refused.stdout)
         self.assertIn("must be recorded by qa-seat-ra", refused.stdout + refused.stderr)
-        # a fresh reviewer briefed for another round does not open this one
-        lanes.record_agent(root, UNIT, "reviewer", "fresh", round=3)
-        late = _record(root, "approve", "qa-seat-rb")
-        self.assertNotEqual(0, late.returncode, late.stdout)
-        self.assertIn("must be recorded by qa-seat-ra", late.stdout + late.stderr)
-        lanes.record_agent(root, UNIT, "reviewer", "fresh", round=2)
-        other = _record(root, "approve", "product-seat-rb")
+        self._fresh_for_reject(root, reject_date="2020-01-01")
+        stale = _record(root, "approve", f"qa-seat-{UNIT}-rb")
+        self.assertNotEqual(0, stale.returncode, stale.stdout)
+        self._fresh_for_reject(root)
+        other = _record(root, "approve", f"product-seat-{UNIT}-rb")
         self.assertNotEqual(0, other.returncode, other.stdout)
         self.assertIn("must be recorded by qa-seat-ra", other.stdout + other.stderr)
-        done = _record(root, "approve", "qa-seat-rb")
-        self.assertEqual(0, done.returncode, done.stdout + done.stderr)
-        rows = [ln for ln in _live("critic").verdicts_path(root).read_text(
-            encoding="utf-8").splitlines() if ln.startswith(f"| {UNIT} |")]
-        self.assertEqual(["REJECT", "APPROVE"], [r.split("|")[2].strip() for r in rows])
+        own = _cli("critic.py", root, "record", "--unit", UNIT, "--verdict", "approve",
+                   "--reviewer", f"qa-seat-{UNIT}-rb", "--author", f"qa-seat-{UNIT}-rb",
+                   "--issues", "none")
+        self.assertNotEqual(0, own.returncode, own.stdout)
+        blocked = self._done(root)
+        self.assertNotEqual(0, blocked.returncode, blocked.stdout)
+        self.assertIn("unanswered delivery REJECT", blocked.stdout + blocked.stderr)
+        answered = _record(root, "approve", f"qa-seat-{UNIT}-rb")
+        self.assertEqual(0, answered.returncode, answered.stdout + answered.stderr)
+        moved = self._done(root)
+        self.assertEqual(0, moved.returncode, moved.stdout + moved.stderr)
+
+    def test_another_agent_of_the_seat_does_not_answer_a_reject_the_log_does_not_name(self) -> None:
+        """The base's gate: an APPROVE from another agent of the rejecting seat in a later run,
+        with no fresh-reviewer line for that REJECT, leaves it unanswered at `transition.py ->
+        Done`, as the same command did before US1373. MUTANT: answer by seat whatever the log
+        holds. The control: a line naming that REJECT answers it; a line for another unit's or
+        another REJECT's does not."""
+        run_state = _live("lib.run_state")
+        root = self._rejected()
+        run_state.close_run(root, "stopped")
+        run_state.open_run(root, batch=[UNIT], goal="g")
+        later = _record(root, "approve", f"qa-seat-{UNIT}-rb")
+        self.assertEqual(0, later.returncode, later.stdout + later.stderr)
+        blocked = self._done(root)
+        self.assertNotEqual(0, blocked.returncode, blocked.stdout)
+        self.assertIn("unanswered delivery REJECT", blocked.stdout + blocked.stderr)
+        _live("lib.lanes").record_agent(root, UNIT, "reviewer", "fresh", round=2,
+                                        reject_reviewer="someone else", reject_date="2020-01-01")
+        self.assertNotEqual(0, self._done(root).returncode)
+        self._fresh_for_reject(root)
+        self.assertEqual(0, self._done(root).returncode)
+
+    def test_a_fresh_start_never_admits_the_units_own_author(self) -> None:
+        """A fresh line for an engineering REJECT does not admit another engineering-seat
+        reviewer who is the unit's author, though the seat matches. MUTANT: drop the author
+        test in `critic.fresh_admits`. The control: the same line admits that reviewer once the
+        author is someone else."""
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        root = Path(tmp.name).resolve()
+        _project(root)
+        first = _cli("critic.py", root, "record", "--unit", UNIT, "--verdict", "reject",
+                     "--reviewer", f"engineering-seat-{UNIT}-ea", "--author", "dev",
+                     "--issues", f"[new] {FINDING}")
+        self.assertEqual(0, first.returncode, first.stdout + first.stderr)
+        self._fresh_for_reject(root)
+
+        def second(author: str) -> subprocess.CompletedProcess:
+            return _cli("critic.py", root, "record", "--unit", UNIT, "--verdict", "approve",
+                        "--reviewer", f"engineering-seat-{UNIT}-eb", "--author", author,
+                        "--issues", "none")
+
+        own = second(f"engineering-seat-{UNIT}-eb")
+        self.assertNotEqual(0, own.returncode, own.stdout)
+        self.assertIn("must be recorded by", own.stdout + own.stderr)
+        fine = second("dev")
+        self.assertEqual(0, fine.returncode, fine.stdout + fine.stderr)
 
     def test_the_report_counts_resumes_and_fresh_starts_separately(self) -> None:
         """AC4. MUTANT: HEAD, which counts neither; a single count of both, which cannot tell
@@ -197,6 +262,23 @@ class ResumeCacheWarmTests(unittest.TestCase):
         self.assertEqual(1, figures["agent_resumes"]["value"])
         self.assertEqual(3, figures["agent_fresh_starts"]["value"])
         self.assertIn("agent_starts", sr.SECTIONS_OUTSIDE_THE_DIGEST)
+        # at the named Caller: `sprint.py report --id`, text and json, with the same log
+        _write(root, "sdlc-studio/retros/RETRO9100-t.md",
+               f"# RETRO-9100: a sprint\n\n> **Batch:** {UNIT}\n\n## Delivered\n- shipped\n\n"
+               "## What went well\n- good\n\n## What was hard / what stalled\n- hard\n\n"
+               "## Lessons\n- a real lesson worth keeping for next time\n\n"
+               "## Actions raised\n| Finding | Disposition |\n| --- | --- |\n"
+               "| something | declined: not ours |\n")
+        text = _cli("sprint.py", root, "report", "--id", "RETRO9100")
+        self.assertEqual(0, text.returncode, text.stdout + text.stderr)
+        self.assertIn("Agent starts: 1 resumed, 3 fresh", text.stdout)
+        as_json = _cli("sprint.py", root, "report", "--id", "RETRO9100", "--format", "json")
+        self.assertEqual(0, as_json.returncode, as_json.stdout + as_json.stderr)
+        self.assertEqual({"resumed": 1, "fresh": 3}, json.loads(as_json.stdout)["agent_starts"])
+        (root / lanes.AGENTS_LOG).write_text("not json\n", encoding="utf-8")
+        bare = _cli("sprint.py", root, "report", "--id", "RETRO9100")
+        self.assertEqual(0, bare.returncode, bare.stdout + bare.stderr)
+        self.assertNotIn("Agent starts", bare.stdout)
 
     def test_with_no_finish_time_the_lane_resumes_and_says_why(self) -> None:
         """AC5. MUTANT: a guess that starts a fresh agent when no time was recorded, which

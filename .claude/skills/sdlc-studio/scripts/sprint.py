@@ -11330,7 +11330,7 @@ def _lane_carried_reviewer(root, unit: str | None, reviewer: str | None,
     bug = critic.carried_by(root, unit) if unit else None
     if not bug:
         return None, None
-    rows = critic._unanswered_rejects(critic._live_verdict_rows(root, unit))  # noqa: SLF001
+    rows = critic._unanswered_rejects(critic._live_verdict_rows(root, unit), root)  # noqa: SLF001
     # latest first, so the default is the reviewer whose REJECT was recorded last
     owed = list(dict.fromkeys(str(r.get("reviewer") or "").strip() for r in reversed(rows)
                               if str(r.get("reviewer") or "").strip()))

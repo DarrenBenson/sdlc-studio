@@ -364,12 +364,29 @@ def report(root: Path, retro_id: str, *, sprint_tokens: int | None = None,
         "waivers": _waiver_kinds(root),
         "tickets": val.get("filed", []),
         "declined": val.get("declined", []),
+        "agent_starts": _agent_start_counts(Path(root)),
     }
     # The compulsory checklist, composed from the same `out` rather than a second pass: a
     # checklist that re-derived the delivered points could disagree with the line above it,
     # and a close cannot be certified by a page that contradicts itself.
     out["checklist"] = checklist(root, retro_id, unit_ids=unit_ids, rep=out)
     return out
+
+
+def _agent_start_counts(root: Path) -> dict | None:
+    """`{resumed, fresh}` for the run the state holds (`lanes.agent_counts`), from this clone's
+    agent log, or None when it holds no run, the state cannot be read, or the run logged neither
+    choice: the line and the json key then carry nothing, as before the lane chose."""
+    from lib import lanes, run_state  # noqa: PLC0415 - only the report reads the agent log
+    try:
+        run_id = (run_state.read(root) or {}).get("run_id")
+    except Exception as exc:  # noqa: BLE001 - a report must not die on a state read
+        sdlc_md.debug("sprint_report._agent_start_counts", exc)
+        return None
+    if not run_id:
+        return None
+    counts = lanes.agent_counts(root, run_id)
+    return counts if counts["resumed"] or counts["fresh"] else None
 
 
 def _waiver_kinds(root: Path) -> dict:
@@ -2718,6 +2735,10 @@ def render(rep: dict) -> str:
                          f"status, which is not the same as the sprint having done what it "
                          f"set out to do.")
     lines.append(_spend_line(rep["spend"], rep.get("sprint_actual_tokens")))
+    if starts := rep.get("agent_starts"):
+        lines.append(f"Agent starts: {starts['resumed']} resumed, {starts['fresh']} fresh "
+                     f"(a resume within the role's cache lifetime or with no finish time "
+                     f"recorded; a fresh start past it).")
     if v["points_per_elapsed_hour"]:
         lines.append(f"Velocity: {v['points_per_elapsed_hour']} points/elapsed-hour "
                      f"({v['elapsed_hours']}h, {v['elapsed_source']}, ceremony included) - "

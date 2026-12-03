@@ -779,12 +779,15 @@ def agent_counts(root: Path | str, run_id: str | None = None) -> dict:
             "fresh": sum(r["event"] == "fresh" for r in rows)}
 
 
-def fresh_reviewer_round(root: Path | str, unit: str, rnd: int) -> bool:
-    """True when the lane briefed a fresh reviewer for round `rnd` of `unit`, so a reviewer of
-    the seat that rejected answers that REJECT in the one agent's place."""
+def fresh_reviewer_for(root: Path | str, unit: str, rejected: dict) -> bool:
+    """True when the lane briefed a fresh reviewer for `unit` to answer the REJECT `rejected`
+    (a ledger row), the log's fresh start naming that REJECT's reviewer and date, so a reviewer
+    of the seat that rejected answers it in the one agent's place. A REJECT no fresh start
+    names, as a later run's would be, is answered by its own reviewer alone."""
     uid = sdlc_md.norm_id(unit)
     return any(r["unit"] == uid and r["event"] == "fresh" and r.get("role") == "reviewer"
-               and r.get("round") == rnd for r in read_agents(root))
+               and r.get("reject_reviewer") == rejected.get("reviewer")
+               and r.get("reject_date") == rejected.get("date") for r in read_agents(root))
 
 
 def _building_seat(root_top: Path, unit: str) -> str | None:
