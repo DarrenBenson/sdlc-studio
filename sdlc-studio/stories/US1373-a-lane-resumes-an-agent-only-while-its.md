@@ -1,6 +1,6 @@
 # US1373: A lane resumes an agent only while its prompt cache is likely warm, and past that starts a fresh agent from a short handover, counting resumes and fresh starts in the report
 
-> **Status:** Ready
+> **Status:** Done
 > **Depends on:** US1372, US1367
 > **Risk-class:** elevated
 > **Delivers:** CR0761
@@ -27,6 +27,7 @@
 - **Then** the output tells the orchestrator to start a fresh agent, and the brief it prints carries the handover: the unit's brief plus the last verdict or refusal, quoted
 - **Fails on:** HEAD, which always says to resume the old agent
 - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_resume_cache_warm.py::ResumeCacheWarmTests::test_past_the_cache_lifetime_a_fresh_agent_is_briefed_with_a_short_handover
+- **Verified:** yes (2026-12-03)
 - **Caller:** `sprint.py lane brief --repair` and `sprint.py drive step`
 
 ### AC2: within the lifetime the lane resumes
@@ -36,6 +37,7 @@
 - **Then** they say to resume that agent, as today
 - **Fails on:** a change that never resumes, losing the warm cache it was meant to keep
 - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_resume_cache_warm.py::ResumeCacheWarmTests::test_within_the_cache_lifetime_the_lane_resumes_the_agent
+- **Verified:** yes (2026-12-03)
 - **Caller:** `sprint.py lane brief --repair` and `sprint.py drive step`
 
 ### AC3: a fresh reviewer of the same seat answers its seat's REJECT
@@ -45,6 +47,7 @@
 - **Then** it is accepted as answering that REJECT
 - **Fails on:** a record that accepts round two only from the agent that wrote round one
 - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_resume_cache_warm.py::ResumeCacheWarmTests::test_a_fresh_reviewer_of_the_same_seat_answers_its_seats_reject
+- **Verified:** yes (2026-12-03)
 - **Caller:** `critic.py record`, through `sprint.py lane accept` and `sprint.py drive step`
 
 ### AC4: the report counts resumes and fresh starts
@@ -54,6 +57,7 @@
 - **Then** it shows resumes and fresh starts as separate counts
 - **Fails on:** HEAD, which counts neither
 - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_resume_cache_warm.py::ResumeCacheWarmTests::test_the_report_counts_resumes_and_fresh_starts_separately
+- **Verified:** yes (2026-12-03)
 - **Caller:** `sprint.py report`
 
 ### AC5: an unknown finish time resumes as today and says why
@@ -63,6 +67,7 @@
 - **Then** it says to resume, as today, and says the cache's warmth is unknown
 - **Fails on:** a guess that starts fresh agents for every unit in a harness that records no times
 - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_resume_cache_warm.py::ResumeCacheWarmTests::test_with_no_finish_time_the_lane_resumes_and_says_why
+- **Verified:** yes (2026-12-03)
 - **Caller:** `sprint.py lane brief --repair`
 
 ## Summary
