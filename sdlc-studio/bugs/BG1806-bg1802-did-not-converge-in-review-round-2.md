@@ -1,6 +1,6 @@
 # BG1806: BG1802 did not converge in review: round 2 REJECT findings
 
-> **Status:** Open
+> **Status:** Won't Fix
 > **Severity:** Low
 > **Points:** 1
 > **Affects:** .claude/skills/sdlc-studio/scripts/tests/test_lean_test_selection.py, changelog.d/BG1802.md, tools/tests/test_test_census.py
