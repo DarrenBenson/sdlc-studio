@@ -1,0 +1,79 @@
+{
+  "unit": "BG1805",
+  "digest": "79b318e3889a80e9 at 7a2f2fb73c80",
+  "report": "sdlc-studio/.local/lane/landed/agent-a714ef11a76fd860b/BG1805-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "enrich_routing reads the raw routing again",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "routing = routing if isinstance(routing, dict) else {}  # a non-mapping routes nothing",
+      "new": "routing = routing or {}",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint.py::Bg1805RoleTierTests::test_plan_prints_its_plan_when_routing_is_a_truthy_non_mapping",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the unmapped-tier clause dropped from the line",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "text += \"\".join(f\"; {note}\" for note in unmapped)",
+      "new": "text += \"\"",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint.py::Bg1805RoleTierTests::test_a_tier_with_no_model_is_briefed_as_a_sentence_naming_the_tier",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the invalid roles branch removed",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "    if setting is None:  # the dispatch stamps None",
+      "new": "    if False:  # the dispatch stamps None",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint.py::Bg1805RoleTierTests::test_an_invalid_routing_roles_is_briefed_as_refused_and_a_tier_is_case_folded",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "tier case fold removed in role_tiers",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "tier = tier.strip().lower() if isinstance(tier, str) else tier",
+      "new": "tier = tier",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint.py::Bg1805RoleTierTests::test_an_invalid_routing_roles_is_briefed_as_refused_and_a_tier_is_case_folded",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "no-mapped-role wording changed",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "else \"no role on a mapped tier\")\n    text +=",
+      "new": "else \"no role\")\n    text +=",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint.py::Bg1805RoleTierTests::test_the_unset_roles_brief_is_reached_through_lane_brief_with_no_dead_branch",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "lane run sentence cut from reference-sprint",
+      "file": ".claude/skills/sdlc-studio/reference-sprint.md",
+      "old": "`lane run` reads only its own `--model`, not the line. ",
+      "new": "",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint.py::Bg1805RoleTierTests::test_the_pages_state_what_the_code_does",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "reference-config default back to {}",
+      "file": ".claude/skills/sdlc-studio/reference-config.md",
+      "old": "| `{builder: \"\", repair: \"\", reviewer: \"\", reviewer_below_builder: \"\"}` |",
+      "new": "| `{}` |",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint.py::Bg1805RoleTierTests::test_the_pages_state_what_the_code_does",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "help says plan stamps always",
+      "file": ".claude/skills/sdlc-studio/help/sprint.md",
+      "old": "on each row only\nwhen a role names a tier, refuses",
+      "new": "on each row,\nrefuses",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint.py::Bg1805RoleTierTests::test_the_pages_state_what_the_code_does",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

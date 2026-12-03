@@ -6,9 +6,9 @@
 
 | Status | Count |
 | --- | --- |
-| Open | 53 |
+| Open | 52 |
 | In Progress | 0 |
-| Fixed | 1285 |
+| Fixed | 1286 |
 | Verified | 0 |
 | Closed | 88 |
 | Won't Fix | 325 |
@@ -880,7 +880,7 @@
 | [BG1802](BG1802-the-selection-speed-test-bounds-wall-clock-time.md) | The selection-speed test bounds wall-clock time, so a loaded gate host turns the push gate red | Fixed | Medium | 2026-12-02 | 2026-12-02 |
 | [BG1803](BG1803-three-suite-tests-hold-time-limits-sized-for.md) | Three suite tests hold time limits sized for an idle machine, so a loaded gate host turns the push gate red | Fixed | Medium | 2026-12-02 | 2026-12-02 |
 | [BG1804](BG1804-two-shipped-pages-claim-or-name-more-than.md) | Two shipped pages claim or name more than the release ships: the prose-flag refusal and the gate host's busy marker | Fixed | Medium | 2026-12-02 | 2026-12-02 |
-| [BG1805](BG1805-us1372-review-gaps-unpinned-role-tier-lines-brief.md) | US1372 review gaps: unpinned role-tier lines, brief wording, reference pages and plan crash on non-mapping routing | Open | Low | 2026-12-02 | 2026-12-02 |
+| [BG1805](BG1805-us1372-review-gaps-unpinned-role-tier-lines-brief.md) | US1372 review gaps: unpinned role-tier lines, brief wording, reference pages and plan crash on non-mapping routing | Fixed | Low | 2026-12-02 | 2026-12-02 |
 | [BG1806](BG1806-bg1802-did-not-converge-in-review-round-2.md) | BG1802 did not converge in review: round 2 REJECT findings | Won't Fix | Low | 2026-12-02 | 2026-12-02 |
 | [BG1807](BG1807-us1373-review-gaps-unpinned-reject-admission-builder-finish.md) | US1373 review gaps: unpinned reject admission, builder finish writers and cache boundary, a double-counted repair brief, and a repair cache default shorter than the builder card's | Open | Low | 2026-12-03 | 2026-12-03 |
 | [BG1808](BG1808-a-fresh-start-admission-outlives-the-run-that.md) | A fresh-start admission outlives the run that briefed it, and US1373's fresh-reviewer branches stay unpinned | Open | Low | 2026-12-03 | 2026-12-03 |

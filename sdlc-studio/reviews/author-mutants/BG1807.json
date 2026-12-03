@@ -1,0 +1,70 @@
+{
+  "unit": "BG1807",
+  "digest": "f4055be3d20265ae at 7a2f2fb73c80",
+  "report": "sdlc-studio/.local/lane/landed/agent-a714ef11a76fd860b/BG1807-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "answered_reject admits by identity only (fresh branch removed)",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "        elif (str(row.get(\"verdict\") or \"\").upper() == REJECT\n              and fresh_admits(repo_root, row, verdict.get(\"reviewer\", \"\"),\n                               verdict.get(\"author\", \"\"))):",
+      "new": "        elif False:",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_resume_cache_warm.py::ResumeCacheWarmTests::test_answered_reject_names_the_reject_a_fresh_seat_reviewer_answers",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "_unanswered_rejects admits by identity only",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "                    or (repo_root is not None\n                        and fresh_admits(",
+      "new": "                    or (False\n                        and fresh_admits(",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_resume_cache_warm.py::ResumeCacheWarmTests::test_a_fresh_reviewer_of_the_same_seat_answers_its_seats_reject",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "lane return finish writer removed",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "_lanes.record_agent(root, res[\"unit\"], \"builder\", \"finish\")",
+      "new": "pass",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_resume_cache_warm.py::ResumeCacheWarmTests::test_a_lane_return_logs_the_builders_finish_time",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "cache boundary moved: <= becomes <",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/lanes.py",
+      "old": "WARM if minutes <= limit else COLD",
+      "new": "WARM if minutes < limit else COLD",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_resume_cache_warm.py::ResumeCacheWarmTests::test_the_cache_boundary_is_warm_at_exactly_the_lifetime_and_cold_one_second_past",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "repair brief logs a start on every print",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "    if not any(r[\"unit\"] == uid and r.get(\"role\") == \"repair\"",
+      "new": "    if True or not any(r[\"unit\"] == uid and r.get(\"role\") == \"repair\"",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_resume_cache_warm.py::ResumeCacheWarmTests::test_two_repair_briefs_for_one_unit_count_one_start_in_the_report",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "repair start keyed on the unit alone",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "|{held}\")",
+      "new": "|\")",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_resume_cache_warm.py::ResumeCacheWarmTests::test_two_repair_briefs_for_one_unit_count_one_start_in_the_report",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "shipped repair cache default back to 5",
+      "file": ".claude/skills/sdlc-studio/templates/config-defaults.yaml",
+      "old": "    repair: 60 ",
+      "new": "    repair: 5 ",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_resume_cache_warm.py::ResumeCacheWarmTests::test_the_shipped_repair_cache_default_is_the_builder_cards_cache_lifetime",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

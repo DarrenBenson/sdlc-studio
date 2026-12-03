@@ -1,6 +1,6 @@
 # BG1805: US1372 review gaps: unpinned role-tier lines, brief wording, reference pages and plan crash on non-mapping routing
 
-> **Status:** Open
+> **Status:** Fixed
 > **Severity:** Low
 > **Points:** 2
 > **Affects:** .claude/skills/sdlc-studio/scripts/sprint.py, .claude/skills/sdlc-studio/reference-sprint.md, .claude/skills/sdlc-studio/help/sprint.md, .claude/skills/sdlc-studio/reference-config.md, .claude/skills/sdlc-studio/scripts/tests/test_sprint.py
@@ -26,12 +26,16 @@ Guard `_enrich_routing` like `role_tiers`; pin the three branches; reword the se
 
 - [ ] **AC1** `sprint plan` on a project whose config holds a truthy non-mapping `routing` (`routing: on`) prints its plan and exits 0, as `sprint lane brief` already does
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_sprint.py
+  - **Verified:** yes (2026-12-03)
 - [ ] **AC2** The brief line for a role whose tier `routing.models` does not map is a sentence that names the tier and says the role inherits the session's model; the invalid `routing.roles` line and the tier case fold in `role_tiers` are each pinned by a test that fails when its branch is removed
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_sprint.py
+  - **Verified:** yes (2026-12-03)
 - [ ] **AC3** The `routing.roles` not-set brief branch is either reached through `sprint lane brief` by a test, or removed as unreachable
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_sprint.py
+  - **Verified:** yes (2026-12-03)
 - [ ] **AC4** reference-sprint.md, help/sprint.md and reference-config.md say what the code does: the Model tier sentence sits after the headless-lane sentence it qualifies, `lane run` is said to read only `--model`, `sprint plan` stamps `role_tiers` only when a role names a tier, and the `routing.roles` default is given as config-defaults.yaml ships it; a test reads each sentence beside the behaviour it states
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_sprint.py
+  - **Verified:** yes (2026-12-03)
 
 ## Impact
 

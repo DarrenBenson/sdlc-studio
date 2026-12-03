@@ -1,0 +1,70 @@
+{
+  "unit": "BG1808",
+  "digest": "ab164bcd54f12db9 at 7a2f2fb73c80",
+  "report": "sdlc-studio/.local/lane/landed/agent-a714ef11a76fd860b/BG1808-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "fresh line admitted from a past run (run id test removed)",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/lanes.py",
+      "old": "\n               and r.get(\"run_id\") == run_id\n               and r.get(\"reject_reviewer\")",
+      "new": "\n               and r.get(\"reject_reviewer\")",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_resume_cache_warm.py::ResumeCacheWarmTests::test_a_fresh_start_admits_a_reviewer_only_within_the_run_that_briefed_it",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "REJECT row's author no longer checked",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "for who in (author, str(rejected.get(\"author\") or \"\"))",
+      "new": "for who in (author,)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_resume_cache_warm.py::ResumeCacheWarmTests::test_fresh_admits_refuses_a_reviewer_the_reject_row_names_as_author",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "reject_reviewer match removed",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/lanes.py",
+      "old": "\n               and r.get(\"reject_reviewer\") == rejected.get(\"reviewer\")",
+      "new": "",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_resume_cache_warm.py::ResumeCacheWarmTests::test_a_fresh_line_must_name_the_rejects_reviewer_and_date",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "reject_date match removed",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/lanes.py",
+      "old": "\n               and r.get(\"reject_date\") == rejected.get(\"date\") for r in read_agents(root))",
+      "new": " for r in read_agents(root))",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_resume_cache_warm.py::ResumeCacheWarmTests::test_a_fresh_line_must_name_the_rejects_reviewer_and_date",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "answered_reject fresh-start branch removed",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "        elif (str(row.get(\"verdict\") or \"\").upper() == REJECT\n              and fresh_admits(repo_root, row, verdict.get(\"reviewer\", \"\"),\n                               verdict.get(\"author\", \"\"))):",
+      "new": "        elif False:",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_resume_cache_warm.py::ResumeCacheWarmTests::test_answered_reject_names_the_reject_a_fresh_seat_reviewer_answers",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "fresh admission by seat removed from _unanswered_rejects",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "                    or (repo_root is not None\n                        and fresh_admits(",
+      "new": "                    or (False\n                        and fresh_admits(",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_resume_cache_warm.py::ResumeCacheWarmTests::test_a_fresh_reviewer_of_the_same_seat_answers_its_seats_reject",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "answered_reject matches the reviewer by nothing (reject_reviewer identity)",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "        if who and _id(row.get(\"reviewer\", \"\")) == who:\n            previous = row",
+      "new": "        if False:\n            previous = row",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_resume_cache_warm.py::ResumeCacheWarmTests::test_answered_reject_names_the_reject_a_fresh_seat_reviewer_answers",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}
