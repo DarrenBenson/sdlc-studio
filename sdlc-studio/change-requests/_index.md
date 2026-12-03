@@ -6,7 +6,7 @@
 
 | Status | Count |
 | --- | --- |
-| Proposed | 2 |
+| Proposed | 6 |
 | Approved | 0 |
 | In Progress | 74 |
 | Complete | 576 |
@@ -14,7 +14,7 @@
 | Deferred | 8 |
 | Superseded | 66 |
 | Blocked | 0 |
-| **Total** | **762** |
+| **Total** | **766** |
 
 ## All Changes
 
@@ -174,6 +174,10 @@
 | [CR-0760](CR0760-a-land-is-refused-at-most-once-per.md) | A land is refused at most once per cause: the builder brief states what the land and commit gates will check, and a builder can run the commit's own selection before hand-back | Complete | High | Improvement | 2026-12-01 | EP0388 |
 | [CR-0761](CR0761-a-sprint-costs-less-per-point-in-any.md) | A sprint costs less per point in any harness and with any model: builders on a cheaper tier, a fresh agent rather than a cold resume, an orchestrator handover, and a measured docs effort default | In Progress | High | Improvement | 2026-12-01 | EP0389 |
 | [CR-0762](CR0762-a-lane-s-state-after-a-refusal-a.md) | A lane's state after a refusal, a cap or a stale brief is answered by a command, not a hand fix: run thirty's drive, accept and land frictions | Proposed | High | Improvement | 2026-12-03 | -- |
+| [CR-0763](CR0763-a-brief-for-a-unit-of-external-provenance.md) | A brief for a unit of external provenance fences the externally sourced text as data and names its source, so an ingested issue cannot instruct a builder or reviewer | Proposed | High | Improvement | 2026-12-03 | -- |
+| [CR-0764](CR0764-the-change-evidence-pack-carries-an-ai-use.md) | The change evidence pack carries an AI-use register: the model tier that built and reviewed each unit and every point a human decided, mapped to the EU AI Act, ISO/IEC 42001 and the NIST AI RMF | Proposed | Medium | Feature | 2026-12-03 | -- |
+| [CR-0765](CR0765-a-project-freezes-its-delivery-baseline-before-its.md) | A project freezes its delivery baseline before its first sprint, and the sprint report and the enterprise page show later runs against it | Proposed | Medium | Feature | 2026-12-03 | -- |
+| [CR-0766](CR0766-the-gate-runs-a-project-s-own-security.md) | The gate runs a project's own security scanner as a lane, so code an agent wrote meets the same SAST and secret checks at commit and at push | Proposed | Medium | Feature | 2026-12-03 | -- |
 
 ## Archived Releases
 
