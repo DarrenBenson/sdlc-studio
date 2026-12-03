@@ -6,7 +6,14 @@
   "retro_id": "RETRO0163",
   "generated_at": "2026-12-03T11:02:48Z",
   "window_end": "2026-12-03T10:46:00Z",
-  "signature": null,
+  "signature": {
+    "principal": "Darren Benson",
+    "signed_at": "2026-12-03T11:06:05Z",
+    "report": "RPT0049",
+    "fingerprint": "3d3c338806b679b3",
+    "delegated": true,
+    "decision": "D0682"
+  },
   "sections": [
     {
       "key": "goal",
