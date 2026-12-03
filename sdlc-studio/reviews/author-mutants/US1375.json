@@ -1,0 +1,106 @@
+{
+  "unit": "US1375",
+  "digest": "9036d346f56ee6a6 at f3fe68ccb515",
+  "report": "sdlc-studio/.local/lane/landed/agent-abaa2aeeab9a88bb1/US1375-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "changelog-budget-figure",
+      "file": "CHANGELOG.md",
+      "old": "Past `sprint.orchestrator_context_budget` (150000 tokens by default)",
+      "new": "Past `sprint.orchestrator_context_budget` (160000 tokens by default)",
+      "test": "tools/tests/test_lean_release_cut_v66.py::ReleaseCutTests::test_every_version_home_and_the_section_name_660",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "package-at-651",
+      "file": "package.json",
+      "old": "\"version\": \"6.6.0\"",
+      "new": "\"version\": \"6.5.1\"",
+      "test": "tools/tests/test_lean_release_cut_v66.py::ReleaseCutTests::test_every_version_home_and_the_section_name_660",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "stamp-at-651",
+      "file": "sdlc-studio/.version",
+      "old": "skill_version: \"6.6.0\"",
+      "new": "skill_version: \"6.5.1\"",
+      "test": "tools/tests/test_lean_release_cut_v66.py::ReleaseCutTests::test_every_version_home_and_the_section_name_660",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "release-record-renamed",
+      "file": "sdlc-studio/reports/releases.jsonl",
+      "old": "\"version\": \"6.6.0\"",
+      "new": "\"version\": \"6.6.1\"",
+      "test": "tools/tests/test_lean_release_cut_v66.py::ReleaseCutTests::test_every_version_home_and_the_section_name_660",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "notes-cache-advice-wrong",
+      "file": "docs/release-notes-v6.6.0.md",
+      "old": "set `routing.cache_minutes: {builder: 60, repair: 60}`;",
+      "new": "set `routing.cache_minutes: {builder: 5, repair: 5}`;",
+      "test": "tools/tests/test_lean_release_cut_v66.py::ReleaseCutTests::test_the_notes_and_pins_name_660",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "notes-off-turns-handover-off",
+      "file": "docs/release-notes-v6.6.0.md",
+      "old": "does not turn the handover off;",
+      "new": "turns the handover off;",
+      "test": "tools/tests/test_lean_release_cut_v66.py::ReleaseCutTests::test_the_notes_and_pins_name_660",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "upgrade-off-turns-it-off",
+      "file": "docs/existing-users.md",
+      "old": "reads as 150000 and does not turn it off.",
+      "new": "reads as 150000 and turns it off.",
+      "test": "tools/tests/test_lean_release_cut_v66.py::ReleaseCutTests::test_the_notes_and_pins_name_660",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "page-drops-BG1808",
+      "file": "docs/known-issues.md",
+      "old": "| `BG1808` |",
+      "new": "| `BG1809` |",
+      "test": "tools/tests/test_lean_release_cut_v66.py::ReleaseCutTests::test_the_notes_and_pins_name_660",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "readme-pin-at-651",
+      "file": "README.md",
+      "old": "--version v6.6.0 --target auto",
+      "new": "--version v6.5.1 --target auto",
+      "test": "tools/tests/test_lean_release_cut_v66.py::ReleaseCutTests::test_the_notes_and_pins_name_660",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "adr-018-cites-d0675",
+      "file": "sdlc-studio/trd.md",
+      "old": "**Status:** Accepted (D0676, CR0761, 2026-12-01)",
+      "new": "**Status:** Accepted (D0675, CR0761, 2026-12-01)",
+      "test": "tools/tests/test_lean_release_cut_v66.py::ReleaseCutTests::test_the_trd_records_the_66_decisions",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "adr-019-reviewer-cache",
+      "file": "sdlc-studio/trd.md",
+      "old": "The reviewer keeps the five-minute cache.",
+      "new": "The reviewer keeps the one-hour cache.",
+      "test": "tools/tests/test_lean_release_cut_v66.py::ReleaseCutTests::test_the_trd_records_the_66_decisions",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

@@ -8,11 +8,11 @@
 | --- | --- |
 | Proposed | 0 |
 | Draft | 151 |
-| Ready | 1 |
+| Ready | 0 |
 | Planned | 0 |
 | In Progress | 0 |
 | Review | 0 |
-| Done | 1033 |
+| Done | 1034 |
 | Won't Implement | 96 |
 | Deferred | 0 |
 | Superseded | 94 |
@@ -412,7 +412,7 @@
 | [US1372](US1372-routing-takes-a-tier-for-each-role-the.md) | `routing` takes a tier for each role, the lane brief names the roles that inherit the session's model, and a reviewer is never routed below its builder without a decision row | Done | EP0389 | 2026-12-01 | 2026-12-01 |
 | [US1373](US1373-a-lane-resumes-an-agent-only-while-its.md) | A lane resumes an agent only while its prompt cache is likely warm, and past that starts a fresh agent from a short handover, counting resumes and fresh starts in the report | Done | EP0389 | 2026-12-01 | 2026-12-01 |
 | [US1374](US1374-past-its-context-budget-the-orchestrator-hands-over.md) | Past its context budget the orchestrator hands over to a fresh context at the next wave boundary, and a harness that cannot restart it records the skip | Done | EP0389 | 2026-12-01 | 2026-12-01 |
-| [US1375](US1375-cut-v6-6-0.md) | Cut v6.6.0 | Ready | EP0389 | 2026-12-02 | 2026-12-02 |
+| [US1375](US1375-cut-v6-6-0.md) | Cut v6.6.0 | Done | EP0389 | 2026-12-02 | 2026-12-02 |
 
 ## Archived Releases
 
