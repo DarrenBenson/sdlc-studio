@@ -1,6 +1,6 @@
 {
   "unit": "BG1807",
-  "digest": "f4055be3d20265ae at 7a2f2fb73c80",
+  "digest": "3f54e790654ab049 at 9aceb63dab32",
   "report": "sdlc-studio/.local/lane/landed/agent-a714ef11a76fd860b/BG1807-mutation-edits.json",
   "mutants": [
     {
@@ -63,6 +63,24 @@
       "old": "    repair: 60 ",
       "new": "    repair: 5 ",
       "test": ".claude/skills/sdlc-studio/scripts/tests/test_resume_cache_warm.py::ResumeCacheWarmTests::test_the_shipped_repair_cache_default_is_the_builder_cards_cache_lifetime",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "RunStateError guard removed in _lane_agent_choice",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "    except run_state.RunStateError:  # as `record_agent` reads it: an unreadable state names no run\n        run_id = None\n",
+      "new": "    except ZeroDivisionError:\n        run_id = None\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_resume_cache_warm.py::ResumeCacheWarmTests::test_a_repair_brief_is_printed_over_an_unreadable_run_state",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "dedupe run condition removed",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "and r.get(\"role\") == \"repair\" and r.get(\"run_id\") == run_id\n",
+      "new": "and r.get(\"role\") == \"repair\"\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_resume_cache_warm.py::ResumeCacheWarmTests::test_a_repair_brief_printed_in_a_later_run_counts_that_runs_start",
       "result": "killed",
       "answer": ""
     }
