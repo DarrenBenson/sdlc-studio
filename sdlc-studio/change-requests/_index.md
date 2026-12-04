@@ -1,12 +1,12 @@
 # Change Request Index
 
-**Last Updated:** 2026-12-03
+**Last Updated:** 2026-12-04
 
 ## Summary
 
 | Status | Count |
 | --- | --- |
-| Proposed | 6 |
+| Proposed | 7 |
 | Approved | 0 |
 | In Progress | 74 |
 | Complete | 576 |
@@ -14,7 +14,7 @@
 | Deferred | 8 |
 | Superseded | 66 |
 | Blocked | 0 |
-| **Total** | **766** |
+| **Total** | **767** |
 
 ## All Changes
 
@@ -178,6 +178,7 @@
 | [CR-0764](CR0764-the-change-evidence-pack-carries-an-ai-use.md) | The change evidence pack carries an AI-use register: the model tier that built and reviewed each unit and every point a human decided, mapped to the EU AI Act, ISO/IEC 42001 and the NIST AI RMF | Proposed | Medium | Feature | 2026-12-03 | -- |
 | [CR-0765](CR0765-a-project-freezes-its-delivery-baseline-before-its.md) | A project freezes its delivery baseline before its first sprint, and the sprint report and the enterprise page show later runs against it | Proposed | Medium | Feature | 2026-12-03 | -- |
 | [CR-0766](CR0766-the-gate-runs-a-project-s-own-security.md) | The gate runs a project's own security scanner as a lane, so code an agent wrote meets the same SAST and secret checks at commit and at push | Proposed | Medium | Feature | 2026-12-03 | -- |
+| [CR-0767](CR0767-a-lane-brief-carries-only-the-lessons-that.md) | A lane brief carries only the lessons that apply to its unit, a repair that keeps failing review moves up a model tier, and a repair brief carries the reviewer's reproduction | Proposed | Medium | Improvement | 2026-12-04 | -- |
 
 ## Archived Releases
 
