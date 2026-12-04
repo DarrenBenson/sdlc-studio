@@ -6,7 +6,7 @@
 
 | Status | Count |
 | --- | --- |
-| Proposed | 7 |
+| Proposed | 9 |
 | Approved | 0 |
 | In Progress | 74 |
 | Complete | 576 |
@@ -14,7 +14,7 @@
 | Deferred | 8 |
 | Superseded | 66 |
 | Blocked | 0 |
-| **Total** | **767** |
+| **Total** | **769** |
 
 ## All Changes
 
@@ -179,6 +179,8 @@
 | [CR-0765](CR0765-a-project-freezes-its-delivery-baseline-before-its.md) | A project freezes its delivery baseline before its first sprint, and the sprint report and the enterprise page show later runs against it | Proposed | Medium | Feature | 2026-12-03 | -- |
 | [CR-0766](CR0766-the-gate-runs-a-project-s-own-security.md) | The gate runs a project's own security scanner as a lane, so code an agent wrote meets the same SAST and secret checks at commit and at push | Proposed | Medium | Feature | 2026-12-03 | -- |
 | [CR-0767](CR0767-a-lane-brief-carries-only-the-lessons-that.md) | A lane brief carries only the lessons that apply to its unit, a repair that keeps failing review moves up a model tier, and a repair brief carries the reviewer's reproduction | Proposed | Medium | Improvement | 2026-12-04 | -- |
+| [CR-0768](CR0768-dollars-from-the-price-table-lead-every-cost.md) | Dollars from the price table lead every cost figure, and the fixed-weight token figure is kept only as a labelled comparison unit | Proposed | Medium | Improvement | 2026-12-04 | -- |
+| [CR-0769](CR0769-drive-checks-the-machine-s-load-and-other.md) | Drive checks the machine's load and other projects' test runs before it starts a builder or reviewer, and a verifier timeout under load says so | Proposed | Medium | Improvement | 2026-12-04 | -- |
 
 ## Archived Releases
 
