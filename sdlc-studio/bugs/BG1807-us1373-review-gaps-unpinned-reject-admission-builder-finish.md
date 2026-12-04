@@ -1,6 +1,6 @@
 # BG1807: US1373 review gaps: unpinned reject admission, builder finish writers and cache boundary, a double-counted repair brief, and a repair cache default shorter than the builder card's
 
-> **Status:** Open
+> **Status:** Fixed
 > **Severity:** Low
 > **Points:** 2
 > **Affects:** .claude/skills/sdlc-studio/scripts/critic.py, .claude/skills/sdlc-studio/scripts/lib/lanes.py, .claude/skills/sdlc-studio/scripts/sprint.py, .claude/skills/sdlc-studio/templates/config-defaults.yaml, .claude/skills/sdlc-studio/scripts/tests/test_resume_cache_warm.py, .claude/skills/sdlc-studio/scripts/tests/test_critic.py, .claude/skills/sdlc-studio/scripts/tests/test_sprint.py
@@ -25,10 +25,13 @@ Pin the admission branch, both finish writers and the cache boundary with tests 
 
 - [ ] **AC1** Each of the three mutants (identity-only admission, both finish writers removed, the cache boundary moved) fails `test_resume_cache_warm.py`
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_resume_cache_warm.py
+  - **Verified:** yes (2026-12-04)
 - [ ] **AC2** Two lane brief --repair prints for one unit count one start in sprint report's Agent starts line
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_resume_cache_warm.py
+  - **Verified:** yes (2026-12-04)
 - [ ] **AC3** The shipped repair cache default matches the builder card's cache lifetime, or reference-config.md says why it differs
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_resume_cache_warm.py
+  - **Verified:** yes (2026-12-04)
 
 ## Revision History
 
