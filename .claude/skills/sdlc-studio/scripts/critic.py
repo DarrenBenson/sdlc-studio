@@ -582,13 +582,11 @@ def _write_verdict(repo_root, unit, verdict, reviewer, author, issues, phase, br
         # round's brief (`lanes.cache_decision`)
         from lib import lanes  # noqa: PLC0415 - only a verdict writer stamps a finish
         if verdict.upper().startswith(APPROVE):
-            # an APPROVE a fresh reviewer's start admitted keeps answering its REJECT after
-            # this run ends: the admission is judged by the run that recorded it
+            # an APPROVE answers each earlier REJECT of another reviewer that a fresh start's
+            # line admits it for, and each such REJECT keeps its answer after this run ends:
+            # the admission is judged by the run that recorded it (`lanes.fresh_reviewer_for`)
             written = verdict_for(repo_root, unit) or {}
-            prior = answered_reject(repo_root, unit, written) if written else None
-            if (prior is not None
-                    and _id(prior.get("reviewer", "")) != _id(reviewer or "")
-                    and fresh_admits(repo_root, prior, reviewer, author)):
+            for prior in _fresh_answered_rejects(repo_root, unit, written, reviewer, author):
                 lanes.record_admitted(repo_root, unit, prior)
         lanes.record_agent(repo_root, unit, "reviewer", "finish")
     return path, row
@@ -1193,8 +1191,8 @@ def fresh_admits(repo_root: Path | str, rejected: dict, reviewer: str | None,
     (`lanes.fresh_reviewer_for`) holds a fresh start for this unit naming that very REJECT (its
     reviewer and date), `reviewer` stands in the seat of the one who rejected, read by
     `verdict_seat` on both sides, and `reviewer` is not the unit's author, whether the APPROVE
-    row or the REJECT row names it. A REJECT the log names no fresh start for (within this run),
-    a reviewer of another seat, and the author are not admitted, so the same-reviewer rule holds
+    row or the REJECT row names it. A REJECT the log names no fresh start for (or none its run
+    still admits), a reviewer of another seat, and the author are not admitted, so the same-reviewer rule holds
     as it did."""
     if not reviewer or not str(rejected.get("unit") or "").strip():
         return False
@@ -1236,6 +1234,23 @@ def _unanswered_rejects(rows: list[dict], repo_root: Path | str | None = None) -
             continue
         out.append(r)
     return out
+
+
+def _fresh_answered_rejects(repo_root: Path | str, unit: str, written: dict,
+                            reviewer: str | None, author: str | None) -> list[dict]:
+    """Every REJECT row before the verdict `written` that a fresh start's line answers it for
+    (`fresh_admits`), the reviewer of another id than the one `reviewer` names: the rows
+    `_unanswered_rejects` lets the APPROVE answer through the lane's log, not only the one
+    `answered_reject` names. Empty for a verdict the rows do not hold."""
+    out: list[dict] = []
+    for row in _live_verdict_rows(repo_root, unit):
+        if row == written:
+            return out
+        if (str(row.get("verdict") or "").upper().startswith(REJECT)
+                and _id(row.get("reviewer", "")) != _id(reviewer or "")
+                and fresh_admits(repo_root, row, reviewer, author)):
+            out.append(row)
+    return []
 
 
 def answered_reject(repo_root: Path | str, unit: str, verdict: dict) -> dict | None:

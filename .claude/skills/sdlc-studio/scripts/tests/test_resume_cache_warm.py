@@ -565,5 +565,87 @@ class ResumeCacheWarmTests(unittest.TestCase):
         self.assertEqual({"resumed": 1, "fresh": 0}, lanes.agent_counts(root, second))
 
 
+    def _rec(self, root: Path, verdict: str, reviewer: str) -> None:
+        done = _record(root, verdict, reviewer)
+        self.assertEqual(0, done.returncode, done.stdout + done.stderr)
+
+    def _admitted(self, root: Path) -> list[dict]:
+        return [r for r in _live("lib.lanes").read_agents(root) if r["event"] == "admitted"]
+
+    def _next_run_is_conformant(self, root: Path) -> subprocess.CompletedProcess:
+        run_state = _live("lib.run_state")
+        run_state.close_run(root, "stopped")
+        run_state.open_run(root, batch=["US0999"], goal="g")
+        return _cli("conformance.py", root, "check")
+
+    def test_every_reject_a_fresh_approve_answers_stays_answered_once_the_next_run_opens(self) -> None:
+        """BG1808 round 3, through `critic.py record`, `transition.py` and `conformance.py check`.
+        S3a: the fresh reviewer rejects in round 2 and approves in round 3. S3b: a second fresh
+        reviewer answers round 3 under `review.max_rounds: 3`. MUTANT: the record logs `admitted`
+        for the one REJECT `answered_reject` returns only, so round 1's REJECT is unanswered
+        again in run 2. Each case logs one `admitted` event per REJECT answered through a line."""
+        # S3a
+        root = self._rejected()
+        self._fresh_for_reject(root)
+        self._rec(root, "reject", f"qa-seat-{UNIT}-rb")
+        self._rec(root, "approve", f"qa-seat-{UNIT}-rb")
+        self.assertEqual(0, self._done(root).returncode)
+        self.assertEqual(0, _cli("conformance.py", root, "check").returncode)
+        self.assertEqual(["qa-seat-ra"], [r["reject_reviewer"] for r in self._admitted(root)])
+        after = self._next_run_is_conformant(root)
+        self.assertEqual(0, after.returncode, after.stdout + after.stderr)
+        # S3b
+        root = self._rejected("review:\n  max_rounds: 3\n")
+        self._fresh_for_reject(root)
+        self._rec(root, "reject", f"qa-seat-{UNIT}-rb")
+        self._fresh_for_reject(root, round=3)
+        self._rec(root, "approve", f"qa-seat-{UNIT}-rc")
+        self.assertEqual(0, self._done(root).returncode)
+        self.assertEqual(["qa-seat-ra", f"qa-seat-{UNIT}-rb"],
+                         [r["reject_reviewer"] for r in self._admitted(root)])
+        after = self._next_run_is_conformant(root)
+        self.assertEqual(0, after.returncode, after.stdout + after.stderr)
+        # a LATER run's APPROVE still leaves the REJECT unanswered (AC1)
+        late = self._rejected()
+        self._fresh_for_reject(late)
+        _live("lib.run_state").close_run(late, "stopped")
+        _live("lib.run_state").open_run(late, batch=[UNIT], goal="g")
+        self.assertEqual(0, _record(late, "approve", f"qa-seat-{UNIT}-rb").returncode)
+        self.assertNotEqual(0, self._done(late).returncode)
+        self.assertEqual([], self._admitted(late))
+
+    def test_a_reject_answered_by_its_own_reviewer_logs_no_admission(self) -> None:
+        """BG1808 round 3. MUTANT: the own-reviewer skip in `critic.py record` removed, so a
+        reviewer answering its own REJECT while a fresh line names it logs an `admitted` event
+        that later widens the line. The control: a fresh reviewer's APPROVE logs one."""
+        root = self._rejected()
+        self._fresh_for_reject(root)
+        self._rec(root, "approve", "qa-seat-ra")
+        self.assertEqual([], self._admitted(root))
+        other = self._rejected()
+        self._fresh_for_reject(other)
+        self._rec(other, "approve", f"qa-seat-{UNIT}-rb")
+        self.assertEqual(1, len(self._admitted(other)))
+
+    def test_an_admission_for_another_unit_or_reject_does_not_admit_a_later_run(self) -> None:
+        """BG1808 round 3, M5. MUTANT: the `names(r)` filter on `admitted` events in
+        `lanes.fresh_reviewer_for` reduced to the event kind, so any admission in the line's run
+        admits a later run's APPROVE. Run 1 holds the line for US0101's REJECT, an admission for
+        US0102 and one for another REJECT of US0101; run 2 is open."""
+        run_state, lanes = _live("lib.run_state"), _live("lib.lanes")
+        root = self._rejected()
+        row = _live("critic").verdict_for(root, UNIT)
+        self._fresh_for_reject(root)
+        lanes.record_admitted(root, "US0102", row)
+        lanes.record_admitted(root, UNIT, {"reviewer": "qa-seat-other", "date": row["date"]})
+        run_state.close_run(root, "stopped")
+        run_state.open_run(root, batch=[UNIT], goal="g")
+        self.assertFalse(lanes.fresh_reviewer_for(root, UNIT, row))
+        self.assertEqual(0, _record(root, "approve", f"qa-seat-{UNIT}-rb").returncode)
+        blocked = self._done(root)
+        self.assertNotEqual(0, blocked.returncode, blocked.stdout)
+        self.assertIn("unanswered delivery REJECT", blocked.stdout + blocked.stderr)
+
+
 if __name__ == "__main__":
     unittest.main()

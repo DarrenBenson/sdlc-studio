@@ -705,7 +705,8 @@ def cache_minutes(root: Path | str, role: str) -> float:
 def record_agent(root: Path | str, unit: str, role: str, event: str, at: str | None = None,
                  **extra) -> bool:
     """Append one agent event for `unit` to `AGENTS_LOG`: `finish` (an agent of `role` ended),
-    `resume` or `fresh` (the lane's choice for the next agent of that role). Each carries the
+    `resume` or `fresh` (the lane's choice for the next agent of that role), or `admitted` (an
+    APPROVE recorded within a fresh start's run, `record_admitted`). Each carries the
     open run's id so a report counts one run's. Best effort, True when written: a log that
     cannot be written leaves the lane as it was, its warmth then UNKNOWN."""
     from lib import run_state  # noqa: PLC0415 - only an event writer reads the run
@@ -783,10 +784,12 @@ def fresh_reviewer_for(root: Path | str, unit: str, rejected: dict) -> bool:
     """True when the lane briefed a fresh reviewer for `unit` to answer the REJECT `rejected`
     (a ledger row), the log's fresh start naming that REJECT's reviewer and date, so a reviewer
     of the seat that rejected answers it in the one agent's place. The start counts only within
-    the run that briefed it (its `run_id` is the open run's), or, once that run has ended, for an
-    APPROVE recorded within it (`record_admitted`): a later run's reviewer is no fresh reviewer
-    of it. A REJECT no fresh start names, or one a past run's names, is answered by its own
-    reviewer alone."""
+    the run that briefed it (its `run_id` is the open run's), or, once that run has ended, when
+    an `admitted` event for that REJECT carries that run's id (`record_admitted`, written when
+    an APPROVE answered the REJECT in that run). A REJECT no fresh start names, or one a past
+    run's names with no such event, is answered by its own reviewer alone. The line and the
+    event name the REJECT by its reviewer and date, so a later REJECT by the same reviewer on
+    the same date is not told apart from it."""
     from lib import run_state  # noqa: PLC0415 - only a re-check of a REJECT reads the run
     uid = sdlc_md.norm_id(unit)
     try:
