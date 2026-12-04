@@ -646,6 +646,39 @@ class ResumeCacheWarmTests(unittest.TestCase):
         self.assertNotEqual(0, blocked.returncode, blocked.stdout)
         self.assertIn("unanswered delivery REJECT", blocked.stdout + blocked.stderr)
 
+    def test_a_fresh_approve_admits_its_reject_while_another_seats_reject_stands(self) -> None:
+        """BG1808 round 4, S7, through `critic.py record`, `transition.py` and `conformance.py
+        check`. Run 1: the engineering reviewer rejects twice, the second REJECT carrying the unit
+        at the cap. Run 2, the unit in the batch: qa-seat-ra rejects, a fresh line names that
+        REJECT, and qa-seat-US0101-rb's APPROVE is admitted through it while the engineering
+        REJECT still stands; the engineering carry-exit APPROVE then lands and Done passes. MUTANT:
+        `critic.py record` bounds the admissions by `verdict_for`, which returns the standing
+        engineering REJECT, so no `admitted` event is logged and run 3 (batch US0999) fails
+        conformance. The control: the ledger without the fresh line is not conformant."""
+        run_state = _live("lib.run_state")
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        root = Path(tmp.name).resolve()
+        _project(root)
+        for _ in range(2):
+            self._rec(root, "reject", "engineering-seat-ea")
+        run_state.close_run(root, "stopped")
+        run_state.open_run(root, batch=[UNIT], goal="g")
+        self._rec(root, "reject", "qa-seat-ra")
+        self._fresh_for_reject(root)
+        self._rec(root, "approve", f"qa-seat-{UNIT}-rb")
+        self.assertEqual(["qa-seat-ra"], [r["reject_reviewer"] for r in self._admitted(root)])
+        self._rec(root, "approve", "engineering-seat-ea")
+        done = self._done(root)
+        self.assertEqual(0, done.returncode, done.stdout + done.stderr)
+        run_state.close_run(root, "stopped")
+        run_state.open_run(root, batch=["US0999"], goal="g")
+        after = _cli("conformance.py", root, "check")
+        self.assertEqual(0, after.returncode, after.stdout + after.stderr)
+        (root / _live("lib.lanes").AGENTS_LOG).unlink()  # control: without the lane's log
+        bare = _cli("conformance.py", root, "check")
+        self.assertNotEqual(0, bare.returncode, bare.stdout)
+
 
 if __name__ == "__main__":
     unittest.main()

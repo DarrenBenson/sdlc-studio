@@ -785,8 +785,9 @@ def fresh_reviewer_for(root: Path | str, unit: str, rejected: dict) -> bool:
     (a ledger row), the log's fresh start naming that REJECT's reviewer and date, so a reviewer
     of the seat that rejected answers it in the one agent's place. The start counts only within
     the run that briefed it (its `run_id` is the open run's), or, once that run has ended, when
-    an `admitted` event for that REJECT carries that run's id (`record_admitted`, written when
-    an APPROVE answered the REJECT in that run). A REJECT no fresh start names, or one a past
+    an `admitted` event for that REJECT carries that run's id (`record_admitted`, written by
+    `critic.py record` for each earlier REJECT of another reviewer that the line admits the
+    APPROVE for, up to the reviewer's own last row; a REJECT it did not log stays unanswered). A REJECT no fresh start names, or one a past
     run's names with no such event, is answered by its own reviewer alone. The line and the
     event name the REJECT by its reviewer and date, so a later REJECT by the same reviewer on
     the same date is not told apart from it."""

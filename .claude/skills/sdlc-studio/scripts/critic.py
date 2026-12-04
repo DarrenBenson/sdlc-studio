@@ -582,11 +582,15 @@ def _write_verdict(repo_root, unit, verdict, reviewer, author, issues, phase, br
         # round's brief (`lanes.cache_decision`)
         from lib import lanes  # noqa: PLC0415 - only a verdict writer stamps a finish
         if verdict.upper().startswith(APPROVE):
-            # an APPROVE answers each earlier REJECT of another reviewer that a fresh start's
-            # line admits it for, and each such REJECT keeps its answer after this run ends:
-            # the admission is judged by the run that recorded it (`lanes.fresh_reviewer_for`)
-            written = verdict_for(repo_root, unit) or {}
-            for prior in _fresh_answered_rejects(repo_root, unit, written, reviewer, author):
+            # an APPROVE logs one `admitted` event for each earlier REJECT of another reviewer
+            # that a fresh start's line admits it for, read up to this reviewer's own last live
+            # row (the one just written), whatever another seat's standing REJECT later in the
+            # ledger leaves `verdict_for` returning; `lanes.fresh_reviewer_for` then keeps that
+            # REJECT answered once the run has ended. A REJECT no fresh line names logs none
+            written = next((r for r in reversed(_live_verdict_rows(repo_root, unit))
+                            if _id(r.get("reviewer", "")) == _id(reviewer or "")), None)
+            for prior in (_fresh_answered_rejects(repo_root, unit, written, reviewer, author)
+                          if written else []):
                 lanes.record_admitted(repo_root, unit, prior)
         lanes.record_agent(repo_root, unit, "reviewer", "finish")
     return path, row
