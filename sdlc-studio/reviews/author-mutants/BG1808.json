@@ -1,77 +1,32 @@
 {
   "unit": "BG1808",
-  "digest": "8f44999b122954e1 at 9aceb63dab32",
-  "report": "sdlc-studio/.local/lane/landed/agent-a714ef11a76fd860b/BG1808-mutation-edits.json",
+  "digest": "2cc82c9c920fb696 at 5d6c2a284840",
+  "report": "sdlc-studio/.local/lane/landed/agent-ae4a66c1a29da19a0/BG1808-mutation-edits.json",
   "mutants": [
     {
-      "mutant": "line judged against the run open at read time (admitted runs ignored)",
-      "file": ".claude/skills/sdlc-studio/scripts/lib/lanes.py",
-      "old": "or r[\"run_id\"] in admitted)",
-      "new": "or False)",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_resume_cache_warm.py::ResumeCacheWarmTests::test_a_unit_done_through_a_fresh_reviewer_stays_conformant_once_the_next_run_opens",
-      "result": "killed",
-      "answer": ""
-    },
-    {
-      "mutant": "no-run guard removed (null run id accepted)",
-      "file": ".claude/skills/sdlc-studio/scripts/lib/lanes.py",
-      "old": "names(r) and r[\"event\"] == \"fresh\" and r.get(\"run_id\")\n",
-      "new": "names(r) and r[\"event\"] == \"fresh\"\n",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_resume_cache_warm.py::ResumeCacheWarmTests::test_a_fresh_line_written_outside_any_run_admits_nobody",
-      "result": "killed",
-      "answer": ""
-    },
-    {
-      "mutant": "admitted event never written by record",
+      "mutant": "M-last-only: the record logs admitted for the last answered REJECT only",
       "file": ".claude/skills/sdlc-studio/scripts/critic.py",
-      "old": "lanes.record_admitted(repo_root, unit, prior)",
-      "new": "pass",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_resume_cache_warm.py::ResumeCacheWarmTests::test_a_unit_done_through_a_fresh_reviewer_stays_conformant_once_the_next_run_opens",
+      "old": "for prior in _fresh_answered_rejects(repo_root, unit, written, reviewer, author):",
+      "new": "for prior in _fresh_answered_rejects(repo_root, unit, written, reviewer, author)[-1:]:",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_resume_cache_warm.py::ResumeCacheWarmTests::test_every_reject_a_fresh_approve_answers_stays_answered_once_the_next_run_opens",
       "result": "killed",
       "answer": ""
     },
     {
-      "mutant": "any run's line admitted",
+      "mutant": "M5: the names(r) filter on admitted events reduced to the event kind",
       "file": ".claude/skills/sdlc-studio/scripts/lib/lanes.py",
-      "old": "(r[\"run_id\"] == open_run or r[\"run_id\"] in admitted)",
-      "new": "True",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_resume_cache_warm.py::ResumeCacheWarmTests::test_a_fresh_start_admits_a_reviewer_only_within_the_run_that_briefed_it",
+      "old": "if r[\"event\"] == \"admitted\" and names(r)}",
+      "new": "if r[\"event\"] == \"admitted\"}",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_resume_cache_warm.py::ResumeCacheWarmTests::test_an_admission_for_another_unit_or_reject_does_not_admit_a_later_run",
       "result": "killed",
       "answer": ""
     },
     {
-      "mutant": "reject_reviewer match removed",
-      "file": ".claude/skills/sdlc-studio/scripts/lib/lanes.py",
-      "old": "                and r.get(\"reject_reviewer\") == rejected.get(\"reviewer\")\n",
-      "new": "",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_resume_cache_warm.py::ResumeCacheWarmTests::test_a_fresh_line_must_name_the_rejects_reviewer_and_date",
-      "result": "killed",
-      "answer": ""
-    },
-    {
-      "mutant": "reject_date match removed",
-      "file": ".claude/skills/sdlc-studio/scripts/lib/lanes.py",
-      "old": "                and r.get(\"reject_date\") == rejected.get(\"date\"))",
-      "new": ")",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_resume_cache_warm.py::ResumeCacheWarmTests::test_a_fresh_line_must_name_the_rejects_reviewer_and_date",
-      "result": "killed",
-      "answer": ""
-    },
-    {
-      "mutant": "REJECT row's author no longer checked",
+      "mutant": "M6: the own-reviewer skip dropped from the admitted logging",
       "file": ".claude/skills/sdlc-studio/scripts/critic.py",
-      "old": "for who in (author, str(rejected.get(\"author\") or \"\"))",
-      "new": "for who in (author,)",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_resume_cache_warm.py::ResumeCacheWarmTests::test_fresh_admits_refuses_a_reviewer_the_reject_row_names_as_author",
-      "result": "killed",
-      "answer": ""
-    },
-    {
-      "mutant": "answered_reject fresh-start branch removed",
-      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
-      "old": "        elif (str(row.get(\"verdict\") or \"\").upper() == REJECT\n              and fresh_admits(repo_root, row, verdict.get(\"reviewer\", \"\"),\n                               verdict.get(\"author\", \"\"))):",
-      "new": "        elif False:",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_resume_cache_warm.py::ResumeCacheWarmTests::test_answered_reject_names_the_reject_a_fresh_seat_reviewer_answers",
+      "old": "                and _id(row.get(\"reviewer\", \"\")) != _id(reviewer or \"\")\n                and fresh_admits(repo_root, row, reviewer, author)):\n            out.append(row)",
+      "new": "                and fresh_admits(repo_root, row, reviewer, author)):\n            out.append(row)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_resume_cache_warm.py::ResumeCacheWarmTests::test_a_reject_answered_by_its_own_reviewer_logs_no_admission",
       "result": "killed",
       "answer": ""
     }
