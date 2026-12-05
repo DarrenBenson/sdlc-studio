@@ -1656,7 +1656,8 @@ measure the effect.
   config.
 
 **Decision:** A lane logs each agent's finish time and resumes it only within
-`routing.cache_minutes` for its role (five minutes by default); past that, `sprint lane brief
+`routing.cache_minutes` for its role (five minutes by default for a builder and a reviewer, an
+hour for a repair, which resumes the builder; BG1807, BG1813); past that, `sprint lane brief
 --repair` and `sprint drive step` start a fresh agent from the quoted refusal or REJECT, and the
 report counts resumes and fresh starts apart. Past `sprint.orchestrator_context_budget` (150000
 tokens by default) `sprint drive step` hands over to a fresh context at the next wave boundary,
@@ -1669,8 +1670,9 @@ a vendor's model id. The reviewer keeps the five-minute cache.
 - Positive: no whole context rewritten for a cold resume, and the orchestrator's calls stop
   averaging a context past its budget.
 - Negative: a fresh agent starts without the first one's working memory, so the handover must
-  carry the refusal or REJECT whole; a project that took the builder's one-hour cache must raise
-  `routing.cache_minutes` to match.
+  carry the refusal or REJECT whole; a project whose builder card keeps the five-minute cache
+  sets `routing.cache_minutes: {repair: 5}`, or a repair resumes a builder whose cache is cold
+  (BG1813). No lane reads the builder lifetime today.
 
 ## 12. Open Technical Questions
 
@@ -1778,6 +1780,7 @@ touches the component. The constraints below span components.
 | 2026-11-28 | 6.5.0 | US1330: the release cut. The Version field reads 6.5.0, and the Coverage line v6.5.0 as cut, plus the 6.6 work on `main` |
 | 2026-12-01 | 6.5.1 | US1360: the release cut. The Version field reads 6.5.1 and the Coverage line v6.5.1 as cut, plus the 6.6 work on `main`; ADR-016 records D0659 as amended by D0670 (RFC0070, CR0759): a review blocks only on a regression or a new defect, a `[gap]` is recorded as owed and moves the unit unless `review.gap_hold` is on, heavier review is opt-in, and a re-review judges the repair at the light tier; ADR-017 records D0663 (RFC0069): the builder definition keeps a one-hour prompt cache and the reviewer the five-minute default |
 | 2026-12-03 | 6.6.0 | US1375: the release cut. The Version field reads 6.6.0 and the Coverage line v6.6.0 as cut, plus the 6.7 work on `main`; ADR-018 records D0676 (CR0761): builders and repairs run on a cheaper tier named by role, never by model id; ADR-019 records D0677 (CR0760, CR0761): a lane resumes an agent only while its cache is warm, the orchestrator hands over past its context budget, and every cut works in any harness |
+| 2026-12-05 | 6.6.0 | BG1813: the cache-lifetime decision states each role's shipped default (builder and reviewer five minutes, repair an hour since BG1807), and its negative consequence names the `{repair: 5}` setting a project with a five-minute builder card needs, as BG1813's review found the TRD still gave five minutes for every role |
 
 ---
 
