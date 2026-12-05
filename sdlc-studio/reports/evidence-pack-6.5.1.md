@@ -1,6 +1,6 @@
 # Evidence pack: release 6.5.1
 
-Built by `release_cut.py evidence-pack` from the records committed at `679c510432eb`, over the signed reports RPT0048. Uncommitted edits and the tool's local state are not read.
+Built by `release_cut.py evidence-pack` from the records committed at `35507e9aa6d2`, over the signed reports RPT0048. Uncommitted edits and the tool's local state are not read.
 
 Passed criteria are each unit's ticked criteria and their Verify lines, as its committed file holds them. A verify run is recorded only in local state, which is not a committed record, so this pack does not read one.
 
@@ -131,6 +131,87 @@ An independent review is the latest verdict of each reviewing seat whose reviewe
   - AC2: the notes and install pins name 6.5.1 Verify: `shell python3 -m pytest -q tools/tests/test_lean_release_cut_v651.py::ReleaseCutTests::test_the_notes_and_pins_name_651 tools/tests/test_lean_public_docs_retired.py`
   - AC3: the TRD records the two 6.5.1 decisions as ADRs Verify: `shell python3 -m pytest -q tools/tests/test_lean_release_cut_v651.py::ReleaseCutTests::test_the_trd_records_adr_016_and_017 tools/tests/test_lean_specs_v65.py`
 - Independent review: qa-seat-US1360-ab5b16fcf611225f6 (qa) APPROVE (2026-12-01).
+- Known issues: none recorded.
+- Accountable: Darren Benson, whose signature on its report was entered under delegation, authorised by decision D0661, on 2026-12-01 over fingerprint 044157fbcdc9f13e.
+- Report: RPT0048.
+
+### BG1797: An approach-first builder in a harness worktree loses its note when the harness removes the unchanged worktree
+
+- What changed: An approach-first builder in a harness worktree loses its note when the harness removes the unchanged worktree (2 points).
+- Criteria passed:
+  - AC1: the approach-first brief names a hand-in place that outlives the builder's worktree Verify: `pytest .claude/skills/sdlc-studio/scripts/tests/test_approach_note_survives_worktree.py::ApproachNoteSurvivesTests::test_the_brief_names_a_hand_in_place_that_keeps_the_worktree`
+  - AC2: the landing finds the note where the brief put it Verify: `pytest .claude/skills/sdlc-studio/scripts/tests/test_approach_note_survives_worktree.py::ApproachNoteSurvivesTests::test_the_landing_reads_the_note_from_the_hand_in_place`
+- Independent review: qa-seat-BG1797-a359a6ad80e29210a (qa) APPROVE (2026-11-30); product-seat-BG1797-a161326bebca6f56c (product) APPROVE (2026-12-01).
+- Known issues: none recorded.
+- Accountable: Darren Benson, whose signature on its report was entered under delegation, authorised by decision D0661, on 2026-12-01 over fingerprint 044157fbcdc9f13e.
+- Report: RPT0048.
+
+### BG1786: Two `sprint lane return --agent` calls for one agent transcript count its priced spend twice in the run
+
+- What changed: Two `sprint lane return --agent` calls for one agent transcript count its priced spend twice in the run (2 points).
+- Criteria passed:
+  - AC1: a second return of one transcript is not counted twice Verify: `pytest .claude/skills/sdlc-studio/scripts/tests/test_lane_return_once_per_transcript.py::ReturnOncePerTranscriptTests::test_a_second_return_of_one_transcript_counts_once`
+  - AC2: different transcripts for one unit still add up Verify: `pytest .claude/skills/sdlc-studio/scripts/tests/test_lane_return_once_per_transcript.py::ReturnOncePerTranscriptTests::test_two_transcripts_for_one_unit_both_count`
+- Independent review: qa-seat-BG1786-a246512ce88b44861 (qa) APPROVE (2026-12-01).
+- Known issues: none recorded.
+- Accountable: Darren Benson, whose signature on its report was entered under delegation, authorised by decision D0661, on 2026-12-01 over fingerprint 044157fbcdc9f13e.
+- Report: RPT0048.
+
+### US1364: This repository reviews at the shipped v6.4 level: approach panels off, the author self-check reported, and a second seat only for the gate files
+
+- What changed: This repository reviews at the shipped v6.4 level: approach panels off, the author self-check reported, and a second seat only for the gate files (2 points).
+- Criteria passed:
+  - AC1: no unit here takes an approach panel unless asked Verify: `pytest tools/tests/test_repo_review_level.py::RepoReviewLevelTests::test_no_unit_here_takes_a_solution_review`
+  - AC2: the author self-check is reported, not a refusal Verify: `pytest tools/tests/test_author_self_check_repo.py::AuthorSelfCheckRepoTests::test_this_repository_reports_and_says_so`
+  - AC3: only the gate files are high risk Verify: `pytest tools/tests/test_repo_risk_map.py::RepoRiskMapTests::test_only_the_gate_files_are_high`
+- Independent review: qa-seat-US1364-a9dfecc51e8b3bcf1 (qa) APPROVE (2026-12-01).
+- Known issues: none recorded.
+- Accountable: Darren Benson, whose signature on its report was entered under delegation, authorised by decision D0661, on 2026-12-01 over fingerprint 044157fbcdc9f13e.
+- Report: RPT0048.
+
+### US1363: An APPROVE whose only findings are [gap]s moves the unit by default, listing the gaps as owed; the gap hold is an opt-in setting
+
+- What changed: An APPROVE whose only findings are [gap]s moves the unit by default, listing the gaps as owed; the gap hold is an opt-in setting (3 points).
+- Criteria passed:
+  - AC1: by default a gap-only APPROVE moves the unit Verify: `pytest .claude/skills/sdlc-studio/scripts/tests/test_gap_hold_opt_in.py::GapHoldOptInTests::test_by_default_a_gap_only_approve_moves_the_unit`
+  - AC2: the hold is an opt-in setting Verify: `pytest .claude/skills/sdlc-studio/scripts/tests/test_gap_hold_opt_in.py::GapHoldOptInTests::test_with_gap_hold_on_the_unit_is_held`
+  - AC3: the close and the sign pass a unit moved under the default Verify: `pytest .claude/skills/sdlc-studio/scripts/tests/test_gap_hold_opt_in.py::GapHoldOptInTests::test_close_and_sign_pass_a_unit_moved_by_default`
+  - AC4: the setting is documented with its default Verify: `pytest .claude/skills/sdlc-studio/scripts/tests/test_gap_hold_opt_in.py::GapHoldOptInTests::test_the_setting_is_documented_with_its_default`
+- Independent review: qa-seat-US1363-adec018b21e18cf35 (qa) APPROVE (2026-12-01).
+- Known issues: none recorded.
+- Accountable: Darren Benson, whose signature on its report was entered under delegation, authorised by decision D0661, on 2026-12-01 over fingerprint 044157fbcdc9f13e.
+- Report: RPT0048.
+
+### US1365: A review brief replays the author's recorded mutants only when `review.mutant_replay` is on; by default it carries none, as at v6.4
+
+- What changed: A review brief replays the author's recorded mutants only when `review.mutant_replay` is on; by default it carries none, as at v6.4 (2 points).
+- Criteria passed:
+  - AC1: by default a brief replays nothing Verify: `pytest .claude/skills/sdlc-studio/scripts/tests/test_brief_mutant_replay_opt_in.py::BriefMutantReplayOptInTests::test_by_default_a_brief_replays_nothing`
+  - AC2: the replay is an opt-in setting, and a bad value is refused Verify: `pytest .claude/skills/sdlc-studio/scripts/tests/test_brief_mutant_replay_opt_in.py::BriefMutantReplayOptInTests::test_with_mutant_replay_on_the_brief_replays_and_a_bad_value_is_refused`
+  - AC3: the setting is documented with its default Verify: `pytest .claude/skills/sdlc-studio/scripts/tests/test_brief_mutant_replay_opt_in.py::BriefMutantReplayOptInTests::test_the_setting_is_documented_with_its_default`
+- Independent review: qa-seat-US1365-a38ce514fe4f3faa3 (qa) APPROVE (2026-12-01).
+- Known issues: none recorded.
+- Accountable: Darren Benson, whose signature on its report was entered under delegation, authorised by decision D0661, on 2026-12-01 over fingerprint 044157fbcdc9f13e.
+- Report: RPT0048.
+
+### BG1798: A copy of the repository without the v6.5.0 tag reads the cut's annex version from the working tree, so the frozen-notes test reddens once 6.5.1 moves the version
+
+- What changed: A copy of the repository without the v6.5.0 tag reads the cut's annex version from the working tree, so the frozen-notes test reddens once 6.5.1 moves the version (1 point).
+- Criteria passed:
+  - AC1: a copy without the tag, after the cut, skips rather than reads the working tree Verify: `pytest tools/tests/test_lean_release_notes_at_cut.py::AtCutTests::test_a_copy_without_the_tag_after_the_cut_skips`
+  - AC2: with the tag, the cut's own tree is read Verify: `pytest tools/tests/test_lean_release_notes_at_cut.py::AtCutTests::test_with_the_tag_the_cut_tree_is_read`
+- Independent review: qa-seat-BG1798-ab0766be257967336 (qa) APPROVE (2026-12-01).
+- Known issues: none recorded.
+- Accountable: Darren Benson, whose signature on its report was entered under delegation, authorised by decision D0661, on 2026-12-01 over fingerprint 044157fbcdc9f13e.
+- Report: RPT0048.
+
+### BG1800: A project's second release record names every report signed before its first release as shipped in the second
+
+- What changed: A project's second release record names every report signed before its first release as shipped in the second (2 points).
+- Criteria passed:
+  - AC1: a later record names only the reports signed since the previous release Verify: `pytest .claude/skills/sdlc-studio/scripts/tests/test_release_record_reports.py::ReleaseRecordReportsTests::test_a_later_record_names_only_reports_since_the_previous_release`
+  - AC2: the first record and a project with no tag are unchanged Verify: `pytest .claude/skills/sdlc-studio/scripts/tests/test_release_record_reports.py::ReleaseRecordReportsTests::test_the_first_record_and_an_untagged_project_are_unchanged`
+- Independent review: qa-seat-BG1800-a7dd03526c6249dd1 (qa) APPROVE (2026-12-01).
 - Known issues: none recorded.
 - Accountable: Darren Benson, whose signature on its report was entered under delegation, authorised by decision D0661, on 2026-12-01 over fingerprint 044157fbcdc9f13e.
 - Report: RPT0048.

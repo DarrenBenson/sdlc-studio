@@ -15,7 +15,7 @@ ran in, so the table cannot show it; CR0743 adds that record.
 ## The runs
 
 <!-- BEGIN GENERATED -->
-The newest report this page covers is RPT0050, signed at 2026-12-05T17:24:43Z.
+The newest report this page covers is RPT0051, signed at 2026-12-05T18:14:40Z.
 
 Each column reads one field of the report its row names:
 
@@ -30,6 +30,7 @@ Each column reads one field of the report its row names:
 
 | Run | Report | Goal verdict | Verdict note | Dollars per point | Model | Hours to signature | Signed by |
 | --- | --- | --- | --- | --- | --- | --- | --- |
+| RUN-01M93MJX | RPT0051 | Judged achieved | - | $3.58 | claude-opus-5-5, claude-sonnet-5-5 | 0.0 | Darren Benson (entered under delegation, authorised by decision D0691) |
 | RUN-01M8XZ1C | RPT0050 | Judged achieved | - | $4.98 | claude-opus-5-5, claude-sonnet-5-5 | 0.0 | Darren Benson (entered under delegation, authorised by decision D0684) |
 | RUN-01M8SNP2 | RPT0049 | Judged partial | Cost met: $2.60 a point over 51 points ($132.47), under D0666s $3 and 54% below run 29s $5.70, built on Sonnet with Opus review. Report part partial: spend by role and model and unpriced tokens now show per session (US1371), but sprint cost prices only the newest session, so a run handed over under D0682 needed pricing session by session (CR0762). | $2.30 | claude-opus-5-5, claude-sonnet-5-5 | 0.1 | Darren Benson (entered under delegation, authorised by decision D0682) |
 | RUN-01M8P5VR | RPT0048 | Judged achieved | - | $5.70 | claude-opus-5-5 | 0.1 | Darren Benson (entered under delegation, authorised by decision D0661) |

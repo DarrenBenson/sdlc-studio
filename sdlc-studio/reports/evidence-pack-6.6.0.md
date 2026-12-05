@@ -1,6 +1,6 @@
 # Evidence pack: release 6.6.0
 
-Built by `release_cut.py evidence-pack` from the records committed at `eba01e5784d6`, over the signed reports RPT0049, RPT0050. Uncommitted edits and the tool's local state are not read.
+Built by `release_cut.py evidence-pack` from the records committed at `35507e9aa6d2`, over the signed reports RPT0049, RPT0050, RPT0051. Uncommitted edits and the tool's local state are not read.
 
 Passed criteria are each unit's ticked criteria and their Verify lines, as its committed file holds them. A verify run is recorded only in local state, which is not a committed record, so this pack does not read one.
 
@@ -282,6 +282,18 @@ An independent review is the latest verdict of each reviewing seat whose reviewe
 - Accountable: Darren Benson, whose signature on its report was entered under delegation, authorised by decision D0684, on 2026-12-05 over fingerprint cc1873c1417291cc.
 - Report: RPT0050.
 
+### BG1814: A release's evidence pack omits every unit added to its run mid-run, the release's own cut among them
+
+- What changed: A release's evidence pack omits every unit added to its run mid-run, the release's own cut among them (1 point).
+- Criteria passed:
+  - AC1: `release_cut.py evidence-pack` lists every unit a named signed report records as delivered, planned or added mid-run, and no unit recorded as dropped or carried, and a test runs it over a committed fixture report holding a planned-and-delivered, an added-and-delivered and an added-and-dropped unit Verify: `pytest .claude/skills/sdlc-studio/scripts/tests/test_evidence_pack_build.py`
+  - AC2: Run over RPT0049 and RPT0050, the pack lists all 22 delivered units, US1375 and BG1813 among them Verify: `shell python3 .claude/skills/sdlc-studio/scripts/release_cut.py evidence-pack --version 6.6.0 --reports RPT0049,RPT0050 && test "$(grep -c '^### ' sdlc-studio/reports/evidence-pack-6.6.0.md)" = 22`
+  - AC3: The CHANGELOG [6.6.0] entry's Fixed section names BG1814's fix in one line, since the evidence pack shipped in 6.5.1 and its users meet the change Verify: `shell awk '/^## \[6.6.0\]/{f=1} /^## \[6.5.1\]/{f=0} f' CHANGELOG.md | grep -q 'BG1814'`
+- Independent review: qa-seat-BG1814-ad17d09994cadc379 (qa) APPROVE (2026-12-05).
+- Known issues: none recorded.
+- Accountable: Darren Benson, whose signature on its report was entered under delegation, authorised by decision D0691, on 2026-12-05 over fingerprint 88171eaf445344e8.
+- Report: RPT0051.
+
 ## Known issues not tied to one change
 
 The reports' known issues whose id and detail name none of the changes above.
@@ -297,6 +309,7 @@ The reports' known issues whose id and detail name none of the changes above.
 - CR0769 (Medium): Drive checks the machine's load and other projects' test runs before it starts a builder or reviewer, and a verifier timeout under load says so - not-stop-ship, ruled by orchestrator.
 - CR0770 (Low): The v6.6.0 tag run's tooling frictions: the review cap's carry path, the accept timeout, lane worktrees and self-referential criteria - not-stop-ship, ruled by orchestrator.
 - cache-read (close gap): RETRO0164: orchestrator's cache-read share 61.4% is 17.5 points below its mean 78.9% over 5 signed page(s) (RPT0045, RPT0046, RPT0047, RPT0048, RPT0049), more than 10. The retro names orchestrator under `## Cost`.
+- cache-read (close gap): RETRO0165: builder's cache-read share 40.9% is 10.7 points below its mean 51.6% over 5 signed page(s) (RPT0046, RPT0047, RPT0048, RPT0049, RPT0050), more than 10. The retro names builder under `## Cost`.
 
 ## Accountability
 
