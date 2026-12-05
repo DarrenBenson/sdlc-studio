@@ -174,3 +174,4 @@ lessons are promoted to the skill tier via `lessons add --global`. Template:
 | [RETRO-0162](RETRO0162-v6-5-1-is-ready-to-tag-and.md) | v6.5.1 is ready to tag and cuts what users pay per point, measured by a meter that counts every agent | 2026-12-01 | -- | -- |
 | [RETRO-0163](RETRO0163-a-sprint-costs-less-per-point-in-any.md) | A sprint costs less per point in any harness, and its report shows where every token went | 2026-12-03 | -- | -- |
 | [RETRO-0164](RETRO0164-v6-6-0-is-ready-to-tag-its.md) | v6.6.0 is ready to tag: its notes say only what the code does and its disclosure meets the bar | 2026-12-05 | -- | -- |
+| [RETRO-0165](RETRO0165-the-6-6-0-evidence-pack-lists-every.md) | The 6.6.0 evidence pack lists every unit its signed reports delivered, so v6.6.0 can be tagged | 2026-12-05 | -- | -- |
