@@ -3,7 +3,7 @@
 > **Status:** Open
 > **Severity:** Medium
 > **Points:** 1
-> **Affects:** .claude/skills/sdlc-studio/scripts/evidence_pack.py, .claude/skills/sdlc-studio/scripts/tests/test_evidence_pack_build.py
+> **Affects:** .claude/skills/sdlc-studio/scripts/evidence_pack.py, .claude/skills/sdlc-studio/scripts/tests/test_evidence_pack_build.py, CHANGELOG.md
 > **Created:** 2026-12-05
 > **Created-by:** sdlc-studio file
 > **Raised-by:** sdlc-studio; agent; v1
@@ -29,9 +29,12 @@ Keep a delivered row whose outcome records the unit delivered, whether planned o
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_evidence_pack_build.py
 - [ ] **AC2** Run over RPT0049 and RPT0050, the pack lists all 22 delivered units, US1375 and BG1813 among them
   - **Verify:** shell python3 .claude/skills/sdlc-studio/scripts/release_cut.py evidence-pack --version 6.6.0 --reports RPT0049,RPT0050 && test "$(grep -c '^### ' sdlc-studio/reports/evidence-pack-6.6.0.md)" = 22
+- [ ] **AC3** The CHANGELOG [6.6.0] entry's Fixed section names BG1814's fix in one line, since the evidence pack shipped in 6.5.1 and its users meet the change
+  - **Verify:** shell awk '/^## \[6.6.0\]/{f=1} /^## \[6.5.1\]/{f=0} f' CHANGELOG.md | grep -q 'BG1814'
 
 ## Revision History
 
 | Date | Author | Change |
 | --- | --- | --- |
 | 2026-12-05 | sdlc-studio | Filed |
+| 2026-12-05 | orchestrator | Scope widened: the evidence pack shipped in 6.5.1, so its fix is a change users meet and the [6.6.0] changelog's Fixed section names it; CHANGELOG.md added to Affects with AC3 |
