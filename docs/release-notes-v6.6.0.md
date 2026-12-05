@@ -54,9 +54,10 @@ tiers, never a vendor's model id, and where one cannot apply it behaves as befor
   `routing.roles.reviewer_below_builder` names a decision recorded in `decisions.md`.
 - **A lane resumes an agent only while its cache is warm (US1373).** The lane logs each agent's
   finish time in `sdlc-studio/.local/agents.jsonl`; `sprint lane brief --repair` and `sprint
-  drive step` read it against `routing.cache_minutes` for the role, five minutes by default.
-  Within it they say to resume, as before; past it they say to start a fresh agent from the
-  quoted refusal or REJECT. `sprint report` counts resumes and fresh starts apart.
+  drive step` read it against `routing.cache_minutes` for the role: five minutes by default for
+  a builder and a reviewer, an hour for a repair, which resumes the builder. Within it they say
+  to resume, as before; past it they say to start a fresh agent from the quoted refusal or
+  REJECT. `sprint report` counts resumes and fresh starts apart.
 - **The orchestrator hands over past its context budget (US1374).** Past
   `sprint.orchestrator_context_budget` (150000 tokens by default), `sprint drive step` at the end
   of a wave that is not the last writes the resume brief and says to continue in a fresh context
@@ -108,11 +109,12 @@ builder's is refused without a recorded decision. Where `routing.models` maps no
 the brief's `Model tier:` line says the builder and reviewer inherit the session's model and
 names no model, so a harness that cannot choose a model per agent runs as before.
 
-**Match the cache lifetime to your builder's.** `routing.cache_minutes` ships at 5 for every
-role. If you took 6.5.1's one-hour builder cache (`experimental: {cacheTtl: 1h}` in
-`.claude/agents/sdlc-builder.md`), set `routing.cache_minutes: {builder: 60, repair: 60}`;
-otherwise a lane starts a fresh agent for a repair after five minutes although the builder's
-cache is still warm. The reviewer's five minutes match its shipped cache.
+**Match the builder's cache lifetime to its card's.** `routing.cache_minutes` ships at 5 for the
+builder, 60 for the repair and 5 for the reviewer. If you took 6.5.1's one-hour builder cache
+(`experimental: {cacheTtl: 1h}` in `.claude/agents/sdlc-builder.md`), set
+`routing.cache_minutes: {builder: 60}` so the builder's setting matches its card. The repair,
+which resumes the builder, already ships at an hour, and the reviewer's five minutes match its
+shipped cache.
 
 **The handover is on by default.** An autonomous run now ends a wave past 150000 tokens of
 orchestrator context with an order to continue in a fresh context. Raise

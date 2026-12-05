@@ -82,9 +82,10 @@ changes in your project's cost per point
 
    A reviewer tier below the builder's is refused unless `routing.roles.reviewer_below_builder`
    names a decision recorded in `decisions.md`.
-5. **Match `routing.cache_minutes` to your builder's cache.** It ships at 5 for every role; if
-   you took 6.5.1's one-hour builder cache, set `routing.cache_minutes: {builder: 60, repair:
-   60}`, or a lane starts a fresh agent for a repair after five minutes while the cache is warm.
+5. **Match the builder's cache lifetime to its card's.** `routing.cache_minutes` ships at 5 for
+   the builder, 60 for the repair and 5 for the reviewer. If you took 6.5.1's one-hour builder
+   cache, set `routing.cache_minutes: {builder: 60}` so the builder's setting matches its card.
+   The repair, which resumes the builder, already ships at an hour.
 6. **The orchestrator hands over past 150000 tokens of context.** Raise
    `sprint.orchestrator_context_budget` to hand over later; `off` or a value that is not a
    positive whole number reads as 150000 and does not turn it off. An orchestrator that cannot

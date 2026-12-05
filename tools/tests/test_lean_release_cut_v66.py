@@ -83,12 +83,11 @@ NOTES_SAY = ("## What changed for your project's cost per point", "CR0760", "CR0
              "A land waits for a push gate holding the gate host", "US1369",
              "A light re-review is counted against the REJECT its own commit records", "US1370",
              "`routing.roles`", "US1372", "US1373", "US1374", "D0676", "D0677",
-             "`routing.cache_minutes: {builder: 60, repair: 60}`",
+             "`routing.cache_minutes: {builder: 60}`",
              "`sprint.orchestrator_context_budget`", "does not turn the handover off",
              "## Upgrading from 6.5.1", "ADR-018", "ADR-019", "D0678 to D0682")
 #: What the upgrade page's 6.6.0 section must tell an upgrading project.
-UPGRADE_SAYS = ("`routing.roles` ships empty", "`routing.cache_minutes: {builder: 60, repair: "
-                "60}`", "`sprint.orchestrator_context_budget`", "does not turn it off",
+UPGRADE_SAYS = ("`routing.roles` ships empty", "`routing.cache_minutes: {builder: 60}`", "`sprint.orchestrator_context_budget`", "does not turn it off",
                 "`--fields-file`", "US1369", "US1370", "`--cannot-restart WHY`")
 #: Each ADR this cut adds: its number, the decisions its Status cites, and what its Decision says.
 ADRS = {
@@ -297,6 +296,49 @@ def cache_reads(config_text: str, role: str) -> float:
         return lanes.cache_minutes(root, role)
 
 
+def cache_defaults() -> dict[str, int]:
+    """Each role's shipped `routing.cache_minutes`, as `lanes.cache_minutes` returns it for a
+    project whose config holds no routing."""
+    return {role: int(cache_reads("{}\n", role)) for role in lanes.CACHE_ROLES}
+
+
+def _sentences(text: str) -> list[str]:
+    return re.split(r"(?<=[.;:])\s+", _flat(text))
+
+
+def cache_claim_problems(text: str, defaults: dict[str, int]) -> list[str]:
+    """Why `text` (the notes, the upgrade page's 6.6.0 section or the CHANGELOG's 6.6.0 section) misstates a role's cache default.
+    It must carry the notes' or the changelog's cache sentence built from `defaults`, and no
+    sentence naming `routing.cache_minutes` may say it ships at one value for every role."""
+    words = {5: "five minutes", 60: "an hour"}
+    builder, repair, reviewer = (defaults[r] for r in ("builder", "repair", "reviewer"))
+    notes = (f"`routing.cache_minutes` ships at {builder} for the builder, {repair} for the "
+             f"repair and {reviewer} for the reviewer")
+    by_default = (f"{words.get(builder, builder)} by default for a builder and a reviewer, "
+                  f"{words.get(repair, repair)} for a repair")
+    changelog = (f"by default {words.get(builder, builder)} for a builder, "
+                 f"{words.get(repair, repair)} for a repair (which resumes the builder) and "
+                 f"{words.get(reviewer, reviewer)} for a reviewer")
+    flat = _flat(text)
+    problems = []
+    if _flat(notes) not in flat and _flat(changelog) not in flat:
+        problems.append("no sentence states each role's shipped cache default")
+    if "(US1373)" in flat and _flat(by_default) not in flat:
+        problems.append("the notes' warm-cache bullet does not state each role's default")
+    for sentence in _sentences(text):
+        if "cache_minutes" in sentence and "for every role" in sentence:
+            problems.append(f"a sentence gives one default for every role: {sentence!r}")
+    if re.search(r"five minutes by default\.", flat):
+        problems.append("a sentence says five minutes by default with no role named")
+    return problems
+
+
+def changelog_660(changelog: str) -> str:
+    """The CHANGELOG's `## [6.6.0]` section, up to the `## [6.5.1]` heading."""
+    start = HEADING_660.search(changelog).start()
+    return changelog[start:HEADING_651.search(changelog).start()]
+
+
 class ReleaseCutTests(unittest.TestCase):
 
     def test_every_version_home_and_the_section_name_660(self) -> None:
@@ -441,7 +483,7 @@ class ReleaseCutTests(unittest.TestCase):
 
         # The upgrade advice holds against the shipped defaults and the code that reads them
         # (the 6.5.1 cut's BLOCKING finding): roles ship empty, cache_minutes ships at 5 for
-        # every role and 60 is read when set, and `off` or 0 reads the 150000 default.
+        # the builder and reviewer, 60 for the repair, and 60 is read when set, and `off` or 0 reads the 150000 default.
         with tempfile.TemporaryDirectory(prefix="us1375_roles_") as d:
             (Path(d) / "sdlc-studio").mkdir()
             (Path(d) / "sdlc-studio" / ".config.yaml").write_text("{}\n", encoding="utf-8")
@@ -450,6 +492,7 @@ class ReleaseCutTests(unittest.TestCase):
         self.assertEqual("", roles.get("repair"))
         self.assertEqual("", roles.get("reviewer"))
         self.assertEqual(5, cache_reads("{}\n", "builder"))
+        self.assertEqual(60, cache_reads("{}\n", "repair"))
         self.assertEqual(5, cache_reads("{}\n", "reviewer"))
         self.assertEqual(60, cache_reads("routing:\n  cache_minutes: {builder: 60, repair: "
                                          "60}\n", "repair"))
@@ -559,6 +602,70 @@ class ReleaseCutTests(unittest.TestCase):
                       if ln.startswith("Model tier:")]
             self.assertIn("(model acme-1)", line)
             self.assertNotIn("the builder and reviewer inherit", line)
+
+    def test_the_notes_and_changelog_state_each_roles_shipped_cache_default(self) -> None:
+        """BG1812 AC1 and AC2. Reads each role's default through `lanes.cache_minutes` on a project
+        with no routing config, holds the notes and the CHANGELOG's 6.6.0 section to it, and
+        asks the upgrade advice only for the builder setting. Mutants: the notes or the
+        changelog stating 5 for every role, the repair at 5, the reviewer at 60, or the advice
+        asking for repair 60 again."""
+        defaults = cache_defaults()
+        self.assertEqual({"builder": 5, "repair": 60, "reviewer": 5}, defaults)
+        notes, changelog = _read(NOTES), changelog_660(_read("CHANGELOG.md"))
+        self.assertEqual([], cache_claim_problems(notes, defaults))
+        self.assertEqual([], cache_claim_problems(changelog, defaults))
+        upgrade = upgrade_section(_read(UPGRADE))
+        self.assertEqual([], cache_claim_problems(upgrade, defaults))
+        self.assertIn("`routing.cache_minutes: {builder: 60}`", _flat(upgrade))
+        self.assertNotIn("repair: 60}", _flat(upgrade))
+        self.assertNotEqual([], cache_claim_problems(upgrade.replace(
+            "ships at 5 for\n   the builder, 60 for the repair and 5 for the reviewer",
+            "ships at 5 for every role"), defaults))
+        self.assertNotEqual([], cache_claim_problems(upgrade, {**defaults, "repair": 5}))
+        flat = _flat(notes)
+        self.assertIn("set `routing.cache_minutes: {builder: 60}`", flat)
+        self.assertNotIn("{builder: 60, repair: 60}", flat)
+        for other in ({"builder": 5, "repair": 5, "reviewer": 5},
+                      {"builder": 5, "repair": 60, "reviewer": 60},
+                      {"builder": 60, "repair": 60, "reviewer": 5}):
+            for name, text in (("notes", notes), ("changelog", changelog)):
+                with self.subTest(surface=name, defaults=other):
+                    self.assertNotEqual([], cache_claim_problems(text, other))
+        stale = notes.replace("ships at 5 for the\nbuilder, 60 for the repair and 5 for the "
+                              "reviewer", "ships at 5 for every\nrole")
+        self.assertNotEqual(notes, stale)
+        self.assertNotEqual([], cache_claim_problems(stale, defaults))
+        self.assertNotEqual([], cache_claim_problems(
+            changelog.replace("by default five minutes for a builder, an hour for a repair",
+                              "five minutes by default"), defaults))
+        self.assertNotEqual([], cache_claim_problems(
+            notes.replace("five minutes by default for\n  a builder and a reviewer, an hour "
+                          "for a repair", "five minutes by default."), defaults))
+
+    def test_the_notes_pin_the_unmapped_model_sentence_whole(self) -> None:
+        """BG1809's gap, BG1812 AC3. The notes' sentence is held whole, so a rewrite that adds a
+        promise the brief does not print fails; a role on a tier `routing.models` does not map
+        prints the same inherit line, which the sentence covers. Mutant: the sentence gaining
+        `and tells a harness that cannot choose a model so`."""
+        whole = ("Where `routing.models` maps no tier to a model, the brief's `Model tier:` line "
+                 "says the builder and reviewer inherit the session's model and names no model, "
+                 "so a harness that cannot choose a model per agent runs as before.")
+        flat = _flat(_read(NOTES))
+        self.assertEqual(1, flat.count(whole))
+        start = flat.index("Where `routing.models` maps no tier")
+        self.assertEqual(whole, flat[start:flat.index(". ", start) + 1])
+        self.assertNotIn(whole.replace("runs as before", "runs as before and is told so"), flat)
+        base = _load("_cut_v66_effort2", SCRIPTS / "tests" / "test_effort_setting.py")
+        if not base.HAVE_YAML:
+            self.skipTest("the project config is read through PyYAML")
+        with tempfile.TemporaryDirectory() as d:
+            [line] = [ln for ln in base._brief(base._project(
+                d, "routing:\n  roles: {builder: medium}\n")).splitlines()
+                if ln.startswith("Model tier:")]
+        self.assertIn("declares no model for it", line)
+        self.assertIn("the builder and reviewer inherit the session's model", line)
+        self.assertNotIn("(model ", line)
+        self.assertNotIn("harness", line)
 
 
 if __name__ == "__main__":
