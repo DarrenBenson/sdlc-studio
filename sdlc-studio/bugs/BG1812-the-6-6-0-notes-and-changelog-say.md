@@ -3,7 +3,7 @@
 > **Status:** Open
 > **Severity:** Low
 > **Points:** 1
-> **Affects:** docs/release-notes-v6.6.0.md, CHANGELOG.md, tools/tests/test_lean_release_cut_v66.py
+> **Affects:** docs/release-notes-v6.6.0.md, CHANGELOG.md, docs/existing-users.md, tools/tests/test_lean_release_cut_v66.py
 > **Created:** 2026-12-05
 > **Created-by:** sdlc-studio file
 > **Raised-by:** sdlc-studio; agent; v1
@@ -30,9 +30,12 @@ State each role's shipped default (builder 5, repair 60, reviewer 5) in the note
   - **Verify:** pytest tools/tests/test_lean_release_cut_v66.py
 - [ ] **AC3** The notes sentence about a harness that cannot choose a model per agent is pinned whole, so a rewrite that adds a promise the brief does not print fails the test
   - **Verify:** pytest tools/tests/test_lean_release_cut_v66.py
+- [ ] **AC4** docs/existing-users.md's 6.6 upgrade step states the same shipped defaults and the same builder-only advice as the notes, and the test that pins its upgrade phrases (`UPGRADE_SAYS`) fails when it states another value for any role
+  - **Verify:** pytest tools/tests/test_lean_release_cut_v66.py
 
 ## Revision History
 
 | Date | Author | Change |
 | --- | --- | --- |
 | 2026-12-05 | sdlc-studio | Filed |
+| 2026-12-05 | orchestrator | Scope widened: the builder found docs/existing-users.md:85-87 carries the same stale sentence ("ships at 5 for every role", `{builder: 60, repair: 60}`), pinned by `UPGRADE_SAYS`; added to Affects with AC4 |
