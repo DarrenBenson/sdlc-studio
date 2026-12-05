@@ -759,6 +759,37 @@ class SeatSpellingTests(unittest.TestCase):
                              ["- Independent review: qa_seat APPROVE (2026-11-06); "
                               "eng-seat APPROVE (2026-11-07)."])
 
+    def test_added_and_planned_delivered_units_are_listed_and_the_rest_are_not(self) -> None:
+        """The outcome strings are the ones `sprint_report` writes (BG1814): an added unit is
+        `added - <reason>; delivered`, and only the text after its last `; ` decides it."""
+        rows = [("US0010", "delivered"),
+                ("US0011", "delivered - discharged after it was carried at the cap"),
+                ("US0012", "added - found in review; delivered"),
+                ("US0013", "added - found in review; carried, not delivered"),
+                ("US0014", "added - delivered by hand last week; carried, not delivered"),
+                ("US0015", "added - not delivered; delivered"),
+                ("US0016", "dropped - it was delivered elsewhere; delivered"),
+                ("US0017", "carried - delivered next run"),
+                ("US0018", "carried, not delivered"),
+                ("US0019", "added - found late; a reason with a semicolon; delivered")]
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            project(root)
+            units = []
+            for unit, outcome in rows:
+                rel = f"sdlc-studio/stories/{unit}-unit-{unit.lower()}.md"
+                write(root, rel, unit_file(unit, f"Unit {unit.lower()}"))
+                units.append((unit, rel, 1, outcome))
+            seal(root, report("RPT0006", units, signature("RPT0006")))
+            gitutil.git(["add", "-A"], root)
+            gitutil.git(["commit", "-q", "-m", "an added-units report"], root)
+            proc = run_pack(root, "RPT0006")
+            self.assertEqual(proc.returncode, 0, proc.stderr)
+            pack = (root / PACK_REL).read_text(encoding="utf-8")
+            headings = [ln.split(":")[0] for ln in pack.splitlines() if ln.startswith("### ")]
+            self.assertEqual(headings, ["### US0010", "### US0011", "### US0012", "### US0015",
+                                        "### US0019"])
+
 
 if __name__ == "__main__":
     unittest.main()

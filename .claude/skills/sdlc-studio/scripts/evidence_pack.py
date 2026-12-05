@@ -314,10 +314,22 @@ def _read_reports(root: Path, sha: str, ids: list[str], ledger_root: Path) -> li
     return out
 
 
+def _was_delivered(outcome: str) -> bool:
+    """Whether a `unit_outcome` records the unit as delivered, in the forms
+    `sprint_report` writes: `delivered`, `delivered - discharged after ...` (a planned unit)
+    and `added - <reason>; delivered` (a unit added mid-run). `dropped - ...`, `carried - ...`,
+    `carried, not delivered` and `added - <reason>; carried, not delivered` are not; an added
+    row is judged by the text after its last `; `, never by a reason that names the word."""
+    text = outcome.strip().lower()
+    if text.startswith("added - "):
+        return text.rsplit("; ", 1)[-1].strip() == "delivered"
+    return re.match(r"delivered\b", text) is not None
+
+
 def _delivered(report: dict) -> list[dict]:
-    """The report's delivered rows: outcome `delivered`, never planned, dropped or carried."""
+    """The report's delivered rows, planned or added mid-run; never dropped or carried."""
     return [r for r in _section(report, "delivered")
-            if re.match(r"delivered\b", str(_val(r, "unit_outcome") or "").strip().lower())
+            if _was_delivered(str(_val(r, "unit_outcome") or ""))
             and str(_val(r, "unit_id") or "").strip()]
 
 

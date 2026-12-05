@@ -30,6 +30,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Three suite tests no longer hold time limits sized for an idle machine (BG1803): the verify-lane pool test proves overlap and the slow probe's overrun by marker order, and the `cli_grammar` boundary pair and the frozen-notes test hold subprocess limits that are hang guards.
 - The selection-speed test bounds the selector's CPU time by a generous absolute ceiling, not wall-clock seconds, and a second test counts the import-graph builds the selection makes and fails on any beyond one, so neither depends on load (BG1802).
 - Two drive-wave tests no longer fail when the machine is loaded (BG1801). The tests that prove two disjoint builds overlap and that the first conflicting build lands first ordered their fake builds with 2 s and 1 s sleeps. The fake builder now rendezvous on the other unit's start, end or review marker (bounded, 120 s by default), not on elapsed time, and two new tests start one build three seconds late.
+- The release evidence pack now lists every unit a signed report records as delivered, including units added to a run mid-run, the release's own cut among them; it had dropped each unit whose outcome read `added - <reason>; delivered` (BG1814).
 
 ## [6.5.1] - 2026-12-01
 
