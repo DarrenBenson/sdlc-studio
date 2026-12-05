@@ -83,11 +83,11 @@ NOTES_SAY = ("## What changed for your project's cost per point", "CR0760", "CR0
              "A land waits for a push gate holding the gate host", "US1369",
              "A light re-review is counted against the REJECT its own commit records", "US1370",
              "`routing.roles`", "US1372", "US1373", "US1374", "D0676", "D0677",
-             "`routing.cache_minutes: {builder: 60}`",
+             "`routing.cache_minutes: {repair: 5}`",
              "`sprint.orchestrator_context_budget`", "does not turn the handover off",
              "## Upgrading from 6.5.1", "ADR-018", "ADR-019", "D0678 to D0682")
 #: What the upgrade page's 6.6.0 section must tell an upgrading project.
-UPGRADE_SAYS = ("`routing.roles` ships empty", "`routing.cache_minutes: {builder: 60}`", "`sprint.orchestrator_context_budget`", "does not turn it off",
+UPGRADE_SAYS = ("`routing.roles` ships empty", "`routing.cache_minutes: {repair: 5}`", "`sprint.orchestrator_context_budget`", "does not turn it off",
                 "`--fields-file`", "US1369", "US1370", "`--cannot-restart WHY`")
 #: Each ADR this cut adds: its number, the decisions its Status cites, and what its Decision says.
 ADRS = {
@@ -330,6 +330,15 @@ def cache_claim_problems(text: str, defaults: dict[str, int]) -> list[str]:
             problems.append(f"a sentence gives one default for every role: {sentence!r}")
     if re.search(r"five minutes by default\.", flat):
         problems.append("a sentence says five minutes by default with no role named")
+    return problems
+
+
+def advice_problems(text: str, advice: str) -> list[str]:
+    """Why `text` does not give the five-minute-builder-card advice: it must carry `advice`, and
+    no sentence may advise a builder lifetime, which no lane reads."""
+    problems = [] if advice in _flat(text) else [f"it does not say to set {advice}"]
+    if re.search(r"\{builder: \d+", _flat(text)):
+        problems.append("it advises a builder lifetime, which no lane reads")
     return problems
 
 
@@ -616,14 +625,12 @@ class ReleaseCutTests(unittest.TestCase):
         self.assertEqual([], cache_claim_problems(changelog, defaults))
         upgrade = upgrade_section(_read(UPGRADE))
         self.assertEqual([], cache_claim_problems(upgrade, defaults))
-        self.assertIn("`routing.cache_minutes: {builder: 60}`", _flat(upgrade))
         self.assertNotIn("repair: 60}", _flat(upgrade))
         self.assertNotEqual([], cache_claim_problems(upgrade.replace(
             "ships at 5 for\n   the builder, 60 for the repair and 5 for the reviewer",
             "ships at 5 for every role"), defaults))
         self.assertNotEqual([], cache_claim_problems(upgrade, {**defaults, "repair": 5}))
         flat = _flat(notes)
-        self.assertIn("set `routing.cache_minutes: {builder: 60}`", flat)
         self.assertNotIn("{builder: 60, repair: 60}", flat)
         for other in ({"builder": 5, "repair": 5, "reviewer": 5},
                       {"builder": 5, "repair": 60, "reviewer": 60},
@@ -641,6 +648,30 @@ class ReleaseCutTests(unittest.TestCase):
         self.assertNotEqual([], cache_claim_problems(
             notes.replace("five minutes by default for\n  a builder and a reviewer, an hour "
                           "for a repair", "five minutes by default."), defaults))
+
+    def test_each_page_tells_a_five_minute_builder_card_to_set_the_repair_lifetime(self) -> None:
+        """BG1813 AC3 and AC2. The notes, the CHANGELOG's 6.6.0 section and the upgrade page's step
+        each tell a project whose builder card keeps the five-minute cache to set
+        `routing.cache_minutes: {repair: 5}`, and none promises the builder key, which no lane
+        reads. The reference row says so too. Mutants: any one page dropping the advice, or
+        advising `{builder: 60}` again, or the row not saying no lane reads the builder's."""
+        advice = "`routing.cache_minutes: {repair: 5}`"
+        pages = {"notes": _read(NOTES), "changelog": changelog_660(_read("CHANGELOG.md")),
+                 "upgrade": upgrade_section(_read(UPGRADE))}
+        for name, text in pages.items():
+            with self.subTest(page=name):
+                self.assertEqual([], advice_problems(text, advice))
+                self.assertNotEqual([], advice_problems(text.replace(advice, "nothing"), advice))
+                self.assertNotEqual([], advice_problems(text + " set {builder: 60}.", advice))
+        # the notes say it twice: in the US1373 bullet and in the cache-lifetime paragraph
+        self.assertEqual(2, _flat(pages["notes"]).count(advice))
+        row = next(ln for ln in _read(
+            ".claude/skills/sdlc-studio/reference-config.md").splitlines()
+            if ln.startswith("| `routing.cache_minutes.builder`"))
+        flat = _flat(row)
+        self.assertIn("No lane reads the `builder` lifetime today", flat)
+        self.assertIn("`repair` is the lifetime `sprint lane brief --repair` reads", flat)
+        self.assertIn("`reviewer` the one `sprint drive step` reads", flat)
 
     def test_the_notes_pin_the_unmapped_model_sentence_whole(self) -> None:
         """BG1809's gap, BG1812 AC3. The notes' sentence is held whole, so a rewrite that adds a

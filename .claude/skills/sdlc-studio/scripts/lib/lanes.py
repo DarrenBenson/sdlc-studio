@@ -685,21 +685,39 @@ def _reviewer_line(root_top: Path, unit: str) -> str | None:
 AGENTS_LOG = Path("sdlc-studio") / ".local" / "agents.jsonl"
 #: The roles `routing.cache_minutes` sets a cache lifetime for, each in minutes.
 CACHE_ROLES = ("builder", "repair", "reviewer")
-#: The prompt cache's default lifetime, in minutes; a harness that keeps one longer sets it.
+#: The lifetime for a role the shipped defaults do not name, or where they cannot be read, in
+#: minutes; each named role's own default lives in `templates/config-defaults.yaml` alone.
 DEFAULT_CACHE_MINUTES = 5.0
 WARM, COLD, UNKNOWN = "warm", "cold", "unknown"
 
 
-def cache_minutes(root: Path | str, role: str) -> float:
-    """The cache lifetime in minutes for `role` (`routing.cache_minutes.<role>`), the default
-    where the key is unset or is not a positive number."""
-    import config  # noqa: PLC0415 - sibling; only a resume decision reads settings
+def _positive(raw) -> float | None:
+    """`raw` as a positive number of minutes, or None (a bool, a mapping, text or <= 0)."""
+    if isinstance(raw, bool):
+        return None
     try:
-        raw = (config.get(Path(root), "routing.cache_minutes") or {}).get(role)
         value = float(raw)
-    except (AttributeError, TypeError, ValueError, OSError):
-        return DEFAULT_CACHE_MINUTES
-    return value if value > 0 else DEFAULT_CACHE_MINUTES
+    except (TypeError, ValueError):
+        return None
+    return value if value > 0 else None
+
+
+def cache_minutes(root: Path | str, role: str) -> float:
+    """The cache lifetime in minutes for `role` (`routing.cache_minutes.<role>`). Where the key
+    is unset, is not a mapping or is not a positive number, the role's shipped default from
+    `templates/config-defaults.yaml` (builder 5, repair 60, reviewer 5), never another role's."""
+    import config  # noqa: PLC0415 - sibling; only a resume decision reads settings
+
+    def lifetime(where: Path) -> float | None:
+        try:
+            table = config.get(where, "routing.cache_minutes")
+        except OSError:
+            return None
+        return _positive(table.get(role)) if isinstance(table, dict) else None
+
+    # A directory with no project config reads the shipped defaults alone.
+    return (lifetime(Path(root)) or lifetime(Path(config.DEFAULTS_PATH).parent)
+            or DEFAULT_CACHE_MINUTES)
 
 
 def record_agent(root: Path | str, unit: str, role: str, event: str, at: str | None = None,

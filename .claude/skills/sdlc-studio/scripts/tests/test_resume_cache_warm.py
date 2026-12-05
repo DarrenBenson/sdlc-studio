@@ -442,6 +442,34 @@ class ResumeCacheWarmTests(unittest.TestCase):
         self.assertIn("within the 60-minute cache lifetime", said[0])
 
 
+    def test_an_unusable_cache_setting_falls_back_to_that_roles_own_shipped_default(self) -> None:
+        """BG1813 AC1. MUTANT: the fallback back to one five minutes for every role, which briefs
+        a builder finished 30 minutes ago fresh under `{repair: 0}`, a scalar or `{builder: 9}`.
+        The control: a usable `repair: 2` is honoured and starts fresh at the same 30 minutes."""
+        lanes = _live("lib.lanes")
+        on = "routing:\n  enabled: true\n"
+        for label, body in (("zero", "  cache_minutes:\n    repair: 0\n"),
+                            ("scalar", "  cache_minutes: 60\n"),
+                            ("text", "  cache_minutes:\n    repair: soon\n"),
+                            ("negative", "  cache_minutes:\n    repair: -3\n"),
+                            ("bool", "  cache_minutes:\n    repair: true\n"),
+                            ("unset", "  cache_minutes:\n    builder: 9\n")):
+            with self.subTest(label):
+                root = self._rejected(on + body)
+                self.assertEqual(60.0, lanes.cache_minutes(root, "repair"))
+                lanes.record_agent(root, UNIT, "builder", "finish", at=_ago(30))
+                rc, out, err = _repair_brief(root)
+                self.assertEqual(0, rc, out + err)
+                said = self._lines(out)
+                self.assertEqual(1, len(said), out)
+                self.assertIn("within the 60-minute cache lifetime", said[0])
+        scalar = self._rejected(on + "  cache_minutes: 60\n")
+        self.assertEqual((5.0, 5.0), (lanes.cache_minutes(scalar, "builder"),
+                                      lanes.cache_minutes(scalar, "reviewer")))
+        control = self._rejected(on + "  cache_minutes:\n    repair: 2\n")
+        lanes.record_agent(control, UNIT, "builder", "finish", at=_ago(30))
+        self.assertIn("past the 2-minute cache lifetime", self._lines(_repair_brief(control)[1])[0])
+
     def _fresh_flow(self, reject_author: str = "eng-seat", approver: str = "qa-seat-US0101-rb",
                     approve_author: str = "dev", **over) -> tuple:
         """A qa REJECT by qa-seat-ra (its author as given), the lane's fresh line for it, then

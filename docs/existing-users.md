@@ -84,8 +84,10 @@ changes in your project's cost per point
    names a decision recorded in `decisions.md`.
 5. **Match the builder's cache lifetime to its card's.** `routing.cache_minutes` ships at 5 for
    the builder, 60 for the repair and 5 for the reviewer. If you took 6.5.1's one-hour builder
-   cache, set `routing.cache_minutes: {builder: 60}` so the builder's setting matches its card.
-   The repair, which resumes the builder, already ships at an hour.
+   cache (`experimental: {cacheTtl: 1h}`), the repair, which resumes the builder, already ships at
+   an hour. No lane reads the builder's lifetime today. A project whose builder card keeps the
+   five-minute cache sets `routing.cache_minutes: {repair: 5}`; otherwise a repair resumes a
+   builder whose cache is cold.
 6. **The orchestrator hands over past 150000 tokens of context.** Raise
    `sprint.orchestrator_context_budget` to hand over later; `off` or a value that is not a
    positive whole number reads as 150000 and does not turn it off. An orchestrator that cannot
