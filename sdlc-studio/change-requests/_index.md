@@ -1,12 +1,12 @@
 # Change Request Index
 
-**Last Updated:** 2026-12-04
+**Last Updated:** 2026-12-05
 
 ## Summary
 
 | Status | Count |
 | --- | --- |
-| Proposed | 9 |
+| Proposed | 10 |
 | Approved | 0 |
 | In Progress | 74 |
 | Complete | 576 |
@@ -14,7 +14,7 @@
 | Deferred | 8 |
 | Superseded | 66 |
 | Blocked | 0 |
-| **Total** | **769** |
+| **Total** | **770** |
 
 ## All Changes
 
@@ -181,6 +181,7 @@
 | [CR-0767](CR0767-a-lane-brief-carries-only-the-lessons-that.md) | A lane brief carries only the lessons that apply to its unit, a repair that keeps failing review moves up a model tier, and a repair brief carries the reviewer's reproduction | Proposed | Medium | Improvement | 2026-12-04 | -- |
 | [CR-0768](CR0768-dollars-from-the-price-table-lead-every-cost.md) | Dollars from the price table lead every cost figure, and the fixed-weight token figure is kept only as a labelled comparison unit | Proposed | Medium | Improvement | 2026-12-04 | -- |
 | [CR-0769](CR0769-drive-checks-the-machine-s-load-and-other.md) | Drive checks the machine's load and other projects' test runs before it starts a builder or reviewer, and a verifier timeout under load says so | Proposed | Medium | Improvement | 2026-12-04 | -- |
+| [CR-0770](CR0770-the-v6-6-0-tag-run-s-tooling.md) | The v6.6.0 tag run's tooling frictions: the review cap's carry path, the accept timeout, lane worktrees and self-referential criteria | Proposed | Low | Improvement | 2026-12-05 | -- |
 
 ## Archived Releases
 
