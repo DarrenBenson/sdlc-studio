@@ -1,6 +1,6 @@
 # BG1812: The 6.6.0 notes and changelog say the repair cache ships at five minutes, but it has shipped at 60 since BG1807
 
-> **Status:** Open
+> **Status:** Fixed
 > **Severity:** Low
 > **Points:** 1
 > **Affects:** docs/release-notes-v6.6.0.md, CHANGELOG.md, docs/existing-users.md, tools/tests/test_lean_release_cut_v66.py
@@ -26,12 +26,16 @@ State each role's shipped default (builder 5, repair 60, reviewer 5) in the note
 
 - [ ] **AC1** The v6.6.0 notes and the CHANGELOG [6.6.0] entry state each role's shipped `routing.cache_minutes` default as the shipped code returns it for a project with no routing config (builder 5, repair 60, reviewer 5), and the upgrade advice asks only for the builder setting a one-hour builder cache needs
   - **Verify:** pytest tools/tests/test_lean_release_cut_v66.py
+  - **Verified:** yes (2026-12-05)
 - [ ] **AC2** A test in `tools/tests/test_lean_release_cut_v66.py` reads those defaults through the shipped code and fails when a notes or changelog sentence states another value for any role
   - **Verify:** pytest tools/tests/test_lean_release_cut_v66.py
+  - **Verified:** yes (2026-12-05)
 - [ ] **AC3** The notes sentence about a harness that cannot choose a model per agent is pinned whole, so a rewrite that adds a promise the brief does not print fails the test
   - **Verify:** pytest tools/tests/test_lean_release_cut_v66.py
+  - **Verified:** yes (2026-12-05)
 - [ ] **AC4** docs/existing-users.md's 6.6 upgrade step states the same shipped defaults and the same builder-only advice as the notes, and the test that pins its upgrade phrases (`UPGRADE_SAYS`) fails when it states another value for any role
   - **Verify:** pytest tools/tests/test_lean_release_cut_v66.py
+  - **Verified:** yes (2026-12-05)
 
 ## Revision History
 

@@ -1,0 +1,97 @@
+{
+  "unit": "BG1812",
+  "digest": "44355132255ba3e8 at 347af3b4e057",
+  "report": "sdlc-studio/.local/lane/landed/agent-a183386f7f968ef47/BG1812-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "notes say 5 for every role",
+      "file": "docs/release-notes-v6.6.0.md",
+      "old": "ships at 5 for the\nbuilder, 60 for the repair and 5 for the reviewer",
+      "new": "ships at 5 for every\nrole",
+      "test": "tools/tests/test_lean_release_cut_v66.py::ReleaseCutTests::test_the_notes_and_changelog_state_each_roles_shipped_cache_default",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "notes advice asks repair 60 again",
+      "file": "docs/release-notes-v6.6.0.md",
+      "old": "set\n`routing.cache_minutes: {builder: 60}` so",
+      "new": "set\n`routing.cache_minutes: {builder: 60, repair: 60}` so",
+      "test": "tools/tests/test_lean_release_cut_v66.py::ReleaseCutTests::test_the_notes_and_changelog_state_each_roles_shipped_cache_default",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "notes bullet drops the repair hour",
+      "file": "docs/release-notes-v6.6.0.md",
+      "old": "an hour for a repair, which resumes the builder",
+      "new": "five minutes for a repair, which resumes the builder",
+      "test": "tools/tests/test_lean_release_cut_v66.py::ReleaseCutTests::test_the_notes_and_changelog_state_each_roles_shipped_cache_default",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "changelog says repair five minutes",
+      "file": "CHANGELOG.md",
+      "old": "an hour for a repair (which resumes the builder) and five minutes for a reviewer",
+      "new": "five minutes for a repair (which resumes the builder) and five minutes for a reviewer",
+      "test": "tools/tests/test_lean_release_cut_v66.py::ReleaseCutTests::test_the_notes_and_changelog_state_each_roles_shipped_cache_default",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "changelog says reviewer an hour",
+      "file": "CHANGELOG.md",
+      "old": "(which resumes the builder) and five minutes for a reviewer",
+      "new": "(which resumes the builder) and an hour for a reviewer",
+      "test": "tools/tests/test_lean_release_cut_v66.py::ReleaseCutTests::test_the_notes_and_changelog_state_each_roles_shipped_cache_default",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "model-tier sentence gains a promise",
+      "file": "docs/release-notes-v6.6.0.md",
+      "old": "runs as before.",
+      "new": "runs as before and is told so.",
+      "test": "tools/tests/test_lean_release_cut_v66.py::ReleaseCutTests::test_the_notes_pin_the_unmapped_model_sentence_whole",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "model-tier sentence drops names no model",
+      "file": "docs/release-notes-v6.6.0.md",
+      "old": "and\nnames no model, so",
+      "new": "so",
+      "test": "tools/tests/test_lean_release_cut_v66.py::ReleaseCutTests::test_the_notes_pin_the_unmapped_model_sentence_whole",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "page says 5 for every role",
+      "file": "docs/existing-users.md",
+      "old": "ships at 5 for\n   the builder, 60 for the repair and 5 for the reviewer",
+      "new": "ships at 5 for\n   every role",
+      "test": "tools/tests/test_lean_release_cut_v66.py::ReleaseCutTests::test_the_notes_and_changelog_state_each_roles_shipped_cache_default",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "page asks repair 60 again",
+      "file": "docs/existing-users.md",
+      "old": "{builder: 60}` so",
+      "new": "{builder: 60, repair: 60}` so",
+      "test": "tools/tests/test_lean_release_cut_v66.py::ReleaseCutTests::test_the_notes_and_changelog_state_each_roles_shipped_cache_default",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "page repair at 5",
+      "file": "docs/existing-users.md",
+      "old": "60 for the repair",
+      "new": "5 for the repair",
+      "test": "tools/tests/test_lean_release_cut_v66.py::ReleaseCutTests::test_the_notes_and_changelog_state_each_roles_shipped_cache_default",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}
