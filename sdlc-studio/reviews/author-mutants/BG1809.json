@@ -1,0 +1,25 @@
+{
+  "unit": "BG1809",
+  "digest": "1bbf400616d37ebb at 7689990db49d",
+  "report": "sdlc-studio/.local/lane/landed/agent-aff7b2a40f4476677/BG1809-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "notes sentence names a model",
+      "file": "docs/release-notes-v6.6.0.md",
+      "old": "names no model, so a harness",
+      "new": "names the model, so a harness",
+      "test": "tools/tests/test_lean_release_cut_v66.py::ReleaseCutTests::test_the_notes_say_only_what_the_lane_brief_prints_for_an_unmapped_model",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "notes sentence promises the brief says so",
+      "file": "docs/release-notes-v6.6.0.md",
+      "old": "runs as before.\n\n**Match",
+      "new": "runs as before, and the brief says so.\n\n**Match",
+      "test": "tools/tests/test_lean_release_cut_v66.py::ReleaseCutTests::test_the_notes_say_only_what_the_lane_brief_prints_for_an_unmapped_model",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

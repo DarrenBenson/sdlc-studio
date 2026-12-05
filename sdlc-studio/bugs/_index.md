@@ -6,9 +6,9 @@
 
 | Status | Count |
 | --- | --- |
-| Open | 50 |
+| Open | 49 |
 | In Progress | 0 |
-| Fixed | 1288 |
+| Fixed | 1289 |
 | Verified | 0 |
 | Closed | 88 |
 | Won't Fix | 327 |
@@ -884,7 +884,7 @@
 | [BG1806](BG1806-bg1802-did-not-converge-in-review-round-2.md) | BG1802 did not converge in review: round 2 REJECT findings | Won't Fix | Low | 2026-12-02 | 2026-12-02 |
 | [BG1807](BG1807-us1373-review-gaps-unpinned-reject-admission-builder-finish.md) | US1373 review gaps: unpinned reject admission, builder finish writers and cache boundary, a double-counted repair brief, and a repair cache default shorter than the builder card's | Fixed | Low | 2026-12-03 | 2026-12-03 |
 | [BG1808](BG1808-a-fresh-start-admission-outlives-the-run-that.md) | A fresh-start admission outlives the run that briefed it, and US1373's fresh-reviewer branches stay unpinned | Fixed | Low | 2026-12-03 | 2026-12-03 |
-| [BG1809](BG1809-the-6-6-0-notes-over-claim-what.md) | The 6.6.0 notes over-claim what the lane brief says to a harness that cannot choose a model per agent | Open | Low | 2026-12-03 | 2026-12-03 |
+| [BG1809](BG1809-the-6-6-0-notes-over-claim-what.md) | The 6.6.0 notes over-claim what the lane brief says to a harness that cannot choose a model per agent | Fixed | Low | 2026-12-03 | 2026-12-03 |
 | [BG1810](BG1810-bg1808-did-not-converge-in-review-round-2.md) | BG1808 did not converge in review: round 2 REJECT findings | Won't Fix | Low | 2026-12-03 | 2026-12-03 |
 | [BG1811](BG1811-bg1808-did-not-converge-in-review-round-3.md) | BG1808 did not converge in review: round 3 REJECT findings | Won't Fix | Low | 2026-12-04 | 2026-12-04 |
 

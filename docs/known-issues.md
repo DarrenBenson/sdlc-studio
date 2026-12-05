@@ -92,9 +92,8 @@ buy honestly.
 | `BG1787` | Low | After a release cut folds the last fragment, the changelog.d directory leaves the tree and the fragment check passes every commit until a fragment... |
 | `BG1793` | Low | lib/lanes.py `_bounded` arms its watchdog only after Popen returns, so a lane process that dies between the two leaves the command it started running |
 | `BG1799` | Low | The weekly corpus-verify run reads US0031 AC3 and US0284 AC4 red because `test_gate.py`'s GateRealWrapperTests took 554 s in the batch, past the 45... |
-| `BG1809` | Low | The 6.6.0 notes over-claim what the lane brief says to a harness that cannot choose a model per agent |
 
-50 findings: 0 Medium, 50 Low.
+49 findings: 0 Medium, 49 Low.
 
 ## Not carried
 
