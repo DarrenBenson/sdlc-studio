@@ -6,14 +6,14 @@
 
 | Status | Count |
 | --- | --- |
-| Open | 49 |
+| Open | 50 |
 | In Progress | 0 |
 | Fixed | 1291 |
 | Verified | 0 |
 | Closed | 88 |
 | Won't Fix | 327 |
 | Superseded | 58 |
-| **Total** | **1813** |
+| **Total** | **1814** |
 
 ## All Bugs
 
@@ -889,6 +889,7 @@
 | [BG1811](BG1811-bg1808-did-not-converge-in-review-round-3.md) | BG1808 did not converge in review: round 3 REJECT findings | Won't Fix | Low | 2026-12-04 | 2026-12-04 |
 | [BG1812](BG1812-the-6-6-0-notes-and-changelog-say.md) | The 6.6.0 notes and changelog say the repair cache ships at five minutes, but it has shipped at 60 since BG1807 | Fixed | Low | 2026-12-05 | 2026-12-05 |
 | [BG1813](BG1813-bg1807-s-repair-cache-default-of-60-holds.md) | BG1807's repair cache default of 60 holds only when `routing.cache_minutes` is unset, and a project with a five-minute builder card is told nothing | Fixed | Low | 2026-12-05 | 2026-12-05 |
+| [BG1814](BG1814-a-release-s-evidence-pack-omits-every-unit.md) | A release's evidence pack omits every unit added to its run mid-run, the release's own cut among them | Open | Medium | 2026-12-05 | 2026-12-05 |
 
 ## Archived Releases
 
