@@ -92,11 +92,9 @@ buy honestly.
 | `BG1787` | Low | After a release cut folds the last fragment, the changelog.d directory leaves the tree and the fragment check passes every commit until a fragment... |
 | `BG1793` | Low | lib/lanes.py `_bounded` arms its watchdog only after Popen returns, so a lane process that dies between the two leaves the command it started running |
 | `BG1799` | Low | The weekly corpus-verify run reads US0031 AC3 and US0284 AC4 red because `test_gate.py`'s GateRealWrapperTests took 554 s in the batch, past the 45... |
-| `BG1805` | Low | US1372 review gaps: unpinned role-tier lines, brief wording, reference pages and plan crash on non-mapping routing |
-| `BG1807` | Low | US1373 review gaps: unpinned reject admission, builder finish writers and cache boundary, a double-counted repair brief, and a repair cache default... |
-| `BG1808` | Low | A fresh-start admission outlives the run that briefed it, and US1373's fresh-reviewer branches stay unpinned |
+| `BG1809` | Low | The 6.6.0 notes over-claim what the lane brief says to a harness that cannot choose a model per agent |
 
-52 findings: 0 Medium, 52 Low.
+50 findings: 0 Medium, 50 Low.
 
 ## Not carried
 

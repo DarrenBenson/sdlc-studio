@@ -104,8 +104,9 @@ routing:
 ```
 
 The reviewer keeps the session's model unless you give it a tier, and a reviewer tier below the
-builder's is refused without a recorded decision. A harness that cannot choose a model per agent
-runs as before, and the brief says so.
+builder's is refused without a recorded decision. Where `routing.models` maps no tier to a model,
+the brief's `Model tier:` line says the builder and reviewer inherit the session's model and
+names no model, so a harness that cannot choose a model per agent runs as before.
 
 **Match the cache lifetime to your builder's.** `routing.cache_minutes` ships at 5 for every
 role. If you took 6.5.1's one-hour builder cache (`experimental: {cacheTtl: 1h}` in
@@ -130,7 +131,7 @@ Every open finding this release ships is listed by id on [the disclosure page](k
 which `tools/known_issues.py write` generates from the bug corpus at the cut, together with the
 count below, so the two cannot disagree.
 
-**v6.6.0 discloses 52 open defects: 0 Medium, 52 Low.**
+**v6.6.0 discloses 50 open defects: 0 Medium, 50 Low.**
 
 ## For contributors to this repository
 

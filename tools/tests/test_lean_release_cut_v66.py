@@ -72,8 +72,9 @@ FOLDED = {
     "BG1803": "Three suite tests no longer hold time limits sized for an idle machine (BG1803)",
     "BG1804": "The 6.6 notes and `reference-scripts-create.md` now name the fields",
 }
-#: Findings filed during the run, which the disclosure page must list by id.
-FILED_IN_RUN = ("BG1805", "BG1807", "BG1808")
+#: Findings filed during the run, which the disclosure page must list by id. BG1805, BG1807 and
+#: BG1808 are Fixed and BG1809 leaves the page once it is, so none is named (BG1809).
+FILED_IN_RUN: tuple[str, ...] = ()
 #: What the notes must say (AC2): the cost per point, each cut by its unit, and the upgrade path.
 NOTES_SAY = ("## What changed for your project's cost per point", "CR0760", "CR0761",
              "A land is refused at most once per cause", "US1366", "US1367", "US1368",
@@ -529,6 +530,35 @@ class ReleaseCutTests(unittest.TestCase):
                     cut = trd[:start] + adr.replace(_flat(phrase), "") + "\n\n" + trd[end:]
                     self.assertEqual([f"ADR-{number}'s Decision does not say {phrase!r}"],
                                      adr_problems(cut, decisions))
+
+    def test_the_notes_say_only_what_the_lane_brief_prints_for_an_unmapped_model(self) -> None:
+        """BG1809 AC1. Runs `sprint lane brief` through its entry point on a project that maps no
+        model (no routing, then `routing: on`, which maps none) and on one that maps the builder,
+        reads the `Model tier:` line each prints, and holds the notes' sentence to the first.
+        Mutants: the sentence promising the brief names a harness; the sentence dropping the
+        inherit claim; the brief naming a model the project did not declare."""
+        sentence = _flat(_read(NOTES))
+        start = sentence.index("Where `routing.models` maps no tier")
+        sentence = sentence[start:sentence.index(". ", start) + 1]
+        self.assertNotIn("the brief says so", sentence)
+        self.assertIn("the builder and reviewer inherit the session's model", sentence)
+        self.assertIn("names no model", sentence)
+        base = _load("_cut_v66_effort", SCRIPTS / "tests" / "test_effort_setting.py")
+        if not base.HAVE_YAML:
+            self.skipTest("the project config is read through PyYAML")
+        for cfg in ("", "routing: on\n"):
+            with self.subTest(config=cfg), tempfile.TemporaryDirectory() as d:
+                [line] = [ln for ln in base._brief(base._project(d, cfg)).splitlines()
+                          if ln.startswith("Model tier:")]
+                self.assertIn("the builder and reviewer inherit the session's model", line)
+                self.assertNotIn("(model ", line)
+                self.assertNotIn("harness", line)
+        mapped = "routing:\n  models: {medium: acme-1}\n  roles: {builder: medium}\n"
+        with tempfile.TemporaryDirectory() as d:
+            [line] = [ln for ln in base._brief(base._project(d, mapped)).splitlines()
+                      if ln.startswith("Model tier:")]
+            self.assertIn("(model acme-1)", line)
+            self.assertNotIn("the builder and reviewer inherit", line)
 
 
 if __name__ == "__main__":
