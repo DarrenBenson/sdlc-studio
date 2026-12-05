@@ -1,0 +1,43 @@
+{
+  "unit": "BG1814",
+  "digest": "e6e0c0e65065dce8 at eba01e5784d6",
+  "report": "sdlc-studio/.local/lane/landed/agent-a3cbbd438c42c7102/BG1814-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "added-branch-off",
+      "file": ".claude/skills/sdlc-studio/scripts/evidence_pack.py",
+      "old": "if text.startswith(\"added - \"):",
+      "new": "if False:",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_evidence_pack_build.py::SeatSpellingTests::test_added_and_planned_delivered_units_are_listed_and_the_rest_are_not",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "endswith-loose",
+      "file": ".claude/skills/sdlc-studio/scripts/evidence_pack.py",
+      "old": ".strip() == \"delivered\"",
+      "new": ".strip().endswith(\"delivered\")",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_evidence_pack_build.py::SeatSpellingTests::test_added_and_planned_delivered_units_are_listed_and_the_rest_are_not",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "first-separator",
+      "file": ".claude/skills/sdlc-studio/scripts/evidence_pack.py",
+      "old": "rsplit(\"; \", 1)",
+      "new": "split(\"; \", 1)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_evidence_pack_build.py::SeatSpellingTests::test_added_and_planned_delivered_units_are_listed_and_the_rest_are_not",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "planned-any",
+      "file": ".claude/skills/sdlc-studio/scripts/evidence_pack.py",
+      "old": "re.match(r\"delivered\\b\", text) is not None",
+      "new": "True",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_evidence_pack_build.py::SeatSpellingTests::test_added_and_planned_delivered_units_are_listed_and_the_rest_are_not",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

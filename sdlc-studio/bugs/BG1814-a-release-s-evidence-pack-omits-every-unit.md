@@ -1,6 +1,6 @@
 # BG1814: A release's evidence pack omits every unit added to its run mid-run, the release's own cut among them
 
-> **Status:** Open
+> **Status:** Fixed
 > **Severity:** Medium
 > **Points:** 1
 > **Affects:** .claude/skills/sdlc-studio/scripts/evidence_pack.py, .claude/skills/sdlc-studio/scripts/tests/test_evidence_pack_build.py, CHANGELOG.md
@@ -27,10 +27,13 @@ Keep a delivered row whose outcome records the unit delivered, whether planned o
 
 - [ ] **AC1** `release_cut.py evidence-pack` lists every unit a named signed report records as delivered, planned or added mid-run, and no unit recorded as dropped or carried, and a test runs it over a committed fixture report holding a planned-and-delivered, an added-and-delivered and an added-and-dropped unit
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_evidence_pack_build.py
+  - **Verified:** yes (2026-12-05)
 - [ ] **AC2** Run over RPT0049 and RPT0050, the pack lists all 22 delivered units, US1375 and BG1813 among them
   - **Verify:** shell python3 .claude/skills/sdlc-studio/scripts/release_cut.py evidence-pack --version 6.6.0 --reports RPT0049,RPT0050 && test "$(grep -c '^### ' sdlc-studio/reports/evidence-pack-6.6.0.md)" = 22
+  - **Verified:** yes (2026-12-05)
 - [ ] **AC3** The CHANGELOG [6.6.0] entry's Fixed section names BG1814's fix in one line, since the evidence pack shipped in 6.5.1 and its users meet the change
   - **Verify:** shell awk '/^## \[6.6.0\]/{f=1} /^## \[6.5.1\]/{f=0} f' CHANGELOG.md | grep -q 'BG1814'
+  - **Verified:** yes (2026-12-05)
 
 ## Revision History
 
