@@ -1,0 +1,79 @@
+{
+  "unit": "BG1813",
+  "digest": "f027a32ce9fd104f at 4ea76ac2b19d",
+  "report": "sdlc-studio/.local/lane/landed/agent-aefc1fe72070cc9b7/BG1813-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "fallback to one five minutes for every role",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/lanes.py",
+      "old": "return (lifetime(Path(root)) or lifetime(Path(config.DEFAULTS_PATH).parent)\n            or DEFAULT_CACHE_MINUTES)",
+      "new": "return lifetime(Path(root)) or DEFAULT_CACHE_MINUTES",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_resume_cache_warm.py::ResumeCacheWarmTests::test_an_unusable_cache_setting_falls_back_to_that_roles_own_shipped_default",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a bool counts as a positive number",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/lanes.py",
+      "old": "    if isinstance(raw, bool):\n        return None\n",
+      "new": "",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_resume_cache_warm.py::ResumeCacheWarmTests::test_an_unusable_cache_setting_falls_back_to_that_roles_own_shipped_default",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a non-mapping table is read for the role",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/lanes.py",
+      "old": "if isinstance(table, dict) else None",
+      "new": "if table else None",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_resume_cache_warm.py::ResumeCacheWarmTests::test_an_unusable_cache_setting_falls_back_to_that_roles_own_shipped_default",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the notes drop the repair-5 advice",
+      "file": "docs/release-notes-v6.6.0.md",
+      "old": "sets `routing.cache_minutes: {repair: 5}`;\notherwise",
+      "new": "sets nothing;\notherwise",
+      "test": "tools/tests/test_lean_release_cut_v66.py::ReleaseCutTests::test_each_page_tells_a_five_minute_builder_card_to_set_the_repair_lifetime",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the changelog drops the repair-5 advice",
+      "file": "CHANGELOG.md",
+      "old": "sets `routing.cache_minutes: {repair: 5}`, since",
+      "new": "sets nothing, since",
+      "test": "tools/tests/test_lean_release_cut_v66.py::ReleaseCutTests::test_each_page_tells_a_five_minute_builder_card_to_set_the_repair_lifetime",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the upgrade page drops the repair-5 advice",
+      "file": "docs/existing-users.md",
+      "old": "sets `routing.cache_minutes: {repair: 5}`; otherwise",
+      "new": "sets nothing; otherwise",
+      "test": "tools/tests/test_lean_release_cut_v66.py::ReleaseCutTests::test_each_page_tells_a_five_minute_builder_card_to_set_the_repair_lifetime",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the reference row drops the no-lane-reads-builder sentence",
+      "file": ".claude/skills/sdlc-studio/reference-config.md",
+      "old": "No lane reads the `builder` lifetime today. ",
+      "new": "",
+      "test": "tools/tests/test_lean_release_cut_v66.py::ReleaseCutTests::test_each_page_tells_a_five_minute_builder_card_to_set_the_repair_lifetime",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the reference row stops naming the drive step reader",
+      "file": ".claude/skills/sdlc-studio/reference-config.md",
+      "old": "`reviewer` the one `sprint drive step` reads",
+      "new": "`reviewer` the one nothing reads",
+      "test": "tools/tests/test_lean_release_cut_v66.py::ReleaseCutTests::test_each_page_tells_a_five_minute_builder_card_to_set_the_repair_lifetime",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

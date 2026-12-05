@@ -1,6 +1,6 @@
 # BG1813: BG1807's repair cache default of 60 holds only when `routing.cache_minutes` is unset, and a project with a five-minute builder card is told nothing
 
-> **Status:** Open
+> **Status:** Fixed
 > **Severity:** Low
 > **Points:** 3
 > **Affects:** .claude/skills/sdlc-studio/scripts/lib/lanes.py, .claude/skills/sdlc-studio/scripts/tests/test_resume_cache_warm.py, .claude/skills/sdlc-studio/reference-config.md, docs/release-notes-v6.6.0.md, docs/existing-users.md, CHANGELOG.md, tools/tests/test_lean_release_cut_v66.py
@@ -27,10 +27,13 @@ Make `lanes.cache_minutes` fall back to each role's shipped default (builder 5, 
 
 - [ ] **AC1** `lanes.cache_minutes(root, role)` returns each role's shipped default (builder 5, repair 60, reviewer 5) wherever `routing.cache_minutes.<role>` is unset, not a mapping, or not a positive number, and a test runs the repair brief through `sprint.py lane brief --repair` under `routing: on`, `{repair: 0}` and a scalar `cache_minutes: 60` and finds the 60-minute lifetime in each
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_resume_cache_warm.py
+  - **Verified:** yes (2026-12-05)
 - [ ] **AC2** reference-config.md's `routing.cache_minutes` row says no lane reads the builder lifetime today, and names the repair and reviewer lifetimes as the ones `lane brief --repair` and `drive step` read
   - **Verify:** pytest tools/tests/test_lean_release_cut_v66.py
+  - **Verified:** yes (2026-12-05)
 - [ ] **AC3** The 6.6 notes, the CHANGELOG [6.6.0] entry and docs/existing-users.md's 6.6 upgrade step tell a project whose builder card keeps the five-minute cache to set `routing.cache_minutes: {repair: 5}`, and `test_lean_release_cut_v66.py` fails when any of the three drops that advice
   - **Verify:** pytest tools/tests/test_lean_release_cut_v66.py
+  - **Verified:** yes (2026-12-05)
 
 ## Revision History
 
