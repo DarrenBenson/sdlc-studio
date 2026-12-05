@@ -1,6 +1,6 @@
 # BG1811: BG1808 did not converge in review: round 3 REJECT findings
 
-> **Status:** Open
+> **Status:** Won't Fix
 > **Severity:** Low
 > **Points:** 2
 > **Affects:** .claude/skills/sdlc-studio/scripts/critic.py, .claude/skills/sdlc-studio/scripts/lib/lanes.py, .claude/skills/sdlc-studio/scripts/tests/test_resume_cache_warm.py, .claude/skills/sdlc-studio/scripts/tests/test_critic.py
