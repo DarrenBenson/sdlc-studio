@@ -1,19 +1,19 @@
 # Bug Index
 
-**Last Updated:** 2026-12-04
+**Last Updated:** 2026-12-05
 
 ## Summary
 
 | Status | Count |
 | --- | --- |
-| Open | 49 |
+| Open | 50 |
 | In Progress | 0 |
 | Fixed | 1289 |
 | Verified | 0 |
 | Closed | 88 |
 | Won't Fix | 327 |
 | Superseded | 58 |
-| **Total** | **1811** |
+| **Total** | **1812** |
 
 ## All Bugs
 
@@ -887,6 +887,7 @@
 | [BG1809](BG1809-the-6-6-0-notes-over-claim-what.md) | The 6.6.0 notes over-claim what the lane brief says to a harness that cannot choose a model per agent | Fixed | Low | 2026-12-03 | 2026-12-03 |
 | [BG1810](BG1810-bg1808-did-not-converge-in-review-round-2.md) | BG1808 did not converge in review: round 2 REJECT findings | Won't Fix | Low | 2026-12-03 | 2026-12-03 |
 | [BG1811](BG1811-bg1808-did-not-converge-in-review-round-3.md) | BG1808 did not converge in review: round 3 REJECT findings | Won't Fix | Low | 2026-12-04 | 2026-12-04 |
+| [BG1812](BG1812-the-6-6-0-notes-and-changelog-say.md) | The 6.6.0 notes and changelog say the repair cache ships at five minutes, but it has shipped at 60 since BG1807 | Open | Low | 2026-12-05 | 2026-12-05 |
 
 ## Archived Releases
 
