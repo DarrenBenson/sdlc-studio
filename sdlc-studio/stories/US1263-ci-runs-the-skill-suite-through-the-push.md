@@ -1,6 +1,7 @@
 # US1263: CI runs the skill suite through the push gate's own pytest plan, under coverage, so a test green at push is green in CI
 
 > **Status:** Draft
+> **Depends on:** US1264
 > **Risk-class:** standard
 > **Delivers:** CR0712
 > **Created:** 2026-11-17

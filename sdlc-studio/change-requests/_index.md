@@ -8,13 +8,13 @@
 | --- | --- |
 | Proposed | 0 |
 | Approved | 0 |
-| In Progress | 64 |
+| In Progress | 65 |
 | Complete | 579 |
 | Rejected | 37 |
 | Deferred | 16 |
 | Superseded | 76 |
 | Blocked | 0 |
-| **Total** | **772** |
+| **Total** | **773** |
 
 ## All Changes
 
@@ -108,6 +108,7 @@
 | [CR-0770](CR0770-the-v6-6-0-tag-run-s-tooling.md) | The v6.6.0 tag run's tooling frictions: the review cap's carry path, the accept timeout, lane worktrees and self-referential criteria | In Progress | Low | Improvement | 2026-12-05 | EP0401 |
 | [CR-0771](CR0771-backlog-triage-s-duplicate-lens-honours-a-distinct.md) | `backlog_triage`'s duplicate lens honours a Distinct-from line and a dated audit ruling, so a pair judged distinct stops reporting | In Progress | Medium | Improvement | 2026-12-06 | EP0393 |
 | [CR-0772](CR0772-docs-harnesses-md-states-why-the-skill-source.md) | docs/harnesses.md states why the skill source lives under .claude/skills/ and how every other harness installs it | In Progress | Low | Improvement | 2026-12-06 | EP0402 |
+| [CR-0773](CR0773-ci-runs-within-d0252-s-target-the-skill.md) | CI runs within D0252's target: the skill suite in parallel under one coverage run, sharded, and the setup-heavy tests cut, with every check kept | In Progress | High | Improvement | 2026-12-06 | EP0403 |
 
 ## Archived Releases
 

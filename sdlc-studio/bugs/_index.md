@@ -6,14 +6,14 @@
 
 | Status | Count |
 | --- | --- |
-| Open | 49 |
+| Open | 50 |
 | In Progress | 0 |
 | Fixed | 1292 |
 | Verified | 0 |
 | Closed | 88 |
 | Won't Fix | 332 |
 | Superseded | 58 |
-| **Total** | **1819** |
+| **Total** | **1820** |
 
 ## All Bugs
 
@@ -73,6 +73,7 @@
 | [BG1817](BG1817-the-review-currency-close-check-reads-reviews-latest.md) | The review-currency close check reads reviews/LATEST.md as current after a commit that changed only its close-status block, so a sign's stamp clears review debt no review paid | Open | Low | 2026-12-06 | 2026-12-06 |
 | [BG1818](BG1818-reconcile-never-checks-an-epic-index-row-written.md) | reconcile never checks an epic-index row written with a ULID id, so the Stories cell stays 0 and detect reports no drift | Open | Low | 2026-12-06 | 2026-12-06 |
 | [BG1819](BG1819-reconcile-never-derives-a-request-whose-recorded-children.md) | reconcile never derives a request whose recorded children are all resolved unless the project enforces the two-backlog workflow | Open | Low | 2026-12-06 | 2026-12-06 |
+| [BG1820](BG1820-archive-py-archive-moves-nothing-in-a-project.md) | archive.py archive moves nothing in a project on ULID ids, while reconcile's advisory recommends it for the same rows | Open | Low | 2026-12-06 | 2026-12-06 |
 
 ## Archived Releases
 

@@ -6,13 +6,13 @@
 
 | Status | Count |
 | --- | --- |
-| Draft | 65 |
+| Draft | 66 |
 | Ready | 0 |
 | Approved | 0 |
 | In Progress | 3 |
 | Done | 295 |
 | Superseded | 39 |
-| **Total** | **402** |
+| **Total** | **403** |
 
 > History: these epics were extracted in Generate mode as **Ready** (spec
 > reverse-engineered from the shipped implementation), then transitioned to **Done**
@@ -99,6 +99,7 @@
 | [EP0400](EP0400-the-report-records-which-harness-s-meter-it.md) | The report records which harness's meter it read | Draft | 2 | -- | 2026-12-06 | 2026-12-06 |
 | [EP0401](EP0401-the-v6-6-0-tag-run-s-frictions.md) | The v6.6.0 tag run's frictions that CR0762 does not cover | Draft | 4 | -- | 2026-12-06 | 2026-12-06 |
 | [EP0402](EP0402-the-harness-page-says-why-the-skill-source.md) | The harness page says why the skill source lives where it does | Draft | 1 | -- | 2026-12-06 | 2026-12-06 |
+| [EP0403](EP0403-ci-runs-the-full-suite-on-every-push.md) | CI runs the full suite on every push in about ten minutes, with every check it makes today still made | Draft | 10 | -- | 2026-12-06 | 2026-12-06 |
 
 ## Archived Releases
 
