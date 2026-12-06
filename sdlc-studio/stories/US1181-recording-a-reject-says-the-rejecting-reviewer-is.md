@@ -1,6 +1,6 @@
 # US1181: Recording a REJECT says the rejecting reviewer is needed for round 2, and the runbook row says how to keep it resumable
 
-> **Status:** Draft
+> **Status:** Won't Implement
 > **Risk-class:** high
 > **Delivers:** CR0639
 > **Created:** 2026-11-17
@@ -38,3 +38,4 @@
 | Date | Author | Change |
 | --- | --- | --- |
 | 2026-11-17 | sdlc-studio | Created via `new` (deterministic) |
+| 2026-12-06 | audit ruling | Won't Implement under D0694: US1373 (Done) lets a fresh reviewer answer a REJECT (D0677), so requiring the rejecting reviewer contradicts the shipped design. |

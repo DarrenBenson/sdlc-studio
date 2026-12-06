@@ -1,6 +1,6 @@
 # CR-0653: A delegated token total supplied for an agent outside this session is dropped whenever the session ran any subagent, because the reading's 'subagents included' flag is per session, not per agent
 
-> **Status:** In Progress
+> **Status:** Deferred
 > **Decomposed-into:** EP0322
 > **Priority:** Low
 > **Type:** Feature
@@ -32,3 +32,4 @@ Record which delegated totals name an agent the meter can see (a transcript id, 
 | Date | Author | Change |
 | --- | --- | --- |
 | 2026-10-22 | Claude Opus 5.5 | Raised |
+| 2026-12-06 | audit ruling | Deferred under D0694: still wanted, but below v6.7's value line; revisit when planning the release after it. |

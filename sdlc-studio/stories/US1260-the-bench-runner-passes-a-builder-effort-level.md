@@ -1,6 +1,6 @@
 # US1260: The bench runner passes a builder effort level to the harness CLI and records it on each run's result row
 
-> **Status:** Draft
+> **Status:** Won't Implement
 > **Risk-class:** standard
 > **Delivers:** CR0710
 > **Created:** 2026-11-17
@@ -38,3 +38,4 @@
 | Date | Author | Change |
 | --- | --- | --- |
 | 2026-11-17 | sdlc-studio | Created via `new` (deterministic) |
+| 2026-12-06 | audit ruling | Won't Implement under D0694: effort is measured on real runs (US1165, US1166, US1394) and the bench has been idle since 2026-11-08. |

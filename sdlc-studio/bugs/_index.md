@@ -1,19 +1,19 @@
 # Bug Index
 
-**Last Updated:** 2026-12-05
+**Last Updated:** 2026-12-06
 
 ## Summary
 
 | Status | Count |
 | --- | --- |
-| Open | 49 |
+| Open | 45 |
 | In Progress | 0 |
 | Fixed | 1292 |
 | Verified | 0 |
 | Closed | 88 |
-| Won't Fix | 327 |
+| Won't Fix | 332 |
 | Superseded | 58 |
-| **Total** | **1814** |
+| **Total** | **1815** |
 
 ## All Bugs
 
@@ -29,7 +29,7 @@
 | [BG1011](BG1011-ll0056-ships-with-its-label-doubled-and-the.md) | LL0056 ships with its label doubled and the template's placeholder sections left in, and nothing refuses a lesson with an unfilled placeholder | Open | Low | 2026-10-09 | 2026-10-09 |
 | [BG1018](BG1018-refine-apply-question-leaves-the-request-ending-on.md) | refine apply --question leaves the request ending on a blank line, which markdownlint refuses (MD012) | Open | Low | 2026-10-09 | 2026-10-09 |
 | [BG1024](BG1024-verify-ac-s-grep-verb-takes-a-leading.md) | verify_ac's grep verb takes a leading flag as the pattern, so `grep -q -e X file` and `grep -E ... file` Verify lines fail | Open | Low | 2026-10-11 | 2026-10-11 |
-| [BG1055](BG1055-a-retro-scaffolded-by-the-close-and-committed.md) | A retro scaffolded by the close and committed before the close re-runs turns the release-verify lane red | Open | Low | 2026-10-15 | 2026-10-15 |
+| [BG1055](BG1055-a-retro-scaffolded-by-the-close-and-committed.md) | A retro scaffolded by the close and committed before the close re-runs turns the release-verify lane red | Won't Fix | Low | 2026-10-15 | 2026-10-15 |
 | [BG1064](BG1064-15-of-69-shipped-scripts-are-tracked-without.md) | 15 of 69 shipped scripts are tracked without the executable bit the TRD's script contract requires, a regression of CR0064's fix | Open | Low | 2026-10-19 | 2026-10-19 |
 | [BG1079](BG1079-a-unit-carried-at-the-review-cap-gets.md) | A unit carried at the review cap gets a criterion for every ISSUES item, including info rulings and pre-existing findings already filed | Open | Low | 2026-10-19 | 2026-10-19 |
 | [BG1146](BG1146-lessons-py-revalidate-close-appends-its-status-bullet.md) | lessons.py revalidate --close appends its Status bullet straight after a paragraph, so the lessons log fails markdownlint MD032 | Open | Low | 2026-11-01 | 2026-11-01 |
@@ -38,13 +38,13 @@
 | [BG1277](BG1277-the-close-s-closing-review-row-does-not.md) | The close's closing-review row does not credit a unit carried at the review cap whose carrying bug was fixed and approved in the same run | Open | Low | 2026-11-06 | 2026-11-06 |
 | [BG1283](BG1283-one-old-codex-thread-whose-rollout-file-is.md) | One old Codex thread whose rollout file is gone makes every later Codex reading in that workspace unmetered, permanently | Open | Low | 2026-11-08 | 2026-11-08 |
 | [BG1319](BG1319-five-copilot-model-ids-priced-from-the-shared.md) | Five Copilot model ids priced from the shared OpenAI entries stay token-priced under `pricing.copilot_billing: requests`, so a request-billed Copilot run on one of them is billed twice | Open | Low | 2026-11-09 | 2026-11-09 |
-| [BG1365](BG1365-sprint-report-py-build-of-a-signed-run.md) | sprint_report.py build of a signed run ignores the time window saved on its signed page | Open | Low | 2026-11-12 | 2026-11-12 |
+| [BG1365](BG1365-sprint-report-py-build-of-a-signed-run.md) | sprint_report.py build of a signed run ignores the time window saved on its signed page | Won't Fix | Low | 2026-11-12 | 2026-11-12 |
 | [BG1435](BG1435-retitle-leaves-a-reference-style-link-definition-and.md) | retitle leaves a reference-style link definition and a link in the project-root README dangling, while its changelog says it finds every link to the renamed file | Open | Low | 2026-11-15 | 2026-11-15 |
 | [BG1466](BG1466-a-signed-report-s-signoff-principal-and-signed.md) | A signed report's signoff principal and signed_at figures still read not yet signed, though the evidence schema says they hold who signed and when | Open | Low | 2026-11-15 | 2026-11-15 |
 | [BG1467](BG1467-a-review-cap-carry-bug-copies-the-carried.md) | A review-cap carry bug copies the carried unit's Affects verbatim, so it declares the unit's changelog fragment, not its own | Open | Low | 2026-11-15 | 2026-11-15 |
 | [BG1566](BG1566-the-generated-reference-catalogue-in-help-references-md.md) | The generated reference catalogue in help/references.md links all 58 references to paths that do not exist | Open | Low | 2026-11-17 | 2026-11-17 |
 | [BG1572](BG1572-the-evidence-pack-crashes-with-a-traceback-on.md) | The evidence pack crashes with a traceback on a malformed report instead of refusing it by name | Open | Low | 2026-11-18 | 2026-11-18 |
-| [BG1576](BG1576-the-skill-tests-lane-s-serial-only-collection.md) | The skill-tests lane's serial_only collection may read empty under an inherited -q, so serial tests could be skipped unseen | Open | Low | 2026-11-18 | 2026-11-18 |
+| [BG1576](BG1576-the-skill-tests-lane-s-serial-only-collection.md) | The skill-tests lane's serial_only collection may read empty under an inherited -q, so serial tests could be skipped unseen | Won't Fix | Low | 2026-11-18 | 2026-11-18 |
 | [BG1613](BG1613-ci-wait-timeout-minutes-has-no-reader-the.md) | ci.wait_timeout_minutes has no reader: the trunk guidance's wait fence hardcodes `timeout 30m`, so a project's override changes nothing | Open | Low | 2026-11-19 | 2026-11-19 |
 | [BG1615](BG1615-mutation-py-run-edits-counts-an-edit-that.md) | mutation.py run --edits counts an edit that does not compile as killed and exits 0, and silently ignores --format and --max-mutations | Open | Low | 2026-11-19 | 2026-11-19 |
 | [BG1642](BG1642-config-py-show-prints-a-runtimeerror-traceback-without.md) | config.py show prints a RuntimeError traceback without PyYAML instead of the one-line refusal | Open | Low | 2026-11-20 | 2026-11-20 |
@@ -54,7 +54,7 @@
 | [BG1671](BG1671-init-py-writes-no-personas-standard-so-a.md) | init.py writes no personas.standard, so a project created at the persona-standard release is switched to report mode by its first later project upgrade | Open | Low | 2026-11-20 | 2026-11-20 |
 | [BG1679](BG1679-transition-py-moves-a-story-from-draft-to.md) | transition.py moves a story from Draft to Ready without checking its Definition of Ready, so Draft to Ready to Done skips the gate BG0954 adds | Open | Low | 2026-11-21 | 2026-11-21 |
 | [BG1696](BG1696-sprint-drive-s-headless-review-passes-no-effort.md) | sprint drive's headless review passes no effort, while the sprint report says the reviewer ran at the plan's stamp | Open | Low | 2026-11-21 | 2026-11-21 |
-| [BG1708](BG1708-verify-ac-py-ts-check-reports-two-test.md) | verify_ac.py ts-check reports two test ids pytest collects: a file under a dotted directory in importlib form, and a def whose decorator gives it a docstring with an example | Open | Low | 2026-11-22 | 2026-11-22 |
+| [BG1708](BG1708-verify-ac-py-ts-check-reports-two-test.md) | verify_ac.py ts-check reports two test ids pytest collects: a file under a dotted directory in importlib form, and a def whose decorator gives it a docstring with an example | Won't Fix | Low | 2026-11-22 | 2026-11-22 |
 | [BG1722](BG1722-conformance-adopt-after-takes-a-schema-v3-cutoff.md) | `conformance.adopt_after` takes a schema v3 cutoff on a schema v2 project, so the conformance lane exempts every sequential unit | Open | Low | 2026-11-23 | 2026-11-23 |
 | [BG1733](BG1733-transition-py-drops-a-status-decoration-such-as.md) | transition.py drops a status decoration such as '(partially superseded)' on every move | Open | Low | 2026-11-23 | 2026-11-23 |
 | [BG1738](BG1738-a-run-whose-sessions-all-run-on-claude.md) | A run whose sessions all run on Claude and hold their subagents drops a claude -p lane run's delegated total | Open | Low | 2026-11-24 | 2026-11-24 |
@@ -64,10 +64,11 @@
 | [BG1754](BG1754-a-story-moved-to-blocked-by-decision-defer.md) | A story moved to Blocked by decision defer --block stays Blocked after its last blocking decision is resolved | Open | Low | 2026-11-25 | 2026-11-25 |
 | [BG1755](BG1755-the-prose-escaper-spans-a-bare-url-written.md) | The prose escaper spans a bare URL written straight against an author's code span so the two spans touch | Open | Low | 2026-11-25 | 2026-11-25 |
 | [BG1756](BG1756-a-plan-refused-for-a-criteria-problem-other.md) | A plan refused for a criteria problem other than a missing Verify line names only the Affects and Points template | Open | Low | 2026-11-25 | 2026-11-25 |
-| [BG1757](BG1757-a-commit-can-stage-a-review-ledger-row.md) | A commit can stage a review-ledger row whose ruling cites a decision the commit does not carry | Open | Low | 2026-11-25 | 2026-11-25 |
+| [BG1757](BG1757-a-commit-can-stage-a-review-ledger-row.md) | A commit can stage a review-ledger row whose ruling cites a decision the commit does not carry | Won't Fix | Low | 2026-11-25 | 2026-11-25 |
 | [BG1787](BG1787-after-a-release-cut-folds-the-last-fragment.md) | After a release cut folds the last fragment, the changelog.d directory leaves the tree and the fragment check passes every commit until a fragment is written | Open | Low | 2026-11-28 | 2026-11-28 |
 | [BG1793](BG1793-lib-lanes-py-bounded-arms-its-watchdog-only.md) | lib/lanes.py `_bounded` arms its watchdog only after Popen returns, so a lane process that dies between the two leaves the command it started running | Open | Low | 2026-11-29 | 2026-11-29 |
 | [BG1799](BG1799-the-weekly-corpus-verify-run-reads-us0031-ac3.md) | The weekly corpus-verify run reads US0031 AC3 and US0284 AC4 red because `test_gate.py`'s GateRealWrapperTests took 554 s in the batch, past the 450 s per-verifier ceiling | Open | Low | 2026-12-01 | 2026-12-01 |
+| [BG1815](BG1815-sprint-sign-refuses-every-run-closed-before-6.md) | sprint sign refuses every run closed before 6.6.0: the seal check re-derives the new `roles_models` figure onto a page filed without it | Open | High | 2026-12-06 | 2026-12-06 |
 
 ## Archived Releases
 

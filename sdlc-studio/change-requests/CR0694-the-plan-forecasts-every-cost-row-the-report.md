@@ -34,3 +34,4 @@ Serves O11 and Abena Osei's End goal 3 (RFC0063 WS5, cost you can predict). Ever
 | Date | Author | Change |
 | --- | --- | --- |
 | 2026-11-10 | Darren Benson (operator) | Raised |
+| 2026-12-06 | audit ruling | Still wanted (D0694): EP0306 is Done; its child CR0703 (US1250, the dollar forecast) lands in S2, after which it derives. |

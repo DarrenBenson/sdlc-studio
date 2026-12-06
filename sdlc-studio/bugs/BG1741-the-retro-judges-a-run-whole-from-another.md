@@ -32,3 +32,4 @@ Judge 'whole' from the closing capture's own reading (or require its stamp) rath
 | Date | Author | Change |
 | --- | --- | --- |
 | 2026-11-24 | Sam Eriksson (qa) | Filed |
+| 2026-12-06 | audit ruling | Fixed with US1184 under CR0653 (D0694): the same whole-run branch in retro.py; this bug closes when that story lands. |

@@ -1,6 +1,6 @@
 # CR-0751: Prevent or retire lesson LC-001 (mutant never applied)
 
-> **Status:** Proposed
+> **Status:** Deferred
 > **Priority:** Medium
 > **Type:** Improvement
 > **Size:** M
@@ -38,3 +38,4 @@ Every lane and review the class reaches: each repeat of LC-001 has cost a review
 | Date | Author | Change |
 | --- | --- | --- |
 | 2026-11-24 | sdlc-studio | Raised |
+| 2026-12-06 | audit ruling | Deferred under D0694: still wanted, but below v6.7's value line; revisit when planning the release after it. |

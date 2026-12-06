@@ -1,6 +1,6 @@
 # BG1757: A commit can stage a review-ledger row whose ruling cites a decision the commit does not carry
 
-> **Status:** Open
+> **Status:** Won't Fix
 > **Severity:** Low
 > **Points:** 2
 > **Affects:** .claude/skills/sdlc-studio/scripts/critic.py, .claude/skills/sdlc-studio/scripts/tests/test_critic_ledger_lints.py, .claude/skills/sdlc-studio/scripts/tests/test_critic.py
@@ -33,3 +33,4 @@ Have the commit's ledger lane read the staged decisions.md and refuse a staged v
 | Date | Author | Change |
 | --- | --- | --- |
 | 2026-11-25 | sdlc-studio | Filed |
+| 2026-12-06 | audit ruling | Won't Fix under D0694: a paperwork-order slip in this repository's own commits, fixed by the next commit; a maintainer-only finding of the kind D0561 sends to the retro. |

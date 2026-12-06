@@ -1,6 +1,7 @@
 # US1069: The close runs each traced persona's executable End goal Verify and records the result beside the goal verdict
 
 > **Status:** Draft
+> **Distinct-from:** US1070
 > **Delivers:** CR0629
 > **Created:** 2026-10-12
 > **Created-by:** sdlc-studio new
@@ -8,7 +9,7 @@
 > **Affects:** .claude/skills/sdlc-studio/scripts/sprint.py, .claude/skills/sdlc-studio/scripts/lib/run_state.py, .claude/skills/sdlc-studio/scripts/lib/persona_goals.py, .claude/skills/sdlc-studio/reference-sprint.md, .claude/skills/sdlc-studio/help/sprint.md, .claude/skills/sdlc-studio/scripts/tests/test_goal_verdict_end_goal_evidence.py, changelog.d/US1069.md
 > **Epic:** EP0287
 > **Points:** 5
-> **Depends on:** -
+> **Depends on:** US1420
 > **Persona:** Maya Okafor
 
 ## User Story

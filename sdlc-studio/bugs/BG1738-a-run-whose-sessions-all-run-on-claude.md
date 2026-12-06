@@ -33,3 +33,4 @@ Add a delegated record that no reading can hold (an untagged lane-run record) ev
 | --- | --- | --- |
 | 2026-11-24 | Sam Eriksson (qa) | Filed |
 | 2026-11-25 | sdlc-studio | Retitled: was "A Claude-only run whose sessions all hold their subagents drops a claude -p lane run's delegated total" |
+| 2026-12-06 | audit ruling | Fixed with US1184 under CR0653 (D0694): the same whole-run branch in retro.py; this bug closes when that story lands. |

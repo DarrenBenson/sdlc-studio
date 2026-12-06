@@ -32,3 +32,4 @@ Arm the watchdog before the command can run: for example, start the command stop
 | Date | Author | Change |
 | --- | --- | --- |
 | 2026-11-29 | sdlc-studio | Filed |
+| 2026-12-06 | audit ruling | Fixed with US1381 (D0694): the same `_bounded` code and test file in lib/lanes.py; this bug closes when US1381 lands. |

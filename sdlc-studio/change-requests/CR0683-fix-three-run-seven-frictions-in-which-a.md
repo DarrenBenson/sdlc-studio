@@ -37,3 +37,4 @@ Move lane land's self-check validation ahead of the commit and give the brief on
 | --- | --- | --- |
 | 2026-11-06 | Claude Opus 5.5 | Raised |
 | 2026-11-09 | Claude Opus 5.5 | AC3 names `artifact.py new --parent` too: filing CR0689 under RFC0063 left the spawned-work cell unsynced and the commit refused on reconcile drift |
+| 2026-12-06 | audit ruling | Still wanted (D0694): US1224 Won't Implement (delivered by 09cf0766d); US1225 lands in S1 beside CR0762; US1226 is narrowed to artifact.py at grooming. |

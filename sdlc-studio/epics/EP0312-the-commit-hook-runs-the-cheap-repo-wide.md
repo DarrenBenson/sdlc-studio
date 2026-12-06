@@ -1,6 +1,6 @@
 # EP0312: The commit hook runs the cheap repo-wide sweeps on every commit and refuses a new test module with no census marker
 
-> **Status:** In Progress
+> **Status:** Done
 > **Derived Point Total:** 5
 > **Parent:** CR0671
 > **Created:** 2026-11-15
@@ -15,7 +15,7 @@ Decomposed from CR0671. Delivers the work CR0671 requested.
 ## Story Breakdown
 
 - [x] [US1167: A test module or class marked `# test-selection: sweep` joins every commit's selection, within a 30-second budget](../stories/US1167-a-test-module-or-class-marked-test-selection.md)
-- [ ] [US1168: The commit hook refuses a staged new test module with no `test-census-subject` marker](../stories/US1168-the-commit-hook-refuses-a-staged-new-test.md)
+- [x] [US1168: The commit hook refuses a staged new test module with no `test-census-subject` marker](../stories/US1168-the-commit-hook-refuses-a-staged-new-test.md)
 
 ## Acceptance Criteria (Epic Level)
 

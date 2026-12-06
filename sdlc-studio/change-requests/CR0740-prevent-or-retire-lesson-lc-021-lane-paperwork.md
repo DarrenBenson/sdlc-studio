@@ -39,3 +39,4 @@ Every lane and review the class reaches: each repeat of LC-021 has cost a review
 | --- | --- | --- |
 | 2026-11-18 | sdlc-studio | Raised |
 | 2026-11-23 | Claude Opus 5.5 (run twenty-three orchestrator) | Triaged by the product seat during run twenty-three planning: Deferred (D0592) |
+| 2026-12-06 | audit ruling | Stays Deferred under D0694: below v6.7's value line. |

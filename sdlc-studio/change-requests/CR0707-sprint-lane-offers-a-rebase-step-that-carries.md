@@ -1,6 +1,6 @@
 # CR-0707: sprint lane offers a rebase step that carries a waiting lane's staged work onto a moved main
 
-> **Status:** In Progress
+> **Status:** Deferred
 > **Decomposed-into:** EP0347
 > **Priority:** Medium
 > **Type:** Enhancement
@@ -32,3 +32,4 @@ Add `sprint.py lane rebase --worktree <path>`: stash the staged work under a tag
 | Date | Author | Change |
 | --- | --- | --- |
 | 2026-11-15 | sdlc-studio | Raised |
+| 2026-12-06 | audit ruling | Deferred under D0694: still wanted, but below v6.7's value line; revisit when planning the release after it. |

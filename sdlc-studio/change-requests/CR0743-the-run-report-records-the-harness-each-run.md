@@ -1,6 +1,7 @@
 # CR-0743: The run report records the harness each run ran in, beside the models it priced
 
-> **Status:** Deferred
+> **Status:** In Progress
+> **Decomposed-into:** EP0400
 > **Priority:** Medium
 > **Type:** Improvement
 > **Affects:** .claude/skills/sdlc-studio/scripts/sprint_report.py, .claude/skills/sdlc-studio/scripts/tests/test_evidence_page.py, docs/evidence.md, .claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py

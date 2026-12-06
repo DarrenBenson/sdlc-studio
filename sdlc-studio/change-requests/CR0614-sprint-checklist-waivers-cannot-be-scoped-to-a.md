@@ -37,6 +37,7 @@ Operators facing a checker defect either disable a correctness row permanently o
 | 2026-10-07 | Claude Opus 5.5 | Raised |
 | 2026-10-07 | Claude Opus 5.5 (triage) | Triaged: reproduced at 8b844a80, not a regression, consuming-project name generalised for the neutrality lane |
 | 2026-11-24 | orchestrator (delegate under D0545) | Triaged by the product seat during run twenty-six planning: Deferred (D0615) |
+| 2026-12-06 | audit ruling | Stays Deferred under D0694: below v6.7's value line. |
 
 ## Amigo Consult
 

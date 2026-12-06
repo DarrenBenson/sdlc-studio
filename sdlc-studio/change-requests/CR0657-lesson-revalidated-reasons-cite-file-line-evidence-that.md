@@ -1,6 +1,6 @@
 # CR-0657: Lesson Revalidated reasons cite file:line evidence that drifts as code lands; check and re-anchor it
 
-> **Status:** In Progress
+> **Status:** Deferred
 > **Decomposed-into:** EP0324
 > **Priority:** Medium
 > **Type:** Enhancement
@@ -34,3 +34,4 @@ The next re-validation pass, and any reader in between, meets citations that poi
 | Date | Author | Change |
 | --- | --- | --- |
 | 2026-11-01 | claude | Raised |
+| 2026-12-06 | audit ruling | Deferred under D0694: still wanted, but below v6.7's value line; revisit when planning the release after it. |

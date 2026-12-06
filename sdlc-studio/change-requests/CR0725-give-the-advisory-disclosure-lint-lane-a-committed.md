@@ -1,6 +1,6 @@
 # CR-0725: Give the advisory disclosure lint lane a committed baseline that fails on a rise
 
-> **Status:** In Progress
+> **Status:** Deferred
 > **Decomposed-into:** EP0363
 > **Priority:** Low
 > **Type:** Improvement
@@ -32,3 +32,4 @@ Maintainers and CI readers see 58 warnings on every lint run and learn to skim p
 | Date | Author | Change |
 | --- | --- | --- |
 | 2026-11-17 | sdlc-studio | Raised |
+| 2026-12-06 | audit ruling | Deferred under D0694: still wanted, but below v6.7's value line; revisit when planning the release after it. |

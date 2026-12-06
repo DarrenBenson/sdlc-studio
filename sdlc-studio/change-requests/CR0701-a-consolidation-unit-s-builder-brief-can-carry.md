@@ -1,6 +1,6 @@
 # CR-0701: A consolidation unit's builder brief can carry an ownership line scoped to its Affects, kept only if a measured trial earns it
 
-> **Status:** In Progress
+> **Status:** Deferred
 > **Decomposed-into:** EP0343
 > **Priority:** Low
 > **Type:** Improvement
@@ -35,3 +35,4 @@ Builders on units that opt in, nothing else: reviewers, other units and consumin
 | Date | Author | Change |
 | --- | --- | --- |
 | 2026-11-12 | Darren Benson (operator) | Raised |
+| 2026-12-06 | audit ruling | Deferred under D0694: still wanted, but below v6.7's value line; revisit when planning the release after it. |

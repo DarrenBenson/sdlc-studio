@@ -14,7 +14,7 @@ Decomposed from CR0683. Delivers the work CR0683 requested.
 
 ## Story Breakdown
 
-- [ ] [US1224: Lane land checks the handed-in self-check claims before it commits, and the brief names one fragment label](../stories/US1224-lane-land-checks-the-handed-in-self-check.md)
+- [x] [US1224: Lane land checks the handed-in self-check claims before it commits, and the brief names one fragment label](../stories/US1224-lane-land-checks-the-handed-in-self-check.md)
 - [ ] [US1225: A verify run in a lane worktree changes no file outside the unit's Affects](../stories/US1225-a-verify-run-in-a-lane-worktree-changes.md)
 - [ ] [US1226: Filing a child under a parent request updates the parent's spawned work cell in the same write](../stories/US1226-filing-a-child-under-a-parent-request-updates.md)
 

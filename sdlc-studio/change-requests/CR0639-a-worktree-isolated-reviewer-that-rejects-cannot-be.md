@@ -1,6 +1,6 @@
 # CR-0639: A worktree-isolated reviewer that REJECTs cannot be resumed for its round 2 once its worktree is removed, and nothing says to keep it until the review converges
 
-> **Status:** In Progress
+> **Status:** Superseded
 > **Decomposed-into:** EP0320
 > **Priority:** Low
 > **Type:** Improvement
@@ -44,3 +44,4 @@ Kept (D0387). To plan it:
 | 2026-10-13 | Claude Opus 5.5 (triage) | Raised |
 | 2026-10-13 | Claude Opus 5.5 (triage) | Further evidence: the harness auto-removes an unchanged isolated worktree, so a resumable reviewer makes its own checkout |
 | 2026-10-21 | Claude Opus 5.5 | Triage, 2026-10-21 (D0387, D0388): kept and groomed - fields, criteria or notes corrected on the triage's evidence; see the Triage section where present |
+| 2026-12-06 | audit ruling | Superseded under D0694: US1373's fresh reviewer answers a REJECT (D0677), so a worktree-isolated reviewer no longer needs resuming for round 2. |

@@ -6,13 +6,13 @@
 
 | Status | Count |
 | --- | --- |
-| Draft | 60 |
+| Draft | 65 |
 | Ready | 0 |
 | Approved | 0 |
-| In Progress | 5 |
-| Done | 293 |
-| Superseded | 34 |
-| **Total** | **392** |
+| In Progress | 3 |
+| Done | 295 |
+| Superseded | 39 |
+| **Total** | **402** |
 
 > History: these epics were extracted in Generate mode as **Ready** (spec
 > reverse-engineered from the shipped implementation), then transitioned to **Done**
@@ -27,23 +27,23 @@
 | [EP0277](EP0277-a-finding-filed-into-the-skill-source-is.md) | A finding filed into the skill source is held to the neutrality rule when it is filed, not first at commit | Draft | 1 | -- | 2026-10-09 | 2026-10-09 |
 | [EP0279](EP0279-a-sprint-checklist-waiver-covers-the-run-it.md) | A sprint-checklist waiver covers the run it names, until the date it names, and the waive help says which subjects take a scope | Draft | 4 | -- | 2026-10-09 | 2026-10-09 |
 | [EP0281](EP0281-a-unit-s-criteria-are-shown-by-the.md) | A unit's criteria are shown by the tool to fail without its change before it closes | Draft | 4 | -- | 2026-10-09 | 2026-10-09 |
-| [EP0282](EP0282-an-artefact-commit-runs-the-cheap-tests-that.md) | An artefact commit runs the cheap tests that read this repository's artefacts before it lands | Draft | 4 | -- | 2026-10-09 | 2026-10-09 |
+| [EP0282](EP0282-an-artefact-commit-runs-the-cheap-tests-that.md) | An artefact commit runs the cheap tests that read this repository's artefacts before it lands | Superseded | 4 | -- | 2026-10-09 | 2026-10-09 |
 | [EP0283](EP0283-grooming-done-before-minting-survives-onto-the-stories.md) | Grooming done before minting survives onto the stories refine mints | Draft | 4 | -- | 2026-10-09 | 2026-10-09 |
 | [EP0286](EP0286-a-small-change-takes-a-documented-tooled-path.md) | A small change takes a documented, tooled path: an executable criterion, an independent review and the terminal transition, without a run | Draft | 5 | -- | 2026-10-09 | 2026-10-09 |
-| [EP0287](EP0287-personas-become-accountable-team-members-a-review-standard.md) | Personas become accountable team members: a review standard that blocks a failing card, a committed memory, a learning loop from the verdict ledger, and End goals checked at the close | In Progress | 24 | -- | 2026-10-12 | 2026-10-12 |
-| [EP0312](EP0312-the-commit-hook-runs-the-cheap-repo-wide.md) | The commit hook runs the cheap repo-wide sweeps on every commit and refuses a new test module with no census marker | In Progress | 2 | -- | 2026-11-15 | 2026-11-15 |
+| [EP0287](EP0287-personas-become-accountable-team-members-a-review-standard.md) | Personas become accountable team members: a review standard that blocks a failing card, a committed memory, a learning loop from the verdict ledger, and End goals checked at the close | In Progress | 25 | -- | 2026-10-12 | 2026-10-12 |
+| [EP0312](EP0312-the-commit-hook-runs-the-cheap-repo-wide.md) | The commit hook runs the cheap repo-wide sweeps on every commit and refuses a new test module with no census marker | Done | 2 | -- | 2026-11-15 | 2026-11-15 |
 | [EP0315](EP0315-the-superseded-review-seat-charter-pointer-no-longer.md) | The superseded review seat charter pointer no longer ships with the skill | Draft | 1 | -- | 2026-11-17 | 2026-11-17 |
 | [EP0316](EP0316-the-yield-of-revert-check-over-the-last.md) | The yield of revert-check over the last signed runs is counted before doctrine rule 21 is ruled on | Draft | 1 | -- | 2026-11-17 | 2026-11-17 |
 | [EP0317](EP0317-a-project-can-declare-an-extended-story-status.md) | A project can declare an extended story status that does not claim completion at the release gate | Draft | 1 | -- | 2026-11-17 | 2026-11-17 |
 | [EP0318](EP0318-the-test-suite-keeps-its-private-temp-root.md) | The test suite keeps its private temp root on disk when the system temp is RAM, and clears stale roots | Draft | 2 | -- | 2026-11-17 | 2026-11-17 |
 | [EP0319](EP0319-the-release-verify-lane-answers-a-vitest-project.md) | The release verify lane answers a vitest project's criteria from one batched vitest run | Draft | 2 | -- | 2026-11-17 | 2026-11-17 |
-| [EP0320](EP0320-a-rejecting-reviewer-stays-resumable-for-round-2.md) | A rejecting reviewer stays resumable for round 2, and the record command says it is needed | Draft | 1 | -- | 2026-11-17 | 2026-11-17 |
+| [EP0320](EP0320-a-rejecting-reviewer-stays-resumable-for-round-2.md) | A rejecting reviewer stays resumable for round 2, and the record command says it is needed | Superseded | 1 | -- | 2026-11-17 | 2026-11-17 |
 | [EP0321](EP0321-a-documentation-unit-s-self-check-records-each.md) | A documentation unit's self-check records each claim against the prose file that makes it | Draft | 1 | -- | 2026-11-17 | 2026-11-17 |
 | [EP0322](EP0322-a-delegated-total-for-an-agent-the-meter.md) | A delegated total for an agent the meter cannot see is added to the run's spend, whatever else the session ran | Draft | 2 | -- | 2026-11-17 | 2026-11-17 |
 | [EP0323](EP0323-a-planned-unit-s-affects-or-criterion-is.md) | A planned unit's Affects or criterion is amended in flight by a command that records why | Draft | 3 | -- | 2026-11-17 | 2026-11-17 |
 | [EP0324](EP0324-a-lesson-s-revalidated-citations-are-checked-against.md) | A lesson's Revalidated citations are checked against the tree and re-anchored when code moves | Draft | 2 | -- | 2026-11-17 | 2026-11-17 |
 | [EP0326](EP0326-a-sprint-drives-each-unit-s-lane-to.md) | A sprint drives each unit's lane to its paperwork and wakes the model only for judgement | In Progress | 7 | -- | 2026-11-17 | 2026-11-17 |
-| [EP0327](EP0327-authors-and-reviewers-run-one-shipped-mutation-runner.md) | Authors and reviewers run one shipped mutation runner and the self-check records its report | In Progress | 4 | -- | 2026-11-17 | 2026-11-17 |
+| [EP0327](EP0327-authors-and-reviewers-run-one-shipped-mutation-runner.md) | Authors and reviewers run one shipped mutation runner and the self-check records its report | Done | 4 | -- | 2026-11-17 | 2026-11-17 |
 | [EP0328](EP0328-every-change-to-the-verifier-core-runs-a.md) | Every change to the verifier core runs a kit of the hostile runtimes consuming projects have | Draft | 3 | -- | 2026-11-17 | 2026-11-17 |
 | [EP0329](EP0329-one-command-writes-a-unit-s-changelog-fragment.md) | One command writes a unit's changelog fragment from its title and acceptance criteria | Draft | 2 | -- | 2026-11-17 | 2026-11-17 |
 | [EP0330](EP0330-agents-find-a-symbol-s-line-range-from.md) | Agents find a symbol's line range from the repo map and from their brief, without searching | Draft | 3 | -- | 2026-11-17 | 2026-11-17 |
@@ -62,9 +62,9 @@
 | [EP0345](EP0345-a-change-board-approves-a-release-from-one.md) | A change board approves a release from one evidence pack grouped by risk | Draft | 2 | -- | 2026-11-17 | 2026-11-17 |
 | [EP0346](EP0346-an-incident-is-traced-to-its-escaped-bugs.md) | An incident is traced to its escaped bugs, counted per 100 points, and fed only to matching briefs | Draft | 3 | -- | 2026-11-17 | 2026-11-17 |
 | [EP0347](EP0347-a-waiting-lane-s-staged-work-is-carried.md) | A waiting lane's staged work is carried onto a moved main by one command that cannot lose it | Draft | 2 | -- | 2026-11-17 | 2026-11-17 |
-| [EP0348](EP0348-a-bug-filed-with-tool-derived-criteria-says.md) | A bug filed with tool-derived criteria says on its face that it is not yet groomed | Draft | 1 | -- | 2026-11-17 | 2026-11-17 |
+| [EP0348](EP0348-a-bug-filed-with-tool-derived-criteria-says.md) | A bug filed with tool-derived criteria says on its face that it is not yet groomed | Superseded | 1 | -- | 2026-11-17 | 2026-11-17 |
 | [EP0349](EP0349-a-retired-lesson-class-is-put-back-in.md) | A retired lesson class is put back in force by a command that records the run and the reason | Draft | 1 | -- | 2026-11-17 | 2026-11-17 |
-| [EP0350](EP0350-the-benchmark-compares-two-builder-effort-arms-on.md) | The benchmark compares two builder-effort arms on one fixture and reports each arm's cost and quality | Draft | 2 | -- | 2026-11-17 | 2026-11-17 |
+| [EP0350](EP0350-the-benchmark-compares-two-builder-effort-arms-on.md) | The benchmark compares two builder-effort arms on one fixture and reports each arm's cost and quality | Superseded | 2 | -- | 2026-11-17 | 2026-11-17 |
 | [EP0351](EP0351-a-stalled-lane-builder-is-visible-within-minutes.md) | A stalled lane builder is visible within minutes from one command | Draft | 1 | -- | 2026-11-17 | 2026-11-17 |
 | [EP0352](EP0352-ci-and-the-push-gate-give-one-verdict.md) | CI and the push gate give one verdict on the skill suite because both run it the same way | Draft | 2 | -- | 2026-11-17 | 2026-11-17 |
 | [EP0353](EP0353-a-commit-that-changes-a-test-module-also.md) | A commit that changes a test module also runs the tests that execute that module by path | Draft | 1 | -- | 2026-11-17 | 2026-11-17 |
@@ -80,7 +80,7 @@
 | [EP0365](EP0365-every-composed-changelog-entry-names-the-unit-its.md) | Every composed CHANGELOG entry names the unit its fragment was filed for | Draft | 2 | -- | 2026-11-17 | 2026-11-17 |
 | [EP0369](EP0369-a-high-risk-unit-s-review-records-who.md) | A high-risk unit's review records who wrote and who judged it by model family, and a project can require the two to differ | Draft | 3 | -- | 2026-11-17 | 2026-11-17 |
 | [EP0370](EP0370-the-handoff-says-how-much-work-remains-and.md) | The handoff says how much work remains and which seat it needs | Draft | 1 | -- | 2026-11-17 | 2026-11-17 |
-| [EP0371](EP0371-the-sprint-report-prices-a-run-per-delivered.md) | The sprint report prices a run per delivered line as well as per point | Draft | 1 | -- | 2026-11-17 | 2026-11-17 |
+| [EP0371](EP0371-the-sprint-report-prices-a-run-per-delivered.md) | The sprint report prices a run per delivered line as well as per point | Superseded | 1 | -- | 2026-11-17 | 2026-11-17 |
 | [EP0372](EP0372-refine-shows-what-a-request-touches-before-it.md) | Refine shows what a request touches before it becomes stories | Draft | 2 | -- | 2026-11-17 | 2026-11-17 |
 | [EP0373](EP0373-existing-behaviour-is-pinned-by-a-test-before.md) | Existing behaviour is pinned by a test before a story changes it | Draft | 3 | -- | 2026-11-17 | 2026-11-17 |
 | [EP0374](EP0374-a-generated-spec-can-draw-on-what-the.md) | A generated spec can draw on what the system does at run time | Draft | 1 | -- | 2026-11-17 | 2026-11-17 |
@@ -89,6 +89,16 @@
 | [EP0390](EP0390-a-lane-s-state-after-a-refusal-a.md) | A lane's state after a refusal, a cap or a stale brief is answered by a shipped command, not a hand fix | Draft | 15 | -- | 2026-12-06 | 2026-12-06 |
 | [EP0391](EP0391-externally-sourced-text-reaches-a-builder-or-reviewer.md) | Externally sourced text reaches a builder or reviewer only as fenced data, naming its source | Draft | 3 | -- | 2026-12-06 | 2026-12-06 |
 | [EP0392](EP0392-the-shipped-docs-unit-effort-default-is-set.md) | The shipped docs-unit effort default is set from a measured run | Draft | 1 | -- | 2026-12-06 | 2026-12-06 |
+| [EP0393](EP0393-a-backlog-pair-judged-distinct-stops-reporting-as.md) | A backlog pair judged distinct stops reporting as a duplicate | Draft | 1 | -- | 2026-12-06 | 2026-12-06 |
+| [EP0394](EP0394-every-cost-figure-is-in-price-table-dollars.md) | Every cost figure is in price-table dollars | Draft | 4 | -- | 2026-12-06 | 2026-12-06 |
+| [EP0395](EP0395-a-brief-carries-only-the-lessons-that-apply.md) | A brief carries only the lessons that apply, and a repair that keeps failing can step up a tier | Draft | 3 | -- | 2026-12-06 | 2026-12-06 |
+| [EP0396](EP0396-drive-and-the-verifier-read-the-machine-s.md) | Drive and the verifier read the machine's load before they start or judge work | Draft | 3 | -- | 2026-12-06 | 2026-12-06 |
+| [EP0397](EP0397-the-evidence-pack-carries-an-ai-use-register.md) | The evidence pack carries an AI-use register a change board can read | Draft | 3 | -- | 2026-12-06 | 2026-12-06 |
+| [EP0398](EP0398-the-gate-runs-a-project-s-own-security.md) | The gate runs a project's own security scanners at commit and at push | Draft | 2 | -- | 2026-12-06 | 2026-12-06 |
+| [EP0399](EP0399-a-delivery-baseline-is-frozen-before-the-first.md) | A delivery baseline is frozen before the first sprint and shown beside every later run | Draft | 3 | -- | 2026-12-06 | 2026-12-06 |
+| [EP0400](EP0400-the-report-records-which-harness-s-meter-it.md) | The report records which harness's meter it read | Draft | 2 | -- | 2026-12-06 | 2026-12-06 |
+| [EP0401](EP0401-the-v6-6-0-tag-run-s-frictions.md) | The v6.6.0 tag run's frictions that CR0762 does not cover | Draft | 4 | -- | 2026-12-06 | 2026-12-06 |
+| [EP0402](EP0402-the-harness-page-says-why-the-skill-source.md) | The harness page says why the skill source lives where it does | Draft | 1 | -- | 2026-12-06 | 2026-12-06 |
 
 ## Archived Releases
 

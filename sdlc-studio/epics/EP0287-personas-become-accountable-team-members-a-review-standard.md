@@ -5,7 +5,7 @@
 > **Parent:** CR0629
 > **Parent:** CR0633
 > **Parent:** CR0632
-> **Derived Point Total:** 96
+> **Derived Point Total:** 99
 > **Parent:** CR0631
 > **Created:** 2026-10-12
 > **Created-by:** sdlc-studio new
@@ -42,6 +42,7 @@ Decomposed from CR0631. Delivers the work CR0631 requested.
 - [ ] [US1073: A user persona writes its learning from its usage evidence, approved by a seat, and the goal review carries it](../stories/US1073-a-user-persona-writes-its-learning-from-its.md)
 - [ ] [US1074: A generalisable seat learning is promoted into the skill source's shipped amigo card, and refused into an installed copy](../stories/US1074-a-generalisable-seat-learning-is-promoted-into-the.md)
 - [x] [US1322: A project upgrading to the persona standard is set to report mode, so its own cards are named, not refused, until it switches the standard on](../stories/US1322-a-project-upgrading-to-the-persona-standard-is.md)
+- [ ] [US1420: Abena's and Maya's End goals each carry an executable Verify line the close can run, and validate personas checks it resolves](../stories/US1420-abena-s-and-maya-s-end-goals-each.md)
 
 ## Acceptance Criteria (Epic Level)
 

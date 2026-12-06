@@ -32,3 +32,4 @@ When no store is named and the repository's own store holds no transcript, look 
 | --- | --- | --- |
 | 2026-11-19 | sdlc-studio | Raised |
 | 2026-11-23 | Claude Opus 5.5 (run twenty-three orchestrator) | Triaged by the product seat during run twenty-three planning: Deferred (D0596) |
+| 2026-12-06 | audit ruling | Stays Deferred under D0694: below v6.7's value line. |

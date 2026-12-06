@@ -32,3 +32,4 @@ List in Waivers in force every waiver that answered a row or gate on this run, w
 | Date | Author | Change |
 | --- | --- | --- |
 | 2026-10-09 | sdlc-studio | Filed |
+| 2026-12-06 | audit ruling | Fixed with US1007 (D0694): US1007 depends on it and touches the same report code; this bug closes when US1007 lands. |

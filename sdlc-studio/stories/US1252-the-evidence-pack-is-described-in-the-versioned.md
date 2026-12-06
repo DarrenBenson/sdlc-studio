@@ -1,6 +1,7 @@
 # US1252: The evidence pack is described in the versioned evidence annex, so a consumer reads it without the tool
 
 > **Status:** Draft
+> **Distinct-from:** US1408
 > **Risk-class:** elevated
 > **Delivers:** CR0704
 > **Created:** 2026-11-17
@@ -45,3 +46,4 @@
 | Date | Author | Change |
 | --- | --- | --- |
 | 2026-11-17 | sdlc-studio | Created via `new` (deterministic) |
+| 2026-12-06 | audit ruling | Distinct from its pair (D0694): US1252 describes the risk-grouped evidence pack in the annex, US1408 the AI-use register; both edit the annex, so US1408 depends on US1252. |

@@ -30,3 +30,4 @@ Serves Abena Osei's End goal 3 (cost you can predict). The dollar row's ratio wo
 | Date | Author | Change |
 | --- | --- | --- |
 | 2026-11-15 | Claude Opus 5.5 (run twelve orchestrator) | Raised |
+| 2026-12-06 | audit ruling | Kept under D0694: US1250 delivers the measured-dollar forecast part of CR0768's AC2 and lands in S2 beside CR0768. |

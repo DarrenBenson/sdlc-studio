@@ -1,6 +1,7 @@
 # CR-0770: The v6.6.0 tag run's tooling frictions: the review cap's carry path, the accept timeout, lane worktrees and self-referential criteria
 
-> **Status:** Proposed
+> **Status:** In Progress
+> **Decomposed-into:** EP0401
 > **Priority:** Low
 > **Type:** Improvement
 > **Size:** M
@@ -37,3 +38,4 @@ Every operator who runs a carried unit past the review cap, a long acceptance ru
 | Date | Author | Change |
 | --- | --- | --- |
 | 2026-12-05 | sdlc-studio | Raised |
+| 2026-12-06 | audit ruling | Refined under D0694: AC1 is delivered by US1378 and US1380 and AC2's in-flight warning by US1377 (CR0762), each amended at grooming; the rest is EP0401. |

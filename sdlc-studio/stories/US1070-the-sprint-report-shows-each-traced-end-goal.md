@@ -1,6 +1,7 @@
 # US1070: The sprint report shows each traced End goal's result beside the goal verdict
 
 > **Status:** Draft
+> **Distinct-from:** US1069
 > **Delivers:** CR0629
 > **Created:** 2026-10-12
 > **Created-by:** sdlc-studio new

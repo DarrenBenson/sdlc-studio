@@ -1,6 +1,6 @@
 # US1022: An artefact commit runs the corpus tests in the commit hooks, names them and their time, and records them apart from the code-commit series
 
-> **Status:** Draft
+> **Status:** Superseded
 > **Delivers:** CR0617
 > **Created:** 2026-10-09
 > **Created-by:** sdlc-studio new
@@ -60,3 +60,4 @@ Kept (D0387). To plan it:
 | 2026-10-09 | sdlc-studio | Created via `new` (deterministic) |
 | 2026-10-09 | Claude Opus 5.5 (engineering seat) | Groomed from the D0355 breakdown G8 after the refine panel's review |
 | 2026-10-21 | Claude Opus 5.5 | Triage, 2026-10-21 (D0387, D0388): kept and groomed - fields, criteria or notes corrected on the triage's evidence; see the Triage section where present |
+| 2026-12-06 | audit ruling | Superseded under D0694 by US1382 (CR0762), which selects the shell-hazard and corpus scans on an artefact commit through the shipped test-selection sweep marker (US1167). |

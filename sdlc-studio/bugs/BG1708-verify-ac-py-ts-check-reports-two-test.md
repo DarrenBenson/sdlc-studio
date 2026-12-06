@@ -1,6 +1,6 @@
 # BG1708: verify_ac.py ts-check reports two test ids pytest collects: a file under a dotted directory in importlib form, and a def whose decorator gives it a docstring with an example
 
-> **Status:** Open
+> **Status:** Won't Fix
 > **Severity:** Low
 > **Points:** 2
 > **Affects:** .claude/skills/sdlc-studio/scripts/verify_ac.py, .claude/skills/sdlc-studio/scripts/tests/test_ts_check_collected_ids.py, changelog.d/BG1708.md, .claude/skills/sdlc-studio/scripts/tests/test_verify_ac.py
@@ -32,3 +32,4 @@ Map the importlib id's dotted module path for a file under a dotted directory as
 | Date | Author | Change |
 | --- | --- | --- |
 | 2026-11-22 | sdlc-studio | Filed |
+| 2026-12-06 | audit ruling | Won't Fix under D0694: two rare pytest id shapes, the rare-and-harmless ground D0613 group B accepted. |

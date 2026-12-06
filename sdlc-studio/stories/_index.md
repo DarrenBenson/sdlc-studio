@@ -7,17 +7,17 @@
 | Status | Count |
 | --- | --- |
 | Proposed | 0 |
-| Draft | 159 |
+| Draft | 175 |
 | Ready | 0 |
 | Planned | 0 |
 | In Progress | 0 |
 | Review | 0 |
 | Done | 1034 |
-| Won't Implement | 107 |
+| Won't Implement | 115 |
 | Deferred | 0 |
-| Superseded | 94 |
+| Superseded | 97 |
 | Blocked | 0 |
-| **Total** | **1394** |
+| **Total** | **1421** |
 
 ## All Stories
 
@@ -32,8 +32,8 @@
 | [US1018](US1018-the-close-and-the-sign-judge-each-unit.md) | The close and the sign judge each unit once, a preview never reverts, and the sign prints what the transition reported | Draft | EP0281 | 2026-10-09 | 2026-10-09 |
 | [US1019](US1019-a-lane-s-return-runs-the-revert-check.md) | A lane's return runs the revert check, so the builder learns its tests cannot fail before a reviewer does | Draft | EP0281 | 2026-10-09 | 2026-10-09 |
 | [US1020](US1020-the-terminal-transition-names-each-criterion-that-passes.md) | The terminal transition names each criterion that passes without the change, even when the unit goes through | Draft | EP0281 | 2026-10-09 | 2026-10-09 |
-| [US1021](US1021-gate-py-names-and-runs-the-corpus-marked.md) | gate.py names and runs the corpus-marked tests that a change under sdlc-studio/ reaches | Draft | EP0282 | 2026-10-09 | 2026-10-09 |
-| [US1022](US1022-an-artefact-commit-runs-the-corpus-tests-in.md) | An artefact commit runs the corpus tests in the commit hooks, names them and their time, and records them apart from the code-commit series | Draft | EP0282 | 2026-10-09 | 2026-10-09 |
+| [US1021](US1021-gate-py-names-and-runs-the-corpus-marked.md) | gate.py names and runs the corpus-marked tests that a change under sdlc-studio/ reaches | Superseded | EP0282 | 2026-10-09 | 2026-10-09 |
+| [US1022](US1022-an-artefact-commit-runs-the-corpus-tests-in.md) | An artefact commit runs the corpus tests in the commit hooks, names them and their time, and records them apart from the code-commit series | Superseded | EP0282 | 2026-10-09 | 2026-10-09 |
 | [US1025](US1025-refining-a-request-into-one-story-carries-each.md) | Refining a request into one story carries each criterion's own Given, When, Then and Verify lines onto its AC | Draft | EP0283 | 2026-10-09 | 2026-10-09 |
 | [US1026](US1026-refine-apply-breakdown-mints-each-story-with-the.md) | refine apply --breakdown mints each story with the persona, user story and criteria its entry carries | Draft | EP0283 | 2026-10-09 | 2026-10-09 |
 | [US1027](US1027-a-breakdown-entry-artifact-py-new-would-refuse.md) | A breakdown entry artifact.py new would refuse is refused before anything is minted, naming the story | Draft | EP0283 | 2026-10-09 | 2026-10-09 |
@@ -51,7 +51,7 @@
 | [US1072](US1072-the-close-records-each-traced-persona-s-served.md) | The close records each traced persona's served-goal outcome in its memory, with its run | Draft | EP0287 | 2026-10-12 | 2026-10-12 |
 | [US1073](US1073-a-user-persona-writes-its-learning-from-its.md) | A user persona writes its learning from its usage evidence, approved by a seat, and the goal review carries it | Draft | EP0287 | 2026-10-12 | 2026-10-12 |
 | [US1074](US1074-a-generalisable-seat-learning-is-promoted-into-the.md) | A generalisable seat learning is promoted into the skill source's shipped amigo card, and refused into an installed copy | Draft | EP0287 | 2026-10-12 | 2026-10-12 |
-| [US1168](US1168-the-commit-hook-refuses-a-staged-new-test.md) | The commit hook refuses a staged new test module with no `test-census-subject` marker | Draft | EP0312 | 2026-11-15 | 2026-11-15 |
+| [US1168](US1168-the-commit-hook-refuses-a-staged-new-test.md) | The commit hook refuses a staged new test module with no `test-census-subject` marker | Won't Implement | EP0312 | 2026-11-15 | 2026-11-15 |
 | [US1174](US1174-the-review-seat-charter-pointer-template-is-removed.md) | The review seat charter pointer template is removed and the persona template reference test covers pointer files | Draft | EP0315 | 2026-11-17 | 2026-11-17 |
 | [US1175](US1175-a-committed-review-page-counts-revert-check-s.md) | A committed review page counts revert-check's verdict per unit over at least five signed runs, with re-totalled sums | Draft | EP0316 | 2026-11-17 | 2026-11-17 |
 | [US1176](US1176-the-release-gate-lists-a-declared-non-completing.md) | The release gate lists a declared non-completing status's failing criteria as unbuilt, and an undeclared one still fails | Draft | EP0317 | 2026-11-17 | 2026-11-17 |
@@ -59,7 +59,7 @@
 | [US1178](US1178-a-stale-private-root-left-by-a-killed.md) | A stale private root left by a killed run and owned by no live process is removed and named when the next run starts | Draft | EP0318 | 2026-11-17 | 2026-11-17 |
 | [US1179](US1179-verify-ac-resolves-file-scoped-vitest-criteria-from.md) | verify_ac resolves file-scoped vitest criteria from one batched vitest JSON run, with vitest stubbed in the test | Draft | EP0319 | 2026-11-17 | 2026-11-17 |
 | [US1180](US1180-the-release-verify-lane-reads-the-vitest-batch.md) | The release verify lane reads the vitest batch, falls back per criterion where it cannot answer, and the two agree | Draft | EP0319 | 2026-11-17 | 2026-11-17 |
-| [US1181](US1181-recording-a-reject-says-the-rejecting-reviewer-is.md) | Recording a REJECT says the rejecting reviewer is needed for round 2, and the runbook row says how to keep it resumable | Draft | EP0320 | 2026-11-17 | 2026-11-17 |
+| [US1181](US1181-recording-a-reject-says-the-rejecting-reviewer-is.md) | Recording a REJECT says the rejecting reviewer is needed for round 2, and the runbook row says how to keep it resumable | Won't Implement | EP0320 | 2026-11-17 | 2026-11-17 |
 | [US1182](US1182-the-self-check-record-accepts-each-non-test.md) | The self-check record accepts each non-test file in the unit's Affects as an optional surface and still requires the rest | Draft | EP0321 | 2026-11-17 | 2026-11-17 |
 | [US1183](US1183-a-delegated-token-record-says-whether-the-meter.md) | A delegated token record says whether the meter can see its agent, by transcript or by the harness that ran it | Draft | EP0322 | 2026-11-17 | 2026-11-17 |
 | [US1184](US1184-the-sprint-report-and-the-retro-add-only.md) | The sprint report and the retro add only the delegated totals the meter cannot see, and name what they added | Draft | EP0322 | 2026-11-17 | 2026-11-17 |
@@ -69,7 +69,7 @@
 | [US1188](US1188-lessons-revalidate-with-a-citation-check-reports-each.md) | lessons revalidate with a citation check reports each Revalidated citation past the file's end or away from its symbol | Draft | EP0324 | 2026-11-17 | 2026-11-17 |
 | [US1189](US1189-the-project-lessons-log-s-critic-py-citations.md) | The project lessons log's critic.py citations are re-anchored to the current tree and the reason on L-0370 is corrected | Draft | EP0324 | 2026-11-17 | 2026-11-17 |
 | [US1194](US1194-sprint-close-names-each-unit-that-reached-main.md) | Sprint close names each unit that reached main with no lane land record | Draft | EP0326 | 2026-11-17 | 2026-11-17 |
-| [US1199](US1199-the-mutation-probe-drops-each-conjunct-of-a.md) | The mutation probe drops each conjunct of a guard and flips polarity words in a document a test reads | Draft | EP0327 | 2026-11-17 | 2026-11-17 |
+| [US1199](US1199-the-mutation-probe-drops-each-conjunct-of-a.md) | The mutation probe drops each conjunct of a guard and flips polarity words in a document a test reads | Won't Implement | EP0327 | 2026-11-17 | 2026-11-17 |
 | [US1203](US1203-the-hostile-kit-proves-the-verifier-dies-with.md) | The hostile kit proves the verifier dies with its caller, exits on an interrupt and leaves no orphan | Draft | EP0328 | 2026-11-17 | 2026-11-17 |
 | [US1204](US1204-the-hostile-kit-proves-a-batch-obeys-a.md) | The hostile kit proves a batch obeys a consumer's pytest addopts and collects under warnings as errors | Draft | EP0328 | 2026-11-17 | 2026-11-17 |
 | [US1205](US1205-the-hostile-kit-proves-a-shallow-clone-a.md) | The hostile kit proves a shallow clone, a non-Claude harness and an over-long token change no result | Draft | EP0328 | 2026-11-17 | 2026-11-17 |
@@ -90,7 +90,7 @@
 | [US1221](US1221-the-self-check-lists-the-documents-outside-affects.md) | The self-check lists the documents outside Affects that name what the diff changed and needs a ruling on each | Draft | EP0333 | 2026-11-17 | 2026-11-17 |
 | [US1222](US1222-story-and-bug-templates-take-a-capture-line.md) | Story and bug templates take a Capture line, and a lint flags a reader of another tool's output without one | Draft | EP0333 | 2026-11-17 | 2026-11-17 |
 | [US1223](US1223-critic-record-takes-a-defect-class-on-each.md) | Critic record takes a defect class on each blocking finding and the sprint report counts blockers by class | Draft | EP0333 | 2026-11-17 | 2026-11-17 |
-| [US1224](US1224-lane-land-checks-the-handed-in-self-check.md) | Lane land checks the handed-in self-check claims before it commits, and the brief names one fragment label | Draft | EP0334 | 2026-11-17 | 2026-11-17 |
+| [US1224](US1224-lane-land-checks-the-handed-in-self-check.md) | Lane land checks the handed-in self-check claims before it commits, and the brief names one fragment label | Won't Implement | EP0334 | 2026-11-17 | 2026-11-17 |
 | [US1225](US1225-a-verify-run-in-a-lane-worktree-changes.md) | A verify run in a lane worktree changes no file outside the unit's Affects | Draft | EP0334 | 2026-11-17 | 2026-11-17 |
 | [US1226](US1226-filing-a-child-under-a-parent-request-updates.md) | Filing a child under a parent request updates the parent's spawned work cell in the same write | Draft | EP0334 | 2026-11-17 | 2026-11-17 |
 | [US1227](US1227-the-amigo-template-and-the-project-s-seat.md) | The amigo template and the project's seat cards carry the hand-back section, and validate seats warns if not | Draft | EP0335 | 2026-11-17 | 2026-11-17 |
@@ -118,10 +118,10 @@
 | [US1255](US1255-at-plan-time-a-unit-s-files-are.md) | At plan time a unit's files are matched to the failure classes, and only matches reach its briefs, capped | Draft | EP0346 | 2026-11-17 | 2026-11-17 |
 | [US1256](US1256-sprint-lane-rebase-replays-a-lane-s-staged.md) | sprint lane rebase replays a lane's staged work onto main and stops on a conflict with the work intact and the files named | Draft | EP0347 | 2026-11-17 | 2026-11-17 |
 | [US1257](US1257-after-a-clean-replay-lane-rebase-regenerates-the.md) | After a clean replay, lane rebase regenerates the script surface page and re-stages it, naming any derived page left stale | Draft | EP0347 | 2026-11-17 | 2026-11-17 |
-| [US1258](US1258-a-finding-filed-without-authored-criteria-is-marked.md) | A finding filed without authored criteria is marked ungroomed in its file and at filing, naming the flags that supply criteria | Draft | EP0348 | 2026-11-17 | 2026-11-17 |
+| [US1258](US1258-a-finding-filed-without-authored-criteria-is-marked.md) | A finding filed without authored criteria is marked ungroomed in its file and at filing, naming the flags that supply criteria | Won't Implement | EP0348 | 2026-11-17 | 2026-11-17 |
 | [US1259](US1259-lessons-reinstate-returns-a-retired-class-to-active.md) | lessons reinstate returns a retired class to active with the open run and a reason, refusing a class that is not retired | Draft | EP0349 | 2026-11-17 | 2026-11-17 |
-| [US1260](US1260-the-bench-runner-passes-a-builder-effort-level.md) | The bench runner passes a builder effort level to the harness CLI and records it on each run's result row | Draft | EP0350 | 2026-11-17 | 2026-11-17 |
-| [US1261](US1261-the-bench-summary-reports-priced-tokens-per-point.md) | The bench summary reports priced tokens per point, review rounds, rejections and the held-back score for each effort arm | Draft | EP0350 | 2026-11-17 | 2026-11-17 |
+| [US1260](US1260-the-bench-runner-passes-a-builder-effort-level.md) | The bench runner passes a builder effort level to the harness CLI and records it on each run's result row | Won't Implement | EP0350 | 2026-11-17 | 2026-11-17 |
+| [US1261](US1261-the-bench-summary-reports-priced-tokens-per-point.md) | The bench summary reports priced tokens per point, review rounds, rejections and the held-back score for each effort arm | Won't Implement | EP0350 | 2026-11-17 | 2026-11-17 |
 | [US1262](US1262-sprint-lane-status-lists-each-open-lane-with.md) | sprint lane status lists each open lane with its worktree, newest change age and elapsed time against its estimate, marking a stall | Draft | EP0351 | 2026-11-17 | 2026-11-17 |
 | [US1263](US1263-ci-runs-the-skill-suite-through-the-push.md) | CI runs the skill suite through the push gate's own pytest plan, under coverage, so a test green at push is green in CI | Draft | EP0352 | 2026-11-17 | 2026-11-17 |
 | [US1264](US1264-the-green-run-noise-gate-has-one-implementation.md) | The green-run noise gate has one implementation that CI and the push both read, and the second copy is retired | Draft | EP0352 | 2026-11-17 | 2026-11-17 |
@@ -152,7 +152,7 @@
 | [US1301](US1301-review-cross-family-off-by-default-warn-block.md) | `review.cross_family` (off by default, warn, block) decides whether a same-family verdict counts as a high-risk unit's independent review | Draft | EP0369 | 2026-11-17 | 2026-11-17 |
 | [US1302](US1302-the-sprint-report-counts-the-high-risk-units.md) | The sprint report counts the high-risk units reviewed by a different model family, out of how many | Draft | EP0369 | 2026-11-17 | 2026-11-17 |
 | [US1303](US1303-handoff-show-prints-each-remaining-item-s-points.md) | `handoff show` prints each remaining item's Points and seat, and totals remaining points by suitability tag and by seat | Draft | EP0370 | 2026-11-17 | 2026-11-17 |
-| [US1304](US1304-the-sprint-report-counts-lines-added-and-removed.md) | The sprint report counts lines added and removed in the batch's declared files over a named commit range, and states priced cost per delivered line beside cost per point | Draft | EP0371 | 2026-11-17 | 2026-11-17 |
+| [US1304](US1304-the-sprint-report-counts-lines-added-and-removed.md) | The sprint report counts lines added and removed in the batch's declared files over a named commit range, and states priced cost per delivered line beside cost per point | Won't Implement | EP0371 | 2026-11-17 | 2026-11-17 |
 | [US1305](US1305-the-repo-map-answers-which-files-import-a.md) | The repo map answers which files import a given file and which symbols closely match a given symbol, by a stated rule | Draft | EP0372 | 2026-11-17 | 2026-11-17 |
 | [US1306](US1306-refine-apply-reports-each-story-s-uncovered-dependants.md) | `refine apply` reports each story's uncovered dependants and near-duplicate symbols without changing its exit code or output, and says when the map is absent or stale | Draft | EP0372 | 2026-11-17 | 2026-11-17 |
 | [US1307](US1307-sprint-plan-names-each-source-file-in-a.md) | `sprint plan` names each source file in a unit's Affects that no test reaches within one hop, never reporting a file the unit creates | Draft | EP0373 | 2026-11-17 | 2026-11-17 |
@@ -161,7 +161,7 @@
 | [US1310](US1310-prd-and-trd-generate-read-a-declared-generate.md) | PRD and TRD generate read a declared `generate.runtime_inputs` folder of schema dumps, stored-procedure source and trace exports, cite each file used, and state that the skill never connects to a running system | Draft | EP0374 | 2026-11-17 | 2026-11-17 |
 | [US1311](US1311-verify-ac-runs-a-verify-app-command-line.md) | `verify_ac` runs a `Verify: app <command>` line and records the evidence files it wrote, failing a command that exits 0 with no evidence | Draft | EP0375 | 2026-11-17 | 2026-11-17 |
 | [US1312](US1312-critic-py-brief-lists-a-unit-s-recorded.md) | `critic.py brief` lists a unit's recorded app evidence paths, and none without failing when it has no app criterion | Draft | EP0375 | 2026-11-17 | 2026-11-17 |
-| [US1323](US1323-the-signed-sprint-report-states-the-run-s.md) | The signed sprint report states the run's actual cost in one line under the verdict, beside the previous signed run's, and its Estimates table reads Actual before Forecast | Draft | EP0378 | 2026-11-23 | 2026-11-23 |
+| [US1323](US1323-the-signed-sprint-report-states-the-run-s.md) | The signed sprint report states the run's actual cost in one line under the verdict, beside the previous signed run's, and its Estimates table reads Actual before Forecast | Superseded | EP0378 | 2026-11-23 | 2026-11-23 |
 | [US1325](US1325-the-audit-finder-template-and-the-backlog-triage.md) | The audit finder template and the backlog triage briefs carry a persona seat's render, and the agent prompt template refuses a brief that names no seat | Draft | EP0378 | 2026-11-23 | 2026-11-23 |
 | [US1376](US1376-drive-step-and-lane-brief-never-offer-a.md) | drive step and lane brief never offer a unit whose Depends on are open, a unit added by batch add included | Draft | EP0390 | 2026-12-06 | 2026-12-06 |
 | [US1377](US1377-a-shipped-command-clears-an-in-flight-lane.md) | A shipped command clears an in-flight lane marker whose agent never spawned or whose unit is terminal, and resume names it stale | Draft | EP0390 | 2026-12-06 | 2026-12-06 |
@@ -182,6 +182,33 @@
 | [US1392](US1392-sprint-plan-names-each-unit-of-external-provenance.md) | sprint plan names each unit of external provenance and refuses it until the operator confirms it | Draft | EP0391 | 2026-12-06 | 2026-12-06 |
 | [US1393](US1393-refine-carries-the-external-provenance-stamp-from-a.md) | refine carries the external provenance stamp from a CR to every story it decomposes into | Draft | EP0391 | 2026-12-06 | 2026-12-06 |
 | [US1394](US1394-the-shipped-routing-effort-default-for-docs-units.md) | The shipped routing.effort default for docs units is set from run thirty's measurement, or stays inherit | Draft | EP0392 | 2026-12-06 | 2026-12-06 |
+| [US1395](US1395-backlog-triage-s-duplicate-lens-skips-a-pair.md) | `backlog_triage`'s duplicate lens skips a pair one side rules distinct, by a Distinct-from line or a dated audit ruling naming the other | Draft | EP0393 | 2026-12-06 | 2026-12-06 |
+| [US1396](US1396-the-close-the-report-the-retro-and-sprint.md) | The close, the report, the retro and sprint cost lead with price-table dollars per model and component, label the weighted figure as a comparison unit, and put a one-line cost under the verdict | Draft | EP0394 | 2026-12-06 | 2026-12-06 |
+| [US1397](US1397-cost-per-point-in-the-plan-the-report.md) | Cost per point in the plan, the report and the retro is dollars per point from the price table, never weighted tokens multiplied by an input price | Draft | EP0394 | 2026-12-06 | 2026-12-06 |
+| [US1398](US1398-loop-guard-s-spend-appetite-can-be-declared.md) | `loop_guard`'s spend appetite can be declared in US dollars, and an appetite declared in weighted tokens is still read and named as such | Draft | EP0394 | 2026-12-06 | 2026-12-06 |
+| [US1399](US1399-the-report-s-trend-table-marks-where-a.md) | The report's trend table marks where a run's cost figure changed basis | Draft | EP0394 | 2026-12-06 | 2026-12-06 |
+| [US1400](US1400-each-active-build-lesson-class-records-the-paths.md) | Each active build-lesson class records the paths or unit kind it applies to, filled from the Affects of the units it hit | Draft | EP0395 | 2026-12-06 | 2026-12-06 |
+| [US1401](US1401-a-repair-answering-a-second-reject-routes-one.md) | A repair answering a second REJECT routes one mapped tier up, stays on the session's model and says so when no higher tier is mapped, and `max_same_tier` is read or removed | Draft | EP0395 | 2026-12-06 | 2026-12-06 |
+| [US1402](US1402-a-reviewer-names-its-reproduction-script-in-the.md) | A reviewer names its reproduction script in the verdict, the record keeps it, and the repair brief prints it fenced as data | Draft | EP0395 | 2026-12-06 | 2026-12-06 |
+| [US1403](US1403-drive-step-reads-the-load-average-and-outside.md) | drive step reads the load average and outside test runs before it starts an agent, with a threshold and mode in config and a faked-load fixture for each branch | Draft | EP0396 | 2026-12-06 | 2026-12-06 |
+| [US1404](US1404-the-lane-brief-states-the-load-it-read.md) | The lane brief states the load it read and, over the threshold, tells the agent to run test modules one at a time | Draft | EP0396 | 2026-12-06 | 2026-12-06 |
+| [US1405](US1405-verify-ac-names-load-as-the-probable-cause.md) | `verify_ac` names load as the probable cause of a timeout under load and records it apart from a failure | Draft | EP0396 | 2026-12-06 | 2026-12-06 |
+| [US1406](US1406-evidence-pack-writes-a-per-unit-ai-use.md) | `evidence_pack` writes a per-unit AI-use register naming the builder's and each reviewer's seat, model and verdict and the human decisions, with an unrecorded model listed as unknown, never human | Draft | EP0397 | 2026-12-06 | 2026-12-06 |
+| [US1407](US1407-the-register-maps-each-oversight-and-record-keeping.md) | The register maps each oversight and record-keeping obligation in the EU AI Act, ISO/IEC 42001 and NIST AI RMF to the record that answers it, and lists the ones nothing answers | Draft | EP0397 | 2026-12-06 | 2026-12-06 |
+| [US1408](US1408-the-register-is-described-in-the-versioned-evidence.md) | The register is described in the versioned evidence annex and docs/enterprise.md, so it reads without running the tool | Draft | EP0397 | 2026-12-06 | 2026-12-06 |
+| [US1409](US1409-scanner-commands-named-in-config-run-as-a.md) | Scanner commands named in config run as a gate lane at commit over the staged files, an unset key skips with a note, a command that cannot run reads unrunnable, and the help and defaults name the key | Draft | EP0398 | 2026-12-06 | 2026-12-06 |
+| [US1410](US1410-the-scanner-lane-runs-at-the-push-boundary.md) | The scanner lane runs at the push boundary over the pushed range | Draft | EP0398 | 2026-12-06 | 2026-12-06 |
+| [US1411](US1411-adopting-on-a-repository-with-history-records-the.md) | Adopting on a repository with history records the DORA four keys and the escape rate from records on disk, each with its window, and a figure no record backs as not measurable | Draft | EP0399 | 2026-12-06 | 2026-12-06 |
+| [US1412](US1412-the-sprint-report-shows-each-baseline-figure-beside.md) | The sprint report shows each baseline figure beside the current window's | Draft | EP0399 | 2026-12-06 | 2026-12-06 |
+| [US1413](US1413-docs-enterprise-md-names-the-delivery-metrics-the.md) | docs/enterprise.md names the delivery metrics, the commands that derive them and the baseline | Draft | EP0399 | 2026-12-06 | 2026-12-06 |
+| [US1414](US1414-the-sprint-report-s-json-and-page-record.md) | The sprint report's JSON and page record the harnesses the meter read at the close | Draft | EP0400 | 2026-12-06 | 2026-12-06 |
+| [US1415](US1415-the-evidence-page-gains-a-harness-column-that.md) | The evidence page gains a Harness column that reads not recorded for older reports | Draft | EP0400 | 2026-12-06 | 2026-12-06 |
+| [US1416](US1416-lane-accept-s-behaviour-when-a-criterion-goes.md) | lane accept's behaviour when a criterion goes red after the move to Fixed is stated and tested, and its output says which | Draft | EP0401 | 2026-12-06 | 2026-12-06 |
+| [US1417](US1417-every-reviewer-brief-names-a-private-scratch-directory.md) | Every reviewer brief names a private scratch directory, and lane brief --repair creates no worktree for a fresh start | Draft | EP0401 | 2026-12-06 | 2026-12-06 |
+| [US1418](US1418-a-criterion-that-runs-the-release-bar-inside.md) | A criterion that runs the release bar inside a unit the bar counts is refused, naming the self-reference | Draft | EP0401 | 2026-12-06 | 2026-12-06 |
+| [US1419](US1419-a-unit-that-corrects-a-release-notes-claim.md) | A unit that corrects a release-notes claim is briefed with every shipped page that states the same claim | Draft | EP0401 | 2026-12-06 | 2026-12-06 |
+| [US1420](US1420-abena-s-and-maya-s-end-goals-each.md) | Abena's and Maya's End goals each carry an executable Verify line the close can run, and validate personas checks it resolves | Draft | EP0287 | 2026-12-06 | 2026-12-06 |
+| [US1421](US1421-docs-harnesses-md-says-why-the-source-lives.md) | docs/harnesses.md says why the source lives under .claude/skills/, how each harness installs it, and that nothing requires Claude Code or a Claude model | Draft | EP0402 | 2026-12-06 | 2026-12-06 |
 
 ## Archived Releases
 

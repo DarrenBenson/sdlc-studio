@@ -1,6 +1,6 @@
 # US1224: Lane land checks the handed-in self-check claims before it commits, and the brief names one fragment label
 
-> **Status:** Draft
+> **Status:** Won't Implement
 > **Risk-class:** high
 > **Delivers:** CR0683
 > **Created:** 2026-11-17
@@ -45,3 +45,4 @@
 | Date | Author | Change |
 | --- | --- | --- |
 | 2026-11-17 | sdlc-studio | Created via `new` (deterministic) |
+| 2026-12-06 | audit ruling | Won't Implement under D0694: delivered by 09cf0766d (lib/lanes.py checks the self-check before the commit). |

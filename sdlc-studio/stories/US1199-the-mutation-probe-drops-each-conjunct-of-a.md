@@ -1,6 +1,6 @@
 # US1199: The mutation probe drops each conjunct of a guard and flips polarity words in a document a test reads
 
-> **Status:** Draft
+> **Status:** Won't Implement
 > **Risk-class:** elevated
 > **Delivers:** CR0673
 > **Created:** 2026-11-17
@@ -45,3 +45,4 @@
 | Date | Author | Change |
 | --- | --- | --- |
 | 2026-11-17 | sdlc-studio | Created via `new` (deterministic) |
+| 2026-12-06 | audit ruling | Won't Implement under D0694: D0670 removed mutant work from reviews by default; more probe operators is rigour with no measured catch rate. |

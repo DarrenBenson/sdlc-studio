@@ -1,6 +1,6 @@
 # CR-0617: Run the repository-corpus tests on a commit that changes artefacts, not only at push
 
-> **Status:** In Progress
+> **Status:** Superseded
 > **Consulted:** Dani Okafor, Lena Marsh, Sam Eriksson (2026-10-09)
 > **Decomposed-into:** EP0282
 > **Priority:** Medium
@@ -33,6 +33,7 @@ Every artefact commit, from this session and from every consuming project's agen
 | --- | --- | --- |
 | 2026-10-07 | sdlc-studio | Raised |
 | 2026-12-06 | audit ruling | Still wanted: its open stories are in v6.7's scope under D0693. |
+| 2026-12-06 | audit ruling | Superseded under D0694: the shipped test-selection sweep marker (US1167) joins every commit's selection, and US1382 (CR0762) selects the corpus and shell-hazard scans on an artefact commit. |
 
 ## Amigo Consult
 

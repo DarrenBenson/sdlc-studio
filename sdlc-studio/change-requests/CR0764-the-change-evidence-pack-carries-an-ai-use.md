@@ -1,6 +1,7 @@
 # CR-0764: The change evidence pack carries an AI-use register: the model tier that built and reviewed each unit and every point a human decided, mapped to the EU AI Act, ISO/IEC 42001 and the NIST AI RMF
 
-> **Status:** Proposed
+> **Status:** In Progress
+> **Decomposed-into:** EP0397
 > **Priority:** Medium
 > **Type:** Feature
 > **Size:** M

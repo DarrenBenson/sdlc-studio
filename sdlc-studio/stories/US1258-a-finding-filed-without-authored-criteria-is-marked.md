@@ -1,6 +1,6 @@
 # US1258: A finding filed without authored criteria is marked ungroomed in its file and at filing, naming the flags that supply criteria
 
-> **Status:** Draft
+> **Status:** Won't Implement
 > **Risk-class:** elevated
 > **Delivers:** CR0708
 > **Created:** 2026-11-17
@@ -38,3 +38,4 @@
 | Date | Author | Change |
 | --- | --- | --- |
 | 2026-11-17 | sdlc-studio | Created via `new` (deterministic) |
+| 2026-12-06 | audit ruling | Won't Implement under D0694: the planner already refuses criteria with no verifier (sprint.py, since 51585963c). |

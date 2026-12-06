@@ -1,6 +1,6 @@
 # US1304: The sprint report counts lines added and removed in the batch's declared files over a named commit range, and states priced cost per delivered line beside cost per point
 
-> **Status:** Draft
+> **Status:** Won't Implement
 > **Risk-class:** elevated
 > **Delivers:** CR0734
 > **Created:** 2026-11-17
@@ -50,3 +50,4 @@
 | --- | --- | --- |
 | 2026-11-17 | sdlc-studio | Created via `new` (deterministic) |
 | 2026-11-17 | Claude Opus 5.5 (grooming) | Groomed: authored criteria with Verify lines, Affects corrected to the skill's test folder and this unit's fragment, notes |
+| 2026-12-06 | audit ruling | Won't Implement under D0694: CR0734 is rejected; cost per line is easy to game and Abena budgets per point. |

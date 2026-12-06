@@ -1,6 +1,6 @@
 # US1323: The signed sprint report states the run's actual cost in one line under the verdict, beside the previous signed run's, and its Estimates table reads Actual before Forecast
 
-> **Status:** Draft
+> **Status:** Superseded
 > **Risk-class:** elevated
 > **Delivers:** CR0741
 > **Created:** 2026-11-23
@@ -26,3 +26,4 @@
 | Date | Author | Change |
 | --- | --- | --- |
 | 2026-11-23 | sdlc-studio | Created via `new` (deterministic) |
+| 2026-12-06 | audit ruling | Superseded under D0694 by US1396 (CR0768), which puts the one-line dollar cost under the verdict; its criteria carry over at grooming. |

@@ -1,6 +1,6 @@
 # CR-0734: The sprint report states priced cost per delivered line beside cost per point
 
-> **Status:** In Progress
+> **Status:** Rejected
 > **Decomposed-into:** EP0371
 > **Priority:** Low
 > **Type:** Improvement
@@ -31,3 +31,4 @@ Anyone judging whether the skill is cheap or dear against a vendor quote or an i
 | Date | Author | Change |
 | --- | --- | --- |
 | 2026-11-17 | sdlc-studio | Raised |
+| 2026-12-06 | audit ruling | Rejected under D0694: cost per delivered line is easy to game and the Primary budgets per point (End goal 3). |

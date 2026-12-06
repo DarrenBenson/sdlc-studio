@@ -1,6 +1,6 @@
 # BG1055: A retro scaffolded by the close and committed before the close re-runs turns the release-verify lane red
 
-> **Status:** Open
+> **Status:** Won't Fix
 > **Severity:** Low
 > **Points:** 1
 > **Affects:** .claude/skills/sdlc-studio/scripts/retro.py, .claude/skills/sdlc-studio/scripts/tests/test_retro.py, .claude/skills/sdlc-studio/scripts/tests/test_retro_velocity_gaps_open_run.py, changelog.d/BG1055.md
@@ -35,3 +35,4 @@ Have `velocity --gaps` leave out the open run's own retro until that run closes 
 | --- | --- | --- |
 | 2026-10-15 | sdlc-studio | Filed |
 | 2026-10-21 | Claude Opus 5.5 | Triage, 2026-10-21 (D0387, D0388): kept and groomed - fields, criteria or notes corrected on the triage's evidence; see the Triage section where present |
+| 2026-12-06 | audit ruling | Won't Fix under D0694: the test that triggered it, `test_lean_release_verify.py`, was deleted in fae04bd13, so nothing reaches the path it describes. |

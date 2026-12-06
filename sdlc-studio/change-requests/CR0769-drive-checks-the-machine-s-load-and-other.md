@@ -1,6 +1,7 @@
 # CR-0769: Drive checks the machine's load and other projects' test runs before it starts a builder or reviewer, and a verifier timeout under load says so
 
-> **Status:** Proposed
+> **Status:** In Progress
+> **Decomposed-into:** EP0396
 > **Priority:** Medium
 > **Type:** Improvement
 > **Size:** M

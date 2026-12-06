@@ -1,6 +1,7 @@
 # CR-0767: A lane brief carries only the lessons that apply to its unit, a repair that keeps failing review moves up a model tier, and a repair brief carries the reviewer's reproduction
 
-> **Status:** Proposed
+> **Status:** In Progress
+> **Decomposed-into:** EP0395
 > **Priority:** Medium
 > **Type:** Improvement
 > **Size:** L
@@ -31,3 +32,4 @@ Every sprint: builder briefs grow with every lesson lifted, whether or not it ap
 | Date | Author | Change |
 | --- | --- | --- |
 | 2026-12-04 | sdlc-studio | Raised |
+| 2026-12-06 | audit ruling | Refined under D0694: AC1 is delivered by US1255 (CR0706), AC2 and AC3 by US1401, AC4 by US1402, with US1400 filling the lesson scopes US1255 reads. |

@@ -1,6 +1,7 @@
 # CR-0768: Dollars from the price table lead every cost figure, and the fixed-weight token figure is kept only as a labelled comparison unit
 
-> **Status:** Proposed
+> **Status:** In Progress
+> **Decomposed-into:** EP0394
 > **Priority:** Medium
 > **Type:** Improvement
 > **Size:** M
@@ -31,3 +32,4 @@ Every project that plans or judges a run on cost: the cost per point it reads, t
 | Date | Author | Change |
 | --- | --- | --- |
 | 2026-12-04 | sdlc-studio | Raised |
+| 2026-12-06 | audit ruling | Refined under D0694: the measured-dollar forecast in AC2 is delivered by US1250 (CR0703), landing in S2 beside these stories. |

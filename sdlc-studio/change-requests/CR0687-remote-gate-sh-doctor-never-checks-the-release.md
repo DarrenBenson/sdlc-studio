@@ -1,6 +1,6 @@
 # CR-0687: `remote-gate.sh doctor` never checks the release gate's prerequisites, so a host reads ready and then refuses at the release cut
 
-> **Status:** In Progress
+> **Status:** Deferred
 > **Decomposed-into:** EP0336
 > **Priority:** Medium
 > **Type:** Enhancement
@@ -29,3 +29,4 @@ Have `doctor` also report the release prerequisites, as notes that do not change
 | Date | Author | Change |
 | --- | --- | --- |
 | 2026-11-07 | Claude Opus 5.5 | Raised |
+| 2026-12-06 | audit ruling | Deferred under D0694: still wanted, but below v6.7's value line; revisit when planning the release after it. |

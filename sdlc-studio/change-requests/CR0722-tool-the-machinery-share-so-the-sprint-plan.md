@@ -1,6 +1,6 @@
 # CR-0722: Tool the machinery share so the sprint plan and report state it by theme and by path, as RFC0063 WS7 rules
 
-> **Status:** In Progress
+> **Status:** Deferred
 > **Decomposed-into:** EP0360
 > **Priority:** Medium
 > **Type:** Improvement
@@ -32,3 +32,4 @@ The operator approving a plan and a head of engineering reading a report cannot 
 | Date | Author | Change |
 | --- | --- | --- |
 | 2026-11-17 | sdlc-studio | Raised |
+| 2026-12-06 | audit ruling | Deferred under D0694: still wanted, but below v6.7's value line; revisit when planning the release after it. |

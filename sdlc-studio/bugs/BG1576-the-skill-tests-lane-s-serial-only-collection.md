@@ -1,6 +1,6 @@
 # BG1576: The skill-tests lane's serial_only collection may read empty under an inherited -q, so serial tests could be skipped unseen
 
-> **Status:** Open
+> **Status:** Won't Fix
 > **Severity:** Low
 > **Points:** 2
 > **Affects:** .claude/skills/sdlc-studio/scripts/gate.py, .claude/skills/sdlc-studio/scripts/tests/test_gate.py, changelog.d/BG1576.md
@@ -37,3 +37,4 @@ A `serial_only` test silently not run under a user's pytest configuration.
 | Date | Author | Change |
 | --- | --- | --- |
 | 2026-11-18 | sdlc-studio | Filed |
+| 2026-12-06 | audit ruling | Won't Fix under D0694: its own text records it as not reproduced, and no run since has met it. |

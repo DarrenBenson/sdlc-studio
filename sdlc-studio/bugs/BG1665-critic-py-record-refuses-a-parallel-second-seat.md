@@ -32,3 +32,4 @@ Count verdicts on the same delivery (same diff fingerprint) from different seats
 | Date | Author | Change |
 | --- | --- | --- |
 | 2026-11-20 | sdlc-studio | Filed |
+| 2026-12-06 | audit ruling | Fixed with BG1753 (D0694): the same seat and round logic in critic.py; this bug closes when BG1753 is Fixed. |

@@ -1,6 +1,7 @@
 # CR-0766: The gate runs a project's own security scanner as a lane, so code an agent wrote meets the same SAST and secret checks at commit and at push
 
-> **Status:** Proposed
+> **Status:** In Progress
+> **Decomposed-into:** EP0398
 > **Priority:** Medium
 > **Type:** Feature
 > **Size:** M

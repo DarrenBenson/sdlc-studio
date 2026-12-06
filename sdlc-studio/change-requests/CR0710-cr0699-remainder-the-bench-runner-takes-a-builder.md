@@ -1,6 +1,6 @@
 # CR-0710: CR0699 remainder: the bench runner takes a builder-effort arm and reports priced tokens per point, review rounds and the held-back score per arm
 
-> **Status:** In Progress
+> **Status:** Superseded
 > **Decomposed-into:** EP0350
 > **Priority:** Medium
 > **Type:** Feature
@@ -28,3 +28,4 @@ Record the keep rule as a decision, confirm the CLI effort flag, then add the ef
 | Date | Author | Change |
 | --- | --- | --- |
 | 2026-11-15 | sdlc-studio | Raised |
+| 2026-12-06 | audit ruling | Superseded under D0694: builder effort is measured on real runs (US1165, US1166, US1394) and the bench has been idle since 2026-11-08. |

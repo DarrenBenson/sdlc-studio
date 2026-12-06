@@ -1,6 +1,6 @@
 # CR-0708: file_finding writes criteria a plan can take, or marks a bug ungroomed, instead of truncated stubs with no Verify line
 
-> **Status:** In Progress
+> **Status:** Superseded
 > **Decomposed-into:** EP0348
 > **Priority:** Medium
 > **Type:** Enhancement
@@ -32,3 +32,4 @@ Either refuse a bug filed with no criteria unless --ungroomed is given, or mark 
 | Date | Author | Change |
 | --- | --- | --- |
 | 2026-11-15 | sdlc-studio | Raised |
+| 2026-12-06 | audit ruling | Superseded under D0694: the planner refuses tool-derived criteria and criteria with no verifier (sprint.py, `file_finding.py`, since 51585963c). |

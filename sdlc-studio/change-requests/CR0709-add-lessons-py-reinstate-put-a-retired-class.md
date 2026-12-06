@@ -1,6 +1,6 @@
 # CR-0709: Add lessons.py reinstate: put a retired class back in force with a recorded run and reason
 
-> **Status:** In Progress
+> **Status:** Deferred
 > **Decomposed-into:** EP0349
 > **Priority:** Low
 > **Type:** Feature
@@ -28,3 +28,4 @@ _None yet: add them here, or on the stories `refine` decomposes this into._
 | Date | Author | Change |
 | --- | --- | --- |
 | 2026-11-15 | sdlc-studio | Raised |
+| 2026-12-06 | audit ruling | Deferred under D0694: still wanted, but below v6.7's value line; revisit when planning the release after it. |

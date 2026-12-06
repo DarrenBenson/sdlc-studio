@@ -31,3 +31,4 @@ Serves Abena Osei's End goal 4: an escaped defect is traced to where it got thro
 | Date | Author | Change |
 | --- | --- | --- |
 | 2026-11-15 | Claude Opus 5.5 (run thirteen orchestrator) | Raised |
+| 2026-12-06 | audit ruling | Still wanted (D0694): US1253 and US1254 land in S5; US1255 delivers CR0767's AC1 and lands in S2. |

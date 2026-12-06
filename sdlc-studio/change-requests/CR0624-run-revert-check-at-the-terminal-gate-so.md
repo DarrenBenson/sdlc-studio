@@ -39,6 +39,7 @@ Kept (D0387). To plan it:
 | 2026-10-08 | Claude Opus 5.5 | Raised |
 | 2026-10-21 | Claude Opus 5.5 | Triage, 2026-10-21 (D0387, D0388): kept and groomed - fields, criteria or notes corrected on the triage's evidence; see the Triage section where present |
 | 2026-11-24 | orchestrator (delegate under D0545) | Triaged by the product seat during run twenty-six planning: Deferred (D0621) |
+| 2026-12-06 | audit ruling | Stays Deferred under D0694, gated on CR0630's revert-check yield count; closes at the v6.7 tag if CR0630 has not run. |
 
 ## Amigo Consult
 

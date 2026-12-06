@@ -1,6 +1,6 @@
 # CR-0688: `lessons.py` has no command to rebuild a lost project log from the committed digest, so a project whose `.local/lessons.md` was never migrated must hand-script one `add` per lesson to close a run
 
-> **Status:** In Progress
+> **Status:** Deferred
 > **Decomposed-into:** EP0337
 > **Priority:** Low
 > **Type:** Enhancement
@@ -29,3 +29,4 @@ Add `lessons.py restore --from-summary`. It writes a log holding each digest ite
 | Date | Author | Change |
 | --- | --- | --- |
 | 2026-11-09 | Claude Opus 5.5 | Raised |
+| 2026-12-06 | audit ruling | Deferred under D0694: still wanted, but below v6.7's value line; revisit when planning the release after it. |

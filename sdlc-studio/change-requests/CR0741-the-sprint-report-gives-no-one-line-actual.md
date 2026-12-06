@@ -1,6 +1,6 @@
 # CR-0741: The sprint report gives no one-line actual cost, and its Estimates table puts the forecast before the actual, so a reader quotes the forecast as the run's cost
 
-> **Status:** In Progress
+> **Status:** Superseded
 > **Decomposed-into:** EP0378
 > **Priority:** Medium
 > **Type:** Enhancement
@@ -33,3 +33,4 @@ Put a Cost line under the verdict that states the actual priced tokens, dollars 
 | --- | --- | --- |
 | 2026-11-18 | sdlc-studio | Raised |
 | 2026-11-23 | Claude Opus 5.5 (run twenty-three orchestrator) | Triaged by the product seat during run twenty-three planning: Approved (D0593) |
+| 2026-12-06 | audit ruling | Superseded under D0694 by CR0768: US1396 puts a one-line dollar cost under the verdict and every cost figure leads with price-table dollars. |
