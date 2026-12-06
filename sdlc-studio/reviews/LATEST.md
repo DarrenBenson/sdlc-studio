@@ -3,71 +3,54 @@
 > Stamped by `sprint close` - edit the prose below, not this block.
 <!-- close-status:end -->
 
-**RUN-01M8P5VR, run twenty-nine, is SIGNED (2026-12-01).** It built v6.5.1, the fast follow to
-6.5.0. It delivered 18 units and 54 points, all Done or Fixed on independent approvals, for
-$307.63 ($5.70 a point, 1.94M priced tokens a point) against run 28's $6.75. It cut v6.5.1
-(US1360, e854569ca, repaired in 8264e4734) with 49 open bugs, all Low, which meets D0560's bar.
-The orchestrator signed over RPT0048 as the operator's delegate under D0661.
+**v6.6.0 is RELEASED (2026-12-05, tag on 69e1cc747).** Three signed runs built it:
 
-> Goal: "v6.5.1 is ready to tag and cuts what users pay per point, measured by a meter that
-> counts every agent." Judged **achieved**.
+- **RUN-01M8SNP2**, run thirty (RPT0049, signed 2026-12-03, goal partial): 16 units, 51 points,
+  $132.47 over three sessions, $2.60 a point against D0666's $3 target. The cost half of the goal
+  was met. The report half was not, because the meter priced only the newest session (CR0762).
+- **RUN-01M8XZ1C** (RPT0050, signed 2026-12-05, goal reached): BG1805, BG1807, BG1808, BG1809,
+  BG1812 and BG1813 Fixed, at $5.04 a point.
+- **RUN-01M93MJX** (RPT0051, signed 2026-12-05, goal reached): BG1814, the evidence pack that
+  dropped every unit added mid-run, Fixed before the tag (D0691).
 
 ## What landed
 
-- **Review back at v6.4's level by default** (D0670, CR0759):
-  - a [gap]-only APPROVE moves the unit with its gaps owed, and the gap hold is opt-in (US1363);
-  - a brief replays the author's mutants only when `review.mutant_replay` is on (US1365);
-  - this repository reviews at the shipped level, with a second seat only for `gate.py` and
-    `.githooks` (US1364, D0672).
-- **What a review blocks** (RFC0070):
-  - the [gap] tag (US1354);
-  - the seat cards (US1356);
-  - the gap hold, now opt-in (US1355);
-  - the light re-review of a repair (US1357);
-  - the second seat at round one only (US1358);
-  - the review-spend report (US1359).
-- **Builders keep their prompt cache for an hour** (US1361, RFC0069).
-- **The meter counts Workflow agents** (BG1795) and prices every current model (BG1796).
-- **An irreversible action waits on its own** while the rest of the run continues (US1362,
-  CR0758; D0675 supersedes D0290).
-- **Bugs fixed in their own unit:**
-  - the approach note the harness removed (BG1797);
-  - a double transcript return (BG1786);
-  - the frozen-notes test in a copy without the tag (BG1798);
-  - a second release record naming every earlier report (BG1800).
+- **Land and brief refusals that each cost an orchestrator turn** (CR0760).
+- **A sprint costs less per point in any harness** (CR0761): a model tier per role that a
+  project maps to its own ids, a fresh agent rather than a cold resume once the prompt cache is
+  cold, an orchestrator handover at its context budget, and spend shown by role and by model.
+- **Release pages that count what they list**: the 6.6.0 evidence pack lists all 23 units its
+  signed reports delivered, and the 6.5.1 pack all 18 (BG1814).
 
 ## What is owed
 
-- **Nothing for the release itself: v6.5.1 is tagged and published** (2026-12-01, on e74c5939c,
-  under D0661):
-  - `gate.py --release` was green and recorded there;
-  - CI was green and `tag-check` passed;
-  - the release boundary was rehearsed green, then passed again on the tag push;
-  - the release workflow (run 46626900482) published the tar.gz and zip, each sha256-checked
-    after download;
-  - the installed copy is forward-ported and in sync.
-
-  The site deploy belongs to the other session (D0662).
-- **Handed over, none stop-ship:** BG1799 (Low, the weekly corpus-verify timeout) and CR0760
-  (High, land and brief refusals that each cost an orchestrator turn). The [gap]s owed on
-  US1360, US1363, US1364, US1365, BG1786, BG1798 and BG1800 are listed in RETRO0162.
-- **Next: v6.6, back to $3 a point** (D0666). Start with fewer orchestrator turns: this run's
-  orchestrator spent 26% of the cost at 244k of context a call. Take CR0760's refusals as the
-  first evidence.
-- **The 49 open Lows** are triaged to v6.6 and listed by id on `docs/known-issues.md`.
+- **Nothing for v6.6.0.** The release gate and CI were green on 69e1cc747, `tag-check` passed,
+  release workflow 47573316163 published the tar.gz and zip with both sha256 sums verified, and
+  the installed copy is forward-ported and in sync.
+- **49 open bugs, all Low**, which meets D0560's bar; they are listed on `docs/known-issues.md`.
+- **The [gap]s owed** on APPROVE rows are listed in RETRO0163, RETRO0164 and RETRO0165.
+- **Next: v6.7 under D0693** (2026-12-06):
+  - refined on 2026-12-06 and still to groom: CR0762 into EP0390 (US1376 to US1390, 41 points),
+    CR0763 into EP0391 (US1391 to US1393, 10 points) and CR0761's AC5 into EP0392 (US1394,
+    2 points);
+  - already decomposed and still Draft: the persona learning loop (EP0287, 28 points), the
+    small-change path (EP0286, 21 points), and CR0612, CR0617 and CR0628 (23 points);
+  - about 125 points in all, more than one run. D0689 still puts CR0767 to CR0769 in the run
+    after CR0762's.
+  - The October stories were written against the 6.3 tree: re-check their `Affects` and
+    criteria at grooming, before `sprint plan`.
+- **Backlog triage under D0693:** CR0620 to CR0623 and CR0627 are Superseded and their 11 Draft
+  stories Won't Implement; CR0625 is Complete; resolved `Depends on` entries are cleared; the
+  live indexes are archived at v6.6.0.
 
 ## Learned the hard way
 
-- A builder's rehearsal runs the modules `gate.py --suite-decision --staged` selects. The cut's
-  rehearsal ran only the modules its builder named, and the land was refused on
-  `test_harness_neutral_docs.py`.
-- When a light re-review answers a full REJECT, commit the REJECT's row before the APPROVE. The
-  pre-commit conformance lane counts the re-review only once that row is in history, so drive's
-  combined paperwork commit is refused (US1360, 5161ffebd; CR0760).
-- Accept every Medium before the cut writes its known-issues page. It discloses what is open at
-  the moment it runs.
-- Never tell a builder to use bare `git stash`: every worktree shares the stash stack.
-- Heed `file_finding.py`'s space-before-punctuation warning. A filed step text turned the push
-  gate red through `test_shell_hazard_rate.py`.
-- Don't land while the push gate holds the gate host: the commit hooks stop at 1800 s.
-- A retro edit after the close changes the tree the sign binds, so close again before signing.
+- Price a run handed over across sessions one session at a time, with `sprint cost --anatomy
+  --transcripts` over a directory holding only that session's transcripts, then sum.
+- A carried unit's re-review resumes the reviewer whose REJECT it carried, never a fresh one.
+- Count a derived release record against its source before committing it. The 6.6.0 pack
+  listed 15 of 22 units until it was counted (BG1814).
+- Brief no unit before its `Depends on` are Done. US1375 was briefed with seven open, never
+  spawned, and its stale lane marker misled the next session (CR0762).
+- Read `file_finding.py`'s warnings rather than tailing them away. A filing's double space
+  reached CI through the shell-hazard corpus scan (BG1804).
