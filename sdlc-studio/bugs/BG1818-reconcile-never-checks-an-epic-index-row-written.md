@@ -1,0 +1,34 @@
+# BG1818: reconcile never checks an epic-index row written with a ULID id, so the Stories cell stays 0 and detect reports no drift
+
+> **Status:** Open
+> **Severity:** Low
+> **Points:** 2
+> **Affects:** .claude/skills/sdlc-studio/scripts/reconcile.py, .claude/skills/sdlc-studio/scripts/tests/test_epic_index_derivation.py, .claude/skills/sdlc-studio/scripts/tests/test_reconcile.py
+> **Evidence:** reconcile.py `_EPIC_ROW_RE`; read-only run of HEAD's reconcile detect and `sdlc_md.epic_story_count` against a consuming project on ULID ids, 2026-12-06
+> **Created:** 2026-12-06
+> **Created-by:** sdlc-studio file
+> **Raised-by:** sdlc-studio; agent; v1
+> **Raised-in-batch:** none open - raised outside a delivery batch, 2026-12-06T11:21:54Z
+
+## Summary
+
+reconcile.py `_EPIC_ROW_RE` is `^\|\s*\[?(EP\d{3,4})`, which matches only sequential ids. In a project on ULID ids (`EP-01M3HRTQ`) no epic row matches, so `_epic_index_cells` derives nothing, detect reports 0 drift and apply never writes the cells. `sdlc_md.epic_story_census` counts those epics correctly, keyed on the normalised id.
+
+## Steps to Reproduce
+
+In a consuming project with ULID epic ids, run `reconcile.py detect`: drift 0, while the epic index's Stories cells read 0. `sdlc_md.epic_story_count(root, 'EP-01M3HRTQ')` returns 8 for the first such row.
+
+## Proposed Fix
+
+Match the row's id with the shared id pattern in `lib/sdlc_md.py`, which accepts both forms, and normalise it before deriving the cells.
+
+## Acceptance Criteria
+
+- [ ] **AC1** Given an epic index whose rows carry ULID ids and a Stories cell that disagrees with the census, when `reconcile.py detect` runs, then it reports the cell as drift and `apply` writes the census count
+- [ ] **AC2** Given the same index with sequential ids, when detect runs, then its result is unchanged
+
+## Revision History
+
+| Date | Author | Change |
+| --- | --- | --- |
+| 2026-12-06 | sdlc-studio | Filed |
