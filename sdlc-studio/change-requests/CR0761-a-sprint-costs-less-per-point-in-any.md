@@ -1,8 +1,8 @@
 # CR-0761: A sprint costs less per point in any harness and with any model: builders on a cheaper tier, a fresh agent rather than a cold resume, an orchestrator handover, and a measured docs effort default
 
 > **Status:** In Progress
-> **Unrefined:** AC5
-> **Decomposed-into:** EP0389
+> **Unrefined:** none
+> **Decomposed-into:** EP0389, EP0392
 > **Priority:** High
 > **Type:** Improvement
 > **Size:** L
@@ -35,3 +35,4 @@ Every project that runs sprints pays the top model's price for builder work that
 | Date | Author | Change |
 | --- | --- | --- |
 | 2026-12-01 | sdlc-studio | Raised |
+| 2026-12-06 | audit ruling | Still wanted: AC5 refined into US1394 (EP0392) for v6.7 under D0693; every other criterion is delivered. |

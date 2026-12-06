@@ -1,6 +1,6 @@
 # CR-0623: The story template's Persona Reference section is boilerplate - require it to name the goal served, or drop it
 
-> **Status:** Deferred
+> **Status:** Superseded
 > **Consulted:** Dani Okafor, Lena Marsh, Sam Eriksson (2026-10-09)
 > **Decomposed-into:** EP0285
 > **Priority:** Medium
@@ -33,6 +33,7 @@ _None yet: add them here, or on the stories `refine` decomposes this into._
 | 2026-10-08 | sdlc-studio | Raised |
 | 2026-10-08 | Claude Opus 5.5 (triage) | Triaged: behaviour confirmed; Affects made repository paths; Size S; relations recorded |
 | 2026-11-24 | orchestrator (delegate under D0545) | Triaged by the product seat during run twenty-six planning: Deferred (D0620) |
+| 2026-12-06 | audit ruling | Superseded under D0693: its stories US1043-US1045 (Serves lines naming End goals) closed Won't Implement with the seat and persona-goal work RFC0070 and D0672 overtook, so nothing of it was delivered. |
 
 ## Amigo Consult
 

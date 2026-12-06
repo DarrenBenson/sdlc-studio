@@ -8,7 +8,7 @@
 > **Affects:** .claude/skills/sdlc-studio/scripts/persona_memory.py, .claude/skills/sdlc-studio/scripts/sprint.py, .claude/skills/sdlc-studio/reference-persona-learning.md, .claude/skills/sdlc-studio/reference-sprint.md, .claude/skills/sdlc-studio/help/persona.md, .claude/skills/sdlc-studio/scripts/tests/test_user_persona_learning.py, changelog.d/US1073.md
 > **Epic:** EP0287
 > **Points:** 3
-> **Depends on:** US1072, US1056, US1040
+> **Depends on:** US1072
 > **Persona:** Maya Okafor
 
 ## User Story
@@ -53,3 +53,4 @@ Kept (D0387). To plan it:
 | 2026-10-12 | sdlc-studio | Created via `new` (deterministic) |
 | 2026-10-09 | Claude Opus 5.5 (engineering seat) | Groomed from the D0355 breakdown G13 after the refine panel's review |
 | 2026-10-21 | Claude Opus 5.5 | Triage, 2026-10-21 (D0387, D0388): kept and groomed - fields, criteria or notes corrected on the triage's evidence; see the Triage section where present |
+| 2026-12-06 | audit ruling | Depends on cleared of dependencies already resolved (D0693 backlog triage). |

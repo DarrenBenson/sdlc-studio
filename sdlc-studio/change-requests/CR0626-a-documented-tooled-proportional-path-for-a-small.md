@@ -31,6 +31,7 @@ Agents and operators pay the sprint loop's full cost for changes where its extra
 | Date | Author | Change |
 | --- | --- | --- |
 | 2026-10-08 | Claude Opus 5.5 | Raised |
+| 2026-12-06 | audit ruling | Still wanted: its open stories are in v6.7's scope under D0693. |
 
 ## Amigo Consult
 

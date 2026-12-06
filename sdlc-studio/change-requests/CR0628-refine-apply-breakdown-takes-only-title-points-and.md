@@ -31,6 +31,7 @@ Every refinement re-types its grooming by hand, story by story, with room for tr
 | Date | Author | Change |
 | --- | --- | --- |
 | 2026-10-09 | Claude Opus 5.5 | Raised |
+| 2026-12-06 | audit ruling | Still wanted: its open stories are in v6.7's scope under D0693. |
 
 ## Amigo Consult
 

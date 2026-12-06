@@ -8,7 +8,7 @@
 > **Affects:** .claude/skills/sdlc-studio/scripts/transition.py, .claude/skills/sdlc-studio/scripts/verify_ac.py, .claude/skills/sdlc-studio/templates/config-defaults.yaml, .claude/skills/sdlc-studio/reference-config.md, .claude/skills/sdlc-studio/reference-verify.md, .claude/skills/sdlc-studio/reference-doctrine.md, .claude/skills/sdlc-studio/help/verify.md, .claude/skills/sdlc-studio/reference-sprint-toolchain.md, sdlc-studio/.config.yaml, .claude/skills/sdlc-studio/scripts/tests/test_transition_revert_gate.py, changelog.d/US1017.md
 > **Epic:** EP0281
 > **Points:** 5
-> **Depends on:** BG1014, US1049
+> **Depends on:** US1049
 > **Persona:** Maya Okafor
 
 ## User Story
@@ -66,3 +66,4 @@ Kept (D0387). To plan it:
 | 2026-10-09 | sdlc-studio | Created via `new` (deterministic) |
 | 2026-10-09 | Claude Opus 5.5 (engineering seat) | Groomed from the D0355 breakdown G7 after the refine panel's review |
 | 2026-10-21 | Claude Opus 5.5 | Triage, 2026-10-21 (D0387, D0388): kept and groomed - fields, criteria or notes corrected on the triage's evidence; see the Triage section where present |
+| 2026-12-06 | audit ruling | Depends on cleared of dependencies already resolved (D0693 backlog triage). |

@@ -8,7 +8,7 @@
 > **Affects:** .claude/skills/sdlc-studio/scripts/sprint.py, .claude/skills/sdlc-studio/scripts/lib/run_state.py, .claude/skills/sdlc-studio/scripts/lib/persona_goals.py, .claude/skills/sdlc-studio/reference-sprint.md, .claude/skills/sdlc-studio/help/sprint.md, .claude/skills/sdlc-studio/scripts/tests/test_goal_verdict_end_goal_evidence.py, changelog.d/US1069.md
 > **Epic:** EP0287
 > **Points:** 5
-> **Depends on:** US1040
+> **Depends on:** -
 > **Persona:** Maya Okafor
 
 ## User Story
@@ -57,3 +57,5 @@ Kept (D0387). To plan it:
 | 2026-10-12 | sdlc-studio | Created via `new` (deterministic) |
 | 2026-10-09 | Claude Opus 5.5 (engineering seat) | Groomed from the D0355 breakdown G13 after the refine panel's review |
 | 2026-10-21 | Claude Opus 5.5 | Triage, 2026-10-21 (D0387, D0388): kept and groomed - fields, criteria or notes corrected on the triage's evidence; see the Triage section where present |
+| 2026-12-06 | audit ruling | Depends on cleared of dependencies already resolved (D0693 backlog triage). |
+| 2026-12-06 | audit ruling | Distinct from its pair, not a duplicate (D0693): US1069 runs the traced End goals at the close, US1070 shows their results on the report and depends on US1069. |

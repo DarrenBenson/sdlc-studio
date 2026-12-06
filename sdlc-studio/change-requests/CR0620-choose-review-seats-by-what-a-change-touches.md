@@ -1,6 +1,6 @@
 # CR-0620: Choose review seats by what a change touches, not engineering for every unit
 
-> **Status:** In Progress
+> **Status:** Superseded
 > **Consulted:** Dani Okafor, Lena Marsh, Sam Eriksson (2026-10-09)
 > **Decomposed-into:** EP0284
 > **Priority:** Medium
@@ -37,6 +37,7 @@ _None yet: add them here, or on the stories `refine` decomposes this into._
 | 2026-10-08 | sdlc-studio | Raised |
 | 2026-10-08 | Claude Opus 5.5 (triage) | Triaged: behaviour confirmed; Affects made repository paths; Size M; relations recorded |
 | 2026-10-08 | Claude Opus 5.5 (triage) | Further evidence: the goal review ran without a QA seat; QA at grooming proposed |
+| 2026-12-06 | audit ruling | Superseded under D0693: overtaken by RFC0070 and D0672 (seat cards; a second seat only for gate.py and .githooks). Its delivered stories stand; its Draft stories close Won't Implement. |
 
 ## Amigo Consult
 

@@ -1,6 +1,6 @@
 # CR-0622: A second, different seat on high-risk units
 
-> **Status:** In Progress
+> **Status:** Superseded
 > **Consulted:** Dani Okafor, Lena Marsh, Sam Eriksson (2026-10-09)
 > **Decomposed-into:** EP0284
 > **Priority:** Medium
@@ -39,6 +39,7 @@ _None yet: add them here, or on the stories `refine` decomposes this into._
 | 2026-10-21 | Claude Opus 5.5 | Triage, 2026-10-21 (D0387, D0388): kept and groomed - fields, criteria or notes corrected on the triage's evidence; see the Triage section where present |
 | 2026-11-17 | Dani Okafor (engineering) | BG1523: cites D0523, which states the second seat's interim behaviour on the single-sequence ledger |
 | 2026-12-01 | Dani Okafor (engineering) | US1279: names CR0696, US1152 to US1154 and D0678 as the delivered design |
+| 2026-12-06 | audit ruling | Superseded under D0693: overtaken by RFC0070 and D0672 (seat cards; a second seat only for gate.py and .githooks). Its delivered stories stand; its Draft stories close Won't Implement. |
 
 ## Amigo Consult
 

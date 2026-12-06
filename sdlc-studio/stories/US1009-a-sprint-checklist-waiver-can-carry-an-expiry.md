@@ -8,7 +8,7 @@
 > **Affects:** .claude/skills/sdlc-studio/scripts/decisions.py, .claude/skills/sdlc-studio/scripts/sprint_report.py, .claude/skills/sdlc-studio/scripts/sprint.py, .claude/skills/sdlc-studio/help/decisions.md, .claude/skills/sdlc-studio/help/sprint.md, .claude/skills/sdlc-studio/reference-sprint.md, .claude/skills/sdlc-studio/reference-scripts-create.md, .claude/skills/sdlc-studio/scripts/tests/test_waiver_until.py, changelog.d/US1009.md
 > **Epic:** EP0279
 > **Points:** 5
-> **Depends on:** US1007, BG1012
+> **Depends on:** US1007
 > **Persona:** Maya Okafor
 
 ## User Story
@@ -61,3 +61,4 @@ Kept (D0387). To plan it:
 | 2026-10-09 | sdlc-studio | Created via `new` (deterministic) |
 | 2026-10-09 | Claude Opus 5.5 (engineering seat) | Groomed from the D0355 breakdown G5 after the refine panel's review |
 | 2026-10-21 | Claude Opus 5.5 | Triage, 2026-10-21 (D0387, D0388): kept and groomed - fields, criteria or notes corrected on the triage's evidence; see the Triage section where present |
+| 2026-12-06 | audit ruling | Depends on cleared of dependencies already resolved (D0693 backlog triage). |

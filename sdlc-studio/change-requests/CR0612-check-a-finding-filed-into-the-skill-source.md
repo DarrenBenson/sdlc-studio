@@ -31,6 +31,7 @@ Every consuming-project agent that files upstream, and every session that later 
 | Date | Author | Change |
 | --- | --- | --- |
 | 2026-10-07 | sdlc-studio | Raised |
+| 2026-12-06 | audit ruling | Still wanted: its open stories are in v6.7's scope under D0693. |
 
 ## Amigo Consult
 

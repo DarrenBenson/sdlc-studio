@@ -37,6 +37,7 @@ Kept (D0387). To plan it:
 | --- | --- | --- |
 | 2026-10-09 | Claude Opus 5.5 | Raised |
 | 2026-10-21 | Claude Opus 5.5 | Triage, 2026-10-21 (D0387, D0388): kept and groomed - fields, criteria or notes corrected on the triage's evidence; see the Triage section where present |
+| 2026-12-06 | audit ruling | Still wanted: its open stories are in v6.7's scope under D0693. |
 
 ## Amigo Consult
 

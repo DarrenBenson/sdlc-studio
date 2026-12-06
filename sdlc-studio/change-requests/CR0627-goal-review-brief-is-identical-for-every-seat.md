@@ -1,6 +1,6 @@
 # CR-0627: goal-review brief is identical for every seat - give each seat its own lens and persona card
 
-> **Status:** In Progress
+> **Status:** Superseded
 > **Consulted:** Dani Okafor, Lena Marsh, Sam Eriksson (2026-10-09)
 > **Decomposed-into:** EP0284
 > **Priority:** Medium
@@ -32,6 +32,7 @@ _None yet: add them here, or on the stories `refine` decomposes this into._
 | --- | --- | --- |
 | 2026-10-08 | sdlc-studio | Raised |
 | 2026-10-09 | Claude Opus 5.5 (triage) | Triaged: confirmed; Affects made repository paths; Size M; relations recorded |
+| 2026-12-06 | audit ruling | Superseded under D0693: overtaken by RFC0070 and D0672 (seat cards; a second seat only for gate.py and .githooks). Its delivered stories stand; its Draft stories close Won't Implement. |
 
 ## Amigo Consult
 

@@ -1,6 +1,6 @@
 # CR-0625: validate seats checks a seat card's named personas against the project's declared cast, so a seat cannot review for a primary persona the project no longer has
 
-> **Status:** In Progress
+> **Status:** Complete
 > **Consulted:** Dani Okafor, Lena Marsh, Sam Eriksson (2026-10-09)
 > **Decomposed-into:** EP0285
 > **Priority:** Low

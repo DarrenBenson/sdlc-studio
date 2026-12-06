@@ -1,6 +1,6 @@
 # US1029: critic.py seats names the review seats a unit's files and type call for, and why
 
-> **Status:** Draft
+> **Status:** Won't Implement
 > **Delivers:** CR0620
 > **Created:** 2026-10-09
 > **Created-by:** sdlc-studio new
@@ -52,3 +52,4 @@
 | 2026-10-09 | sdlc-studio | Created via `new` (deterministic) |
 | 2026-10-09 | Claude Opus 5.5 (engineering seat) | Groomed from the D0355 breakdown G10 after the refine panel's review |
 | 2026-10-21 | Claude Opus 5.5 | Triage, 2026-10-21 (D0387, D0388): kept and groomed - fields, criteria or notes corrected on the triage's evidence; see the Triage section where present |
+| 2026-12-06 | audit ruling | Won't Implement under D0693: overtaken by RFC0070 and D0672, which settled review seats as seat cards plus a second seat only for gate.py and .githooks. |
