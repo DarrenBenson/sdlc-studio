@@ -44,3 +44,4 @@ No run closed under 6.5.x can be signed after a project upgrades to 6.6.0, and t
 | Date | Author | Change |
 | --- | --- | --- |
 | 2026-12-06 | sdlc-studio | Filed |
+| 2026-12-06 | audit ruling | Scheduled under D0696: fixed in the fast-CI sprint's bug lane and shipped in v6.6.1 at that sprint's close. |

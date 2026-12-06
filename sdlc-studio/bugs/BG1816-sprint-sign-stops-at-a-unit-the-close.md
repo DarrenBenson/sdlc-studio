@@ -32,3 +32,4 @@ Read the carried rulings before the seal bar, and judge `seal_bar_unmet` only ov
 | Date | Author | Change |
 | --- | --- | --- |
 | 2026-12-06 | sdlc-studio | Filed |
+| 2026-12-06 | audit ruling | Scheduled under D0696: fixed in the fast-CI sprint's bug lane and shipped in v6.6.1 at that sprint's close. |
