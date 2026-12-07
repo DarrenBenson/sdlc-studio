@@ -12,6 +12,7 @@ repository and confined fake CLIs, with a fake `codex` of this module's own.
 # test-census-subject: .claude/skills/sdlc-studio/scripts/lib/lanes.py
 from __future__ import annotations
 
+import contextlib
 import os
 import sys
 import unittest
@@ -75,6 +76,20 @@ child.wait()
 '''
 
 
+@contextlib.contextmanager
+def _fake_env(mode: str):
+    """`LOCK_FAKE` set for the fake CLI, and coverage's subprocess hook left out of its
+    environment (BG1832). Under CI's `coverage run` with `patch = subprocess` the fake, a Python
+    script, starts coverage before its first line, which on a loaded runner outlasts the
+    one-second bound these cases give a lane: the loop case then staged nothing, or a SIGTERM
+    reached a `git add` that had only just begun. The fake is the fixture, not the code
+    measured, so it runs bare."""
+    with unittest.mock.patch.dict(os.environ, {"LOCK_FAKE": mode}):
+        for key in [k for k in os.environ if k.startswith("COVERAGE")]:
+            del os.environ[key]
+        yield
+
+
 class TimedOutGitAddLeavesNoLockTests(base._LaneCase):
 
     def setUp(self) -> None:
@@ -85,7 +100,7 @@ class TimedOutGitAddLeavesNoLockTests(base._LaneCase):
         return Path(base._git(wt, "rev-parse", "--absolute-git-dir")) / "index.lock"
 
     def _timed_out(self, wt: Path, mode: str, timeout: str = "1") -> str:
-        with unittest.mock.patch.dict(os.environ, {"LOCK_FAKE": mode}):
+        with _fake_env(mode):
             rc, out = self._run("codex", "--worktree", str(wt), "--timeout", timeout)
         self.assertEqual(1, rc, out)
         self.assertEqual(lanes.TIMED_OUT, self._record()["unmetered"], out)
@@ -97,7 +112,7 @@ class TimedOutGitAddLeavesNoLockTests(base._LaneCase):
         for n in range(RUNS):
             with self.subTest(run=n):
                 wt = self._worktree(f"wt-lock-{n}")
-                self._timed_out(wt, "loop")
+                self._timed_out(wt, "loop", timeout="2")
                 self.assertIn("src/grow.txt", self._record()["staged"])
                 self.assertFalse(self._lock(wt).exists(), "a killed git add left index.lock")
                 done = gitutil.git(["commit", "-q", "-m", "chore: the lane's work"], wt,
@@ -141,7 +156,7 @@ class TimedOutGitAddLeavesNoLockTests(base._LaneCase):
         self.assertNotIn("removed", out)
 
     def _exits_on_its_own(self, wt: Path, mode: str) -> str:
-        with unittest.mock.patch.dict(os.environ, {"LOCK_FAKE": mode}):
+        with _fake_env(mode):
             rc, out = self._run("codex", "--worktree", str(wt), "--timeout", "60")
         self.assertNotEqual(lanes.TIMED_OUT, self._record().get("unmetered"), out)
         return out

@@ -105,8 +105,13 @@ jobs:
         # US1422: `sysmon` is coverage's sys.monitoring core, set on this step alone because the
         # default interpreter is 3.12 here; a workflow-wide setting would warn `no-sysmon` and fall
         # back on every coverage run under the 3.10 floor interpreter.
+        # BG1832: `COVERAGE_FILE` puts the data file, and so every parallel `.coverage.*` one, in
+        # the runner's temp directory, outside the checked-out tree. Beside the sources they sat
+        # in the tree, where tests that copy or list the real tree (a fixture's copytree, a
+        # `git status` before and after) met files that appear and vanish as processes exit.
         env:
           COVERAGE_CORE: sysmon
+          COVERAGE_FILE: ${{ runner.temp }}/coverage/.coverage
         run: |
           skill=.claude/skills/sdlc-studio/scripts
           skill_suite=0
@@ -122,10 +127,14 @@ jobs:
       - name: Combine the coverage data files (one per process)
         # `.coveragerc` patches subprocesses, so the suite step left one data file per process
         # (the gate's pytest and each xdist worker); `coverage report` reads them joined.
+        env:
+          COVERAGE_FILE: ${{ runner.temp }}/coverage/.coverage
         run: coverage combine
 
       - name: Coverage gate (runtime scripts, >= 80%)
         # Reads the data the suite step above wrote; the suite is not run again here.
+        env:
+          COVERAGE_FILE: ${{ runner.temp }}/coverage/.coverage
         run: coverage report --omit='*/tests/*' --fail-under=80
 
       - name: Python security scan (bandit)

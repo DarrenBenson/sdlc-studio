@@ -74,7 +74,7 @@ class CoverageCoreTests(unittest.TestCase):
             self.assertGreaterEqual((major, minor), (3, 12))
         if sys.version_info < (3, 12):
             self.skipTest("sysmon needs 3.12 or later to run")
-        self._run_fixture(composed_env(doc, *steps[0]))
+        self._run_fixture({CORE: composed_env(doc, *steps[0])[CORE]})
 
     def _run_fixture(self, env_extra: dict):
         tmp = Path(tempfile.mkdtemp(prefix="us1422-"))
@@ -123,6 +123,74 @@ class CoverageCoreTests(unittest.TestCase):
         self.assertEqual(leaks(stray), ["env of step lint of a"])
         doc = load()
         self.assertEqual(composed_env(doc, "ci", coverage_steps(doc)[0][1]).get(CORE), "sysmon")
+
+
+FILE = "COVERAGE_FILE"
+#: Prefixes of a path that lies inside the checked-out work tree.
+INSIDE = ("${{ github.workspace }}", "$GITHUB_WORKSPACE", "${GITHUB_WORKSPACE}", "$PWD")
+
+
+def coverage_data_steps(doc: dict) -> list[tuple[str, dict]]:
+    """Every (job, step) that writes or reads coverage's data: `coverage run|combine|report`."""
+    return [(name, step) for name, job in doc["jobs"].items() for step in job.get("steps", [])
+            if any(f"coverage {verb}" in str(step.get("run", "")) for verb in ("run", "combine", "report"))]
+
+
+def inside_tree(value: str) -> bool:
+    """Whether a `COVERAGE_FILE` value names a place in the work tree: the workspace, or a
+    relative path, which the step's working directory (the tree) resolves."""
+    if value.startswith(INSIDE):
+        return True
+    return not (value.startswith("/") or value.startswith("${{ runner.temp }}"))
+
+
+def data_file_problems(doc: dict) -> list[str]:
+    """What keeps the coverage data files from lying outside the work tree, or from being read
+    back together: a step with no `COVERAGE_FILE`, one inside the tree, or steps that disagree."""
+    problems, seen = [], set()
+    steps = coverage_data_steps(doc)
+    if not steps:
+        problems.append("no step runs coverage")
+    for job, step in steps:
+        value = composed_env(doc, job, step).get(FILE)
+        if value is None:
+            problems.append(f"{step.get('name')}: no {FILE}")
+        elif inside_tree(value):
+            problems.append(f"{step.get('name')}: {FILE} {value} is inside the work tree")
+        else:
+            seen.add(value)
+    if len(seen) > 1:
+        problems.append(f"the coverage steps disagree on {FILE}: {sorted(seen)}")
+    return problems
+
+
+class CoverageDataOutsideTreeTests(unittest.TestCase):
+    """BG1832: coverage's parallel data files lay beside the sources, where the real-tree tests
+    that copy or list the tree met files appearing and vanishing as processes exited."""
+
+    def test_ci_coverage_data_files_live_outside_the_work_tree(self):
+        doc = load()
+        self.assertEqual(data_file_problems(doc), [])
+        names = {s.get("name") for _, s in coverage_data_steps(doc)}
+        self.assertEqual(len(names), 3, names)  # the run, the combine, the report
+        ignored = (REPO / ".gitignore").read_text().splitlines()
+        self.assertIn(".coverage.*", ignored)
+        # negative controls: each fault is named, so the check can fail.
+        step = "      - name: s\n        run: coverage run x\n"
+        for bad, why in (
+                ("", "no COVERAGE_FILE"),
+                ("        env:\n          COVERAGE_FILE: .coverage\n", "inside the work tree"),
+                ("        env:\n          COVERAGE_FILE: ${{ github.workspace }}/.coverage\n",
+                 "inside the work tree")):
+            fault = load("jobs:\n  a:\n    steps:\n" + step + bad)
+            self.assertTrue(any(why in p for p in data_file_problems(fault)), (bad, why))
+        env_a = "        env:\n          COVERAGE_FILE: /tmp/a/.c\n"
+        env_b = "        env:\n          COVERAGE_FILE: /tmp/b/.c\n"
+        two = load("jobs:\n  a:\n    steps:\n" + step + env_a
+                   + "      - name: t\n        run: coverage combine\n" + env_b)
+        self.assertTrue(any("disagree" in p for p in data_file_problems(two)))
+        good = load("jobs:\n  a:\n    steps:\n" + step + env_a)
+        self.assertEqual(data_file_problems(good), [])
 
 
 class CensusSubjectTests(unittest.TestCase):
