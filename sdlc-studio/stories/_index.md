@@ -7,12 +7,12 @@
 | Status | Count |
 | --- | --- |
 | Proposed | 0 |
-| Draft | 187 |
+| Draft | 186 |
 | Ready | 0 |
 | Planned | 0 |
 | In Progress | 0 |
 | Review | 0 |
-| Done | 1036 |
+| Done | 1037 |
 | Won't Implement | 115 |
 | Deferred | 0 |
 | Superseded | 97 |
@@ -123,7 +123,7 @@
 | [US1260](US1260-the-bench-runner-passes-a-builder-effort-level.md) | The bench runner passes a builder effort level to the harness CLI and records it on each run's result row | Won't Implement | EP0350 | 2026-11-17 | 2026-11-17 |
 | [US1261](US1261-the-bench-summary-reports-priced-tokens-per-point.md) | The bench summary reports priced tokens per point, review rounds, rejections and the held-back score for each effort arm | Won't Implement | EP0350 | 2026-11-17 | 2026-11-17 |
 | [US1262](US1262-sprint-lane-status-lists-each-open-lane-with.md) | sprint lane status lists each open lane with its worktree, newest change age and elapsed time against its estimate, marking a stall | Draft | EP0351 | 2026-11-17 | 2026-11-17 |
-| [US1263](US1263-ci-runs-the-skill-suite-through-the-push.md) | CI runs the skill suite through the push gate's own pytest plan, under coverage, so a test green at push is green in CI | Draft | EP0352 | 2026-11-17 | 2026-11-17 |
+| [US1263](US1263-ci-runs-the-skill-suite-through-the-push.md) | CI runs the skill suite through the push gate's own pytest plan, under coverage, so a test green at push is green in CI | Done | EP0352 | 2026-11-17 | 2026-11-17 |
 | [US1264](US1264-the-green-run-noise-gate-has-one-implementation.md) | The green-run noise gate has one implementation that CI and the push both read, and the second copy is retired | Draft | EP0352 | 2026-11-17 | 2026-11-17 |
 | [US1265](US1265-the-commit-s-selection-includes-a-test-that.md) | The commit's selection includes a test that runs other test modules by path when one of those modules is staged | Draft | EP0353 | 2026-11-17 | 2026-11-17 |
 | [US1266](US1266-the-phase-2-baseline-runs-the-benchmark-at.md) | The Phase 2 baseline runs the benchmark at the pinned skill commit in each installed harness and commits the result | Draft | EP0354 | 2026-11-17 | 2026-11-17 |
