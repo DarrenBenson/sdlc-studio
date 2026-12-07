@@ -1,0 +1,43 @@
+{
+  "unit": "US1422",
+  "digest": "3bae11dc785a17e6 at b4b339a2da66",
+  "report": "sdlc-studio/.local/lane/landed/agent-adbf0013c89c65b88/US1422-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "drop the setting",
+      "file": ".github/workflows/lint.yml",
+      "old": "        env:\n          COVERAGE_CORE: sysmon\n        run: |",
+      "new": "        run: |",
+      "test": "tools/tests/test_ci_coverage_core.py::CoverageCoreTests::test_the_ci_coverage_run_uses_the_sysmon_core",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "wrong core value",
+      "file": ".github/workflows/lint.yml",
+      "old": "COVERAGE_CORE: sysmon",
+      "new": "COVERAGE_CORE: ctrace",
+      "test": "tools/tests/test_ci_coverage_core.py::CoverageCoreTests::test_the_ci_coverage_run_uses_the_sysmon_core",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "set it job-wide",
+      "file": ".github/workflows/lint.yml",
+      "old": "  ci:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7\n        with:\n          # Full history",
+      "new": "  ci:\n    runs-on: ubuntu-latest\n    env:\n      COVERAGE_CORE: sysmon\n    steps:\n      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7\n        with:\n          # Full history",
+      "test": "tools/tests/test_ci_coverage_core.py::CoverageCoreTests::test_the_sysmon_core_is_scoped_to_the_coverage_steps",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "leak onto lint step",
+      "file": ".github/workflows/lint.yml",
+      "old": "        run: npm run lint\n",
+      "new": "        env:\n          COVERAGE_CORE: sysmon\n        run: npm run lint\n",
+      "test": "tools/tests/test_ci_coverage_core.py::CoverageCoreTests::test_the_sysmon_core_is_scoped_to_the_coverage_steps",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

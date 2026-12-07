@@ -1,0 +1,61 @@
+{
+  "unit": "US1264",
+  "digest": "3a3555bfbdf92b14 at 088f9db20c03",
+  "report": "sdlc-studio/.local/lane/landed/agent-aff60c927ae750f31/US1264-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "verdict-strict",
+      "file": "tools/test_noise.py",
+      "old": "    return count <= ceiling, ceiling, how",
+      "new": "    return count < ceiling, ceiling, how",
+      "test": "tools/tests/test_test_noise.py::OneNoiseGateTests::test_ci_and_push_run_the_same_noise_gate_and_agree",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "ci-always-passes",
+      "file": "tools/test_noise.py",
+      "old": "        if ok:\n            if leaks:",
+      "new": "        if True:\n            if leaks:",
+      "test": "tools/tests/test_test_noise.py::OneNoiseGateTests::test_ci_and_push_run_the_same_noise_gate_and_agree",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "push-drops-refusal",
+      "file": "tools/run-suite.sh",
+      "old": "--root \"$PROJECT_ROOT\" || exit 1",
+      "new": "--root \"$PROJECT_ROOT\" || true",
+      "test": "tools/tests/test_test_noise.py::OneNoiseGateTests::test_ci_and_push_run_the_same_noise_gate_and_agree",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "detector-blind",
+      "file": "tools/test_noise.py",
+      "old": "        if _LEAK.match(stripped):",
+      "new": "        if False:",
+      "test": "tools/tests/test_test_noise.py::OneNoiseGateTests::test_ci_and_push_run_the_same_noise_gate_and_agree",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "plugin-forgets-given",
+      "file": "tools/test_noise.py",
+      "old": "\"given\": _given}) + \"\\n\")",
+      "new": "\"given\": []}) + \"\\n\")",
+      "test": "tools/tests/test_test_noise.py::OneNoiseGateTests::test_ci_and_push_run_the_same_noise_gate_and_agree",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "inline-copy-returns",
+      "file": "tools/run-suite.sh",
+      "old": "# What it does not count: a line a module",
+      "new": "# leaked_lines copy\n# What it does not count: a line a module",
+      "test": "tools/tests/test_test_noise.py::OneNoiseGateTests::test_run_suite_holds_no_second_copy_of_the_noise_gate",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

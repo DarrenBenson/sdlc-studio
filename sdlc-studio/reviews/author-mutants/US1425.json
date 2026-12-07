@@ -1,0 +1,61 @@
+{
+  "unit": "US1425",
+  "digest": "2a3c771834fc92e8 at d84286ba7af3",
+  "report": "sdlc-studio/.local/lane/landed/agent-a67a29c6b49ac317f/US1425-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "marker dropped",
+      "file": ".github/workflows/lint.yml",
+      "old": "run: SDLC_STUDIO_BOUNDARY_SUITE=1 bash tools/skill-tests.sh",
+      "new": "run: bash tools/skill-tests.sh",
+      "test": "tools/tests/test_lean_one_runner.py::WeeklyUnittestLaneTests::test_the_skill_suite_runs_under_unittest_weekly_and_never_on_push",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "guard dropped from the weekly job",
+      "file": ".github/workflows/lint.yml",
+      "old": "  skill-unittest:\n    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'\n",
+      "new": "  skill-unittest:\n",
+      "test": "tools/tests/test_lean_one_runner.py::WeeklyUnittestLaneTests::test_the_skill_suite_runs_under_unittest_weekly_and_never_on_push",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "guard widened to a push",
+      "file": ".github/workflows/lint.yml",
+      "old": "  skill-unittest:\n    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'\n",
+      "new": "  skill-unittest:\n    if: github.event_name != 'schedule' || github.event_name == 'workflow_dispatch'\n",
+      "test": "tools/tests/test_lean_one_runner.py::WeeklyUnittestLaneTests::test_the_skill_suite_runs_under_unittest_weekly_and_never_on_push",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "red swallowed",
+      "file": ".github/workflows/lint.yml",
+      "old": "run: SDLC_STUDIO_BOUNDARY_SUITE=1 bash tools/skill-tests.sh",
+      "new": "run: SDLC_STUDIO_BOUNDARY_SUITE=1 bash tools/skill-tests.sh || true",
+      "test": "tools/tests/test_lean_one_runner.py::WeeklyUnittestLaneTests::test_the_skill_suite_runs_under_unittest_weekly_and_never_on_push",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "weekly command runs the push plan",
+      "file": ".github/workflows/lint.yml",
+      "old": "run: SDLC_STUDIO_BOUNDARY_SUITE=1 bash tools/skill-tests.sh",
+      "new": "run: SDLC_STUDIO_BOUNDARY_SUITE=1 python3 .claude/skills/sdlc-studio/scripts/gate.py --boundary push --run-tests .claude/skills/sdlc-studio/scripts/tests/test_*.py tools/skill-tests.sh",
+      "test": "tools/tests/test_lean_one_runner.py::WeeklyUnittestLaneTests::test_the_weekly_lane_is_red_on_a_pair_only_unittest_splits",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "weekly command run as pytest",
+      "file": ".github/workflows/lint.yml",
+      "old": "run: SDLC_STUDIO_BOUNDARY_SUITE=1 bash tools/skill-tests.sh",
+      "new": "run: SDLC_STUDIO_BOUNDARY_SUITE=1 python3 -m pytest -q .claude/skills/sdlc-studio/scripts/tests # tools/skill-tests.sh",
+      "test": "tools/tests/test_lean_one_runner.py::WeeklyUnittestLaneTests::test_the_weekly_lane_is_red_on_a_pair_only_unittest_splits",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

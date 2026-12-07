@@ -1,0 +1,106 @@
+{
+  "unit": "US1263",
+  "digest": "b562237ce848ad51 at a319720a1efe",
+  "report": "sdlc-studio/.local/lane/landed/agent-aafc3101587c1480b/US1263-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "ci back on skill-tests.sh unittest",
+      "file": ".github/workflows/lint.yml",
+      "old": "python3 -m coverage run --source=\"$skill\" \"$skill/gate.py\" --boundary push --run-tests \"$skill\"/tests/test_*.py",
+      "new": "python3 -m coverage run --source=\"$skill\" -m unittest discover -s \"$skill\"/tests",
+      "test": "tools/tests/test_lean_one_runner.py::SkillSuiteOneRunnerTests::test_ci_runs_the_skill_suite_through_the_push_plan",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "ci back on skill-tests.sh unittest (verdict)",
+      "file": ".github/workflows/lint.yml",
+      "old": "python3 -m coverage run --source=\"$skill\" \"$skill/gate.py\" --boundary push --run-tests \"$skill\"/tests/test_*.py",
+      "new": "python3 -m unittest discover -s \"$skill\"/tests",
+      "test": "tools/tests/test_lean_one_runner.py::SkillSuiteOneRunnerTests::test_ci_and_push_agree_on_a_skill_module_the_runners_split",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "noise gate wrapper dropped",
+      "file": ".github/workflows/lint.yml",
+      "old": "bash tools/run-suite.sh --noise-gate python3",
+      "new": "python3",
+      "test": "tools/tests/test_lean_one_runner.py::SkillSuiteOneRunnerTests::test_ci_holds_the_skill_suite_to_the_push_noise_gate",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "no coveragerc patch",
+      "file": ".coveragerc",
+      "old": "patch = subprocess\n",
+      "new": "",
+      "test": "tools/tests/test_lean_one_runner.py::SkillSuiteOneRunnerTests::test_the_push_plan_run_writes_coverage_from_one_run",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "no coverage run",
+      "file": ".github/workflows/lint.yml",
+      "old": "python3 -m coverage run --source=\"$skill\" ",
+      "new": "python3 ",
+      "test": "tools/tests/test_lean_one_runner.py::SkillSuiteOneRunnerTests::test_the_push_plan_run_writes_coverage_from_one_run",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "no combine",
+      "file": ".github/workflows/lint.yml",
+      "old": "        run: coverage combine\n",
+      "new": "        run: echo skipped\n",
+      "test": "tools/tests/test_lean_one_runner.py::SkillSuiteOneRunnerTests::test_the_push_plan_run_writes_coverage_from_one_run",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "suite run twice",
+      "file": ".github/workflows/lint.yml",
+      "old": "--run-tests \"$skill\"/tests/test_*.py ||",
+      "new": "--run-tests \"$skill\"/tests/test_*.py; python3 \"$skill/gate.py\" --boundary push --run-tests \"$skill\"/tests/test_*.py ||",
+      "test": "tools/tests/test_lean_one_runner.py::SkillSuiteOneRunnerTests::test_the_push_plan_run_writes_coverage_from_one_run",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "budget named by the step",
+      "file": ".github/workflows/lint.yml",
+      "old": "bash tools/run-suite.sh --noise-gate",
+      "new": "TEST_NOISE_BUDGET_FILE=tools/other.json bash tools/run-suite.sh --noise-gate",
+      "test": "tools/tests/test_lean_one_runner.py::SkillSuiteOneRunnerTests::test_ci_holds_the_skill_suite_to_the_push_noise_gate",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "test: pair control inverted",
+      "file": "tools/tests/test_lean_one_runner.py",
+      "old": "{SKILL_REL}/tests\"])\n                self.assertNotEqual(push_green, old_green, old_out)",
+      "new": "{SKILL_REL}/tests\"])\n                self.assertEqual(push_green, old_green, old_out)",
+      "test": "tools/tests/test_lean_one_runner.py::SkillSuiteOneRunnerTests::test_ci_and_push_agree_on_a_skill_module_the_runners_split",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "test: once-count expects two runs",
+      "file": "tools/tests/test_lean_one_runner.py",
+      "old": "self.assertEqual([\"ran\"], (root",
+      "new": "self.assertEqual([\"ran\", \"ran\"], (root",
+      "test": "tools/tests/test_lean_one_runner.py::SkillSuiteOneRunnerTests::test_the_push_plan_run_writes_coverage_from_one_run",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "test: leak budget 2",
+      "file": "tools/tests/test_lean_one_runner.py",
+      "old": "tests = _skill_project(root, budget=1)",
+      "new": "tests = _skill_project(root, budget=2)",
+      "test": "tools/tests/test_lean_one_runner.py::SkillSuiteOneRunnerTests::test_ci_holds_the_skill_suite_to_the_push_noise_gate",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}
