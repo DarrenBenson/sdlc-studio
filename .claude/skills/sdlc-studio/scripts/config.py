@@ -14,6 +14,8 @@ the defaults; with no project config there is nothing to misread, and `get` stil
 from __future__ import annotations
 
 import argparse
+import copy
+import hashlib
 import json
 import sys
 from pathlib import Path
@@ -62,15 +64,30 @@ def _deep_merge(base: dict, over: dict) -> dict:
     return out
 
 
+_PARSED: dict[str, object] = {}
+
+
+def _parse_cached(yaml, path: Path):
+    """The parsed body of `path`, memoised on a hash of its bytes (never its mtime or size, so a
+    rewrite inside one timestamp tick is read afresh). The result is shared: callers deep-copy
+    before handing it on. A body that fails to parse is not cached, so it raises every time."""
+    raw = path.read_bytes()
+    key = hashlib.sha256(raw).hexdigest()
+    if key not in _PARSED:
+        _PARSED[key] = yaml.safe_load(raw.decode("utf-8")) or {}
+    return _PARSED[key]
+
+
 def load_config(repo_root: Path | str = ".", defaults_path: Path | str = DEFAULTS_PATH) -> dict:
     """Skill defaults merged with the project's `.config.yaml` override, if present. A present
-    override with no PyYAML raises `sdlc_md.PyYamlRequired` before anything is read."""
+    override with no PyYAML raises `sdlc_md.PyYamlRequired` before anything is read. Each file is
+    parsed once per distinct content in a process; the dict returned is the caller's own copy."""
     override = Path(repo_root) / "sdlc-studio" / ".config.yaml"
     yaml = sdlc_md.require_pyyaml(override) if override.exists() else _yaml()
-    cfg = yaml.safe_load(Path(defaults_path).read_text(encoding="utf-8")) or {}
+    cfg = _parse_cached(yaml, Path(defaults_path))
     if override.exists():
-        cfg = _deep_merge(cfg, yaml.safe_load(override.read_text(encoding="utf-8")) or {})
-    return cfg
+        cfg = _deep_merge(cfg, _parse_cached(yaml, override))
+    return copy.deepcopy(cfg)
 
 
 _DEGRADE_WARNED = False
