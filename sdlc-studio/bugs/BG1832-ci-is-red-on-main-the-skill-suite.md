@@ -1,6 +1,6 @@
 # BG1832: CI is red on main: the skill suite under coverage writes its data files into the work tree, which real-tree tests copy and inspect
 
-> **Status:** Open
+> **Status:** Fixed
 > **Severity:** High
 > **Points:** 2
 > **Affects:** .github/workflows/lint.yml, .gitignore, tools/tests/test_ci_coverage_core.py, .claude/skills/sdlc-studio/scripts/tests/test_lane_timeout_index_lock.py, .claude/skills/sdlc-studio/scripts/lib/lanes.py, changelog.d/BG1832.md
@@ -25,8 +25,10 @@ Write coverage's data files outside the work tree in CI (`COVERAGE_FILE` under t
 
 - [ ] **AC1** Given CI's skill-suite step under coverage, when the workflow is read, then coverage's data file (`COVERAGE_FILE`, and so every parallel data file) lies outside the checked-out work tree, the coverage report still reads the combined data, and `.coverage.*` is gitignored
   - **Verify:** pytest tools/tests/test_ci_coverage_core.py::CoverageDataOutsideTreeTests::test_ci_coverage_data_files_live_outside_the_work_tree
+  - **Verified:** yes (2026-12-07)
 - [ ] **AC2** Given the three real-tree tests and the index-lock test, when they run under coverage with CI's settings (sysmon core, parallel data files, `COVERAGE_FILE` outside the tree), then all pass, and the index-lock test passes three runs in a row
   - **Verify:** shell d=$(mktemp -d) && for i in 1 2 3; do COVERAGE_CORE=sysmon COVERAGE_FILE=$d/.coverage python3 -m coverage run --parallel-mode -m pytest -q -p no:cacheprovider .claude/skills/sdlc-studio/scripts/tests/test_lane_timeout_index_lock.py .claude/skills/sdlc-studio/scripts/tests/test_cli_grammar.py::RealTreeMarkerTests || exit 1; done && COVERAGE_CORE=sysmon COVERAGE_FILE=$d/.coverage python3 -m coverage run --parallel-mode -m pytest -q -p no:cacheprovider .claude/skills/sdlc-studio/scripts/tests/test_rehearse_release.py::GreenfieldRehearsalTests::test_the_rehearsal_writes_nothing_into_the_working_tree && test -z "$(git status --porcelain --untracked-files=all -- '.coverage*')"
+  - **Verified:** yes (2026-12-07)
 
 ## Revision History
 

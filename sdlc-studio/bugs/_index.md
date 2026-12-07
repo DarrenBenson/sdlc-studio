@@ -6,9 +6,9 @@
 
 | Status | Count |
 | --- | --- |
-| Open | 56 |
+| Open | 55 |
 | In Progress | 0 |
-| Fixed | 1298 |
+| Fixed | 1299 |
 | Verified | 0 |
 | Closed | 88 |
 | Won't Fix | 332 |
@@ -85,7 +85,7 @@
 | [BG1829](BG1829-a-copilot-run-s-report-names-claude-transcripts.md) | A Copilot run's report names Claude transcripts and offers a lane return --agent remedy that cannot work on Copilot | Open | Low | 2026-12-07 | 2026-12-07 |
 | [BG1830](BG1830-the-sprint-report-shows-a-ulid-unit-s.md) | The sprint report shows a ULID unit's id in its normalised key spelling in the unit tables | Open | Low | 2026-12-07 | 2026-12-07 |
 | [BG1831](BG1831-the-push-gate-is-red-on-main-two.md) | The push gate is red on main: two landed test modules put a class after the main guard and a new tools test is unattributed | Fixed | High | 2026-12-07 | 2026-12-07 |
-| [BG1832](BG1832-ci-is-red-on-main-the-skill-suite.md) | CI is red on main: the skill suite under coverage writes its data files into the work tree, which real-tree tests copy and inspect | Open | High | 2026-12-07 | 2026-12-07 |
+| [BG1832](BG1832-ci-is-red-on-main-the-skill-suite.md) | CI is red on main: the skill suite under coverage writes its data files into the work tree, which real-tree tests copy and inspect | Fixed | High | 2026-12-07 | 2026-12-07 |
 
 ## Archived Releases
 
