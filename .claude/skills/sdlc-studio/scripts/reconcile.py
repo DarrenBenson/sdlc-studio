@@ -1483,7 +1483,9 @@ def apply_linked_epics(repo_root: Path | str, dry_run: bool = False) -> dict:
 #: Cells the epic index carries that are DERIVED from the tree rather than authored, and the row
 #: pattern that finds an epic row. One definition (`sdlc_md.EPIC_DERIVED_COLUMNS`) so the
 #: derivation and the mint path cannot disagree about the shape of a row.
-_EPIC_ROW_RE = re.compile(r"^\|\s*\[?(EP\d{3,4})")
+#: The v3 (ULID) spelling `EP-01JQK3F8` is matched through the library's own suffix pattern, so a row
+#: written in either id era is found; the sequential `EP\d{3,4}` alternative is unchanged.
+_EPIC_ROW_RE = re.compile(r"^\|\s*\[?(EP(?:" + sdlc_md._V3_SUFFIX + r"|\d{3,4}))")
 
 
 #: A markdown table's separator row (`| --- | :-: |`), which is what identifies the line above it

@@ -170,3 +170,56 @@ class DepsThreeStatesTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class UlidEpicRowTests(unittest.TestCase):
+    """BG1818: an epic index row written with a ULID id is checked like a sequential one."""
+
+    HEADER = ("# Epic Index\n\n| ID | Title | Status | Stories | Deps |\n"
+              "| --- | --- | --- | --- | --- |\n")
+
+    def setUp(self) -> None:
+        self.root = Path(tempfile.mkdtemp(prefix="epicidx_ulid_"))
+        self.addCleanup(shutil.rmtree, self.root, ignore_errors=True)
+        self.reconcile = loader.load_script("reconcile")
+
+    def _index(self, epic_id: str, link: bool) -> Path:
+        cell = f"[{epic_id}]({epic_id}-x.md)" if link else epic_id
+        path = self.root / "sdlc-studio" / "epics" / "_index.md"
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(f"{self.HEADER}| {cell} | An epic | Ready | 0 | -- |\n", encoding="utf-8")
+        return path
+
+    def _build(self, epic_id: str, story_ids: list[str], link: bool = True) -> Path:
+        _epic(self.root, epic_id, None)
+        for sid in story_ids:
+            _story(self.root, sid, epic_id)
+        return self._index(epic_id, link)
+
+    def _drift(self) -> list[dict]:
+        return [d for d in self.reconcile.epic_index_derivable_drift(self.root)
+                if d["column"] == "Stories"]
+
+    def test_ac1_detect_reports_and_apply_fills_a_ulid_row_stories_cell(self) -> None:
+        for link in (True, False):
+            with self.subTest(linked=link):
+                index = self._build("EP-01JQK3F8", ["US-01JQK3F9", "US-01JQK3FA"], link)
+                drift = self._drift()
+                self.assertEqual(1, len(drift))
+                self.assertEqual(("EP-01JQK3F8", "2", "0"),
+                                 (drift[0]["id"], drift[0]["expected"], drift[0]["current"]))
+                result = self.reconcile.apply_epic_index_derivable(self.root)
+                self.assertEqual(1, len(result["synced"]))
+                row = [ln for ln in index.read_text(encoding="utf-8").splitlines()
+                       if "01JQK3F8" in ln][0]
+                self.assertIn("| 2 |", row)
+                self.assertEqual([], self._drift())
+
+    def test_ac2_control_a_sequential_row_derives_as_before(self) -> None:
+        index = self._build("EP0001", ["US0001", "US0002"])
+        drift = self._drift()
+        self.assertEqual(1, len(drift))
+        self.assertEqual(("EP0001", "2", "0"),
+                         (drift[0]["id"], drift[0]["expected"], drift[0]["current"]))
+        self.reconcile.apply_epic_index_derivable(self.root)
+        self.assertIn("| 2 |", index.read_text(encoding="utf-8").splitlines()[-1])
