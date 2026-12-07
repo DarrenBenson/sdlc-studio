@@ -7338,7 +7338,10 @@ def _close_checklist(root, retro, state, read_root=None):
     # appendix, where it reads `not measured` with its reason, and never outstanding here.
     unmeasured = [{"id": r["id"], "title": r["title"], "detail": r["detail"]}
                   for r in ck["items"] if r.get("state") == sprint_report.UNMEASURABLE]
-    run_state.update(root, **{sprint_report.CLOSE_NOT_MEASURED: unmeasured})
+    # The verdict is recorded beside it, so the HTML page the close files reads DRAFT from this
+    # checklist and not a second one (`_write_html_twin`).
+    run_state.update(root, **{sprint_report.CLOSE_NOT_MEASURED: unmeasured,
+                              sprint_report.CLOSE_READINESS: sprint_report.readiness(ck)})
     # EXPIRED rows are reported on EVERY exit from this step. They do not HOLD the close - their
     # enforcer ran hours ago and a waiver would be the only exit - but the close's report is
     # where an operator learns what went unsatisfied, and naming them only in `render_checklist`
@@ -12680,15 +12683,23 @@ def _file_the_report(root, retro_id):
     reports = sprint_report.report_dir(root)
     for twin in sorted(reports.glob(f"{report_id}-*.md")):
         print(f"  read it before signing: {_repo_rel(root, twin)}")
+    _write_html_twin(root, report_id)
+    return report_id, fingerprint
+
+
+def _write_html_twin(root, report_id) -> None:
+    """The filed report's HTML page under the ignored `.local/reports/`. It reads DRAFT while
+    the verdict the close recorded (`CLOSE_READINESS`) says the run is not ready to sign."""
+    import sprint_report  # noqa: PLC0415 - deferred sibling, as elsewhere in this module
     html = Path(root) / "sdlc-studio" / ".local" / "reports" / f"{report_id}.html"
+    ready = (run_state.read(root) or {}).get(sprint_report.CLOSE_READINESS)
     try:
         sdlc_md.atomic_write(html, sprint_report.render_html(
-            sprint_report.read_report(root, report_id)))
+            sprint_report.read_report(root, report_id), ready=ready))
     except (sprint_report.ReportError, OSError) as exc:
         print(f"  the HTML twin was not written - {exc}", file=sys.stderr)
     else:
         print(f"  read it before signing: {_repo_rel(root, html)}")
-    return report_id, fingerprint
 
 
 #: A ratio as written: a number and x, X or the multiplication sign. The page writes its own

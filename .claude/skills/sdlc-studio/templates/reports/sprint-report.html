@@ -1,4 +1,4 @@
-<title>Sprint Report {{run_id}}</title>
+<title>{{page_title}}</title>
 <!-- Rendered by `sprint_report.py render --to html`. Placeholders are filled from the
      report JSON; every figure must arrive with a source, and a section with no data renders
      as NOT MEASURED by name rather than being dropped. Nothing here may carry a figure of its
@@ -43,6 +43,9 @@ section { display:flex; flex-direction:column; gap:14px; }
 .invalid { border:1px solid var(--stop); border-left:4px solid var(--stop); background:var(--warn-soft);
   padding:14px 17px; display:flex; flex-direction:column; gap:6px; }
 .invalid .ik { font-family:var(--mono); font-size:11px; letter-spacing:.14em; text-transform:uppercase; color:var(--stop); }
+.draft { border:1px solid var(--warn); border-left:4px solid var(--warn); background:var(--warn-soft); padding:14px 18px; }
+.draft .dk { font-family:var(--mono); font-size:11px; letter-spacing:.14em; text-transform:uppercase; color:var(--warn); }
+.draft p { font-size:14px; line-height:1.5; max-width:70ch; }
 .invalid p { font-size:14px; line-height:1.5; max-width:70ch; }
 .scroll { overflow-x:auto; border:1px solid var(--line); background:var(--surface); }
 table { border-collapse:collapse; width:100%; font-size:13.5px; }
@@ -74,6 +77,14 @@ footer { border-top:1px solid var(--line); padding-top:18px; color:var(--muted);
   <span class="eyebrow">Sprint report &middot; for sign-off</span>
   <h1>{{run_id}}</h1>
 </header>
+
+<!-- repeat: draft -->
+<section class="draft">
+  <span class="dk">Draft</span>
+  <p><strong>{{readiness_line}}</strong></p>
+  <p>Holding the sign: <span class="mono">{{draft_items}}</span>. Answer each, or waive it on the record: <span class="mono">{{waiver_command}}</span></p>
+</section>
+<!-- end -->
 
 <!-- repeat: invalidation -->
 <section class="invalid">

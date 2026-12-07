@@ -2537,6 +2537,39 @@ def cycle_drift() -> dict:
             "stale": stale}
 
 
+#: The states that hold the sign: what holds the close, and what is past its window. A waived
+#: row has state `waived` and a `not-measured` row has state `not-measured`, so neither is here.
+_HOLDS_THE_SIGN = (NOT_RUN, UNANSWERED, EXPIRED)
+
+
+def readiness(ck: dict) -> dict:
+    """Is the run ready to sign? The ONE reader of the checklist's verdict: the report's lead
+    line, the HTML page's DRAFT mark and the sign command all read this, never their own count.
+
+    Returns `{"ready": bool, "items": [{"id", "state"}], "ids": [id, ...], "count": int,
+    "line": str}`. `items` holds every row not waived whose state is `not-run`, `unanswered` or
+    `expired`, in checklist order. A waived row is never listed, and a `not-measured` row (no
+    priced history, no CI remote, no release cut) is never counted, so a project without them
+    can reach READY. `line` is `READY TO SIGN` or `NOT READY TO SIGN: <n> item(s): <ids>`."""
+    # A row the close itself discharges (`discharged_by`) is not yet answered while the close
+    # judges, so it never holds the page the close files; the sign judges a fresh checklist.
+    items = [{"id": r["id"], "state": r["state"]} for r in ck.get("items") or []
+             if r.get("state") in _HOLDS_THE_SIGN and not r.get("discharged_by")]
+    ids = [i["id"] for i in items]
+    line = ("READY TO SIGN" if not items
+            else f"NOT READY TO SIGN: {len(items)} item(s): {', '.join(ids)}")
+    return {"ready": not items, "items": items, "ids": ids, "count": len(items), "line": line}
+
+
+def readiness_lines(ck: dict) -> list[str]:
+    """The verdict as it leads the Markdown report: the line, and when not ready the waiver
+    command, then a blank line."""
+    got = readiness(ck)
+    if got["ready"]:
+        return [got["line"], ""]
+    return [got["line"], "", f"Answer each, or waive it on the record: `{waiver_command()}`.", ""]
+
+
 def render_checklist(ck: dict) -> str:
     """The checklist as the report's own section. One line per item, state first, because the
     column a reader scans is the one that says whether something happened."""
@@ -2553,10 +2586,10 @@ def render_checklist(ck: dict) -> str:
             lines.append(f"      {row['detail']}")
     if ck["outstanding"]:
         lines += ["", f"{len(ck['outstanding'])} compulsory item(s) OUTSTANDING: "
-                      f"{', '.join(ck['outstanding'])}. The close refuses until each is "
+                      f"{', '.join(ck['outstanding'])}. Each holds the sign until it is "
                       f"answered or waived on the record (`{waiver_command()}`)."]
     if ck.get("expired"):
-        lines += ["", f"{len(ck['expired'])} item(s) PAST THEIR WINDOW, reported and not held: "
+        lines += ["", f"{len(ck['expired'])} item(s) PAST THEIR WINDOW, each holds the sign: "
                       + "; ".join(f"{r['id']} (enforce at `{_window(r)}`)"
                                   for r in ck["items"] if r["state"] == EXPIRED)
                       + ". Each names the command that should have enforced it - the fix is to "
@@ -2701,6 +2734,8 @@ def render(rep: dict) -> str:
         return f"sprint report {rep['id']}: unavailable ({'; '.join(rep.get('errors', []))})"
     v = rep["velocity"]
     lines = [f"# Sprint report - {rep['id']} ({rep['date']})", ""]
+    if rep.get("checklist"):
+        lines.extend(readiness_lines(rep["checklist"]))
     if rep.get("sprint_goal"):
         gv = rep.get("sprint_goal_verdict")
         judged = (f"{gv['verdict']}" + (f" - {gv['note']}" if gv.get("note") else "")
@@ -6272,6 +6307,9 @@ def _lane_yield_section(root: Path, state: dict, state_rel: str, start, end) -> 
 
 #: The run-state key the close records its unmeasurable checklist rows under, for the appendix.
 CLOSE_NOT_MEASURED = "close_not_measured"
+#: The run-state key the close records its `readiness(ck)` verdict under, so the HTML page it
+#: files reads DRAFT from the checklist the close judged, not a second one.
+CLOSE_READINESS = "close_readiness"
 
 #: The run-state key the close records its goal judgement under (`sprint.close_goal_judgement`),
 #: so the page carries what the terminal said and a re-derivation reads the record, not today.
@@ -6480,7 +6518,8 @@ def _cell(f: dict):
     return f"{shown} {f['label']}" if f.get("label") else shown
 
 
-def render_context(report: dict, revalidation: dict | None = None) -> tuple[dict, dict, dict]:
+def render_context(report: dict, revalidation: dict | None = None,
+                   ready: dict | None = None) -> tuple[dict, dict, dict]:
     """`(scalars, row lists, flags)` - what the templates are filled from.
 
     Tokens are FLAT across sections on purpose: the report's sections group figures by their
@@ -6523,6 +6562,17 @@ def render_context(report: dict, revalidation: dict | None = None) -> tuple[dict
         scope["principal"] = signed_by(sig)
         scope["signed_at"] = sig.get("signed_at") or "not recorded"
         scope["signed_fingerprint"] = sig.get("fingerprint") or "not recorded"
+    # The DRAFT banner follows `readiness`'s verdict when the caller holds one: absent, the page
+    # says nothing either way (a filed page is not re-judged by a checklist it never read).
+    scope["page_title"] = (f"DRAFT - not ready to sign - {report.get('run_id')}"
+                           if ready is not None and not ready["ready"]
+                           else f"Sprint Report {report.get('run_id')}")
+    rows["draft"] = []
+    if ready is not None and not ready["ready"]:
+        rows["draft"] = [{"readiness_line": ready["line"],
+                          "draft_items": ", ".join(f"{i['id']} ({i['state']})"
+                                                   for i in ready["items"]),
+                          "waiver_command": waiver_command()}]
     rows["invalidation"] = []
     if (revalidation is not None and not revalidation.get("valid")
             and not revalidation.get("predates")):
@@ -6562,8 +6612,8 @@ def _md_links(rows: dict) -> dict:
 
 
 def _render(report: dict, template: str, revalidation: dict | None,
-            markdown: bool = False) -> str:
-    scope, rows, flags = render_context(report, revalidation)
+            markdown: bool = False, ready: dict | None = None) -> str:
+    scope, rows, flags = render_context(report, revalidation, ready)
     if markdown:
         rows = _md_links(rows)
     seen: set = set()
@@ -6604,12 +6654,18 @@ def render_markdown(report: dict, template: str | None = None,
 
 
 def render_html(report: dict, template: str | None = None,
-                revalidation: dict | None = None) -> str:
+                revalidation: dict | None = None, ready: dict | None = None) -> str:
     """The page, from `templates/reports/sprint-report.html`. Generated on demand and never
-    written into the tree (D2a)."""
+    written into the tree (D2a). `ready` is `readiness(ck)`: a not-ready verdict puts DRAFT in
+    the title and the template's `draft` banner before the goal; a ready one, or none, neither.
+    Passed none, the verdict is derived from `report["checklist"]` when the report carries one."""
     if template is None:
         template = template_path("reports/sprint-report.html").read_text(encoding="utf-8")
-    return _render(report, template, revalidation)
+    if ready is None and report.get("checklist"):
+        # A report that carries its checklist is judged by it, so a caller that passes no
+        # verdict (the close's own render) still gets the DRAFT mark.
+        ready = readiness(report["checklist"])
+    return _render(report, template, revalidation, ready=ready)
 
 
 # --- filing, reading and re-deriving -----------------------------------------------------------
@@ -7456,7 +7512,13 @@ def cmd_render(args: argparse.Namespace) -> int:
             state = revalidate(root, args.report)
             if state.get("predates"):
                 print(f"note: {state['predates']}", file=sys.stderr)
-            page = (render_html(report, revalidation=state) if args.to == "html"
+            ready = None
+            if args.to == "html" and report.get("retro_id"):
+                try:
+                    ready = readiness(checklist(root, report["retro_id"]))
+                except Exception as exc:  # noqa: BLE001 - an unreadable checklist draws no mark
+                    sdlc_md.debug("sprint_report.cmd_render.readiness", exc)
+            page = (render_html(report, revalidation=state, ready=ready) if args.to == "html"
                     else render_markdown(report, revalidation=state))
     except ReportError as exc:
         print(f"error: {exc}", file=sys.stderr)

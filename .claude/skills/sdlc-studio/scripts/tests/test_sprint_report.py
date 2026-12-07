@@ -5359,5 +5359,127 @@ class ReviewYieldRederivationTests(ReportOfRecordBase):
         self.assertNotEqual(before["fingerprint"], after["fingerprint"])
 
 
+class ReadinessVerdictTests(ChecklistBase):
+    """US1433 (CR0774, D0703): one verdict says whether the run may be signed."""
+
+    IDS = ("stage-a", "figure-b", "late-c")
+
+    def _synthetic(self, waived: tuple = ()) -> dict:
+        """A checklist of one NOT RUN stage, one UNANSWERED figure, one EXPIRED item, one
+        not-measured row and one that ran; each id in `waived` is waived instead."""
+        def row(rid, state, kind):
+            return {"id": rid, "kind": kind, "title": rid, "state": state, "value": "v",
+                    "detail": "", "waiver": None}
+        rows = [row("stage-a", sr.NOT_RUN, sr.STAGE), row("figure-b", sr.UNANSWERED, sr.FIGURE),
+                row("late-c", sr.EXPIRED, sr.FIGURE), row("quiet-d", sr.UNMEASURABLE, sr.FIGURE),
+                row("fine-e", sr.RAN, sr.STAGE)]
+        for r in rows:
+            if r["id"] in waived:
+                r["state"], r["waiver"] = sr.WAIVED, "D0001"
+        return {"ok": True, "id": "RETRO9100", "items": rows, "expired": [], "not_measured": [],
+                "outstanding": [], "pending_in_close": []}
+
+    def test_verdict_leads_the_report_and_counts_every_unwaived_item(self) -> None:
+        """AC1. MUTANT: leave EXPIRED out of the held states; count a waived row; count the
+        not-measured row; print the verdict after the goal."""
+        got = sr.readiness(self._synthetic())
+        self.assertFalse(got["ready"])
+        self.assertEqual(list(self.IDS), got["ids"])
+        self.assertEqual(3, got["count"])
+        self.assertEqual({"stage-a": sr.NOT_RUN, "figure-b": sr.UNANSWERED,
+                          "late-c": sr.EXPIRED}, {i["id"]: i["state"] for i in got["items"]})
+        self.assertNotIn("quiet-d", got["ids"])
+        rep = sr.report(self.root, "RETRO9100")
+        rep["checklist"] = self._synthetic()
+        lines = sr.render(rep).splitlines()
+        self.assertTrue(lines[0].startswith("# Sprint report"))
+        self.assertEqual("NOT READY TO SIGN: 3 item(s): stage-a, figure-b, late-c", lines[2])
+        self.assertIn("decisions.py waive", lines[4])
+        ck = self._synthetic()
+        ck["outstanding"] = ["stage-a"]
+        shown = sr.render_checklist(ck)
+        self.assertIn("holds the sign", shown)
+        self.assertNotIn("close refuses", shown)
+        # Control: each item waived, the line reads READY and the other rows are unchanged.
+        waived = self._synthetic(waived=self.IDS)
+        self.assertTrue(sr.readiness(waived)["ready"])
+        self.assertEqual([], sr.readiness(waived)["items"])
+        rep["checklist"] = waived
+        out = sr.render(rep).splitlines()
+        self.assertEqual("READY TO SIGN", out[2])
+        self.assertNotIn("NOT READY", "\n".join(out))
+        # A row the close itself discharges is not held against the page the close files.
+        pending = self._synthetic()
+        pending["items"][0]["discharged_by"] = "close"
+        self.assertEqual(["figure-b", "late-c"], sr.readiness(pending)["ids"])
+        # One waived item still leaves the other two counted.
+        self.assertEqual(["figure-b", "late-c"],
+                         sr.readiness(self._synthetic(waived=("stage-a",)))["ids"])
+
+    def test_html_page_reads_draft_until_ready(self) -> None:
+        """AC2. MUTANT: leave the DRAFT mark on a ready page; omit the banner."""
+        fixture_run(self.root)
+        rep = sr.build_report(self.root, FIX_RETRO)
+        page = sr.render_html(rep, ready=sr.readiness(self._synthetic()))
+        self.assertIn("<title>DRAFT - not ready to sign", page)
+        banner = page.split('<section class="draft">', 1)[1].split("</section>", 1)[0]
+        self.assertIn("NOT READY TO SIGN: 3 item(s)", banner)
+        for rid in self.IDS:
+            self.assertIn(rid, banner)
+        self.assertLess(page.index('<section class="draft">'), page.index("<h2>Goal</h2>"))
+        good = sr.render_html(rep, ready=sr.readiness(self._synthetic(waived=self.IDS)))
+        self.assertNotIn("DRAFT", good)
+        self.assertNotIn('<section class="draft">', good)
+        self.assertIn("<title>Sprint Report", good)
+        # No verdict held and no checklist carried: the page is left as it always was.
+        self.assertNotIn("DRAFT", sr.render_html(rep))
+
+    def test_the_close_files_a_draft_page_from_the_verdict_it_recorded(self) -> None:
+        """AC2, the close's own filing. MUTANT: drop the `ready=` argument in `_write_html_twin`."""
+        import sprint  # noqa: PLC0415
+        fixture_run(self.root)
+        rid = sr.file_report(self.root, sr.build_report(self.root, FIX_RETRO))
+        page = self.root / "sdlc-studio" / ".local" / "reports" / f"{rid}.html"
+        run_state.update(str(self.root), **{sr.CLOSE_READINESS: sr.readiness(self._synthetic())})
+        with contextlib.redirect_stdout(io.StringIO()):
+            sprint._write_html_twin(self.root, rid)
+        text = page.read_text(encoding="utf-8")
+        self.assertIn("<title>DRAFT - not ready to sign", text)
+        self.assertIn("NOT READY TO SIGN: 3 item(s)", text)
+        run_state.update(str(self.root), **{
+            sr.CLOSE_READINESS: sr.readiness(self._synthetic(waived=self.IDS))})
+        with contextlib.redirect_stdout(io.StringIO()):
+            sprint._write_html_twin(self.root, rid)
+        self.assertNotIn("DRAFT", page.read_text(encoding="utf-8"))
+
+    def test_the_close_step_records_the_verdict_of_the_checklist_it_judged(self) -> None:
+        """AC2. MUTANT: the close step records no verdict."""
+        import sprint  # noqa: PLC0415
+        state = self._run()
+        with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+            sprint._close_checklist(self.root, "RETRO9100", state)
+        got = (run_state.read(str(self.root)) or {}).get(sr.CLOSE_READINESS)
+        self.assertIsNotNone(got, "the close recorded no verdict")
+        self.assertFalse(got["ready"])
+        self.assertIn("closing-review", got["ids"])
+        self.assertEqual(sr.readiness(sr.checklist(self.root, "RETRO9100", live_gate=True))["ids"],
+                         got["ids"])
+
+    def test_html_derives_the_verdict_from_the_checklist_the_report_carries(self) -> None:
+        """AC2, the close's call: no `ready=` argument. MUTANT: drop the default derivation."""
+        fixture_run(self.root)
+        rep = sr.build_report(self.root, FIX_RETRO)
+        rep["checklist"] = self._synthetic()
+        page = sr.render_html(rep)
+        self.assertIn("<title>DRAFT - not ready to sign", page)
+        self.assertIn("NOT READY TO SIGN: 3 item(s)", page)
+        rep["checklist"] = self._synthetic(waived=self.IDS)
+        self.assertNotIn("DRAFT", sr.render_html(rep))
+        # An explicit verdict overrides the carried checklist.
+        rep["checklist"] = self._synthetic()
+        self.assertNotIn("DRAFT", sr.render_html(
+            rep, ready=sr.readiness(self._synthetic(waived=self.IDS))))
+
+
 if __name__ == "__main__":
     unittest.main()
