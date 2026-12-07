@@ -1484,12 +1484,22 @@ def _anchor_last_commit(root: Path, path: Path) -> str:
     return out.stdout.strip() if out.returncode == 0 else ""
 
 
+def _prose_lines(text: str) -> list[str]:
+    """The non-blank lines of `text` outside its close-status block.
+
+    A close that INSERTS the block (a review writes the anchor with none) leaves a blank
+    separator line outside the markers, so a compare that kept blank lines read the insertion as
+    review prose.
+    """
+    return [ln for ln in _strip_close_status(text).splitlines() if ln.strip()]
+
+
 def _anchor_prose_commit(root: Path, path: Path) -> tuple[str, str]:
     """(sha, commit time) of the last commit that changed `path` outside its close-status block.
 
     BG1817: `sprint sign` commits a change to the close-status block alone, and dating the anchor
     from that commit made every artefact the run changed read as older than the review. A commit
-    whose content, block stripped, equals its parent's is a stamp, not review prose, and is
+    whose content, block and blank lines stripped, equals its parent's is a stamp (an insertion of the block included), not review prose, and is
     skipped; a root commit always counts. ("", "") when git cannot tell (or no prose commit lies
     within the last 200), and the callers then fall back to the last commit touching the file.
     """
@@ -1514,7 +1524,7 @@ def _anchor_prose_commit(root: Path, path: Path) -> tuple[str, str]:
         if now is None:
             return "", ""
         before = git("show", f"{sha}^:{rel}")
-        if before is None or _strip_close_status(before) != _strip_close_status(now):
+        if before is None or _prose_lines(before) != _prose_lines(now):
             return sha, when
     return "", ""
 
