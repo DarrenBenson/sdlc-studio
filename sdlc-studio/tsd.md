@@ -514,7 +514,7 @@ route by which `--skip retro` once silently voided the retro gate:
 
 ## Coverage Measurement
 
-Statement coverage for the script tier IS collected in CI and gated. In the `ci` job of
+Statement coverage for the script tier IS collected in CI and gated. In the `skill-suite` job of
 `.github/workflows/lint.yml`, the suite step runs the skill suite once under `coverage run`,
 through the push's own pytest plan (`.coveragerc` carries the measurement into its worker
 processes), and the
@@ -702,7 +702,9 @@ Each job, read from `.github/workflows/`, with what it runs and the triggers it 
 
 | Job | Workflow | Runs on | What it runs |
 | --- | --- | --- | --- |
-| `ci` | `lint.yml` | a push to main, a pull request to main, the weekly schedule and a manual dispatch | The lint chain, both unit suites once (the skill suite under coverage, with the green-run noise gate), the portable artefact gate, the coverage floor and the bandit scan, on Python 3.12, with `tools/tests/test_lean_python_floor.py` also run under 3.10, the declared floor |
+| `skill-suite` | `lint.yml` | a push to main, a pull request to main, the weekly schedule and a manual dispatch | The skill suite once under coverage, with the green-run noise gate, then the coverage floor and the bandit scan, on Python 3.12; runs beside `tools-tests` and `lint`, and no job waits on another |
+| `tools-tests` | `lint.yml` | a push to main, a pull request to main, the weekly schedule and a manual dispatch | `tools/tests` once through the push's plan, on Python 3.12, with `tools/tests/test_lean_python_floor.py` also run under 3.10, the declared floor |
+| `lint` | `lint.yml` | a push to main, a pull request to main, the weekly schedule and a manual dispatch | The lint chain (markdown, style, links) and the portable artefact gate |
 | `windows-smoke` | `lint.yml` | a push to main, a pull request to main, the weekly schedule and a manual dispatch | `install.ps1`: the target listing and dry run, a real local install with its stale-copy sweep, `-NoSweep`, and the verified install path |
 | `corpus` | `lint.yml` | the weekly schedule and a manual dispatch | `npm run lint:corpus`: every tracked markdown file under the strict rules, attributed against the latest tag |
 | `corpus-verify` | `lint.yml` | the weekly schedule and a manual dispatch | Every `Verify:` line in the corpus, executed |

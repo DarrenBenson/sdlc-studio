@@ -134,8 +134,12 @@ def _core_lanes() -> set[str]:
 
 
 def _ci_commands() -> list[str]:
-    """Every live shell command in the ci job, continuation lines joined, comments dropped."""
-    job = yaml.safe_load(WORKFLOW.read_text(encoding="utf-8"))["jobs"]["ci"]
+    """Every live shell command in the job that runs the skill suite, found by its command (the
+    noise-gate wrapper), continuation lines joined, comments dropped."""
+    jobs = [j for j in yaml.safe_load(WORKFLOW.read_text(encoding="utf-8"))["jobs"].values()
+            if any("run-suite.sh --noise-gate" in str(s.get("run", "")) for s in j.get("steps", []))]
+    assert len(jobs) == 1, f"expected one job running the skill suite, found {len(jobs)}"
+    (job,) = jobs
     out = []
     for step in job.get("steps", []):
         if step.get("if") in (False, "false", "${{ false }}"):
@@ -255,7 +259,7 @@ class PushBoundaryTests(unittest.TestCase):
         cmds = _ci_commands()
         # an install line names `pytest` as a package, not as a run
         suite = [c for c in cmds if _SKILL_SUITE.search(c) and "pip install" not in c]
-        self.assertEqual(1, len(suite), f"the ci job runs the skill suite {len(suite)} times: {suite}")
+        self.assertEqual(1, len(suite), f"the skill job runs the skill suite {len(suite)} times: {suite}")
         words = shlex.split(suite[0])
         self.assertIn("coverage", words, f"the one suite run is not under coverage: {suite[0]}")
         self.assertIn("run", words[words.index("coverage"):], suite[0])

@@ -59,6 +59,18 @@ _SPEC = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]*(\[[A-Za-z0-9,._-]+\])?\s*([<>=!
                    r"(\s*,\s*[<>=!~]=?[^\s,;]+)*)?$")
 
 
+#: The commands that identify a job running a suite; the job's name is not what is read.
+SUITE_COMMANDS = ("tools/run-suite.sh --noise-gate", "--run-tests tools/tests/")
+
+
+def _suite_jobs(workflow: dict) -> list[str]:
+    """The names of the jobs with a step that runs the skill suite or tools/tests, found by
+    command: each is held to the one list."""
+    return [name for name, job in workflow["jobs"].items()
+            if any(c in str(s.get("run") or "") for s in job.get("steps") or []
+                   for c in SUITE_COMMANDS)]
+
+
 def _norm(name: str) -> str:
     return re.sub(r"[-_.]+", "-", name).lower()
 
@@ -208,10 +220,14 @@ class OneListTests(unittest.TestCase):
 
     def test_the_ci_suite_step_installs_from_requirements_dev(self) -> None:
         declared, options = _requirements((REPO / SUITE_FILE).read_text(encoding="utf-8"))
-        self.assertEqual([], _job_violations(self.workflow, "ci", _ci_allow(declared)))
-        suite = [a for s in self.workflow["jobs"]["ci"]["steps"]
-                 for c in _commands(str(s.get("run") or "")) if (a := _install_args(c))]
-        self.assertIn(["-r", SUITE_FILE], suite, f"no ci step installs from {SUITE_FILE}")
+        names = _suite_jobs(self.workflow)
+        self.assertEqual(2, len(names), f"one job per suite, found by command: {names}")
+        for name in names:
+            with self.subTest(job=name):
+                self.assertEqual([], _job_violations(self.workflow, name, _ci_allow(declared)))
+                suite = [a for s in self.workflow["jobs"][name]["steps"]
+                         for c in _commands(str(s.get("run") or "")) if (a := _install_args(c))]
+                self.assertIn(["-r", SUITE_FILE], suite, f"no {name} step installs from {SUITE_FILE}")
         # pip follows a `-r` inside the file and tools/gate_prereqs.py does not, so the one list
         # stays one file.
         self.assertEqual([], options)

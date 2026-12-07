@@ -170,15 +170,21 @@ class PythonFloorTests(unittest.TestCase):
         self.assertIn("main", (triggers.get("push") or {}).get("branches", []))
 
         jobs = workflow["jobs"]
-        self.assertTrue(_runs_on_push(jobs["ci"]), "the ci job runs on push")
+        # The job that collects this module is the one that runs tools/tests, found by its
+        # command; the floor is set up in that job and no other.
+        tools = [n for n, j in jobs.items()
+                 if any(SUITE_RUN in str(s.get("run", "")) for s in j.get("steps", []))]
+        self.assertEqual(len(tools), 1, f"one job runs `{SUITE_RUN}`: {tools}")
+        ci = tools[0]
+        self.assertTrue(_runs_on_push(jobs[ci]), f"the {ci} job runs on push")
         # Every step, guarded or not: a guard of any kind on the 3.10 step means a push may
         # not install it, so it is refused rather than read as installed.
-        steps = jobs["ci"].get("steps", [])
+        steps = jobs[ci].get("steps", [])
         floor = [i for i, s in enumerate(steps) if _installs_floor(s)]
-        self.assertEqual(len(floor), 1, "the ci job installs Python 3.10 in exactly one step")
+        self.assertEqual(len(floor), 1, f"the {ci} job installs Python 3.10 in exactly one step")
         self.assertNotIn("if", steps[floor[0]], "the 3.10 step runs on every push, unguarded")
         suite = [i for i, s in enumerate(steps) if SUITE_RUN in str(s.get("run", ""))]
-        self.assertEqual(len(suite), 1, f"one ci step runs `{SUITE_RUN}`, which collects "
+        self.assertEqual(len(suite), 1, f"one {ci} step runs `{SUITE_RUN}`, which collects "
                          "this module")
         self.assertNotIn("if", steps[suite[0]], "the suite step runs on every push")
         self.assertLess(floor[0], suite[0], "3.10 is installed before the suite that checks it")
@@ -186,7 +192,7 @@ class PythonFloorTests(unittest.TestCase):
         # sets the default, so every other setup-python step comes after the 3.10 one.
         default = [i for i, s in enumerate(steps)
                    if _setup_python_versions(s) is not None and not _installs_floor(s)]
-        self.assertTrue(default, "the ci job sets up a default Python besides 3.10")
+        self.assertTrue(default, f"the {ci} job sets up a default Python besides 3.10")
         self.assertLess(floor[0], min(default), "3.10 is set up before the default Python")
         self.assertTrue((REPO / THIS_MODULE).is_file())
 
@@ -196,7 +202,7 @@ class PythonFloorTests(unittest.TestCase):
             named = [s for s in job.get("steps", [])
                      if "test_lean_python_floor" in str(s.get("run", ""))]
             self.assertEqual(named, [], f"{name} runs the floor module a second time")
-            if name != "ci" and _runs_on_push(job):
+            if name != ci and _runs_on_push(job):
                 self.assertFalse(any(_installs_floor(s) for s in job.get("steps", [])),
                                  f"{name} also checks the floor on push")
 

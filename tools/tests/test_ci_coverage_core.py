@@ -123,7 +123,8 @@ class CoverageCoreTests(unittest.TestCase):
                      "        env:\n          COVERAGE_CORE: sysmon\n")
         self.assertEqual(leaks(stray), ["env of step lint of a"])
         doc = load()
-        self.assertEqual(composed_env(doc, "ci", coverage_steps(doc)[0][1]).get(CORE), "sysmon")
+        job, step = coverage_steps(doc)[0]      # the job that runs the suite, found by command
+        self.assertEqual(composed_env(doc, job, step).get(CORE), "sysmon")
 
 
 FILE = "COVERAGE_FILE"

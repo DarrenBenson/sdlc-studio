@@ -12,6 +12,7 @@ green in CI. `tools/skill-tests.sh` and its unittest path stay for the commit ho
 """
 from __future__ import annotations
 
+import atexit
 import json
 import os
 import re
@@ -37,8 +38,15 @@ PUSH_PLAN = "gate.py --boundary push --run-tests tools/tests/test_*.py"
 RETIRED = "unittest discover -s tools/tests"
 
 
-def _ci_steps() -> list[dict]:
-    return yaml.safe_load(WORKFLOW.read_text(encoding="utf-8"))["jobs"]["ci"]["steps"]
+def _ci_steps(suite: str = PUSH_PLAN) -> list[dict]:
+    """The steps of the one job that runs `suite` (a command fragment), found by command: the
+    tools/tests job by default, the skill suite's by `NOISE_GATE`."""
+    jobs = yaml.safe_load(WORKFLOW.read_text(encoding="utf-8"))["jobs"]
+    found = [job["steps"] for job in jobs.values()
+             if any(suite in str(s.get("run", "")) for s in job.get("steps", []))]
+    if len(found) != 1:
+        raise AssertionError(f"expected one job running `{suite}`, found {len(found)}")
+    return found[0]
 
 
 def _installed(step: dict) -> set[str]:
@@ -98,10 +106,23 @@ def _run_suite_cases() -> dict[str, str]:
             re.finditer(r"^\s*(scripts|tools|all)\)\s*CMD=(.*?);;\s*$", text, re.M)}
 
 
+#: GitHub's `RUNNER_TEMP`, which the skill step's `--data-file` is rooted in: one private
+#: directory for the module, removed at exit.
+_RUNNER_TEMP = tempfile.mkdtemp(prefix="runner-temp-")
+atexit.register(shutil.rmtree, _RUNNER_TEMP, ignore_errors=True)
+
+
+def _runner_temp(root: Path) -> str:
+    """A `RUNNER_TEMP` of this fixture's own, so one fixture's coverage data is never combined
+    into another's."""
+    return str(Path(_RUNNER_TEMP) / root.name)
+
+
 def _clean_env(**extra: str) -> dict:
     env = {k: v for k, v in os.environ.items()
            if not k.startswith("GIT_") and k != "SDLC_GATE_BOUNDARY"}
     env["PATH"] = os.pathsep.join([str(Path(sys.executable).parent), env.get("PATH", "")])
+    env["RUNNER_TEMP"] = _RUNNER_TEMP
     env.update(extra)
     return env
 
@@ -312,7 +333,7 @@ NOISE_GATE = "tools/run-suite.sh --noise-gate"
 
 def _skill_step() -> dict:
     """The one ci step whose script wraps the skill suite in the noise gate."""
-    found = [s for s in _ci_steps() if NOISE_GATE in str(s.get("run", ""))]
+    found = [s for s in _ci_steps(NOISE_GATE) if NOISE_GATE in str(s.get("run", ""))]
     if len(found) != 1:
         raise AssertionError(f"expected one ci step running `{NOISE_GATE}`, found {len(found)}")
     return found[0]
@@ -320,22 +341,27 @@ def _skill_step() -> dict:
 
 def _skill_script() -> str:
     """The skill suite's lines of that step, runnable on their own: the `skill=` assignment and
-    the command, the held status (`|| skill_suite=$?`) returned as the exit status."""
+    the command; the step's own status is the suite's, as the job split left it."""
     lines = [ln.strip() for ln in str(_skill_step()["run"]).splitlines()
              if ln.strip().startswith("skill=") or NOISE_GATE in ln]
-    return "skill_suite=0\n" + "\n".join(lines) + '\nexit "$skill_suite"\n'
+    return "\n".join(lines) + "\n"
 
 
 def _coverage_commands() -> str:
     """The coverage steps' commands, the combine then the report, run as `python -m coverage`
     on this interpreter."""
-    steps = [s for s in _ci_steps() if str(s.get("run", "")).startswith("coverage ")]
+    steps = [s for s in _ci_steps(NOISE_GATE) if str(s.get("run", "")).startswith("coverage ")]
     if [str(s["run"]).split()[1] for s in steps] != ["combine", "report"]:
         raise AssertionError(f"expected ci steps `coverage combine` then `coverage report`: {steps}")
+    # the step's own `COVERAGE_FILE`, with GitHub's `runner.temp` as the shell's `$RUNNER_TEMP`
+    data = str(steps[0].get("env", {}).get("COVERAGE_FILE", "")).replace(
+        "${{ runner.temp }}", "$RUNNER_TEMP")
+    assert data, "the combine step names no COVERAGE_FILE"
     # the 80% floor is the real tree's; the fixture's source dir holds the whole gate and its library
-    return "\n".join(re.sub(r"--fail-under=\d+", "--fail-under=0",
-                            re.sub(r"^coverage\b", f"{sys.executable} -m coverage", ln.strip()))
-                     for ln in str(steps[0]["run"]).splitlines() if ln.strip())
+    return f'export COVERAGE_FILE="{data}"\n' + "\n".join(re.sub(
+        r"--fail-under=\d+", "--fail-under=0",
+        re.sub(r"^coverage\b", f"{sys.executable} -m coverage", ln.strip()))
+        for ln in str(steps[0]["run"]).splitlines() if ln.strip())
 
 
 def _skill_project(root: Path, budget: int = 0, coveragerc: bool = True) -> Path:
@@ -382,7 +408,7 @@ class SkillSuiteOneRunnerTests(unittest.TestCase):
 
     def _run(self, root: Path, script: str) -> subprocess.CompletedProcess:
         return subprocess.run(["bash", "-e", "-c", script], cwd=root,
-                              env=_clean_env(SDLC_STUDIO_BOUNDARY_SUITE="1"),
+                              env=_clean_env(SDLC_STUDIO_BOUNDARY_SUITE="1", RUNNER_TEMP=_runner_temp(root)),
                               capture_output=True, text=True, timeout=900)
 
     def test_ci_runs_the_skill_suite_through_the_push_plan(self) -> None:
@@ -424,7 +450,7 @@ class SkillSuiteOneRunnerTests(unittest.TestCase):
 
             def verdict(argv: list[str]) -> tuple[bool, str]:
                 log.unlink(missing_ok=True)
-                cp = subprocess.run(argv, cwd=root, env=_clean_env(SDLC_STUDIO_BOUNDARY_SUITE="1"),
+                cp = subprocess.run(argv, cwd=root, env=_clean_env(SDLC_STUDIO_BOUNDARY_SUITE="1", RUNNER_TEMP=_runner_temp(root)),
                                     capture_output=True, text=True, timeout=900)
                 out = cp.stdout + cp.stderr
                 ran = sorted(set(log.read_text(encoding="utf-8").split())) if log.exists() else []
@@ -601,7 +627,7 @@ class WeeklyUnittestLaneTests(unittest.TestCase):
 
             def run(script: str) -> tuple[subprocess.CompletedProcess, list[str]]:
                 log.unlink(missing_ok=True)
-                cp = subprocess.run(["bash", "-e", "-c", script], cwd=root, env=_clean_env(),
+                cp = subprocess.run(["bash", "-e", "-c", script], cwd=root, env=_clean_env(RUNNER_TEMP=_runner_temp(root)),
                                     capture_output=True, text=True, timeout=900)
                 ran = sorted(set(log.read_text(encoding="utf-8").split())) if log.exists() else []
                 return cp, ran

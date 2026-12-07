@@ -134,22 +134,27 @@ class SuiteDurationsTests(unittest.TestCase):
         found = [(job, i) for job, body in jobs.items() for i, step in enumerate(body["steps"])
                  if "--boundary push --run-tests" in str(step.get("run", ""))]
         self.assertTrue(found, "no CI step runs the push plan")
-        job = found[0][0]
-        self.assertEqual({job}, {j for j, _ in found}, "the push-plan steps span several jobs")
-        steps = jobs[job]["steps"]
-        last = max(i for _, i in found)
-        keep = [s for s in steps[last + 1:] if s.get("if") == "always()"
-                and str(s.get("uses", "")).startswith("actions/upload-artifact@")
-                and "suite-durations.json" in str(s.get("with", {}).get("path", ""))]
-        self.assertTrue(keep, "no always() upload of the record after the last suite step")
+        # One job per suite: each job that runs the push plan keeps the record from its own last
+        # suite step, so the two suites' uploads are separate artefacts.
+        names = []
+        for job in sorted({j for j, _ in found}):
+            steps = jobs[job]["steps"]
+            last = max(i for j, i in found if j == job)
+            keep = [s for s in steps[last + 1:] if s.get("if") == "always()"
+                    and str(s.get("uses", "")).startswith("actions/upload-artifact@")
+                    and "suite-durations.json" in str(s.get("with", {}).get("path", ""))]
+            self.assertTrue(keep, f"{job}: no always() upload of the record after its last suite step")
+            names += [str(k["with"].get("name")) for k in keep]
+        self.assertEqual(len(names), len(set(names)), f"two uploads share an artefact name: {names}")
+        steps_of = {(j, i): jobs[j]["steps"][i] for j, i in found}
         with tempfile.TemporaryDirectory() as d, tempfile.TemporaryDirectory() as d2:
             root, ref = Path(d), Path(d2)
             _fixture(root)
             _fixture(ref)
             self.assertEqual(0, _gate(ref, "--boundary", "push", "--only", "full-suite").returncode)
             ran = 0
-            for _, i in found:
-                for line in steps[i]["run"].splitlines():
+            for key in found:
+                for line in steps_of[key]["run"].splitlines():
                     if "--boundary push --run-tests" not in line:
                         continue
                     suite = TOOLS if "tools/tests" in line else SKILL

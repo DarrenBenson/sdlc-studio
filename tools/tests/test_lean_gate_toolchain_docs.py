@@ -3,8 +3,8 @@ TSD names each CI job with the trigger it runs on.
 
 Every fact is read from the file it describes (LL0043), never typed here: the packages from
 requirements-dev.txt and package.json, the lint chain from package.json's `lint` script, the jobs
-and their triggers from .github/workflows/*.yml, and the Python floor from the versions the `ci`
-job installs. Each derived set first asserts a member known to be in it. Versions are read as
+and their triggers from .github/workflows/*.yml, and the Python floor from the versions the jobs a push
+runs install. Each derived set first asserts a member known to be in it. Versions are read as
 the workflow's text, never through YAML, which reads an unquoted 3.10 as the number 3.1.
 """
 # test-census-subject: sdlc-studio/tsd.md
@@ -213,11 +213,16 @@ class GateToolchainDocsTests(unittest.TestCase):
                     self.assertIsNone(counted.search(b), f"{doc.name} counts the lint checks: {b[:160]}")
 
     def test_the_python_floor_matches_ci(self) -> None:
-        """AC4. Mutant: the TRD stating a floor other than the oldest version the ci job installs."""
+        """AC4. Mutant: the TRD stating a floor other than the oldest version the push's ci jobs install."""
         text = _read(WORKFLOWS / "lint.yml")
-        ci = re.search(r"^  ci:\n(.*?)(?=^  \S)", text, re.M | re.S).group(1)
+        # The jobs a push runs, each block read as text: those with no job-level `if:`, so the
+        # scheduled lanes and their 3.10 stay out of it.
+        blocks = re.findall(r"^  ([\w-]+):\n(.*?)(?=^  \S|\Z)", text.split("\njobs:\n", 1)[1],
+                            re.M | re.S)
+        ci = "\n".join(body for name, body in blocks
+                       if not re.search(r"^    if:", body, re.M))
         versions = re.findall(r"python-version:\s*['\"]?(\d+\.\d+)", ci)
-        self.assertIn("3.12", versions, "the ci job's Python versions were not read")
+        self.assertIn("3.12", versions, "the push jobs' Python versions were not read")
         floor = min(versions, key=lambda v: tuple(int(x) for x in v.split(".")))
         rows = [r for r in _section(_read(TRD), "4. Technology Stack").splitlines()
                 if r.startswith("|") and re.search(r"\bPython\b", r)]

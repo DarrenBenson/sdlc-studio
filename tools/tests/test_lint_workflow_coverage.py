@@ -39,6 +39,18 @@ _JUSTIFIED = re.compile(r"^#\s+(?P<id>[A-Z]{2}\d{4}::AC\d+)\s+(?P<rest>.*)$")
 _SEPARATORS = {"&&", "||", ";", "|"}
 
 
+def _skill_job_name() -> str:
+    """The job that runs the skill suite under coverage, found by its command."""
+    jobs = yaml.safe_load(WORKFLOW.read_text(encoding="utf-8"))["jobs"]
+    found = [n for n, j in jobs.items()
+             if any("coverage run" in str(s.get("run", "")) for s in j.get("steps", []))]
+    assert len(found) == 1, f"expected one job running the suite under coverage: {found}"
+    return found[0]
+
+
+SKILL_JOB = _skill_job_name()
+
+
 def _job(name: str) -> dict:
     return yaml.safe_load(WORKFLOW.read_text(encoding="utf-8"))["jobs"][name]
 
@@ -247,10 +259,10 @@ class CorpusJobEnvironmentTests(unittest.TestCase):
         for req in reqs:
             self.assertRegex(req, r"^coverage(\[[^\]]*\])?>=7\.10(?!\d)",
                              f"the {CORPUS_JOB} job installs coverage without the >=7.10 floor")
-        # The reader is scoped, not lucky: the same reader over the ci job finds that job's own
+        # The reader is scoped, not lucky: the same reader over the skill suite's job finds that job's own
         # floored install, and a commented-out install reads as nothing.
-        self.assertTrue(any(COVERAGE_FLOOR.match(r) for r in _coverage_requirements(_job("ci"))),
-                        _coverage_requirements(_job("ci")))
+        self.assertTrue(any(COVERAGE_FLOOR.match(r) for r in _coverage_requirements(_job(SKILL_JOB))),
+                        _coverage_requirements(_job(SKILL_JOB)))
         self.assertEqual(_coverage_requirements(
             {"steps": [{"run": "# pip install 'coverage>=7.10'\npip install pyyaml pytest"}]}), [])
 
