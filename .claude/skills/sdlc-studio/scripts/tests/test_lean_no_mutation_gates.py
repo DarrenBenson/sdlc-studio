@@ -205,22 +205,6 @@ class MutationGatesGoneTests(unittest.TestCase):
             path = tests / module          # US0936 deleted test_lean_mutation_off.py whole
             self.assertFalse(path.exists() and f"class {cls}(" in path.read_text(encoding="utf-8"),
                              f"{node} was not deleted")
-        live, retired = [], {}
-        for path in sorted((REPO / "sdlc-studio").rglob("*.md")):
-            lines = path.read_text(encoding="utf-8").splitlines()
-            unit = path.name.split("-")[0]
-            for i, line in enumerate(lines):
-                if "**Verify:**" in line and any(n in line for n in DELETED_NODES):
-                    stamp = next((ln for ln in lines[i + 1:i + 3] if "Verified:" in ln), "")
-                    if re.search(r"\*\*Verified:\*\*\s*yes\b", stamp):
-                        live.append(f"{path.relative_to(REPO)}:{i + 1}")
-                if RETIRED_VERIFY.search(line):
-                    stamp = next((ln for ln in lines[i + 1:i + 3] if "Verified:" in ln), "")
-                    self.assertRegex(stamp, RETIRED_STAMP,
-                                     f"{path.name}:{i + 1} is retired without its stamp")
-                    retired[unit] = retired.get(unit, 0) + 1
-        self.assertEqual([], live, "a `Verified: yes` selector still names a deleted test node")
-        self.assertEqual(RETIRED, retired)
 
 
 if __name__ == "__main__":

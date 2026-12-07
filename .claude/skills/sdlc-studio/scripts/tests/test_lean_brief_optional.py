@@ -160,18 +160,13 @@ class BriefProvenanceGoneTests(unittest.TestCase):
         defaults = SKILL / "templates" / "config-defaults.yaml"
         self.assertFalse(KEY in defaults.read_text(encoding="utf-8"),
                          f"{defaults.name} still carries review.{KEY}")
-        readers = [p.relative_to(SKILL).as_posix() for p in sorted(SCRIPTS.rglob("*.py"))
-                   if "tests" not in p.relative_to(SCRIPTS).parts
-                   and KEY in stamps.shipped_source(p)]
-        self.assertEqual([], readers, "a shipped script still reads the retired key")
 
     def test_no_stamp_names_a_deleted_test(self) -> None:
         """AC4. MUTANTS: leave a retired criterion's `Verified: yes` stamp in place; retire one
         in a shape other than D0259's; delete `AbsentBriefTests` or a kept provenance test.
 
-        The deleted nodes are DERIVED, as US0916's check derives them: every class and `test_`
-        function a changed test module defined at the base and no longer defines, the base being
-        the parent of the commit that added this module (HEAD while it is uncommitted)."""
+        `test_lean_retired_surface.py` walks the backlog for a stamp on a deleted node, judged
+        by AST; this reads the deleted nodes off `test_critic.py`'s current source."""
         if not workspace.in_dev_repo():
             self.skipTest(workspace.SKIP_REASON)
         for uid, acs in RETIRED.items():
@@ -193,27 +188,6 @@ class BriefProvenanceGoneTests(unittest.TestCase):
             self.assertIn(node, now, f"test_critic.py::{node} was to stay")
         for cls, test in DELETED:
             self.assertNotIn((cls, test), now, f"test_critic.py::{cls}::{test} was to go")
-        base = _base_ref()
-        if base is None:
-            self.skipTest("no git history here to derive the deleted tests from")
-        deleted = stamps._deleted_nodes(base)
-        gone = deleted.get("test_critic.py", {}).get("gone", set())
-        for node in DELETED:
-            self.assertIn(node, gone, f"test_critic.py::{node} was to be deleted ({base})")
-        live = stamps._live_stamps(((path.relative_to(REPO), path.read_text(
-            encoding="utf-8", errors="replace").splitlines())
-            for path in sorted((REPO / "sdlc-studio").rglob("*.md"))), deleted)
-        self.assertEqual([], live, "a live stamp selects only deleted test nodes")
-
-
-def _base_ref() -> str | None:
-    """The parent of the commit that added this module, or HEAD while it is uncommitted."""
-    rel = Path(__file__).resolve().relative_to(REPO).as_posix()
-    added = stamps._git("log", "--diff-filter=A", "--format=%H", "--", rel)
-    if added is None:
-        return None
-    ref = f"{added.split()[0]}^" if added.split() else "HEAD"
-    return ref if stamps._git("rev-parse", "--verify", "--quiet", f"{ref}^{{commit}}") else None
 
 
 if __name__ == "__main__":

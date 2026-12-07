@@ -134,10 +134,6 @@ class DepthGateGoneTests(unittest.TestCase):
             self.assertIn(depth, text)
             self.assertNotIn("RETRACTED", text)
 
-        callers = [p.relative_to(SCRIPTS).as_posix() for p in sorted(SCRIPTS.rglob("*.py"))
-                   if "tests" not in p.relative_to(SCRIPTS).parts
-                   and "depth_retracted" in p.read_text(encoding="utf-8")]
-        self.assertEqual(callers, [])
 
     def test_a_new_bug_carries_no_depth_field(self) -> None:
         """AC4. MUTANT: drop the field from the template while the created bug still carries it

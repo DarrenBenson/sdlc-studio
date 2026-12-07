@@ -30,11 +30,9 @@ sys.path.insert(0, str(SCRIPTS))
 sys.path.insert(0, str(TESTS))
 import gitutil  # noqa: E402
 import loader  # noqa: E402
-from lib import sdlc_md  # noqa: E402
 # The stamp derivation US0916 built, reused so the retirement checks cannot disagree about what a
 # selector reaches.
-from test_lean_no_two_role import (REPO, _deleted_nodes, _git, _live_stamps,  # noqa: E402
-                                   _selects_only_deleted)
+from test_lean_no_two_role import _test_nodes  # noqa: E402
 
 MUTATION = SCRIPTS / "mutation.py"
 RETIRED = ("register", "retract", "retractions", "audit")
@@ -42,7 +40,7 @@ LIVE = {"run", "yield", "window", "prefilter"}
 
 #: The criteria AC6 names, which must each carry a US0936 retirement.
 AC6_UNITS = ("BG0245", "BG0614", "BG0651", "BG0747", "US0660", "US0661", "US0818", "US0822")
-#: The classes AC6 names, which the derivation must see deleted - proof it reads the right base.
+#: The classes AC6 names, each of which must be gone from its module's current source.
 AC6_CLASSES = {"test_mutation.py": (
     "LedgerTests", "RegisterTests", "StalenessHashTests", "LedgerSummaryVocabularyTests",
     "RegisterRunAttributionRefusalTests", "MeasuredAttributionTests", "RegisteredLineTests",
@@ -76,19 +74,6 @@ def _write(root: Path, rel: str, body: str) -> Path:
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(body, encoding="utf-8")
     return path
-
-
-def _base_ref() -> str | None:
-    """The parent of the commit that added this module, or HEAD while it is uncommitted."""
-    try:
-        rel = Path(__file__).resolve().relative_to(REPO).as_posix()
-    except ValueError:
-        return None
-    added = _git("log", "--diff-filter=A", "--format=%H", "--", rel)
-    if added is None:
-        return None
-    ref = f"{added.split()[0]}^" if added.split() else "HEAD"
-    return ref if _git("rev-parse", "--verify", "--quiet", f"{ref}^{{commit}}") else None
 
 
 def _project(root: Path) -> None:
@@ -275,14 +260,11 @@ class MutationLedgerRetiredTests(unittest.TestCase):
 
     def test_the_surface_names_no_retired_verb(self) -> None:
         """AC4. MUTANT: retire the verbs without rerunning `docgen.py surface`, so the derived
-        surface still lists all four and `--check` counts them as drift."""
+        surface still lists all four; `test_lean_retired_surface.py` runs `--check` once."""
         surface = (SCRIPTS.parent / "reference-scripts-surface.md").read_text(encoding="utf-8")
         self.assertIn("`mutation.py run`", surface, "the surface lost the verb that stays")
         for verb in RETIRED:
             self.assertNotIn(f"`mutation.py {verb}`", surface)
-        r = _run(SCRIPTS / "docgen.py", "surface", "--check", "--root", str(REPO))
-        self.assertEqual(0, r.returncode, r.stderr)
-        self.assertIn("docgen surface: 0 drift item(s)", r.stdout)
 
     def test_the_coverage_ruling_floor_survives_the_retract_verb(self) -> None:
         """AC5. MUTANT: delete `retract` and `_RETRACT_REASON_MIN` while `add_coverage_ruling`
@@ -321,40 +303,12 @@ class MutationLedgerRetiredTests(unittest.TestCase):
         """AC6. MUTANTS: leave one retired criterion's `Verified: yes` stamp (as a node id or a
         `-k` naming a deleted method); retire one without its `Verified:` stamp; keep a deleted
         class in `test_mutation.py`."""
-        base = _base_ref()
-        if base is None:
-            self.skipTest("no git history here to derive the deleted tests from")
-        deleted = _deleted_nodes(base)
         for module, classes in AC6_CLASSES.items():
-            gone = deleted.get(module, {}).get("gone", set())
+            now = _test_nodes((TESTS / module).read_text(encoding="utf-8"))
             for cls in classes:
-                self.assertIn((cls, ""), gone, f"{module}::{cls} was to be deleted ({base})")
+                self.assertNotIn((cls, ""), now, f"{module}::{cls} was to be deleted")
         self.assertFalse((TESTS / "test_lean_mutation_off.py").exists(),
                          "test_lean_mutation_off.py was to be emptied and deleted")
-        artefacts = REPO / "sdlc-studio"
-        if not artefacts.is_dir():
-            self.skipTest("no sdlc-studio/ artefacts in this checkout")
-        sources = [(path.relative_to(REPO), path.read_text(encoding="utf-8",
-                                                          errors="replace").splitlines())
-                   for path in sorted(artefacts.rglob("*.md"))]
-        self.assertEqual([], _live_stamps(sources, deleted),
-                         "a `Verified: yes` selector still names a deleted test node")
-        retired: set[str] = set()
-        for label, lines in sources:
-            for i, line in enumerate(lines):
-                if RETIRED_VERIFY.search(line):
-                    stamp = next((ln for ln in lines[i + 1:i + 3] if "Verified:" in ln), "")
-                    self.assertRegex(stamp, RETIRED_STAMP, f"{label}:{i + 1} has no stamp")
-                    retired.add(Path(label).name.split("-")[0])
-        self.assertLessEqual(set(AC6_UNITS), retired, "a criterion AC6 names is not retired")
-        # BG0245's selectors carry no `Verified:` stamp at all, so the stamp check cannot see them;
-        # an executable selector that reaches only deleted nodes is refused whatever its stamp.
-        selecting = [f"{label}:{i + 1}" for label, lines in sources
-                     for i, line in enumerate(lines)
-                     if (m := sdlc_md.VERIFY_RE.match(line))
-                     and not m.group(2).lower().startswith("manual")
-                     and _selects_only_deleted(m.group(2), deleted)]
-        self.assertEqual([], selecting, "an executable selector reaches only deleted nodes")
 
 
 if __name__ == "__main__":

@@ -31,14 +31,12 @@ from gitutil import git  # noqa: E402
 from lib import sdlc_md  # noqa: E402
 # The stamp derivation US0916 built, reused rather than copied: the same deleted-node reading
 # and the same `-k` matching, so the two retirement checks cannot disagree about a selector.
-from test_lean_no_two_role import (REPO, _git, _live_stamps, _string_reads,  # noqa: E402
-                                   _test_nodes)
+from test_lean_no_two_role import REPO, _string_reads, _test_nodes  # noqa: E402
 
 #: The repair lane's functions, which AC3 names.
 DELETED = ("is_repair_unit", "mutation_evidence_lane", "_ledger_contradiction",
            "repair_mutation_gate", "_file_surviving_mutants")
-#: The test classes AC4 names. The full deleted set is DERIVED (`_deleted_nodes`); these only prove
-#: the derivation is looking at the right base, since each must appear in it.
+#: The test classes AC4 names, each of which must be gone from its module's current source.
 AC4_NAMED = {"test_transition.py": ("SurvivorGateTests", "RepairMutationGateTests",
                                     "RepairScopeTests", "MutationEvidenceLaneCLITests",
                                     "NoSurfaceExemptionCLITests", "MeasuredEvidenceCLITests",
@@ -95,37 +93,6 @@ def _repair_workspace(d: str, mode: str, bugs: dict[str, str]) -> Path:
 def _status(path: Path) -> str:
     m = re.search(r"^> \*\*Status:\*\* (.+)$", path.read_text(encoding="utf-8"), re.M)
     return m.group(1).strip() if m else ""
-
-
-def _base_ref() -> str | None:
-    """The parent of the commit that added this module, or HEAD while it is uncommitted."""
-    try:
-        rel = Path(__file__).resolve().relative_to(REPO).as_posix()
-    except ValueError:
-        return None
-    added = _git("log", "--diff-filter=A", "--format=%H", "--", rel)
-    if added is None:
-        return None
-    ref = f"{added.split()[0]}^" if added.split() else "HEAD"
-    return ref if _git("rev-parse", "--verify", "--quiet", f"{ref}^{{commit}}") else None
-
-
-def _deleted_nodes(base: str) -> dict[str, dict[str, set]]:
-    """Per test module changed since `base` in either test tree: the nodes it defined there and
-    no longer defines (`gone`), and the nodes it defines now (`now`)."""
-    out: dict[str, dict[str, set]] = {}
-    for name in (_git("diff", "--name-only", base, "--", *TEST_DIRS) or "").split():
-        if not (Path(name).name.startswith("test_") and name.endswith(".py")):
-            continue
-        old = _git("show", f"{base}:{name}")
-        if old is None:
-            continue
-        path = REPO / name
-        now = _test_nodes(path.read_text(encoding="utf-8")) if path.exists() else set()
-        gone = _test_nodes(old) - now
-        if gone:
-            out[Path(name).name] = {"gone": gone, "now": now}
-    return out
 
 
 def _rule_21(text: str) -> str:
@@ -240,36 +207,13 @@ class RepairMutationGateGoneTests(unittest.TestCase):
         """AC4. MUTANTS: leave a retired criterion's `Verified: yes` stamp in place, as a node id or
         as a `-k` selector naming a deleted method; keep a deleted class in its module.
 
-        The deleted nodes are DERIVED: every class and `test_` function a changed test module (in
-        the skill's tests or `tools/tests`) defined at the base and no longer defines, the base
-        being the parent of the commit that added this module (HEAD while it is uncommitted)."""
-        base = _base_ref()
-        if base is None:
-            self.skipTest("no git history here to derive the deleted tests from")
-        deleted = _deleted_nodes(base)
+        `test_lean_retired_surface.py` walks the backlog for a stamp on a deleted node, judged by AST;
+        this reads each class AC4 names off its module's current source."""
         for module, classes in AC4_NAMED.items():
-            gone = deleted.get(module, {}).get("gone", set())
+            path = TESTS / module           # a module the story emptied is gone whole
+            now = _test_nodes(path.read_text(encoding="utf-8")) if path.exists() else set()
             for cls in classes:
-                self.assertIn((cls, ""), gone, f"{module}::{cls} was to be deleted ({base})")
-        tr = ".claude/skills/sdlc-studio/scripts/tests/test_transition.py"
-        controls = {
-            "node-id": ([f"- **Verify:** pytest {tr}::SurvivorFilerTests",
-                         "- **Verified:** yes (2026-08-20)"], ["node-id:1"]),
-            "k": ([f"- **Verify:** pytest {tr} -k an_explicit_return_none_is_a_none_path",
-                   "- **Verified:** yes (2026-08-20)"], ["k:1"]),
-            "retired": ([f"- **Verify:** pytest {tr}::SurvivorFilerTests",
-                         "- **Verified:** manual (2026-09-25) - retired, superseded by US0935"],
-                        []),
-        }
-        for label, (lines, want) in controls.items():
-            self.assertEqual(_live_stamps([(label, lines)], deleted), want, label)
-        artefacts = REPO / "sdlc-studio"
-        if not artefacts.is_dir():
-            self.skipTest("no sdlc-studio/ artefacts in this checkout")
-        live = _live_stamps(((path.relative_to(REPO), path.read_text(
-            encoding="utf-8", errors="replace").splitlines())
-            for path in sorted(artefacts.rglob("*.md"))), deleted)
-        self.assertEqual(live, [], "a live stamp selects only deleted test nodes")
+                self.assertNotIn((cls, ""), now, f"{module}::{cls} was to be deleted")
 
 
 if __name__ == "__main__":

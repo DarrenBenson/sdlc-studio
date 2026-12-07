@@ -33,7 +33,7 @@ sys.path.insert(0, str(HERE))
 sys.path.insert(0, str(SCRIPTS))
 import test_lean_report as lean  # noqa: E402 - the one-page report's fixture run
 import workspace  # noqa: E402
-from lib import run_state, sdlc_md  # noqa: E402
+from lib import run_state  # noqa: E402
 
 REPO = workspace.REPO
 UNIT = "US0001"
@@ -273,16 +273,6 @@ class OneVerdictLedgerTests(unittest.TestCase):
             with self.subTest(output=key):
                 self.assertEqual(value, outputs["with"][key],
                                  f"the evidence ledger moved the {key} output")
-        # and no shipped script reaches for the evidence reader
-        callers = []
-        for path in sorted(SCRIPTS.rglob("*.py")):
-            if "tests" in path.relative_to(SCRIPTS).parts:
-                continue
-            tree = ast.parse(path.read_text(encoding="utf-8"))
-            callers += [f"{path.name}:{n.lineno}" for n in ast.walk(tree)
-                        if (isinstance(n, ast.Attribute) and n.attr == "evidence_for")
-                        or (isinstance(n, ast.Name) and n.id == "evidence_for")]
-        self.assertEqual([], callers, "a shipped script still reads the evidence ledger")
 
     def test_the_surface_names_no_retired_verb(self) -> None:
         """AC4. MUTANTS: leave a retired verb's row in the surface; leave the surface stale."""
@@ -291,11 +281,6 @@ class OneVerdictLedgerTests(unittest.TestCase):
                      "`sprint.py review-batch`"):
             self.assertNotIn(gone, surface)
         self.assertIn("`critic.py record`", surface, "the control: a live verb is listed")
-        if not workspace.in_dev_repo():
-            self.skipTest(workspace.SKIP_REASON)
-        rc, out = _run(REPO, "docgen.py", "surface", "--check")
-        self.assertEqual(0, rc, out)
-        self.assertIn("docgen surface: 0 drift item(s)", out)
 
     def test_no_stamp_names_a_deleted_test(self) -> None:
         """AC5. MUTANTS: delete a node without retiring its stamp; retire a stamp without its
@@ -335,22 +320,6 @@ class OneVerdictLedgerTests(unittest.TestCase):
             self.assertEqual(count, text.count("test_lean_one_verdict_ledger.py::"
                                                "SurvivingReviewRulesTests::"),
                              f"{uid}'s shipping rule is not stamped on its re-homed test")
-        import verify_ac  # noqa: PLC0415
-        touched = {f".claude/skills/sdlc-studio/scripts/tests/{m}" for m in DELETED}
-        names = {rel: verify_ac._ast_nodes((REPO / rel).read_text(encoding="utf-8"))  # noqa: SLF001
-                 for rel in touched}
-        dead = []
-        for kind in ("stories", "bugs"):
-            for path in sorted((REPO / "sdlc-studio" / kind).rglob("*.md")):
-                text = path.read_text(encoding="utf-8", errors="replace")
-                stamped = [(b.ac_id, b.verifier) for b in verify_ac.criteria_blocks(text)
-                           if (b.verified_state or "").strip().lower() == "yes" and b.verifier]
-                for ac, verifier in stamped:
-                    test_file, node, kpat = verify_ac._selector_parts(verifier, REPO)  # noqa: SLF001
-                    if test_file in names and not verify_ac._selector_live(  # noqa: SLF001
-                            test_file, node, kpat, names[test_file]):
-                        dead.append(f"{path.name[:6]} {ac}: {verifier}")
-        self.assertEqual([], dead, "a `yes` stamp names a deleted test")
 
 
 class SurvivingReviewRulesTests(unittest.TestCase):

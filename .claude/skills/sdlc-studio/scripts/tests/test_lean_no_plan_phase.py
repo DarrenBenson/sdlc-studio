@@ -253,31 +253,6 @@ class PlanPhaseGoneTests(unittest.TestCase):
                      in line and "*Verified:* manual (" in line
                      and line.endswith(") - retired, superseded by US0915")]
         self.assertEqual(CHECKLIST_RETIRED["BG0510"], len(checklist), "BG0510 is not retired")
-        # Every stamped selector naming a touched module still selects something in this tree,
-        # judged by AST the way the stamps-staged commit lane judges the index.
-        touched = {f".claude/skills/sdlc-studio/scripts/tests/{m}" for m in DELETED}
-        names = {rel: verify_ac._ast_nodes((REPO / rel).read_text(encoding="utf-8"))  # noqa: SLF001
-                 for rel in touched}
-        dead, overclaim = [], []
-        for kind in ("stories", "bugs"):
-            for path in sorted((REPO / "sdlc-studio" / kind).rglob("*.md")):
-                text = path.read_text(encoding="utf-8", errors="replace")
-                blocks = [b for b in verify_ac.criteria_blocks(text)
-                          if (b.verified_state or "").strip().lower() == "yes"]
-                overclaim += [f"{path.name[:6]} {ac}" for ac in _overclaims(text)]
-                stamped = [(b.ac_id, b.verifier) for b in blocks if b.verifier]
-                # the checklist shape criteria_blocks does not read: `- [x] ... *Verify:* ...`
-                stamped += [("checklist", line.split("*Verify:* ", 1)[1].split(" *Verified:*")[0])
-                            for line in text.splitlines()
-                            if line.startswith("- [x]") and "*Verify:* " in line]
-                for ac, verifier in stamped:
-                    test_file, node, kpat = verify_ac._selector_parts(verifier, REPO)  # noqa: SLF001
-                    if test_file in names and not verify_ac._selector_live(  # noqa: SLF001
-                            test_file, node, kpat, names[test_file]):
-                        dead.append(f"{path.name[:6]} {ac}: {verifier}")
-        self.assertEqual([], dead, "a stamped criterion names a deleted test")
-        self.assertEqual([], overclaim, "a `yes` stamp names `--phase plan-review`, which now "
-                                        "exits 2: narrow the criterion to its surviving surfaces")
         # BG0769. The guard's two sides, on real criteria: US0915's own AC1 asserts the refusal,
         # so stamped `yes` (as Done writes it) it passes; BG0672 AC1 with its removed clause
         # restored claims the retired flag still runs, so it is still flagged.

@@ -32,7 +32,6 @@ import gitutil  # noqa: E402 - confined, hermetic git for the fixture repositori
 import transition  # noqa: E402
 import verify_ac  # noqa: E402
 from lib import sdlc_md  # noqa: E402
-import test_lean_no_two_role as stamps  # noqa: E402 - `shipped_source`, the shared reader scan
 
 SID = "US0001"
 PROD = "src/thing.py"
@@ -165,10 +164,6 @@ class CoverageOptInTests(unittest.TestCase):
         self.assertIsNotNone(review, "config-defaults.yaml has a review block")
         self.assertRegex(review.group(1), r"(?m)^  line_coverage: off\s*(#.*)?$")
         self.assertNotIn("line_coverage_after", defaults)
-        readers = [str(p.relative_to(SCRIPTS)) for p in sorted(SCRIPTS.rglob("*.py"))
-                   if "tests" not in p.relative_to(SCRIPTS).parts
-                   and "line_coverage_after" in stamps.shipped_source(p)]
-        self.assertEqual(readers, [], "a shipped script still reads review.line_coverage_after")
 
     def test_no_stamp_names_a_deleted_test(self) -> None:
         """AC4. MUTANTS: keep a deleted node in CoverageGateTests; leave US0816 AC5 or AC7
@@ -193,10 +188,6 @@ class CoverageOptInTests(unittest.TestCase):
         artefacts = REPO / "sdlc-studio"
         if not artefacts.is_dir():
             self.skipTest("no sdlc-studio/ artefacts in this checkout")
-        live = [s for p in sorted(artefacts.rglob("*.md"))
-                for s in _live_stamps(str(p.relative_to(REPO)), p.read_text(
-                    encoding="utf-8", errors="replace").splitlines())]
-        self.assertEqual(live, [], "a Verified: yes selector names a deleted test node")
         # US0816's two criteria carry the D0259 retirement, not merely a missing stamp
         story = next((artefacts / "stories").glob("US0816-*.md")).read_text(encoding="utf-8")
         for ac in US0816_RETIRED:

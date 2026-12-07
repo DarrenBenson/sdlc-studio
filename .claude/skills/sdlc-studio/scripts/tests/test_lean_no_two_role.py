@@ -17,7 +17,6 @@ import ast
 import contextlib
 import io
 import re
-import subprocess
 import sys
 import tempfile
 import unittest
@@ -36,24 +35,16 @@ from lib import sdlc_md  # noqa: E402
 
 TESTS = Path(__file__).resolve().parent
 sys.path.insert(0, str(TESTS))
-import gitutil  # noqa: E402 - confined, hermetic git for the derived-deletion check
 
 SID = "US0002"
 #: The two per-unit halves the deletion retires, spelled as the old lane printed them.
 RETIRED_HALVES = ("adversarial-pass evidence", "reviewer-of-record sign-off")
 
-#: The deleted classes AC5 names. The full deleted set is DERIVED (`_deleted_nodes`); these only
-#: prove the derivation is looking at the right base, since each must appear in it.
+#: The deleted classes AC5 names, each of which must be gone from its module's current source.
 AC5_NAMED = {"test_conformance.py": ("TwoRoleCutoffOnUlidIdsTests", "CritiquedHalvesTests",
                                      "TwoRoleCritiquedTests"),
              "test_transition.py": ("TheVerbEnforcesTheBarItWritesTests",)}
 
-#: The selector US0298 AC1 was stamped on until this story retired it: a `-k` selector naming a
-#: method this story deleted, which a hand-listed class check let through.
-US0298_AC1 = ("pytest .claude/skills/sdlc-studio/scripts/tests/test_sprint.py -k "
-              "test_plan_names_the_reachable_end_state_under_the_two_role_gate")
-
-_K_OPERATORS = {"and", "or", "not"}
 
 
 def _project(root: Path, status: str = "Review") -> Path:
@@ -127,34 +118,6 @@ def shipped_source(path: Path) -> str:
     return b"".join(lines).decode("utf-8")
 
 
-def _git(*args: str) -> str | None:
-    """`git <args>` in this repository: its stdout, or None when git cannot answer.
-
-    Routed through `tests/gitutil` (confined, hermetic git), not a bare `subprocess.run` -
-    the same fix BG0764 made for `test_lean_settle_fingerprint.py`'s fixture helper.
-    """
-    try:
-        proc = gitutil.git(list(args), REPO, check=False, timeout=60, text=True)
-    except (OSError, subprocess.SubprocessError):
-        return None
-    return proc.stdout if proc.returncode == 0 else None
-
-
-def _base_ref() -> str | None:
-    """The tree this story's deletions are judged against: the parent of the commit that added
-    this module, or HEAD while the module is uncommitted. None when history cannot say (no git,
-    or a shallow clone without that parent)."""
-    try:
-        rel = Path(__file__).resolve().relative_to(REPO).as_posix()
-    except ValueError:
-        return None
-    added = _git("log", "--diff-filter=A", "--format=%H", "--", rel)
-    if added is None:
-        return None
-    ref = f"{added.split()[0]}^" if added.split() else "HEAD"
-    return ref if _git("rev-parse", "--verify", "--quiet", f"{ref}^{{commit}}") else None
-
-
 def _test_nodes(source: str) -> set[tuple[str, str]]:
     """Every class, as (class, ""), and every `test_` function, as (class or "", name)."""
     out: set[tuple[str, str]] = set()
@@ -168,83 +131,6 @@ def _test_nodes(source: str) -> set[tuple[str, str]]:
               and node.name.startswith("test_")):
             out.add(("", node.name))
     return out
-
-
-def _deleted_nodes(base: str) -> dict[str, dict[str, set]]:
-    """Per test module the working tree changed since `base`: the nodes it defined there and no
-    longer defines (`gone`), and the nodes it defines now (`now`). Derived, never listed."""
-    rel = (SCRIPTS / "tests").relative_to(REPO).as_posix()
-    out: dict[str, dict[str, set]] = {}
-    for name in (_git("diff", "--name-only", base, "--", rel) or "").split():
-        if not (Path(name).name.startswith("test_") and name.endswith(".py")):
-            continue
-        old = _git("show", f"{base}:{name}")
-        if old is None:
-            continue                    # added since the base: nothing of it was deleted
-        path = REPO / name
-        now = _test_nodes(path.read_text(encoding="utf-8")) if path.exists() else set()
-        gone = _test_nodes(old) - now
-        if gone:
-            out[Path(name).name] = {"gone": gone, "now": now}
-    return out
-
-
-def _k_keywords(expr: str) -> list[str]:
-    """The keywords a `-k` expression selects on, less its operators and any negated word."""
-    words, out = re.findall(r"\w+", expr), []
-    for i, word in enumerate(words):
-        if word.lower() in _K_OPERATORS or (i and words[i - 1].lower() == "not"):
-            continue
-        out.append(word.lower())
-    return out
-
-
-def _selects_only_deleted(verify: str, deleted: dict[str, dict[str, set]]) -> bool:
-    """Does a `Verify:` value select a deleted node of a changed module, and nothing there that
-    survives? A node id (`module.py::Class[::test]`) selects that node. `-k EXPR` selects each
-    node whose `Class::test` name holds one of its keywords, case-insensitively, as pytest
-    matches; reading `and` as `or` over-selects, so a compound `-k` can only be under-reported."""
-    hits = list(re.finditer(r"(test_\w+\.py)((?:::\w+)*)", verify))
-    for i, m in enumerate(hits):
-        mod = deleted.get(m.group(1))
-        if not mod:
-            continue
-        parts = [p for p in m.group(2).split("::") if p]
-        if parts:
-            keys = ({(parts[0], parts[1])} if len(parts) > 1
-                    else {(parts[0], ""), ("", parts[0])})
-            if keys & mod["gone"] and not keys & mod["now"]:
-                return True
-            continue
-        tail = verify[m.end():hits[i + 1].start() if i + 1 < len(hits) else len(verify)]
-        km = re.search(r"\s-k\s+(?:\"([^\"]*)\"|'([^']*)'|(\S+))", tail)
-        if not km:
-            continue
-        kws = _k_keywords(next(g for g in km.groups() if g is not None))
-
-        def picked(nodes: set) -> bool:
-            return any(k in f"{c}::{f}".lower() for c, f in nodes for k in kws)
-        if kws and picked(mod["gone"]) and not picked(mod["now"]):
-            return True
-    return False
-
-
-def _live_stamps(sources, deleted: dict[str, dict[str, set]]) -> list[str]:
-    """`label:line` for each `Verified: yes` criterion whose selector reaches only deleted nodes.
-    `sources` yields (label, lines)."""
-    live: list[str] = []
-    for label, lines in sources:
-        for i, line in enumerate(lines):
-            vm = sdlc_md.VERIFY_RE.match(line)
-            if not vm or not _selects_only_deleted(vm.group(2), deleted):
-                continue
-            for nxt in lines[i + 1:i + 4]:
-                if sdlc_md.VERIFY_RE.match(nxt):
-                    break
-                m = sdlc_md.VERIFIED_RE.match(nxt)
-                if m and m.group(2).lower() == "yes":
-                    live.append(f"{label}:{i + 1}")
-    return live
 
 
 class TwoRoleGoneTests(unittest.TestCase):
@@ -355,42 +241,12 @@ class TwoRoleGoneTests(unittest.TestCase):
         or a `-k` selector naming a deleted method, the shape US0298 AC1-AC3 carried past the
         hand-listed version of this check; keep a deleted class in its module.
 
-        The deleted nodes are DERIVED: every class and `test_` function a changed test module
-        defined at the base and no longer defines, the base being the parent of the commit
-        that added this module (HEAD while it is uncommitted)."""
-        base = _base_ref()
-        if base is None:
-            self.skipTest("no git history here to derive the deleted tests from")
-        deleted = _deleted_nodes(base)
+        `test_lean_retired_surface.py` walks the backlog for a stamp on a deleted node, judged by AST;
+        this reads each class AC5 names off its module's current source."""
         for module, classes in AC5_NAMED.items():
-            gone = deleted.get(module, {}).get("gone", set())
+            now = _test_nodes((SCRIPTS / "tests" / module).read_text(encoding="utf-8"))
             for cls in classes:
-                self.assertIn((cls, ""), gone, f"{module}::{cls} was to be deleted ({base})")
-        # The shape the hand-listed check let through is caught, and a live selector is not.
-        sprint_tests = ".claude/skills/sdlc-studio/scripts/tests/test_sprint.py"
-        controls = {
-            "us0298-k": ([f"- **Verify:** {US0298_AC1}", "- **Verified:** yes (2026-07-22)"],
-                         ["us0298-k:1"]),
-            "node-id": ([f"- **Verify:** pytest {sprint_tests}::ReachableEndStateTests",
-                         "- **Verified:** yes (2026-07-22)"], ["node-id:1"]),
-            "retired": ([f"- **Verify:** {US0298_AC1}",
-                         "- **Verified:** manual (2026-09-25) - retired, superseded by US0916"],
-                        []),
-            "survives": ([f"- **Verify:** pytest {sprint_tests} -k "
-                          "test_done_fixed_and_rung_end_units_do_not_hold_the_close",
-                          "- **Verified:** yes (2026-09-25)"], []),
-            "partly": ([f"- **Verify:** pytest {sprint_tests} -k rung_end_units_do_not_hold",
-                        "- **Verified:** yes (2026-09-25)"], []),
-        }
-        for label, (lines, want) in controls.items():
-            self.assertEqual(_live_stamps([(label, lines)], deleted), want, label)
-        artefacts = REPO / "sdlc-studio"
-        if not artefacts.is_dir():
-            self.skipTest("no sdlc-studio/ artefacts in this checkout")
-        live = _live_stamps(((path.relative_to(REPO), path.read_text(
-            encoding="utf-8", errors="replace").splitlines())
-            for path in sorted(artefacts.rglob("*.md"))), deleted)
-        self.assertEqual(live, [], "a live stamp selects only deleted test nodes")
+                self.assertNotIn((cls, ""), now, f"{module}::{cls} was to be deleted")
 
 
 if __name__ == "__main__":

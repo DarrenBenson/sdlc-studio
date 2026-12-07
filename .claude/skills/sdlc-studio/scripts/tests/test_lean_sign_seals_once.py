@@ -311,56 +311,24 @@ class SignSealsOnceTests(unittest.TestCase):
     @unittest.skipUnless(workspace.in_dev_repo(), workspace.SKIP_REASON)
     def test_the_surface_names_no_retired_verb(self) -> None:
         """AC4. MUTANT: retire the verb without rerunning `docgen.py surface`, so the table still
-        lists it and `--check` reports drift."""
+        lists it; `test_lean_retired_surface.py` runs `--check` once."""
         text = (SKILL / "reference-scripts-surface.md").read_text(encoding="utf-8")
         self.assertTrue("`sprint.py sign`" in text, "the surface lost a live verb")
         for script in ("sprint.py", "autosprint.py"):
             self.assertFalse(f"`{script} preflight`" in text,
                              f"the surface lists {script} preflight")
-        r = _run("docgen.py", "surface", "--check", root=REPO)
-        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
-        self.assertIn("docgen surface: 0 drift item(s)", r.stdout)
 
     @unittest.skipUnless(workspace.in_dev_repo(), workspace.SKIP_REASON)
     def test_no_stamp_names_a_deleted_test(self) -> None:
         """AC5. MUTANTS: leave a retired criterion's `Verified: yes` stamp in place; keep a
         deleted class in its module.
 
-        The deleted nodes are DERIVED, as US0916's check derives them: every class and `test_`
-        function a changed test module defined at the base and no longer defines, the base
-        being the parent of the commit that added this module (HEAD while it is uncommitted)."""
-        base = _base_ref()
-        if base is None:
-            self.skipTest("no git history here to derive the deleted tests from")
-        deleted = stamps._deleted_nodes(base)
+        `test_lean_retired_surface.py` walks the backlog for a stamp on a deleted node, judged by AST;
+        this reads each class AC5 names off its module's current source."""
         for module, nodes in AC5_DELETED.items():
-            gone = deleted.get(module, {}).get("gone", set())
+            now = stamps._test_nodes((HERE / module).read_text(encoding="utf-8"))
             for node in nodes:
-                self.assertIn(node, gone, f"{module}::{node} was to be deleted ({base})")
-        tests = ".claude/skills/sdlc-studio/scripts/tests/test_sprint.py"
-        controls = {
-            "live": ([f"- **Verify:** pytest {tests}::OnePreflightCountReadByBothRenderersTests",
-                      "- **Verified:** yes (2026-08-18)"], ["live:1"]),
-            "retired": ([f"- **Verify:** pytest {tests}::OnePreflightCountReadByBothRenderersTests",
-                         "- **Verified:** manual (2026-09-25) - retired, superseded by US0917"],
-                        []),
-        }
-        for label, (lines, want) in controls.items():
-            self.assertEqual(stamps._live_stamps([(label, lines)], deleted), want, label)
-        live = stamps._live_stamps(((path.relative_to(REPO), path.read_text(
-            encoding="utf-8", errors="replace").splitlines())
-            for path in sorted((REPO / "sdlc-studio").rglob("*.md"))), deleted)
-        self.assertEqual(live, [], "a live stamp selects only deleted test nodes")
-
-
-def _base_ref() -> str | None:
-    """The parent of the commit that added this module, or HEAD while it is uncommitted."""
-    rel = Path(__file__).resolve().relative_to(REPO).as_posix()
-    added = stamps._git("log", "--diff-filter=A", "--format=%H", "--", rel)
-    if added is None:
-        return None
-    ref = f"{added.split()[0]}^" if added.split() else "HEAD"
-    return ref if stamps._git("rev-parse", "--verify", "--quiet", f"{ref}^{{commit}}") else None
+                self.assertNotIn(node, now, f"{module}::{node} was to be deleted")
 
 
 if __name__ == "__main__":

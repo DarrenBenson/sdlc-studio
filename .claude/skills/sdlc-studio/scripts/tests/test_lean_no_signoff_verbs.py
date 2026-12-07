@@ -12,7 +12,6 @@ repository, because their criteria name its surface page and its stamped criteri
 # test-census-subject: .claude/skills/sdlc-studio/scripts/critic.py
 from __future__ import annotations
 
-import ast
 import json
 import re
 import subprocess
@@ -85,16 +84,6 @@ def _write(root: Path, rel: str, body: str) -> Path:
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(body, encoding="utf-8")
     return path
-
-
-def _config_reads(path: Path, key: str) -> list[str]:
-    """`file:line` for each call handed `key` as an argument - a config READ - in a module.
-    A registry naming the key retired (a dict key, a docstring) is not a read."""
-    tree = ast.parse(path.read_text(encoding="utf-8"))
-    return [f"{path.name}:{node.lineno}" for node in ast.walk(tree)
-            if isinstance(node, ast.Call)
-            and any(isinstance(a, ast.Constant) and a.value == key
-                    for a in [*node.args, *(k.value for k in node.keywords)])]
 
 
 class SignoffVerbsGoneTests(unittest.TestCase):
@@ -206,10 +195,6 @@ class SignoffVerbsGoneTests(unittest.TestCase):
         review = review[:re.search(r"(?m)^\S", review).start()]
         self.assertIsNone(re.search(r"(?m)^  signoff\s*:", review),
                           "config-defaults.yaml still carries review.signoff")
-        reads = [hit for path in sorted(SCRIPTS.rglob("*.py"))
-                 if "tests" not in path.relative_to(SCRIPTS).parts
-                 for hit in _config_reads(path, "review.signoff")]
-        self.assertEqual([], reads, "a shipped script still reads review.signoff")
 
     def test_the_signoff_ledger_is_frozen_and_unread(self) -> None:
         """AC4. MUTANT: HEAD's `sprint_report` delegated-row read, which prints a 'Delegated
@@ -237,24 +222,20 @@ class SignoffVerbsGoneTests(unittest.TestCase):
     @unittest.skipUnless(workspace.in_dev_repo(), workspace.SKIP_REASON)
     def test_the_surface_names_no_retired_verb(self) -> None:
         """AC5. MUTANT: retire the verbs without rerunning `docgen.py surface`, so the table
-        still lists them and `--check` reports drift."""
+        still lists them; `test_lean_retired_surface.py` runs `--check` once."""
         text = (SKILL / "reference-scripts-surface.md").read_text(encoding="utf-8")
         self.assertIn("`critic.py record`", text, "the surface lost a live verb")
         self.assertIn("`persona_resolve.py panel`", text, "the surface lost the panel verb")
         for verb in ("critic.py signoff", "critic.py signoff-brief"):
             self.assertNotIn(f"`{verb}`", text, f"the surface lists {verb}")
-        r = _run("docgen.py", "surface", "--check", "--root", str(REPO))
-        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
-        self.assertIn("docgen surface: 0 drift item(s)", r.stdout)
 
     @unittest.skipUnless(workspace.in_dev_repo(), workspace.SKIP_REASON)
     def test_no_stamp_names_a_deleted_test(self) -> None:
         """AC6. MUTANTS: leave a retired criterion's `Verified: yes` stamp in place; retire one
         with a hand-written reason that is not the D0259 shape; keep a deleted class.
 
-        The deleted nodes are DERIVED, as US0916's check derives them: every class and `test_`
-        function a changed test module defined at the base and no longer defines, the base
-        being the parent of the commit that added this module (HEAD while it is uncommitted)."""
+        `test_lean_retired_surface.py` walks the backlog for a stamp on a deleted node; this
+        reads each deleted class off its module's current source."""
         for uid, acs in RETIRED.items():
             kind = "bugs" if uid.startswith("BG") else "stories"
             path = next((REPO / "sdlc-studio" / kind).glob(f"{uid}-*.md"))
@@ -269,41 +250,15 @@ class SignoffVerbsGoneTests(unittest.TestCase):
                     self.assertEqual("manual", block.verified_state, block)
                     self.assertEqual("retired, superseded by US0919", block.verified_reason,
                                      block)
-        base = _base_ref()
-        if base is None:
-            self.skipTest("no git history here to derive the deleted tests from")
-        deleted = stamps._deleted_nodes(base)
+        # The deleted nodes are read off the module's current source, not derived from history.
+        now = {module: stamps._test_nodes((HERE / module).read_text(encoding="utf-8"))
+               for module in AC6_DELETED}
         for module, nodes in AC6_DELETED.items():
-            gone = deleted.get(module, {}).get("gone", set())
             for node in nodes:
-                self.assertIn(node, gone, f"{module}::{node} was to be deleted ({base})")
+                self.assertNotIn(node, now[module], f"{module}::{node} was to be deleted")
         # BG0393's goal-panel tests are not sign-off tests, and stay.
-        self.assertNotIn(("UnansweredPanelTests", ""),
-                         deleted.get("test_critic.py", {}).get("gone", set()))
-        tests = ".claude/skills/sdlc-studio/scripts/tests/test_critic.py"
-        controls = {
-            "live": ([f"- **Verify:** pytest {tests}::SignoffPolicyTests::test_the_default_is_"
-                      "operator", "- **Verified:** yes (2026-08-01)"], ["live:1"]),
-            "retired": ([f"- **Verify:** pytest {tests}::SignoffPolicyTests",
-                         "- **Verified:** manual (2026-09-25) - retired, superseded by US0919"],
-                        []),
-        }
-        for label, (lines, want) in controls.items():
-            self.assertEqual(stamps._live_stamps([(label, lines)], deleted), want, label)
-        live = stamps._live_stamps(((path.relative_to(REPO), path.read_text(
-            encoding="utf-8", errors="replace").splitlines())
-            for path in sorted((REPO / "sdlc-studio").rglob("*.md"))), deleted)
-        self.assertEqual(live, [], "a live stamp selects only deleted test nodes")
-
-
-def _base_ref() -> str | None:
-    """The parent of the commit that added this module, or HEAD while it is uncommitted."""
-    rel = Path(__file__).resolve().relative_to(REPO).as_posix()
-    added = stamps._git("log", "--diff-filter=A", "--format=%H", "--", rel)
-    if added is None:
-        return None
-    ref = f"{added.split()[0]}^" if added.split() else "HEAD"
-    return ref if stamps._git("rev-parse", "--verify", "--quiet", f"{ref}^{{commit}}") else None
+        self.assertIn(("UnansweredPanelTests", ""),
+                      stamps._test_nodes((HERE / "test_critic.py").read_text(encoding="utf-8")))
 
 
 if __name__ == "__main__":

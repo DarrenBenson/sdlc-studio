@@ -484,11 +484,6 @@ class RepairLedgerGoneTests(unittest.TestCase):
         surface = (SKILL / "reference-scripts-surface.md").read_text(encoding="utf-8")
         self.assertNotIn("`critic.py repair`", surface)
         self.assertIn("`critic.py record`", surface, "the control: a live verb is listed")
-        if not workspace.in_dev_repo():
-            self.skipTest(workspace.SKIP_REASON)
-        rc, out = _run(REPO, "docgen.py", "surface", "--check")
-        self.assertEqual(0, rc, out)
-        self.assertIn("docgen surface: 0 drift item(s)", out)
 
     def test_no_stamp_names_a_deleted_test(self) -> None:
         """AC6. MUTANTS: delete a node without retiring its stamp; retire a stamp without its
@@ -514,22 +509,6 @@ class RepairLedgerGoneTests(unittest.TestCase):
                 text = _artefact(uid).read_text(encoding="utf-8")
                 self.assertEqual(count, len(RETIRED_VERIFY.findall(text)), uid)
                 self.assertEqual(count, len(RETIRED_STAMP.findall(text)), uid)
-        import verify_ac  # noqa: PLC0415
-        touched = {f".claude/skills/sdlc-studio/scripts/tests/{m}" for m in DELETED}
-        names = {rel: verify_ac._ast_nodes((REPO / rel).read_text(encoding="utf-8"))  # noqa: SLF001
-                 for rel in touched}
-        dead = []
-        for kind in ("stories", "bugs"):
-            for path in sorted((REPO / "sdlc-studio" / kind).rglob("*.md")):
-                text = path.read_text(encoding="utf-8", errors="replace")
-                stamped = [(b.ac_id, b.verifier) for b in verify_ac.criteria_blocks(text)
-                           if (b.verified_state or "").strip().lower() == "yes" and b.verifier]
-                for ac, verifier in stamped:
-                    test_file, node, kpat = verify_ac._selector_parts(verifier, REPO)  # noqa: SLF001
-                    if test_file in names and not verify_ac._selector_live(  # noqa: SLF001
-                            test_file, node, kpat, names[test_file]):
-                        dead.append(f"{path.name[:6]} {ac}: {verifier}")
-        self.assertEqual([], dead, "a `yes` stamp names a deleted test")
 
 
 if __name__ == "__main__":

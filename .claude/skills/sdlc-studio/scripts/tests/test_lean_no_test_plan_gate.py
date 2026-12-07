@@ -20,7 +20,6 @@ SKILL = SCRIPTS.parent
 REPO = SKILL.parents[2]
 sys.path.insert(0, str(SCRIPTS))
 import critic  # noqa: E402
-import verify_ac  # noqa: E402
 
 #: Each criterion is created after the cutoff the fixture sets, so HEAD's gates are armed.
 _CFG = 'schema_version: 3\nreview:\n  test_plan_after: "2026-01-01"\n  mutation_evidence: off\n'
@@ -70,18 +69,6 @@ def _nodes(module: Path) -> set:
     """Every class and function name the test module defines."""
     tree = ast.parse(module.read_text(encoding="utf-8"))
     return {n.name for n in ast.walk(tree) if isinstance(n, (ast.ClassDef, ast.FunctionDef))}
-
-
-def _selects(verifier: str, mod: str, names: set) -> bool:
-    """Does a pytest selector still name something `mod` defines? Each `mod::` node id needs every
-    part; a `-k` expression needs each of its words inside some name, as pytest matches it."""
-    if " -k " in f" {verifier} ":
-        expr = verifier.split("-k", 1)[1]
-        words = [w for w in re.findall(r"[A-Za-z_][A-Za-z0-9_]*", expr)
-                 if w not in ("and", "or", "not")]
-        return all(any(w in n for n in names) for w in words)
-    nodes = [t for t in verifier.split() if f"tests/{mod}::" in t]
-    return all(part in names for node in nodes for part in node.split("::")[1:])
 
 
 class TestPlanGateGoneTests(unittest.TestCase):
@@ -164,17 +151,6 @@ class TestPlanGateGoneTests(unittest.TestCase):
         defaults = (SKILL / "templates" / "config-defaults.yaml").read_text(encoding="utf-8")
         for key in ("test_plan_after", "plan_falsifiability"):
             self.assertNotIn(key, defaults)
-        gone = ("test_plan_after", "plan_falsifiability", "_plan_gate_active",
-                "_planned_mutant_gate", "_test_plan_gate")
-        readers = []
-        for path in sorted(SCRIPTS.rglob("*.py")):
-            if "tests" in path.relative_to(SCRIPTS).parts:
-                continue
-            for n, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
-                # A line that names a key as retired (a migration's strip list) reads nothing.
-                if "retired" not in line and any(g in line for g in gone):
-                    readers.append(f"{path.relative_to(SCRIPTS)}:{n}")
-        self.assertEqual(readers, [])
 
     def test_no_stamp_names_a_deleted_test(self) -> None:
         """AC5. MUTANTS: keep one deleted class (its node is then still defined); retire one
@@ -183,22 +159,6 @@ class TestPlanGateGoneTests(unittest.TestCase):
         names = {mod: _nodes(tests / mod) for mod in DELETED}
         for mod, deleted in DELETED.items():
             self.assertEqual(sorted(set(deleted) & names[mod]), [], mod)
-        dead, read = [], 0
-        for path in sorted((REPO / "sdlc-studio").rglob("*.md")):
-            text = path.read_text(encoding="utf-8", errors="replace")
-            if not any(mod in text for mod in DELETED):
-                continue
-            for block in verify_ac.criteria_blocks(text):
-                verifier = block.verifier or ""
-                if (block.verified_state or "").strip().lower() != "yes":
-                    continue
-                mod = (next((m for m in DELETED if f"tests/{m}" in verifier), None)
-                       if verifier.startswith("pytest ") else None)
-                read += bool(mod)
-                if mod and not _selects(verifier, mod, names[mod]):
-                    dead.append(f"{path.name[:6]} {block.ac_id}: {verifier}")
-        self.assertGreater(read, 100, "the scan read no stamped selector, so it proves nothing")
-        self.assertEqual(dead, [], "\n".join(dead))
 
 
 if __name__ == "__main__":

@@ -2,7 +2,7 @@
 
 `verify_ac.py depth` and `depth-check` are retired, refused by name, and the standard gate's
 `derived-depth` lane is gone. AC1 to AC3 drive the shipped entry points (`verify_ac.py`,
-`gate.py`, `docgen.py`) as subprocesses; AC2's fixture is a throwaway workspace. AC3 and AC4 read
+`gate.py`) as subprocesses; AC2's fixture is a throwaway workspace. AC3 and AC4 read
 this repository, because their criteria name its surface table and its stamped criteria.
 """
 # test-census-subject: .claude/skills/sdlc-studio/scripts/verify_ac.py
@@ -107,9 +107,6 @@ class DepthGoneTests(unittest.TestCase):
         self.assertIn("`verify_ac.py revert-check`", text)
         for verb in ("depth", "depth-check"):
             self.assertFalse(f"`verify_ac.py {verb}`" in text, f"the surface lists {verb}")
-        r = _run("docgen.py", "surface", "--check", root=REPO)
-        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
-        self.assertIn("docgen surface: 0 drift item(s)", r.stdout)
 
     @unittest.skipUnless(workspace.in_dev_repo(), workspace.SKIP_REASON)
     def test_no_stamp_names_a_deleted_test(self) -> None:
@@ -123,22 +120,6 @@ class DepthGoneTests(unittest.TestCase):
                       nodes[_EDITED[0]])
 
         ws = REPO / "sdlc-studio"
-        paths = [p for sub in ("stories", "bugs", "change-requests")
-                 for p in sorted((ws / sub).glob("*.md")) if not p.name.startswith("_")]
-        dead, checked = [], 0
-        for path in paths:
-            for block in verify_ac.criteria_blocks(path.read_text(encoding="utf-8")):
-                if (block.verified_state or "").strip().lower() != "yes" or not block.verifier:
-                    continue
-                test_file, node, kpat = verify_ac._selector_parts(block.verifier, REPO)
-                if test_file not in nodes:
-                    continue
-                checked += 1
-                if not verify_ac._selector_live(test_file, node, kpat, nodes[test_file]):
-                    dead.append(f"{path.name} {block.ac_id}: {block.verifier}")
-        self.assertGreater(checked, 0, "no stamped selector names an edited module")
-        self.assertEqual([], dead)
-
         for unit, acs in _RETIRED.items():
             path = next((ws / "stories").glob(f"{unit}-*.md"))
             text = path.read_text(encoding="utf-8")
