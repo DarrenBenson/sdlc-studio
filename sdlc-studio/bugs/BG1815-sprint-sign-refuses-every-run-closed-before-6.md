@@ -1,6 +1,6 @@
 # BG1815: sprint sign refuses every run closed before 6.6.0: the seal check re-derives the new `roles_models` figure onto a page filed without it
 
-> **Status:** Open
+> **Status:** Fixed
 > **Severity:** High
 > **Points:** 2
 > **Affects:** .claude/skills/sdlc-studio/scripts/sprint_report.py, .claude/skills/sdlc-studio/scripts/tests/test_report_roles_models_filed_basis.py, changelog.d/BG1815.md
@@ -32,8 +32,10 @@ US1371 added `roles_models` as a new figure inside the existing `cost_roles` sec
 
 - [ ] **AC1** A report filed with no `roles_models` figure revalidates as valid (no change named) and sprint sign seals it
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_report_roles_models_filed_basis.py::RolesModelsFiledBasisTests::test_ac1_a_page_filed_without_roles_models_revalidates_and_seals
+  - **Verified:** yes (2026-12-07)
 - [ ] **AC2** A report filed with `roles_models` still has that figure compared, so an edited `roles_models` is refused
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_report_roles_models_filed_basis.py::RolesModelsFiledBasisTests::test_ac2_control_a_page_filed_with_roles_models_still_compares_it
+  - **Verified:** yes (2026-12-07)
 
 ## Impact
 
