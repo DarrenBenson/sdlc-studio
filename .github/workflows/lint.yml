@@ -119,6 +119,17 @@ jobs:
           SDLC_STUDIO_BOUNDARY_SUITE=1 python3 .claude/skills/sdlc-studio/scripts/gate.py --boundary push --run-tests tools/tests/test_*.py
           exit "$skill_suite"
 
+      - name: Keep the suites' per-test seconds
+        # US1426: both runs above write `sdlc-studio/.local/suite-durations.json` (the second
+        # refreshes only its own modules), and `if: always()` keeps it from a red run too, read
+        # with `gh run download`.
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: suite-durations
+          path: sdlc-studio/.local/suite-durations.json
+          if-no-files-found: warn
+
       - name: Portable artefact gate (same gate the pre-commit hook runs)
         run: |
           # BG0096: the hook and CONTRIBUTING claimed CI re-runs this gate; now it does.

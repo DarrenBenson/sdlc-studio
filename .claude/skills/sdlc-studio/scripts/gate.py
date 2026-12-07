@@ -953,6 +953,62 @@ def deferred_to_boundary(texts: "list[str]", selectors: "list[str]", root: str) 
     return skips + (int(marked[1]) if marked else 0)
 
 
+#: The flags that make pytest list every phase of every test with its seconds, however short:
+#: `--durations=0` lists them all and `--durations-min=0` keeps the quick ones in the list.
+_DURATION_FLAGS = ("--durations=0", "--durations-min=0")
+
+#: One line of that list, "0.52s setup    path.py::Class::test": seconds, phase, node id.
+_DURATION_LINE = re.compile(r"^\s*(\d+(?:\.\d+)?)s (?:setup|call|teardown)\s+(\S.*?)\s*$")
+
+#: Where a run keeps the measured seconds of each test, under `--root`.
+SUITE_DURATIONS = Path("sdlc-studio") / ".local" / "suite-durations.json"
+
+
+def parse_durations(text: str) -> dict:
+    """`{node id: seconds}` from the duration lines in a pytest run's `text`: the seconds of a
+    test's setup, call and teardown together, so a slow `setUpClass` is charged to the first
+    test that waited for it. xdist's workers report to the one summary, so it reads the same."""
+    seen: dict = {}
+    for line in text.splitlines():
+        hit = _DURATION_LINE.match(line)
+        if hit:
+            seen[hit[2]] = seen.get(hit[2], 0.0) + float(hit[1])
+    return {node: round(secs, 3) for node, secs in seen.items()}
+
+
+def record_durations(root: str, texts: list) -> None:
+    """Fold the figures in each pytest output of `texts` into `--root`'s
+    `sdlc-studio/.local/suite-durations.json` (`{"commit", "tests": {node id: seconds}}`).
+
+    A module this run measured is replaced whole; the entries of every other module are kept,
+    so CI's second run in a job, or a commit's two-module selection, never wipes the rest of the
+    record. Written atomically; a run that measured nothing, or a record that cannot be written,
+    changes nothing and never fails the run."""
+    import subprocess  # noqa: PLC0415
+    measured: dict = {}
+    for text in texts:
+        measured.update(parse_durations(text))
+    if not measured:
+        return
+    path = Path(root) / SUITE_DURATIONS
+    kept: dict = {}
+    try:
+        old = json.loads(path.read_text(encoding="utf-8"))
+        kept = old["tests"] if isinstance(old.get("tests"), dict) else {}
+    except (OSError, ValueError, AttributeError):
+        pass
+    modules = {node.split("::", 1)[0] for node in measured}
+    tests = {n: v for n, v in kept.items() if n.split("::", 1)[0] not in modules}
+    tests.update(measured)
+    try:
+        head = subprocess.run(["git", "rev-parse", "HEAD"], cwd=root, capture_output=True,
+                              text=True, check=False).stdout.strip()
+        record = {"commit": head, "tests": dict(sorted(tests.items()))}
+        sdlc_md.atomic_write(path, json.dumps(record, indent=1) + "\n")
+    except OSError:
+        pass
+
+
 def _full_suite(root: str) -> dict:
     """PUSH-BOUNDARY lane: every test module of both suites, run ONCE.
 
@@ -979,8 +1035,8 @@ def _full_suite(root: str) -> dict:
     parallel = importlib.util.find_spec("xdist") is not None
     outputs, failed, summaries, counts = [], [], [], []
     for argv in run_tests_plan(modules, parallel, root):
-        cp = subprocess.run([*argv, *_PYTEST_PLAIN], cwd=root, capture_output=True, text=True,
-                            check=False)
+        cp = subprocess.run([*argv, *_DURATION_FLAGS, *_PYTEST_PLAIN], cwd=root,
+                            capture_output=True, text=True, check=False)
         text = cp.stdout + cp.stderr
         outputs.append(text)
         counts.append(pytest_counts(text))
@@ -995,6 +1051,7 @@ def _full_suite(root: str) -> dict:
             why = summaries[-1] if cp.returncode == 1 else next(
                 (ln.strip() for ln in reversed(lines) if "error" in ln.lower()), summaries[-1])
             failed.extend(named or [f"exit {cp.returncode}: {why}"])
+    record_durations(root, outputs)
     failed = list(dict.fromkeys(failed))    # xdist reports a collection error once per worker
     how = f"{len(modules)} module(s){' in parallel' if parallel else ''}: {'; '.join(summaries)}"
     log = Path(root) / "sdlc-studio" / ".local" / "boundary-suite-last.log"
@@ -2962,21 +3019,25 @@ def cmd_run_tests(args: argparse.Namespace) -> int:
             # `-rfEs` adds each skip's reason to pytest's own failure and error summary, and
             # `_PYTEST_PLAIN` keeps the output uncoloured and its summary line printed, under
             # any colour or quiet setting the environment or the project's addopts asks for.
-            proc = subprocess.Popen([*argv, "-rfEs", *_PYTEST_PLAIN], cwd=args.root,
+            proc = subprocess.Popen([*argv, "-rfEs", *_DURATION_FLAGS, *_PYTEST_PLAIN],
+                                    cwd=args.root,
                                     stdout=subprocess.PIPE,
                                     stderr=subprocess.STDOUT, text=True, encoding="utf-8",
                                     errors="replace", bufsize=1)
             seen = []
             for line in proc.stdout:
+                seen.append(line)
+                if _DURATION_LINE.match(line):
+                    continue            # kept for the record, not echoed: one line per phase
                 sys.stdout.write(line)
                 sys.stdout.flush()
-                seen.append(line)
             code = proc.wait()
             texts.append("".join(seen))
             counts.append(pytest_counts(texts[-1]))
             if code not in (0, 5):
                 rc = code
     print(f"unit-tests: finished in {time.monotonic() - started:.0f}s")
+    record_durations(args.root, texts)
     floor = None if rc else count_floor(counts)
     if floor and boundary is None:
         deferred = deferred_to_boundary(texts, selectors, args.root)
