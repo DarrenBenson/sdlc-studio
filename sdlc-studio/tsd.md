@@ -189,7 +189,7 @@ overstating coverage.
 | --- | --- |
 | Coverage Target | 80% statement, the blocking CI floor (`coverage report --fail-under=80`) [HIGH] |
 | Framework | Python `unittest` (stdlib) |
-| Execution | `python3 -m unittest discover -s .claude/skills/sdlc-studio/scripts/tests` (shipped scripts); the repo-only checkers under `tools/tests` run under pytest through the push's plan, `gate.py --boundary push --run-tests tools/tests/test_*.py`, in CI as at the push; `npm test` runs both |
+| Execution | Both suites run under pytest through the push's plan, `gate.py --boundary push --run-tests`, in CI as at the push: the shipped scripts' tests (under coverage, wrapped by `tools/run-suite.sh --noise-gate`) and `tools/tests`; `python3 -m unittest discover -s .claude/skills/sdlc-studio/scripts/tests` (through `tools/skill-tests.sh`) is the commit hook's fallback and the weekly `skill-unittest` job's runner; `npm test` runs both suites |
 | Suite size | MINUTES rather than seconds for both suites. Run the discover command for the live count and `tools/gate_timing.py estimate` for the live duration rather than trusting a pinned number: both drift every sprint, and the cost is why the hook skips the suites for a commit that cannot reach them |
 | Location | `.claude/skills/sdlc-studio/scripts/tests/` for the shipped scripts and `tools/tests/` for the repo-only checkers, each holding per-script and per-unit lean modules (see Test Organisation) |
 
@@ -205,7 +205,7 @@ real one through.
 The `test-noise` leg **runs in CI**, held in the one run of the skill suite through the push's own plan,
 `gate.py --boundary push --run-tests`, wrapped by `tools/run-suite.sh --noise-gate`, in
 `.github/workflows/lint.yml` (`npm run test:skill` runs `tools/skill-tests.sh`, whose unittest
-path the commit hook's fallback and the weekly lane keep). The push gate holds it the same way: the pre-push hook runs the boundary gate inside
+path the commit hook's fallback and the weekly `skill-unittest` job keep, which runs it with its noise ratchet). The push gate holds it the same way: the pre-push hook runs the boundary gate inside
 `tools/run-suite.sh --noise-gate`, which judges what each test printed while the full-suite
 lane's pytest captured it with `tools/test_noise.py`'s own detector. Where pytest is installed,
 the commit-msg hook runs the selected modules through `gate.py --run-tests`, and pytest captures
@@ -530,7 +530,9 @@ with every change: it is the `TOTAL` line that step prints, and the latest CI ru
 current one. [HIGH] To reproduce the report locally with per-line detail:
 
 ```bash
-python3 -m coverage run --source=.claude/skills/sdlc-studio/scripts -m unittest discover -s .claude/skills/sdlc-studio/scripts/tests
+skill=.claude/skills/sdlc-studio/scripts
+python3 -m coverage run --source="$skill" "$skill/gate.py" --boundary push --run-tests "$skill"/tests/test_*.py
+python3 -m coverage combine
 python3 -m coverage report -m --omit='*/tests/*'
 ```
 
@@ -704,6 +706,7 @@ Each job, read from `.github/workflows/`, with what it runs and the triggers it 
 | `windows-smoke` | `lint.yml` | a push to main, a pull request to main, the weekly schedule and a manual dispatch | `install.ps1`: the target listing and dry run, a real local install with its stale-copy sweep, `-NoSweep`, and the verified install path |
 | `corpus` | `lint.yml` | the weekly schedule and a manual dispatch | `npm run lint:corpus`: every tracked markdown file under the strict rules, attributed against the latest tag |
 | `corpus-verify` | `lint.yml` | the weekly schedule and a manual dispatch | Every `Verify:` line in the corpus, executed |
+| `skill-unittest` | `lint.yml` | the weekly schedule and a manual dispatch | The whole skill suite under `unittest discover` through `tools/skill-tests.sh` with `SDLC_STUDIO_BOUNDARY_SUITE=1`, so a module pair that only that runner splits (BG0770's class) goes red here though the push's pytest plan passes it |
 | `publish` | `release.yml` | a tag push (`v*`) and a manual dispatch naming an existing tag | Builds the release assets from the tag, verifies their sidecars, and publishes the release |
 
 `corpus-verify` compares two counts against `tools/verify-corpus-baseline.txt`: stamped criteria

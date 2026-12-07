@@ -279,6 +279,41 @@ jobs:
           fi
           echo "red-detail: no criterion on a unit claiming completion failed in this run"
 
+  # The skill suite under `unittest discover`, weekly and never on a push (US1425). The push and
+  # `ci` run the suite once through the push's own plan (pytest, `gate.py --boundary push
+  # --run-tests`), so a module pair that only `unittest discover` splits (BG0770's class: a module
+  # global one importer's teardown deletes) is invisible to them. `tools/skill-tests.sh` is that
+  # runner, in its full-suite path: repository-locating git variables and harness variables
+  # cleared, a private TMPDIR, git maintenance off, then the green-run noise ratchet. The
+  # boundary marker is what un-skips the `boundary_only` tests the push also runs.
+  skill-unittest:
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7
+        with:
+          # Full history, as the ci job takes: tests that replay a commit skip in a depth-1 clone.
+          fetch-depth: 0
+
+      - name: Set up Python
+        # 3.10 as well as 3.12, as the ci job and corpus-verify install them: the last version
+        # listed is the default, and the floor test needs a real 3.10 on PATH.
+        uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: |
+            3.10
+            3.12
+
+      - name: Install ripgrep
+        # A hard dependency of the evidence lint's tests, as in the ci job.
+        run: sudo apt-get install -y --no-install-recommends ripgrep
+
+      - name: Install Python deps
+        run: python -m pip install --quiet -r requirements-dev.txt
+
+      - name: The skill suite under unittest discover
+        run: SDLC_STUDIO_BOUNDARY_SUITE=1 bash tools/skill-tests.sh
+
   windows-smoke:
     runs-on: windows-latest
     steps:

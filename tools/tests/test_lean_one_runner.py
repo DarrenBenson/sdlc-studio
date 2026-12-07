@@ -501,5 +501,118 @@ class SkillSuiteOneRunnerTests(unittest.TestCase):
         self.assertEqual(0, within.returncode, within.stdout + within.stderr)
 
 
+SKILL_TESTS = "tools/skill-tests.sh"
+
+
+def _jobs() -> dict:
+    return yaml.safe_load(WORKFLOW.read_text(encoding="utf-8"))["jobs"]
+
+
+def _live(step: dict) -> str:
+    """A step's command with its comment lines dropped."""
+    return "\n".join(ln for ln in str(step.get("run", "")).splitlines()
+                     if not ln.strip().startswith("#"))
+
+
+def _unittest_jobs() -> dict[str, dict]:
+    """The jobs with a step that runs the skill suite under unittest, by script or directly."""
+    return {name: job for name, job in _jobs().items()
+            if any(SKILL_TESTS in _live(st) or "unittest discover" in _live(st)
+                   for st in job.get("steps", []))}
+
+
+def _weekly_step() -> dict:
+    """The one step of the one weekly job that runs the skill suite under unittest."""
+    jobs = _unittest_jobs()
+    if len(jobs) != 1:
+        raise AssertionError(f"expected one job running the skill suite under unittest: {sorted(jobs)}")
+    (job,) = jobs.values()
+    found = [st for st in job["steps"] if SKILL_TESTS in _live(st)]
+    if len(found) != 1:
+        raise AssertionError(f"expected one step running `{SKILL_TESTS}`, found {len(found)}")
+    return found[0]
+
+
+class WeeklyUnittestLaneTests(unittest.TestCase):
+    """US1425: the skill suite also runs under `unittest discover`, weekly and on no push, so the
+    runner-split class the push's pytest plan cannot see stays checked."""
+
+    def test_the_skill_suite_runs_under_unittest_weekly_and_never_on_push(self) -> None:
+        """AC1. One job, guarded to the schedule and a manual dispatch, runs `tools/skill-tests.sh`
+        with the boundary marker after the prerequisite steps; no push or pull request job does.
+        MUTANT: the job's guard dropped, or the marker `SDLC_STUDIO_BOUNDARY_SUITE=1` dropped, or
+        the run left in the `ci` job."""
+        jobs = _unittest_jobs()
+        self.assertEqual(1, len(jobs), f"one job runs the skill suite under unittest: {sorted(jobs)}")
+        ((name, job),) = jobs.items()
+        guard = str(job.get("if", ""))
+        self.assertIn("github.event_name == 'schedule'", guard)
+        self.assertIn("github.event_name == 'workflow_dispatch'", guard)
+        self.assertNotIn("!=", guard)
+        self.assertNotIn("push", guard)
+        self.assertNotIn("pull_request", guard)
+        on = yaml.safe_load(WORKFLOW.read_text(encoding="utf-8"))[True]
+        self.assertIn("schedule", on, "the workflow has no weekly trigger")
+
+        steps = job["steps"]
+        step = _weekly_step()
+        self.assertFalse(step.get("continue-on-error"), "a red must fail the job")
+        command = [ln.strip() for ln in _live(step).splitlines() if SKILL_TESTS in ln]
+        self.assertEqual(1, len(command), command)
+        self.assertRegex(command[0], rf"^SDLC_STUDIO_BOUNDARY_SUITE=1 bash {re.escape(SKILL_TESTS)}$")
+        self.assertNotIn("||", _live(step), "a red is swallowed")
+        before = steps[:steps.index(step)]
+        text = "\n".join(str(st.get("uses", "")) + str(st.get("run", "")) for st in before)
+        for needed in ("actions/checkout", "actions/setup-python", "ripgrep", "requirements-dev.txt"):
+            self.assertIn(needed, text, f"no {needed} step before the weekly run")
+
+        for other, body in _jobs().items():
+            if other == name:
+                continue
+            for st in body.get("steps", []):
+                self.assertNotIn(SKILL_TESTS, _live(st), f"job {other} runs the skill suite by script")
+                self.assertNotIn("unittest discover", _live(st), f"job {other} runs unittest discover")
+            self.assertNotIn("unittest", str(body.get("if", "")))
+
+    def test_the_weekly_lane_is_red_on_a_pair_only_unittest_splits(self) -> None:
+        """AC2. Over BG0770's pair in a fixture skill, the weekly command (read from lint.yml) is red
+        naming the failing test, the per-push skill-suite command is green, and both ran the pair.
+        MUTANT: the weekly command run through pytest or the push plan, which passes the pair."""
+        weekly = _live(_weekly_step()).strip()
+        with tempfile.TemporaryDirectory(prefix="us1425-") as tmp:
+            root = Path(tmp)
+            tests = _skill_project(root)
+            shutil.copy2(REPO / SKILL_TESTS, root / SKILL_TESTS)
+            prelude = "import sys\nfrom pathlib import Path\n\nsys.path.insert(0, str(Path(__file__).parent))\n"
+            for name, source in (("test_bg_gate.py", _GATE_MODULE),
+                                 ("test_a_importer.py", _IMPORTER_MODULE)):
+                (tests / name).write_text(prelude + source.replace("parents[2]", "parents[5]"),
+                                          encoding="utf-8")
+            log = root / "ran.log"
+            # the noise ratchet reads its budget's shrink-only rule from git: commit the baseline
+            for argv in (["init", "-q"], ["add", "tools/test-noise-baseline.json"],
+                         ["-c", "user.name=t", "-c", "user.email=t@t", "-c", "commit.gpgsign=false",
+                          "commit", "-q", "-m", "baseline"]):
+                subprocess.run(["git", *argv], cwd=root, env=_clean_env(), check=True,
+                               capture_output=True)
+
+            def run(script: str) -> tuple[subprocess.CompletedProcess, list[str]]:
+                log.unlink(missing_ok=True)
+                cp = subprocess.run(["bash", "-e", "-c", script], cwd=root, env=_clean_env(),
+                                    capture_output=True, text=True, timeout=900)
+                ran = sorted(set(log.read_text(encoding="utf-8").split())) if log.exists() else []
+                return cp, ran
+
+            red, red_ran = run(weekly)
+            out = red.stdout + red.stderr
+            self.assertNotEqual(0, red.returncode, f"the weekly lane passed the pair:\n{out}")
+            self.assertIn("test_template_is_there", out)
+            self.assertEqual(["gate", "importer"], red_ran, f"both modules ran weekly:\n{out}")
+
+            green, green_ran = run(_skill_script())
+            self.assertEqual(0, green.returncode, green.stdout + green.stderr)
+            self.assertEqual(["gate", "importer"], green_ran, "both modules ran on the push path")
+
+
 if __name__ == "__main__":
     unittest.main()
