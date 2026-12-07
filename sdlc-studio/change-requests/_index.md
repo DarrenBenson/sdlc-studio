@@ -1,20 +1,20 @@
 # Change Request Index
 
-**Last Updated:** 2026-12-06
+**Last Updated:** 2026-12-07
 
 ## Summary
 
 | Status | Count |
 | --- | --- |
-| Proposed | 0 |
+| Proposed | 5 |
 | Approved | 0 |
-| In Progress | 65 |
+| In Progress | 66 |
 | Complete | 579 |
 | Rejected | 37 |
 | Deferred | 16 |
 | Superseded | 76 |
 | Blocked | 0 |
-| **Total** | **773** |
+| **Total** | **779** |
 
 ## All Changes
 
@@ -109,6 +109,12 @@
 | [CR-0771](CR0771-backlog-triage-s-duplicate-lens-honours-a-distinct.md) | `backlog_triage`'s duplicate lens honours a Distinct-from line and a dated audit ruling, so a pair judged distinct stops reporting | In Progress | Medium | Improvement | 2026-12-06 | EP0393 |
 | [CR-0772](CR0772-docs-harnesses-md-states-why-the-skill-source.md) | docs/harnesses.md states why the skill source lives under .claude/skills/ and how every other harness installs it | In Progress | Low | Improvement | 2026-12-06 | EP0402 |
 | [CR-0773](CR0773-ci-runs-within-d0252-s-target-the-skill.md) | CI runs within D0252's target: the skill suite in parallel under one coverage run, sharded, and the setup-heavy tests cut, with every check kept | In Progress | High | Improvement | 2026-12-06 | EP0403 |
+| [CR-0774](CR0774-a-run-is-not-ready-to-sign-while.md) | A run is not ready to sign while compulsory checklist items are outstanding or expired: the verdict comes first, the page reads DRAFT, and sprint sign refuses without a waiver | In Progress | P1 | Improvement | 2026-12-07 | EP0404 |
+| [CR-0775](CR0775-sprint-plan-refuses-a-repository-with-no-commit.md) | sprint plan refuses a repository with no commit, whose empty base ref makes tick verification unanswerable, and an unreviewed Sprint Goal unless told to skip | Proposed | P2 | Improvement | 2026-12-07 | -- |
+| [CR-0776](CR0776-sprint-plan-seats-both-review-seats-up-front.md) | sprint plan seats both review seats up front and flags planning-tier units and unowned seams in the batch | Proposed | P3 | Improvement | 2026-12-07 | -- |
+| [CR-0777](CR0777-the-close-ingests-delegated-agents-usage-or-warns.md) | The close ingests delegated agents' usage, or warns that it is missing, instead of needing --delegated flags on retro accuracy | Proposed | P3 | Improvement | 2026-12-07 | -- |
+| [CR-0778](CR0778-price-a-copilot-run-s-delegated-agents-per.md) | Price a Copilot run's delegated agents per unit and per role from the session's agentId-tagged usage records | Proposed | P2 | Improvement | 2026-12-07 | -- |
+| [CR-0779](CR0779-the-report-s-readiness-verdict-counts-a-goal.md) | The report's readiness verdict counts a goal panel left unanswered beside the author's goal verdict | Proposed | P2 | Improvement | 2026-12-07 | -- |
 
 ## Archived Releases
 
