@@ -6,14 +6,14 @@
 
 | Status | Count |
 | --- | --- |
-| Open | 57 |
+| Open | 58 |
 | In Progress | 0 |
 | Fixed | 1295 |
 | Verified | 0 |
 | Closed | 88 |
 | Won't Fix | 332 |
 | Superseded | 58 |
-| **Total** | **1830** |
+| **Total** | **1831** |
 
 ## All Bugs
 
@@ -84,6 +84,7 @@
 | [BG1828](BG1828-the-copilot-meter-counts-sub-agent-usage-but.md) | The Copilot meter counts sub-agent usage but says it does not, so a supplied delegated total is counted twice | Open | High | 2026-12-07 | 2026-12-07 |
 | [BG1829](BG1829-a-copilot-run-s-report-names-claude-transcripts.md) | A Copilot run's report names Claude transcripts and offers a lane return --agent remedy that cannot work on Copilot | Open | Low | 2026-12-07 | 2026-12-07 |
 | [BG1830](BG1830-the-sprint-report-shows-a-ulid-unit-s.md) | The sprint report shows a ULID unit's id in its normalised key spelling in the unit tables | Open | Low | 2026-12-07 | 2026-12-07 |
+| [BG1831](BG1831-the-push-gate-is-red-on-main-two.md) | The push gate is red on main: two landed test modules put a class after the main guard and a new tools test is unattributed | Open | High | 2026-12-07 | 2026-12-07 |
 
 ## Archived Releases
 

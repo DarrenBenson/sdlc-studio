@@ -6,9 +6,9 @@
 
 | Status | Count |
 | --- | --- |
-| Proposed | 5 |
+| Proposed | 4 |
 | Approved | 0 |
-| In Progress | 66 |
+| In Progress | 67 |
 | Complete | 579 |
 | Rejected | 37 |
 | Deferred | 16 |
@@ -114,7 +114,7 @@
 | [CR-0776](CR0776-sprint-plan-seats-both-review-seats-up-front.md) | sprint plan seats both review seats up front and flags planning-tier units and unowned seams in the batch | Proposed | P3 | Improvement | 2026-12-07 | -- |
 | [CR-0777](CR0777-the-close-ingests-delegated-agents-usage-or-warns.md) | The close ingests delegated agents' usage, or warns that it is missing, instead of needing --delegated flags on retro accuracy | Proposed | P3 | Improvement | 2026-12-07 | -- |
 | [CR-0778](CR0778-price-a-copilot-run-s-delegated-agents-per.md) | Price a Copilot run's delegated agents per unit and per role from the session's agentId-tagged usage records | Proposed | P2 | Improvement | 2026-12-07 | -- |
-| [CR-0779](CR0779-the-report-s-readiness-verdict-counts-a-goal.md) | The report's readiness verdict counts a goal panel left unanswered beside the author's goal verdict | Proposed | P2 | Improvement | 2026-12-07 | -- |
+| [CR-0779](CR0779-the-report-s-readiness-verdict-counts-a-goal.md) | The report's readiness verdict counts a goal panel left unanswered beside the author's goal verdict | In Progress | P2 | Improvement | 2026-12-07 | EP0405 |
 
 ## Archived Releases
 
