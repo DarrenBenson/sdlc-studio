@@ -1,41 +1,68 @@
 {
   "unit": "BG1832",
-  "digest": "356d592531be900f at 4ad1a04c2c19",
-  "report": "sdlc-studio/.local/lane/landed/agent-a230fe8ac662b831a/BG1832-mutation-edits.json",
+  "digest": "6c83d5eb6d4cf10e at 742e4cdd7f98",
+  "report": "sdlc-studio/.local/lane/landed/agent-a701ffff85c183bb4/BG1832-mutation-edits.json",
   "mutants": [
     {
-      "mutant": "combine step reads the default data file, not COVERAGE_FILE",
+      "mutant": "suite step drops --data-file",
       "file": ".github/workflows/lint.yml",
-      "old": "        env:\n          COVERAGE_FILE: ${{ runner.temp }}/coverage/.coverage\n        run: coverage combine",
-      "new": "        run: coverage combine",
+      "old": "coverage run --data-file=\"$RUNNER_TEMP/coverage/.coverage\" --source=",
+      "new": "coverage run --source=",
       "test": "tools/tests/test_ci_coverage_core.py::CoverageDataOutsideTreeTests::test_ci_coverage_data_files_live_outside_the_work_tree",
       "result": "killed",
       "answer": ""
     },
     {
-      "mutant": "suite step data file inside the work tree",
+      "mutant": "suite step sets COVERAGE_FILE again (the leak)",
       "file": ".github/workflows/lint.yml",
-      "old": "          COVERAGE_FILE: ${{ runner.temp }}/coverage/.coverage\n        run: |",
-      "new": "          COVERAGE_FILE: ${{ github.workspace }}/.coverage\n        run: |",
+      "old": "          COVERAGE_CORE: sysmon\n        run: |",
+      "new": "          COVERAGE_CORE: sysmon\n          COVERAGE_FILE: ${{ runner.temp }}/coverage/.coverage\n        run: |",
       "test": "tools/tests/test_ci_coverage_core.py::CoverageDataOutsideTreeTests::test_ci_coverage_data_files_live_outside_the_work_tree",
       "result": "killed",
       "answer": ""
     },
     {
-      "mutant": "parallel data files no longer ignored",
+      "mutant": "report step reads the workspace",
+      "file": ".github/workflows/lint.yml",
+      "old": "--fail-under=80\n        env:\n          COVERAGE_FILE: ${{ runner.temp }}/coverage/.coverage",
+      "new": "--fail-under=80\n        env:\n          COVERAGE_FILE: ${{ github.workspace }}/.coverage",
+      "test": "tools/tests/test_ci_coverage_core.py::CoverageDataOutsideTreeTests::test_ci_coverage_data_files_live_outside_the_work_tree",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": ".coverage.* no longer gitignored",
       "file": ".gitignore",
-      "old": ".coverage\n.coverage.*\n",
-      "new": ".coverage\n",
+      "old": ".coverage.*\n",
+      "new": "",
       "test": "tools/tests/test_ci_coverage_core.py::CoverageDataOutsideTreeTests::test_ci_coverage_data_files_live_outside_the_work_tree",
       "result": "killed",
       "answer": ""
     },
     {
-      "mutant": "a lock found before the run is removed too",
-      "file": ".claude/skills/sdlc-studio/scripts/lib/lanes.py",
-      "old": "    if now is None or now == before:\n        return",
-      "new": "    if now is None:\n        return",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lane_timeout_index_lock.py::TimedOutGitAddLeavesNoLockTests::test_a_lock_there_before_the_run_is_left_in_place",
+      "mutant": "outside_tree ignores a climb out of the temp directory",
+      "file": "tools/tests/test_ci_coverage_core.py",
+      "old": "return value.startswith(OUTSIDE) and \"..\" not in value.split(\"/\")",
+      "new": "return value.startswith(OUTSIDE)",
+      "test": "tools/tests/test_ci_coverage_core.py::CoverageDataOutsideTreeTests::test_ci_coverage_data_files_live_outside_the_work_tree",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "outside_tree holds every absolute path outside",
+      "file": "tools/tests/test_ci_coverage_core.py",
+      "old": "return value.startswith(OUTSIDE) and \"..\" not in value.split(\"/\")",
+      "new": "return value.startswith(OUTSIDE) or value.startswith(\"/\")",
+      "test": "tools/tests/test_ci_coverage_core.py::CoverageDataOutsideTreeTests::test_ci_coverage_data_files_live_outside_the_work_tree",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "fixture run uses the variable instead of the flag",
+      "file": "tools/tests/test_ci_coverage_core.py",
+      "old": "(\"flag\", [\"--data-file\", str(tmp / \"ci\" / \".cov\")], {}),",
+      "new": "(\"flag\", [], {FILE: str(tmp / \"ci\" / \".cov\")}),",
+      "test": "tools/tests/test_ci_coverage_core.py::CoverageDataOutsideTreeTests::test_a_fixture_coverage_run_keeps_its_own_data_file_under_ci_s_flag",
       "result": "killed",
       "answer": ""
     }

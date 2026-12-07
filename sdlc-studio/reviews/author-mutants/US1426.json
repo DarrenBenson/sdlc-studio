@@ -1,58 +1,76 @@
 {
   "unit": "US1426",
-  "digest": "6305e9a2e392d29d at f78b9c371ab0",
-  "report": "sdlc-studio/.local/lane/landed/agent-ad3b0e58717417f0f/US1426-mutation-edits.json",
+  "digest": "999890d8e72cb849 at 8d3a1efbb7a3",
+  "report": "sdlc-studio/.local/lane/landed/agent-a67e9fb9711e1264e/US1426-mutation-edits.json",
   "mutants": [
     {
-      "mutant": "m1 call time alone",
+      "mutant": "max-instead-of-sum",
       "file": ".claude/skills/sdlc-studio/scripts/gate.py",
-      "old": "(?:setup|call|teardown)\\s+(\\S.*?)",
-      "new": "(?:call)\\s+(\\S.*?)",
+      "old": "seen[hit[2]] = seen.get(hit[2], 0.0) + float(hit[1])",
+      "new": "seen[hit[2]] = max(seen.get(hit[2], 0.0), float(hit[1]))",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate_suite_durations.py::SuiteDurationsTests::test_parse_durations_sums_the_three_phases_of_a_test",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "extra-pytest-pass",
+      "file": ".claude/skills/sdlc-studio/scripts/gate.py",
+      "old": "        cp = subprocess.run([*argv, *_DURATION_FLAGS, *_PYTEST_PLAIN], cwd=root,",
+      "new": "        subprocess.run([*argv, *_PYTEST_PLAIN], cwd=root, capture_output=True, text=True, check=False)\n        cp = subprocess.run([*argv, *_DURATION_FLAGS, *_PYTEST_PLAIN], cwd=root,",
       "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate_suite_durations.py::SuiteDurationsTests::test_the_full_suite_lane_records_each_test_s_measured_seconds",
       "result": "killed",
       "answer": ""
     },
     {
-      "mutant": "m2 lane drops the record",
+      "mutant": "lane-merges-into-old-record",
       "file": ".claude/skills/sdlc-studio/scripts/gate.py",
-      "old": "    record_durations(root, outputs)\n",
-      "new": "",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate_suite_durations.py::SuiteDurationsTests::test_the_full_suite_lane_records_each_test_s_measured_seconds",
+      "old": "record_durations(root, outputs, whole=True)",
+      "new": "record_durations(root, outputs)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate_suite_durations.py::SuiteDurationsTests::test_the_full_suite_lane_drops_a_module_that_left_the_suite",
       "result": "killed",
       "answer": ""
     },
     {
-      "mutant": "m3 run-tests drops the record",
+      "mutant": "replace-measured-module-whole",
       "file": ".claude/skills/sdlc-studio/scripts/gate.py",
-      "old": "    record_durations(args.root, texts)\n",
+      "old": "tests = {**kept, **measured}",
+      "new": "mods = {n.split('::', 1)[0] for n in measured}\n    tests = {n: v for n, v in kept.items() if n.split('::', 1)[0] not in mods}\n    tests.update(measured)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate_suite_durations.py::SuiteDurationsTests::test_a_run_keeps_the_entries_it_did_not_measure",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "overwrite-record-whole",
+      "file": ".claude/skills/sdlc-studio/scripts/gate.py",
+      "old": "tests = {**kept, **measured}",
+      "new": "tests = dict(measured)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate_suite_durations.py::SuiteDurationsTests::test_a_run_keeps_the_entries_it_did_not_measure",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "echo-duration-lines",
+      "file": ".claude/skills/sdlc-studio/scripts/gate.py",
+      "old": "continue            # kept for the record, not echoed",
+      "new": "pass            # kept for the record, not echoed",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate_suite_durations.py::SuiteDurationsTests::test_a_run_keeps_the_entries_it_did_not_measure",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "echo-empty-rule",
+      "file": ".claude/skills/sdlc-studio/scripts/gate.py",
+      "old": " or _DURATION_RULE.search(line)",
       "new": "",
       "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate_suite_durations.py::SuiteDurationsTests::test_a_run_keeps_the_entries_it_did_not_measure",
       "result": "killed",
       "answer": ""
     },
     {
-      "mutant": "m4 other modules not kept",
-      "file": ".claude/skills/sdlc-studio/scripts/gate.py",
-      "old": "tests = {n: v for n, v in kept.items() if n.split(\"::\", 1)[0] not in modules}",
-      "new": "tests = {}",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate_suite_durations.py::SuiteDurationsTests::test_a_run_keeps_the_entries_it_did_not_measure",
-      "result": "killed",
-      "answer": ""
-    },
-    {
-      "mutant": "m5 write in place",
+      "mutant": "write-in-place",
       "file": ".claude/skills/sdlc-studio/scripts/gate.py",
       "old": "sdlc_md.atomic_write(path, json.dumps(record, indent=1) + \"\\n\")",
       "new": "path.write_text(json.dumps(record, indent=1) + \"\\n\", encoding=\"utf-8\")",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate_suite_durations.py::SuiteDurationsTests::test_a_run_keeps_the_entries_it_did_not_measure",
-      "result": "killed",
-      "answer": ""
-    },
-    {
-      "mutant": "m6 stale entries of measured module kept",
-      "file": ".claude/skills/sdlc-studio/scripts/gate.py",
-      "old": "not in modules}",
-      "new": "not in set()}",
       "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate_suite_durations.py::SuiteDurationsTests::test_a_run_keeps_the_entries_it_did_not_measure",
       "result": "killed",
       "answer": ""

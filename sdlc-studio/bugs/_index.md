@@ -6,9 +6,9 @@
 
 | Status | Count |
 | --- | --- |
-| Open | 57 |
+| Open | 56 |
 | In Progress | 0 |
-| Fixed | 1297 |
+| Fixed | 1298 |
 | Verified | 0 |
 | Closed | 88 |
 | Won't Fix | 332 |
@@ -70,7 +70,7 @@
 | [BG1799](BG1799-the-weekly-corpus-verify-run-reads-us0031-ac3.md) | The weekly corpus-verify run reads US0031 AC3 and US0284 AC4 red because `test_gate.py`'s GateRealWrapperTests took 554 s in the batch, past the 450 s per-verifier ceiling | Open | Low | 2026-12-01 | 2026-12-01 |
 | [BG1815](BG1815-sprint-sign-refuses-every-run-closed-before-6.md) | sprint sign refuses every run closed before 6.6.0: the seal check re-derives the new `roles_models` figure onto a page filed without it | Fixed | High | 2026-12-06 | 2026-12-06 |
 | [BG1816](BG1816-sprint-sign-stops-at-a-unit-the-close.md) | sprint sign stops at a unit the close carried as a ruled known issue, because the seal bar is judged over the whole batch before the carried rulings are read | Open | Medium | 2026-12-06 | 2026-12-06 |
-| [BG1817](BG1817-the-review-currency-close-check-reads-reviews-latest.md) | The review-currency close check reads reviews/LATEST.md as current after a commit that changed only its close-status block, so a sign's stamp clears review debt no review paid | Open | Low | 2026-12-06 | 2026-12-06 |
+| [BG1817](BG1817-the-review-currency-close-check-reads-reviews-latest.md) | The review-currency close check reads reviews/LATEST.md as current after a commit that changed only its close-status block, so a sign's stamp clears review debt no review paid | Fixed | Low | 2026-12-06 | 2026-12-06 |
 | [BG1818](BG1818-reconcile-never-checks-an-epic-index-row-written.md) | reconcile never checks an epic-index row written with a ULID id, so the Stories cell stays 0 and detect reports no drift | Fixed | Low | 2026-12-06 | 2026-12-06 |
 | [BG1819](BG1819-reconcile-never-derives-a-request-whose-recorded-children.md) | reconcile never derives a request whose recorded children are all resolved unless the project enforces the two-backlog workflow | Open | Low | 2026-12-06 | 2026-12-06 |
 | [BG1820](BG1820-archive-py-archive-moves-nothing-in-a-project.md) | archive.py archive moves nothing in a project on ULID ids, while reconcile's advisory recommends it for the same rows | Fixed | Low | 2026-12-06 | 2026-12-06 |

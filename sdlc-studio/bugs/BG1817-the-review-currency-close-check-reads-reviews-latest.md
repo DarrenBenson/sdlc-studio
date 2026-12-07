@@ -1,6 +1,6 @@
 # BG1817: The review-currency close check reads reviews/LATEST.md as current after a commit that changed only its close-status block, so a sign's stamp clears review debt no review paid
 
-> **Status:** Open
+> **Status:** Fixed
 > **Severity:** Low
 > **Points:** 2
 > **Affects:** .claude/skills/sdlc-studio/scripts/gate.py, .claude/skills/sdlc-studio/scripts/tests/test_review_current_sign_stamp.py, changelog.d/BG1817.md
@@ -26,8 +26,10 @@ Date the anchor from the last commit that changed LATEST.md outside its close-st
 
 - [ ] **AC1** Given a review anchor whose last commit changed only its close-status block, and an artefact changed after the review's prose commit, when the review-currency lane runs, then it reports that artefact stale, counted and named, not excused as close bookkeeping
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_review_current_sign_stamp.py::ReviewCurrentSignStampTests::test_ac1_a_stamp_only_anchor_commit_leaves_a_later_artefact_stale
+  - **Verified:** yes (2026-12-07)
 - [ ] **AC2** Given an anchor whose prose was re-written after the artefact changed, when the lane runs, then it reports current
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_review_current_sign_stamp.py::ReviewCurrentSignStampTests::test_ac2_control_an_anchor_rewritten_after_the_artefact_reads_current
+  - **Verified:** yes (2026-12-07)
 
 ## Revision History
 
