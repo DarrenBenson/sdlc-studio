@@ -2,12 +2,12 @@
 
 > **Status:** Draft
 > **Depends on:** US1263
-> **Risk-class:** standard
+> **Risk-class:** elevated
 > **Delivers:** CR0773
 > **Created:** 2026-12-06
 > **Created-by:** sdlc-studio new
 > **Raised-by:** sdlc-studio; agent; v1
-> **Affects:** .github/workflows/lint.yml, tools/tests/test_ci_job_split.py, tools/tests/test_lean_push.py, tools/tests/test_lean_one_runner.py, tools/tests/test_ci_suites_unchained.py, tools/tests/test_lint_workflow_coverage.py, tools/tests/test_prereq_list_is_ci_list.py, tools/tests/test_lean_python_floor.py, sdlc-studio/tsd.md
+> **Affects:** .github/workflows/lint.yml, tools/tests/test_ci_job_split.py, tools/tests/test_lean_push.py, tools/tests/test_lean_one_runner.py, tools/tests/test_ci_suites_unchained.py, tools/tests/test_lint_workflow_coverage.py, tools/tests/test_prereq_list_is_ci_list.py, tools/tests/test_lean_python_floor.py, sdlc-studio/tsd.md, tools/tests/test_ci_coverage_core.py, tools/tests/test_lean_gate_toolchain_docs.py, .claude/skills/sdlc-studio/scripts/tests/test_ci_node_version.py, .claude/skills/sdlc-studio/scripts/tests/test_gate_suite_durations.py
 > **Epic:** EP0403
 > **Points:** 3
 > **Persona:** Abena Osei
