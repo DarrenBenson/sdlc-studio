@@ -334,5 +334,82 @@ class BudgetShrinksOnlyTests(unittest.TestCase):
         self.assertEqual(0, rc, "this tree's budget file has grown against HEAD:\n" + out)
 
 
+RUN_SUITE = REPO / "tools" / "run-suite.sh"
+SKILL_TESTS_DIR = ".claude/skills/sdlc-studio/scripts/tests"
+
+
+class OneNoiseGateTests(unittest.TestCase):
+    """US1264: the push's noise gate and CI's unittest check hold a green run to one rule, kept in
+    tools/test_noise.py, and tools/run-suite.sh holds no second copy of it."""
+
+    def _push_tree(self, leaks: int, budget: dict, detector=None) -> Path:
+        """A project tree with one skill test module leaking `leaks` lines, this repository's
+        run-suite.sh and test_noise.py (its detector optionally rewritten), and the budget."""
+        import json, tempfile
+        d = tempfile.TemporaryDirectory()
+        self.addCleanup(d.cleanup)
+        root = Path(d.name)
+        (root / SKILL_TESTS_DIR).mkdir(parents=True)
+        (root / SKILL_TESTS_DIR / "test_a.py").write_text(_leaky_module(leaks), encoding="utf-8")
+        (root / "tools").mkdir()
+        src = (REPO / "tools" / "test_noise.py").read_text(encoding="utf-8")
+        if detector:
+            old, new = detector
+            self.assertEqual(1, src.count(old), "premise: the detector text moved")
+            src = src.replace(old, new)
+        (root / "tools" / "test_noise.py").write_text(src, encoding="utf-8")
+        (root / "tools" / "test-noise-baseline.json").write_text(json.dumps(budget), encoding="utf-8")
+        _git(root, "init", "-q", "-b", "main")
+        return root
+
+    def _push(self, root: Path):
+        import subprocess
+        return subprocess.run(["bash", str(RUN_SUITE), "--noise-gate", sys.executable, "-B", "-m", "pytest",
+                               "-q", "-p", "no:cacheprovider", f"{SKILL_TESTS_DIR}/test_a.py"],
+                              cwd=root, capture_output=True, text=True, timeout=300)
+
+    def test_ci_and_push_run_the_same_noise_gate_and_agree(self) -> None:
+        """AC1. MUTANTS: (1) the push judges with its own count, not `verdict`; (2) the push's
+        refusal drops the module that printed; (3) `main` judges by a ceiling other than
+        `verdict`'s (a leak over budget passes CI); (4) the push passes a run over the budget."""
+        budget = {"_total": 2, "test_a": 2}
+        for leaks, refused in ((4, True), (2, False)):
+            fx = _BudgetFixture({"test_a": leaks}, budget)
+            self.addCleanup(fx.cleanup)
+            ci = fx.run_script()
+            root = self._push_tree(leaks, budget)
+            push = self._push(root)
+            self.assertEqual(refused, ci.returncode != 0,
+                             f"CI's unittest check, {leaks} leaks:\n{ci.stdout}{ci.stderr}")
+            self.assertEqual(refused, push.returncode != 0,
+                             f"the push's noise gate, {leaks} leaks:\n{push.stdout}{push.stderr}")
+            if refused:
+                self.assertIn("test_a 4", push.stdout, "the push's refusal does not name the test module")
+                self.assertIn("warning: fixture leak", push.stdout)
+            else:
+                self.assertIn("[PASS] green-run noise gate", push.stdout)
+        # both verdicts come from the one function
+        budget_map = tn.read_budget(_BudgetFixture({}, budget).budget)
+        for count in (2, 3):
+            self.assertEqual(count <= 2, tn.verdict(count, budget_map, None)[0])
+
+    def test_run_suite_holds_no_second_copy_of_the_noise_gate(self) -> None:
+        """AC2. MUTANTS: (1) the capture plugin is written inline in run-suite.sh again; (2) run-suite.sh
+        reads `leaked_lines` or `budget_for` itself; (3) the push reads a detector of its own, so a
+        change to test_noise.py's `_LEAK` alone leaves the push judging by the old rule."""
+        text = RUN_SUITE.read_text(encoding="utf-8")
+        for copy in ("pytest_runtest_logreport", "pytest_sessionfinish", "def ", "import json",
+                     "leaked_lines", "budget_for", "read_budget", "NOISE_PLUGIN", "<<'PY'"):
+            self.assertNotIn(copy, text, f"run-suite.sh holds its own `{copy}`: a second copy of the gate")
+        self.assertIn("test_noise.py", text)
+        # a change to the detector in tools/test_noise.py alone reaches the push
+        base = self._push(self._push_tree(4, {"_total": 2, "test_a": 2}))
+        self.assertNotEqual(0, base.returncode, "premise: the leaky fixture is refused\n" + base.stdout)
+        blind = self._push_tree(4, {"_total": 2, "test_a": 2},
+                                detector=("        if _LEAK.match(stripped):", "        if False:"))
+        r = self._push(blind)
+        self.assertEqual(0, r.returncode, "the push did not follow test_noise.py's detector:\n" + r.stdout)
+
+
 if __name__ == "__main__":
     unittest.main()

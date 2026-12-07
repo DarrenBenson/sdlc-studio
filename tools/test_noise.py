@@ -184,6 +184,128 @@ def budget_for(budget: dict[str, int], selection: list[str] | None) -> tuple[int
     return ceiling, how
 
 
+def verdict(count: int, budget: dict[str, int], selection: list[str] | None) -> tuple[bool, int, str]:
+    """`(ok, ceiling, how)`: the one rule both boundaries judge a green run by. A run that leaked
+    `count` lines is within its budget when `count` does not exceed `budget_for(budget, selection)`.
+    tools/skill-tests.sh (CI's unittest run) reaches it through `main`, and tools/run-suite.sh
+    --noise-gate (the push's pytest run) through `judge_pytest_log`."""
+    ceiling, how = budget_for(budget, selection)
+    return count <= ceiling, ceiling, how
+
+
+#: The pytest plugin the push's noise gate arms, written to a directory by `write_pytest_plugin`.
+#: It disarms itself as it loads: the tests see the environment they see without it, so a pytest a
+#: test starts is never armed and a fixture suite's output is never counted as this tree's.
+PYTEST_PLUGIN_NAME = "sdlc_green_noise"
+PYTEST_PLUGIN_SOURCE = r'''"""What each test printed while pytest captured it, for tools/run-suite.sh --noise-gate."""
+import json
+import os
+
+_LOG = os.environ.pop("SDLC_GREEN_NOISE_LOG", "")
+_HERE = os.path.dirname(os.path.abspath(__file__))
+_kept = [p for p in os.environ.get("PYTEST_PLUGINS", "").split(",") if p.strip() not in ("", __name__)]
+os.environ["PYTEST_PLUGINS"] = ",".join(_kept)
+if not _kept:
+    del os.environ["PYTEST_PLUGINS"]
+_kept = [p for p in os.environ.get("PYTHONPATH", "").split(os.pathsep) if p and os.path.abspath(p) != _HERE]
+os.environ["PYTHONPATH"] = os.pathsep.join(_kept)
+if not _kept:
+    del os.environ["PYTHONPATH"]
+_root, _files, _printed, _given = "", set(), [], []
+
+
+def pytest_configure(config):
+    # What this run was given, a node id cut to its path: whether the runs between them were given
+    # every module is what makes them a full run rather than a selection.
+    global _root, _given
+    _root = str(config.rootpath)
+    here = str(config.invocation_params.dir)
+    _given = [os.path.realpath(os.path.join(here, str(a).split("::", 1)[0])) for a in config.args]
+
+
+def pytest_runtest_logreport(report):
+    # Only this phase's own sections: a later phase's report repeats the earlier phases' output.
+    path = os.path.realpath(os.path.join(_root, report.nodeid.split("::", 1)[0]))
+    _files.add(path)
+    own = (f"Captured stdout {report.when}", f"Captured stderr {report.when}")
+    text = "".join(content for name, content in report.sections if name in own)
+    if text:
+        _printed.append({"file": path, "test": report.nodeid, "when": report.when, "text": text})
+
+
+def pytest_sessionfinish(session, exitstatus):
+    if not _LOG or hasattr(session.config, "workerinput"):
+        return
+    with open(_LOG, "a", encoding="utf-8") as fh:      # appended: the serial phase follows the parallel
+        fh.write(json.dumps({"files": sorted(_files), "given": _given}) + "\n")
+        for rec in _printed:
+            fh.write(json.dumps(rec) + "\n")
+'''
+
+
+def write_pytest_plugin(directory) -> str:
+    """Write the capture plugin into `directory` and return its path."""
+    from pathlib import Path as _P
+    path = _P(directory) / f"{PYTEST_PLUGIN_NAME}.py"
+    path.write_text(PYTEST_PLUGIN_SOURCE, encoding="utf-8")
+    return str(path)
+
+
+def judge_pytest_log(log, root, budget_rel: str = "tools/test-noise-baseline.json") -> tuple[int, str]:
+    """Judge what the capture plugin recorded in `log` for the project at `root`: `(exit code, report)`.
+
+    A full run, one whose pytest runs were given every skill test module between them, answers to
+    `_total` alone, as tools/skill-tests.sh's full run does; a selected run holds each module to its
+    entry and the run to the sum over the selection. Only a module that leaked a line is counted."""
+    import json
+    import os
+    from pathlib import Path as _P
+    log, root = _P(log), _P(root)
+    budget = read_budget(root / budget_rel)
+    tests = os.path.realpath(root / ".claude" / "skills" / "sdlc-studio" / "scripts" / "tests") + os.sep
+    ran, given, whole, leaks = set(), set(), False, {}
+    for line in (log.read_text(encoding="utf-8").splitlines() if log.exists() else []):
+        rec = json.loads(line)
+        if "files" in rec:
+            ran.update(f for f in rec["files"] if f.startswith(tests))
+            for path in rec.get("given", []):
+                if tests.startswith(path.rstrip(os.sep) + os.sep):
+                    whole = True                # the tests directory itself, or one holding it
+                elif path.startswith(tests):
+                    p = _P(path)
+                    given.update(q.stem for q in p.rglob("test_*.py")) if p.is_dir() else given.add(p.stem)
+        elif rec["file"].startswith(tests):
+            printed = leaked_lines(rec["text"])
+            if printed:                         # a module that printed only prose leaked nothing
+                leaks.setdefault(_P(rec["file"]).stem, []).extend(printed)
+    if not ran and list(_P(tests).glob("test*.py")):
+        return 1, (f"  [FAIL] green-run noise gate - no pytest run reported a test under {tests}, so "
+                   f"there was nothing to judge and silence cannot be claimed")
+    full = whole or {p.stem for p in _P(tests).glob("test_*.py")} <= given
+    count = sum(map(len, leaks.values()))
+    ok, ceiling, how = verdict(count, budget, None if full else sorted(given))
+    # a selection also holds each module to its own entry, since this run knows who printed what
+    over = {} if full else {m: ln for m, ln in sorted(leaks.items()) if len(ln) > budget.get(m, 0)}
+    if not over and ok:
+        return 0, (f"  [PASS] green-run noise gate - {count} diagnostic line(s) from {len(leaks)} skill test "
+                   f"module(s), within {how} ({budget_rel})")
+    scope = "full run" if full else f"run selected to {len(given)} module(s)"
+    out = [f"  [FAIL] green-run noise gate - a PASSING {scope} printed {count} diagnostic line(s), "
+           f"above its budget in {budget_rel}:"]
+    for mod, lines in over.items():
+        out.append(f"    {mod}: {len(lines)} diagnostic line(s), above its budget of {budget.get(mod, 0)}")
+        out.extend(f"      {text}" for text in lines[:3])
+    if not ok:
+        ranked = sorted(leaks.items(), key=lambda kv: (-len(kv[1]), kv[0]))
+        out.append(f"    the run: {count} diagnostic line(s), above {how}")
+        out.append(f"    leaked by {len(ranked)} module(s): " + ", ".join(f"{m} {len(ln)}" for m, ln in ranked))
+        for mod, lines in ranked[:3]:
+            out.extend(f"      {mod}: {text}" for text in lines[:2])
+    out.append("  fix: capture the output in the test (contextlib.redirect_stdout/redirect_stderr) and assert "
+               "on it; lower an entry as leaks are captured, never raise one")
+    return 1, "\n".join(out)
+
+
 def budget_check(path) -> list[str]:
     """Shrink-only, against the committed version: an entry may only fall or vanish, `_total`
     may only fall, and a NEW entry may only be zero. Returns the refusals (empty means ok).
@@ -244,7 +366,21 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--budget-check", default=None, metavar="FILE",
                    help="compare FILE with its committed version and exit non-zero if any entry "
                         "rose or a new entry is above zero; reads no run")
+    p.add_argument("--pytest-plugin", default=None, metavar="DIR",
+                   help="write the pytest capture plugin the push's noise gate arms into DIR and "
+                        "print its module name; reads no run")
+    p.add_argument("--judge-pytest", default=None, metavar="LOG",
+                   help="judge the record the capture plugin wrote to LOG, for the project at --root")
+    p.add_argument("--root", default=".", help="the project --judge-pytest judges")
     args = p.parse_args(argv)
+    if args.pytest_plugin:
+        write_pytest_plugin(args.pytest_plugin)
+        print(PYTEST_PLUGIN_NAME)
+        return 0
+    if args.judge_pytest:
+        rc, report = judge_pytest_log(args.judge_pytest, args.root)
+        print(report)
+        return rc
     if args.budget_check:
         problems = budget_check(args.budget_check)
         for line in problems:
@@ -253,8 +389,8 @@ def main(argv: list[str] | None = None) -> int:
     text = sys.stdin.read()
     leaks = leaked_lines(text)
     if args.budget:
-        ceiling, how = budget_for(read_budget(args.budget), args.select)
-        if len(leaks) <= ceiling:
+        ok, ceiling, how = verdict(len(leaks), read_budget(args.budget), args.select)
+        if ok:
             if leaks:
                 print(f"test-noise: {len(leaks)} leaked line(s), at or under {how} - declared "
                       f"debt, not a new leak", file=sys.stderr)

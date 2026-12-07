@@ -379,7 +379,7 @@ class SpecsV64Tests(unittest.TestCase):
                          "premise: the hook does not run both boundaries inside the wrapper")
         self.assertIn(wrapper, _read(REPO / "tools" / "remote-gate.sh"))
         baseline = "tools/test-noise-baseline.json"
-        self.assertIn(f'budget_rel = "{baseline}"', _read(REPO / "tools" / "run-suite.sh"))
+        self.assertIn(f'budget_rel: str = "{baseline}"', _read(REPO / "tools" / "test_noise.py"))
         self.assertIn("tools/skill-tests.sh", _read(REPO / ".github" / "workflows" / "lint.yml"))
         self.assertIn("test_noise.py\" --budget-check", _read(REPO / "tools" / "skill-tests.sh"))
         push = _stage("pre-push")
