@@ -356,11 +356,6 @@ class ReleaseLabelTraversalTests(unittest.TestCase):
                              {"US0001", "US0002", "US0003"})
 
 
-if __name__ == "__main__":
-    unittest.main()
-
-
-
 def _bug_repo(root: Path, ids: tuple[str, str, str]) -> Path:
     sd = root / "sdlc-studio" / "bugs"
     sd.mkdir(parents=True)
@@ -390,3 +385,7 @@ class ArchiveUlidIdsTests(unittest.TestCase):
             self.assertEqual(sorted(res["archived"]), ["BG0001", "BG0002"])
             self.assertEqual(res["count"], 2)
             self.assertEqual(rc._type_id_in("[CR-0042](x.md)", "CR"), "CR-0042")
+
+
+if __name__ == "__main__":
+    unittest.main()

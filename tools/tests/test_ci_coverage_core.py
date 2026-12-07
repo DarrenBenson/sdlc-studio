@@ -13,6 +13,8 @@ from pathlib import Path
 
 import yaml
 
+# test-census-subject: .github/workflows/lint.yml
+
 REPO = Path(__file__).resolve().parents[2]
 WORKFLOW = REPO / ".github" / "workflows" / "lint.yml"
 CORE = "COVERAGE_CORE"
@@ -121,6 +123,19 @@ class CoverageCoreTests(unittest.TestCase):
         self.assertEqual(leaks(stray), ["env of step lint of a"])
         doc = load()
         self.assertEqual(composed_env(doc, "ci", coverage_steps(doc)[0][1]).get(CORE), "sysmon")
+
+
+class CensusSubjectTests(unittest.TestCase):
+    """BG1831: the census attributes this file to the workflow it covers by its declared marker."""
+
+    def test_census_attributes_this_file_by_its_marker(self):
+        import importlib.util
+        spec = importlib.util.spec_from_file_location("census_for_bg1831", REPO / "tools" / "test_census.py")
+        census = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(census)
+        module, how = census.attribute(REPO, Path("tools/tests/test_ci_coverage_core.py"))
+        self.assertEqual(module, ".github/workflows/lint.yml")
+        self.assertEqual(how, "marker")
 
 
 if __name__ == "__main__":

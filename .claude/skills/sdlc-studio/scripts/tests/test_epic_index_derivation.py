@@ -168,10 +168,6 @@ class DepsThreeStatesTests(unittest.TestCase):
         self.assertGreater(named + empty, 0, "no epic declares a Dependencies section at all")
 
 
-if __name__ == "__main__":
-    unittest.main()
-
-
 class UlidEpicRowTests(unittest.TestCase):
     """BG1818: an epic index row written with a ULID id is checked like a sequential one."""
 
@@ -223,3 +219,7 @@ class UlidEpicRowTests(unittest.TestCase):
                          (drift[0]["id"], drift[0]["expected"], drift[0]["current"]))
         self.reconcile.apply_epic_index_derivable(self.root)
         self.assertIn("| 2 |", index.read_text(encoding="utf-8").splitlines()[-1])
+
+
+if __name__ == "__main__":
+    unittest.main()
