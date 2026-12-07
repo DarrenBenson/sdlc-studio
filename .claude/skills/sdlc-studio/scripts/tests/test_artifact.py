@@ -3844,6 +3844,37 @@ class InterfacePrimaryTests(unittest.TestCase):
         self.assertEqual(err.getvalue(), "")
 
 
+class TestSpecIndexIndexingTests(unittest.TestCase):
+    """BG1822: the shipped test-spec index template had no ID column, so a fresh project's
+    test-specs index could never hold a row and `artifact new --type test-spec` reported
+    indexed=False."""
+
+    def _fresh(self, v3: bool) -> Path:
+        import init  # noqa: PLC0415 - local, only this test runs the scaffold
+        d = Path(tempfile.mkdtemp(prefix="ts_index_"))
+        self.addCleanup(shutil.rmtree, d, ignore_errors=True)
+        if v3:
+            _v3(d)
+        with contextlib.redirect_stdout(io.StringIO()):
+            init.main(["run", "--root", str(d)])
+        return d
+
+    def test_new_test_spec_is_indexed_on_v3_and_v2(self):
+        for v3 in (True, False):
+            with self.subTest(schema="v3" if v3 else "v2"):
+                root = self._fresh(v3)
+                res = artifact.new(root, "test-spec", "x")
+                self.assertTrue(res["indexed"])
+                tmpl = (artifact._index_template("test-spec")).read_text(encoding="utf-8")
+                hdr = sdlc_md.find_data_header(tmpl.splitlines())
+                self.assertEqual(hdr[1][:2], ["ID", "Spec"])
+                idx = (root / "sdlc-studio" / "test-specs" / "_index.md").read_text(
+                    encoding="utf-8")
+                self.assertIn(Path(res["path"]).name, idx)
+                _, drift = reconcile.detect_all(root, "test-specs")
+                self.assertEqual(drift, [])
+
+
 if __name__ == "__main__":
     unittest.main()
 

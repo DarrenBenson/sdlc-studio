@@ -12,10 +12,10 @@ Related: help/test-spec.md, reference-test-spec.md
 
 ## Summary by Epic
 
-| Spec | Epic | Cases | Automated | Status |
-| --- | --- | --- | --- | --- |
+| ID | Spec | Epic | Cases | Automated | Status |
+| --- | --- | --- | --- | --- | --- |
 {{#each specs}}
-| [TS{{id}}](TS{{id}}-{{slug}}.md) | [EP{{epic_id}}](../../epics/EP{{epic_id}}-{{epic_slug}}.md) | {{case_count}} | {{automated_count}} ({{automated_pct}}%) | {{status}} |
+| [TS{{id}}](TS{{id}}-{{slug}}.md) | {{title}} | [EP{{epic_id}}](../../epics/EP{{epic_id}}-{{epic_slug}}.md) | {{case_count}} | {{automated_count}} ({{automated_pct}}%) | {{status}} |
 {{/each}}
 
 ## Coverage Summary
