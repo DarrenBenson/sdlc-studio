@@ -18,7 +18,7 @@ Decomposed from CR0773. Delivers the work CR0773 requested.
 - [ ] [US1423: The ci job splits into parallel jobs for the skill suite with coverage and bandit, tools/tests, and lint with the portable gate and the 3.10 floor, each failing on its own status](../stories/US1423-the-ci-job-splits-into-parallel-jobs-for.md)
 - [ ] [US1424: The skill suite runs as a sharded matrix in CI, and one combine job judges the noise gate and the coverage floor over every shard](../stories/US1424-the-skill-suite-runs-as-a-sharded-matrix.md)
 - [x] [US1425: A weekly scheduled CI job runs the skill suite under unittest discover, so the runner-split class stays checked off the per-push path](../stories/US1425-a-weekly-scheduled-ci-job-runs-the-skill.md)
-- [ ] [US1426: The push gate's full-suite lane and CI record per-test durations, so a shard split or a speed cut reads measured cost](../stories/US1426-the-push-gate-s-full-suite-lane-and.md)
+- [x] [US1426: The push gate's full-suite lane and CI record per-test durations, so a shard split or a speed cut reads measured cost](../stories/US1426-the-push-gate-s-full-suite-lane-and.md)
 - [ ] [US1427: Prune the exact duplicate tests, the double run by import, the deleted-module guards and a stale assertion, each mutation-checked](../stories/US1427-prune-the-exact-duplicate-tests-the-double-run.md)
 - [ ] [US1428: The repeated whole-repo scans in the retired-feature test modules run once, beside the pre-commit lanes that already enforce them](../stories/US1428-the-repeated-whole-repo-scans-in-the-retired.md)
 - [ ] [US1429: Tests of this repository's own backlog records carry a marker, run in the weekly job and stay out of the per-push plan](../stories/US1429-tests-of-this-repository-s-own-backlog-records.md)

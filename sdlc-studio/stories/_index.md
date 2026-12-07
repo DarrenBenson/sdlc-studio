@@ -7,12 +7,12 @@
 | Status | Count |
 | --- | --- |
 | Proposed | 0 |
-| Draft | 184 |
+| Draft | 183 |
 | Ready | 0 |
 | Planned | 0 |
 | In Progress | 0 |
 | Review | 0 |
-| Done | 1039 |
+| Done | 1040 |
 | Won't Implement | 115 |
 | Deferred | 0 |
 | Superseded | 97 |
@@ -213,7 +213,7 @@
 | [US1423](US1423-the-ci-job-splits-into-parallel-jobs-for.md) | The ci job splits into parallel jobs for the skill suite with coverage and bandit, tools/tests, and lint with the portable gate and the 3.10 floor, each failing on its own status | Draft | EP0403 | 2026-12-06 | 2026-12-06 |
 | [US1424](US1424-the-skill-suite-runs-as-a-sharded-matrix.md) | The skill suite runs as a sharded matrix in CI, and one combine job judges the noise gate and the coverage floor over every shard | Draft | EP0403 | 2026-12-06 | 2026-12-06 |
 | [US1425](US1425-a-weekly-scheduled-ci-job-runs-the-skill.md) | A weekly scheduled CI job runs the skill suite under unittest discover, so the runner-split class stays checked off the per-push path | Done | EP0403 | 2026-12-06 | 2026-12-06 |
-| [US1426](US1426-the-push-gate-s-full-suite-lane-and.md) | The push gate's full-suite lane and CI record per-test durations, so a shard split or a speed cut reads measured cost | Draft | EP0403 | 2026-12-06 | 2026-12-06 |
+| [US1426](US1426-the-push-gate-s-full-suite-lane-and.md) | The push gate's full-suite lane and CI record per-test durations, so a shard split or a speed cut reads measured cost | Done | EP0403 | 2026-12-06 | 2026-12-06 |
 | [US1427](US1427-prune-the-exact-duplicate-tests-the-double-run.md) | Prune the exact duplicate tests, the double run by import, the deleted-module guards and a stale assertion, each mutation-checked | Draft | EP0403 | 2026-12-06 | 2026-12-06 |
 | [US1428](US1428-the-repeated-whole-repo-scans-in-the-retired.md) | The repeated whole-repo scans in the retired-feature test modules run once, beside the pre-commit lanes that already enforce them | Draft | EP0403 | 2026-12-06 | 2026-12-06 |
 | [US1429](US1429-tests-of-this-repository-s-own-backlog-records.md) | Tests of this repository's own backlog records carry a marker, run in the weekly job and stay out of the per-push plan | Draft | EP0403 | 2026-12-06 | 2026-12-06 |
