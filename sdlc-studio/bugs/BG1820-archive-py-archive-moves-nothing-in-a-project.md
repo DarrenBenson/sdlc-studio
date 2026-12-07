@@ -1,6 +1,6 @@
 # BG1820: archive.py archive moves nothing in a project on ULID ids, while reconcile's advisory recommends it for the same rows
 
-> **Status:** Open
+> **Status:** Fixed
 > **Severity:** Low
 > **Points:** 2
 > **Affects:** .claude/skills/sdlc-studio/scripts/reconcile.py, .claude/skills/sdlc-studio/scripts/tests/test_archive.py, changelog.d/BG1820.md
@@ -26,8 +26,10 @@ Match the cell's id with the shared id pattern in `lib/sdlc_md.py`, which accept
 
 - [ ] **AC1** Given a bug index whose terminal rows carry ULID ids, when `archive.py archive --type bug --dry-run` runs, then it names those rows as the ones it would archive
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_archive.py::ArchiveUlidIdsTests::test_ac1_a_dry_run_names_the_terminal_ulid_rows
+  - **Verified:** yes (2026-12-07)
 - [ ] **AC2** Given the same index with sequential ids, when the dry run runs, then its result is unchanged
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_archive.py::ArchiveUlidIdsTests::test_ac2_control_a_sequential_index_dry_run_is_unchanged
+  - **Verified:** yes (2026-12-07)
 
 ## Revision History
 
