@@ -81,9 +81,10 @@ def _fake_env(mode: str):
     """`LOCK_FAKE` set for the fake CLI, and coverage's subprocess hook left out of its
     environment (BG1832). Under CI's `coverage run` with `patch = subprocess` the fake, a Python
     script, starts coverage before its first line, which on a loaded runner outlasts the
-    one-second bound these cases give a lane: the loop case then staged nothing, or a SIGTERM
-    reached a `git add` that had only just begun. The fake is the fixture, not the code
-    measured, so it runs bare."""
+    one-second bound these cases give a lane, and the loop case then staged nothing (reproduced
+    under CI's settings, BG1832). A lock left after the loop case staged a file (CI run
+    47852517559) was not reproduced, so it is not claimed fixed here. The fake is the fixture,
+    not the code measured, so it runs bare."""
     with unittest.mock.patch.dict(os.environ, {"LOCK_FAKE": mode}):
         for key in [k for k in os.environ if k.startswith("COVERAGE")]:
             del os.environ[key]
@@ -134,7 +135,7 @@ class TimedOutGitAddLeavesNoLockTests(base._LaneCase):
         ignores SIGTERM holding the worktree's `index.lock`, so the group is sent SIGKILL
         after the CLI's own exit, not at a timeout."""
         wt = self._worktree()
-        with unittest.mock.patch.dict(os.environ, {"LOCK_FAKE": "exit"}):
+        with _fake_env("exit"):
             rc, out = self._run("codex", "--worktree", str(wt), "--timeout", "60")
         self.assertTrue((self.log / "ready").exists(), "the lock-holding child never started")
         self.assertNotEqual(lanes.TIMED_OUT, self._record().get("unmetered"), out)

@@ -3,6 +3,7 @@ the setting reaches the coverage steps only, so the 3.10 floor interpreter never
 from __future__ import annotations
 
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -126,8 +127,9 @@ class CoverageCoreTests(unittest.TestCase):
 
 
 FILE = "COVERAGE_FILE"
-#: Prefixes of a path that lies inside the checked-out work tree.
-INSIDE = ("${{ github.workspace }}", "$GITHUB_WORKSPACE", "${GITHUB_WORKSPACE}", "$PWD")
+#: The only places a data file may be put: the runner's temp directory, outside the work tree.
+OUTSIDE = ("$RUNNER_TEMP/", "${RUNNER_TEMP}/", "${{ runner.temp }}/")
+FLAG = re.compile(r"--data-file=(?P<path>\"[^\"]*\"|'[^']*'|\S+)")
 
 
 def coverage_data_steps(doc: dict) -> list[tuple[str, dict]]:
@@ -136,31 +138,42 @@ def coverage_data_steps(doc: dict) -> list[tuple[str, dict]]:
             if any(f"coverage {verb}" in str(step.get("run", "")) for verb in ("run", "combine", "report"))]
 
 
-def inside_tree(value: str) -> bool:
-    """Whether a `COVERAGE_FILE` value names a place in the work tree: the workspace, or a
-    relative path, which the step's working directory (the tree) resolves."""
-    if value.startswith(INSIDE):
-        return True
-    return not (value.startswith("/") or value.startswith("${{ runner.temp }}"))
+def outside_tree(value: str) -> bool:
+    """Whether a data file path lies in the runner's temp directory: it starts with one of the
+    spelt-out `OUTSIDE` prefixes and climbs out of it nowhere. Any other path, an absolute one
+    into the checkout included, is not held to be outside."""
+    return value.startswith(OUTSIDE) and ".." not in value.split("/")
 
 
 def data_file_problems(doc: dict) -> list[str]:
     """What keeps the coverage data files from lying outside the work tree, or from being read
-    back together: a step with no `COVERAGE_FILE`, one inside the tree, or steps that disagree."""
+    back together: a step with no data file (the `--data-file` flag, or for the combine and report
+    steps `COVERAGE_FILE`), one inside the tree, steps that disagree, or a `COVERAGE_FILE`
+    variable reaching the suite, where it overrides the rcfile of every
+    `coverage` the suite's own fixtures start (verify_ac's `--coverage` runs, BG1832)."""
     problems, seen = [], set()
     steps = coverage_data_steps(doc)
     if not steps:
         problems.append("no step runs coverage")
     for job, step in steps:
-        value = composed_env(doc, job, step).get(FILE)
+        name, run = step.get("name"), str(step.get("run", ""))
+        env_value = composed_env(doc, job, step).get(FILE)
+        runs_suite = "coverage run" in run
+        if env_value is not None and runs_suite:
+            problems.append(f"{name}: {FILE} is set, and reaches the suite's own coverage fixtures")
+        flag = FLAG.search(run)
+        value = flag.group("path").strip("\"'") if flag else env_value
         if value is None:
-            problems.append(f"{step.get('name')}: no {FILE}")
-        elif inside_tree(value):
-            problems.append(f"{step.get('name')}: {FILE} {value} is inside the work tree")
+            problems.append(f"{name}: no --data-file")
+            continue
+        for spelt in ("${{ runner.temp }}", "${RUNNER_TEMP}"):
+            value = value.replace(spelt, "$RUNNER_TEMP")
+        if not outside_tree(value):
+            problems.append(f"{name}: data file {value} is inside the work tree")
         else:
             seen.add(value)
     if len(seen) > 1:
-        problems.append(f"the coverage steps disagree on {FILE}: {sorted(seen)}")
+        problems.append(f"the coverage steps disagree on --data-file: {sorted(seen)}")
     return problems
 
 
@@ -175,22 +188,59 @@ class CoverageDataOutsideTreeTests(unittest.TestCase):
         self.assertEqual(len(names), 3, names)  # the run, the combine, the report
         ignored = (REPO / ".gitignore").read_text().splitlines()
         self.assertIn(".coverage.*", ignored)
+
         # negative controls: each fault is named, so the check can fail.
-        step = "      - name: s\n        run: coverage run x\n"
+        def one(run, env=""):
+            return load("jobs:\n  a:\n    steps:\n      - name: s\n        run: " + run + "\n" + env)
+        good = 'coverage run --data-file="$RUNNER_TEMP/c/.c" x'
+        self.assertEqual(data_file_problems(one(good)), [])
         for bad, why in (
-                ("", "no COVERAGE_FILE"),
-                ("        env:\n          COVERAGE_FILE: .coverage\n", "inside the work tree"),
-                ("        env:\n          COVERAGE_FILE: ${{ github.workspace }}/.coverage\n",
-                 "inside the work tree")):
-            fault = load("jobs:\n  a:\n    steps:\n" + step + bad)
-            self.assertTrue(any(why in p for p in data_file_problems(fault)), (bad, why))
-        env_a = "        env:\n          COVERAGE_FILE: /tmp/a/.c\n"
-        env_b = "        env:\n          COVERAGE_FILE: /tmp/b/.c\n"
-        two = load("jobs:\n  a:\n    steps:\n" + step + env_a
-                   + "      - name: t\n        run: coverage combine\n" + env_b)
+                ("coverage run x", "no --data-file"),
+                ("coverage run --data-file=.coverage x", "inside the work tree"),
+                ('coverage run --data-file="$GITHUB_WORKSPACE/.c" x', "inside the work tree"),
+                ("coverage run --data-file=/home/runner/work/r/r/.coverage x", "inside the work tree"),
+                ('coverage run --data-file="$RUNNER_TEMP/../work/r/r/.c" x', "inside the work tree")):
+            self.assertTrue(any(why in p for p in data_file_problems(one(bad))), (bad, why))
+        leaking = one(good, "        env:\n          COVERAGE_FILE: ${{ runner.temp }}/c/.c\n")
+        self.assertTrue(any("reaches the suite" in p for p in data_file_problems(leaking)))
+        job_wide = load("jobs:\n  a:\n    env:\n      COVERAGE_FILE: /tmp/a\n    steps:\n"
+                        "      - name: s\n        run: " + good + "\n")
+        self.assertTrue(any("reaches the suite" in p for p in data_file_problems(job_wide)))
+        two = load("jobs:\n  a:\n    steps:\n      - name: s\n        run: " + good
+                   + "\n      - name: t\n        run: coverage combine --data-file=$RUNNER_TEMP/d/.c\n")
         self.assertTrue(any("disagree" in p for p in data_file_problems(two)))
-        good = load("jobs:\n  a:\n    steps:\n" + step + env_a)
-        self.assertEqual(data_file_problems(good), [])
+
+    def test_a_fixture_coverage_run_keeps_its_own_data_file_under_ci_s_flag(self):
+        """The flag, unlike the variable, leaves an inner `coverage` its rcfile's data file."""
+        tmp = Path(tempfile.mkdtemp(prefix="bg1832-"))
+        try:
+            (tmp / "inner.py").write_text("print('inner')\n")
+            (tmp / "rc").write_text(f"[run]\nparallel = True\ndata_file = {tmp}/own/.cov\n")
+            (tmp / "parent.py").write_text(textwrap.dedent(f"""\
+                import os, subprocess, sys
+                env = dict(os.environ, COVERAGE_RCFILE={str(tmp / "rc")!r})
+                subprocess.run([sys.executable, "-m", "coverage", "run", {str(tmp / "inner.py")!r}],
+                               env=env, check=True)
+                """))
+            base = {k: v for k, v in os.environ.items() if not k.startswith(("COVERAGE", "PYTEST"))}
+            for how, argv, extra in (
+                    ("flag", ["--data-file", str(tmp / "ci" / ".cov")], {}),
+                    ("variable", [], {FILE: str(tmp / "ci" / ".cov")})):
+                for d in ("own", "ci"):
+                    shutil.rmtree(tmp / d, ignore_errors=True)
+                (tmp / "ci").mkdir()
+                run = subprocess.run([sys.executable, "-m", "coverage", "run", *argv,
+                                      str(tmp / "parent.py")], cwd=tmp, env={**base, **extra},
+                                     capture_output=True, text=True, timeout=120)
+                self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
+                own = list((tmp / "own").glob(".cov*")) if (tmp / "own").exists() else []
+                if how == "flag":
+                    self.assertTrue(own, "the fixture's own data file was not written")
+                else:
+                    # the control: the variable is the leak this test exists to refuse
+                    self.assertFalse(own, "COVERAGE_FILE no longer overrides an inner rcfile")
+        finally:
+            shutil.rmtree(tmp, ignore_errors=True)
 
 
 class CensusSubjectTests(unittest.TestCase):

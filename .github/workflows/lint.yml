@@ -105,17 +105,19 @@ jobs:
         # US1422: `sysmon` is coverage's sys.monitoring core, set on this step alone because the
         # default interpreter is 3.12 here; a workflow-wide setting would warn `no-sysmon` and fall
         # back on every coverage run under the 3.10 floor interpreter.
-        # BG1832: `COVERAGE_FILE` puts the data file, and so every parallel `.coverage.*` one, in
+        # BG1832: `--data-file` puts the data file, and so every parallel `.coverage.*` one, in
         # the runner's temp directory, outside the checked-out tree. Beside the sources they sat
         # in the tree, where tests that copy or list the real tree (a fixture's copytree, a
-        # `git status` before and after) met files that appear and vanish as processes exit.
+        # `git status` before and after) met files that appear and vanish as processes exit. It is
+        # a flag and not a `COVERAGE_FILE` variable because the variable would reach every
+        # `coverage` the suite's own fixtures start and override the data file they write into
+        # their rcfile; the flag is carried to the patched subprocesses by coverage itself.
         env:
           COVERAGE_CORE: sysmon
-          COVERAGE_FILE: ${{ runner.temp }}/coverage/.coverage
         run: |
           skill=.claude/skills/sdlc-studio/scripts
           skill_suite=0
-          SDLC_STUDIO_BOUNDARY_SUITE=1 bash tools/run-suite.sh --noise-gate python3 -m coverage run --source="$skill" "$skill/gate.py" --boundary push --run-tests "$skill"/tests/test_*.py || skill_suite=$?
+          SDLC_STUDIO_BOUNDARY_SUITE=1 bash tools/run-suite.sh --noise-gate python3 -m coverage run --data-file="$RUNNER_TEMP/coverage/.coverage" --source="$skill" "$skill/gate.py" --boundary push --run-tests "$skill"/tests/test_*.py || skill_suite=$?
           SDLC_STUDIO_BOUNDARY_SUITE=1 python3 .claude/skills/sdlc-studio/scripts/gate.py --boundary push --run-tests tools/tests/test_*.py
           exit "$skill_suite"
 
@@ -138,15 +140,15 @@ jobs:
       - name: Combine the coverage data files (one per process)
         # `.coveragerc` patches subprocesses, so the suite step left one data file per process
         # (the gate's pytest and each xdist worker); `coverage report` reads them joined.
+        run: coverage combine
         env:
           COVERAGE_FILE: ${{ runner.temp }}/coverage/.coverage
-        run: coverage combine
 
       - name: Coverage gate (runtime scripts, >= 80%)
         # Reads the data the suite step above wrote; the suite is not run again here.
+        run: coverage report --omit='*/tests/*' --fail-under=80
         env:
           COVERAGE_FILE: ${{ runner.temp }}/coverage/.coverage
-        run: coverage report --omit='*/tests/*' --fail-under=80
 
       - name: Python security scan (bandit)
         run: |
