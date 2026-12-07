@@ -7,7 +7,7 @@
 > **Created:** 2026-12-07
 > **Created-by:** sdlc-studio new
 > **Raised-by:** sdlc-studio; agent; v1
-> **Affects:** .claude/skills/sdlc-studio/scripts/sprint.py, .claude/skills/sdlc-studio/help/sprint.md, .claude/skills/sdlc-studio/reference-sprint.md, .claude/skills/sdlc-studio/scripts/tests/test_sprint_sign_readiness.py, changelog.d/US1434.md
+> **Affects:** .claude/skills/sdlc-studio/scripts/sprint.py, .claude/skills/sdlc-studio/help/sprint.md, .claude/skills/sdlc-studio/reference-sprint.md, .claude/skills/sdlc-studio/scripts/tests/test_sprint_sign_readiness.py, changelog.d/US1434.md, .claude/skills/sdlc-studio/scripts/tests/test_lean_signed_run_end_to_end.py, .claude/skills/sdlc-studio/scripts/tests/test_lean_report_replaces_handoff.py, .claude/skills/sdlc-studio/scripts/tests/test_lean_fresh_project_loop.py
 > **Epic:** EP0404
 > **Points:** 3
 > **Persona:** Abena Osei

@@ -6,7 +6,7 @@
 > **Created:** 2026-12-07
 > **Created-by:** sdlc-studio new
 > **Raised-by:** sdlc-studio; agent; v1
-> **Affects:** .claude/skills/sdlc-studio/scripts/sprint_report.py, .claude/skills/sdlc-studio/templates/reports/sprint-report.html, .claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py, changelog.d/US1433.md
+> **Affects:** .claude/skills/sdlc-studio/scripts/sprint_report.py, .claude/skills/sdlc-studio/templates/reports/sprint-report.html, .claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py, changelog.d/US1433.md, .claude/skills/sdlc-studio/scripts/sprint.py
 > **Epic:** EP0404
 > **Points:** 3
 > **Persona:** Abena Osei

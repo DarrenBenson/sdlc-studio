@@ -6,7 +6,7 @@
 > **Created:** 2026-12-06
 > **Created-by:** sdlc-studio new
 > **Raised-by:** sdlc-studio; agent; v1
-> **Affects:** .claude/skills/sdlc-studio/scripts/gate.py, .github/workflows/lint.yml, .claude/skills/sdlc-studio/scripts/tests/test_gate_suite_durations.py, changelog.d/US1426.md
+> **Affects:** .claude/skills/sdlc-studio/scripts/gate.py, .github/workflows/lint.yml, .claude/skills/sdlc-studio/scripts/tests/test_gate_suite_durations.py, changelog.d/US1426.md, sdlc-studio/trd.md
 > **Epic:** EP0403
 > **Points:** 2
 > **Persona:** Abena Osei
