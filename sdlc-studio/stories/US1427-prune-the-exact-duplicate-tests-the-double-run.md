@@ -6,7 +6,7 @@
 > **Created:** 2026-12-06
 > **Created-by:** sdlc-studio new
 > **Raised-by:** sdlc-studio; agent; v1
-> **Affects:** .claude/skills/sdlc-studio/scripts/tests/test_lean_goal_note_ratio_spelling.py, .claude/skills/sdlc-studio/scripts/tests/test_test_hygiene.py, .claude/skills/sdlc-studio/scripts/tests/test_sdlc_md.py, .claude/skills/sdlc-studio/scripts/tests/test_table_parsers.py, .claude/skills/sdlc-studio/scripts/tests/test_validate.py, .claude/skills/sdlc-studio/scripts/tests/test_readiness.py, .claude/skills/sdlc-studio/scripts/tests/test_second_seat.py, .claude/skills/sdlc-studio/reference-sprint.md
+> **Affects:** .claude/skills/sdlc-studio/scripts/tests/test_lean_goal_note_ratio_spelling.py, .claude/skills/sdlc-studio/scripts/tests/test_test_hygiene.py, .claude/skills/sdlc-studio/scripts/tests/test_sdlc_md.py, .claude/skills/sdlc-studio/scripts/tests/test_table_parsers.py, .claude/skills/sdlc-studio/scripts/tests/test_validate.py, .claude/skills/sdlc-studio/scripts/tests/test_readiness.py, .claude/skills/sdlc-studio/scripts/tests/test_second_seat.py, .claude/skills/sdlc-studio/reference-sprint.md, sdlc-studio/stories/US0345-rename-audit-py-and-audit-check-py-update.md, sdlc-studio/stories/US0346-update-tests-reference-scripts-md-and-changelog.md, sdlc-studio/bugs/BG1278-bg1274-s-parity-test-fixture-names-the-retired.md, changelog.d/US1427.md
 > **Epic:** EP0403
 > **Points:** 3
 > **Persona:** Abena Osei
@@ -107,3 +107,4 @@ Test counts in the touched modules at HEAD (collected): 476 (spelling 5, readine
 | --- | --- | --- |
 | 2026-12-06 | sdlc-studio | Created via `new` (deterministic) |
 | 2026-12-06 | design pass | Groomed: 5 criteria over 14 named targets (1 double run, 10 exact duplicates, 2 deleted-module guards, 1 stale assertion). Affects drops test_verify_ac.py, test_loop_guard.py, test_lessons.py and test_repo_map.py (no exact duplicate found there; their shared-name tests pin separate entry points) and adds test_test_hygiene.py (the AC1 sweep), test_table_parsers.py (the keepers AC2 runs), test_validate.py and test_readiness.py (targets) and reference-sprint.md (AC4's stale clause). Points held at 3. |
+| 2026-12-07 | orchestrator | Affects widened in-run: AC3 retires the Verify stamps in US0345, US0346 and BG1278 that name the two deleted rename guards, in the same commit (LC-015), and AC4's reference-sprint.md change carries changelog.d/US1427.md; the builder found neither in Affects |
