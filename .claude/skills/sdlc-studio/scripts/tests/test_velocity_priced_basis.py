@@ -170,18 +170,23 @@ class VelocityPricedBasisTests(_Fixture):
 
 
 class PricedCellLifecycleTests(_Fixture):
-    def test_a_reused_capture_keeps_its_priced_cell_and_the_block_says_why(self) -> None:
-        """MUTANTS: the reused row's Priced/pt dropped; its Source relabelled; the block
-        silent about why it states no priced figure."""
+    def test_a_reused_capture_keeps_its_priced_cell_and_the_block_keeps_its_priced_cost(
+            self) -> None:
+        """MUTANTS: the reused row's Priced/pt dropped; its Source relabelled; the retro's
+        stated priced cost or component lines replaced by 'not stated' (BG1826, which
+        supersedes US1092's 'not stated ... was reused' text)."""
         self.run_meter()
         self.accuracy("--tokens-from-harness")
         first = self.rows()[RETRO]
+        stated = [ln for ln in self.block()
+                  if ln.startswith(("**Priced cost:", "- "))]
         self.accuracy("--tokens-from-harness")
         again = self.rows()[RETRO]
         self.assertEqual(first, again)
-        self.assertTrue(any(line.startswith("**Priced cost: not stated.** the token actual "
-                                            "already recorded was reused")
-                            for line in self.block()))
+        kept = [ln for ln in self.block() if ln.startswith(("**Priced cost:", "- "))]
+        self.assertEqual(stated, kept)
+        self.assertTrue(any(ln.startswith("**Priced cost:") for ln in kept))
+        self.assertFalse(any("Priced cost: not stated" in ln for ln in self.block()))
 
     def test_a_typed_total_drops_the_priced_cell(self) -> None:
         """MUTANT: a priced figure kept beside a figure it was not formed from."""

@@ -1211,6 +1211,32 @@ class HarnessTokenCapture(InteractiveSprintFixture):
                          "an absent --tokens is not an instruction to forget the actual")
 
 
+class AccuracyReusedActualTests(InteractiveSprintFixture):
+    """BG1826: a rewrite that reuses the recorded actual keeps the priced cost the retro states."""
+
+    def _priced_section(self) -> str:
+        text = (self.root / "sdlc-studio" / "retros" / "RETRO9002-t.md").read_text("utf-8")
+        start = text.index("**Priced cost:")
+        return text[start:text.index("\n\n", text.index("\n- ", start))]
+
+    def test_rewrite_keeps_the_stated_priced_lines(self) -> None:
+        self._session("s1.jsonl", {"input_tokens": 60_000})
+        self._open_run()
+        self._append("s1.jsonl", {"input_tokens": 300_000, "output_tokens": 100_000})
+        self._capture("accuracy", "--id", "RETRO9002", "--write", "--tokens-from-harness")
+        stated = self._priced_section()
+        self.assertNotIn("Priced cost: not stated", stated)
+        self.assertIn("\n- ", stated)
+        self._capture("accuracy", "--id", "RETRO9002", "--write", "--tokens-from-harness")
+        self.assertEqual(self._priced_section(), stated)
+        retro_text = (self.root / "sdlc-studio" / "retros" / "RETRO9002-t.md").read_text("utf-8")
+        self.assertNotIn("Priced cost: not stated", retro_text)
+
+    def test_a_retro_stating_no_priced_cost_still_says_not_stated(self) -> None:
+        block = "**Priced cost: not stated.** reused"
+        self.assertEqual(retro._keep_stated_priced("no priced block here", block), block)
+
+
 class HarnessCaptureReportsModel(InteractiveSprintFixture):
     """US0376: the harness capture reports which model(s) the transcript names, mixed as mixed,
     and the interactive close writes it to the velocity row's Model cell - so `measured_rate`

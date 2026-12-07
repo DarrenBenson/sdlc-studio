@@ -2672,6 +2672,22 @@ def accuracy_block(res: dict) -> str:
     return "\n".join(lines)
 
 
+_PRICED_STATED_RE = re.compile(r"(?m)^\*\*Priced cost: (?!not stated)[^\n]*\n(?:\n(?:- [^\n]*\n?)+)?")
+_PRICED_UNSTATED_RE = re.compile(r"(?m)^\*\*Priced cost: not stated\.\*\*[^\n]*$")
+
+
+def _keep_stated_priced(old: str, block: str) -> str:
+    """`block` with its 'Priced cost: not stated' paragraph replaced by the priced paragraph and
+    component lines the retro `old` already states, verbatim. `block` unchanged when the retro
+    states none or the block states a priced cost of its own."""
+    if ACCURACY_BEGIN not in old or ACCURACY_END not in old:
+        return block
+    kept = _PRICED_STATED_RE.search(old.split(ACCURACY_BEGIN, 1)[1].split(ACCURACY_END, 1)[0])
+    if not kept or not _PRICED_UNSTATED_RE.search(block):
+        return block
+    return _PRICED_UNSTATED_RE.sub(lambda _m: kept.group(0).rstrip("\n"), block, count=1)
+
+
 def write_accuracy(root, res: dict) -> Path:
     """Record the block in the retro. Idempotent: refreshing replaces the generated block
     between its markers and leaves everything the author wrote around it untouched."""
@@ -2681,6 +2697,8 @@ def write_accuracy(root, res: dict) -> Path:
     # markdown lane's no-bare-URL rule unedited: the filer's rule, `file_finding._code_urls`.
     import file_finding  # noqa: PLC0415 - only this writer needs it
     block = file_finding._code_urls(accuracy_block(res))
+    if res.get("keep_priced"):
+        block = _keep_stated_priced(text, block)
 
     if ACCURACY_BEGIN in text and ACCURACY_END in text:
         head, rest = text.split(ACCURACY_BEGIN, 1)
@@ -4553,6 +4571,8 @@ def cmd_accuracy(args) -> int:
                    sprint_model=sprint_model, priced=cap or None)
     if token_source:
         res["token_source"] = harness_source(token_source, cap)
+    # A reused actual re-reads no component, so the retro's stated priced cost is kept as written.
+    res["keep_priced"] = token_source == SOURCE_UNCHANGED
     if capture_note:
         res["token_capture"] = capture_note
         if args.format != "json":
