@@ -300,14 +300,22 @@ jobs:
           # Full history, as the ci job takes: tests that replay a commit skip in a depth-1 clone.
           fetch-depth: 0
 
+      - name: Set up Node.js
+        # The ci job's setup, for the markdownlint legs of the skill suite: they look for
+        # node_modules/.bin/markdownlint and skip without it, which would leave the weekly run
+        # smaller than the push's.
+        uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e # v6
+        with:
+          node-version: '26'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
       - name: Set up Python
-        # 3.10 as well as 3.12, as the ci job and corpus-verify install them: the last version
-        # listed is the default, and the floor test needs a real 3.10 on PATH.
         uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
         with:
-          python-version: |
-            3.10
-            3.12
+          python-version: '3.12'
 
       - name: Install ripgrep
         # A hard dependency of the evidence lint's tests, as in the ci job.

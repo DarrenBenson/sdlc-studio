@@ -118,7 +118,14 @@ class CiNodeVersionTests(unittest.TestCase):
 
     def test_every_ci_node_version_meets_every_engines_range(self) -> None:
         versions = ci_node_versions(self.workflow)
-        self.assertEqual(3, len(versions), versions)
+        self.assertEqual(4, len(versions), versions)
+        # one setup-node step in each of these jobs, the weekly `skill-unittest` job's included
+        # (its markdownlint legs need Node), and in no other
+        by_job = {name: sum(str(st.get("uses", "")).startswith("actions/setup-node@")
+                            for st in job.get("steps", []))
+                  for name, job in self.workflow["jobs"].items()}
+        self.assertEqual({"ci": 1, "corpus": 1, "corpus-verify": 1, "skill-unittest": 1},
+                         {name: n for name, n in by_job.items() if n}, by_job)
         self.assertGreater(len(engine_ranges(self.lock)), 10)
         self.assertEqual([], problems(self.workflow, self.lock))
 

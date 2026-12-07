@@ -541,29 +541,30 @@ class WeeklyUnittestLaneTests(unittest.TestCase):
         """AC1. One job, guarded to the schedule and a manual dispatch, runs `tools/skill-tests.sh`
         with the boundary marker after the prerequisite steps; no push or pull request job does.
         MUTANT: the job's guard dropped, or the marker `SDLC_STUDIO_BOUNDARY_SUITE=1` dropped, or
-        the run left in the `ci` job."""
+        the run left in the `ci` job, or run there through `npm run test:skill`, or the guard
+        widened, or the Node steps dropped."""
         jobs = _unittest_jobs()
         self.assertEqual(1, len(jobs), f"one job runs the skill suite under unittest: {sorted(jobs)}")
         ((name, job),) = jobs.items()
         guard = str(job.get("if", ""))
-        self.assertIn("github.event_name == 'schedule'", guard)
-        self.assertIn("github.event_name == 'workflow_dispatch'", guard)
-        self.assertNotIn("!=", guard)
-        self.assertNotIn("push", guard)
-        self.assertNotIn("pull_request", guard)
+        self.assertEqual("github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'",
+                         " ".join(guard.split()), "the guard is exactly the schedule or a dispatch")
+        self.assertFalse(job.get("continue-on-error"), "a job-level flag turns a red into a green run")
         on = yaml.safe_load(WORKFLOW.read_text(encoding="utf-8"))[True]
         self.assertIn("schedule", on, "the workflow has no weekly trigger")
 
         steps = job["steps"]
         step = _weekly_step()
         self.assertFalse(step.get("continue-on-error"), "a red must fail the job")
+        self.assertNotIn("if", step, "a step guard can keep the suite from running")
         command = [ln.strip() for ln in _live(step).splitlines() if SKILL_TESTS in ln]
         self.assertEqual(1, len(command), command)
         self.assertRegex(command[0], rf"^SDLC_STUDIO_BOUNDARY_SUITE=1 bash {re.escape(SKILL_TESTS)}$")
         self.assertNotIn("||", _live(step), "a red is swallowed")
         before = steps[:steps.index(step)]
         text = "\n".join(str(st.get("uses", "")) + str(st.get("run", "")) for st in before)
-        for needed in ("actions/checkout", "actions/setup-python", "ripgrep", "requirements-dev.txt"):
+        for needed in ("actions/checkout", "actions/setup-node", "npm ci", "actions/setup-python",
+                       "ripgrep", "requirements-dev.txt"):
             self.assertIn(needed, text, f"no {needed} step before the weekly run")
 
         for other, body in _jobs().items():
@@ -572,6 +573,8 @@ class WeeklyUnittestLaneTests(unittest.TestCase):
             for st in body.get("steps", []):
                 self.assertNotIn(SKILL_TESTS, _live(st), f"job {other} runs the skill suite by script")
                 self.assertNotIn("unittest discover", _live(st), f"job {other} runs unittest discover")
+                for via in ("npm run test:skill", "npm test", "npm run test "):
+                    self.assertNotIn(via, _live(st) + " ", f"job {other} runs unittest discover via {via}")
             self.assertNotIn("unittest", str(body.get("if", "")))
 
     def test_the_weekly_lane_is_red_on_a_pair_only_unittest_splits(self) -> None:
