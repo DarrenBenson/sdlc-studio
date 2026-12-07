@@ -2,10 +2,12 @@
 
 A shard split or a speed cut needs what each test cost. The full-suite lane and `--run-tests`
 (which CI runs) fold pytest's per-test figures, setup, call and teardown together, into
-`sdlc-studio/.local/suite-durations.json`; a run replaces the modules it measured and keeps the
-rest; CI uploads the file after its suite steps, red or green.
+`sdlc-studio/.local/suite-durations.json`; the full-suite lane writes what it measured, any
+other run refreshes the tests it measured and keeps the rest; CI uploads the file after its
+suite steps, red or green.
 
-Every case drives the shipped CLI over a throwaway fixture project.
+Cases drive the shipped CLI over a throwaway fixture project, except two parts that run in
+process: AC3's atomic-write spy calls `gate.record_durations`, and AC2 reads lint.yml statically.
 """
 # test-census-subject: .claude/skills/sdlc-studio/scripts/gate.py
 from __future__ import annotations
@@ -42,6 +44,16 @@ SERIAL = ("import pytest\n\n\n@pytest.mark.serial_only\n"
 BOUNDARY = ("import pytest\n\n\n@pytest.mark.boundary_only\n"
             "def test_boundary():\n    assert True\n")
 TOOL = "def test_tool():\n    assert True\n"
+MIX = ("import time\n\nimport pytest\n\n\ndef test_normal():\n    assert True\n\n\n"
+       "@pytest.mark.boundary_only\ndef test_heavy():\n    time.sleep(0.3)\n")
+TWO = "def test_a():\n    assert True\n\n\ndef test_b():\n    assert True\n"
+#: Appends one line per pytest session that executes tests (the master, not an xdist worker),
+#: saying whether it was given the duration flags.
+CONFTEST = ("import pathlib\n\n\ndef pytest_sessionstart(session):\n"
+            "    cfg = session.config\n"
+            "    if hasattr(cfg, 'workerinput') or cfg.option.collectonly:\n        return\n"
+            "    with open(pathlib.Path(__file__).parent / 'sessions.log', 'a') as fh:\n"
+            "        fh.write(f'{cfg.option.durations}\\n')\n")
 INI = ("[pytest]\nmarkers =\n    serial_only: runs alone\n    boundary_only: runs at the push\n")
 
 
@@ -55,7 +67,7 @@ def _fixture(root: Path) -> str:
     """A repository with both suites; returns its HEAD."""
     for rel, body in ((f"{SKILL}/test_fast.py", FAST), (f"{SKILL}/test_slow.py", SLOW),
                       (f"{SKILL}/test_serial.py", SERIAL), (f"{SKILL}/test_boundary.py", BOUNDARY),
-                      (f"{TOOLS}/test_tool.py", TOOL), ("pytest.ini", INI),
+                      (f"{TOOLS}/test_tool.py", TOOL), ("pytest.ini", INI), ("conftest.py", CONFTEST),
                       ("sdlc-studio/README.md", "# fixture\n")):
         path = root / rel
         path.parent.mkdir(parents=True, exist_ok=True)
@@ -63,6 +75,12 @@ def _fixture(root: Path) -> str:
     gitutil.git(["init", "-q"], root)
     gitutil.git(["add", "-A"], root)
     gitutil.git(["commit", "-q", "-m", "fixture"], root)
+    return gitutil.git(["rev-parse", "HEAD"], root).stdout.decode().strip()
+
+
+def _commit(root: Path, message: str) -> str:
+    gitutil.git(["add", "-A"], root)
+    gitutil.git(["commit", "-q", "-m", message], root)
     return gitutil.git(["rev-parse", "HEAD"], root).stdout.decode().strip()
 
 
@@ -80,7 +98,8 @@ class SuiteDurationsTests(unittest.TestCase):
 
     def test_the_full_suite_lane_records_each_test_s_measured_seconds(self) -> None:
         """AC1. MUTANTS: record call time alone (the slow class's setup is lost); drop the
-        record from the lane; record only the parallel phase; leave the commit out."""
+        record from the lane; record only the parallel phase; leave the commit out; run one more pytest pass without
+        the duration flags."""
         with tempfile.TemporaryDirectory() as d:
             root = Path(d)
             head = _fixture(root)
@@ -96,6 +115,15 @@ class SuiteDurationsTests(unittest.TestCase):
                               f"{TOOLS}/test_tool.py::test_tool"}, set(tests))
             self.assertGreaterEqual(tests[slow], 0.5)
             self.assertLess(tests[f"{SKILL}/test_fast.py::test_fast"], 0.5)
+            sessions = (root / "sessions.log").read_text(encoding="utf-8").split()
+            self.assertGreaterEqual(len(sessions), 2, "the lane's phases left no session")
+            self.assertEqual({"0"}, set(sessions), "a pytest pass ran without the duration flags")
+
+    def test_parse_durations_sums_the_three_phases_of_a_test(self) -> None:
+        """AC1's sum. MUTANT: take the longest phase instead of adding them."""
+        text = ("0.60s setup    a.py::T::t\n0.10s call     a.py::T::t\n"
+                "0.20s teardown a.py::T::t\n0.05s call     a.py::u\n")
+        self.assertEqual({"a.py::T::t": 0.9, "a.py::u": 0.05}, gate.parse_durations(text))
 
     def test_ci_s_push_plan_run_writes_and_keeps_the_same_record(self) -> None:
         """AC2. MUTANTS: record only inside the full-suite lane; an upload step without
@@ -136,31 +164,67 @@ class SuiteDurationsTests(unittest.TestCase):
             self.assertEqual(set(_record(ref)["tests"]), set(_record(root)["tests"]))
 
     def test_a_run_keeps_the_entries_it_did_not_measure(self) -> None:
-        """AC3. MUTANTS: overwrite the record whole; drop the other module's entries; keep the
-        stale entries of the module this run measured; write in place rather than atomically."""
+        """AC3. MUTANTS: overwrite the record whole; drop the other module's entries; replace a
+        measured module whole (loses its `boundary_only` and unselected-node entries); write in
+        place rather than atomically; echo the duration lines or pytest's empty rule."""
         with tempfile.TemporaryDirectory() as d:
             root = Path(d)
             _fixture(root)
+            (root / SKILL / "test_mix.py").write_text(MIX, encoding="utf-8")
+            (root / SKILL / "test_two.py").write_text(TWO, encoding="utf-8")
+            _commit(root, "more tests")
+            mix, two = f"{SKILL}/test_mix.py", f"{SKILL}/test_two.py"
+            self.assertEqual(0, _gate(root, "--boundary", "push", "--only", "full-suite").returncode)
+            full = _record(root)["tests"]
+            heavy, test_b = f"{mix}::test_heavy", f"{two}::test_b"
+            self.assertGreaterEqual(full[heavy], 0.25)
+            # A commit's selection leaves `boundary_only` out: its figure must survive.
+            proc = _gate(root, "--run-tests", mix)
+            self.assertEqual(0, proc.returncode, proc.stdout + proc.stderr)
+            tests = _record(root)["tests"]
+            self.assertEqual(full[heavy], tests[heavy])
+            self.assertIn(f"{mix}::test_normal", tests)
+            self.assertNotRegex(proc.stdout, r"\d+(?:\.\d+)?s (?:setup|call|teardown) ")
+            self.assertNotIn("slowest durations", proc.stdout)
+            # One node id refreshes itself and leaves its siblings.
+            proc = _gate(root, "--run-tests", f"{two}::test_a")
+            self.assertEqual(0, proc.returncode, proc.stdout + proc.stderr)
+            self.assertEqual(full[test_b], _record(root)["tests"][test_b])
+            # Another module's entries are kept.
             other = f"{TOOLS}/test_other.py::test_other"
-            stale = f"{SKILL}/test_fast.py::test_gone"
+            record = _record(root)
+            record["tests"][other] = 7.25
             path = root / RECORD
-            path.parent.mkdir(parents=True)
-            path.write_text(json.dumps({"commit": "old", "tests": {other: 7.25, stale: 3.0}}),
-                            encoding="utf-8")
+            path.write_text(json.dumps(record), encoding="utf-8")
             proc = _gate(root, "--run-tests", f"{SKILL}/test_fast.py")
             self.assertEqual(0, proc.returncode, proc.stdout + proc.stderr)
             tests = _record(root)["tests"]
             self.assertEqual(7.25, tests[other])
-            self.assertNotIn(stale, tests)
+            self.assertEqual(full[heavy], tests[heavy])
             self.assertIn(f"{SKILL}/test_fast.py::test_fast", tests)
             self.assertEqual([RECORD.name], os.listdir(path.parent), "a temp file was left")
             real = gate.sdlc_md.atomic_write
             with mock.patch.object(gate.sdlc_md, "atomic_write", side_effect=real) as spy:
                 gate.record_durations(str(root), ["0.10s call     tools/tests/test_new.py::t"])
             self.assertEqual(1, spy.call_count)
-            kept = _record(root)["tests"]
-            self.assertEqual({other, f"{SKILL}/test_fast.py::test_fast",
-                              "tools/tests/test_new.py::t"}, set(kept))
+            self.assertIn("tools/tests/test_new.py::t", _record(root)["tests"])
+            self.assertIn(other, _record(root)["tests"])
+
+    def test_the_full_suite_lane_drops_a_module_that_left_the_suite(self) -> None:
+        """AC3's other side. MUTANT: the lane merges into the old record instead of writing
+        what it measured, so a deleted module's entry stays under the new commit."""
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            _fixture(root)
+            self.assertEqual(0, _gate(root, "--boundary", "push", "--only", "full-suite").returncode)
+            self.assertIn(f"{SKILL}/test_fast.py::test_fast", _record(root)["tests"])
+            gitutil.git(["rm", "-q", f"{SKILL}/test_fast.py"], root)
+            head = _commit(root, "drop a module")
+            self.assertEqual(0, _gate(root, "--boundary", "push", "--only", "full-suite").returncode)
+            record = _record(root)
+            self.assertEqual(head, record["commit"])
+            self.assertNotIn(f"{SKILL}/test_fast.py::test_fast", record["tests"])
+            self.assertIn(f"{SKILL}/test_serial.py::test_serial", record["tests"])
 
 
 if __name__ == "__main__":

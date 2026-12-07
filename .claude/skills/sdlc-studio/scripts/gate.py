@@ -960,6 +960,9 @@ _DURATION_FLAGS = ("--durations=0", "--durations-min=0")
 #: One line of that list, "0.52s setup    path.py::Class::test": seconds, phase, node id.
 _DURATION_LINE = re.compile(r"^\s*(\d+(?:\.\d+)?)s (?:setup|call|teardown)\s+(\S.*?)\s*$")
 
+#: pytest's rule above that list; once the lines are not echoed it would head nothing.
+_DURATION_RULE = re.compile(r"^=+ slowest durations =+$")
+
 #: Where a run keeps the measured seconds of each test, under `--root`.
 SUITE_DURATIONS = Path("sdlc-studio") / ".local" / "suite-durations.json"
 
@@ -976,13 +979,17 @@ def parse_durations(text: str) -> dict:
     return {node: round(secs, 3) for node, secs in seen.items()}
 
 
-def record_durations(root: str, texts: list) -> None:
+def record_durations(root: str, texts: list, whole: bool = False) -> None:
     """Fold the figures in each pytest output of `texts` into `--root`'s
     `sdlc-studio/.local/suite-durations.json` (`{"commit", "tests": {node id: seconds}}`).
 
-    A module this run measured is replaced whole; the entries of every other module are kept,
-    so CI's second run in a job, or a commit's two-module selection, never wipes the rest of the
-    record. Written atomically; a run that measured nothing, or a record that cannot be written,
+    Merged per test id: a test this run measured is refreshed and every other entry is kept, so
+    CI's second run in a job, a commit's selection (which deselects `boundary_only` tests) or a
+    run on one node id never deletes the figures of a test it did not run. `whole=True` is the
+    full-suite lane, which ran every test that exists: it writes only what it measured, so a
+    module that has left the suite leaves the record. `commit` is the HEAD of the run that
+    wrote the file; an entry a merge kept may have been measured at an earlier commit.
+    Written atomically; a run that measured nothing, or a record that cannot be written,
     changes nothing and never fails the run."""
     import subprocess  # noqa: PLC0415
     measured: dict = {}
@@ -992,14 +999,13 @@ def record_durations(root: str, texts: list) -> None:
         return
     path = Path(root) / SUITE_DURATIONS
     kept: dict = {}
-    try:
-        old = json.loads(path.read_text(encoding="utf-8"))
-        kept = old["tests"] if isinstance(old.get("tests"), dict) else {}
-    except (OSError, ValueError, AttributeError):
-        pass
-    modules = {node.split("::", 1)[0] for node in measured}
-    tests = {n: v for n, v in kept.items() if n.split("::", 1)[0] not in modules}
-    tests.update(measured)
+    if not whole:
+        try:
+            old = json.loads(path.read_text(encoding="utf-8"))
+            kept = old["tests"] if isinstance(old.get("tests"), dict) else {}
+        except (OSError, ValueError, AttributeError):
+            pass
+    tests = {**kept, **measured}
     try:
         head = subprocess.run(["git", "rev-parse", "HEAD"], cwd=root, capture_output=True,
                               text=True, check=False).stdout.strip()
@@ -1051,7 +1057,7 @@ def _full_suite(root: str) -> dict:
             why = summaries[-1] if cp.returncode == 1 else next(
                 (ln.strip() for ln in reversed(lines) if "error" in ln.lower()), summaries[-1])
             failed.extend(named or [f"exit {cp.returncode}: {why}"])
-    record_durations(root, outputs)
+    record_durations(root, outputs, whole=True)
     failed = list(dict.fromkeys(failed))    # xdist reports a collection error once per worker
     how = f"{len(modules)} module(s){' in parallel' if parallel else ''}: {'; '.join(summaries)}"
     log = Path(root) / "sdlc-studio" / ".local" / "boundary-suite-last.log"
@@ -3037,7 +3043,7 @@ def cmd_run_tests(args: argparse.Namespace) -> int:
             seen = []
             for line in proc.stdout:
                 seen.append(line)
-                if _DURATION_LINE.match(line):
+                if _DURATION_LINE.match(line) or _DURATION_RULE.search(line):
                     continue            # kept for the record, not echoed: one line per phase
                 sys.stdout.write(line)
                 sys.stdout.flush()

@@ -190,7 +190,7 @@ tree it judges:
 - `gate-cost.json`: the last run's cost, so the next run can state a direction of travel.
 - `gate-suite-verdict.json`: the last suite verdict, reused only for an identical surface.
 - `boundary-suite-last.log`: a red boundary suite's full output, removed by the next green.
-- `suite-durations.json`: each test's measured seconds (setup, call and teardown together) from the full-suite lane and `gate.py --run-tests`; a run replaces the modules it measured and keeps the rest, and CI uploads it as an artifact.
+- `suite-durations.json`: each test's measured seconds (setup, call and teardown together) from the full-suite lane and `gate.py --run-tests`; the full-suite lane writes what it measured and any other run refreshes the tests it measured and keeps the rest, and CI uploads it as an artifact.
 - `gate-timings.json`, through `tools/gate_timing.py`: each suite's recent durations, which
   `gate_timing.py estimate` reads.
 
