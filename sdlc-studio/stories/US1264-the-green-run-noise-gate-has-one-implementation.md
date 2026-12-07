@@ -6,7 +6,7 @@
 > **Created:** 2026-11-17
 > **Created-by:** sdlc-studio new
 > **Raised-by:** sdlc-studio; agent; v1
-> **Affects:** tools/run-suite.sh, tools/test_noise.py, tools/tests/test_test_noise.py
+> **Affects:** tools/run-suite.sh, tools/test_noise.py, tools/tests/test_test_noise.py, tools/tests/test_run_suite.py, tools/tests/test_lean_specs_v64.py
 > **Epic:** EP0352
 > **Points:** 3
 > **Persona:** Rowan Achterberg
@@ -19,11 +19,11 @@
 
 ## Acceptance Criteria
 
-### AC1: CI and the push refuse the same noisy green run through one command
+### AC1: The push's noise gate and the unittest check refuse the same noisy green run, by one rule
 
 - **Given** a fixture suite whose passing test prints a diagnostic line over the budget, and a second fixture inside the budget
-- **When** the noise gate is run over each by the command lint.yml names and by the command the push hook names
-- **Then** the two commands are the same entry point, it refuses the first fixture naming the test that printed, and it passes the second. Fails on: a green run with leaked diagnostics refused at one boundary and passed at the other
+- **When** the noise gate is run over each through the command the push hook names (`tools/run-suite.sh --noise-gate`, over a pytest run) and through `tools/skill-tests.sh` (over a unittest run, as CI runs it until US1263 and the weekly lane after it)
+- **Then** both refuse the first fixture and pass the second, both verdicts come from one function in `tools/test_noise.py`, and the push's refusal names the test that printed. Fails on: a green run with leaked diagnostics refused at one boundary and passed at the other
 - **Verify:** pytest tools/tests/test_test_noise.py::OneNoiseGateTests::test_ci_and_push_run_the_same_noise_gate_and_agree
 
 ### AC2: The detector and the ceiling live in one place
@@ -38,3 +38,4 @@
 | Date | Author | Change |
 | --- | --- | --- |
 | 2026-11-17 | sdlc-studio | Created via `new` (deterministic) |
+| 2026-12-06 | design pass | Re-checked against the tree for D0695. AC1 asked lint.yml's command and the push's to be one entry point, which cannot hold before US1263 moves CI onto the pytest plan, and this story comes first: AC1 now holds the two checks to one rule, and the entry-point clause moved to US1263 AC4. Affects adds test_run_suite.py (its noise-gate fixtures copy run-suite.sh and test_noise.py and pin the plugin's disarming) and test_lean_specs_v64.py (it pins `budget_rel` inside run-suite.sh) |

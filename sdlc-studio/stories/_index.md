@@ -1,13 +1,13 @@
 # Story Index
 
-**Last Updated:** 2026-12-06
+**Last Updated:** 2026-12-07
 
 ## Summary
 
 | Status | Count |
 | --- | --- |
 | Proposed | 0 |
-| Draft | 185 |
+| Draft | 186 |
 | Ready | 0 |
 | Planned | 0 |
 | In Progress | 0 |
@@ -17,7 +17,7 @@
 | Deferred | 0 |
 | Superseded | 97 |
 | Blocked | 0 |
-| **Total** | **1431** |
+| **Total** | **1432** |
 
 ## All Stories
 
@@ -219,6 +219,7 @@
 | [US1429](US1429-tests-of-this-repository-s-own-backlog-records.md) | Tests of this repository's own backlog records carry a marker, run in the weekly job and stay out of the per-push plan | Draft | EP0403 | 2026-12-06 | 2026-12-06 |
 | [US1430](US1430-a-check-of-a-pure-function-calls-it.md) | A check of a pure function calls it directly instead of running a whole close or sprint, in the slowest modules by measured duration | Draft | EP0403 | 2026-12-06 | 2026-12-06 |
 | [US1431](US1431-tests-that-need-a-committed-git-repository-copy.md) | Tests that need a committed git repository copy one shared pre-built fixture instead of running git init and commits each time | Draft | EP0403 | 2026-12-06 | 2026-12-06 |
+| [US1432](US1432-config-get-parses-each-config-file-once-per.md) | config.get parses each config file once per content, so a close or sprint run reads its settings without re-parsing YAML on every key | Draft | EP0403 | 2026-12-07 | 2026-12-07 |
 
 ## Archived Releases
 

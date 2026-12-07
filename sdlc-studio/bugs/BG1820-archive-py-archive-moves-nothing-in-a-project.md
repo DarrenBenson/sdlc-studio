@@ -3,7 +3,7 @@
 > **Status:** Open
 > **Severity:** Low
 > **Points:** 2
-> **Affects:** .claude/skills/sdlc-studio/scripts/reconcile.py, .claude/skills/sdlc-studio/scripts/tests/test_archive.py, .claude/skills/sdlc-studio/scripts/tests/test_reconcile.py
+> **Affects:** .claude/skills/sdlc-studio/scripts/reconcile.py, .claude/skills/sdlc-studio/scripts/tests/test_archive.py, changelog.d/BG1820.md
 > **Evidence:** reconcile.py `_type_id_in` (pattern at the re.search line); read-only check at HEAD 2026-12-06; reported by a consuming project's session, which left its indexes unarchived rather than hand-edit them
 > **Created:** 2026-12-06
 > **Created-by:** sdlc-studio file
@@ -20,12 +20,14 @@ In a consuming project on ULID ids (6.6.0), run `reconcile.py detect`: it advise
 
 ## Proposed Fix
 
-Match the cell's id with the shared id pattern in `lib/sdlc_md.py`, which accepts both the sequential and the ULID form, as BG1818's fix does for the epic row.
+Match the cell's id with the shared id pattern in `lib/sdlc_md.py`, which accepts both the sequential and the ULID form, as BG1818's fix does for the epic row. `sdlc_md.cited_id_re((prefix,))` reads both eras, narrowed to the type's prefix. Nothing downstream needs changing: with `_type_id_in` patched that way at HEAD, a real (not dry-run) archive of a ULID bug index moved the two terminal rows, kept the open one live, wrote the release pointer, and `reconcile.detect_all` over the bugs scope then read no drift.
 
 ## Acceptance Criteria
 
 - [ ] **AC1** Given a bug index whose terminal rows carry ULID ids, when `archive.py archive --type bug --dry-run` runs, then it names those rows as the ones it would archive
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_archive.py::ArchiveUlidIdsTests::test_ac1_a_dry_run_names_the_terminal_ulid_rows
 - [ ] **AC2** Given the same index with sequential ids, when the dry run runs, then its result is unchanged
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_archive.py::ArchiveUlidIdsTests::test_ac2_control_a_sequential_index_dry_run_is_unchanged
 
 ## Revision History
 
@@ -33,3 +35,4 @@ Match the cell's id with the shared id pattern in `lib/sdlc_md.py`, which accept
 | --- | --- | --- |
 | 2026-12-06 | sdlc-studio | Filed |
 | 2026-12-06 | audit ruling | Scheduled under D0696: fixed in the fast-CI sprint's bug lane and shipped in v6.6.1 at that sprint's close. |
+| 2026-12-06 | design pass | Groomed: Verify lines for AC1-AC2, both through `archive.py archive --dry-run`; AC2 is the control and passes at HEAD. Affects: test_reconcile.py dropped, so BG1818, BG1819 and BG1820 no longer share a test module (they still share reconcile.py); changelog.d/BG1820.md added. Points kept at 2. Confirmed at HEAD: `_type_id_in('[BG-01M3JFAX](x.md)', 'BG')` is None and a dry run over two Fixed/Closed ULID rows archives 0, while the sequential twin archives BG0001 and BG0002. |

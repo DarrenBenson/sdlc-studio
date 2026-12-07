@@ -3,7 +3,7 @@
 > **Status:** Open
 > **Severity:** High
 > **Points:** 2
-> **Affects:** .claude/skills/sdlc-studio/scripts/sprint_report.py, .claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py
+> **Affects:** .claude/skills/sdlc-studio/scripts/sprint_report.py, .claude/skills/sdlc-studio/scripts/tests/test_report_roles_models_filed_basis.py, changelog.d/BG1815.md
 > **Escaped:** yes
 > **Shipped-in:** v6.6.0
 > **Escaped-via:** US1371
@@ -22,18 +22,18 @@ In a project upgraded from 6.5.x to 6.6.0, with a closed, unsigned run whose rep
 
 ## Proposed Fix
 
-Gate `roles_models` in the re-derivation on the filed basis, as the other late figures are: a page whose `cost_roles` section has no `roles_models` re-derives without it, so the digest matches and the page seals; a page filed with it still compares it figure for figure.
+Gate `roles_models` in the re-derivation on the filed basis, as the other late figures are: a page whose `cost_roles` section has no `roles_models` re-derives without it, so the digest matches and the page seals; a page filed with it still compares it figure for figure. Gate on what the filed page carries, never on whether the closing reading has the split: a page filed under 6.6.0 from a reading that predates the split carries the `not available` figure and must still compare it.
 
 ## Root Cause
 
-_Not yet written: why this defect got through the review of the unit that shipped it, and what would have caught it._
+US1371 added `roles_models` as a new figure inside the existing `cost_roles` section. Every earlier late addition to the page was a whole section, and `revalidate` gates each on whether the filed page carries that section (`_section_of(basis, ...)`); there is no per-figure gate, so the new figure went in ungated. The unit knew older pages lack the figure: it added the renderer's `roles_models_present` flag so they still render. Its tests (`test_cost_anatomy_roles_by_model.py`) build fresh pages only and never revalidate or sign a page filed before the figure. The review's evidence that older pages were unaffected was RPT0048 revalidating VALID, but RPT0048 is signed, and a signed page's `cost_roles` is replayed from the signed page (`_page_readings`), never re-derived; only an unsigned page, the one `sprint sign` checks before sealing, re-derives it. A revalidation test of an unsigned page filed without the figure, as `test_report_cache_read_trend.py` has for its own section, would have caught it.
 
 ## Acceptance Criteria
 
 - [ ] **AC1** A report filed with no `roles_models` figure revalidates as valid (no change named) and sprint sign seals it
-  - **Verify:** manual: in a consuming project upgraded from 6.5.x, sprint.py sign on a closed, unsigned run whose report was filed under 6.5.x seals that report instead of refusing on roles_models (replace with the regression test the fix adds)
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_report_roles_models_filed_basis.py::RolesModelsFiledBasisTests::test_ac1_a_page_filed_without_roles_models_revalidates_and_seals
 - [ ] **AC2** A report filed with `roles_models` still has that figure compared, so an edited `roles_models` is refused
-  - **Verify:** manual: a signed page filed with roles_models whose figure is edited by hand is still refused by sprint_report check (replace with the regression test the fix adds)
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_report_roles_models_filed_basis.py::RolesModelsFiledBasisTests::test_ac2_control_a_page_filed_with_roles_models_still_compares_it
 
 ## Impact
 
@@ -45,3 +45,4 @@ No run closed under 6.5.x can be signed after a project upgrades to 6.6.0, and t
 | --- | --- | --- |
 | 2026-12-06 | sdlc-studio | Filed |
 | 2026-12-06 | audit ruling | Scheduled under D0696: fixed in the fast-CI sprint's bug lane and shipped in v6.6.1 at that sprint's close. |
+| 2026-12-06 | design pass | Groomed: Verify lines for AC1-AC2, replacing the manual placeholders; Root Cause written from b73995900 and the US1371 review row; Affects takes a new focused test module in place of the 5,363-line test_sprint_report.py, which the fix does not need, and adds changelog.d/BG1815.md; Points kept at 2. Confirmed at HEAD: a page filed without the figure from a pre-split reading revalidates INVALID, naming cost_roles.roles_models filed None. |
