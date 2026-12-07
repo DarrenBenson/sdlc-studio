@@ -4992,36 +4992,50 @@ class CloseRetroScaffoldTests(unittest.TestCase):
             self.assertNotIn("{{batch}}", body)
             self.assertNotIn("{{goal}}", body)
 
-    def test_a_goal_derived_h1_carries_no_trailing_punctuation(self) -> None:
+    def test_the_heading_helper_strips_every_trailing_mark(self) -> None:
         """BG0179's defect in a second generator, and the reason to share one helper.
 
         A Sprint Goal is a sentence and ends in a full stop, so an H1 built from it does
-        too, and markdownlint MD026 blocks the very commit carrying the retro. `handoff`
-        was fixed for exactly this and the retro scaffold was not, so the close-paperwork
-        commit was blocked at a real close and the heading corrected by hand. Both paths
-        now strip through one helper rather than each keeping its own idea of a heading.
+        too, and markdownlint MD026 blocks the very commit carrying the retro. Both the
+        handoff and the retro scaffold strip through `sdlc_md.heading_title`, so each mark
+        is checked on the helper itself rather than through a close apiece.
         """
+        heading_title = _load().sdlc_md.heading_title
         goals = {
-            "full stop": "The review loop is bounded and the close tells the truth.",
-            "question mark": "Can the close tell the truth?",
-            "ellipsis": "Bound the loop...",
-            "trailing spaces": "Bound the loop.   ",
+            "full stop": ("The review loop is bounded and the close tells the truth.",
+                          "The review loop is bounded and the close tells the truth"),
+            "question mark": ("Can the close tell the truth?", "Can the close tell the truth"),
+            "ellipsis": ("Bound the loop...", "Bound the loop"),
+            "unicode ellipsis": ("Bound the loop\u2026", "Bound the loop"),
+            "trailing spaces": ("Bound the loop.   ", "Bound the loop"),
+            "comma": ("Bound the loop,", "Bound the loop"),
+            "semicolon": ("Bound the loop;", "Bound the loop"),
+            "colon": ("Bound the loop:", "Bound the loop"),
+            "exclamation": ("Bound the loop!", "Bound the loop"),
+            "inner whitespace": ("Bound  the\tloop.", "Bound the loop"),
+            "inner punctuation kept": ("Bound, then close.", "Bound, then close"),
         }
-        for name, goal in goals.items():
-            with self.subTest(goal=name), tempfile.TemporaryDirectory() as d:
-                root = Path(d)
-                _close_state(root, sprint_goal=goal, batch=["US0101"])
-                _close_story(root)
-                mod = _load()
-                out, err = io.StringIO(), io.StringIO()
-                with _patch_close_steps(mod), \
-                        contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
-                    mod.main(["close", "--root", str(root)])
-                retros = list((root / "sdlc-studio" / "retros").glob("RETRO*-*.md"))
-                h1 = retros[0].read_text(encoding="utf-8").splitlines()[0]
-                self.assertTrue(h1.startswith("# "), f"not an H1: {h1!r}")
-                self.assertFalse(h1.rstrip().endswith((".", ",", ";", ":", "!", "?", "…")),
-                                 f"H1 ends in punctuation (MD026): {h1!r}")
+        for name, (goal, want) in goals.items():
+            with self.subTest(goal=name):
+                self.assertEqual(want, heading_title(goal))
+
+    def test_a_goal_derived_h1_carries_no_trailing_punctuation(self) -> None:
+        """The wiring, once: the retro scaffold's H1 is built through the helper, so a goal
+        ending in a full stop leaves a heading MD026 accepts."""
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            _close_state(root, sprint_goal="The review loop is bounded.", batch=["US0101"])
+            _close_story(root)
+            mod = _load()
+            out, err = io.StringIO(), io.StringIO()
+            with _patch_close_steps(mod), \
+                    contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+                mod.main(["close", "--root", str(root)])
+            retros = list((root / "sdlc-studio" / "retros").glob("RETRO*-*.md"))
+            h1 = retros[0].read_text(encoding="utf-8").splitlines()[0]
+            self.assertTrue(h1.startswith("# "), f"not an H1: {h1!r}")
+            self.assertFalse(h1.rstrip().endswith((".", ",", ";", ":", "!", "?", "\u2026")),
+                             f"H1 ends in punctuation (MD026): {h1!r}")
 
     def test_bare_close_rerun_reuses_scaffold_not_a_second_retro(self) -> None:
         with tempfile.TemporaryDirectory() as d:
@@ -6156,20 +6170,15 @@ class UnansweredUnitHoldsTheCloseTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d:
             root = Path(d)
             harness(root)
-            rc, out, err = _ua_close(mod, root)
-            self.assertIn("checklist: ok", out, f"the close refused:\n{err}")
-            self.assertEqual(0, rc, err)
+            got = mod.unanswered_units(root, mod.run_state.read(root), "RETRO0001")
+            self.assertEqual([], got["unanswered"], "a Done, Fixed or answered-REJECT unit held")
         with tempfile.TemporaryDirectory() as d:
             root = Path(d)
             harness(root, extra=("US0103",))
-            rc, out, err = _ua_close(mod, root)
-            self.assertEqual(0, rc, err)
-            self.assertIn("checklist: 1 known issue(s)", err)
-            self.assertEqual(["US0103"], sorted(
-                _ua_ids(" ".join(ln for ln in _ua_known_issues_lines(err)
-                                 if "US0103 (Ready)" in ln), ("US0101", "US0102", "US0103",
-                                                              "BG0101"))),
-                f"the control must refuse naming US0103 (Ready) alone:\n{err}")
+            got = mod.unanswered_units(root, mod.run_state.read(root), "RETRO0001")
+            self.assertEqual([("US0103", "Ready")],
+                             [(h["unit"], h["status"]) for h in got["unanswered"]],
+                             "the control must hold US0103 (Ready) alone")
         with tempfile.TemporaryDirectory() as d:
             root = Path(d)
             _ua_unit(root, "US0101", "Ready")
