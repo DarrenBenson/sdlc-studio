@@ -1,6 +1,6 @@
 # BG1831: The push gate is red on main: two landed test modules put a class after the main guard and a new tools test is unattributed
 
-> **Status:** Open
+> **Status:** Fixed
 > **Severity:** High
 > **Points:** 1
 > **Affects:** .claude/skills/sdlc-studio/scripts/tests/test_archive.py, .claude/skills/sdlc-studio/scripts/tests/test_epic_index_derivation.py, tools/tests/test_ci_coverage_core.py, changelog.d/BG1831.md
@@ -25,6 +25,7 @@ Move each class (and the helper) above its module's main guard, unchanged; give 
 
 - [ ] **AC1** Given main with the two modules and the new tools test as landed, when the hygiene guard and the census attribution test run, then both pass with the census baseline unchanged at 33, and the moved classes' tests are still collected and pass
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_repo_hygiene.py::GuardAtEofTests::test_every_main_guard_is_the_last_statement tools/tests/test_test_census.py::RealRepoTests::test_this_repos_test_files_are_mostly_attributed .claude/skills/sdlc-studio/scripts/tests/test_archive.py::ArchiveUlidIdsTests .claude/skills/sdlc-studio/scripts/tests/test_epic_index_derivation.py::UlidEpicRowTests
+  - **Verified:** yes (2026-12-07)
 
 ## Revision History
 

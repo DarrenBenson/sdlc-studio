@@ -1,0 +1,16 @@
+{
+  "unit": "BG1831",
+  "digest": "d996c56e7f87075f at 45a2d1deef5c",
+  "report": "sdlc-studio/.local/lane/landed/agent-ab2cf9fbc88bd9ff6/BG1831-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "drop census marker",
+      "file": "tools/tests/test_ci_coverage_core.py",
+      "old": "# test-census-subject: .github/workflows/lint.yml\n",
+      "new": "",
+      "test": "tools/tests/test_ci_coverage_core.py::CensusSubjectTests::test_census_attributes_this_file_by_its_marker",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

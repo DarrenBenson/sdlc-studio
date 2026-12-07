@@ -1,6 +1,6 @@
 {
   "unit": "US1425",
-  "digest": "2a3c771834fc92e8 at d84286ba7af3",
+  "digest": "18f99d6ec1370e74 at 05476ab22503",
   "report": "sdlc-studio/.local/lane/landed/agent-a67a29c6b49ac317f/US1425-mutation-edits.json",
   "mutants": [
     {
@@ -13,19 +13,37 @@
       "answer": ""
     },
     {
-      "mutant": "guard dropped from the weekly job",
+      "mutant": "guard dropped",
       "file": ".github/workflows/lint.yml",
-      "old": "  skill-unittest:\n    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'\n",
-      "new": "  skill-unittest:\n",
+      "old": "    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7\n        with:\n          # Full history, as the ci job takes",
+      "new": "    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7\n        with:\n          # Full history, as the ci job takes",
       "test": "tools/tests/test_lean_one_runner.py::WeeklyUnittestLaneTests::test_the_skill_suite_runs_under_unittest_weekly_and_never_on_push",
       "result": "killed",
       "answer": ""
     },
     {
-      "mutant": "guard widened to a push",
+      "mutant": "guard widened with always()",
       "file": ".github/workflows/lint.yml",
-      "old": "  skill-unittest:\n    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'\n",
-      "new": "  skill-unittest:\n    if: github.event_name != 'schedule' || github.event_name == 'workflow_dispatch'\n",
+      "old": "    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7\n        with:\n          # Full history, as the ci job takes",
+      "new": "    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || always()\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7\n        with:\n          # Full history, as the ci job takes",
+      "test": "tools/tests/test_lean_one_runner.py::WeeklyUnittestLaneTests::test_the_skill_suite_runs_under_unittest_weekly_and_never_on_push",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "guard widened to the main ref",
+      "file": ".github/workflows/lint.yml",
+      "old": "    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7\n        with:\n          # Full history, as the ci job takes",
+      "new": "    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || github.ref == 'refs/heads/main'\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7\n        with:\n          # Full history, as the ci job takes",
+      "test": "tools/tests/test_lean_one_runner.py::WeeklyUnittestLaneTests::test_the_skill_suite_runs_under_unittest_weekly_and_never_on_push",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "job-level continue-on-error",
+      "file": ".github/workflows/lint.yml",
+      "old": "    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7\n        with:\n          # Full history, as the ci job takes",
+      "new": "    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'\n    continue-on-error: true\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7\n        with:\n          # Full history, as the ci job takes",
       "test": "tools/tests/test_lean_one_runner.py::WeeklyUnittestLaneTests::test_the_skill_suite_runs_under_unittest_weekly_and_never_on_push",
       "result": "killed",
       "answer": ""
@@ -40,7 +58,61 @@
       "answer": ""
     },
     {
-      "mutant": "weekly command runs the push plan",
+      "mutant": "step guard if false",
+      "file": ".github/workflows/lint.yml",
+      "old": "      - name: The skill suite under unittest discover\n",
+      "new": "      - name: The skill suite under unittest discover\n        if: false\n",
+      "test": "tools/tests/test_lean_one_runner.py::WeeklyUnittestLaneTests::test_the_skill_suite_runs_under_unittest_weekly_and_never_on_push",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "node setup dropped",
+      "file": ".github/workflows/lint.yml",
+      "old": "# smaller than the push's.\n        uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e # v6\n",
+      "new": "# smaller than the push's.\n        uses: actions/cache@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e # v6\n",
+      "test": "tools/tests/test_lean_one_runner.py::WeeklyUnittestLaneTests::test_the_skill_suite_runs_under_unittest_weekly_and_never_on_push",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "node setup dropped, pin test",
+      "file": ".github/workflows/lint.yml",
+      "old": "# smaller than the push's.\n        uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e # v6\n",
+      "new": "# smaller than the push's.\n        uses: actions/cache@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e # v6\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_ci_node_version.py::CiNodeVersionTests::test_every_ci_node_version_meets_every_engines_range",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "fifth setup-node step added to the weekly job",
+      "file": ".github/workflows/lint.yml",
+      "old": "      - name: Install dependencies\n        run: npm ci\n\n      - name: Set up Python\n        uses: actions/setup-python",
+      "new": "      - name: Install dependencies\n        run: npm ci\n\n      - name: Set up Node.js again\n        uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e # v6\n        with:\n          node-version: '26'\n\n      - name: Set up Python\n        uses: actions/setup-python",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_ci_node_version.py::CiNodeVersionTests::test_every_ci_node_version_meets_every_engines_range",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "npm ci dropped",
+      "file": ".github/workflows/lint.yml",
+      "old": "        run: npm ci\n\n      - name: Set up Python\n        uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6\n        with:\n          python-version: '3.12'\n",
+      "new": "        run: echo skip\n\n      - name: Set up Python\n        uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6\n        with:\n          python-version: '3.12'\n",
+      "test": "tools/tests/test_lean_one_runner.py::WeeklyUnittestLaneTests::test_the_skill_suite_runs_under_unittest_weekly_and_never_on_push",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "ci runs npm run test:skill",
+      "file": ".github/workflows/lint.yml",
+      "old": "      - name: Lint (markdown, style, links)\n        run: npm run lint\n",
+      "new": "      - name: Lint (markdown, style, links)\n        run: npm run lint && npm run test:skill\n",
+      "test": "tools/tests/test_lean_one_runner.py::WeeklyUnittestLaneTests::test_the_skill_suite_runs_under_unittest_weekly_and_never_on_push",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "weekly runs the push plan",
       "file": ".github/workflows/lint.yml",
       "old": "run: SDLC_STUDIO_BOUNDARY_SUITE=1 bash tools/skill-tests.sh",
       "new": "run: SDLC_STUDIO_BOUNDARY_SUITE=1 python3 .claude/skills/sdlc-studio/scripts/gate.py --boundary push --run-tests .claude/skills/sdlc-studio/scripts/tests/test_*.py tools/skill-tests.sh",
@@ -49,7 +121,7 @@
       "answer": ""
     },
     {
-      "mutant": "weekly command run as pytest",
+      "mutant": "weekly run as pytest",
       "file": ".github/workflows/lint.yml",
       "old": "run: SDLC_STUDIO_BOUNDARY_SUITE=1 bash tools/skill-tests.sh",
       "new": "run: SDLC_STUDIO_BOUNDARY_SUITE=1 python3 -m pytest -q .claude/skills/sdlc-studio/scripts/tests # tools/skill-tests.sh",
