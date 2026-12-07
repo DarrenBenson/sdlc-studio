@@ -1211,6 +1211,14 @@ def _retro_present(root: str, retro_id: str) -> dict:
             "detail": f"batch retro {retro_id} incomplete{suffix} - " + "; ".join(res["errors"])}
 
 
+def _strip_close_status(text: str) -> str:
+    """`text` without the close's machine-maintained status block."""
+    begin, end = "<!-- close-status:begin -->", "<!-- close-status:end -->"
+    if begin in text and end in text:
+        return text[:text.index(begin)] + text[text.index(end) + len(end):]
+    return text
+
+
 def _only_close_status_block_differs(root: Path, path: Path) -> bool:
     """True when the ONLY uncommitted change to `path` is inside the close's machine-maintained
     status block.
@@ -1229,12 +1237,8 @@ def _only_close_status_block_differs(root: Path, path: Path) -> bool:
                               capture_output=True, text=True, timeout=10)
         if head.returncode != 0:
             return False                      # not in history at all - genuinely uncommitted
-        def _strip(text: str) -> str:
-            begin, end = "<!-- close-status:begin -->", "<!-- close-status:end -->"
-            if begin in text and end in text:
-                return text[:text.index(begin)] + text[text.index(end) + len(end):]
-            return text
-        return _strip(head.stdout) == _strip(path.read_text(encoding="utf-8"))
+        return (_strip_close_status(head.stdout)
+                == _strip_close_status(path.read_text(encoding="utf-8")))
     except Exception:  # noqa: BLE001 - currency reporting must never break the gate
         return False
 
@@ -1423,6 +1427,41 @@ def _anchor_last_commit(root: Path, path: Path) -> str:
     return out.stdout.strip() if out.returncode == 0 else ""
 
 
+def _anchor_prose_commit(root: Path, path: Path) -> tuple[str, str]:
+    """(sha, commit time) of the last commit that changed `path` outside its close-status block.
+
+    BG1817: `sprint sign` commits a change to the close-status block alone, and dating the anchor
+    from that commit made every artefact the run changed read as older than the review. A commit
+    whose content, block stripped, equals its parent's is a stamp, not review prose, and is
+    skipped; a root commit always counts. ("", "") when git cannot tell (or no prose commit lies
+    within the last 200), and the callers then fall back to the last commit touching the file.
+    """
+    import subprocess  # noqa: PLC0415 - as elsewhere in this module
+
+    def git(*args: str) -> str | None:
+        try:
+            out = subprocess.run(["git", *args], cwd=str(root), capture_output=True,
+                                 text=True, timeout=10)  # nosec B603 B607
+        except (OSError, subprocess.SubprocessError, ValueError):
+            return None
+        return out.stdout if out.returncode == 0 else None
+
+    try:
+        rel = Path(path).resolve().relative_to(Path(root).resolve()).as_posix()
+    except (ValueError, OSError):
+        return "", ""
+    listing = git("log", "-n", "200", "--format=%H %cI", "--", rel)
+    for line in (listing or "").splitlines():
+        sha, _, when = line.partition(" ")
+        now = git("show", f"{sha}:{rel}")
+        if now is None:
+            return "", ""
+        before = git("show", f"{sha}^:{rel}")
+        if before is None or _strip_close_status(before) != _strip_close_status(now):
+            return sha, when
+    return "", ""
+
+
 def _close_owned_change_only(root: Path, path: Path, since: str) -> bool:
     """True when everything that changed in `path` since commit `since` is close bookkeeping.
 
@@ -1521,7 +1560,10 @@ def _review_current(root: str) -> dict:
     if not latest.is_file():
         return {"count": 1, "blocking": True,
                 "detail": "no reviews/LATEST.md - run `review` before closing the sprint"}
-    latest_dt = review_prep._parse_dt(review_prep._modified_iso(latest, rr)[0])
+    # BG1817: dated from the last commit that changed the anchor's prose, not a sign's stamp of
+    # the close-status block; the same commit is the base the bookkeeping attribution diffs from.
+    prose_rev, prose_when = _anchor_prose_commit(rr, latest)
+    latest_dt = review_prep._parse_dt(prose_when or review_prep._modified_iso(latest, rr)[0])
     # The timestamp above is the last COMMIT time, so a review that has just been re-run but
     # not yet committed still reads at its previous commit - stale, with a remedy telling the
     # operator to do the thing they just did. Re-read the dirty anchor at its working-tree
@@ -1549,7 +1591,7 @@ def _review_current(root: str) -> dict:
         if stale_by_anchor and stale_by_record:
             stale.append(key)
     if stale:
-        anchor_rev = _anchor_last_commit(rr, latest)
+        anchor_rev = prose_rev or _anchor_last_commit(rr, latest)
         judged = ([k for k in stale
                    if not _close_owned_change_only(
                        rr, rr / (recs.get(k, {}).get("path") or k), anchor_rev)]
