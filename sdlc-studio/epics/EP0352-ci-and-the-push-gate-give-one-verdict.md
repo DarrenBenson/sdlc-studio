@@ -15,7 +15,7 @@ Decomposed from CR0712. Delivers the work CR0712 requested.
 ## Story Breakdown
 
 - [x] [US1263: CI runs the skill suite through the push gate's own pytest plan, under coverage, so a test green at push is green in CI](../stories/US1263-ci-runs-the-skill-suite-through-the-push.md)
-- [ ] [US1264: The green-run noise gate has one implementation that CI and the push both read, and the second copy is retired](../stories/US1264-the-green-run-noise-gate-has-one-implementation.md)
+- [x] [US1264: The green-run noise gate has one implementation that CI and the push both read, and the second copy is retired](../stories/US1264-the-green-run-noise-gate-has-one-implementation.md)
 
 ## Acceptance Criteria (Epic Level)
 

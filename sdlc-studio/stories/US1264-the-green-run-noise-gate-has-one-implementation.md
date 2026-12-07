@@ -1,6 +1,6 @@
 # US1264: The green-run noise gate has one implementation that CI and the push both read, and the second copy is retired
 
-> **Status:** Draft
+> **Status:** Done
 > **Risk-class:** standard
 > **Delivers:** CR0712
 > **Created:** 2026-11-17
@@ -25,6 +25,7 @@
 - **When** the noise gate is run over each through the command the push hook names (`tools/run-suite.sh --noise-gate`, over a pytest run) and through `tools/skill-tests.sh` (over a unittest run, as CI runs it until US1263 and the weekly lane after it)
 - **Then** both refuse the first fixture and pass the second, both verdicts come from one function in `tools/test_noise.py`, and the push's refusal names the test that printed. Fails on: a green run with leaked diagnostics refused at one boundary and passed at the other
 - **Verify:** pytest tools/tests/test_test_noise.py::OneNoiseGateTests::test_ci_and_push_run_the_same_noise_gate_and_agree
+- **Verified:** yes (2026-12-07)
 
 ### AC2: The detector and the ceiling live in one place
 
@@ -32,6 +33,7 @@
 - **When** the leak detector or a module's ceiling is changed in `tools/test_noise.py` alone
 - **Then** both boundaries follow the change, and `tools/run-suite.sh` holds no embedded copy of the capture plugin, the detector or the ceiling arithmetic. Fails on: a second copy that keeps the old rule, as the plugin written inline in `run-suite.sh` does at HEAD
 - **Verify:** pytest tools/tests/test_test_noise.py::OneNoiseGateTests::test_run_suite_holds_no_second_copy_of_the_noise_gate
+- **Verified:** yes (2026-12-07)
 
 ## Revision History
 
