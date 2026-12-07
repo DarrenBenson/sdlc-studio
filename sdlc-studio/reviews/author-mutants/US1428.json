@@ -1,0 +1,34 @@
+{
+  "unit": "US1428",
+  "digest": "ee6deb7afda5a524 at 890fbe9177ff",
+  "report": "sdlc-studio/.local/lane/landed/agent-af47cfa32a7471ccb/US1428-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "T1 the page check reads every verb as a code span",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_lean_retired_surface.py",
+      "old": "return verb in page if loose else f\"`{verb}`\" in page",
+      "new": "return f\"`{verb}`\" in page",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lean_retired_surface.py::RetiredSurfaceTests::test_the_page_check_sees_a_retired_verb_put_back",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "T2 a deleted module is not judged dead",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_lean_retired_surface.py",
+      "old": "    if nodes[test_file] is None:\n        return True\n",
+      "new": "    if nodes[test_file] is None:\n        return False\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lean_retired_surface.py::RetiredSurfaceTests::test_a_seeded_stamp_on_a_deleted_node_is_reported_and_a_live_one_is_not",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "T3 an open unit's unstamped selector is judged too",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_lean_retired_surface.py",
+      "old": "and finished)",
+      "new": "and True)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lean_retired_surface.py::RetiredSurfaceTests::test_no_stamp_names_a_deleted_test",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

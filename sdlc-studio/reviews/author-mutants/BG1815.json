@@ -1,0 +1,25 @@
+{
+  "unit": "BG1815",
+  "digest": "5a27ba1b68e9b95f at 9183840c0379",
+  "report": "sdlc-studio/.local/lane/landed/agent-a2b6a4d35b4a41684/BG1815-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "gate always True",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
+      "old": "roles_models_rule=\"roles_models\" in (",
+      "new": "roles_models_rule=True or \"roles_models\" in (",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_report_roles_models_filed_basis.py::RolesModelsFiledBasisTests::test_ac1_a_page_filed_without_roles_models_revalidates_and_seals",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "gate always False",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
+      "old": "roles_models_rule=\"roles_models\" in (",
+      "new": "roles_models_rule=False and \"roles_models\" in (",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_report_roles_models_filed_basis.py::RolesModelsFiledBasisTests::test_ac2_control_a_page_filed_with_roles_models_still_compares_it",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

@@ -1,0 +1,34 @@
+{
+  "unit": "US1432",
+  "digest": "5c1e918f313d0ab2 at 84f433d82a15",
+  "report": "sdlc-studio/.local/lane/landed/agent-af7b880cf06d41bc5/US1432-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "no cache (always parse)",
+      "file": ".claude/skills/sdlc-studio/scripts/config.py",
+      "old": "    if key not in _PARSED:\n",
+      "new": "    if True:\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_config_parse_cache.py::ConfigParseCacheTests::test_ac1_unchanged_config_is_parsed_once_per_file",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "key on size only",
+      "file": ".claude/skills/sdlc-studio/scripts/config.py",
+      "old": "key = hashlib.sha256(raw).hexdigest()",
+      "new": "key = str(len(raw))",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_config_parse_cache.py::ConfigParseCacheTests::test_ac2_a_rewritten_or_removed_override_is_read_afresh",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "return shared object",
+      "file": ".claude/skills/sdlc-studio/scripts/config.py",
+      "old": "    return copy.deepcopy(cfg)",
+      "new": "    return cfg",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_config_parse_cache.py::ConfigParseCacheTests::test_ac3_a_mutated_result_does_not_leak_and_error_paths_are_unchanged",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

@@ -1,0 +1,25 @@
+{
+  "unit": "BG1818",
+  "digest": "b499638c6a8afe32 at 7847d94ed4c0",
+  "report": "sdlc-studio/.local/lane/landed/agent-a8c40d1ec239af87c/BG1818-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "revert the row pattern to the sequential-only form",
+      "file": ".claude/skills/sdlc-studio/scripts/reconcile.py",
+      "old": "(EP(?:\" + sdlc_md._V3_SUFFIX + r\"|\\d{3,4}))\")",
+      "new": "(EP\\d{3,4})\")",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_epic_index_derivation.py::UlidEpicRowTests::test_ac1_detect_reports_and_apply_fills_a_ulid_row_stories_cell",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "drop the sequential alternative",
+      "file": ".claude/skills/sdlc-studio/scripts/reconcile.py",
+      "old": "+ r\"|\\d{3,4}))\")",
+      "new": "+ r\"))\")",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_epic_index_derivation.py::UlidEpicRowTests::test_ac2_control_a_sequential_row_derives_as_before",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

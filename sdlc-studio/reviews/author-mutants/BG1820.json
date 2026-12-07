@@ -1,0 +1,34 @@
+{
+  "unit": "BG1820",
+  "digest": "6963de11d56f9d61 at 8c6faa931991",
+  "report": "sdlc-studio/.local/lane/landed/agent-a0051144c3ad7ee39/BG1820-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "drop ULID alternative",
+      "file": ".claude/skills/sdlc-studio/scripts/reconcile.py",
+      "old": "(?:{sdlc_md._V3_SUFFIX}|-?\\d+)",
+      "new": "(?:-?\\d+)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_archive.py::ArchiveUlidIdsTests::test_ac1_a_dry_run_names_the_terminal_ulid_rows",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "drop sequential alternative",
+      "file": ".claude/skills/sdlc-studio/scripts/reconcile.py",
+      "old": "(?:{sdlc_md._V3_SUFFIX}|-?\\d+)",
+      "new": "(?:{sdlc_md._V3_SUFFIX})",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_archive.py::ArchiveUlidIdsTests::test_ac2_control_a_sequential_index_dry_run_is_unchanged",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "drop dash on sequential",
+      "file": ".claude/skills/sdlc-studio/scripts/reconcile.py",
+      "old": "(?:{sdlc_md._V3_SUFFIX}|-?\\d+)",
+      "new": "(?:{sdlc_md._V3_SUFFIX}|\\d+)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_archive.py::ArchiveUlidIdsTests::test_ac2_control_a_sequential_index_dry_run_is_unchanged",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}
