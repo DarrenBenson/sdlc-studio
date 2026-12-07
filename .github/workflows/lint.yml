@@ -102,6 +102,11 @@ jobs:
         # The step's shell stops at the first failing command, so the skill suite's exit status
         # is held rather than allowed to stop it: tools/tests runs whatever the skill suite
         # returned, and the step still fails on the skill suite's status after it (BG0968).
+        # US1422: `sysmon` is coverage's sys.monitoring core, set on this step alone because the
+        # default interpreter is 3.12 here; a workflow-wide setting would warn `no-sysmon` and fall
+        # back on every coverage run under the 3.10 floor interpreter.
+        env:
+          COVERAGE_CORE: sysmon
         run: |
           skill=.claude/skills/sdlc-studio/scripts
           skill_suite=0
