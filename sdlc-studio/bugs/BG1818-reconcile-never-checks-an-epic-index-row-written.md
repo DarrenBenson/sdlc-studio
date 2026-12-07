@@ -1,6 +1,6 @@
 # BG1818: reconcile never checks an epic-index row written with a ULID id, so the Stories cell stays 0 and detect reports no drift
 
-> **Status:** Open
+> **Status:** Fixed
 > **Severity:** Low
 > **Points:** 2
 > **Affects:** .claude/skills/sdlc-studio/scripts/reconcile.py, .claude/skills/sdlc-studio/scripts/tests/test_epic_index_derivation.py, changelog.d/BG1818.md
@@ -26,8 +26,10 @@ Match the row's id with the shared id pattern in `lib/sdlc_md.py`, which accepts
 
 - [ ] **AC1** Given an epic index whose rows carry ULID ids and a Stories cell below the census count (a stale 0), when `reconcile.py detect` runs, then it reports the cell as `epic-index-derivable` drift and `apply` writes the census count
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_epic_index_derivation.py::UlidEpicRowTests::test_ac1_detect_reports_and_apply_fills_a_ulid_row_stories_cell
+  - **Verified:** yes (2026-12-07)
 - [ ] **AC2** Given the same index with sequential ids, when detect runs, then its result is unchanged
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_epic_index_derivation.py::UlidEpicRowTests::test_ac2_control_a_sequential_row_derives_as_before
+  - **Verified:** yes (2026-12-07)
 
 ## Revision History
 
