@@ -6,11 +6,11 @@
 
 | Status | Count |
 | --- | --- |
-| Draft | 67 |
+| Draft | 66 |
 | Ready | 0 |
 | Approved | 0 |
 | In Progress | 4 |
-| Done | 295 |
+| Done | 296 |
 | Superseded | 39 |
 | **Total** | **405** |
 
@@ -66,7 +66,7 @@
 | [EP0349](EP0349-a-retired-lesson-class-is-put-back-in.md) | A retired lesson class is put back in force by a command that records the run and the reason | Draft | 1 | -- | 2026-11-17 | 2026-11-17 |
 | [EP0350](EP0350-the-benchmark-compares-two-builder-effort-arms-on.md) | The benchmark compares two builder-effort arms on one fixture and reports each arm's cost and quality | Superseded | 2 | -- | 2026-11-17 | 2026-11-17 |
 | [EP0351](EP0351-a-stalled-lane-builder-is-visible-within-minutes.md) | A stalled lane builder is visible within minutes from one command | Draft | 1 | -- | 2026-11-17 | 2026-11-17 |
-| [EP0352](EP0352-ci-and-the-push-gate-give-one-verdict.md) | CI and the push gate give one verdict on the skill suite because both run it the same way | Draft | 2 | -- | 2026-11-17 | 2026-11-17 |
+| [EP0352](EP0352-ci-and-the-push-gate-give-one-verdict.md) | CI and the push gate give one verdict on the skill suite because both run it the same way | Done | 2 | -- | 2026-11-17 | 2026-11-17 |
 | [EP0353](EP0353-a-commit-that-changes-a-test-module-also.md) | A commit that changes a test module also runs the tests that execute that module by path | Draft | 1 | -- | 2026-11-17 | 2026-11-17 |
 | [EP0354](EP0354-rfc0062-s-cost-bar-can-be-judged-because.md) | RFC0062's cost bar can be judged because its baseline, its re-measure and its owed decision each have a unit | Draft | 3 | -- | 2026-11-17 | 2026-11-17 |
 | [EP0355](EP0355-a-team-declares-a-monthly-budget-and-sees.md) | A team declares a monthly budget and sees its spend against it | Draft | 2 | -- | 2026-11-17 | 2026-11-17 |

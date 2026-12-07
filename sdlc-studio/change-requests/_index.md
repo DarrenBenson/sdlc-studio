@@ -8,8 +8,8 @@
 | --- | --- |
 | Proposed | 4 |
 | Approved | 0 |
-| In Progress | 67 |
-| Complete | 579 |
+| In Progress | 66 |
+| Complete | 580 |
 | Rejected | 37 |
 | Deferred | 16 |
 | Superseded | 76 |
@@ -68,7 +68,7 @@
 | [CR-0709](CR0709-add-lessons-py-reinstate-put-a-retired-class.md) | Add lessons.py reinstate: put a retired class back in force with a recorded run and reason | Deferred | Low | Feature | 2026-11-15 | EP0349 |
 | [CR-0710](CR0710-cr0699-remainder-the-bench-runner-takes-a-builder.md) | CR0699 remainder: the bench runner takes a builder-effort arm and reports priced tokens per point, review rounds and the held-back score per arm | Superseded | Medium | Feature | 2026-11-15 | EP0350 |
 | [CR-0711](CR0711-show-each-open-lane-s-liveness-so-a.md) | Show each open lane's liveness, so a stalled builder is caught in minutes rather than hours | In Progress | Medium | Feature | 2026-11-16 | EP0351 |
-| [CR-0712](CR0712-prevent-or-retire-lesson-lc-010-the-push.md) | Prevent or retire lesson LC-010 (the push gate and CI disagree on the runner) | In Progress | Medium | Improvement | 2026-11-16 | EP0352 |
+| [CR-0712](CR0712-prevent-or-retire-lesson-lc-010-the-push.md) | Prevent or retire lesson LC-010 (the push gate and CI disagree on the runner) | Complete | Medium | Improvement | 2026-11-16 | EP0352 |
 | [CR-0713](CR0713-prevent-or-retire-lesson-lc-019-a-push.md) | Prevent or retire lesson LC-019 (a push-gate guard the per-commit run skips) | In Progress | Medium | Improvement | 2026-11-16 | EP0353 |
 | [CR-0715](CR0715-decompose-rfc0062-phases-2-and-5-and-its.md) | Decompose RFC0062 Phases 2 and 5 and its models and effort review so its cost bar can be judged | Deferred | High | Improvement | 2026-11-17 | EP0354 |
 | [CR-0716](CR0716-give-outcome-o11-its-declared-monthly-budget-or.md) | Give outcome O11 its declared monthly budget, or mark the outcome partial until it exists | In Progress | Medium | Improvement | 2026-11-17 | EP0355 |

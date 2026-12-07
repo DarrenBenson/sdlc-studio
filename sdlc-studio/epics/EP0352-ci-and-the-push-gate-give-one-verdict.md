@@ -1,6 +1,6 @@
 # EP0352: CI and the push gate give one verdict on the skill suite because both run it the same way
 
-> **Status:** Draft
+> **Status:** Done
 > **Derived Point Total:** 8
 > **Parent:** CR0712
 > **Created:** 2026-11-17

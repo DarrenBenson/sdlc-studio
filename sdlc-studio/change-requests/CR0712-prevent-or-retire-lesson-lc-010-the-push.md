@@ -1,6 +1,6 @@
 # CR-0712: Prevent or retire lesson LC-010 (the push gate and CI disagree on the runner)
 
-> **Status:** In Progress
+> **Status:** Complete
 > **Decomposed-into:** EP0352
 > **Priority:** Medium
 > **Type:** Improvement
