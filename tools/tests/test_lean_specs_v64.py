@@ -382,6 +382,8 @@ class SpecsV64Tests(unittest.TestCase):
         self.assertIn(f'budget_rel: str = "{baseline}"', _read(REPO / "tools" / "test_noise.py"))
         self.assertIn("tools/skill-tests.sh", _read(REPO / ".github" / "workflows" / "lint.yml"))
         self.assertIn("test_noise.py\" --budget-check", _read(REPO / "tools" / "skill-tests.sh"))
+        self.assertIn("tools/run-suite.sh --noise-gate", _read(REPO / ".github" / "workflows" / "lint.yml"),
+                      "CI's skill suite is not held to the push's noise gate")
         push = _stage("pre-push")
         self.assertIn("full suite", push)
         self.assertIn(f"`{wrapper}`", push, "the push stage says nothing of the noise gate")

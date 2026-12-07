@@ -248,7 +248,7 @@ class PushBoundaryTests(unittest.TestCase):
 
     def test_ci_runs_the_suite_once(self) -> None:
         """AC3. MUTANTS: (1) restore the second, uncovered `tools/skill-tests.sh` run beside the
-        coverage run; (2) drop SKILL_TESTS_COVERAGE from the suite command, so nothing is
+        coverage run; (2) drop `coverage run` from the suite command, so nothing is
         measured; (3) drop the `coverage report --fail-under` threshold, or lower it to 10;
         (4) make `tools/skill-tests.sh` ignore SKILL_TESTS_COVERAGE; (5) add a second run as
         `python -m pytest` or `bash tools/run-suite.sh`."""
@@ -256,8 +256,9 @@ class PushBoundaryTests(unittest.TestCase):
         # an install line names `pytest` as a package, not as a run
         suite = [c for c in cmds if _SKILL_SUITE.search(c) and "pip install" not in c]
         self.assertEqual(1, len(suite), f"the ci job runs the skill suite {len(suite)} times: {suite}")
-        self.assertIn("SKILL_TESTS_COVERAGE=1", shlex.split(suite[0]),
-                      f"the one suite run is not under coverage: {suite[0]}")
+        words = shlex.split(suite[0])
+        self.assertIn("coverage", words, f"the one suite run is not under coverage: {suite[0]}")
+        self.assertIn("run", words[words.index("coverage"):], suite[0])
         after = cmds[cmds.index(suite[0]) + 1:]
         self.assertTrue(any(re.search(r"\bcoverage report\b.*--fail-under=80\b", c) for c in after),
                         "the 80% coverage threshold is not read after the suite run")

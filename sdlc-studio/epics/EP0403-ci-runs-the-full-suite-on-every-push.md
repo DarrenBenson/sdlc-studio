@@ -1,6 +1,6 @@
 # EP0403: CI runs the full suite on every push in about ten minutes, with every check it makes today still made
 
-> **Status:** Draft
+> **Status:** In Progress
 > **Derived Point Total:** 35
 > **Parent:** CR0773
 > **Created:** 2026-12-06

@@ -87,18 +87,25 @@ jobs:
         run: npm run lint
 
       - name: Run the unit suites once (the skill suite under coverage, with the green-run noise gate)
-        # ONE run of the skill suite: tools/skill-tests.sh holds it to the noise gate and, with
-        # SKILL_TESTS_COVERAGE=1, runs it under `coverage run`, so the coverage gate below reads
-        # this run rather than paying for a second one.
-        # tools/tests run through the push's own plan (pytest, parallel, `serial_only` after,
-        # `boundary_only` included), the command the pre-push full-suite lane runs, so a push the
-        # gate passed is not red here for a runner difference (US0939, after BG0770).
+        # ONE run of each suite, both through the push's own plan (US1263, US0939): the command
+        # the pre-push full-suite lane runs, `gate.py --boundary push --run-tests` (pytest, parallel,
+        # `serial_only` after, `boundary_only` included), so a push the gate passed is not red here
+        # for a runner difference (BG0770, US0977, BG1489). tools/skill-tests.sh and its
+        # `unittest discover` stay for the commit hook's fallback and the weekly lane (US1425).
+        # The skill run is wrapped by `tools/run-suite.sh --noise-gate`, the push hook's own wrapper
+        # (US1264), which judges what its passing tests printed once against
+        # tools/test-noise-baseline.json: pytest captures a passing test's output and drops it, so
+        # without the wrapper a leak passes. It also runs under `coverage run`, so the coverage gate
+        # below reads this run rather than paying for a second one; `.coveragerc`'s
+        # `patch = subprocess` carries the measurement into the gate's pytest and its xdist
+        # workers, and the coverage gate below combines their data files.
         # The step's shell stops at the first failing command, so the skill suite's exit status
         # is held rather than allowed to stop it: tools/tests runs whatever the skill suite
         # returned, and the step still fails on the skill suite's status after it (BG0968).
         run: |
+          skill=.claude/skills/sdlc-studio/scripts
           skill_suite=0
-          SDLC_STUDIO_BOUNDARY_SUITE=1 SKILL_TESTS_COVERAGE=1 bash tools/skill-tests.sh || skill_suite=$?
+          SDLC_STUDIO_BOUNDARY_SUITE=1 bash tools/run-suite.sh --noise-gate python3 -m coverage run --source="$skill" "$skill/gate.py" --boundary push --run-tests "$skill"/tests/test_*.py || skill_suite=$?
           SDLC_STUDIO_BOUNDARY_SUITE=1 python3 .claude/skills/sdlc-studio/scripts/gate.py --boundary push --run-tests tools/tests/test_*.py
           exit "$skill_suite"
 
@@ -106,6 +113,11 @@ jobs:
         run: |
           # BG0096: the hook and CONTRIBUTING claimed CI re-runs this gate; now it does.
           python3 .claude/skills/sdlc-studio/scripts/gate.py --root .
+
+      - name: Combine the coverage data files (one per process)
+        # `.coveragerc` patches subprocesses, so the suite step left one data file per process
+        # (the gate's pytest and each xdist worker); `coverage report` reads them joined.
+        run: coverage combine
 
       - name: Coverage gate (runtime scripts, >= 80%)
         # Reads the data the suite step above wrote; the suite is not run again here.

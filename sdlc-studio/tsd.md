@@ -202,9 +202,10 @@ console. This is not cosmetic: a green run that prints `ERROR` lines trains ever
 reader, human and agent, to skim past `ERROR`, which is the exact reflex that lets a
 real one through.
 
-The `test-noise` leg **runs in CI**, held in the one run of the skill suite through
-`tools/skill-tests.sh` in `.github/workflows/lint.yml` (`npm run test:skill` runs the same
-script). The push gate holds it too: the pre-push hook runs the boundary gate inside
+The `test-noise` leg **runs in CI**, held in the one run of the skill suite through the push's own plan,
+`gate.py --boundary push --run-tests`, wrapped by `tools/run-suite.sh --noise-gate`, in
+`.github/workflows/lint.yml` (`npm run test:skill` runs `tools/skill-tests.sh`, whose unittest
+path the commit hook's fallback and the weekly lane keep). The push gate holds it the same way: the pre-push hook runs the boundary gate inside
 `tools/run-suite.sh --noise-gate`, which judges what each test printed while the full-suite
 lane's pytest captured it with `tools/test_noise.py`'s own detector. Where pytest is installed,
 the commit-msg hook runs the selected modules through `gate.py --run-tests`, and pytest captures
@@ -515,8 +516,9 @@ route by which `--skip retro` once silently voided the retro gate:
 
 Statement coverage for the script tier IS collected in CI and gated. In the `ci` job of
 `.github/workflows/lint.yml`, the suite step runs the skill suite once under `coverage run`,
-through `tools/skill-tests.sh` with `SKILL_TESTS_COVERAGE` set, and the
-`Coverage gate (runtime scripts, >= 80%)` step reads the data it wrote and fails the build
+through the push's own pytest plan (`.coveragerc` carries the measurement into its worker
+processes), and the
+`Coverage gate (runtime scripts, >= 80%)` step reads the data it wrote (the step before it combines the per-process files) and fails the build
 below an **80% floor**:
 
 ```bash

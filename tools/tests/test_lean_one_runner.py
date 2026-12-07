@@ -6,8 +6,9 @@ other shows, so a push the gate passed went red on CI for a runner difference al
 module global shared between importers is shared only under unittest). CI moves to the push's
 runner rather than the push to CI's: the push stays as it is, and one runner is deleted.
 
-The skill tree stays on unittest in CI (`tools/skill-tests.sh`), because the coverage gate and
-the test-noise gate read that run.
+US1263 moves the skill tree after it: CI runs it through the same plan, under coverage and held
+to the push's noise gate (`tools/run-suite.sh --noise-gate`), so a test green at the push is
+green in CI. `tools/skill-tests.sh` and its unittest path stay for the commit hook's fallback.
 """
 from __future__ import annotations
 
@@ -301,6 +302,203 @@ class OneRunnerTests(unittest.TestCase):
         self.assertTrue(installs, "no ci step installs pytest-xdist")
         self.assertLess(installs[0], suite, "pytest-xdist is installed after the suite runs")
         self.assertNotIn("if", steps[installs[0]], "the xdist install runs on every push")
+
+
+SKILL_REL = ".claude/skills/sdlc-studio/scripts"
+SKILL = REPO / SKILL_REL
+SKILL_SUITE_PLAN = "--boundary push --run-tests"
+NOISE_GATE = "tools/run-suite.sh --noise-gate"
+
+
+def _skill_step() -> dict:
+    """The one ci step whose script wraps the skill suite in the noise gate."""
+    found = [s for s in _ci_steps() if NOISE_GATE in str(s.get("run", ""))]
+    if len(found) != 1:
+        raise AssertionError(f"expected one ci step running `{NOISE_GATE}`, found {len(found)}")
+    return found[0]
+
+
+def _skill_script() -> str:
+    """The skill suite's lines of that step, runnable on their own: the `skill=` assignment and
+    the command, the held status (`|| skill_suite=$?`) returned as the exit status."""
+    lines = [ln.strip() for ln in str(_skill_step()["run"]).splitlines()
+             if ln.strip().startswith("skill=") or NOISE_GATE in ln]
+    return "skill_suite=0\n" + "\n".join(lines) + '\nexit "$skill_suite"\n'
+
+
+def _coverage_commands() -> str:
+    """The coverage steps' commands, the combine then the report, run as `python -m coverage`
+    on this interpreter."""
+    steps = [s for s in _ci_steps() if str(s.get("run", "")).startswith("coverage ")]
+    if [str(s["run"]).split()[1] for s in steps] != ["combine", "report"]:
+        raise AssertionError(f"expected ci steps `coverage combine` then `coverage report`: {steps}")
+    # the 80% floor is the real tree's; the fixture's source dir holds the whole gate and its library
+    return "\n".join(re.sub(r"--fail-under=\d+", "--fail-under=0",
+                            re.sub(r"^coverage\b", f"{sys.executable} -m coverage", ln.strip()))
+                     for ln in str(steps[0]["run"]).splitlines() if ln.strip())
+
+
+def _skill_project(root: Path, budget: int = 0, coveragerc: bool = True) -> Path:
+    """A project shaped like this one for the skill suite's CI run: the gate, its library, the
+    noise gate's files and a baseline of `budget` lines; returns the skill's tests directory."""
+    _project(root)
+    tests = root / SKILL_REL / "tests"
+    tests.mkdir(parents=True)
+    shutil.copy2(GATE, root / SKILL_REL / "gate.py")
+    shutil.copytree(SKILL / "lib", root / SKILL_REL / "lib",
+                    ignore=shutil.ignore_patterns("__pycache__"))
+    for name in ("run-suite.sh", "test_noise.py"):
+        shutil.copy2(REPO / "tools" / name, root / "tools" / name)
+    (root / "tools" / "test-noise-baseline.json").write_text(
+        json.dumps({"_total": budget}), encoding="utf-8")
+    if coveragerc:
+        shutil.copy2(REPO / ".coveragerc", root / ".coveragerc")
+    return tests
+
+
+_PROBE = "def reached_in_a_worker():\n    return 1\n"
+_PROBE_TEST = '''\
+import sys
+import unittest
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+import probe_mod
+
+LOG = Path(__file__).resolve().parents[5] / "ran.log"
+
+
+class ProbeTests(unittest.TestCase):
+    def test_probe(self):
+        with open(LOG, "a", encoding="utf-8") as fh:
+            fh.write("ran\\n")
+        self.assertEqual(1, probe_mod.reached_in_a_worker())
+'''
+
+
+class SkillSuiteOneRunnerTests(unittest.TestCase):
+    """US1263: the skill suite is one run, through the push's plan, under coverage and the
+    push's noise gate."""
+
+    def _run(self, root: Path, script: str) -> subprocess.CompletedProcess:
+        return subprocess.run(["bash", "-e", "-c", script], cwd=root,
+                              env=_clean_env(SDLC_STUDIO_BOUNDARY_SUITE="1"),
+                              capture_output=True, text=True, timeout=900)
+
+    def test_ci_runs_the_skill_suite_through_the_push_plan(self) -> None:
+        """AC1. The skill suite's command is the push's plan over the skill tests directory, and
+        no job a push or pull request triggers runs the whole skill suite under unittest.
+        MUTANT: HEAD, where the step runs `bash tools/skill-tests.sh` (unittest discover)."""
+        run = str(_skill_step()["run"])
+        plan = [ln for ln in run.splitlines() if SKILL_SUITE_PLAN in ln and NOISE_GATE in ln]
+        self.assertEqual(1, len(plan), f"one command runs the skill suite through the plan:\n{run}")
+        self.assertIn('/gate.py" --boundary push --run-tests "$skill"/tests/test_*.py', plan[0])
+        self.assertNotIn("tools/tests", plan[0])
+        jobs = yaml.safe_load(WORKFLOW.read_text(encoding="utf-8"))["jobs"]
+        for name, job in jobs.items():
+            guard = str(job.get("if", ""))
+            if "schedule" in guard and "!=" not in guard:
+                continue                    # a scheduled job may keep unittest (US1425)
+            for step in job.get("steps", []):
+                text = "\n".join(ln for ln in str(step.get("run", "")).splitlines()
+                                 if not ln.strip().startswith("#"))
+                self.assertNotIn("skill-tests.sh", text, f"job {name} runs the skill suite by script")
+                self.assertNotIn("unittest discover", text, f"job {name} runs unittest discover")
+
+    def test_ci_and_push_agree_on_a_skill_module_the_runners_split(self) -> None:
+        """AC2. Over BG0770's pair placed in the skill tests directory, CI's command (read from
+        lint.yml) and the push's full-suite lane return one verdict; the control shows the pair
+        still splits `unittest discover` from the push.
+        MUTANT: CI's command back on `unittest discover`, red where the push is green."""
+        with tempfile.TemporaryDirectory(prefix="us1263-") as tmp:
+            root = Path(tmp)
+            tests = _skill_project(root)
+            for name, source in (("test_bg_gate.py", _GATE_MODULE),
+                                 ("test_a_importer.py", _IMPORTER_MODULE)):
+                # the skill's tests import a sibling by putting their directory on sys.path
+                # themselves; tools/tests has a conftest that does it
+                path = "import sys\nfrom pathlib import Path\n\nsys.path.insert(0, str(Path(__file__).parent))\n"
+                (tests / name).write_text(path + source.replace("parents[2]", "parents[5]"),
+                                          encoding="utf-8")
+            log = root / "ran.log"
+
+            def verdict(argv: list[str]) -> tuple[bool, str]:
+                log.unlink(missing_ok=True)
+                cp = subprocess.run(argv, cwd=root, env=_clean_env(SDLC_STUDIO_BOUNDARY_SUITE="1"),
+                                    capture_output=True, text=True, timeout=900)
+                out = cp.stdout + cp.stderr
+                ran = sorted(set(log.read_text(encoding="utf-8").split())) if log.exists() else []
+                self.assertEqual(["gate", "importer"], ran, f"both tests ran:\n{out}")
+                return cp.returncode == 0, out
+
+            ci_green, ci_out = verdict(["bash", "-e", "-c", _skill_script()])
+            push_green, push_out = verdict([sys.executable, str(GATE), "--root", str(root),
+                                            "--boundary", "push", "--only", "full-suite"])
+            self.assertEqual(push_green, ci_green,
+                             f"CI and the push disagree.\nCI:\n{ci_out}\npush:\n{push_out}")
+            self.assertTrue(ci_green, ci_out)
+
+            with self.subTest("control: the pair splits unittest discover from the push"):
+                old_green, old_out = verdict(
+                    ["bash", "-c", f"python3 -m unittest discover -s {SKILL_REL}/tests"])
+                self.assertNotEqual(push_green, old_green, old_out)
+
+    def test_the_push_plan_run_writes_coverage_from_one_run(self) -> None:
+        """AC3. The CI command over a fixture skill, then lint.yml's coverage step: the report holds
+        the fixture script's line, reached only in a worker, and the suite ran once.
+        MUTANT: no `.coveragerc` (worker lines lost) or the suite run again to collect coverage."""
+        def project(tmp: str, **kw) -> Path:
+            root = Path(tmp)
+            tests = _skill_project(root, **kw)
+            (root / SKILL_REL / "probe_mod.py").write_text(_PROBE, encoding="utf-8")
+            (tests / "test_probe_mod.py").write_text(_PROBE_TEST, encoding="utf-8")
+            run = self._run(root, _skill_script())
+            self.assertEqual(0, run.returncode, run.stdout + run.stderr)
+            return root
+
+        with tempfile.TemporaryDirectory(prefix="us1263-") as tmp:
+            root = project(tmp)
+            cov = self._run(root, _coverage_commands()
+                            + f"\n{sys.executable} -m coverage json -o cov.json")
+            self.assertEqual(0, cov.returncode, cov.stdout + cov.stderr)
+            files = json.loads((root / "cov.json").read_text(encoding="utf-8"))["files"]
+            entry = files[f"{SKILL_REL}/probe_mod.py"]
+            self.assertIn(2, entry["executed_lines"], "the worker-only line is missing from the report")
+            self.assertEqual([], entry["missing_lines"])
+            self.assertEqual(["ran"], (root / "ran.log").read_text(encoding="utf-8").split(),
+                             "the suite did not run exactly once")
+
+        with self.subTest("control: without .coveragerc the worker's line is not measured"):
+            with tempfile.TemporaryDirectory(prefix="us1263-") as tmp:
+                root = project(tmp, coveragerc=False)
+                cov = self._run(root, _coverage_commands())
+                self.assertNotIn("probe_mod.py", cov.stdout, "the control measured the worker anyway")
+
+    def test_ci_holds_the_skill_suite_to_the_push_noise_gate(self) -> None:
+        """AC4. A passing test printing two diagnostic lines against a budget of one is refused
+        naming the module; one line passes. The wrapper is the push's, and the budget is not raised.
+        MUTANT: the step with `tools/run-suite.sh --noise-gate` dropped, so pytest's capture hides it."""
+        run = str(_skill_step()["run"])
+        for forbidden in ("TEST_NOISE_BUDGET_FILE", "test-noise-baseline"):
+            self.assertNotIn(forbidden, run, "the step names its own budget")
+
+        def leaker(lines: int) -> str:
+            body = "".join(f"        print('error: fixture diagnostic {n}')\n" for n in range(lines))
+            return ("import unittest\n\n\nclass LeakTests(unittest.TestCase):\n"
+                    f"    def test_leaks(self):\n{body}        self.assertTrue(True)\n")
+
+        results = {}
+        for lines in (2, 1):
+            with tempfile.TemporaryDirectory(prefix="us1263-") as tmp:
+                root = Path(tmp)
+                tests = _skill_project(root, budget=1)
+                (tests / "test_leaky_probe.py").write_text(leaker(lines), encoding="utf-8")
+                results[lines] = self._run(root, _skill_script())
+        over, within = results[2], results[1]
+        self.assertNotEqual(0, over.returncode, over.stdout + over.stderr)
+        self.assertIn("test_leaky_probe", over.stdout + over.stderr)
+        self.assertIn("green-run noise gate", over.stdout + over.stderr)
+        self.assertEqual(0, within.returncode, within.stdout + within.stderr)
 
 
 if __name__ == "__main__":

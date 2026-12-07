@@ -22,7 +22,7 @@ import yaml
 
 REPO = Path(__file__).resolve().parents[2]
 WORKFLOW = REPO / ".github" / "workflows" / "lint.yml"
-SKILL_SUITE = "tools/skill-tests.sh"
+SKILL_SUITE = "tools/run-suite.sh --noise-gate"   # the skill suite, as US1263 wraps it
 TOOLS_SUITE = "--run-tests tools/tests/"
 GATE_REL = ".claude/skills/sdlc-studio/scripts/gate.py"
 #: What GitHub runs a `run:` step with on Linux when the step and the job name no shell.
@@ -41,8 +41,8 @@ def _run_step(step: dict, skill_exit: int, tools_exit: int) -> subprocess.Comple
     with tempfile.TemporaryDirectory() as d:
         root = Path(d)
         (root / "tools").mkdir()
-        (root / SKILL_SUITE).write_text(f"echo SKILL-SUITE-RAN\nexit {skill_exit}\n",
-                                        encoding="utf-8")
+        (root / "tools" / "run-suite.sh").write_text(
+            f"echo SKILL-SUITE-RAN\nexit {skill_exit}\n", encoding="utf-8")
         gate = root / GATE_REL
         gate.parent.mkdir(parents=True)
         gate.write_text(f"import sys\nprint('TOOLS-SUITE-RAN')\nsys.exit({tools_exit})\n",

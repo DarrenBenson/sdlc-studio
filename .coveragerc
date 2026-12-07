@@ -1,0 +1,5 @@
+[run]
+# Coverage follows the skill suite into the processes the push's pytest plan starts (the gate's
+# pytest, its xdist workers): a config setting with no command-line flag (US1263). One data file
+# per process; `coverage combine` joins them before `coverage report`.
+patch = subprocess

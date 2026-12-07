@@ -176,7 +176,7 @@ class CoverageBeforeSuiteTests(unittest.TestCase):
             reqs = (REPO / "requirements-dev.txt").read_text(encoding="utf-8")
             self.assertTrue(any(COVERAGE_FLOOR.match(line.strip()) for line in reqs.splitlines()),
                             "requirements-dev.txt must declare coverage>=7.10")
-        suite = text.index("bash tools/skill-tests.sh")
+        suite = text.index("tools/run-suite.sh --noise-gate")
         self.assertLess(install.start(), suite, "the coverage install must sit BEFORE the suite step, by position")
         agents = (REPO / "AGENTS.md").read_text(encoding="utf-8")
         start = agents.index("## Soft dependencies")
