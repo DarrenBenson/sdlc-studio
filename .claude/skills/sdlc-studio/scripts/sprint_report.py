@@ -4819,7 +4819,8 @@ def _closing_roles(state: dict) -> dict | None:
         if isinstance(s, dict) and isinstance(s.get(run_state.COST_ROLES), dict)), None)
 
 
-def _cost_roles_section(state: dict, state_rel: str, replay: dict | None) -> dict:
+def _cost_roles_section(state: dict, state_rel: str, replay: dict | None,
+                        models_rule: bool = True) -> dict:
     """The session's spend by role, each cell the one `sprint cost --anatomy` prints for it
     (its printer's own cell format), from the anatomy the run's closing reading recorded
     (`run_state.COST_ROLES`, which the close records on its reading with `stamp_cost_roles`),
@@ -4828,7 +4829,8 @@ def _cost_roles_section(state: dict, state_rel: str, replay: dict | None) -> dic
     the close, so a table read from it moved the page between the close and the sign. `state` is the window's record (`_metered`), so the newest
     reading in the window that recorded one is the table; a signed page's is replayed
     (`_page_readings`). NOT MEASURED when no reading in the window recorded one, or when the
-    anatomy could not be had or read a session other than the meter's."""
+    anatomy could not be had or read a session other than the meter's. `models_rule` False
+    leaves out the `roles_models` figure, as a page filed before US1371 added it carries none."""
     if replay is not None:
         return replay
     from lib import cost_anatomy  # noqa: PLC0415 - only this section needs it
@@ -4858,7 +4860,9 @@ def _cost_roles_section(state: dict, state_rel: str, replay: dict | None) -> dic
                                     f"{got.get('subagent_files')} subagent transcript(s)",
                                     state_rel),
                "roles_total": fig("roles_total", total, state_rel)}
-    if "model_total" not in got:  # a reading taken before the model split
+    if not models_rule:  # a page filed without the figure re-derives without it
+        pass
+    elif "model_total" not in got:  # a reading taken before the model split
         figures["roles_models"] = fig(
             "roles_models", "not available - the closing reading predates the split by model",
             state_rel)
@@ -5543,7 +5547,7 @@ def build_report(root, retro_id: str, as_of: str | None = None,
                  filed_effort: dict | None = None, cache_trend_rule: bool = True,
                  cache_writes_rule: bool = True, solution_review_rule: bool = True,
                  release_cfr_rule: bool = True, filed_release_cfr: dict | None = None,
-                 review_yield_rule: bool = True) -> dict:
+                 review_yield_rule: bool = True, roles_models_rule: bool = True) -> dict:
     """The report of record for `retro_id`'s run: every figure derived, every figure sourced.
 
     Read-only. Raises `ReportError` when the run cannot be reported honestly - no sprint goal
@@ -5586,6 +5590,8 @@ def build_report(root, retro_id: str, as_of: str | None = None,
     states the release change failure rate after DORA, and a re-derivation passes whether the
     page carries it: a signed page's section is replayed, else `filed_release_cfr`, an unsigned
     page's own handed in by `revalidate`, and neither is read afresh.
+    `roles_models_rule` states the `roles_models` figure in Cost by role, and a re-derivation
+    passes whether the filed page's `cost_roles` section carries it.
     `solution_review_rule` sets the units that took a solution review beside those that took
     none, after Calibration; a re-derivation passes whether the page carries it too.
     `review_yield_rule` states what the run's review bought, after Solution review
@@ -5711,7 +5717,7 @@ def build_report(root, retro_id: str, as_of: str | None = None,
                                        if filed is not None else filed_effort)
                       if effort_rule else None),
         _prices_section(table_rec, usd, state_rel) if usd_rule and prices_rule else None,
-        roles := (_cost_roles_section(metered, state_rel, readings["roles"])
+        roles := (_cost_roles_section(metered, state_rel, readings["roles"], roles_models_rule)
                   if usd_rule else None),
         _cache_read_trend_section(root, state.get("run_id"), generated_at, roles, state_rel)
         if roles is not None and cache_trend_rule else None,
@@ -7043,6 +7049,9 @@ def revalidate(root, report_id: str, record: dict | None = None) -> dict:
                          == COST_FORECAST_STATED,
                          effort_rule=basis.get(EFFORT_RULE) == EFFORT_STATED,
                          cache_trend_rule=bool(_section_of(basis, "cache_read_trend")),
+                         roles_models_rule="roles_models" in (
+                             _section_of(basis, "cost_roles").get("figures") or {}
+                         ) or not _section_of(basis, "cost_roles"),
                          cache_writes_rule=bool(_section_of(basis, "cost_cache_writes")),
                          solution_review_rule=bool(_section_of(basis, "solution_review")),
                          review_yield_rule=bool(_section_of(basis, "review_yield")),
