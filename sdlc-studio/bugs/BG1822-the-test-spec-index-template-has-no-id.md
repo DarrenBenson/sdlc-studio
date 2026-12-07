@@ -1,6 +1,6 @@
 # BG1822: The test-spec index template has no ID column, so artifact new and reconcile apply cannot index a test spec
 
-> **Status:** Open
+> **Status:** Fixed
 > **Severity:** Medium
 > **Points:** 2
 > **Affects:** .claude/skills/sdlc-studio/templates/indexes/test-spec.md, .claude/skills/sdlc-studio/scripts/tests/test_artifact.py, changelog.d/BG1822.md
@@ -29,6 +29,7 @@ Give the template an ID column (preferred), and add a template lint test that ev
 
 - [ ] **AC1** Given a fresh init.py run project on schema v3 and on schema v2, when artifact.py new --type test-spec --title x runs, then it reports indexed=True, the test-specs `_index.md` holds a row linking the new file, and reconcile.py detect reports no missing-row drift
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_artifact.py::TestSpecIndexIndexingTests::test_new_test_spec_is_indexed_on_v3_and_v2
+  - **Verified:** yes (2026-12-07)
 
 ## Revision History
 

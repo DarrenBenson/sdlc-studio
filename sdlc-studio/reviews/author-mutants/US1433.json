@@ -1,0 +1,97 @@
+{
+  "unit": "US1433",
+  "digest": "18d6df149fbee58f at 6f3199dbe5e0",
+  "report": "sdlc-studio/.local/lane/landed/agent-a0cd96eac73f05e65/US1433-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "drop EXPIRED from the held states",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
+      "old": "_HOLDS_THE_SIGN = (NOT_RUN, UNANSWERED, EXPIRED)",
+      "new": "_HOLDS_THE_SIGN = (NOT_RUN, UNANSWERED)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py::ReadinessVerdictTests::test_verdict_leads_the_report_and_counts_every_unwaived_item",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "count a not-measured row",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
+      "old": "_HOLDS_THE_SIGN = (NOT_RUN, UNANSWERED, EXPIRED)",
+      "new": "_HOLDS_THE_SIGN = (NOT_RUN, UNANSWERED, EXPIRED, UNMEASURABLE)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py::ReadinessVerdictTests::test_verdict_leads_the_report_and_counts_every_unwaived_item",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "count a waived row",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
+      "old": "r.get(\"state\") in _HOLDS_THE_SIGN and",
+      "new": "r.get(\"state\") in _HOLDS_THE_SIGN + (WAIVED,) and",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py::ReadinessVerdictTests::test_verdict_leads_the_report_and_counts_every_unwaived_item",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "checklist section still says the close refuses",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
+      "old": "Each holds the sign until it is ",
+      "new": "The close refuses until each is ",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py::ReadinessVerdictTests::test_verdict_leads_the_report_and_counts_every_unwaived_item",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "verdict never printed in the report",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
+      "old": "    if rep.get(\"checklist\"):\n        lines.extend(readiness_lines(rep[\"checklist\"]))\n",
+      "new": "    if rep.get(\"checklist\") and False:\n        lines.extend(readiness_lines(rep[\"checklist\"]))\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py::ReadinessVerdictTests::test_verdict_leads_the_report_and_counts_every_unwaived_item",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "DRAFT banner on a ready page",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
+      "old": "    if ready is not None and not ready[\"ready\"]:\n        rows[\"draft\"]",
+      "new": "    if ready is not None:\n        rows[\"draft\"]",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py::ReadinessVerdictTests::test_html_page_reads_draft_until_ready",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "title never reads DRAFT",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
+      "old": "f\"DRAFT - not ready to sign - {report.get('run_id')}\"",
+      "new": "f\"Sprint Report {report.get('run_id')}\"",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py::ReadinessVerdictTests::test_html_page_reads_draft_until_ready",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "no banner on a not-ready page",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
+      "old": "rows[\"draft\"] = [{\"readiness_line\"",
+      "new": "rows[\"draft\"] = [] and [{\"readiness_line\"",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py::ReadinessVerdictTests::test_html_page_reads_draft_until_ready",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "drop the default derivation from the carried checklist",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
+      "old": "    if ready is None and report.get(\"checklist\"):",
+      "new": "    if False and ready is None and report.get(\"checklist\"):",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py::ReadinessVerdictTests::test_html_derives_the_verdict_from_the_checklist_the_report_carries",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "hold a row the close itself discharges",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
+      "old": " and not r.get(\"discharged_by\")]",
+      "new": "]",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py::ReadinessVerdictTests::test_verdict_leads_the_report_and_counts_every_unwaived_item",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

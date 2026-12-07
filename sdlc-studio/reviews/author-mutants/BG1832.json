@@ -1,0 +1,43 @@
+{
+  "unit": "BG1832",
+  "digest": "356d592531be900f at 4ad1a04c2c19",
+  "report": "sdlc-studio/.local/lane/landed/agent-a230fe8ac662b831a/BG1832-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "combine step reads the default data file, not COVERAGE_FILE",
+      "file": ".github/workflows/lint.yml",
+      "old": "        env:\n          COVERAGE_FILE: ${{ runner.temp }}/coverage/.coverage\n        run: coverage combine",
+      "new": "        run: coverage combine",
+      "test": "tools/tests/test_ci_coverage_core.py::CoverageDataOutsideTreeTests::test_ci_coverage_data_files_live_outside_the_work_tree",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "suite step data file inside the work tree",
+      "file": ".github/workflows/lint.yml",
+      "old": "          COVERAGE_FILE: ${{ runner.temp }}/coverage/.coverage\n        run: |",
+      "new": "          COVERAGE_FILE: ${{ github.workspace }}/.coverage\n        run: |",
+      "test": "tools/tests/test_ci_coverage_core.py::CoverageDataOutsideTreeTests::test_ci_coverage_data_files_live_outside_the_work_tree",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "parallel data files no longer ignored",
+      "file": ".gitignore",
+      "old": ".coverage\n.coverage.*\n",
+      "new": ".coverage\n",
+      "test": "tools/tests/test_ci_coverage_core.py::CoverageDataOutsideTreeTests::test_ci_coverage_data_files_live_outside_the_work_tree",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a lock found before the run is removed too",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/lanes.py",
+      "old": "    if now is None or now == before:\n        return",
+      "new": "    if now is None:\n        return",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lane_timeout_index_lock.py::TimedOutGitAddLeavesNoLockTests::test_a_lock_there_before_the_run_is_left_in_place",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

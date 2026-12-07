@@ -1,0 +1,34 @@
+{
+  "unit": "BG1822",
+  "digest": "94121455bf138061 at 5ff2fab1f2f9",
+  "report": "sdlc-studio/.local/lane/landed/agent-aed20f9d8ef2fc470/BG1822-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "drop the ID column header",
+      "file": ".claude/skills/sdlc-studio/templates/indexes/test-spec.md",
+      "old": "| ID | Spec | Epic |",
+      "new": "| Spec | Epic |",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_artifact.py::TestSpecIndexIndexingTests::test_new_test_spec_is_indexed_on_v3_and_v2",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "rename ID to Number",
+      "file": ".claude/skills/sdlc-studio/templates/indexes/test-spec.md",
+      "old": "| ID | Spec | Epic |",
+      "new": "| Number | Spec | Epic |",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_artifact.py::TestSpecIndexIndexingTests::test_new_test_spec_is_indexed_on_v3_and_v2",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "drop the Spec column header",
+      "file": ".claude/skills/sdlc-studio/templates/indexes/test-spec.md",
+      "old": "| ID | Spec | Epic |",
+      "new": "| ID | Epic |",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_artifact.py::TestSpecIndexIndexingTests::test_new_test_spec_is_indexed_on_v3_and_v2",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

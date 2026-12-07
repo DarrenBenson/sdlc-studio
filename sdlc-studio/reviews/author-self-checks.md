@@ -1050,3 +1050,5 @@
 | BG1822 | Dani Okafor (engineering) | 2026-12-07 | TRUE 4, FALSE 0, UNVERIFIABLE 0 | killed 3, survived 0 | 94121455bf138061 at 5ff2fab1f2f9 |
 | US1433 | Dani Okafor (engineering) | 2026-12-07 | TRUE 9, FALSE 0, UNVERIFIABLE 0 | killed 12, survived 0 | 18d6df149fbee58f at 6f3199dbe5e0 |
 | BG1817 | Dani Okafor (engineering) | 2026-12-07 | TRUE 3, FALSE 0, UNVERIFIABLE 0 | killed 4, survived 0 | 329ee6ff3942e6e6 at 7a47f4fec211 |
+| BG1832 | Dani Okafor (engineering) | 2026-12-07 | TRUE 6, FALSE 0, UNVERIFIABLE 0 | killed 4, survived 0 | 356d592531be900f at 4ad1a04c2c19 |
+| US1426 | Dani Okafor (engineering) | 2026-12-07 | TRUE 9, FALSE 0, UNVERIFIABLE 0 | killed 6, survived 0 | 6305e9a2e392d29d at f78b9c371ab0 |

@@ -1,0 +1,43 @@
+{
+  "unit": "BG1817",
+  "digest": "329ee6ff3942e6e6 at 7a47f4fec211",
+  "report": "sdlc-studio/.local/lane/landed/agent-ad723e72142bf7ce6/BG1817-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "stamp commits count as prose (strip disabled)",
+      "file": ".claude/skills/sdlc-studio/scripts/gate.py",
+      "old": "if before is None or _strip_close_status(before) != _strip_close_status(now):",
+      "new": "if before is None or before != now:",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_review_current_sign_stamp.py::ReviewCurrentSignStampTests::test_ac1_a_stamp_only_anchor_commit_leaves_a_later_artefact_stale",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "prose commit never found (always fall back)",
+      "file": ".claude/skills/sdlc-studio/scripts/gate.py",
+      "old": "            return sha, when\n    return \"\", \"\"",
+      "new": "            return \"\", \"\"\n    return \"\", \"\"",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_review_current_sign_stamp.py::ReviewCurrentSignStampTests::test_ac1_a_stamp_only_anchor_commit_leaves_a_later_artefact_stale",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "bookkeeping base ignores the prose commit",
+      "file": ".claude/skills/sdlc-studio/scripts/gate.py",
+      "old": "anchor_rev = prose_rev or _anchor_last_commit(rr, latest)",
+      "new": "anchor_rev = _anchor_last_commit(rr, latest)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_review_current_sign_stamp.py::ReviewCurrentSignStampTests::test_ac1_a_stamp_only_anchor_commit_leaves_a_later_artefact_stale",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "anchor time ignores the prose commit",
+      "file": ".claude/skills/sdlc-studio/scripts/gate.py",
+      "old": "_parse_dt(prose_when or review_prep._modified_iso(latest, rr)[0])",
+      "new": "_parse_dt(review_prep._modified_iso(latest, rr)[0])",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_review_current_sign_stamp.py::ReviewCurrentSignStampTests::test_ac1_a_stamp_only_anchor_commit_leaves_a_later_artefact_stale",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}
