@@ -359,3 +359,34 @@ class ReleaseLabelTraversalTests(unittest.TestCase):
 if __name__ == "__main__":
     unittest.main()
 
+
+
+def _bug_repo(root: Path, ids: tuple[str, str, str]) -> Path:
+    sd = root / "sdlc-studio" / "bugs"
+    sd.mkdir(parents=True)
+    a, b, c = ids
+    (sd / "_index.md").write_text(
+        "# Bugs\n\n## Summary\n\n| Status | Count |\n| --- | --- |\n"
+        "| Fixed | 1 |\n| Closed | 1 |\n| Open | 1 |\n\n"
+        "## All\n\n| ID | Title | Status |\n| --- | --- | --- |\n"
+        f"| [{a}]({a}-x.md) | t | Fixed |\n"
+        f"| [{b}]({b}-x.md) | t | Closed |\n"
+        f"| [{c}]({c}-x.md) | t | Open |\n", encoding="utf-8")
+    return root
+
+
+class ArchiveUlidIdsTests(unittest.TestCase):
+    def test_ac1_a_dry_run_names_the_terminal_ulid_rows(self) -> None:
+        with tempfile.TemporaryDirectory() as d:
+            root = _bug_repo(Path(d), ("BG-01M3JFAX", "BG-01M3JFAY", "BG-01M3JFAZ"))
+            res = arc.archive(root, "bug", "r1", dry_run=True)
+            self.assertEqual(sorted(res["archived"]), ["BG-01M3JFAX", "BG-01M3JFAY"])
+            self.assertEqual(res["count"], 2)
+
+    def test_ac2_control_a_sequential_index_dry_run_is_unchanged(self) -> None:
+        with tempfile.TemporaryDirectory() as d:
+            root = _bug_repo(Path(d), ("BG0001", "BG0002", "BG0003"))
+            res = arc.archive(root, "bug", "r1", dry_run=True)
+            self.assertEqual(sorted(res["archived"]), ["BG0001", "BG0002"])
+            self.assertEqual(res["count"], 2)
+            self.assertEqual(rc._type_id_in("[CR-0042](x.md)", "CR"), "CR-0042")

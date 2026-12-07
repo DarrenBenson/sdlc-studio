@@ -4244,8 +4244,9 @@ def cmd_apply(args: argparse.Namespace) -> int:
 
 
 def _type_id_in(cell: str, prefix: str) -> str | None:
-    """An artifact id of this type in a cell (e.g. US0042, allowing a CR-0042 dash)."""
-    m = re.search(rf"\b{re.escape(prefix)}-?\d+\b", cell)
+    """An artifact id of this type in a cell: sequential (US0042, allowing a CR-0042 dash) or a
+    ULID (BG-01M3JFAX), the latter read with the shared `sdlc_md._V3_SUFFIX` and tried first."""
+    m = re.search(rf"\b{re.escape(prefix)}(?:{sdlc_md._V3_SUFFIX}|-?\d+)\b", cell)
     return m.group(0) if m else None
 
 
