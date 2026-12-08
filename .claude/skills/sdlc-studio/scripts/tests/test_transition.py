@@ -139,8 +139,14 @@ def _git_repo(root: Path) -> None:
 
     The repository is a copy of `gitutil`'s per-process template (branch `main`, one commit
     holding an empty `.gitignore`), not a fresh `git init` and commit for every test.
+
+    Whatever the root already holds when this is called is committed on top of the copy (no
+    init, no config), so those files are in the base commit as they were when each test ran
+    its own `git add -A` and `git commit`.
     """
     gitutil.committed_repo(root)
+    if gitutil.git(["status", "--porcelain"], cwd=root, text=True).stdout.strip():
+        _git_commit(root, "chore: the fixture")
 
 
 def _git_commit(root: Path, message: str = "change") -> None:

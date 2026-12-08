@@ -95,6 +95,42 @@ class CommittedRepoTemplateTests(unittest.TestCase):
         self.assertEqual(before, self._head(fresh), "the template itself was committed to")
         self.assertFalse((fresh / "c.txt").exists())
 
+    def test_an_in_place_write_to_a_tracked_file_reaches_no_other_copy(self) -> None:
+        one = gitutil.committed_repo(self.base / "one", FILES)
+        with open(one / "a.txt", "w", encoding="utf-8") as fh:
+            fh.write("changed in place\n")
+        fresh = gitutil.committed_repo(self.base / "fresh", FILES)
+        self.assertEqual("one\n", (fresh / "a.txt").read_text(encoding="utf-8"))
+        self.assertEqual("one\n", (gitutil._template(FILES, True) / "a.txt").read_text(encoding="utf-8"))
+
+    def test_the_template_lives_under_the_temp_root(self) -> None:
+        template = gitutil._template(FILES, True).resolve()
+        temp_root = Path(tempfile.gettempdir()).resolve()
+        self.assertTrue(template.is_relative_to(temp_root), f"{template} is not under {temp_root}")
+        self.assertTrue(gitutil._template_root().is_relative_to(temp_root))
+
+    def test_a_failed_template_build_does_not_poison_the_next_call(self) -> None:
+        files = {"fail-once.txt": "x\n"}
+        real = gitutil.git
+        seen: list = []
+
+        def flaky(args, cwd, *a, **kw):
+            if args[0] == "commit" and not seen:
+                seen.append(1)
+                raise subprocess.CalledProcessError(1, ["git", *args])
+            return real(args, cwd, *a, **kw)
+
+        before = sorted(p.name for p in gitutil._template_root().iterdir())
+        with mock.patch.object(gitutil, "git", side_effect=flaky):
+            with self.assertRaises(subprocess.CalledProcessError):
+                gitutil.committed_repo(self.base / "first", files)
+            self.assertEqual(before, sorted(p.name for p in gitutil._template_root().iterdir()),
+                             "the failed build left its partial directory behind")
+            repo = gitutil.committed_repo(self.base / "second", files)
+            again = gitutil.committed_repo(self.base / "third", {"other.txt": "o\n"})
+        self.assertEqual(["fail-once.txt"], gitutil.git(["ls-files"], repo, text=True).stdout.split())
+        self.assertEqual(["other.txt"], gitutil.git(["ls-files"], again, text=True).stdout.split())
+
     def test_a_different_file_set_gets_its_own_template(self) -> None:
         other = gitutil.committed_repo(self.base / "o", {"z.txt": "z\n"})
         listed = gitutil.git(["ls-files"], other, text=True).stdout.split()
@@ -151,6 +187,20 @@ class TemplateAdoptionTests(unittest.TestCase):
                                                  second.root, text=True).stdout.strip())
         finally:
             second.tearDown()
+
+    def test_the_coverage_gate_base_commit_holds_the_files_written_before_the_copy(self) -> None:
+        import json
+        import test_transition as trans
+        with tempfile.TemporaryDirectory() as d:
+            fixture = trans.CoverageGateTests("_repo")
+            root = fixture._repo(Path(d))
+            base = json.loads((root / "sdlc-studio" / ".local" / "run-state.json")
+                              .read_text(encoding="utf-8"))["base_ref"]
+            held = gitutil.git(["ls-tree", "-r", "--name-only", base], root, text=True).stdout.split()
+            self.assertEqual(6, len(held), held)
+            self.assertIn("src/thing.py", held)
+            numstat = gitutil.git(["diff", "--numstat", base, "HEAD"], root, text=True).stdout.split()
+            self.assertEqual(["4", "0", "src/thing.py"], numstat)
 
     def test_transition_and_engagement_floor_setups_copy_the_template(self) -> None:
         import test_engagement_floor as floor

@@ -119,16 +119,21 @@ def _template(files: dict | None, commit: bool) -> Path:
     files = ({".gitignore": ""} if commit else {}) if files is None else dict(files)
     key = (commit, tuple(sorted(files.items())))
     if key not in _TEMPLATES:
-        path = _template_root() / f"t{len(_TEMPLATES)}"
-        path.mkdir()
-        git(["init", "-q", "-b", "main"] if commit else ["init", "-q"], path)
-        for rel, body in files.items():
-            target = path / rel
-            target.parent.mkdir(parents=True, exist_ok=True)
-            target.write_text(body, encoding="utf-8")
-        if commit:
-            git(["add", "-A"], path)
-            git(["commit", "-q", "-m", "chore: the fixture"], path)
+        # a fresh directory per attempt, removed when the build fails, so one failed git call
+        # leaves the next call to build or to name its own failure rather than a stale path
+        path = Path(tempfile.mkdtemp(prefix="t", dir=str(_template_root())))
+        try:
+            git(["init", "-q", "-b", "main"] if commit else ["init", "-q"], path)
+            for rel, body in files.items():
+                target = path / rel
+                target.parent.mkdir(parents=True, exist_ok=True)
+                target.write_text(body, encoding="utf-8")
+            if commit:
+                git(["add", "-A"], path)
+                git(["commit", "-q", "-m", "chore: the fixture"], path)
+        except BaseException:
+            shutil.rmtree(path, ignore_errors=True)
+            raise
         _TEMPLATES[key] = path
     return _TEMPLATES[key]
 
