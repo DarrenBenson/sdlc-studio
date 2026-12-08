@@ -1,6 +1,6 @@
 # US1435: The goal-judged checklist row reads NOT RUN when the goal panel did not answer, so the readiness verdict counts it until it is waived
 
-> **Status:** Draft
+> **Status:** Done
 > **Depends on:** US1433
 > **Risk-class:** elevated
 > **Delivers:** CR0779
@@ -26,6 +26,7 @@
 - **When** the checklist is built (at close, on the filed report, and when `sprint sign` reads it) and `sprint_report.readiness` reads it (US1433)
 - **Then** the first run's `goal-judged` row reads NOT RUN, its detail names the silent panel beside the author's verdict, and the verdict is not ready naming `goal-judged`; a checklist waiver recorded for `goal-judged` turns the row WAIVED and the verdict ready; the second run's row reads RAN with the author's verdict, as today. The row is answered in the close's own order, so a panel the close records after the checklist step is still read (`discharged_by: close` where needed). Fails on: a silent panel read as an answer; an author's verdict alone reading RAN when the panel is silent; a waiver not honoured.
 - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py::GoalPanelReadinessTests::test_silent_goal_panel_holds_readiness_until_waived
+- **Verified:** yes (2026-12-08)
 
 ## Revision History
 

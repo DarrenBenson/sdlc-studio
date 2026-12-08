@@ -7,12 +7,12 @@
 | Status | Count |
 | --- | --- |
 | Proposed | 0 |
-| Draft | 175 |
+| Draft | 174 |
 | Ready | 0 |
 | Planned | 0 |
 | In Progress | 0 |
 | Review | 0 |
-| Done | 1049 |
+| Done | 1050 |
 | Won't Implement | 115 |
 | Deferred | 0 |
 | Superseded | 97 |
@@ -222,7 +222,7 @@
 | [US1432](US1432-config-get-parses-each-config-file-once-per.md) | config.get parses each config file once per content, so a close or sprint run reads its settings without re-parsing YAML on every key | Done | EP0403 | 2026-12-07 | 2026-12-07 |
 | [US1433](US1433-the-sprint-report-leads-with-one-readiness-verdict.md) | The sprint report leads with one readiness verdict, and its HTML page reads DRAFT while the run is not ready to sign | Done | EP0404 | 2026-12-07 | 2026-12-07 |
 | [US1434](US1434-sprint-sign-refuses-a-run-whose-report-is.md) | sprint sign refuses a run whose report is not ready to sign, naming each item, until each is answered or waived and the run re-closed | Done | EP0404 | 2026-12-07 | 2026-12-07 |
-| [US1435](US1435-the-goal-judged-checklist-row-reads-not-run.md) | The goal-judged checklist row reads NOT RUN when the goal panel did not answer, so the readiness verdict counts it until it is waived | Draft | EP0405 | 2026-12-07 | 2026-12-07 |
+| [US1435](US1435-the-goal-judged-checklist-row-reads-not-run.md) | The goal-judged checklist row reads NOT RUN when the goal panel did not answer, so the readiness verdict counts it until it is waived | Done | EP0405 | 2026-12-07 | 2026-12-07 |
 | [US1436](US1436-the-operator-signs-a-run-by-naming-only.md) | The operator signs a run by naming only who signs, from one skill command | Done | EP0406 | 2026-12-08 | 2026-12-08 |
 
 ## Archived Releases

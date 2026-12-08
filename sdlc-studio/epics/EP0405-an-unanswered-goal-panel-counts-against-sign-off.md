@@ -14,7 +14,7 @@ Decomposed from CR0779. Delivers the work CR0779 requested.
 
 ## Story Breakdown
 
-- [ ] [US1435: The goal-judged checklist row reads NOT RUN when the goal panel did not answer, so the readiness verdict counts it until it is waived](../stories/US1435-the-goal-judged-checklist-row-reads-not-run.md)
+- [x] [US1435: The goal-judged checklist row reads NOT RUN when the goal panel did not answer, so the readiness verdict counts it until it is waived](../stories/US1435-the-goal-judged-checklist-row-reads-not-run.md)
 
 ## Revision History
 
