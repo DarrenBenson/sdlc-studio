@@ -1,0 +1,88 @@
+{
+  "unit": "US1429",
+  "digest": "1ad176db6f91e2bc at 16eefe9baf88",
+  "report": "sdlc-studio/.local/lane/landed/agent-aff41b865c310bbc7/US1429-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "M1 the push plan drops the exclusion in both phases",
+      "file": ".claude/skills/sdlc-studio/scripts/gate.py",
+      "old": "else \" and not repo_records\"",
+      "new": "else \"\"",
+      "test": "tools/tests/test_repo_records_marker.py::RepoRecordsMarkerTests::test_the_push_plan_leaves_them_out_and_the_weekly_job_runs_them",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "M2 the xdist-less push command drops the exclusion",
+      "file": ".claude/skills/sdlc-studio/scripts/gate.py",
+      "old": "\"not boundary_only\" if commit else \"not repo_records\"]",
+      "new": "\"not boundary_only\" if commit else \"not boundary_only\"]",
+      "test": "tools/tests/test_repo_records_marker.py::RepoRecordsMarkerTests::test_the_push_plan_leaves_them_out_and_the_weekly_job_runs_them",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "M3 a commit's selected run excludes the marker",
+      "file": ".claude/skills/sdlc-studio/scripts/gate.py",
+      "old": "\" and not boundary_only\" if commit else",
+      "new": "\" and not boundary_only and not repo_records\" if commit else",
+      "test": "tools/tests/test_repo_records_marker.py::RepoRecordsMarkerTests::test_the_push_plan_leaves_them_out_and_the_weekly_job_runs_them",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "M4 conftest never applies the marker",
+      "file": "conftest.py",
+      "old": "            item.add_marker(pytest.mark.repo_records)",
+      "new": "            pass",
+      "test": "tools/tests/test_repo_records_marker.py::RepoRecordsMarkerTests::test_the_push_plan_leaves_them_out_and_the_weekly_job_runs_them",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "M5 a listed entry names no test",
+      "file": "conftest.py",
+      "old": "    \"tools/tests/test_supersession_records.py\",",
+      "new": "    \"tools/tests/test_supersession_gone.py\",",
+      "test": "tools/tests/test_repo_records_marker.py::RepoRecordsMarkerTests::test_a_sweep_names_every_unlisted_backlog_record_test",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "M6 the sweep reads any workspace text, not a repository-rooted path",
+      "file": "tools/tests/test_repo_records_marker.py",
+      "old": "        if not (refs or _rooted_in_file(node)):\n            continue",
+      "new": "        if False:\n            continue",
+      "test": "tools/tests/test_repo_records_marker.py::RepoRecordsMarkerTests::test_a_sweep_names_every_unlisted_backlog_record_test",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "M7 the stale-entry check reports nothing",
+      "file": "tools/tests/test_repo_records_marker.py",
+      "old": "\"stale\": sorted(e for e in listed if not any(under(t, [e]) for t in every)),",
+      "new": "\"stale\": [],",
+      "test": "tools/tests/test_repo_records_marker.py::RepoRecordsMarkerTests::test_a_sweep_names_every_unlisted_backlog_record_test",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "M8 the weekly step selects another marker",
+      "file": ".github/workflows/lint.yml",
+      "old": "-m repo_records .claude",
+      "new": "-m repo_record .claude",
+      "test": "tools/tests/test_repo_records_marker.py::RepoRecordsMarkerTests::test_the_push_plan_leaves_them_out_and_the_weekly_job_runs_them",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "M9 the push plan names another marker",
+      "file": ".claude/skills/sdlc-studio/scripts/gate.py",
+      "old": "else \" and not repo_records\"",
+      "new": "else \" and not repo_record\"",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lean_test_selection.py::SchedulingTests::test_the_parallel_phase_hands_out_one_test_at_a_time",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

@@ -1,0 +1,97 @@
+{
+  "unit": "BG1830",
+  "digest": "9f7c4b9dc2c4c0e5 at 1d544106bf1a",
+  "report": "sdlc-studio/.local/lane/landed/agent-bg1830/BG1830-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "Delivered row prints the comparison key",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
+      "old": "\"unit_id\": fig(\"unit_id\", u[\"shown\"], u[\"rel\"]),\n            \"unit_planned_points\"",
+      "new": "\"unit_id\": fig(\"unit_id\", u[\"id\"], u[\"rel\"]),\n            \"unit_planned_points\"",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py::UlidUnitDisplayIdTests::test_unit_rows_show_the_id_as_the_file_spells_it",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "Estimates row prints the comparison key",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
+      "old": "unit_rows = [{\"unit_id\": fig(\"unit_id\", u[\"shown\"], u[\"rel\"]),",
+      "new": "unit_rows = [{\"unit_id\": fig(\"unit_id\", u[\"id\"], u[\"rel\"]),",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py::UlidUnitDisplayIdTests::test_unit_rows_show_the_id_as_the_file_spells_it",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "quoted delegated-unit command uses the key",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
+      "old": "--delegated-unit {u['shown']} \"",
+      "new": "--delegated-unit {u['id']} \"",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py::UlidUnitDisplayIdTests::test_unit_rows_show_the_id_as_the_file_spells_it",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "quoted lane-return command uses the key",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
+      "old": "--units {u['shown']} --agent A",
+      "new": "--units {u['id']} --agent A",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py::UlidUnitDisplayIdTests::test_unit_rows_show_the_id_as_the_file_spells_it",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "shown always dashes after the prefix",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
+      "old": "\"shown\": sdlc_md.display_id(root, uid) if unit_id_rule else uid,",
+      "new": "\"shown\": uid[:2] + \"-\" + uid[2:],",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py::UlidUnitDisplayIdTests::test_a_sequential_run_reads_as_it_did",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "filed points keyed by the printed id again",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
+      "old": "{sdlc_md.norm_id(str(val(r, \"unit_id\") or \"\")): val(r, \"unit_points\")",
+      "new": "{val(r, \"unit_id\"): val(r, \"unit_points\")",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py::UlidUnitDisplayIdTests::test_the_replay_reads_filed_points_by_the_comparison_key",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "missing list prints the key",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
+      "old": "missing = [u[\"shown\"] for u in units",
+      "new": "missing = [u[\"id\"] for u in units",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py::UlidUnitDisplayIdTests::test_the_figure_lists_name_the_id_as_the_file_spells_it",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "unsized list prints the key",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
+      "old": "unsized = [u[\"shown\"] for u in delivered",
+      "new": "unsized = [u[\"id\"] for u in delivered",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py::UlidUnitDisplayIdTests::test_the_figure_lists_name_the_id_as_the_file_spells_it",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "revalidate hard-wires the spelling rule",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
+      "old": "unit_id_rule=basis.get(UNIT_ID_RULE) == UNIT_ID_AS_FILED,",
+      "new": "unit_id_rule=True,",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py::UlidUnitDisplayIdTests::test_a_page_filed_before_the_spelling_rule_re_checks_valid",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "envelope drops the spelling mark",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
+      "old": "**({UNIT_ID_RULE: UNIT_ID_AS_FILED} if unit_id_rule else {}),",
+      "new": "",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py::UlidUnitDisplayIdTests::test_a_page_filed_before_the_spelling_rule_re_checks_valid",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

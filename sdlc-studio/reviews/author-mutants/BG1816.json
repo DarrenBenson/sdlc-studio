@@ -1,0 +1,25 @@
+{
+  "unit": "BG1816",
+  "digest": "c5493200cf7baef9 at 13f0f385deae",
+  "report": "sdlc-studio/.local/lane/landed/agent-ab403275dec68de38/BG1816-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "the bar judges every unit again, carried or not",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "if sdlc_md.norm_id(unit) not in carried\n            and (unmet",
+      "new": "if True\n            and (unmet",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sign_respects_carried_units.py::SignRespectsCarriedUnitsTests::test_ac1_a_carried_unit_with_a_standing_reject_is_sealed_over",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a row that is not a usable ruling counts as carried",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "               if r.get(\"id\") and r.get(\"ok\")}\n    owed",
+      "new": "               if r.get(\"id\")}\n    owed",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sign_respects_carried_units.py::SignRespectsCarriedUnitsTests::test_ac2_control_a_standing_reject_with_no_usable_ruling_still_stops_the_sign",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

@@ -1,6 +1,6 @@
 # BG1830: The sprint report shows a ULID unit's id in its normalised key spelling in the unit tables
 
-> **Status:** Open
+> **Status:** Fixed
 > **Severity:** Low
 > **Points:** 1
 > **Affects:** .claude/skills/sdlc-studio/scripts/sprint_report.py, .claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py, changelog.d/BG1830.md
@@ -25,6 +25,7 @@ Display the unit's own id (as the file spells it) and keep `norm_id` for matchin
 
 - [ ] **AC1** Given a schema v3 run whose batch holds ULID-id stories, when the report is rendered to markdown and HTML, then every unit row shows each id with its dash as its file spells it, and a sequential-id run's rows are unchanged
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py::UlidUnitDisplayIdTests::test_unit_rows_show_the_id_as_the_file_spells_it
+  - **Verified:** yes (2026-12-08)
 
 ## Revision History
 

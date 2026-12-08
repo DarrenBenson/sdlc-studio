@@ -6,9 +6,9 @@
 
 | Status | Count |
 | --- | --- |
-| Open | 49 |
+| Open | 48 |
 | In Progress | 0 |
-| Fixed | 1306 |
+| Fixed | 1307 |
 | Verified | 0 |
 | Closed | 88 |
 | Won't Fix | 332 |
@@ -83,7 +83,7 @@
 | [BG1827](BG1827-close-dry-run-refuses-on-outstanding-checklist-items.md) | close --dry-run refuses on outstanding checklist items that the real close carries as known issues, and the checklist says the close refuses | Open | Medium | 2026-12-07 | 2026-12-07 |
 | [BG1828](BG1828-the-copilot-meter-counts-sub-agent-usage-but.md) | The Copilot meter counts sub-agent usage but says it does not, so a supplied delegated total is counted twice | Fixed | High | 2026-12-07 | 2026-12-07 |
 | [BG1829](BG1829-a-copilot-run-s-report-names-claude-transcripts.md) | A Copilot run's report names Claude transcripts and offers a lane return --agent remedy that cannot work on Copilot | Open | Low | 2026-12-07 | 2026-12-07 |
-| [BG1830](BG1830-the-sprint-report-shows-a-ulid-unit-s.md) | The sprint report shows a ULID unit's id in its normalised key spelling in the unit tables | Open | Low | 2026-12-07 | 2026-12-07 |
+| [BG1830](BG1830-the-sprint-report-shows-a-ulid-unit-s.md) | The sprint report shows a ULID unit's id in its normalised key spelling in the unit tables | Fixed | Low | 2026-12-07 | 2026-12-07 |
 | [BG1831](BG1831-the-push-gate-is-red-on-main-two.md) | The push gate is red on main: two landed test modules put a class after the main guard and a new tools test is unattributed | Fixed | High | 2026-12-07 | 2026-12-07 |
 | [BG1832](BG1832-ci-is-red-on-main-the-skill-suite.md) | CI is red on main: the skill suite under coverage writes its data files into the work tree, which real-tree tests copy and inspect | Fixed | High | 2026-12-07 | 2026-12-07 |
 | [BG1833](BG1833-every-commit-in-a-clone-with-no-gate.md) | Every commit in a clone with no gate host is refused by repo-writes, because the unit-tests lane writes sdlc-studio/.local/suite-durations.json inside the guard's window | Open | Low | 2026-12-08 | 2026-12-08 |

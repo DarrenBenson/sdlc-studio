@@ -1,0 +1,52 @@
+{
+  "unit": "US1435",
+  "digest": "f72078ad76b94763 at 41a3935b678d",
+  "report": "sdlc-studio/.local/lane/landed/agent-us1435/US1435-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "silent panel read as an answer",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
+      "old": "if panel.upper().startswith(\"UNANSWERED\"):",
+      "new": "if False:",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py::GoalPanelReadinessTests::test_silent_goal_panel_holds_readiness_until_waived",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "pending panel not marked for the close",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
+      "old": "row[\"discharged_by\"] = \"close\"",
+      "new": "pass",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py::GoalPanelReadinessTests::test_silent_goal_panel_holds_readiness_until_waived",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "pending panel read as RAN at the close",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
+      "old": "        if ctx.get(\"closing\"):\n            return (NOT_RUN, \"goal panel not yet read\"",
+      "new": "        if False:\n            return (NOT_RUN, \"goal panel not yet read\"",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py::GoalPanelReadinessTests::test_silent_goal_panel_holds_readiness_until_waived",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "detail drops the author verdict",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
+      "old": "f\"the author judged the goal {gv['verdict']}, but the goal panel was \"",
+      "new": "f\"the goal panel was \"",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py::GoalPanelReadinessTests::test_silent_goal_panel_holds_readiness_until_waived",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "answered panel reads NOT RUN",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
+      "old": "    return (RAN, str(gv[\"verdict\"]), str(gv.get(\"note\") or \"\"))\n\n\ndef _ck_retro",
+      "new": "    return (NOT_RUN, str(gv[\"verdict\"]), str(gv.get(\"note\") or \"\"))\n\n\ndef _ck_retro",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py::GoalPanelReadinessTests::test_silent_goal_panel_holds_readiness_until_waived",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}
