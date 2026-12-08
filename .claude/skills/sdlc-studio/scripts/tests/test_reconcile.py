@@ -6022,6 +6022,48 @@ class MissingRowUlidDisplayIdTests(unittest.TestCase):
                 self.assertTrue(row.startswith(f"| [{seq[type_]}]("), row)
 
 
+class UlidTitleCellTests(unittest.TestCase):
+    """An added row's Title cell holds the heading title, and `fields` reads that title, under
+    both id schemes."""
+
+    _CASES = (("sequential", 2, "BG0001"), ("ulid", 3, "BG-01M98451"))
+
+    def _project(self, root: Path, schema: int, rid: str, heading: str) -> Path:
+        ss = root / "sdlc-studio"
+        ss.mkdir(parents=True, exist_ok=True)
+        (ss / ".config.yaml").write_text(f"schema_version: {schema}\n", encoding="utf-8")
+        d = ss / "bugs"
+        d.mkdir(exist_ok=True)
+        (d / f"{rid}-probe.md").write_text(
+            f"# {rid}: {heading}\n\n> **Status:** Open\n> **Severity:** Low\n",
+            encoding="utf-8")
+        idx = d / "_index.md"
+        idx.write_text("# Index\n\n| ID | Title | Status |\n|---|---|---|\n", encoding="utf-8")
+        return idx
+
+    def _row(self, idx: Path) -> str:
+        return next(ln for ln in idx.read_text(encoding="utf-8").splitlines()
+                    if ln.startswith("| ["))
+
+    def test_added_v3_row_carries_the_title_and_fields_repairs_a_stale_one(self) -> None:
+        for name, schema, rid in self._CASES:
+            with self.subTest(scheme=name), tempfile.TemporaryDirectory() as d:
+                root = Path(d)
+                idx = self._project(root, schema, rid, "Probe title here")
+                reconcile.apply_type("bug", root)
+                cells = [c.strip() for c in self._row(idx).strip("|").split("|")]
+                self.assertEqual(cells[1], "Probe title here", cells)
+                idx.write_text(idx.read_text(encoding="utf-8").replace(
+                    "Probe title here", "Stale"), encoding="utf-8")
+                found = reconcile.project_fields(root, "bug", dry_run=True)
+                self.assertTrue(found["drift"], found)
+                reconcile.project_fields(root, "bug", dry_run=False)
+                self.assertIn("Probe title here", self._row(idx))
+
+    def test_a_heading_that_is_not_an_id_gives_no_title(self) -> None:
+        self.assertIsNone(reconcile._file_field_values("# Overview: notes\n")["title"])
+
+
 def _norm(rec_id: str) -> str:
     return sdlc_md.norm_id(rec_id)
 

@@ -3,7 +3,7 @@
 > **Status:** Open
 > **Severity:** Medium
 > **Points:** 1
-> **Affects:** .claude/skills/sdlc-studio/scripts/reconcile.py, .claude/skills/sdlc-studio/scripts/tests/test_reconcile.py
+> **Affects:** .claude/skills/sdlc-studio/scripts/reconcile.py, .claude/skills/sdlc-studio/scripts/tests/test_reconcile.py, changelog.d/BG1838.md
 > **Distinct-from:** BG1823, BG1824
 > **Created:** 2026-12-08
 > **Created-by:** sdlc-studio file
@@ -30,6 +30,7 @@ Read the heading title with the id-aware reader the rest of the module already u
 - [ ] **AC1** Given a schema v3 artefact whose index row is missing, when reconcile.py apply adds the row, then its Title cell holds the artefact's heading title, not its id
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_reconcile.py::UlidTitleCellTests::test_added_v3_row_carries_the_title_and_fields_repairs_a_stale_one
 - [ ] **AC2** Given a schema v3 artefact whose heading title differs from its index row's Title cell, when reconcile.py fields runs, then it reports the drift and --apply writes the heading title
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_reconcile.py::UlidTitleCellTests::test_added_v3_row_carries_the_title_and_fields_repairs_a_stale_one
 
 ## Impact
 

@@ -3835,7 +3835,7 @@ def cmd_settle(args: argparse.Namespace) -> int:
 #. Persona is deferred: it has no single canonical field in a story (it lives in
 # prose), so projecting it would risk the value-clobber class.
 _POINTS_RE = re.compile(r"\*\*(?:Story )?Points:\*\*\s*([0-9]+)", re.IGNORECASE)
-_TITLE_RE = re.compile(r"^#\s+[A-Za-z]+-?\d+:\s*(.+?)\s*$", re.MULTILINE)
+_TITLE_RE = re.compile(r"^#\s+(\S+?):\s*(.+?)\s*$", re.MULTILINE)
 _PERSONA_RE = re.compile(r"^>?\s*\*\*Persona:\*\*\s*(.+?)\s*$", re.MULTILINE)  # canonical field
 
 
@@ -3916,8 +3916,9 @@ def _file_field_values(text: str) -> dict:
     # it into the index as though the artefact had declared it. Read by `sdlc_md`'s own field
     # reader, so a `·`-joined line gives each field its own value, the one `extract_field` reads.
     out: dict = dict(sdlc_md.metadata_fields(_metadata_head(text)))
-    t = _TITLE_RE.search(text)
-    out["title"] = t.group(1).strip() if t else None
+    t = next((m for m in _TITLE_RE.finditer(text)
+              if sdlc_md.ANY_ID_SEARCH_RE.fullmatch(m.group(1))), None)
+    out["title"] = t.group(2).strip() if t else None
     p = _POINTS_RE.search(text)            # `Story Points` and `Points` are one column
     if p:
         out["points"] = p.group(1)
