@@ -4,6 +4,7 @@ from __future__ import annotations
 import contextlib
 import importlib.util
 import io
+import json
 import re
 import shutil
 import sys
@@ -3844,6 +3845,47 @@ class InterfacePrimaryTests(unittest.TestCase):
         self.assertEqual(err.getvalue(), "")
 
 
+class BatchDryRunUlidPreviewTests(unittest.TestCase):
+    """BG1825: a v3 `batch --dry-run` printed ULIDs the real run then replaced."""
+
+    ITEMS = [{"title": "one"}, {"title": "two"}, {"title": "three"}]
+
+    def _run(self, repo: Path, dry: bool) -> str:
+        spec = repo / "spec.json"
+        spec.write_text(json.dumps(self.ITEMS), encoding="utf-8")
+        argv = ["batch", "--root", str(repo), "--type", "test-spec", "--spec", str(spec)]
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            self.assertEqual(artifact.main(argv + (["--dry-run"] if dry else [])), 0)
+        return out.getvalue()
+
+    def _project(self, v3: bool) -> Path:
+        d = Path(tempfile.mkdtemp(prefix="bg1825_"))
+        self.addCleanup(shutil.rmtree, d, ignore_errors=True)
+        (d / "sdlc-studio").mkdir()
+        (d / "sdlc-studio" / ".config.yaml").write_text(
+            f"schema_version: {3 if v3 else 2}\n", encoding="utf-8")
+        return d
+
+    def test_v3_dry_run_does_not_promise_ids_and_v2_still_does(self):
+        ulid = re.compile(r"TS-[0-9A-HJKMNP-TV-Z]{8,}")
+        v3 = self._project(True)
+        prev = self._run(v3, True)
+        self.assertIsNone(ulid.search(prev), prev)
+        self.assertIn("minted at write time", prev)
+        self.assertEqual(prev.count("  TS-" + artifact.V3_PREVIEW_ID + " ->"), 3)
+        real = self._run(v3, False)
+        self.assertEqual(len(re.findall(r"^  " + ulid.pattern + " ->", real, re.M)), 3)
+        self.assertNotIn("minted at write time", real)
+        v2 = self._project(False)
+        prev2 = self._run(v2, True)
+        self.assertNotIn("minted at write time", prev2)
+        real2 = self._run(v2, False)
+        ids = lambda s: re.findall(r"^  (TS\d+) ->", s, re.M)  # noqa: E731
+        self.assertEqual(ids(prev2), ["TS0001", "TS0002", "TS0003"])
+        self.assertEqual(ids(prev2), ids(real2))
+
+
 class TestSpecIndexIndexingTests(unittest.TestCase):
     """BG1822: the shipped test-spec index template had no ID column, so a fresh project's
     test-specs index could never hold a row and `artifact new --type test-spec` reported
@@ -3855,6 +3897,9 @@ class TestSpecIndexIndexingTests(unittest.TestCase):
         self.addCleanup(shutil.rmtree, d, ignore_errors=True)
         if v3:
             _v3(d)
+        else:  # a genuine schema v2 project: pin it before the scaffold writes its v3 default
+            (d / "sdlc-studio").mkdir(parents=True, exist_ok=True)
+            (d / "sdlc-studio" / ".config.yaml").write_text("schema_version: 2\n", encoding="utf-8")
         with contextlib.redirect_stdout(io.StringIO()):
             init.main(["run", "--root", str(d)])
         return d
@@ -3865,6 +3910,8 @@ class TestSpecIndexIndexingTests(unittest.TestCase):
                 root = self._fresh(v3)
                 res = artifact.new(root, "test-spec", "x")
                 self.assertTrue(res["indexed"])
+                # v2 mints a sequential id (no hyphen), v3 a ULID: the schema really differs
+                self.assertEqual("-" in res["id"], v3, res["id"])
                 tmpl = (artifact._index_template("test-spec")).read_text(encoding="utf-8")
                 hdr = sdlc_md.find_data_header(tmpl.splitlines())
                 self.assertEqual(hdr[1][:2], ["ID", "Spec"])

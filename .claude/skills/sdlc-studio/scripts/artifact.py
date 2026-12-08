@@ -1369,6 +1369,11 @@ def new(repo_root: Path | str, type_: str, title: str, fields: dict | None = Non
                         "epic_linked": linked, "dry_run": False}, ac_warnings, dupes)
 
 
+V3_PREVIEW_ID = "<minted-at-write>"
+V3_PREVIEW_NOTE = ("note: ids are minted at write time on a schema v3 project; the ids below are "
+                   "placeholders, not the ids the real run will create")
+
+
 def new_batch(repo_root: Path | str, type_: str, items: list[dict],
               template: str = MINIMAL, dry_run: bool = False) -> dict:
     """Create many artifacts of one type in a single atomic pass.
@@ -1453,6 +1458,14 @@ def new_batch(repo_root: Path | str, type_: str, items: list[dict],
         for i, it in enumerate(items):
             if not it.get("title"):
                 raise ValueError("each item needs a 'title'")
+            if v3 and dry_run:
+                # A ULID is drawn afresh on the real run, so a preview of one is a promise
+                # nothing keeps: show a placeholder, never a minted-looking id.
+                file_id = f"{prefix}-{V3_PREVIEW_ID}"
+                plan.append({"n": None, "file_id": file_id, "disp": file_id, "slug": "",
+                             "path": d / f"{file_id}-{file_finding._slug(it['title'])}.md",
+                             "item": it})
+                continue
             if v3:
                 for _ in range(16):
                     file_id = f"{prefix}-{sdlc_md.short_ulid()}"
@@ -1473,10 +1486,13 @@ def new_batch(repo_root: Path | str, type_: str, items: list[dict],
             plan.append({"n": n, "file_id": file_id, "disp": disp,
                          "slug": slug, "path": path, "item": it})
         if dry_run:
-            return {"type": type_, "count": len(plan),
-                    "template": _rendered_template(root, type_, template), "dry_run": True,
-                    "ids": [{"id": p["disp"], "path": str(p["path"]),
-                             "epic": p["item"].get("epic")} for p in plan]}
+            out = {"type": type_, "count": len(plan),
+                   "template": _rendered_template(root, type_, template), "dry_run": True,
+                   "ids": [{"id": p["disp"], "path": str(p["path"]),
+                            "epic": p["item"].get("epic")} for p in plan]}
+            if v3:
+                out["note"] = V3_PREVIEW_NOTE
+            return out
         render = _select_render(root, type_, template)
         _ensure_index(root, type_, today)
         created = []
@@ -1778,6 +1794,8 @@ def cmd_batch(args: argparse.Namespace) -> int:
     print(f"batch: {verb} {r['count']} {args.type}(s) (template={r['template']})")
     for note in r.get("ac_warnings", []):
         print(f"warning: {note}", file=sys.stderr)
+    if r.get("note"):
+        print(r["note"])
     for row in (r.get("ids") or r.get("created") or []):
         print(f"  {row['id']} -> {row['path']}")
     return 0
