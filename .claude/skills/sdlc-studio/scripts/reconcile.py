@@ -2181,13 +2181,23 @@ def unenforced_derivable_advisory(repo_root: Path | str) -> list[dict]:
     enforces the workflow, where `derivable_request_drift` reports them as drift instead."""
     if sdlc_md.two_backlog_enforced(repo_root):
         return []
+    import transition  # noqa: PLC0415 - lazy: transition imports reconcile at module level
+    root = Path(repo_root)
     out: list[dict] = []
     for d in derivable_request_drift(repo_root, explain=False):
         target = sdlc_md.default_terminal_status(d["type"])
+        # The command is named only when the whole ladder accepts it; otherwise the gate that
+        # refuses is named, as the enforced path does, since a hint certain to refuse is worse
+        # than none.
+        blocked_by = _terminal_refusal(transition, root, d["id"], target)
+        head = f"{d['id']} is {d['file_status']} and every child it produced is resolved"
+        if blocked_by:
+            note = (f"{head}, but a gate still refuses {target}: {blocked_by}. Resolve that "
+                    f"first; it is not closed until it passes")
+        else:
+            note = f"{head}; close it with `transition.py set --id {d['id']} --status {target}`"
         out.append({"id": d["id"], "type": d["type"], "target": target,
-                    "note": f"{d['id']} is {d['file_status']} and every child it produced is "
-                            f"resolved; close it with `transition.py set --id {d['id']} "
-                            f"--status {target}`"})
+                    "blocked_by": blocked_by, "note": note})
     return out
 
 
