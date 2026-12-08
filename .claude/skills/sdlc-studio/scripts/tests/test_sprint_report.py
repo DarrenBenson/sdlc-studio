@@ -5687,6 +5687,24 @@ class GoalPanelReadinessTests(ChecklistBase):
         self.assertEqual(sr.WAIVED, self._row(waived, "goal-judged")["state"])
         self.assertNotIn("goal-judged", sr.readiness(waived)["ids"])
 
+    def test_a_non_closing_checklist_reads_the_author_verdict_when_no_panel_was_recorded(
+            self) -> None:
+        """A run closed before the goal panel existed, or `sprint_report.py checklist` before a
+        close, has no panel to wait for: the row reads the author's verdict, and is not held
+        back for the close."""
+        ck = self._goal_ck(None, live_gate=False)
+        row = self._row(ck, "goal-judged")
+        self.assertEqual(sr.RAN, row["state"])
+        self.assertEqual("achieved", row["value"])
+        self.assertNotIn("discharged_by", row)
+        self.assertNotIn("goal-judged", ck["pending_in_close"])
+        # Decision: a panel recorded as `NOT RUN ...` (no author identified, no clauses) is not
+        # the silent-seats case AC1 names, and holding it would hold every close of a run with no
+        # identified author, so the row keeps reading the author's verdict.
+        row = self._row(self._goal_ck("NOT RUN - no author is identified on this run"),
+                        "goal-judged")
+        self.assertEqual(sr.RAN, row["state"])
+
 
 if __name__ == "__main__":
     unittest.main()

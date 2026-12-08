@@ -7,7 +7,7 @@
 > **Created:** 2026-12-07
 > **Created-by:** sdlc-studio new
 > **Raised-by:** sdlc-studio; agent; v1
-> **Affects:** .claude/skills/sdlc-studio/scripts/sprint_report.py, .claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py, changelog.d/US1435.md
+> **Affects:** .claude/skills/sdlc-studio/scripts/sprint_report.py, .claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py, .claude/skills/sdlc-studio/scripts/sprint.py, .claude/skills/sdlc-studio/scripts/tests/test_sprint_sign_readiness.py, .claude/skills/sdlc-studio/scripts/tests/test_lean_signed_run_end_to_end.py, .claude/skills/sdlc-studio/scripts/tests/test_lean_report_replaces_handoff.py, changelog.d/US1435.md
 > **Epic:** EP0405
 > **Points:** 2
 > **Persona:** Abena Osei
@@ -33,3 +33,5 @@
 | --- | --- | --- |
 | 2026-12-07 | sdlc-studio | Created via `new` (deterministic) |
 | 2026-12-07 | orchestrator | Groomed from CR0779 under D0704 |
+| 2026-12-08 | builder | Repair after QA REJECT: Affects widened to `sprint.py` (the close re-reads readiness after the goal panel and clears the previous attempt's panel) and `test_sprint_sign_readiness.py` (the close-order test) |
+| 2026-12-08 | builder | Affects widened to `test_lean_signed_run_end_to_end.py` and `test_lean_report_replaces_handoff.py`: their fixtures record the goal whole, so the close's goal panel is UNANSWERED and each waives `goal-judged` on the record, as they already waive the rows they cannot answer |

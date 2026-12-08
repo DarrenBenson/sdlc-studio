@@ -120,6 +120,11 @@ class ReportReplacesHandoffTests(unittest.TestCase):
             # `sprint sign` holds the run on (US1434).
             _ok(root, "sprint.py", "goal-review", "record", "--goal", "A widget ships",
                 "--seat", "qa|yes|the widget ships and its criterion passes|yes")
+            # That seat answers the goal whole, so the close's goal panel is UNANSWERED and holds
+            # `goal-judged` (US1435): waived on the record.
+            _ok(root, "decisions.py", "waive", "--subject", "rule:sprint-checklist:goal-judged",
+                "--rationale", "the seat answered the goal whole, so the goal panel has no "
+                "per-clause verdict", "--authorised-by", "Maya")
             _ok(root, "sprint.py", "plan", "--stories", "Ready", "--sprint-goal",
                 "A widget ships", "--write", "--no-fetch")
             _commit(root, "plan")

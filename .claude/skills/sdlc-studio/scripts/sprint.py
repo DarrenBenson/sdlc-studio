@@ -7314,6 +7314,22 @@ def unanswered_ways_out(held: list[dict], rulings_from: str | None,
     return "ways out: " + "; ".join(ways)
 
 
+def _close_recompute_readiness(root, retro) -> None:
+    """Re-read the checklist after the goal panel is recorded and record its verdict again
+    (`CLOSE_READINESS`). A checklist that cannot be composed leaves the verdict the checklist
+    step recorded, and names why. A close whose checklist step recorded no verdict is not
+    given one here."""
+    try:
+        import sprint_report  # noqa: PLC0415 - deferred, like the chain's sibling imports
+        if not isinstance((run_state.read(root) or {}).get(sprint_report.CLOSE_READINESS), dict):
+            return
+        ck = sprint_report.checklist(root, retro, read_root=root, live_gate=True)
+        run_state.update(root, **{sprint_report.CLOSE_READINESS: sprint_report.readiness(ck)})
+    except Exception as exc:  # noqa: BLE001 - the step's own verdict stands
+        print(f"close: the readiness verdict could not be re-read after the goal panel - "
+              f"{type(exc).__name__}: {exc}", file=sys.stderr)
+
+
 def _close_checklist(root, retro, state, read_root=None):
     """The compulsory checklist, as a chain step. Reports an unanswered item, naming it, as a
     failed step; the close carries it to the report as a known issue and sign holds it.
@@ -12381,6 +12397,10 @@ def cmd_close(args: argparse.Namespace) -> int:
         g for g in state.get(run_state.CLOSE_KNOWN_ISSUES) or []
         if not (isinstance(g, dict) and g.get("source") in ("cost", retro.CACHE_READ_ISSUE))]
         + known})
+    # The previous attempt's goal panel is not this attempt's: cleared before the chain so the
+    # checklist step reads this close's own order (no panel yet), never an earlier answer.
+    import sprint_report as _sr  # noqa: PLC0415 - deferred sibling, as everywhere in this module
+    run_state.update(root, **{_sr.CLOSE_GOAL_JUDGEMENT: None})
     state = run_state.read(root) or state
     module = sys.modules[__name__]
     for i, name in enumerate(_CLOSE_CHAIN, start=1):
@@ -12419,6 +12439,10 @@ def cmd_close(args: argparse.Namespace) -> int:
     for line in close_goal_judgement(root, state, record=judgement):
         print(f"  {line}")
     run_state.update(root, **{sprint_report.CLOSE_GOAL_JUDGEMENT: judgement})
+    # The checklist step ran before this panel existed, so its verdict left the goal-judged row
+    # to the close. The row is answered now: read it again, so the report, the page's DRAFT mark
+    # and `sprint sign` hold the verdict the recorded panel gives.
+    _close_recompute_readiness(root, args.retro)
     known += _close_forward_port(root, pre)
     # A unit no priced return measured reads NOT MEASURED on the page: each is a gap the close
     # names, so a run whose units went unpriced does not hand over 0 gaps.

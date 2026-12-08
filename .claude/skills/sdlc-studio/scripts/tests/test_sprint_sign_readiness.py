@@ -121,5 +121,64 @@ class SignReadinessTests(unittest.TestCase):
             self.assertIn("sign REFUSED: stage-a is not-run", err)
             self.assertEqual("running", signing._read(root)["outcome"])
 
+
+class GoalPanelCloseOrderTests(unittest.TestCase):
+    """US1435 AC1, at the close's own order: the checklist step runs BEFORE the goal panel is
+    recorded, so the verdict the close files and `sprint sign` reads must be re-read after it.
+
+    MUTANTS: (1) the close never recomputes readiness after recording the panel (a silent panel
+    files READY); (2) the previous attempt's `close_goal_judgement` is not cleared before the
+    chain (a re-close whose panel answers still files NOT READY)."""
+
+    SILENT = "UNANSWERED over 1 clause(s), 2 seat(s); UNANSWERED (2 seat(s) silent): the goal"
+    ANSWERED = "achieved over 1 clause(s), 2 seat(s); achieved: the goal"
+
+    def _close(self, root: Path, panel: str) -> dict:
+        import test_lean_close as lean  # noqa: PLC0415 - the close fixture, shared
+
+        def judge(_root, _state, seats=None, record=None):
+            record["panel"] = panel
+            return []
+        # The module the close resolves NOW (`lean._live`), not the one held from import time: a
+        # sibling suite that reloads `sprint` leaves a patch on the held one unread.
+        with unittest.mock.patch.object(lean._live("sprint"), "close_goal_judgement", judge):
+            rc, out, err = lean._close(root, real=("checklist",))
+        self.assertEqual(0, rc, out + err)
+        return run_state.read(root)
+
+    def _ids(self, state: dict) -> list:
+        import sprint_report  # noqa: PLC0415
+        return state[sprint_report.CLOSE_READINESS]["ids"]
+
+    def test_a_silent_panel_on_a_first_close_files_not_ready_and_a_re_close_that_answers_files_ready(
+            self) -> None:
+        import test_lean_close as lean  # noqa: PLC0415
+        import sprint_report  # noqa: PLC0415
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            lean._fixture(root)
+            # The retro names the batch, so the report finds this run's goal and verdict.
+            retro = root / "sdlc-studio" / "retros" / "RETRO0001-lean.md"
+            retro.write_text(retro.read_text(encoding="utf-8").replace(
+                "> **Date:** 2026-09-23\n", "> **Date:** 2026-09-23\n> **Batch:** US0101\n"),
+                encoding="utf-8")
+            state = self._close(root, self.SILENT)
+            self.assertIn("goal-judged", self._ids(state))
+            self.assertIn("NOT READY", state[sprint_report.CLOSE_READINESS]["line"])
+            refusal = lean._live("sprint")._unready_refusal(state)
+            self.assertTrue(any(r.startswith("goal-judged is not-run") for r in refusal), refusal)
+            filed = Path(root, "sdlc-studio", "reports")
+            self.assertTrue(any("NOT READY TO SIGN" in f.read_text(encoding="utf-8")
+                                for f in filed.rglob("*.md")), "the filed report reads READY")
+            # The close is run again and the panel now answers: the first attempt's silent
+            # panel is not read, and the verdict is not held on goal-judged.
+            state = self._close(root, self.ANSWERED)
+            self.assertNotIn("goal-judged", self._ids(state))
+            refusal = lean._live("sprint")._unready_refusal(state)
+            self.assertFalse(any(r.startswith("goal-judged") for r in refusal), refusal)
+            # Nor does the checklist step carry it to the report as a known issue.
+            self.assertNotIn("goal-judged", str(state.get("close_known_issues")), state)
+
+
 if __name__ == "__main__":
     unittest.main()

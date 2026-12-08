@@ -1585,7 +1585,8 @@ def _ck_goal_judged(ctx: dict) -> tuple:
         if ctx.get("closing"):
             return (NOT_RUN, "goal panel not yet read",
                     f"the author judged the goal {gv['verdict']}; the close records the goal "
-                    f"panel after this step and answers this row then")
+                    f"panel after this step and reads the checklist again once it has, so "
+                    f"this row is held back from the verdict only until then")
         return (RAN, str(gv["verdict"]), str(gv.get("note") or ""))
     panel = str(judged.get("panel") or "")
     if panel.upper().startswith("UNANSWERED"):
@@ -2571,8 +2572,9 @@ def readiness(ck: dict) -> dict:
     priced history, no CI remote, no release cut) is never counted, so a project without them
     can reach READY. `line` is `READY TO SIGN` or `NOT READY TO SIGN: <n> item(s): <ids>`."""
     # A row the close itself discharges (`discharged_by`) is not yet answered while the close
-    # judges, so it is left out of the verdict here. No CHECKLIST row carries `discharged_by`
-    # today, so the exclusion changes no verdict yet.
+    # judges, so it is left out of the verdict here. Today only `goal-judged` carries the mark,
+    # at the close's checklist step before the goal panel is recorded; the close then reads the
+    # checklist again, with the panel on record, and that verdict is the one it files.
     items = [{"id": r["id"], "state": r["state"]} for r in ck.get("items") or []
              if r.get("state") in _HOLDS_THE_SIGN and not r.get("discharged_by")]
     ids = [i["id"] for i in items]

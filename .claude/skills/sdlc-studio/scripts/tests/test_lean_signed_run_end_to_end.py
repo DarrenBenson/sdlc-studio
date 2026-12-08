@@ -209,6 +209,11 @@ class _Run:
             self.cli("decisions", "waive", "--subject", f"rule:sprint-checklist:{item}",
                      "--rationale", "the fixture opens its run without a plan, so no plan record "
                      "exists", "--authorised-by", "Maya")
+        # The seat above answers the goal whole, not clause by clause, so the goal panel the
+        # close records is UNANSWERED and holds `goal-judged` (US1435): waived on the record.
+        self.cli("decisions", "waive", "--subject", "rule:sprint-checklist:goal-judged",
+                 "--rationale", "the seat answered the goal whole, so the goal panel has no "
+                 "per-clause verdict", "--authorised-by", "Maya")
         self.commit("the retro")
         time.sleep(1)
         self.close = self.cli("sprint", "close", "--retro", self.retro_id, "--goal-verdict",
