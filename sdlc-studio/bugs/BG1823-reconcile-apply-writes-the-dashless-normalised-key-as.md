@@ -1,6 +1,6 @@
 # BG1823: reconcile apply writes the dashless normalised key as a ULID row's displayed id, for every type but cr and rfc
 
-> **Status:** Open
+> **Status:** Fixed
 > **Severity:** Medium
 > **Points:** 1
 > **Affects:** .claude/skills/sdlc-studio/scripts/reconcile.py, .claude/skills/sdlc-studio/scripts/tests/test_reconcile.py, changelog.d/BG1823.md
@@ -26,6 +26,7 @@ Write the census display id (the artefact's own spelling) for a v3 id; consider 
 
 - [ ] **AC1** Given a schema v3 project holding a test-spec file and a bug file with ULID ids and no index rows for them, when reconcile.py apply adds the missing rows, then each id cell shows the id with its dash, as the file spells it, and a sequential-id project's added cells are unchanged
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_reconcile.py::MissingRowUlidDisplayIdTests::test_ulid_missing_row_keeps_the_dash_for_every_type
+  - **Verified:** yes (2026-12-08)
 
 ## Revision History
 
