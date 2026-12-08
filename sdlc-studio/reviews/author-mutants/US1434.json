@@ -1,0 +1,52 @@
+{
+  "unit": "US1434",
+  "digest": "7a37680e20e3081b at c5ae378a3906",
+  "report": "sdlc-studio/.local/lane/landed/agent-a42050bbebbea8f4d/US1434-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "sign never reads the verdict",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "if not isinstance(got, dict) or got.get(\"ready\", True):\n        return []",
+      "new": "if True:\n        return []",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_sign_readiness.py::SignReadinessTests::test_refuses_each_unwaived_item_and_seals_nothing",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "only the first item is named",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "for i in got.get(\"items\") or [] if isinstance(i, dict)]",
+      "new": "for i in (got.get(\"items\") or [])[:1] if isinstance(i, dict)]",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_sign_readiness.py::SignReadinessTests::test_refuses_each_unwaived_item_and_seals_nothing",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a ready verdict is refused",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "or got.get(\"ready\", True):\n        return []",
+      "new": "or not got.get(\"ready\", True):\n        return []",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_sign_readiness.py::SignReadinessTests::test_waived_and_reclosed_run_signs_and_stop_ship_still_seals",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a STOP-SHIP issue refuses the seal",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "    for g in stop_ship:\n",
+      "new": "    if stop_ship:\n        return 2\n    for g in stop_ship:\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_sign_readiness.py::SignReadinessTests::test_waived_and_reclosed_run_signs_and_stop_ship_still_seals",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the refusal does not say nothing is sealed",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "\"  nothing is sealed and the run is still open - answer",
+      "new": "\"  the run is still open - answer",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_sign_readiness.py::SignReadinessTests::test_refuses_each_unwaived_item_and_seals_nothing",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}
