@@ -1,0 +1,169 @@
+{
+  "unit": "US1423",
+  "digest": "ce52b5d2894262ba at 85eca08796b7",
+  "report": "sdlc-studio/.local/lane/landed/agent-a4c7815039c0af5ec/US1423-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "tools job needs the skill job",
+      "file": ".github/workflows/lint.yml",
+      "old": "  tools-tests:\n    runs-on: ubuntu-latest\n",
+      "new": "  tools-tests:\n    needs: skill-suite\n    runs-on: ubuntu-latest\n",
+      "test": "tools/tests/test_ci_job_split.py::CiJobSplitTests::test_each_ci_check_runs_once_in_one_of_three_parallel_jobs",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "3.10 floor becomes 3.11",
+      "file": ".github/workflows/lint.yml",
+      "old": "python-version: '3.10'",
+      "new": "python-version: '3.11'",
+      "test": "tools/tests/test_ci_job_split.py::CiJobSplitTests::test_each_ci_check_runs_once_in_one_of_three_parallel_jobs",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "lint also run in the tools job",
+      "file": ".github/workflows/lint.yml",
+      "old": "run: SDLC_STUDIO_BOUNDARY_SUITE=1 python3 .claude/skills/sdlc-studio/scripts/gate.py --boundary push --run-tests tools/tests/test_*.py",
+      "new": "run: SDLC_STUDIO_BOUNDARY_SUITE=1 python3 .claude/skills/sdlc-studio/scripts/gate.py --boundary push --run-tests tools/tests/test_*.py && npm run lint",
+      "test": "tools/tests/test_ci_job_split.py::CiJobSplitTests::test_each_ci_check_runs_once_in_one_of_three_parallel_jobs",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "portable gate dropped",
+      "file": ".github/workflows/lint.yml",
+      "old": "          python3 .claude/skills/sdlc-studio/scripts/gate.py --root .\n",
+      "new": "          true\n",
+      "test": "tools/tests/test_ci_job_split.py::CiJobSplitTests::test_each_ci_check_runs_once_in_one_of_three_parallel_jobs",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "bandit dropped",
+      "file": ".github/workflows/lint.yml",
+      "old": "          bandit -r .claude/skills/sdlc-studio/scripts -ll -x '*/tests/*' -q",
+      "new": "          true",
+      "test": "tools/tests/test_ci_job_split.py::CiJobSplitTests::test_each_ci_check_runs_once_in_one_of_three_parallel_jobs",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "coverage floor lowered",
+      "file": ".github/workflows/lint.yml",
+      "old": "--fail-under=80",
+      "new": "--fail-under=10",
+      "test": "tools/tests/test_ci_job_split.py::CiJobSplitTests::test_each_ci_check_runs_once_in_one_of_three_parallel_jobs",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "tools suite step swallows its status",
+      "file": ".github/workflows/lint.yml",
+      "old": "run: SDLC_STUDIO_BOUNDARY_SUITE=1 python3 .claude/skills/sdlc-studio/scripts/gate.py --boundary push --run-tests tools/tests/test_*.py",
+      "new": "run: SDLC_STUDIO_BOUNDARY_SUITE=1 python3 .claude/skills/sdlc-studio/scripts/gate.py --boundary push --run-tests tools/tests/test_*.py || true",
+      "test": "tools/tests/test_ci_suites_unchained.py::SuitesUnchainedTests::test_each_suite_job_fails_on_its_own_suite_and_waits_on_no_other",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "skill suite step swallows its status",
+      "file": ".github/workflows/lint.yml",
+      "old": "--boundary push --run-tests \"$skill\"/tests/test_*.py",
+      "new": "--boundary push --run-tests \"$skill\"/tests/test_*.py || true",
+      "test": "tools/tests/test_ci_suites_unchained.py::SuitesUnchainedTests::test_each_suite_job_fails_on_its_own_suite_and_waits_on_no_other",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "both suites in the skill step",
+      "file": ".github/workflows/lint.yml",
+      "old": "--boundary push --run-tests \"$skill\"/tests/test_*.py",
+      "new": "--boundary push --run-tests \"$skill\"/tests/test_*.py\n          python3 .claude/skills/sdlc-studio/scripts/gate.py --boundary push --run-tests tools/tests/test_*.py",
+      "test": "tools/tests/test_ci_suites_unchained.py::SuitesUnchainedTests::test_each_suite_job_fails_on_its_own_suite_and_waits_on_no_other",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "tools step continue-on-error",
+      "file": ".github/workflows/lint.yml",
+      "old": "      - name: Run tools/tests through the push's plan\n",
+      "new": "      - name: Run tools/tests through the push's plan\n        continue-on-error: true\n",
+      "test": "tools/tests/test_ci_suites_unchained.py::SuitesUnchainedTests::test_each_suite_job_fails_on_its_own_suite_and_waits_on_no_other",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "tools job's PyYAML step guarded",
+      "file": ".github/workflows/lint.yml",
+      "old": "sudo apt-get install -y --no-install-recommends python3-yaml\n\n      - name: Run tools/tests through",
+      "new": "sudo apt-get install -y --no-install-recommends python3-yaml\n        if: always()\n\n      - name: Run tools/tests through",
+      "test": "tools/tests/test_ci_job_split.py::CiJobSplitTests::test_every_suite_job_installs_the_suite_prerequisites_first",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "skill job's noise gate dropped",
+      "file": ".github/workflows/lint.yml",
+      "old": "bash tools/run-suite.sh --noise-gate python3 -m coverage run",
+      "new": "python3 -m coverage run",
+      "test": "tools/tests/test_lean_one_runner.py::SkillSuiteOneRunnerTests::test_ci_runs_the_skill_suite_through_the_push_plan",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "skill suite not under coverage",
+      "file": ".github/workflows/lint.yml",
+      "old": "python3 -m coverage run --data-file=\"$RUNNER_TEMP/coverage/.coverage\" --source=\"$skill\" \"$skill/gate.py\"",
+      "new": "python3 \"$skill/gate.py\"",
+      "test": "tools/tests/test_lean_push.py::PushBoundaryTests::test_ci_runs_the_suite_once",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "3.10 floor moved to 3.13",
+      "file": ".github/workflows/lint.yml",
+      "old": "python-version: '3.10'",
+      "new": "python-version: '3.13'",
+      "test": "tools/tests/test_lean_python_floor.py::PythonFloorTests::test_ci_runs_the_floor_check_once_under_3_10",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "bandit install with an undeclared package",
+      "file": ".github/workflows/lint.yml",
+      "old": "python -m pip install --quiet bandit",
+      "new": "python -m pip install --quiet bandit hypothesis",
+      "test": "tools/tests/test_prereq_list_is_ci_list.py::OneListTests::test_the_ci_suite_step_installs_from_requirements_dev",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "corpus coverage floor loosened",
+      "file": ".github/workflows/lint.yml",
+      "old": "pytest-xdist 'coverage>=7.10'",
+      "new": "pytest-xdist 'coverage>=7.9'",
+      "test": "tools/tests/test_lint_workflow_coverage.py::CorpusJobEnvironmentTests::test_the_corpus_job_installs_coverage",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "both uploads share one artefact name",
+      "file": ".github/workflows/lint.yml",
+      "old": "name: suite-durations-tools",
+      "new": "name: suite-durations-skill",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate_suite_durations.py::SuiteDurationsTests::test_ci_s_push_plan_run_writes_and_keeps_the_same_record",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "skill job's coverage data file set by a step-wide variable",
+      "file": ".github/workflows/lint.yml",
+      "old": "          COVERAGE_CORE: sysmon\n",
+      "new": "          COVERAGE_CORE: sysmon\n          COVERAGE_FILE: ${{ runner.temp }}/coverage/.coverage\n",
+      "test": "tools/tests/test_ci_coverage_core.py::CoverageDataOutsideTreeTests::test_ci_coverage_data_files_live_outside_the_work_tree",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

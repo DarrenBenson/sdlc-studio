@@ -6,9 +6,9 @@
 
 | Status | Count |
 | --- | --- |
-| Open | 55 |
+| Open | 54 |
 | In Progress | 0 |
-| Fixed | 1299 |
+| Fixed | 1300 |
 | Verified | 0 |
 | Closed | 88 |
 | Won't Fix | 332 |
@@ -79,7 +79,7 @@
 | [BG1823](BG1823-reconcile-apply-writes-the-dashless-normalised-key-as.md) | reconcile apply writes the dashless normalised key as a ULID row's displayed id, for every type but cr and rfc | Open | Medium | 2026-12-07 | 2026-12-07 |
 | [BG1824](BG1824-reconcile-apply-adds-a-missing-index-row-with.md) | reconcile apply adds a missing index row with its title and epic cells left as -- | Open | Low | 2026-12-07 | 2026-12-07 |
 | [BG1825](BG1825-artifact-batch-dry-run-previews-ulids-on-a.md) | artifact batch --dry-run previews ULIDs on a v3 project that the real run then does not create | Open | Low | 2026-12-07 | 2026-12-07 |
-| [BG1826](BG1826-retro-accuracy-write-on-a-closed-run-replaces.md) | retro accuracy --write on a closed run replaces the retro's stated priced cost with 'not stated' | Open | Medium | 2026-12-07 | 2026-12-07 |
+| [BG1826](BG1826-retro-accuracy-write-on-a-closed-run-replaces.md) | retro accuracy --write on a closed run replaces the retro's stated priced cost with 'not stated' | Fixed | Medium | 2026-12-07 | 2026-12-07 |
 | [BG1827](BG1827-close-dry-run-refuses-on-outstanding-checklist-items.md) | close --dry-run refuses on outstanding checklist items that the real close carries as known issues, and the checklist says the close refuses | Open | Medium | 2026-12-07 | 2026-12-07 |
 | [BG1828](BG1828-the-copilot-meter-counts-sub-agent-usage-but.md) | The Copilot meter counts sub-agent usage but says it does not, so a supplied delegated total is counted twice | Open | High | 2026-12-07 | 2026-12-07 |
 | [BG1829](BG1829-a-copilot-run-s-report-names-claude-transcripts.md) | A Copilot run's report names Claude transcripts and offers a lane return --agent remedy that cannot work on Copilot | Open | Low | 2026-12-07 | 2026-12-07 |

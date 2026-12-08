@@ -1,0 +1,43 @@
+{
+  "unit": "BG1826",
+  "digest": "57b8645d2609ebb9 at 082010556be2",
+  "report": "sdlc-studio/.local/lane/landed/agent-aafefc9d6942379aa/BG1826-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "never keep",
+      "file": ".claude/skills/sdlc-studio/scripts/retro.py",
+      "old": "        block = _keep_stated_priced(text, block)",
+      "new": "        pass",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_retro.py::AccuracyReusedActualTests::test_rewrite_keeps_the_stated_priced_lines",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "flag always false",
+      "file": ".claude/skills/sdlc-studio/scripts/retro.py",
+      "old": "token_source == SOURCE_UNCHANGED\n",
+      "new": "False\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_retro.py::AccuracyReusedActualTests::test_rewrite_keeps_the_stated_priced_lines",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "drop component lines",
+      "file": ".claude/skills/sdlc-studio/scripts/retro.py",
+      "old": "(?:\\n(?:- [^\\n]*\\n?)+)?\")",
+      "new": "\")",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_retro.py::AccuracyReusedActualTests::test_rewrite_keeps_the_stated_priced_lines",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "keep even when unstated block absent",
+      "file": ".claude/skills/sdlc-studio/scripts/retro.py",
+      "old": "    if not kept or not _PRICED_UNSTATED_RE.search(block):\n        return block",
+      "new": "    if not kept:\n        return block",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_retro.py::AccuracyReusedActualTests::test_a_retro_stating_no_priced_cost_still_says_not_stated",
+      "result": "survived",
+      "answer": "Equivalent: with no unstated paragraph in the block the sub matches nothing and returns the block unchanged."
+    }
+  ]
+}

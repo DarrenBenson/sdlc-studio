@@ -1,6 +1,6 @@
 # BG1826: retro accuracy --write on a closed run replaces the retro's stated priced cost with 'not stated'
 
-> **Status:** Open
+> **Status:** Fixed
 > **Severity:** Medium
 > **Points:** 2
 > **Affects:** .claude/skills/sdlc-studio/scripts/retro.py, .claude/skills/sdlc-studio/scripts/tests/test_retro.py, changelog.d/BG1826.md, .claude/skills/sdlc-studio/scripts/tests/test_velocity_priced_basis.py
@@ -25,6 +25,7 @@ On a reused actual, keep the retro's existing priced paragraph and component lin
 
 - [ ] **AC1** Given a retro whose accuracy section states a priced cost and its component lines for a recorded actual, when retro.py accuracy --write is run again and reuses that actual, then the priced total and every component line are unchanged
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_retro.py::AccuracyReusedActualTests::test_rewrite_keeps_the_stated_priced_lines
+  - **Verified:** yes (2026-12-08)
 
 ## Revision History
 
