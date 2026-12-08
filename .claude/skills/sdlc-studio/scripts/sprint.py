@@ -7976,9 +7976,10 @@ def _seal_units(root, state, moved: list | None = None) -> int:
     The operator signs ONCE, for the run (`_write_the_signature`). What that signature cannot
     seal a unit over is the review bar (`seal_bar_unmet`) and the unit's own terminal gate (its
     criteria, run by the transition). The review bar is judged over EVERY unit the seal reaches,
-    one already terminal included (a unit the close's retro carries under a usable ruling is
-    not judged: it is recorded as carried), BEFORE anything moves: an unreviewed unit leaves every unit
-    where it stood and the run open, and a unit moved by hand does not walk round the bar. A
+    one already terminal included, BEFORE anything moves: an unreviewed unit leaves every unit
+    where it stood and the run open, and a unit moved by hand does not walk round the bar. The
+    one exception is a unit the close's retro carries under a usable ruling that is not yet
+    terminal: the seal leaves it at its status without judging it. A
     terminal gate that refuses stops the walk at that unit; a re-run resumes, skipping the units
     already terminal, whose review stands. Each unit this walk moves is appended to `moved`,
     when one is passed, after its transition lands; a unit already terminal or carried is not.
@@ -7989,13 +7990,21 @@ def _seal_units(root, state, moved: list | None = None) -> int:
     for uid, status in _batch_abandoned_units(root, batch):
         print(f"sign: {uid} is {status} - ruled out, not built, so it is not moved")
     units = _batch_story_units(root, batch)
-    # The carried rulings are read BEFORE the bar, so the close and the sign agree on what is
-    # answered: a unit the close's retro carries under a usable ruling (`ok` true) is recorded
-    # as carried below, never judged by the review bar, whatever verdict it stands at.
+    # The carried rulings are read BEFORE the bar: a unit the close's retro carries under a usable
+    # ruling (`ok` true) and that is not yet terminal is left unmoved below and not judged by the
+    # review bar. The close still lists such a unit as an unanswered REJECT known issue.
     retro_id, carried_rows, unread = _carried_rulings(Path(root), state, _filed_retro(root, state))
     carried = {sdlc_md.norm_id(str(r.get("id") or "")) for r in carried_rows or []
                if r.get("id") and r.get("ok")}
-    owed = [(unit, unmet) for unit in units if sdlc_md.norm_id(unit) not in carried
+    def _terminal(unit) -> bool:
+        hit = sdlc_md.find_by_id(Path(root), unit)
+        return sdlc_md.canonical_status(
+            sdlc_md.extract_field(hit[0].read_text(encoding="utf-8"), "Status"),
+            sdlc_md.status_vocab(hit[1], root)) == _SIGNOFF_TERMINAL.get(hit[1], "Done")
+
+    # A carried unit already at its terminal status was moved by hand: it is judged like any other.
+    owed = [(unit, unmet) for unit in units
+            if (sdlc_md.norm_id(unit) not in carried or _terminal(unit))
             and (unmet := seal_bar_unmet(root, unit))]
     for unit, unmet in owed:
         print(f"sign STOPPED at {unit}: it owes: {'; '.join(unmet)}", file=sys.stderr)

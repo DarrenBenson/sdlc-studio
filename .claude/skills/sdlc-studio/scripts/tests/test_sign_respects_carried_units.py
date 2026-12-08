@@ -122,7 +122,7 @@ class SignRespectsCarriedUnitsTests(unittest.TestCase):
                 self.assertIn("sprint.py reopen", r.stdout + r.stderr)
                 self.assertEqual("Open", run.status("BG0101"))
 
-    def _signed(self, ruling: str) -> tuple[_RejectedRun, int, str]:
+    def _signed(self, ruling: str, force_fixed: bool = False) -> tuple[_RejectedRun, int, str]:
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         run = _RejectedRun(tmp.name, ruling=ruling)
@@ -130,6 +130,11 @@ class SignRespectsCarriedUnitsTests(unittest.TestCase):
         env.start()
         self.addCleanup(env.stop)
         run.build()
+        if force_fixed:
+            subprocess.run(
+                [sys.executable, str(SCRIPTS / "transition.py"), "set", "--id", "BG0101",
+                 "--status", "Fixed", "--force", "--root", str(run.root)],
+                capture_output=True, text=True, timeout=120, check=True, env=run.env)
         report = run.close()
         run.spend(3000)
         with unittest.mock.patch.object(signing.run_state, "_unit_clock",
@@ -153,6 +158,14 @@ class SignRespectsCarriedUnitsTests(unittest.TestCase):
         self.assertNotEqual(0, rc, out)
         self.assertIn("sign STOPPED at BG0101: it owes: independent APPROVE verdict", out)
         self.assertEqual("Open", run.status("BG0101"))
+        self.assertEqual("Review", run.status("US0101"), "the bar stops before anything moves")
+
+    def test_a_carried_unit_forced_to_terminal_is_still_judged_by_the_bar(self) -> None:
+        run, rc, out = self._signed("not-stop-ship", force_fixed=True)
+        self.assertNotEqual(0, rc, out)
+        self.assertIn("sign STOPPED at BG0101: it owes: independent APPROVE verdict", out)
+        self.assertNotIn("already there", out)
+        self.assertEqual("Review", run.status("US0101"))
 
 
 class _RejectedRun(_CarriedRun):
