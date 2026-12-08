@@ -1573,6 +1573,28 @@ def _epic_cell_is_derivable(current: str, expected: str) -> bool:
     return False
 
 
+def _spell_epic_deps(repo_root: Path, epic_id: str, derived: dict) -> dict:
+    """`derived` with its `Deps` cell in the ids' own spelling, not the `norm_id` key.
+
+    The derivation reads each dependency as a key (`EP01JQK3G1`), which drops a ULID id's dash, so
+    the cell was written, and a correct `EP-01JQK3G1` held, in the wrong spelling. Each key goes
+    back to the id as the epic's own file writes it; every key comes from that file, so none stays a
+    key. A sequential id's key is its spelling, so those cells are unchanged.
+    """
+    deps = derived.get("Deps")
+    if not deps or deps == sdlc_md.DEPS_DECLARED_NONE:
+        return derived
+    found = sdlc_md.find_by_id(repo_root, epic_id)
+    text = sdlc_md.read_text_safe(Path(found[0])) if found else ""
+    written = {}
+    for m in sdlc_md.ID_SEARCH_RE.findall(text):
+        written.setdefault(sdlc_md.norm_id(m), m)
+
+    out = dict(derived)
+    out["Deps"] = ", ".join(written.get(k.strip(), k.strip()) for k in deps.split(","))
+    return out
+
+
 def _epic_index_cells(repo_root: Path, text: str | None = None) -> list[dict]:
     """Every epic row cell the tree can derive, paired with what the row currently carries.
 
@@ -1596,7 +1618,8 @@ def _epic_index_cells(repo_root: Path, text: str | None = None) -> list[dict]:
             continue
         rec = m.group(1)
         cells = _split_row_cells(line)
-        derived = sdlc_md.derive_epic_row_cells(repo_root, rec)
+        derived = _spell_epic_deps(repo_root, rec,
+                                   sdlc_md.derive_epic_row_cells(repo_root, rec))
         for name in sdlc_md.EPIC_DERIVED_COLUMNS:
             # Resolved against the table THIS row sits in, so a second epic table with different
             # columns cannot lend its offsets to the first one's rows.

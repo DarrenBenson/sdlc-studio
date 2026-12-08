@@ -168,6 +168,58 @@ class DepsThreeStatesTests(unittest.TestCase):
         self.assertGreater(named + empty, 0, "no epic declares a Dependencies section at all")
 
 
+class UlidEpicDepsSpellingTests(unittest.TestCase):
+    """BG1821: a Deps cell carries the id as the project spells it, not the `norm_id` key."""
+
+    HEADER = ("# Epic Index\n\n| ID | Title | Status | Stories | Deps |\n"
+              "| --- | --- | --- | --- | --- |\n")
+
+    def setUp(self) -> None:
+        self.root = Path(tempfile.mkdtemp(prefix="epicdeps_ulid_"))
+        self.addCleanup(shutil.rmtree, self.root, ignore_errors=True)
+        self.reconcile = loader.load_script("reconcile")
+
+    def _build(self, epic_id: str, dep_id: str, cell: str) -> Path:
+        _epic(self.root, epic_id, f"| {dep_id} | Epic | Done | X |")
+        _epic(self.root, dep_id, None)
+        path = self.root / "sdlc-studio" / "epics" / "_index.md"
+        path.write_text(f"{self.HEADER}| {epic_id} | An epic | Ready | 0 | {cell} |\n",
+                        encoding="utf-8")
+        return path
+
+    def _deps_drift(self) -> list[dict]:
+        return [d for d in self.reconcile.epic_index_derivable_drift(self.root)
+                if d["column"] == "Deps"]
+
+    def _held(self) -> list[dict]:
+        return [d for d in self.reconcile.epic_index_uncorroborated_advisory(self.root)
+                if d["column"] == "Deps"]
+
+    def test_ac1_apply_writes_the_ulid_dependency_as_the_project_spells_it(self) -> None:
+        index = self._build("EP-01JQK3F8", "EP-01JQK3G1", "--")
+        self.assertEqual(["EP-01JQK3G1"], [d["expected"] for d in self._deps_drift()])
+        self.reconcile.apply_epic_index_derivable(self.root)
+        row = index.read_text(encoding="utf-8").splitlines()[-1]
+        self.assertTrue(row.rstrip().endswith("| EP-01JQK3G1 |"), row)
+        self.assertEqual([], self._deps_drift())
+
+    def test_ac2_a_correct_ulid_deps_cell_is_held_and_sequential_ids_are_unchanged(self) -> None:
+        index = self._build("EP-01JQK3F8", "EP-01JQK3G1", "EP-01JQK3G1")
+        before = index.read_text(encoding="utf-8")
+        self.assertEqual([], self._deps_drift())
+        self.assertEqual([], self._held())
+        result = self.reconcile.apply_epic_index_derivable(self.root)
+        self.assertEqual(([], []), (result["held"], [k for k in result["synced"] if "Deps" in k]))
+        self.assertEqual(before, index.read_text(encoding="utf-8"))
+        # Control: a sequential id derives exactly as before.
+        seq = self._build("EP0010", "EP0009", "--")
+        self.assertEqual(["EP0009"], [d["expected"] for d in self._deps_drift()
+                                      if d["id"] == "EP0010"])
+        self.reconcile.apply_epic_index_derivable(self.root)
+        self.assertTrue(seq.read_text(encoding="utf-8").splitlines()[-1]
+                        .rstrip().endswith("| EP0009 |"))
+
+
 class UlidEpicRowTests(unittest.TestCase):
     """BG1818: an epic index row written with a ULID id is checked like a sequential one."""
 
