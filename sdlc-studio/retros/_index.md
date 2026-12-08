@@ -175,3 +175,4 @@ lessons are promoted to the skill tier via `lessons add --global`. Template:
 | [RETRO-0163](RETRO0163-a-sprint-costs-less-per-point-in-any.md) | A sprint costs less per point in any harness, and its report shows where every token went | 2026-12-03 | -- | -- |
 | [RETRO-0164](RETRO0164-v6-6-0-is-ready-to-tag-its.md) | v6.6.0 is ready to tag: its notes say only what the code does and its disclosure meets the bar | 2026-12-05 | -- | -- |
 | [RETRO-0165](RETRO0165-the-6-6-0-evidence-pack-lists-every.md) | The 6.6.0 evidence pack lists every unit its signed reports delivered, so v6.6.0 can be tagged | 2026-12-05 | -- | -- |
+| [RETRO-0166](RETRO0166-ci-on-main-runs-the-full-suite-in.md) | CI on main runs the full suite in fifteen minutes or less, and v6.6.1 ships six consumer fixes | 2026-12-08 | -- | -- |
