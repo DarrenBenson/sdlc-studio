@@ -305,6 +305,39 @@ def _bug(root: Path) -> None:
         "- **Verify:** shell true\n", encoding="utf-8")
 
 
+class CopilotSubagentRecordsTests(_Fixture):
+
+    def test_subagent_records_are_counted_flagged_and_not_added_twice(self) -> None:
+        """AC1. Mutants: the reading still saying `includes_subagents` False; its basis not
+        saying the sub-agents are in it; the capture adding the supplied total over a reading
+        that holds the agents."""
+        import retro
+        sub = {"model": MODEL, "inputTokens": 1_000, "outputTokens": 100, "cacheReadTokens": 0,
+               "cacheWriteTokens": 900, "reasoningTokens": 0, "cacheTtlSeconds": 300}
+        tagged = {**record(sub, 3), "agentId": "agent-1"}
+        with self.env():
+            main_only = self.events([start(self.root), record(CALL_1, 1), record(CALL_2, 2)])
+            self.assertIs(self.reading()["includes_subagents"], False)
+            run_state.open_run(str(self.root), batch=["BG0001", "BG0002"], goal="g")
+            self.events([start(self.root), record(CALL_1, 1), record(CALL_2, 2), tagged,
+                         {**record(sub, 4), "agentId": "agent-2"}])
+            got = self.reading()
+            self.assertIs(got["includes_subagents"], True)
+            self.assertEqual(got["tokens"], split(CALL_1, CALL_2, sub, sub)[0])
+            self.assertIn("sub-agent usage records", got["basis"])
+            self.assertNotIn("leaves delegated agents' spend out", got["basis"])
+            self.assertTrue(main_only.exists())
+            self.assertIsNotNone(run_state.stamp_tokens(str(self.root), "report"))
+            run_state.record_delegated_tokens(str(self.root), 777_000, agent="agent-1")
+            with mock.patch.object(retro, "retro_units", return_value=["BG0001"]):
+                cap = retro.run_attributed_tokens(str(self.root), "RETRO9002")
+        delta = split(sub, sub)[0]
+        self.assertEqual(cap["tokens"], delta, cap.get("reason"))
+        self.assertEqual(cap["delegated_tokens"], 0)
+        self.assertNotIn("777,000", cap["basis"])
+        self.assertNotIn("not in that reading", cap["basis"])
+
+
 class CopilotLaneTests(_Fixture):
 
     def test_plan_write_stamps_a_copilot_baseline(self) -> None:

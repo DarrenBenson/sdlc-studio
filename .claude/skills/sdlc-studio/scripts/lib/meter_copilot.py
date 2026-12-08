@@ -149,10 +149,12 @@ def _add(total: dict, comps: dict) -> None:
         total[key] = total.get(key, 0) + value
 
 
-def _scan(events: Path) -> tuple[tuple[int, dict] | None, list[tuple[int, dict]]]:
-    """The last shutdown's line and data, and the per-call records after it. RAISES `_Malformed`
-    on a line that is not a JSON object, since it may have been any event, a shutdown included."""
-    last, after = None, []
+def _scan(events: Path) -> tuple[tuple[int, dict] | None, list[tuple[int, dict]], bool]:
+    """The last shutdown's line and data, the per-call records after it, and whether any usage
+    record of the file carries a top-level `agentId` (a sub-agent's call, which the CLI folds into the
+    same shutdown aggregate). RAISES `_Malformed` on a line that is not a JSON object, since it
+    may have been any event, a shutdown included."""
+    last, after, agents = None, [], False
     with events.open("rb") as fh:
         for lineno, raw in enumerate(fh, 1):
             if not raw.strip():
@@ -168,7 +170,9 @@ def _scan(events: Path) -> tuple[tuple[int, dict] | None, list[tuple[int, dict]]
                 last, after = (lineno, data), []
             elif event.get("type") == RECORD:
                 after.append((lineno, data))
-    return last, after
+                agents = agents or (isinstance(event.get("agentId"), str)
+                                    and bool(event["agentId"]))
+    return last, after, agents
 
 
 def read_events(events: Path) -> dict:
@@ -182,7 +186,7 @@ def read_events(events: Path) -> dict:
     total = dict.fromkeys(run_state.TOKEN_COMPONENTS, 0)
     models: set[str] = set()
     try:
-        last, after = _scan(events)
+        last, after, agents = _scan(events)
         if last is not None:
             lineno, data = last
             metrics = data.get("modelMetrics") if isinstance(data, dict) else None
@@ -215,10 +219,12 @@ def read_events(events: Path) -> dict:
              f"not read; input is inputTokens less its cache reads and writes, reasoningTokens is "
              f"not added to output, tokens is input + output + cache write, cache reads apart, and the "
              f"priced figure weighs every component, each cache write at the five-minute weight "
-             f"since the aggregate does not split it")
+             f"since the aggregate does not split it"
+             + (f"; sub-agent usage records (those tagged with an agentId) are summed with the "
+                f"main thread's, so delegated agents' spend is in this reading" if agents else ""))
     model = (next(iter(models)) if len(models) == 1
              else run_state.SESSION_MODEL_MIXED if models else None)
     return {"tokens": tokens, CACHE_READ: total["cache_read"], "components": total,
             "priced": run_state.price(total), "model": model, "ended": ended,
-            "calls_after_shutdown": len(after), "basis": basis, "includes_subagents": False,
+            "calls_after_shutdown": len(after), "basis": basis, "includes_subagents": agents,
             "source": f"the Copilot CLI session events {events}"}
