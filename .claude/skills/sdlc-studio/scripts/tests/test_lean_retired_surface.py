@@ -171,7 +171,8 @@ _RETIRED_LINE = re.compile(r"\*\*Verify:\*\*\s*manual - retired by (US\d+): \S")
 
 def stamped_modules() -> list[str]:
     """The test modules the retiring modules cut nodes from, relative to the repository: the
-    union of what each one names, so a stamp on any of them is judged here, once."""
+    union of what each one names and every test module present in either test tree, so a
+    stamp on any of them is judged here, once."""
     names: set[str] = set()
     for table in (two_role_t.AC5_NAMED, signoff_t.AC6_DELETED, seal_t.AC5_DELETED,
                   verdict_t.DELETED, verdict_t.KEPT, rledger_t.DELETED, phase_t.DELETED,
@@ -184,8 +185,14 @@ def stamped_modules() -> list[str]:
     # list is the story's own record of them, not a mirror of a set production owns.
     names |= {"test_critic.py", "test_transition.py", "test_lean_mutation_off.py"}
     names = {n for n in names if n.startswith("test_") and n.endswith(".py")}
-    return sorted(f"tools/tests/{n}" if n == "test_batch_plan_shape.py" else f"{TESTS_REL}/{n}"
-                  for n in names)
+    named = {f"tools/tests/{n}" if n == "test_batch_plan_shape.py" else f"{TESTS_REL}/{n}"
+             for n in names}
+    # Every test module that exists is judged too, as the derivation at the base judged every
+    # module the retiring stories changed: a stamp on a node deleted from any of them is dead.
+    # The named ones above stay for the modules that are gone whole.
+    present = {p.relative_to(REPO).as_posix() for tree in (TESTS_REL, "tools/tests")
+               for p in (REPO / tree).glob("test_*.py")}
+    return sorted(named | present)
 
 
 def module_nodes(root: Path, modules: list[str]) -> dict:
@@ -247,7 +254,8 @@ def walk_backlog(ws: Path, nodes: dict) -> Backlog:
             m = _RETIRED_LINE.search(line)
             if m and m.group(1) in RETIRERS:
                 stamp = next((ln for ln in lines[i + 1:i + 3] if "Verified:" in ln), "")
-                if not re.search(rf"retired, superseded by {m.group(1)}\b", stamp):
+                if not re.search(rf"\*\*Verified:\*\*\s*manual \(\d{{4}}-\d{{2}}-\d{{2}}\) - "
+                                 rf"retired, superseded by {m.group(1)}\b", stamp):
                     found.unstamped_retirements.append(f"{path.name}:{i + 1}")
                 counts = found.retired[m.group(1)]
                 counts[unit] = counts.get(unit, 0) + 1
@@ -375,13 +383,18 @@ class RetiredSurfaceTests(unittest.TestCase):
             _story(ws, "US9007-g.md", "manual - retired by US0913: gone",
                    "manual (2026-09-25) - retired, superseded by US0913")
             _story(ws, "US9008-h.md", "manual - retired by US0920: gone", "yes (2026-09-25)")
+            _story(ws, "US9009-i.md", "manual - retired by US0913: gone",
+                   "manual - retired, superseded by US0913")
+            _story(ws, "US9010-j.md", "manual - retired by US0913: gone",
+                   "yes (2026-09-25) - retired, superseded by US0913")
             found = walk_backlog(ws, nodes)
         self.assertEqual([f"US9001 AC1: pytest {tests}::GoneTests",
                           f"US9002 AC1: pytest {tests} -k test_gone_method",
                           f"US9006 AC1: pytest {gone}"], found.dead)
         self.assertEqual([f"US9005 AC1: pytest {mutation}::GoneTests"], found.unstamped)
-        self.assertEqual(["US9008-h.md:9"], found.unstamped_retirements)
-        self.assertEqual({"US9007": 1}, found.retired["US0913"])
+        self.assertEqual(["US9008-h.md:9", "US9009-i.md:9", "US9010-j.md:9"],
+                         found.unstamped_retirements)
+        self.assertEqual({"US9007": 1, "US9009": 1, "US9010": 1}, found.retired["US0913"])
         self.assertEqual(4, found.read, "the walk read the stamped selectors it was shown")
 
     @unittest.skipUnless(workspace.in_dev_repo(), workspace.SKIP_REASON)
@@ -395,7 +408,17 @@ class RetiredSurfaceTests(unittest.TestCase):
         for needed in ("test_critic.py", "test_transition.py", "test_repair_plan.py",
                        "test_lean_mutation_off.py"):
             self.assertIn(f"{TESTS_REL}/{needed}", modules)
-        found = walk_backlog(REPO / "sdlc-studio", module_nodes(REPO, modules))
+        # A module no retiring story names is judged too: a yes stamp on a class gone from it
+        # is dead (the control for the derivation of the module list).
+        run_state = f"{TESTS_REL}/test_run_state.py"
+        self.assertIn(run_state, modules)
+        nodes = module_nodes(REPO, modules)
+        with tempfile.TemporaryDirectory() as d:
+            _story(Path(d), "US9999-x.md", f"pytest {run_state}::DeliveryBatchSpanTests",
+                   "yes (2026-08-01)")
+            self.assertEqual([f"US9999 AC1: pytest {run_state}::DeliveryBatchSpanTests"],
+                             walk_backlog(Path(d), nodes).dead)
+        found = walk_backlog(REPO / "sdlc-studio", nodes)
         self.assertGreater(found.read, 100, "the walk read too few stamped selectors to prove "
                                             "anything")
         self.assertEqual([], found.dead, "a `Verified: yes` stamp names a deleted test")
