@@ -1,4 +1,4 @@
-"""The tests of this repository's own backlog records run in the weekly job, not on the push (US1429).
+"""The tests of this repository's own backlog records run in the weekly job, not on the push.
 
 The stories, bugs, change requests, epics, RFCs, plans, reviews and reports of this repository
 change with every commit it makes, so a test that reads them is no signal on a push: it turns red
@@ -6,11 +6,19 @@ for a record's edit, not for a change to the code. Such a test carries the `repo
 applied at collection by the repository-root `conftest.py` from one list of node ids; the push's
 plan (`gate.py run_tests_plan`) leaves it out, and the weekly `skill-unittest` job runs it.
 
-The sweep below reads both test trees as syntax, never as text: a test reads a backlog record when
-one expression in it joins a name rooted in `__file__` (the repository root, or a path derived from
-it) to the `sdlc-studio` workspace and then to a record directory or `decisions.md`. A test that
-writes and reads an `sdlc-studio/` under a temporary root is not one, though it carries the same
-words. A helper function the test calls, and a `setUp` the class runs, count as the test's own.
+The sweep below reads both test trees as syntax, never as text. A test reads a backlog record when
+a path rooted in `__file__` (or in a repository root another module hands over, `workspace.REPO`)
+reaches the `sdlc-studio` workspace and then a record directory or `decisions.md`, in any of these
+shapes: one inline expression; a module constant, class attribute or `setUp` attribute used
+through any call (`STORIES.glob(...)`, `DECISIONS.read_text()`, `open(X)`); a join made in steps
+(`ws = REPO / "sdlc-studio"`, later `ws / "stories"`); or the workspace joined to a name rather
+than a literal. A test that writes and reads an `sdlc-studio/` under a temporary root is not one,
+though it carries the same words. A helper function the test calls, and a `setUp` the class
+runs, count as the test's own.
+
+Its limit: a test that hands the bare repository root to a library function, which builds the
+record path inside it (`reconcile.read_supersession_waivers(self.REPO)`), shows the sweep no path.
+`ROOT_HANDED` names those by hand; one not yet named there is not found.
 
 The mutants each test is written against are named in its docstring.
 
@@ -45,6 +53,22 @@ WORKSPACE = "sdlc-studio"
 LINT_YML = REPO / ".github" / "workflows" / "lint.yml"
 WEEKLY_MARKER = "-m repo_records"
 
+#: Readers the sweep cannot see, because they hand the bare repository root to a library function
+#: (`reconcile.read_supersession_waivers(self.REPO)`, `backfill.check(REPO)`) and the record path
+#: is built inside it. Each is named here by hand and must also be in REPO_RECORDS.
+ROOT_HANDED = (
+    ".claude/skills/sdlc-studio/scripts/tests/test_backfill_audit_runs.py::TheLiveCorpusAgreesTests::test_the_live_sweep_is_clean",
+    ".claude/skills/sdlc-studio/scripts/tests/test_backfill_audit_runs.py::TheLiveCorpusAgreesTests::test_all_FIVE_run_ids_are_seeded_with_the_counts_pinned",
+    ".claude/skills/sdlc-studio/scripts/tests/test_backfill_audit_runs.py::TheLiveCorpusAgreesTests::test_no_live_finding_is_ambiguous",
+    ".claude/skills/sdlc-studio/scripts/tests/test_backfill_audit_runs.py::TheLiveCorpusAgreesTests::test_the_backfilled_corpus_does_NOT_read_as_detector_owed",
+    ".claude/skills/sdlc-studio/scripts/tests/test_backfill_audit_runs.py::TheLiveCorpusAgreesTests::test_the_sentinel_has_ONE_definition",
+    ".claude/skills/sdlc-studio/scripts/tests/test_close_owed.py::TriageClosureCoverageTests::test_the_live_corpus_covers_the_two_triage_closures_and_nothing_else",
+    ".claude/skills/sdlc-studio/scripts/tests/test_reconcile.py::SupersessionLiveCorpusTests::test_the_existing_pairs_are_waived_or_repaired",
+    ".claude/skills/sdlc-studio/scripts/tests/test_reconcile.py::SupersessionLiveCorpusTests::test_the_live_corpus_reports_no_unwaived_asymmetry",
+    ".claude/skills/sdlc-studio/scripts/tests/test_reconcile.py::SupersessionLiveCorpusTests::test_the_detector_actually_finds_the_waived_pairs_when_they_are_NOT_waived",
+    ".claude/skills/sdlc-studio/scripts/tests/test_reconcile.py::SupersessionLiveCorpusTests::test_the_kind_is_registered_in_the_vocabulary_and_the_remediation_registry",
+)
+
 
 def _load_conftest():
     spec = importlib.util.spec_from_file_location("us1429_repo_conftest", REPO / "conftest.py")
@@ -66,35 +90,98 @@ def _strings(node: ast.AST) -> set:
     return found
 
 
+ROOT_ATTRS = {"REPO", "REPO_ROOT"}
+ROOT_CALLS = {"repo_root", "find_repo_root"}
+
+
 def _rooted_in_file(node: ast.AST) -> bool:
-    return any(isinstance(n, ast.Name) and n.id == "__file__" for n in ast.walk(node))
+    """Does `node` start from this file's location, or from a repository root another module
+    hands over (`workspace.REPO`, `repo_root()`)?"""
+    for n in ast.walk(node):
+        if isinstance(n, ast.Name) and n.id == "__file__":
+            return True
+        if isinstance(n, ast.Attribute) and n.attr in ROOT_ATTRS and not isinstance(n.ctx, ast.Store):
+            return True
+        if isinstance(n, ast.Call):
+            called = n.func
+            if (called.attr if isinstance(called, ast.Attribute) else getattr(called, "id", "")) in ROOT_CALLS:
+                return True
+    return False
+
+
+def _refs(node: ast.AST) -> set:
+    """Every plain name and attribute name `node` mentions: `REPO`, `self.REPO` and `mod.REPO` all
+    read as `REPO`."""
+    return {n.id if isinstance(n, ast.Name) else n.attr
+            for n in ast.walk(node) if isinstance(n, (ast.Name, ast.Attribute))}
+
+
+def _targets(stmt: ast.AST) -> list:
+    """(name, value) for each simple assignment `stmt` makes: `X = v`, `X: T = v`, `self.X = v`."""
+    if isinstance(stmt, ast.Assign):
+        pairs = [(t, stmt.value) for t in stmt.targets]
+    elif isinstance(stmt, ast.AnnAssign) and stmt.value is not None:
+        pairs = [(stmt.target, stmt.value)]
+    else:
+        return []
+    return [(t.id if isinstance(t, ast.Name) else t.attr, v) for t, v in pairs
+            if isinstance(t, (ast.Name, ast.Attribute))]
+
+
+def _own_statements(body: list):
+    """The statements of `body` and of any block nested in it, not those of a nested function."""
+    for node in body:
+        yield node
+        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.Lambda)):
+            continue
+        for field in ("body", "orelse", "finalbody", "handlers"):
+            yield from _own_statements(getattr(node, field, None) or [])
+
+
+def _settle(env: dict, assigns: list) -> dict:
+    """Grow `env` (name -> the strings of a `__file__`-rooted value held under it) with `assigns`
+    until nothing changes, so a name built from another rooted name is rooted too."""
+    grew = True
+    while grew:
+        grew = False
+        for name, value in assigns:
+            refs = _refs(value) & set(env)
+            if not (_rooted_in_file(value) or refs):
+                continue
+            carried = _strings(value).union(*(env[r] for r in refs))
+            if not carried <= env.get(name, set()) or name not in env:
+                env[name] = env.get(name, set()) | carried
+                grew = True
+    return env
 
 
 def _module_roots(tree: ast.Module) -> dict:
-    """Each module-level name rooted in `__file__`, or in a name that is, with the strings that
-    its expression carries."""
-    roots: dict = {}
-    for stmt in tree.body:
-        if isinstance(stmt, ast.Assign) and len(stmt.targets) == 1 \
-                and isinstance(stmt.targets[0], ast.Name):
-            name, value = stmt.targets[0].id, stmt.value
-        elif isinstance(stmt, ast.AnnAssign) and isinstance(stmt.target, ast.Name) \
-                and stmt.value is not None:
-            name, value = stmt.target.id, stmt.value
-        else:
-            continue
-        refs = _names(value) & set(roots)
-        if _rooted_in_file(value) or refs:
-            carried = _strings(value)
-            for ref in refs:
-                carried |= roots[ref]
-            roots[name] = carried
-    return roots
+    """Each name the module binds outside a test function - a module constant, a class attribute,
+    an attribute a `setUp` sets - to a value rooted in `__file__` or in another such name, with
+    the strings that value carries."""
+    assigns = []
+    for node in ast.walk(tree):
+        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)) \
+                and not node.name.startswith("test"):
+            body = _own_statements(node.body)
+            assigns += [(n, v) for st in body for n, v in _targets(st)
+                        if isinstance(st, (ast.Assign, ast.AnnAssign))
+                        and any(isinstance(t, ast.Attribute) for t in
+                                (st.targets if isinstance(st, ast.Assign) else [st.target]))]
+    for stmt in _own_statements(tree.body):
+        assigns += _targets(stmt)
+    return _settle({}, assigns)
 
 
 def _reads_records(func: ast.AST, roots: dict) -> bool:
-    """Does one path expression in `func` join a `__file__`-rooted name to the workspace and then
-    to a record directory or file?"""
+    """Does `func` hold a path rooted in `__file__` that reaches the workspace and then a record
+    directory or file? The path may be one inline expression, a module constant or class
+    attribute used through any call or attribute (`STORIES.glob(...)`, `open(DECISIONS)`), or
+    built in steps (`ws = REPO / "sdlc-studio"` and later `ws / "stories"`)."""
+    local = []
+    for stmt in _own_statements(func.body):
+        local += _targets(stmt)
+    env = _settle({k: set(v) for k, v in roots.items()}, local)
     for node in ast.walk(func):
         if isinstance(node, ast.BinOp):
             if not isinstance(node.op, ast.Div):
@@ -102,18 +189,23 @@ def _reads_records(func: ast.AST, roots: dict) -> bool:
         elif isinstance(node, ast.Call):
             called = node.func
             name = called.attr if isinstance(called, ast.Attribute) else getattr(called, "id", "")
-            if name not in ("Path", "join", "joinpath", "PurePath"):
+            if name not in ("Path", "join", "joinpath", "PurePath", "open", "listdir", "scandir"):
+                continue
+        elif isinstance(node, (ast.Name, ast.Attribute)):
+            if (node.id if isinstance(node, ast.Name) else node.attr) not in env:
                 continue
         else:
             continue
-        refs = _names(node) & set(roots)
+        refs = _refs(node) & set(env)
         if not (refs or _rooted_in_file(node)):
             continue
-        carried = _strings(node)
-        for ref in refs:
-            carried |= roots[ref]
+        carried = _strings(node).union(*(env[r] for r in refs))
         if WORKSPACE in carried and (carried & RECORD_DIRS or carried & RECORD_FILES):
             return True
+        if isinstance(node, ast.BinOp) and not isinstance(node.right, ast.Constant):
+            left = _strings(node.left).union(*(env[r] for r in _refs(node.left) & set(env)))
+            if left == {WORKSPACE} and (_refs(node.left) & set(env) or _rooted_in_file(node.left)):
+                return True     # the workspace joined to a name: the directory is not a literal
     return False
 
 
@@ -143,7 +235,7 @@ def scan(root: Path, listed=()) -> tuple:
         for path in sorted((root / tree_dir).glob("test_*.py")):
             rel = path.relative_to(root).as_posix()
             text = path.read_text(encoding="utf-8")
-            if rel not in named and not ("__file__" in text and WORKSPACE in text):
+            if rel not in named and not (("__file__" in text or "REPO" in text) and WORKSPACE in text):
                 continue
             tree = ast.parse(text)
             funcs: dict = {}
@@ -151,7 +243,7 @@ def scan(root: Path, listed=()) -> tuple:
                 if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
                     funcs.setdefault(node.name, []).append(node)
             reader: set = set()
-            if "__file__" in text and WORKSPACE in text:
+            if ("__file__" in text or "REPO" in text) and WORKSPACE in text:
                 roots = _module_roots(tree)
                 reader = {n for n, fs in funcs.items() if any(_reads_records(f, roots) for f in fs)}
                 calls = {}
@@ -189,7 +281,8 @@ def audit(root: Path, listed) -> dict:
     return {
         "unlisted": sorted(t for t in readers if not under(t, listed)),
         "stale": sorted(e for e in listed if not any(under(t, [e]) for t in every)),
-        "not_readers": sorted(t for t in every if under(t, listed) and t not in readers),
+        "not_readers": sorted(t for t in every
+                              if under(t, listed) and t not in readers and t not in ROOT_HANDED),
         "listed": sorted(t for t in every if under(t, listed)),
     }
 
@@ -225,9 +318,101 @@ def test_builds_its_own_workspace():
 '''
 
 
+CONSTANTS = '''from pathlib import Path
+
+REPO = Path(__file__).resolve().parents[2]
+STORIES = REPO / "sdlc-studio" / "stories"
+DECISIONS = REPO / "sdlc-studio" / "decisions.md"
+BUGS = REPO / "sdlc-studio" / "bugs"
+EPICS = REPO / "sdlc-studio" / "epics"
+TEMPLATES = REPO / "sdlc-studio" / "templates"
+
+
+def test_globs_a_constant():
+    assert list(STORIES.glob("US*.md")) is not None
+
+
+def test_reads_a_constant_file():
+    assert DECISIONS.read_text()
+
+
+def test_takes_the_next_of_a_constant():
+    assert next(BUGS.glob("BG*.md"), None) is None or True
+
+
+def test_opens_a_constant():
+    with open(EPICS) as handle:
+        handle.read()
+
+
+def test_reads_a_workspace_path_that_is_no_record():
+    assert TEMPLATES.exists()
+'''
+
+TWO_STEP = '''import os
+from pathlib import Path
+
+REPO = Path(__file__).resolve().parents[2]
+WS = REPO / "sdlc-studio"
+
+
+def test_joins_with_os_path():
+    assert os.path.join(str(REPO), "sdlc-studio", "stories")
+
+
+def test_joins_in_two_steps_at_module_level():
+    assert (WS / "reviews").exists()
+
+
+def test_joins_in_two_steps_in_the_test():
+    workspace = REPO / "sdlc-studio"
+    assert list((workspace / "plans").glob("*.md")) is not None
+
+
+def test_joins_the_workspace_and_stops():
+    assert (REPO / "sdlc-studio" / "templates").exists()
+'''
+
+CLASS_ATTR = '''import unittest
+from pathlib import Path
+
+
+class Reads(unittest.TestCase):
+    REPO = Path(__file__).resolve().parents[2]
+
+    def test_joins_through_a_class_attribute(self):
+        self.assertTrue((self.REPO / "sdlc-studio" / "rfcs").exists())
+
+    def test_joins_through_an_attribute_set_in_setup(self):
+        self.assertTrue((self.root / "sdlc-studio" / "reports").exists())
+
+    def setUp(self):
+        self.root = Path(__file__).resolve().parents[2]
+
+    def test_reads_a_tool_file(self):
+        self.assertTrue((self.REPO / "tools" / "x.py").exists() or True)
+'''
+
+#: The tests the shape modules hold that read a backlog record.
+SHAPE_READERS = (
+    "test_const.py::test_globs_a_constant",
+    "test_const.py::test_reads_a_constant_file",
+    "test_const.py::test_takes_the_next_of_a_constant",
+    "test_const.py::test_opens_a_constant",
+    "test_twostep.py::test_joins_with_os_path",
+    "test_twostep.py::test_joins_in_two_steps_at_module_level",
+    "test_twostep.py::test_joins_in_two_steps_in_the_test",
+    "test_classattr.py::Reads::test_joins_through_a_class_attribute",
+    "test_classattr.py::Reads::test_joins_through_an_attribute_set_in_setup",
+)
+
+
 def _sweep_fixture(root: Path) -> None:
     _write(root, f"{SKILL_TESTS}/test_reader.py", READER.format(up=5))
     _write(root, f"{SKILL_TESTS}/test_builder.py", BUILDER.format(up=5))
+    _write(root, f"{TOOL_TESTS}/test_const.py", CONSTANTS)
+    _write(root, f"{TOOL_TESTS}/test_twostep.py", TWO_STEP)
+    _write(root, f"{TOOL_TESTS}/test_classattr.py", CLASS_ATTR)
     _write(root, f"{TOOL_TESTS}/test_other.py", "def test_plain():\n    assert True\n")
 
 
@@ -340,6 +525,19 @@ def weekly_command() -> tuple:
     return env, [sys.executable, *tokens[1:]]
 
 
+def weekly_step_condition() -> str:
+    """The `if:` of the lint.yml step that runs the weekly `repo_records` command, or ''."""
+    lines = LINT_YML.read_text(encoding="utf-8").splitlines()
+    at = next(i for i, ln in enumerate(lines) if WEEKLY_MARKER in ln and "run:" in ln)
+    for ln in reversed(lines[:at]):
+        stripped = ln.strip()
+        if stripped.startswith("- name:"):
+            break
+        if stripped.startswith("if:"):
+            return stripped
+    return ""
+
+
 def _expand(root: Path, selectors: list) -> list:
     out = []
     for sel in selectors:
@@ -356,52 +554,71 @@ class RepoRecordsMarkerTests(unittest.TestCase):
 
     def test_a_sweep_names_every_unlisted_backlog_record_test(self) -> None:
         """AC1. MUTANTS: match the text `sdlc-studio` in a test, so the fixture's builder is named
-        too; leave the stale-entry check out; drop the `setUp` or helper-call reach; list nothing
-        in conftest.py; add an entry that names no test; list a test that reads no record."""
+        too; leave the stale-entry check out; drop the `setUp` or helper-call reach; follow no
+        constant, class attribute, two-step join or workspace-joined-to-a-name; list nothing in
+        conftest.py; add an entry that names no test; list a test that reads no record."""
         reader = f"{SKILL_TESTS}/test_reader.py"
         with tempfile.TemporaryDirectory() as d:
             root = Path(d)
             _sweep_fixture(root)
             bare = audit(root, ())
-            self.assertEqual([f"{reader}::test_reads_a_story"], bare["unlisted"], bare)
-            self.assertEqual([], audit(root, (reader,))["unlisted"], "the listed reader is named")
+            shapes = [f"{TOOL_TESTS}/{n}" for n in SHAPE_READERS]
+            self.assertEqual(sorted([f"{reader}::test_reads_a_story", *shapes]),
+                             bare["unlisted"], bare)
+            base = (reader, *shapes)
+            self.assertEqual([], audit(root, base)["unlisted"], "the listed readers are named")
             gone = f"{TOOL_TESTS}/test_gone.py"
-            stale = audit(root, (reader, gone))
+            stale = audit(root, (*base, gone))
             self.assertEqual([gone], stale["stale"], stale)
-            self.assertEqual([], audit(root, (reader,))["stale"], "a live entry is not stale")
+            self.assertEqual([], audit(root, base)["stale"], "a live entry is not stale")
             plain = f"{TOOL_TESTS}/test_other.py"
-            wrong = audit(root, (reader, plain))
+            wrong = audit(root, (*base, plain))
             self.assertEqual([f"{plain}::test_plain"], wrong["not_readers"], wrong)
+            self.assertEqual([], audit(root, base)["not_readers"], "no listed test reads nothing")
         conftest = _load_conftest()
         self.assertTrue(conftest.REPO_RECORDS, "the list is empty, so nothing is marked")
         found = audit(REPO, conftest.REPO_RECORDS)
         self.assertEqual([], found["unlisted"], "backlog-record readers left off REPO_RECORDS")
         self.assertEqual([], found["stale"], "entries of REPO_RECORDS that name no test")
         self.assertEqual([], found["not_readers"], "listed tests that read no backlog record")
+        self.assertEqual([], [t for t in ROOT_HANDED if not under(t, conftest.REPO_RECORDS)],
+                         "a test named by hand as a reader is not in REPO_RECORDS")
+        every, _readers = scan(REPO, conftest.REPO_RECORDS)
+        self.assertEqual([], [t for t in ROOT_HANDED if t not in every], "ROOT_HANDED names no test")
         self.assertTrue(found["listed"], found)
 
     def test_the_push_plan_leaves_them_out_and_the_weekly_job_runs_them(self) -> None:
         """AC2. MUTANTS: leave `not repo_records` out of the serial phase; leave it out of the
         xdist-less command; put the exclusion in the commit's selected run; put it in pytest.ini's
-        addopts; drop the marker from conftest.py's hook; run the weekly job without
-        SDLC_STUDIO_BOUNDARY_SUITE=1."""
+        addopts; run the weekly job without SDLC_STUDIO_BOUNDARY_SUITE=1; add a per-push pytest
+        command over the test trees that bypasses the plan. The conftest hook is the third test's:
+        this one installs its own hook around the real marking function."""
         self.assertNotIn("repo_records", (REPO / "pytest.ini").read_text(encoding="utf-8")
                          .split("addopts =", 1)[1].split("\n", 1)[0], "addopts holds the exclusion")
         for parallel in (True, False):
-            commit = " ".join(gate.run_tests_plan(["a.py"], parallel, commit=True)[0])
+            commit = " ".join(gate.run_tests_plan(["a.py"], parallel, str(REPO), commit=True)[0])
             self.assertNotIn("repo_records", commit, "a commit's selected run changed")
-            push = [" ".join(a) for a in gate.run_tests_plan(["a.py"], parallel)]
+            push = [" ".join(a) for a in gate.run_tests_plan(["a.py"], parallel, str(REPO))]
             self.assertTrue(all("not repo_records" in a for a in push), push)
         with tempfile.TemporaryDirectory() as plan_root:
+            _write(Path(plan_root), "pytest.ini", "[pytest]\nmarkers =\n    repo_records: x\n")
             _write(Path(plan_root), "s.py",
                    "import pytest\n\n\n@pytest.mark.serial_only\ndef test_s():\n    pass\n")
             phases = gate.run_tests_plan(["s.py"], True, plan_root)
         self.assertEqual(2, len(phases), phases)
         self.assertTrue(all("not repo_records" in " ".join(a) for a in phases), phases)
+        trees = (SKILL_TESTS.rsplit("/tests", 1)[0] + "/tests", TOOL_TESTS)
+        bypass = [ln for ln in _yml_run_lines()
+                  if "pytest" in ln and any(t in ln for t in trees) and WEEKLY_MARKER not in ln
+                  and "--run-tests" not in ln and not ln.startswith("run: pip")]
+        self.assertEqual([], bypass, "a lint.yml command runs pytest over a test tree, not via "
+                                     "the push's plan")
         selectors = per_push_selectors()
         self.assertGreaterEqual(len(selectors), 2, "lint.yml's per-push suite commands not found")
         env_vars, weekly = weekly_command()
         self.assertEqual({"SDLC_STUDIO_BOUNDARY_SUITE": "1"}, env_vars)
+        self.assertRegex(weekly_step_condition(), r"failure\(\)|always\(\)",
+                         "a red unittest step would skip the weekly record step")
         with tempfile.TemporaryDirectory() as d:
             root = Path(d)
             listed, plain = _project_fixture(root)

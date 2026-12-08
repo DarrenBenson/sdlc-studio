@@ -2913,6 +2913,14 @@ def xdist_takes_maxschedchunk() -> bool:
         return False
 
 
+def marker_registered(root: str, marker: str) -> bool:
+    """Whether the project at `root` names `marker` in its pytest configuration. A project that
+    does not has no such tests, so the push's plan passes it no `-m` expression, which would
+    replace the one in its own `addopts`."""
+    return any(marker in (sdlc_md.read_text_safe(Path(root) / name) or "")
+               for name in ("pytest.ini", "pyproject.toml", "setup.cfg", "tox.ini"))
+
+
 def run_tests_plan(selectors: list[str], parallel: bool, root: str = ".", *,
                    commit: bool = False) -> list[list[str]]:
     """The pytest command lines that run `selectors`, in order.
@@ -2932,13 +2940,16 @@ def run_tests_plan(selectors: list[str], parallel: bool, root: str = ".", *,
     `boundary_only`, which run the real gate or a boundary lane for 10-37s each (measured), or
     bound a wall-clock duration from above. The push's full-suite lane calls this without it, so
     it runs them, and leaves out the tests marked `repo_records` (they read this repository's own
-    backlog records, so the weekly job runs them, US1429). The exclusion is in these arguments,
-    never in `pytest.ini`, so a plain `pytest` naming such a test still runs it."""
+    backlog records, so the weekly job runs them). The exclusion is in these arguments, never in
+    `pytest.ini`, so a plain `pytest` naming such a test still runs it, and it is passed only to
+    a project whose pytest configuration names the marker: another project's own `-m` in
+    `addopts` is not replaced by an expression about tests it does not have."""
     base = [sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider"]
-    deferred = " and not boundary_only" if commit else " and not repo_records"
+    records = not commit and marker_registered(root, "repo_records")
+    deferred = " and not boundary_only" if commit else " and not repo_records" if records else ""
     if not parallel:
-        return [base + ["-m", "not boundary_only" if commit else "not repo_records"]
-                + list(selectors)]
+        expression = "not boundary_only" if commit else "not repo_records" if records else ""
+        return [base + (["-m", expression] if expression else []) + list(selectors)]
     serial = [s for s in selectors
               if "serial_only" in (sdlc_md.read_text_safe(Path(root) / s) or "")]
     chunk = ["--maxschedchunk=1"] if xdist_takes_maxschedchunk() else []

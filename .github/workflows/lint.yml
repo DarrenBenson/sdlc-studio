@@ -545,8 +545,11 @@ jobs:
         run: SDLC_STUDIO_BOUNDARY_SUITE=1 bash tools/skill-tests.sh
 
       - name: The tests of this repository's own backlog records
-        # US1429: the push's plan leaves the `repo_records` tests out (conftest.py's list), so this
-        # step is where they run, in both test trees, with the boundary marker the push also sets.
+        # The push's plan leaves the `repo_records` tests out (conftest.py's list), so this step
+        # is where they run, in both test trees, with the boundary marker the push also sets. It
+        # runs after a red unittest step too: the record tests are the likeliest to go red, and
+        # a week with no word on them is worse than a second red step.
+        if: success() || failure()
         run: SDLC_STUDIO_BOUNDARY_SUITE=1 python -m pytest -q -p no:cacheprovider -m repo_records .claude/skills/sdlc-studio/scripts/tests tools/tests
 
   windows-smoke:
