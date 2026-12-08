@@ -5690,3 +5690,44 @@ class GoalPanelReadinessTests(ChecklistBase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class CopilotRunWordingTests(unittest.TestCase):
+    """A run another harness metered has no Claude transcript store, so the page words its cost
+    lines without one and offers no `lane return --agent`; a Claude run reads as it always did."""
+
+    NO_STORE = "no session transcript (*.jsonl) in /home/u/.claude/projects/-repo"
+
+    def _render(self, meters: list[dict]) -> dict:
+        real = run_state.run_token_total
+        total = lambda *a, **k: {**real(*a, **k), "priced": 1_000, "tokens": 900,  # noqa: E731
+                                 "meters": meters}
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            UnpricedUnitIsAGapTests._run(self, root)
+            with mock.patch.object(run_state, "run_token_total", total), \
+                    mock.patch.object(sr, "_closing_roles",
+                                      return_value={"reason": self.NO_STORE}):
+                secs = {s["key"]: s for s in sr.build_report(root, "RETRO0001")["sections"]}
+        priced = next(r["est_basis"]["value"] for r in secs["estimates"]["rows"]
+                      if r["est_measure"]["value"] == "Priced cost")
+        remedy = next(r["eu_priced"]["reason"] for r in secs["estimates"]["unit_rows"]
+                      if r["unit_id"]["value"] == "US0102")
+        roles = secs["cost_roles"]["not_measured"]["reason"]
+        return {"priced": priced, "remedy": remedy, "roles": roles}
+
+    def test_copilot_run_names_no_claude_transcript_or_agent_remedy(self) -> None:
+        got = self._render([{"harness": "copilot", "includes_subagents": False,
+                             "basis": "one session total"}])
+        for name in ("priced", "roles"):
+            self.assertNotIn("transcript", got[name].lower(), got[name])
+            self.assertNotIn(".claude/projects", got[name], got[name])
+        self.assertNotIn("--agent", got["remedy"])
+        self.assertIn("--tokens N", got["remedy"])
+        self.assertIn("copilot", got["roles"])
+
+    def test_claude_run_keeps_its_wording(self) -> None:
+        got = self._render([])
+        self.assertIn("a subagent's transcript was not read", got["priced"])
+        self.assertIn("--agent A", got["remedy"])
+        self.assertEqual(self.NO_STORE, got["roles"])

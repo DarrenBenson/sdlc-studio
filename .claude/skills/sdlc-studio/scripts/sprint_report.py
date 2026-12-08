@@ -3978,6 +3978,16 @@ def _meters_named(run_tokens: dict) -> str:
         for m in run_tokens.get("meters") or [])
 
 
+def _unclaudelike(run_tokens: dict) -> str:
+    """The harness that metered the run when none of its meters is Claude's, "" otherwise. Only
+    a run Claude metered has a transcript store a lane's agent can be read from, so wording that
+    names one is Claude's alone."""
+    meters = (run_tokens or {}).get("meters") or []
+    if meters and all(m.get("harness") != run_state.CLAUDE for m in meters):
+        return ", ".join(dict.fromkeys(str(m["harness"]) for m in meters))
+    return ""
+
+
 def _tokens_ratio_withheld(state: dict, live: list[dict], meter: str = "main-thread meter"
                            ) -> str | None:
     """Why the Estimates tokens ratio is withheld, or None when it can be stated.
@@ -4013,8 +4023,11 @@ def _priced_row(run_tokens: dict, state_rel: str, supplied: int = 0,
     priced = run_tokens.get("priced")
     if priced is None and run_tokens.get("tokens") is not None:
         return None
+    other = _unclaudelike(run_tokens)
     reach = ("the main thread and every subagent transcript, once per message"
              if run_tokens.get("includes_subagents") else
+             f"the {other} reader's session total, once per message - a lower bound, since "
+             f"delegated agents' spend is not in that reading" if other else
              "the main thread only, once per message - a lower bound, since a subagent's "
              "transcript was not read")
     return {
@@ -4546,7 +4559,10 @@ def _estimates_section(state: dict, state_rel: str, ledger: list[dict], run_toke
                   **({"eu_priced": cell(
                       "eu_priced", u["priced"],
                       f"no agent returned for it was priced from its own transcript - "
-                      f"price one with `sprint.py lane return --units {u['shown']} --agent A`",
+                      + (f"record its agent's total with `sprint.py lane return --units "
+                         f"{u['shown']} --tokens N` (supplied, not read)"
+                         if _unclaudelike(run_tokens) else
+                         f"price one with `sprint.py lane return --units {u['shown']} --agent A`"),
                       "priced" + split(u))} if priced_unit_rule else {}),
                   **({"eu_usd": _unit_usd(u, usd)} if usd is not None else {})}
                  for u in ledger if not u["dropped"] and (u["in_plan"] or u["measured"])]
@@ -4882,7 +4898,7 @@ def _closing_roles(state: dict) -> dict | None:
 
 
 def _cost_roles_section(state: dict, state_rel: str, replay: dict | None,
-                        models_rule: bool = True) -> dict:
+                        models_rule: bool = True, run_tokens: dict | None = None) -> dict:
     """The session's spend by role, each cell the one `sprint cost --anatomy` prints for it
     (its printer's own cell format), from the anatomy the run's closing reading recorded
     (`run_state.COST_ROLES`, which the close records on its reading with `stamp_cost_roles`),
@@ -4892,14 +4908,20 @@ def _cost_roles_section(state: dict, state_rel: str, replay: dict | None,
     reading in the window that recorded one is the table; a signed page's is replayed
     (`_page_readings`). NOT MEASURED when no reading in the window recorded one, or when the
     anatomy could not be had or read a session other than the meter's. `models_rule` False
-    leaves out the `roles_models` figure, as a page filed before US1371 added it carries none."""
+    leaves out the `roles_models` figure, as a page filed before US1371 added it carries none.
+    `run_tokens` is the run's token total: over a run no Claude meter read, a reading that
+    could not be had says the other harness's reader does not split by role, and names no Claude
+    transcript."""
     if replay is not None:
         return replay
     from lib import cost_anatomy  # noqa: PLC0415 - only this section needs it
     got = _closing_roles(state)
     if got is None or got.get("reason"):
+        other = _unclaudelike(run_tokens)
         return _section("cost_roles", "Cost by role", {}, not_measured=unmeasured(
             "cost_roles", state_rel,
+            f"the {other} reader reads one session total with no per-call records, so it does "
+            f"not split the spend by role" if other and got else
             got["reason"] if got else "no closing reading in the run's window recorded the "
                                       "spend by role"))
     cell = cost_anatomy._cell  # noqa: SLF001 - the command's own cell format, not a copy
@@ -5786,7 +5808,8 @@ def build_report(root, retro_id: str, as_of: str | None = None,
                                        if filed is not None else filed_effort)
                       if effort_rule else None),
         _prices_section(table_rec, usd, state_rel) if usd_rule and prices_rule else None,
-        roles := (_cost_roles_section(metered, state_rel, readings["roles"], roles_models_rule)
+        roles := (_cost_roles_section(metered, state_rel, readings["roles"], roles_models_rule,
+                                         tokens)
                   if usd_rule else None),
         _cache_read_trend_section(root, state.get("run_id"), generated_at, roles, state_rel)
         if roles is not None and cache_trend_rule else None,
