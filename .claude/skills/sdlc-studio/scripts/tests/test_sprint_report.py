@@ -5602,6 +5602,45 @@ class UlidUnitDisplayIdTests(ReportOfRecordBase):
             {"unit_id": {"value": "US-01M9830C"}, "unit_points": {"value": 3}}]}]}
         self.assertEqual(sr._page_readings(page)["points"], {"US01M9830C": 3})
 
+    def test_the_figure_lists_name_the_id_as_the_file_spells_it(self) -> None:
+        """MUTANT: list the comparison key in the unplanned-points or the unsized-points reason."""
+        ids = ["US-01M9830C", "BG-01M9830D"]
+        for sub in ("sdlc-studio/.local", "sdlc-studio/reviews"):
+            (self.root / sub).mkdir(parents=True, exist_ok=True)
+        _unit_file(self.root, ids[0], 3, status="Done")
+        bare = _unit_file(self.root, ids[1], 3, status="Fixed")
+        bare.write_text(bare.read_text(encoding="utf-8").replace("> **Points:** 3\n", ""),
+                        encoding="utf-8")
+        _fixture_retro(self.root, units=ids)
+        snap = {ids[0]: {"planned_points": 3}, ids[1]: {"forecast_minutes": 10}}
+        state = {"schema": 1, "run_id": FIX_RUN, "started_at": "2026-09-15T05:00:00Z",
+                 "ended_at": "2026-09-15T13:00:00Z", "outcome": "goal-reached", "batch": ids,
+                 "goal": FIX_GOAL, "sprint_goal": FIX_GOAL, "plan_snapshot": {"units": snap}}
+        (self.root / "sdlc-studio" / ".local" / "run-state.json").write_text(
+            json.dumps(state), encoding="utf-8")
+        sec = next(s for s in sr.build_report(self.root, FIX_RETRO)["sections"]
+                   if s["key"] == "delivered")
+        for key in ("planned_points", "points_delivered"):
+            why = sec["figures"][key]["reason"]
+            self.assertIn(ids[1], why, key)
+            self.assertNotIn(ids[1].replace("-", ""), why, key)
+
+    def test_a_page_filed_before_the_spelling_rule_re_checks_valid(self) -> None:
+        """MUTANT: the spelling rule hard-wired on in `revalidate`, so a page filed with the
+        comparison key re-derives with the file's spelling and reads INVALIDATED."""
+        ids = ["US-01M9830C", "BG-01M9830D"]
+        self._pages(ids)
+        page = sr.build_report(self.root, FIX_RETRO)
+        self.assertEqual(page.get(sr.UNIT_ID_RULE), sr.UNIT_ID_AS_FILED)
+        before = sr.build_report(self.root, FIX_RETRO, unit_id_rule=False)
+        self.assertNotIn(sr.UNIT_ID_RULE, before)
+        self.assertTrue(sr.revalidate(self.root, sr.file_report(self.root, before))["valid"])
+        # Control: the same figures re-checked under the rule are unchanged by it.
+        self.assertTrue(sr.revalidate(self.root, sr.file_report(self.root, page))["valid"])
+        dropped = {k: v for k, v in page.items() if k not in (sr.UNIT_ID_RULE, "fingerprint")}
+        check = sr.revalidate(self.root, sr.file_report(self.root, dropped))
+        self.assertFalse(check["valid"], "the rule moves no figure on this fixture")
+
 
 class GoalPanelReadinessTests(ChecklistBase):
     """The goal-judged row reads the goal panel as well as the author's verdict, so a silent

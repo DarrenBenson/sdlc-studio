@@ -3797,7 +3797,7 @@ def discharged_carries(root, state: dict, window: tuple) -> list[str]:
 
 def _unit_ledger(root: Path, state: dict, state_rel: str, filed_points: dict | None,
                  window: tuple, discharge_rule: bool = True,
-                 agent_minutes_rule: bool = True) -> list[dict]:
+                 agent_minutes_rule: bool = True, unit_id_rule: bool = True) -> list[dict]:
     """One entry per unit the run planned, added or dropped: plan order, then added order.
 
     Planned points come from the plan snapshot, never the unit file: a unit resized from 3 to 8
@@ -3810,7 +3810,9 @@ def _unit_ledger(root: Path, state: dict, state_rel: str, filed_points: dict | N
     the run's `(start, end)` (`_counted_rows`). A unit carried at the review cap and discharged
     inside the run (`_discharged_carry`) is delivered, not dropped, under `discharge_rule`.
     A unit's minutes are its agents' supplied minutes when any agent supplied them, under
-    `agent_minutes_rule`, else only when every agent did; its span is the fallback.
+    `agent_minutes_rule`, else only when every agent did; its span is the fallback. Its `shown`
+    id is the file's spelling under `unit_id_rule`, else the comparison key a page filed before
+    the rule printed.
     """
     filed_points = filed_points or {}
     snap, changes, planned, added, order = _unit_order(state)
@@ -3866,7 +3868,7 @@ def _unit_ledger(root: Path, state: dict, state_rel: str, filed_points: dict | N
         run_rows = (_run_rows(uid, by_unit.get(uid, []), frozen, state, later.get(uid), window)
                     if ledger_found else None)
         out.append({
-            "id": uid, "shown": sdlc_md.display_id(root, uid),
+            "id": uid, "shown": sdlc_md.display_id(root, uid) if unit_id_rule else uid,
             "rel": _rel(root, path) if path else state_rel,
             "planned": uid in planned, "added": uid not in planned and uid in added,
             "dropped": dropped, "discharged": discharged,
@@ -5579,6 +5581,12 @@ EFFORT_STATED = "per-role-from-plan"
 AGENT_MINUTES_RULE = "agent_minutes"
 AGENT_MINUTES_ANY = "any-agent-supplied"
 
+#: The envelope mark of a page whose unit rows print each id as its file spells it
+#: (`_unit_ledger`). A page filed before it re-derives with the comparison key, which has no
+#: dash for a schema v3 id, so its fingerprint still matches.
+UNIT_ID_RULE = "unit_id_spelling"
+UNIT_ID_AS_FILED = "as-the-file-spells-it"
+
 #: The envelope mark of a page whose DORA figures count only a run that concluded failure or
 #: timed out as a failed deployment (`_dora_rows`). A page filed before it re-derives as signed.
 CANCELLED_RULE = "dora_failures"
@@ -5607,7 +5615,8 @@ def build_report(root, retro_id: str, as_of: str | None = None,
                  filed_effort: dict | None = None, cache_trend_rule: bool = True,
                  cache_writes_rule: bool = True, solution_review_rule: bool = True,
                  release_cfr_rule: bool = True, filed_release_cfr: dict | None = None,
-                 review_yield_rule: bool = True, roles_models_rule: bool = True) -> dict:
+                 review_yield_rule: bool = True, roles_models_rule: bool = True,
+                 unit_id_rule: bool = True) -> dict:
     """The report of record for `retro_id`'s run: every figure derived, every figure sourced.
 
     Read-only. Raises `ReportError` when the run cannot be reported honestly - no sprint goal
@@ -5752,7 +5761,7 @@ def build_report(root, retro_id: str, as_of: str | None = None,
                "premium_rule": premium_usd_rule, "billing": billing}
     ledger = _unit_ledger(root, state, state_rel, readings["points"],
                           (state.get("started_at"), _iso(end)), discharge_rule,
-                          agent_minutes_rule)
+                          agent_minutes_rule, unit_id_rule)
     # The table as the page carries it: the envelope's `PRICE_TABLE` and the price rows read it.
     table_rec = (_table_record(usd["table"], premium_usd_rule, usd["billing"])
                  if usd and usd["table"] is not None else None)
@@ -5824,6 +5833,7 @@ def build_report(root, retro_id: str, as_of: str | None = None,
               **({MINUTES_RULE: MINUTES_MEASURED} if minutes_rule else {}),
               **({DELEGATED_RULE: DELEGATED_OVER_ZERO_METER} if delegated_rule else {}),
               **({AGENT_MINUTES_RULE: AGENT_MINUTES_ANY} if agent_minutes_rule else {}),
+              **({UNIT_ID_RULE: UNIT_ID_AS_FILED} if unit_id_rule else {}),
               **({CANCELLED_RULE: CANCELLED_NOT_FAILED} if cancelled_rule else {}),
               **({PRICED_RULE: PRICED_HEADLINE} if priced_rule else {}),
               **({PRICED_UNIT_RULE: PRICED_PER_POINT} if priced_unit_rule else {}),
@@ -7131,6 +7141,7 @@ def revalidate(root, report_id: str, record: dict | None = None) -> dict:
                          minutes_rule=basis.get(MINUTES_RULE) == MINUTES_MEASURED,
                          delegated_rule=basis.get(DELEGATED_RULE) == DELEGATED_OVER_ZERO_METER,
                          agent_minutes_rule=basis.get(AGENT_MINUTES_RULE) == AGENT_MINUTES_ANY,
+                         unit_id_rule=basis.get(UNIT_ID_RULE) == UNIT_ID_AS_FILED,
                          cancelled_rule=basis.get(CANCELLED_RULE) == CANCELLED_NOT_FAILED,
                          priced_rule=basis.get(PRICED_RULE) == PRICED_HEADLINE,
                          priced_unit_rule=basis.get(PRICED_UNIT_RULE) == PRICED_PER_POINT,
