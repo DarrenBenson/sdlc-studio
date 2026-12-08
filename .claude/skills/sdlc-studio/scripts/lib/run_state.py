@@ -1749,12 +1749,29 @@ def _stamp(repo_root: Path | str, kind: str, transcripts_dir: Path | str | None 
         cap = session_tokens(repo_root, transcripts_dir)
     except (ArithmeticError, AttributeError, OSError, TypeError, ValueError):
         return None
+    return _stamp_of(cap, kind)
+
+
+def _stamp_of(cap: dict, kind: str) -> dict | None:
+    """The stamp a meter reading `cap` makes, or None when it holds no tokens."""
     if not cap.get("tokens"):
         return None
     return {"tokens": int(cap["tokens"]), "source": cap.get("source"),
             "at": sdlc_md.now_iso8601(), "kind": kind, "model": cap.get("model"),
             HARNESS: cap.get(HARNESS), CACHE_READ: cap.get(CACHE_READ), **_priced_fields(cap),
             **_reach_fields(cap)}
+
+
+def total_closing_on(state: dict, cap: dict) -> dict:
+    """`run_token_total` of `state` as it reads once `cap` is stamped as the closing reading,
+    with no stamp written: the total a close that stamps before it captures would report. A
+    reading that cannot be stamped leaves the total as `state`'s own stamps give it."""
+    stamp = _stamp_of(cap, "report")
+    if stamp is None:
+        return run_token_total(state, cap)
+    probe = dict(state or {})
+    _append_stamp(probe, stamp, _rederivations(state, stamp))
+    return run_token_total(probe, cap)
 
 
 def stamp_tokens(repo_root: Path | str, kind: str,

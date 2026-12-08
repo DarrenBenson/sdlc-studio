@@ -2956,15 +2956,19 @@ def run_attributed_tokens(root, retro_id: str, transcripts_dir=None) -> dict:
     # total is a figure an agent reported. Neither the label nor the arithmetic may imply that
     # the transcript saw the delegated work. A run whose readings hold the subagent transcripts
     # DID see it, so over one the supplied totals are not added: that would count each agent
-    # twice. Which run that is, is the STAMPS' answer, the one the report adds by: a run whose
-    # stamps carry no such flag adds them however this one reading was taken. A run holding
+    # twice. Which run that is, is the STAMPS' answer as this reading closes them, the one the
+    # report adds by once it stamps: a run whose stamps and this reading carry no such flag adds
+    # them. A run holding
     # only its legacy baseline is read from that baseline with this reading as its close, the
     # inputs the report passes `run_token_total` for one.
     reads_agents = bool(cap.get("includes_subagents"))
-    stamped = run_state.run_token_total(state, cap)
-    whole = bool(stamped.get("includes_subagents"))
     harness = run_state.harness_of(cap)
     claude = harness == run_state.CLAUDE
+    # A Claude run is decided by its stamps alone, as it always was. Another harness's reading
+    # is stamped as the close here, since the report's own closing stamp comes after this capture.
+    stamped = (run_state.run_token_total(state, cap) if claude
+               else run_state.total_closing_on(state, cap))
+    whole = bool(stamped.get("includes_subagents"))
 
     # This figure is ONE capture, this session's own reading, not every session's stamps. A
     # total tagged to a harness is in it only when the capture is that harness's reading and

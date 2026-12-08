@@ -327,7 +327,6 @@ class CopilotSubagentRecordsTests(_Fixture):
             self.assertIn("sub-agent usage records", got["basis"])
             self.assertNotIn("leaves delegated agents' spend out", got["basis"])
             self.assertTrue(main_only.exists())
-            self.assertIsNotNone(run_state.stamp_tokens(str(self.root), "report"))
             run_state.record_delegated_tokens(str(self.root), 777_000, agent="agent-1")
             with mock.patch.object(retro, "retro_units", return_value=["BG0001"]):
                 cap = retro.run_attributed_tokens(str(self.root), "RETRO9002")
@@ -336,6 +335,24 @@ class CopilotSubagentRecordsTests(_Fixture):
         self.assertEqual(cap["delegated_tokens"], 0)
         self.assertNotIn("777,000", cap["basis"])
         self.assertNotIn("not in that reading", cap["basis"])
+
+    def test_an_empty_or_null_agent_id_is_the_main_thread(self) -> None:
+        """Mutant: any `agentId` key marking a record a sub-agent's, null and empty included."""
+        for agent in (None, ""):
+            with self.subTest(agent=agent), self.env():
+                self.events([start(self.root), record(CALL_1, 1),
+                             {**record(CALL_2, 2), "agentId": agent}])
+                got = self.reading()
+                self.assertIs(got["includes_subagents"], False, got)
+                self.assertEqual(got["tokens"], split(CALL_1, CALL_2)[0])
+
+    def test_an_agent_record_before_a_shutdown_still_flags_the_session(self) -> None:
+        """Mutant: the flag reset at each shutdown, so a resumed session whose agent records were
+        folded into an earlier aggregate reads as the main thread alone."""
+        with self.env():
+            self.events([start(self.root), {**record(CALL_1, 1), "agentId": "agent-1"},
+                         shutdown({MODEL: aggregate(CALL_1)}, 1), RESUME, record(CALL_2, 2)])
+            self.assertIs(self.reading()["includes_subagents"], True)
 
 
 class CopilotLaneTests(_Fixture):
