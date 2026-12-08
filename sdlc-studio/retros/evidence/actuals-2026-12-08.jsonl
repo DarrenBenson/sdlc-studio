@@ -24,3 +24,4 @@
 {"id": "US1435", "type": "story", "project": "sdlc-studio"}
 {"id": "EP0405", "type": "epic", "project": "sdlc-studio"}
 {"id": "CR0779", "type": "cr", "project": "sdlc-studio"}
+{"id": "BG1844", "type": "bug", "project": "sdlc-studio"}

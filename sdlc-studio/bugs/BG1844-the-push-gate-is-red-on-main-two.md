@@ -1,6 +1,6 @@
 # BG1844: The push gate is red on main: two landed units added report envelope marks the evidence annex lacks, and the fresh-project loop now signs over a silent goal panel
 
-> **Status:** Open
+> **Status:** Fixed
 > **Severity:** High
 > **Points:** 1
 > **Affects:** .claude/skills/sdlc-studio/reference-evidence-schema.md, .claude/skills/sdlc-studio/scripts/tests/test_lean_fresh_project_loop.py, .claude/skills/sdlc-studio/scripts/tests/test_evidence_annex_report.py, .claude/skills/sdlc-studio/scripts/sprint_report.py, .claude/skills/sdlc-studio/scripts/tests/test_sprint_report_review_yield.py, sdlc-studio/prd.md, sdlc-studio/trd.md, tools/check_budgets.py, changelog.d/BG1844.md
@@ -27,8 +27,10 @@ Add rows for `unit_id_spelling` (rule mark, `as-the-file-spells-it`) and `harnes
 
 - [ ] **AC1** A report filed on main conforms to the evidence annex, with a catalogue row for every envelope mark `build_report` writes
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_evidence_annex_report.py::ReportAnnexTests::test_a_filed_report_conforms_to_the_annex
+  - **Verified:** yes (2026-12-08)
 - [ ] **AC2** The fresh-project lean loop closes and signs on shipped defaults with its goal-judged row answered or waived, and sign still refuses a silent panel elsewhere
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_lean_fresh_project_loop.py::FreshLoopTests::test_the_lean_loop_runs_on_shipped_defaults
+  - **Verified:** yes (2026-12-08)
 
 ## Impact
 
