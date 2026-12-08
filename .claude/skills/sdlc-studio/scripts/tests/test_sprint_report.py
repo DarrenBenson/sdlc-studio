@@ -5603,5 +5603,51 @@ class UlidUnitDisplayIdTests(ReportOfRecordBase):
         self.assertEqual(sr._page_readings(page)["points"], {"US01M9830C": 3})
 
 
+class GoalPanelReadinessTests(ChecklistBase):
+    """The goal-judged row reads the goal panel as well as the author's verdict, so a silent
+    panel beside a `Judged achieved` stamp holds the sign until it is answered or waived."""
+
+    SILENT = ("UNANSWERED over 1 clause(s), 2 seat(s), no seat matched the author; "
+              "UNANSWERED (2 seat(s) silent): the widget ships")
+    ANSWERED = ("achieved over 1 clause(s), 2 seat(s), no seat matched the author; "
+                "achieved: the widget ships")
+
+    def _goal_ck(self, panel=None, *, live_gate: bool = False) -> dict:
+        fields = {"sprint_goal": "ship the widget",
+                  "sprint_goal_verdict": {"verdict": "achieved", "note": "all met"}}
+        if panel is not None:
+            fields["close_goal_judgement"] = {"panel": panel}
+        self._run(**fields)
+        return sr.checklist(self.root, "RETRO9100", live_gate=live_gate)
+
+    def test_silent_goal_panel_holds_readiness_until_waived(self) -> None:
+        silent = self._row(self._goal_ck(self.SILENT), "goal-judged")
+        self.assertEqual(sr.NOT_RUN, silent["state"])
+        self.assertIn("achieved", silent["detail"])
+        self.assertIn("UNANSWERED", silent["detail"])
+        ready = sr.readiness(self._goal_ck(self.SILENT))
+        self.assertFalse(ready["ready"])
+        self.assertIn("goal-judged", ready["ids"])
+        # An answered panel reads RAN with the author's verdict, as before.
+        answered = self._row(self._goal_ck(self.ANSWERED), "goal-judged")
+        self.assertEqual(sr.RAN, answered["state"])
+        self.assertEqual("achieved", answered["value"])
+        self.assertNotIn("goal-judged", sr.readiness(self._goal_ck(self.ANSWERED))["ids"])
+        # A panel the close has not yet recorded is the close's own to answer: it is held back
+        # from the verdict at the checklist step and never read as an answer.
+        pending = self._goal_ck(None, live_gate=True)
+        self.assertEqual("close", self._row(pending, "goal-judged").get("discharged_by"))
+        self.assertNotIn("goal-judged", sr.readiness(pending)["ids"])
+        self.assertIn("goal-judged", pending["pending_in_close"])
+        # A waiver is honoured.
+        import decisions
+        decisions.record_waiver(self.root, f"{sr.WAIVER_SUBJECT}:goal-judged",
+                                "the seats were unavailable for this run",
+                                authorised_by="the operator")
+        waived = self._goal_ck(self.SILENT)
+        self.assertEqual(sr.WAIVED, self._row(waived, "goal-judged")["state"])
+        self.assertNotIn("goal-judged", sr.readiness(waived)["ids"])
+
+
 if __name__ == "__main__":
     unittest.main()

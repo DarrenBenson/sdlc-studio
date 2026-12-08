@@ -1580,6 +1580,19 @@ def _ck_goal_judged(ctx: dict) -> tuple:
         return (NOT_RUN, "unjudged",
                 "the goal was stated and never judged, which is the state a green unit count "
                 "reads as success from")
+    judged = (ctx.get("run") or {}).get(CLOSE_GOAL_JUDGEMENT)
+    if not isinstance(judged, dict):
+        if ctx.get("closing"):
+            return (NOT_RUN, "goal panel not yet read",
+                    f"the author judged the goal {gv['verdict']}; the close records the goal "
+                    f"panel after this step and answers this row then")
+        return (RAN, str(gv["verdict"]), str(gv.get("note") or ""))
+    panel = str(judged.get("panel") or "")
+    if panel.upper().startswith("UNANSWERED"):
+        return (NOT_RUN, "goal panel silent",
+                f"the author judged the goal {gv['verdict']}, but the goal panel was "
+                f"UNANSWERED with every seat silent: {panel} - answer the panel, or waive "
+                f"this row on the record")
     return (RAN, str(gv["verdict"]), str(gv.get("note") or ""))
 
 
@@ -2287,10 +2300,14 @@ def checklist(root: Path | str, retro_id: str, *, unit_ids: list[str] | None = N
         # judge. An uncalled derivation is a claim nobody can read.
         "undatable_findings": _undatable_findings(Path(root)),
         "retro_validate": _retro_validate(root, retro_id),
+        "closing": live_gate,
     }
     rows = []
     for item in CHECKLIST:
         row = {**{k: v for k, v in item.items() if k != "resolver"}, **_resolve_item(item, ctx)}
+        if (item["id"] == "goal-judged" and ctx["closing"] and row["state"] == NOT_RUN
+                and row["value"] == "goal panel not yet read"):
+            row["discharged_by"] = "close"
         if row["state"] != NOT_APPLICABLE:
             rows.append(row)
     unmet = [r for r in rows if r["state"] in _OUTSTANDING]
