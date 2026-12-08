@@ -1,94 +1,67 @@
 {
   "unit": "US1433",
-  "digest": "18d6df149fbee58f at 6f3199dbe5e0",
-  "report": "sdlc-studio/.local/lane/landed/agent-a0cd96eac73f05e65/US1433-mutation-edits.json",
+  "digest": "0378cf6623774dd6 at db6de70cedaa",
+  "report": "sdlc-studio/.local/lane/landed/agent-a33dc65720d06a5a4/US1433-mutation-edits.json",
   "mutants": [
     {
-      "mutant": "drop EXPIRED from the held states",
+      "mutant": "markdown leads with no verdict",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
+      "old": "    out = _lead_with_readiness(out, report.get(READINESS))\n",
+      "new": "    pass\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py::ReadinessVerdictTests::test_the_filed_markdown_leads_with_the_verdict_the_close_recorded",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "waiver line under READY",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
+      "old": "    if got[\"ready\"]:\n        return [got[\"line\"], \"\"]",
+      "new": "    if False:\n        return [got[\"line\"], \"\"]",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py::ReadinessVerdictTests::test_the_filed_markdown_leads_with_the_verdict_the_close_recorded",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "close files no verdict",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "            report[sprint_report.READINESS] = got\n",
+      "new": "            pass\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py::ReadinessVerdictTests::test_the_filed_markdown_leads_with_the_verdict_the_close_recorded",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "cmd_render re-judges live",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
+      "old": "            page = (render_html(report, revalidation=state) if args.to == \"html\"",
+      "new": "            ready = readiness(checklist(root, report['retro_id'])) if args.to == 'html' else None\n            page = (render_html(report, revalidation=state, ready=ready) if args.to == \"html\"",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py::ReadinessVerdictTests::test_rendering_a_filed_report_reads_its_recorded_readiness_never_the_live_checklist",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "old expired wording",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
+      "old": "PAST THEIR WINDOW, each holds the sign: ",
+      "new": "PAST THEIR WINDOW, reported and not held: ",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py::ReadinessVerdictTests::test_an_expired_item_is_told_to_be_waived_on_the_record",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "not to waive back",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
+      "old": "there, and past its window waive it on the record to release it.",
+      "new": "there, not to waive it here.",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py::ReadinessVerdictTests::test_an_expired_item_is_told_to_be_waived_on_the_record",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "expired left out",
       "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
       "old": "_HOLDS_THE_SIGN = (NOT_RUN, UNANSWERED, EXPIRED)",
       "new": "_HOLDS_THE_SIGN = (NOT_RUN, UNANSWERED)",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py::ReadinessVerdictTests::test_verdict_leads_the_report_and_counts_every_unwaived_item",
-      "result": "killed",
-      "answer": ""
-    },
-    {
-      "mutant": "count a not-measured row",
-      "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
-      "old": "_HOLDS_THE_SIGN = (NOT_RUN, UNANSWERED, EXPIRED)",
-      "new": "_HOLDS_THE_SIGN = (NOT_RUN, UNANSWERED, EXPIRED, UNMEASURABLE)",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py::ReadinessVerdictTests::test_verdict_leads_the_report_and_counts_every_unwaived_item",
-      "result": "killed",
-      "answer": ""
-    },
-    {
-      "mutant": "count a waived row",
-      "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
-      "old": "r.get(\"state\") in _HOLDS_THE_SIGN and",
-      "new": "r.get(\"state\") in _HOLDS_THE_SIGN + (WAIVED,) and",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py::ReadinessVerdictTests::test_verdict_leads_the_report_and_counts_every_unwaived_item",
-      "result": "killed",
-      "answer": ""
-    },
-    {
-      "mutant": "checklist section still says the close refuses",
-      "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
-      "old": "Each holds the sign until it is ",
-      "new": "The close refuses until each is ",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py::ReadinessVerdictTests::test_verdict_leads_the_report_and_counts_every_unwaived_item",
-      "result": "killed",
-      "answer": ""
-    },
-    {
-      "mutant": "verdict never printed in the report",
-      "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
-      "old": "    if rep.get(\"checklist\"):\n        lines.extend(readiness_lines(rep[\"checklist\"]))\n",
-      "new": "    if rep.get(\"checklist\") and False:\n        lines.extend(readiness_lines(rep[\"checklist\"]))\n",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py::ReadinessVerdictTests::test_verdict_leads_the_report_and_counts_every_unwaived_item",
-      "result": "killed",
-      "answer": ""
-    },
-    {
-      "mutant": "DRAFT banner on a ready page",
-      "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
-      "old": "    if ready is not None and not ready[\"ready\"]:\n        rows[\"draft\"]",
-      "new": "    if ready is not None:\n        rows[\"draft\"]",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py::ReadinessVerdictTests::test_html_page_reads_draft_until_ready",
-      "result": "killed",
-      "answer": ""
-    },
-    {
-      "mutant": "title never reads DRAFT",
-      "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
-      "old": "f\"DRAFT - not ready to sign - {report.get('run_id')}\"",
-      "new": "f\"Sprint Report {report.get('run_id')}\"",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py::ReadinessVerdictTests::test_html_page_reads_draft_until_ready",
-      "result": "killed",
-      "answer": ""
-    },
-    {
-      "mutant": "no banner on a not-ready page",
-      "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
-      "old": "rows[\"draft\"] = [{\"readiness_line\"",
-      "new": "rows[\"draft\"] = [] and [{\"readiness_line\"",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py::ReadinessVerdictTests::test_html_page_reads_draft_until_ready",
-      "result": "killed",
-      "answer": ""
-    },
-    {
-      "mutant": "drop the default derivation from the carried checklist",
-      "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
-      "old": "    if ready is None and report.get(\"checklist\"):",
-      "new": "    if False and ready is None and report.get(\"checklist\"):",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py::ReadinessVerdictTests::test_html_derives_the_verdict_from_the_checklist_the_report_carries",
-      "result": "killed",
-      "answer": ""
-    },
-    {
-      "mutant": "hold a row the close itself discharges",
-      "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
-      "old": " and not r.get(\"discharged_by\")]",
-      "new": "]",
       "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py::ReadinessVerdictTests::test_verdict_leads_the_report_and_counts_every_unwaived_item",
       "result": "killed",
       "answer": ""

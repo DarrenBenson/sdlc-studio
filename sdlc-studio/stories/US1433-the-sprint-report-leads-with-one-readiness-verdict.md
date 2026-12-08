@@ -1,6 +1,6 @@
 # US1433: The sprint report leads with one readiness verdict, and its HTML page reads DRAFT while the run is not ready to sign
 
-> **Status:** Draft
+> **Status:** Done
 > **Risk-class:** elevated
 > **Delivers:** CR0774
 > **Created:** 2026-12-07
@@ -25,6 +25,7 @@
 - **When** `sprint_report.readiness(ck)` is read and the report is rendered to markdown (the render `sprint report` prints and the close files)
 - **Then** the verdict is not ready and names the three item ids; the report's first line after its title reads `NOT READY TO SIGN: 3 item(s): <ids>` and names the waiver command; the checklist section says each item holds the sign and no longer says the close refuses; and with a checklist waiver recorded for each item the line reads `READY TO SIGN` and no other row changes. One function computes the verdict, so US1434's sign reads the same one. A row the run gives nothing to measure (`not measured`: no priced history to forecast from, no CI remote, no release cut) is listed in the appendix and never counted, so a project without them can still reach READY. Fails on: an EXPIRED item left out of the count; a waived item still counted; a not-measured row counted; the verdict anywhere but first.
 - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py::ReadinessVerdictTests::test_verdict_leads_the_report_and_counts_every_unwaived_item
+- **Verified:** yes (2026-12-08)
 
 ### AC2: The HTML page reads DRAFT until the run is ready to sign
 
@@ -32,6 +33,7 @@
 - **When** `sprint_report.render_html` renders each
 - **Then** the not-ready page's `<title>` begins `DRAFT - not ready to sign`, and a banner before the goal carries the verdict line and each item id, drawn from a template repeat section in `templates/reports/sprint-report.html` (as the invalidation banner is) rather than markup built in Python; the ready page carries neither. Fails on: a DRAFT mark left on a ready page; a not-ready page with no banner.
 - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py::ReadinessVerdictTests::test_html_page_reads_draft_until_ready
+- **Verified:** yes (2026-12-08)
 
 ## Revision History
 
