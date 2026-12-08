@@ -2931,11 +2931,14 @@ def run_tests_plan(selectors: list[str], parallel: bool, root: str = ".", *,
     `commit` is a commit's selected run: every phase leaves out the tests marked
     `boundary_only`, which run the real gate or a boundary lane for 10-37s each (measured), or
     bound a wall-clock duration from above. The push's full-suite lane calls this without it, so
-    it runs them."""
+    it runs them, and leaves out the tests marked `repo_records` (they read this repository's own
+    backlog records, so the weekly job runs them, US1429). The exclusion is in these arguments,
+    never in `pytest.ini`, so a plain `pytest` naming such a test still runs it."""
     base = [sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider"]
-    deferred = " and not boundary_only" if commit else ""
+    deferred = " and not boundary_only" if commit else " and not repo_records"
     if not parallel:
-        return [base + (["-m", "not boundary_only"] if commit else []) + list(selectors)]
+        return [base + ["-m", "not boundary_only" if commit else "not repo_records"]
+                + list(selectors)]
     serial = [s for s in selectors
               if "serial_only" in (sdlc_md.read_text_safe(Path(root) / s) or "")]
     chunk = ["--maxschedchunk=1"] if xdist_takes_maxschedchunk() else []

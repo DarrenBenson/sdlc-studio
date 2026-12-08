@@ -461,14 +461,20 @@ class SchedulingTests(unittest.TestCase):
             _write(root, "b/test_b.py",
                    "import pytest\n\n\n@pytest.mark.serial_only\ndef test_b():\n    pass\n")
             plan = gate.run_tests_plan(["a/test_a.py", "b/test_b.py"], parallel=True, root=d)
+            commit = gate.run_tests_plan(["a/test_a.py", "b/test_b.py"], parallel=True, root=d,
+                                         commit=True)
         base = [sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider"]
         self.assertEqual(2, len(plan), plan)
         self.assertIn("--maxschedchunk=1", plan[0])
-        self.assertEqual(base + ["-m", "serial_only", "b/test_b.py"], plan[1],
+        self.assertEqual(base + ["-m", "serial_only and not repo_records", "b/test_b.py"], plan[1],
                          "the serial_only phase changed")
         with _xdist_version("3.2.0"):
             serial = gate.run_tests_plan(["a/test_a.py"], parallel=False)
-        self.assertEqual([base + ["a/test_a.py"]], serial)
+        self.assertEqual([base + ["-m", "not repo_records", "a/test_a.py"]], serial)
+        # US1429: the push's plan leaves the `repo_records` tests out, a commit's selected run
+        # does not name the marker, and the exclusion is in these arguments alone.
+        self.assertIn("not serial_only and not repo_records", plan[0])
+        self.assertNotIn("repo_records", " ".join(" ".join(a) for a in commit), commit)
         # Behaviour, not the flag's spelling: the parallel command, on two workers, over forty
         # tests. xdist's default first hand-out gives each worker five consecutive tests; one at
         # a time it gives two (the floor xdist keeps queued), so test 02 is on the other worker.

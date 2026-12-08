@@ -68,6 +68,58 @@ _owned = None   # (private dir, TMPDIR before, marker before, tempfile.tempdir b
 _git_config_before = None   # the GIT_CONFIG_* variables this session set, as they were
 _home_before = None   # each variable `_move_home` set or unset, as it was
 _red_detail_before = None   # (RED_DETAIL_VAR as it was,) while this session has it unset
+
+
+#: The tests that read this repository's own backlog records (US1429): its stories, bugs, change
+#: requests, epics, RFCs, plans, reviews, reports or `decisions.md`, which change with every
+#: commit the project makes. Each entry is a node id relative to the repository root - a module, a
+#: class or a test - and `mark_repo_records` gives every test it names the `repo_records` marker
+#: at collection. The push's plan leaves the marked tests out and the weekly `skill-unittest` job
+#: runs them (`gate.py run_tests_plan`). The list is kept here, not as a decorator in each module,
+#: so a module is not edited to move its tests; `tools/tests/test_repo_records_marker.py` sweeps
+#: both test trees for a reader left off it and for an entry that names no test.
+REPO_RECORDS = (
+    ".claude/skills/sdlc-studio/scripts/tests/test_delegation_disclosure.py::DelegationDisclosureTests::test_the_evidence_page_names_each_delegated_signature",
+    ".claude/skills/sdlc-studio/scripts/tests/test_epic_index_derivation.py::CanonicalColumnsTests::test_the_canonical_columns_match_the_repositorys_live_index",
+    ".claude/skills/sdlc-studio/scripts/tests/test_epic_index_derivation.py::DepsThreeStatesTests::test_all_three_states_are_present_in_the_LIVE_repository",
+    ".claude/skills/sdlc-studio/scripts/tests/test_evidence_annex_fingerprint.py::FingerprintAnnexTests::test_the_annex_procedure_recomputes_filed_fingerprints_in_isolation",
+    ".claude/skills/sdlc-studio/scripts/tests/test_evidence_annex_report.py::ReportAnnexTests::test_schema_one_is_documented_as_it_stands",
+    ".claude/skills/sdlc-studio/scripts/tests/test_lane_critic.py",
+    ".claude/skills/sdlc-studio/scripts/tests/test_lean_no_testplan_tooling.py::TestPlanToolingGoneTests::test_the_shape_tool_is_gone_and_rulings_are_frozen",
+    ".claude/skills/sdlc-studio/scripts/tests/test_lean_report_known_issue_rulings.py::KnownIssueRulingTests::test_signed_pages_stay_valid",
+    ".claude/skills/sdlc-studio/scripts/tests/test_lean_report_operator_interventions.py::OperatorInterventionTests::test_a_page_signed_before_the_rule_still_checks_valid",
+    ".claude/skills/sdlc-studio/scripts/tests/test_lean_tracked_run_record.py::TrackedRunRecordTests::test_this_repos_signed_reports_check_in_a_clean_clone",
+    ".claude/skills/sdlc-studio/scripts/tests/test_report_cache_read_trend.py::CacheReadTrendTests::test_the_section_holds_at_sign_and_an_older_page_renders",
+    ".claude/skills/sdlc-studio/scripts/tests/test_self_check_hunk_binding.py::HunkBindingTests::test_the_pages_and_the_log_header_describe_the_hunk_binding",
+    ".claude/skills/sdlc-studio/scripts/tests/test_solution_review_report.py::SolutionReviewReportTests::test_the_section_holds_at_sign_and_an_older_page_renders",
+    ".claude/skills/sdlc-studio/scripts/tests/test_verify_ac.py::StagedStampsTests::test_bg0585_ac6_rests_on_a_live_selector",
+    "tools/tests/test_epic_index_derived.py::EpicIndexRepoTests::test_the_sweep_reads_archived_rows_and_not_only_the_live_table",
+    "tools/tests/test_evidence_page_committed.py::CommittedEvidencePageTests::test_the_committed_page_matches_the_reports",
+    "tools/tests/test_lean_release_notes_v64.py::ReleaseNotesTests::test_every_cost_figure_names_its_signed_report",
+    "tools/tests/test_lean_release_notes_v65.py::ReleaseNotesTests::test_every_cost_figure_names_its_signed_report",
+    "tools/tests/test_lean_specs_v64.py::SpecsV64Tests::test_the_tsd_names_the_sweep_marker_and_the_push_noise_gate",
+    "tools/tests/test_lean_specs_v65.py::SpecsV65Tests::test_the_prd_inventory_and_flags_name_65s_features",
+    "tools/tests/test_lean_trd_refresh.py::TrdSignatureRulingTests::test_the_trd_records_the_deferred_signature_ruling_as_an_adr",
+    "tools/tests/test_persona_coherence.py::CardsStateTheRunTests::test_the_shipped_primarys_six_end_goals_stand_with_evidence",
+    "tools/tests/test_persona_coherence.py::CardsStateTheRunTests::test_trevors_card_names_the_one_signature_and_each_primary",
+    "tools/tests/test_persona_coherence.py::TwoPrimaryCastTests::test_the_maintainer_cards_evidence_resolves_and_states_the_boundary",
+    "tools/tests/test_supersession_records.py",
+)
+
+
+def mark_repo_records(items, listed=REPO_RECORDS):
+    """Give each collected test `listed` names the `repo_records` marker."""
+    wanted = set(listed)
+    for item in items:
+        parts = item.nodeid.split("[", 1)[0].split("::")
+        if any("::".join(parts[:n]) in wanted for n in range(1, len(parts) + 1)):
+            item.add_marker(pytest.mark.repo_records)
+
+
+@pytest.hookimpl(tryfirst=True)
+def pytest_collection_modifyitems(config, items):
+    """Mark first, so the `-m` deselection that follows reads the marker."""
+    mark_repo_records(items)
 _refused = None   # the `.gitconfig` the seed found already there; its directory is not removed
 
 #: Each variable the owning session points under the private directory, and where.
