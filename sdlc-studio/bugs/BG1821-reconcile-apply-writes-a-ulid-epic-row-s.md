@@ -1,6 +1,6 @@
 # BG1821: reconcile apply writes a ULID epic row's Deps cell in the normalised key spelling (EP01JQK3G1), not the id the project uses (EP-01JQK3G1)
 
-> **Status:** Open
+> **Status:** Fixed
 > **Severity:** Low
 > **Points:** 1
 > **Affects:** .claude/skills/sdlc-studio/scripts/reconcile.py, .claude/skills/sdlc-studio/scripts/tests/test_epic_index_derivation.py, changelog.d/BG1821.md
@@ -26,8 +26,10 @@ Map each derived dependency key back to the id as written in the epic's own file
 
 - [ ] **AC1** Given a ULID epic index whose row for EP-01JQK3F8 has `--` in its Deps cell and whose epic depends on EP-01JQK3G1, when `reconcile.py apply` runs, then the cell reads `EP-01JQK3G1`, the id as the project spells it. Fails on: 7847d94ed, which writes `EP01JQK3G1`
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_epic_index_derivation.py::UlidEpicDepsSpellingTests::test_ac1_apply_writes_the_ulid_dependency_as_the_project_spells_it
+  - **Verified:** yes (2026-12-08)
 - [ ] **AC2** Given the same row with `EP-01JQK3G1` already in its Deps cell, when `reconcile.py detect` and `apply` run, then they report no drift and no 'cannot corroborate' warning for it, and the same check over a sequential-id index derives its Deps cells exactly as before
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_epic_index_derivation.py::UlidEpicDepsSpellingTests::test_ac2_a_correct_ulid_deps_cell_is_held_and_sequential_ids_are_unchanged
+  - **Verified:** yes (2026-12-08)
 
 ## Revision History
 
