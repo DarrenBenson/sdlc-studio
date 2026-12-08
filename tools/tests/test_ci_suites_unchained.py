@@ -3,7 +3,8 @@ other, and the step's shell stops at the first failing command. A red skill suit
 hid every tools/tests failure: the second suite never ran, so a second defect survived the fix
 of the first.
 
-Each suite now runs in a job of its own. These tests run each suite's step itself, under the
+Each suite now runs in a job of its own (the skill suite's job is a matrix of shards, and a
+separate combine job that waits on them judges the floor and the noise; no suite job waits). These tests run each suite's step itself, under the
 shell GitHub runs an unconfigured step with (`bash -e`), in a fixture where the suite is a stub
 that records it ran and exits with the code the case asks for. A step must fail exactly when its
 own suite does, and no job waits on another, so a red suite stops no other job.
@@ -22,7 +23,7 @@ import yaml
 
 REPO = Path(__file__).resolve().parents[2]
 WORKFLOW = REPO / ".github" / "workflows" / "lint.yml"
-SKILL_SUITE = "tools/run-suite.sh --noise-gate"   # the skill suite, as US1263 wraps it
+SKILL_SUITE = "--shard"   # the skill suite's step runs the push plan over one shard of the matrix
 TOOLS_SUITE = "--run-tests tools/tests/"
 GATE_REL = ".claude/skills/sdlc-studio/scripts/gate.py"
 #: What GitHub runs a `run:` step with on Linux when the step and the job name no shell.
@@ -38,25 +39,32 @@ def _suite_jobs() -> dict[str, list[tuple[dict, dict]]]:
         for step in job.get("steps", []):
             run = str(step.get("run", ""))
             for suite, marker in (("skill", SKILL_SUITE), ("tools", TOOLS_SUITE)):
-                if marker in run:
+                if marker in run and (suite == "tools" or "--run-tests" in run):
                     found[suite].append((job, step))
     return found
 
 
 def _run_step(step: dict, skill_exit: int, tools_exit: int) -> subprocess.CompletedProcess:
-    """Run `step`'s script in a fixture whose two suites are stubs exiting as asked."""
+    """Run `step`'s script in a fixture whose two suites are stubs exiting as asked: one stub
+    gate, which names the suite it was given (tools/tests or the skill tests) and exits with that
+    suite's code. The matrix expression is filled in as GitHub fills it, with shard 1."""
     with tempfile.TemporaryDirectory() as d:
         root = Path(d)
         (root / "tools").mkdir()
-        (root / "tools" / "run-suite.sh").write_text(
-            f"echo SKILL-SUITE-RAN\nexit {skill_exit}\n", encoding="utf-8")
+        (root / "tools" / "test_noise.py").write_text("print('sdlc_green_noise')\n", encoding="utf-8")
         gate = root / GATE_REL
         gate.parent.mkdir(parents=True)
-        gate.write_text(f"import sys\nprint('TOOLS-SUITE-RAN')\nsys.exit({tools_exit})\n",
-                        encoding="utf-8")
+        gate.write_text(
+            "import os, sys\n"
+            "tools = any('tools/tests/' in a for a in sys.argv)\n"
+            "print('TOOLS-SUITE-RAN' if tools else 'SKILL-SUITE-RAN')\n"
+            "sys.exit(int(os.environ['STUB_TOOLS_EXIT' if tools else 'STUB_SKILL_EXIT']))\n",
+            encoding="utf-8")
         script = root / "step.sh"
-        script.write_text(step["run"], encoding="utf-8")
+        script.write_text(step["run"].replace("${{ matrix.shard }}", "1"), encoding="utf-8")
         env = {k: v for k, v in os.environ.items() if not k.startswith(("SDLC_", "SKILL_"))}
+        env.update(STUB_SKILL_EXIT=str(skill_exit), STUB_TOOLS_EXIT=str(tools_exit),
+                   RUNNER_TEMP=str(root / "tmp"), SKILL_SHARDS="6")
         return subprocess.run([*STEP_SHELL, str(script)], cwd=root, env=env,
                               capture_output=True, text=True, timeout=60)
 

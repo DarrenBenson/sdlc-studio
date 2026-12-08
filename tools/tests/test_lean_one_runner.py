@@ -7,7 +7,7 @@ module global shared between importers is shared only under unittest). CI moves 
 runner rather than the push to CI's: the push stays as it is, and one runner is deleted.
 
 US1263 moves the skill tree after it: CI runs it through the same plan, under coverage and held
-to the push's noise gate (`tools/run-suite.sh --noise-gate`), so a test green at the push is
+to the push's noise gate (recorded by each CI shard, judged once by the combine job), so a test green at the push is
 green in CI. `tools/skill-tests.sh` and its unittest path stay for the commit hook's fallback.
 """
 from __future__ import annotations
@@ -328,31 +328,51 @@ class OneRunnerTests(unittest.TestCase):
 SKILL_REL = ".claude/skills/sdlc-studio/scripts"
 SKILL = REPO / SKILL_REL
 SKILL_SUITE_PLAN = "--boundary push --run-tests"
-NOISE_GATE = "tools/run-suite.sh --noise-gate"
+#: The skill suite's shard step, found by its command: the push plan over the skill tests, one shard.
+SHARD_RUN = '--run-tests "$skill"/tests/test_*.py --shard'
+#: The combine job's noise command, which judges every shard's record once.
+JUDGE = "--judge-shards"
 
 
 def _skill_step() -> dict:
-    """The one ci step whose script wraps the skill suite in the noise gate."""
-    found = [s for s in _ci_steps(NOISE_GATE) if NOISE_GATE in str(s.get("run", ""))]
+    """The one ci step that runs a shard of the skill suite under coverage."""
+    found = [s for s in _ci_steps(SHARD_RUN) if SHARD_RUN in str(s.get("run", ""))]
     if len(found) != 1:
-        raise AssertionError(f"expected one ci step running `{NOISE_GATE}`, found {len(found)}")
+        raise AssertionError(f"expected one ci step running `{SHARD_RUN}`, found {len(found)}")
     return found[0]
 
 
 def _skill_script() -> str:
-    """The skill suite's lines of that step, runnable on their own: the `skill=` assignment and
-    the command; the step's own status is the suite's, as the job split left it."""
-    lines = [ln.strip() for ln in str(_skill_step()["run"]).splitlines()
-             if ln.strip().startswith("skill=") or NOISE_GATE in ln]
-    return "\n".join(lines) + "\n"
+    """The shard step's own script, runnable on its own: the matrix expression filled in as GitHub
+    fills it, for a one-shard matrix; the step's status is the shard's."""
+    run = str(_skill_step()["run"]).replace("${{ matrix.shard }}", "1")
+    return "export SKILL_SHARDS=1\n" + run + "\n"
+
+
+def _combine_steps() -> list[dict]:
+    """The steps of the job that `needs` the shard job: the combine, the floor and the noise gate."""
+    jobs = yaml.safe_load(WORKFLOW.read_text(encoding="utf-8"))["jobs"]
+    shard = [n for n, j in jobs.items() if any(SHARD_RUN in str(s.get("run", "")) for s in j.get("steps", []))]
+    found = [j["steps"] for j in jobs.values() if j.get("needs") in shard]
+    if len(shard) != 1 or len(found) != 1:
+        raise AssertionError(f"expected one combine job beside one shard job: {shard}, {len(found)}")
+    return found[0]
+
+
+def _judge_script() -> str:
+    """The combine job's noise command, for the one shard the fixture ran."""
+    steps = [s for s in _combine_steps() if JUDGE in str(s.get("run", ""))]
+    if len(steps) != 1:
+        raise AssertionError(f"expected one combine step running `{JUDGE}`, found {len(steps)}")
+    return "export SKILL_SHARDS=1\n" + str(steps[0]["run"]) + "\n"
 
 
 def _coverage_commands() -> str:
-    """The coverage steps' commands, the combine then the report, run as `python -m coverage`
+    """The combine job's coverage steps, the combine then the report, run as `python -m coverage`
     on this interpreter."""
-    steps = [s for s in _ci_steps(NOISE_GATE) if str(s.get("run", "")).startswith("coverage ")]
+    steps = [s for s in _combine_steps() if str(s.get("run", "")).startswith("coverage ")]
     if [str(s["run"]).split()[1] for s in steps] != ["combine", "report"]:
-        raise AssertionError(f"expected ci steps `coverage combine` then `coverage report`: {steps}")
+        raise AssertionError(f"expected combine steps `coverage combine` then `coverage report`: {steps}")
     # the step's own `COVERAGE_FILE`, with GitHub's `runner.temp` as the shell's `$RUNNER_TEMP`
     data = str(steps[0].get("env", {}).get("COVERAGE_FILE", "")).replace(
         "${{ runner.temp }}", "$RUNNER_TEMP")
@@ -377,6 +397,7 @@ def _skill_project(root: Path, budget: int = 0, coveragerc: bool = True) -> Path
         shutil.copy2(REPO / "tools" / name, root / "tools" / name)
     (root / "tools" / "test-noise-baseline.json").write_text(
         json.dumps({"_total": budget}), encoding="utf-8")
+    (root / "tools" / "test-durations.json").write_text('{"tests": {}}\n', encoding="utf-8")
     if coveragerc:
         shutil.copy2(REPO / ".coveragerc", root / ".coveragerc")
     return tests
@@ -416,7 +437,7 @@ class SkillSuiteOneRunnerTests(unittest.TestCase):
         no job a push or pull request triggers runs the whole skill suite under unittest.
         MUTANT: HEAD, where the step runs `bash tools/skill-tests.sh` (unittest discover)."""
         run = str(_skill_step()["run"])
-        plan = [ln for ln in run.splitlines() if SKILL_SUITE_PLAN in ln and NOISE_GATE in ln]
+        plan = [ln for ln in run.splitlines() if SKILL_SUITE_PLAN in ln and "--shard" in ln]
         self.assertEqual(1, len(plan), f"one command runs the skill suite through the plan:\n{run}")
         self.assertIn('/gate.py" --boundary push --run-tests "$skill"/tests/test_*.py', plan[0])
         self.assertNotIn("tools/tests", plan[0])
@@ -503,8 +524,9 @@ class SkillSuiteOneRunnerTests(unittest.TestCase):
     def test_ci_holds_the_skill_suite_to_the_push_noise_gate(self) -> None:
         """AC4. A passing test printing two diagnostic lines against a budget of one is refused
         naming the module; one line passes. The wrapper is the push's, and the budget is not raised.
-        MUTANT: the step with `tools/run-suite.sh --noise-gate` dropped, so pytest's capture hides it."""
-        run = str(_skill_step()["run"])
+        The shard records what it printed and the combine job's command judges it. MUTANT: the
+        recorder dropped from the shard step, so pytest's capture hides the leak."""
+        run = str(_skill_step()["run"]) + _judge_script()
         for forbidden in ("TEST_NOISE_BUDGET_FILE", "test-noise-baseline"):
             self.assertNotIn(forbidden, run, "the step names its own budget")
 
@@ -519,7 +541,7 @@ class SkillSuiteOneRunnerTests(unittest.TestCase):
                 root = Path(tmp)
                 tests = _skill_project(root, budget=1)
                 (tests / "test_leaky_probe.py").write_text(leaker(lines), encoding="utf-8")
-                results[lines] = self._run(root, _skill_script())
+                results[lines] = self._run(root, _skill_script() + _judge_script())
         over, within = results[2], results[1]
         self.assertNotEqual(0, over.returncode, over.stdout + over.stderr)
         self.assertIn("test_leaky_probe", over.stdout + over.stderr)

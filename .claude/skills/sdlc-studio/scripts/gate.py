@@ -2977,6 +2977,69 @@ def unresolved_node_ids(selectors: list[str], root: str = ".") -> list[str]:
     return [n for n in nodes if refused([n])]
 
 
+#: Where CI's skill-suite shards read the seconds each test took, relative to `--root`: a
+#: committed snapshot of a measured run, because the push gate's own record lives in an ignored
+#: directory a runner never has.
+SHARD_DURATIONS = Path("tools") / "test-durations.json"
+
+
+def parse_shard(text: str) -> tuple[int, int]:
+    """`(k, n)` from a `K/N` shard spec, 1 <= K <= N; ValueError names what is wrong."""
+    try:
+        k, n = (int(part) for part in text.split("/"))
+    except ValueError:
+        raise ValueError(f"--shard takes K/N, two whole numbers such as 2/4, found {text!r}") from None
+    if not 1 <= k <= n:
+        raise ValueError(f"--shard {text}: K must be from 1 to N")
+    return k, n
+
+
+def module_weights(selectors: list[str], tests: dict) -> dict[str, float]:
+    """The recorded seconds each selector (a module, a node id or a directory) holds: the sum of
+    the tests whose node id sits under its path. A selector the record lists nothing under is
+    weighted at the median of those it does, or 1.0 when none is listed, so a new module is
+    placed rather than dropped."""
+    totals: dict[str, float] = {}
+    for sel in selectors:
+        path = sel.split("::", 1)[0].rstrip("/")
+        totals[sel] = sum(secs for node, secs in tests.items()
+                          if isinstance(secs, (int, float))
+                          and (node.split("::", 1)[0] == path
+                               or node.split("::", 1)[0].startswith(path + "/")))
+    listed = sorted(w for w in totals.values() if w > 0)
+    middle = listed[len(listed) // 2] if listed else 1.0
+    return {sel: (w if w > 0 else middle) for sel, w in totals.items()}
+
+
+def shard_selectors(selectors: list[str], k: int, n: int, tests: dict) -> list[str]:
+    """The selectors shard `k` of `n` runs. Each goes whole to one shard, heaviest first onto the
+    lightest shard so far (ties to the lower shard, then by name), so the split follows the
+    recorded seconds and the same inputs always give the same split. Every selector is in exactly
+    one shard; the order the caller gave is kept within a shard."""
+    weights = module_weights(selectors, tests)
+    load = [0.0] * n
+    owner: dict[str, int] = {}
+    for sel in sorted(set(selectors), key=lambda s: (-weights[s], s)):
+        lightest = min(range(n), key=lambda i: (load[i], i))
+        owner[sel] = lightest
+        load[lightest] += weights[sel]
+    return [s for s in selectors if owner[s] == k - 1]
+
+
+def read_shard_durations(root: str, name: str | None) -> dict:
+    """`{node id: seconds}` from the committed record, or ValueError naming why it cannot be read."""
+    path = Path(name) if name else Path(root) / SHARD_DURATIONS
+    if not path.is_absolute() and name:
+        path = Path(root) / path
+    try:
+        tests = json.loads(path.read_text(encoding="utf-8")).get("tests")
+    except (OSError, ValueError, AttributeError) as exc:
+        raise ValueError(f"cannot read the durations record {path}: {exc}") from None
+    if not isinstance(tests, dict):
+        raise ValueError(f"the durations record {path} holds no `tests` object")
+    return tests
+
+
 def cmd_run_tests(args: argparse.Namespace) -> int:
     """Run the selected test modules; exit non-zero when any test fails.
 
@@ -3011,6 +3074,19 @@ def cmd_run_tests(args: argparse.Namespace) -> int:
         print("unit-tests: pytest is not installed, so the selection cannot run here",
               file=sys.stderr)
         return 2
+    if getattr(args, "shard", None):
+        try:
+            k, n = parse_shard(args.shard)
+            tests = read_shard_durations(args.root, getattr(args, "durations", None))
+        except ValueError as exc:
+            print(f"unit-tests: refused - {exc}", file=sys.stderr)
+            return 2
+        args.run_tests = shard_selectors(list(args.run_tests), k, n, tests)
+        if not args.run_tests:
+            print(f"unit-tests: refused - shard {args.shard} holds no module, so it would run "
+                  f"nothing", file=sys.stderr)
+            return 2
+        print(f"unit-tests: shard {k} of {n}: {len(args.run_tests)} module(s) by recorded seconds")
     unresolved = unresolved_node_ids(args.run_tests, args.root)
     if unresolved:
         print(f"unit-tests: refused - {len(unresolved)} of {len(args.run_tests)} selector(s) "
@@ -3604,6 +3680,13 @@ def build_parser() -> argparse.ArgumentParser:
                         "left to the push unless --boundary is given), and exit non-zero on any "
                         "failure. The commit hook runs its selection through this; CI runs "
                         "tools/tests through it with --boundary push")
+    p.add_argument("--shard", metavar="K/N",
+                   help="--run-tests: run shard K of N only. Each selected module goes whole to "
+                        "one shard, placed by the seconds `--durations` records; the N shards "
+                        "between them run every module once")
+    p.add_argument("--durations", metavar="FILE",
+                   help="--shard: the recorded seconds, {\"tests\": {node id: seconds}} "
+                        "(default tools/test-durations.json under --root)")
     p.add_argument("--suite-decision", dest="suite_decision", action="store_true",
                    help="Answer whether the unit suites must run, and over which modules: a "
                         "changed test module itself, those named for a changed code file, those "

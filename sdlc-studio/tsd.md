@@ -189,7 +189,7 @@ overstating coverage.
 | --- | --- |
 | Coverage Target | 80% statement, the blocking CI floor (`coverage report --fail-under=80`) [HIGH] |
 | Framework | Python `unittest` (stdlib) |
-| Execution | Both suites run under pytest through the push's plan, `gate.py --boundary push --run-tests`, in CI as at the push: the shipped scripts' tests (under coverage, wrapped by `tools/run-suite.sh --noise-gate`) and `tools/tests`; `python3 -m unittest discover -s .claude/skills/sdlc-studio/scripts/tests` (through `tools/skill-tests.sh`) is the commit hook's fallback and the weekly `skill-unittest` job's runner; `npm test` runs both suites |
+| Execution | Both suites run under pytest through the push's plan, `gate.py --boundary push --run-tests`, in CI as at the push: the shipped scripts' tests (under coverage, as six shards of `--shard K/N`, one combine job judging the coverage floor and the noise budget over all of them) and `tools/tests`; `python3 -m unittest discover -s .claude/skills/sdlc-studio/scripts/tests` (through `tools/skill-tests.sh`) is the commit hook's fallback and the weekly `skill-unittest` job's runner; `npm test` runs both suites |
 | Suite size | MINUTES rather than seconds for both suites. Run the discover command for the live count and `tools/gate_timing.py estimate` for the live duration rather than trusting a pinned number: both drift every sprint, and the cost is why the hook skips the suites for a commit that cannot reach them |
 | Location | `.claude/skills/sdlc-studio/scripts/tests/` for the shipped scripts and `tools/tests/` for the repo-only checkers, each holding per-script and per-unit lean modules (see Test Organisation) |
 
@@ -203,7 +203,8 @@ reader, human and agent, to skim past `ERROR`, which is the exact reflex that le
 real one through.
 
 The `test-noise` leg **runs in CI**, held in the one run of the skill suite through the push's own plan,
-`gate.py --boundary push --run-tests`, wrapped by `tools/run-suite.sh --noise-gate`, in
+`gate.py --boundary push --run-tests`, in six `--shard K/N` shards whose records the `skill-combine` job judges once
+with `tools/test_noise.py --judge-shards`, in
 `.github/workflows/lint.yml` (`npm run test:skill` runs `tools/skill-tests.sh`, whose unittest
 path the commit hook's fallback and the weekly `skill-unittest` job keep, which runs it with its noise ratchet). The push gate holds it the same way: the pre-push hook runs the boundary gate inside
 `tools/run-suite.sh --noise-gate`, which judges what each test printed while the full-suite
@@ -515,10 +516,10 @@ route by which `--skip retro` once silently voided the retro gate:
 ## Coverage Measurement
 
 Statement coverage for the script tier IS collected in CI and gated. In the `skill-suite` job of
-`.github/workflows/lint.yml`, the suite step runs the skill suite once under `coverage run`,
+`.github/workflows/lint.yml`, each of six shards runs its share of the skill suite once under `coverage run`,
 through the push's own pytest plan (`.coveragerc` carries the measurement into its worker
-processes), and the
-`Coverage gate (runtime scripts, >= 80%)` step reads the data it wrote (the step before it combines the per-process files) and fails the build
+processes), and uploads its data files; the `skill-combine` job combines every shard's files and its
+`Coverage gate (runtime scripts, >= 80%)` step reads the combined data once and fails the build
 below an **80% floor**:
 
 ```bash
@@ -702,7 +703,8 @@ Each job, read from `.github/workflows/`, with what it runs and the triggers it 
 
 | Job | Workflow | Runs on | What it runs |
 | --- | --- | --- | --- |
-| `skill-suite` | `lint.yml` | a push to main, a pull request to main, the weekly schedule and a manual dispatch | The skill suite once under coverage, with the green-run noise gate, then the coverage floor and the bandit scan, on Python 3.12; runs beside `tools-tests` and `lint`, and no job waits on another |
+| `skill-suite` | `lint.yml` | a push to main, a pull request to main, the weekly schedule and a manual dispatch | The skill suite as a matrix of six shards (`gate.py --shard K/N`, whole modules placed by the seconds `tools/test-durations.json` records), each under coverage on Python 3.12, uploading its coverage data, its noise record and its per-test seconds; runs beside `tools-tests` and `lint`, and no suite job waits on another |
+| `skill-combine` | `lint.yml` | a push to main, a pull request to main, the weekly schedule and a manual dispatch | Waits on `skill-suite` and runs after a red shard: fails unless every shard succeeded, combines their coverage data and judges the 80% floor once, judges the green-run noise budget once over every shard's record (refusing a missing one), then the bandit scan |
 | `tools-tests` | `lint.yml` | a push to main, a pull request to main, the weekly schedule and a manual dispatch | `tools/tests` once through the push's plan, on Python 3.12, with `tools/tests/test_lean_python_floor.py` also run under 3.10, the declared floor |
 | `lint` | `lint.yml` | a push to main, a pull request to main, the weekly schedule and a manual dispatch | The lint chain (markdown, style, links) and the portable artefact gate |
 | `windows-smoke` | `lint.yml` | a push to main, a pull request to main, the weekly schedule and a manual dispatch | `install.ps1`: the target listing and dry run, a real local install with its stale-copy sweep, `-NoSweep`, and the verified install path |

@@ -60,7 +60,7 @@ _SPEC = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]*(\[[A-Za-z0-9,._-]+\])?\s*([<>=!
 
 
 #: The commands that identify a job running a suite; the job's name is not what is read.
-SUITE_COMMANDS = ("tools/run-suite.sh --noise-gate", "--run-tests tools/tests/")
+SUITE_COMMANDS = ('--run-tests "$skill"/tests/test_*.py --shard', "--run-tests tools/tests/")
 
 
 def _suite_jobs(workflow: dict) -> list[str]:
@@ -92,7 +92,7 @@ def _floor(spec: str) -> tuple[int, ...] | None:
 def _commands(text: str) -> list[list[str]]:
     """A run block's commands, split on newlines, `;`, `&&`, `||` and `|`, comments cut."""
     out: list[list[str]] = []
-    for line in text.splitlines():
+    for line in text.replace("\\\n", " ").splitlines():   # a continuation line is one command
         lexer = shlex.shlex(line, posix=True, punctuation_chars=";&|")
         lexer.whitespace_split = True
         lexer.commenters = "#"

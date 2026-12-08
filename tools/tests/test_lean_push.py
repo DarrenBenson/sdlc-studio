@@ -134,26 +134,56 @@ def _core_lanes() -> set[str]:
 
 
 def _ci_commands() -> list[str]:
-    """Every live shell command in the job that runs the skill suite, found by its command (the
-    noise-gate wrapper), continuation lines joined, comments dropped."""
-    jobs = [j for j in yaml.safe_load(WORKFLOW.read_text(encoding="utf-8"))["jobs"].values()
-            if any("run-suite.sh --noise-gate" in str(s.get("run", "")) for s in j.get("steps", []))]
-    assert len(jobs) == 1, f"expected one job running the skill suite, found {len(jobs)}"
-    (job,) = jobs
+    """Every live shell command of the skill suite's CI run, found by its command (the push plan
+    given a `--shard`): the shard job's, then those of the jobs that `needs` it, where the coverage
+    floor is judged once over every shard. Continuation lines joined, comments dropped."""
+    jobs = yaml.safe_load(WORKFLOW.read_text(encoding="utf-8"))["jobs"]
+    shard = [n for n, j in jobs.items()
+             if any("--run-tests" in str(s.get("run", "")) and "--shard" in str(s.get("run", ""))
+                    for s in j.get("steps", []))]
+    assert len(shard) == 1, f"expected one job running the skill suite, found {len(shard)}"
+    follow = [n for n, j in jobs.items() if shard[0] in ([j.get("needs")] if isinstance(j.get("needs"), str)
+                                                       else j.get("needs", []))]
     out = []
-    for step in job.get("steps", []):
-        if step.get("if") in (False, "false", "${{ false }}"):
-            continue
-        for line in str(step.get("run", "")).replace("\\\n", " ").splitlines():
-            code = " ".join(shlex.split(line, comments=True))
-            if code:
-                out.append(code)
+    for name in [shard[0], *follow]:
+        for step in jobs[name].get("steps", []):
+            if step.get("if") in (False, "false", "${{ false }}"):
+                continue
+            for line in str(step.get("run", "")).replace("\\\n", " ").splitlines():
+                code = " ".join(shlex.split(line, comments=True))
+                if code:
+                    out.append(code)
     return out
 
 
 #: A command that runs the skill suite, in any of the spellings the workflow has used.
 _SKILL_SUITE = re.compile(
-    r"tools/skill-tests\.sh|scripts/tests|npm (?:run )?test\b|test:skill|pytest|run-suite\.sh")
+    r"tools/skill-tests\.sh|scripts/tests|npm (?:run )?test\b|test:skill|pytest|run-suite\.sh|--run-tests")
+
+
+#: A command that runs the skill suite itself, in any form: its tests directory, the unittest
+#: runner, `npm test` (both suites) or a `$skill/tests` path the shard step builds.
+_SKILL_RUN = re.compile(
+    r"scripts/tests|\$skill\S*/tests|tools/skill-tests\.sh|npm (?:run )?test(?::skill)?\b|"
+    r"unittest discover")
+
+
+def _skill_runs_in_push_jobs() -> list[tuple[str, str]]:
+    """(job, command) for every live command, in every job a push triggers, that runs the skill
+    suite. A job confined to the weekly schedule is the unittest lane's and is left out; the
+    shard job counts once however many shards its matrix expands to, since each runs the one line."""
+    jobs = yaml.safe_load(WORKFLOW.read_text(encoding="utf-8"))["jobs"]
+    found = []
+    for name, job in jobs.items():
+        if "schedule" in str(job.get("if", "")):
+            continue
+        for step in job.get("steps", []):
+            for line in str(step.get("run", "")).replace("\\\n", " ").splitlines():
+                code = " ".join(shlex.split(line, comments=True))
+                if (code and _SKILL_RUN.search(code) and "pip install" not in code
+                        and "--pytest-plugin" not in code and "bandit" not in code):
+                    found.append((name, code))
+    return found
 
 
 class PushBoundaryTests(unittest.TestCase):
@@ -256,9 +286,12 @@ class PushBoundaryTests(unittest.TestCase):
         measured; (3) drop the `coverage report --fail-under` threshold, or lower it to 10;
         (4) make `tools/skill-tests.sh` ignore SKILL_TESTS_COVERAGE; (5) add a second run as
         `python -m pytest` or `bash tools/run-suite.sh`."""
+        every = _skill_runs_in_push_jobs()
+        self.assertEqual(1, len(every), f"the skill suite runs {len(every)} times across the workflow: {every}")
         cmds = _ci_commands()
-        # an install line names `pytest` as a package, not as a run
-        suite = [c for c in cmds if _SKILL_SUITE.search(c) and "pip install" not in c]
+        # an install line names `pytest` as a package, and the plugin write a `--pytest-plugin`: neither is a run
+        suite = [c for c in cmds if _SKILL_SUITE.search(c) and "pip install" not in c
+             and "--pytest-plugin" not in c]
         self.assertEqual(1, len(suite), f"the skill job runs the skill suite {len(suite)} times: {suite}")
         words = shlex.split(suite[0])
         self.assertIn("coverage", words, f"the one suite run is not under coverage: {suite[0]}")

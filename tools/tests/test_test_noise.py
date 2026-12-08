@@ -411,5 +411,87 @@ class OneNoiseGateTests(unittest.TestCase):
         self.assertEqual(0, r.returncode, "the push did not follow test_noise.py's detector:\n" + r.stdout)
 
 
+class ShardedNoiseGateTests(unittest.TestCase):
+    """The sharded run's noise gate: each shard records, one combine judges."""
+
+    TESTS = Path(".claude") / "skills" / "sdlc-studio" / "scripts" / "tests"
+
+    def _tree(self, tmp: Path, budget: dict) -> Path:
+        import json
+        root = tmp / "proj"
+        (root / self.TESTS).mkdir(parents=True)
+        (root / "tools").mkdir()
+        for mod in ("test_a", "test_b"):
+            (root / self.TESTS / f"{mod}.py").write_text(
+                "def test_one():\n    print('warning: fixture leak')\n    print('warning: another')\n",
+                encoding="utf-8")
+        (root / "tools" / "test-noise-baseline.json").write_text(json.dumps(budget), encoding="utf-8")
+        return root
+
+    def _record(self, root: Path, record_dir: Path, module: str) -> None:
+        """One shard: pytest over its module with the capture plugin armed, nothing judged."""
+        import subprocess
+        record_dir.mkdir(parents=True)
+        plugin = tn.write_pytest_plugin(record_dir)
+        env = {**os.environ, "SDLC_GREEN_NOISE_LOG": str(record_dir / "printed.jsonl"),
+               "PYTEST_PLUGINS": tn.PYTEST_PLUGIN_NAME, "PYTHONPATH": str(record_dir)}
+        self.assertTrue(Path(plugin).exists())
+        r = subprocess.run([sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider",
+                            str(self.TESTS / f"{module}.py")], cwd=root, env=env,
+                           capture_output=True, text=True, timeout=120, check=False)
+        self.assertEqual(0, r.returncode, r.stdout + r.stderr)
+
+    def test_the_combine_judges_every_shard_once_and_refuses_a_missing_one(self) -> None:
+        """AC4. MUTANTS: (1) judge each shard alone against `_total` (the union of 4 lines over a
+        total of 3 passes); (2) judge fewer records than shards as a selection; (3) judge the union
+        against the sum of module entries, not `_total`; (4) read a missing shard's record as
+        silence."""
+        import json
+        import subprocess
+        import tempfile
+        with tempfile.TemporaryDirectory() as d:
+            tmp = Path(d)
+            root = self._tree(tmp, {"_total": 3, "test_a": 9, "test_b": 9})
+            records = tmp / "records"
+            self._record(root, records / "noise-shard-1", "test_a")
+            self._record(root, records / "noise-shard-2", "test_b")
+            # each shard alone is under the total; together they are over it
+            for one in ("noise-shard-1", "noise-shard-2"):
+                rc, out = tn.judge_shard_logs(records / one, 1, root)
+                self.assertEqual(0, rc, out)
+            rc, out = tn.judge_shard_logs(records, 2, root)
+            self.assertEqual(1, rc, out)
+            self.assertIn("full run", out)
+            self.assertIn("test_a", out)
+            self.assertIn("test_b", out)
+            self.assertIn("recorded full-run total of 3", out)
+            # through the command the combine job runs
+            cmd = [sys.executable, str(SCRIPT), "--judge-shards", str(records), "--shards", "2",
+                   "--root", str(root)]
+            red = subprocess.run(cmd, capture_output=True, text=True, check=False)
+            self.assertEqual(1, red.returncode, red.stdout + red.stderr)
+            # positive control: the same records within a budget that covers the union
+            (root / "tools" / "test-noise-baseline.json").write_text(json.dumps({"_total": 4}), encoding="utf-8")
+            green = subprocess.run(cmd, capture_output=True, text=True, check=False)
+            self.assertEqual(0, green.returncode, green.stdout + green.stderr)
+            self.assertIn("PASS", green.stdout)
+            # a shard's record missing: refused as unjudgeable, naming the count, never judged
+            missing = [sys.executable, str(SCRIPT), "--judge-shards", str(records / "noise-shard-1"),
+                       "--shards", "2", "--root", str(root)]
+            lost = subprocess.run(missing, capture_output=True, text=True, check=False)
+            self.assertEqual(1, lost.returncode, lost.stdout + lost.stderr)
+            self.assertIn("1 shard record(s)", lost.stdout)
+            self.assertIn("2 shard(s)", lost.stdout)
+            self.assertNotIn("PASS", lost.stdout)
+            # the budget file is not changed here: a raised entry is still refused
+            fx = _BudgetFixture({}, {"_total": 3})
+            try:
+                fx.budget.write_text(json.dumps({"_total": 4}), encoding="utf-8")
+                self.assertEqual(["_total raised 3 -> 4: the budget may only fall - capture the leak instead"],
+                                 tn.budget_check(fx.budget))
+            finally:
+                fx.cleanup()
+
+
 if __name__ == "__main__":
     unittest.main()

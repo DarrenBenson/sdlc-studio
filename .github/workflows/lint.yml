@@ -18,12 +18,24 @@ on:
 permissions:
   contents: read
 
+env:
+  # The one shard count: the skill-suite matrix below lists this many shards, and the combine job
+  # is told the same number, so a shard whose record never arrived cannot read as silence.
+  SKILL_SHARDS: 6
+
 jobs:
-  # The skill suite under coverage with the noise gate, the coverage floor and bandit. One of three
-  # jobs that run side by side: none waits on another, so a red job stops no other and each
-  # reports its own status.
+  # The skill suite as a matrix of SKILL_SHARDS shards, each recording its coverage data and what its
+  # passing tests printed. `skill-combine` below judges both once over every shard. With tools-tests
+  # and lint these jobs run side by side: no suite job waits on another, so a red job stops no
+  # other and each reports its own status; only the combine job waits, on the shards.
   skill-suite:
     runs-on: ubuntu-latest
+    strategy:
+      # A red shard must not cancel the others: the combine job judges every shard's data, and a
+      # cancelled one would read as a missing record.
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4, 5, 6]
     steps:
       - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7
         with:
@@ -75,60 +87,117 @@ jobs:
         # rather than the pinned interpreter above. That python3 must import yaml too.
         run: /usr/bin/python3 -c 'import yaml' || sudo apt-get install -y --no-install-recommends python3-yaml
 
-      - name: Run the skill suite under coverage, with the green-run noise gate
-        # The push's own plan, the command the pre-push full-suite lane runs, `gate.py --boundary
-        # push --run-tests` (pytest, parallel, `serial_only` after, `boundary_only` included), so a
-        # push the gate passed is not red here for a runner difference (BG0770, US0977, BG1489).
-        # tools/skill-tests.sh and its `unittest discover` stay for the commit hook's fallback and
-        # the weekly lane (US1425). The run is wrapped by `tools/run-suite.sh --noise-gate`, the
-        # push hook's own wrapper (US1264), which judges what its passing tests printed once against
-        # tools/test-noise-baseline.json: pytest captures a passing test's output and drops it, so
-        # without the wrapper a leak passes. It also runs under `coverage run`, so the coverage gate
-        # below reads this run rather than paying for a second one; `.coveragerc`'s
-        # `patch = subprocess` carries the measurement into the gate's pytest and its xdist
-        # workers, and the coverage gate below combines their data files.
-        # This job runs the skill suite and nothing else, so its status is the suite's own: the
-        # other two jobs run beside it and no job waits on it (BG0968's class, held by the job
-        # boundary).
-        # US1422: `sysmon` is coverage's sys.monitoring core, set on this step alone because the
-        # default interpreter is 3.12 here; a workflow-wide setting would warn `no-sysmon` and fall
-        # back on every coverage run under the 3.10 floor interpreter.
-        # BG1832: `--data-file` puts the data file, and so every parallel `.coverage.*` one, in
-        # the runner's temp directory, outside the checked-out tree. Beside the sources they sat
-        # in the tree, where tests that copy or list the real tree (a fixture's copytree, a
-        # `git status` before and after) met files that appear and vanish as processes exit. It is
-        # a flag and not a `COVERAGE_FILE` variable because the variable would reach every
-        # `coverage` the suite's own fixtures start and override the data file they write into
-        # their rcfile; the flag is carried to the patched subprocesses by coverage itself.
+      - name: Run this shard of the skill suite under coverage, recording what it prints
+        # The push's own plan, `gate.py --boundary push --run-tests` (pytest, parallel, `serial_only`
+        # after, `boundary_only` included), over this shard's modules only: `--shard K/N` places each
+        # module whole by the seconds tools/test-durations.json records, so the shards between them run
+        # every module once. tools/skill-tests.sh and its `unittest discover` stay for the commit
+        # hook's fallback and the weekly lane.
+        # The noise gate's pytest plugin is armed here and nothing is judged: the shard writes the
+        # record of what its passing tests printed, and `skill-combine` judges every shard's record
+        # once against tools/test-noise-baseline.json, since a shard alone sees only part of `_total`.
+        # The run is under `coverage run`, and `.coveragerc`'s `patch = subprocess` carries the
+        # measurement into the gate's pytest and its xdist workers; the combine job joins their data.
+        # `sysmon` is coverage's sys.monitoring core, set on this step alone because the default
+        # interpreter is 3.12 here; a workflow-wide setting would warn `no-sysmon` and fall back on
+        # every coverage run under the 3.10 floor interpreter.
+        # `--data-file` puts the data file, and so every parallel `.coverage.*` one, in the runner's
+        # temp directory, outside the checked-out tree, where tests that copy or list the real tree
+        # would meet files that appear and vanish as processes exit. It is a flag and not a
+        # `COVERAGE_FILE` variable because the variable would reach every `coverage` the suite's own
+        # fixtures start and override the data file they write into their rcfile.
         env:
           COVERAGE_CORE: sysmon
         run: |
           skill=.claude/skills/sdlc-studio/scripts
-          SDLC_STUDIO_BOUNDARY_SUITE=1 bash tools/run-suite.sh --noise-gate python3 -m coverage run --data-file="$RUNNER_TEMP/coverage/.coverage" --source="$skill" "$skill/gate.py" --boundary push --run-tests "$skill"/tests/test_*.py
+          noise="$RUNNER_TEMP/noise"
+          mkdir -p "$noise"
+          plugin="$(python3 tools/test_noise.py --pytest-plugin "$noise")"
+          SDLC_GREEN_NOISE_LOG="$noise/printed.jsonl" PYTEST_PLUGINS="$plugin" PYTHONPATH="$noise" \
+          SDLC_STUDIO_BOUNDARY_SUITE=1 python3 -m coverage run --data-file="$RUNNER_TEMP/coverage/.coverage" --source="$skill" "$skill/gate.py" --boundary push --run-tests "$skill"/tests/test_*.py --shard "${{ matrix.shard }}/$SKILL_SHARDS" --durations tools/test-durations.json
 
-      - name: Keep the suites' per-test seconds
-        # US1426: the run above writes `sdlc-studio/.local/suite-durations.json`, and `if: always()`
-        # keeps it from a red run too, read
-        # with `gh run download`.
+      - name: Keep this shard's per-test seconds
+        # The run above writes `sdlc-studio/.local/suite-durations.json`, and `if: always()` keeps it
+        # from a red run too, read with `gh run download`.
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
-          name: suite-durations-skill
+          name: suite-durations-skill-${{ matrix.shard }}
           path: sdlc-studio/.local/suite-durations.json
           if-no-files-found: warn
 
-      - name: Combine the coverage data files (one per process)
-        # `.coveragerc` patches subprocesses, so the suite step left one data file per process
-        # (the gate's pytest and each xdist worker); `coverage report` reads them joined.
+      - name: Keep this shard's coverage data
+        # One data file per process (the gate's pytest and each xdist worker) is dotted, and
+        # `upload-artifact` drops dotfiles unless told to keep hidden files.
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: coverage-shard-${{ matrix.shard }}
+          path: ${{ runner.temp }}/coverage
+          include-hidden-files: true
+          if-no-files-found: error
+
+      - name: Keep this shard's noise record
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: noise-shard-${{ matrix.shard }}
+          path: ${{ runner.temp }}/noise/printed.jsonl
+          if-no-files-found: error
+
+  # Judges the whole skill suite once over every shard: the coverage floor on the combined data and
+  # the noise budget on the union of what the shards printed. It runs whatever the shards did and
+  # fails unless every one succeeded, so a skipped or cancelled shard cannot leave the run green.
+  skill-combine:
+    runs-on: ubuntu-latest
+    needs: skill-suite
+    if: always()
+    steps:
+      - name: Every shard succeeded
+        if: needs.skill-suite.result != 'success'
+        run: |
+          echo "the skill-suite shards ended ${{ needs.skill-suite.result }}, not success" >&2
+          exit 1
+
+      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7
+        with:
+          fetch-depth: 0
+
+      - name: Set up Python
+        uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: '3.12'
+
+      - name: Install Python deps
+        run: python -m pip install --quiet -r requirements-dev.txt
+
+      - name: Fetch every shard's coverage data
+        uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
+        with:
+          pattern: coverage-shard-*
+          path: ${{ runner.temp }}/coverage
+          merge-multiple: true
+
+      - name: Fetch every shard's noise record
+        uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
+        with:
+          pattern: noise-shard-*
+          path: ${{ runner.temp }}/noise
+
+      - name: Combine the coverage data files (one per process, every shard)
         run: coverage combine
         env:
           COVERAGE_FILE: ${{ runner.temp }}/coverage/.coverage
 
       - name: Coverage gate (runtime scripts, >= 80%)
-        # Reads the data the suite step above wrote; the suite is not run again here.
+        # The floor is judged here once over every shard; no shard reports it.
         run: coverage report --omit='*/tests/*' --fail-under=80
         env:
           COVERAGE_FILE: ${{ runner.temp }}/coverage/.coverage
+
+      - name: Green-run noise gate over every shard
+        # One full run's verdict against `_total`, and a refusal when fewer records than shards arrived.
+        run: python3 tools/test_noise.py --judge-shards "$RUNNER_TEMP/noise" --shards "$SKILL_SHARDS" --root .
 
       - name: Python security scan (bandit)
         run: |

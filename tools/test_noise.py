@@ -306,6 +306,28 @@ def judge_pytest_log(log, root, budget_rel: str = "tools/test-noise-baseline.jso
     return 1, "\n".join(out)
 
 
+def judge_shard_logs(directory, shards: int, root, budget_rel: str = "tools/test-noise-baseline.json") -> tuple[int, str]:
+    """Judge the records of a sharded run as one: `(exit code, report)`.
+
+    Each shard's capture plugin wrote a `printed.jsonl` under `directory` (one per shard, in a
+    folder of its own or beside the others) and judged nothing. The records are read together, so
+    shards whose runs between them were given every skill test module are a full run held to
+    `_total` alone: the verdict an unsharded run of the same tests gets, and a union over `_total`
+    is refused though each shard alone is under it. Fewer records than `shards` is refused as
+    unjudgeable, never judged as a selection: a missing shard's tests would read as silence."""
+    from pathlib import Path as _P
+    import tempfile
+    logs = sorted(_P(directory).rglob("printed.jsonl")) if _P(directory).is_dir() else []
+    if shards < 1 or len(logs) < shards:
+        return 1, (f"  [FAIL] green-run noise gate - {len(logs)} shard record(s) under {directory} for "
+                   f"{shards} shard(s), so the run cannot be judged whole and the missing shard's tests "
+                   f"must not read as silence")
+    with tempfile.TemporaryDirectory() as tmp:
+        joined = _P(tmp) / "printed.jsonl"
+        joined.write_text("".join(f.read_text(encoding="utf-8") for f in logs), encoding="utf-8")
+        return judge_pytest_log(joined, root, budget_rel)
+
+
 def budget_check(path) -> list[str]:
     """Shrink-only, against the committed version: an entry may only fall or vanish, `_total`
     may only fall, and a NEW entry may only be zero. Returns the refusals (empty means ok).
@@ -371,12 +393,21 @@ def main(argv: list[str] | None = None) -> int:
                         "print its module name; reads no run")
     p.add_argument("--judge-pytest", default=None, metavar="LOG",
                    help="judge the record the capture plugin wrote to LOG, for the project at --root")
-    p.add_argument("--root", default=".", help="the project --judge-pytest judges")
+    p.add_argument("--judge-shards", default=None, metavar="DIR",
+                   help="judge the records of a sharded run under DIR (each shard's printed.jsonl) "
+                        "as one full run; needs --shards")
+    p.add_argument("--shards", type=int, default=0,
+                   help="--judge-shards: how many shard records the run must have")
+    p.add_argument("--root", default=".", help="the project --judge-pytest and --judge-shards judge")
     args = p.parse_args(argv)
     if args.pytest_plugin:
         write_pytest_plugin(args.pytest_plugin)
         print(PYTEST_PLUGIN_NAME)
         return 0
+    if args.judge_shards:
+        rc, report = judge_shard_logs(args.judge_shards, args.shards, args.root)
+        print(report)
+        return rc
     if args.judge_pytest:
         rc, report = judge_pytest_log(args.judge_pytest, args.root)
         print(report)

@@ -1,10 +1,12 @@
-"""The `ci` job's checks run in three jobs side by side, so one red check no longer hides the
-others and the push's wall time is the slowest job rather than the sum.
+"""The `ci` job's checks run in jobs side by side, so one red check no longer hides the
+others and the push's wall time is the slowest job rather than the sum. The skill suite is a
+matrix of shards, and one combine job that waits on them judges the coverage floor and bandit.
 
 Each check CI makes is found by its command, never by a job's name, so a rename or a move of a
 step between jobs is judged on what runs where. The three jobs are: the skill suite with its
-coverage floor and bandit, tools/tests, and lint with the portable gate. None carries an `if:`
-or a `needs:`, and each check appears exactly once across the jobs a push triggers.
+coverage floor and bandit, tools/tests, and lint with the portable gate. The suite jobs carry no
+`if:` or `needs:`; only the combine job `needs` the shards, and each check appears exactly once
+across the jobs a push triggers.
 
 MUTANTS: a check dropped; a check run in two jobs; the single `ci` job put back; a job that
 `needs` another; a job guarded by `if:`; both suites in one job; the 3.10 interpreter set up
@@ -27,7 +29,10 @@ WORKFLOW = REPO / ".github" / "workflows" / "lint.yml"
 #: Each check by the command that makes it, as a regex over a step's script.
 CHECKS = {
     "lint": r"npm run lint\b(?!:)",
-    "skill suite": r"run-suite\.sh --noise-gate .*coverage run",
+    "skill suite": r"coverage run .*gate\.py\"? --boundary push --run-tests .*--shard",
+    # Any form that runs the skill suite, so a second run added to any job is counted:
+    "skill suite in any form": (r"scripts/tests|\$skill\S*/tests|skill-tests\.sh|npm (?:run )?test\b|"
+                                r"unittest discover"),
     "coverage floor": r"coverage report .*--fail-under=80",
     "bandit": r"\bbandit -r ",
     "tools/tests": r"gate\.py --boundary push --run-tests tools/tests/",
@@ -46,8 +51,10 @@ def _workflow() -> dict:
 
 
 def push_jobs(workflow: dict) -> dict[str, dict]:
-    """The jobs a push to main triggers: those with no `if:` that confines them to a schedule."""
-    return {name: job for name, job in workflow["jobs"].items() if "if" not in job}
+    """The jobs a push to main triggers: those with no `if:` that confines them to a schedule (the
+    combine job's `if: always()` keeps it running after a red shard, and is no such guard)."""
+    return {name: job for name, job in workflow["jobs"].items()
+            if "schedule" not in str(job.get("if", ""))}
 
 
 def ci_jobs(workflow: dict) -> dict[str, dict]:
@@ -144,21 +151,31 @@ class CiJobSplitTests(unittest.TestCase):
         self.workflow = _workflow()
 
     def test_each_ci_check_runs_once_in_one_of_three_parallel_jobs(self) -> None:
+        """Each check CI makes runs once, in one of three jobs that run side by side: the skill
+        suite (a matrix of shards), tools/tests and lint, none waiting on another. The one job
+        beside them is the combine job, which waits on the skill shards alone and holds the
+        coverage floor and bandit, so each check still runs exactly once across the jobs."""
         jobs = ci_jobs(self.workflow)
-        self.assertEqual(3, len(jobs), f"a push runs three jobs beside windows-smoke: {sorted(jobs)}")
+        self.assertEqual(4, len(jobs), f"a push runs four jobs beside windows-smoke: {sorted(jobs)}")
         self.assertNotIn("ci", self.workflow["jobs"], "the single ci job is replaced")
-        for name, job in jobs.items():
-            self.assertNotIn("needs", job, f"{name} waits on another job")
-            self.assertNotIn("if", job, f"{name} is guarded")
-            self.assertNotIn("continue-on-error", job, f"{name} swallows its status")
         counts = check_counts(self.workflow)
-        for check, where in counts.items():
-            self.assertEqual(1, len(where), f"{check} runs {len(where)} times, in {where}")
         skill, tools, lint = (counts["skill suite"][0], counts["tools/tests"][0],
                               counts["lint"][0])
-        self.assertEqual(3, len({skill, tools, lint}), "the three groups share a job")
-        self.assertEqual({skill}, {counts["coverage floor"][0], counts["bandit"][0]},
-                         "the coverage floor and bandit sit with the skill suite")
+        combine = counts["coverage floor"][0]
+        self.assertEqual(4, len({skill, tools, lint, combine}), "two groups share a job")
+        for name, job in jobs.items():
+            self.assertNotIn("continue-on-error", job, f"{name} swallows its status")
+            if name == combine:
+                self.assertEqual(skill, job["needs"],
+                                 "the combine job waits on the skill shards and on nothing else")
+                self.assertEqual("always()", job["if"], "the combine job runs after a red shard")
+            else:
+                self.assertNotIn("needs", job, f"{name} waits on another job")
+                self.assertNotIn("if", job, f"{name} is guarded")
+        for check, where in counts.items():
+            self.assertEqual(1, len(where), f"{check} runs {len(where)} times, in {where}")
+        self.assertEqual(combine, counts["bandit"][0],
+                         "the coverage floor and bandit sit together, after the shards")
         self.assertEqual(lint, counts["portable gate"][0], "the portable gate sits with lint")
         # The job that runs the floor module sets up 3.10 before its 3.12 default, and no other
         # push job sets up 3.10.
@@ -219,7 +236,8 @@ class CiJobSplitTests(unittest.TestCase):
         self.assertEqual(["a", "b"], check_counts(doubled)["lint"])
         self.assertEqual([], check_counts({"jobs": {"a": {"steps": [{"run": "echo hi"}]}}})["lint"])
         self.assertEqual([], check_counts({"jobs": {"a": {"steps": [{"run": "# npm run lint"}]}}})["lint"])
-        self.assertEqual({"a"}, set(ci_jobs({"jobs": {"a": {}, "windows-smoke": {}, "c": {"if": "x"}}})))
+        self.assertEqual({"a", "d"}, set(ci_jobs({"jobs": {"a": {}, "windows-smoke": {}, "c": {"if": "github.event_name == 'schedule'"},
+                                          "d": {"if": "always()"}}})))
 
 
 if __name__ == "__main__":
