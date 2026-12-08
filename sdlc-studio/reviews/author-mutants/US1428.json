@@ -1,6 +1,6 @@
 {
   "unit": "US1428",
-  "digest": "ee6deb7afda5a524 at 890fbe9177ff",
+  "digest": "6fdc10e43121374f at 9f7e4cfa2c89",
   "report": "sdlc-studio/.local/lane/landed/agent-af47cfa32a7471ccb/US1428-mutation-edits.json",
   "mutants": [
     {
@@ -27,6 +27,24 @@
       "old": "and finished)",
       "new": "and True)",
       "test": ".claude/skills/sdlc-studio/scripts/tests/test_lean_retired_surface.py::RetiredSurfaceTests::test_no_stamp_names_a_deleted_test",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "T4 the walk judges only the listed modules",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_lean_retired_surface.py",
+      "old": "return sorted(named | present)",
+      "new": "return sorted(named)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lean_retired_surface.py::RetiredSurfaceTests::test_no_stamp_names_a_deleted_test",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "T5 a retirement stamp need not carry its date",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_lean_retired_surface.py",
+      "old": "manual \\(\\d{{4}}-\\d{{2}}-\\d{{2}}\\) - ",
+      "new": "manual.* ",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lean_retired_surface.py::RetiredSurfaceTests::test_a_seeded_stamp_on_a_deleted_node_is_reported_and_a_live_one_is_not",
       "result": "killed",
       "answer": ""
     }

@@ -1,0 +1,34 @@
+{
+  "unit": "BG1821",
+  "digest": "2116fb5a6c91dcb8 at e597c512b571",
+  "report": "sdlc-studio/.local/lane/landed/agent-a150b134252b1eea1/BG1821-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "skip the spelling pass",
+      "file": ".claude/skills/sdlc-studio/scripts/reconcile.py",
+      "old": "    deps = derived.get(\"Deps\")\n    if not deps or deps == sdlc_md.DEPS_DECLARED_NONE:\n        return derived",
+      "new": "    return derived\n    deps = derived.get(\"Deps\")\n    if not deps or deps == sdlc_md.DEPS_DECLARED_NONE:\n        return derived",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_epic_index_derivation.py::UlidEpicDepsSpellingTests::test_ac1_apply_writes_the_ulid_dependency_as_the_project_spells_it",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "drop the written-spelling lookup",
+      "file": ".claude/skills/sdlc-studio/scripts/reconcile.py",
+      "old": "written.get(k.strip(), k.strip()) for k",
+      "new": "k.strip() for k",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_epic_index_derivation.py::UlidEpicDepsSpellingTests::test_ac2_a_correct_ulid_deps_cell_is_held_and_sequential_ids_are_unchanged",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "key the written spellings by the raw id instead of its norm key",
+      "file": ".claude/skills/sdlc-studio/scripts/reconcile.py",
+      "old": "        written.setdefault(sdlc_md.norm_id(m), m)",
+      "new": "        written.setdefault(m, m)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_epic_index_derivation.py::UlidEpicDepsSpellingTests::test_ac1_apply_writes_the_ulid_dependency_as_the_project_spells_it",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

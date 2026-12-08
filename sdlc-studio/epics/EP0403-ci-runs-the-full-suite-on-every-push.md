@@ -20,7 +20,7 @@ Decomposed from CR0773. Delivers the work CR0773 requested.
 - [x] [US1425: A weekly scheduled CI job runs the skill suite under unittest discover, so the runner-split class stays checked off the per-push path](../stories/US1425-a-weekly-scheduled-ci-job-runs-the-skill.md)
 - [x] [US1426: The push gate's full-suite lane and CI record per-test durations, so a shard split or a speed cut reads measured cost](../stories/US1426-the-push-gate-s-full-suite-lane-and.md)
 - [x] [US1427: Prune the exact duplicate tests, the double run by import, the deleted-module guards and a stale assertion, each mutation-checked](../stories/US1427-prune-the-exact-duplicate-tests-the-double-run.md)
-- [ ] [US1428: The repeated whole-repo scans in the retired-feature test modules run once, beside the pre-commit lanes that already enforce them](../stories/US1428-the-repeated-whole-repo-scans-in-the-retired.md)
+- [x] [US1428: The repeated whole-repo scans in the retired-feature test modules run once, beside the pre-commit lanes that already enforce them](../stories/US1428-the-repeated-whole-repo-scans-in-the-retired.md)
 - [ ] [US1429: Tests of this repository's own backlog records carry a marker, run in the weekly job and stay out of the per-push plan](../stories/US1429-tests-of-this-repository-s-own-backlog-records.md)
 - [x] [US1430: A check of a pure function calls it directly instead of running a whole close or sprint, in the slowest modules by measured duration](../stories/US1430-a-check-of-a-pure-function-calls-it.md)
 - [x] [US1431: Tests that need a committed git repository copy one shared pre-built fixture instead of running git init and commits each time](../stories/US1431-tests-that-need-a-committed-git-repository-copy.md)

@@ -1,6 +1,6 @@
 # US1428: The repeated whole-repo scans in the retired-feature test modules run once, beside the pre-commit lanes that already enforce them
 
-> **Status:** Draft
+> **Status:** Done
 > **Risk-class:** elevated
 > **Delivers:** CR0773
 > **Created:** 2026-12-06
@@ -65,6 +65,7 @@ reached the page; and the dev-repo half of `test_lean_no_repair_ledger.py::Repai
 - **When** a new `test_lean_retired_surface.py` runs the check once (in process, through `docgen.main`) beside one table of every retired verb the nine name, each absent from `reference-scripts-surface.md`, with each module's present-verb control kept as a row, and the nine drop their own `docgen.py` call while keeping their page reads
 - **Then** none of the nine modules invokes `docgen.py`, the one check reports 0 drift, and a retired verb put back on the page fails the table. Fails on: the same whole-tree regeneration run nine times per suite, or a retired verb the page lists again
 - **Verify:** shell ! grep -l '"docgen\.py"' .claude/skills/sdlc-studio/scripts/tests/test_lean_no_*.py .claude/skills/sdlc-studio/scripts/tests/test_lean_one_verdict_ledger.py .claude/skills/sdlc-studio/scripts/tests/test_lean_mutation_ledger_retired.py .claude/skills/sdlc-studio/scripts/tests/test_lean_sign_seals_once.py && python3 -m pytest -q -p no:cacheprovider .claude/skills/sdlc-studio/scripts/tests/test_lean_retired_surface.py::RetiredSurfaceTests::test_the_surface_page_has_no_drift_and_lists_no_retired_verb
+- **Verified:** yes (2026-12-08)
 
 ### AC2: The shipped scripts are read once for every retired module, key and helper
 
@@ -72,6 +73,7 @@ reached the page; and the dev-repo half of `test_lean_no_repair_ledger.py::Repai
 - **When** `test_lean_retired_surface.py` reads and parses each shipped script once and checks one table of retired names, each with the match the original sweep used (an import or a deferred load by name for `repair_plan` and `plan_review`; a string read for each retired config key, ledger path and helper), and the nine tests drop their sweep while keeping their other assertions
 - **Then** no table row is found in any shipped script, a fixture script that imports `repair_plan` or reads a retired key is reported by path (the positive control, so the table can fail), and none of the 17 modules calls `rglob("*.py")` over `scripts/`. Fails on: a retired module, key or helper read again by a shipped script, or the same tree read nine times per suite
 - **Verify:** shell ! grep -lE 'rglob\("\*\.py"\)' .claude/skills/sdlc-studio/scripts/tests/test_lean_no_*.py .claude/skills/sdlc-studio/scripts/tests/test_lean_one_verdict_ledger.py .claude/skills/sdlc-studio/scripts/tests/test_lean_brief_optional.py .claude/skills/sdlc-studio/scripts/tests/test_lean_coverage_opt_in.py && python3 -m pytest -q -p no:cacheprovider .claude/skills/sdlc-studio/scripts/tests/test_lean_retired_surface.py::RetiredSurfaceTests::test_no_shipped_script_reaches_a_retired_name
+- **Verified:** yes (2026-12-08)
 
 ### AC3: The backlog's stamps are checked once, by AST and without git history
 
@@ -79,6 +81,7 @@ reached the page; and the dev-repo half of `test_lean_no_repair_ledger.py::Repai
 - **When** `test_lean_retired_surface.py` walks the backlog once and checks every `Verified: yes` pytest selector that names one of the test modules those sixteen check today (node ids and `-k` selectors, read by AST with `verify_ac`'s selector reader), skipping outside the dev repository as they do, and the sixteen drop their walk while keeping their module-specific checks (deleted classes absent, their own criteria in the D0259 retired form)
 - **Then** no stamped selector reaches only a node that no longer exists; a seeded `Verified: yes` criterion naming a deleted class, and one naming a deleted method through `-k`, are each reported in a fixture backlog while a live one is not (the controls the sixteen carry today, kept); and none of the sixteen modules globs the backlog's markdown. Fails on: a stamp left on a deleted test, or the backlog walked sixteen times per suite
 - **Verify:** shell ! grep -lE 'r?glob\("\*\.md"\)' .claude/skills/sdlc-studio/scripts/tests/test_lean_no_*.py .claude/skills/sdlc-studio/scripts/tests/test_lean_one_verdict_ledger.py .claude/skills/sdlc-studio/scripts/tests/test_lean_mutation_ledger_retired.py .claude/skills/sdlc-studio/scripts/tests/test_lean_sign_seals_once.py .claude/skills/sdlc-studio/scripts/tests/test_lean_brief_optional.py .claude/skills/sdlc-studio/scripts/tests/test_lean_coverage_opt_in.py && python3 -m pytest -q -p no:cacheprovider .claude/skills/sdlc-studio/scripts/tests/test_lean_retired_surface.py::RetiredSurfaceTests::test_no_stamp_names_a_deleted_test
+- **Verified:** yes (2026-12-08)
 
 ### AC4: Nothing a moved scan caught is lost, and the commit states the counts
 
@@ -86,6 +89,7 @@ reached the page; and the dev-repo half of `test_lean_no_repair_ledger.py::Repai
 - **When** each mutant is applied with `mutation.py run --edits` (or, for a repository-state mutant, applied to a scratch copy of the tree) before and after the move
 - **Then** each is killed after the move by `test_lean_retired_surface.py` or by the module's kept assertions, the verdicts are recorded in the hand-in's mutants file, every node a `Verify:` line names still exists and passes, the commit states the collected test count of the 18 modules before and after (unchanged but for the new module's tests) and the summed duration before and after from US1426's durations if landed, and `tools/test-noise-baseline.json` is unchanged. Fails on: a consolidation that quietly stops catching what one copy caught, or a speed claim with no measured before and after
 - **Verify:** shell git diff --quiet HEAD -- tools/test-noise-baseline.json && python3 -m pytest -q -p no:cacheprovider .claude/skills/sdlc-studio/scripts/tests/test_lean_retired_surface.py
+- **Verified:** yes (2026-12-08)
 
 ## Revision History
 

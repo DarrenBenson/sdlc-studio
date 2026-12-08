@@ -1,0 +1,34 @@
+{
+  "unit": "BG1823",
+  "digest": "18d239cafd7cf15c at 55d74a41d9a1",
+  "report": "sdlc-studio/.local/lane/landed/agent-a472550f44fcd5d2f/BG1823-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "v3 branch dropped",
+      "file": ".claude/skills/sdlc-studio/scripts/reconcile.py",
+      "old": "if sdlc_md.is_v3_id(disp):",
+      "new": "if False:",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_reconcile.py::MissingRowUlidDisplayIdTests::test_ulid_missing_row_keeps_the_dash_for_every_type",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "v3 shows dashless norm",
+      "file": ".claude/skills/sdlc-studio/scripts/reconcile.py",
+      "old": "shown = disp  # a ULID",
+      "new": "shown = norm  # a ULID",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_reconcile.py::MissingRowUlidDisplayIdTests::test_ulid_missing_row_keeps_the_dash_for_every_type",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "sequential cell replaced",
+      "file": ".claude/skills/sdlc-studio/scripts/reconcile.py",
+      "old": "shown = _display_id(type_, norm) if dashed else norm",
+      "new": "shown = \"X\"",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_reconcile.py::MissingRowUlidDisplayIdTests::test_sequential_missing_row_cells_are_unchanged",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

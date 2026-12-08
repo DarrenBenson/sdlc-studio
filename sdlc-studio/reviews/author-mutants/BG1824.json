@@ -1,0 +1,52 @@
+{
+  "unit": "BG1824",
+  "digest": "c91bd8af2a5b3602 at 70f89662234a",
+  "report": "sdlc-studio/.local/lane/landed/agent-a4513a4bfbeb5f828/BG1824-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "drop spec alias",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/sdlc_md.py",
+      "old": "\"sprint\", \"spec\"):",
+      "new": "\"sprint\"):",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sdlc_md.py::RowAndHeaderTests::test_row_from_header_spec_column_holds_the_title",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "epic cell not set",
+      "file": ".claude/skills/sdlc-studio/scripts/reconcile.py",
+      "old": "cells_from_file[\"epic\"] = em.group(0)",
+      "new": "pass",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_reconcile.py::MissingRowCellsTests::test_missing_test_spec_row_carries_title_and_epic",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "epic whole field not id",
+      "file": ".claude/skills/sdlc-studio/scripts/reconcile.py",
+      "old": "cells_from_file[\"epic\"] = em.group(0)",
+      "new": "cells_from_file[\"epic\"] = str(fv.get(\"epic\"))",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_reconcile.py::MissingRowCellsTests::test_missing_test_spec_row_carries_title_and_epic",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "fields not handed to row",
+      "file": ".claude/skills/sdlc-studio/scripts/reconcile.py",
+      "old": "fstatus, cells_from_file)",
+      "new": "fstatus, {})",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_reconcile.py::MissingRowCellsTests::test_missing_test_spec_row_carries_title_and_epic",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "spec alias dropped via apply",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/sdlc_md.py",
+      "old": "\"sprint\", \"spec\"):",
+      "new": "\"sprint\"):",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_reconcile.py::MissingRowCellsTests::test_missing_test_spec_row_carries_title_and_epic",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}
