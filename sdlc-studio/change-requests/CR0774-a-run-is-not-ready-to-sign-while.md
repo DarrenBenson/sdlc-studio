@@ -1,6 +1,6 @@
 # CR-0774: A run is not ready to sign while compulsory checklist items are outstanding or expired: the verdict comes first, the page reads DRAFT, and sprint sign refuses without a waiver
 
-> **Status:** In Progress
+> **Status:** Complete
 > **Decomposed-into:** EP0404
 > **Priority:** P1
 > **Type:** Improvement
