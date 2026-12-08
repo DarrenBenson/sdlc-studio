@@ -5553,5 +5553,55 @@ class ReadinessVerdictTests(ChecklistBase):
         self.assertIn("waive it on the record", shown)
 
 
+class UlidUnitDisplayIdTests(ReportOfRecordBase):
+    """A schema v3 unit's id is printed as its file spells it, never as its comparison key."""
+
+    def _pages(self, ids: list[str]) -> tuple[dict, str, str]:
+        for sub in ("sdlc-studio/.local", "sdlc-studio/reviews"):
+            (self.root / sub).mkdir(parents=True, exist_ok=True)
+        for uid in ids:
+            _unit_file(self.root, uid, 3, status="Done" if uid.startswith("US") else "Fixed")
+        _fixture_retro(self.root, units=ids)
+        snap = {u: {"planned_points": 3, "forecast_minutes": 10, "forecast_tokens": 1000}
+                for u in ids}
+        state = {"schema": 1, "run_id": FIX_RUN, "started_at": "2026-09-15T05:00:00Z",
+                 "ended_at": "2026-09-15T13:00:00Z", "outcome": "goal-reached", "batch": ids,
+                 "goal": FIX_GOAL, "sprint_goal": FIX_GOAL, "plan_snapshot": {"units": snap}}
+        (self.root / "sdlc-studio" / ".local" / "run-state.json").write_text(
+            json.dumps(state), encoding="utf-8")
+        rep = sr.build_report(self.root, FIX_RETRO)
+        return rep, sr.render_markdown(rep), sr.render_html(rep)
+
+    def test_unit_rows_show_the_id_as_the_file_spells_it(self) -> None:
+        """MUTANT: print the comparison key in the Delivered row instead of the file's id."""
+        ids = ["US-01M9830C", "BG-01M9830D"]
+        rep, md, html = self._pages(ids)
+        for key in ("estimates", "delivered"):
+            sec = next(s for s in rep["sections"] if s["key"] == key)
+            shown = [r["unit_id"]["value"] for r in sec.get("unit_rows") or sec["rows"]]
+            self.assertEqual(shown, ids, f"{key} rows")
+        for page in (md, html):
+            for uid in ids:
+                self.assertIn(uid, page)
+                self.assertNotIn(uid.replace("-", ""), page)
+
+    def test_a_sequential_run_reads_as_it_did(self) -> None:
+        """MUTANT: always insert a dash after the prefix."""
+        ids = ["US0101", "BG0201"]
+        rep, md, html = self._pages(ids)
+        sec = next(s for s in rep["sections"] if s["key"] == "delivered")
+        self.assertEqual([r["unit_id"]["value"] for r in sec["rows"]], ids)
+        for page in (md, html):
+            self.assertNotIn("US-0101", page)
+            self.assertNotIn("BG-0201", page)
+
+
+    def test_the_replay_reads_filed_points_by_the_comparison_key(self) -> None:
+        """MUTANT: key the filed points by the printed id, so a dashed id never matches."""
+        page = {"sections": [{"key": "delivered", "rows": [
+            {"unit_id": {"value": "US-01M9830C"}, "unit_points": {"value": 3}}]}]}
+        self.assertEqual(sr._page_readings(page)["points"], {"US01M9830C": 3})
+
+
 if __name__ == "__main__":
     unittest.main()

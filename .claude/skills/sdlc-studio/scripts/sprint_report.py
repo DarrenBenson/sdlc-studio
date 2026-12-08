@@ -2983,7 +2983,7 @@ def _page_readings(page: dict | None) -> dict:
             # Keyed by the comparison key: a page prints an id in its file's spelling, and a
             # page signed before that printed the key itself; both must replay.
             findings.setdefault(sdlc_md.norm_id(str(val(row, "issue_id") or "")), row)
-    return {"points": {val(r, "unit_id"): val(r, "unit_points")
+    return {"points": {sdlc_md.norm_id(str(val(r, "unit_id") or "")): val(r, "unit_points")
                        for r in rows.get("delivered", []) if "unit_points" in r},
             "findings": findings,
             "waivers": {val(r, "waiver_id"): r for r in rows.get("waivers", [])},
@@ -3849,7 +3849,8 @@ def _unit_ledger(root: Path, state: dict, state_rel: str, filed_points: dict | N
         run_rows = (_run_rows(uid, by_unit.get(uid, []), frozen, state, later.get(uid), window)
                     if ledger_found else None)
         out.append({
-            "id": uid, "rel": _rel(root, path) if path else state_rel,
+            "id": uid, "shown": sdlc_md.display_id(root, uid),
+            "rel": _rel(root, path) if path else state_rel,
             "planned": uid in planned, "added": uid not in planned and uid in added,
             "dropped": dropped, "discharged": discharged,
             "reason": (change.get("reason") or "").strip(),
@@ -4500,7 +4501,7 @@ def _estimates_section(state: dict, state_rel: str, ledger: list[dict], run_toke
         if u["spanned"]:
             return "not recorded on its In Progress span"
         return (f"no In Progress span and no agent total tagged to it - record one with "
-                f"`retro.py accuracy --delegated-tokens N --delegated-unit {u['id']} "
+                f"`retro.py accuracy --delegated-tokens N --delegated-unit {u['shown']} "
                 f"--delegated-minutes M`")
 
     def split(u):
@@ -4509,7 +4510,7 @@ def _estimates_section(state: dict, state_rel: str, ledger: list[dict], run_toke
         ap = u.get("apportioned") or 0
         return ("" if not ap else ", split by points" if ap == u["agents"] else
                 f", {ap} of {u['agents']} agent totals split by points")
-    unit_rows = [{"unit_id": fig("unit_id", u["id"], u["rel"]),
+    unit_rows = [{"unit_id": fig("unit_id", u["shown"], u["rel"]),
                   "eu_forecast_minutes": cell("eu_forecast_minutes", u["forecast_minutes"],
                                               "not in the plan"),
                   "eu_minutes": cell("eu_minutes", u["minutes"], why(u),
@@ -4526,7 +4527,7 @@ def _estimates_section(state: dict, state_rel: str, ledger: list[dict], run_toke
                   **({"eu_priced": cell(
                       "eu_priced", u["priced"],
                       f"no agent returned for it was priced from its own transcript - "
-                      f"price one with `sprint.py lane return --units {u['id']} --agent A`",
+                      f"price one with `sprint.py lane return --units {u['shown']} --agent A`",
                       "priced" + split(u))} if priced_unit_rule else {}),
                   **({"eu_usd": _unit_usd(u, usd)} if usd is not None else {})}
                  for u in ledger if not u["dropped"] and (u["in_plan"] or u["measured"])]
@@ -4545,7 +4546,7 @@ def _delivered_section(root: Path, state_rel: str, ledger: list[dict]) -> dict:
     snapped = any(u["in_plan"] for u in ledger)
 
     def at_plan_size(key: str, units: list[dict]) -> dict:
-        missing = [u["id"] for u in units if not _num(u["planned_points"])]
+        missing = [u["shown"] for u in units if not _num(u["planned_points"])]
         if not units:
             return fig(key, 0, state_rel)
         if not snapped:
@@ -4567,7 +4568,7 @@ def _delivered_section(root: Path, state_rel: str, ledger: list[dict]) -> dict:
         figures[pkey] = at_plan_size(pkey, units)
     figures["added_units"] = fig("added_units", len(added), state_rel)
     delivered = [u for u in ledger if u["delivered"]]
-    unsized = [u["id"] for u in delivered if not _num(u["points"])]
+    unsized = [u["shown"] for u in delivered if not _num(u["points"])]
     figures["points_delivered"] = (
         unmeasured("points_delivered", state_rel, "no unit was delivered") if not delivered else
         unmeasured("points_delivered", state_rel, f"{len(unsized)} delivered unit(s) carry no "
@@ -4583,7 +4584,7 @@ def _delivered_section(root: Path, state_rel: str, ledger: list[dict]) -> dict:
                    f"added - {why}; {done}" if u["added"] else
                    f"carried - {why}" if u["carried"] else done)
         rows.append({
-            "unit_id": fig("unit_id", u["id"], u["rel"]),
+            "unit_id": fig("unit_id", u["shown"], u["rel"]),
             "unit_planned_points": (fig("unit_planned_points", u["planned_points"], state_rel)
                                     if _num(u["planned_points"]) else
                                     unmeasured("unit_planned_points", state_rel,
