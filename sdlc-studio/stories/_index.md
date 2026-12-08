@@ -7,12 +7,12 @@
 | Status | Count |
 | --- | --- |
 | Proposed | 0 |
-| Draft | 182 |
+| Draft | 180 |
 | Ready | 0 |
 | Planned | 0 |
 | In Progress | 0 |
 | Review | 0 |
-| Done | 1041 |
+| Done | 1043 |
 | Won't Implement | 115 |
 | Deferred | 0 |
 | Superseded | 97 |
@@ -211,13 +211,13 @@
 | [US1421](US1421-docs-harnesses-md-says-why-the-source-lives.md) | docs/harnesses.md says why the source lives under .claude/skills/, how each harness installs it, and that nothing requires Claude Code or a Claude model | Draft | EP0402 | 2026-12-06 | 2026-12-06 |
 | [US1422](US1422-the-ci-coverage-run-uses-coverage-s-sysmon.md) | The CI coverage run uses coverage's sysmon core on Python 3.12 and later, and the 3.10 floor job prints no coverage warning | Done | EP0403 | 2026-12-06 | 2026-12-06 |
 | [US1423](US1423-the-ci-job-splits-into-parallel-jobs-for.md) | The ci job splits into parallel jobs for the skill suite with coverage and bandit, tools/tests, and lint with the portable gate and the 3.10 floor, each failing on its own status | Done | EP0403 | 2026-12-06 | 2026-12-06 |
-| [US1424](US1424-the-skill-suite-runs-as-a-sharded-matrix.md) | The skill suite runs as a sharded matrix in CI, and one combine job judges the noise gate and the coverage floor over every shard | Draft | EP0403 | 2026-12-06 | 2026-12-06 |
+| [US1424](US1424-the-skill-suite-runs-as-a-sharded-matrix.md) | The skill suite runs as a sharded matrix in CI, and one combine job judges the noise gate and the coverage floor over every shard | Done | EP0403 | 2026-12-06 | 2026-12-06 |
 | [US1425](US1425-a-weekly-scheduled-ci-job-runs-the-skill.md) | A weekly scheduled CI job runs the skill suite under unittest discover, so the runner-split class stays checked off the per-push path | Done | EP0403 | 2026-12-06 | 2026-12-06 |
 | [US1426](US1426-the-push-gate-s-full-suite-lane-and.md) | The push gate's full-suite lane and CI record per-test durations, so a shard split or a speed cut reads measured cost | Done | EP0403 | 2026-12-06 | 2026-12-06 |
 | [US1427](US1427-prune-the-exact-duplicate-tests-the-double-run.md) | Prune the exact duplicate tests, the double run by import, the deleted-module guards and a stale assertion, each mutation-checked | Draft | EP0403 | 2026-12-06 | 2026-12-06 |
 | [US1428](US1428-the-repeated-whole-repo-scans-in-the-retired.md) | The repeated whole-repo scans in the retired-feature test modules run once, beside the pre-commit lanes that already enforce them | Draft | EP0403 | 2026-12-06 | 2026-12-06 |
 | [US1429](US1429-tests-of-this-repository-s-own-backlog-records.md) | Tests of this repository's own backlog records carry a marker, run in the weekly job and stay out of the per-push plan | Draft | EP0403 | 2026-12-06 | 2026-12-06 |
-| [US1430](US1430-a-check-of-a-pure-function-calls-it.md) | A check of a pure function calls it directly instead of running a whole close or sprint, in the slowest modules by measured duration | Draft | EP0403 | 2026-12-06 | 2026-12-06 |
+| [US1430](US1430-a-check-of-a-pure-function-calls-it.md) | A check of a pure function calls it directly instead of running a whole close or sprint, in the slowest modules by measured duration | Done | EP0403 | 2026-12-06 | 2026-12-06 |
 | [US1431](US1431-tests-that-need-a-committed-git-repository-copy.md) | Tests that need a committed git repository copy one shared pre-built fixture instead of running git init and commits each time | Draft | EP0403 | 2026-12-06 | 2026-12-06 |
 | [US1432](US1432-config-get-parses-each-config-file-once-per.md) | config.get parses each config file once per content, so a close or sprint run reads its settings without re-parsing YAML on every key | Done | EP0403 | 2026-12-07 | 2026-12-07 |
 | [US1433](US1433-the-sprint-report-leads-with-one-readiness-verdict.md) | The sprint report leads with one readiness verdict, and its HTML page reads DRAFT while the run is not ready to sign | Draft | EP0404 | 2026-12-07 | 2026-12-07 |

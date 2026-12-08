@@ -1,0 +1,133 @@
+{
+  "unit": "US1424",
+  "digest": "d3bd4eac01804b8f at a967fae1069c",
+  "report": "sdlc-studio/.local/lane/landed/agent-a4873118e9053b347/US1424-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "split by name order",
+      "file": ".claude/skills/sdlc-studio/scripts/gate.py",
+      "old": "key=lambda s: (-weights[s], s))",
+      "new": "key=lambda s: (s,))",
+      "test": "tools/tests/test_ci_shards.py::ShardSplitTests::test_the_split_balances_shards_by_measured_duration",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "always the first shard",
+      "file": ".claude/skills/sdlc-studio/scripts/gate.py",
+      "old": "lightest = min(range(n), key=lambda i: (load[i], i))",
+      "new": "lightest = 0",
+      "test": "tools/tests/test_ci_shards.py::ShardSplitTests::test_the_split_balances_shards_by_measured_duration",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "module in two shards",
+      "file": ".claude/skills/sdlc-studio/scripts/gate.py",
+      "old": "if owner[s] == k - 1]",
+      "new": "if owner[s] <= k - 1]",
+      "test": "tools/tests/test_ci_shards.py::ShardSplitTests::test_every_test_runs_in_exactly_one_shard",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "unlisted module dropped",
+      "file": ".claude/skills/sdlc-studio/scripts/gate.py",
+      "old": "return {sel: (w if w > 0 else middle) for sel, w in totals.items()}",
+      "new": "return {sel: w for sel, w in totals.items() if w > 0}",
+      "test": "tools/tests/test_ci_shards.py::ShardSplitTests::test_every_test_runs_in_exactly_one_shard",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "hidden files dropped from the upload",
+      "file": ".github/workflows/lint.yml",
+      "old": "          include-hidden-files: true\n",
+      "new": "",
+      "test": "tools/tests/test_ci_shards.py::ShardCombineTests::test_one_combine_job_judges_coverage_over_every_shard",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "combine job not run after a red shard",
+      "file": ".github/workflows/lint.yml",
+      "old": "    needs: skill-suite\n    if: always()\n",
+      "new": "    needs: skill-suite\n",
+      "test": "tools/tests/test_ci_shards.py::ShardCombineTests::test_one_combine_job_judges_coverage_over_every_shard",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "combine job waits on another job",
+      "file": ".github/workflows/lint.yml",
+      "old": "    needs: skill-suite\n",
+      "new": "    needs: tools-tests\n",
+      "test": "tools/tests/test_ci_shards.py::ShardCombineTests::test_one_combine_job_judges_coverage_over_every_shard",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a red shard cancels the others",
+      "file": ".github/workflows/lint.yml",
+      "old": "      fail-fast: false\n",
+      "new": "      fail-fast: true\n",
+      "test": "tools/tests/test_ci_shards.py::ShardCombineTests::test_one_combine_job_judges_coverage_over_every_shard",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "shard count differs from the matrix",
+      "file": ".github/workflows/lint.yml",
+      "old": "  SKILL_SHARDS: 6",
+      "new": "  SKILL_SHARDS: 5",
+      "test": "tools/tests/test_ci_shards.py::ShardCombineTests::test_one_combine_job_judges_coverage_over_every_shard",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "fewer records than shards judged",
+      "file": "tools/test_noise.py",
+      "old": "if shards < 1 or len(logs) < shards:",
+      "new": "if shards < 1 or len(logs) < 1:",
+      "test": "tools/tests/test_test_noise.py::ShardedNoiseGateTests::test_the_combine_judges_every_shard_once_and_refuses_a_missing_one",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "only the first shard's record judged",
+      "file": "tools/test_noise.py",
+      "old": "f.read_text(encoding=\"utf-8\") for f in logs)",
+      "new": "f.read_text(encoding=\"utf-8\") for f in logs[:1])",
+      "test": "tools/tests/test_test_noise.py::ShardedNoiseGateTests::test_the_combine_judges_every_shard_once_and_refuses_a_missing_one",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "shard records read from one directory only",
+      "file": "tools/test_noise.py",
+      "old": "sorted(_P(directory).rglob(\"printed.jsonl\"))",
+      "new": "sorted(_P(directory).glob(\"printed.jsonl\"))",
+      "test": "tools/tests/test_test_noise.py::ShardedNoiseGateTests::test_the_combine_judges_every_shard_once_and_refuses_a_missing_one",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a second skill suite run in the lint job (push guard)",
+      "file": ".github/workflows/lint.yml",
+      "old": "      - name: Lint (markdown, style, links)\n",
+      "new": "      - name: A second skill suite run\n        run: python3 -m pytest -q .claude/skills/sdlc-studio/scripts/tests\n\n      - name: Lint (markdown, style, links)\n",
+      "test": "tools/tests/test_lean_push.py::PushBoundaryTests::test_ci_runs_the_suite_once",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a second skill suite run in the lint job (job split guard)",
+      "file": ".github/workflows/lint.yml",
+      "old": "      - name: Lint (markdown, style, links)\n",
+      "new": "      - name: A second skill suite run\n        run: python3 -m pytest -q .claude/skills/sdlc-studio/scripts/tests\n\n      - name: Lint (markdown, style, links)\n",
+      "test": "tools/tests/test_ci_job_split.py::CiJobSplitTests::test_each_ci_check_runs_once_in_one_of_three_parallel_jobs",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}
