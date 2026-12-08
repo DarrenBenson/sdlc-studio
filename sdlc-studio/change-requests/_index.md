@@ -6,7 +6,7 @@
 
 | Status | Count |
 | --- | --- |
-| Proposed | 4 |
+| Proposed | 7 |
 | Approved | 0 |
 | In Progress | 67 |
 | Complete | 580 |
@@ -14,7 +14,7 @@
 | Deferred | 16 |
 | Superseded | 76 |
 | Blocked | 0 |
-| **Total** | **780** |
+| **Total** | **783** |
 
 ## All Changes
 
@@ -116,6 +116,9 @@
 | [CR-0778](CR0778-price-a-copilot-run-s-delegated-agents-per.md) | Price a Copilot run's delegated agents per unit and per role from the session's agentId-tagged usage records | Proposed | P2 | Improvement | 2026-12-07 | -- |
 | [CR-0779](CR0779-the-report-s-readiness-verdict-counts-a-goal.md) | The report's readiness verdict counts a goal panel left unanswered beside the author's goal verdict | In Progress | P2 | Improvement | 2026-12-07 | EP0405 |
 | [CR-0780](CR0780-the-operator-signs-a-run-with-one-skill.md) | The operator signs a run with one skill command, /sdlc-studio sprint sign "<name>", instead of typing the script path and flags | In Progress | Medium | Feature | 2026-12-08 | EP0406 |
+| [CR-0781](CR0781-status-prints-the-finished-dashboard-so-an-agent.md) | status prints the finished dashboard, so an agent relays it instead of laying it out from JSON | Proposed | High | Feature | 2026-12-08 | -- |
+| [CR-0782](CR0782-one-re-runnable-start-of-work-command-prints.md) | One re-runnable start-of-work command prints the session digest the agent-instructions start steps ask for | Proposed | Medium | Feature | 2026-12-08 | -- |
+| [CR-0783](CR0783-the-router-states-its-help-file-gate-on.md) | The router states its help-file gate on one line at the top, and status flags agent instructions left with template placeholders | Proposed | Medium | Feature | 2026-12-08 | -- |
 
 ## Archived Releases
 
