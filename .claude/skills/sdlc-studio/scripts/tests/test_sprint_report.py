@@ -5706,26 +5706,27 @@ class GoalPanelReadinessTests(ChecklistBase):
         self.assertEqual(sr.RAN, row["state"])
 
 
-if __name__ == "__main__":
-    unittest.main()
-
-
 class CopilotRunWordingTests(unittest.TestCase):
     """A run another harness metered has no Claude transcript store, so the page words its cost
     lines without one and offers no `lane return --agent`; a Claude run reads as it always did."""
 
     NO_STORE = "no session transcript (*.jsonl) in /home/u/.claude/projects/-repo"
+    COPILOT = {"harness": "copilot", "includes_subagents": False, "basis": "one session total"}
 
-    def _render(self, meters: list[dict]) -> dict:
+    def _patched(self, meters: list[dict], includes: bool = False, roles="reason"):
         real = run_state.run_token_total
         total = lambda *a, **k: {**real(*a, **k), "priced": 1_000, "tokens": 900,  # noqa: E731
-                                 "meters": meters}
+                                 "meters": meters, "includes_subagents": includes}
+        reading = {"reason": self.NO_STORE} if roles == "reason" else roles
+        return (mock.patch.object(run_state, "run_token_total", total),
+                mock.patch.object(sr, "_closing_roles", return_value=reading))
+
+    def _render(self, meters: list[dict], includes: bool = False, roles="reason") -> dict:
         with tempfile.TemporaryDirectory() as d:
             root = Path(d)
             UnpricedUnitIsAGapTests._run(self, root)
-            with mock.patch.object(run_state, "run_token_total", total), \
-                    mock.patch.object(sr, "_closing_roles",
-                                      return_value={"reason": self.NO_STORE}):
+            a, b = self._patched(meters, includes, roles)
+            with a, b:
                 secs = {s["key"]: s for s in sr.build_report(root, "RETRO0001")["sections"]}
         priced = next(r["est_basis"]["value"] for r in secs["estimates"]["rows"]
                       if r["est_measure"]["value"] == "Priced cost")
@@ -5735,17 +5736,77 @@ class CopilotRunWordingTests(unittest.TestCase):
         return {"priced": priced, "remedy": remedy, "roles": roles}
 
     def test_copilot_run_names_no_claude_transcript_or_agent_remedy(self) -> None:
-        got = self._render([{"harness": "copilot", "includes_subagents": False,
-                             "basis": "one session total"}])
+        got = self._render([self.COPILOT])
         for name in ("priced", "roles"):
             self.assertNotIn("transcript", got[name].lower(), got[name])
             self.assertNotIn(".claude/projects", got[name], got[name])
         self.assertNotIn("--agent", got["remedy"])
         self.assertIn("--tokens N", got["remedy"])
         self.assertIn("copilot", got["roles"])
+        self.assertIn("copilot", got["priced"])
+
+    def test_a_copilot_run_that_delegated_names_no_claude_transcript(self) -> None:
+        got = self._render([{**self.COPILOT, "includes_subagents": True}], includes=True)
+        self.assertNotIn("transcript", got["priced"].lower(), got["priced"])
+        self.assertIn("copilot", got["priced"])
+        self.assertIn("delegated agents' spend in that reading", got["priced"])
+
+    def test_the_remedy_does_not_claim_to_clear_the_cell(self) -> None:
+        got = self._render([self.COPILOT])
+        self.assertIn("stays NOT MEASURED", got["remedy"])
+
+    def test_a_copilot_run_with_no_closing_reading_keeps_the_generic_reason(self) -> None:
+        got = self._render([self.COPILOT], roles=None)
+        self.assertIn("no closing reading", got["roles"])
+        self.assertNotIn("copilot", got["roles"])
+
+    def test_a_run_a_claude_meter_also_read_keeps_the_claude_wording(self) -> None:
+        got = self._render([self.COPILOT, {"harness": "claude", "includes_subagents": False,
+                                           "basis": "Claude transcript usage"}])
+        self.assertIn("a subagent's transcript was not read", got["priced"])
+        self.assertIn("--agent A", got["remedy"])
+        self.assertEqual(self.NO_STORE, got["roles"])
 
     def test_claude_run_keeps_its_wording(self) -> None:
         got = self._render([])
         self.assertIn("a subagent's transcript was not read", got["priced"])
         self.assertIn("--agent A", got["remedy"])
         self.assertEqual(self.NO_STORE, got["roles"])
+
+    def test_the_close_gap_names_no_agent_remedy_on_a_copilot_run(self) -> None:
+        """The close files each unpriced unit as a known issue the page lists as a close gap."""
+        for meters, want, refuse in (([self.COPILOT], "--tokens N", "--agent"),
+                                     ([], "--agent A", "--tokens N")):
+            with self.subTest(meters=bool(meters)), tempfile.TemporaryDirectory() as d:
+                a, b = self._patched(meters)
+                with a, b:
+                    UnpricedUnitIsAGapTests._run(self, Path(d))
+                    gaps = [g["detail"] for g in run_state.read(Path(d)).get(
+                        run_state.CLOSE_KNOWN_ISSUES) or [] if "NOT MEASURED" in g["detail"]]
+                self.assertEqual(1, len(gaps), gaps)
+                self.assertIn(want, gaps[0])
+                self.assertNotIn(refuse, gaps[0])
+
+    def test_a_page_filed_before_the_harness_rule_re_checks_valid(self) -> None:
+        """MUTANT: the harness rule hard-wired on in `revalidate`, so a page filed with the
+        Claude wording re-derives with the Copilot one and reads INVALIDATED."""
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            UnpricedUnitIsAGapTests._run(self, root)
+            a, b = self._patched([self.COPILOT])
+            with a, b:
+                page = sr.build_report(root, "RETRO0001")
+                self.assertEqual(page.get(sr.HARNESS_RULE), sr.HARNESS_WORDED)
+                before = sr.build_report(root, "RETRO0001", harness_rule=False)
+                self.assertNotIn(sr.HARNESS_RULE, before)
+                self.assertNotEqual(before["fingerprint"], page["fingerprint"])
+                self.assertTrue(sr.revalidate(root, sr.file_report(root, before))["valid"])
+                self.assertTrue(sr.revalidate(root, sr.file_report(root, page))["valid"])
+                # Control: the Copilot wording filed without its mark is a different page.
+                bare = {k: v for k, v in page.items() if k != sr.HARNESS_RULE}
+                self.assertFalse(sr.revalidate(root, sr.file_report(root, bare))["valid"],
+                                 "the rule moves no figure on this fixture")
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -3990,6 +3990,24 @@ def _unclaudelike(run_tokens: dict) -> str:
     return ""
 
 
+def unpriced_remedy(uid: str, other: str = "") -> str:
+    """How an unpriced unit's cost is recorded, worded for the harness that metered the run
+    (`other`, from `_unclaudelike`; "" for a run Claude metered). An agent's transcript can be
+    priced only from the Claude store, so another harness's run is offered a supplied total,
+    which the page counts but does not price, so the unit's priced cell stays NOT MEASURED."""
+    if other:
+        return (f"record its agent's total with `sprint.py lane return --units {uid} --tokens "
+                f"N` (supplied, not read: it does not price this cell, which stays NOT "
+                f"MEASURED)")
+    return f"price one with `sprint.py lane return --units {uid} --agent A`"
+
+
+def metered_by_other(root: Path | str, state: dict) -> str:
+    """The harness that metered the run `state` records when none of its meters is Claude's, as
+    the report words it (`_unclaudelike`), "" otherwise."""
+    return _unclaudelike(run_state.run_token_total(_metered(state, None), None, None))
+
+
 def _tokens_ratio_withheld(state: dict, live: list[dict], meter: str = "main-thread meter"
                            ) -> str | None:
     """Why the Estimates tokens ratio is withheld, or None when it can be stated.
@@ -4016,7 +4034,7 @@ def _tokens_ratio_withheld(state: dict, live: list[dict], meter: str = "main-thr
 
 
 def _priced_row(run_tokens: dict, state_rel: str, supplied: int = 0,
-                agents: int = 0) -> dict | None:
+                agents: int = 0, harness_rule: bool = True) -> dict | None:
     """The Estimates row that heads the run's cost: its priced input-equivalent tokens, with the
     input + output + cache-write sum and each component beside it (D0390). None for a run whose
     stamps predate the priced meter, whose page then reads as it did. The `supplied` delegated
@@ -4025,11 +4043,13 @@ def _priced_row(run_tokens: dict, state_rel: str, supplied: int = 0,
     priced = run_tokens.get("priced")
     if priced is None and run_tokens.get("tokens") is not None:
         return None
-    other = _unclaudelike(run_tokens)
-    reach = ("the main thread and every subagent transcript, once per message"
+    other = _unclaudelike(run_tokens) if harness_rule else ""
+    reach = (f"the {other} reader's usage, once per message, with delegated agents' spend in "
+             f"that reading" if other and run_tokens.get("includes_subagents") else
+             f"the {other} reader's usage, once per message - a lower bound, since delegated "
+             f"agents' spend is not in that reading" if other else
+             "the main thread and every subagent transcript, once per message"
              if run_tokens.get("includes_subagents") else
-             f"the {other} reader's session total, once per message - a lower bound, since "
-             f"delegated agents' spend is not in that reading" if other else
              "the main thread only, once per message - a lower bound, since a subagent's "
              "transcript was not read")
     return {
@@ -4381,7 +4401,8 @@ def _estimates_section(state: dict, state_rel: str, ledger: list[dict], run_toke
                        span_minutes, ratio_rule: bool = True, minutes_rule: bool = True,
                        delegated_rule: bool = True, priced_rule: bool = True,
                        priced_unit_rule: bool = True, usd: dict | None = None,
-                       prices_rule: bool = True, cost_forecast_rule: bool = True) -> dict:
+                       prices_rule: bool = True, cost_forecast_rule: bool = True,
+                       harness_rule: bool = True) -> dict:
     """Forecast, actual and actual over forecast. Points over the units the run delivered;
     tokens over the WHOLE run - its meter - because units open at the same time share their
     tokens, so the per-unit figures beneath overlap and summing them over-counts the run.
@@ -4480,7 +4501,7 @@ def _estimates_section(state: dict, state_rel: str, ledger: list[dict], run_toke
     if rebased := run_state.rebased_note(run_tokens):
         basis += f"; {rebased}"
     head = (_priced_row(run_tokens, state_rel, (tokens or 0) - (run_tokens.get("tokens") or 0),
-                        agents) if priced_rule else None)
+                        agents, harness_rule) if priced_rule else None)
     if head:
         if reread := _reread_note(state):
             head["est_basis"]["value"] += f"; {reread}"
@@ -4560,11 +4581,9 @@ def _estimates_section(state: dict, state_rel: str, ledger: list[dict], run_toke
                   # agent was priced for reads NOT MEASURED, as its neighbours do.
                   **({"eu_priced": cell(
                       "eu_priced", u["priced"],
-                      f"no agent returned for it was priced from its own transcript - "
-                      + (f"record its agent's total with `sprint.py lane return --units "
-                         f"{u['shown']} --tokens N` (supplied, not read)"
-                         if _unclaudelike(run_tokens) else
-                         f"price one with `sprint.py lane return --units {u['shown']} --agent A`"),
+                      "no agent returned for it was priced from its own transcript - "
+                      + unpriced_remedy(u["shown"],
+                                        _unclaudelike(run_tokens) if harness_rule else ""),
                       "priced" + split(u))} if priced_unit_rule else {}),
                   **({"eu_usd": _unit_usd(u, usd)} if usd is not None else {})}
                  for u in ledger if not u["dropped"] and (u["in_plan"] or u["measured"])]
@@ -4922,8 +4941,7 @@ def _cost_roles_section(state: dict, state_rel: str, replay: dict | None,
         other = _unclaudelike(run_tokens)
         return _section("cost_roles", "Cost by role", {}, not_measured=unmeasured(
             "cost_roles", state_rel,
-            f"the {other} reader reads one session total with no per-call records, so it does "
-            f"not split the spend by role" if other and got else
+            f"the {other} reader does not split the spend by role" if other and got else
             got["reason"] if got else "no closing reading in the run's window recorded the "
                                       "spend by role"))
     cell = cost_anatomy._cell  # noqa: SLF001 - the command's own cell format, not a copy
@@ -5611,6 +5629,12 @@ AGENT_MINUTES_ANY = "any-agent-supplied"
 UNIT_ID_RULE = "unit_id_spelling"
 UNIT_ID_AS_FILED = "as-the-file-spells-it"
 
+#: The envelope mark of a page whose priced note, unpriced-unit remedy and Cost by role reason
+#: are worded for the harness that metered the run (`_unclaudelike`). A page filed before it
+#: re-derives with the Claude wording, as it was filed.
+HARNESS_RULE = "harness_wording"
+HARNESS_WORDED = "per-metering-harness"
+
 #: The envelope mark of a page whose DORA figures count only a run that concluded failure or
 #: timed out as a failed deployment (`_dora_rows`). A page filed before it re-derives as signed.
 CANCELLED_RULE = "dora_failures"
@@ -5640,7 +5664,7 @@ def build_report(root, retro_id: str, as_of: str | None = None,
                  cache_writes_rule: bool = True, solution_review_rule: bool = True,
                  release_cfr_rule: bool = True, filed_release_cfr: dict | None = None,
                  review_yield_rule: bool = True, roles_models_rule: bool = True,
-                 unit_id_rule: bool = True) -> dict:
+                 unit_id_rule: bool = True, harness_rule: bool = True) -> dict:
     """The report of record for `retro_id`'s run: every figure derived, every figure sourced.
 
     Read-only. Raises `ReportError` when the run cannot be reported honestly - no sprint goal
@@ -5795,7 +5819,8 @@ def build_report(root, retro_id: str, as_of: str | None = None,
                                    delegated_rule=delegated_rule, priced_rule=priced_rule,
                                    priced_unit_rule=priced_unit_rule, usd=usd,
                                    prices_rule=prices_rule,
-                                   cost_forecast_rule=cost_forecast_rule)
+                                   cost_forecast_rule=cost_forecast_rule,
+                                   harness_rule=harness_rule)
     sections = [
         _section("goal", "Goal", goal_figs),
         estimates,
@@ -5811,7 +5836,7 @@ def build_report(root, retro_id: str, as_of: str | None = None,
                       if effort_rule else None),
         _prices_section(table_rec, usd, state_rel) if usd_rule and prices_rule else None,
         roles := (_cost_roles_section(metered, state_rel, readings["roles"], roles_models_rule,
-                                         tokens)
+                                         tokens if harness_rule else None)
                   if usd_rule else None),
         _cache_read_trend_section(root, state.get("run_id"), generated_at, roles, state_rel)
         if roles is not None and cache_trend_rule else None,
@@ -5859,6 +5884,7 @@ def build_report(root, retro_id: str, as_of: str | None = None,
               **({DELEGATED_RULE: DELEGATED_OVER_ZERO_METER} if delegated_rule else {}),
               **({AGENT_MINUTES_RULE: AGENT_MINUTES_ANY} if agent_minutes_rule else {}),
               **({UNIT_ID_RULE: UNIT_ID_AS_FILED} if unit_id_rule else {}),
+              **({HARNESS_RULE: HARNESS_WORDED} if harness_rule else {}),
               **({CANCELLED_RULE: CANCELLED_NOT_FAILED} if cancelled_rule else {}),
               **({PRICED_RULE: PRICED_HEADLINE} if priced_rule else {}),
               **({PRICED_UNIT_RULE: PRICED_PER_POINT} if priced_unit_rule else {}),
@@ -7167,6 +7193,7 @@ def revalidate(root, report_id: str, record: dict | None = None) -> dict:
                          delegated_rule=basis.get(DELEGATED_RULE) == DELEGATED_OVER_ZERO_METER,
                          agent_minutes_rule=basis.get(AGENT_MINUTES_RULE) == AGENT_MINUTES_ANY,
                          unit_id_rule=basis.get(UNIT_ID_RULE) == UNIT_ID_AS_FILED,
+                         harness_rule=basis.get(HARNESS_RULE) == HARNESS_WORDED,
                          cancelled_rule=basis.get(CANCELLED_RULE) == CANCELLED_NOT_FAILED,
                          priced_rule=basis.get(PRICED_RULE) == PRICED_HEADLINE,
                          priced_unit_rule=basis.get(PRICED_UNIT_RULE) == PRICED_PER_POINT,

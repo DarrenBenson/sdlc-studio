@@ -12452,10 +12452,13 @@ def cmd_close(args: argparse.Namespace) -> int:
         unpriced = []
         print(f"close: unpriced units: UNMEASURED - they could not be read "
               f"({type(exc).__name__}: {exc})", file=sys.stderr)
+    try:
+        other = sprint_report.metered_by_other(root, run_state.read(root) or state)
+    except Exception:  # noqa: BLE001 - advisory: the Claude wording stands
+        other = ""
     for uid in unpriced:
         detail = (f"{uid}: its cost is NOT MEASURED - no agent returned for it was priced from "
-                  f"its own transcript; price one with `sprint.py lane return --units {uid} "
-                  f"--agent A`")
+                  f"its own transcript; {sprint_report.unpriced_remedy(uid, other)}")
         known.append({"source": "unpriced", "detail": detail})
         print(f"close: unpriced unit: known issue - {detail}", file=sys.stderr)
     # What this close itself cost, on BOTH paths and before the decision, so the next reduction
