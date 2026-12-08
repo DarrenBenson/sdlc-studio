@@ -1,6 +1,6 @@
 # US1430: A check of a pure function calls it directly instead of running a whole close or sprint, in the slowest modules by measured duration
 
-> **Status:** Draft
+> **Status:** Done
 > **Depends on:** US1426
 > **Risk-class:** elevated
 > **Delivers:** CR0773
@@ -53,6 +53,7 @@ binding; this story builds on that.
 - **When** each test calls `sprint._note_ratios(note, ["Tokens", "Minutes"])` over a subTest table of the notes it closes over today (a measure ratio beside `10x faster`; 1.7 and 1.4 in x, X and the multiplication sign; the four punctuation and singular shapes; a ratio three and four words after the name), and one close is kept that names a ratio written 1.4 with the multiplication sign against the page's 1.7x
 - **Then** each docstring MUTANT is killed by the direct calls (HEAD's every-`Nx` parser, lower-case only, X without the multiplication sign, 9ec3d18d's whitespace-and-bare-number parser, a window of `{0,1}` or `{0,10}`), applied with `mutation.py run --edits` and recorded in the hand-in's mutants file; the kept close still names `1.4×` and `1.7x` in its warning; and the module runs exactly one close. Fails on: a parser check paying for a close per spelling, or a conversion that stops catching a parser mutant
 - **Verify:** shell test "$(grep -c '_close(' .claude/skills/sdlc-studio/scripts/tests/test_lean_goal_note_ratio_spelling.py)" -le 1 && python3 -m pytest -q -p no:cacheprovider .claude/skills/sdlc-studio/scripts/tests/test_lean_goal_note_ratio_spelling.py::GoalNoteRatioSpellingTests
+- **Verified:** yes (2026-12-08)
 
 ### AC2: Answered units are judged by the predicate, not by two closes
 
@@ -60,6 +61,7 @@ binding; this story builds on that.
 - **When** both close runs are replaced by `sprint.unanswered_units(root, state, "RETRO0001")` over the same two harnesses, as the test's third block already calls it
 - **Then** the first harness returns no unanswered unit and the second returns `US0103` alone, the design-rung block is unchanged, and the three docstring MUTANTs (hold every unit not approved, skipping the REJECT check; Ready hard-coded as answering whatever the rung; delivered-terminal read as Done) are each killed and recorded. The close's own reading of the predicate stays pinned by `test_an_in_progress_unit_holds_the_close_through_the_stop_ship_step` and `test_close_and_stop_name_the_same_unanswered_set`. Fails on: a predicate check paying for two closes
 - **Verify:** shell awk '/def test_done_fixed_and_rung_end_units_do_not_hold_the_close/{f=1;next} f&&/^    def /{f=0} f&&/_ua_close\(/{n++} END{exit n>0}' .claude/skills/sdlc-studio/scripts/tests/test_sprint.py && python3 -m pytest -q -p no:cacheprovider .claude/skills/sdlc-studio/scripts/tests/test_sprint.py::UnansweredUnitHoldsTheCloseTests::test_done_fixed_and_rung_end_units_do_not_hold_the_close
+- **Verified:** yes (2026-12-08)
 
 ### AC3: The heading helper is checked directly, with one scaffold left for the wiring
 
@@ -67,6 +69,7 @@ binding; this story builds on that.
 - **When** a new test checks `sdlc_md.heading_title` over the four goals (full stop, question mark, ellipsis, trailing spaces) and the other marks the old test asserts on (comma, semicolon, colon, exclamation mark, the ellipsis character), and the old test keeps one scaffold close (the full-stop goal) to pin that the scaffold goes through the helper
 - **Then** the new test fails if any mark survives the helper, the old test fails if the scaffold stops calling the helper (its BG0179 docstring's case), and each is recorded as a killed mutant. Fails on: a string helper checked through four closes, or a scaffold that builds its own heading again
 - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_sprint.py::CloseRetroScaffoldTests::test_the_heading_helper_strips_every_trailing_mark .claude/skills/sdlc-studio/scripts/tests/test_sprint.py::CloseRetroScaffoldTests::test_a_goal_derived_h1_carries_no_trailing_punctuation
+- **Verified:** yes (2026-12-08)
 
 ### AC4: The commit states the measured cost before and after, with no test lost
 
@@ -74,6 +77,7 @@ binding; this story builds on that.
 - **When** the unit is committed
 - **Then** the commit message states each target's duration before and after from the same source, and the collected count of the two modules before and after (unchanged but for the one new heading test); every node a `Verify:` line names still exists and passes; and `tools/test-noise-baseline.json` is unchanged. Fails on: a speed claim with no measured before and after, or a conversion that drops a test
 - **Verify:** shell git diff --quiet HEAD -- tools/test-noise-baseline.json && python3 -m pytest -q -p no:cacheprovider .claude/skills/sdlc-studio/scripts/tests/test_lean_goal_note_ratio_spelling.py .claude/skills/sdlc-studio/scripts/tests/test_sprint.py::CloseRetroScaffoldTests::test_the_heading_helper_strips_every_trailing_mark
+- **Verified:** yes (2026-12-08)
 
 ## Revision History
 
