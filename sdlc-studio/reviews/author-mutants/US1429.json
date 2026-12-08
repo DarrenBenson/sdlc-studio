@@ -1,13 +1,13 @@
 {
   "unit": "US1429",
-  "digest": "1ad176db6f91e2bc at 16eefe9baf88",
+  "digest": "6876d5f97db063da at c66fa65e00d0",
   "report": "sdlc-studio/.local/lane/landed/agent-aff41b865c310bbc7/US1429-mutation-edits.json",
   "mutants": [
     {
       "mutant": "M1 the push plan drops the exclusion in both phases",
       "file": ".claude/skills/sdlc-studio/scripts/gate.py",
-      "old": "else \" and not repo_records\"",
-      "new": "else \"\"",
+      "old": "\" and not repo_records\" if records else \"\"",
+      "new": "\"\"",
       "test": "tools/tests/test_repo_records_marker.py::RepoRecordsMarkerTests::test_the_push_plan_leaves_them_out_and_the_weekly_job_runs_them",
       "result": "killed",
       "answer": ""
@@ -15,8 +15,8 @@
     {
       "mutant": "M2 the xdist-less push command drops the exclusion",
       "file": ".claude/skills/sdlc-studio/scripts/gate.py",
-      "old": "\"not boundary_only\" if commit else \"not repo_records\"]",
-      "new": "\"not boundary_only\" if commit else \"not boundary_only\"]",
+      "old": "\"not repo_records\" if records else \"\"",
+      "new": "\"\"",
       "test": "tools/tests/test_repo_records_marker.py::RepoRecordsMarkerTests::test_the_push_plan_leaves_them_out_and_the_weekly_job_runs_them",
       "result": "killed",
       "answer": ""
@@ -35,7 +35,7 @@
       "file": "conftest.py",
       "old": "            item.add_marker(pytest.mark.repo_records)",
       "new": "            pass",
-      "test": "tools/tests/test_repo_records_marker.py::RepoRecordsMarkerTests::test_the_push_plan_leaves_them_out_and_the_weekly_job_runs_them",
+      "test": "tools/tests/test_repo_records_marker.py::RepoRecordsMarkerTests::test_every_listed_test_is_collected_by_the_weekly_job_alone",
       "result": "killed",
       "answer": ""
     },
@@ -49,25 +49,79 @@
       "answer": ""
     },
     {
-      "mutant": "M6 the sweep reads any workspace text, not a repository-rooted path",
+      "mutant": "M6 the sweep follows no module constant or attribute",
       "file": "tools/tests/test_repo_records_marker.py",
-      "old": "        if not (refs or _rooted_in_file(node)):\n            continue",
-      "new": "        if False:\n            continue",
+      "old": "        elif isinstance(node, (ast.Name, ast.Attribute)):\n            if (node.id",
+      "new": "        elif False:\n            if (node.id",
       "test": "tools/tests/test_repo_records_marker.py::RepoRecordsMarkerTests::test_a_sweep_names_every_unlisted_backlog_record_test",
       "result": "killed",
       "answer": ""
     },
     {
-      "mutant": "M7 the stale-entry check reports nothing",
+      "mutant": "M7 the sweep follows no two-step join in a test",
       "file": "tools/tests/test_repo_records_marker.py",
-      "old": "\"stale\": sorted(e for e in listed if not any(under(t, [e]) for t in every)),",
-      "new": "\"stale\": [],",
+      "old": "env = _settle({k: set(v) for k, v in roots.items()}, local)",
+      "new": "env = {k: set(v) for k, v in roots.items()}",
       "test": "tools/tests/test_repo_records_marker.py::RepoRecordsMarkerTests::test_a_sweep_names_every_unlisted_backlog_record_test",
       "result": "killed",
       "answer": ""
     },
     {
-      "mutant": "M8 the weekly step selects another marker",
+      "mutant": "M8 the sweep ignores attributes a setUp or class sets",
+      "file": "tools/tests/test_repo_records_marker.py",
+      "old": "                and not node.name.startswith(\"test\"):\n            body",
+      "new": "                and False:\n            body",
+      "test": "tools/tests/test_repo_records_marker.py::RepoRecordsMarkerTests::test_a_sweep_names_every_unlisted_backlog_record_test",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "M9 the call filter loses os.path.join",
+      "file": "tools/tests/test_repo_records_marker.py",
+      "old": "(\"Path\", \"join\", \"joinpath\", \"PurePath\", \"open\"",
+      "new": "(\"Path\", \"joinpath\", \"PurePath\", \"open\"",
+      "test": "tools/tests/test_repo_records_marker.py::RepoRecordsMarkerTests::test_a_sweep_names_every_unlisted_backlog_record_test",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "M10 the workspace joined to a name is not a reader",
+      "file": "tools/tests/test_repo_records_marker.py",
+      "old": "            if left == {WORKSPACE} and",
+      "new": "            if False and left == {WORKSPACE} and",
+      "test": "tools/tests/test_repo_records_marker.py::RepoRecordsMarkerTests::test_a_sweep_names_every_unlisted_backlog_record_test",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "M11 hand-named readers count as not reading",
+      "file": "tools/tests/test_repo_records_marker.py",
+      "old": "and t not in readers and t not in ROOT_HANDED",
+      "new": "and t not in readers",
+      "test": "tools/tests/test_repo_records_marker.py::RepoRecordsMarkerTests::test_a_sweep_names_every_unlisted_backlog_record_test",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "M12 the marker is passed to every project",
+      "file": ".claude/skills/sdlc-studio/scripts/gate.py",
+      "old": "    return any(marker in (sdlc_md",
+      "new": "    return True or any(marker in (sdlc_md",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lean_test_selection.py::SchedulingTests::test_a_project_without_the_marker_keeps_its_own_marker_expression",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "M13 the weekly record step skips after a red step",
+      "file": ".github/workflows/lint.yml",
+      "old": "        if: success() || failure()\n",
+      "new": "",
+      "test": "tools/tests/test_repo_records_marker.py::RepoRecordsMarkerTests::test_the_push_plan_leaves_them_out_and_the_weekly_job_runs_them",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "M14 the weekly step selects another marker",
       "file": ".github/workflows/lint.yml",
       "old": "-m repo_records .claude",
       "new": "-m repo_record .claude",
@@ -76,11 +130,11 @@
       "answer": ""
     },
     {
-      "mutant": "M9 the push plan names another marker",
-      "file": ".claude/skills/sdlc-studio/scripts/gate.py",
-      "old": "else \" and not repo_records\"",
-      "new": "else \" and not repo_record\"",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lean_test_selection.py::SchedulingTests::test_the_parallel_phase_hands_out_one_test_at_a_time",
+      "mutant": "M15 a per-push pytest bypasses the plan",
+      "file": ".github/workflows/lint.yml",
+      "old": "        run: SDLC_STUDIO_BOUNDARY_SUITE=1 bash tools/skill-tests.sh\n",
+      "new": "        run: SDLC_STUDIO_BOUNDARY_SUITE=1 bash tools/skill-tests.sh && python -m pytest -q tools/tests\n",
+      "test": "tools/tests/test_repo_records_marker.py::RepoRecordsMarkerTests::test_the_push_plan_leaves_them_out_and_the_weekly_job_runs_them",
       "result": "killed",
       "answer": ""
     }

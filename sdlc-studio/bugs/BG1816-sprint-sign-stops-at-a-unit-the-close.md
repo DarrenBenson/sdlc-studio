@@ -1,6 +1,6 @@
 # BG1816: sprint sign stops at a unit the close carried as a ruled known issue, because the seal bar is judged over the whole batch before the carried rulings are read
 
-> **Status:** Open
+> **Status:** Fixed
 > **Severity:** Medium
 > **Points:** 3
 > **Affects:** .claude/skills/sdlc-studio/scripts/sprint.py, .claude/skills/sdlc-studio/scripts/tests/test_sign_respects_carried_units.py, .claude/skills/sdlc-studio/reference-sprint.md, changelog.d/BG1816.md
@@ -26,8 +26,10 @@ Read the carried rulings before the seal bar, and judge `seal_bar_unmet` only ov
 
 - [ ] **AC1** Given a closed run whose retro carries a unit with a standing REJECT under a usable ruling, when `sprint sign` runs, then it seals the run, leaves that unit at its status and records it as carried, never as unanswered
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_sign_respects_carried_units.py::SignRespectsCarriedUnitsTests::test_ac1_a_carried_unit_with_a_standing_reject_is_sealed_over
+  - **Verified:** yes (2026-12-08)
 - [ ] **AC2** Given the same run whose retro row for that unit is not a usable ruling, when `sprint sign` runs, then it still stops at the unit with the seal bar's reason
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_sign_respects_carried_units.py::SignRespectsCarriedUnitsTests::test_ac2_control_a_standing_reject_with_no_usable_ruling_still_stops_the_sign
+  - **Verified:** yes (2026-12-08)
 
 ## Revision History
 
