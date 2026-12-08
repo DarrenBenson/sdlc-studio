@@ -15,7 +15,7 @@ Decomposed from CR0773. Delivers the work CR0773 requested.
 ## Story Breakdown
 
 - [x] [US1422: The CI coverage run uses coverage's sysmon core on Python 3.12 and later, and the 3.10 floor job prints no coverage warning](../stories/US1422-the-ci-coverage-run-uses-coverage-s-sysmon.md)
-- [ ] [US1423: The ci job splits into parallel jobs for the skill suite with coverage and bandit, tools/tests, and lint with the portable gate and the 3.10 floor, each failing on its own status](../stories/US1423-the-ci-job-splits-into-parallel-jobs-for.md)
+- [x] [US1423: The ci job splits into parallel jobs for the skill suite with coverage and bandit, tools/tests, and lint with the portable gate and the 3.10 floor, each failing on its own status](../stories/US1423-the-ci-job-splits-into-parallel-jobs-for.md)
 - [ ] [US1424: The skill suite runs as a sharded matrix in CI, and one combine job judges the noise gate and the coverage floor over every shard](../stories/US1424-the-skill-suite-runs-as-a-sharded-matrix.md)
 - [x] [US1425: A weekly scheduled CI job runs the skill suite under unittest discover, so the runner-split class stays checked off the per-push path](../stories/US1425-a-weekly-scheduled-ci-job-runs-the-skill.md)
 - [x] [US1426: The push gate's full-suite lane and CI record per-test durations, so a shard split or a speed cut reads measured cost](../stories/US1426-the-push-gate-s-full-suite-lane-and.md)

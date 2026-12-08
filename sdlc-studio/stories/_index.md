@@ -7,12 +7,12 @@
 | Status | Count |
 | --- | --- |
 | Proposed | 0 |
-| Draft | 183 |
+| Draft | 182 |
 | Ready | 0 |
 | Planned | 0 |
 | In Progress | 0 |
 | Review | 0 |
-| Done | 1040 |
+| Done | 1041 |
 | Won't Implement | 115 |
 | Deferred | 0 |
 | Superseded | 97 |
@@ -210,7 +210,7 @@
 | [US1420](US1420-abena-s-and-maya-s-end-goals-each.md) | Abena's and Maya's End goals each carry an executable Verify line the close can run, and validate personas checks it resolves | Draft | EP0287 | 2026-12-06 | 2026-12-06 |
 | [US1421](US1421-docs-harnesses-md-says-why-the-source-lives.md) | docs/harnesses.md says why the source lives under .claude/skills/, how each harness installs it, and that nothing requires Claude Code or a Claude model | Draft | EP0402 | 2026-12-06 | 2026-12-06 |
 | [US1422](US1422-the-ci-coverage-run-uses-coverage-s-sysmon.md) | The CI coverage run uses coverage's sysmon core on Python 3.12 and later, and the 3.10 floor job prints no coverage warning | Done | EP0403 | 2026-12-06 | 2026-12-06 |
-| [US1423](US1423-the-ci-job-splits-into-parallel-jobs-for.md) | The ci job splits into parallel jobs for the skill suite with coverage and bandit, tools/tests, and lint with the portable gate and the 3.10 floor, each failing on its own status | Draft | EP0403 | 2026-12-06 | 2026-12-06 |
+| [US1423](US1423-the-ci-job-splits-into-parallel-jobs-for.md) | The ci job splits into parallel jobs for the skill suite with coverage and bandit, tools/tests, and lint with the portable gate and the 3.10 floor, each failing on its own status | Done | EP0403 | 2026-12-06 | 2026-12-06 |
 | [US1424](US1424-the-skill-suite-runs-as-a-sharded-matrix.md) | The skill suite runs as a sharded matrix in CI, and one combine job judges the noise gate and the coverage floor over every shard | Draft | EP0403 | 2026-12-06 | 2026-12-06 |
 | [US1425](US1425-a-weekly-scheduled-ci-job-runs-the-skill.md) | A weekly scheduled CI job runs the skill suite under unittest discover, so the runner-split class stays checked off the per-push path | Done | EP0403 | 2026-12-06 | 2026-12-06 |
 | [US1426](US1426-the-push-gate-s-full-suite-lane-and.md) | The push gate's full-suite lane and CI record per-test durations, so a shard split or a speed cut reads measured cost | Done | EP0403 | 2026-12-06 | 2026-12-06 |
