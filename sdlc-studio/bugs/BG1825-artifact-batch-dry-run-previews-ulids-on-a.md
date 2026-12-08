@@ -1,6 +1,6 @@
 # BG1825: artifact batch --dry-run previews ULIDs on a v3 project that the real run then does not create
 
-> **Status:** Open
+> **Status:** Fixed
 > **Severity:** Low
 > **Points:** 1
 > **Affects:** .claude/skills/sdlc-studio/scripts/artifact.py, .claude/skills/sdlc-studio/scripts/tests/test_artifact.py, changelog.d/BG1825.md, changelog.d/BG1822.md
@@ -25,6 +25,7 @@ On a v3 project, preview a placeholder per item and state that ids are minted at
 
 - [ ] **AC1** Given a schema v3 project, when artifact.py batch --dry-run previews N items, then its output presents no ULID as an id the real run will create and says ids are minted at write time, while a sequential-id project still previews the exact ids
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_artifact.py::BatchDryRunUlidPreviewTests::test_v3_dry_run_does_not_promise_ids_and_v2_still_does
+  - **Verified:** yes (2026-12-08)
 
 ## Revision History
 

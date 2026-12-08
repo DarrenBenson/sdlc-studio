@@ -1,40 +1,40 @@
 {
   "unit": "BG1828",
-  "digest": "fef3ec2a866dd9cf at 7dbc270fa87b",
-  "report": "sdlc-studio/.local/lane/landed/agent-a3698577ca607765d/BG1828-mutation-edits.json",
+  "digest": "6519ef956f034087 at 27e905c48580",
+  "report": "sdlc-studio/.local/lane/landed/agent-acdd1797159818a87/BG1828-mutation-edits.json",
   "mutants": [
     {
-      "mutant": "flag stays False",
-      "file": ".claude/skills/sdlc-studio/scripts/lib/meter_copilot.py",
-      "old": "\"includes_subagents\": agents,",
-      "new": "\"includes_subagents\": False,",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_meter_copilot.py::CopilotSubagentRecordsTests::test_subagent_records_are_counted_flagged_and_not_added_twice",
-      "result": "killed",
-      "answer": ""
-    },
-    {
-      "mutant": "basis silent on sub-agents",
-      "file": ".claude/skills/sdlc-studio/scripts/lib/meter_copilot.py",
-      "old": "so delegated agents' spend is in this reading\" if agents else \"\"",
-      "new": "so delegated agents' spend is in this reading\" if False else \"\"",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_meter_copilot.py::CopilotSubagentRecordsTests::test_subagent_records_are_counted_flagged_and_not_added_twice",
-      "result": "killed",
-      "answer": ""
-    },
-    {
-      "mutant": "agentId never detected",
-      "file": ".claude/skills/sdlc-studio/scripts/lib/meter_copilot.py",
-      "old": "agents = agents or (isinstance(event.get(\"agentId\"), str)",
-      "new": "agents = agents and (isinstance(event.get(\"agentId\"), str)",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_meter_copilot.py::CopilotSubagentRecordsTests::test_subagent_records_are_counted_flagged_and_not_added_twice",
-      "result": "killed",
-      "answer": ""
-    },
-    {
-      "mutant": "capture adds supplied total over agent-holding reading",
+      "mutant": "capture reads the run's own stamps only, no closing reading",
       "file": ".claude/skills/sdlc-studio/scripts/retro.py",
-      "old": "return reads_agents and tag == harness if tag else whole",
-      "new": "return False",
+      "old": "else run_state.total_closing_on(state, cap)",
+      "new": "else run_state.run_token_total(state, cap)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_meter_copilot.py::CopilotSubagentRecordsTests::test_subagent_records_are_counted_flagged_and_not_added_twice",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "any agentId key marks a sub-agent record",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/meter_copilot.py",
+      "old": "agents = agents or (isinstance(event.get(\"agentId\"), str)\n                                    and bool(event[\"agentId\"]))",
+      "new": "agents = agents or (\"agentId\" in event)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_meter_copilot.py::CopilotSubagentRecordsTests::test_an_empty_or_null_agent_id_is_the_main_thread",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "flag reset at each shutdown",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/meter_copilot.py",
+      "old": "last, after = (lineno, data), []",
+      "new": "last, after, agents = (lineno, data), [], False",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_meter_copilot.py::CopilotSubagentRecordsTests::test_an_agent_record_before_a_shutdown_still_flags_the_session",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "closing probe never stamps the reading",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/run_state.py",
+      "old": "    probe = dict(state or {})\n    _append_stamp(probe, stamp, _rederivations(state, stamp))\n    return run_token_total(probe, cap)",
+      "new": "    probe = dict(state or {})\n    return run_token_total(probe, cap)",
       "test": ".claude/skills/sdlc-studio/scripts/tests/test_meter_copilot.py::CopilotSubagentRecordsTests::test_subagent_records_are_counted_flagged_and_not_added_twice",
       "result": "killed",
       "answer": ""

@@ -1,0 +1,52 @@
+{
+  "unit": "BG1825",
+  "digest": "e2eafdfe403a20a5 at f8d01e13dabb",
+  "report": "sdlc-studio/.local/lane/landed/agent-ac8cde50e599a22c1/BG1825-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "v3 preview mints ULIDs again",
+      "file": ".claude/skills/sdlc-studio/scripts/artifact.py",
+      "old": "            if v3 and dry_run:",
+      "new": "            if False and dry_run:",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_artifact.py::BatchDryRunUlidPreviewTests::test_v3_dry_run_does_not_promise_ids_and_v2_still_does",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "v3 note dropped from preview",
+      "file": ".claude/skills/sdlc-studio/scripts/artifact.py",
+      "old": "                out[\"note\"] = V3_PREVIEW_NOTE",
+      "new": "                pass",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_artifact.py::BatchDryRunUlidPreviewTests::test_v3_dry_run_does_not_promise_ids_and_v2_still_does",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "CLI does not print the note",
+      "file": ".claude/skills/sdlc-studio/scripts/artifact.py",
+      "old": "    if r.get(\"note\"):\n        print(r[\"note\"])\n",
+      "new": "",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_artifact.py::BatchDryRunUlidPreviewTests::test_v3_dry_run_does_not_promise_ids_and_v2_still_does",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "v2 preview gains the v3 note",
+      "file": ".claude/skills/sdlc-studio/scripts/artifact.py",
+      "old": "            if v3:\n                out[\"note\"]",
+      "new": "            if True:\n                out[\"note\"]",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_artifact.py::BatchDryRunUlidPreviewTests::test_v3_dry_run_does_not_promise_ids_and_v2_still_does",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "v2 test fixture reverts to v3",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_artifact.py",
+      "old": "\"schema_version: 2\\n\", encoding=\"utf-8\")\n        with contextlib.redirect_stdout",
+      "new": "\"schema_version: 3\\n\", encoding=\"utf-8\")\n        with contextlib.redirect_stdout",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_artifact.py::TestSpecIndexIndexingTests::test_new_test_spec_is_indexed_on_v3_and_v2",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}
