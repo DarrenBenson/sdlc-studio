@@ -9377,9 +9377,13 @@ def close_dry_run(root, retro_id: str | None = None, goal_verdict: str | None = 
                 if (not ok and step == "checklist"
                         and not any(ln.startswith("known-issues:")
                                     for ln in (detail or "").splitlines())):
-                    # Only outstanding rows failed it (no stop-ship ruling, no unfinished
-                    # unit): the close carries them to the report.
+                    # No stop-ship ruling and no unfinished unit: the close carries what
+                    # failed to the report. That is outstanding rows, or a checklist that
+                    # could not be composed (one known issue, no row). `known_issues` is set
+                    # only for rows, to the count the close files from this same detail.
                     note(step, "carried", detail, remedy)
+                    if _CHECKLIST_ROW_RE.search(detail or ""):
+                        steps[-1]["known_issues"] = len(close_known_issues_from(step, detail))
                 else:
                     note(step, "ok" if ok else "refuse", detail, remedy)
     finally:
@@ -9457,12 +9461,14 @@ def dry_run_report(result: dict) -> str:
             remedy = step["remedy"].splitlines()
             lines.append(f"       -> {remedy[0]}")
             lines.extend(f"          {ln}" for ln in remedy[1:] if ln.strip())
-    carried = [s for s in result["steps"] if s["status"] == "carried"]
+    # The close's own count: the chain step's rows, not the preflight's per-item lines above
+    # (they name the same items, so counting both stated two where the close files one).
+    filed = sum(s.get("known_issues", 0) for s in result["steps"] if s["status"] == "carried")
     if result["clean"]:
         lines.append("dry run CLEAN - every step was evaluated and none refused.")
-        if carried:
-            lines.append(f"{len(carried)} outstanding checklist note(s) above are carried to "
-                         f"the report as known issues; the close files it and `sprint sign` "
+        if filed:
+            lines.append(f"{filed} outstanding checklist item(s) above are carried to the "
+                         f"report as known issues; the close files them and `sprint sign` "
                          f"holds the run until each is answered or waived.")
     else:
         lines.append(f"dry run: {len(result['blockers'])} refusal(s), "

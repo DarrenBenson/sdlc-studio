@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import contextlib
 import io
+import re
 import sys
 import tempfile
 import unittest
@@ -85,10 +86,16 @@ _NOT_RUN = {
 }
 
 
+def _boom(*_a, **_k):
+    raise OSError("boom")
+
+
 class DryRunAgreesWithCloseOnChecklistTests(unittest.TestCase):
     """The preview and the real close treat an outstanding checklist row the same way."""
 
-    def _both(self) -> tuple[tuple[int, str], tuple[int, str, str], str]:
+    def _both(self, ck: dict | None = None, fail: bool = False
+              ) -> tuple[tuple[int, str], tuple[int, str, str], str]:
+        ck = ck or _NOT_RUN
         mod = lean._live("sprint")
         report = lean._live("sprint_report")
 
@@ -96,20 +103,23 @@ class DryRunAgreesWithCloseOnChecklistTests(unittest.TestCase):
             return {"unanswered": [], "rulings_from": None}
 
         with tempfile.TemporaryDirectory() as d, \
-                unittest.mock.patch.object(report, "checklist", lambda *a, **k: _NOT_RUN), \
+                unittest.mock.patch.object(report, "checklist", _boom if fail else
+                                           (lambda *a, **k: ck)), \
                 unittest.mock.patch.object(mod, "unanswered_units", no_hold):
             root = Path(d)
             lean._fixture(root)
             out = io.StringIO()
-            rows = mod._checklist_blockers(root, "RETRO0001", lean._read(root))
-            pre = {"blockers": rows, "ready": False, "gate_ran": True}
+            # An uncomposable checklist makes the preflight's own row a refusal, which hides
+            # the chain step's verdict: leave the preflight clean so the step is what shows.
+            rows = [] if fail else mod._checklist_blockers(root, "RETRO0001", lean._read(root))
+            pre = {"blockers": rows, "ready": bool(fail), "gate_ran": True}
             with lean._green_steps(mod, real=("checklist",)), \
                     unittest.mock.patch.object(mod, "close_preflight", lambda *a, **k: pre), \
                     contextlib.redirect_stdout(out), contextlib.redirect_stderr(io.StringIO()):
                 dry_rc = mod.main(["close", "--retro", "RETRO0001", "--dry-run",
                                    "--root", str(root)])
             real_rc, real_out, real_err = lean._close(root, real=("checklist",))
-            page = report.render_checklist(_NOT_RUN)
+            page = "" if fail else report.render_checklist(ck)
         return (dry_rc, out.getvalue()), (real_rc, real_out, real_err), page
 
     def test_outstanding_row_is_treated_alike_by_preview_and_close(self) -> None:
@@ -123,6 +133,50 @@ class DryRunAgreesWithCloseOnChecklistTests(unittest.TestCase):
         self.assertIn("tick-verification", dry_out, dry_out)
         for text in (dry_out, real_out, real_err, page):
             self.assertNotRegex(text, r"(?i)\bclose refuses\b", text)
+
+    def test_carried_line_has_the_note_icon_and_the_label(self) -> None:
+        """Each surface on its own: the icon without the label, and the label without the
+        summary sentence, would each pass a test that only reads the other."""
+        (_, dry_out), _, _ = self._both()
+        self.assertRegex(dry_out, r"(?m)^  note checklist, carried to the report: ", dry_out)
+        self.assertNotIn("  ? ", dry_out, dry_out)
+
+    def test_summary_states_the_count_the_close_files(self) -> None:
+        for n in (1, 2):
+            with self.subTest(rows=n):
+                ids = ["tick-verification", "closing-review"][:n]
+                ck = {**_NOT_RUN, "outstanding": ids,
+                      "items": [{"id": i, "title": f"{i} title", "value": "not run",
+                                 "detail": "", "state": "not-run"} for i in ids]}
+                (dry_rc, dry_out), (real_rc, real_out, real_err), _ = self._both(ck)
+                filed = re.search(r"finished with (\d+) known issue", real_out + real_err)
+                self.assertIsNotNone(filed, real_out + real_err)
+                said = re.search(r"(\d+) outstanding checklist item\(s\) above are carried",
+                                 dry_out)
+                self.assertIsNotNone(said, f"the preview states no count:\n{dry_out}")
+                self.assertEqual(int(filed.group(1)), int(said.group(1)), dry_out)
+                self.assertEqual(n, int(said.group(1)), dry_out)
+
+    def test_uncomposable_checklist_previews_without_an_outstanding_count(self) -> None:
+        (_, dry_out), (real_rc, _, real_err), _ = self._both(fail=True)
+        self.assertEqual(0, real_rc, real_err)
+        self.assertIn("checklist, carried to the report: the sprint checklist could not be "
+                      "composed", dry_out)
+        self.assertNotIn("outstanding checklist", dry_out, dry_out)
+
+    def test_stop_ship_ruling_still_previews_as_a_refusal(self) -> None:
+        (dry_rc, dry_out), _, _ = self._both({**_NOT_RUN, "stop_ship": ["BG0001"]})
+        self.assertEqual(1, dry_rc, dry_out)
+        self.assertRegex(dry_out, r"STOP checklist: known-issues: BG0001 is ruled STOP-SHIP",
+                         dry_out)
+        self.assertNotIn("outstanding checklist item(s) above", dry_out, dry_out)
+
+    def test_uncomposable_checklist_is_not_called_an_outstanding_item(self) -> None:
+        mod = lean._live("sprint")
+        steps = [{"step": "checklist", "status": "carried", "remedy": "",
+                  "detail": "the sprint checklist could not be composed: OSError: boom"}]
+        out = mod.dry_run_report(mod._dry_run_result(steps, None))
+        self.assertNotIn("outstanding checklist", out, out)
 
 
 if __name__ == "__main__":
