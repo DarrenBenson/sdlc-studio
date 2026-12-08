@@ -4281,5 +4281,57 @@ class KnownIssuesWriteTests(unittest.TestCase):
         self.assertIn("| BG0001 |", self._section(path.read_text(encoding="utf-8")))
 
 
+class StaleOpenStampTests(InteractiveSprintFixture):
+    """A run opened before any sub-agent transcript existed carries an open stamp that does not
+    hold sub-agents, while the reading taken at the close does. The capture decides whether a
+    supplied delegated total is already inside the figure from its own reading as the close, as
+    the report does once it stamps one, so the two state one total for one run.
+
+    MUTANTS this must fail on: the capture's reading left out of the decision (the stamps alone
+    decide); the supplied total added whatever the reading holds; the total left out of a
+    reading that holds no sub-agents."""
+
+    def _agent(self, tokens: int = 300_000) -> None:
+        sub = self.transcripts / "s1" / "subagents"
+        sub.mkdir(parents=True)
+        (sub / "agent-a1.jsonl").write_text(
+            json.dumps({"isSidechain": True, "message": {"usage": {"input_tokens": tokens}}})
+            + "\n", encoding="utf-8")
+
+    def _opened(self) -> None:
+        self._session("s1.jsonl", {"input_tokens": 60_000})
+        self._open_run()
+        stamp = run_state.read(str(self.root))[run_state.TOKEN_STAMPS][0]
+        self.assertFalse(stamp.get("subagents"), "premise: the open stamp predates the agents")
+
+    def _cap(self) -> dict:
+        return retro.run_attributed_tokens(str(self.root), "RETRO9002",
+                                           transcripts_dir=self.transcripts)
+
+    def test_a_claude_reading_holding_subagents_is_not_topped_up_by_a_supplied_total(self) -> None:
+        self._opened()
+        self._agent()
+        self._append("s1.jsonl", {"input_tokens": 400_000})
+        run_state.record_delegated_tokens(str(self.root), 300_000, agent="a1")
+        cap = self._cap()
+        self.assertTrue(cap["reads_subagents"], "premise: the reading holds the agent")
+        self.assertEqual((cap["tokens"], cap["measured_tokens"], cap["delegated_tokens"]),
+                         (700_000, 700_000, 0))
+        self.assertFalse(cap["lower_bound"])
+        self.assertIn("not added", cap["basis"])
+        self.assertNotIn("counted in both", cap["basis"])
+
+    def test_a_reading_without_subagent_transcripts_still_adds_the_supplied_total(self) -> None:
+        self._opened()
+        self._append("s1.jsonl", {"input_tokens": 400_000})
+        run_state.record_delegated_tokens(str(self.root), 300_000, agent="a1")
+        cap = self._cap()
+        self.assertFalse(cap["reads_subagents"], "premise: the reading holds no agent")
+        self.assertEqual((cap["tokens"], cap["measured_tokens"], cap["delegated_tokens"]),
+                         (700_000, 400_000, 300_000))
+        self.assertTrue(cap["lower_bound"])
+        self.assertIn("LOWER BOUND", cap["basis"])
+
+
 if __name__ == "__main__":
     unittest.main()

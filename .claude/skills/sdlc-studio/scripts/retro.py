@@ -2845,11 +2845,12 @@ def run_attributed_tokens(root, retro_id: str, transcripts_dir=None) -> dict:
     or a stated reason there is no such number. Over a reading of the main thread alone the run
     spent AT LEAST this, since delegated work nobody supplied a total for is absent from it.
     Whether a supplied delegated total is added is decided by the predicate the sprint report
-    reads, `run_token_total`'s `includes_subagents` over the run's STAMPS (over a run holding
-    only its legacy baseline, that baseline with this reading as its close, the inputs the
-    report passes it for one): over a run whose stamps say their readings hold the subagent
-    transcripts it is not added, and over one whose stamps carry no such flag it is, so the
-    retro and the report add the same totals. A harness other than Claude answers through the
+    reads, `run_token_total`'s `includes_subagents` over the run's STAMPS with this reading
+    stamped as the close (over a run holding only its legacy baseline, that baseline with this
+    reading as its close, the inputs the report passes it for one): over a run whose stamps and
+    this reading say they hold the subagent transcripts it is not added, and over one whose
+    stamps carry no such flag it is, so the retro and the report add the same totals, including
+    for a run opened before its first sub-agent. A harness other than Claude answers through the
     flag its own reader gave, stamped with each reading, and the basis then names that harness
     and quotes its reader's basis in place of the Claude transcript's wording, which is
     unchanged. A total tagged to a harness (`--delegated-harness`) is decided by this one
@@ -2957,17 +2958,17 @@ def run_attributed_tokens(root, retro_id: str, transcripts_dir=None) -> dict:
     # the transcript saw the delegated work. A run whose readings hold the subagent transcripts
     # DID see it, so over one the supplied totals are not added: that would count each agent
     # twice. Which run that is, is the STAMPS' answer as this reading closes them, the one the
-    # report adds by once it stamps: a run whose stamps and this reading carry no such flag adds
-    # them. A run holding
+    # report adds by once it stamps: a run whose stamps, with this reading as the close, carry
+    # no such flag adds them. A run holding
     # only its legacy baseline is read from that baseline with this reading as its close, the
     # inputs the report passes `run_token_total` for one.
     reads_agents = bool(cap.get("includes_subagents"))
     harness = run_state.harness_of(cap)
     claude = harness == run_state.CLAUDE
-    # A Claude run is decided by its stamps alone, as it always was. Another harness's reading
-    # is stamped as the close here, since the report's own closing stamp comes after this capture.
-    stamped = (run_state.run_token_total(state, cap) if claude
-               else run_state.total_closing_on(state, cap))
+    # Every harness's reading is stamped as the close here, since the report's own closing stamp
+    # comes after this capture: a run opened before its first sub-agent has an open stamp that
+    # does not hold them, and the reading taken now does.
+    stamped = run_state.total_closing_on(state, cap)
     whole = bool(stamped.get("includes_subagents"))
 
     # This figure is ONE capture, this session's own reading, not every session's stamps. A

@@ -493,9 +493,7 @@ class MeterDelegatedTests(_Case):
         """AC4. MUTANTS: delegated totals added unconditionally (the builder's 250,000 counted
         on top of the subagent transcript that already holds its spend); delegated totals
         suppressed for every run (the run with no subagent reading, and a legacy run, lose the
-        250,000 and an earlier signed page moves); the retro deciding from its own live reading
-        rather than the run's stamps (over a run whose stamps carry no flag, read in a session
-        that has a subagents directory, the retro drops the 250,000 the report adds); the
+        250,000 and an earlier signed page moves); the
         checklist's whole-reading wording dropped (its detail calls a reading of the subagents
         a lower bound)."""
         sr, retro = _live("sprint_report"), _live("retro")
@@ -551,8 +549,8 @@ class MeterDelegatedTests(_Case):
                     self.assertIn(f"harness transcript: AT LEAST {spent + added:,} (",
                                   printed.getvalue())
 
-        # A run whose stamps carry no flag, as every run before this change: still added, by
-        # the report and the retro alike.
+        # A run whose stamps carry no flag, as every run before this change: still added by the
+        # report; the retro, whose own reading holds the subagents, leaves it out.
         self._legacy_run_still_adds(sr, retro)
 
     def test_a_reading_that_holds_the_subagents_states_the_tokens_ratio(self) -> None:
@@ -600,9 +598,9 @@ class MeterDelegatedTests(_Case):
         self.assertEqual(spent, _live("retro").run_attributed_tokens(ws.root, RETRO)["tokens"])
 
     def _legacy_run_still_adds(self, sr, retro) -> None:
-        """The stamps' answer decides, for the report and the retro alike: over a run whose
-        stamps and baseline carry no flag, in a session whose reading now holds a subagent
-        transcript, both add the supplied total and state one figure."""
+        """The stamps' answer decides for the report: over a run whose stamps and baseline carry
+        no flag, in a session whose reading now holds a subagent transcript, it adds the
+        supplied total. The retro reads that session's own reading as the close, so it does not."""
         legacy = {self.rs.TOKEN_STAMPS: [
             {"tokens": 1_000, "source": "s", "at": _iso(T0), "kind": "open"},
             {"tokens": 4_000, "source": "s", "at": _iso(T0 + timedelta(hours=1)),
@@ -640,12 +638,15 @@ class MeterDelegatedTests(_Case):
         self.assertEqual((whole, 1), sr._run_tokens_actual(state, total))
         self.assertEqual(whole, ws.row(ws.page(), "Tokens")["est_actual"]["value"])
         self.assertEqual(f"{whole:,} tokens, measured", ws.checklist_cost()["value"])
+        # The retro stamps its own reading as the close, and that reading holds the subagents,
+        # so it adds nothing where the report, reading only these flagless stamps, still adds
+        # the supplied total.
+        held = _tokens(_sum(MAIN_2, AGENT_B))
         cap = retro.run_attributed_tokens(ws.root, RETRO)
-        self.assertEqual((whole, 250_000, False),
+        self.assertEqual((held, 0, False),
                          (cap["tokens"], cap["delegated_tokens"], cap["lower_bound"]), cap)
-        self.assertIn("This reading holds the subagent transcripts, but the run's meter stamps "
-                      "do not say theirs did, so the delegated totals supplied are added",
-                      cap["basis"])
+        self.assertIn("The subagents are already in the reading, so the 1 delegated total(s) "
+                      "supplied are not added", cap["basis"])
         self.assertNotIn("LOWER BOUND", cap["basis"])
         self.assertNotIn("AT LEAST", cap["basis"])
 

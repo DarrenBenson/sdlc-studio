@@ -3,7 +3,7 @@
 > **Status:** Open
 > **Severity:** Medium
 > **Points:** 2
-> **Affects:** .claude/skills/sdlc-studio/scripts/retro.py, .claude/skills/sdlc-studio/scripts/lib/run_state.py, .claude/skills/sdlc-studio/scripts/tests/test_retro.py, .claude/skills/sdlc-studio/scripts/tests/test_run_state.py
+> **Affects:** .claude/skills/sdlc-studio/scripts/retro.py, .claude/skills/sdlc-studio/scripts/lib/run_state.py, .claude/skills/sdlc-studio/scripts/tests/test_retro.py, .claude/skills/sdlc-studio/scripts/tests/test_run_state.py, .claude/skills/sdlc-studio/scripts/tests/test_meter_reads_true.py, changelog.d/BG1837.md
 > **Created:** 2026-12-08
 > **Created-by:** sdlc-studio file
 > **Raised-by:** sdlc-studio; agent; v1
@@ -28,6 +28,7 @@ Decide `whole` for a Claude capture the way the other harnesses are decided: tre
 - [ ] **AC1** Given a Claude run whose only stamp predates its sub-agents and a session reading that holds their transcripts, when retro accuracy captures the run with a supplied delegated total, then the Tokens actual is the measured delta alone and the basis says the supplied total is not added
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_retro.py::StaleOpenStampTests::test_a_claude_reading_holding_subagents_is_not_topped_up_by_a_supplied_total
 - [ ] **AC2** Given the same run whose reading holds no sub-agent transcripts, when a delegated total is supplied, then it is still added and the figure is still labelled a lower bound
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_retro.py::StaleOpenStampTests::test_a_reading_without_subagent_transcripts_still_adds_the_supplied_total
 
 ## Impact
 
