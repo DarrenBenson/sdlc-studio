@@ -1,6 +1,6 @@
 # BG1824: reconcile apply adds a missing index row with its title and epic cells left as --
 
-> **Status:** Open
+> **Status:** Fixed
 > **Severity:** Low
 > **Points:** 2
 > **Affects:** .claude/skills/sdlc-studio/scripts/reconcile.py, .claude/skills/sdlc-studio/scripts/lib/sdlc_md.py, .claude/skills/sdlc-studio/scripts/tests/test_reconcile.py, changelog.d/BG1824.md, .claude/skills/sdlc-studio/scripts/tests/test_sdlc_md.py
@@ -25,6 +25,7 @@ Pass the file's own fields (title, epic) into `row_from_header` and add `spec` a
 
 - [ ] **AC1** Given a test-spec file with an Epic field and a title, when reconcile.py apply adds its missing index row, then the Spec cell holds the title and the Epic cell holds the file's epic id, not --
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_reconcile.py::MissingRowCellsTests::test_missing_test_spec_row_carries_title_and_epic
+  - **Verified:** yes (2026-12-08)
 
 ## Revision History
 

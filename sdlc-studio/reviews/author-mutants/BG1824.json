@@ -1,19 +1,28 @@
 {
   "unit": "BG1824",
-  "digest": "c91bd8af2a5b3602 at 70f89662234a",
-  "report": "sdlc-studio/.local/lane/landed/agent-a4513a4bfbeb5f828/BG1824-mutation-edits.json",
+  "digest": "452e2aba9c5d2d35 at 8d7013765abf",
+  "report": "sdlc-studio/.local/lane/landed/agent-abe8b191cae57c49b/BG1824-mutation-edits.json",
   "mutants": [
     {
-      "mutant": "drop spec alias",
-      "file": ".claude/skills/sdlc-studio/scripts/lib/sdlc_md.py",
-      "old": "\"sprint\", \"spec\"):",
-      "new": "\"sprint\"):",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sdlc_md.py::RowAndHeaderTests::test_row_from_header_spec_column_holds_the_title",
+      "mutant": "epic regex accepts any id type",
+      "file": ".claude/skills/sdlc-studio/scripts/reconcile.py",
+      "old": "sdlc_md.EPIC_ID_SEARCH_RE.search(str(fv.get(\"epic\")",
+      "new": "sdlc_md.ID_SEARCH_RE.search(str(fv.get(\"epic\")",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_reconcile.py::MissingRowCellsTests::test_missing_row_epic_cell_ignores_a_non_epic_id",
       "result": "killed",
       "answer": ""
     },
     {
-      "mutant": "epic cell not set",
+      "mutant": "epic regex v2-only",
+      "file": ".claude/skills/sdlc-studio/scripts/reconcile.py",
+      "old": "sdlc_md.EPIC_ID_SEARCH_RE.search(str(fv.get(\"epic\")",
+      "new": "re.compile(r'EP-?\\d{4,}').search(str(fv.get(\"epic\")",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_reconcile.py::MissingRowCellsTests::test_missing_v3_test_spec_row_carries_the_ulid_epic",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "epic cell dropped",
       "file": ".claude/skills/sdlc-studio/scripts/reconcile.py",
       "old": "cells_from_file[\"epic\"] = em.group(0)",
       "new": "pass",
@@ -22,29 +31,11 @@
       "answer": ""
     },
     {
-      "mutant": "epic whole field not id",
-      "file": ".claude/skills/sdlc-studio/scripts/reconcile.py",
-      "old": "cells_from_file[\"epic\"] = em.group(0)",
-      "new": "cells_from_file[\"epic\"] = str(fv.get(\"epic\"))",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_reconcile.py::MissingRowCellsTests::test_missing_test_spec_row_carries_title_and_epic",
-      "result": "killed",
-      "answer": ""
-    },
-    {
-      "mutant": "fields not handed to row",
-      "file": ".claude/skills/sdlc-studio/scripts/reconcile.py",
-      "old": "fstatus, cells_from_file)",
-      "new": "fstatus, {})",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_reconcile.py::MissingRowCellsTests::test_missing_test_spec_row_carries_title_and_epic",
-      "result": "killed",
-      "answer": ""
-    },
-    {
-      "mutant": "spec alias dropped via apply",
+      "mutant": "epic alias prefix widened",
       "file": ".claude/skills/sdlc-studio/scripts/lib/sdlc_md.py",
-      "old": "\"sprint\", \"spec\"):",
-      "new": "\"sprint\"):",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_reconcile.py::MissingRowCellsTests::test_missing_test_spec_row_carries_title_and_epic",
+      "old": "\"(?:EP)\", 1)",
+      "new": "\"(?:EP|BG)\", 1)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_reconcile.py::MissingRowCellsTests::test_missing_row_epic_cell_ignores_a_non_epic_id",
       "result": "killed",
       "answer": ""
     }

@@ -1,0 +1,88 @@
+{
+  "unit": "US1436",
+  "digest": "f91b4adb28f4a438 at d309635c9994",
+  "report": "sdlc-studio/.local/lane/landed/agent-a6d85b7d6e0c1140e/US1436-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "positional name parsed and dropped",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "    args.principal = name\n    return \"\"",
+      "new": "    return \"\"",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_sign_command.py::PositionalPrincipalTests::test_a_positional_name_signs_as_the_principal_flag",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a different --principal beside the name is not refused",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "if flag is not None and flag != name:",
+      "new": "if False:",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_sign_command.py::PositionalPrincipalTests::test_a_positional_name_signs_as_the_principal_flag",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "hint names the script form before the skill command",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "return (f\"/sdlc-studio sprint sign \\\"{name}\\\" ({seals}without the skill command: \"\n            f\"sprint.py sign \\\"{name}\\\")\")",
+      "new": "return (f\"sprint.py sign \\\"{name}\\\" ({seals}without the skill command: \"\n            f\"/sdlc-studio sprint sign \\\"{name}\\\")\")",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_sign_command.py::SignHintTests::test_every_sign_hint_names_the_skill_command_and_keeps_the_script_form",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "close next-step line drops the skill command",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "sign it with the skill command: /sdlc-studio sprint sign \"",
+      "new": "sign it with the skill command: sprint sign \"",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_sign_command.py::SignHintTests::test_every_sign_hint_names_the_skill_command_and_keeps_the_script_form",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "retired-flag pointer tells the operator to type --report",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "print(f\"  Sign the run with: {_sign_hint('<name>', state.get('report') or '')}\", file=sys.stderr)",
+      "new": "print('  Sign the run with: sprint.py sign --report RPT0001 --principal x', file=sys.stderr)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_sign_command.py::SignHintTests::test_every_sign_hint_names_the_skill_command_and_keeps_the_script_form",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "plan awaiting-signature line reverts to the long form",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "f\"{_sign_hint('<the operator who signs>', r.get('report') or '')}\",\n              file=sys.stderr)",
+      "new": "f\"sprint.py sign --report {r.get('report')} --principal x\",\n              file=sys.stderr)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_sign_command.py::SignHintTests::test_every_sign_hint_names_the_skill_command_and_keeps_the_script_form",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "stale-close refusal reverts to the long form",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "f\"Sign it: {_sign_hint('<the operator who signs>', rec.get('report') or '')}\")",
+      "new": "f\"Sign it: sprint.py sign --report {rec.get('report')} --principal x\")",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_sign_command.py::SignHintTests::test_every_sign_hint_names_the_skill_command_and_keeps_the_script_form",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "arguments page drops the delegated pass-through",
+      "file": ".claude/skills/sdlc-studio/help/arguments.md",
+      "old": "sprint sign \"You\" --delegated --decision Dnnnn",
+      "new": "sprint sign \"You\" --delegate Dnnnn",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_sign_command.py::SignHelpTests::test_the_help_documents_the_one_command_sign",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "sprint page drops the strike pass-through",
+      "file": ".claude/skills/sdlc-studio/help/sprint.md",
+      "old": "/sdlc-studio sprint sign \"You\" --strike M-0001",
+      "new": "/sdlc-studio sprint sign \"You\" --stroke M-0001",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_sign_command.py::SignHelpTests::test_the_help_documents_the_one_command_sign",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}
