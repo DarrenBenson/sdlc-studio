@@ -1,6 +1,7 @@
 # CR-0780: The operator signs a run with one skill command, /sdlc-studio sprint sign "<name>", instead of typing the script path and flags
 
-> **Status:** Proposed
+> **Status:** In Progress
+> **Decomposed-into:** EP0406
 > **Priority:** Medium
 > **Type:** Feature
 > **Affects:** .claude/skills/sdlc-studio/help/sprint.md, .claude/skills/sdlc-studio/help/arguments.md, .claude/skills/sdlc-studio/scripts/sprint.py, .claude/skills/sdlc-studio/scripts/tests/test_sprint_sign_command.py, .claude/skills/sdlc-studio/scripts/tests/test_sprint.py

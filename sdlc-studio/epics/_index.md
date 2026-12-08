@@ -1,18 +1,18 @@
 # Epic Index
 
-**Last Updated:** 2026-12-07
+**Last Updated:** 2026-12-08
 
 ## Summary
 
 | Status | Count |
 | --- | --- |
-| Draft | 66 |
+| Draft | 67 |
 | Ready | 0 |
 | Approved | 0 |
 | In Progress | 4 |
 | Done | 296 |
 | Superseded | 39 |
-| **Total** | **405** |
+| **Total** | **406** |
 
 > History: these epics were extracted in Generate mode as **Ready** (spec
 > reverse-engineered from the shipped implementation), then transitioned to **Done**
@@ -102,6 +102,7 @@
 | [EP0403](EP0403-ci-runs-the-full-suite-on-every-push.md) | CI runs the full suite on every push in about ten minutes, with every check it makes today still made | In Progress | 11 | -- | 2026-12-06 | 2026-12-06 |
 | [EP0404](EP0404-a-run-reaches-sign-off-only-when-its.md) | A run reaches sign-off only when its report is complete | Draft | 2 | -- | 2026-12-07 | 2026-12-07 |
 | [EP0405](EP0405-an-unanswered-goal-panel-counts-against-sign-off.md) | An unanswered goal panel counts against sign-off readiness | Draft | 1 | -- | 2026-12-07 | 2026-12-07 |
+| [EP0406](EP0406-the-operator-signs-a-run-with-one-command.md) | The operator signs a run with one command | Draft | 1 | -- | 2026-12-08 | 2026-12-08 |
 
 ## Archived Releases
 

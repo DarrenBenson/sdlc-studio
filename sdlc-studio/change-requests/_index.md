@@ -6,9 +6,9 @@
 
 | Status | Count |
 | --- | --- |
-| Proposed | 5 |
+| Proposed | 4 |
 | Approved | 0 |
-| In Progress | 66 |
+| In Progress | 67 |
 | Complete | 580 |
 | Rejected | 37 |
 | Deferred | 16 |
@@ -115,7 +115,7 @@
 | [CR-0777](CR0777-the-close-ingests-delegated-agents-usage-or-warns.md) | The close ingests delegated agents' usage, or warns that it is missing, instead of needing --delegated flags on retro accuracy | Proposed | P3 | Improvement | 2026-12-07 | -- |
 | [CR-0778](CR0778-price-a-copilot-run-s-delegated-agents-per.md) | Price a Copilot run's delegated agents per unit and per role from the session's agentId-tagged usage records | Proposed | P2 | Improvement | 2026-12-07 | -- |
 | [CR-0779](CR0779-the-report-s-readiness-verdict-counts-a-goal.md) | The report's readiness verdict counts a goal panel left unanswered beside the author's goal verdict | In Progress | P2 | Improvement | 2026-12-07 | EP0405 |
-| [CR-0780](CR0780-the-operator-signs-a-run-with-one-skill.md) | The operator signs a run with one skill command, /sdlc-studio sprint sign "<name>", instead of typing the script path and flags | Proposed | Medium | Feature | 2026-12-08 | -- |
+| [CR-0780](CR0780-the-operator-signs-a-run-with-one-skill.md) | The operator signs a run with one skill command, /sdlc-studio sprint sign "<name>", instead of typing the script path and flags | In Progress | Medium | Feature | 2026-12-08 | EP0406 |
 
 ## Archived Releases
 
