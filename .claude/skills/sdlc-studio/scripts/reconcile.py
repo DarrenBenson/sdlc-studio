@@ -1578,20 +1578,15 @@ def _spell_epic_deps(repo_root: Path, epic_id: str, derived: dict) -> dict:
 
     The derivation reads each dependency as a key (`EP01JQK3G1`), which drops a ULID id's dash, so
     the cell was written, and a correct `EP-01JQK3G1` held, in the wrong spelling. Each key goes
-    back to the id as the epic's own file writes it; every key comes from that file, so none stays a
-    key. A sequential id's key is its spelling, so those cells are unchanged.
+    back to the spelling of the dependency's own artefact file (`display_id`), which follows the
+    project's id scheme and never prose in the epic. A sequential id's file spelling is its key,
+    so those cells are unchanged. A dependency with no file keeps its key, as before.
     """
     deps = derived.get("Deps")
     if not deps or deps == sdlc_md.DEPS_DECLARED_NONE:
         return derived
-    found = sdlc_md.find_by_id(repo_root, epic_id)
-    text = sdlc_md.read_text_safe(Path(found[0])) if found else ""
-    written = {}
-    for m in sdlc_md.ID_SEARCH_RE.findall(text):
-        written.setdefault(sdlc_md.norm_id(m), m)
-
     out = dict(derived)
-    out["Deps"] = ", ".join(written.get(k.strip(), k.strip()) for k in deps.split(","))
+    out["Deps"] = ", ".join(sdlc_md.display_id(repo_root, k.strip()) for k in deps.split(","))
     return out
 
 

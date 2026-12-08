@@ -202,6 +202,38 @@ class UlidEpicDepsSpellingTests(unittest.TestCase):
         row = index.read_text(encoding="utf-8").splitlines()[-1]
         self.assertTrue(row.rstrip().endswith("| EP-01JQK3G1 |"), row)
         self.assertEqual([], self._deps_drift())
+        # Two dependencies: each is written as the project spells it, joined by `, `.
+        _epic(self.root, "EP-01JQK3F8", "| EP-01JQK3G1 | Epic | Done | X |\n"
+                                         "| EP-01JQK3G2 | Epic | Done | X |")
+        _epic(self.root, "EP-01JQK3G2", None)
+        index.write_text(f"{self.HEADER}| EP-01JQK3F8 | An epic | Ready | 0 | -- |\n",
+                         encoding="utf-8")
+        self.reconcile.apply_epic_index_derivable(self.root)
+        row = index.read_text(encoding="utf-8").splitlines()[-1]
+        self.assertTrue(row.rstrip().endswith("| EP-01JQK3G1, EP-01JQK3G2 |"), row)
+
+    def test_a_sequential_dependency_is_not_respelled_from_prose_in_the_epic(self) -> None:
+        """A dashed mention ahead of the Blocked By row must not change a sequential id's cell."""
+        _epic(self.root, "EP0001", None)
+        d = self.root / "sdlc-studio" / "epics"
+        (d / "EP0002-x.md").write_text(
+            "# EP0002: an epic\n\n> **Status:** Ready\n\nSee EP-0001 for background.\n\n"
+            "## Dependencies\n\n### Blocked By\n\n"
+            "| Dependency | Type | Status | Owner |\n| --- | --- | --- | --- |\n"
+            "| EP0001 | Epic | Done | X |\n", encoding="utf-8")
+        index = d / "_index.md"
+        index.write_text(f"{self.HEADER}| EP0002 | An epic | Ready | 0 | EP0001 |\n",
+                         encoding="utf-8")
+        before = index.read_text(encoding="utf-8")
+        self.assertEqual([], self._deps_drift())
+        self.assertEqual([], self._held())
+        result = self.reconcile.apply_epic_index_derivable(self.root)
+        self.assertEqual([], result["held"])
+        self.assertEqual(before, index.read_text(encoding="utf-8"))
+        index.write_text(f"{self.HEADER}| EP0002 | An epic | Ready | 0 | -- |\n", encoding="utf-8")
+        self.reconcile.apply_epic_index_derivable(self.root)
+        self.assertTrue(index.read_text(encoding="utf-8").splitlines()[-1]
+                        .rstrip().endswith("| EP0001 |"))
 
     def test_ac2_a_correct_ulid_deps_cell_is_held_and_sequential_ids_are_unchanged(self) -> None:
         index = self._build("EP-01JQK3F8", "EP-01JQK3G1", "EP-01JQK3G1")
