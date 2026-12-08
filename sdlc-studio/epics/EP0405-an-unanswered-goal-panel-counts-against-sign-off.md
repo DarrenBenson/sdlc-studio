@@ -1,6 +1,6 @@
 # EP0405: An unanswered goal panel counts against sign-off readiness
 
-> **Status:** Draft
+> **Status:** Done
 > **Derived Point Total:** 2
 > **Parent:** CR0779
 > **Created:** 2026-12-07

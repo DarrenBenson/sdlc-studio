@@ -6,11 +6,11 @@
 
 | Status | Count |
 | --- | --- |
-| Draft | 65 |
+| Draft | 64 |
 | Ready | 0 |
 | Approved | 0 |
 | In Progress | 4 |
-| Done | 298 |
+| Done | 299 |
 | Superseded | 39 |
 | **Total** | **406** |
 
@@ -101,7 +101,7 @@
 | [EP0402](EP0402-the-harness-page-says-why-the-skill-source.md) | The harness page says why the skill source lives where it does | Draft | 1 | -- | 2026-12-06 | 2026-12-06 |
 | [EP0403](EP0403-ci-runs-the-full-suite-on-every-push.md) | CI runs the full suite on every push in about ten minutes, with every check it makes today still made | In Progress | 11 | -- | 2026-12-06 | 2026-12-06 |
 | [EP0404](EP0404-a-run-reaches-sign-off-only-when-its.md) | A run reaches sign-off only when its report is complete | Done | 2 | -- | 2026-12-07 | 2026-12-07 |
-| [EP0405](EP0405-an-unanswered-goal-panel-counts-against-sign-off.md) | An unanswered goal panel counts against sign-off readiness | Draft | 1 | -- | 2026-12-07 | 2026-12-07 |
+| [EP0405](EP0405-an-unanswered-goal-panel-counts-against-sign-off.md) | An unanswered goal panel counts against sign-off readiness | Done | 1 | -- | 2026-12-07 | 2026-12-07 |
 | [EP0406](EP0406-the-operator-signs-a-run-with-one-command.md) | The operator signs a run with one command | Done | 1 | -- | 2026-12-08 | 2026-12-08 |
 
 ## Archived Releases

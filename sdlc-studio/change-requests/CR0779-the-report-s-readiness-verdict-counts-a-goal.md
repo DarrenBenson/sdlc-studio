@@ -1,6 +1,6 @@
 # CR-0779: The report's readiness verdict counts a goal panel left unanswered beside the author's goal verdict
 
-> **Status:** In Progress
+> **Status:** Complete
 > **Decomposed-into:** EP0405
 > **Priority:** P2
 > **Type:** Improvement

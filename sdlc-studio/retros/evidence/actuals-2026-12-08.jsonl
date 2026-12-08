@@ -22,3 +22,5 @@
 {"id": "BG1816", "type": "bug", "project": "sdlc-studio"}
 {"id": "BG1827", "type": "bug", "project": "sdlc-studio"}
 {"id": "US1435", "type": "story", "project": "sdlc-studio"}
+{"id": "EP0405", "type": "epic", "project": "sdlc-studio"}
+{"id": "CR0779", "type": "cr", "project": "sdlc-studio"}

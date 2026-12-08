@@ -6,14 +6,14 @@
 
 | Status | Count |
 | --- | --- |
-| Open | 48 |
+| Open | 56 |
 | In Progress | 0 |
 | Fixed | 1309 |
 | Verified | 0 |
 | Closed | 88 |
 | Won't Fix | 332 |
 | Superseded | 58 |
-| **Total** | **1835** |
+| **Total** | **1843** |
 
 ## All Bugs
 
@@ -89,6 +89,14 @@
 | [BG1833](BG1833-every-commit-in-a-clone-with-no-gate.md) | Every commit in a clone with no gate host is refused by repo-writes, because the unit-tests lane writes sdlc-studio/.local/suite-durations.json inside the guard's window | Open | Low | 2026-12-08 | 2026-12-08 |
 | [BG1834](BG1834-us1429-did-not-converge-in-review-round-2.md) | US1429 did not converge in review: round 2 REJECT findings | Open | Low | 2026-12-08 | 2026-12-08 |
 | [BG1835](BG1835-bg1829-did-not-converge-in-review-round-2.md) | BG1829 did not converge in review: round 2 REJECT findings | Open | Low | 2026-12-08 | 2026-12-08 |
+| [BG1836](BG1836-artifact-py-new-dry-run-on-a-schema.md) | artifact.py new --dry-run on a schema v3 project previews a ULID id that the real run does not create | Open | Low | 2026-12-08 | 2026-12-08 |
+| [BG1837](BG1837-the-retro-capture-adds-a-supplied-delegated-total.md) | The retro capture adds a supplied delegated total over a Claude reading that already holds the sub-agents when the run's stamps predate them | Open | Medium | 2026-12-08 | 2026-12-08 |
+| [BG1838](BG1838-reconcile-apply-writes-a-v3-artefact-s-id.md) | reconcile apply writes a v3 artefact's id into an added row's Title cell, and the title projection never repairs it, because the heading pattern cannot match a ULID | Open | Medium | 2026-12-08 | 2026-12-08 |
+| [BG1839](BG1839-artifact-py-new-type-workflow-appends-the-row.md) | artifact.py new --type workflow appends the row to the Completed Workflows table, so detect reports index-status-column on a fresh project | Open | Low | 2026-12-08 | 2026-12-08 |
+| [BG1840](BG1840-reconcile-reports-a-held-deps-cell-on-every.md) | reconcile reports a held Deps cell on every apply when an epic depends on a ULID epic that has no file, because the derived spelling drops the dash | Open | Low | 2026-12-08 | 2026-12-08 |
+| [BG1841](BG1841-a-linked-blocked-by-cell-derives-no-deps.md) | A linked Blocked By cell derives no Deps cell, because `epic_declared_deps` counts the id twice (link text and link target) | Open | Low | 2026-12-08 | 2026-12-08 |
+| [BG1842](BG1842-a-test-spec-s-spec-cell-is-never.md) | A test-spec's Spec cell is never re-synced from its heading, by reconcile fields or by artifact retitle, because both look for a Title column | Open | Low | 2026-12-08 | 2026-12-08 |
+| [BG1843](BG1843-reconcile-apply-writes-a-garbled-heading-into-the.md) | reconcile apply writes a garbled heading into the story index's Stories by Epic view when a story's Epic field is a markdown link | Open | Medium | 2026-12-08 | 2026-12-08 |
 
 ## Archived Releases
 
