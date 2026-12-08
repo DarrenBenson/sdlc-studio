@@ -47,9 +47,11 @@ sign -> learn. Each step, and the one command that performs it, is in
 /sdlc-studio sprint close                            # scaffolds the retro, then stops for you to fill it
 /sdlc-studio sprint close --retro RETRO0001          # the close ceremony as one command (retro already filled)
 /sdlc-studio sprint close --retro RETRO0001 --file-and-close  # bounded exit: file the ceremony debt, close honestly (refused while a hard gate is red or a batch unit is unanswered)
-python3 <skill>/scripts/sprint.py sign --report RPT0001 --principal "You"   # SEAL: sign the prepared run - the last thing that happens
-python3 <skill>/scripts/sprint.py sign --report RPT0001 --principal "You" --strike M-0001 --strike-reason "loosens the bar"   # seal, striking a learning the close listed
-python3 <skill>/scripts/sprint.py sign --report RPT0001 --principal "You" --delegated --decision D0001   # seal on your behalf, under the accepted decision that delegates it
+/sdlc-studio sprint sign "You"                       # SEAL: sign the prepared run - the last thing that happens
+/sdlc-studio sprint sign "You" --strike M-0001 --strike-reason "loosens the bar"   # seal, striking a learning the close listed
+/sdlc-studio sprint sign "You" --delegated --decision D0001   # seal on your behalf, under the accepted decision that delegates it
+python3 <skill>/scripts/sprint.py sign "You"         # the same without the skill command; --report RPT0001 --principal "You" is the long form
+python3 <skill>/scripts/sprint.py sign "You" --delegated --decision D0001   # the delegated form without the skill command
 /sdlc-studio sprint plan --cycles 3 --goal done      # a standing policy: roll 3 cycles, regenerating the plan each time
 /sdlc-studio sprint boundary --retro RETRO0001       # close this cycle down and open the next from the live backlog
 /sdlc-studio sprint report --id RETRO0001             # the end-of-sprint report (the close draws it too)
@@ -148,6 +150,12 @@ page is derived is only what the SIGNATURE ITSELF entails: the terminal transiti
 cascades they imply. Nothing else does, and the page is written so that none
 of those moves changes a figure it records - which is what makes signing a transaction rather than
 the start of another day's work.
+
+**`/sdlc-studio sprint sign "<you>"`** names only who signs. It runs `sprint.py sign`
+with the report the run names, and `--strike` and `--delegated --decision` pass through to it.
+A harness without the skill command runs
+`sprint.py sign "<you>"`. The name is `--principal` by position, so naming one twice, differently,
+is refused, and every refusal below holds for it.
 
 **`sign --report RPTxxxx --principal "<you>"`** is SEAL, and it is the last thing that happens.
 You sign the run once; no per-unit sign-off row is written. One command transitions each unit to

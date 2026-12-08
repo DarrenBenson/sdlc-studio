@@ -94,6 +94,7 @@ re-runnable, so a refusal at the transition never loses the recorded verdict.
 | Argument | Description | Default |
 | --- | --- | --- |
 | `--goal` | Sprint stop condition on the goal ladder `triage -> plan -> design -> done`: `triage` (sort a batch), `plan` (select + estimate), `design` (groom a backlog, no code), or `done` (deliver) | done |
+| `/sdlc-studio sprint sign "<name>"` | Sign the closed run, naming only who signs: it runs `sprint.py sign` with the report the run names, and the name is `--principal` by position (a different `--principal` beside it is refused). `/sdlc-studio sprint sign "You" --strike M-NNNN --strike-reason "<why>"` strikes a learning the close listed; `/sdlc-studio sprint sign "You" --delegated --decision Dnnnn` signs on your behalf under an accepted decision. Without the skill command: `sprint.py sign "<name>"` | - |
 | `--order` | Sprint batch order: `priority` then WSJF, or `manual` | priority |
 | `--bugs` | Sprint batch: bugs by state (e.g. `--bugs open`); repeatable and combinable, `--bugs Open --bugs Blocked` merges both states | - |
 | `--crs` | Sprint batch: CRs by state (e.g. `--crs proposed`); repeatable and combinable, `--crs Proposed --crs Deferred` merges both states | - |

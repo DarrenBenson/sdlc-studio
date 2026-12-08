@@ -11926,8 +11926,9 @@ def _run_held_elsewhere(root) -> str:
     for r in waiting:
         print(f"plan: {r.get('run_id')} awaits a signature on {r.get('report')} "
               f"({run_state.tracked_path(root, r['run_id']).relative_to(root).as_posix()}) - "
-              f"sign it, from any checkout that holds the record: sprint.py sign --report "
-              f"{r.get('report')} --principal \"<the operator who signs>\"", file=sys.stderr)
+              f"sign it, from any checkout that holds the record: "
+              f"{_sign_hint('<the operator who signs>', r.get('report') or '')}",
+              file=sys.stderr)
     return ""
 
 
@@ -12165,8 +12166,7 @@ def cmd_close(args: argparse.Namespace) -> int:
             run_state.adopt_tracked(root, rec)
         sealed = rec.get("outcome") in run_state.CLOSED
         nxt = ("To change it, `sprint.py reopen --reason ...`" if sealed else
-               f"Sign it: sprint.py sign --report {rec.get('report')} --principal "
-               f"\"<the operator who signs>\"")
+               f"Sign it: {_sign_hint('<the operator who signs>', rec.get('report') or '')}")
         print(f"close refused: {_newer_record_line(rec, state)}, so this copy is older than it"
               + ("" if dry else "; this checkout's copy of it is now its tracked record")
               + f". {nxt}", file=sys.stderr)
@@ -12214,8 +12214,7 @@ def cmd_close(args: argparse.Namespace) -> int:
         # Refused before anything runs: the flag signs nothing, and `sign` is the one verb that
         # writes a signature.
         print("close: `--apply-signoff` no longer signs anything.", file=sys.stderr)
-        print(f"  Sign the run with: sprint.py sign --report "
-              f"{state.get('report') or '<report id>'} --principal \"<name>\"", file=sys.stderr)
+        print(f"  Sign the run with: {_sign_hint('<name>', state.get('report') or '')}", file=sys.stderr)
         return 2
     # A BARE CLOSE SCAFFOLDS ITS RETRO FIRST, ahead of the pre-flight, which on a large
     # repository runs for many minutes: a close stopped during it still leaves the retro and
@@ -12467,8 +12466,10 @@ def cmd_close(args: argparse.Namespace) -> int:
     # AC1: the last line names the ONLY action left. Printed here rather than inside
     # `_file_the_report`, so nothing can be appended after it without moving this line.
     if report_id:
-        print(f"\nsign it with: sprint.py sign --report {report_id} "
-              f"--principal \"<the operator who signs>\"")
+        print(f"\nsign it with the skill command: /sdlc-studio sprint sign "
+              f"\"<the operator who signs>\"")
+        print(f"sign it with: sprint.py sign \"<the operator who signs>\"  "
+              f"(seals {report_id}; a harness without the skill command)")
     return 0
 
 
@@ -12992,6 +12993,27 @@ def _committed_close(root, state: dict, report_id: str, later: str) -> tuple[str
     return commit, why, ""
 
 
+def _sign_hint(name: str, report: str = "") -> str:
+    """How the operator signs the run: the skill command first, the script form after it for a
+    harness without the skill command. Neither names `--report`, which defaults to the run's own."""
+    seals = f"seals {report}; " if report else ""
+    return (f"/sdlc-studio sprint sign \"{name}\" ({seals}without the skill command: "
+            f"sprint.py sign \"{name}\")")
+
+
+def _positional_principal(args: argparse.Namespace) -> str:
+    """Fold the positional name into `--principal`; '' when fine, else the refusal."""
+    name = getattr(args, "name", None)
+    if name is None:
+        return ""
+    flag = getattr(args, "principal", None)
+    if flag is not None and flag != name:
+        return (f"sign REFUSED: {name!r} was given as the signer and --principal names "
+                f"{flag!r} - name the operator once, nothing is signed")
+    args.principal = name
+    return ""
+
+
 def cmd_sign(args: argparse.Namespace) -> int:
     """SEAL. One command, one principal, one signature, and only what the signature entails.
 
@@ -13002,6 +13024,9 @@ def cmd_sign(args: argparse.Namespace) -> int:
     PREPARE's, because a fact that moves after a signature is a fact the signature did not cover
     (D0213, RUN-01M2JA6J's own two hours).
     """
+    if clash := _positional_principal(args):
+        print(clash, file=sys.stderr)
+        return 2
     root = Path(args.root)
     live = run_state.read(root) or {}
     if (taken := _take_up_signature(root, live, "sign")) is not None:
@@ -15813,6 +15838,9 @@ def build_parser() -> argparse.ArgumentParser:
     sg = sub.add_parser("sign", help="SEAL a prepared run: one principal moves the batch to its "
                                      "terminal statuses and writes the run's one signature, "
                                      "and nothing runs afterwards")
+    sg.add_argument("name", nargs="?", default=None, metavar="NAME",
+                    help="the operator who signs, as --principal names them; the report is the "
+                         "one the run names")
     sg.add_argument("--report", default=None, metavar="RPTxxxx",
                     help="the report being signed (default: the one the run names)")
     sg.add_argument("--principal", default=None,

@@ -657,7 +657,8 @@ class RunOpenAcrossCheckoutsTests(unittest.TestCase):
         rc, _out, err = lean._close(self.closer)
         self.assertEqual(2, rc, err)
         self.assertIn("reopened and re-closed in another checkout", err)
-        self.assertIn(f"sprint.py sign --report {newer['report']}", err)
+        self.assertIn('/sdlc-studio sprint sign "', err)
+        self.assertNotIn("--report", err[err.index("Sign it:"):])
         self.assertEqual(newer, self._record(self.closer), "the newer record was filed over")
         self.assertEqual(before, self._report_ids(self.closer), "a page was filed")
         # The stale checkout now holds the newer record, so it can sign the re-closed page.

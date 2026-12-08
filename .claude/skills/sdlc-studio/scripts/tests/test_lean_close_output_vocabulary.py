@@ -108,7 +108,7 @@ class CloseOutputVocabularyTests(unittest.TestCase):
             # the tail ran and speaks as the close: it derived the epic and says who did
             self.assertIn("close: derived EP0001 terminal (all children terminal)",
                           out.splitlines())
-            self.assertIn('--principal "<the operator who signs>"', out.splitlines()[-1])
+            self.assertIn('sprint.py sign "<the operator who signs>"', out.splitlines()[-1])
             rid = json.loads(_state_path(root).read_text(encoding="utf-8"))["report"]
             md = next((root / "sdlc-studio" / "reports").glob(f"{rid}-*.md"))
             text = md.read_text(encoding="utf-8")
