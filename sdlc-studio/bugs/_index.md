@@ -6,9 +6,9 @@
 
 | Status | Count |
 | --- | --- |
-| Open | 52 |
+| Open | 51 |
 | In Progress | 0 |
-| Fixed | 1302 |
+| Fixed | 1303 |
 | Verified | 0 |
 | Closed | 88 |
 | Won't Fix | 332 |
@@ -72,7 +72,7 @@
 | [BG1816](BG1816-sprint-sign-stops-at-a-unit-the-close.md) | sprint sign stops at a unit the close carried as a ruled known issue, because the seal bar is judged over the whole batch before the carried rulings are read | Open | Medium | 2026-12-06 | 2026-12-06 |
 | [BG1817](BG1817-the-review-currency-close-check-reads-reviews-latest.md) | The review-currency close check reads reviews/LATEST.md as current after a commit that changed only its close-status block, so a sign's stamp clears review debt no review paid | Fixed | Low | 2026-12-06 | 2026-12-06 |
 | [BG1818](BG1818-reconcile-never-checks-an-epic-index-row-written.md) | reconcile never checks an epic-index row written with a ULID id, so the Stories cell stays 0 and detect reports no drift | Fixed | Low | 2026-12-06 | 2026-12-06 |
-| [BG1819](BG1819-reconcile-never-derives-a-request-whose-recorded-children.md) | reconcile never derives a request whose recorded children are all resolved unless the project enforces the two-backlog workflow | Open | Low | 2026-12-06 | 2026-12-06 |
+| [BG1819](BG1819-reconcile-never-derives-a-request-whose-recorded-children.md) | reconcile never derives a request whose recorded children are all resolved unless the project enforces the two-backlog workflow | Fixed | Low | 2026-12-06 | 2026-12-06 |
 | [BG1820](BG1820-archive-py-archive-moves-nothing-in-a-project.md) | archive.py archive moves nothing in a project on ULID ids, while reconcile's advisory recommends it for the same rows | Fixed | Low | 2026-12-06 | 2026-12-06 |
 | [BG1821](BG1821-reconcile-apply-writes-a-ulid-epic-row-s.md) | reconcile apply writes a ULID epic row's Deps cell in the normalised key spelling (EP01JQK3G1), not the id the project uses (EP-01JQK3G1) | Open | Low | 2026-12-07 | 2026-12-07 |
 | [BG1822](BG1822-the-test-spec-index-template-has-no-id.md) | The test-spec index template has no ID column, so artifact new and reconcile apply cannot index a test spec | Fixed | Medium | 2026-12-07 | 2026-12-07 |

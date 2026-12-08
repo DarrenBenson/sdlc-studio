@@ -1,6 +1,6 @@
 # BG1819: reconcile never derives a request whose recorded children are all resolved unless the project enforces the two-backlog workflow
 
-> **Status:** Open
+> **Status:** Fixed
 > **Severity:** Low
 > **Points:** 1
 > **Affects:** .claude/skills/sdlc-studio/scripts/reconcile.py, .claude/skills/sdlc-studio/scripts/tests/test_reconcile_request_derivation_unenforced.py, .claude/skills/sdlc-studio/reference-config.md, changelog.d/BG1819.md
@@ -28,8 +28,10 @@ Run `derivable_request_drift` on every full sweep, outside the two-backlog guard
 
 - [ ] **AC1** Given a project that does not enforce two backlogs and a CR whose recorded children are all resolved, when `reconcile.py detect` runs, then it prints an advisory naming the CR and the command that closes it, reports no drift, and `reconcile.py apply` leaves the CR at its status. Fails on: HEAD, where detect says nothing about the finished CR
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_reconcile_request_derivation_unenforced.py::UnenforcedRequestDerivationTests::test_ac1_unenforced_detect_advises_a_resolved_cr_without_drift
+  - **Verified:** yes (2026-12-08)
 - [ ] **AC2** Given the same project and a CR with no children, when detect runs, then it reports no undecomposed drift
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_reconcile_request_derivation_unenforced.py::UnenforcedRequestDerivationTests::test_ac2_control_unenforced_detect_reports_no_undecomposed_drift
+  - **Verified:** yes (2026-12-08)
 
 ## Revision History
 

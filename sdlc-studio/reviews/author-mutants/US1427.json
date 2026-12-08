@@ -1,0 +1,52 @@
+{
+  "unit": "US1427",
+  "digest": "688224b9e54374b8 at 687e93f47e1d",
+  "report": "sdlc-studio/.local/lane/landed/agent-a96aa063fc78c79ee/US1427-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "restore the clause promising per-seat rounds on the page",
+      "file": ".claude/skills/sdlc-studio/reference-sprint.md",
+      "old": " as past the cap. `sprint lane accept`",
+      "new": " as past the cap, until per-seat rounds (US1032, US1033) land. `sprint lane accept`",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_second_seat.py::SecondSeatLedgerLimitTests::test_the_limit_is_stated_as_standing",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the spelling module binds the numeric test class again",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_lean_goal_note_ratio_spelling.py",
+      "old": "import test_lean_goal_note_ratio_numeric as numeric  # noqa: E402 - the module, not its class\n",
+      "new": "import test_lean_goal_note_ratio_numeric as numeric  # noqa: E402 - the module, not its class\nfrom test_lean_goal_note_ratio_numeric import GoalNoteRatioNumericTests  # noqa: E402,F401\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_test_hygiene.py::DoubleRunByImportTests::test_the_skill_s_tests_bind_no_test_class_from_another_module",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the sweep reads only sibling modules named test_x with a different prefix",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_test_hygiene.py",
+      "old": "startswith(\"test_\")):\n                continue",
+      "new": "startswith(\"tezt_\")):\n                continue",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_test_hygiene.py::DoubleRunByImportTests::test_a_bound_test_class_is_reported_and_a_fixture_or_module_import_is_not",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the sweep reports a fixture class with no test method",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_test_hygiene.py",
+      "old": "if a.name in runnable]",
+      "new": "if a.name]",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_test_hygiene.py::DoubleRunByImportTests::test_a_bound_test_class_is_reported_and_a_fixture_or_module_import_is_not",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the sweep skips every module of the tree",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_test_hygiene.py",
+      "old": "for path in sorted(directory.glob(\"test_*.py\")):\n        source",
+      "new": "for path in sorted(directory.glob(\"test_none_*.py\")):\n        source",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_test_hygiene.py::DoubleRunByImportTests::test_a_bound_test_class_is_reported_and_a_fixture_or_module_import_is_not",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}
