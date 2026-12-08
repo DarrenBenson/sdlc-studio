@@ -40,18 +40,23 @@ class GoalNoteRatioSpellingTests(unittest.TestCase):
     def test_only_measure_ratios_are_read(self) -> None:
         """AC1. MUTANT: HEAD's parser, which reads every `Nx` - the first note names 10x - and
         reads only a lower-case x, so the second note's 1.4X is never read. The close, run
-        once, pins the wiring: the page derives 1.7x and the note's 1.4X is named against it."""
+        once, pins the wiring: the page derives 1.7x for Tokens, the note's correct 1.7X is
+        left alone (MUTANT: a comparison that names a correct X or multiplication-sign ratio
+        as wrong) and its 1.4× is named against it (MUTANT: never comparing a
+        multiplication-sign ratio)."""
         self.assertEqual(["1.7x"], self.read("tokens at 1.7x, and the close ran 10x faster"))
         self.assertEqual([], self.read("the close ran 10x faster"))
         self.assertEqual(["1.4X"], self.read("tokens at 1.4X, every unit delivered"))
 
-        rc, lines, ratio = self._close("wrong", "tokens at 1.4X, every unit delivered")
+        note = f"tokens at 1.7X, minutes at 1.4{TIMES}"
+        rc, lines, ratio = self._close("wrong", note)
         self.assertEqual("1.7x", ratio, "premise: the filed page derives 1.7x")
         self.assertEqual(0, rc, "\n".join(lines))
         named = self.named(lines)
         self.assertEqual(1, len(named), lines)
-        self.assertIn("1.4X", named[0])
+        self.assertIn(f"1.4{TIMES}", named[0])
         self.assertIn("1.7x", named[0])
+        self.assertNotIn("1.7X", named[0])
 
     def test_each_spelling_of_a_ratio_is_read(self) -> None:
         """The QA seat's controls (D0328). MUTANT: accept X but not the multiplication sign, or

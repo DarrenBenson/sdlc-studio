@@ -4996,9 +4996,9 @@ class CloseRetroScaffoldTests(unittest.TestCase):
         """BG0179's defect in a second generator, and the reason to share one helper.
 
         A Sprint Goal is a sentence and ends in a full stop, so an H1 built from it does
-        too, and markdownlint MD026 blocks the very commit carrying the retro. Both the
-        handoff and the retro scaffold strip through `sdlc_md.heading_title`, so each mark
-        is checked on the helper itself rather than through a close apiece.
+        too, and markdownlint MD026 blocks the very commit carrying the retro. The retro
+        scaffold strips through `sdlc_md.heading_title` (as do refine.py and lessons.py), so
+        each mark is checked on the helper itself rather than through a close apiece.
         """
         heading_title = _load().sdlc_md.heading_title
         goals = {
@@ -5008,6 +5008,7 @@ class CloseRetroScaffoldTests(unittest.TestCase):
             "ellipsis": ("Bound the loop...", "Bound the loop"),
             "unicode ellipsis": ("Bound the loop\u2026", "Bound the loop"),
             "trailing spaces": ("Bound the loop.   ", "Bound the loop"),
+            "space before the mark": ("Bound the loop ?", "Bound the loop"),
             "comma": ("Bound the loop,", "Bound the loop"),
             "semicolon": ("Bound the loop;", "Bound the loop"),
             "colon": ("Bound the loop:", "Bound the loop"),
