@@ -7,7 +7,7 @@
 > **Created:** 2026-12-06
 > **Created-by:** sdlc-studio new
 > **Raised-by:** sdlc-studio; agent; v1
-> **Affects:** .github/workflows/lint.yml, .claude/skills/sdlc-studio/scripts/gate.py, tools/test_noise.py, tools/test-durations.json, tools/tests/test_test_noise.py, tools/tests/test_ci_shards.py, tools/tests/test_ci_job_split.py, tools/tests/test_lean_push.py, sdlc-studio/tsd.md, changelog.d/US1424.md
+> **Affects:** .github/workflows/lint.yml, .claude/skills/sdlc-studio/scripts/gate.py, tools/test_noise.py, tools/test-durations.json, tools/tests/test_test_noise.py, tools/tests/test_ci_shards.py, tools/tests/test_ci_job_split.py, tools/tests/test_lean_push.py, sdlc-studio/tsd.md, changelog.d/US1424.md, tools/tests/test_ci_suites_unchained.py, tools/tests/test_lean_one_runner.py, tools/tests/test_lean_specs_v64.py, tools/tests/test_prereq_list_is_ci_list.py, tools/tests/test_lint_workflow_coverage.py
 > **Epic:** EP0403
 > **Points:** 5
 > **Persona:** Abena Osei
