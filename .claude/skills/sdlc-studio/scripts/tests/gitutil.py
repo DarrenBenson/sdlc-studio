@@ -39,9 +39,12 @@ the same list is written out, so the copies cannot drift apart.
 """
 from __future__ import annotations
 
+import atexit
 import os
+import shutil
 import subprocess
 import tempfile
+from pathlib import Path
 
 #: Every environment variable that can point git at a different repository, index, object
 #: store, namespace or path prefix: the "The Git Repository" set in `git help git` ENVIRONMENT
@@ -96,3 +99,58 @@ def git(args, cwd, check: bool = True, env_extra: dict | None = None, **kw):
     kw.setdefault("capture_output", True)
     return subprocess.run(["git", *args], cwd=str(cwd), check=check,
                           env=git_env(**(env_extra or {})), **kw)
+
+
+#: one template repository per process and per distinct file set, built on first use
+_TEMPLATES: dict = {}
+_TEMPLATE_ROOT: list = []
+
+
+def _template_root() -> Path:
+    if not _TEMPLATE_ROOT:
+        root = Path(tempfile.mkdtemp(prefix="gitutil-template-")).resolve()
+        atexit.register(shutil.rmtree, str(root), ignore_errors=True)
+        _TEMPLATE_ROOT.append(root)
+    return _TEMPLATE_ROOT[0]
+
+
+def _template(files: dict | None, commit: bool) -> Path:
+    """The template for this file set, built once through `git` (so confined like any fixture)."""
+    files = ({".gitignore": ""} if commit else {}) if files is None else dict(files)
+    key = (commit, tuple(sorted(files.items())))
+    if key not in _TEMPLATES:
+        path = _template_root() / f"t{len(_TEMPLATES)}"
+        path.mkdir()
+        git(["init", "-q", "-b", "main"] if commit else ["init", "-q"], path)
+        for rel, body in files.items():
+            target = path / rel
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_text(body, encoding="utf-8")
+        if commit:
+            git(["add", "-A"], path)
+            git(["commit", "-q", "-m", "chore: the fixture"], path)
+        _TEMPLATES[key] = path
+    return _TEMPLATES[key]
+
+
+def _copy_template(dest, files: dict | None, commit: bool) -> Path:
+    dest = Path(dest)
+    shutil.copytree(_template(files, commit), dest, symlinks=True, dirs_exist_ok=True)
+    return dest
+
+
+def committed_repo(dest, files: dict | None = None, commit: bool = True) -> Path:
+    """A fresh repository at `dest`: a copy of this process's template for `files`.
+
+    `files` maps relative paths to text (default: an empty `.gitignore` when committing, none otherwise). With `commit` the
+    repository is on branch `main` with one commit holding exactly those files; with
+    `commit=False` it is only initialised, with no commit and no files unless given, for a test
+    that commits its own. The template is built once per process and file set; each call copies it
+    and, for a committed one, refreshes the copied index (`git update-index --refresh`),
+    because a plain copy holds the template's stat data and reads DIRTY to plumbing such as
+    `git diff-index --quiet HEAD`.
+    """
+    dest = _copy_template(dest, files, commit)
+    if commit:
+        git(["update-index", "-q", "--refresh"], dest)
+    return dest

@@ -95,6 +95,26 @@ def _leftovers(stderr: str) -> str:
     return hit.group(1) if hit else ""
 
 
+def _lane_files() -> dict:
+    """The files of the fixture repository every lane case lands, as `gitutil.committed_repo` takes them."""
+    stories = {}
+    for unit, affects in ((A, f"src/a.py, tests/test_a.py, changelog.d/{A}.md"),
+                          (B, f"src/b.py, changelog.d/{B}.md")):
+        stories[f"sdlc-studio/stories/{unit}-lane.md"] = (
+            f"# {unit}: lane\n\n> **Status:** Review\n> **Points:** 2\n"
+            f"> **Epic:** EP0001\n> **Affects:** {affects}\n\n## Acceptance Criteria\n\n"
+            "### AC1: works\n- **Verify:** shell true\n")
+    return {
+        "src/a.py": "A = 1\n", "src/b.py": "B = 1\n",
+        "tests/test_a.py": "def test_a():\n    assert True\n",
+        ".gitignore": "sdlc-studio/.local/\n",
+        "sdlc-studio/personas/seats/qa.md":
+            "<!-- role: qa -->\n# Sam - QA amigo\n\ncharter\n\n## Lens\n\nx\n\n## Pushes Back When\n\nx\n\n## Shadow\n\nx\n",
+        "sdlc-studio/.config.yaml": "review:\n  author_self_check: block\n",
+        **stories,
+    }
+
+
 class _LaneFixture(unittest.TestCase):
     """The throwaway repository, its stub hook and the builder's worktree every case lands."""
 
@@ -105,18 +125,7 @@ class _LaneFixture(unittest.TestCase):
         self._tmp = tempfile.TemporaryDirectory()
         base = Path(self._tmp.name).resolve()
         self.root, self.wt, self.log = base / "repo", base / self.WORKTREE, base / "hook.log"
-        _write(self.root, "src/a.py", "A = 1\n")
-        _write(self.root, "src/b.py", "B = 1\n")
-        _write(self.root, "tests/test_a.py", "def test_a():\n    assert True\n")
-        _write(self.root, ".gitignore", "sdlc-studio/.local/\n")
-        _write(self.root, "sdlc-studio/personas/seats/qa.md",
-               "<!-- role: qa -->\n# Sam - QA amigo\n\ncharter\n\n## Lens\n\nx\n\n## Pushes Back When\n\nx\n\n## Shadow\n\nx\n")
-        _write(self.root, "sdlc-studio/.config.yaml", "review:\n  author_self_check: block\n")
-        _story(self.root, A, f"src/a.py, tests/test_a.py, changelog.d/{A}.md")
-        _story(self.root, B, f"src/b.py, changelog.d/{B}.md")
-        gitutil.git(["init", "-q", "-b", "main"], self.root)
-        gitutil.git(["add", "-A"], self.root)
-        gitutil.git(["commit", "-q", "-m", "chore: the fixture"], self.root)
+        gitutil.committed_repo(self.root, _lane_files())
         _write(base, "hooks/pre-commit", HOOK.format(log=self.log, refusal=REFUSAL))
         (base / "hooks" / "pre-commit").chmod(0o755)
         gitutil.git(["config", "core.hooksPath", str(base / "hooks")], self.root)

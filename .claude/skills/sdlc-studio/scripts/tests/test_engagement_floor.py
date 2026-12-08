@@ -76,6 +76,15 @@ def _units(root):
     return {u["id"]: u for u in _load().detect(root)["units"]}
 
 
+def _init_repo(root):
+    """An initialised repository at `root` with no commit, copied from the shared template.
+
+    The caller commits its own files. Identity comes from `gitutil.git_env`, so no
+    `git config user.*` call is needed.
+    """
+    gitutil.committed_repo(root, commit=False)
+
+
 class FiresTests(unittest.TestCase):
     """The core rule, seen red first: a shipped multi-file unit with no AC/plan is a violation."""
 
@@ -469,15 +478,10 @@ class GitCrossCheckTests(unittest.TestCase):
     def _git(self, root, *args):
         gitutil.git(list(args), cwd=root, text=True)
 
-    def _init_repo(self, root):
-        self._git(root, "init", "-q")
-        self._git(root, "config", "user.email", "t@t")
-        self._git(root, "config", "user.name", "t")
-
     def test_git_touched_files_raise_the_count_past_omitted_affects(self):
         with tempfile.TemporaryDirectory() as d:
             root = Path(d)
-            self._init_repo(root)
+            _init_repo(root)
             # Unit declares only ONE file in Affects (understating the change)...
             _write_unit(root, "bug", 200, status="Fixed", affects=["src/one.py"])
             # ...but its commit touched TWO source files.
@@ -496,7 +500,7 @@ class GitCrossCheckTests(unittest.TestCase):
         # a spelling mismatch would silently zero the git signal.
         with tempfile.TemporaryDirectory() as d:
             root = Path(d)
-            self._init_repo(root)
+            _init_repo(root)
             _write_unit(root, "cr", 300, status="Complete")  # id CR0300, no Affects
             (root / "src").mkdir()
             (root / "src" / "one.py").write_text("x = 1\n", encoding="utf-8")
@@ -508,7 +512,7 @@ class GitCrossCheckTests(unittest.TestCase):
     def test_omitting_affects_entirely_does_not_escape(self):
         with tempfile.TemporaryDirectory() as d:
             root = Path(d)
-            self._init_repo(root)
+            _init_repo(root)
             _write_unit(root, "bug", 200, status="Fixed")  # no Affects at all
             (root / "src").mkdir()
             (root / "src" / "one.py").write_text("x = 1\n", encoding="utf-8")
@@ -527,18 +531,13 @@ class OmissionHoleTests(unittest.TestCase):
     def _git(self, root, *args):
         gitutil.git(list(args), cwd=root, text=True)
 
-    def _init_repo(self, root):
-        self._git(root, "init", "-q")
-        self._git(root, "config", "user.email", "t@t")
-        self._git(root, "config", "user.name", "t")
-
     def test_omitted_id_multifile_story_does_not_escape(self):
         # THE red test the critic reproduced: a Done story, three real .py files, a commit that
         # does NOT name the story id, no Affects, no AC. The git leg cannot see it (no id in the
         # message) and nothing is declared - the old floor was SILENT. It must now fail.
         with tempfile.TemporaryDirectory() as d:
             root = Path(d)
-            self._init_repo(root)
+            _init_repo(root)
             _write_unit(root, "story", 301, status="Done")  # no Affects, no AC
             (root / "src").mkdir()
             for n in ("one", "two", "three"):
@@ -741,11 +740,6 @@ class RefsTrailerAttributionTests(unittest.TestCase):
     def _git(self, root, *args):
         gitutil.git(list(args), cwd=root, text=True)
 
-    def _init_repo(self, root):
-        self._git(root, "init", "-q")
-        self._git(root, "config", "user.email", "t@t")
-        self._git(root, "config", "user.name", "t")
-
     def _commit_three_files(self, root, subject, body=""):
         (root / "src").mkdir(exist_ok=True)
         for n in ("one", "two", "three"):
@@ -761,7 +755,7 @@ class RefsTrailerAttributionTests(unittest.TestCase):
         # attribute to US0301 -> multi-file, no plan -> it VIOLATES.
         with tempfile.TemporaryDirectory() as d:
             root = Path(d)
-            self._init_repo(root)
+            _init_repo(root)
             _write_unit(root, "story", 301, status="Done")  # no Affects, no AC
             _write_unit(root, "story", 302, status="Done", ac=True)  # planned, not our concern
             self._commit_three_files(root, "US0301 US0302: batch across three files",
@@ -779,7 +773,7 @@ class RefsTrailerAttributionTests(unittest.TestCase):
         # stays empty - the pre-CR0239 behaviour, unchanged.
         with tempfile.TemporaryDirectory() as d:
             root = Path(d)
-            self._init_repo(root)
+            _init_repo(root)
             self._commit_three_files(root, "US0301 US0302: batch across three files",
                                      body="Refs: US0301")
             ef = _load()
@@ -790,7 +784,7 @@ class RefsTrailerAttributionTests(unittest.TestCase):
         # No Refs trailer at all: the shared commit still feeds NO id (F3 batch-skip), unchanged.
         with tempfile.TemporaryDirectory() as d:
             root = Path(d)
-            self._init_repo(root)
+            _init_repo(root)
             self._commit_three_files(root, "US0301 US0302: batch across three files")
             ef = _load()
             self.assertEqual(ef._git_touched_source_files(root, "US0301"), set())
@@ -801,7 +795,7 @@ class RefsTrailerAttributionTests(unittest.TestCase):
         # files between the ids it names, so it cannot LOWER a count below the real footprint.
         with tempfile.TemporaryDirectory() as d:
             root = Path(d)
-            self._init_repo(root)
+            _init_repo(root)
             self._commit_three_files(root, "US0301 US0302: shared change",
                                      body="Refs: US0301, US0302")
             ef = _load()
@@ -813,7 +807,7 @@ class RefsTrailerAttributionTests(unittest.TestCase):
         # A self-naming Refs trailer must not change that - Refs only ever adds attribution.
         with tempfile.TemporaryDirectory() as d:
             root = Path(d)
-            self._init_repo(root)
+            _init_repo(root)
             self._commit_three_files(root, "US0301: solo change", body="Refs: US0301")
             ef = _load()
             self.assertEqual(len(ef._git_touched_source_files(root, "US0301")), 3)
@@ -822,7 +816,7 @@ class RefsTrailerAttributionTests(unittest.TestCase):
         # Grammar: repeatable `Refs:` lines, and the dashed id spelling (`US-0301`) matches too.
         with tempfile.TemporaryDirectory() as d:
             root = Path(d)
-            self._init_repo(root)
+            _init_repo(root)
             self._commit_three_files(root, "US0301 US0302: shared change",
                                      body="Refs: US-0301\nRefs: US0302")
             ef = _load()
@@ -839,7 +833,7 @@ class RefsTrailerAttributionTests(unittest.TestCase):
         # and dropped US0301 to zero: understatement escaped a case the pre-Refs floor caught.)
         with tempfile.TemporaryDirectory() as d:
             root = Path(d)
-            self._init_repo(root)
+            _init_repo(root)
             _write_unit(root, "story", 301, status="Done", affects=["src/one.py"])
             self._commit_three_files(root, "US0301: solo change", body="Refs: US0302")
             ef = _load()
@@ -861,13 +855,13 @@ class RefsTrailerAttributionTests(unittest.TestCase):
                 # Baseline: the same subject with no Refs line at all.
                 with tempfile.TemporaryDirectory() as d0:
                     base = Path(d0)
-                    self._init_repo(base)
+                    _init_repo(base)
                     self._commit_three_files(base, subject)
                     baseline = len(ef._git_touched_source_files(base, target))
                 for body in bodies:
                     with tempfile.TemporaryDirectory() as d1:
                         root = Path(d1)
-                        self._init_repo(root)
+                        _init_repo(root)
                         self._commit_three_files(root, subject, body=body)
                         got = len(ef._git_touched_source_files(root, target))
                         self.assertGreaterEqual(
@@ -881,7 +875,7 @@ class RefsTrailerAttributionTests(unittest.TestCase):
         ledger = "sdlc-studio/reviews/critic-verdicts.md"
         with tempfile.TemporaryDirectory() as d:
             root = Path(d)
-            self._init_repo(root)
+            _init_repo(root)
             (root / ledger).parent.mkdir(parents=True)
             (root / ledger).write_text(
                 "| Unit | Verdict |\n| --- | --- |\n| US0001 | PENDING |\n| BG0002 | APPROVE |\n",
@@ -1306,15 +1300,10 @@ class BatchCommitTests(unittest.TestCase):
     def _git(self, root, *args):
         gitutil.git(list(args), cwd=root, text=True)
 
-    def _init_repo(self, root):
-        self._git(root, "init", "-q")
-        self._git(root, "config", "user.email", "t@t")
-        self._git(root, "config", "user.name", "t")
-
     def test_multi_id_commit_does_not_feed_the_git_leg(self):
         with tempfile.TemporaryDirectory() as d:
             root = Path(d)
-            self._init_repo(root)
+            _init_repo(root)
             (root / "src").mkdir()
             (root / "src" / "a.py").write_text("x=1\n", encoding="utf-8")
             (root / "src" / "b.py").write_text("y=2\n", encoding="utf-8")
@@ -1327,7 +1316,7 @@ class BatchCommitTests(unittest.TestCase):
     def test_single_id_commit_still_feeds_the_git_leg(self):
         with tempfile.TemporaryDirectory() as d:
             root = Path(d)
-            self._init_repo(root)
+            _init_repo(root)
             (root / "src").mkdir()
             (root / "src" / "c.py").write_text("z=3\n", encoding="utf-8")
             self._git(root, "add", "-A")
@@ -1347,11 +1336,6 @@ class BatchGitAttributionAgreesTests(unittest.TestCase):
     def _git(self, root, *args):
         gitutil.git(list(args), cwd=root, text=True)
 
-    def _init_repo(self, root):
-        self._git(root, "init", "-q")
-        self._git(root, "config", "user.email", "t@t")
-        self._git(root, "config", "user.name", "t")
-
     def _commit(self, root, name, msg):
         (root / "src").mkdir(exist_ok=True)
         (root / "src" / name).write_text("x=1\n", encoding="utf-8")
@@ -1361,7 +1345,7 @@ class BatchGitAttributionAgreesTests(unittest.TestCase):
     def test_batch_and_single_id_git_attribution_agree(self) -> None:
         with tempfile.TemporaryDirectory() as d:
             root = Path(d)
-            self._init_repo(root)
+            _init_repo(root)
             # Every shape the attribution rule turns on, in one history.
             self._commit(root, "a.py", "US0301: solo subject")
             self._commit(root, "b.py", "US0302 US0303: batch subject, no trailer")
@@ -1382,7 +1366,7 @@ class BatchGitAttributionAgreesTests(unittest.TestCase):
         would keep every attribution test green while restoring the whole cost."""
         with tempfile.TemporaryDirectory() as d:
             root = Path(d)
-            self._init_repo(root)
+            _init_repo(root)
             for i, n in enumerate("abcdefgh"):
                 self._commit(root, f"{n}.py", f"US03{i:02d}: solo subject")
             ef = _load()
@@ -1458,16 +1442,11 @@ class PendingCommitTests(unittest.TestCase):
     def _git(self, root, *args):
         gitutil.git(list(args), cwd=root, text=True)
 
-    def _init_repo(self, root):
-        self._git(root, "init", "-q")
-        self._git(root, "config", "user.email", "t@t")
-        self._git(root, "config", "user.name", "t")
-
     def _stage_a_multifile_delivery(self, root, num=251):
         """A bug artefact declaring ONE file and carrying no planning artefact, staged to
         Fixed alongside three source files. Below the floor on committed evidence; a
         violation the instant the commit exists."""
-        self._init_repo(root)
+        _init_repo(root)
         _write_unit(root, "bug", num, status="Fixed", affects=["src/one.py"])
         (root / "src").mkdir(exist_ok=True)
         for n in ("one", "two", "three"):
@@ -1520,7 +1499,7 @@ class PendingCommitTests(unittest.TestCase):
         new rule, so a unit with a planning artefact is still below the floor."""
         with tempfile.TemporaryDirectory() as d:
             root = Path(d)
-            self._init_repo(root)
+            _init_repo(root)
             _write_unit(root, "bug", 252, status="Fixed", affects=["src/one.py"], ac=True)
             (root / "src").mkdir()
             for n in ("one", "two", "three"):
@@ -1536,7 +1515,7 @@ class PendingCommitTests(unittest.TestCase):
         no-op, or every unrelated commit inherits the whole backlog's footprint."""
         with tempfile.TemporaryDirectory() as d:
             root = Path(d)
-            self._init_repo(root)
+            _init_repo(root)
             _write_unit(root, "bug", 253, status="Fixed", affects=["src/one.py"])
             (root / "src").mkdir()
             (root / "src" / "one.py").write_text("x = 1\n", encoding="utf-8")
@@ -1559,7 +1538,7 @@ class PendingCommitTests(unittest.TestCase):
         that case, and this test is what stops the docstring claiming otherwise."""
         with tempfile.TemporaryDirectory() as d:
             root = Path(d)
-            self._init_repo(root)
+            _init_repo(root)
             _write_unit(root, "bug", 254, status="Fixed", affects=["src/one.py"])
             (root / "src").mkdir()
             (root / "src" / "one.py").write_text("x = 1\n", encoding="utf-8")
@@ -1582,7 +1561,7 @@ class PendingCommitTests(unittest.TestCase):
         SOURCE file whose name happens to start with an id is not an artefact at all."""
         with tempfile.TemporaryDirectory() as d:
             root = Path(d)
-            self._init_repo(root)
+            _init_repo(root)
             _write_unit(root, "bug", 260, status="Fixed", affects=["src/one.py"])
             epics = root / "sdlc-studio" / "epics"
             epics.mkdir(parents=True, exist_ok=True)
@@ -1598,7 +1577,7 @@ class PendingCommitTests(unittest.TestCase):
         violation on committed evidence must not become clean because something is staged."""
         with tempfile.TemporaryDirectory() as d:
             root = Path(d)
-            self._init_repo(root)
+            _init_repo(root)
             _write_unit(root, "bug", 255, status="Fixed",
                         affects=["src/one.py", "src/two.py"])
             (root / "src").mkdir()
@@ -1837,17 +1816,13 @@ class UnnamedUnitAttributionTests(unittest.TestCase):
     inference gets switched off within a week.
     """
 
-    def _repo(self) -> tuple[Path, tempfile.TemporaryDirectory]:
-        td = tempfile.TemporaryDirectory()
-        root = Path(td.name)
-        gitutil.git(["init", "-q", "."], cwd=root)
-        return root, td
-
     SUBJECT = "fix(BG0276): the ungroomed count sees the legacy scaffold"
 
     def test_a_file_owned_by_an_unnamed_unit_is_reported(self):
         # The historical case, reconstructed: BG0276's commit stages BG0268's artefact too.
-        root, td = self._repo()
+        td = tempfile.TemporaryDirectory()
+        root = Path(td.name)
+        _init_repo(root)
         with td:
             _write_unit(root, "bug", 276, status="Fixed", affects=["src/conformance.py"])
             _write_unit(root, "bug", 268, status="Fixed", affects=["src/sprint.py"])
@@ -1862,7 +1837,9 @@ class UnnamedUnitAttributionTests(unittest.TestCase):
     def test_a_shared_or_unowned_file_does_not_refuse(self):
         # AC2. A file several units declare, or none, is normal - and reporting it would be a
         # claim about ownership that the declaration does not support.
-        root, td = self._repo()
+        td = tempfile.TemporaryDirectory()
+        root = Path(td.name)
+        _init_repo(root)
         with td:
             _write_unit(root, "bug", 276, status="Fixed", affects=["src/sprint.py"])
             _write_unit(root, "bug", 268, status="Fixed", affects=["src/sprint.py"])
@@ -1872,7 +1849,9 @@ class UnnamedUnitAttributionTests(unittest.TestCase):
                 [], "a file with two owners, and a file with none, are both ordinary")
 
     def test_a_solely_declared_file_is_attributed_to_its_one_owner(self):
-        root, td = self._repo()
+        td = tempfile.TemporaryDirectory()
+        root = Path(td.name)
+        _init_repo(root)
         with td:
             _write_unit(root, "bug", 276, status="Fixed", affects=["src/conformance.py"])
             _write_unit(root, "bug", 268, status="Fixed", affects=["src/sprint.py"])
@@ -1884,7 +1863,9 @@ class UnnamedUnitAttributionTests(unittest.TestCase):
     def test_the_named_unit_is_not_reported_against_itself(self):
         # The control that stops the check firing on every commit: the unit the message DOES name
         # is precisely the one whose files are correctly attributed.
-        root, td = self._repo()
+        td = tempfile.TemporaryDirectory()
+        root = Path(td.name)
+        _init_repo(root)
         with td:
             _write_unit(root, "bug", 276, status="Fixed", affects=["src/conformance.py"])
             self.assertEqual(
@@ -1894,7 +1875,9 @@ class UnnamedUnitAttributionTests(unittest.TestCase):
 
     def test_a_refs_trailer_states_the_attribution_and_silences_the_note(self):
         # The remedy the note asks for actually works - otherwise the advisory is unactionable.
-        root, td = self._repo()
+        td = tempfile.TemporaryDirectory()
+        root = Path(td.name)
+        _init_repo(root)
         with td:
             _write_unit(root, "bug", 276, status="Fixed", affects=["src/conformance.py"])
             _write_unit(root, "bug", 268, status="Fixed", affects=["src/sprint.py"])
@@ -1906,7 +1889,9 @@ class UnnamedUnitAttributionTests(unittest.TestCase):
         # `feat(CR0371)` touching the stories that DELIVER CR0371 is the decomposition working as
         # intended, not a mis-attribution. Measured: without this the lane fired on 67 of this
         # repo's last 200 commits; with it, 27.
-        root, td = self._repo()
+        td = tempfile.TemporaryDirectory()
+        root = Path(td.name)
+        _init_repo(root)
         with td:
             _write_unit(root, "cr", 371, status="Complete", affects=["src/sprint.py"])
             p = _write_unit(root, "story", 282, status="Done", affects=["src/close.py"])
@@ -1921,7 +1906,9 @@ class UnnamedUnitAttributionTests(unittest.TestCase):
     def test_a_message_naming_no_judged_unit_reports_nothing(self):
         # A `docs:` / `chore:` / planning commit claims no attribution, so there is none to get
         # wrong. Without this the lane fired on every close and every planning batch.
-        root, td = self._repo()
+        td = tempfile.TemporaryDirectory()
+        root = Path(td.name)
+        _init_repo(root)
         with td:
             _write_unit(root, "bug", 268, status="Fixed", affects=["src/sprint.py"])
             self.assertEqual(
@@ -1932,7 +1919,9 @@ class UnnamedUnitAttributionTests(unittest.TestCase):
         # The live lane reads MODIFICATIONS only. A planning commit that mints US0281 is filing
         # it, not attributing its work elsewhere - and counting additions made the advisory fire
         # on 92 of the last 200 commits.
-        root, td = self._repo()
+        td = tempfile.TemporaryDirectory()
+        root = Path(td.name)
+        _init_repo(root)
         with td:
             _write_unit(root, "bug", 276, status="Fixed", affects=["src/conformance.py"])
             _write_unit(root, "bug", 268, status="Fixed", affects=["src/sprint.py"])
@@ -1945,7 +1934,9 @@ class UnnamedUnitAttributionTests(unittest.TestCase):
     def test_the_cli_reports_the_note_and_still_exits_zero(self):
         # AC2 end to end: a warning, not a refusal - even under --strict, which is how the hook
         # invokes it. The multi-id rule is the only thing that may refuse a commit.
-        root, td = self._repo()
+        td = tempfile.TemporaryDirectory()
+        root = Path(td.name)
+        _init_repo(root)
         with td:
             _write_unit(root, "bug", 276, status="Fixed", affects=["src/conformance.py"])
             _write_unit(root, "bug", 268, status="Fixed", affects=["src/sprint.py"])
@@ -1969,7 +1960,9 @@ class UnnamedUnitAttributionTests(unittest.TestCase):
     def test_the_note_spells_a_schema_3_id_dashed(self):
         # BG1736 AC1. `norm_id` is a comparison key that drops a v3 id's dash; the note is meant
         # to be pasted, and `Refs: BG01JQK3F8` names no artefact.
-        root, td = self._repo()
+        td = tempfile.TemporaryDirectory()
+        root = Path(td.name)
+        _init_repo(root)
         with td:
             folder = root / "sdlc-studio" / "bugs"
             folder.mkdir(parents=True)
@@ -1987,7 +1980,9 @@ class UnnamedUnitAttributionTests(unittest.TestCase):
     def test_the_named_file_note_spells_a_schema_3_id_dashed(self):
         # BG1736. The named-file signal reads the id from the staged path, and its note is pasted
         # as the Affects one is: `Refs: BG01JQK3F8` names no artefact, `Refs: BG-01JQK3F8` does.
-        root, td = self._repo()
+        td = tempfile.TemporaryDirectory()
+        root = Path(td.name)
+        _init_repo(root)
         with td:
             folder = root / "sdlc-studio" / "bugs"
             folder.mkdir(parents=True)
@@ -2006,7 +2001,9 @@ class UnnamedUnitAttributionTests(unittest.TestCase):
 
     def test_the_note_keeps_a_sequential_id_unchanged(self):
         # BG1736 AC2. The sequential spelling is already the artefact's.
-        root, td = self._repo()
+        td = tempfile.TemporaryDirectory()
+        root = Path(td.name)
+        _init_repo(root)
         with td:
             _write_unit(root, "bug", 42, status="Open", affects=["src/v3.py"])
             notes = _load().unnamed_unit_attribution(
@@ -2039,11 +2036,6 @@ class IdGrammarCoversV3AndFiveDigitTests(unittest.TestCase):
 
     def _git(self, root, *args):
         gitutil.git(list(args), cwd=root, text=True)
-
-    def _init_repo(self, root):
-        self._git(root, "init", "-q")
-        self._git(root, "config", "user.email", "t@t")
-        self._git(root, "config", "user.name", "t")
 
     def test_a_v3_ulid_multi_id_subject_is_nudged_for_a_refs_trailer(self):
         code, warning = _load().check_commit_message(
@@ -2079,7 +2071,7 @@ class IdGrammarCoversV3AndFiveDigitTests(unittest.TestCase):
         whichever eras they come from, and a batch is not apportionable."""
         with tempfile.TemporaryDirectory() as d:
             root = Path(d)
-            self._init_repo(root)
+            _init_repo(root)
             (root / "src").mkdir()
             for n in ("a", "b"):
                 (root / "src" / f"{n}.py").write_text("x=1\n", encoding="utf-8")
@@ -2094,7 +2086,7 @@ class IdGrammarCoversV3AndFiveDigitTests(unittest.TestCase):
         on a violation the commit it was gating was about to create."""
         with tempfile.TemporaryDirectory() as d:
             root = Path(d)
-            self._init_repo(root)
+            _init_repo(root)
             _write_v3_unit(root, self.ULID_A, status="Fixed", affects=["src/one.py"])
             (root / "src").mkdir(exist_ok=True)
             for n in ("one", "two", "three"):

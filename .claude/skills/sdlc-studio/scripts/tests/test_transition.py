@@ -136,11 +136,11 @@ def _git_repo(root: Path) -> None:
     Through `gitutil.git`, never a raw `subprocess.run(["git", ...])`: the shared helper fences
     upward repository discovery at the temp root and neutralises host config, and the repo's
     own sweep freezes the count of unconfined callers at zero.
+
+    The repository is a copy of `gitutil`'s per-process template (branch `main`, one commit
+    holding an empty `.gitignore`), not a fresh `git init` and commit for every test.
     """
-    gitutil.git(["init", "-q", "-b", "main"], cwd=root)
-    (root / ".gitignore").write_text("", encoding="utf-8")
-    gitutil.git(["add", "-A"], cwd=root)
-    gitutil.git(["commit", "-qm", "base"], cwd=root)
+    gitutil.committed_repo(root)
 
 
 def _git_commit(root: Path, message: str = "change") -> None:
