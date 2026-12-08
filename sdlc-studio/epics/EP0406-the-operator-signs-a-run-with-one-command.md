@@ -14,7 +14,7 @@ Decomposed from CR0780. Delivers the work CR0780 requested.
 
 ## Story Breakdown
 
-- [ ] [US1436: The operator signs a run by naming only who signs, from one skill command](../stories/US1436-the-operator-signs-a-run-by-naming-only.md)
+- [x] [US1436: The operator signs a run by naming only who signs, from one skill command](../stories/US1436-the-operator-signs-a-run-by-naming-only.md)
 
 ## Revision History
 

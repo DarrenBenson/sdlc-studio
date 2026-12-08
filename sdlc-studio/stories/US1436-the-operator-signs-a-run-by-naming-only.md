@@ -1,6 +1,6 @@
 # US1436: The operator signs a run by naming only who signs, from one skill command
 
-> **Status:** Draft
+> **Status:** Done
 > **Risk-class:** elevated
 > **Delivers:** CR0780
 > **Created:** 2026-12-08
@@ -25,6 +25,7 @@
 - **When** the operator runs `sprint.py sign "<name>"` in one and `sprint.py sign --principal "<name>"` in the other, neither naming `--report`
 - **Then** both sign the report the run names with the same signature block and exit 0; given both a positional name and a different `--principal`, the command is refused and nothing is signed
 - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_sprint_sign_command.py::PositionalPrincipalTests::test_a_positional_name_signs_as_the_principal_flag
+- **Verified:** yes (2026-12-08)
 
 ### AC2: Every refusal the sign makes today holds for the short form
 
@@ -32,6 +33,7 @@
 - **When** `sprint.py sign "<name>"` is run on each
 - **Then** each is refused with the same message and exit code as `sprint.py sign --principal "<name>"` gives, and nothing is signed. Fails on: a short form that skips any check the flag form makes
 - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_sprint_sign_command.py::PositionalPrincipalTests::test_the_short_form_keeps_every_refusal
+- **Verified:** yes (2026-12-08)
 
 ### AC3: Every hint that tells the operator how to sign names the skill command
 
@@ -39,6 +41,7 @@
 - **When** each is printed
 - **Then** each names `/sdlc-studio sprint sign "<name>"` first and keeps the script form, `sprint.py sign "<name>"`, for a harness without the skill command; none tells the operator to type `--report` for the run's own report
 - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_sprint_sign_command.py::SignHintTests::test_every_sign_hint_names_the_skill_command_and_keeps_the_script_form
+- **Verified:** yes (2026-12-08)
 
 ### AC4: The sprint help documents the command
 
@@ -46,6 +49,7 @@
 - **When** an operator or agent reads how to sign a run
 - **Then** both show `/sdlc-studio sprint sign "<name>"` and say it runs `sprint.py sign` with the report the run names; the optional `--strike` and `--delegated --decision` forms are shown passing through
 - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_sprint_sign_command.py::SignHelpTests::test_the_help_documents_the_one_command_sign
+- **Verified:** yes (2026-12-08)
 
 ## Revision History
 
