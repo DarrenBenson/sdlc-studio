@@ -3,7 +3,7 @@
 > **Status:** Open
 > **Severity:** High
 > **Points:** 1
-> **Affects:** .claude/skills/sdlc-studio/reference-evidence-schema.md, .claude/skills/sdlc-studio/scripts/tests/test_lean_fresh_project_loop.py
+> **Affects:** .claude/skills/sdlc-studio/reference-evidence-schema.md, .claude/skills/sdlc-studio/scripts/tests/test_lean_fresh_project_loop.py, .claude/skills/sdlc-studio/scripts/tests/test_evidence_annex_report.py, .claude/skills/sdlc-studio/scripts/sprint_report.py, .claude/skills/sdlc-studio/scripts/tests/test_sprint_report_review_yield.py, sdlc-studio/prd.md, sdlc-studio/trd.md, tools/check_budgets.py, changelog.d/BG1844.md
 > **Created:** 2026-12-08
 > **Created-by:** sdlc-studio file
 > **Raised-by:** sdlc-studio; agent; v1

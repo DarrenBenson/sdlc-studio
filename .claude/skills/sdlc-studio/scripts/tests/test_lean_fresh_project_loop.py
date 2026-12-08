@@ -10,6 +10,7 @@ up; none reads this repository.
 # test-census-subject: .claude/skills/sdlc-studio/scripts/critic.py
 from __future__ import annotations
 
+import json
 import re
 import subprocess
 import sys
@@ -131,8 +132,16 @@ class FreshLoopTests(unittest.TestCase):
             _commit(root, "ready")
             # The operator has a seat read the goal before the plan, which answers the
             # `goal-seat-reviewed` checklist row that `sprint sign` holds the run on (US1434).
-            _ok(root, "sprint.py", "goal-review", "record", "--goal", "A widget ships",
-                "--seat", "qa|yes|the widget ships and its criterion passes|yes")
+            # The seat answers the one clause of the goal as well as the goal entire: a panel
+            # that stays silent holds the sign by design, so the close needs the clause answer.
+            goal = "A widget ships"
+            answers = root / "goal-answers.json"
+            answers.write_text(json.dumps({"goal": goal, "seats": [{
+                "seat": "qa", "achievable": "yes",
+                "done_means": "the widget ships and its criterion passes",
+                "one_increment": "yes", "clauses": {goal: "yes"}}]}), encoding="utf-8")
+            _ok(root, "sprint.py", "goal-review", "record", "--fields-file", str(answers))
+            answers.unlink()
             _ok(root, "sprint.py", "plan", "--stories", "Ready", "--sprint-goal",
                 "A widget ships", "--write", "--no-fetch")
             _commit(root, "plan")
