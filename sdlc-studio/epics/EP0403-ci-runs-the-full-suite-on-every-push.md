@@ -23,7 +23,7 @@ Decomposed from CR0773. Delivers the work CR0773 requested.
 - [ ] [US1428: The repeated whole-repo scans in the retired-feature test modules run once, beside the pre-commit lanes that already enforce them](../stories/US1428-the-repeated-whole-repo-scans-in-the-retired.md)
 - [ ] [US1429: Tests of this repository's own backlog records carry a marker, run in the weekly job and stay out of the per-push plan](../stories/US1429-tests-of-this-repository-s-own-backlog-records.md)
 - [x] [US1430: A check of a pure function calls it directly instead of running a whole close or sprint, in the slowest modules by measured duration](../stories/US1430-a-check-of-a-pure-function-calls-it.md)
-- [ ] [US1431: Tests that need a committed git repository copy one shared pre-built fixture instead of running git init and commits each time](../stories/US1431-tests-that-need-a-committed-git-repository-copy.md)
+- [x] [US1431: Tests that need a committed git repository copy one shared pre-built fixture instead of running git init and commits each time](../stories/US1431-tests-that-need-a-committed-git-repository-copy.md)
 - [x] [US1432: config.get parses each config file once per content, so a close or sprint run reads its settings without re-parsing YAML on every key](../stories/US1432-config-get-parses-each-config-file-once-per.md)
 
 ## Acceptance Criteria (Epic Level)

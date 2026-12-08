@@ -1,0 +1,43 @@
+{
+  "unit": "BG1828",
+  "digest": "fef3ec2a866dd9cf at 7dbc270fa87b",
+  "report": "sdlc-studio/.local/lane/landed/agent-a3698577ca607765d/BG1828-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "flag stays False",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/meter_copilot.py",
+      "old": "\"includes_subagents\": agents,",
+      "new": "\"includes_subagents\": False,",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_meter_copilot.py::CopilotSubagentRecordsTests::test_subagent_records_are_counted_flagged_and_not_added_twice",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "basis silent on sub-agents",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/meter_copilot.py",
+      "old": "so delegated agents' spend is in this reading\" if agents else \"\"",
+      "new": "so delegated agents' spend is in this reading\" if False else \"\"",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_meter_copilot.py::CopilotSubagentRecordsTests::test_subagent_records_are_counted_flagged_and_not_added_twice",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "agentId never detected",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/meter_copilot.py",
+      "old": "agents = agents or (isinstance(event.get(\"agentId\"), str)",
+      "new": "agents = agents and (isinstance(event.get(\"agentId\"), str)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_meter_copilot.py::CopilotSubagentRecordsTests::test_subagent_records_are_counted_flagged_and_not_added_twice",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "capture adds supplied total over agent-holding reading",
+      "file": ".claude/skills/sdlc-studio/scripts/retro.py",
+      "old": "return reads_agents and tag == harness if tag else whole",
+      "new": "return False",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_meter_copilot.py::CopilotSubagentRecordsTests::test_subagent_records_are_counted_flagged_and_not_added_twice",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

@@ -1,6 +1,6 @@
 # US1431: Tests that need a committed git repository copy one shared pre-built fixture instead of running git init and commits each time
 
-> **Status:** Draft
+> **Status:** Done
 > **Depends on:** US1426
 > **Risk-class:** elevated
 > **Delivers:** CR0773
@@ -51,6 +51,7 @@ load. The worktree stays per test: its metadata holds absolute paths, so copying
 - **When** `test_gitutil_fixture_template.py` calls it twice for one file set, once for another, commits in one copy, and runs it with `GIT_DIR` and `GIT_INDEX_FILE` exported at a victim repository
 - **Then** each copy has a branch `main` with one commit holding exactly the files given, reads clean under `git diff-index --quiet HEAD` (and a control copy made without the refresh reads dirty, so the refresh is what makes it clean), the second call for the same file set spawns no `git init` or `git commit`, a commit in one copy leaves the template and the other copy at their own HEAD, a different file set gets its own template, and the victim repository's index and HEAD are unchanged. Fails on: a copy that plumbing reads as dirty, a template rebuilt per test, copies that share state, or a template build that escapes the confinement `gitutil` exists to give
 - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_gitutil_fixture_template.py::CommittedRepoTemplateTests
+- **Verified:** yes (2026-12-08)
 
 ### AC2: The lane fixture copies the template instead of building its repository
 
@@ -58,6 +59,7 @@ load. The worktree stays per test: its metadata holds absolute paths, so copying
 - **When** its repository comes from the AC1 template (files and stories as today), and the hooks path and the builder's worktree are set on the copy
 - **Then** a second `setUp` in one process runs no `git init`, `git add` or `git commit` and at most three git processes, and every test in the 11 modules that inherit `_LaneFixture` passes with the same collected count as at HEAD (no test is deleted or skipped by this change). Fails on: a lane test still paying for a fresh repository, or a fixture change that turns a landing test red or skipped
 - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_gitutil_fixture_template.py::TemplateAdoptionTests::test_the_lane_fixture_runs_no_git_init_or_commit
+- **Verified:** yes (2026-12-08)
 
 ### AC3: The transition and engagement-floor setups take the template, and the duplicated helpers collapse to one
 
@@ -65,6 +67,7 @@ load. The worktree stays per test: its metadata holds absolute paths, so copying
 - **When** each is replaced by a copy of the AC1 template (an initialised repository with no commit where the test commits its own files, as the engagement-floor tests do), through one module-level helper per module, and the two redundant `git config user.*` calls are dropped
 - **Then** a second call of either module's helper in one process runs no `git init` and no `git config`, `test_engagement_floor.py` defines one repository helper rather than nine, and both modules pass with the same collected count as at HEAD (120 and 211 test methods by `def test_` count). Fails on: a duplicated setup helper left behind, or a conversion that changes what a git-reading test sees
 - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_gitutil_fixture_template.py::TemplateAdoptionTests::test_transition_and_engagement_floor_setups_copy_the_template
+- **Verified:** yes (2026-12-08)
 
 ### AC4: The commit states the measured setup cost before and after
 
@@ -72,6 +75,7 @@ load. The worktree stays per test: its metadata holds absolute paths, so copying
 - **When** the unit is committed
 - **Then** the commit message states the summed duration of those modules before and after from the same source, and the test count, which is unchanged, and `tools/test-noise-baseline.json` is unchanged. Fails on: a speed claim with no measured before and after, or a raised noise baseline
 - **Verify:** shell git diff --quiet HEAD -- tools/test-noise-baseline.json && python3 -m pytest -q -p no:cacheprovider .claude/skills/sdlc-studio/scripts/tests/test_gitutil_fixture_template.py::TemplateAdoptionTests
+- **Verified:** yes (2026-12-08)
 
 ## Revision History
 

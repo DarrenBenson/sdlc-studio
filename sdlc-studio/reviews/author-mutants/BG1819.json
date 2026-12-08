@@ -1,0 +1,43 @@
+{
+  "unit": "BG1819",
+  "digest": "8de949a44d202707 at 3d8f936eb04f",
+  "report": "sdlc-studio/.local/lane/landed/agent-a96ad227625a0c1f1/BG1819-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "advisory skipped when not enforced",
+      "file": ".claude/skills/sdlc-studio/scripts/reconcile.py",
+      "old": "    if sdlc_md.two_backlog_enforced(repo_root):\n        return []\n    out: list[dict] = []",
+      "new": "    if not sdlc_md.two_backlog_enforced(repo_root):\n        return []\n    out: list[dict] = []",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_reconcile_request_derivation_unenforced.py::UnenforcedRequestDerivationTests::test_ac1_unenforced_detect_advises_a_resolved_cr_without_drift",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "advisory line not printed",
+      "file": ".claude/skills/sdlc-studio/scripts/reconcile.py",
+      "old": "            print(f\"advisory (finished-request): {n['note']}\")",
+      "new": "            pass",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_reconcile_request_derivation_unenforced.py::UnenforcedRequestDerivationTests::test_ac1_unenforced_detect_advises_a_resolved_cr_without_drift",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "advisory omits the closing command",
+      "file": ".claude/skills/sdlc-studio/scripts/reconcile.py",
+      "old": "f\"resolved; close it with `transition.py set --id {d['id']} \"",
+      "new": "f\"resolved; close it with `x --id {d['id']} \"",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_reconcile_request_derivation_unenforced.py::UnenforcedRequestDerivationTests::test_ac1_unenforced_detect_advises_a_resolved_cr_without_drift",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "advisory printed with no resolved child",
+      "file": ".claude/skills/sdlc-studio/scripts/reconcile.py",
+      "old": "    finished_notes = unenforced_derivable_advisory(repo_root) if args.scope is None else []",
+      "new": "    finished_notes = [{\"id\": \"CR0001\", \"note\": \"finished-request CR0001\"}] if args.scope is None and not sdlc_md.two_backlog_enforced(repo_root) else []",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_reconcile_request_derivation_unenforced.py::UnenforcedRequestDerivationTests::test_ac2_control_unenforced_detect_reports_no_undecomposed_drift",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

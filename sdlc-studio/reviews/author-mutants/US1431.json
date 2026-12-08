@@ -1,59 +1,50 @@
 {
   "unit": "US1431",
-  "digest": "7c9594d68dca3939 at beef7b88e707",
-  "report": "sdlc-studio/.local/lane/landed/agent-a66acf049e767abbf/US1431-mutation-edits.json",
+  "digest": "61e94ea73527fe9e at 78aaf760b9d3",
+  "report": "sdlc-studio/.local/lane/landed/agent-a0bba8d70406b741b/US1431-mutation-edits.json",
   "mutants": [
     {
-      "mutant": "no index refresh",
+      "mutant": "hard-link copies",
       "file": ".claude/skills/sdlc-studio/scripts/tests/gitutil.py",
-      "old": "        git([\"update-index\", \"-q\", \"--refresh\"], dest)",
-      "new": "        pass",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gitutil_fixture_template.py::CommittedRepoTemplateTests",
+      "old": "symlinks=True, dirs_exist_ok=True)",
+      "new": "symlinks=True, dirs_exist_ok=True, copy_function=os.link)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gitutil_fixture_template.py::CommittedRepoTemplateTests::test_an_in_place_write_to_a_tracked_file_reaches_no_other_copy",
       "result": "killed",
       "answer": ""
     },
     {
-      "mutant": "one template for every file set",
+      "mutant": "template root under cwd",
       "file": ".claude/skills/sdlc-studio/scripts/tests/gitutil.py",
-      "old": "key = (commit, tuple(sorted(files.items())))",
-      "new": "key = (commit,)",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gitutil_fixture_template.py::CommittedRepoTemplateTests",
+      "old": "mkdtemp(prefix=\"gitutil-template-\")",
+      "new": "mkdtemp(prefix=\"gitutil-template-\", dir=os.getcwd())",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gitutil_fixture_template.py::CommittedRepoTemplateTests::test_the_template_lives_under_the_temp_root",
       "result": "killed",
       "answer": ""
     },
     {
-      "mutant": "template rebuilt per call",
+      "mutant": "no cleanup of a failed build",
       "file": ".claude/skills/sdlc-studio/scripts/tests/gitutil.py",
-      "old": "if key not in _TEMPLATES:",
-      "new": "if True:",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gitutil_fixture_template.py::CommittedRepoTemplateTests",
+      "old": "            shutil.rmtree(path, ignore_errors=True)\n            raise",
+      "new": "            raise",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gitutil_fixture_template.py::CommittedRepoTemplateTests::test_a_failed_template_build_does_not_poison_the_next_call",
       "result": "killed",
       "answer": ""
     },
     {
-      "mutant": "lane fixture builds its own repository",
-      "file": ".claude/skills/sdlc-studio/scripts/tests/test_lane_land.py",
-      "old": "        gitutil.committed_repo(self.root, _lane_files())",
-      "new": "        self.root.mkdir()\n        gitutil.git(['init', '-q', '-b', 'main'], self.root)\n        gitutil.git(['add', '-A'], self.root)",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gitutil_fixture_template.py::TemplateAdoptionTests::test_the_lane_fixture_runs_no_git_init_or_commit",
+      "mutant": "fixed template name per attempt",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/gitutil.py",
+      "old": "Path(tempfile.mkdtemp(prefix=\"t\", dir=str(_template_root())))",
+      "new": "(_template_root() / f\"t{len(_TEMPLATES)}\")",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gitutil_fixture_template.py::CommittedRepoTemplateTests::test_a_failed_template_build_does_not_poison_the_next_call",
       "result": "killed",
       "answer": ""
     },
     {
-      "mutant": "transition helper runs git init",
+      "mutant": "transition fixture drops the commit of pre-written files",
       "file": ".claude/skills/sdlc-studio/scripts/tests/test_transition.py",
-      "old": "    gitutil.committed_repo(root)",
-      "new": "    gitutil.committed_repo(root)\n    gitutil.git(['init', '-q'], cwd=root)",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gitutil_fixture_template.py::TemplateAdoptionTests::test_transition_and_engagement_floor_setups_copy_the_template",
-      "result": "killed",
-      "answer": ""
-    },
-    {
-      "mutant": "engagement helper runs git config",
-      "file": ".claude/skills/sdlc-studio/scripts/tests/test_engagement_floor.py",
-      "old": "    gitutil.committed_repo(root, commit=False)",
-      "new": "    gitutil.committed_repo(root, commit=False)\n    gitutil.git(['config', 'user.name', 't'], cwd=root)",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gitutil_fixture_template.py::TemplateAdoptionTests::test_transition_and_engagement_floor_setups_copy_the_template",
+      "old": "        _git_commit(root, \"chore: the fixture\")\n",
+      "new": "        pass\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gitutil_fixture_template.py::TemplateAdoptionTests::test_the_coverage_gate_base_commit_holds_the_files_written_before_the_copy",
       "result": "killed",
       "answer": ""
     }
