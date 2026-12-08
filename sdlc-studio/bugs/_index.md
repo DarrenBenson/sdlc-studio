@@ -6,14 +6,14 @@
 
 | Status | Count |
 | --- | --- |
-| Open | 47 |
+| Open | 48 |
 | In Progress | 0 |
 | Fixed | 1309 |
 | Verified | 0 |
 | Closed | 88 |
 | Won't Fix | 332 |
 | Superseded | 58 |
-| **Total** | **1834** |
+| **Total** | **1835** |
 
 ## All Bugs
 
@@ -88,6 +88,7 @@
 | [BG1832](BG1832-ci-is-red-on-main-the-skill-suite.md) | CI is red on main: the skill suite under coverage writes its data files into the work tree, which real-tree tests copy and inspect | Fixed | High | 2026-12-07 | 2026-12-07 |
 | [BG1833](BG1833-every-commit-in-a-clone-with-no-gate.md) | Every commit in a clone with no gate host is refused by repo-writes, because the unit-tests lane writes sdlc-studio/.local/suite-durations.json inside the guard's window | Open | Low | 2026-12-08 | 2026-12-08 |
 | [BG1834](BG1834-us1429-did-not-converge-in-review-round-2.md) | US1429 did not converge in review: round 2 REJECT findings | Open | Low | 2026-12-08 | 2026-12-08 |
+| [BG1835](BG1835-bg1829-did-not-converge-in-review-round-2.md) | BG1829 did not converge in review: round 2 REJECT findings | Open | Low | 2026-12-08 | 2026-12-08 |
 
 ## Archived Releases
 
