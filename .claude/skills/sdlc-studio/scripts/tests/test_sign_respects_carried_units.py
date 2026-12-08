@@ -122,6 +122,48 @@ class SignRespectsCarriedUnitsTests(unittest.TestCase):
                 self.assertIn("sprint.py reopen", r.stdout + r.stderr)
                 self.assertEqual("Open", run.status("BG0101"))
 
+    def _signed(self, ruling: str) -> tuple[_RejectedRun, int, str]:
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        run = _RejectedRun(tmp.name, ruling=ruling)
+        env = unittest.mock.patch.dict(os.environ, run.env, clear=True)
+        env.start()
+        self.addCleanup(env.stop)
+        run.build()
+        report = run.close()
+        run.spend(3000)
+        with unittest.mock.patch.object(signing.run_state, "_unit_clock",
+                                        lambda: "2026-09-30T10:00:00Z"), \
+                unittest.mock.patch.object(signing.sprint, "_principal_refusals",
+                                           lambda *a, **k: []):
+            rc, out, err = signing._run(run.root, "sign", "--report", report,
+                                        "--principal", "Darren")
+        return run, rc, out + err
+
+    def test_ac1_a_carried_unit_with_a_standing_reject_is_sealed_over(self) -> None:
+        run, rc, out = self._signed("not-stop-ship")
+        self.assertEqual(0, rc, out)
+        self.assertNotIn("sign STOPPED", out)
+        self.assertEqual("Open", run.status("BG0101"), out)
+        self.assertIn("BG0101 is carried as a known issue by RETRO0001", out)
+        self.assertEqual("Fixed", run.status("BG0102"), out)
+
+    def test_ac2_control_a_standing_reject_with_no_usable_ruling_still_stops_the_sign(self) -> None:
+        run, rc, out = self._signed("fixed")
+        self.assertNotEqual(0, rc, out)
+        self.assertIn("sign STOPPED at BG0101: it owes: independent APPROVE verdict", out)
+        self.assertEqual("Open", run.status("BG0101"))
+
+
+class _RejectedRun(_CarriedRun):
+    """BG1816: the same run, but BG0101's round-1 verdict is a REJECT, not an APPROVE."""
+
+    def _cli(self, name: str, *argv: str, **kw) -> str:
+        if name == "critic" and "BG0101" in argv and "--verdict" in argv:
+            argv = tuple("reject" if a == "approve" else a for a in argv)
+            argv += ("--issues", "[new] the fix misses a case")
+        return super()._cli(name, *argv, **kw)
+
 
 if __name__ == "__main__":
     unittest.main()

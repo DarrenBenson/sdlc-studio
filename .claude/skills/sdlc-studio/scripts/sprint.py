@@ -7975,7 +7975,8 @@ def _seal_units(root, state, moved: list | None = None) -> int:
     The operator signs ONCE, for the run (`_write_the_signature`). What that signature cannot
     seal a unit over is the review bar (`seal_bar_unmet`) and the unit's own terminal gate (its
     criteria, run by the transition). The review bar is judged over EVERY unit the seal reaches,
-    one already terminal included, BEFORE anything moves: an unreviewed unit leaves every unit
+    one already terminal included (a unit the close's retro carries under a usable ruling is
+    not judged: it is recorded as carried), BEFORE anything moves: an unreviewed unit leaves every unit
     where it stood and the run open, and a unit moved by hand does not walk round the bar. A
     terminal gate that refuses stops the walk at that unit; a re-run resumes, skipping the units
     already terminal, whose review stands. Each unit this walk moves is appended to `moved`,
@@ -7987,7 +7988,14 @@ def _seal_units(root, state, moved: list | None = None) -> int:
     for uid, status in _batch_abandoned_units(root, batch):
         print(f"sign: {uid} is {status} - ruled out, not built, so it is not moved")
     units = _batch_story_units(root, batch)
-    owed = [(unit, unmet) for unit in units if (unmet := seal_bar_unmet(root, unit))]
+    # The carried rulings are read BEFORE the bar, so the close and the sign agree on what is
+    # answered: a unit the close's retro carries under a usable ruling (`ok` true) is recorded
+    # as carried below, never judged by the review bar, whatever verdict it stands at.
+    retro_id, carried_rows, unread = _carried_rulings(Path(root), state, _filed_retro(root, state))
+    carried = {sdlc_md.norm_id(str(r.get("id") or "")) for r in carried_rows or []
+               if r.get("id") and r.get("ok")}
+    owed = [(unit, unmet) for unit in units if sdlc_md.norm_id(unit) not in carried
+            and (unmet := seal_bar_unmet(root, unit))]
     for unit, unmet in owed:
         print(f"sign STOPPED at {unit}: it owes: {'; '.join(unmet)}", file=sys.stderr)
     if owed:
@@ -8001,12 +8009,9 @@ def _seal_units(root, state, moved: list | None = None) -> int:
     # it never overrules it by moving the unit to its terminal status. The retro read is the one
     # the filed page names, the one the close judged, never the latest that happens to mention
     # the run; a row the close reads as no ruling (`ok` false) carries nothing here either.
-    retro_id, carried_rows, unread = _carried_rulings(Path(root), state, _filed_retro(root, state))
     if unread:
         print(f"sign: the carried known issues could not be read ({unread}) - no unit is held "
               f"back as carried", file=sys.stderr)
-    carried = {sdlc_md.norm_id(str(r.get("id") or "")) for r in carried_rows or []
-               if r.get("id") and r.get("ok")}
     for unit in units:
         hit = sdlc_md.find_by_id(Path(root), unit)
         # Each unit's OWN type decides its terminal: a bug's is `Fixed`, not `Done`.
