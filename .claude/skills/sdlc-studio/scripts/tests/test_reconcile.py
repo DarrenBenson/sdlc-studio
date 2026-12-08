@@ -1438,6 +1438,32 @@ class MissingRowCellsTests(unittest.TestCase):
         self.assertEqual(cells[1], "Login flow")
         self.assertEqual(cells[2], "--")
 
+    def test_missing_row_epic_cell_ignores_a_non_epic_id(self):
+        for field in ("> **Epic:** none (raised from BG0042)",
+                      "> **Epic:** none (raised from BG-01M9AHBC)",
+                      "> **Epic:** US0007"):
+            with self.subTest(field=field):
+                self.assertEqual(self._apply(field)[2], "--")
+
+    def test_missing_v3_test_spec_row_carries_the_ulid_epic(self):
+        with tempfile.TemporaryDirectory() as d:
+            repo = Path(d)
+            ss = repo / "sdlc-studio"
+            dd = ss / "test-specs"; dd.mkdir(parents=True)
+            (ss / ".config.yaml").write_text("schema_version: 3\n", encoding="utf-8")
+            (dd / "TS-01M98450-login.md").write_text(
+                "# TS-01M98450: Login\n\n> **Status:** Draft\n"
+                "> **Epic:** [EP-01M9AHBC: Auth](../epics/EP-01M9AHBC-auth.md)\n",
+                encoding="utf-8")
+            (dd / "_index.md").write_text(
+                "# Test Specs\n\n| ID | Spec | Epic | Cases | Automated | Status |\n"
+                "| --- | --- | --- | --- | --- | --- |\n", encoding="utf-8")
+            reconcile.apply_type("test-spec", repo)
+            text = (dd / "_index.md").read_text(encoding="utf-8")
+            row = next(ln for ln in text.splitlines() if "TS-01M98450" in ln)
+            cells = [c.strip() for c in row.strip().strip("|").split("|")]
+            self.assertEqual(cells[2], "EP-01M9AHBC")
+
 
 class MissingRowAppendTests(unittest.TestCase):
     """apply appends missing index rows mechanically (header-driven, matching

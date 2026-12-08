@@ -3254,7 +3254,7 @@ def _insert_missing_data_rows(lines: list, hdr: tuple, to_append: list,
                 fv = _file_field_values(sdlc_md.read_text_safe(
                     root / sdlc_md.ARTIFACT_TYPES[type_][0] / fname))
                 title = fv["title"] or disp
-                em = sdlc_md.ID_SEARCH_RE.search(str(fv.get("epic") or ""))
+                em = sdlc_md.EPIC_ID_SEARCH_RE.search(str(fv.get("epic") or ""))
                 if em:
                     cells_from_file["epic"] = em.group(0)
             except OSError:

@@ -48,6 +48,10 @@ ID_RE = re.compile(
 # `[US0001](US0001-login.md)`). RFC before CR so `RFC-0001` is not read as `CR`.
 ID_SEARCH_RE = re.compile(
     r"(?<![A-Za-z])(?:EP|US|PL|BG|TS|WF|SC|RFC|CR|IS)(?:" + _V3_SUFFIX + r"|-?\d{4,})", re.IGNORECASE)
+# An epic id alone: the same grammar as ID_SEARCH_RE with only the EP prefix.
+EPIC_ID_SEARCH_RE = re.compile(
+    ID_SEARCH_RE.pattern.replace("(?:EP|US|PL|BG|TS|WF|SC|RFC|CR|IS)", "(?:EP)", 1),
+    ID_SEARCH_RE.flags)
 # Acceptance-criterion heading: `### AC1: Title`, `### AC2a: Title`.
 #
 # The LETTER SUFFIX is not decoration. An author inserting a criterion between AC2 and
