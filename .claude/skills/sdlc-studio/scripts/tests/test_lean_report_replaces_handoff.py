@@ -116,6 +116,10 @@ class ReportReplacesHandoffTests(unittest.TestCase):
             for uid in units:
                 _ok(root, "transition.py", "set", uid, "Ready")
             _commit(root, "stories")
+            # A seat reads the goal before the plan, answering the `goal-seat-reviewed` row that
+            # `sprint sign` holds the run on (US1434).
+            _ok(root, "sprint.py", "goal-review", "record", "--goal", "A widget ships",
+                "--seat", "qa|yes|the widget ships and its criterion passes|yes")
             _ok(root, "sprint.py", "plan", "--stories", "Ready", "--sprint-goal",
                 "A widget ships", "--write", "--no-fetch")
             _commit(root, "plan")
@@ -148,6 +152,14 @@ class ReportReplacesHandoffTests(unittest.TestCase):
             text = retro.read_text(encoding="utf-8")
             for slot, words in (("keep", "small batches"), ("stop", "nothing"), ("try", "more")):
                 text = text.replace("{{" + slot + "}}", words)
+            # The operator rules the finding the carry filed, answering the `known-issues` row
+            # (US1434): the carried-issues table is the retro's own, the bug id the run's.
+            state = json.loads((root / "sdlc-studio" / ".local" / "run-state.json")
+                               .read_text(encoding="utf-8"))
+            bug = next(str(c["reason"]).split(":", 1)[1].strip()
+                       for c in state["batch_changes"]
+                       if str(c.get("reason", "")).startswith("carried at the review cap:"))
+            text = text.rstrip("\n") + f"\n| {bug} | not-stop-ship | Maya | 2026-10-01 |\n"
             retro.write_text(text, encoding="utf-8")
             _commit(root, "retro")
             retro_id = retro.name.split("-", 1)[0]

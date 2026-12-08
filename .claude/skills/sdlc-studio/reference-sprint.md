@@ -134,7 +134,7 @@ links here rather than listing its own.
    (listed on the retro), the lessons summary, the compulsory checklist, the close gate
    (`gate.py --require-retro --require-review`, which runs the conformance, reconcile and lessons lanes), the reconcile and the review anchor -
    then draws the sprint report and files it: the one page you sign. A failing step is printed with its remedy and handed
-   over as a known issue on the report; the close does not refuse over it. What still stops it:
+   over as a known issue on the report; the close carries it and sign refuses it. What still stops it:
    no sprint goal, no goal verdict, no retro, and an uncommitted change to a file a batch unit
    declares. The run stays open for the signature, and a run awaiting its signature does not block the next run: `sprint.py plan --write` names it and opens the next run on top of it (D0503).
 5. **Sign.** `sprint.py sign --report RPTxxxx --principal "<you>"` is the operator's one
@@ -224,7 +224,7 @@ impediments; carried known issues; and cost. The checklist IS the report, and ev
 is derived from the tree. The exception is the stop-ship ruling on each carried finding, a
 judgement recorded in the retro's `## Known issues carried` table: an open finding with no row
 reads UNRULED, and a `stop-ship` ruling is listed first and printed by `sprint sign`, where the
-signer decides. An unanswered item is a known issue on the report, not a refusal; closing
+signer decides. An unanswered item is carried on the report, and sign refuses it; closing
 without it on purpose is a recorded waiver (`decisions.py waive --subject
 rule:sprint-checklist:<item> --rationale "<why>" --authorised-by "<who>"`; a checklist waiver
 naming nobody is refused). A stage added to the cycle with no row fails

@@ -198,6 +198,17 @@ class _Run:
         retro.write_text(text.rstrip("\n") + "\n"
                          f"| {self.carry_bug} | not-stop-ship | Maya | 2026-10-01 |\n"
                          f"| {CLASS} | not-stop-ship | Maya | 2026-10-01 |\n", encoding="utf-8")
+        # A seat reads the goal, which answers `goal-seat-reviewed` (US1434).
+        self.cli("sprint", "goal-review", "record", "--goal",
+                 "Maya signs a page that checks VALID",
+                 "--seat", "qa|yes|the page checks VALID after the sign|yes")
+        # `batch-groomed` and `reconciled-before-plan` read records `sprint plan --write` leaves,
+        # and this fixture opens its run directly, never through the plan, so it has none to
+        # show: the operator's only way to make the run ready is a waiver of each (US1434).
+        for item in ("batch-groomed", "reconciled-before-plan"):
+            self.cli("decisions", "waive", "--subject", f"rule:sprint-checklist:{item}",
+                     "--rationale", "the fixture opens its run without a plan, so no plan record "
+                     "exists", "--authorised-by", "Maya")
         self.commit("the retro")
         time.sleep(1)
         self.close = self.cli("sprint", "close", "--retro", self.retro_id, "--goal-verdict",

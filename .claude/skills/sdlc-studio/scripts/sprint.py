@@ -13033,6 +13033,19 @@ def _positional_principal(args: argparse.Namespace) -> str:
     return ""
 
 
+def _unready_refusal(state: dict) -> list[str]:
+    """One refusal line per unwaived checklist item the close's verdict (`CLOSE_READINESS`,
+    written by `sprint_report.readiness`) holds the run on; empty when it is ready. A run whose
+    close recorded no verdict is not judged here, and a STOP-SHIP ruling is never read."""
+    import sprint_report  # noqa: PLC0415 - deferred sibling, as elsewhere in this module
+    got = state.get(sprint_report.CLOSE_READINESS)
+    if not isinstance(got, dict) or got.get("ready", True):
+        return []
+    return [f"{i.get('id')} is {i.get('state')} - not ready to sign"
+            for i in got.get("items") or [] if isinstance(i, dict)] or [
+        str(got.get("line") or "the close recorded the run as not ready to sign")]
+
+
 def cmd_sign(args: argparse.Namespace) -> int:
     """SEAL. One command, one principal, one signature, and only what the signature entails.
 
@@ -13109,6 +13122,15 @@ def cmd_sign(args: argparse.Namespace) -> int:
     if stale:
         print(f"sign REFUSED: {report_id} no longer matches what it re-derives to, so it is not "
               f"sealed - {stale}", file=sys.stderr)
+        return 2
+    # A RUN THAT IS NOT READY IS NOT SEALED: the close carries an unwaived
+    # checklist item onto the report, and the sign holds it, naming each one.
+    if unready := _unready_refusal(state):
+        for line in unready:
+            print(f"sign REFUSED: {line}", file=sys.stderr)
+        print("  nothing is sealed and the run is still open - answer each item or waive it "
+              "(`decisions.py waive --subject rule:sprint-checklist:<item> ...`), then re-run "
+              "`sprint.py close`", file=sys.stderr)
         return 2
     verdict = (state.get("sprint_goal_verdict") or {}).get("verdict")
     outcome = SIGNED_OUTCOMES.get(verdict, run_state.STOPPED)

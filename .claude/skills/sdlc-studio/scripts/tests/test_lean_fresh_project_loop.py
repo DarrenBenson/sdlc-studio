@@ -129,6 +129,10 @@ class FreshLoopTests(unittest.TestCase):
             story = _fresh(root)
             _ok(root, "transition.py", "set", story, "Ready")
             _commit(root, "ready")
+            # The operator has a seat read the goal before the plan, which answers the
+            # `goal-seat-reviewed` checklist row that `sprint sign` holds the run on (US1434).
+            _ok(root, "sprint.py", "goal-review", "record", "--goal", "A widget ships",
+                "--seat", "qa|yes|the widget ships and its criterion passes|yes")
             _ok(root, "sprint.py", "plan", "--stories", "Ready", "--sprint-goal",
                 "A widget ships", "--write", "--no-fetch")
             _commit(root, "plan")
