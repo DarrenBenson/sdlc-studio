@@ -164,9 +164,18 @@ class AwaitingSignatureStatusTests(unittest.TestCase):
             (runs / "RUN-WAIT0001.json").write_text(
                 json.dumps({"schema": 1, "run_id": "RUN-WAIT0001", "outcome": "running",
                             "report": "RPT0001"}), encoding="utf-8")
-            self.assertEqual(['Awaiting signature: RUN-WAIT0001 on RPT0001 - sprint.py sign '
-                              '--report RPT0001 --principal "<the operator who signs>"'],
+            self.assertEqual(['Awaiting signature: RUN-WAIT0001 on RPT0001 - /sdlc-studio '
+                              'sprint sign "<the operator who signs>" (without the skill '
+                              'command: sprint.py sign "<the operator who signs>")'],
                              status.awaiting_signature_lines(root))
+            (runs / "RUN-WAIT0003.json").write_text(
+                json.dumps({"schema": 1, "run_id": "RUN-WAIT0003", "outcome": "running",
+                            "report": "RPT0003"}), encoding="utf-8")
+            both = status.awaiting_signature_lines(root)
+            self.assertEqual(2, len(both), both)
+            self.assertIn('sign "<the operator who signs>" --report RPT0001 (without', both[0])
+            self.assertIn('sprint.py sign "<the operator who signs>" --report RPT0003)', both[1])
+            (runs / "RUN-WAIT0003.json").unlink()
             (runs / "RUN-WAIT0002.json").write_text('{"run_id": "RUN-WAIT0002", ',
                                                     encoding="utf-8")
             lines = status.awaiting_signature_lines(root)

@@ -395,8 +395,13 @@ def awaiting_signature_lines(repo_root: Path | str) -> list[str]:
     except run_state.RunStateError as exc:
         return [f"Awaiting signature: UNREADABLE - {exc}. A run may be waiting; this is not "
                 f"the same as none."]
-    return [f"Awaiting signature: {r.get('run_id')} on {r.get('report')} - sprint.py sign "
-            f"--report {r.get('report')} --principal \"<the operator who signs>\""
+    who = "<the operator who signs>"
+    many = len(waiting) > 1
+    return [f"Awaiting signature: {r.get('run_id')} on {r.get('report')} - "
+            f"/sdlc-studio sprint sign \"{who}\""
+            f"{' --report ' + str(r.get('report')) if many else ''} "
+            f"(without the skill command: sprint.py sign \"{who}\""
+            f"{' --report ' + str(r.get('report')) if many else ''})"
             for r in waiting]
 
 

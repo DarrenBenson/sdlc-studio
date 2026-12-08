@@ -11923,11 +11923,12 @@ def _run_held_elsewhere(root) -> str:
         waiting = run_state.awaiting_signature(root)
     except run_state.RunStateError as exc:
         return f"plan REFUSED: {exc}"
+    many = len(waiting) > 1
     for r in waiting:
         print(f"plan: {r.get('run_id')} awaits a signature on {r.get('report')} "
               f"({run_state.tracked_path(root, r['run_id']).relative_to(root).as_posix()}) - "
               f"sign it, from any checkout that holds the record: "
-              f"{_sign_hint('<the operator who signs>', r.get('report') or '')}",
+              f"{_sign_hint('<the operator who signs>', r.get('report') or '', many)}",
               file=sys.stderr)
     return ""
 
@@ -12998,12 +12999,22 @@ def _committed_close(root, state: dict, report_id: str, later: str) -> tuple[str
     return commit, why, ""
 
 
-def _sign_hint(name: str, report: str = "") -> str:
+def _sign_hint(name: str, report: str = "", many: bool = False) -> str:
     """How the operator signs the run: the skill command first, the script form after it for a
-    harness without the skill command. Neither names `--report`, which defaults to the run's own."""
+    harness without the skill command. Neither names `--report`, which defaults to the run's own,
+    unless `many` runs await a signature: then no run is the default and each hint names its
+    report, since sign takes up a waiting record without `--report` only when exactly one waits."""
+    if many and report:
+        return (f"/sdlc-studio sprint sign \"{name}\" --report {report} (without the skill "
+                f"command: sprint.py sign \"{name}\" --report {report})")
     seals = f"seals {report}; " if report else ""
     return (f"/sdlc-studio sprint sign \"{name}\" ({seals}without the skill command: "
             f"sprint.py sign \"{name}\")")
+
+
+# An artefact id (report, run or retro) given where a person's name belongs: refused, since an
+# operator who learned the `--report RPT...` hint is one slip from sealing under a non-person.
+_ARTEFACT_ID_NAME = re.compile(r"^(?:RPT|RUN|RETRO)-?[0-9A-Z-]*\d[0-9A-Z-]*$", re.IGNORECASE)
 
 
 def _positional_principal(args: argparse.Namespace) -> str:
@@ -13011,6 +13022,9 @@ def _positional_principal(args: argparse.Namespace) -> str:
     name = getattr(args, "name", None)
     if name is None:
         return ""
+    if _ARTEFACT_ID_NAME.match(name.strip()):
+        return (f"sign REFUSED: {name!r} is an artefact id, not a person - name the operator "
+                f"who signs, and give a report with --report; nothing is signed")
     flag = getattr(args, "principal", None)
     if flag is not None and flag != name:
         return (f"sign REFUSED: {name!r} was given as the signer and --principal names "

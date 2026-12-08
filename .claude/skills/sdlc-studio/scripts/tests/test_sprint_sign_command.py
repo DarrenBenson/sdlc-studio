@@ -21,6 +21,7 @@ import gitutil  # noqa: E402
 import test_lean_close as lean  # noqa: E402 - the close fixture, shared
 import test_lean_sign as signing  # noqa: E402 - the sign fixture, shared
 
+
 SKILL = Path(__file__).resolve().parents[2]
 RUN = "RUN-LEAN0001"
 REPORT = "RPT0001"
@@ -137,6 +138,28 @@ class PositionalPrincipalTests(_ClosedRun):
         self.assertEqual(2, flag[0], flag[2])
         self.assertIn("names nobody", flag[2])
         self.assertEqual(flag, short)
+        # a report that is not the run's, and an artefact id as the name: refused, nothing signed
+        flag = self._sign(self.root, "--principal", "Maya", "--report", "RPT0099")
+        short = self._sign(self.root, "Maya", "--report", "RPT0099")
+        self.assertEqual(2, flag[0], flag[2])
+        self.assertEqual(flag, short)
+        for ident in (REPORT, RUN, "RETRO0001"):
+            rc, _o, err = self._sign(self.root, ident)
+            self.assertEqual(2, rc, err)
+            self.assertIn("artefact id", err)
+        self.assertEqual("running", self._live(self.root)["outcome"])
+        self.assertIsNone(self._live(self.root).get("signature"))
+        # the principal is a recorded reviewer of a unit in the batch: both forms refuse alike
+        reviewer = "Rae Reviewer"
+        # the module sprint's own `import critic` resolves now, not one imported at collection
+        with unittest.mock.patch.object(sys.modules.get("critic") or __import__("critic"),
+                                        "session_reviewer_ids",
+                                        lambda *a, **k: {"rae reviewer"}):
+            flag = self._sign(self.root, "--principal", reviewer, "--author", "Dani")
+            short = self._sign(self.root, reviewer, "--author", "Dani")
+        self.assertEqual(2, flag[0], flag[2])
+        self.assertIn("recorded reviewer", flag[2])
+        self.assertEqual(flag, short)
         # the report page changed after the close: both refuse alike, nothing signed
         page = next((self.root / "sdlc-studio" / "reports").glob(f"{REPORT}-*.md"))
         page.write_text(page.read_text(encoding="utf-8") + "\nan edit after the close\n",
@@ -175,6 +198,20 @@ class SignHintTests(_ClosedRun):
         self.assertEqual(0, rc, perr)
         waiting = next(ln for ln in perr.splitlines() if "awaits a signature" in ln)
         self._assert_hint(waiting, "the plan's awaiting-signature line")
+        # two runs awaiting: no run is the default, so each line names its own --report, and
+        # the command it prints signs that run
+        twin = self._clone("twin")
+        record = twin / "sdlc-studio" / "reports" / "runs" / f"{RUN}.json"
+        second = json.loads(record.read_text(encoding="utf-8"))
+        second.update(run_id="RUN-LEAN0002", report="RPT0002")
+        (record.parent / "RUN-LEAN0002.json").write_text(json.dumps(second), encoding="utf-8")
+        rc, _o, terr = signing._run(twin, "plan", "--stories", "Ready", "--write", "--no-fetch")
+        self.assertEqual(0, rc, terr)
+        lines = [ln for ln in terr.splitlines() if "awaits a signature" in ln]
+        self.assertEqual(2, len(lines), terr)
+        for line, report in zip(lines, (REPORT, "RPT0002")):
+            self.assertIn(f'{SKILL_FORM}<the operator who signs>" --report {report} (', line)
+            self.assertIn(f'{SCRIPT_FORM}<the operator who signs>" --report {report})', line)
         # a close whose copy predates a newer record refuses with the sign hint
         other = self._clone("other")
         self.assertEqual(0, self._sign(other, "Maya")[0])
@@ -209,7 +246,11 @@ class SignHelpTests(unittest.TestCase):
                 self.assertIn('sprint sign "You" --delegated --decision', text)
                 self.assertIn("with the report the run names", text)
                 self.assertIn("runs `sprint.py sign`", text)
-                self.assertTrue(re.search(r"--strike", text))
+                if name == "arguments.md":
+                    self.assertIn('Without the skill command: `sprint.py sign "<name>"`', text)
+                else:
+                    self.assertEqual(2, len(re.findall(
+                        r'^python3 <skill>/scripts/sprint\.py sign "You"', text, re.MULTILINE)))
 
 
 if __name__ == "__main__":
