@@ -1,6 +1,6 @@
 # EP0404: A run reaches sign-off only when its report is complete
 
-> **Status:** Draft
+> **Status:** In Progress
 > **Derived Point Total:** 6
 > **Parent:** CR0774
 > **Created:** 2026-12-07

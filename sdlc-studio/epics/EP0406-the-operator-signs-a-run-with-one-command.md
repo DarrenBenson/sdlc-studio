@@ -1,6 +1,6 @@
 # EP0406: The operator signs a run with one command
 
-> **Status:** Draft
+> **Status:** Done
 > **Derived Point Total:** 2
 > **Parent:** CR0780
 > **Created:** 2026-12-08

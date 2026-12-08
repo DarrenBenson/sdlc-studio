@@ -1,6 +1,6 @@
 # CR-0780: The operator signs a run with one skill command, /sdlc-studio sprint sign "<name>", instead of typing the script path and flags
 
-> **Status:** In Progress
+> **Status:** Complete
 > **Decomposed-into:** EP0406
 > **Priority:** Medium
 > **Type:** Feature
