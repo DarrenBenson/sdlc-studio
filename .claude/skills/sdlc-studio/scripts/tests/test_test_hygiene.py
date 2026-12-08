@@ -310,5 +310,57 @@ class SysModulesRestoreTests(unittest.TestCase):
                          "before the swap and stop it on cleanup")
 
 
+def double_run_bindings(directory: Path) -> list[str]:
+    """Each test class a module of `directory` binds from a sibling `test_*` module by a top-level
+    `from test_x import Name`, as `file: Name`, where the sibling defines `Name` with a `test`
+    method. The binding makes both runners collect that class's tests a second time, in the
+    binding module; a fixture class with no `test` method, or the sibling imported as a module,
+    is not collected and is not reported."""
+    found = []
+    for path in sorted(directory.glob("test_*.py")):
+        source = path.read_text(encoding="utf-8")
+        if "from test_" not in source:   # a cheap pre-filter: most modules bind nothing
+            continue
+        for node in ast.parse(source).body:
+            if not (isinstance(node, ast.ImportFrom) and node.level == 0
+                    and (node.module or "").startswith("test_")):
+                continue
+            sibling = directory / f"{node.module}.py"
+            if not sibling.exists():
+                continue
+            runnable = {c.name for c in ast.parse(sibling.read_text(encoding="utf-8")).body
+                        if isinstance(c, ast.ClassDef) and any(
+                            isinstance(f, (ast.FunctionDef, ast.AsyncFunctionDef))
+                            and f.name.startswith("test") for f in c.body)}
+            found += [f"{path.name}: {a.name}" for a in node.names if a.name in runnable]
+    return found
+
+
+class DoubleRunByImportTests(unittest.TestCase):
+    """No test module binds another module's test class, so nothing is collected twice."""
+
+    def test_a_bound_test_class_is_reported_and_a_fixture_or_module_import_is_not(self) -> None:
+        """MUTANT: report no binding, or report a fixture class with no test method, or the
+        sibling imported as a module."""
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            (root / "test_base.py").write_text(
+                "import unittest\n\nclass RunTests(unittest.TestCase):\n"
+                "    def test_x(self):\n        pass\n\nclass _Fixture:\n"
+                "    def helper(self):\n        pass\n", encoding="utf-8")
+            (root / "test_binds.py").write_text(
+                "from test_base import RunTests\n", encoding="utf-8")
+            (root / "test_clean.py").write_text(
+                "import test_base as base\nfrom test_base import _Fixture\n"
+                "from os import path\n", encoding="utf-8")
+            self.assertEqual(double_run_bindings(root), ["test_binds.py: RunTests"])
+
+    def test_the_skill_s_tests_bind_no_test_class_from_another_module(self) -> None:
+        """MUTANT: read no module of the tree."""
+        self.assertEqual(double_run_bindings(TESTS_DIR), [],
+                         "a test module binds another's test class by `from test_x import`, "
+                         "so both collect it; import the module instead (`import test_x as x`)")
+
+
 if __name__ == "__main__":
     unittest.main()

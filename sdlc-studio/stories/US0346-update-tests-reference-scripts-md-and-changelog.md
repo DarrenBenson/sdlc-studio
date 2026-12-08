@@ -22,8 +22,8 @@
 - **Given** test files named for the old modules
 - **When** the suite is discovered
 - **Then** the tests live in `test_readiness.py` and `test_schema_check.py`, every one of them passes, and no test file references the old module names
-- **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_readiness.py::RenameDocsTests::test_the_suites_are_renamed_and_green
-- **Verified:** yes (2026-07-24)
+- **Verify:** manual - retired by US1427: the whole-tree re-read of every test module proved only that deleted modules stay gone; the catalogue half stays checked by AC2
+- **Verified:** manual (2026-12-07) - retired, superseded by US1427
 
 ### AC2: reference-scripts.md and CHANGELOG record the rename
 

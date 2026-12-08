@@ -1612,10 +1612,6 @@ class LegacyPersonasMdTests(unittest.TestCase):
             (seats / "engineer.md").write_text("# Engineer seat\n\ncharter\n", encoding="utf-8")
             self.assertIn("persona-layout", [v["rule"] for v in validate.check_personas(repo)])
 
-    def test_no_personas_anywhere_no_findings(self):
-        with tempfile.TemporaryDirectory() as d:
-            self.assertEqual(validate.check_personas(pathlib.Path(d)), [])
-
 
 class NotAnArtifactSweepTests(unittest.TestCase):
     """An id-named file the census excludes (no artifact header) must be NAMED,

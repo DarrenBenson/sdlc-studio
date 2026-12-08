@@ -22,8 +22,8 @@
 - **Given** a tree where `audit.py` and `audit_check.py` have been renamed to `readiness.py` and `schema_check.py`
 - **When** the shipped scripts directory is swept for the old module names
 - **Then** neither `audit.py` nor `audit_check.py` exists, and no shipped file imports or invokes either name - a rename that leaves a caller behind is a rename that has not happened
-- **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_readiness.py::RenameTests::test_no_shipped_file_references_the_old_module_names
-- **Verified:** yes (2026-07-24)
+- **Verify:** manual - retired by US1427: the whole-tree scan for a module deleted months ago caught only a test fixture (BG1278), never a user-facing defect; the call sites stay pinned by the rest of RenameTests
+- **Verified:** manual (2026-12-07) - retired, superseded by US1427
 
 ### AC2: gate.py and sprint.py call the renamed modules
 

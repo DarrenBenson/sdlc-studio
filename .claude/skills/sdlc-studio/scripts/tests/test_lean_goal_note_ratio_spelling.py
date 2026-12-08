@@ -22,16 +22,16 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import test_lean_close as lean  # noqa: E402 - the close fixture, shared
-from test_lean_goal_note_ratio_numeric import GoalNoteRatioNumericTests  # noqa: E402
+import test_lean_goal_note_ratio_numeric as numeric  # noqa: E402 - the module, not its class
 
 TIMES = "×"
 MEASURES = ["Tokens", "Minutes"]
 
 
 class GoalNoteRatioSpellingTests(unittest.TestCase):
-    setUp = GoalNoteRatioNumericTests.setUp
-    _close = GoalNoteRatioNumericTests._close
-    named = staticmethod(GoalNoteRatioNumericTests.named)
+    setUp = numeric.GoalNoteRatioNumericTests.setUp
+    _close = numeric.GoalNoteRatioNumericTests._close
+    named = staticmethod(numeric.GoalNoteRatioNumericTests.named)
 
     @staticmethod
     def read(note: str) -> list[str]:

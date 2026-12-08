@@ -255,7 +255,7 @@ def _rows(root: Path, unit: str) -> list[dict]:
 
 
 class SecondSeatLedgerLimitTests(unittest.TestCase):
-    """The second seat runs on the single-sequence round ledger until per-seat rounds land: the
+    """The second seat runs on the single-sequence round ledger: the
     reference states the limit, and `critic.py record` behaves as it states."""
 
     def setUp(self) -> None:
@@ -280,7 +280,21 @@ class SecondSeatLedgerLimitTests(unittest.TestCase):
         self.assertIn(f"at the default cap of {critic.DEFAULT_REVIEW_CEILING} a second seat's "
                       f"REJECT after the first seat's APPROVE is round 2", text)
         self.assertIn("so the unit is carried and not repaired", text)
-        self.assertIn("until per-seat rounds (US1032, US1033) land", text)
+
+    def test_the_limit_is_stated_as_standing(self) -> None:
+        """AC4. MUTANT: restore the clause promising per-seat rounds when US1032 and US1033
+        land, which D0693 closed Won't Implement. The limit sentence then ends at the cap and
+        names neither story."""
+        lines = [ln for ln in _REFERENCE.read_text(encoding="utf-8").splitlines()
+                 if "second independent seat" in ln]
+        self.assertEqual(len(lines), 1, "premise: one second-seat line in reference-sprint.md")
+        text = " ".join(lines[0].split())
+        start = text.index("Recorded with `critic.py record` alone")
+        end = text.index("is refused as past the cap.", start) + len("is refused as past the cap.")
+        sentence = text[start:end]   # a limit sentence that ends at the cap, with no clause after
+        self.assertNotRegex(sentence, r"\buntil\b[^.]*\bland")
+        for story in ("US1032", "US1033"):
+            self.assertNotIn(story, text)
 
     def test_a_second_seat_reject_after_an_approve_is_carried(self) -> None:
         """AC3. MUTANTS: number rounds per seat; default the cap to 3; skip the carry. Each

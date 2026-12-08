@@ -916,34 +916,7 @@ class CheckSelectionModeTests(unittest.TestCase):
 
 
 SCRIPTS_DIR = SCRIPT.parent
-TESTS_DIR = Path(__file__).resolve().parent
 SKILL_DIR = SCRIPTS_DIR.parent
-
-# The old module identifiers this rename retired. A shipped file matching any of these
-# has a caller the rename left behind. Bare `"audit"` is deliberately NOT here: it is a
-# valid remediation-registry key (`sdlc_md.REMEDIATION["audit"]`) and a lens-profile name,
-# neither of which the rename touches - only module-name references move.
-_OLD_MODULE_PATTERNS = (
-    re.compile(r"\baudit\.py\b"),
-    re.compile(r"\baudit_check\b"),
-    re.compile(r"^\s*import audit\b", re.M),
-    re.compile(r"""_load\(\s*["']audit["']"""),
-    re.compile(r"""load_script\(\s*["']audit["']\s*\)"""),
-    re.compile(r"""sys\.modules\[\s*["']audit["']\s*\]"""),
-)
-
-
-# This detector file is the one shipped file that MUST name the retired modules: it defines
-# the patterns below and asserts the old files are gone. A linter does not lint its own rule
-# definitions, so it is excluded from the reference sweeps (its own imports are pinned by the
-# rest of this suite loading `readiness`/`schema_check`, never `audit`/`audit_check`).
-_DETECTOR = Path(__file__).name
-
-
-def _shipped_py_files():
-    for p in sorted(SCRIPTS_DIR.rglob("*.py")):
-        if "__pycache__" not in p.parts and p.name != _DETECTOR:
-            yield p
 
 
 def _load_schema_check():
@@ -962,20 +935,6 @@ class RenameTests(unittest.TestCase):
     deterministic scripts are renamed - `audit.py` -> `readiness.py`, `audit_check.py`
     -> `schema_check.py` - and every caller moves with them.
     """
-
-    def test_no_shipped_file_references_the_old_module_names(self):
-        self.assertTrue((SCRIPTS_DIR / "readiness.py").is_file(), "readiness.py must exist")
-        self.assertTrue((SCRIPTS_DIR / "schema_check.py").is_file(), "schema_check.py must exist")
-        self.assertFalse((SCRIPTS_DIR / "audit.py").exists(), "old audit.py must be gone")
-        self.assertFalse((SCRIPTS_DIR / "audit_check.py").exists(), "old audit_check.py must be gone")
-        offenders = []
-        for p in _shipped_py_files():
-            text = p.read_text(encoding="utf-8")
-            for pat in _OLD_MODULE_PATTERNS:
-                if pat.search(text):
-                    offenders.append(f"{p.relative_to(SKILL_DIR)}: /{pat.pattern}/")
-        self.assertEqual(offenders, [], "a rename that leaves a caller behind is a rename that "
-                         "has not happened:\n" + "\n".join(offenders))
 
     def test_gate_and_sprint_call_sites_resolve_and_behave_identically(self):
         # The tranche pre-flight (documented in the sprint flow) and the schema linter
@@ -1019,32 +978,6 @@ class RenameTests(unittest.TestCase):
         # the command itself is still catalogued under the `audit` verb
         help_help = (SKILL_DIR / "help" / "help.md").read_text(encoding="utf-8")
         self.assertIn("/sdlc-studio audit", help_help)
-
-
-class RenameDocsTests(unittest.TestCase):
-    """US0346: the test suites and the scripts catalogue move with their subjects."""
-
-    def test_the_suites_are_renamed_and_green(self):
-        self.assertTrue((TESTS_DIR / "test_readiness.py").is_file())
-        self.assertTrue((TESTS_DIR / "test_schema_check.py").is_file())
-        self.assertFalse((TESTS_DIR / "test_audit.py").exists())
-        self.assertFalse((TESTS_DIR / "test_audit_check.py").exists())
-        # no test file references the old module names (this file included)
-        offenders = []
-        for p in sorted(TESTS_DIR.glob("test_*.py")):
-            if p.name == _DETECTOR:   # the detector names the old modules by design (see above)
-                continue
-            text = p.read_text(encoding="utf-8")
-            for pat in _OLD_MODULE_PATTERNS:
-                if pat.search(text):
-                    offenders.append(f"{p.name}: /{pat.pattern}/")
-        self.assertEqual(offenders, [], "\n".join(offenders))
-        # both suites import cleanly (their passing is enforced by the discovery run this
-        # test is part of); the catalogue lists the new names
-        self.assertTrue(_load_schema_check())
-        catalogue = (SKILL_DIR / "reference-scripts.md").read_text(encoding="utf-8")
-        self.assertIn("readiness.py", catalogue)
-        self.assertIn("schema_check.py", catalogue)
 
 
 class SignatureDetectorCoverageTests(unittest.TestCase):

@@ -25,8 +25,8 @@ Use a neutral fixture name in place of `audit.py` in the parity test and its com
 ## Acceptance Criteria
 
 - [ ] **AC1** No shipped file names a retired module: the rename guard's two tests pass.
-  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_readiness.py::RenameTests .claude/skills/sdlc-studio/scripts/tests/test_readiness.py::RenameDocsTests
-  - **Verified:** yes (2026-11-06)
+  - **Verify:** manual - retired by US1427: both rename guard tests are deleted as a whole-tree scan for modules long gone
+  - **Verified:** manual (2026-12-07) - retired, superseded by US1427
 - [ ] **AC2** The parity test still pins the bracketed-note-with-a-comma declaration shape, and every test in its module passes.
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_engagement_floor.py
   - **Verified:** yes (2026-11-06)

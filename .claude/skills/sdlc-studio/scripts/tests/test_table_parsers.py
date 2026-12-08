@@ -43,7 +43,8 @@ class TableCellsTests(unittest.TestCase):
         self.assertIsNone(tc("a | b | c"))           # no leading pipe
 
     def test_separator_variants_are_none(self):
-        for sep in ("|---|---|", "| --- | --- |", "| :--- | ---: | :-: |", "|:-:|:-:|"):
+        for sep in ("|---|---|", "| --- | --- |", "| :--- | ---: | :-: |", "|:-:|:-:|",
+                    "| --- | :--: |"):
             self.assertIsNone(tc(sep), sep)
 
     def test_trailing_pipe_optional(self):
@@ -60,6 +61,8 @@ class TableCellsTests(unittest.TestCase):
     def test_escaped_pipe_does_not_shift_columns(self):
         self.assertEqual(tc(r"| US0161 | `string \| string[]` | Done |"),
                          ["US0161", "`string | string[]`", "Done"])
+        self.assertEqual(tc(r"| EP0230 | `All\|Crew` match | Done |"),
+                         ["EP0230", "`All|Crew` match", "Done"])
 
     def test_multiple_escaped_pipes_in_one_cell(self):
         self.assertEqual(tc(r"| a \| b \| c | x |"), ["a | b | c", "x"])
@@ -99,15 +102,19 @@ class CanonicalStatusTests(unittest.TestCase):
 
     def test_longest_term_wins(self):
         self.assertEqual(cs("In Progress", VOCAB), "In Progress")
+        # a shorter term that prefixes it is tried after, not before
+        self.assertEqual(cs("In Progress \u2014 crew-half", ["In", "In Progress"]), "In Progress")
 
     def test_title_starting_with_status_word_is_not_a_status(self):
         # the BG0018 guard: an alnum continuation means it's prose, not the status
         self.assertIsNone(cs("Doneness review", VOCAB))
         self.assertIsNone(cs("Completeness audit", VOCAB))
+        self.assertIsNone(cs("Doneish", VOCAB))
 
     def test_non_alnum_boundary_still_matches(self):
         self.assertEqual(cs("Done.", VOCAB), "Done")
         self.assertEqual(cs("Done - shipped", VOCAB), "Done")
+        self.assertEqual(cs("In Progress — crew-half", VOCAB), "In Progress")
 
     def test_unrecognised_and_empty(self):
         self.assertIsNone(cs("TBD", VOCAB))

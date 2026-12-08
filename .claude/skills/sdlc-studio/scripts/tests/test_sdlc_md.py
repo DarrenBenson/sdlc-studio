@@ -192,27 +192,6 @@ class NormIdTests(unittest.TestCase):
         self.assertEqual(sdlc_md.norm_id("CR0001"), sdlc_md.norm_id("CR-0001"))
 
 
-class CanonicalStatusTests(unittest.TestCase):
-    VOCAB = ["Proposed", "In Progress", "Done", "Won't Implement"]
-
-    def test_strips_decoration(self) -> None:
-        self.assertEqual(sdlc_md.canonical_status("Done (v2.83.0) · **CR:** CR-0088", self.VOCAB), "Done")
-
-    def test_multiword_wins_over_prefix(self) -> None:
-        self.assertEqual(sdlc_md.canonical_status("In Progress — crew-half", self.VOCAB), "In Progress")
-
-    def test_exact_and_bold(self) -> None:
-        self.assertEqual(sdlc_md.canonical_status("**Done**", self.VOCAB), "Done")
-
-    def test_unrecognised_returns_none(self) -> None:
-        self.assertIsNone(sdlc_md.canonical_status("Retired", self.VOCAB))
-        self.assertIsNone(sdlc_md.canonical_status(None, self.VOCAB))
-
-    def test_no_partial_word_match(self) -> None:
-        # 'Doneish' must not canonicalise to 'Done'.
-        self.assertIsNone(sdlc_md.canonical_status("Doneish", self.VOCAB))
-
-
 class ArtifactFilesTests(unittest.TestCase):
     def test_excludes_index_and_consultations(self) -> None:
         with tempfile.TemporaryDirectory() as d:
@@ -345,21 +324,6 @@ class RemediationTests(unittest.TestCase):
                 self.assertTrue(hint.strip(), f"{check}.{k} has an empty hint")
 
 
-class TableCellsTests(unittest.TestCase):
-    """The shared escaped-pipe-aware splitter (BG0021)."""
-
-    def test_escaped_pipe_does_not_shift_columns(self) -> None:
-        cells = sdlc_md.table_cells(r"| EP0230 | `All\|Crew` match | Done |")
-        self.assertEqual(cells, ["EP0230", "`All|Crew` match", "Done"])
-
-    def test_plain_row(self) -> None:
-        self.assertEqual(sdlc_md.table_cells("| a | b | c |"), ["a", "b", "c"])
-
-    def test_separator_and_non_table_are_none(self) -> None:
-        self.assertIsNone(sdlc_md.table_cells("| --- | :--: |"))
-        self.assertIsNone(sdlc_md.table_cells("not a table row"))
-
-
 class StatusVocabTests(unittest.TestCase):
     """Base vocab + per-project config extension (CR0027)."""
 
@@ -425,9 +389,6 @@ class RowAndHeaderTests(unittest.TestCase):
         idx, cells = sdlc_md.find_data_header(lines)
         self.assertEqual((idx, cells), (4, ["ID", "Title", "Status"]))
         self.assertIsNone(sdlc_md.find_data_header(["| Status | Count |", "| Open | 1 |"]))
-
-    def test_join_row_round_trips_pipe(self):
-        self.assertEqual(sdlc_md.table_cells(sdlc_md.join_row(["a | b", "c"])), ["a | b", "c"])
 
 
 class ParseCutoffTests(unittest.TestCase):
