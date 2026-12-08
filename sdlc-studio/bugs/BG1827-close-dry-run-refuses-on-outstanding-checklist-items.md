@@ -1,6 +1,6 @@
 # BG1827: close --dry-run refuses on outstanding checklist items that the real close carries as known issues, and the checklist says the close refuses
 
-> **Status:** Open
+> **Status:** Fixed
 > **Severity:** Medium
 > **Points:** 2
 > **Affects:** .claude/skills/sdlc-studio/scripts/sprint.py, .claude/skills/sdlc-studio/scripts/sprint_report.py, .claude/skills/sdlc-studio/help/sprint.md, .claude/skills/sdlc-studio/scripts/tests/test_close_dry_run_nonblocking.py, changelog.d/BG1827.md, .claude/skills/sdlc-studio/scripts/tests/test_sprint.py, .claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py
@@ -25,6 +25,7 @@ Make the preview, the real close and the checklist text agree on what happens to
 
 - [ ] **AC1** Given a run whose checklist has a NOT RUN compulsory row and no waiver, when close --dry-run and the real close each run over it, then both treat the row the same way (the dry run counts no refusal for an item the real close carries), and neither the close's output nor the filed checklist says the close refuses
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_close_dry_run_nonblocking.py::DryRunAgreesWithCloseOnChecklistTests::test_outstanding_row_is_treated_alike_by_preview_and_close
+  - **Verified:** yes (2026-12-08)
 
 ## Revision History
 
