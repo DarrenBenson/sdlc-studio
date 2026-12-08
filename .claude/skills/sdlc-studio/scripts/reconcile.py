@@ -3260,7 +3260,10 @@ def _insert_missing_data_rows(lines: list, hdr: tuple, to_append: list,
                 title = fv["title"] or disp
             except OSError:
                 pass
-        shown = _display_id(type_, norm) if dashed else norm
+        if sdlc_md.is_v3_id(disp):
+            shown = disp  # a ULID id is shown as the file spells it, dash included
+        else:
+            shown = _display_id(type_, norm) if dashed else norm
         link = f"[{shown}]({fname})" if fname else shown
         row = sdlc_md.row_from_header(hdr[1], link, title, fstatus, {})
         if status_i is not None and "status" not in low:

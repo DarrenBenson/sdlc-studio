@@ -5917,6 +5917,50 @@ class DashlessSchema3LinkTests(unittest.TestCase):
             self.assertIn(_norm(self.EPIC), story)
 
 
+class MissingRowUlidDisplayIdTests(unittest.TestCase):
+    """An index row apply adds for a ULID-id file shows the id as the file spells it, dash
+    included, for every type; a sequential project's added cells stay as they were."""
+
+    _ARTEFACTS = (("test-spec", "test-specs", "TS-01M98450", "ts-one"),
+                  ("bug", "bugs", "BG-01M98451", "bug-one"))
+
+    def _project(self, root: Path, schema: int, ids: dict) -> None:
+        ss = root / "sdlc-studio"
+        (ss / ".config.yaml").parent.mkdir(parents=True, exist_ok=True)
+        (ss / ".config.yaml").write_text(f"schema_version: {schema}\n", encoding="utf-8")
+        for type_, folder, _rid, slug in self._ARTEFACTS:
+            rid = ids[type_]
+            d = ss / folder
+            d.mkdir(parents=True, exist_ok=True)
+            (d / f"{rid}-{slug}.md").write_text(
+                f"# {rid}: {slug}\n\n> **Status:** Open\n> **Severity:** Low\n",
+                encoding="utf-8")
+            (d / "_index.md").write_text(
+                "# Index\n\n| ID | Title | Status |\n|---|---|---|\n", encoding="utf-8")
+
+    def _row(self, root: Path, type_: str, folder: str) -> str:
+        reconcile.apply_type(type_, root)
+        text = (root / "sdlc-studio" / folder / "_index.md").read_text(encoding="utf-8")
+        return next(ln for ln in text.splitlines() if ln.startswith("| ["))
+
+    def test_ulid_missing_row_keeps_the_dash_for_every_type(self) -> None:
+        for type_, folder, rid, _slug in self._ARTEFACTS:
+            with self.subTest(type=type_), tempfile.TemporaryDirectory() as d:
+                root = Path(d)
+                self._project(root, 3, {t[0]: t[2] for t in self._ARTEFACTS})
+                row = self._row(root, type_, folder)
+                self.assertTrue(row.startswith(f"| [{rid}]("), row)
+
+    def test_sequential_missing_row_cells_are_unchanged(self) -> None:
+        seq = {"test-spec": "TS0001", "bug": "BG0001"}
+        for type_, folder, _rid, _slug in self._ARTEFACTS:
+            with self.subTest(type=type_), tempfile.TemporaryDirectory() as d:
+                root = Path(d)
+                self._project(root, 2, seq)
+                row = self._row(root, type_, folder)
+                self.assertTrue(row.startswith(f"| [{seq[type_]}]("), row)
+
+
 def _norm(rec_id: str) -> str:
     return sdlc_md.norm_id(rec_id)
 
