@@ -6,9 +6,9 @@
 
 | Status | Count |
 | --- | --- |
-| Open | 53 |
+| Open | 52 |
 | In Progress | 0 |
-| Fixed | 1301 |
+| Fixed | 1302 |
 | Verified | 0 |
 | Closed | 88 |
 | Won't Fix | 332 |
@@ -81,7 +81,7 @@
 | [BG1825](BG1825-artifact-batch-dry-run-previews-ulids-on-a.md) | artifact batch --dry-run previews ULIDs on a v3 project that the real run then does not create | Fixed | Low | 2026-12-07 | 2026-12-07 |
 | [BG1826](BG1826-retro-accuracy-write-on-a-closed-run-replaces.md) | retro accuracy --write on a closed run replaces the retro's stated priced cost with 'not stated' | Fixed | Medium | 2026-12-07 | 2026-12-07 |
 | [BG1827](BG1827-close-dry-run-refuses-on-outstanding-checklist-items.md) | close --dry-run refuses on outstanding checklist items that the real close carries as known issues, and the checklist says the close refuses | Open | Medium | 2026-12-07 | 2026-12-07 |
-| [BG1828](BG1828-the-copilot-meter-counts-sub-agent-usage-but.md) | The Copilot meter counts sub-agent usage but says it does not, so a supplied delegated total is counted twice | Open | High | 2026-12-07 | 2026-12-07 |
+| [BG1828](BG1828-the-copilot-meter-counts-sub-agent-usage-but.md) | The Copilot meter counts sub-agent usage but says it does not, so a supplied delegated total is counted twice | Fixed | High | 2026-12-07 | 2026-12-07 |
 | [BG1829](BG1829-a-copilot-run-s-report-names-claude-transcripts.md) | A Copilot run's report names Claude transcripts and offers a lane return --agent remedy that cannot work on Copilot | Open | Low | 2026-12-07 | 2026-12-07 |
 | [BG1830](BG1830-the-sprint-report-shows-a-ulid-unit-s.md) | The sprint report shows a ULID unit's id in its normalised key spelling in the unit tables | Open | Low | 2026-12-07 | 2026-12-07 |
 | [BG1831](BG1831-the-push-gate-is-red-on-main-two.md) | The push gate is red on main: two landed test modules put a class after the main guard and a new tools test is unattributed | Fixed | High | 2026-12-07 | 2026-12-07 |

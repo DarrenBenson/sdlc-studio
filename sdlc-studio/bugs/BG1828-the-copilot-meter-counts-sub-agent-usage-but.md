@@ -1,6 +1,6 @@
 # BG1828: The Copilot meter counts sub-agent usage but says it does not, so a supplied delegated total is counted twice
 
-> **Status:** Open
+> **Status:** Fixed
 > **Severity:** High
 > **Points:** 3
 > **Affects:** .claude/skills/sdlc-studio/scripts/lib/meter_copilot.py, .claude/skills/sdlc-studio/scripts/lib/run_state.py, .claude/skills/sdlc-studio/scripts/retro.py, .claude/skills/sdlc-studio/scripts/tests/test_meter_copilot.py, changelog.d/BG1828.md, .claude/skills/sdlc-studio/scripts/tests/test_run_state.py, .claude/skills/sdlc-studio/scripts/tests/test_retro.py
@@ -25,6 +25,7 @@ Report `includes_subagents: True` for a Copilot reading that holds agentId-tagge
 
 - [ ] **AC1** Given a Copilot session whose events hold main and agentId-tagged sub-agent usage records, and a --delegated-tokens total supplied for those agents, when the meter is read and retro accuracy captures the run, then the reading says it includes sub-agents, its basis no longer says delegated spend is outside it, and the Tokens actual is the meter total alone, not the meter plus the supplied figure
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_meter_copilot.py::CopilotSubagentRecordsTests::test_subagent_records_are_counted_flagged_and_not_added_twice
+  - **Verified:** yes (2026-12-08)
 
 ## Revision History
 
