@@ -2171,6 +2171,26 @@ def _derivable_request_drift(root: Path, explain: bool) -> list[dict]:
     return drift
 
 
+def unenforced_derivable_advisory(repo_root: Path | str) -> list[dict]:
+    """Requests whose recorded children have all resolved, in a project that does not enforce
+    two backlogs.
+
+    Such a project closes its requests by assertion, so these
+    are neither drift nor derived by `apply`. They are named, each with the command that closes
+    it, so a finished request does not sit at its open status unseen. Empty when the project
+    enforces the workflow, where `derivable_request_drift` reports them as drift instead."""
+    if sdlc_md.two_backlog_enforced(repo_root):
+        return []
+    out: list[dict] = []
+    for d in derivable_request_drift(repo_root, explain=False):
+        target = sdlc_md.default_terminal_status(d["type"])
+        out.append({"id": d["id"], "type": d["type"], "target": target,
+                    "note": f"{d['id']} is {d['file_status']} and every child it produced is "
+                            f"resolved; close it with `transition.py set --id {d['id']} "
+                            f"--status {target}`"})
+    return out
+
+
 def _unrefined_criteria(text: str) -> list[str]:
     """The criteria a request's `Unrefined:` record names, read by the writer's own reader in
     `refine.py`, which the G2 gate reads too. Import is lazy: refine loads the creation stack,
@@ -2801,6 +2821,11 @@ def cmd_detect(args: argparse.Namespace) -> int:
     if delivered_notes:
         report["already_delivered_advisory"] = delivered_notes
 
+    # Advisory only, never drift: an unenforced project closes requests by assertion.
+    finished_notes = unenforced_derivable_advisory(repo_root) if args.scope is None else []
+    if finished_notes:
+        report["finished_request_advisory"] = finished_notes
+
     if getattr(args, "blocker_sweep", False):
         # advisory lane: report stale-blocked / now-unblocked units. Never affects drift or the
         # exit code - reconcile still succeeds/fails on its own census checks.
@@ -2833,6 +2858,8 @@ def cmd_detect(args: argparse.Namespace) -> int:
             print(f"advisory (era): {era_note}")
         for n in delivered_notes:
             print(f"advisory (already-delivered): {n['note']}")
+        for n in finished_notes:
+            print(f"advisory (finished-request): {n['note']}")
         for n_ in epic_index_uncorroborated_advisory(repo_root) if args.scope is None else []:
             print(f"advisory (epic-index-uncorroborated): {n_['note']}")
         print(f"scope={report['scope']} drift_items={len(all_drift)} by_kind={by_kind}")
