@@ -369,6 +369,11 @@ class StatusVocabTests(unittest.TestCase):
 
 
 class RowAndHeaderTests(unittest.TestCase):
+    def test_row_from_header_spec_column_holds_the_title(self):
+        row = sdlc_md.row_from_header(["ID", "Spec", "Epic", "Status"], "[TS-1](x.md)",
+                                      "Login", "Draft", {"epic": "EP0007"})
+        self.assertEqual(row, "| [TS-1](x.md) | Login | EP0007 | Draft |")
+
     def test_row_from_header_rfc_cells_under_named_columns(self):
         hdr = ["ID", "Title", "Priority", "Status", "Author", "Date", "Spawned CRs"]
         row = sdlc_md.row_from_header(hdr, "[RFC-0001](x.md)", "a title", "Draft",

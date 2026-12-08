@@ -1163,7 +1163,7 @@ def row_from_header(header: list[str], link: str, title: str, status: str, f: di
             out.append(str(by_derived[hl]))
         elif hl == "id":
             out.append(link)
-        elif hl in ("title", "description", "feature", "name", "sprint"):
+        elif hl in ("title", "description", "feature", "name", "sprint", "spec"):
             out.append(title)
         elif hl == "status":
             out.append(status)

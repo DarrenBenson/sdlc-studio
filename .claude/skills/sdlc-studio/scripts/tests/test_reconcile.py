@@ -1404,6 +1404,41 @@ class IndexBloatAdvisoryTests(unittest.TestCase):
             self.assertIn("drift_items=0", buf.getvalue())
 
 
+class MissingRowCellsTests(unittest.TestCase):
+    """apply's appended row carries the cells the file itself decides."""
+
+    INDEX = ("# Test Specs\n\n## Summary\n\n| Status | Count |\n| --- | --- |\n"
+             "| Draft | 1 |\n| **Total** | **1** |\n"
+             "\n## All\n\n| ID | Spec | Epic | Cases | Automated | Status |\n"
+             "| --- | --- | --- | --- | --- | --- |\n"
+             "| [TS-0001](TS0001-one.md) | one | EP0001 | -- | -- | Draft |\n")
+
+    def _apply(self, epic_line):
+        d = tempfile.TemporaryDirectory(); self.addCleanup(d.cleanup)
+        repo = Path(d.name)
+        dd = repo / "sdlc-studio" / "test-specs"; dd.mkdir(parents=True)
+        (dd / "TS0001-one.md").write_text("# TS-0001: one\n\n> **Status:** Draft\n",
+                                          encoding="utf-8")
+        body = f"# TS-0002: Login flow\n\n> **Status:** Draft\n{epic_line}\n"
+        (dd / "TS0002-login-flow.md").write_text(body, encoding="utf-8")
+        (dd / "_index.md").write_text(self.INDEX, encoding="utf-8")
+        reconcile.apply_type("test-spec", repo)
+        text = (dd / "_index.md").read_text(encoding="utf-8")
+        row = next(ln for ln in text.splitlines() if "TS0002" in ln or "TS-0002" in ln)
+        return [c.strip() for c in row.strip().strip("|").split("|")]
+
+    def test_missing_test_spec_row_carries_title_and_epic(self):
+        cells = self._apply("> **Epic:** [EP0007: Auth](../../epics/EP0007-auth.md)")
+        self.assertEqual(cells[1], "Login flow")
+        self.assertEqual(cells[2], "EP0007")
+        self.assertEqual(cells[5], "Draft")
+
+    def test_missing_row_without_epic_field_keeps_placeholder(self):
+        cells = self._apply("")
+        self.assertEqual(cells[1], "Login flow")
+        self.assertEqual(cells[2], "--")
+
+
 class MissingRowAppendTests(unittest.TestCase):
     """apply appends missing index rows mechanically (header-driven, matching
     the table's own column order) - a consuming project hand-authored 23 rows

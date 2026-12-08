@@ -3253,11 +3253,15 @@ def _insert_missing_data_rows(lines: list, hdr: tuple, to_append: list,
     for k, (norm, disp, fstatus) in enumerate(to_append):
         fname = filenames.get(norm)
         title = disp
+        cells_from_file: dict = {}
         if fname:
             try:
                 fv = _file_field_values(sdlc_md.read_text_safe(
                     root / sdlc_md.ARTIFACT_TYPES[type_][0] / fname))
                 title = fv["title"] or disp
+                em = sdlc_md.ID_SEARCH_RE.search(str(fv.get("epic") or ""))
+                if em:
+                    cells_from_file["epic"] = em.group(0)
             except OSError:
                 pass
         if sdlc_md.is_v3_id(disp):
@@ -3265,7 +3269,7 @@ def _insert_missing_data_rows(lines: list, hdr: tuple, to_append: list,
         else:
             shown = _display_id(type_, norm) if dashed else norm
         link = f"[{shown}]({fname})" if fname else shown
-        row = sdlc_md.row_from_header(hdr[1], link, title, fstatus, {})
+        row = sdlc_md.row_from_header(hdr[1], link, title, fstatus, cells_from_file)
         if status_i is not None and "status" not in low:
             cells = _table_cells(row)  # aliased column: place the status positionally
             cells[status_i] = fstatus
