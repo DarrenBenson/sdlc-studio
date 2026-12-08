@@ -12662,6 +12662,11 @@ def _file_the_report(root, retro_id):
         now = sdlc_md.now_iso8601() if first_end else None
         report = sprint_report.build_report(str(root), retro_id, as_of=now,
                                             window_end=first_end, findings_end=now)
+        # The verdict the close recorded rides in the filed report, so its Markdown twin and
+        # its HTML page lead with it; a close that recorded none files none.
+        got = (run_state.read(root) or {}).get(sprint_report.CLOSE_READINESS)
+        if isinstance(got, dict):
+            report[sprint_report.READINESS] = got
         report_id = sprint_report.file_report(str(root), report)
     except sprint_report.ReportError as exc:
         # The composer refuses a run it cannot report honestly - no goal, no run record, a

@@ -5480,6 +5480,78 @@ class ReadinessVerdictTests(ChecklistBase):
         self.assertNotIn("DRAFT", sr.render_html(
             rep, ready=sr.readiness(self._synthetic(waived=self.IDS))))
 
+    def _filed(self, ready: dict | None) -> str:
+        """The fixture run filed with `ready` as the verdict the close recorded."""
+        fixture_run(self.root)
+        rep = sr.build_report(self.root, FIX_RETRO)
+        if ready is not None:
+            rep[sr.READINESS] = ready
+        return sr.file_report(self.root, rep)
+
+    def _render(self, rid: str, to: str) -> str:
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(io.StringIO()):
+            self.assertEqual(0, sr.main(["--root", str(self.root), "render", "--report", rid,
+                                         "--to", to]))
+        return out.getvalue()
+
+    def test_the_filed_markdown_leads_with_the_verdict_the_close_recorded(self) -> None:
+        """AC1, the page the close files. MUTANT: render_markdown leads with no verdict; the
+        waiver line is printed under READY TO SIGN; `_file_the_report` files no verdict."""
+        import sprint  # noqa: PLC0415
+        bad = sr.readiness(self._synthetic())
+        rid = self._filed(bad)
+        twin = next((self.root / "sdlc-studio" / "reports").glob(f"{rid}-*.md"))
+        for text in (twin.read_text(encoding="utf-8"), self._render(rid, "markdown")):
+            lines = text.splitlines()
+            self.assertTrue(lines[0].startswith("# Sprint Report"), lines[0])
+            self.assertEqual("NOT READY TO SIGN: 3 item(s): stage-a, figure-b, late-c", lines[2])
+            self.assertIn("decisions.py waive", lines[4])
+        # Control: a ready verdict leads READY TO SIGN, and no other row of the page changes.
+        good = sr.readiness(self._synthetic(waived=self.IDS))
+        rep = sr.read_report(self.root, rid)
+        ready_page = sr.render_markdown({**rep, sr.READINESS: good})
+        self.assertEqual("READY TO SIGN", ready_page.splitlines()[2])
+        self.assertNotIn("decisions.py waive", ready_page)
+        bare = sr.render_markdown({k: v for k, v in rep.items() if k != sr.READINESS})
+        self.assertEqual(bare.splitlines()[2:], ready_page.splitlines()[4:])
+        self.assertNotIn("NOT READY", bare)
+        # The close files the verdict it recorded.
+        run_state.update(str(self.root), **{sr.CLOSE_READINESS: bad})
+        with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+            rid2, _fp = sprint._file_the_report(self.root, FIX_RETRO)
+        self.assertEqual(bad, sr.read_report(self.root, rid2).get(sr.READINESS))
+
+    def test_rendering_a_filed_report_reads_its_recorded_readiness_never_the_live_checklist(
+            self) -> None:
+        """AC2, no re-judging. MUTANT: cmd_render calls `checklist` again for the verdict."""
+        rid = self._filed(sr.readiness(self._synthetic()))
+        with mock.patch.object(sr, "checklist", side_effect=AssertionError("live")) as live:
+            page = self._render(rid, "html")
+        live.assert_not_called()
+        self.assertIn("<title>DRAFT - not ready to sign", page)
+        # Control: a ready record reads no DRAFT, and a report filed with none says nothing.
+        rid = self._filed(sr.readiness(self._synthetic(waived=self.IDS)))
+        with mock.patch.object(sr, "checklist", side_effect=AssertionError("live")) as live:
+            self.assertNotIn("DRAFT", self._render(rid, "html"))
+            live.assert_not_called()
+        rid = self._filed(None)
+        with mock.patch.object(sr, "checklist", side_effect=AssertionError("live")) as live:
+            page = self._render(rid, "html")
+        live.assert_not_called()
+        self.assertNotIn("DRAFT", page)
+
+    def test_an_expired_item_is_told_to_be_waived_on_the_record(self) -> None:
+        """The expired row's line agrees with the lead. MUTANT: the old `reported and not held`
+        wording; `not to waive it here` back in the section."""
+        ck = self._synthetic()
+        ck["expired"] = ["late-c"]
+        shown = sr.render_checklist(ck)
+        self.assertIn("PAST THEIR WINDOW, each holds the sign: late-c", shown)
+        self.assertNotIn("not held", shown)
+        self.assertNotIn("not to waive", shown)
+        self.assertIn("waive it on the record", shown)
+
 
 if __name__ == "__main__":
     unittest.main()
