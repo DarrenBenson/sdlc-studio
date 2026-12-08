@@ -76,5 +76,54 @@ class CloseDryRunNonBlockingTests(unittest.TestCase):
         self.assertEqual(1, rc, out)
 
 
+#: One compulsory row nobody has run and nobody has waived, in the shape `checklist` returns.
+_NOT_RUN = {
+    "items": [{"id": "tick-verification", "title": "ticked criteria are verified",
+               "value": "not run", "detail": "", "state": "not-run"}],
+    "outstanding": ["tick-verification"],
+    "expired": [], "stop_ship": [], "pending_in_close": [],
+}
+
+
+class DryRunAgreesWithCloseOnChecklistTests(unittest.TestCase):
+    """The preview and the real close treat an outstanding checklist row the same way."""
+
+    def _both(self) -> tuple[tuple[int, str], tuple[int, str, str], str]:
+        mod = lean._live("sprint")
+        report = lean._live("sprint_report")
+
+        def no_hold(*_a, **_k) -> dict:
+            return {"unanswered": [], "rulings_from": None}
+
+        with tempfile.TemporaryDirectory() as d, \
+                unittest.mock.patch.object(report, "checklist", lambda *a, **k: _NOT_RUN), \
+                unittest.mock.patch.object(mod, "unanswered_units", no_hold):
+            root = Path(d)
+            lean._fixture(root)
+            out = io.StringIO()
+            rows = mod._checklist_blockers(root, "RETRO0001", lean._read(root))
+            pre = {"blockers": rows, "ready": False, "gate_ran": True}
+            with lean._green_steps(mod, real=("checklist",)), \
+                    unittest.mock.patch.object(mod, "close_preflight", lambda *a, **k: pre), \
+                    contextlib.redirect_stdout(out), contextlib.redirect_stderr(io.StringIO()):
+                dry_rc = mod.main(["close", "--retro", "RETRO0001", "--dry-run",
+                                   "--root", str(root)])
+            real_rc, real_out, real_err = lean._close(root, real=("checklist",))
+            page = report.render_checklist(_NOT_RUN)
+        return (dry_rc, out.getvalue()), (real_rc, real_out, real_err), page
+
+    def test_outstanding_row_is_treated_alike_by_preview_and_close(self) -> None:
+        (dry_rc, dry_out), (real_rc, real_out, real_err), page = self._both()
+        self.assertEqual(0, real_rc, real_err)
+        self.assertIn("carried to the report", real_err)
+        self.assertEqual(0, dry_rc, f"the preview refuses a row the close carries:\n{dry_out}")
+        self.assertNotIn("STOP", dry_out, dry_out)
+        self.assertNotIn("refusal(s)", dry_out, dry_out)
+        self.assertIn("carried to the report", dry_out, dry_out)
+        self.assertIn("tick-verification", dry_out, dry_out)
+        for text in (dry_out, real_out, real_err, page):
+            self.assertNotRegex(text, r"(?i)\bclose refuses\b", text)
+
+
 if __name__ == "__main__":
     unittest.main()

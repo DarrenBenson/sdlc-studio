@@ -12136,12 +12136,14 @@ class CloseDryRunTests(unittest.TestCase):
         # EVERY prerequisite the preflight found that holds the close, by count and not merely
         # by presence - a report that kept the first of each stage would still name the stages.
         # A row that says it does not hold the close is previewed as a note, not a refusal.
-        held = sprint.held_blockers(pre["blockers"])
+        # An outstanding checklist row is carried by the close, so it previews as `carried`.
+        held = [b for b in sprint.held_blockers(pre["blockers"]) if not b.get("carried")]
         self.assertTrue(held, "the fixture must produce a prerequisite gap that holds the close")
         self.assertEqual([b["stage"] for b in held], stages[:len(held)],
                          "the dry run dropped prerequisite refusals the preflight had found")
         advisory = [s["step"] for s in result["steps"] if s["status"] == "advisory"]
-        self.assertEqual([sprint._blocker_label(b) for b in pre["blockers"] if b not in held],
+        self.assertEqual([sprint._blocker_label(b) for b in pre["blockers"]
+                          if not sprint.held_blockers([b])],
                          advisory, "a non-blocking preflight row went missing from the preview")
         self.assertIn("retro-validate", stages,
                       "the undecided finding is a CONTENT gap, and it is reported in the same "

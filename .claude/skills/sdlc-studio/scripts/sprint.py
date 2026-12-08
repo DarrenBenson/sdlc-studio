@@ -7315,7 +7315,8 @@ def unanswered_ways_out(held: list[dict], rulings_from: str | None,
 
 
 def _close_checklist(root, retro, state, read_root=None):
-    """The compulsory checklist, as a chain step. Refuses on an unanswered item, naming it.
+    """The compulsory checklist, as a chain step. Reports an unanswered item, naming it, as a
+    failed step; the close carries it to the report as a known issue and sign holds it.
 
     Placed after the retro and lessons steps and before the gate, because the rows it reads are
     produced by everything up to here; a row the close itself discharges (`discharged_by:
@@ -9092,7 +9093,7 @@ def _checklist_blockers(root: Path, retro_id: str, state: dict,
             continue
         row = rows.get(item_id, {})
         detail = f"{item_id}: {row.get('title', '')} - {row.get('value', '')}".rstrip(" -")
-        out.append({"stage": "checklist", "detail": detail,
+        out.append({"stage": "checklist", "detail": detail, "carried": True,
                     "remedy": row.get("detail")
                               or ("run the stage it names, or record a waiver naming it "
                                   f"(`{sprint_report.waiver_command(item_id)}`)")})
@@ -9245,7 +9246,11 @@ def close_dry_run(root, retro_id: str | None = None, goal_verdict: str | None = 
     # stopped on it would send the operator to clear something the close never asks for.
     held = held_blockers(pre["blockers"])
     for blocker in pre["blockers"]:
-        if held_blockers([blocker]):
+        if blocker.get("carried") and held_blockers([blocker]):
+            # An outstanding checklist row: the close records it as a known issue and files the
+            # report, so the preview says so instead of counting a refusal. Sign is what holds.
+            note("checklist", "carried", blocker.get("detail", ""), blocker.get("remedy", ""))
+        elif held_blockers([blocker]):
             note(blocker["stage"], "refuse", blocker.get("detail", ""), blocker.get("remedy", ""))
         else:
             note(_blocker_label(blocker), "advisory", blocker.get("detail", ""),
@@ -9360,7 +9365,14 @@ def close_dry_run(root, retro_id: str | None = None, goal_verdict: str | None = 
                 note(step, "unevaluated", f"the probe raised {exc!r} in the scratch copy",
                      f"run the step directly against the repository to see its real verdict")
             else:
-                note(step, "ok" if ok else "refuse", detail, remedy)
+                if (not ok and step == "checklist"
+                        and not any(ln.startswith("known-issues:")
+                                    for ln in (detail or "").splitlines())):
+                    # Only outstanding rows failed it (no stop-ship ruling, no unfinished
+                    # unit): the close carries them to the report.
+                    note(step, "carried", detail, remedy)
+                else:
+                    note(step, "ok" if ok else "refuse", detail, remedy)
     finally:
         if scratch:
             shutil.rmtree(scratch, ignore_errors=True)
@@ -9416,7 +9428,8 @@ def _dry_run_result(steps: list[dict], scratch) -> dict:
 
 def dry_run_report(result: dict) -> str:
     """The dry run as an operator reads it: every step, its verdict, and what to do."""
-    icon = {"ok": "ok  ", "refuse": "STOP", "unevaluated": "??  ", "advisory": "note"}
+    icon = {"ok": "ok  ", "refuse": "STOP", "unevaluated": "??  ", "advisory": "note",
+            "carried": "note"}
     lines = [f"close --dry-run: nothing was written. {len(_CLOSE_CHAIN)} chain step(s) previewed."]
     for step in result["steps"]:
         # The CONTINUATION lines, not just the first. `_close_checklist` builds a multi-line block
@@ -9427,14 +9440,21 @@ def dry_run_report(result: dict) -> str:
         # list-shaped refusal names every unit on one line, and a cut there hid what held all
         # but the first.
         body = (step["detail"] or step["status"]).splitlines() or [""]
-        lines.append(f"  {icon.get(step['status'], '?')} {step['step']}: {body[0]}")
+        label = (f"{step['step']}, carried to the report"
+                 if step["status"] == "carried" else step["step"])
+        lines.append(f"  {icon.get(step['status'], '?')} {label}: {body[0]}")
         lines.extend(f"       {ln}" for ln in body[1:] if ln.strip())
         if step["remedy"]:
             remedy = step["remedy"].splitlines()
             lines.append(f"       -> {remedy[0]}")
             lines.extend(f"          {ln}" for ln in remedy[1:] if ln.strip())
+    carried = [s for s in result["steps"] if s["status"] == "carried"]
     if result["clean"]:
         lines.append("dry run CLEAN - every step was evaluated and none refused.")
+        if carried:
+            lines.append(f"{len(carried)} outstanding checklist note(s) above are carried to "
+                         f"the report as known issues; the close files it and `sprint sign` "
+                         f"holds the run until each is answered or waived.")
     else:
         lines.append(f"dry run: {len(result['blockers'])} refusal(s), "
                      f"{len(result['unevaluated'])} step(s) UNEVALUATED. An unevaluated step "
