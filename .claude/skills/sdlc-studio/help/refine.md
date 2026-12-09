@@ -60,8 +60,8 @@ python3 <skill>/scripts/refine.py add --request CR0001 --breakdown split.json --
 ```
 
 Give `--into` or an `epic-title`, never both and never neither. The target must be an epic and
-not terminal; the one exception is a Done epic the request already decomposed into, which the new
-stories reopen.
+not terminal. Only `apply` makes one exception: a Done epic the request already decomposed into,
+which the new stories reopen. `add --into` refuses a Done epic.
 
 ## Refining part of a request
 
