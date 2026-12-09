@@ -1,6 +1,6 @@
 # BG1866: the review-currency lane excuses a real AC edit as close bookkeeping under color.ui=always or diff.external
 
-> **Status:** Open
+> **Status:** Fixed
 > **Severity:** Medium
 > **Points:** 1
 > **Affects:** .claude/skills/sdlc-studio/scripts/gate.py, .claude/skills/sdlc-studio/scripts/tests/test_gate_close_owned_git_config.py, .claude/skills/sdlc-studio/scripts/tests/test_gate.py
@@ -26,6 +26,7 @@ Pass --no-color --no-ext-diff --no-textconv to that git diff call, as `mutation.
 
 - [ ] **AC1** Under color.ui=always, diff.external or a textconv driver, a real AC edit is still reported as not close-owned
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_gate_close_owned_git_config.py
+  - **Verified:** yes (2026-12-09)
 
 ## Impact
 

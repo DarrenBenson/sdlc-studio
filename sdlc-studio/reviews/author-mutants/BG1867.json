@@ -1,0 +1,25 @@
+{
+  "unit": "BG1867",
+  "digest": "2f946c196aa77514 at 7fa64af53d4c",
+  "report": "sdlc-studio/.local/lane/landed/agent-bg1867/BG1867-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "drop --text",
+      "file": ".claude/skills/sdlc-studio/scripts/gate.py",
+      "old": "\"--no-textconv\", \"--text\", since,",
+      "new": "\"--no-textconv\", since,",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate_close_owned_git_config.py::BinaryAttributeAndControlTests::test_an_attribute_marking_the_file_binary_still_reads_the_edit",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the carve-out never excuses anything",
+      "file": ".claude/skills/sdlc-studio/scripts/gate.py",
+      "old": "            return False\n    return True\n\n\ndef _batch_is_independently_covered",
+      "new": "            return False\n    return False\n\n\ndef _batch_is_independently_covered",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate_close_owned_git_config.py::BinaryAttributeAndControlTests::test_the_close_own_stamp_is_still_excused_under_every_setting",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}
