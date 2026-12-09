@@ -11,7 +11,7 @@ The v6.6.1 patch release: thirteen Low fixes that bring the open-bug count under
 
 ## Story Breakdown
 
-- [ ] [US1437: Cut v6.6.1](../stories/US1437-cut-v6-6-1.md)
+- [x] [US1437: Cut v6.6.1](../stories/US1437-cut-v6-6-1.md)
 
 ## Revision History
 
