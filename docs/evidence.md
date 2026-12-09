@@ -15,7 +15,7 @@ ran in, so the table cannot show it; CR0743 adds that record.
 ## The runs
 
 <!-- BEGIN GENERATED -->
-The newest report this page covers is RPT0051, signed at 2026-12-05T18:14:40Z.
+The newest report this page covers is RPT0054, signed at 2026-12-09T12:00:34Z.
 
 Each column reads one field of the report its row names:
 
@@ -30,6 +30,9 @@ Each column reads one field of the report its row names:
 
 | Run | Report | Goal verdict | Verdict note | Dollars per point | Model | Hours to signature | Signed by |
 | --- | --- | --- | --- | --- | --- | --- | --- |
+| RUN-01M9CSD6 | RPT0054 | Judged partial | Every precondition the goal names is met at the close: 26 bugs Fixed on independent APPROVE (the three gate units on two seats each), the v6.6.1 cut Done on a round-two APPROVE, 48 open bugs all Low so the release bar holds, and the five-leg RV0030 review recorded. The tag and release are by construction after the signed close, so they are not judged here; the release gates run and the tag is cut in the same session once the signature lands. | NOT MEASURED | not recorded | 0.0 | Darren Benson |
+| RUN-01M9BZ3M | RPT0053 | Judged partial | Push gate clause met: devserver1's push boundary passed 42ba22a7e with 11,236 tests and CI run 48217931091 was green in 9.5 minutes. Defect clause met for single defects: no bug at Medium or above is open and none is ruled stop-ship (BG1837, BG1838, BG1843, BG1844, BG1845, BG1847, BG1848 and BG1853 Fixed on independent APPROVEs). Not met as a release: D0560's bar of fewer than 50 open bugs fails, 59 Low bugs open, so v6.6.1 waits on an operator ruling. | NOT MEASURED | not recorded | 2.8 | Darren Benson |
+| RUN-01M96Y8T | RPT0052 | Judged partial | CI clause met: three consecutive green Lint runs on main at 8m42s, 11.6 min and 9.8 min (47969815830, 48009097915, 48057342907), against 42.7 min before the shards. Fix clause met in the tree: 15 consumer bugs Fixed (BG1815-BG1828, BG1830) plus US1433-US1436, all on an independent APPROVE. Not met yet: v6.6.1 has not shipped (the tag is the operator's), the 31 commits since 8d7013765 are unpushed so their CI time is unmeasured, and US1429 and BG1829 were carried at the review cap (BG1834, BG1835). | $2.77 | claude-opus-5-5, claude-sonnet-5-5 | 3.3 | Darren Benson |
 | RUN-01M93MJX | RPT0051 | Judged achieved | - | $3.58 | claude-opus-5-5, claude-sonnet-5-5 | 0.0 | Darren Benson (entered under delegation, authorised by decision D0691) |
 | RUN-01M8XZ1C | RPT0050 | Judged achieved | - | $4.98 | claude-opus-5-5, claude-sonnet-5-5 | 0.0 | Darren Benson (entered under delegation, authorised by decision D0684) |
 | RUN-01M8SNP2 | RPT0049 | Judged partial | Cost met: $2.60 a point over 51 points ($132.47), under D0666s $3 and 54% below run 29s $5.70, built on Sonnet with Opus review. Report part partial: spend by role and model and unpriced tokens now show per session (US1371), but sprint cost prices only the newest session, so a run handed over under D0682 needed pricing session by session (CR0762). | $2.30 | claude-opus-5-5, claude-sonnet-5-5 | 0.1 | Darren Benson (entered under delegation, authorised by decision D0682) |
