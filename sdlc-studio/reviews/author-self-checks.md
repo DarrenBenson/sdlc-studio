@@ -1116,3 +1116,4 @@
 | BG1849 | agent-bg1849r | 2026-12-09 | TRUE 4, FALSE 0, UNVERIFIABLE 0 | killed 4, survived 0 | 91e7a8092c79669b at 1bdeee671fe2 |
 | BG1670 | agent-bg1670r | 2026-12-09 | TRUE 4, FALSE 0, UNVERIFIABLE 0 | killed 2, survived 0 | ca941654b2d758d9 at 30070e05c50a |
 | BG1018 | agent-bg1018 | 2026-12-09 | TRUE 4, FALSE 0, UNVERIFIABLE 0 | killed 3, survived 0 | 5f83cd4379fe4ed0 at 2b02cc0c8ea8 |
+| BG1849 | agent-bg1849s | 2026-12-09 | TRUE 4, FALSE 0, UNVERIFIABLE 0 | killed 2, survived 0 | 3a6a77a9811951a4 at 7e33765eafb4 |

@@ -1,6 +1,6 @@
 # BG1018: refine apply --question leaves the request ending on a blank line, which markdownlint refuses (MD012)
 
-> **Status:** Open
+> **Status:** Fixed
 > **Severity:** Low
 > **Points:** 1
 > **Affects:** .claude/skills/sdlc-studio/scripts/persona_resolve.py, .claude/skills/sdlc-studio/scripts/tests/test_consult_section_lints.py, changelog.d/BG1018.md, .claude/skills/sdlc-studio/scripts/tests/test_persona_resolve.py
@@ -26,6 +26,7 @@ Join the section without the extra newline (one trailing newline at end of file)
 
 - [ ] **AC1** A request refined with `--question`, appended to or re-consulted, ends with exactly one newline and passes markdownlint
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_consult_section_lints.py::ConsultSectionTests::test_a_consulted_request_ends_with_one_newline
+  - **Verified:** yes (2026-12-09)
 
 ## Revision History
 
