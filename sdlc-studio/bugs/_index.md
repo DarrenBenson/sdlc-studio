@@ -6,14 +6,14 @@
 
 | Status | Count |
 | --- | --- |
-| Open | 47 |
+| Open | 48 |
 | In Progress | 0 |
 | Fixed | 1343 |
 | Verified | 0 |
 | Closed | 88 |
 | Won't Fix | 332 |
 | Superseded | 58 |
-| **Total** | **1868** |
+| **Total** | **1869** |
 
 ## All Bugs
 
@@ -122,6 +122,7 @@
 | [BG1866](BG1866-the-review-currency-lane-excuses-a-real-ac.md) | the review-currency lane excuses a real AC edit as close bookkeeping under color.ui=always or diff.external | Fixed | Medium | 2026-12-09 | 2026-12-09 |
 | [BG1867](BG1867-the-review-currency-carve-out-still-excuses-an.md) | the review-currency carve-out still excuses an AC edit when a binary or -diff attribute covers the file | Fixed | Medium | 2026-12-09 | 2026-12-09 |
 | [BG1868](BG1868-the-review-currency-carve-out-skips-a-changed.md) | the review-currency carve-out skips a changed line whose content starts with ++ or -- | Fixed | Low | 2026-12-09 | 2026-12-09 |
+| [BG1869](BG1869-the-review-currency-carve-out-excuses-an-added.md) | the review-currency carve-out excuses an added line that merely mentions a close-owned field name | Open | Low | 2026-12-09 | 2026-12-09 |
 
 ## Archived Releases
 
