@@ -6,14 +6,14 @@
 
 | Status | Count |
 | --- | --- |
-| Open | 49 |
+| Open | 50 |
 | In Progress | 0 |
 | Fixed | 1327 |
 | Verified | 0 |
 | Closed | 88 |
 | Won't Fix | 332 |
 | Superseded | 58 |
-| **Total** | **1854** |
+| **Total** | **1855** |
 
 ## All Bugs
 
@@ -108,6 +108,7 @@
 | [BG1852](BG1852-sprint-sign-prints-the-dashless-key-not-the.md) | sprint sign prints the dashless key, not the file's id, on a schema v3 project | Open | Low | 2026-12-09 | 2026-12-09 |
 | [BG1853](BG1853-the-close-says-a-checklist-row-past-its.md) | The close says a checklist row past its window is reported not held, then sprint sign refuses the run on that row | Fixed | Medium | 2026-12-09 | 2026-12-09 |
 | [BG1854](BG1854-a-re-close-s-pre-flight-and-close.md) | A re-close's pre-flight and close --dry-run read the previous attempt's goal panel | Open | Low | 2026-12-09 | 2026-12-09 |
+| [BG1855](BG1855-bg1849-did-not-converge-in-review-round-2.md) | BG1849 did not converge in review: round 2 REJECT findings | Open | Low | 2026-12-09 | 2026-12-09 |
 
 ## Archived Releases
 

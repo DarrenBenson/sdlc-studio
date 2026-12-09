@@ -1,0 +1,34 @@
+{
+  "unit": "BG1018",
+  "digest": "5f83cd4379fe4ed0 at 2b02cc0c8ea8",
+  "report": "sdlc-studio/.local/lane/landed/agent-bg1018/BG1018-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "append keeps blank line",
+      "file": ".claude/skills/sdlc-studio/scripts/persona_resolve.py",
+      "old": "    _md.atomic_write(p, text.rstrip(\"\\n\") + \"\\n\")",
+      "new": "    _md.atomic_write(p, text + \"\\n\")",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_consult_section_lints.py::ConsultSectionTests::test_a_consulted_request_ends_with_one_newline",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "replace drops blank line before next section",
+      "file": ".claude/skills/sdlc-studio/scripts/persona_resolve.py",
+      "old": "sub(section + \"\\n\", text, count=1)",
+      "new": "sub(section, text, count=1)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_consult_section_lints.py::ConsultSectionTests::test_a_consulted_request_ends_with_one_newline",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "no final newline",
+      "file": ".claude/skills/sdlc-studio/scripts/persona_resolve.py",
+      "old": "text.rstrip(\"\\n\") + \"\\n\")\n    return True",
+      "new": "text.rstrip(\"\\n\"))\n    return True",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_consult_section_lints.py::ConsultSectionTests::test_a_consulted_request_ends_with_one_newline",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}
