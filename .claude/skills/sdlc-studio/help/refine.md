@@ -43,6 +43,26 @@ A breakdown document, which is the recommended path - prose never crosses a shel
 before allocating an id, so a bad point value or an unresolvable `Affects` refuses cleanly and
 leaves no half-decomposition behind.
 
+## Adding a story to an epic that already exists
+
+`--into EPxxxx` takes the place of the breakdown's `epic-title`: it mints the stories under an
+existing open epic instead of a new one, and wires each story's `Epic:` and `Delivers:` and the
+request's `Decomposed-into:`. It works on both verbs and is the case for a story split out of one
+already refined: the epic exists, so name it rather than minting the story with `artifact.py new`,
+which carries no `Delivers:` link.
+
+```bash
+# a new request's stories join an open epic another request opened
+python3 <skill>/scripts/refine.py apply --request CR0002 --breakdown split.json --into EP0274
+
+# a further slice of an epic this request already names
+python3 <skill>/scripts/refine.py add --request CR0001 --breakdown split.json --into EP0274
+```
+
+Give `--into` or an `epic-title`, never both and never neither. The target must be an epic and
+not terminal; the one exception is a Done epic the request already decomposed into, which the new
+stories reopen.
+
 ## Refining part of a request
 
 A request can be refined one slice at a time. Name the criteria a refine leaves undecomposed
