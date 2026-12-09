@@ -1,0 +1,25 @@
+{
+  "unit": "BG1862",
+  "digest": "2096485e28147b59 at 31669925c2ff",
+  "report": "sdlc-studio/.local/lane/landed/agent-bg1862/BG1862-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "a class after the guard again",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_lean_lesson_lifecycle.py",
+      "old": "if __name__ == \"__main__\":\n    unittest.main()\n",
+      "new": "if __name__ == \"__main__\":\n    unittest.main()\n\n\nclass _AfterGuard:\n    pass\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_repo_hygiene.py::GuardAtEofTests::test_every_main_guard_is_the_last_statement",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a statement after the guard",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_lean_lesson_lifecycle.py",
+      "old": "if __name__ == \"__main__\":\n    unittest.main()\n",
+      "new": "if __name__ == \"__main__\":\n    unittest.main()\n\n_TRAILING = 1\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_repo_hygiene.py::GuardAtEofTests::test_every_main_guard_is_the_last_statement",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

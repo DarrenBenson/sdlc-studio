@@ -6,9 +6,9 @@
 
 | Status | Count |
 | --- | --- |
-| Open | 49 |
+| Open | 48 |
 | In Progress | 0 |
-| Fixed | 1335 |
+| Fixed | 1336 |
 | Verified | 0 |
 | Closed | 88 |
 | Won't Fix | 332 |
@@ -115,7 +115,7 @@
 | [BG1859](BG1859-file-finding-py-file-dry-run-on-a.md) | `file_finding.py` file --dry-run on a schema v3 project previews a ULID the real filing will not use | Fixed | Low | 2026-12-09 | 2026-12-09 |
 | [BG1860](BG1860-lessons-close-still-breaks-md032-after-an-ordered.md) | lessons close still breaks MD032 after an ordered list item or an indented continuation line | Open | Low | 2026-12-09 | 2026-12-09 |
 | [BG1861](BG1861-persona-review-remedy-for-a-card-held-by.md) | `persona_review` remedy for a card held by a blocking rule and a FAIL row ends on a check that passes while the FAIL still holds | Fixed | Low | 2026-12-09 | 2026-12-09 |
-| [BG1862](BG1862-test-lean-lesson-lifecycle-py-defines-a-test.md) | `test_lean_lesson_lifecycle.py` defines a test class after its `__main__` guard, failing the repo hygiene test | Open | Low | 2026-12-09 | 2026-12-09 |
+| [BG1862](BG1862-test-lean-lesson-lifecycle-py-defines-a-test.md) | `test_lean_lesson_lifecycle.py` defines a test class after its `__main__` guard, failing the repo hygiene test | Fixed | Low | 2026-12-09 | 2026-12-09 |
 
 ## Archived Releases
 

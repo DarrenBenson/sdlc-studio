@@ -1,0 +1,6 @@
+UNIT: BG1862
+BRIEF: 261619d51f0c-75d2c957
+VERDICT: APPROVE
+ISSUES: none
+BLOCKING: none
+RULINGS: AC1 verified by execution - the named GuardAtEofTests test passes at 31669925c and goes red with the base revision of test_lean_lesson_lifecycle.py restored in an isolated worktree (pycache purged), so the Verify line can fail. The diff is a pure move of the guard to EOF with no other change, both suites pass (25 tests), and `python -m` / direct execution now also runs RevalidateCloseLintsCleanTests, which the misplaced guard previously skipped. verify_ac dry-run reports ac=1 pass=1.

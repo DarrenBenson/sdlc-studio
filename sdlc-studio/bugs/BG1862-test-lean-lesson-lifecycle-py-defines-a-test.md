@@ -1,6 +1,6 @@
 # BG1862: `test_lean_lesson_lifecycle.py` defines a test class after its `__main__` guard, failing the repo hygiene test
 
-> **Status:** Open
+> **Status:** Fixed
 > **Severity:** Low
 > **Points:** 1
 > **Affects:** .claude/skills/sdlc-studio/scripts/tests/test_lean_lesson_lifecycle.py, .claude/skills/sdlc-studio/scripts/tests/test_repo_hygiene.py
@@ -26,6 +26,7 @@ Move the `__main__` guard to the end of `test_lean_lesson_lifecycle.py`.
 
 - [ ] **AC1** Every test module's `__main__` guard is its last statement
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_repo_hygiene.py::GuardAtEofTests::test_every_main_guard_is_the_last_statement
+  - **Verified:** yes (2026-12-09)
 
 ## Impact
 
