@@ -820,6 +820,34 @@ class ChangedLinesColourTests(unittest.TestCase):
             self.assertEqual(changed, {str(root / "a.py"): {5}})
 
 
+class ChangedLinesExternalDiffTests(unittest.TestCase):
+    """BG1857: `diff.external` replaces the unified diff with a tool's output."""
+
+    def test_diff_external_still_reports_changed_lines(self) -> None:
+        mut = _load()
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d) / "repo"
+            root.mkdir()
+            gitutil.git(["init", "-q"], root)
+            (root / "a.py").write_text("\n".join(f"x = {i}" for i in range(10)) + "\n",
+                                       encoding="utf-8")
+            gitutil.git(["add", "-A"], root)
+            gitutil.git(["commit", "-qm", "base"], root)
+            lines = (root / "a.py").read_text(encoding="utf-8").splitlines()
+            lines[4] = "x = 999"
+            (root / "a.py").write_text("\n".join(lines) + "\n", encoding="utf-8")
+            tool = Path(d) / "extdiff.sh"
+            tool.write_text("#!/bin/sh\necho external-diff-output\n", encoding="utf-8")
+            tool.chmod(0o755)
+            gitutil.git(["config", "diff.external", str(tool)], root)
+            fixture_env = gitutil.git_env(GIT_CONFIG_PARAMETERS="")
+            out = gitutil.git(["diff", "HEAD"], root, text=True, env_extra=fixture_env).stdout
+            self.assertIn("external-diff-output", out)   # Given: git itself uses the tool
+            with unittest.mock.patch.dict(os.environ, fixture_env, clear=True):
+                changed = mut.changed_lines(root, "HEAD")
+            self.assertEqual(changed, {str(root / "a.py"): {5}})
+
+
 class StaleBytecodeTests(unittest.TestCase):
     """BG0197: a mutant the interpreter never actually ran must not report SURVIVED.
 
