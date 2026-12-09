@@ -337,10 +337,6 @@ class RevalidationRecordTests(unittest.TestCase):
         self.assertEqual(1, proc.returncode, proc.stdout + proc.stderr)
 
 
-if __name__ == "__main__":
-    unittest.main()
-
-
 class RevalidateCloseLintsCleanTests(unittest.TestCase):
     """BG1146: `revalidate --close` appends a list item; after a paragraph it needs a blank line."""
 
@@ -370,3 +366,7 @@ class RevalidateCloseLintsCleanTests(unittest.TestCase):
         lines = text.splitlines()
         i = lines.index("- **Status:** Closed - x")
         self.assertEqual("- **Review-by:** 2026-04-01", lines[i - 1], text)
+
+
+if __name__ == "__main__":
+    unittest.main()

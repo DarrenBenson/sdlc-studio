@@ -3,7 +3,7 @@
 > **Status:** Open
 > **Severity:** Low
 > **Points:** 1
-> **Affects:** .claude/skills/sdlc-studio/scripts/tests/test_lean_lesson_lifecycle.py
+> **Affects:** .claude/skills/sdlc-studio/scripts/tests/test_lean_lesson_lifecycle.py, .claude/skills/sdlc-studio/scripts/tests/test_repo_hygiene.py
 > **Evidence:** push gate on devserver1 refused 207b3fb65: full-suite 1 red, GuardAtEofTests::`test_every_main_guard_is_the_last_statement`
 > **Created:** 2026-12-09
 > **Created-by:** sdlc-studio file
