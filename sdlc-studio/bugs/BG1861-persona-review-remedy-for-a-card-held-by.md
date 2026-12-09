@@ -1,6 +1,6 @@
 # BG1861: `persona_review` remedy for a card held by a blocking rule and a FAIL row ends on a check that passes while the FAIL still holds
 
-> **Status:** Open
+> **Status:** Fixed
 > **Severity:** Low
 > **Points:** 2
 > **Affects:** .claude/skills/sdlc-studio/scripts/persona_review.py, .claude/skills/sdlc-studio/scripts/tests/test_persona_review_block.py
@@ -27,6 +27,7 @@ When a FAIL row also holds the card, append the brief step after the fix-and-che
 
 - [ ] **AC1** A card held by both a blocking rule and a FAIL row gets a remedy that ends with the brief step
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_persona_review_block.py::RuleAndFailHoldRemedyTests
+  - **Verified:** yes (2026-12-09)
 
 ## Impact
 
