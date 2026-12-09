@@ -1,6 +1,6 @@
 # BG1856: help/refine.md says the Done-epic exception holds for refine add --into, but only apply allows it
 
-> **Status:** Open
+> **Status:** Fixed
 > **Severity:** Low
 > **Points:** 1
 > **Affects:** .claude/skills/sdlc-studio/help/refine.md
@@ -26,6 +26,7 @@ Scope the sentence to refine apply, and say refine add --into refuses a Done epi
 
 - [ ] **AC1** help/refine.md scopes the Done-epic exception to refine apply and says add --into refuses a Done epic
   - **Verify:** shell grep -n 'Done' .claude/skills/sdlc-studio/help/refine.md | grep -q 'apply'
+  - **Verified:** yes (2026-12-09)
 
 ## Impact
 

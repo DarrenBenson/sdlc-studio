@@ -1,0 +1,6 @@
+UNIT: BG1856
+BRIEF: 72c29b766a71-c23427bf
+VERDICT: APPROVE
+ISSUES: [gap] the AC1 Verify grep pins only the first half of the criterion: it passes on any line holding both `Done` and `apply` (help/refine.md:63), so a later edit dropping the sentence that `add --into` refuses a Done epic (help/refine.md:64) stays green, a second grep for `add --into refuses` would pin it [LC-051]
+BLOCKING: none
+RULINGS: The new text matches the code: `refine_add` calls `_validate_into_target(root, into_epic)` with the default allow_done=False (scripts/refine.py:1002) while apply passes allow_done=named (scripts/refine.py:884). Verify runs green at HEAD (verify_ac dry-run pass=1 fail=0) and the same grep finds no matching line at base 9bed9e6b, so it can fail. The diff touches only the declared help page. reference-scripts-create.md:268 calls the apply-only exception a "further slice", which reads like add, worth a look but outside this unit.
