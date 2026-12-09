@@ -826,7 +826,9 @@ def epic_declared_deps(repo_root, epic_id: str) -> list | None:
             continue
         # ONE id per cell. `| EP0002, EP0003 |` yielded EP0002 and dropped EP0003 silently, so a
         # declared dependency vanished - a cell naming two is not a row this reader can resolve.
-        found_ids = [norm_id(x) for x in ID_SEARCH_RE.findall(first)]
+        # A linked cell names its id twice (link text and link target); repeats of the same
+        # normalised id are one dependency.
+        found_ids = list(dict.fromkeys(norm_id(x) for x in ID_SEARCH_RE.findall(first)))
         epics = [x for x in found_ids if x.startswith("EP")]
         if len(epics) == 1 and len(found_ids) == 1:
             out.append(epics[0])                      # bare or linked: `EP0001`, `[EP-0001](...)`

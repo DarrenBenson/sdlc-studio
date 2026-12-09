@@ -1783,5 +1783,38 @@ class CrockfordLinkIdTests(unittest.TestCase):
         self.assertEqual(sdlc_md.child_parent(no_parent), "EP01M8BJ86")
 
 
+class EpicDeclaredDepsLinkedCellTests(unittest.TestCase):
+    """A linked Blocked By cell names its id in the link text and the link target."""
+
+    def setUp(self) -> None:
+        self.root = Path(tempfile.mkdtemp(prefix="linkeddeps_"))
+        self.addCleanup(shutil.rmtree, self.root, ignore_errors=True)
+
+    def _epic(self, epic_id: str, rows: str | None) -> None:
+        d = self.root / "sdlc-studio" / "epics"
+        d.mkdir(parents=True, exist_ok=True)
+        body = [f"# {epic_id}: an epic", "", "> **Status:** Ready", ""]
+        if rows is not None:
+            body += ["## Dependencies", "", "### Blocked By", "",
+                     "| Dependency | Type | Status | Owner |", "| --- | --- | --- | --- |"]
+            body += rows.splitlines()
+        (d / f"{epic_id}-base-epic.md").write_text("\n".join(body) + "\n", encoding="utf-8")
+
+    def test_a_linked_blocked_by_cell_yields_its_one_dependency(self) -> None:
+        for dep, mine in (("EP0001", "EP0002"), ("EP-01M9B82D", "EP-01M9B83E")):
+            with self.subTest(dep=dep):
+                self._epic(dep, None)
+                self._epic(mine, f"| [{dep}]({dep}-base-epic.md) | Epic | Draft | me |")
+                want = sdlc_md.norm_id(dep)
+                self.assertEqual([want], sdlc_md.epic_declared_deps(self.root, mine))
+                self.assertEqual(want, sdlc_md.derive_epic_row_cells(self.root, mine)["Deps"])
+
+    def test_two_different_epics_still_derive_no_deps_cell(self) -> None:
+        self._epic("EP0003", "| [EP0001](EP0001-base-epic.md), [EP0002](EP0002-base-epic.md)"
+                             " | Epic | Draft | me |")
+        self.assertIsNone(sdlc_md.epic_declared_deps(self.root, "EP0003"))
+        self.assertNotIn("Deps", sdlc_md.derive_epic_row_cells(self.root, "EP0003"))
+
+
 if __name__ == "__main__":
     unittest.main()
