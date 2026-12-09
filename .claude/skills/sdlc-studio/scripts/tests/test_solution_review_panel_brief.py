@@ -243,7 +243,7 @@ class SolutionReviewPanelBriefTests(unittest.TestCase):
         self.refused(self.panel(root=bare), "index.md", remedy)
         held = self.project("held", role="Secondary")
         for run in (self.brief("persona", root=held), self.panel(root=held)):
-            self.refused(run, "abena-osei.md", "persona-registry-role", "persona_review.py brief",
+            self.refused(run, "abena-osei.md", "persona-registry-role", "persona_review.py check --card",
                          remedy)
         report = self.project("report", config=PANEL + "personas:\n  standard: report\n",
                               role="Secondary")

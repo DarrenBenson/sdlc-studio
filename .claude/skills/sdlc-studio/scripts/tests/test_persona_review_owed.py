@@ -142,8 +142,9 @@ class PersonaReviewOwedTests(unittest.TestCase):
                                                            f"{_UNKNOWN}") + 1
         self.assertIn(f"seat-persona-unknown (line {expected}): ", line)
         self.assertIn("Zed Unknown", line)
-        self.assertRegex(line, rf"Run next: python3 \S+persona_review\.py brief --card {_QA} "
-                               r"--seat (?!qa\b)\w+$")
+        self.assertRegex(line, rf"Run next: fix seat-persona-unknown .* in {_QA}, since a PASS "
+                               "cannot stand while a blocking rule fails, then python3 "
+                               rf"\S+persona_review\.py check --card {_QA}$")
         self.assertEqual((rc0, batch0, text_rc0), (rc, batch, text_rc))
 
     def test_changed_and_unreviewed_cards_are_owed(self) -> None:

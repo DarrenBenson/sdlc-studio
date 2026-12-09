@@ -133,20 +133,17 @@ class PersonaReviewBlockTests(unittest.TestCase):
                     self.assertIn("seat-demographic-fluff", err)
                     self.assertNotIn(str(SHIPPED_QA), out + err)
                     self.assertNotIn("templates/personas/amigos/qa.md", out + err)
-                    # One command for the refused card; a panel's other seats may each be
-                    # named as owed their own review.
-                    remedies = [(c, s) for c, s in REMEDY_RE.findall(err) if c == QA]
-                    self.assertEqual(1, len(remedies), err)
-                    self.assertIn(remedies[0][1], ("engineering", "product"))
-            # The remedy is a command that runs: it briefs the other seat on the refused card.
-            line = next(ln for ln in err.splitlines()
-                        if (m := REMEDY_RE.search(ln)) and m.group(1) == QA)
-            argv = shlex.split(line[line.index("python3"):]) if "python3" in line else []
-            self.assertEqual("python3", argv[0] if argv else None, line)
+                    # The refused card is told to fix its rule, never sent to a brief a PASS
+                    # from which would be refused; a panel's other seats may each be named as
+                    # owed their own review.
+                    self.assertEqual([], [c for c, _ in REMEDY_RE.findall(err) if c == QA], err)
+                    self.assertIn("Run next: fix seat-demographic-fluff", err)
+            # The remedy's own command runs: the check judges the refused card.
+            line = next(ln for ln in err.splitlines() if ln.startswith("Run next: fix "))
+            argv = shlex.split(line[line.index("then python3 ") + len("then "):])
+            self.assertEqual("python3", argv[0], line)
             rc, out, err = _cli(root, argv[1].split("/")[-1], *argv[2:], "--root", str(root))
-            self.assertEqual(0, rc, err)
-            self.assertIn(f"reviews {QA} against the persona standard", out)
-            self.assertIn("seat-demographic-fluff", out)
+            self.assertIn("seat-demographic-fluff", out + err)
 
     def test_the_sprint_briefs_refuse_a_blocked_card_without_a_traceback(self) -> None:
         """AC1, the sprint's two briefs that resolve a seat card. Mutants: `sprint lane brief`
@@ -176,8 +173,9 @@ class PersonaReviewBlockTests(unittest.TestCase):
                     self.assertEqual("", out.strip(), "a refused card frames nothing")
                     self.assertIn(card, err)
                     self.assertIn("seat-demographic-fluff", err)
-                    self.assertEqual(1, len([c for c, _ in REMEDY_RE.findall(err) if c == card]),
+                    self.assertEqual([], [c for c, _ in REMEDY_RE.findall(err) if c == card],
                                      err)
+                    self.assertIn("Run next: fix seat-demographic-fluff", err)
                     shipped = SCRIPTS.parent / "templates" / "personas" / "amigos" / f"{role}.md"
                     self.assertNotIn(str(shipped), out + err)
 
@@ -188,7 +186,8 @@ class PersonaReviewBlockTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d:
             root = Path(d) / "proj"
             root.mkdir()
-            _fixture(root, _seat("qa", "Ivy Cole", extra=" She is 42 years old."))
+            _fixture(root, _seat("qa", "Ivy Cole"))
+            _record(root, "fail", "Lena Marsh (product)", "2026-11-18", ["persona-evidence"])
             _write(root, ENGINEERING, _seat("engineering", "Cal Dorn", extra=" He is married."))
             rc, out, err = _resolve(root)
             self.assertEqual((1, ""), (rc, out.strip()), err)
@@ -216,7 +215,8 @@ class PersonaReviewBlockTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d:
             root = Path(d) / "proj"
             root.mkdir()
-            _fixture(root, _seat("qa", "Ivy Cole", extra=" She is 42 years old."))
+            _fixture(root, _seat("qa", "Ivy Cole"))
+            _record(root, "fail", "Lena Marsh (product)", "2026-11-18", ["persona-evidence"])
             _write(root, ENGINEERING, _seat("engineering", "Cal Dorn", extra=" He is married."))
             _write(root, PRODUCT, _seat("product", "Lena Marsh", extra=" She is 35 years old."))
             for name, want, (rc, out, err) in (
@@ -233,6 +233,7 @@ class PersonaReviewBlockTests(unittest.TestCase):
                                   "product seat cards are each held too", err)
                     self.assertIn("persona_review.py record", err)
             # A clean qa card owed its review frames, and its one owed line names no brief.
+            (root / LEDGER).unlink()
             _write(root, QA, _seat("qa", "Ivy Cole", evidence=False))
             rc, out, err = _resolve(root)
             self.assertEqual(0, rc, err)
@@ -352,6 +353,67 @@ class PersonaReviewBlockTests(unittest.TestCase):
             rc, out, err = held
             self.assertEqual((0, ""), (rc, err))
             self.assertIn(SHIPPED_QA.read_text(encoding="utf-8").strip().splitlines()[0], out)
+
+
+class BlockedCardRemedyTests(unittest.TestCase):
+    def _held_by_rule(self, root: Path) -> None:
+        root.mkdir()
+        _fixture(root, _seat("qa", "Ivy Cole", extra=" She is 42 years old."))
+
+    def test_a_blocking_rule_hold_names_the_card_fix(self) -> None:
+        """A card a blocking rule holds is told to fix the rule and its line, and no brief."""
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d) / "proj"
+            self._held_by_rule(root)
+            row = next(f for f in persona_review.check(root, root / QA)
+                       if f["rule"] == "seat-demographic-fluff")
+            line = persona_review.remedy(root, root / QA)
+            where = f" on line {row['line']}" if "line" in row else ""
+            self.assertTrue(line.startswith(f"Run next: fix seat-demographic-fluff{where} ("),
+                            line)
+            self.assertIn(row["message"], line)
+            self.assertIn(f"in {QA}", line)
+            self.assertRegex(line, rf"check --card {re.escape(QA)}$")
+            self.assertEqual([], REMEDY_RE.findall(line), line)
+            rc, out, err = _resolve(root)
+            self.assertEqual(1, rc, err)
+            self.assertEqual([], REMEDY_RE.findall(err), err)
+            self.assertIn("Run next: fix seat-demographic-fluff", err)
+
+    def test_following_the_remedy_clears_a_blocking_rule_hold(self) -> None:
+        """Fixing the card as the remedy says, the check is clean and a PASS records."""
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d) / "proj"
+            self._held_by_rule(root)
+            with self.assertRaises(persona_review.ReviewRefused):
+                _record(root, "pass", "Lena Marsh (product)", "2026-11-19")
+            rc, out, err = _cli(root, "persona_review.py", "check", "--card", QA,
+                                "--root", str(root))
+            self.assertIn("seat-demographic-fluff", out + err)
+            _write(root, QA, _seat("qa", "Ivy Cole"))
+            self.assertEqual([], [f for f in persona_review.check(root, root / QA)
+                                  if f["severity"] == persona_review.BLOCKS])
+            _record(root, "pass", "Lena Marsh (product)", "2026-11-19")
+            self.assertEqual("PASS", persona_review.latest_review(root, root / QA)["outcome"])
+            self.assertEqual([], persona_review.blocking(root, root / QA))
+
+    def test_a_fail_hold_still_names_the_brief(self) -> None:
+        """A card held only by a FAIL row is still sent to a brief by a clear seat."""
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d) / "proj"
+            root.mkdir()
+            _fixture(root, _seat("qa", "Ivy Cole"))
+            _record(root, "fail", "Lena Marsh (product)", "2026-11-18", ["persona-evidence"])
+            line = persona_review.remedy(root, root / QA)
+            self.assertEqual([(QA, "engineering")], REMEDY_RE.findall(line), line)
+            self.assertNotIn("fix ", line)
+            # A reported finding on the card (no Evidence section) is no blocking rule.
+            _write(root, QA, _seat("qa", "Ivy Cole", evidence=False))
+            findings = persona_review.check(root, evidence=True)
+            self.assertEqual("reported", next(f for f in findings if f["file"].endswith(QA))
+                             ["severity"])
+            line = persona_review.remedy(root, root / QA, findings)
+            self.assertEqual([(QA, "engineering")], REMEDY_RE.findall(line), line)
 
 
 if __name__ == "__main__":

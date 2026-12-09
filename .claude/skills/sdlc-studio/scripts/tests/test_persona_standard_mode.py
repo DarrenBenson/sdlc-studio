@@ -82,10 +82,8 @@ class PersonaStandardModeTests(unittest.TestCase):
                 self.assertEqual(1, len(lines), err)
                 self.assertIn(f" {pb.QA} ", lines[0])
                 self.assertIn("seat-demographic-fluff", lines[0])
-                remedy = pb.REMEDY_RE.search(lines[0])
-                self.assertIsNotNone(remedy, lines[0])
-                self.assertEqual(pb.QA, remedy.group(1))
-                self.assertNotEqual("qa", remedy.group(2))
+                self.assertIsNone(pb.REMEDY_RE.search(lines[0]), lines[0])
+                self.assertIn("Run next: fix seat-demographic-fluff", lines[0])
         for standard in ("block", None):
             for name, want in (("resolve", 1), ("critic brief", 2)):
                 rc, out, err = results[standard][name]
@@ -250,9 +248,8 @@ class PersonaStandardModeTests(unittest.TestCase):
         lines = _lines(err, REPORT)
         self.assertEqual(1, len(lines), err)
         self.assertIn(f" {pb.QA} ", lines[0])
-        remedy = pb.REMEDY_RE.search(lines[0])
-        self.assertIsNotNone(remedy, lines[0])
-        self.assertEqual("product", remedy.group(2))
+        self.assertIsNone(pb.REMEDY_RE.search(lines[0]), lines[0])
+        self.assertIn("Run next: fix seat-demographic-fluff", lines[0])
         rc, out, err = results["block"]
         self.assertEqual(1, rc, err)
         self.assertNotIn("Traceback", err)
