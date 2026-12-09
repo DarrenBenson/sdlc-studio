@@ -1,7 +1,7 @@
 {
   "unit": "BG1870",
-  "digest": "8aeece4458afaf20 at c25c4fba407d",
-  "report": "sdlc-studio/.local/lane/landed/agent-bg1870/BG1870-mutation-edits.json",
+  "digest": "2af6ca4c81be5228 at 3f611bdf23e5",
+  "report": "sdlc-studio/.local/lane/landed/agent-bg1870r/BG1870-mutation-edits.json",
   "mutants": [
     {
       "mutant": "no dunder wrapping",
@@ -27,6 +27,42 @@
       "old": "__\\w+__(?:\\.\\w+)*(?![\\w`])",
       "new": "__\\w+__(?![\\w`])",
       "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_report_md_dunder.py::MarkdownTwinDunderTests::test_a_dotted_dunder_is_wrapped_whole",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "autolinks not skipped",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
+      "old": "_CODE_SPAN = re.compile(r\"(`+)(.+?)\\1|<https?://[^\\s<>]*>\")",
+      "new": "_CODE_SPAN = re.compile(r\"(`+)(.+?)\\1\")",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_report_md_dunder.py::MarkdownTwinDunderTests::test_a_dunder_inside_an_autolinked_address_is_left_as_it_is",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "no lookarounds",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
+      "old": "_BARE_DUNDER = re.compile(r\"(?<![\\w`])__\\w+__(?:\\.\\w+)*(?![\\w`])\")",
+      "new": "_BARE_DUNDER = re.compile(r\"__\\w+__(?:\\.\\w+)*\")",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_report_md_dunder.py::MarkdownTwinDunderTests::test_a_dunder_joined_to_a_word_is_not_a_name",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "single-backtick spans only",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
+      "old": "(`+)(.+?)\\1|",
+      "new": "(`)(.+?)\\1|",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_report_md_dunder.py::MarkdownTwinDunderTests::test_a_double_backtick_span_is_left_as_it_is",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "outcome cell only",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
+      "old": "                    if isinstance(v, str) else v\n                    for k, v in row.items()} for row in listed]",
+      "new": "                    if isinstance(v, str) and k == \"unit_outcome\" else v\n                    for k, v in row.items()} for row in listed]",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_report_md_dunder.py::MarkdownTwinDunderTests::test_every_row_cell_is_wrapped_not_only_the_outcome",
       "result": "killed",
       "answer": ""
     }

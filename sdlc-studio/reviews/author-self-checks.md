@@ -1134,3 +1134,4 @@
 | BG1868 | agent-bg1868 | 2026-12-09 | TRUE 3, FALSE 0, UNVERIFIABLE 0 | killed 2, survived 0 | 9cdcbc00374c8e10 at f735ea723af7 |
 | US1437 | agent-us1437r | 2026-12-09 | TRUE 16, FALSE 0, UNVERIFIABLE 1 | killed 14, survived 0 | d8a94b1dca3b3eac at 3240c533df6d |
 | BG1870 | agent-bg1870 | 2026-12-09 | TRUE 5, FALSE 0, UNVERIFIABLE 0 | killed 3, survived 0 | 8aeece4458afaf20 at c25c4fba407d |
+| BG1870 | agent-bg1870r | 2026-12-09 | TRUE 4, FALSE 0, UNVERIFIABLE 0 | killed 7, survived 0 | 2af6ca4c81be5228 at 3f611bdf23e5 |

@@ -1,6 +1,6 @@
 # BG1870: the sprint report's Markdown twin carries a bare double-underscore name, so the close's paperwork cannot be committed
 
-> **Status:** Open
+> **Status:** Fixed
 > **Severity:** Medium
 > **Points:** 1
 > **Affects:** .claude/skills/sdlc-studio/scripts/sprint_report.py, .claude/skills/sdlc-studio/scripts/tests/test_sprint_report_md_dunder.py, CHANGELOG.md
@@ -26,6 +26,7 @@ In the Markdown rendering only, wrap a bare double-underscore name in a cell in 
 
 - [ ] **AC1** A row cell holding a bare double-underscore name renders it inside a code span in the Markdown twin, and leaves one already in a code span unchanged
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_sprint_report_md_dunder.py
+  - **Verified:** yes (2026-12-09)
 
 ## Impact
 
