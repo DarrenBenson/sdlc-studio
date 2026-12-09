@@ -3542,7 +3542,8 @@ def project_epic_view(repo_root: Path | str, type_: str = "story",
         text = sdlc_md.read_text_safe(path)
         fv = _file_field_values(text)
         title = _h1_title(text, rec)    # `join_row` escapes a cell's pipes; never twice
-        epic = sdlc_md.norm_id(str(fv.get("epic") or "").strip()) or "No epic"
+        em = sdlc_md.EPIC_ID_SEARCH_RE.search(str(fv.get("epic") or ""))
+        epic = sdlc_md.norm_id(em.group(0)) if em else "No epic"
         row = sdlc_md.row_from_header(
             _EPIC_VIEW_HEADER, f"[{rec}]({path.name})", title, fv.get("status") or "--",
             {"points": fv.get("points") or "--"}, derived={"Owner": fv.get("owner") or "--"})

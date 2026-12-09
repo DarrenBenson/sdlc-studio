@@ -206,5 +206,43 @@ class DerivedFiguresHonestTests(unittest.TestCase):
         self.assertTrue(later["stale"], later)
 
 
+class EpicViewLinkedEpicFieldTests(unittest.TestCase):
+
+    def _view(self, epic_id: str, field: str, also: str = "") -> str:
+        with tempfile.TemporaryDirectory() as d:
+            root = _project(Path(d))
+            (root / "sdlc-studio" / "epics" / f"{epic_id}-base-epic.md").write_text(
+                f"# {epic_id}: Base epic\n\n> **Status:** Draft\n", encoding="utf-8")
+            _story(root, "US0001", "src/a.py", epic=field)
+            if also:
+                _story(root, "US0002", "src/a.py", epic=also)
+            for _ in range(2):      # the second apply must leave the first one's view as it is
+                r = _cli(root, "reconcile.py", "apply")
+                self.assertEqual(0, r.returncode, r.stderr)
+            index = (root / "sdlc-studio" / "stories" / "_index.md").read_text(encoding="utf-8")
+        return index.split("## Stories by Epic", 1)[1].split("\n## ", 1)[0]
+
+    def test_a_linked_epic_field_groups_under_the_epic_heading(self) -> None:
+        """A linked Epic field, a bare id and the empty field each yield the right heading, in
+        both id schemes. MUTANTS: (1) the whole field passed to `norm_id`, which builds the
+        heading from the link text; (2) a field naming no epic grouped under its own text instead
+        of `No epic`; (3) the id left in its written case, so `ep0001` and `EP0001` split."""
+        for epic_id in ("EP0001", "EP-01KXRCYN8A"):
+            link = f"[{epic_id}: Base epic](../epics/{epic_id}-base-epic.md)"
+            for field in (link, epic_id):
+                with self.subTest(epic=epic_id, field=field):
+                    view = self._view(epic_id, field)
+                    self.assertIn(f"### [{epic_id}: Base epic](../epics/{epic_id}-base-epic.md)",
+                                  view)
+                    self.assertIn("[US0001](US0001-s.md)", view)
+                    self.assertEqual(1, view.count("### "), view)
+        view = self._view("EP0001", "EP0001", also="ep0001")
+        self.assertEqual(1, view.count("### "), view)
+        self.assertIn("[US0002](US0002-s.md)", view)
+        view = self._view("EP0001", "none yet")
+        self.assertIn("### No epic", view)
+        self.assertNotIn("NONEYET", view)
+
+
 if __name__ == "__main__":
     unittest.main()
