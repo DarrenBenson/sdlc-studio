@@ -245,7 +245,8 @@ def changed_lines(repo_root: Path | str, since: str, cached: bool = False) -> di
     so neither matched `+++ b/` and the map came back empty. The command-line prefixes
     override both settings. `--no-color` does the same for `color.ui=always`, which wraps
     the `+++` and `@@` lines in escape codes even when git writes to a pipe. `--no-ext-diff` does the same for
-    `diff.external`, which swaps the unified diff for a tool's own output.
+    `diff.external`, which swaps the unified diff for a tool's own output. `--no-textconv` does the same for
+    a textconv driver, which diffs converted text, so the hunks name lines of that text, not the file's.
 
     With `cached`, the diff is the index's against `since` (`--cached`) and no untracked file is
     added, since the index holds none: the map then describes a copy of the index exactly. An
@@ -256,7 +257,7 @@ def changed_lines(repo_root: Path | str, since: str, cached: bool = False) -> di
     out: dict = {}
     env = {k: v for k, v in os.environ.items() if k not in _REPO_LOCATING_GIT_VARS}
     try:
-        diff = subprocess.run(["git", "diff", "-U0", "--no-color", "--no-ext-diff", *(["--cached"] if cached else []),
+        diff = subprocess.run(["git", "diff", "-U0", "--no-color", "--no-ext-diff", "--no-textconv", *(["--cached"] if cached else []),
                                "--src-prefix=a/", "--dst-prefix=b/", since], cwd=root,
                               capture_output=True, text=True, check=True, env=env).stdout
     except (subprocess.CalledProcessError, OSError):
