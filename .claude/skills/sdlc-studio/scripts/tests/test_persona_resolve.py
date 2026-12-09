@@ -204,8 +204,11 @@ class SeatResolutionTests(unittest.TestCase):
             self.assertIsInstance(ctx.exception, mod.RenderError)
             self.assertIn("sdlc-studio/personas/seats/sarah.md", str(ctx.exception))
             self.assertIn("seat-no-review-render", str(ctx.exception))
-            self.assertIn("persona_review.py brief --card sdlc-studio/personas/seats/sarah.md "
-                          "--seat ", str(ctx.exception))
+            # A card held by a blocking rule is told to fix the card and re-check it: a brief
+            # could never clear the hold, since a PASS cannot stand while the rule fails.
+            self.assertIn("Run next: fix seat-no-review-render", str(ctx.exception))
+            self.assertIn("check --card sdlc-studio/personas/seats/sarah.md", str(ctx.exception))
+            self.assertNotIn("persona_review.py brief --card", str(ctx.exception))
 
     def test_render_less_seat_is_refused_for_build_too(self) -> None:
         # A blocking rule holds the card whichever render is asked for: the build render is
