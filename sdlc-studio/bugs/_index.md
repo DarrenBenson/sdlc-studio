@@ -6,14 +6,14 @@
 
 | Status | Count |
 | --- | --- |
-| Open | 54 |
+| Open | 55 |
 | In Progress | 0 |
 | Fixed | 1314 |
 | Verified | 0 |
 | Closed | 88 |
 | Won't Fix | 332 |
 | Superseded | 58 |
-| **Total** | **1846** |
+| **Total** | **1847** |
 
 ## All Bugs
 
@@ -100,6 +100,7 @@
 | [BG1844](BG1844-the-push-gate-is-red-on-main-two.md) | The push gate is red on main: two landed units added report envelope marks the evidence annex lacks, and the fresh-project loop now signs over a silent goal panel | Fixed | High | 2026-12-08 | 2026-12-08 |
 | [BG1845](BG1845-us1429-s-unconverged-repo-records-change-sits-on.md) | US1429's unconverged `repo_records` change sits on main and would ship in v6.6.1, with its and BG1829's changelog fragments | Fixed | Medium | 2026-12-08 | 2026-12-08 |
 | [BG1846](BG1846-reconcile-apply-leaves-an-added-story-row-s.md) | reconcile apply leaves an added story row's Epic cell empty when the story's Epic field holds a dashless or lowercase v3 epic id | Open | Low | 2026-12-09 | 2026-12-09 |
+| [BG1847](BG1847-the-push-gate-is-red-bg1844-changed-the.md) | The push gate is red: BG1844 changed the PRD and its Changelog table names no row for BG1844 | Open | High | 2026-12-09 | 2026-12-09 |
 
 ## Archived Releases
 
