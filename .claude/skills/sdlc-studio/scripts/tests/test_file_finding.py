@@ -4303,5 +4303,65 @@ class VerifierAuthoringTests(unittest.TestCase):
                           "the ordinary no---ac path stopped deriving criteria")
 
 
+class FileDryRunUlidPreviewTests(unittest.TestCase):
+    """BG1859: a v3 `file --dry-run` printed a ULID the real run then replaced."""
+
+    ULID = re.compile(r"BG-[0-9A-HJKMNP-TV-Z]{8,}")
+
+    def _project(self, v3: bool) -> Path:
+        root = Path(tempfile.mkdtemp(prefix="bg1859_"))
+        self.addCleanup(shutil.rmtree, root, ignore_errors=True)
+        (root / "sdlc-studio").mkdir()
+        (root / "sdlc-studio" / ".config.yaml").write_text(
+            f"schema_version: {3 if v3 else 2}\n", encoding="utf-8")
+        _seed_index(root, "bug")
+        return root
+
+    def _cli(self, root: Path, *extra: str) -> str:
+        out = io.StringIO()
+        argv = ["file", "--type", "bug", "--title", "one", "--severity", "High",
+                "--summary", "s", "--steps", "x", "--fix", "y", "--points", "3",
+                "--affects", "src/thing.py", "--root", str(root), *extra]
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(io.StringIO()):
+            self.assertEqual(ff.main(argv), 0)
+        return out.getvalue()
+
+    def test_v3_dry_run_shows_a_placeholder_and_says_ids_are_minted_at_write(self) -> None:
+        root = self._project(True)
+        prev = self._cli(root, "--dry-run")
+        self.assertIsNone(self.ULID.search(prev), prev)
+        self.assertIn("minted at write time", prev)
+        self.assertIn("BG-" + ff.V3_PREVIEW_ID, prev)
+        self.assertEqual(list((root / "sdlc-studio" / "bugs").glob("BG-*")), [])
+        real = self._cli(root)
+        self.assertIsNotNone(self.ULID.search(real), real)
+        self.assertNotIn("minted at write time", real)
+
+    def test_v3_dry_run_json_carries_no_minted_id(self) -> None:
+        root = self._project(True)
+        r = json.loads(self._cli(root, "--dry-run", "--format", "json"))
+        self.assertEqual(r["id"], "BG-" + ff.V3_PREVIEW_ID)
+        self.assertNotRegex(r["path"], r"BG-[0-9A-HJKMNP-TV-Z]{8,}")
+        self.assertIn("minted at write time", r["note"])
+
+    def test_v2_dry_run_still_names_the_id_the_real_run_uses(self) -> None:
+        root = self._project(False)
+        prev = self._cli(root, "--dry-run")
+        self.assertNotIn("minted at write time", prev)
+        self.assertIn("BG0001", prev)
+        self.assertIn("filed BG0001", self._cli(root))
+
+    def test_library_result_marks_a_v3_preview_only(self) -> None:
+        v3 = self._project(True)
+        r = ff.file_finding(v3, "bug", "lib", dict(BUG), dry_run=True)
+        self.assertEqual(r["id"], "BG-" + ff.V3_PREVIEW_ID)
+        self.assertIn("note", r)
+        real = ff.file_finding(v3, "bug", "lib", dict(BUG))
+        self.assertNotIn("note", real)
+        self.assertTrue(sdlc_md.is_v3_id(real["id"]), real["id"])
+        r2 = ff.file_finding(self._project(False), "bug", "lib", dict(BUG), dry_run=True)
+        self.assertNotIn("note", r2)
+
+
 if __name__ == "__main__":
     unittest.main()

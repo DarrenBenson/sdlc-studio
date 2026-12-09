@@ -2686,9 +2686,21 @@ def _sync_parent_cell(root: Path, parent_type: str, parent_id: str) -> None:
         return
 
 
+#: What a schema v3 preview shows in place of an id; `artifact.py` shows the same wording (it imports
+#: this module, so the constants live on the side that cannot import it back).
+V3_PREVIEW_ID = "<minted-at-write>"
+V3_PREVIEW_NOTE = ("note: ids are minted at write time on a schema v3 project; the id above "
+                   "is a placeholder, not the id the real run will create")
+
+
 def _file_finding_locked(root: Path, type_: str, spec: dict, title: str, fields: dict,
                          today: str, dry_run: bool, counted: bool = True) -> dict:
-    if sdlc_md.is_schema_v3(root):
+    v3_preview = dry_run and sdlc_md.is_schema_v3(root)
+    if v3_preview:
+        # A ULID is drawn afresh on the real run, so a preview of one is a promise nothing
+        # keeps: show a placeholder, never a minted-looking id.
+        file_id = disp_id = f"{sdlc_md.ARTIFACT_TYPES[type_][1]}-{V3_PREVIEW_ID}"
+    elif sdlc_md.is_schema_v3(root):
         # era-aware: a v3 project's findings mint the same collision-checked ULID form as
         # `artifact new` - sequential numbers here would race and shadow live ULID aliases.
         file_id = disp_id = sdlc_md.mint_v3_id(root, type_)
@@ -2720,7 +2732,8 @@ def _file_finding_locked(root: Path, type_: str, spec: dict, title: str, fields:
     if dry_run:  # preview: write nothing
         indexed = (root / rel_dir / "_index.md").exists()
         return {"id": disp_id, "file_id": file_id, "path": str(path),
-                "indexed": indexed, "dry_run": True}
+                "indexed": indexed, "dry_run": True,
+                **({"note": V3_PREVIEW_NOTE} if v3_preview else {})}
     if counted:
         triage_noise.enforce_session_cap(root)  # refuse the N+1th individual finding loudly (v3)
     raised_by = sdlc_md.authorship_value(fields.get("author"), root)
@@ -2837,6 +2850,8 @@ def cmd_file(args: argparse.Namespace) -> int:
         print(json.dumps(result, indent=2))
     else:
         print(f"{verb} {result['id']} -> {result['path']}")
+        if result.get("note"):
+            print(result["note"])
         for c in result.get("duplicate_warnings", []):
             print(f"  warning: possible duplicate of {c['id']} ({c['type']}): shares "
                   f"{', '.join(c['shared'])}, {int(c['similarity'] * 100)}% similar wording - "
