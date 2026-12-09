@@ -565,6 +565,15 @@ def _held(root: Path, path: Path, findings: list[dict]) -> list[dict]:
     return held
 
 
+_LIFT_ONE = ("lift one first (fix what breaks the standard on it, or record a PASS for it "
+             "with `python3 {script} record` where a FAIL holds it), then brief that seat on {rel}")
+
+
+def _held_seats(seats: list[str]) -> str:
+    """`seats` as prose: `a`, `a and b` or `a, b and c`."""
+    return " and ".join([", ".join(seats[:-1]), seats[-1]] if len(seats) > 1 else seats)
+
+
 def remedy(root: Path | str, card: Path | str, findings: list[dict] | None = None) -> str:
     """The line naming what to run next for `card`: `Run next:` and, for a card a blocking rule
     holds, the fix to the card (each rule and its line) and the `check` that judges it, since a
@@ -603,14 +612,13 @@ def remedy(root: Path | str, card: Path | str, findings: list[dict] | None = Non
             return line
         # A FAIL row holds the card too: the check passes once the rule is fixed, the FAIL stays.
         if seat is None:
-            return f"{line}; no other seat is clear to review it yet"
+            return (f"{line}; the {_held_seats(others)} seat cards are each held too: "
+                    f"{_LIFT_ONE.format(script=script, rel=rel)}, as no other seat is clear "
+                    "to review it yet")
         return f"{line}, then python3 {script} brief --card {rel} --seat {seat}"
     if seat is None:
-        held = " and ".join([", ".join(others[:-1]), others[-1]] if len(others) > 1 else others)
-        return (f"No other seat is clear to review it: the {held} seat cards are each held "
-                "too. Lift one first (fix what breaks the standard on it, or record a PASS for "
-                f"it with `python3 {script} record` where a FAIL holds it), then brief that "
-                f"seat on {rel}.")
+        return (f"No other seat is clear to review it: the {_held_seats(others)} seat cards "
+                f"are each held too. {_LIFT_ONE.format(script=script, rel=rel)}.")
     return f"Run next: python3 {script} brief --card {rel} --seat {seat}"
 
 
