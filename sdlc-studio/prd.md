@@ -887,6 +887,7 @@ none.
 | 2026-11-30 | 6.5.0 | Evidence annex and committed run record (US1359): the annex is at version 1.2, since the report of record gains the review yield section, what the run's review spend bought beside the dollars per point of the last five signed runs. |
 | 2026-12-01 | 6.5.1 | Release cut (US1360): the Version field, the Coverage note and the Feature Inventory baseline read v6.5.1 as cut, plus the 6.6 work on `main` |
 | 2026-12-03 | 6.6.0 | Release cut (US1375): the Version field, the Coverage note and the Feature Inventory baseline read v6.6.0 as cut, plus the 6.7 work on `main` |
+| 2026-12-08 | 6.6.1 | Evidence annex version (BG1844, BG1847): the Evidence annex and committed run record row cites the annex at version 1.3, which catalogues the two report marks `unit_id_spelling` and `harness_wording` |
 
 ---
 

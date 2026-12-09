@@ -3,7 +3,7 @@
 > **Status:** Open
 > **Severity:** High
 > **Points:** 1
-> **Affects:** sdlc-studio/prd.md
+> **Affects:** sdlc-studio/prd.md, tools/tests/test_lean_prd_refresh.py
 > **Distinct-from:** BG1844
 > **Created:** 2026-12-09
 > **Created-by:** sdlc-studio file
