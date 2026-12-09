@@ -1708,7 +1708,12 @@ def close_entry(entry: dict, reason: str | None) -> bool:
         return False
     label = f"Closed - {reason}" if reason else "Closed"
     bullet = f"- **Status:** {label}"
-    entry["body"] = (entry["body"].rstrip() + "\n" + bullet).strip() if entry["body"] else bullet
+    body = (entry["body"] or "").rstrip()
+    last = body.splitlines()[-1] if body else ""
+    # A list item straight after a paragraph line fails markdownlint MD032; after a list item
+    # (or an indented continuation of one) it must stay tight.
+    in_list = not last.strip() or last[0].isspace() or re.match(r"(?:[-*+]|\d+[.)])\s", last)
+    entry["body"] = (body + ("\n" if in_list else "\n\n") + bullet).strip() if body else bullet
     entry["fields"]["status"] = label
     return True
 

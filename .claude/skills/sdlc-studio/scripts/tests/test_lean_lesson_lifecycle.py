@@ -339,3 +339,34 @@ class RevalidationRecordTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class RevalidateCloseLintsCleanTests(unittest.TestCase):
+    """BG1146: `revalidate --close` appends a list item; after a paragraph it needs a blank line."""
+
+    def _close(self, body: str) -> str:
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        root = Path(tmp.name)
+        log = root / lessons.DEFAULT_PROJECT_FILE
+        log.parent.mkdir(parents=True)
+        log.write_text("# Project Lessons\n\n**Last Updated:** 2026-01-01\n\n"
+                       f"## L-0001: Lesson one\n\n{body}\n", encoding="utf-8")
+        with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+            rc = lessons.main(["revalidate", "--root", str(root), "--close", "L-0001",
+                               "--reason", "x"])
+        self.assertEqual(0, rc)
+        return log.read_text(encoding="utf-8")
+
+    def test_a_close_after_a_paragraph_lints_clean(self) -> None:
+        text = self._close("- **Added:** 2026-01-01\n\nRecorded from retro RETRO0001.")
+        lines = text.splitlines()
+        i = lines.index("- **Status:** Closed - x")
+        self.assertEqual("", lines[i - 1], text)  # MD032: blank line before the list
+        self.assertEqual("Recorded from retro RETRO0001.", lines[i - 2])
+
+    def test_a_close_after_a_list_item_adds_no_blank_line(self) -> None:
+        text = self._close("- **Added:** 2026-01-01\n- **Review-by:** 2026-04-01")
+        lines = text.splitlines()
+        i = lines.index("- **Status:** Closed - x")
+        self.assertEqual("- **Review-by:** 2026-04-01", lines[i - 1], text)
