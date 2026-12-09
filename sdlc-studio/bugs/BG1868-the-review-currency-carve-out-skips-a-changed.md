@@ -1,6 +1,6 @@
 # BG1868: the review-currency carve-out skips a changed line whose content starts with ++ or --
 
-> **Status:** Open
+> **Status:** Fixed
 > **Severity:** Low
 > **Points:** 1
 > **Affects:** .claude/skills/sdlc-studio/scripts/gate.py, .claude/skills/sdlc-studio/scripts/tests/test_gate_close_owned_git_config.py, .claude/skills/sdlc-studio/scripts/tests/test_gate.py
@@ -27,6 +27,7 @@ Treat +++/--- as headers only before the first @@ hunk line; read every +/- line
 
 - [ ] **AC1** A changed line inside a hunk whose content starts with ++ or -- is read as review content
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_gate_close_owned_git_config.py::HunkLineFilterTests
+  - **Verified:** yes (2026-12-09)
 
 ## Impact
 
