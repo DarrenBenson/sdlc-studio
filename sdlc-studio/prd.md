@@ -1,7 +1,7 @@
 # Product Requirements Document
 
 **Project:** SDLC Studio
-**Version:** 6.6.0
+**Version:** 6.6.1
 **Last Updated:** 2026-12-09
 **Status:** Generated (brownfield extraction; epics/stories validated and closed out 2026-07-09, commit 841471e)
 
@@ -11,7 +11,7 @@
 > tests validate the spec against the implementation. Confidence markers and
 > status values are defined at the foot of this document.
 >
-> **Coverage:** v6.6.0 as cut, plus the 6.7 work on `main` since. The v6 line
+> **Coverage:** v6.6.1 as cut, plus the 6.7 work on `main` since. The v6 line
 > covers the refusal gates (the breakdown gate, the executable-criteria gate on
 > Done, the vacuous-verifier refusal), one independent review per unit and one
 > signature per run (`sprint sign`), the cost work that made the gate cheap enough
@@ -220,7 +220,7 @@ importing it.
 
 ## 3. Feature Inventory
 
-Baseline: v6.6.0 as cut, plus the 6.7 work on `main` (the skill is in production
+Baseline: v6.6.1 as cut, plus the 6.7 work on `main` (the skill is in production
 use); each row's Status column gives its feature's state. Confidence **[HIGH]**
 unless noted – extracted directly from source. The Epic column maps each feature to
 its owning epic (see `sdlc-studio/epics/`); a few rows delivered before the
@@ -891,6 +891,7 @@ none.
 | 2026-12-03 | 6.6.0 | Release cut (US1375): the Version field, the Coverage note and the Feature Inventory baseline read v6.6.0 as cut, plus the 6.7 work on `main` |
 | 2026-12-08 | 6.6.0 | Evidence annex version (BG1844, BG1847): the Evidence annex and committed run record row cites the annex at version 1.3, which catalogues the two report marks `unit_id_spelling` and `harness_wording` |
 | 2026-12-09 | 6.6.0 | Sprint report and sign (BG1848, after US1433, US1434, US1435 and US1436): the row and Core Behaviours say the report leads with a readiness verdict, sign refuses a run the close recorded not ready (the goal-judged row reads a silent goal panel as not run), and sign takes the signer's name alone; the Mission says the same |
+| 2026-12-09 | 6.6.1 | Release cut (US1437): the Version field, the Coverage note and the Feature Inventory baseline read v6.6.1 as cut, plus the 6.7 work on `main` |
 
 ---
 

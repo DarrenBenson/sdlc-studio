@@ -1,7 +1,7 @@
 # Test Strategy Document
 
 > **Project:** SDLC Studio
-> **Version:** 6.6.0
+> **Version:** 6.6.1
 > **Last Updated:** 2026-12-09
 > **Status:** In Progress
 >
@@ -14,7 +14,7 @@
 > Consistent with PRD section 5 (Non-Functional Requirements) and section 10
 > (Quality Assessment), and with the TRD component and script inventory.
 >
-> **Coverage:** v6.6.0 as cut, plus the 6.7 work on `main` since. The
+> **Coverage:** v6.6.1 as cut, plus the 6.7 work on `main` since. The
 > document version tracks the product version; it is not itself a release artefact.
 
 ---
@@ -902,6 +902,7 @@ one is set (see Pipeline Stages), whose `full-suite` lane runs both suites once,
 | 2026-12-01 | US1360 | The release cut: the header's Version moves to 6.5.1 and its Coverage baseline to v6.5.1, with the 6.6 work on `main` beside it |
 | 2026-12-03 | US1375 | The release cut: the header's Version moves to 6.6.0 and its Coverage baseline to v6.6.0, with the 6.7 work on `main` beside it |
 | 2026-12-09 | BG1848 | The runner rows say CI runs the skill suite under `pytest` in six CI shards, each measured for coverage and combined once, with `python3 -m unittest` still run by `npm run test:skill`, the weekly job and the commit hook's no-pytest or no-selection path, and the sign refusal row names the not-ready refusal; this row also records the earlier unrecorded changes by US1263, US1423, US1424 and US1425 |
+| 2026-12-09 | US1437 | The release cut: the header's Version moves to 6.6.1 and its Coverage baseline to v6.6.1, with the 6.7 work on `main` beside it |
 
 ---
 

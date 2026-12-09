@@ -186,7 +186,7 @@ class Docs61Tests(unittest.TestCase):
         heading, body = sections[0]
         self.assertRegex(heading, r"^## Upgrading to v6\b")
         subs = [(h, b) for h, b in _sections(body, "###")
-                if re.search(r"\b6\.0\b", h) and re.search(r"\b6\.1\b", h)]
+                if re.search(r"(?<![\d.])6\.0\b", h) and re.search(r"(?<![\d.])6\.1\b", h)]
         self.assertEqual(1, len(subs), "no one subsection of 'Upgrading to v6' takes 6.0 to 6.1")
         sub_heading, sub = subs[0]
 

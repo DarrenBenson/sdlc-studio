@@ -1,7 +1,7 @@
 # Technical Requirements Document
 
 **Project:** SDLC Studio
-**Version:** 6.6.0
+**Version:** 6.6.1
 **Status:** Draft
 **Last Updated:** 2026-12-09
 **PRD Reference:** [PRD](./prd.md)
@@ -34,7 +34,7 @@ shared library, the data architecture (markdown artifacts plus JSON state, and t
 two id eras), the gate architecture, soft runtime dependencies, tool-neutral
 portability, and the architectural decisions (ADRs).
 
-Coverage: v6.6.0 as cut, plus the 6.7 work on `main` since. The document version
+Coverage: v6.6.1 as cut, plus the 6.7 work on `main` since. The document version
 tracks the product version; it is not itself a release artefact.
 
 Not covered: the per-command process flows (these live in the `reference-*.md`
@@ -1783,6 +1783,7 @@ touches the component. The constraints below span components.
 | 2026-12-03 | 6.6.0 | US1375: the release cut. The Version field reads 6.6.0 and the Coverage line v6.6.0 as cut, plus the 6.7 work on `main`; ADR-018 records D0676 (CR0761): builders and repairs run on a cheaper tier named by role, never by model id; ADR-019 records D0677 (CR0760, CR0761): a lane resumes an agent only while its cache is warm, the orchestrator hands over past its context budget, and every cut works in any harness |
 | 2026-12-05 | 6.6.0 | BG1813: the cache-lifetime decision states each role's shipped default (builder and reviewer five minutes, repair an hour since BG1807), and its negative consequence names the `{repair: 5}` setting a project with a five-minute builder card needs, as BG1813's review found the TRD still gave five minutes for every role |
 | 2026-12-09 | 6.6.0 | BG1848: the Test framework row says CI runs the skill suite under `pytest` in six CI shards with one combine job judging coverage and noise (US1263, US1423, US1424), and the close and sign lifecycle rows name the readiness verdict and the sign's refusal of a run not ready (US1433, US1434, US1435, US1436); this row also records the earlier unrecorded changes, the suite-durations record (US1426) and the evidence annex's move to 1.3 (BG1844) |
+| 2026-12-09 | 6.6.1 | US1437: the release cut. The Version field reads 6.6.1 and the Coverage line v6.6.1 as cut, plus the 6.7 work on `main`; 6.6.1 adds no ADR, since its runs changed behaviour inside the existing design |
 
 ---
 

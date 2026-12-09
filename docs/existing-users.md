@@ -49,6 +49,27 @@ pre-release as equal to its final release, so it never offers you the final. Lat
 a pre-release below its final, so this happens once. Then run `migrate --apply` again: it restamps
 `sdlc-studio/.version` with the version you now run.
 
+### From 6.6.0 to 6.6.1
+
+A project on 6.6.0 reinstalls, runs `migrate` (the dry run, which writes nothing) and then
+`migrate --apply`, which restamps `sdlc-studio/.version`. The rest of this list is what 6.6.1
+changes when you sign a run ([the 6.6.1 release notes](release-notes-v6.6.1.md)).
+
+1. **`sprint sign` refuses a run its close recorded as not ready.** The close records `READY TO
+   SIGN` or `NOT READY TO SIGN: <n> item(s): <ids>`, and the sign names each unwaived checklist
+   item and seals nothing. Answer the item, or waive it with `decisions.py waive --subject
+   rule:sprint-checklist:<item> --rationale "<why>" --authorised-by "<who>"`, then close the run
+   again and sign. A run closed under 6.6.0 that is still awaiting its signature is judged the
+   same way.
+2. **A silent goal panel holds the sign.** A goal judged achieved beside a panel that was
+   `UNANSWERED` reads NOT RUN on the `goal-judged` row. Have each seat answer with `sprint.py
+   goal-review record`, or waive the row.
+3. **`/sdlc-studio sprint sign "<name>"` names only who signs**, and refuses a name that is an
+   artefact id.
+4. **A schema v3 project's indexes repair themselves.** The next `reconcile.py apply` writes each
+   ULID row as the file spells its id and repairs a garbled `Stories by Epic` heading. No setting
+   is needed.
+
 ### From 6.5.1 to 6.6.0
 
 A project on 6.5.1 reinstalls, runs `migrate` (the dry run, which writes nothing) and then
