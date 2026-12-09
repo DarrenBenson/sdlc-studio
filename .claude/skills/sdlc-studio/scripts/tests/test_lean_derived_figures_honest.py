@@ -243,6 +243,26 @@ class EpicViewLinkedEpicFieldTests(unittest.TestCase):
         self.assertIn("### No epic", view)
         self.assertNotIn("NONEYET", view)
 
+    def test_every_spelling_of_a_v3_epic_id_groups_under_its_heading(self) -> None:
+        """The dashless form `artifact.py new --epic` writes and a lowercase spelling are the
+        same epic as the dashed one, as the epic's own story census counts them. MUTANTS: (1)
+        the field read without the normalised v3 form, so the dashless id falls to `No epic`;
+        (2) the field read in its written case, so the lowercase id does."""
+        epic_id = "EP-01KXRCYN8A"
+        for field in ("EP01KXRCYN8A", "ep-01kxrcyn8a"):
+            with self.subTest(field=field):
+                view = self._view(epic_id, field)
+                self.assertIn(f"### [{epic_id}: Base epic](../epics/{epic_id}-base-epic.md)",
+                              view)
+                self.assertNotIn("### No epic", view)
+
+    def test_a_field_naming_another_kind_of_id_is_no_epic(self) -> None:
+        """Only an epic id groups a story. MUTANT: the field read for any id, so `see BG0001`
+        groups under a `BG0001` heading."""
+        view = self._view("EP0001", "see BG0001")
+        self.assertIn("### No epic", view)
+        self.assertNotIn("BG0001", view)
+
 
 if __name__ == "__main__":
     unittest.main()

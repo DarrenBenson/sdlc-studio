@@ -3498,6 +3498,12 @@ _EPIC_VIEW_HEADING = "## Stories by Epic"
 _EPIC_VIEW_HEADER = ["ID", "Title", "Status", "Points", "Owner"]
 
 
+# An epic id as a story's Epic field may spell it: `LINK_ID_SEARCH_RE` narrowed to the EP prefix,
+# so the dashless v3 form `artifact.py new --epic` accepts is read beside both canonical forms.
+_EPIC_FIELD_ID_RE = re.compile(
+    sdlc_md.LINK_ID_SEARCH_RE.pattern.replace("(?:EP|US|PL|BG|TS|WF|SC|RFC|CR|IS)", "(?:EP)", 1),
+    sdlc_md.LINK_ID_SEARCH_RE.flags)
+
 def project_epic_view(repo_root: Path | str, type_: str = "story",
                       dry_run: bool = False) -> dict:
     """Derive the story index's `## Stories by Epic` view from the story files: one
@@ -3542,7 +3548,9 @@ def project_epic_view(repo_root: Path | str, type_: str = "story",
         text = sdlc_md.read_text_safe(path)
         fv = _file_field_values(text)
         title = _h1_title(text, rec)    # `join_row` escapes a cell's pipes; never twice
-        em = sdlc_md.EPIC_ID_SEARCH_RE.search(str(fv.get("epic") or ""))
+        # Read in upper case, so a lowercase spelling of either era is the epic it names, and with
+        # the normalised v3 form beside the dashed one, as the epic's own story census reads it.
+        em = _EPIC_FIELD_ID_RE.search(str(fv.get("epic") or "").upper())
         epic = sdlc_md.norm_id(em.group(0)) if em else "No epic"
         row = sdlc_md.row_from_header(
             _EPIC_VIEW_HEADER, f"[{rec}]({path.name})", title, fv.get("status") or "--",
