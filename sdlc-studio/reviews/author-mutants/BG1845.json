@@ -1,0 +1,34 @@
+{
+  "unit": "BG1845",
+  "digest": "8d2d49d2db444bb0 at c57efd00f374",
+  "report": "sdlc-studio/.local/lane/landed/agent-bg1845/BG1845-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "the parallel phase loses its one-at-a-time hand-out",
+      "file": ".claude/skills/sdlc-studio/scripts/gate.py",
+      "old": "    chunk = [\"--maxschedchunk=1\"] if xdist_takes_maxschedchunk() else []",
+      "new": "    chunk = []",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lean_test_selection.py::SchedulingTests::test_the_parallel_phase_hands_out_one_test_at_a_time",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the serial_only modules get no phase of their own",
+      "file": ".claude/skills/sdlc-studio/scripts/gate.py",
+      "old": "    if serial:\n        plan.append",
+      "new": "    if False:\n        plan.append",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lean_test_selection.py::SchedulingTests::test_the_parallel_phase_hands_out_one_test_at_a_time",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "an older xdist is handed the refused option anyway",
+      "file": ".claude/skills/sdlc-studio/scripts/gate.py",
+      "old": "[\"--maxschedchunk=1\"] if xdist_takes_maxschedchunk() else []",
+      "new": "[\"--maxschedchunk=1\"]",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lean_test_selection.py::SchedulingTests::test_an_xdist_without_the_option_gets_the_default_hand_out",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}
