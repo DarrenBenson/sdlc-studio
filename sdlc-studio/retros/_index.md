@@ -176,3 +176,4 @@ lessons are promoted to the skill tier via `lessons add --global`. Template:
 | [RETRO-0164](RETRO0164-v6-6-0-is-ready-to-tag-its.md) | v6.6.0 is ready to tag: its notes say only what the code does and its disclosure meets the bar | 2026-12-05 | -- | -- |
 | [RETRO-0165](RETRO0165-the-6-6-0-evidence-pack-lists-every.md) | The 6.6.0 evidence pack lists every unit its signed reports delivered, so v6.6.0 can be tagged | 2026-12-05 | -- | -- |
 | [RETRO-0166](RETRO0166-ci-on-main-runs-the-full-suite-in.md) | CI on main runs the full suite in fifteen minutes or less, and v6.6.1 ships six consumer fixes | 2026-12-08 | -- | -- |
+| [RETRO-0167](RETRO0167-the-push-gate-is-green-on-main-and.md) | The push gate is green on main, and v6.6.1 has no release-blocking defect open | 2026-12-09 | -- | -- |
