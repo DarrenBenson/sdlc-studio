@@ -1,0 +1,6 @@
+UNIT: BG1857
+BRIEF: 1d7fa140c332-260996c2
+VERDICT: APPROVE
+ISSUES: [gap] the `cached` branch is unpinned for diff.external: the mutant `*(["--cached"] if cached else ["--no-ext-diff"])` at mutation.py:259 passes ChangedLinesExternalDiffTests, yet a probe of `changed_lines(root, "HEAD", cached=True)` with diff.external=/bin/true returns {} under that mutant and {a.py: {5}} at HEAD, so a cached-mode case in test_mutation.py would pin the copy route's use of the fix; [pre-existing] `changed_lines` does not pass `--no-textconv`, so a `diff=<driver>` attribute with a textconv filter (probe: `sed 1,3d`) reports line 2 for a change on line 5, at the base ref 9bed9e6b5 and at HEAD alike (mutation.py:259), no open Bug or CR found for it
+BLOCKING: none
+RULINGS: AC1 Verify run by me in a detached worktree at dcd6693db: passes, and goes red (1 failed) when `--no-ext-diff` is removed, so the test can fail. Base-ref probe confirms the defect: at 9bed9e6b5 both worktree and cached modes return {} with diff.external set, HEAD returns {a.py: {5}} for both. Claim inventory: docstring sentence on `--no-ext-diff` and diff.external TRUE, commit body claims TRUE. Full test_mutation.py 165 passed, verify_ac dry-run ac=1 pass=1 fail=0.

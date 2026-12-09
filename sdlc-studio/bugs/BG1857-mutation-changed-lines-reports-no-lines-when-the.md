@@ -1,6 +1,6 @@
 # BG1857: mutation `changed_lines` reports no lines when the repository sets diff.external
 
-> **Status:** Open
+> **Status:** Fixed
 > **Severity:** Low
 > **Points:** 2
 > **Affects:** .claude/skills/sdlc-studio/scripts/mutation.py, .claude/skills/sdlc-studio/scripts/tests/test_mutation.py
@@ -27,6 +27,7 @@ Add --no-ext-diff to the git diff call in `changed_lines` and pin it with a test
 
 - [ ] **AC1** With diff.external set in the repository config, `changed_lines` still reports the changed lines
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_mutation.py::ChangedLinesExternalDiffTests::test_diff_external_still_reports_changed_lines
+  - **Verified:** yes (2026-12-09)
 
 ## Impact
 
