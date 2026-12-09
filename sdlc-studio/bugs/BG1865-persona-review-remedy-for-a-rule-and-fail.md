@@ -1,6 +1,6 @@
 # BG1865: `persona_review` remedy for a rule-and-FAIL hold with no clear seat names no way out
 
-> **Status:** Open
+> **Status:** Fixed
 > **Severity:** Low
 > **Points:** 1
 > **Affects:** .claude/skills/sdlc-studio/scripts/persona_review.py, .claude/skills/sdlc-studio/scripts/tests/test_persona_review_no_seat_way_out.py
@@ -27,6 +27,7 @@ End that line with the same lift-one-first guidance the rule-free branch gives.
 
 - [ ] **AC1** A rule-and-FAIL hold with no clear seat names the held seats and how to lift one
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_persona_review_no_seat_way_out.py
+  - **Verified:** yes (2026-12-09)
 
 ## Impact
 

@@ -1126,3 +1126,4 @@
 | BG1864 | agent-bg1864 | 2026-12-09 | TRUE 2, FALSE 0, UNVERIFIABLE 0 | killed 3, survived 0 | e418a1e62d5653f1 at 7d6fa5d25626 |
 | BG1865 | agent-bg1865 | 2026-12-09 | TRUE 4, FALSE 0, UNVERIFIABLE 0 | killed 3, survived 0 | 87e54b41d6bead86 at d4916e28c81c |
 | BG1863 | agent-bg1863 | 2026-12-09 | TRUE 3, FALSE 0, UNVERIFIABLE 0 | killed 1, survived 0 | b5c2563a165e6370 at 909a960b3328 |
+| BG1865 | agent-bg1865r | 2026-12-09 | TRUE 4, FALSE 0, UNVERIFIABLE 0 | killed 2, survived 0 | 5facb49d7878bdbe at 43955309a7f8 |

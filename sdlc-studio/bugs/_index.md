@@ -6,9 +6,9 @@
 
 | Status | Count |
 | --- | --- |
-| Open | 49 |
+| Open | 48 |
 | In Progress | 0 |
-| Fixed | 1338 |
+| Fixed | 1339 |
 | Verified | 0 |
 | Closed | 88 |
 | Won't Fix | 332 |
@@ -118,7 +118,7 @@
 | [BG1862](BG1862-test-lean-lesson-lifecycle-py-defines-a-test.md) | `test_lean_lesson_lifecycle.py` defines a test class after its `__main__` guard, failing the repo hygiene test | Fixed | Low | 2026-12-09 | 2026-12-09 |
 | [BG1863](BG1863-mutation-changed-lines-reports-the-wrong-line-numbers.md) | mutation `changed_lines` reports the wrong line numbers when a textconv diff driver is set | Fixed | Low | 2026-12-09 | 2026-12-09 |
 | [BG1864](BG1864-lessons-propose-accept-dry-run-prints-the-v3.md) | lessons propose --accept --dry-run prints the v3 placeholder id but drops the minted-at-write note in text mode | Fixed | Low | 2026-12-09 | 2026-12-09 |
-| [BG1865](BG1865-persona-review-remedy-for-a-rule-and-fail.md) | `persona_review` remedy for a rule-and-FAIL hold with no clear seat names no way out | Open | Low | 2026-12-09 | 2026-12-09 |
+| [BG1865](BG1865-persona-review-remedy-for-a-rule-and-fail.md) | `persona_review` remedy for a rule-and-FAIL hold with no clear seat names no way out | Fixed | Low | 2026-12-09 | 2026-12-09 |
 
 ## Archived Releases
 
