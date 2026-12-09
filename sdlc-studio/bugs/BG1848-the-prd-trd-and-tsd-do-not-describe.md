@@ -1,6 +1,6 @@
 # BG1848: The PRD, TRD and TSD do not describe what v6.6.1 ships: sign's readiness refusal, and the suite run under pytest in six CI shards
 
-> **Status:** Open
+> **Status:** Fixed
 > **Severity:** Medium
 > **Points:** 2
 > **Affects:** sdlc-studio/prd.md, sdlc-studio/trd.md, sdlc-studio/tsd.md
@@ -26,12 +26,16 @@ Add the readiness verdict, the not-ready refusal and the name-only sign to the P
 
 - [ ] **AC1** The PRD's Sprint report and sign row and its Core Behaviours name the readiness verdict, the not-ready refusal and the name-only sign, and no longer say a failed step is not a refusal before sign seals the report, with a Changelog row naming the stories
   - **Verify:** shell grep -q 'NOT READY TO SIGN' sdlc-studio/prd.md && ! grep -q 'not a refusal, and `sprint.py sign`' sdlc-studio/prd.md && python3 -m pytest -q tools/tests/test_lean_prd_refresh.py
+  - **Verified:** yes (2026-12-09)
 - [ ] **AC2** The TRD's Test framework row and the TSD's runner sentence say the suite runs under pytest in six CI shards, and neither says CI runs it under python3 -m unittest
   - **Verify:** shell ! grep -q 'run the skill suite under `python3 -m unittest`' sdlc-studio/trd.md && ! grep -q 'run the skill suite under `python3 -m unittest`' sdlc-studio/tsd.md && grep -q 'six CI shards' sdlc-studio/trd.md && grep -q 'six CI shards' sdlc-studio/tsd.md && ! grep -q 'unittest` runs the suite only\|runs it only in the weekly' sdlc-studio/trd.md sdlc-studio/tsd.md && grep -q 'npm run test:skill' sdlc-studio/trd.md && grep -q 'not ready to sign |' sdlc-studio/tsd.md
+  - **Verified:** yes (2026-12-09)
 - [ ] **AC3** The TRD's close and sign lifecycle rows name the readiness verdict and the sign's refusal of a run not ready
   - **Verify:** shell grep -n '^| sign |' sdlc-studio/trd.md | grep -q 'not ready' && grep -n '^| close |' sdlc-studio/trd.md | grep -q 'readiness'
+  - **Verified:** yes (2026-12-09)
 - [ ] **AC4** The TRD and TSD revision histories carry a row naming this change and the post-6.6.0 stories that changed them
   - **Verify:** shell grep -q 'BG1848' sdlc-studio/trd.md && grep -q 'BG1848' sdlc-studio/tsd.md
+  - **Verified:** yes (2026-12-09)
 
 ## Impact
 
