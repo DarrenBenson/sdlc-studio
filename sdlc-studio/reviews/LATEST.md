@@ -1,5 +1,10 @@
 # RV0030 - Unified Review - before the v6.6.1 tag
 
+<!-- close-status:begin -->
+> **RUN-01M9CSD6 closed partial.** 27 unit(s) in the batch. **The run is SIGNED** - nothing is owed on this run.
+> Stamped by `sprint close` - edit the prose below, not this block.
+<!-- close-status:end -->
+
 > **Review type:** Unified five-leg review (PRD, TRD, TSD, Persona, CODE) before the v6.6.1 tag
 > **Date:** 2026-12-09
 > **Project version:** 6.6.1 as cut (US1437)

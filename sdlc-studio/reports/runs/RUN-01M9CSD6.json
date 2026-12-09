@@ -1,0 +1,1210 @@
+{
+  "schema": 1,
+  "run_id": "RUN-01M9CSD6",
+  "started_at": "2026-12-09T07:02:02Z",
+  "ended_at": "2026-12-09T12:00:34Z",
+  "outcome": "partial",
+  "goal": "done",
+  "batch": [
+    "BG1572",
+    "BG1018",
+    "BG1146",
+    "BG1200",
+    "BG1836",
+    "BG1841",
+    "BG1846",
+    "BG1670",
+    "BG0964",
+    "BG1669",
+    "BG1064",
+    "BG1740",
+    "US1437",
+    "BG1849",
+    "BG1856",
+    "BG1857",
+    "BG1858",
+    "BG1859",
+    "BG1861",
+    "BG1862",
+    "BG1863",
+    "BG1864",
+    "BG1865",
+    "BG1855",
+    "BG1866",
+    "BG1867",
+    "BG1868"
+  ],
+  "plan": null,
+  "handoff": null,
+  "session_token_baseline": {
+    "tokens": 16477788,
+    "source": "sha256:c87937a95037",
+    "at": "2026-12-09T07:02:02Z",
+    "harness": "claude",
+    "cache_read": 657703696,
+    "priced": 104929360,
+    "components": {
+      "input": 11014,
+      "output": 3621768,
+      "cache_write_5m": 6201167,
+      "cache_write_1h": 6643839,
+      "cache_read": 657703696
+    },
+    "subagents": true,
+    "meter": "once-per-message, main thread and subagent transcripts, priced components",
+    "by_model": {
+      "claude-opus-5-5": {
+        "input": 6754,
+        "output": 2456478,
+        "cache_write_5m": 5810998,
+        "cache_write_1h": 2047738,
+        "cache_read": 490392920
+      },
+      "claude-sonnet-5-5": {
+        "input": 4260,
+        "output": 1165290,
+        "cache_write_5m": 390169,
+        "cache_write_1h": 4596101,
+        "cache_read": 167310776
+      }
+    }
+  },
+  "session_token_stamps": [
+    {
+      "tokens": 16477788,
+      "source": "sha256:c87937a95037",
+      "at": "2026-12-09T07:02:02Z",
+      "kind": "open",
+      "model": "mixed",
+      "harness": "claude",
+      "cache_read": 657703696,
+      "priced": 104929360,
+      "components": {
+        "input": 11014,
+        "output": 3621768,
+        "cache_write_5m": 6201167,
+        "cache_write_1h": 6643839,
+        "cache_read": 657703696
+      },
+      "subagents": true,
+      "meter": "once-per-message, main thread and subagent transcripts, priced components",
+      "by_model": {
+        "claude-opus-5-5": {
+          "input": 6754,
+          "output": 2456478,
+          "cache_write_5m": 5810998,
+          "cache_write_1h": 2047738,
+          "cache_read": 490392920
+        },
+        "claude-sonnet-5-5": {
+          "input": 4260,
+          "output": 1165290,
+          "cache_write_5m": 390169,
+          "cache_write_1h": 4596101,
+          "cache_read": 167310776
+        }
+      }
+    },
+    {
+      "tokens": 16477788,
+      "source": "sha256:c87937a95037",
+      "at": "2026-12-09T07:05:54Z",
+      "kind": "unit-start",
+      "model": "mixed",
+      "harness": "claude",
+      "cache_read": 657703696,
+      "priced": 104929360,
+      "components": {
+        "input": 11014,
+        "output": 3621768,
+        "cache_write_5m": 6201167,
+        "cache_write_1h": 6643839,
+        "cache_read": 657703696
+      },
+      "subagents": true,
+      "meter": "once-per-message, main thread and subagent transcripts, priced components",
+      "by_model": {
+        "claude-opus-5-5": {
+          "input": 6754,
+          "output": 2456478,
+          "cache_write_5m": 5810998,
+          "cache_write_1h": 2047738,
+          "cache_read": 490392920
+        },
+        "claude-sonnet-5-5": {
+          "input": 4260,
+          "output": 1165290,
+          "cache_write_5m": 390169,
+          "cache_write_1h": 4596101,
+          "cache_read": 167310776
+        }
+      }
+    },
+    {
+      "tokens": 16477788,
+      "source": "sha256:c87937a95037",
+      "at": "2026-12-09T08:23:10Z",
+      "kind": "unit-end",
+      "model": "mixed",
+      "harness": "claude",
+      "cache_read": 657703696,
+      "priced": 104929360,
+      "components": {
+        "input": 11014,
+        "output": 3621768,
+        "cache_write_5m": 6201167,
+        "cache_write_1h": 6643839,
+        "cache_read": 657703696
+      },
+      "subagents": true,
+      "meter": "once-per-message, main thread and subagent transcripts, priced components",
+      "by_model": {
+        "claude-opus-5-5": {
+          "input": 6754,
+          "output": 2456478,
+          "cache_write_5m": 5810998,
+          "cache_write_1h": 2047738,
+          "cache_read": 490392920
+        },
+        "claude-sonnet-5-5": {
+          "input": 4260,
+          "output": 1165290,
+          "cache_write_5m": 390169,
+          "cache_write_1h": 4596101,
+          "cache_read": 167310776
+        }
+      }
+    },
+    {
+      "tokens": 16477788,
+      "source": "sha256:c87937a95037",
+      "at": "2026-12-09T11:59:07Z",
+      "kind": "report",
+      "model": "mixed",
+      "harness": "claude",
+      "cache_read": 657703696,
+      "priced": 104929360,
+      "components": {
+        "input": 11014,
+        "output": 3621768,
+        "cache_write_5m": 6201167,
+        "cache_write_1h": 6643839,
+        "cache_read": 657703696
+      },
+      "subagents": true,
+      "meter": "once-per-message, main thread and subagent transcripts, priced components",
+      "by_model": {
+        "claude-opus-5-5": {
+          "input": 6754,
+          "output": 2456478,
+          "cache_write_5m": 5810998,
+          "cache_write_1h": 2047738,
+          "cache_read": 490392920
+        },
+        "claude-sonnet-5-5": {
+          "input": 4260,
+          "output": 1165290,
+          "cache_write_5m": 390169,
+          "cache_write_1h": 4596101,
+          "cache_read": 167310776
+        }
+      },
+      "cost_roles": {
+        "source": "1fa96419-a991-4f94-a27d-e03a2c6510c9",
+        "subagent_files": 78,
+        "roles": [
+          {
+            "role": "orchestrator",
+            "agents": 1,
+            "calls": 0,
+            "priced": 0,
+            "share": null,
+            "split": null,
+            "first_context": null,
+            "avg_context": null,
+            "cache_writes": {
+              "growth": 0,
+              "rewrite_5m": 0,
+              "rewrite_1h": 0
+            },
+            "models": []
+          },
+          {
+            "role": "builder",
+            "agents": 0,
+            "calls": 0,
+            "priced": 0,
+            "share": null,
+            "split": null,
+            "first_context": null,
+            "avg_context": null,
+            "cache_writes": {
+              "growth": 0,
+              "rewrite_5m": 0,
+              "rewrite_1h": 0
+            },
+            "models": []
+          },
+          {
+            "role": "reviewer",
+            "agents": 0,
+            "calls": 0,
+            "priced": 0,
+            "share": null,
+            "split": null,
+            "first_context": null,
+            "avg_context": null,
+            "cache_writes": {
+              "growth": 0,
+              "rewrite_5m": 0,
+              "rewrite_1h": 0
+            },
+            "models": []
+          },
+          {
+            "role": "repair",
+            "agents": 0,
+            "calls": 0,
+            "priced": 0,
+            "share": null,
+            "split": null,
+            "first_context": null,
+            "avg_context": null,
+            "cache_writes": {
+              "growth": 0,
+              "rewrite_5m": 0,
+              "rewrite_1h": 0
+            },
+            "models": []
+          },
+          {
+            "role": "other",
+            "agents": 0,
+            "calls": 0,
+            "priced": 0,
+            "share": null,
+            "split": null,
+            "first_context": null,
+            "avg_context": null,
+            "cache_writes": {
+              "growth": 0,
+              "rewrite_5m": 0,
+              "rewrite_1h": 0
+            },
+            "models": []
+          }
+        ],
+        "total": {
+          "agents": 1,
+          "calls": 0,
+          "priced": 0
+        },
+        "models": [],
+        "model_total": {
+          "usd": null,
+          "unpriced_tokens": 0,
+          "unpriced": [],
+          "excludes": null
+        }
+      }
+    }
+  ],
+  "delegated_tokens": [],
+  "reopened": [],
+  "batch_changes": [
+    {
+      "action": "drop",
+      "id": "BG1849",
+      "reason": "carried at the review cap: BG1855",
+      "at": "2026-12-09T08:36:58Z",
+      "review_base": "1bdeee671fe2"
+    },
+    {
+      "action": "add",
+      "id": "BG1849",
+      "at": "2026-12-09T08:50:34Z",
+      "reason": "discharged carried at the review cap: BG1855"
+    },
+    {
+      "action": "add",
+      "id": "BG1856",
+      "at": "2026-12-09T08:53:48Z",
+      "reason": "found by this run's review; fixed here so the release bar of fewer than 50 open bugs holds at the tag"
+    },
+    {
+      "action": "add",
+      "id": "BG1857",
+      "at": "2026-12-09T08:53:49Z",
+      "reason": "found by this run's review; fixed here so the release bar of fewer than 50 open bugs holds at the tag"
+    },
+    {
+      "action": "add",
+      "id": "BG1858",
+      "at": "2026-12-09T08:53:50Z",
+      "reason": "found by this run's review; fixed here so the release bar of fewer than 50 open bugs holds at the tag"
+    },
+    {
+      "action": "add",
+      "id": "BG1859",
+      "at": "2026-12-09T08:53:51Z",
+      "reason": "found by this run's review; fixed here so the release bar of fewer than 50 open bugs holds at the tag"
+    },
+    {
+      "action": "add",
+      "id": "BG1861",
+      "at": "2026-12-09T08:53:51Z",
+      "reason": "found by this run's review; fixed here so the release bar of fewer than 50 open bugs holds at the tag"
+    },
+    {
+      "action": "add",
+      "id": "BG1862",
+      "at": "2026-12-09T09:24:12Z",
+      "reason": "BG1146's test class after the __main__ guard fails the push gate's hygiene test; fixed here so main can push"
+    },
+    {
+      "action": "add",
+      "id": "BG1863",
+      "at": "2026-12-09T09:35:56Z",
+      "reason": "found by this run's review; fixed here so the release bar of fewer than 50 open bugs holds at the tag"
+    },
+    {
+      "action": "add",
+      "id": "BG1864",
+      "at": "2026-12-09T09:35:56Z",
+      "reason": "found by this run's review; fixed here so the release bar of fewer than 50 open bugs holds at the tag"
+    },
+    {
+      "action": "add",
+      "id": "BG1865",
+      "at": "2026-12-09T09:35:57Z",
+      "reason": "found by this run's review; fixed here so the release bar of fewer than 50 open bugs holds at the tag"
+    },
+    {
+      "action": "add",
+      "id": "BG1855",
+      "at": "2026-12-09T10:28:34Z",
+      "reason": "BG1849 converged at round 3; the one remaining gap (the seven-character boundary) is a one-line test pin, closed here"
+    },
+    {
+      "action": "add",
+      "id": "BG1866",
+      "at": "2026-12-09T10:33:45Z",
+      "reason": "RV0030 CODE leg found a Medium fail-open gate; the release bar bars an open Medium, so it is fixed here before the tag"
+    },
+    {
+      "action": "add",
+      "id": "BG1867",
+      "at": "2026-12-09T10:55:55Z",
+      "reason": "BG1866's review found a fourth route to the same Medium fail-open; the release bar bars an open Medium, so it is fixed here before the tag"
+    },
+    {
+      "action": "add",
+      "id": "BG1868",
+      "at": "2026-12-09T11:07:05Z",
+      "reason": "BG1867's review found a third gap in the same carve-out; a three-line fix, closed here before the tag"
+    }
+  ],
+  "rulings": [],
+  "base_ref": "9bed9e6b514888d3c9f64a59be85c609394f0437",
+  "git_identity": {
+    "route": [
+      "sha256:9cadf11b9042",
+      "sha256:6293ee952582"
+    ],
+    "name": "Darren Benson",
+    "email": "darren.benson@deskpoint.com",
+    "file": "sha256:9cadf11b9042"
+  },
+  "preplan_reconcile": {
+    "drift": 0,
+    "kinds": [],
+    "at": "2026-12-09T07:00:58Z"
+  },
+  "appetite": {
+    "units": 64,
+    "minutes": 5760.0,
+    "standing_units": 64,
+    "standing_minutes": 5760.0,
+    "over_appetite": false,
+    "spend": 0,
+    "standing_spend": 0,
+    "over_spend": false
+  },
+  "plan_digest": "sha256:2acfd0710b59c38f65d8d12f65ae74e55106b99ef997a5ed687e7286f9b427ba",
+  "sprint_goal": "v6.6.1 is tagged and released with fewer than 50 open bugs, and every release gate green",
+  "sprint_goal_review": {
+    "reviewed": true,
+    "status": "read",
+    "skipped": null,
+    "seats": [
+      {
+        "seat": "engineering",
+        "achievable": "partial - yes on the arithmetic and the cut mechanics, but with a thin margin and two uncertain units. The bar is confirmed by `known_issues.py bar`: 59 open, all Low, so 11 fixes leave 48 (under 50) and the story's AC2 'no open finding above Low' already holds. Headroom is only one net new open finding (49 is the last passing count). The run's own review legs and the cut can file new Lows, and the bar counts any open finding, so a fix that fails review twice and is carried (as BG1834/BG1835 were) does not reduce the count. US1437 is still Draft, its test file tools/tests/test_lean_release_cut_v661.py does not exist yet, and EP0407 says 'ten Lows' while the batch holds 11. Nothing here is a blocker, but the margin should be watched at the close, not assumed.",
+        "done_means": "Serves PRD O3/O1 and Rowan Achterberg's end goal 3 (a release a consuming team can upgrade to: boundary green, every known issue named, changelog complete). Done is: the 11 Low bugs are Fixed on disk and pass their Verify lines; US1437 is Done with its three ACs run green (check_versions --strict, known_issues check and bar, and the three ReleaseCutTests); docs/known-issues.md is regenerated for 6.6.1 and lists 48 or 49 open findings; `reconcile --verify` has no 'no' or 'stale'; the five-leg review (PRD, TRD, TSD, Persona, CODE) is run and triaged with findings fixed; the v6.6.1 tag is pushed, the pre-push hook and CI pass, and the release workflow publishes the image. A tag without the release workflow completing does not meet 'tagged and released'.",
+        "one_increment": "yes - one patch release: ten or eleven Low fixes to the sign readiness, CI and consumer paths of RUN-01M96Y8T and RUN-01M9BZ3M, plus the cut that names them. All fixes sit in scripts, tools and their tests, with no overlap that matters (no shared-file clusters reported), and the cut depends on them being Fixed first, so the order is fixes then US1437. The one oddity is that the fixes exist to move the count, so they read as a bar-clearing sweep as much as a theme.",
+        "note": "Risks to watch: (1) BG1834 and BG1835 are non-convergence carries rejected twice, so if they are in the batch they are the likeliest to be carried again and not drop out of the count; their findings are narrow (BG1835: name the harness from stamps via harness_of), so a repair is feasible but not cheap. Prefer cleanly specified Lows such as BG1849, BG1851, BG1852, BG1854 to make up the 11. (2) The count must be re-run after the last fix and again after the review, because a review finding filed after the cut-time known-issues page was generated would make `known_issues.py check` red at the tag. Generate the page last. (3) The CODE review leg is mandatory per AGENTS.md; budget a fix round for what it finds. (4) The lessons LC-048 (count a derived release page against signed reports) and LC-049 (check the hand-in shape before prewarm) apply at the release-pages and land steps. (5) The goal names no PRD outcome; read it as serving Rowan's end goal 3 and O3. (6) The work tree is clean at 9bed9e6b5 on the RFC branch, so confirm the run branches from main with the groomed units present.",
+        "clauses": {
+          "v6.6.1 is tagged and released with fewer than 50 open bugs": "partial - arithmetically yes (59 minus 11 is 48, bar is under 50, all open are Low), but the margin is one net new bug, the batch may include units that can be carried again unfixed, and 'released' needs the tag pushed and the release workflow completed, not just the tag. Achievable if the count is re-checked after the review and the known-issues page is generated last.",
+          "every release gate green": "partial - the gates are known and runnable (reconcile --verify, the five-leg review with CODE, check_versions --strict, known_issues check and bar, pre-push hook, CI in six shards), but the cut's test file and the notes do not exist yet and the review legs usually file findings that need a fix round. Green is reachable only after triage and fixes, so it cannot be promised before delivery."
+        }
+      },
+      {
+        "seat": "product",
+        "achievable": "partial - the batch takes the open count from 59 to 48 (known_issues.py bar currently reports 59, NOT met), which clears the bar of fewer than 50 with a margin of only 1 under the bar, so any 2 new findings filed by this run's own reviews would put it back at 50 or more. The tag and release are reachable, but only if the review legs file no more than 1 net new open bug, or those are fixed in-run.",
+        "done_means": "v6.6.1 is tagged and released and the notes, known-issues page and pins name 6.6.1 (US1437 AC1-AC3 green); known_issues.py bar exits 0 at the tag commit with the count measured after the review findings are filed, not before; reconcile --verify has no 'no' or 'stale' and the five-leg review (PRD, TRD, TSD, Persona, CODE) is signed. This serves Rowan Achterberg End goal 3 (a release a consuming team can upgrade to, release boundary green, every known issue named) and Abena Osei End goal 1 (the release passes the change board on run evidence); it also serves O1 and O4.",
+        "one_increment": "partial - the cut and the 10 script fixes read as one increment only as a patch release 'fixes that keep the lifecycle tooling honest', but 11 unrelated Low bugs have no common theme (evidence pack crash, mutation under git colour, sign name refusal, reconcile Epic cell, markdownlint output, two docs gaps, persona remedy text, dry-run id). Honest framing: a bug-hygiene patch release on top of the sign-readiness and CI changes already in v6.6.1, not a feature increment. No: not one theme beyond 'the release is cut and under the bar'.",
+        "note": "Checked 11 batch bugs against the corpus: all are Low and open (BG1572, BG1018, BG1146, BG1200, BG1836, BG1841, BG1846, BG1849, BG1670, BG0964, BG1669). User-facing selection: BG1572 (evidence pack traceback on a malformed report, Abena), BG1849 (sprint sign refuses a valid name such as Runa2, Abena), BG1846 and BG1841 (reconcile and deps derivation wrong on v3 ids), BG1200 and BG1836 (wrong output) and BG1670 (remedy sends the user to a command that then refuses) are real defects a user can hit. BG0964, BG1669 and BG1018/BG1146 (lint or doc wording) are cheap and closer to count-moving than user need; they are acceptable as Low but should not be defended as user value. Risk to flag: the margin is 1 under the bar; a Product reading would rather fix or rule 2 to 3 more (or record a decision on the bar) than tag with 48 and no headroom. Persona review for the Product seat card is still owed (no row in persona-reviews.md), so that leg must be run before the gate. US1437 is Draft and its AC2 also requires no open finding above Low, which holds today since all 59 are Low.",
+        "clauses": {
+          "v6.6.1 is tagged and released with fewer than 50 open bugs": "partial - 59 open now, 11 fixes leave 48, which is under 50 only by 1; achievable if no more than 1 new open finding survives the run's reviews, and the bar must be re-run at the tag commit. Not safe against review findings filed after the batch.",
+          "every release gate green": "partial - achievable but not yet shown: reconcile --verify and the five-leg review (including the CODE leg and the Product persona review still owed) must all pass and findings be triaged and fixed before the tag; nothing in the batch's 11 Low fixes blocks that, but review of 11 script changes may file new findings that compete with the count clause."
+        }
+      },
+      {
+        "seat": "qa",
+        "achievable": "partial - the count arithmetic holds (bar reports 59 open, all Low; 59 - 11 = 48, under 50) and each bug is small and single-file. But the margin is two, and the sprint's own close, review legs and RV filing add bugs: two new Low findings (as BG1834/BG1835 were at the last review cap) put the corpus back at 50 and the bar fails. The tag is also the operator's step, so 'tagged and released' sits outside what the batch can deliver alone.",
+        "done_means": "Serves O1/O12 and Rowan Achterberg End goal 3 (a release a consuming team can upgrade to: boundary green, every known issue named, changelog complete). Done = all 11 bugs Fixed on an independent APPROVE with their named tests red-first then green; US1437 Done; `tools/known_issues.py bar` exits 0 on the committed tag revision (--at), counting bugs filed during the sprint, not the 48 predicted now; `known_issues.py check` and `reconcile --verify` clean; check_versions --strict exit 0; the full five-leg review (PRD, TRD, TSD, Persona, CODE) run and its findings fixed; the pre-push gate green on the pushed commit; and the operator pushes and tags v6.6.1.",
+        "one_increment": "yes - eleven Low consumer-script and doc defects, all in .claude/skills/sdlc-studio, plus the cut that discloses them. The shared theme is bar recovery plus the sign/persona/reconcile edges of RUN-01M96Y8T and RUN-01M9BZ3M. No shared-file cluster. Mild strain only: BG0964 and BG1669 are doc-only greps, the rest are script fixes.",
+        "note": "Verify lines, checked by running them. Genuine red-first: BG1572, BG1018, BG1836, BG1841, BG1846, BG1670 and US1437 AC1 and AC3 name tests that do not exist yet (pytest finds no match, so they fail now and can fail later); BG0964 AC (grep --into on help/refine.md) fails now with 0 matches. Cannot fail or are weak: BG1146 AC1 and AC2 and BG1200 AC1 point at a whole existing test file that is already green (11 and 163 passed today), so they would pass on the unfixed code unless a new named test is added; BG1146 AC2 repeats AC1's command and cannot tell the positive control apart. BG1849 Verify names a bare class (SignNameNotArtefactIdTests), which is absent today but would pass if the class held a vacuous test. BG1669 AC2 (grep -n owed | grep persona_review) passes on any line mentioning both, and AC3 grep -A12 for 'exit' is a loose phrase match (LC-051). Ask the builder to pin those to named tests and the exact row. US1437 AC2 depends on the other units being Fixed first, so order the cut last; it also holds Draft status with EP0407 and a bug file modified in the working tree, so land or stash those before the cut. Keep headroom: fix a spare Low bug or two if the close files new findings.",
+        "clauses": {
+          "v6.6.1 is tagged and released with fewer than 50 open bugs": "partial - 48 predicted after the batch, but only a two-bug margin, and the bar is judged at the pushed tag revision so any finding filed by the sprint's own review counts. The tag and push are the operator's, not the batch's.",
+          "every release gate green": "partial - achievable but unproven: reconcile --verify, the five-leg review with CODE leg, check_versions --strict, known_issues check/bar and the pre-push gate all remain to run after the cut. Three Verify groups (BG1146, BG1200, BG1849) and BG1669 are too weak to count as an executable AC gate until tightened, so a green reconcile --verify would overstate them."
+        }
+      }
+    ],
+    "goal": "v6.6.1 is tagged and released with fewer than 50 open bugs, and every release gate green",
+    "shipped_seats": false,
+    "available_seats": [
+      "engineering",
+      "product",
+      "qa"
+    ],
+    "rounds": 30,
+    "objected": false,
+    "objections": [],
+    "reviewed_at": "2026-12-09T06:59:29Z",
+    "change_type": null,
+    "amended_from": null,
+    "requesting_seat": null,
+    "requested_by": null,
+    "needs_reconsult": [],
+    "themed": [],
+    "discharged": [],
+    "reason": null
+  },
+  "reachable_end_state": {
+    "state": "Fixed (bug), Done (story)",
+    "types": [
+      "bug",
+      "story"
+    ],
+    "basis": "the `done` rung's own terminal for each type present is: Fixed (bug), Done (story)"
+  },
+  "plan_snapshot": {
+    "units": {
+      "BG1572": {
+        "planned_points": 1,
+        "forecast_tokens": 205376,
+        "forecast_minutes": 33.9,
+        "forecast_priced": 1939027,
+        "forecast_usd": 7.7561,
+        "forecast_span_minutes": 36.0,
+        "added": false
+      },
+      "BG1018": {
+        "planned_points": 1,
+        "forecast_tokens": 205376,
+        "forecast_minutes": 33.9,
+        "forecast_priced": 1939027,
+        "forecast_usd": 7.7561,
+        "forecast_span_minutes": 36.0,
+        "added": false
+      },
+      "BG1146": {
+        "planned_points": 1,
+        "forecast_tokens": 205376,
+        "forecast_minutes": 33.9,
+        "forecast_priced": 1939027,
+        "forecast_usd": 7.7561,
+        "forecast_span_minutes": 36.0,
+        "added": false
+      },
+      "BG1200": {
+        "planned_points": 1,
+        "forecast_tokens": 205376,
+        "forecast_minutes": 33.9,
+        "forecast_priced": 1939027,
+        "forecast_usd": 7.7561,
+        "forecast_span_minutes": 36.0,
+        "added": false
+      },
+      "BG1836": {
+        "planned_points": 1,
+        "forecast_tokens": 205376,
+        "forecast_minutes": 33.9,
+        "forecast_priced": 1939027,
+        "forecast_usd": 7.7561,
+        "forecast_span_minutes": 36.0,
+        "added": false
+      },
+      "BG1841": {
+        "planned_points": 1,
+        "forecast_tokens": 205376,
+        "forecast_minutes": 33.9,
+        "forecast_priced": 1939027,
+        "forecast_usd": 7.7561,
+        "forecast_span_minutes": 36.0,
+        "added": false
+      },
+      "BG1846": {
+        "planned_points": 1,
+        "forecast_tokens": 205376,
+        "forecast_minutes": 33.9,
+        "forecast_priced": 1939027,
+        "forecast_usd": 7.7561,
+        "forecast_span_minutes": 36.0,
+        "added": false
+      },
+      "BG1849": {
+        "planned_points": 1,
+        "forecast_tokens": 205376,
+        "forecast_minutes": 33.9,
+        "forecast_priced": 1939027,
+        "forecast_usd": 7.7561,
+        "forecast_span_minutes": 36.0,
+        "added": false
+      },
+      "BG1670": {
+        "planned_points": 1,
+        "forecast_tokens": 205376,
+        "forecast_minutes": 33.9,
+        "forecast_priced": 1939027,
+        "forecast_usd": 7.7561,
+        "forecast_span_minutes": 36.0,
+        "added": false
+      },
+      "BG0964": {
+        "planned_points": 1,
+        "forecast_tokens": 205376,
+        "forecast_minutes": 33.9,
+        "forecast_priced": 1939027,
+        "forecast_usd": 7.7561,
+        "forecast_span_minutes": 36.0,
+        "added": false
+      },
+      "BG1669": {
+        "planned_points": 1,
+        "forecast_tokens": 205376,
+        "forecast_minutes": 33.9,
+        "forecast_priced": 1939027,
+        "forecast_usd": 7.7561,
+        "forecast_span_minutes": 36.0,
+        "added": false
+      },
+      "BG1064": {
+        "planned_points": 1,
+        "forecast_tokens": 205376,
+        "forecast_minutes": 33.9,
+        "forecast_priced": 1939027,
+        "forecast_usd": 7.7561,
+        "forecast_span_minutes": 36.0,
+        "added": false
+      },
+      "BG1740": {
+        "planned_points": 1,
+        "forecast_tokens": 205376,
+        "forecast_minutes": 33.9,
+        "forecast_priced": 1939027,
+        "forecast_usd": 7.7561,
+        "forecast_span_minutes": 36.0,
+        "added": false
+      },
+      "US1437": {
+        "planned_points": 3,
+        "forecast_tokens": 616128,
+        "forecast_minutes": 101.6,
+        "forecast_priced": 5817081,
+        "forecast_usd": 23.2683,
+        "forecast_span_minutes": 108.0,
+        "added": false
+      },
+      "BG1856": {
+        "planned_points": 1,
+        "forecast_tokens": 205376,
+        "forecast_minutes": 33.9,
+        "forecast_priced": 1939027,
+        "forecast_usd": 7.7561,
+        "forecast_span_minutes": 36.0,
+        "added": true
+      },
+      "BG1857": {
+        "planned_points": 2,
+        "forecast_tokens": 410752,
+        "forecast_minutes": 67.7,
+        "forecast_priced": 3878054,
+        "forecast_usd": 15.5122,
+        "forecast_span_minutes": 72.0,
+        "added": true
+      },
+      "BG1858": {
+        "planned_points": 1,
+        "forecast_tokens": 205376,
+        "forecast_minutes": 33.9,
+        "forecast_priced": 1939027,
+        "forecast_usd": 7.7561,
+        "forecast_span_minutes": 36.0,
+        "added": true
+      },
+      "BG1859": {
+        "planned_points": 2,
+        "forecast_tokens": 410752,
+        "forecast_minutes": 67.7,
+        "forecast_priced": 3878054,
+        "forecast_usd": 15.5122,
+        "forecast_span_minutes": 72.0,
+        "added": true
+      },
+      "BG1861": {
+        "planned_points": 2,
+        "forecast_tokens": 410752,
+        "forecast_minutes": 67.7,
+        "forecast_priced": 3878054,
+        "forecast_usd": 15.5122,
+        "forecast_span_minutes": 72.0,
+        "added": true
+      },
+      "BG1862": {
+        "planned_points": 1,
+        "forecast_tokens": 205376,
+        "forecast_minutes": 33.9,
+        "forecast_priced": 1939027,
+        "forecast_usd": 7.7561,
+        "forecast_span_minutes": 36.0,
+        "added": true
+      },
+      "BG1863": {
+        "planned_points": 1,
+        "forecast_tokens": 205376,
+        "forecast_minutes": 33.9,
+        "forecast_priced": 1939027,
+        "forecast_usd": 7.7561,
+        "forecast_span_minutes": 36.0,
+        "added": true
+      },
+      "BG1864": {
+        "planned_points": 1,
+        "forecast_tokens": 205376,
+        "forecast_minutes": 33.9,
+        "forecast_priced": 1939027,
+        "forecast_usd": 7.7561,
+        "forecast_span_minutes": 36.0,
+        "added": true
+      },
+      "BG1865": {
+        "planned_points": 1,
+        "forecast_tokens": 205376,
+        "forecast_minutes": 33.9,
+        "forecast_priced": 1939027,
+        "forecast_usd": 7.7561,
+        "forecast_span_minutes": 36.0,
+        "added": true
+      },
+      "BG1855": {
+        "planned_points": 1,
+        "forecast_tokens": 205376,
+        "forecast_minutes": 33.9,
+        "forecast_priced": 1939027,
+        "forecast_usd": 7.7561,
+        "forecast_span_minutes": 36.0,
+        "added": true
+      },
+      "BG1866": {
+        "planned_points": 1,
+        "forecast_tokens": 205376,
+        "forecast_minutes": 33.9,
+        "forecast_priced": 1939027,
+        "forecast_usd": 7.7561,
+        "forecast_span_minutes": 36.0,
+        "added": true
+      },
+      "BG1867": {
+        "planned_points": 1,
+        "forecast_tokens": 205376,
+        "forecast_minutes": 33.9,
+        "forecast_priced": 1939027,
+        "forecast_usd": 7.7561,
+        "forecast_span_minutes": 36.0,
+        "added": true
+      },
+      "BG1868": {
+        "planned_points": 1,
+        "forecast_tokens": 205376,
+        "forecast_minutes": 33.9,
+        "forecast_priced": 1939027,
+        "forecast_usd": 7.7561,
+        "forecast_span_minutes": 36.0,
+        "added": true
+      }
+    },
+    "rates": {
+      "tokens_per_point": {
+        "value": 205376,
+        "source": "velocity-record"
+      },
+      "minutes_per_point": {
+        "value": 33.85,
+        "source": "measured on the newest rows, which name no single model: 3 row(s) newer than RETRO0162 outrank the rows up to it: median of RETRO0163, RETRO0164, RETRO0167"
+      },
+      "priced_per_point": {
+        "value": 1939027,
+        "retros": [
+          "RETRO0160",
+          "RETRO0161",
+          "RETRO0162",
+          "RETRO0165",
+          "RETRO0166"
+        ],
+        "source": "measured: median priced per point of RETRO0160, RETRO0161, RETRO0162, RETRO0165, RETRO0166"
+      },
+      "usd_per_million": {
+        "value": 4.0,
+        "model": "claude-opus-5-5",
+        "effective": "2026-11-30",
+        "price_effective": "2026-11-06",
+        "source": "claude-opus-5-5's input price per million, price table effective 2026-11-30 (entry dated 2026-11-06)"
+      },
+      "points_per_elapsed_hour": {
+        "value": 1.667,
+        "reports": [
+          "RPT0049",
+          "RPT0050",
+          "RPT0051",
+          "RPT0052",
+          "RPT0053"
+        ],
+        "source": "measured: median points per elapsed hour of RPT0049, RPT0050, RPT0051, RPT0052, RPT0053"
+      }
+    }
+  },
+  "token_forecast": 3286016,
+  "goal_content_review": [
+    {
+      "phase": "plan",
+      "goal": "v6.6.1 is tagged and released with fewer than 50 open bugs, and every release gate green",
+      "answer": "yes",
+      "missing": "",
+      "shortfall": {},
+      "recorded_at": "2026-12-09T07:02:02Z"
+    }
+  ],
+  "lanes_in_flight": [],
+  "lane_seats": {
+    "BG1572": "engineering"
+  },
+  "unit_actuals": {
+    "BG1572": {
+      "minutes": 77.27,
+      "tokens": 0,
+      "started_at": "2026-12-09T07:05:54Z",
+      "start_tokens": 0,
+      "open": false,
+      "start_source": "sha256:c87937a95037",
+      "start_meter": "once-per-message, main thread and subagent transcripts, priced components"
+    }
+  },
+  "review_base": {
+    "BG1740": 0,
+    "BG1836": 0,
+    "BG1841": 0,
+    "BG1146": 0,
+    "BG1849": 0,
+    "BG1200": 0,
+    "BG1669": 0,
+    "BG1670": 0,
+    "BG1064": 0,
+    "BG1846": 0,
+    "BG1572": 0,
+    "BG0964": 0,
+    "BG1018": 0,
+    "BG1858": 0,
+    "BG1856": 0,
+    "BG1859": 0,
+    "BG1857": 0,
+    "BG1861": 0,
+    "BG1862": 0,
+    "BG1864": 0,
+    "BG1863": 0,
+    "BG1865": 0,
+    "US1437": 0,
+    "BG1855": 0,
+    "BG1866": 0,
+    "BG1867": 0,
+    "BG1868": 0
+  },
+  "sprint_goal_verdict": {
+    "verdict": "partial",
+    "note": "Every precondition the goal names is met at the close: 26 bugs Fixed on independent APPROVE (the three gate units on two seats each), the v6.6.1 cut Done on a round-two APPROVE, 48 open bugs all Low so the release bar holds, and the five-leg RV0030 review recorded. The tag and release are by construction after the signed close, so they are not judged here; the release gates run and the tag is cut in the same session once the signature lands."
+  },
+  "scaffolded_retro": "RETRO0168",
+  "close_attempts": [
+    {
+      "at": "2026-12-09T11:52:49Z",
+      "outstanding": 0,
+      "stages": []
+    }
+  ],
+  "close_known_issues": [
+    {
+      "source": "unpriced",
+      "detail": "BG1572: its cost is NOT MEASURED - no agent returned for it was priced from its own transcript; price one with `sprint.py lane return --units BG1572 --agent A`"
+    },
+    {
+      "source": "unpriced",
+      "detail": "BG1018: its cost is NOT MEASURED - no agent returned for it was priced from its own transcript; price one with `sprint.py lane return --units BG1018 --agent A`"
+    },
+    {
+      "source": "unpriced",
+      "detail": "BG1146: its cost is NOT MEASURED - no agent returned for it was priced from its own transcript; price one with `sprint.py lane return --units BG1146 --agent A`"
+    },
+    {
+      "source": "unpriced",
+      "detail": "BG1200: its cost is NOT MEASURED - no agent returned for it was priced from its own transcript; price one with `sprint.py lane return --units BG1200 --agent A`"
+    },
+    {
+      "source": "unpriced",
+      "detail": "BG1836: its cost is NOT MEASURED - no agent returned for it was priced from its own transcript; price one with `sprint.py lane return --units BG1836 --agent A`"
+    },
+    {
+      "source": "unpriced",
+      "detail": "BG1841: its cost is NOT MEASURED - no agent returned for it was priced from its own transcript; price one with `sprint.py lane return --units BG1841 --agent A`"
+    },
+    {
+      "source": "unpriced",
+      "detail": "BG1846: its cost is NOT MEASURED - no agent returned for it was priced from its own transcript; price one with `sprint.py lane return --units BG1846 --agent A`"
+    },
+    {
+      "source": "unpriced",
+      "detail": "BG1849: its cost is NOT MEASURED - no agent returned for it was priced from its own transcript; price one with `sprint.py lane return --units BG1849 --agent A`"
+    },
+    {
+      "source": "unpriced",
+      "detail": "BG1670: its cost is NOT MEASURED - no agent returned for it was priced from its own transcript; price one with `sprint.py lane return --units BG1670 --agent A`"
+    },
+    {
+      "source": "unpriced",
+      "detail": "BG0964: its cost is NOT MEASURED - no agent returned for it was priced from its own transcript; price one with `sprint.py lane return --units BG0964 --agent A`"
+    },
+    {
+      "source": "unpriced",
+      "detail": "BG1669: its cost is NOT MEASURED - no agent returned for it was priced from its own transcript; price one with `sprint.py lane return --units BG1669 --agent A`"
+    },
+    {
+      "source": "unpriced",
+      "detail": "BG1064: its cost is NOT MEASURED - no agent returned for it was priced from its own transcript; price one with `sprint.py lane return --units BG1064 --agent A`"
+    },
+    {
+      "source": "unpriced",
+      "detail": "BG1740: its cost is NOT MEASURED - no agent returned for it was priced from its own transcript; price one with `sprint.py lane return --units BG1740 --agent A`"
+    },
+    {
+      "source": "unpriced",
+      "detail": "US1437: its cost is NOT MEASURED - no agent returned for it was priced from its own transcript; price one with `sprint.py lane return --units US1437 --agent A`"
+    },
+    {
+      "source": "unpriced",
+      "detail": "BG1856: its cost is NOT MEASURED - no agent returned for it was priced from its own transcript; price one with `sprint.py lane return --units BG1856 --agent A`"
+    },
+    {
+      "source": "unpriced",
+      "detail": "BG1857: its cost is NOT MEASURED - no agent returned for it was priced from its own transcript; price one with `sprint.py lane return --units BG1857 --agent A`"
+    },
+    {
+      "source": "unpriced",
+      "detail": "BG1858: its cost is NOT MEASURED - no agent returned for it was priced from its own transcript; price one with `sprint.py lane return --units BG1858 --agent A`"
+    },
+    {
+      "source": "unpriced",
+      "detail": "BG1859: its cost is NOT MEASURED - no agent returned for it was priced from its own transcript; price one with `sprint.py lane return --units BG1859 --agent A`"
+    },
+    {
+      "source": "unpriced",
+      "detail": "BG1861: its cost is NOT MEASURED - no agent returned for it was priced from its own transcript; price one with `sprint.py lane return --units BG1861 --agent A`"
+    },
+    {
+      "source": "unpriced",
+      "detail": "BG1862: its cost is NOT MEASURED - no agent returned for it was priced from its own transcript; price one with `sprint.py lane return --units BG1862 --agent A`"
+    },
+    {
+      "source": "unpriced",
+      "detail": "BG1863: its cost is NOT MEASURED - no agent returned for it was priced from its own transcript; price one with `sprint.py lane return --units BG1863 --agent A`"
+    },
+    {
+      "source": "unpriced",
+      "detail": "BG1864: its cost is NOT MEASURED - no agent returned for it was priced from its own transcript; price one with `sprint.py lane return --units BG1864 --agent A`"
+    },
+    {
+      "source": "unpriced",
+      "detail": "BG1865: its cost is NOT MEASURED - no agent returned for it was priced from its own transcript; price one with `sprint.py lane return --units BG1865 --agent A`"
+    },
+    {
+      "source": "unpriced",
+      "detail": "BG1855: its cost is NOT MEASURED - no agent returned for it was priced from its own transcript; price one with `sprint.py lane return --units BG1855 --agent A`"
+    },
+    {
+      "source": "unpriced",
+      "detail": "BG1866: its cost is NOT MEASURED - no agent returned for it was priced from its own transcript; price one with `sprint.py lane return --units BG1866 --agent A`"
+    },
+    {
+      "source": "unpriced",
+      "detail": "BG1867: its cost is NOT MEASURED - no agent returned for it was priced from its own transcript; price one with `sprint.py lane return --units BG1867 --agent A`"
+    },
+    {
+      "source": "unpriced",
+      "detail": "BG1868: its cost is NOT MEASURED - no agent returned for it was priced from its own transcript; price one with `sprint.py lane return --units BG1868 --agent A`"
+    }
+  ],
+  "close_goal_judgement": {
+    "panel": "partial over 2 clause(s), 3 seat(s), no seat matched the author; partial: v6.6.1 is tagged and released with fewer than 50 open bugs; partial: every release gate green",
+    "defects": "0 BLOCKING, 48 leavable",
+    "blocking": [],
+    "caller_check": "23 unit(s) of 27 ship a mechanism with no named caller"
+  },
+  "persona_learnings_listed": [],
+  "close_output": [
+    "sdlc-studio/retros/RETRO0168-v6-6-1-is-tagged-and-released-with.md"
+  ],
+  "close_not_measured": [
+    {
+      "id": "cost",
+      "title": "Cost, velocity and estimate accuracy",
+      "detail": "no per-unit telemetry, no measured run total and no supplied sprint total, so what this sprint cost is not attributable - which is not zero"
+    }
+  ],
+  "close_readiness": {
+    "ready": true,
+    "items": [],
+    "ids": [],
+    "count": 0,
+    "line": "READY TO SIGN"
+  },
+  "close_tree": "2f8db0e2a534f26de58ddfeab467badc7e6dd311",
+  "retro": "RETRO0168",
+  "report_gate_clear": [
+    "BG0964",
+    "BG1018",
+    "BG1064",
+    "BG1146",
+    "BG1200",
+    "BG1572",
+    "BG1669",
+    "BG1670",
+    "BG1740",
+    "BG1836",
+    "BG1841",
+    "BG1846",
+    "BG1849",
+    "BG1855",
+    "BG1856",
+    "BG1857",
+    "BG1858",
+    "BG1859",
+    "BG1861",
+    "BG1862",
+    "BG1863",
+    "BG1864",
+    "BG1865",
+    "BG1866",
+    "BG1867",
+    "BG1868",
+    "US1437"
+  ],
+  "verified_sha": "10767cf745819b4ea5a774d755fbca47df66aaac",
+  "ci_runs": {
+    "source": "gh run list",
+    "runs": [
+      {
+        "conclusion": "success",
+        "createdAt": "2026-12-09T09:58:01Z",
+        "databaseId": 48276196427,
+        "event": "push",
+        "headBranch": "main",
+        "headSha": "84e313b1b36a5bf902c2e84e6e29577b393e3bf4",
+        "updatedAt": "2026-12-09T10:07:29Z",
+        "workflowName": "Lint"
+      }
+    ]
+  },
+  "review_rows": {
+    "BG1572": [
+      "8b3197dde3dc3ee9"
+    ],
+    "BG1018": [
+      "0e9b83b155618e4a"
+    ],
+    "BG1146": [
+      "1db3cafa835bcffa"
+    ],
+    "BG1200": [
+      "6f9b456fe65d694f"
+    ],
+    "BG1836": [
+      "cda92b0725147043"
+    ],
+    "BG1841": [
+      "ea83d85c1fe98c3d"
+    ],
+    "BG1846": [
+      "c67d015b3d6353b6"
+    ],
+    "BG1849": [
+      "b89994f9f7d88687",
+      "93a962a59fc0cb67",
+      "e6791dad4dfac640"
+    ],
+    "BG1670": [
+      "e7061b2db8b05003",
+      "4a5df2fa454b9006"
+    ],
+    "BG0964": [
+      "91d6b4a356e39052"
+    ],
+    "BG1669": [
+      "d77064a1d9c33989"
+    ],
+    "BG1064": [
+      "d603df3aa88b629a"
+    ],
+    "BG1740": [
+      "c9f24bc7d39652af"
+    ],
+    "US1437": [
+      "f9dc3215f156f3e6",
+      "6bc9ae2d2d890d61"
+    ],
+    "BG1856": [
+      "a3f171a477a51f6a"
+    ],
+    "BG1857": [
+      "496deb91839af093"
+    ],
+    "BG1858": [
+      "954de269fff09550"
+    ],
+    "BG1859": [
+      "05ae8a5e55b87453"
+    ],
+    "BG1861": [
+      "1d6c50aa884d859f"
+    ],
+    "BG1862": [
+      "0fafe49f6b684137"
+    ],
+    "BG1863": [
+      "1e5a1b67f9665c50"
+    ],
+    "BG1864": [
+      "1c299bde18139c19"
+    ],
+    "BG1865": [
+      "556f4b3dbbf0d67b",
+      "32bfcfaa583f700e"
+    ],
+    "BG1855": [
+      "5464dcfa3786c855"
+    ],
+    "BG1866": [
+      "dda1fe8331b5bae9",
+      "62ac78c678d007ad"
+    ],
+    "BG1867": [
+      "1ee1fa4bad056a62",
+      "7c72ffcc4abaac4c"
+    ],
+    "BG1868": [
+      "5196ee14f79109ba",
+      "4e04731cad488dfb"
+    ]
+  },
+  "report_discharged": [],
+  "solution_review_rows": {
+    "BG1572": [],
+    "BG1018": [],
+    "BG1146": [],
+    "BG1200": [],
+    "BG1836": [],
+    "BG1841": [],
+    "BG1846": [],
+    "BG1849": [],
+    "BG1670": [],
+    "BG0964": [],
+    "BG1669": [],
+    "BG1064": [],
+    "BG1740": [],
+    "US1437": [],
+    "BG1856": [],
+    "BG1857": [],
+    "BG1858": [],
+    "BG1859": [],
+    "BG1861": [],
+    "BG1862": [],
+    "BG1863": [],
+    "BG1864": [],
+    "BG1865": [],
+    "BG1855": [],
+    "BG1866": [],
+    "BG1867": [],
+    "BG1868": []
+  },
+  "lane_yield": {
+    "rows": [
+      {
+        "lane": "gate",
+        "refusals": 2,
+        "catches": 1,
+        "paperwork": 1,
+        "verdict": "5 candidate catch(es) over 3 runs"
+      },
+      {
+        "lane": "links",
+        "refusals": 3,
+        "catches": 0,
+        "paperwork": 3,
+        "verdict": "delete candidate: 7 refusal(s) over 3 runs and no candidate catch"
+      },
+      {
+        "lane": "markdown",
+        "refusals": 0,
+        "catches": 0,
+        "paperwork": 0,
+        "verdict": "delete candidate: 2 refusal(s) over 3 runs and no candidate catch"
+      },
+      {
+        "lane": "message-refs",
+        "refusals": 2,
+        "catches": 0,
+        "paperwork": 2,
+        "verdict": "delete candidate: 2 refusal(s) over 3 runs and no candidate catch"
+      },
+      {
+        "lane": "repo-writes",
+        "refusals": 0,
+        "catches": 0,
+        "paperwork": 0,
+        "verdict": "delete candidate: 5 refusal(s) over 3 runs and no candidate catch"
+      }
+    ],
+    "in_run": 7,
+    "skipped": 0
+  },
+  "report": "RPT0054",
+  "report_fingerprint": "60024ff211e729ba",
+  "report_window_end": "2026-12-09T11:59:07Z",
+  "unanswered": [],
+  "unanswered_rulings_from": "RETRO0168",
+  "signature": {
+    "principal": "Darren Benson",
+    "signed_at": "2026-12-09T12:00:34Z",
+    "report": "RPT0054",
+    "fingerprint": "60024ff211e729ba"
+  },
+  "evidence_schema": "1.3"
+}
