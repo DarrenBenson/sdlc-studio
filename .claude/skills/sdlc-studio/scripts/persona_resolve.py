@@ -405,8 +405,10 @@ def record_consult(path: Path | str, result: dict, today: str) -> bool:
     if _CONSULT_SECTION_RE.search(text):
         text = _CONSULT_SECTION_RE.sub(section + "\n", text, count=1)
     else:
-        text = text.rstrip("\n") + "\n\n" + section + "\n"
-    _md.atomic_write(p, text if text.endswith("\n") else text + "\n")
+        text = text.rstrip("\n") + "\n\n" + section
+    # One newline at end of file: the section's last line already ends in one, and a section
+    # that closes the file must not leave a blank line after it (markdownlint MD012).
+    _md.atomic_write(p, text.rstrip("\n") + "\n")
     return True
 
 
