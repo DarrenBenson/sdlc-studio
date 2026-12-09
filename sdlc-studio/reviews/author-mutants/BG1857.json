@@ -1,0 +1,25 @@
+{
+  "unit": "BG1857",
+  "digest": "804ce032646e809e at dcd6693db492",
+  "report": "sdlc-studio/.local/lane/landed/agent-bg1857/BG1857-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "drop --no-ext-diff",
+      "file": ".claude/skills/sdlc-studio/scripts/mutation.py",
+      "old": "\"--no-color\", \"--no-ext-diff\", ",
+      "new": "\"--no-color\", ",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_mutation.py::ChangedLinesExternalDiffTests::test_diff_external_still_reports_changed_lines",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "drop --no-color too",
+      "file": ".claude/skills/sdlc-studio/scripts/mutation.py",
+      "old": "\"-U0\", \"--no-color\", \"--no-ext-diff\",",
+      "new": "\"-U0\", \"--no-ext-diff\",",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_mutation.py::ChangedLinesColourTests::test_color_ui_always_still_reports_changed_lines",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

@@ -1,0 +1,43 @@
+{
+  "unit": "BG1861",
+  "digest": "a19d0ff7dce58126 at d288c8fdc5a2",
+  "report": "sdlc-studio/.local/lane/landed/agent-bg1861/BG1861-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "drop-fail-branch",
+      "file": ".claude/skills/sdlc-studio/scripts/persona_review.py",
+      "old": "if last is None or last[\"outcome\"].upper() != \"FAIL\":",
+      "new": "if True:",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_persona_review_block.py::RuleAndFailHoldRemedyTests::test_the_remedy_ends_with_the_brief_step_after_the_check",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "brief-before-check",
+      "file": ".claude/skills/sdlc-studio/scripts/persona_review.py",
+      "old": "return f\"{line}, then python3 {script} brief --card {rel} --seat {seat}\"",
+      "new": "return f\"Run next: python3 {script} brief --card {rel} --seat {seat}, then \" + line",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_persona_review_block.py::RuleAndFailHoldRemedyTests::test_the_remedy_ends_with_the_brief_step_after_the_check",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "always-brief",
+      "file": ".claude/skills/sdlc-studio/scripts/persona_review.py",
+      "old": "if last is None or last[\"outcome\"].upper() != \"FAIL\":",
+      "new": "if False:",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_persona_review_block.py::RuleAndFailHoldRemedyTests::test_a_rule_only_hold_gains_no_brief_step",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "no-seat-brief-anyway",
+      "file": ".claude/skills/sdlc-studio/scripts/persona_review.py",
+      "old": "return f\"{line}; no other seat is clear to review it yet\"",
+      "new": "return f\"{line}, then python3 {script} brief --card {rel} --seat qa\"",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_persona_review_block.py::RuleAndFailHoldRemedyTests::test_no_clear_seat_ends_by_saying_so_not_with_a_refused_command",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

@@ -1,0 +1,34 @@
+{
+  "unit": "BG1858",
+  "digest": "df05e60a1fcc570e at 76ba778608dc",
+  "report": "sdlc-studio/.local/lane/landed/agent-bg1858/BG1858-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "hook mode check expects 100644",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_scripts_executable.py",
+      "old": "bad = sorted(p for p, m in modes.items() if m != \"100755\")\n        self.assertEqual(bad, [], f\"hook",
+      "new": "bad = sorted(p for p, m in modes.items() if m != \"100644\")\n        self.assertEqual(bad, [], f\"hook",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_scripts_executable.py::ScriptsExecutableTests::test_every_hook_script_with_a_shebang_is_executable",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "shebang filter inverted",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_scripts_executable.py",
+      "old": ".startswith(\"#!\")\n    }",
+      "new": ".startswith(\"#!\") is False\n    }",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_scripts_executable.py::ScriptsExecutableTests::test_every_hook_script_with_a_shebang_is_executable",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "listing guard names the wrong file",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_scripts_executable.py",
+      "old": "self.assertIn(\"close_guard.py\", modes",
+      "new": "self.assertIn(\"nothing.py\", modes",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_scripts_executable.py::ScriptsExecutableTests::test_every_hook_script_with_a_shebang_is_executable",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

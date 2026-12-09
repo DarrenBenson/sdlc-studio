@@ -6,9 +6,9 @@
 
 | Status | Count |
 | --- | --- |
-| Open | 54 |
+| Open | 53 |
 | In Progress | 0 |
-| Fixed | 1330 |
+| Fixed | 1331 |
 | Verified | 0 |
 | Closed | 88 |
 | Won't Fix | 332 |
@@ -111,7 +111,7 @@
 | [BG1855](BG1855-bg1849-did-not-converge-in-review-round-2.md) | BG1849 did not converge in review: round 2 REJECT findings | Open | Low | 2026-12-09 | 2026-12-09 |
 | [BG1856](BG1856-help-refine-md-says-the-done-epic-exception.md) | help/refine.md says the Done-epic exception holds for refine add --into, but only apply allows it | Open | Low | 2026-12-09 | 2026-12-09 |
 | [BG1857](BG1857-mutation-changed-lines-reports-no-lines-when-the.md) | mutation `changed_lines` reports no lines when the repository sets diff.external | Open | Low | 2026-12-09 | 2026-12-09 |
-| [BG1858](BG1858-scripts-hooks-close-guard-py-is-tracked-100644.md) | `scripts/hooks/close_guard.py` is tracked 100644 and the executable-bit test skips hooks/ | Open | Low | 2026-12-09 | 2026-12-09 |
+| [BG1858](BG1858-scripts-hooks-close-guard-py-is-tracked-100644.md) | `scripts/hooks/close_guard.py` is tracked 100644 and the executable-bit test skips hooks/ | Fixed | Low | 2026-12-09 | 2026-12-09 |
 | [BG1859](BG1859-file-finding-py-file-dry-run-on-a.md) | `file_finding.py` file --dry-run on a schema v3 project previews a ULID the real filing will not use | Open | Low | 2026-12-09 | 2026-12-09 |
 | [BG1860](BG1860-lessons-close-still-breaks-md032-after-an-ordered.md) | lessons close still breaks MD032 after an ordered list item or an indented continuation line | Open | Low | 2026-12-09 | 2026-12-09 |
 | [BG1861](BG1861-persona-review-remedy-for-a-card-held-by.md) | `persona_review` remedy for a card held by a blocking rule and a FAIL row ends on a check that passes while the FAIL still holds | Open | Low | 2026-12-09 | 2026-12-09 |

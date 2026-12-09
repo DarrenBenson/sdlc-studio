@@ -1,0 +1,6 @@
+UNIT: BG1858
+BRIEF: 516e2bcc4613-67d19b1e
+VERDICT: APPROVE
+ISSUES: [gap] the hook listing globs only `hooks/*.py` (test_scripts_executable.py:37 and :40), so a future shebang hook with another extension (a .sh) would escape the AC1 check, none exists today, so the code meets AC1 as written; [gap] the no-index fallback branch of `_tracked_hook_modes` (test_scripts_executable.py:39-41) is never exercised by the suite, only the git-index branch ran
+BLOCKING: none
+RULINGS: AC1 Verify run in a detached worktree at 76ba77860: close_guard.py is 100755 in the index and the suite passes (2 passed), verify_ac dry-run reports pass=1 fail=0. Mutant applied: `git update-index --chmod=-x` on close_guard.py in my worktree's index turned test_every_hook_script_with_a_shebang_is_executable red (assertion at :64), restoring the bit turned it green, so the test can fail. test_close_guard.py plus the executable suite: 11 passed. The diff is a mode change plus one test helper and one test, nothing beyond the AC.

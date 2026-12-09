@@ -1,0 +1,52 @@
+{
+  "unit": "BG1859",
+  "digest": "160e3c763f41df7b at 294b42c54ea7",
+  "report": "sdlc-studio/.local/lane/landed/agent-bg1859/BG1859-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "preview shows a minted id",
+      "file": ".claude/skills/sdlc-studio/scripts/file_finding.py",
+      "old": "    v3_preview = dry_run and sdlc_md.is_schema_v3(root)\n",
+      "new": "    v3_preview = False\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_file_finding.py::FileDryRunUlidPreviewTests::test_v3_dry_run_shows_a_placeholder_and_says_ids_are_minted_at_write",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "v2 preview gets the note",
+      "file": ".claude/skills/sdlc-studio/scripts/file_finding.py",
+      "old": "    v3_preview = dry_run and sdlc_md.is_schema_v3(root)\n",
+      "new": "    v3_preview = dry_run\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_file_finding.py::FileDryRunUlidPreviewTests::test_v2_dry_run_still_names_the_id_the_real_run_uses",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "note missing from result",
+      "file": ".claude/skills/sdlc-studio/scripts/file_finding.py",
+      "old": "**({\"note\": V3_PREVIEW_NOTE} if v3_preview else {})}",
+      "new": "}",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_file_finding.py::FileDryRunUlidPreviewTests::test_v3_dry_run_json_carries_no_minted_id",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "text output drops the note",
+      "file": ".claude/skills/sdlc-studio/scripts/file_finding.py",
+      "old": "        if result.get(\"note\"):\n            print(result[\"note\"])\n",
+      "new": "",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_file_finding.py::FileDryRunUlidPreviewTests::test_v3_dry_run_shows_a_placeholder_and_says_ids_are_minted_at_write",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "real v3 run carries the note",
+      "file": ".claude/skills/sdlc-studio/scripts/file_finding.py",
+      "old": "    v3_preview = dry_run and sdlc_md.is_schema_v3(root)\n",
+      "new": "    v3_preview = sdlc_md.is_schema_v3(root)\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_file_finding.py::FileDryRunUlidPreviewTests::test_library_result_marks_a_v3_preview_only",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}
