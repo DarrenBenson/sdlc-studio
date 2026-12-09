@@ -1,0 +1,6 @@
+UNIT: BG1669
+BRIEF: e05218d03e6d-28b5a96d
+VERDICT: APPROVE
+ISSUES: [gap] the new paragraph says text output is one `persona review owed:` line per card but omits the trailing `persona reviews owed: N` summary line `cmd_owed` always prints (scripts/persona_review.py:716, reference-scripts-review.md:145)
+BLOCKING: none
+RULINGS: verify_ac.py run --id BG1669 --dry-run: 3/3 pass. Every claim in the added paragraph checked against the code: owed conditions and day comparison (persona_review.py:359-381), FAIL skipped (:369), JSON shape `{"owed", "tag"}` and `{card, why, remedy, line}` (:354, :712), exit 0 in both formats (:708-718, run live: exit 0), `check` reports `persona-review-owed` via owed=True (:693), release_cut.py changelog-cut prints each line (release_cut.py:654-656). docgen.py reading-guides --check reports 0 drift. Diff touches only the declared file (2 added lines).
