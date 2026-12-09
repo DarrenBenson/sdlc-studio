@@ -9,10 +9,12 @@
 
 ## Scope
 
-**v6.6.1 is ready to tag once the cut's repair and BG1866 land.** The delta since RV0029's
+**v6.6.1 is ready to tag once the cut's repair lands.** The delta since RV0029's
 base (7a7809e0e..5888b2b1b, 68 commits) is RUN-01M9CSD6: 22 bugs Fixed on independent
 APPROVE and the v6.6.1 cut. Each leg was a fresh read-only reviewer. One Medium defect was
-found (CODE-1, filed as BG1866 and fixed in the run before the tag). Every other finding is
+found (CODE-1, filed as BG1866 and fixed in the run before the tag); its two-seat reviews
+found two more routes into the same carve-out, fixed as BG1867 and BG1868, and one narrow
+Low carried as BG1869. Every other finding is
 Low; the ones in the cut's own documents were folded into the cut's repair, which an
 independent REJECT had already opened.
 
@@ -72,19 +74,19 @@ RV0029's PER-1 to PER-8 stand unchanged.
 
 ### CODE (Engineering and QA)
 
-**Code release-ready: yes after BG1866.** No crash or regression in the delta; the
+**Code release-ready: yes after BG1866 to BG1868.** No crash or regression in the delta; the
 fresh-consumer smoke test ran end to end on schema v2 and v3; every version home reads 6.6.1.
 
 | ID | Sev | Where | Finding | Disposition |
 | --- | --- | --- | --- | --- |
-| CODE-1 | Medium | gate.py `_close_owned_change_only` | Under `color.ui=always`, `diff.external` or a textconv driver the review-currency carve-out reads no diff line and excuses an edited AC (fail-open; predates the delta) | Filed BG1866, fixed in RUN-01M9CSD6 before the tag |
+| CODE-1 | Medium | gate.py `_close_owned_change_only` | Under `color.ui=always`, `diff.external` or a textconv driver the review-currency carve-out reads no diff line and excuses an edited AC (fail-open; predates the delta) | Filed BG1866, fixed before the tag on two seats; the reviews found BG1867 (a binary attribute) and BG1868 (a line opening `++` or `--`), both fixed on two seats, and BG1869 (a field name mentioned in a line), carried at Low |
 | CODE-2 | Low | CI | The cut commit had not been through CI when reviewed | Closed by the push after the run's close |
 | CODE-3 | Low | file_finding.py:2689-2693 | The comment says artifact.py imports the v3 preview constants; it keeps its own copies | Open, follow-up |
 
 ## Verdict
 
-**No finding at Medium or above stays open:** CODE-1 is BG1866, fixed and independently
-reviewed in RUN-01M9CSD6. The cut's own wording findings were corrected in its repair. The open
+**No finding at Medium or above stays open:** CODE-1 is BG1866, fixed with BG1867 and
+BG1868 and each reviewed by two independent seats in RUN-01M9CSD6; BG1869 is carried at Low. The cut's own wording findings were corrected in its repair. The open
 follow-ups are wording and test-selection gaps, none of which changes what ships.
 
 **v6.6.1 is ready to tag** once the push gate and CI pass on the closed run and
@@ -95,3 +97,4 @@ follow-ups are wording and test-selection gaps, none of which changes what ships
 | Date | Author | Change |
 | --- | --- | --- |
 | 2026-12-09 | sdlc-studio | Created via `new` (deterministic) |
+| 2026-12-09 | orchestrator | Five legs recorded; CODE-1 dispositions updated for BG1867 to BG1869 |
