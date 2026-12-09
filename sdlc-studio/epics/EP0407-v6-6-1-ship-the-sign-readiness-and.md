@@ -1,6 +1,6 @@
 # EP0407: v6.6.1: ship the sign readiness and CI fixes to every project
 
-> **Status:** Draft
+> **Status:** Done
 > **Created:** 2026-12-09
 > **Created-by:** sdlc-studio new
 > **Raised-by:** sdlc-studio; agent; v1
