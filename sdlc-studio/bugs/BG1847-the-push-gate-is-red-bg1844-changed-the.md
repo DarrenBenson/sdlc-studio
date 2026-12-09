@@ -1,6 +1,6 @@
 # BG1847: The push gate is red: BG1844 changed the PRD and its Changelog table names no row for BG1844
 
-> **Status:** Open
+> **Status:** Fixed
 > **Severity:** High
 > **Points:** 1
 > **Affects:** sdlc-studio/prd.md, tools/tests/test_lean_prd_refresh.py
@@ -27,6 +27,7 @@ Add a row to the PRD's Changelog table naming BG1844 and the evidence annex's mo
 
 - [ ] **AC1** Every commit since 6.1.0 that changed the PRD, BG1844's included, is named by a row of the PRD's Changelog table
   - **Verify:** pytest tools/tests/test_lean_prd_refresh.py::PrdRulesTests::test_every_prd_change_since_6_1_0_has_a_changelog_row
+  - **Verified:** yes (2026-12-09)
 
 ## Impact
 
