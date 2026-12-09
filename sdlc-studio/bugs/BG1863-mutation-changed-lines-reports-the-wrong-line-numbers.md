@@ -1,6 +1,6 @@
 # BG1863: mutation `changed_lines` reports the wrong line numbers when a textconv diff driver is set
 
-> **Status:** Open
+> **Status:** Fixed
 > **Severity:** Low
 > **Points:** 1
 > **Affects:** .claude/skills/sdlc-studio/scripts/mutation.py, .claude/skills/sdlc-studio/scripts/tests/test_mutation_textconv.py, .claude/skills/sdlc-studio/scripts/tests/test_mutation.py
@@ -27,6 +27,7 @@ Add --no-textconv to the git diff call in `changed_lines`.
 
 - [ ] **AC1** With a textconv driver set for the file's type, `changed_lines` reports the line the change touched
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_mutation_textconv.py
+  - **Verified:** yes (2026-12-09)
 
 ## Impact
 

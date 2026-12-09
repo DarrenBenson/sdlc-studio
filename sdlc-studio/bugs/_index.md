@@ -6,9 +6,9 @@
 
 | Status | Count |
 | --- | --- |
-| Open | 50 |
+| Open | 49 |
 | In Progress | 0 |
-| Fixed | 1337 |
+| Fixed | 1338 |
 | Verified | 0 |
 | Closed | 88 |
 | Won't Fix | 332 |
@@ -116,7 +116,7 @@
 | [BG1860](BG1860-lessons-close-still-breaks-md032-after-an-ordered.md) | lessons close still breaks MD032 after an ordered list item or an indented continuation line | Open | Low | 2026-12-09 | 2026-12-09 |
 | [BG1861](BG1861-persona-review-remedy-for-a-card-held-by.md) | `persona_review` remedy for a card held by a blocking rule and a FAIL row ends on a check that passes while the FAIL still holds | Fixed | Low | 2026-12-09 | 2026-12-09 |
 | [BG1862](BG1862-test-lean-lesson-lifecycle-py-defines-a-test.md) | `test_lean_lesson_lifecycle.py` defines a test class after its `__main__` guard, failing the repo hygiene test | Fixed | Low | 2026-12-09 | 2026-12-09 |
-| [BG1863](BG1863-mutation-changed-lines-reports-the-wrong-line-numbers.md) | mutation `changed_lines` reports the wrong line numbers when a textconv diff driver is set | Open | Low | 2026-12-09 | 2026-12-09 |
+| [BG1863](BG1863-mutation-changed-lines-reports-the-wrong-line-numbers.md) | mutation `changed_lines` reports the wrong line numbers when a textconv diff driver is set | Fixed | Low | 2026-12-09 | 2026-12-09 |
 | [BG1864](BG1864-lessons-propose-accept-dry-run-prints-the-v3.md) | lessons propose --accept --dry-run prints the v3 placeholder id but drops the minted-at-write note in text mode | Fixed | Low | 2026-12-09 | 2026-12-09 |
 | [BG1865](BG1865-persona-review-remedy-for-a-rule-and-fail.md) | `persona_review` remedy for a rule-and-FAIL hold with no clear seat names no way out | Open | Low | 2026-12-09 | 2026-12-09 |
 
