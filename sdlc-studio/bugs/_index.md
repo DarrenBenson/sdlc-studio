@@ -6,9 +6,9 @@
 
 | Status | Count |
 | --- | --- |
-| Open | 53 |
+| Open | 52 |
 | In Progress | 0 |
-| Fixed | 1323 |
+| Fixed | 1324 |
 | Verified | 0 |
 | Closed | 88 |
 | Won't Fix | 332 |
@@ -30,7 +30,7 @@
 | [BG1018](BG1018-refine-apply-question-leaves-the-request-ending-on.md) | refine apply --question leaves the request ending on a blank line, which markdownlint refuses (MD012) | Open | Low | 2026-10-09 | 2026-10-09 |
 | [BG1024](BG1024-verify-ac-s-grep-verb-takes-a-leading.md) | verify_ac's grep verb takes a leading flag as the pattern, so `grep -q -e X file` and `grep -E ... file` Verify lines fail | Open | Low | 2026-10-11 | 2026-10-11 |
 | [BG1055](BG1055-a-retro-scaffolded-by-the-close-and-committed.md) | A retro scaffolded by the close and committed before the close re-runs turns the release-verify lane red | Won't Fix | Low | 2026-10-15 | 2026-10-15 |
-| [BG1064](BG1064-15-of-69-shipped-scripts-are-tracked-without.md) | 15 of 69 shipped scripts are tracked without the executable bit the TRD's script contract requires, a regression of CR0064's fix | Open | Low | 2026-10-19 | 2026-10-19 |
+| [BG1064](BG1064-15-of-69-shipped-scripts-are-tracked-without.md) | 15 of 69 shipped scripts are tracked without the executable bit the TRD's script contract requires, a regression of CR0064's fix | Fixed | Low | 2026-10-19 | 2026-10-19 |
 | [BG1079](BG1079-a-unit-carried-at-the-review-cap-gets.md) | A unit carried at the review cap gets a criterion for every ISSUES item, including info rulings and pre-existing findings already filed | Open | Low | 2026-10-19 | 2026-10-19 |
 | [BG1146](BG1146-lessons-py-revalidate-close-appends-its-status-bullet.md) | lessons.py revalidate --close appends its Status bullet straight after a paragraph, so the lessons log fails markdownlint MD032 | Fixed | Low | 2026-11-01 | 2026-11-01 |
 | [BG1200](BG1200-mutation-changed-lines-reports-no-lines-when-git.md) | mutation.changed_lines reports no lines when git's color.ui or color.diff is always, because the +++ b/ header arrives wrapped in ANSI codes | Fixed | Low | 2026-11-04 | 2026-11-04 |
