@@ -13089,7 +13089,8 @@ def _sign_hint(name: str, report: str = "", many: bool = False) -> str:
 # An id is a prefix, an optional hyphen, then digits (RPT0001, rpt-0001, RUN0000123) or a v3
 # body, a digit then seven or more Crockford base32 characters (RPT-01JQK3F8, RETRO01M13SMS); or
 # a prefix, a hyphen, then any body holding a digit (RUN-LEAN0001). A name that merely starts
-# with a prefix, such as Runa2 or Run-Alex, is a person.
+# with a prefix, such as Runa2 or Run-Alex, is a person. A report or retro file stem
+# (RPT0002-sprint-report-...) is refused by the id its stem starts with.
 _ARTEFACT_ID_NAME = re.compile(r"^(?:RPT|RUN|RETRO)(?:-?\d+|-?\d[0-9A-HJKMNP-TV-Z]{7,}"
                                r"|-(?=[0-9A-Z]*\d)[0-9A-Z]+)$", re.IGNORECASE)
 
@@ -13099,7 +13100,8 @@ def _positional_principal(args: argparse.Namespace) -> str:
     name = getattr(args, "name", None)
     if name is None:
         return ""
-    if _ARTEFACT_ID_NAME.match(name.strip()):
+    stem_id = sdlc_md.stem_record_id(name.strip()) or ""
+    if _ARTEFACT_ID_NAME.match(name.strip()) or _ARTEFACT_ID_NAME.match(stem_id):
         return (f"sign REFUSED: {name!r} is an artefact id, not a person - name the operator "
                 f"who signs, and give a report with --report; nothing is signed")
     flag = getattr(args, "principal", None)

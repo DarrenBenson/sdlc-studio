@@ -19083,7 +19083,10 @@ class SignNameNotArtefactIdTests(unittest.TestCase):
                      "RPT-01JQK3F8", "RETRO-01M13SMS", "rpt-01jqk3f8",
                      "RPT01M3CVPV", "RETRO01M13SMS", "RUN01M9BZ3M", "run01m9bz3m",
                      # a hyphenated body holding a digit, such as a fixture run id
-                     "RUN-LEAN0001"):
+                     "RUN-LEAN0001",
+                     # a report or retro file stem, the name `ls` shows
+                     "RPT0002-sprint-report-run-01m2spns", "RETRO0085-slug",
+                     "rpt0002-x", "RPT-01JQK3F8-slug"):
             refusal, principal = self._fold(name)
             self.assertIn("artefact id", refusal, f"{name} must still be refused")
             self.assertIsNone(principal)
