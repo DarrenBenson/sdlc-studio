@@ -12,6 +12,7 @@ The helpers come from the 6.6.0 cut's module, as that module reuses the 6.5.1 cu
 Run from the repo root:
     python3 -m pytest tools/tests/test_lean_release_cut_v661.py
 """
+# test-census-subject: docs/known-issues.md
 from __future__ import annotations
 
 import importlib.util
@@ -56,11 +57,24 @@ FOLDED = {
     "US1433": "The sprint report leads with one readiness verdict",
     "US1434": "`sprint sign` refuses a run whose close recorded it as not ready to sign",
     "BG1830": "The sprint report prints a schema v3 unit's id as its file spells it",
+    "BG1857": "the diff is requested with `--no-ext-diff` and `--no-textconv`",
+    "BG1859": "`file_finding.py file --dry-run` on a schema v3 project no longer previews a ULID",
+    "BG1861": "A persona card held by a blocking rule and also by a FAIL review now gets a remedy",
+    "BG1866": "The review-currency gate no longer passes an edited acceptance criterion as close",
 }
 #: The notes' lead must state the release's headline before anything else.
-LEAD = "`sprint sign` refuses a run its close recorded as not ready to sign"
-NOTES_SAY = (LEAD, "## Upgrading from 6.6.0", "decisions.py waive", "goal-review record",
-             "RUN-01M96Y8T", "RUN-01M9BZ3M", "RUN-01M9CSD6")
+LEAD = "`sprint sign` refuses a run that close recorded as not ready"
+#: What both the notes and the upgrade page's 6.6.1 section must say (AC2): the readiness
+#: refusal as the code bounds it (a 6.6.0 close recorded no verdict, so such a run is not judged,
+#: and a `not measured` row is never counted), the signer named alone, the six shards and the
+#: revert of US1429 with the two carried findings the disclosure page lists.
+BOTH_SAY = ("decisions.py waive", "goal-review record", "A run closed under 6.6.0 signs as before",
+            "an unsigned run needs no `sprint reopen`", "A `not measured` row is never counted",
+            "names only who signs", "six shards", "BG1834 and BG1835")
+NOTES_SAY = (LEAD, "## Upgrading from 6.6.0", *BOTH_SAY, "US1429's change",
+             "was reverted before the cut (BG1845)", "RUN-01M96Y8T", "RUN-01M9BZ3M",
+             "RUN-01M9CSD6")
+UPGRADE_SAYS = (*BOTH_SAY, "US1429's change was reverted (BG1845)")
 
 
 def version_problems(package: dict, lock: dict, stamp: str) -> list[str]:
@@ -121,13 +135,19 @@ def notes_problems(notes: str, changelog: str) -> list[str]:
 
 
 def upgrade_problems(page: str) -> list[str]:
-    """Why the upgrade page has no `From 6.6.0 to 6.6.1` section directly above the 6.6.0 one."""
+    """Why the upgrade page has no `From 6.6.0 to 6.6.1` section directly above the 6.6.0 one,
+    or one leaving out an `UPGRADE_SAYS` phrase."""
     froms = re.findall(r"(?m)^### (From \S+ to \S+)\s*$", page)
     if "From 6.6.0 to 6.6.1" not in froms:
         return ["the upgrade page has no `From 6.6.0 to 6.6.1` section"]
     at = froms.index("From 6.6.0 to 6.6.1")
-    return [] if froms[at + 1:at + 2] == ["From 6.5.1 to 6.6.0"] else \
+    problems = [] if froms[at + 1:at + 2] == ["From 6.5.1 to 6.6.0"] else \
         ["the 6.6.1 section is not directly above the 6.6.0 one"]
+    start = page.index("### From 6.6.0 to 6.6.1")
+    end = page.find("\n### ", start + 1)
+    section = _flat(page[start:end if end != -1 else len(page)])
+    return problems + [f"the 6.6.1 section does not say {p!r}" for p in UPGRADE_SAYS
+                       if _flat(p) not in section]
 
 
 def disclosure_problems(notes: str, page: str) -> list[str]:
@@ -211,7 +231,8 @@ class ReleaseCutTests(unittest.TestCase):
 
     def test_the_notes_and_pins_name_661(self) -> None:
         """AC2. Mutants: an install pin at v6.6.0; the notes unlinked, their lead without the
-        sign's refusal, a phrase gone or the count doubled; the upgrade section missing or moved;
+        sign's refusal, a phrase gone or the count doubled; the upgrade section missing, moved or
+        leaving out a phrase it owes;
         the page's count disagreeing with the notes'."""
         version = release()
         self.assertGreaterEqual(_core(version), FLOOR)
@@ -228,13 +249,14 @@ class ReleaseCutTests(unittest.TestCase):
         self.assertIn("the notes do not link the CHANGELOG's 6.6.1 section",
                       notes_problems(notes.replace("#661---", "#unreleased-"), changelog))
         self.assertEqual(["the notes' lead does not state the sign's refusal"], notes_problems(
-            notes.replace("refuses a run its close", "signs a run its close", 1) + f"\n{LEAD}\n",
+            notes.replace("refuses a run that close", "signs a run that close", 1) + f"\n{LEAD}\n",
             changelog))
+        count = NOTES_COUNT.search(notes).group(0)
         for phrase in NOTES_SAY[1:]:
             with self.subTest(phrase=phrase):
-                self.assertEqual([f"the notes do not say {phrase!r}"],
-                                 notes_problems(notes.replace(phrase, ""), changelog))
-        count = NOTES_COUNT.search(notes).group(0)
+                self.assertIn(_flat(phrase), _flat(notes))
+                self.assertEqual([f"the notes do not say {phrase!r}"], notes_problems(
+                    _flat(notes).replace(_flat(phrase), "") + f"\n{count}", changelog))
         self.assertEqual(["the notes do not carry exactly one v6.6.1 count line"],
                          notes_problems(notes.replace(count, f"{count}\n{count}"), changelog))
 
@@ -245,6 +267,15 @@ class ReleaseCutTests(unittest.TestCase):
         moved = upgrade[:start] + upgrade[end:after] + upgrade[start:end] + upgrade[after:]
         self.assertEqual(["the 6.6.1 section is not directly above the 6.6.0 one"],
                          upgrade_problems(moved))
+        head = "### From 6.6.0 to 6.6.1\n"
+        for phrase in UPGRADE_SAYS:
+            with self.subTest(upgrade=phrase):
+                section = _flat(upgrade[start + len(head):end])
+                self.assertIn(_flat(phrase), section)
+                cut = upgrade[:start] + head + "\n" + section.replace(_flat(phrase), "") + \
+                    "\n\n" + upgrade[end:]
+                self.assertEqual([f"the 6.6.1 section does not say {phrase!r}"],
+                                 upgrade_problems(cut))
 
         page, how = cut_page()
         if page is None:

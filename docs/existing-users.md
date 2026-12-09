@@ -59,16 +59,24 @@ changes when you sign a run ([the 6.6.1 release notes](release-notes-v6.6.1.md))
    SIGN` or `NOT READY TO SIGN: <n> item(s): <ids>`, and the sign names each unwaived checklist
    item and seals nothing. Answer the item, or waive it with `decisions.py waive --subject
    rule:sprint-checklist:<item> --rationale "<why>" --authorised-by "<who>"`, then close the run
-   again and sign. A run closed under 6.6.0 that is still awaiting its signature is judged the
-   same way.
-2. **A silent goal panel holds the sign.** A goal judged achieved beside a panel that was
+   again and sign. A `not measured` row is never counted.
+2. **A run closed under 6.6.0 signs as before.** Its close recorded no readiness verdict, so
+   `sprint sign` does not judge it. To have its checklist judged first, run `sprint close` again
+   under 6.6.1; an unsigned run needs no `sprint reopen`.
+3. **A silent goal panel holds the sign.** A goal judged achieved beside a panel that was
    `UNANSWERED` reads NOT RUN on the `goal-judged` row. Have each seat answer with `sprint.py
    goal-review record`, or waive the row.
-3. **`/sdlc-studio sprint sign "<name>"` names only who signs**, and refuses a name that is an
-   artefact id.
-4. **A schema v3 project's indexes repair themselves.** The next `reconcile.py apply` writes each
+4. **`/sdlc-studio sprint sign "<name>"` names only who signs**, and refuses a name that is a
+   report, run or retro id.
+5. **A schema v3 project's indexes repair themselves.** The next `reconcile.py apply` writes each
    ULID row as the file spells its id and repairs a garbled `Stories by Epic` heading. No setting
    is needed.
+6. **US1429's change was reverted (BG1845).** The push still runs the tests of the skill
+   repository's own backlog records, as in 6.6.0; BG1834 and BG1835 on the known-issues page hold
+   the open review findings of US1429 and BG1829, both carried at the review cap.
+7. **CI runs in six shards.** For a contributor to the skill repository, `gate.py --run-tests`
+   takes `--shard K/N` and `--durations FILE`, and one `skill-combine` job judges coverage and the
+   noise budget over all six. A consuming project's own CI is unchanged.
 
 ### From 6.5.1 to 6.6.0
 

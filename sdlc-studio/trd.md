@@ -1380,9 +1380,13 @@ card to no review standard; `persona_review.py` (US1052) does, reporting each pe
 card against `best-practices/persona.md` rule by rule, each rule blocking or reported. A
 project card that breaks a blocking rule, or whose latest review failed, frames no brief:
 `persona_resolve.py`, `critic.py brief` and the refine and triage panels refuse it, naming the
-card, each rule and the one command to run next (or that no other seat is clear to review
-it), and a card with no review, or changed since its PASS, frames and is named as owed its
-review (US1055).
+card, each rule and what to run next (US1055). For a card a blocking rule holds, the remedy
+names the fix to the card and then `persona_review.py check --card`, since a review cannot PASS
+it while the rule fails; when a FAIL row holds the card too, it adds the `brief --card --seat`
+step for the first clear seat, or, when no other seat is clear, names the way out of lifting
+one seat card's hold first. A card held only by a FAIL row names the brief for a clear seat, or
+says no other seat is clear and names that way out. A card with no review, or changed since its
+PASS, frames and is named as owed its review (US1055).
 **Not yet built:** `sdlc-studio/personas/memory/` (no persona here has recorded a learning).
 
 **Consequences:**
@@ -1784,6 +1788,7 @@ touches the component. The constraints below span components.
 | 2026-12-05 | 6.6.0 | BG1813: the cache-lifetime decision states each role's shipped default (builder and reviewer five minutes, repair an hour since BG1807), and its negative consequence names the `{repair: 5}` setting a project with a five-minute builder card needs, as BG1813's review found the TRD still gave five minutes for every role |
 | 2026-12-09 | 6.6.0 | BG1848: the Test framework row says CI runs the skill suite under `pytest` in six CI shards with one combine job judging coverage and noise (US1263, US1423, US1424), and the close and sign lifecycle rows name the readiness verdict and the sign's refusal of a run not ready (US1433, US1434, US1435, US1436); this row also records the earlier unrecorded changes, the suite-durations record (US1426) and the evidence annex's move to 1.3 (BG1844) |
 | 2026-12-09 | 6.6.1 | US1437: the release cut. The Version field reads 6.6.1 and the Coverage line v6.6.1 as cut, plus the 6.7 work on `main`; 6.6.1 adds no ADR, since its runs changed behaviour inside the existing design |
+| 2026-12-09 | 6.6.1 | US1437 repair: ADR-012's Built so far states the persona remedy as `persona_review.remedy` gives it since BG1670, BG1861 and BG1865: the fix and `check --card` for a rule-held card, then the brief step or the lift-one way out when a FAIL row holds it too |
 
 ---
 

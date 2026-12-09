@@ -89,8 +89,8 @@ buy honestly.
 | `BG1851` | Low | close --dry-run predicts refusals the real close does not make: a whole-workspace validate and reconcile drift |
 | `BG1852` | Low | sprint sign prints the dashless key, not the file's id, on a schema v3 project |
 | `BG1854` | Low | A re-close's pre-flight and close --dry-run read the previous attempt's goal panel |
-| `BG1855` | Low | BG1849 did not converge in review: round 2 REJECT findings |
 | `BG1860` | Low | lessons close still breaks MD032 after an ordered list item or an indented continuation line |
+| `BG1869` | Low | the review-currency carve-out excuses an added line that merely mentions a close-owned field name |
 
 48 findings: 0 Medium, 48 Low.
 
