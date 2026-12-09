@@ -1280,7 +1280,13 @@ def new(repo_root: Path | str, type_: str, title: str, fields: dict | None = Non
     # previews naming the same candidate id is harmless because neither consumes it.
     import contextlib  # noqa: PLC0415 - local, only this path needs it
     with (contextlib.nullcontext() if dry_run else sdlc_md.allocation_lock(root)):
-        file_id, disp = _alloc_ids(root, type_)
+        v3_preview = dry_run and _schema_v3(root)
+        if v3_preview:
+            # A ULID is drawn afresh on the real run, so a preview of one is a promise nothing
+            # keeps: show a placeholder, never a minted-looking id.
+            file_id = disp = f"{sdlc_md.ARTIFACT_TYPES[type_][1]}-{V3_PREVIEW_ID}"
+        else:
+            file_id, disp = _alloc_ids(root, type_)
         slug = file_finding._slug(title)
         path = root / sdlc_md.ARTIFACT_TYPES[type_][0] / f"{file_id}-{slug}.md"
         if path.exists():
@@ -1315,6 +1321,7 @@ def new(repo_root: Path | str, type_: str, title: str, fields: dict | None = Non
                                 # the persona a story would be minted against can be read
                                 **({"persona": f.get("persona") or None}
                                    if type_ == "story" else {}),
+                                **({"note": V3_PREVIEW_NOTE_ONE} if v3_preview else {}),
                                 "dry_run": True}, ac_warnings, dupes)
         if consolidate and type_ in sdlc_md.FINDING_TYPES:
             triage_noise.enforce_session_cap(root)  # refuse the N+1th finding loudly (v3)
@@ -1370,6 +1377,8 @@ def new(repo_root: Path | str, type_: str, title: str, fields: dict | None = Non
 
 
 V3_PREVIEW_ID = "<minted-at-write>"
+V3_PREVIEW_NOTE_ONE = ("note: ids are minted at write time on a schema v3 project; the id above "
+                       "is a placeholder, not the id the real run will create")
 V3_PREVIEW_NOTE = ("note: ids are minted at write time on a schema v3 project; the ids below are "
                    "placeholders, not the ids the real run will create")
 
@@ -1761,6 +1770,8 @@ def cmd_new(args: argparse.Namespace) -> int:
     else:
         print(f"{verb} {r['id']} -> {r['path']} "
               f"(indexed={r.get('indexed')}, epic_linked={r.get('epic_linked')})")
+        if r.get("note"):
+            print(r["note"])
         # An artefact minted with an unfilled criteria scaffold is NOT finished, and saying so
         # here is the difference between a tool that reports success and one that reports what
         # it did. Reporting unqualified success sent authors away from a document that still

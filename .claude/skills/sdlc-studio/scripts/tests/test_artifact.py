@@ -3886,6 +3886,54 @@ class BatchDryRunUlidPreviewTests(unittest.TestCase):
         self.assertEqual(ids(prev2), ids(real2))
 
 
+class NewDryRunUlidPreviewTests(unittest.TestCase):
+    """BG1836: a v3 `new --dry-run` printed a ULID the real run then replaced."""
+
+    def _project(self, v3: bool) -> Path:
+        d = Path(tempfile.mkdtemp(prefix="bg1836_"))
+        self.addCleanup(shutil.rmtree, d, ignore_errors=True)
+        (d / "sdlc-studio").mkdir()
+        (d / "sdlc-studio" / ".config.yaml").write_text(
+            f"schema_version: {3 if v3 else 2}\n", encoding="utf-8")
+        return d
+
+    def _run(self, repo: Path, dry: bool) -> str:
+        argv = ["new", "--root", str(repo), "--type", "test-spec", "--title", "one"]
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            self.assertEqual(artifact.main(argv + (["--dry-run"] if dry else [])), 0)
+        return out.getvalue()
+
+    def test_v3_single_dry_run_does_not_promise_an_id_and_v2_still_does(self):
+        ulid = re.compile(r"TS-[0-9A-HJKMNP-TV-Z]{8,}")
+        v3 = self._project(True)
+        prev = self._run(v3, True)
+        self.assertIsNone(ulid.search(prev), prev)
+        self.assertIn("minted at write time", prev)
+        self.assertIn("TS-" + artifact.V3_PREVIEW_ID, prev)
+        real = self._run(v3, False)
+        self.assertIsNotNone(ulid.search(real), real)
+        self.assertNotIn("minted at write time", real)
+        v2 = self._project(False)
+        prev2 = self._run(v2, True)
+        self.assertNotIn("minted at write time", prev2)
+        real2 = self._run(v2, False)
+        ids = lambda s: re.findall(r"(?:would create|created) (TS-?\d+)", s)  # noqa: E731
+        self.assertEqual(len(ids(prev2)), 1)
+        self.assertEqual(ids(prev2), ids(real2))
+
+    def test_v3_single_dry_run_json_carries_no_minted_id(self):
+        v3 = self._project(True)
+        out = io.StringIO()
+        argv = ["new", "--root", str(v3), "--type", "test-spec", "--title", "one",
+                "--dry-run", "--format", "json"]
+        with contextlib.redirect_stdout(out):
+            self.assertEqual(artifact.main(argv), 0)
+        r = json.loads(out.getvalue())
+        self.assertEqual(r["id"], "TS-" + artifact.V3_PREVIEW_ID)
+        self.assertNotRegex(r["path"], r"TS-[0-9A-HJKMNP-TV-Z]{8,}")
+
+
 class TestSpecIndexIndexingTests(unittest.TestCase):
     """BG1822: the shipped test-spec index template had no ID column, so a fresh project's
     test-specs index could never hold a row and `artifact new --type test-spec` reported
