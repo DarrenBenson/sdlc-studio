@@ -2849,8 +2849,8 @@ def run_attributed_tokens(root, retro_id: str, transcripts_dir=None) -> dict:
     stamped as the close (over a run holding only its legacy baseline, that baseline with this
     reading as its close, the inputs the report passes it for one): over a run whose stamps and
     this reading say they hold the subagent transcripts it is not added, and over one whose
-    stamps carry no such flag it is, so the retro and the report add the same totals, including
-    for a run opened before its first sub-agent. A harness other than Claude answers through the
+    stamps carry no such flag it is, decided by those stamps alone for a Claude run, so the retro
+    and the report add the same totals, including for a run opened before its first sub-agent. A harness other than Claude answers through the
     flag its own reader gave, stamped with each reading, and the basis then names that harness
     and quotes its reader's basis in place of the Claude transcript's wording, which is
     unchanged. A total tagged to a harness (`--delegated-harness`) is decided by this one
@@ -2965,10 +2965,16 @@ def run_attributed_tokens(root, retro_id: str, transcripts_dir=None) -> dict:
     reads_agents = bool(cap.get("includes_subagents"))
     harness = run_state.harness_of(cap)
     claude = harness == run_state.CLAUDE
-    # Every harness's reading is stamped as the close here, since the report's own closing stamp
-    # comes after this capture: a run opened before its first sub-agent has an open stamp that
-    # does not hold them, and the reading taken now does.
-    stamped = run_state.total_closing_on(state, cap)
+    # Another harness's reading is stamped as the close here, since the report's own closing
+    # stamp comes after this capture, and so is a Claude reading over stamps that each carry the
+    # subagents flag: a run opened before its first sub-agent has an open stamp that does not
+    # hold them, and the reading taken now does. A Claude run whose stamps, or any of them, carry
+    # no such flag (every run before the flag) is decided by its stamps alone, as the report
+    # decides it, so the two add the same totals for it.
+    stamps = [s for s in state.get(run_state.TOKEN_STAMPS) or [] if isinstance(s, dict)]
+    flagged = bool(stamps) and all("subagents" in s for s in stamps)
+    stamped = (run_state.total_closing_on(state, cap) if flagged or not claude
+               else run_state.run_token_total(state, cap))
     whole = bool(stamped.get("includes_subagents"))
 
     # This figure is ONE capture, this session's own reading, not every session's stamps. A
