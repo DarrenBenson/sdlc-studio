@@ -474,8 +474,8 @@ EDITS.json --scope <id> --report REPORT.json`, then `critic.py self-check record
 --author <you> --claims CLAIMS.json --mutants-from REPORT.json`. A claim is `{surface, claim,
 ruling}`; the record refuses, writing nothing, a claim unruled, outside the three rulings or FALSE,
 an inventory all UNVERIFIABLE, or no claim from the commit message or a declared changelog fragment
-(docstrings, comments, Resolutions and CHANGELOG are optional). A mutant is `{mutant, test, result,
-answer}`: a declared test file's test, killed or survived, a survivor answered; a report row the
+(docstrings, comments, Resolutions, CHANGELOG and declared pages are optional). A mutant is `{mutant, test,
+result, answer}`: a declared test file's test, killed or survived, a survivor answered; a report row the
 runner did not apply or judge is refused, and `--mutants MUTANTS.json` takes a list by hand (`[]`
 with no test file). Each row of `sdlc-studio/reviews/author-self-checks.md` holds the unit, author,
 date, both counts, and a digest of the Affects content, then the commit. A report's list is kept in
