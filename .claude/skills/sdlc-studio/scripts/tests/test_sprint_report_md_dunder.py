@@ -51,6 +51,28 @@ class MarkdownTwinDunderTests(unittest.TestCase):
         page = sprint_report.render_markdown(_with_outcome("an __init__.py in a bug title"))
         self.assertIn("an `__init__.py` in a bug title", page)
 
+    def test_a_dunder_inside_an_autolinked_address_is_left_as_it_is(self) -> None:
+        self.assertEqual(sprint_report._md_dunders("see <https://ex.com/__init__.py> now"),
+                         "see <https://ex.com/__init__.py> now")
+        rows = sprint_report._md_links(
+            {"prices": [{"price_source": "https://ex.com/__init__.py (read 2026-12-09)"}]})
+        self.assertEqual(rows["prices"][0]["price_source"],
+                         "<https://ex.com/__init__.py> (read 2026-12-09)")
+
+    def test_a_dunder_joined_to_a_word_is_not_a_name(self) -> None:
+        self.assertEqual(sprint_report._md_dunders("ids BG__x__ and a__b__c stay"),
+                         "ids BG__x__ and a__b__c stay")
+
+    def test_a_double_backtick_span_is_left_as_it_is(self) -> None:
+        self.assertEqual(sprint_report._md_dunders("the ``x = __main__`` line"),
+                         "the ``x = __main__`` line")
+        self.assertEqual(sprint_report._md_dunders("``a`` then __main__ then ``b``"),
+                         "``a`` then `__main__` then ``b``")
+
+    def test_every_row_cell_is_wrapped_not_only_the_outcome(self) -> None:
+        rows = sprint_report._md_links({"known": [{"issue_detail": "the __main__ guard"}]})
+        self.assertEqual(rows["known"][0]["issue_detail"], "the `__main__` guard")
+
     def test_the_html_page_is_unchanged(self) -> None:
         page = sprint_report.render_html(_with_outcome("after the __main__ guard"))
         self.assertIn("after the __main__ guard", page)

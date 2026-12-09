@@ -6695,11 +6695,13 @@ _BARE_URL = re.compile(r"(?<!<)https?://[^\s<>]*[^\s<>.,;:!?'\")\]]")
 #: A double-underscore name (`__main__`, `__init__.py`) outside a code span. markdownlint reads a
 #: bare pair as strong emphasis, and the committed twin cannot be corrected by hand.
 _BARE_DUNDER = re.compile(r"(?<![\w`])__\w+__(?:\.\w+)*(?![\w`])")
-_CODE_SPAN = re.compile(r"(`+)(.+?)\1")
+#: What `_md_dunders` leaves as it is: a code span, and an autolinked address, whose target a
+#: backtick inside the angle brackets would break.
+_CODE_SPAN = re.compile(r"(`+)(.+?)\1|<https?://[^\s<>]*>")
 
 
 def _md_dunders(text: str) -> str:
-    """`text` with each double-underscore name outside a code span put in one."""
+    """`text` with each double-underscore name outside a code span or autolink put in a span."""
     out, pos = [], 0
     for m in _CODE_SPAN.finditer(text):
         out.append(_BARE_DUNDER.sub(r"`\g<0>`", text[pos:m.start()]))

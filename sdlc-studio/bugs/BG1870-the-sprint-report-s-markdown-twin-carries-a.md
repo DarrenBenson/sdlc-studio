@@ -3,7 +3,7 @@
 > **Status:** Open
 > **Severity:** Medium
 > **Points:** 1
-> **Affects:** .claude/skills/sdlc-studio/scripts/sprint_report.py, .claude/skills/sdlc-studio/scripts/tests/test_sprint_report_md_dunder.py, .claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py, CHANGELOG.md
+> **Affects:** .claude/skills/sdlc-studio/scripts/sprint_report.py, .claude/skills/sdlc-studio/scripts/tests/test_sprint_report_md_dunder.py, CHANGELOG.md
 > **Evidence:** RUN-01M9CSD6 close: RPT0054's twin row for BG1862 failed MD050 and lint-style at commit; the hand-corrected page read INVALID under `sprint_report` check
 > **Created:** 2026-12-09
 > **Created-by:** sdlc-studio file
