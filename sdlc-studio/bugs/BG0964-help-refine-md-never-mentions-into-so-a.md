@@ -1,6 +1,6 @@
 # BG0964: help/refine.md never mentions `--into`, so a story added to an already-refined epic is made with `artifact.py new` and carries no Delivers link
 
-> **Status:** Open
+> **Status:** Fixed
 > **Severity:** Low
 > **Points:** 1
 > **Affects:** .claude/skills/sdlc-studio/help/refine.md, changelog.d/BG0964.md
@@ -26,6 +26,7 @@ Document `apply --into` and `add --into` in help/refine.md and the scripts catal
 
 - [ ] **AC1** help/refine.md documents `--into` for both `apply` and `add`, naming the case it serves: a story split out of one already refined into an open epic
   - **Verify:** shell grep -q -- '--into' .claude/skills/sdlc-studio/help/refine.md
+  - **Verified:** yes (2026-12-09)
 
 ## Revision History
 

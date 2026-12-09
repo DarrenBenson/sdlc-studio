@@ -1,0 +1,6 @@
+UNIT: BG0964
+BRIEF: 97479321157f-b04578b8
+VERDICT: APPROVE
+ISSUES: [gap] help/refine.md:62-64 states the Done-epic exception after both the `apply` and `add` examples, so it reads as applying to both verbs, but only `refine apply` passes `allow_done` (refine.py:884)\; `refine add --into` calls `_validate_into_target(root, into_epic)` with no `allow_done` (refine.py:1001) and refuses a Done epic the request already names - exactly the case the `add` example's comment describes. Scope the sentence to `apply`
+BLOCKING: none
+RULINGS: AC1 Verify passes (verify_ac.py dry-run: ac=1 pass=1 fail=0). The other claims hold against refine.py: `--into` exists on both subparsers (refine.py:1375, 1419), `_decompose_into` writes `Epic:` and `Delivers:` and the request's `Decomposed-into:`, and both verbs refuse `--into` with an epic title. The diff touches only the two declared Affects paths. The AC is a whole-file grep that the bug's own fix text satisfies, so it would also pass on a one-word mention (LC-051 class, advisory only).
