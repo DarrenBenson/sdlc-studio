@@ -1465,6 +1465,43 @@ class MissingRowCellsTests(unittest.TestCase):
             self.assertEqual(cells[2], "EP-01M9AHBC")
 
 
+class AddedStoryRowEpicCellTests(unittest.TestCase):
+    """apply's added story row names the epic the Stories by Epic view groups the story under."""
+
+    def _cell(self, epic_field: str, with_epic_file: bool = True) -> str:
+        d = tempfile.TemporaryDirectory(); self.addCleanup(d.cleanup)
+        repo = Path(d.name)
+        ss = repo / "sdlc-studio"
+        sd = ss / "stories"; sd.mkdir(parents=True)
+        (ss / ".config.yaml").write_text("schema_version: 3\n", encoding="utf-8")
+        if with_epic_file:
+            ed = ss / "epics"; ed.mkdir()
+            (ed / "EP-01M9AHBC-auth.md").write_text(
+                "# EP-01M9AHBC: Auth\n\n> **Status:** Draft\n", encoding="utf-8")
+        (sd / "US-01M98450-login.md").write_text(
+            f"# US-01M98450: Login\n\n> **Status:** Draft\n> **Epic:** {epic_field}\n",
+            encoding="utf-8")
+        (sd / "_index.md").write_text(
+            "# Stories\n\n## All Stories\n\n| ID | Title | Epic | Status | Points | Persona |\n"
+            "| --- | --- | --- | --- | --- | --- |\n", encoding="utf-8")
+        reconcile.apply_type("story", repo)
+        text = (sd / "_index.md").read_text(encoding="utf-8")
+        row = next(ln for ln in text.splitlines() if "US-01M98450" in ln)
+        return [c.strip() for c in row.strip().strip("|").split("|")][2]
+
+    def test_a_dashless_or_lowercase_v3_epic_field_fills_the_epic_cell(self):
+        for field in ("EP01M9AHBC", "ep-01m9ahbc", "ep01m9ahbc", "EP-01M9AHBC",
+                      "[EP01M9AHBC: Auth](../epics/EP-01M9AHBC-auth.md)"):
+            with self.subTest(field=field):
+                self.assertEqual(self._cell(field), "EP-01M9AHBC")
+
+    def test_a_dashless_epic_with_no_file_still_fills_the_cell(self):
+        self.assertEqual(self._cell("ep01m9ahbc", with_epic_file=False), "EP01M9AHBC")
+
+    def test_a_non_epic_field_keeps_the_placeholder(self):
+        self.assertEqual(self._cell("US0007"), "--")
+
+
 class MissingRowAppendTests(unittest.TestCase):
     """apply appends missing index rows mechanically (header-driven, matching
     the table's own column order) - a consuming project hand-authored 23 rows

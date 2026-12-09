@@ -3254,9 +3254,11 @@ def _insert_missing_data_rows(lines: list, hdr: tuple, to_append: list,
                 fv = _file_field_values(sdlc_md.read_text_safe(
                     root / sdlc_md.ARTIFACT_TYPES[type_][0] / fname))
                 title = fv["title"] or disp
-                em = sdlc_md.EPIC_ID_SEARCH_RE.search(str(fv.get("epic") or ""))
+                # Read as the Stories by Epic view reads it: upper-cased, with the dashless v3
+                # form beside the canonical ones, and shown in the epic file's own spelling.
+                em = _EPIC_FIELD_ID_RE.search(str(fv.get("epic") or "").upper())
                 if em:
-                    cells_from_file["epic"] = em.group(0)
+                    cells_from_file["epic"] = sdlc_md.display_id(root, em.group(0))
             except OSError:
                 pass
         if sdlc_md.is_v3_id(disp):
