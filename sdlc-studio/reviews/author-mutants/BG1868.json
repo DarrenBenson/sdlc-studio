@@ -1,0 +1,25 @@
+{
+  "unit": "BG1868",
+  "digest": "9cdcbc00374c8e10 at f735ea723af7",
+  "report": "sdlc-studio/.local/lane/landed/agent-bg1868/BG1868-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "headers filtered everywhere again",
+      "file": ".claude/skills/sdlc-studio/scripts/gate.py",
+      "old": "        if not in_hunk or not line.startswith((\"+\", \"-\")):",
+      "new": "        if not line.startswith((\"+\", \"-\")) or line.startswith((\"+++\", \"---\")):",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate_close_owned_git_config.py::HunkLineFilterTests",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "never enter a hunk",
+      "file": ".claude/skills/sdlc-studio/scripts/gate.py",
+      "old": "            in_hunk = True\n",
+      "new": "            in_hunk = False\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate_close_owned_git_config.py::HunkLineFilterTests",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}
