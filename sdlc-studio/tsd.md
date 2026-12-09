@@ -474,7 +474,7 @@ does:
 | `transition -> Done` | A story whose executable acceptance criteria have not passed |
 | `transition -> Fixed` | A bug nothing speaks for (no ticked criterion, no `Verify:` line), or whose recorded `verify_ac` run is red |
 | `sprint close` | An uncommitted change to a file a batch unit declares (uncovered units, unanswered items and failing lanes are recorded as known issues on the report, not refused) |
-| `sprint sign` | A report that is not the run's, a page that no longer re-derives to what was filed, a tree changed since the close, or a principal who is a unit's author or a reviewer recorded on it |
+| `sprint sign` | A report that is not the run's, a page that no longer re-derives to what was filed, a tree changed since the close, a principal who is a unit's author or a reviewer recorded on it, or a run the close recorded not ready to sign |
 
 ### The artefact gate (`gate.py`)
 
@@ -603,7 +603,7 @@ and none is present in the suite.
 
 | Layer | Tool | Language |
 | --- | --- | --- |
-| Script unit / integration | `unittest` tests: the hooks, the push gate and CI run them under `pytest`, in parallel with `pytest-xdist`; CI splits the skill suite into six CI shards, and `python3 -m unittest` runs it only in the weekly `skill-unittest` job and as the hooks' fallback | Python 3.10+ |
+| Script unit / integration | `unittest` tests: the hooks, the push gate and CI run them under `pytest`, in parallel with `pytest-xdist`; CI splits the skill suite into six CI shards; `python3 -m unittest` still runs it through `tools/skill-tests.sh` in `npm run test:skill` and `npm test`, in the weekly `skill-unittest` job, and in the commit hook when `pytest` is absent or no test selection was handed over | Python 3.10+ |
 | Coverage | `coverage` (7.10 or later), measuring each CI shard's run, combined once for the floor | Python 3.10+ |
 | Config and workflow parsing | `PyYAML` | Python 3.10+ |
 | Mutation / assertion integrity | `scripts/mutation.py` | Python 3.10+ |
@@ -901,7 +901,7 @@ one is set (see Pipeline Stages), whose `full-suite` lane runs both suites once,
 | 2026-11-28 | US1330 | The release cut: the header's Version moves to 6.5.0, its Coverage baseline to v6.5.0, and the work on `main` beside it to 6.6 |
 | 2026-12-01 | US1360 | The release cut: the header's Version moves to 6.5.1 and its Coverage baseline to v6.5.1, with the 6.6 work on `main` beside it |
 | 2026-12-03 | US1375 | The release cut: the header's Version moves to 6.6.0 and its Coverage baseline to v6.6.0, with the 6.7 work on `main` beside it |
-| 2026-12-09 | BG1848 | The runner rows say CI runs the skill suite under `pytest` in six CI shards, each measured for coverage and combined once, with `python3 -m unittest` weekly and as the hooks' fallback; this row also records the earlier unrecorded changes by US1263, US1423, US1424 and US1425 |
+| 2026-12-09 | BG1848 | The runner rows say CI runs the skill suite under `pytest` in six CI shards, each measured for coverage and combined once, with `python3 -m unittest` still run by `npm run test:skill`, the weekly job and the commit hook's no-pytest or no-selection path, and the sign refusal row names the not-ready refusal; this row also records the earlier unrecorded changes by US1263, US1423, US1424 and US1425 |
 
 ---
 
