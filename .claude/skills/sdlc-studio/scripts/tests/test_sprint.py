@@ -19073,12 +19073,17 @@ class SignNameNotArtefactIdTests(unittest.TestCase):
         return _load()._positional_principal(args), args.principal
 
     def test_a_name_starting_with_an_id_prefix_signs_and_ids_still_refuse(self):
-        for name in ("Runa2", "rptaylor1", "Retro2go", "RUNNER9"):
+        for name in ("Runa2", "rptaylor1", "Retro2go", "RUNNER9", "Run-Alex", "Rpt-Jo"):
             refusal, principal = self._fold(name)
             self.assertEqual("", refusal, f"{name} is a person, not an artefact id")
             self.assertEqual(name, principal)
         for name in ("RPT0001", "rpt-0001", "RETRO0001", "RUN-01M9BZ3M",
-                     "run-000000123", "RUN0000123"):
+                     "run-000000123", "RUN0000123",
+                     # v3 ids, dashed and dash-stripped, in either case
+                     "RPT-01JQK3F8", "RETRO-01M13SMS", "rpt-01jqk3f8",
+                     "RPT01M3CVPV", "RETRO01M13SMS", "RUN01M9BZ3M", "run01m9bz3m",
+                     # a hyphenated body holding a digit, such as a fixture run id
+                     "RUN-LEAN0001"):
             refusal, principal = self._fold(name)
             self.assertIn("artefact id", refusal, f"{name} must still be refused")
             self.assertIsNone(principal)
