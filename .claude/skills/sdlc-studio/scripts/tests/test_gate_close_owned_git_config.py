@@ -79,5 +79,62 @@ class CloseOwnedUnderGitConfigTests(unittest.TestCase):
                              "an AC edit is review content under a textconv driver")
 
 
+class BinaryAttributeAndControlTests(unittest.TestCase):
+    """BG1867: an attribute marking the file binary left git printing only "Binary files
+    differ", the fourth route to reading no line; and the BG1866 tests asserted only the False
+    side, so a carve-out shut under every non-default setting would have passed them."""
+
+    def _repo(self, d: str, before: str, after: str, config, attributes: str = "") -> tuple:
+        root = Path(d)
+        (root / "sdlc-studio" / "stories").mkdir(parents=True)
+        gitutil.git(["init", "-q"], cwd=root)
+        gitutil.git(["config", "user.email", "t@example.com"], cwd=root)
+        gitutil.git(["config", "user.name", "t"], cwd=root)
+        story = root / "sdlc-studio" / "stories" / "US0003-z.md"
+        story.write_text(before, encoding="utf-8")
+        gitutil.git(["add", "-A"], cwd=root)
+        gitutil.git(["commit", "-q", "-m", "seed"], cwd=root)
+        base = gitutil.git(["rev-parse", "HEAD"], cwd=root).stdout.strip()
+        story.write_text(after, encoding="utf-8")
+        gitutil.git(["add", "-A"], cwd=root)
+        gitutil.git(["commit", "-q", "-m", "change"], cwd=root)
+        for key, value in config:
+            gitutil.git(["config", key, value], cwd=root)
+        if attributes:
+            (root / ".git" / "info").mkdir(parents=True, exist_ok=True)
+            (root / ".git" / "info" / "attributes").write_text(attributes, encoding="utf-8")
+        return root, story, base
+
+    AC_BEFORE = "# US0003: z\n\n> **Status:** Review\n\n### AC1: old\n"
+    AC_AFTER = "# US0003: z\n\n> **Status:** Review\n\n### AC1: REWRITTEN\n"
+    STAMP_BEFORE = "# US0003: z\n\n> **Status:** Review\n\nbody\n"
+    STAMP_AFTER = "# US0003: z\n\n> **Status:** Done\n\nbody\n"
+    SETTINGS = {
+        "binary attribute": ([], "*.md binary\n"),
+        "-diff attribute": ([], "*.md -diff\n"),
+        "binary driver": ([("diff.flat.binary", "true")], "*.md diff=flat\n"),
+        "colour, external and textconv together": (
+            [("color.ui", "always"), ("diff.external", "true"),
+             ("diff.flat.textconv", "cat /dev/null #")], "*.md diff=flat\n"),
+    }
+
+    def test_an_attribute_marking_the_file_binary_still_reads_the_edit(self) -> None:
+        for name, (config, attributes) in self.SETTINGS.items():
+            with self.subTest(name), tempfile.TemporaryDirectory() as d:
+                root, story, base = self._repo(d, self.AC_BEFORE, self.AC_AFTER, config,
+                                               attributes)
+                self.assertFalse(gate._close_owned_change_only(root, story, base),
+                                 f"an AC edit is review content under the {name}")
+
+    def test_the_close_own_stamp_is_still_excused_under_every_setting(self) -> None:
+        settings = {**self.SETTINGS, "no setting": ([], "")}
+        for name, (config, attributes) in settings.items():
+            with self.subTest(name), tempfile.TemporaryDirectory() as d:
+                root, story, base = self._repo(d, self.STAMP_BEFORE, self.STAMP_AFTER, config,
+                                               attributes)
+                self.assertTrue(gate._close_owned_change_only(root, story, base),
+                                f"the close's Review-to-Done stamp is excused under {name}")
+
+
 if __name__ == "__main__":
     unittest.main()
