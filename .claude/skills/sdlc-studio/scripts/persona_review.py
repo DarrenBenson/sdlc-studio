@@ -569,6 +569,11 @@ _LIFT_ONE = ("lift one first (fix what breaks the standard on it, or record a PA
              "with `python3 {script} record` where a FAIL holds it), then brief that seat on {rel}")
 
 
+def _sentence(text: str) -> str:
+    """`text` with its first letter upper-cased and the rest as written, to open a sentence."""
+    return text[:1].upper() + text[1:]
+
+
 def _held_seats(seats: list[str]) -> str:
     """`seats` as prose: `a`, `a and b` or `a, b and c`."""
     return " and ".join([", ".join(seats[:-1]), seats[-1]] if len(seats) > 1 else seats)
@@ -618,7 +623,7 @@ def remedy(root: Path | str, card: Path | str, findings: list[dict] | None = Non
         return f"{line}, then python3 {script} brief --card {rel} --seat {seat}"
     if seat is None:
         return (f"No other seat is clear to review it: the {_held_seats(others)} seat cards "
-                f"are each held too. {_LIFT_ONE.format(script=script, rel=rel)}.")
+                f"are each held too. {_sentence(_LIFT_ONE.format(script=script, rel=rel))}.")
     return f"Run next: python3 {script} brief --card {rel} --seat {seat}"
 
 
