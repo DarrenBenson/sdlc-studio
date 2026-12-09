@@ -136,5 +136,34 @@ class BinaryAttributeAndControlTests(unittest.TestCase):
                                 f"the close's Review-to-Done stamp is excused under {name}")
 
 
+class HunkLineFilterTests(unittest.TestCase):
+    """BG1868: `+++` and `---` are file headers only before the first hunk; inside one, a line
+    whose content starts `++` or `--` is a change like any other and must be read."""
+
+    def _changed(self, d: str, before: str, after: str) -> tuple:
+        return BinaryAttributeAndControlTests._repo(None, d, before, after, [])
+
+    def test_an_added_line_starting_plus_plus_is_review_content(self) -> None:
+        with tempfile.TemporaryDirectory() as d:
+            root, story, base = self._changed(
+                d, "# US0003: z\n\n> **Status:** Review\n\nbody\n",
+                "# US0003: z\n\n> **Status:** Review\n\nbody\n++ AC9: added scope\n")
+            self.assertFalse(gate._close_owned_change_only(root, story, base))
+
+    def test_a_removed_line_starting_minus_minus_is_review_content(self) -> None:
+        with tempfile.TemporaryDirectory() as d:
+            root, story, base = self._changed(
+                d, "# US0003: z\n\n> **Status:** Review\n\n-- AC1: must log\nbody\n",
+                "# US0003: z\n\n> **Status:** Review\n\nbody\n")
+            self.assertFalse(gate._close_owned_change_only(root, story, base))
+
+    def test_the_close_own_stamp_is_still_excused(self) -> None:
+        with tempfile.TemporaryDirectory() as d:
+            root, story, base = self._changed(
+                d, BinaryAttributeAndControlTests.STAMP_BEFORE,
+                BinaryAttributeAndControlTests.STAMP_AFTER)
+            self.assertTrue(gate._close_owned_change_only(root, story, base))
+
+
 if __name__ == "__main__":
     unittest.main()

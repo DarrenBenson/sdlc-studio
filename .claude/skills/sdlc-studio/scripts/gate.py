@@ -1572,8 +1572,12 @@ def _close_owned_change_only(root: Path, path: Path, since: str) -> bool:
         return False
     removed_status: list[str] = []
     added_status: list[str] = []
-    for line in proc.stdout.splitlines():
-        if not line.startswith(("+", "-")) or line.startswith(("+++", "---")):
+    in_hunk = False   # `+++` and `---` are headers only before the first `@@`; inside a
+    for line in proc.stdout.splitlines():   # hunk a line opening `++` or `--` is a change
+        if line.startswith("@@"):
+            in_hunk = True
+            continue
+        if not in_hunk or not line.startswith(("+", "-")):
             continue
         body = line[1:].strip().lstrip("> ").strip()
         if not body:
