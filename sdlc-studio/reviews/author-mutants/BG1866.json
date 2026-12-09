@@ -1,0 +1,34 @@
+{
+  "unit": "BG1866",
+  "digest": "99dd85fbdd89a20c at e69a40f96942",
+  "report": "sdlc-studio/.local/lane/landed/agent-bg1866/BG1866-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "drop --no-color",
+      "file": ".claude/skills/sdlc-studio/scripts/gate.py",
+      "old": "\"--unified=0\", \"--no-color\", \"--no-ext-diff\",",
+      "new": "\"--unified=0\", \"--no-ext-diff\",",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate_close_owned_git_config.py::CloseOwnedUnderGitConfigTests::test_color_ui_always_still_reads_the_edit",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "drop --no-ext-diff",
+      "file": ".claude/skills/sdlc-studio/scripts/gate.py",
+      "old": "\"--unified=0\", \"--no-color\", \"--no-ext-diff\",",
+      "new": "\"--unified=0\", \"--no-color\",",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate_close_owned_git_config.py::CloseOwnedUnderGitConfigTests::test_diff_external_still_reads_the_edit",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "drop --no-textconv",
+      "file": ".claude/skills/sdlc-studio/scripts/gate.py",
+      "old": "\"--no-textconv\", since,",
+      "new": "since,",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate_close_owned_git_config.py::CloseOwnedUnderGitConfigTests::test_a_textconv_driver_still_reads_the_edit",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

@@ -6,14 +6,14 @@
 
 | Status | Count |
 | --- | --- |
-| Open | 48 |
+| Open | 49 |
 | In Progress | 0 |
 | Fixed | 1340 |
 | Verified | 0 |
 | Closed | 88 |
 | Won't Fix | 332 |
 | Superseded | 58 |
-| **Total** | **1866** |
+| **Total** | **1867** |
 
 ## All Bugs
 
@@ -120,6 +120,7 @@
 | [BG1864](BG1864-lessons-propose-accept-dry-run-prints-the-v3.md) | lessons propose --accept --dry-run prints the v3 placeholder id but drops the minted-at-write note in text mode | Fixed | Low | 2026-12-09 | 2026-12-09 |
 | [BG1865](BG1865-persona-review-remedy-for-a-rule-and-fail.md) | `persona_review` remedy for a rule-and-FAIL hold with no clear seat names no way out | Fixed | Low | 2026-12-09 | 2026-12-09 |
 | [BG1866](BG1866-the-review-currency-lane-excuses-a-real-ac.md) | the review-currency lane excuses a real AC edit as close bookkeeping under color.ui=always or diff.external | Open | Medium | 2026-12-09 | 2026-12-09 |
+| [BG1867](BG1867-the-review-currency-carve-out-still-excuses-an.md) | the review-currency carve-out still excuses an AC edit when a binary or -diff attribute covers the file | Open | Medium | 2026-12-09 | 2026-12-09 |
 
 ## Archived Releases
 
