@@ -1,0 +1,52 @@
+{
+  "unit": "BG1843",
+  "digest": "1577fe6397841b26 at 315e241cf38f",
+  "report": "sdlc-studio/.local/lane/landed/agent-bg1843r/BG1843-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "the field read without the normalised v3 form",
+      "file": ".claude/skills/sdlc-studio/scripts/reconcile.py",
+      "old": "    sdlc_md.LINK_ID_SEARCH_RE.pattern.replace(",
+      "new": "    sdlc_md.ID_SEARCH_RE.pattern.replace(",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lean_derived_figures_honest.py::EpicViewLinkedEpicFieldTests::test_every_spelling_of_a_v3_epic_id_groups_under_its_heading",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the field read in its written case",
+      "file": ".claude/skills/sdlc-studio/scripts/reconcile.py",
+      "old": "str(fv.get(\"epic\") or \"\").upper())",
+      "new": "str(fv.get(\"epic\") or \"\"))",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lean_derived_figures_honest.py::EpicViewLinkedEpicFieldTests::test_every_spelling_of_a_v3_epic_id_groups_under_its_heading",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the field read for any id",
+      "file": ".claude/skills/sdlc-studio/scripts/reconcile.py",
+      "old": "replace(\"(?:EP|US|PL|BG|TS|WF|SC|RFC|CR|IS)\", \"(?:EP)\", 1),\n    sdlc_md.LINK_ID_SEARCH_RE.flags)",
+      "new": "replace(\"(?:EP)\", \"(?:EP)\", 1),\n    sdlc_md.LINK_ID_SEARCH_RE.flags)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lean_derived_figures_honest.py::EpicViewLinkedEpicFieldTests::test_a_field_naming_another_kind_of_id_is_no_epic",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the whole field passed to norm_id",
+      "file": ".claude/skills/sdlc-studio/scripts/reconcile.py",
+      "old": "        epic = sdlc_md.norm_id(em.group(0)) if em else \"No epic\"",
+      "new": "        epic = sdlc_md.norm_id(str(fv.get(\"epic\") or \"\")) if em else \"No epic\"",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lean_derived_figures_honest.py::EpicViewLinkedEpicFieldTests::test_a_linked_epic_field_groups_under_the_epic_heading",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a field naming no epic grouped under its own text",
+      "file": ".claude/skills/sdlc-studio/scripts/reconcile.py",
+      "old": "        epic = sdlc_md.norm_id(em.group(0)) if em else \"No epic\"",
+      "new": "        epic = sdlc_md.norm_id(em.group(0)) if em else sdlc_md.norm_id(str(fv.get(\"epic\") or \"\"))",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lean_derived_figures_honest.py::EpicViewLinkedEpicFieldTests::test_a_linked_epic_field_groups_under_the_epic_heading",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

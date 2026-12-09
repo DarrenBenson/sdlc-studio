@@ -1,6 +1,6 @@
 # BG1843: reconcile apply writes a garbled heading into the story index's Stories by Epic view when a story's Epic field is a markdown link
 
-> **Status:** Open
+> **Status:** Fixed
 > **Severity:** Medium
 > **Points:** 1
 > **Affects:** .claude/skills/sdlc-studio/scripts/reconcile.py, .claude/skills/sdlc-studio/scripts/tests/test_lean_derived_figures_honest.py, .claude/skills/sdlc-studio/scripts/tests/test_reconcile.py, changelog.d/BG1843.md
@@ -27,6 +27,7 @@ Extract the epic id from the Epic field with `sdlc_md.EPIC_ID_SEARCH_RE` (epic i
 
 - [ ] **AC1** Given a story whose Epic field is a markdown link to an existing epic, in either id scheme, when reconcile.py apply derives the Stories by Epic view, then the story sits under the epic's linked heading and no heading is built from the whole field text
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_lean_derived_figures_honest.py::EpicViewLinkedEpicFieldTests::test_a_linked_epic_field_groups_under_the_epic_heading
+  - **Verified:** yes (2026-12-09)
 
 ## Impact
 
