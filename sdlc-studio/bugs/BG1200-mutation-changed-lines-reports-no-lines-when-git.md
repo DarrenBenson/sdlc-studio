@@ -1,6 +1,6 @@
 # BG1200: mutation.changed_lines reports no lines when git's color.ui or color.diff is always, because the +++ b/ header arrives wrapped in ANSI codes
 
-> **Status:** Open
+> **Status:** Fixed
 > **Severity:** Low
 > **Points:** 1
 > **Affects:** .claude/skills/sdlc-studio/scripts/mutation.py, .claude/skills/sdlc-studio/scripts/tests/test_mutation.py, changelog.d/BG1200.md
@@ -27,6 +27,7 @@ Pass `--no-color --no-ext-diff` to the diff `changed_lines` runs, as critic.py:3
 
 - [ ] **AC1** With color.ui=always in the repository config, `changed_lines` still reports the changed lines.
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_mutation.py::ChangedLinesColourTests::test_color_ui_always_still_reports_changed_lines
+  - **Verified:** yes (2026-12-09)
 
 ## Impact
 
