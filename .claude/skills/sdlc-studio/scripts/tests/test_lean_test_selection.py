@@ -450,24 +450,6 @@ class SchedulingTests(unittest.TestCase):
     """US0892: the parallel phase hands tests out one at a time, so a run of heavy consecutive
     tests is spread across the workers rather than queued up front on one of them."""
 
-    def test_a_project_without_the_marker_keeps_its_own_marker_expression(self) -> None:
-        """MUTANTS: pass `-m "not repo_records"` to a project that does not register the marker,
-        in the xdist-less command or in the parallel one (a project's own `-m "not slow"` in its
-        `addopts` is then replaced, so its slow test runs on the push)."""
-        with tempfile.TemporaryDirectory() as d:
-            root = Path(d)
-            _write(root, "pytest.ini", '[pytest]\naddopts = -m "not slow"\nmarkers =\n'
-                                       "    slow: a slow test\n")
-            _write(root, "test_x.py", "import pytest\n\n\ndef test_fast():\n    pass\n\n\n"
-                   "@pytest.mark.slow\ndef test_slow():\n    pass\n")
-            for parallel in (False, True):
-                for argv in gate.run_tests_plan(["test_x.py"], parallel, d):
-                    self.assertNotIn("repo_records", " ".join(argv), argv)
-            argv = gate.run_tests_plan(["test_x.py"], False, d)[0]
-            self.assertNotIn("-m", argv[3:], "an expression of the plan's would replace the project's")
-            proc = subprocess.run(argv, cwd=d, capture_output=True, text=True, timeout=120)
-            self.assertIn("1 passed, 1 deselected", proc.stdout, proc.stdout + proc.stderr)
-
     def test_the_parallel_phase_hands_out_one_test_at_a_time(self) -> None:
         """AC1. MUTANTS: drop `--maxschedchunk=1` (xdist's first hand-out is then a quarter of
         each worker's share, so tests 0-4 of 40 land on one of two workers); misspell it (pytest
@@ -475,24 +457,18 @@ class SchedulingTests(unittest.TestCase):
         command comparison below changes)."""
         with tempfile.TemporaryDirectory() as d, _xdist_version("3.2.0"):
             root = Path(d)
-            _write(root, "pytest.ini", "[pytest]\nmarkers =\n    repo_records: reads records\n")
             _write(root, "a/test_a.py", "def test_a():\n    pass\n")
             _write(root, "b/test_b.py",
                    "import pytest\n\n\n@pytest.mark.serial_only\ndef test_b():\n    pass\n")
             plan = gate.run_tests_plan(["a/test_a.py", "b/test_b.py"], parallel=True, root=d)
-            commit = gate.run_tests_plan(["a/test_a.py", "b/test_b.py"], parallel=True, root=d,
-                                         commit=True)
-            serial = gate.run_tests_plan(["a/test_a.py"], parallel=False, root=d)
         base = [sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider"]
         self.assertEqual(2, len(plan), plan)
         self.assertIn("--maxschedchunk=1", plan[0])
-        self.assertEqual(base + ["-m", "serial_only and not repo_records", "b/test_b.py"], plan[1],
+        self.assertEqual(base + ["-m", "serial_only", "b/test_b.py"], plan[1],
                          "the serial_only phase changed")
-        self.assertEqual([base + ["-m", "not repo_records", "a/test_a.py"]], serial)
-        # The push's plan leaves the `repo_records` tests out, a commit's selected run
-        # does not name the marker, and the exclusion is in these arguments alone.
-        self.assertIn("not serial_only and not repo_records", plan[0])
-        self.assertNotIn("repo_records", " ".join(" ".join(a) for a in commit), commit)
+        with _xdist_version("3.2.0"):
+            serial = gate.run_tests_plan(["a/test_a.py"], parallel=False)
+        self.assertEqual([base + ["a/test_a.py"]], serial)
         # Behaviour, not the flag's spelling: the parallel command, on two workers, over forty
         # tests. xdist's default first hand-out gives each worker five consecutive tests; one at
         # a time it gives two (the floor xdist keeps queued), so test 02 is on the other worker.

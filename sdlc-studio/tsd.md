@@ -710,7 +710,7 @@ Each job, read from `.github/workflows/`, with what it runs and the triggers it 
 | `windows-smoke` | `lint.yml` | a push to main, a pull request to main, the weekly schedule and a manual dispatch | `install.ps1`: the target listing and dry run, a real local install with its stale-copy sweep, `-NoSweep`, and the verified install path |
 | `corpus` | `lint.yml` | the weekly schedule and a manual dispatch | `npm run lint:corpus`: every tracked markdown file under the strict rules, attributed against the latest tag |
 | `corpus-verify` | `lint.yml` | the weekly schedule and a manual dispatch | Every `Verify:` line in the corpus, executed |
-| `skill-unittest` | `lint.yml` | the weekly schedule and a manual dispatch | The whole skill suite under `unittest discover` through `tools/skill-tests.sh` with `SDLC_STUDIO_BOUNDARY_SUITE=1`, so a module pair that only that runner splits (BG0770's class) goes red here though the push's pytest plan passes it. A second step runs the tests marked `repo_records` (they read this repository's own backlog records; `conftest.py` lists them and the push's plan leaves them out) under pytest in both test trees, with the same `SDLC_STUDIO_BOUNDARY_SUITE=1` environment variable |
+| `skill-unittest` | `lint.yml` | the weekly schedule and a manual dispatch | The whole skill suite under `unittest discover` through `tools/skill-tests.sh` with `SDLC_STUDIO_BOUNDARY_SUITE=1`, so a module pair that only that runner splits (BG0770's class) goes red here though the push's pytest plan passes it |
 | `publish` | `release.yml` | a tag push (`v*`) and a manual dispatch naming an existing tag | Builds the release assets from the tag, verifies their sidecars, and publishes the release |
 
 `corpus-verify` compares two counts against `tools/verify-corpus-baseline.txt`: stamped criteria
@@ -847,7 +847,7 @@ tools/
   commit-msg                # the message rules, then the test modules the change selects
   pre-push                  # gate.py --boundary push: both suites in full
 conftest.py                 # confines a pytest session's temporary files to one directory
-pytest.ini                  # importlib mode and the serial_only, boundary_only and repo_records markers
+pytest.ini                  # importlib mode and the serial_only and boundary_only markers
 .markdownlint.json          # markdownlint config
 package.json                # lint and test entry points
 ```
