@@ -31,12 +31,37 @@ def _tracked_modes():
     return modes
 
 
+def _tracked_hook_modes():
+    """Mode of every tracked hooks/ script that carries a shebang, keyed by file name."""
+    hooks = SCRIPTS / "hooks"
+    done = gitutil.git(["ls-files", "-s", "--", "hooks/*.py"], cwd=SCRIPTS, text=True, check=False)
+    modes = {}
+    if done.returncode != 0 or not done.stdout.strip():
+        for f in hooks.glob("*.py"):
+            modes[f.name] = "100755" if f.stat().st_mode & 0o111 else "100644"
+    else:
+        for line in done.stdout.splitlines():
+            meta, path = line.split("\t", 1)
+            modes[path.rsplit("/", 1)[-1]] = meta.split()[0]
+    return {
+        name: mode
+        for name, mode in modes.items()
+        if (hooks / name).read_text(encoding="utf-8").startswith("#!")
+    }
+
+
 class ScriptsExecutableTests(unittest.TestCase):
     def test_every_script_is_executable(self):
         modes = _tracked_modes()
         self.assertGreater(len(modes), 50, "the listing found too few scripts")
         bad = sorted(p for p, m in modes.items() if m != "100755")
         self.assertEqual(bad, [], f"tracked without the executable bit: {bad}")
+
+    def test_every_hook_script_with_a_shebang_is_executable(self):
+        modes = _tracked_hook_modes()
+        self.assertIn("close_guard.py", modes, "the hook listing missed close_guard.py")
+        bad = sorted(p for p, m in modes.items() if m != "100755")
+        self.assertEqual(bad, [], f"hook scripts tracked without the executable bit: {bad}")
 
 
 if __name__ == "__main__":
