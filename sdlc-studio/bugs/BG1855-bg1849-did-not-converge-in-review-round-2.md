@@ -1,6 +1,6 @@
 # BG1855: BG1849 did not converge in review: round 2 REJECT findings
 
-> **Status:** Open
+> **Status:** Fixed
 > **Severity:** Low
 > **Points:** 1
 > **Affects:** .claude/skills/sdlc-studio/scripts/sprint.py, .claude/skills/sdlc-studio/scripts/tests/test_sprint.py
@@ -29,6 +29,7 @@ Fix each finding above, then deliver BG1849 again in a later run.
   - **Verify:** manual - the independent review of the redelivery re-checks this finding
 - [ ] **AC3** BG1849 AC1 still passes: sprint.py sign takes a person's name that starts RUN, RPT or RETRO but is not an artefact id, and still refuses RPT0001, rpt-0001 and a padded run id
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_sprint.py::SignNameNotArtefactIdTests::test_a_name_starting_with_an_id_prefix_signs_and_ids_still_refuse
+  - **Verified:** yes (2026-12-09)
 
 ## Revision History
 

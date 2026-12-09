@@ -1,0 +1,25 @@
+{
+  "unit": "BG1855",
+  "digest": "6188494b62ad299d at 0af09ee0471b",
+  "report": "sdlc-studio/.local/lane/landed/agent-bg1855/BG1855-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "the v3 floor lowered to six",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "[0-9A-HJKMNP-TV-Z]{7,}",
+      "new": "[0-9A-HJKMNP-TV-Z]{6,}",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint.py::SignNameNotArtefactIdTests::test_a_name_starting_with_an_id_prefix_signs_and_ids_still_refuse",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the v3 floor raised to eight",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "[0-9A-HJKMNP-TV-Z]{7,}",
+      "new": "[0-9A-HJKMNP-TV-Z]{8,}",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint.py::SignNameNotArtefactIdTests::test_a_name_starting_with_an_id_prefix_signs_and_ids_still_refuse",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}
