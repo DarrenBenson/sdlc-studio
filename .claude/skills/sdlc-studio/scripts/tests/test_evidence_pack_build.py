@@ -395,6 +395,54 @@ def accountable(pack: str, unit: str) -> list[str]:
     return [ln for ln in section(pack, unit) if ln.startswith("- Accountable:")]
 
 
+class MalformedReportRefusalTests(unittest.TestCase):
+    """BG1572: a signed report whose body the signature check cannot read is refused by name,
+    as every other check in the pack refuses, and never stops the build with a traceback."""
+
+    def built_over(self, change) -> subprocess.CompletedProcess:
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            project(root)
+            edit_json(root, "sdlc-studio/reports/RPT0001.json", change)
+            gitutil.git(["add", "-A"], root)
+            gitutil.git(["commit", "-qm", "malformed after signing"], root)
+            before = snapshot(root)
+            proc = run_pack(root, "RPT0001", "RPT0002")
+            self.assertEqual(snapshot(root), before, "a refusal writes no pack")
+            return proc
+
+    @staticmethod
+    def sections_as_text(data: dict) -> None:
+        data["sections"] = "truncated"
+
+    @staticmethod
+    def rows_as_text(data: dict) -> None:
+        data["sections"][0]["rows"] = ["truncated", 7]
+
+    def test_a_report_the_signature_check_cannot_parse_is_refused_not_raised(self) -> None:
+        for label, change in (("sections", self.sections_as_text), ("rows", self.rows_as_text)):
+            with self.subTest(label):
+                proc = self.built_over(change)
+                self.assertEqual(proc.returncode, 2, proc.stderr)
+                self.assertIn("refused", proc.stderr)
+                self.assertNotIn("Traceback", proc.stderr)
+
+    def test_a_truncated_signature_block_gives_no_traceback(self) -> None:
+        def truncated(data: dict) -> None:
+            data["signature"] = {"signed_at": data["signature"]["signed_at"]}
+            self.rows_as_text(data)
+
+        proc = self.built_over(truncated)
+        self.assertNotEqual(proc.returncode, 0)
+        self.assertNotIn("Traceback", proc.stderr)
+        self.assertIn("RPT0001", proc.stderr)
+
+    def test_the_refusal_names_the_report_and_the_field(self) -> None:
+        proc = self.built_over(self.sections_as_text)
+        self.assertIn("RPT0001: the report's sections cannot be read", proc.stderr)
+        self.assertNotIn("RPT0002", proc.stderr, "only the malformed report is named")
+
+
 class SealedSignatureTests(unittest.TestCase):
     """A run record is as editable as the report it signs, so the signature of record is the one
     the record held when it first signed the report: the seal commit. A later commit that

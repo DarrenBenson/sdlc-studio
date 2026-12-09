@@ -227,7 +227,11 @@ def _verified_signature(root: Path, sha: str, rid: str, report: dict) -> tuple[d
                     f"the one sealed at {seal[:12]}, the first commit whose run record signed "
                     f"{rid}: the signature was rewritten after it was sealed")
     want = str(held["fingerprint"]).strip()
-    derived = sprint_report.fingerprint(report)
+    try:
+        derived = sprint_report.fingerprint(report)
+    except (AttributeError, KeyError, TypeError, ValueError) as exc:
+        return {}, (f"the report's sections cannot be read to re-derive its signed fingerprint "
+                    f"({type(exc).__name__}: {exc}), so its signature cannot be checked")
     if derived != want:
         return {}, (f"the report no longer re-derives its signed fingerprint: its figures digest "
                     f"to {derived}, but its run record {rel} signed {want}")
