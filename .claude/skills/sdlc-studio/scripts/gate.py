@@ -1559,7 +1559,10 @@ def _close_owned_change_only(root: Path, path: Path, since: str) -> bool:
     """
     import subprocess  # noqa: PLC0415 - as elsewhere in this module
     try:
-        proc = subprocess.run(["git", "diff", "--unified=0", since, "--", str(path)],
+        # Drawn plain whatever the repository configures (colour, an external tool, a
+        # textconv driver), since a line this cannot read would excuse the change.
+        proc = subprocess.run(["git", "diff", "--unified=0", "--no-color", "--no-ext-diff",
+                               "--no-textconv", since, "--", str(path)],
                               cwd=str(root), capture_output=True, text=True,
                               timeout=30)  # nosec B603 B607
     except (OSError, subprocess.SubprocessError, ValueError):
