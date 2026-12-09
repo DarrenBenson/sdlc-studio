@@ -26,7 +26,7 @@ Pass `--no-color --no-ext-diff` to the diff `changed_lines` runs, as critic.py:3
 ## Acceptance Criteria
 
 - [ ] **AC1** With color.ui=always in the repository config, `changed_lines` still reports the changed lines.
-  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_mutation.py
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_mutation.py::ChangedLinesColourTests::test_color_ui_always_still_reports_changed_lines
 
 ## Impact
 

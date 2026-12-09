@@ -27,9 +27,9 @@ Separate the appended bullet from a preceding non-list line with one blank line,
 ## Acceptance Criteria
 
 - [ ] **AC1** A close of a lesson whose body ends in a paragraph line leaves the log clean under the repository's markdownlint config.
-  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_lean_lesson_lifecycle.py
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_lean_lesson_lifecycle.py::RevalidateCloseLintsCleanTests::test_a_close_after_a_paragraph_lints_clean
 - [ ] **AC2** A close of a lesson whose body already ends in a list item adds no stray blank line (the positive control).
-  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_lean_lesson_lifecycle.py
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_lean_lesson_lifecycle.py::RevalidateCloseLintsCleanTests::test_a_close_after_a_list_item_adds_no_blank_line
 
 ## Impact
 

@@ -25,7 +25,9 @@ Name the declared pages among the optional surfaces in that sentence.
 ## Acceptance Criteria
 
 - [ ] **AC1** The behaviour described is corrected: reference-review.md:476 says docstrings, comments, Resolutions and CHANGELOG are optional claim surfaces, but since BG1591 the author self-check also...
+  - **Verify:** shell grep -n 'optional' .claude/skills/sdlc-studio/reference-review.md | grep -q 'declared page'
 - [ ] **AC2** The proposed fix lands, pinned by a test: Name the declared pages among the optional surfaces in that sentence.
+  - **Verify:** shell grep -n 'optional' .claude/skills/sdlc-studio/reference-review.md | grep -q 'declared page'
 
 ## Revision History
 

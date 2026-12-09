@@ -7,7 +7,7 @@
 
 ## Summary
 
-The v6.6.1 patch release: ten Low fixes that bring the open-bug count under D0560's bar, and the cut itself. Darren Benson asked for it on 2026-12-09: sign, fix ten, then release.
+The v6.6.1 patch release: thirteen Low fixes that bring the open-bug count under D0560's bar, and the cut itself. Darren Benson asked for it on 2026-12-09: sign, fix ten, then release.
 
 ## Story Breakdown
 
