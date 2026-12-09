@@ -1,0 +1,115 @@
+{
+  "unit": "US1437",
+  "digest": "62901d787b0a627d at 5888b2b1be66",
+  "report": "sdlc-studio/.local/lane/landed/agent-us1437/US1437-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "floor-at-660",
+      "file": "tools/tests/test_lean_release_cut_v661.py",
+      "old": "FLOOR = (6, 6, 1)",
+      "new": "FLOOR = (6, 6, 0)",
+      "test": "tools/tests/test_lean_release_cut_v661.py::ReleaseCutTests::test_every_version_home_and_the_section_name_661",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "lock-root-unchecked",
+      "file": "tools/tests/test_lean_release_cut_v661.py",
+      "old": "    if (lock.get(\"packages\") or {}).get(\"\", {}).get(\"version\") != version:",
+      "new": "    if False:",
+      "test": "tools/tests/test_lean_release_cut_v661.py::ReleaseCutTests::test_every_version_home_and_the_section_name_661",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "pending-unchecked",
+      "file": "tools/tests/test_lean_release_cut_v661.py",
+      "old": "        if unit in pending:",
+      "new": "        if False:",
+      "test": "tools/tests/test_lean_release_cut_v661.py::ReleaseCutTests::test_every_version_home_and_the_section_name_661",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "record-doubled-passes",
+      "file": "tools/tests/test_lean_release_cut_v661.py",
+      "old": "    if len(cut) != 1:",
+      "new": "    if len(cut) < 1:",
+      "test": "tools/tests/test_lean_release_cut_v661.py::ReleaseCutTests::test_every_version_home_and_the_section_name_661",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "unreleased-unchecked",
+      "file": "tools/tests/test_lean_release_cut_v661.py",
+      "old": "    if not top or changelog[top.end():nxt].strip():",
+      "new": "    if not top:",
+      "test": "tools/tests/test_lean_release_cut_v661.py::ReleaseCutTests::test_every_version_home_and_the_section_name_661",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "lead-reads-whole-notes",
+      "file": "tools/tests/test_lean_release_cut_v661.py",
+      "old": "_flat(notes.split(\"\\n## \", 1)[0])",
+      "new": "_flat(notes)",
+      "test": "tools/tests/test_lean_release_cut_v661.py::ReleaseCutTests::test_the_notes_and_pins_name_661",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "count-line-doubled-passes",
+      "file": "tools/tests/test_lean_release_cut_v661.py",
+      "old": "    if len(NOTES_COUNT.findall(notes)) != 1:",
+      "new": "    if len(NOTES_COUNT.findall(notes)) < 1:",
+      "test": "tools/tests/test_lean_release_cut_v661.py::ReleaseCutTests::test_the_notes_and_pins_name_661",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "upgrade-order-unchecked",
+      "file": "tools/tests/test_lean_release_cut_v661.py",
+      "old": "    return [] if froms[at + 1:at + 2] == [\"From 6.5.1 to 6.6.0\"] else \\",
+      "new": "    return [] if True else \\",
+      "test": "tools/tests/test_lean_release_cut_v661.py::ReleaseCutTests::test_the_notes_and_pins_name_661",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "disclosure-disagreement-passes",
+      "file": "tools/tests/test_lean_release_cut_v661.py",
+      "old": "    if len(listed) != 1 or counted != listed:",
+      "new": "    if len(listed) != 1:",
+      "test": "tools/tests/test_lean_release_cut_v661.py::ReleaseCutTests::test_the_notes_and_pins_name_661",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "spec-version-floor-660",
+      "file": "tools/tests/test_lean_release_cut_v661.py",
+      "old": "        if _core(field.group(1) if field else \"\") < FLOOR:",
+      "new": "        if _core(field.group(1) if field else \"\") < (6, 6, 0):",
+      "test": "tools/tests/test_lean_release_cut_v661.py::ReleaseCutTests::test_the_specs_read_661",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "spec-row-unchecked",
+      "file": "tools/tests/test_lean_release_cut_v661.py",
+      "old": "        if not re.search(r\"^\\|[^\\n]*\\bUS1437\\b\", text, re.M):",
+      "new": "        if False:",
+      "test": "tools/tests/test_lean_release_cut_v661.py::ReleaseCutTests::test_the_specs_read_661",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "prd-baseline-unchecked",
+      "file": "tools/tests/test_lean_release_cut_v661.py",
+      "old": "            if len(base) != 1 or _core(base[0][0]) < FLOOR:",
+      "new": "            if len(base) != 1:",
+      "test": "tools/tests/test_lean_release_cut_v661.py::ReleaseCutTests::test_the_specs_read_661",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}
