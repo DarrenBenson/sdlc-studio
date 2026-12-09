@@ -1,6 +1,6 @@
 # BG1849: sprint sign refuses a person's name that starts RUN, RPT or RETRO and holds a digit, such as Runa2
 
-> **Status:** Open
+> **Status:** Fixed
 > **Severity:** Low
 > **Points:** 1
 > **Affects:** .claude/skills/sdlc-studio/scripts/sprint.py, .claude/skills/sdlc-studio/scripts/tests/test_sprint.py, changelog.d/BG1849.md
@@ -26,6 +26,7 @@ Anchor the pattern's suffix to an id shape (digits, or a hyphen then an id body)
 
 - [ ] **AC1** sprint.py sign takes a person's name that starts RUN, RPT or RETRO but is not an artefact id, and still refuses RPT0001, rpt-0001 and a padded run id
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_sprint.py::SignNameNotArtefactIdTests::test_a_name_starting_with_an_id_prefix_signs_and_ids_still_refuse
+  - **Verified:** yes (2026-12-09)
 
 ## Impact
 
