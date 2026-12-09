@@ -568,9 +568,10 @@ def _held(root: Path, path: Path, findings: list[dict]) -> list[dict]:
 def remedy(root: Path | str, card: Path | str, findings: list[dict] | None = None) -> str:
     """The line naming what to run next for `card`: `Run next:` and, for a card a blocking rule
     holds, the fix to the card (each rule and its line) and the `check` that judges it, since a
-    review cannot PASS it while the rule fails; otherwise the command briefing a seat other than
-    its own to review it, the first in the roster whose own card nothing holds.
-    When every other seat's card is held too, no brief can run, so the line says so and names
+    review cannot PASS it while the rule fails (and, when a FAIL row holds it too, the brief
+    step after that check, since the check passes while the FAIL stays); otherwise the command
+    briefing a seat other than its own to review it, the first in the roster whose own card
+    nothing holds. When every other seat's card is held too, no brief can run, so the line says so and names
     the way out instead of a command that would be refused. A card that is not UTF-8 is saved
     as UTF-8 first, so its line names that and the `check` that then judges it. `findings`
     passes a `blocking_findings` already read."""
@@ -583,13 +584,6 @@ def remedy(root: Path | str, card: Path | str, findings: list[dict] | None = Non
     if any(f["rule"] == NOT_UTF8 and Path(f["file"]) == path for f in findings):
         return f"Run next: save {rel} as UTF-8, then python3 {script} check --card {rel}"
     rules = [f for f in findings if f["severity"] == BLOCKS and Path(f["file"]) == path]
-    if rules:
-        named = "; ".join(
-            f"{f['rule']}" + (f" on line {f['line']}" if "line" in f
-                              and f"line {f['line']}" not in f["message"] else "")
-            + f" ({f['message']})" for f in rules)
-        return (f"Run next: fix {named} in {rel}, since a PASS cannot stand while a blocking "
-                f"rule fails, then python3 {script} check --card {rel}")
     own = _own_seat(root, path)
     others = [s for s in persona_resolve.seat_roster(root) if s != own]
     roles = {p.resolve(): persona_resolve.card_role(p) for p in _seat_cards(root)}
@@ -597,6 +591,20 @@ def remedy(root: Path | str, card: Path | str, findings: list[dict] | None = Non
     def clear(seat: str) -> bool:
         return all(not _held(root, p, findings) for p, role in roles.items() if role == seat)
     seat = next((s for s in others if clear(s)), None)
+    if rules:
+        named = "; ".join(
+            f"{f['rule']}" + (f" on line {f['line']}" if "line" in f
+                              and f"line {f['line']}" not in f["message"] else "")
+            + f" ({f['message']})" for f in rules)
+        line = (f"Run next: fix {named} in {rel}, since a PASS cannot stand while a blocking "
+                f"rule fails, then python3 {script} check --card {rel}")
+        last = latest_review(root, path)
+        if last is None or last["outcome"].upper() != "FAIL":
+            return line
+        # A FAIL row holds the card too: the check passes once the rule is fixed, the FAIL stays.
+        if seat is None:
+            return f"{line}; no other seat is clear to review it yet"
+        return f"{line}, then python3 {script} brief --card {rel} --seat {seat}"
     if seat is None:
         held = " and ".join([", ".join(others[:-1]), others[-1]] if len(others) > 1 else others)
         return (f"No other seat is clear to review it: the {held} seat cards are each held "

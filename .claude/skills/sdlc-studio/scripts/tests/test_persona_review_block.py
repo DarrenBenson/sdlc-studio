@@ -416,5 +416,48 @@ class BlockedCardRemedyTests(unittest.TestCase):
             self.assertEqual([(QA, "engineering")], REMEDY_RE.findall(line), line)
 
 
+class RuleAndFailHoldRemedyTests(unittest.TestCase):
+    """BG1861: a card held by a blocking rule and a FAIL row is sent on to a brief."""
+
+    def _held_by_both(self, root: Path) -> None:
+        root.mkdir()
+        _fixture(root, _seat("qa", "Ivy Cole", extra=" She is 42 years old."))
+        # Record the FAIL while the rule holds, as a review that ran before the rule did.
+        ledger = root / LEDGER
+        ledger.parent.mkdir(parents=True, exist_ok=True)
+        with mock.patch.object(persona_review, "blocking", return_value=[]):
+            _record(root, "fail", "Lena Marsh (product)", "2026-11-18", ["persona-evidence"])
+
+    def test_the_remedy_ends_with_the_brief_step_after_the_check(self) -> None:
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d) / "proj"
+            self._held_by_both(root)
+            self.assertEqual("FAIL", persona_review.latest_review(root, root / QA)["outcome"])
+            line = persona_review.remedy(root, root / QA)
+            self.assertTrue(line.startswith("Run next: fix seat-demographic-fluff"), line)
+            self.assertEqual([(QA, "engineering")], REMEDY_RE.findall(line), line)
+            self.assertLess(line.index(f"check --card {QA}"), line.index("brief --card"))
+            self.assertRegex(line, rf"brief --card {re.escape(QA)} --seat engineering$")
+
+    def test_a_rule_only_hold_gains_no_brief_step(self) -> None:
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d) / "proj"
+            root.mkdir()
+            _fixture(root, _seat("qa", "Ivy Cole", extra=" She is 42 years old."))
+            line = persona_review.remedy(root, root / QA)
+            self.assertEqual([], REMEDY_RE.findall(line), line)
+
+    def test_no_clear_seat_ends_by_saying_so_not_with_a_refused_command(self) -> None:
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d) / "proj"
+            self._held_by_both(root)
+            fluff = " They are 42 years old."
+            _write(root, ENGINEERING, _seat("engineering", "Cal Dorn", extra=fluff))
+            _write(root, PRODUCT, _seat("product", "Lena Marsh", extra=fluff))
+            line = persona_review.remedy(root, root / QA)
+            self.assertEqual([], REMEDY_RE.findall(line), line)
+            self.assertTrue(line.endswith("no other seat is clear to review it yet"), line)
+
+
 if __name__ == "__main__":
     unittest.main()
