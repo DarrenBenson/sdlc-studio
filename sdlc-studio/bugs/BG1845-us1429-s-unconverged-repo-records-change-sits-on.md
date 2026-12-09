@@ -1,6 +1,6 @@
 # BG1845: US1429's unconverged `repo_records` change sits on main and would ship in v6.6.1, with its and BG1829's changelog fragments
 
-> **Status:** Open
+> **Status:** Fixed
 > **Severity:** Medium
 > **Points:** 2
 > **Affects:** conftest.py, pytest.ini, .github/workflows/lint.yml, tools/tests/test_repo_records_marker.py, .claude/skills/sdlc-studio/scripts/gate.py, .claude/skills/sdlc-studio/scripts/tests/test_lean_test_selection.py, sdlc-studio/tsd.md, changelog.d/US1429.md, changelog.d/BG1829.md
@@ -28,8 +28,10 @@ Revert 16eefe9ba and c66fa65e0 (conftest.py, pytest.ini, gate.py `run_tests_plan
 
 - [ ] **AC1** US1429's `repo_records` marker, its sweep test and its push exclusion are gone from main, restoring the plan's pre-US1429 commands
   - **Verify:** shell test ! -e tools/tests/test_repo_records_marker.py && ! grep -q repo_records conftest.py pytest.ini .github/workflows/lint.yml .claude/skills/sdlc-studio/scripts/gate.py
+  - **Verified:** yes (2026-12-09)
 - [ ] **AC2** Neither US1429 nor BG1829 has a changelog.d fragment, so v6.6.1's notes claim neither
   - **Verify:** shell test ! -e changelog.d/US1429.md && test ! -e changelog.d/BG1829.md
+  - **Verified:** yes (2026-12-09)
 
 ## Impact
 
