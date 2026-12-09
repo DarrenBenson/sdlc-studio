@@ -1,0 +1,6 @@
+UNIT: BG1740
+BRIEF: 129df8f89df4-15643ff0
+VERDICT: APPROVE
+ISSUES: [gap] AC1 and AC2 share one Verify that greps the whole file for any line holding both 'optional' and 'declared page', so it is not pinned to the self-check sentence (reference-review.md:477) and cannot tell the two criteria apart\; it does discriminate (exit 1 at base 9bed9e6b5, exit 0 at head 58c8f384e) [LC-051]
+BLOCKING: none
+RULINGS: The change is the one sentence the Proposed Fix names, plus a reflow of the next line, and nothing else in reference-review.md. The claim is supported by the code: critic.py claim_surfaces and the self-check record docstring (critic.py:3982) treat a declared page as an optional surface. verify_ac --dry-run reports 2/2 pass. test_lean_loop_docs, test_docs_single_writer and test_self_check_hunk_binding pass (52 passed). MD013 is off, so the 107-character line is not a lint fault.

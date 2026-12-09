@@ -6,9 +6,9 @@
 
 | Status | Count |
 | --- | --- |
-| Open | 58 |
+| Open | 57 |
 | In Progress | 0 |
-| Fixed | 1318 |
+| Fixed | 1319 |
 | Verified | 0 |
 | Closed | 88 |
 | Won't Fix | 332 |
@@ -58,7 +58,7 @@
 | [BG1722](BG1722-conformance-adopt-after-takes-a-schema-v3-cutoff.md) | `conformance.adopt_after` takes a schema v3 cutoff on a schema v2 project, so the conformance lane exempts every sequential unit | Open | Low | 2026-11-23 | 2026-11-23 |
 | [BG1733](BG1733-transition-py-drops-a-status-decoration-such-as.md) | transition.py drops a status decoration such as '(partially superseded)' on every move | Open | Low | 2026-11-23 | 2026-11-23 |
 | [BG1738](BG1738-a-run-whose-sessions-all-run-on-claude.md) | A run whose sessions all run on Claude and hold their subagents drops a claude -p lane run's delegated total | Open | Low | 2026-11-24 | 2026-11-24 |
-| [BG1740](BG1740-reference-review-md-lists-the-optional-claim-surfaces.md) | reference-review.md lists the optional claim surfaces without the declared pages | Open | Low | 2026-11-24 | 2026-11-24 |
+| [BG1740](BG1740-reference-review-md-lists-the-optional-claim-surfaces.md) | reference-review.md lists the optional claim surfaces without the declared pages | Fixed | Low | 2026-11-24 | 2026-11-24 |
 | [BG1741](BG1741-the-retro-judges-a-run-whole-from-another.md) | The retro judges a run whole from another harness's session when the closing session has no closing stamp, and drops a supplied delegated total | Open | Low | 2026-11-24 | 2026-11-24 |
 | [BG1753](BG1753-a-high-risk-unit-goes-fixed-on-one.md) | A high-risk unit goes Fixed on one seat's round-two APPROVE after the second seat's REJECT | Open | Low | 2026-11-25 | 2026-11-25 |
 | [BG1754](BG1754-a-story-moved-to-blocked-by-decision-defer.md) | A story moved to Blocked by decision defer --block stays Blocked after its last blocking decision is resolved | Open | Low | 2026-11-25 | 2026-11-25 |
