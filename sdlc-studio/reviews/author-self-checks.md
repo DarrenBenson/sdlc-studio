@@ -1099,3 +1099,4 @@
 | BG1843 | agent-bg1843r | 2026-12-09 | TRUE 8, FALSE 0, UNVERIFIABLE 0 | killed 5, survived 0 | 1577fe6397841b26 at 315e241cf38f |
 | BG1847 | agent-bg1847 | 2026-12-09 | TRUE 3, FALSE 0, UNVERIFIABLE 0 | killed 1, survived 0 | 72bf714cb21731f6 at 5435b9bba4b2 |
 | BG1853 | agent-bg1853 | 2026-12-09 | TRUE 6, FALSE 0, UNVERIFIABLE 0 | killed 4, survived 0 | f6899d503504614c at dcf2e6f52ea6 |
+| BG1848 | agent-bg1848 | 2026-12-09 | TRUE 5, FALSE 0, UNVERIFIABLE 0 | none - no test declared | 8f6f4b0505b95d38 at c1e22c317ec9 |
