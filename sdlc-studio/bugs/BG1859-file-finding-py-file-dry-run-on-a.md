@@ -1,6 +1,6 @@
 # BG1859: `file_finding.py` file --dry-run on a schema v3 project previews a ULID the real filing will not use
 
-> **Status:** Open
+> **Status:** Fixed
 > **Severity:** Low
 > **Points:** 2
 > **Affects:** .claude/skills/sdlc-studio/scripts/file_finding.py, .claude/skills/sdlc-studio/scripts/tests/test_file_finding.py
@@ -26,6 +26,7 @@ Show the same placeholder and minted-at-write note artifact.py new --dry-run now
 
 - [ ] **AC1** `file_finding.py` file --dry-run on a v3 project shows a placeholder id and says ids are minted at write time
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_file_finding.py::FileDryRunUlidPreviewTests
+  - **Verified:** yes (2026-12-09)
 
 ## Impact
 
