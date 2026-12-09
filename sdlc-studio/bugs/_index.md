@@ -6,9 +6,9 @@
 
 | Status | Count |
 | --- | --- |
-| Open | 61 |
+| Open | 60 |
 | In Progress | 0 |
-| Fixed | 1315 |
+| Fixed | 1316 |
 | Verified | 0 |
 | Closed | 88 |
 | Won't Fix | 332 |
@@ -106,7 +106,7 @@
 | [BG1850](BG1850-sprint-close-review-currency-sees-less-staleness-than.md) | `sprint.close_review_currency` sees less staleness than the review-current gate, so a close can drop the lane's debt as self-caused | Open | Low | 2026-12-09 | 2026-12-09 |
 | [BG1851](BG1851-close-dry-run-predicts-refusals-the-real-close.md) | close --dry-run predicts refusals the real close does not make: a whole-workspace validate and reconcile drift | Open | Low | 2026-12-09 | 2026-12-09 |
 | [BG1852](BG1852-sprint-sign-prints-the-dashless-key-not-the.md) | sprint sign prints the dashless key, not the file's id, on a schema v3 project | Open | Low | 2026-12-09 | 2026-12-09 |
-| [BG1853](BG1853-the-close-says-a-checklist-row-past-its.md) | The close says a checklist row past its window is reported not held, then sprint sign refuses the run on that row | Open | Medium | 2026-12-09 | 2026-12-09 |
+| [BG1853](BG1853-the-close-says-a-checklist-row-past-its.md) | The close says a checklist row past its window is reported not held, then sprint sign refuses the run on that row | Fixed | Medium | 2026-12-09 | 2026-12-09 |
 | [BG1854](BG1854-a-re-close-s-pre-flight-and-close.md) | A re-close's pre-flight and close --dry-run read the previous attempt's goal panel | Open | Low | 2026-12-09 | 2026-12-09 |
 
 ## Archived Releases

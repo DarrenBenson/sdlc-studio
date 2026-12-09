@@ -1,0 +1,43 @@
+{
+  "unit": "BG1853",
+  "digest": "f6899d503504614c at dcf2e6f52ea6",
+  "report": "sdlc-studio/.local/lane/landed/agent-bg1853/BG1853-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "close line restored to reported not held",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "past their window, which hold `sprint sign` until waived: \"",
+      "new": "past their window, reported not held: \"",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint.py::CloseReportsExpiredRowsTests::test_the_close_says_an_expired_row_holds_the_sign",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "holds_sign dropped from the pre-flight row",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "\"blocking\": False, \"holds_sign\": True,",
+      "new": "\"blocking\": False,",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint.py::CloseReportsExpiredRowsTests::test_the_preflight_labels_an_expired_row_as_holding_the_sign",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "holds_sign branch dropped from _blocker_label",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "    if b.get(\"holds_sign\"):  # BG1853",
+      "new": "    if False:  # BG1853",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint.py::CloseReportsExpiredRowsTests::test_the_preflight_labels_an_expired_row_as_holding_the_sign",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "waiver command dropped from the remedy",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "f\"`{sprint_report.waiver_command(item_id)}`, then close again; \"",
+      "new": "\"then close again; \"",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint.py::CloseReportsExpiredRowsTests::test_the_preflight_labels_an_expired_row_as_holding_the_sign",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

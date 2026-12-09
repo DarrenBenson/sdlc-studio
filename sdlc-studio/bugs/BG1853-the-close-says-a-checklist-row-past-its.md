@@ -1,6 +1,6 @@
 # BG1853: The close says a checklist row past its window is reported not held, then sprint sign refuses the run on that row
 
-> **Status:** Open
+> **Status:** Fixed
 > **Severity:** Medium
 > **Points:** 2
 > **Affects:** .claude/skills/sdlc-studio/scripts/sprint.py, .claude/skills/sdlc-studio/scripts/tests/test_sprint.py, changelog.d/BG1853.md
@@ -28,8 +28,10 @@ Say at the close's checklist step, and on the pre-flight and dry-run label, that
 
 - [ ] **AC1** The close's checklist step names each row past its window as holding sprint sign until waived, and never as not held
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_sprint.py::CloseReportsExpiredRowsTests::test_the_close_says_an_expired_row_holds_the_sign
+  - **Verified:** yes (2026-12-09)
 - [ ] **AC2** The pre-flight and close --dry-run label a row past its window as holding sprint sign, not as reported not blocking, and its remedy names the waiver command
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_sprint.py::CloseReportsExpiredRowsTests::test_the_preflight_labels_an_expired_row_as_holding_the_sign
+  - **Verified:** yes (2026-12-09)
 
 ## Impact
 
