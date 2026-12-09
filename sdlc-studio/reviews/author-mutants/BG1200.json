@@ -1,0 +1,16 @@
+{
+  "unit": "BG1200",
+  "digest": "68f37c3e884c304f at 1abe77664539",
+  "report": "sdlc-studio/.local/lane/landed/agent-bg1200/BG1200-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "drop --no-color",
+      "file": ".claude/skills/sdlc-studio/scripts/mutation.py",
+      "old": "\"-U0\", \"--no-color\", ",
+      "new": "\"-U0\", ",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_mutation.py::ChangedLinesColourTests::test_color_ui_always_still_reports_changed_lines",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

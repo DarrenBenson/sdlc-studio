@@ -1,0 +1,34 @@
+{
+  "unit": "BG1846",
+  "digest": "4da8804a5101ae9e at cfbfc84d6ee6",
+  "report": "sdlc-studio/.local/lane/landed/agent-bg1846/BG1846-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "read-case-sensitive",
+      "file": ".claude/skills/sdlc-studio/scripts/reconcile.py",
+      "old": "_EPIC_FIELD_ID_RE.search(str(fv.get(\"epic\") or \"\").upper())\n                if em:",
+      "new": "_EPIC_FIELD_ID_RE.search(str(fv.get(\"epic\") or \"\"))\n                if em:",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_reconcile.py::AddedStoryRowEpicCellTests::test_a_dashless_or_lowercase_v3_epic_field_fills_the_epic_cell",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "raw-match-text",
+      "file": ".claude/skills/sdlc-studio/scripts/reconcile.py",
+      "old": "sdlc_md.display_id(root, em.group(0))",
+      "new": "em.group(0)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_reconcile.py::AddedStoryRowEpicCellTests::test_a_dashless_or_lowercase_v3_epic_field_fills_the_epic_cell",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "old-regex",
+      "file": ".claude/skills/sdlc-studio/scripts/reconcile.py",
+      "old": "em = _EPIC_FIELD_ID_RE.search(str(fv.get(\"epic\") or \"\").upper())\n                if em:",
+      "new": "em = sdlc_md.EPIC_ID_SEARCH_RE.search(str(fv.get(\"epic\") or \"\"))\n                if em:",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_reconcile.py::AddedStoryRowEpicCellTests::test_a_dashless_epic_with_no_file_still_fills_the_cell",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

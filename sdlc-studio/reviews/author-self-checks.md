@@ -1101,3 +1101,15 @@
 | BG1853 | agent-bg1853 | 2026-12-09 | TRUE 6, FALSE 0, UNVERIFIABLE 0 | killed 4, survived 0 | f6899d503504614c at dcf2e6f52ea6 |
 | BG1848 | agent-bg1848 | 2026-12-09 | TRUE 5, FALSE 0, UNVERIFIABLE 0 | none - no test declared | 8f6f4b0505b95d38 at c1e22c317ec9 |
 | BG1848 | agent-bg1848r | 2026-12-09 | TRUE 4, FALSE 0, UNVERIFIABLE 0 | none - no test declared | 3e4c41c0c9f9cd77 at 03c451b32442 |
+| BG0964 | agent-bg0964 | 2026-12-09 | TRUE 4, FALSE 0, UNVERIFIABLE 0 | none - no test declared | eaaa5f6e53725946 at df5c2db15e5e |
+| BG1740 | agent-bg1740 | 2026-12-09 | TRUE 2, FALSE 0, UNVERIFIABLE 0 | none - no test declared | abe180fb357a75f5 at 58c8f384e2b6 |
+| BG1669 | agent-bg1669 | 2026-12-09 | TRUE 4, FALSE 0, UNVERIFIABLE 0 | none - no test declared | 419d64e881b128d0 at 261efe5ae062 |
+| BG1064 | agent-bg1064 | 2026-12-09 | TRUE 5, FALSE 0, UNVERIFIABLE 0 | killed 3, survived 0 | f989a075ccd7f228 at 67f26d27e347 |
+| BG1572 | Dani Okafor (engineering) | 2026-12-09 | TRUE 3, FALSE 0, UNVERIFIABLE 0 | killed 4, survived 0 | a58ff39909f21d59 at ecebef256b2e |
+| BG1670 | agent-bg1670 | 2026-12-09 | TRUE 5, FALSE 0, UNVERIFIABLE 0 | killed 6, survived 0 | e05c26298e006efa at 661b2401d5fb |
+| BG1849 | agent-bg1849 | 2026-12-09 | TRUE 4, FALSE 0, UNVERIFIABLE 0 | killed 3, survived 0 | 0a5bd6a3c1d7e84e at 9cf4791ffb8b |
+| BG1841 | agent-bg1841 | 2026-12-09 | TRUE 5, FALSE 0, UNVERIFIABLE 0 | killed 2, survived 0 | dff92823f506b71d at a25086f5a239 |
+| BG1836 | agent-bg1836 | 2026-12-09 | TRUE 4, FALSE 0, UNVERIFIABLE 0 | killed 5, survived 0 | 6e5fa2ca0463c921 at 35cab816f14f |
+| BG1146 | agent-bg1146 | 2026-12-09 | TRUE 4, FALSE 0, UNVERIFIABLE 0 | killed 3, survived 0 | d7cb201bd236ac9f at 7f2ae7958554 |
+| BG1200 | agent-bg1200 | 2026-12-09 | TRUE 3, FALSE 0, UNVERIFIABLE 0 | killed 1, survived 0 | 68f37c3e884c304f at 1abe77664539 |
+| BG1846 | agent-bg1846 | 2026-12-09 | TRUE 5, FALSE 0, UNVERIFIABLE 0 | killed 3, survived 0 | 4da8804a5101ae9e at cfbfc84d6ee6 |

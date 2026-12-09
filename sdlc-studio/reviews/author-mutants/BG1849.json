@@ -1,0 +1,34 @@
+{
+  "unit": "BG1849",
+  "digest": "0a5bd6a3c1d7e84e at 9cf4791ffb8b",
+  "report": "sdlc-studio/.local/lane/landed/agent-bg1849/BG1849-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "revert to prefix-and-any-digit match",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "r\"^(?:(?:RPT|RUN|RETRO)-?\\d+|RUN-[0-9A-Z]+)$\"",
+      "new": "r\"^(?:RPT|RUN|RETRO)-?[0-9A-Z-]*\\d[0-9A-Z-]*$\"",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint.py::SignNameNotArtefactIdTests::test_a_name_starting_with_an_id_prefix_signs_and_ids_still_refuse",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "drop the RUN- id-body branch",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "|RUN-[0-9A-Z]+)$\"",
+      "new": ")$\"",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint.py::SignNameNotArtefactIdTests::test_a_name_starting_with_an_id_prefix_signs_and_ids_still_refuse",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "drop optional hyphen",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "(?:(?:RPT|RUN|RETRO)-?\\d+",
+      "new": "(?:(?:RPT|RUN|RETRO)\\d+",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint.py::SignNameNotArtefactIdTests::test_a_name_starting_with_an_id_prefix_signs_and_ids_still_refuse",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

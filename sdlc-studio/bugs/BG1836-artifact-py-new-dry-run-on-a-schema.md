@@ -1,6 +1,6 @@
 # BG1836: artifact.py new --dry-run on a schema v3 project previews a ULID id that the real run does not create
 
-> **Status:** Open
+> **Status:** Fixed
 > **Severity:** Low
 > **Points:** 1
 > **Affects:** .claude/skills/sdlc-studio/scripts/artifact.py, .claude/skills/sdlc-studio/scripts/tests/test_artifact.py, changelog.d/BG1836.md
@@ -28,6 +28,7 @@ In `new()`, when the project is schema v3 and `dry_run` is set, build the previe
 
 - [ ] **AC1** Given a schema v3 project, when artifact.py new --dry-run previews one artefact, then its output presents no ULID as the id the real run will create and says ids are minted at write time, while a sequential-id project still previews the exact id
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_artifact.py::NewDryRunUlidPreviewTests::test_v3_single_dry_run_does_not_promise_an_id_and_v2_still_does
+  - **Verified:** yes (2026-12-09)
 
 ## Impact
 

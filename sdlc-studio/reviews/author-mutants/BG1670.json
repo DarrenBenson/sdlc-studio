@@ -1,0 +1,61 @@
+{
+  "unit": "BG1670",
+  "digest": "e05c26298e006efa at 661b2401d5fb",
+  "report": "sdlc-studio/.local/lane/landed/agent-bg1670/BG1670-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "rule hold branch never taken",
+      "file": ".claude/skills/sdlc-studio/scripts/persona_review.py",
+      "old": "    if rules:\n        named",
+      "new": "    if False and rules:\n        named",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_persona_review_block.py::BlockedCardRemedyTests::test_a_blocking_rule_hold_names_the_card_fix",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "rule hold read from every card's findings",
+      "file": ".claude/skills/sdlc-studio/scripts/persona_review.py",
+      "old": "f[\"severity\"] == BLOCKS and Path(f[\"file\"]) == path]\n    if rules:",
+      "new": "f[\"severity\"] == BLOCKS]\n    if rules:",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_persona_review_block.py::PersonaReviewBlockTests::test_the_remedy_names_a_clear_seat_and_a_held_seat_is_refused_cleanly",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "rule hold ignores severity",
+      "file": ".claude/skills/sdlc-studio/scripts/persona_review.py",
+      "old": "rules = [f for f in findings if f[\"severity\"] == BLOCKS and Path",
+      "new": "rules = [f for f in findings if Path",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_persona_review_block.py::BlockedCardRemedyTests::test_a_fail_hold_still_names_the_brief",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "fix line drops the check command",
+      "file": ".claude/skills/sdlc-studio/scripts/persona_review.py",
+      "old": "f\"rule fails, then python3 {script} check --card {rel}\")",
+      "new": "f\"rule fails\")",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_persona_review_block.py::BlockedCardRemedyTests::test_a_blocking_rule_hold_names_the_card_fix",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "fix line names a brief",
+      "file": ".claude/skills/sdlc-studio/scripts/persona_review.py",
+      "old": "f\"rule fails, then python3 {script} check --card {rel}\")",
+      "new": "f\"rule fails, then python3 {script} brief --card {rel} --seat product\")",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_persona_review_block.py::BlockedCardRemedyTests::test_a_blocking_rule_hold_names_the_card_fix",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "fail hold sent to the fix line",
+      "file": ".claude/skills/sdlc-studio/scripts/persona_review.py",
+      "old": "    if rules:\n        named",
+      "new": "    if rules or any(f[\"rule\"] != NOT_UTF8 for f in findings if Path(f[\"file\"]) == path) or latest_review(root, path):\n        named",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_persona_review_block.py::BlockedCardRemedyTests::test_a_fail_hold_still_names_the_brief",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

@@ -1,0 +1,43 @@
+{
+  "unit": "BG1572",
+  "digest": "a58ff39909f21d59 at ecebef256b2e",
+  "report": "sdlc-studio/.local/lane/landed/agent-bg1572/BG1572-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "no-catch",
+      "file": ".claude/skills/sdlc-studio/scripts/evidence_pack.py",
+      "old": "    except (AttributeError, KeyError, TypeError, ValueError) as exc:\n        return {}, (f\"the report's sections cannot",
+      "new": "    except ZeroDivisionError as exc:\n        return {}, (f\"the report's sections cannot",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_evidence_pack_build.py::MalformedReportRefusalTests::test_a_report_the_signature_check_cannot_parse_is_refused_not_raised",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "no-catch-truncated",
+      "file": ".claude/skills/sdlc-studio/scripts/evidence_pack.py",
+      "old": "    except (AttributeError, KeyError, TypeError, ValueError) as exc:\n        return {}, (f\"the report's sections cannot",
+      "new": "    except ZeroDivisionError as exc:\n        return {}, (f\"the report's sections cannot",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_evidence_pack_build.py::MalformedReportRefusalTests::test_a_truncated_signature_block_gives_no_traceback",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "field-unnamed",
+      "file": ".claude/skills/sdlc-studio/scripts/evidence_pack.py",
+      "old": "the report's sections cannot be read to re-derive",
+      "new": "the report cannot be read to re-derive",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_evidence_pack_build.py::MalformedReportRefusalTests::test_the_refusal_names_the_report_and_the_field",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "typeerror-dropped",
+      "file": ".claude/skills/sdlc-studio/scripts/evidence_pack.py",
+      "old": "except (AttributeError, KeyError, TypeError, ValueError) as exc:",
+      "new": "except (KeyError, TypeError, ValueError) as exc:",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_evidence_pack_build.py::MalformedReportRefusalTests::test_a_report_the_signature_check_cannot_parse_is_refused_not_raised",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

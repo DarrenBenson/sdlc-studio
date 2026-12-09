@@ -1,0 +1,52 @@
+{
+  "unit": "BG1836",
+  "digest": "6e5fa2ca0463c921 at 35cab816f14f",
+  "report": "sdlc-studio/.local/lane/landed/agent-bg1836/BG1836-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "drop v3 preview placeholder",
+      "file": ".claude/skills/sdlc-studio/scripts/artifact.py",
+      "old": "        v3_preview = dry_run and _schema_v3(root)\n",
+      "new": "        v3_preview = False\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_artifact.py::NewDryRunUlidPreviewTests::test_v3_single_dry_run_does_not_promise_an_id_and_v2_still_does",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "preview placeholder on v2 too",
+      "file": ".claude/skills/sdlc-studio/scripts/artifact.py",
+      "old": "        v3_preview = dry_run and _schema_v3(root)\n",
+      "new": "        v3_preview = dry_run\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_artifact.py::NewDryRunUlidPreviewTests::test_v3_single_dry_run_does_not_promise_an_id_and_v2_still_does",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "drop note from result",
+      "file": ".claude/skills/sdlc-studio/scripts/artifact.py",
+      "old": "**({\"note\": V3_PREVIEW_NOTE_ONE} if v3_preview else {}),",
+      "new": "",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_artifact.py::NewDryRunUlidPreviewTests::test_v3_single_dry_run_does_not_promise_an_id_and_v2_still_does",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "drop note print",
+      "file": ".claude/skills/sdlc-studio/scripts/artifact.py",
+      "old": "        if r.get(\"note\"):\n            print(r[\"note\"])\n        # An artefact minted",
+      "new": "        # An artefact minted",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_artifact.py::NewDryRunUlidPreviewTests::test_v3_single_dry_run_does_not_promise_an_id_and_v2_still_does",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "json id still minted",
+      "file": ".claude/skills/sdlc-studio/scripts/artifact.py",
+      "old": "            file_id = disp = f\"{sdlc_md.ARTIFACT_TYPES[type_][1]}-{V3_PREVIEW_ID}\"",
+      "new": "            file_id, disp = _alloc_ids(root, type_)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_artifact.py::NewDryRunUlidPreviewTests::test_v3_single_dry_run_json_carries_no_minted_id",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

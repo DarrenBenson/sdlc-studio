@@ -1,0 +1,34 @@
+{
+  "unit": "BG1146",
+  "digest": "d7cb201bd236ac9f at 7f2ae7958554",
+  "report": "sdlc-studio/.local/lane/landed/agent-bg1146/BG1146-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "always tight",
+      "file": ".claude/skills/sdlc-studio/scripts/lessons.py",
+      "old": "(\"\\n\" if in_list else \"\\n\\n\")",
+      "new": "(\"\\n\" if True else \"\\n\\n\")",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lean_lesson_lifecycle.py::RevalidateCloseLintsCleanTests::test_a_close_after_a_paragraph_lints_clean",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "always blank line",
+      "file": ".claude/skills/sdlc-studio/scripts/lessons.py",
+      "old": "(\"\\n\" if in_list else \"\\n\\n\")",
+      "new": "(\"\\n\" if False else \"\\n\\n\")",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lean_lesson_lifecycle.py::RevalidateCloseLintsCleanTests::test_a_close_after_a_list_item_adds_no_blank_line",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "list regex never matches",
+      "file": ".claude/skills/sdlc-studio/scripts/lessons.py",
+      "old": "re.match(r\"(?:[-*+]|\\d+[.)])\\s\", last)",
+      "new": "None",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lean_lesson_lifecycle.py::RevalidateCloseLintsCleanTests::test_a_close_after_a_list_item_adds_no_blank_line",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

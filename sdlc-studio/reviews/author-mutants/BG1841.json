@@ -1,0 +1,25 @@
+{
+  "unit": "BG1841",
+  "digest": "dff92823f506b71d at a25086f5a239",
+  "report": "sdlc-studio/.local/lane/landed/agent-bg1841/BG1841-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "no dedupe",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/sdlc_md.py",
+      "old": "list(dict.fromkeys(norm_id(x) for x in ID_SEARCH_RE.findall(first)))",
+      "new": "[norm_id(x) for x in ID_SEARCH_RE.findall(first)]",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sdlc_md.py::EpicDeclaredDepsLinkedCellTests::test_a_linked_blocked_by_cell_yields_its_one_dependency",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "dedupe by set of raw text lowers distinct ids to one",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/sdlc_md.py",
+      "old": "list(dict.fromkeys(norm_id(x) for x in ID_SEARCH_RE.findall(first)))",
+      "new": "list(dict.fromkeys(norm_id(x) for x in ID_SEARCH_RE.findall(first)))[:1]",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sdlc_md.py::EpicDeclaredDepsLinkedCellTests::test_two_different_epics_still_derive_no_deps_cell",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

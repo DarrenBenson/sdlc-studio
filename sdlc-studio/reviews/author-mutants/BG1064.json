@@ -1,0 +1,34 @@
+{
+  "unit": "BG1064",
+  "digest": "f989a075ccd7f228 at 67f26d27e347",
+  "report": "sdlc-studio/.local/lane/landed/agent-bg1064/BG1064-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "M1 accept the wrong mode",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_scripts_executable.py",
+      "old": "if m != \"100755\"",
+      "new": "if m != \"100644\"",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_scripts_executable.py::ScriptsExecutableTests::test_every_script_is_executable",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "M2 drop the floor on listing size",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_scripts_executable.py",
+      "old": "len(modes), 50,",
+      "new": "len(modes), 5000,",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_scripts_executable.py::ScriptsExecutableTests::test_every_script_is_executable",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "M3 invert the fallback mode mapping",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_scripts_executable.py",
+      "old": "\"100755\" if f.stat().st_mode & 0o111 else \"100644\"",
+      "new": "\"100644\" if f.stat().st_mode & 0o111 else \"100755\"",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_scripts_executable.py::ScriptsExecutableTests::test_every_script_is_executable",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}
