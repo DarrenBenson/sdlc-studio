@@ -27,6 +27,7 @@ Read the field as BG1843's `_EPIC_FIELD_ID_RE` does (`LINK_ID_SEARCH_RE` narrowe
 ## Acceptance Criteria
 
 - [ ] **AC1** An added story row's Epic cell names the epic for a dashless or lowercase v3 Epic field, as the Stories by Epic view groups it
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_reconcile.py::AddedStoryRowEpicCellTests::test_a_dashless_or_lowercase_v3_epic_field_fills_the_epic_cell
 
 ## Impact
 

@@ -24,8 +24,11 @@ Have remedy name the card fix (the rule and its line) for a blocking-rule hold, 
 ## Acceptance Criteria
 
 - [ ] **AC1** The behaviour described is corrected: Run twenty's repair builder (RUN-01M7VNR0) found that for a card held by a blocking rule of the persona standard (not by a FAIL row), `persona_review.remedy`...
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_persona_review_block.py::BlockedCardRemedyTests::test_a_blocking_rule_hold_names_the_card_fix
 - [ ] **AC2** Following the recorded steps no longer reproduces the defect: In a fixture, give a seat card a demographic token (a blocking rule), run `persona_review.py` check to read its remedy, then run the named brief and record a...
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_persona_review_block.py::BlockedCardRemedyTests::test_following_the_remedy_clears_a_blocking_rule_hold
 - [ ] **AC3** The proposed fix lands, pinned by a test: Have remedy name the card fix (the rule and its line) for a blocking-rule hold, and the brief command only for a FAIL hold; pin both.
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_persona_review_block.py::BlockedCardRemedyTests::test_a_fail_hold_still_names_the_brief
 
 ## Revision History
 

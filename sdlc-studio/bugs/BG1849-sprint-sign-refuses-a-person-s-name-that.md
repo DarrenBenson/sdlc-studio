@@ -25,6 +25,7 @@ Anchor the pattern's suffix to an id shape (digits, or a hyphen then an id body)
 ## Acceptance Criteria
 
 - [ ] **AC1** sprint.py sign takes a person's name that starts RUN, RPT or RETRO but is not an artefact id, and still refuses RPT0001, rpt-0001 and a padded run id
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_sprint.py::SignNameNotArtefactIdTests
 
 ## Impact
 

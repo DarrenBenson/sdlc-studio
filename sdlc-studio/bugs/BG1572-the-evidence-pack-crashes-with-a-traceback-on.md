@@ -25,8 +25,11 @@ Catch the parse failure per report and refuse naming the report and the field.
 ## Acceptance Criteria
 
 - [ ] **AC1** The behaviour described is corrected: The QA review of BG1524 (run sixteen, APPROVE) found that a report the signature check cannot parse raises an uncaught exception, so the pack build stops with...
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_evidence_pack_build.py::MalformedReportRefusalTests::test_a_report_the_signature_check_cannot_parse_is_refused_not_raised
 - [ ] **AC2** Following the recorded steps no longer reproduces the defect: Build the evidence pack over a tree holding one report whose signature block is truncated.
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_evidence_pack_build.py::MalformedReportRefusalTests::test_a_truncated_signature_block_gives_no_traceback
 - [ ] **AC3** The proposed fix lands, pinned by a test: Catch the parse failure per report and refuse naming the report and the field.
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_evidence_pack_build.py::MalformedReportRefusalTests::test_the_refusal_names_the_report_and_the_field
 
 ## Impact
 

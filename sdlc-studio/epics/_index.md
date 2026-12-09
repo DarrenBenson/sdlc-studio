@@ -1,18 +1,18 @@
 # Epic Index
 
-**Last Updated:** 2026-12-08
+**Last Updated:** 2026-12-09
 
 ## Summary
 
 | Status | Count |
 | --- | --- |
-| Draft | 64 |
+| Draft | 65 |
 | Ready | 0 |
 | Approved | 0 |
 | In Progress | 4 |
 | Done | 299 |
 | Superseded | 39 |
-| **Total** | **406** |
+| **Total** | **407** |
 
 > History: these epics were extracted in Generate mode as **Ready** (spec
 > reverse-engineered from the shipped implementation), then transitioned to **Done**
@@ -103,6 +103,7 @@
 | [EP0404](EP0404-a-run-reaches-sign-off-only-when-its.md) | A run reaches sign-off only when its report is complete | Done | 2 | -- | 2026-12-07 | 2026-12-07 |
 | [EP0405](EP0405-an-unanswered-goal-panel-counts-against-sign-off.md) | An unanswered goal panel counts against sign-off readiness | Done | 1 | -- | 2026-12-07 | 2026-12-07 |
 | [EP0406](EP0406-the-operator-signs-a-run-with-one-command.md) | The operator signs a run with one command | Done | 1 | -- | 2026-12-08 | 2026-12-08 |
+| [EP0407](EP0407-v6-6-1-ship-the-sign-readiness-and.md) | v6.6.1: ship the sign readiness and CI fixes to every project | Draft | 1 | -- | 2026-12-09 | 2026-12-09 |
 
 ## Archived Releases
 
