@@ -243,7 +243,8 @@ def changed_lines(repo_root: Path | str, since: str, cached: bool = False) -> di
     The prefixes are passed explicitly because git config can change them:
     `diff.mnemonicPrefix` writes `+++ w/<path>` and `diff.noprefix` writes `+++ <path>`,
     so neither matched `+++ b/` and the map came back empty. The command-line prefixes
-    override both settings.
+    override both settings. `--no-color` does the same for `color.ui=always`, which wraps
+    the `+++` and `@@` lines in escape codes even when git writes to a pipe.
 
     With `cached`, the diff is the index's against `since` (`--cached`) and no untracked file is
     added, since the index holds none: the map then describes a copy of the index exactly. An
@@ -254,7 +255,7 @@ def changed_lines(repo_root: Path | str, since: str, cached: bool = False) -> di
     out: dict = {}
     env = {k: v for k, v in os.environ.items() if k not in _REPO_LOCATING_GIT_VARS}
     try:
-        diff = subprocess.run(["git", "diff", "-U0", *(["--cached"] if cached else []),
+        diff = subprocess.run(["git", "diff", "-U0", "--no-color", *(["--cached"] if cached else []),
                                "--src-prefix=a/", "--dst-prefix=b/", since], cwd=root,
                               capture_output=True, text=True, check=True, env=env).stdout
     except (subprocess.CalledProcessError, OSError):

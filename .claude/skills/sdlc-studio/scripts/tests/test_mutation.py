@@ -795,6 +795,31 @@ class ChangedLinesTests(unittest.TestCase):
                 defaults)
 
 
+class ChangedLinesColourTests(unittest.TestCase):
+    """BG1200: `color.ui=always` colours the diff, so the `+++ b/` and `@@` lines never matched."""
+
+    def test_color_ui_always_still_reports_changed_lines(self) -> None:
+        mut = _load()
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            gitutil.git(["init", "-q"], root)
+            (root / "a.py").write_text("\n".join(f"x = {i}" for i in range(10)) + "\n",
+                                       encoding="utf-8")
+            gitutil.git(["add", "-A"], root)
+            gitutil.git(["commit", "-qm", "base"], root)
+            lines = (root / "a.py").read_text(encoding="utf-8").splitlines()
+            lines[4] = "x = 999"
+            (root / "a.py").write_text("\n".join(lines) + "\n", encoding="utf-8")
+            gitutil.git(["config", "color.ui", "always"], root)
+            fixture_env = gitutil.git_env(GIT_CONFIG_PARAMETERS="")
+            coloured = gitutil.git(["diff", "HEAD"], root, text=True,
+                                   env_extra=fixture_env).stdout
+            self.assertIn("\x1b[", coloured)   # Given: git itself colours this diff
+            with unittest.mock.patch.dict(os.environ, fixture_env, clear=True):
+                changed = mut.changed_lines(root, "HEAD")
+            self.assertEqual(changed, {str(root / "a.py"): {5}})
+
+
 class StaleBytecodeTests(unittest.TestCase):
     """BG0197: a mutant the interpreter never actually ran must not report SURVIVED.
 
