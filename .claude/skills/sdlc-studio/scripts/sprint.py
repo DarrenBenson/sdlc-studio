@@ -13086,7 +13086,9 @@ def _sign_hint(name: str, report: str = "", many: bool = False) -> str:
 
 # An artefact id (report, run or retro) given where a person's name belongs: refused, since an
 # operator who learned the `--report RPT...` hint is one slip from sealing under a non-person.
-_ARTEFACT_ID_NAME = re.compile(r"^(?:RPT|RUN|RETRO)-?[0-9A-Z-]*\d[0-9A-Z-]*$", re.IGNORECASE)
+# An id is a prefix then digits (RPT0001, rpt-0001, RUN0000123) or `RUN-` then an id body
+# (RUN-01M9BZ3M); a name that merely starts with a prefix, such as Runa2, is a person.
+_ARTEFACT_ID_NAME = re.compile(r"^(?:(?:RPT|RUN|RETRO)-?\d+|RUN-[0-9A-Z]+)$", re.IGNORECASE)
 
 
 def _positional_principal(args: argparse.Namespace) -> str:

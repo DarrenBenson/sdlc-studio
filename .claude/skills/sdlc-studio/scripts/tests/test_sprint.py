@@ -19065,5 +19065,24 @@ class Bg1805RoleTierTests(unittest.TestCase):
         self.assertIn(f"| `{rendered}` |", cfg)
 
 
+class SignNameNotArtefactIdTests(unittest.TestCase):
+    """BG1849: the positional signer is refused only when it is an artefact id."""
+
+    def _fold(self, name):
+        args = argparse.Namespace(name=name, principal=None)
+        return _load()._positional_principal(args), args.principal
+
+    def test_a_name_starting_with_an_id_prefix_signs_and_ids_still_refuse(self):
+        for name in ("Runa2", "rptaylor1", "Retro2go", "RUNNER9"):
+            refusal, principal = self._fold(name)
+            self.assertEqual("", refusal, f"{name} is a person, not an artefact id")
+            self.assertEqual(name, principal)
+        for name in ("RPT0001", "rpt-0001", "RETRO0001", "RUN-01M9BZ3M",
+                     "run-000000123", "RUN0000123"):
+            refusal, principal = self._fold(name)
+            self.assertIn("artefact id", refusal, f"{name} must still be refused")
+            self.assertIsNone(principal)
+
+
 if __name__ == "__main__":
     unittest.main()
