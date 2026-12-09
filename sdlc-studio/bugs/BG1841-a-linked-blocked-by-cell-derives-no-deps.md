@@ -1,6 +1,6 @@
 # BG1841: A linked Blocked By cell derives no Deps cell, because `epic_declared_deps` counts the id twice (link text and link target)
 
-> **Status:** Open
+> **Status:** Fixed
 > **Severity:** Low
 > **Points:** 1
 > **Affects:** .claude/skills/sdlc-studio/scripts/lib/sdlc_md.py, .claude/skills/sdlc-studio/scripts/tests/test_sdlc_md.py, changelog.d/BG1841.md
@@ -27,8 +27,10 @@ Read the dependency id from the link text when the cell is a markdown link (or c
 
 - [ ] **AC1** Given an epic whose Blocked By cell is a markdown link to another epic, in either id scheme, when its row cells are derived, then the Deps cell names that one dependency
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_sdlc_md.py::EpicDeclaredDepsLinkedCellTests::test_a_linked_blocked_by_cell_yields_its_one_dependency
+  - **Verified:** yes (2026-12-09)
 - [ ] **AC2** Given a Blocked By cell naming two different epics, when its row cells are derived, then no Deps cell is derived, as before
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_sdlc_md.py::EpicDeclaredDepsLinkedCellTests::test_two_different_epics_still_derive_no_deps_cell
+  - **Verified:** yes (2026-12-09)
 
 ## Impact
 

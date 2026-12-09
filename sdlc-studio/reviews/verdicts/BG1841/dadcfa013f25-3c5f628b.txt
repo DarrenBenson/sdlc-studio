@@ -1,0 +1,6 @@
+UNIT: BG1841
+BRIEF: dadcfa013f25-3c5f628b
+VERDICT: APPROVE
+ISSUES: [gap] the dedupe on the NORMALISED id is unpinned: a mutant deduping the raw `ID_SEARCH_RE` matches before `norm_id` (sdlc_md.py:831) passes both AC tests, because each test cell spells the id identically in link text and target, yet it drops a mixed-spelling link such as `[EP-0001](EP0001-x.md)` (which HEAD resolves to EP0001) back to None. Add a mixed-spelling subTest to test_a_linked_blocked_by_cell_yields_its_one_dependency (test_sdlc_md.py:1803)
+BLOCKING: none
+RULINGS: Both Verify lines pass by execution (verify_ac --dry-run: ac=2 pass=2 fail=0), and each test went red on its mutant: reverting the dedupe failed AC1, taking only the first id failed AC2, deduping on the two-letter prefix failed both. Claim inventory: the new comment (a linked cell names its id twice, repeats of one normalised id are one dependency) TRUE, the changelog fragment (both id schemes, two different epics still derive none) TRUE. Side effect probed and judged benign: a plain repeat cell such as EP0001, EP0001 now yields one dependency where it read None at the base, and a link whose text and target name different epics still reads None. No regression: test_sdlc_md 138 passed, and the callers' suites (test_epic_index_derivation, test_reconcile, test_artifact) 556 passed, 4 skipped.
