@@ -2886,6 +2886,8 @@ def cmd_propose(args: argparse.Namespace) -> int:
                 print(json.dumps(res, indent=2) if args.format == "json"
                       else f"{'would file' if args.dry_run else 'filed'} {res['id']} for "
                            f"{res['lesson']} -> {res['path']}")
+                if args.format != "json" and res.get("note"):
+                    print(res["note"])
             else:
                 res = decline_proposal(root, args.id, args.reason or "")
                 print(json.dumps(res, indent=2) if args.format == "json"
