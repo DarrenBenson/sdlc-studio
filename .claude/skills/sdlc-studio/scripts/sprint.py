@@ -7365,9 +7365,11 @@ def _close_checklist(root, retro, state, read_root=None):
     # took information out of it: four rows named at the base ref were named nowhere after.
     # The first repair put this inside the `none outstanding` branch only - the branch that does
     # not fire when anything IS outstanding, which is exactly the case the story cites. Reported
-    # and not held has to mean reported on the refusal path too, and on the stop-ship path.
+    # has to mean reported on the refusal path too, and on the stop-ship path.
+    # They DO hold `sprint sign` (`sprint_report._HOLDS_THE_SIGN`), so the line
+    # says so here, where the operator can still waive them before the sign refuses.
     expired = [r for r in ck["items"] if r["id"] in set(ck.get("expired") or [])]
-    past = ("; " + f"{len(expired)} past their window, reported not held: "
+    past = ("; " + f"{len(expired)} past their window, which hold `sprint sign` until waived: "
             + ", ".join(f"{r['id']} (enforce at `{sprint_report._window(r)}`)" for r in expired)
             if expired else "")
     # THE UNFINISHED-UNIT HOLD, read before any return below so it is named on every refusal
@@ -9105,14 +9107,15 @@ def _checklist_blockers(root: Path, retro_id: str, state: dict,
     rows = {r["id"]: r for r in (ck.get("items") or [])}
     for item_id in ck.get("expired") or []:
         row = rows.get(item_id, {})
-        # Reported by the pre-flight, never a blocker: `blocking` False keeps it out of the
-        # refusal while keeping it in the operator's view, which is what "reported not held"
-        # has to mean at every surface, not just the rendered page.
-        out.append({"stage": "checklist", "blocking": False,
+        # Reported by the pre-flight, never a close blocker: `blocking` False keeps it out of
+        # the close's refusal while keeping it in the operator's view. `holds_sign`
+        # says what it does hold: `sprint sign` refuses the run until it is waived.
+        out.append({"stage": "checklist", "blocking": False, "holds_sign": True,
                     "detail": f"{item_id}: {row.get('title', '')} - past its window "
                               f"(`{sprint_report._window(row)}`)".rstrip(" -"),
-                    "remedy": "gate it where it can still be answered; a waiver here is a "
-                              "receipt, not an answer"})
+                    "remedy": "sprint sign refuses the run until it is waived: "
+                              f"`{sprint_report.waiver_command(item_id)}`, then close again; "
+                              "next time gate it where it can still be answered"})
     for item_id in ck.get("outstanding") or []:
         if item_id in answered:          # the calling close supplies the answer
             continue
@@ -9208,6 +9211,8 @@ def _blocker_label(b: dict) -> str:
     """The bracketed prefix for one row. A non-blocking row SAYS so on the page: an operator
     reading a list of blockers has no other way to tell which of them stop the close."""
     label = _stage_label(b["stage"])
+    if b.get("holds_sign"):  # the close proceeds over it, `sprint sign` does not
+        return f"{label}, holds sprint sign until waived"
     return label if b.get("blocking", True) else f"{label}, reported not blocking"
 
 

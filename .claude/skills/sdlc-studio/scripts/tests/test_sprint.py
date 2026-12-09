@@ -4306,6 +4306,37 @@ class CloseReportsExpiredRowsTests(unittest.TestCase):
         self.assertTrue([r for r in rows if "closing-review" in r["detail"]],
                         "the genuinely outstanding row was lost")
 
+    # BG1853: since CR0774 (US1433, US1434) an expired row HOLDS `sprint sign`
+    # (`sprint_report._HOLDS_THE_SIGN`), so the close must stop calling it "not held": an
+    # operator told that learns at sign time that a waiver and a second close are owed.
+
+    def test_the_close_says_an_expired_row_holds_the_sign(self) -> None:
+        """Mutant: restore "reported not held" at the close's checklist step."""
+        for over in ({}, {"outstanding": ["closing-review"]}, {"stop_ship": ["BG9999"]}):
+            with self.subTest(**{k: str(v) for k, v in over.items()}):
+                msg = self._msg(**over)
+                self.assertIn("goal-seat-reviewed", msg)
+                self.assertIn("hold `sprint sign` until waived", msg, msg)
+                self.assertNotIn("not held", msg, msg)
+
+    def test_the_preflight_labels_an_expired_row_as_holding_the_sign(self) -> None:
+        """Mutants: drop `holds_sign` from the pre-flight row, or its branch in
+        `_blocker_label`, or the waiver command from its remedy."""
+        mod = _load()
+        import sprint_report
+        with unittest.mock.patch.object(sprint_report, "checklist", return_value=self.CK):
+            rows = mod._checklist_blockers(Path("."), "RETRO9100", {})
+        expired = [r for r in rows if "goal-seat-reviewed" in r["detail"]]
+        self.assertEqual(1, len(expired), rows)
+        self.assertIs(False, expired[0]["blocking"], "the close itself must still proceed")
+        label = mod._blocker_label(expired[0])
+        self.assertIn("holds sprint sign until waived", label, label)
+        self.assertNotIn("reported not blocking", label, label)
+        self.assertIn(sprint_report.waiver_command("goal-seat-reviewed"), expired[0]["remedy"])
+        # The control: a non-blocking row that does not hold the sign keeps its old label.
+        self.assertEqual("gate, reported not blocking",
+                         mod._blocker_label({"stage": "gate", "blocking": False}))
+
 
 class GoalReviewWindowTests(unittest.TestCase):
     """US0592, narrowed by US0868: the seat read advises, so neither a stated nor an omitted goal
