@@ -3,7 +3,7 @@
 **Project:** SDLC Studio
 **Version:** 6.6.0
 **Status:** Draft
-**Last Updated:** 2026-12-03
+**Last Updated:** 2026-12-09
 **PRD Reference:** [PRD](./prd.md)
 
 > Generated in **Generate mode** by reverse-engineering the skill's own source.
@@ -244,7 +244,7 @@ Python and Node the gate runs, which `~/sdlc-gate/gate-env.sh` on the host may p
 | Instruction language | Markdown + YAML frontmatter | n/a | The skill is read by an LLM; markdown is the native format for agent instruction files and templates. |
 | Script language | Python | 3.10+ | `str \| None` union syntax and `from **future** import annotations` are used in `lib/sdlc_md.py`. The shipped scripts need one third-party package, `PyYAML`, which is required: it reads `.config.yaml`, both installers refuse a machine that cannot import it, the gate's prerequisite check exits 2 without it, and a command that reads a present config refuses without it (ADR-014). Their soft dependencies, which a feature degrades without, are `lizard`, which scores a non-Python file's complexity (without it the file is left unscored), and `coverage`, which serves `verify_ac run --coverage`: without it the run names the module absent and exits 2, whatever `review.line_coverage` says, and the split is the Done gate's in `transition.py`, which refuses under `block` and reports under `report`. |
 | Templating | `{{placeholder}}` convention | n/a | Tool-neutral, plain-text substitution the agent fills in. |
-| Test framework | `unittest` tests, run by `pytest` with `pytest-xdist` | development only | The tests are stdlib `unittest`. The hooks and the push gate run them under `pytest`, in parallel with `pytest-xdist`. CI and `npm run test:skill` run the skill suite under `python3 -m unittest` through `tools/skill-tests.sh`, and `coverage` (7.10 or later) measures that run for the CI floor. `requirements-dev.txt` is the one Python dependency list (`PyYAML`, `pytest`, `pytest-xdist`, `coverage`): CI, the hooks' prerequisite check (`tools/gate_prereqs.py`) and the gate host's doctor all read it. |
+| Test framework | `unittest` tests, run by `pytest` with `pytest-xdist` | development only | The tests are stdlib `unittest`. The hooks and the push gate run them under `pytest`, in parallel with `pytest-xdist`. CI runs the skill suite under `pytest` through the push boundary's plan (`gate.py --boundary push --run-tests`), split into six CI shards placed by the committed `tools/test-durations.json`; each shard writes its own `coverage` (7.10 or later) data, and one combine job judges the 80% floor and the noise budget once. `python3 -m unittest` runs the suite only in the weekly `skill-unittest` job and as the hooks' fallback when `pytest` is absent. `requirements-dev.txt` is the one Python dependency list (`PyYAML`, `pytest`, `pytest-xdist`, `coverage`): CI, the hooks' prerequisite check (`tools/gate_prereqs.py`) and the gate host's doctor all read it. |
 
 ### Build & Development
 
@@ -649,9 +649,9 @@ is closed and awaits its signature, and what lets any full clone re-derive the s
 | plan | `sprint.py plan --write` | Opens the live record, `sdlc-studio/.local/run-state.json`, with the run id and the approved batch. A run closed and awaiting its signature does not hold it back (ADR-013): the plan names each one, with the command that signs it, and opens the next run on top of it. |
 | deliver | `critic.py record`, `transition.py` | Record each unit's review base and actuals on the live record. |
 | stop | `sprint.py stop` | Ends an open run without a signature: the live record closes `stopped` and is archived. It files no run report and creates no tracked record; one a close already filed is filed again with the stopped outcome, so a clone that pulls it no longer reads the run as awaiting its signature. |
-| close | `sprint.py close` | Files the run report and the tracked record, `sdlc-studio/reports/runs/*.json`, still running: a clone that pulls it sees the run awaits its signature, and `sign` takes it up from there. |
+| close | `sprint.py close` | Files the run report and the tracked record, `sdlc-studio/reports/runs/*.json`, still running: a clone that pulls it sees the run awaits its signature, and `sign` takes it up from there. It records a readiness verdict from the checklist, read again once the goal panel is recorded, and the report leads with it (READY TO SIGN, or NOT READY TO SIGN naming each unanswered item). |
 | file and close | `sprint.py close --file-and-close` | The bounded exit: files its deferrable blockers as CRs, one per cause, notes them in the retro and, when there is one, the review anchor, and closes the live record `closed-outstanding` and archives it. It prints the close report, files no run report and creates no tracked record. |
-| sign | `sprint.py sign` | One principal seals the run: the live record closes with its outcome and is archived, the signature is written onto the report, and the tracked record, `sdlc-studio/reports/runs/*.json`, is filed again, sealed. |
+| sign | `sprint.py sign "<name>"` | One principal, named alone, seals the run: the live record closes with its outcome and is archived, the signature is written onto the report, and the tracked record, `sdlc-studio/reports/runs/*.json`, is filed again, sealed. It refuses a run the close recorded not ready to sign until each item is answered or waived and the close is run again. |
 
 A rolling run (`sprint.py plan --write --cycles N`) also passes `sprint.py boundary` between
 cycles, which runs `sprint.py close` for the cycle, so files what a close files, then closes and
@@ -1782,6 +1782,7 @@ touches the component. The constraints below span components.
 | 2026-12-01 | 6.5.1 | US1360: the release cut. The Version field reads 6.5.1 and the Coverage line v6.5.1 as cut, plus the 6.6 work on `main`; ADR-016 records D0659 as amended by D0670 (RFC0070, CR0759): a review blocks only on a regression or a new defect, a `[gap]` is recorded as owed and moves the unit unless `review.gap_hold` is on, heavier review is opt-in, and a re-review judges the repair at the light tier; ADR-017 records D0663 (RFC0069): the builder definition keeps a one-hour prompt cache and the reviewer the five-minute default |
 | 2026-12-03 | 6.6.0 | US1375: the release cut. The Version field reads 6.6.0 and the Coverage line v6.6.0 as cut, plus the 6.7 work on `main`; ADR-018 records D0676 (CR0761): builders and repairs run on a cheaper tier named by role, never by model id; ADR-019 records D0677 (CR0760, CR0761): a lane resumes an agent only while its cache is warm, the orchestrator hands over past its context budget, and every cut works in any harness |
 | 2026-12-05 | 6.6.0 | BG1813: the cache-lifetime decision states each role's shipped default (builder and reviewer five minutes, repair an hour since BG1807), and its negative consequence names the `{repair: 5}` setting a project with a five-minute builder card needs, as BG1813's review found the TRD still gave five minutes for every role |
+| 2026-12-09 | 6.6.0 | BG1848: the Test framework row says CI runs the skill suite under `pytest` in six CI shards with one combine job judging coverage and noise (US1263, US1423, US1424), and the close and sign lifecycle rows name the readiness verdict and the sign's refusal of a run not ready (US1433, US1434, US1435, US1436); this row also records the earlier unrecorded changes, the suite-durations record (US1426) and the evidence annex's move to 1.3 (BG1844) |
 
 ---
 

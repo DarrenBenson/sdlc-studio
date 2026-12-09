@@ -2,7 +2,7 @@
 
 > **Project:** SDLC Studio
 > **Version:** 6.6.0
-> **Last Updated:** 2026-12-03
+> **Last Updated:** 2026-12-09
 > **Status:** In Progress
 >
 > Generated in **Generate mode** by reverse-engineering the skill's own test
@@ -603,8 +603,8 @@ and none is present in the suite.
 
 | Layer | Tool | Language |
 | --- | --- | --- |
-| Script unit / integration | `unittest` tests: the hooks and the push gate run them under `pytest`, in parallel with `pytest-xdist`, and CI and `npm run test:skill` run the skill suite under `python3 -m unittest` | Python 3.10+ |
-| Coverage | `coverage` (7.10 or later), measuring CI's skill-suite run for the floor | Python 3.10+ |
+| Script unit / integration | `unittest` tests: the hooks, the push gate and CI run them under `pytest`, in parallel with `pytest-xdist`; CI splits the skill suite into six CI shards, and `python3 -m unittest` runs it only in the weekly `skill-unittest` job and as the hooks' fallback | Python 3.10+ |
+| Coverage | `coverage` (7.10 or later), measuring each CI shard's run, combined once for the floor | Python 3.10+ |
 | Config and workflow parsing | `PyYAML` | Python 3.10+ |
 | Mutation / assertion integrity | `scripts/mutation.py` | Python 3.10+ |
 | Flow conformance | `tools/eval_run.py` | Python 3.10+ |
@@ -792,7 +792,7 @@ all its rows, and from the sprint report's DORA row, which counts push-triggered
 
 | Purpose | Tool |
 | --- | --- |
-| Script test runner | Python `unittest` (stdlib) |
+| Script test runner | `pytest` with `pytest-xdist`, over stdlib `unittest` tests |
 | Mutation / assertion integrity | `.claude/skills/sdlc-studio/scripts/mutation.py` |
 | Artefact and release gate | `.claude/skills/sdlc-studio/scripts/gate.py` |
 | Flow conformance (eval scenarios) | `tools/eval_run.py` |
@@ -901,6 +901,7 @@ one is set (see Pipeline Stages), whose `full-suite` lane runs both suites once,
 | 2026-11-28 | US1330 | The release cut: the header's Version moves to 6.5.0, its Coverage baseline to v6.5.0, and the work on `main` beside it to 6.6 |
 | 2026-12-01 | US1360 | The release cut: the header's Version moves to 6.5.1 and its Coverage baseline to v6.5.1, with the 6.6 work on `main` beside it |
 | 2026-12-03 | US1375 | The release cut: the header's Version moves to 6.6.0 and its Coverage baseline to v6.6.0, with the 6.7 work on `main` beside it |
+| 2026-12-09 | BG1848 | The runner rows say CI runs the skill suite under `pytest` in six CI shards, each measured for coverage and combined once, with `python3 -m unittest` weekly and as the hooks' fallback; this row also records the earlier unrecorded changes by US1263, US1423, US1424 and US1425 |
 
 ---
 

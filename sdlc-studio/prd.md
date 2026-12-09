@@ -2,7 +2,7 @@
 
 **Project:** SDLC Studio
 **Version:** 6.6.0
-**Last Updated:** 2026-12-03
+**Last Updated:** 2026-12-09
 **Status:** Generated (brownfield extraction; epics/stories validated and closed out 2026-07-09, commit 841471e)
 
 > Generated in **Generate mode** by reverse-engineering the skill's own source.
@@ -67,7 +67,8 @@ A question in a persona seat's lens is ruled by that seat and recorded with
 `decisions.py rule`, so the run does not wait on it. `sprint.py close` runs the
 close in one pass once its preconditions hold (a committed batch, a sprint goal, a goal
 verdict and a retro) and files the one-page sprint report, which states every known
-issue rather than being withheld over one, and `sprint.py sign` seals it. What went
+issue rather than being withheld over one and leads with whether it is ready to sign,
+and `sprint.py sign` seals it once every unanswered item is answered or waived. What went
 wrong is recorded as a failure class in `sdlc-studio/lessons.jsonl`, whose rule is
 carried into the next plan, build and review.
 
@@ -324,7 +325,7 @@ per-request epic decomposition cite their governing RFC or CR instead.
 | Risk-banded review | `critic.py brief` derives a unit's review tier from its risk band, `route.py`'s difficulty estimate: a trivial or low band gets the light brief and a medium or worse one the full adversarial pass, and an unresolvable band fails towards full. The light tier leaves out the file history and the claim inventory, cuts the diff at a lower line cap and states a smaller tool-call budget. `--tier` overrides the derivation and is recorded as an explicit choice | Complete | High | reference-review.md, scripts/critic.py, scripts/route.py | EP0208 |
 | Line coverage gate | `review.line_coverage` sets what a story's Done or a bug's Fixed does with an added line the unit's own verifiers never executed, measured by `verify_ac.py run --coverage` at the transition: `block` refuses, naming the file and the line; `report` prints the count and proceeds; `off`, the shipped default, collects nothing. `verify_ac.py coverage rule` rules one uncovered line equivalent, inside the artefact. Needs `coverage` 7.10 or later, an optional dependency | Complete | Medium | help/verify.md, scripts/verify_ac.py, scripts/transition.py | EP0247 |
 | Changelog fragments and release cut | Release notes are composed from per-unit fragments under `changelog.d/`, and `changelog.py check` lists any not yet composed. `release_cut.py changelog-cut --version X.Y.Z` composes them into `[Unreleased]` and moves that body under a new versioned heading; `record-green` stamps the commit the pre-tag gate passed on, and `tag-check` refuses a tag unless that stamp names the tagged commit and CI passed on it, asked of the forge with `gh run list`. Only a clone with no remote, or one whose forge `gh` cannot address (a non-GitHub forge), is let through without that answer; an absent or unauthenticated `gh` refuses the tag | Complete | Medium | reference-scripts-domain.md, scripts/changelog.py, scripts/release_cut.py | EP0058, EP0117 |
-| Sprint report and sign | `sprint.py close --retro RETROxxxx` runs the close as one chain (the steps are listed in section 4), once its preconditions hold (a sprint goal and its goal verdict), and files the run's one-page report, `RPTxxxx` under `sdlc-studio/reports/`, derived from the run's own artefacts. `sprint.py sign` then seals the run under one principal, moving the batch to its terminal statuses. It refuses a report that is not the run's, a tree changed since the close, a page that no longer re-derives to what was filed, and a principal who is a unit's author or a reviewer recorded on it | Complete | High | reference-sprint.md, scripts/sprint.py, scripts/sprint_report.py | EP0048, EP0192, EP0255 |
+| Sprint report and sign | `sprint.py close --retro RETROxxxx` runs the close as one chain (the steps are listed in section 4), once its preconditions hold (a sprint goal and its goal verdict), and files the run's one-page report, `RPTxxxx` under `sdlc-studio/reports/`, derived from the run's own artefacts. `sprint.py sign` then seals the run under one principal, moving the batch to its terminal statuses. It refuses a report that is not the run's, a tree changed since the close, a page that no longer re-derives to what was filed, a principal who is a unit's author or a reviewer recorded on it, and a run whose close recorded it not ready to sign: an unwaived outstanding or expired compulsory checklist item, the goal-judged row included while the goal panel is silent. The report leads with one readiness verdict, READY TO SIGN or NOT READY TO SIGN: <n> item(s): <ids>, and its HTML page reads DRAFT until it is ready. `/sdlc-studio sprint sign "<name>"` (`sprint.py sign "<name>"`) signs by naming only who signs | Complete | High | reference-sprint.md, scripts/sprint.py, scripts/sprint_report.py | EP0048, EP0192, EP0255, EP0404, EP0405, EP0406 |
 | Multi-harness token meter | The cost axis reads the store of the harness running the session (`lib/token_meters.py`): Claude Code's transcripts, Codex CLI's state store, Copilot CLI's session events, OpenCode's database, or Cursor's cloud usage API, CLI chat store or hook ledger. `SDLC_STUDIO_HARNESS` names the harness, else the one harness the environment signals, else the one whose store is on disk; two candidates read as not measured, never a sum | Complete | High | reference-sprint.md#token-meters, scripts/lib/token_meters.py, scripts/lib/meter_cursor.py | EP0274, EP0299 (US0986, US0987, US0988, US0989, US0990, US1127) |
 | Price table and dollar cost | A dated per-model price table, `templates/model-prices.json` (`pricing.models` adds or replaces a model), prices each reading per model through `scripts/lib/prices.py`. The run report states a Dollar cost row, Dollars per point and each unit's dollars, marks the table STALE past `pricing.stale_after_days`, and names a model the table does not list rather than counting it as $0 | Complete | High | reference-sprint.md#dollar-cost, reference-config.md#pricing, scripts/lib/prices.py | EP0299, EP0300 (US1122, US1123, US1135) |
 | Cost anatomy | `sprint.py cost --anatomy` says where the open run's tokens went: per role, its agents, calls, priced tokens and shares, then the ten costliest tool outputs. A subagent whose first call's context exceeds `cost.agent_start_budget` is flagged. Each role's cache writes are split into growth and re-writes after the 5-minute and 1-hour cache lifetimes expire, and a reviewer recorded with its seat is counted as a reviewer | Complete | Medium | reference-sprint.md#cost-anatomy, scripts/lib/cost_anatomy.py | EP0299 (US1124), EP0383 (US1337), BG1764 |
@@ -453,8 +454,9 @@ honestly size, so a plan is never false authority over unsized work.
   a sprint goal, a goal verdict and a retro): review coverage, the retro (validate,
   extract, accuracy), persona memory, the lessons summary, the checklist, the gate,
   reconcile and the review anchor, in one pass. A step that fails is a known issue on the
-  one-page sprint report the close files, not a refusal, and `sprint.py sign`
-  seals that report against the tree the close left.
+  one-page sprint report the close files, not a refusal of the close. `sprint.py sign`
+  refuses the run until each unanswered checklist item is answered or waived
+  (`decisions.py waive`), then seals that report against the tree the close left.
 - Failure classes live in `sdlc-studio/lessons.jsonl`, listed by
   `lessons.py classes`. A retro Try item or a review finding cites its class;
   `retro.py extract` and the close count the hit, and a class repeated twice after
@@ -887,7 +889,8 @@ none.
 | 2026-11-30 | 6.5.0 | Evidence annex and committed run record (US1359): the annex is at version 1.2, since the report of record gains the review yield section, what the run's review spend bought beside the dollars per point of the last five signed runs. |
 | 2026-12-01 | 6.5.1 | Release cut (US1360): the Version field, the Coverage note and the Feature Inventory baseline read v6.5.1 as cut, plus the 6.6 work on `main` |
 | 2026-12-03 | 6.6.0 | Release cut (US1375): the Version field, the Coverage note and the Feature Inventory baseline read v6.6.0 as cut, plus the 6.7 work on `main` |
-| 2026-12-08 | 6.6.1 | Evidence annex version (BG1844, BG1847): the Evidence annex and committed run record row cites the annex at version 1.3, which catalogues the two report marks `unit_id_spelling` and `harness_wording` |
+| 2026-12-08 | 6.6.0 | Evidence annex version (BG1844, BG1847): the Evidence annex and committed run record row cites the annex at version 1.3, which catalogues the two report marks `unit_id_spelling` and `harness_wording` |
+| 2026-12-09 | 6.6.0 | Sprint report and sign (BG1848, after US1433, US1434, US1435 and US1436): the row and Core Behaviours say the report leads with a readiness verdict, sign refuses a run the close recorded not ready (the goal-judged row reads a silent goal panel as not run), and sign takes the signer's name alone; the Mission says the same |
 
 ---
 
