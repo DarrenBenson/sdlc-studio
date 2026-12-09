@@ -1,6 +1,6 @@
 # BG1867: the review-currency carve-out still excuses an AC edit when a binary or -diff attribute covers the file
 
-> **Status:** Open
+> **Status:** Fixed
 > **Severity:** Medium
 > **Points:** 1
 > **Affects:** .claude/skills/sdlc-studio/scripts/gate.py, .claude/skills/sdlc-studio/scripts/tests/test_gate_close_owned_git_config.py, .claude/skills/sdlc-studio/scripts/tests/test_gate.py
@@ -27,6 +27,7 @@ Pass --text to the same git diff call and correct the comment; add a positive co
 
 - [ ] **AC1** Under a binary or -diff attribute on the file, a real AC edit is still reported as not close-owned, and the close's own Review-to-Done stamp is still excused under every git setting the tests cover
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_gate_close_owned_git_config.py::BinaryAttributeAndControlTests
+  - **Verified:** yes (2026-12-09)
 
 ## Impact
 
