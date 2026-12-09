@@ -1,0 +1,52 @@
+{
+  "unit": "BG1837",
+  "digest": "244ca31612faef95 at bfc66c89e306",
+  "report": "sdlc-studio/.local/lane/landed/agent-bg1837r/BG1837-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "every Claude run decided from its own reading as the close, flagless stamps too",
+      "file": ".claude/skills/sdlc-studio/scripts/retro.py",
+      "old": "    flagged = bool(stamps) and all(\"subagents\" in s for s in stamps)",
+      "new": "    flagged = True",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_meter_reads_true.py::MeterDelegatedTests::test_a_supplied_total_is_not_added_over_a_reading_that_holds_subagents",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "every Claude run decided by its stamps alone, flagged ones too",
+      "file": ".claude/skills/sdlc-studio/scripts/retro.py",
+      "old": "    flagged = bool(stamps) and all(\"subagents\" in s for s in stamps)",
+      "new": "    flagged = False",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_retro.py::StaleOpenStampTests::test_a_claude_reading_holding_subagents_is_not_topped_up_by_a_supplied_total",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the capture's reading never stamped as the close",
+      "file": ".claude/skills/sdlc-studio/scripts/retro.py",
+      "old": "    stamped = (run_state.total_closing_on(state, cap) if flagged or not claude",
+      "new": "    stamped = (run_state.run_token_total(state, cap) if flagged or not claude",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_retro.py::StaleOpenStampTests::test_a_claude_reading_holding_subagents_is_not_topped_up_by_a_supplied_total",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the supplied total added whatever the reading holds",
+      "file": ".claude/skills/sdlc-studio/scripts/retro.py",
+      "old": "    whole = bool(stamped.get(\"includes_subagents\"))",
+      "new": "    whole = False",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_retro.py::StaleOpenStampTests::test_a_claude_reading_holding_subagents_is_not_topped_up_by_a_supplied_total",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the supplied total left out whatever the reading holds",
+      "file": ".claude/skills/sdlc-studio/scripts/retro.py",
+      "old": "    whole = bool(stamped.get(\"includes_subagents\"))",
+      "new": "    whole = True",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_retro.py::StaleOpenStampTests::test_a_reading_without_subagent_transcripts_still_adds_the_supplied_total",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

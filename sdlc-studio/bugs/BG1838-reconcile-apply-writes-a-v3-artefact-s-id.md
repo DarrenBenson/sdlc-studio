@@ -1,6 +1,6 @@
 # BG1838: reconcile apply writes a v3 artefact's id into an added row's Title cell, and the title projection never repairs it, because the heading pattern cannot match a ULID
 
-> **Status:** Open
+> **Status:** Fixed
 > **Severity:** Medium
 > **Points:** 1
 > **Affects:** .claude/skills/sdlc-studio/scripts/reconcile.py, .claude/skills/sdlc-studio/scripts/tests/test_reconcile.py, changelog.d/BG1838.md
@@ -29,8 +29,10 @@ Read the heading title with the id-aware reader the rest of the module already u
 
 - [ ] **AC1** Given a schema v3 artefact whose index row is missing, when reconcile.py apply adds the row, then its Title cell holds the artefact's heading title, not its id
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_reconcile.py::UlidTitleCellTests::test_added_v3_row_carries_the_title_and_fields_repairs_a_stale_one
+  - **Verified:** yes (2026-12-09)
 - [ ] **AC2** Given a schema v3 artefact whose heading title differs from its index row's Title cell, when reconcile.py fields runs, then it reports the drift and --apply writes the heading title
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_reconcile.py::UlidTitleCellTests::test_added_v3_row_carries_the_title_and_fields_repairs_a_stale_one
+  - **Verified:** yes (2026-12-09)
 
 ## Impact
 
