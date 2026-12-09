@@ -6692,10 +6692,29 @@ _MD_LINKED_CELLS = frozenset({"price_source"})
 _BARE_URL = re.compile(r"(?<!<)https?://[^\s<>]*[^\s<>.,;:!?'\")\]]")
 
 
+#: A double-underscore name (`__main__`, `__init__.py`) outside a code span. markdownlint reads a
+#: bare pair as strong emphasis, and the committed twin cannot be corrected by hand.
+_BARE_DUNDER = re.compile(r"(?<![\w`])__\w+__(?:\.\w+)*(?![\w`])")
+_CODE_SPAN = re.compile(r"(`+)(.+?)\1")
+
+
+def _md_dunders(text: str) -> str:
+    """`text` with each double-underscore name outside a code span put in one."""
+    out, pos = [], 0
+    for m in _CODE_SPAN.finditer(text):
+        out.append(_BARE_DUNDER.sub(r"`\g<0>`", text[pos:m.start()]))
+        out.append(m.group(0))
+        pos = m.end()
+    out.append(_BARE_DUNDER.sub(r"`\g<0>`", text[pos:]))
+    return "".join(out)
+
+
 def _md_links(rows: dict) -> dict:
-    """`rows` with each web address in a `_MD_LINKED_CELLS` cell as `<address>`."""
-    return {name: [{k: _BARE_URL.sub(r"<\g<0>>", v)
-                    if k in _MD_LINKED_CELLS and isinstance(v, str) else v
+    """`rows` with each web address in a `_MD_LINKED_CELLS` cell as `<address>`, and each
+    double-underscore name in any cell in a code span (`_md_dunders`)."""
+    return {name: [{k: _md_dunders(_BARE_URL.sub(r"<\g<0>>", v)
+                                   if k in _MD_LINKED_CELLS else v)
+                    if isinstance(v, str) else v
                     for k, v in row.items()} for row in listed]
             for name, listed in rows.items()}
 
