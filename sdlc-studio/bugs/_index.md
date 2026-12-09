@@ -6,14 +6,14 @@
 
 | Status | Count |
 | --- | --- |
-| Open | 48 |
+| Open | 49 |
 | In Progress | 0 |
 | Fixed | 1343 |
 | Verified | 0 |
 | Closed | 88 |
 | Won't Fix | 332 |
 | Superseded | 58 |
-| **Total** | **1869** |
+| **Total** | **1870** |
 
 ## All Bugs
 
@@ -123,6 +123,7 @@
 | [BG1867](BG1867-the-review-currency-carve-out-still-excuses-an.md) | the review-currency carve-out still excuses an AC edit when a binary or -diff attribute covers the file | Fixed | Medium | 2026-12-09 | 2026-12-09 |
 | [BG1868](BG1868-the-review-currency-carve-out-skips-a-changed.md) | the review-currency carve-out skips a changed line whose content starts with ++ or -- | Fixed | Low | 2026-12-09 | 2026-12-09 |
 | [BG1869](BG1869-the-review-currency-carve-out-excuses-an-added.md) | the review-currency carve-out excuses an added line that merely mentions a close-owned field name | Open | Low | 2026-12-09 | 2026-12-09 |
+| [BG1870](BG1870-the-sprint-report-s-markdown-twin-carries-a.md) | the sprint report's Markdown twin carries a bare double-underscore name, so the close's paperwork cannot be committed | Open | Medium | 2026-12-09 | 2026-12-09 |
 
 ## Archived Releases
 
