@@ -1,0 +1,34 @@
+{
+  "unit": "BG1865",
+  "digest": "87e54b41d6bead86 at d4916e28c81c",
+  "report": "sdlc-studio/.local/lane/landed/agent-bg1865/BG1865-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "drop held seats",
+      "file": ".claude/skills/sdlc-studio/scripts/persona_review.py",
+      "old": "            return (f\"{line}; the {_held_seats(others)} seat cards are each held too: \"",
+      "new": "            return (f\"{line}; the seat cards are each held too: \"",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_persona_review_no_seat_way_out.py::NoClearSeatWayOutTests::test_rule_and_fail_hold_names_held_seats_and_how_to_lift_one",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "drop trailing clause",
+      "file": ".claude/skills/sdlc-studio/scripts/persona_review.py",
+      "old": "                    \"to review it yet\")",
+      "new": "                    \"to review it\")",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_persona_review_no_seat_way_out.py::NoClearSeatWayOutTests::test_the_line_still_ends_by_saying_no_seat_is_clear",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "lift guidance dropped",
+      "file": ".claude/skills/sdlc-studio/scripts/persona_review.py",
+      "old": "lift one first (fix what breaks",
+      "new": "fix what breaks",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_persona_review_no_seat_way_out.py::NoClearSeatWayOutTests::test_rule_and_fail_hold_names_held_seats_and_how_to_lift_one",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

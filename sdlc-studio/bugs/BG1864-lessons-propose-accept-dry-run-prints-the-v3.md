@@ -1,6 +1,6 @@
 # BG1864: lessons propose --accept --dry-run prints the v3 placeholder id but drops the minted-at-write note in text mode
 
-> **Status:** Open
+> **Status:** Fixed
 > **Severity:** Low
 > **Points:** 1
 > **Affects:** .claude/skills/sdlc-studio/scripts/lessons.py, .claude/skills/sdlc-studio/scripts/tests/test_lessons_propose_dry_run_note.py, .claude/skills/sdlc-studio/scripts/tests/test_lessons.py
@@ -26,6 +26,7 @@ Print the result's note on the line after the would-file line when there is one.
 
 - [ ] **AC1** lessons propose --accept --dry-run in text mode prints the note `file_finding` returns
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_lessons_propose_dry_run_note.py
+  - **Verified:** yes (2026-12-09)
 
 ## Impact
 

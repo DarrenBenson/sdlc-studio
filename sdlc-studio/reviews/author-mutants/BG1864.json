@@ -1,0 +1,34 @@
+{
+  "unit": "BG1864",
+  "digest": "e418a1e62d5653f1 at 7d6fa5d25626",
+  "report": "sdlc-studio/.local/lane/landed/agent-bg1864/BG1864-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "drop note print",
+      "file": ".claude/skills/sdlc-studio/scripts/lessons.py",
+      "old": "                    print(res[\"note\"])\n            else:\n                res = decline_proposal",
+      "new": "                    pass\n            else:\n                res = decline_proposal",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lessons_propose_dry_run_note.py::ProposeDryRunNoteTests::test_note_is_printed_after_the_would_file_line",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "print note in json mode too",
+      "file": ".claude/skills/sdlc-studio/scripts/lessons.py",
+      "old": "if args.format != \"json\" and res.get(\"note\"):",
+      "new": "if res.get(\"note\"):",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lessons_propose_dry_run_note.py::ProposeDryRunNoteTests::test_json_mode_is_unchanged",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "always print note key",
+      "file": ".claude/skills/sdlc-studio/scripts/lessons.py",
+      "old": "if args.format != \"json\" and res.get(\"note\"):",
+      "new": "if args.format != \"json\":",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lessons_propose_dry_run_note.py::ProposeDryRunNoteTests::test_no_note_prints_a_single_line",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

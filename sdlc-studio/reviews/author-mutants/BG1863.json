@@ -1,0 +1,16 @@
+{
+  "unit": "BG1863",
+  "digest": "b5c2563a165e6370 at 909a960b3328",
+  "report": "sdlc-studio/.local/lane/landed/agent-bg1863/BG1863-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "drop --no-textconv",
+      "file": ".claude/skills/sdlc-studio/scripts/mutation.py",
+      "old": "\"--no-ext-diff\", \"--no-textconv\", ",
+      "new": "\"--no-ext-diff\", ",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_mutation_textconv.py::ChangedLinesTextconvTests::test_textconv_driver_still_reports_changed_lines",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}
