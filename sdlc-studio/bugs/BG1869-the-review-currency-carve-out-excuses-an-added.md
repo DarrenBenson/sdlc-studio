@@ -3,7 +3,7 @@
 > **Status:** Open
 > **Severity:** Low
 > **Points:** 2
-> **Affects:** .claude/skills/sdlc-studio/scripts/gate.py, .claude/skills/sdlc-studio/scripts/tests/test_gate_close_owned_git_config.py, .claude/skills/sdlc-studio/scripts/tests/test_gate.py
+> **Affects:** .claude/skills/sdlc-studio/scripts/gate.py, .claude/skills/sdlc-studio/scripts/tests/test_gate_close_owned_git_config.py, .claude/skills/sdlc-studio/scripts/tests/test_gate.py, changelog.d/BG1869.md
 > **Evidence:** Independent engineering review of BG1868 (RUN-01M9CSD6), [pre-existing], reproduced at f735ea723^ and head
 > **Distinct-from:** BG1866, BG1867, BG1868
 > **Created:** 2026-12-09

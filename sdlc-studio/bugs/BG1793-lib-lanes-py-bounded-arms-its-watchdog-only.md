@@ -3,7 +3,7 @@
 > **Status:** Open
 > **Severity:** Low
 > **Points:** 2
-> **Affects:** .claude/skills/sdlc-studio/scripts/lib/lanes.py, .claude/skills/sdlc-studio/scripts/tests/test_lane_land_commit_timeout_group.py
+> **Affects:** .claude/skills/sdlc-studio/scripts/lib/lanes.py, .claude/skills/sdlc-studio/scripts/tests/test_lane_land_commit_timeout_group.py, changelog.d/BG1793.md
 > **Evidence:** Found by BG1792's qa review (verdict 4d55d49ebffc-fff9d545, a [pre-existing] finding): lanes.py:217-220 and the CLI path at lanes.py:2106-2119 call `arm` after `Popen` returns. BG1792 made its two tests wait for the arming, and left the shipped order as it is, as this bug records.
 > **Created:** 2026-11-29
 > **Created-by:** sdlc-studio file

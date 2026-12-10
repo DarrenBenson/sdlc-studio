@@ -3,7 +3,7 @@
 > **Status:** Open
 > **Severity:** Low
 > **Points:** 1
-> **Affects:** .claude/skills/sdlc-studio/scripts/reconcile.py, .claude/skills/sdlc-studio/scripts/tests/test_epic_index_derivation.py, .claude/skills/sdlc-studio/scripts/tests/test_reconcile.py
+> **Affects:** .claude/skills/sdlc-studio/scripts/reconcile.py, .claude/skills/sdlc-studio/scripts/tests/test_epic_index_derivation.py, .claude/skills/sdlc-studio/scripts/tests/test_reconcile.py, changelog.d/BG1840.md
 > **Distinct-from:** BG1821
 > **Created:** 2026-12-08
 > **Created-by:** sdlc-studio file
