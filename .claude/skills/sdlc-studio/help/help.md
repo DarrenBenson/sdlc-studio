@@ -561,7 +561,7 @@ Status: `Draft/Ready → Planned → In Progress → Review → Done`
 ```text
 /sdlc-studio hint                # What should I do next?
 /sdlc-studio status              # Full pipeline overview
-/sdlc-studio status --brief      # Quick: Requirements 85% | Code 90% | Tests 94%
+/sdlc-studio status --brief      # One line: epics, stories, TRD, TSD, reviews, next step
 /sdlc-studio code plan           # Plan next story
 ```
 

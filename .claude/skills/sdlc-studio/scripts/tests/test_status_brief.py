@@ -1,0 +1,91 @@
+"""The one-line summary `status --brief` that help/status.md documents."""
+# test-census-subject: .claude/skills/sdlc-studio/scripts/status.py
+from __future__ import annotations
+
+import contextlib
+import importlib.util
+import io
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+SCRIPT_PATH = Path(__file__).resolve().parent.parent / "status.py"
+_spec = importlib.util.spec_from_file_location("status_brief_subject", SCRIPT_PATH)
+assert _spec and _spec.loader
+status = importlib.util.module_from_spec(_spec)
+sys.modules["status_brief_subject"] = status
+_spec.loader.exec_module(status)
+
+
+def _seed(root: Path) -> None:
+    base = root / "sdlc-studio"
+    for sub in ("epics", "stories"):
+        (base / sub).mkdir(parents=True)
+    for name in ("prd.md", "trd.md"):
+        (base / name).write_text("# x\n", encoding="utf-8")
+    (base / "epics" / "EP0001-x.md").write_text("# E\n\n> **Status:** Done\n", encoding="utf-8")
+    (base / "stories" / "US0001-x.md").write_text("# S\n\n> **Status:** Done\n", encoding="utf-8")
+
+
+def _run(argv: list[str]) -> tuple[int, str]:
+    out = io.StringIO()
+    with contextlib.redirect_stdout(out):
+        rc = status.main(argv)
+    return rc, out.getvalue()
+
+
+class BriefTests(unittest.TestCase):
+    def test_brief_prints_one_line(self) -> None:
+        with tempfile.TemporaryDirectory() as d:
+            _seed(Path(d))
+            rc, text = _run(["--root", d, "--brief"])
+        self.assertEqual(rc, 0)
+        lines = text.splitlines()
+        self.assertEqual(len(lines), 1, text)
+        line = lines[0]
+        self.assertTrue(line.startswith("SDLC: "), line)
+        self.assertIn("epics 1 (100% ready+)", line)
+        self.assertIn("stories 1 (100% done)", line)
+        self.assertIn("TRD yes", line)
+        self.assertIn("TSD no", line)
+        self.assertIn("next /sdlc-studio tsd", line)
+
+    def test_brief_after_the_pillars_verb_prints_one_line(self) -> None:
+        with tempfile.TemporaryDirectory() as d:
+            _seed(Path(d))
+            rc, text = _run(["pillars", "--root", d, "--brief"])
+        self.assertEqual(rc, 0)
+        self.assertEqual(len(text.splitlines()), 1, text)
+
+    def test_without_brief_the_dashboard_is_longer(self) -> None:
+        with tempfile.TemporaryDirectory() as d:
+            _seed(Path(d))
+            _, text = _run(["--root", d])
+        self.assertGreater(len(text.splitlines()), 1)
+
+    def test_brief_on_an_empty_tree_is_still_one_line(self) -> None:
+        with tempfile.TemporaryDirectory() as d:
+            rc, text = _run(["--root", d, "--brief"])
+        self.assertEqual(rc, 0)
+        self.assertEqual(len(text.splitlines()), 1, text)
+        self.assertIn("next /sdlc-studio prd", text)
+        self.assertIn("TRD no | TSD no", text)
+
+    def test_brief_reports_a_present_tsd(self) -> None:
+        with tempfile.TemporaryDirectory() as d:
+            _seed(Path(d))
+            (Path(d) / "sdlc-studio" / "tsd.md").write_text("# x\n", encoding="utf-8")
+            _, text = _run(["--root", d, "--brief"])
+        self.assertIn("TRD yes | TSD yes", text)
+
+    def test_brief_before_the_verb_still_prints_one_line(self) -> None:
+        with tempfile.TemporaryDirectory() as d:
+            _seed(Path(d))
+            rc, text = _run(["--brief", "pillars", "--root", d])
+        self.assertEqual(rc, 0)
+        self.assertEqual(len(text.splitlines()), 1, text)
+
+
+if __name__ == "__main__":
+    unittest.main()

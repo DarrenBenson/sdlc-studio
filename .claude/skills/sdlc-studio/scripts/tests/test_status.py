@@ -1659,5 +1659,23 @@ class InvalidatedReportInStatusTests(unittest.TestCase):
             self.assertEqual(after, before, f"{kind}: status wrote to the tree")
 
 
+class BriefParserTests(unittest.TestCase):
+    def test_brief_parses_before_and_after_the_verb(self) -> None:
+        parser = status.build_parser()
+        self.assertTrue(parser.parse_args(["--brief"]).brief)
+        self.assertTrue(parser.parse_args(["--brief", "pillars"]).brief)
+        self.assertTrue(parser.parse_args(["pillars", "--brief"]).brief)
+        self.assertFalse(parser.parse_args(["pillars"]).brief)
+        self.assertFalse(parser.parse_args([]).brief)
+
+    def test_brief_line_names_the_next_command(self) -> None:
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            data = status.gather(root)
+            line = status.brief_line(data, status.compute_hint(data, root))
+        self.assertNotIn("\n", line)
+        self.assertIn("TRD no | TSD no", line)
+
+
 if __name__ == "__main__":
     unittest.main()

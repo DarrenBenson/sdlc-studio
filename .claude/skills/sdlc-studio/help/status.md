@@ -15,7 +15,7 @@ SDLC Studio is model-invoked - say it in plain language:
 | Just say... | Runs |
 | --- | --- |
 | "How is the project doing?" | `/sdlc-studio status` |
-| "Give me the one-line summary" | `/sdlc-studio status --brief` |
+| "Give me the one-line summary" | `python3 "$CLAUDE_SKILL_DIR/scripts/status.py" --brief` |
 | "Refresh the numbers after that test run" | `/sdlc-studio status --full` |
 | "How is test coverage looking?" | `/sdlc-studio status --testing` |
 | "What's in flight right now?" | `/sdlc-studio status --workflows` |
@@ -36,7 +36,7 @@ SDLC Studio is model-invoked - say it in plain language:
 /sdlc-studio status --full       # Full refresh, updates cache
 /sdlc-studio status --testing    # Testing pillar only
 /sdlc-studio status --workflows  # Workflow state only
-/sdlc-studio status --brief      # One-line summary
+/sdlc-studio status --brief      # One-line summary (status.py --brief)
 ```
 
 ## Pre-flight: Version Check
@@ -257,10 +257,11 @@ Resume:
 
 ## Brief Mode
 
-With `--brief` flag, shows single-line summary:
+`python3 "$CLAUDE_SKILL_DIR/scripts/status.py" --brief` (also `pillars --brief`) prints exactly one
+line from the artefact census and the hint ladder, with no run line, advisories or update notice:
 
 ```text
-SDLC: 📋 epics 3 (67% ready+), stories 12 (100% done) | 💻 TRD yes | 🧪 TSD yes | 🔍 2 to re-review | ▶️ /sdlc-studio epic review --epic EP0001
+SDLC: epics 3 (67% ready+), stories 12 (100% done) | TRD yes | TSD yes | reviews 2 | next /sdlc-studio epic review --epic EP0001
 ```
 
 ## Data Sources

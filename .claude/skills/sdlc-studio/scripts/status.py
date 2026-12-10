@@ -492,9 +492,27 @@ def gather(repo_root: Path, *, run=_UNSET) -> dict:
     }
 
 
+def brief_line(data: dict, hint: dict) -> str:
+    """The one-line summary `status --brief` prints, from the census and the hint."""
+    req = data["requirements"]
+    return (f"SDLC: epics {req['epics']['total']} ({req['epics_ready_pct']}% ready+), "
+            f"stories {req['stories']['total']} ({req['stories_done_pct']}% done)"
+            f" | TRD {'yes' if data['code']['trd'] else 'no'}"
+            f" | TSD {'yes' if data['tests']['tsd'] else 'no'}"
+            f" | reviews {data['reviews']['review_files']}"
+            f" | next /sdlc-studio {hint['next_command']}")
+
+
 def cmd_pillars(args: argparse.Namespace) -> int:
     """Print the four-pillar census."""
     root = Path(args.root).resolve()
+    if getattr(args, "brief", False):
+        # Exactly one line: no run line, advisories or update notice, which would break the
+        # contract that a caller can embed the output in a prompt or a status bar.
+        with sdlc_md.corpus_cache():
+            data = gather(root)
+            print(brief_line(data, compute_hint(data, root)))
+        return 0
     if args.format == "json":
         with sdlc_md.corpus_cache():
             print(json.dumps(gather(root), indent=2))
@@ -976,6 +994,9 @@ def build_parser() -> argparse.ArgumentParser:
     pi = sub.add_parser("pillars", help="Census of the four pillars.")
     pi.add_argument("--root", default=".", help="Repo root (default: .)")
     pi.add_argument("--format", choices=("text", "json"), default="text")
+    # SUPPRESS: a subparser default would overwrite a `--brief` given before the verb.
+    pi.add_argument("--brief", action="store_true", default=argparse.SUPPRESS,
+                    help="Print the one-line summary instead of the dashboard.")
     pi.set_defaults(func=cmd_pillars)
 
     pt = sub.add_parser("points", help="Points remaining, by type and by status.")
@@ -1007,6 +1028,8 @@ def build_parser() -> argparse.ArgumentParser:
     tm.set_defaults(func=cmd_triage_metrics)
 
     sdlc_md.add_global_root(p)
+    p.add_argument("--brief", action="store_true",
+                   help="Print the one-line summary instead of the dashboard.")
     # A bare `status.py` mirrors `/sdlc-studio status`, and every other read of this surface
     # starts from the pillars dashboard, so the call has one obvious meaning. It answers it
     # instead of exiting 2 on a usage error. An unknown VERB is still a usage error: the

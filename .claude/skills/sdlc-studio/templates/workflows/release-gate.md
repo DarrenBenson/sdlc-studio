@@ -95,7 +95,7 @@ Related: reference-reconcile.md (drift check), reference-verify.md (AC verificat
 - [ ] PRD / TRD / TSD currency – Last Updated date within the current release window
 - [ ] Project README / top-level docs: version string and any numeric claims (test counts, file counts, etc.) match reality – see `reference-reconcile.md#numeric-claim-drift`
 - [ ] CHANGELOG (or release notes) lists every shipped **Epic + CR + Bug** by ID
-- [ ] `/sdlc-studio status --brief` pillar percentages match what the PR actually landed
+- [ ] `/sdlc-studio status --brief` epic and story percentages match what the PR actually landed
 
 ## 4. Deploy rehearsal
 
