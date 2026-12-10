@@ -1,6 +1,6 @@
 # BG1008: A waiver recorded before the run can answer a checklist row while the page's Waivers in force section says no gate stood down
 
-> **Status:** Open
+> **Status:** Fixed
 > **Severity:** Low
 > **Points:** 2
 > **Affects:** .claude/skills/sdlc-studio/scripts/sprint_report.py, .claude/skills/sdlc-studio/scripts/tests/test_report_waivers_in_force_used.py, changelog.d/BG1008.md, .claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py
@@ -26,6 +26,7 @@ List in Waivers in force every waiver that answered a row or gate on this run, w
 
 - [ ] **AC1** A page whose checklist row was answered by a waiver dated before the run names that waiver in Waivers in force, and the section never says no gate stood down while a row it lists is WAIVED
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_report_waivers_in_force_used.py::WaiversInForceTests::test_a_waiver_that_answered_a_row_is_listed_whatever_its_date
+  - **Verified:** yes (2026-12-10)
 
 ## Revision History
 
