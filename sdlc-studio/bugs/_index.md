@@ -6,9 +6,9 @@
 
 | Status | Count |
 | --- | --- |
-| Open | 30 |
+| Open | 29 |
 | In Progress | 0 |
-| Fixed | 1369 |
+| Fixed | 1370 |
 | Verified | 0 |
 | Closed | 88 |
 | Won't Fix | 332 |
@@ -122,7 +122,7 @@
 | [BG1866](BG1866-the-review-currency-lane-excuses-a-real-ac.md) | the review-currency lane excuses a real AC edit as close bookkeeping under color.ui=always or diff.external | Fixed | Medium | 2026-12-09 | 2026-12-09 |
 | [BG1867](BG1867-the-review-currency-carve-out-still-excuses-an.md) | the review-currency carve-out still excuses an AC edit when a binary or -diff attribute covers the file | Fixed | Medium | 2026-12-09 | 2026-12-09 |
 | [BG1868](BG1868-the-review-currency-carve-out-skips-a-changed.md) | the review-currency carve-out skips a changed line whose content starts with ++ or -- | Fixed | Low | 2026-12-09 | 2026-12-09 |
-| [BG1869](BG1869-the-review-currency-carve-out-excuses-an-added.md) | the review-currency carve-out excuses an added line that merely mentions a close-owned field name | Open | Low | 2026-12-09 | 2026-12-09 |
+| [BG1869](BG1869-the-review-currency-carve-out-excuses-an-added.md) | the review-currency carve-out excuses an added line that merely mentions a close-owned field name | Fixed | Low | 2026-12-09 | 2026-12-09 |
 | [BG1870](BG1870-the-sprint-report-s-markdown-twin-carries-a.md) | the sprint report's Markdown twin carries a bare double-underscore name, so the close's paperwork cannot be committed | Fixed | Medium | 2026-12-09 | 2026-12-09 |
 | [BG1872](BG1872-the-report-twin-s-dunder-wrap-still-puts.md) | the report twin's dunder wrap still puts backticks inside a typed mailto or ftp autolink | Fixed | Low | 2026-12-10 | -- |
 | [BG1873](BG1873-test-scripts-executable-py-sweeps-every-shipped-script.md) | `test_scripts_executable.py` sweeps every shipped script but names one arbitrary census subject and carries no sweep marker | Fixed | Low | 2026-12-10 | 2026-12-10 |

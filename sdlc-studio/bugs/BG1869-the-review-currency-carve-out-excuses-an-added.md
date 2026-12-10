@@ -1,6 +1,6 @@
 # BG1869: the review-currency carve-out excuses an added line that merely mentions a close-owned field name
 
-> **Status:** Open
+> **Status:** Fixed
 > **Severity:** Low
 > **Points:** 2
 > **Affects:** .claude/skills/sdlc-studio/scripts/gate.py, .claude/skills/sdlc-studio/scripts/tests/test_gate_close_owned_git_config.py, .claude/skills/sdlc-studio/scripts/tests/test_gate.py, changelog.d/BG1869.md
@@ -27,6 +27,7 @@ Match a close-owned field only as the line's field key (the blockquote '> **Fiel
 
 - [ ] **AC1** An added line that mentions a close-owned field name but is not that field's own line is read as review content
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_gate_close_owned_git_config.py::FieldKeyMatchTests
+  - **Verified:** yes (2026-12-10)
 
 ## Impact
 
