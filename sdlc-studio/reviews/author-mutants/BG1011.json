@@ -1,0 +1,79 @@
+{
+  "unit": "BG1011",
+  "digest": "9b9f958a86186a9c at 75c6268b2df7",
+  "report": "sdlc-studio/.local/lane/landed/agent-bg1011/BG1011-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "placeholder blocks kept",
+      "file": ".claude/skills/sdlc-studio/scripts/lessons.py",
+      "old": "if PLACEHOLDER_RE.search(text) and not any(",
+      "new": "if False and not any(",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lessons_placeholders.py::LessonPlaceholderTests::test_add_global_leaves_no_placeholder",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "section labels kept",
+      "file": ".claude/skills/sdlc-studio/scripts/lessons.py",
+      "old": "if SECTION_LABEL_RE.match(text.strip()):",
+      "new": "if False:",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lessons_placeholders.py::LessonPlaceholderTests::test_add_global_leaves_no_placeholder",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "html comments kept",
+      "file": ".claude/skills/sdlc-studio/scripts/lessons.py",
+      "old": "re.sub(r\"<!--.*?-->\", \"\", template, flags=re.DOTALL)",
+      "new": "template",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lessons_placeholders.py::LessonPlaceholderTests::test_add_global_leaves_no_placeholder",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "placeholder body not refused",
+      "file": ".claude/skills/sdlc-studio/scripts/lessons.py",
+      "old": "        if PLACEHOLDER_RE.search(content):\n",
+      "new": "        if False:\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lessons_placeholders.py::LessonPlaceholderTests::test_add_global_refuses_a_body_that_is_itself_a_placeholder",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "frontmatter block dropped",
+      "file": ".claude/skills/sdlc-studio/scripts/lessons.py",
+      "old": "not any(ln.startswith(_FILLED_PREFIXES) for ln in block)",
+      "new": "True",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lessons.py::RenderGlobalLessonTests::test_unsupplied_sections_are_omitted_not_left_as_placeholders",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "lesson doubled label returns",
+      "file": ".claude/skills/sdlc-studio/lessons/LL0056-every-check-must-earn-its-place-a-constraint-added-without-retiring-one-is-how-a-process-ratchets-shut.md",
+      "old": "**Lesson.** A process that turns",
+      "new": "**Lesson.** **Lesson.** A process that turns",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lessons_placeholders.py::LessonPlaceholderTests::test_no_shipped_lesson_carries_a_placeholder_or_a_doubled_label",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "placeholder returns to a shipped lesson",
+      "file": ".claude/skills/sdlc-studio/lessons/LL0041-a-repair-masks-the-defect-beside-it.md",
+      "old": "**Lesson.** If a mutant",
+      "new": "**Why.** {{x}}\n\n**Lesson.** If a mutant",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lessons_placeholders.py::LessonPlaceholderTests::test_no_shipped_lesson_carries_a_placeholder_or_a_doubled_label",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "omitted-section assertion weakened in unit test",
+      "file": ".claude/skills/sdlc-studio/scripts/lessons.py",
+      "old": "            elif line.startswith(\"**Lesson.**\"):\n                out.append(f\"**Lesson.** {body}\")",
+      "new": "            elif line.startswith(\"**Lesson.**\"):\n                out.append(f\"**Lesson.** {body}\")\n                out.append(\"**Generalises to.** later\")",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lessons.py::RenderGlobalLessonTests::test_unsupplied_sections_are_omitted_not_left_as_placeholders",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

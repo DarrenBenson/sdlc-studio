@@ -1,0 +1,70 @@
+{
+  "unit": "BG0946",
+  "digest": "733b33088ba99c80 at cc8fdf132a31",
+  "report": "sdlc-studio/.local/lane/landed/agent-bg0946/BG0946-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "sync_report_index never restamps",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
+      "old": "kept[i] = f\"{m.group(1)}{day}\"",
+      "new": "pass",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py::ReportIndexTests::test_filing_into_an_existing_index_restamps_report_index",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "restamp lowers the stamp",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
+      "old": "day > m.group(2):",
+      "new": "day != m.group(2):",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py::ReportIndexTests::test_a_refile_of_an_older_report_never_lowers_the_report_index_stamp",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "detector ignores Generated column",
+      "file": ".claude/skills/sdlc-studio/scripts/reconcile.py",
+      "old": "(\"updated\", \"created\", \"date\", \"generated\")",
+      "new": "(\"updated\", \"created\", \"date\")",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_reconcile.py::ReportIndexStaleStampTests::test_report_index_stale_stamp_is_detected_and_apply_clears_it",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "detector inverts the comparison",
+      "file": ".claude/skills/sdlc-studio/scripts/reconcile.py",
+      "old": "if stamp is not None and newest is not None and stamp[1] < newest:",
+      "new": "if stamp is not None and newest is not None and stamp[1] > newest:",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_reconcile.py::ReportIndexStaleStampTests::test_report_index_stale_stamp_is_detected_and_apply_clears_it",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "apply does not restamp",
+      "file": ".claude/skills/sdlc-studio/scripts/reconcile.py",
+      "old": "if type_ in _META_STAMPED and _freshen_stamp(lines):",
+      "new": "if type_ in _META_STAMPED and False:",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_reconcile.py::ReportIndexStaleStampTests::test_report_index_stale_stamp_is_detected_and_apply_clears_it",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "date regex needs a word boundary after the day",
+      "file": ".claude/skills/sdlc-studio/scripts/reconcile.py",
+      "old": "(?<!\\d)(\\d{4}-\\d{2}-\\d{2})(?!\\d)",
+      "new": "\\b(\\d{4}-\\d{2}-\\d{2})\\b",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_reconcile.py::ReportIndexStaleStampTests::test_report_index_stale_stamp_is_detected_and_apply_clears_it",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "current stamp flagged",
+      "file": ".claude/skills/sdlc-studio/scripts/reconcile.py",
+      "old": "if stamp is not None and newest is not None and stamp[1] < newest:",
+      "new": "if stamp is not None and newest is not None and stamp[1] <= newest:",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_reconcile.py::ReportIndexStaleStampTests::test_report_index_current_stamp_is_not_flagged",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}
