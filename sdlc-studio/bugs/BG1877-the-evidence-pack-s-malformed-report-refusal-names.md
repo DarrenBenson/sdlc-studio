@@ -1,6 +1,6 @@
 # BG1877: the evidence pack's malformed-report refusal names the report and the raw exception text, not the field by name
 
-> **Status:** Open
+> **Status:** Fixed
 > **Severity:** Low
 > **Points:** 2
 > **Affects:** .claude/skills/sdlc-studio/scripts/evidence_pack.py, .claude/skills/sdlc-studio/scripts/tests/test_evidence_pack_build.py, changelog.d/BG1877.md
@@ -27,6 +27,7 @@ Catch the parse failure per field and name the field in the refusal ('RPTxxxx: f
 
 - [ ] **AC1** A malformed field in a committed report's signature block is refused naming the report and the field by its name
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_evidence_pack_build.py::MalformedReportRefusalTests
+  - **Verified:** yes (2026-12-10)
 
 ## Impact
 
