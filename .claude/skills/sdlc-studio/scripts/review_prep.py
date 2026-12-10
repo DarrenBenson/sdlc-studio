@@ -5,7 +5,7 @@ The unified review (PRD - TRD - TSD - Persona - Code) is Claude's judgment
 call. This script front-loads the *mechanical* inputs each leg needs, so the
 review starts from data instead of re-deriving it in-context: artifact
 staleness (changed since last review), persona usage (defined vs referenced in
-the PRD), and the count/AC-verification inputs. It makes no judgements and
+the PRD, stories, epics and change requests), and the count/AC-verification inputs. It makes no judgements and
 mutates nothing - it gathers.
 
 Subcommand:
@@ -182,22 +182,41 @@ def staleness(repo_root: Path) -> dict:
     return out
 
 
-def persona_usage(repo_root: Path) -> dict:
-    """Persona names defined vs referenced in the PRD (heuristic, deterministic).
+# Folders whose artefacts name personas besides the PRD: stories link them by path and name them
+# under `### Persona Reference`, epics and change requests name them in prose.
+PERSONA_REFERENCE_DIRS = ("stories", "epics", "change-requests", "rfcs", "bugs")
 
-    Definitions are H2 headings in personas.md; a persona is 'referenced' if its
-    name appears anywhere in prd.md. 'unused' lists defined-but-unreferenced
-    personas for the Persona leg to judge.
+# The decoration an H1 carries after the person's name ("Cora Wells (Generic ...)", "Cora - fleet").
+_H1_DECORATION = re.compile(r"\s+(?:\(|[\u2013\u2014-]\s)")
+
+
+def _display_name(h1: str) -> str:
+    """The persona's name without the decoration after it."""
+    return _H1_DECORATION.split(h1, maxsplit=1)[0].strip()
+
+
+def _persona_needle(display: str, stem: str) -> "re.Pattern[str]":
+    """One case-insensitive pattern for a persona's display name and file stem, on word edges
+    that also refuse a hyphen, so `tom` never matches inside `tom-bradley`."""
+    names = [re.escape(n) for n in dict.fromkeys(filter(None, (display, stem)))]
+    return re.compile(r"(?<![\w-])(?:" + "|".join(names) + r")(?![\w-])", re.IGNORECASE)
+
+
+def persona_usage(repo_root: Path) -> dict:
+    """Persona names defined vs referenced across the PRD, stories, epics, CRs, RFCs and bugs.
+
+    Definitions are the H1 of each personas/*.md, else H2 headings in personas.md. A persona is
+    referenced by a file when its display name (the H1 without its decoration) or its file stem
+    appears there; a path link such as personas/<stem>.md carries the stem. `reference_counts`
+    is the number of files naming each persona, so thin and unused are told apart; `unused` is
+    the defined personas with a count of zero. `referenced_in_prd` stays the PRD-only subset.
     """
     base = repo_root / "sdlc-studio"
     personas_dir = base / "personas"
     personas_md = base / "personas.md"
     prd_md = base / "prd.md"
     defined: list[str] = []
-    # Prefer the personas/ directory (one file per persona) when present - this is
-    # what the epic completion cascade and the review command read; fall back to
-    # the single personas.md (H2 headings) otherwise. Keeps the source consistent
-    # across the deterministic helpers.
+    stems: dict[str, str] = {}
     persona_files = [p for p in sorted(personas_dir.glob("*.md"))
                      if p.name not in PERSONA_INDEX_NAMES] if personas_dir.is_dir() else []
     method = ""
@@ -207,21 +226,35 @@ def persona_usage(repo_root: Path) -> dict:
                 m = re.match(r"^#\s+(.+?)\s*$", line)
                 if m:
                     defined.append(m.group(1).strip())
+                    stems[defined[-1]] = p.stem
                     break
-        method = "heuristic: H1 of each personas/*.md (preferred), substring match in prd.md"
+        method = ("heuristic: H1 of each personas/*.md (preferred); display name or file stem "
+                  "in prd.md, stories, epics, change requests, RFCs and bugs")
     elif personas_md.exists():
         for line in personas_md.read_text(encoding="utf-8").splitlines():
             m = re.match(r"^##\s+(.+?)\s*$", line)
             if m:
                 defined.append(m.group(1).strip())
-        method = "heuristic: H2 headings in personas.md (fallback), substring match in prd.md"
+        method = ("heuristic: H2 headings in personas.md (fallback); display name in prd.md, "
+                  "stories, epics, change requests, RFCs and bugs")
     prd_text = prd_md.read_text(encoding="utf-8") if prd_md.exists() else ""
-    referenced = [name for name in defined if name and name in prd_text]
-    unused = [name for name in defined if name not in referenced]
+    texts = [prd_text] if prd_md.exists() else []
+    for folder in PERSONA_REFERENCE_DIRS:
+        d = base / folder
+        if d.is_dir():
+            texts.extend(f.read_text(encoding="utf-8", errors="replace")
+                         for f in sorted(d.rglob("*.md")))
+    counts: dict[str, int] = {}
+    for name in defined:
+        needle = _persona_needle(_display_name(name), stems.get(name, ""))
+        counts[name] = sum(1 for t in texts if needle.search(t))
+    referenced = [name for name in defined if counts[name]]
     return {
         "defined": defined,
-        "referenced_in_prd": referenced,
-        "unused": unused,
+        "referenced": referenced,
+        "referenced_in_prd": [name for name in defined if name and name in prd_text],
+        "reference_counts": counts,
+        "unused": [name for name in defined if not counts[name]],
         "method": method or "no personas found",
     }
 

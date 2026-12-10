@@ -369,6 +369,17 @@ class PersonaUsageTests(unittest.TestCase):
             self.assertEqual(pu["referenced_in_prd"], ["Sarah Chen"])
             self.assertEqual(pu["unused"], ["Tom Bradley"])
 
+    def test_flat_personas_file_counts_a_story_reference(self) -> None:
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            b = _base(root)
+            (b / "personas.md").write_text("## Sarah Chen\n\n## Tom Bradley\n", encoding="utf-8")
+            (b / "stories").mkdir()
+            (b / "stories" / "US0001-x.md").write_text("Persona: Sarah Chen\n", encoding="utf-8")
+            pu = review_prep.persona_usage(root)
+            self.assertEqual(pu["reference_counts"], {"Sarah Chen": 1, "Tom Bradley": 0})
+            self.assertEqual(pu["unused"], ["Tom Bradley"])
+
 
 class InputsTests(unittest.TestCase):
     def test_counts_and_ac_summary(self) -> None:
