@@ -1,6 +1,6 @@
 # BG1875: `file_finding.py` says artifact.py imports its v3 preview constants, but artifact.py keeps its own copies
 
-> **Status:** Open
+> **Status:** Fixed
 > **Severity:** Low
 > **Points:** 1
 > **Affects:** .claude/skills/sdlc-studio/scripts/artifact.py, .claude/skills/sdlc-studio/scripts/file_finding.py, .claude/skills/sdlc-studio/scripts/tests/test_artifact.py, .claude/skills/sdlc-studio/scripts/tests/test_file_finding.py
@@ -26,6 +26,7 @@ Make artifact.py take `V3_PREVIEW_ID` and the one-id note from `file_finding`, w
 
 - [ ] **AC1** artifact.py's preview id and one-id note are `file_finding`'s own objects, as the comment says
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_artifact.py::V3PreviewConstantsSourceTests
+  - **Verified:** yes (2026-12-10)
 
 ## Impact
 
