@@ -193,12 +193,28 @@ def _seal(root: Path, sha: str, rel: str, rid: str) -> tuple[str | None, dict | 
     return None, None
 
 
+def _unreadable_field(signature) -> str:
+    """Why a field of a report's signature block cannot be read, naming the field, or "". Each
+    field the check compares is plain text; a list or an object there is malformed, and the
+    refusal says which field and keeps the detail after it."""
+    if not isinstance(signature, dict):
+        return ""
+    for key in ("principal", "signed_at", "fingerprint", "report", "decision"):
+        value = signature.get(key)
+        if isinstance(value, (list, dict)):
+            return (f"field {key} could not be read: expected text, found "
+                    f"{type(value).__name__} ({json.dumps(value)[:80]})")
+    return ""
+
+
 def _verified_signature(root: Path, sha: str, rid: str, report: dict) -> tuple[dict, str]:
     """`(signature, "")`: the signature the report's run record holds at `sha`, when it is the
     signature sealed when the record first signed the report (`_seal`), the report's figures
     still re-derive the fingerprint it signed and the report's own signature agrees with it on
     principal, date, fingerprint, report and delegation; `({}, why)` otherwise. A signature only
     the report carries is unsigned in the run record, however its `signed_at` reads."""
+    if bad := _unreadable_field(report.get("signature")):
+        return {}, bad
     run_id = str(report.get("run_id") or "").strip()
     if not _RUN_RE.match(run_id):
         return {}, (f"the report names no run ({run_id!r}), so no run record holds its "

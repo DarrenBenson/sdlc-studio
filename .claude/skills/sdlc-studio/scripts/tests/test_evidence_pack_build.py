@@ -442,6 +442,17 @@ class MalformedReportRefusalTests(unittest.TestCase):
         self.assertIn("RPT0001: the report's sections cannot be read", proc.stderr)
         self.assertNotIn("RPT0002", proc.stderr, "only the malformed report is named")
 
+    def test_a_malformed_signature_field_is_refused_naming_the_field(self) -> None:
+        """BG1877: the refusal names the field as a field, then keeps the detail after it."""
+        for field, bad in (("signed_at", ["2026-11-03"]), ("principal", {"name": "dana"}),
+                           ("fingerprint", [1, 2]), ("report", {"id": "RPT0001"})):
+            with self.subTest(field):
+                proc = self.built_over(lambda data, f=field, v=bad: data["signature"].update({f: v}))
+                self.assertEqual(proc.returncode, 2, proc.stderr)
+                self.assertNotIn("Traceback", proc.stderr)
+                self.assertIn(f"RPT0001: field {field} could not be read: ", proc.stderr)
+                self.assertNotIn("RPT0002", proc.stderr, "only the malformed report is named")
+
 
 class SealedSignatureTests(unittest.TestCase):
     """A run record is as editable as the report it signs, so the signature of record is the one
