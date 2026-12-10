@@ -859,8 +859,8 @@ which can span several scripts or a document. A **per-behaviour** module is name
 behaviour or fix it pins (`test_gate_close_owned_git_config.py`,
 `test_sprint_report_md_dunder.py`), not for a script, and most modules in both trees follow
 this one. `tools/test_census.py` attributes a module in a fixed order: a
-`# test-census-subject: <path>` line in the file's first 40 lines wins, then a unit whose
-Affects names the file beside exactly one script, then the module the file name matches, then
+`# test-census-subject: <path>` line in the file's first 40 lines wins, then the module the
+file name matches, then a unit whose Affects names the file beside exactly one script, then
 the sibling module the text mentions most. A per-behaviour module that does not import its
 subject should carry the marker, since its name matches nothing and a count of mentions is the
 weakest of the four routes.
