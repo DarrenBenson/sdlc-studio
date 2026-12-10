@@ -1,6 +1,6 @@
 # BG1435: retitle leaves a reference-style link definition and a link in the project-root README dangling, while its changelog says it finds every link to the renamed file
 
-> **Status:** Open
+> **Status:** Fixed
 > **Severity:** Low
 > **Points:** 2
 > **Affects:** .claude/skills/sdlc-studio/scripts/lib/link_refs.py, .claude/skills/sdlc-studio/scripts/artifact.py, .claude/skills/sdlc-studio/scripts/tests/test_retitle_reference_links.py, changelog.d/BG1435.md, .claude/skills/sdlc-studio/scripts/tests/test_artifact.py
@@ -26,6 +26,7 @@ Rewrite reference-style definitions too and include the project-root Markdown fi
 
 - [ ] **AC1** Given an artefact linked from the project-root README and from a reference-style definition, when it is retitled, then both links point at the new name. Fails on: either left dangling while retitle exits 0.
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_retitle_reference_links.py::RetitleReferenceLinkTests
+  - **Verified:** yes (2026-12-10)
 
 ## Revision History
 

@@ -1,0 +1,70 @@
+{
+  "unit": "BG1435",
+  "digest": "b366f2ee4051b85f at a41913e8dbd8",
+  "report": "sdlc-studio/.local/lane/landed/agent-bg1435/BG1435-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "drop-definition-finder",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/link_refs.py",
+      "old": "                targets.append(definition.group(2))",
+      "new": "                pass",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_retitle_reference_links.py::RetitleReferenceLinkTests",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "drop-definition-rewrite",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/link_refs.py",
+      "old": "        redone = _REF_DEF_RE.sub(repl, line)",
+      "new": "        redone = line",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_retitle_reference_links.py::RetitleReferenceLinkTests",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "drop-root-scan",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/link_refs.py",
+      "old": "    paths += [p for p in sorted(root.glob(\"*.md\")) if p not in paths]",
+      "new": "    pass",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_retitle_reference_links.py::RetitleReferenceLinkTests",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "root-scan-recursive",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/link_refs.py",
+      "old": "root.glob(\"*.md\")",
+      "new": "root.rglob(\"*.md\")",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_retitle_reference_links.py::RetitleReferenceLinkTests",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "definition-after-span",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/link_refs.py",
+      "old": "if line else None",
+      "new": "if True else None",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_retitle_reference_links.py::RetitleReferenceLinkTests",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "anchor-dropped",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/link_refs.py",
+      "old": "return f\"{m.group(1)}{prefix}{new_name}{m.group(3) or ''}{m.group(4)}\"",
+      "new": "return f\"{m.group(1)}{prefix}{new_name}{m.group(4)}\"",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_retitle_reference_links.py::RetitleReferenceLinkTests",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "indent-unbounded",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/link_refs.py",
+      "old": "\\s{0,3}\\[",
+      "new": "\\s*\\[",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_retitle_reference_links.py::RetitleReferenceLinkTests",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

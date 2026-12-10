@@ -1,0 +1,79 @@
+{
+  "unit": "BG1319",
+  "digest": "028b6722cacea996 at 4cb343449d84",
+  "report": "sdlc-studio/.local/lane/landed/agent-bg1319/BG1319-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "cost ignores the harness",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/prices.py",
+      "old": "if name in table.billed_by_request or bills_by_request(harness, table):",
+      "new": "if name in table.billed_by_request:",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_prices.py::CopilotTokenPriceTests::test_each_shared_id_is_unpriced_by_token_for_a_copilot_reading_under_request_billing",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "every harness billed by request",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/prices.py",
+      "old": "return ((harness or \"\").strip().lower() == COPILOT_HARNESS\n            and table.copilot_billing == REQUEST_BILLING)",
+      "new": "return table.copilot_billing == REQUEST_BILLING",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_report_usd.py::ReportUsdTests::test_a_codex_reading_on_a_shared_id_keeps_its_token_price_under_request_billing",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "for_harness leaves the table whole",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/prices.py",
+      "old": "    if not bills_by_request(harness, table):\n        return table\n    return replace",
+      "new": "    return table\n    return replace",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_report_usd.py::ReportUsdTests::test_a_request_billed_copilot_run_on_a_shared_openai_id_is_priced_by_requests_alone",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "lane run agent prefix misread",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
+      "old": "_LANE_RUN_AGENT = \"lane-run-\"",
+      "new": "_LANE_RUN_AGENT = \"lane-runs-\"",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_report_usd.py::ReportUsdTests::test_a_request_billed_copilot_run_on_a_shared_openai_id_is_priced_by_requests_alone",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "mixed harnesses read as the last one",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
+      "old": "return named.pop() if len(named) == 1 and None not in named else None",
+      "new": "return named.pop() if named else None",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_report_usd.py::ReportUsdTests::test_the_run_s_dollars_follow_the_harness_that_read_the_run",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "run dollars price by block",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
+      "old": "prices.for_harness(table, usd.get(\"harness\")) if table is not None\n                         else table",
+      "new": "table",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_report_usd.py::ReportUsdTests::test_the_run_s_dollars_follow_the_harness_that_read_the_run",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "unit dollars price by block",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
+      "old": "prices.for_harness(table, u.get(\"harness\"))\n                        if table is not None else table",
+      "new": "table",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_report_usd.py::ReportUsdTests::test_a_request_billed_copilot_run_on_a_shared_openai_id_is_priced_by_requests_alone",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "codex unit read as copilot",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
+      "old": "\"harness\": _unit_harness(state, uid),",
+      "new": "\"harness\": \"copilot\",",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_report_usd.py::ReportUsdTests::test_a_codex_reading_on_a_shared_id_keeps_its_token_price_under_request_billing",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

@@ -1,0 +1,61 @@
+{
+  "unit": "BG1466",
+  "digest": "e56353b7078cc798 at 10635a981da9",
+  "report": "sdlc-studio/.local/lane/landed/agent-bg1466/BG1466-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "principal row reverts to Who signed",
+      "file": ".claude/skills/sdlc-studio/reference-evidence-schema.md",
+      "old": "| `signoff` | `principal` | `not yet signed`, frozen at the close; read the `signature` block for who signed. The rendered page fills it from `signature`. |",
+      "new": "| `signoff` | `principal` | Who signed, or `not yet signed`. |",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py::SignoffFiguresMatchTheSchemaTests::test_a_signed_records_signoff_figures_read_as_the_schema_says",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "signed_at row drops the signature block name",
+      "file": ".claude/skills/sdlc-studio/reference-evidence-schema.md",
+      "old": "read the `signature` block for when.",
+      "new": "read the other block for when.",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py::SignoffFiguresMatchTheSchemaTests::test_a_signed_records_signoff_figures_read_as_the_schema_says",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "signed_fingerprint row drops the frozen-at-close wording",
+      "file": ".claude/skills/sdlc-studio/reference-evidence-schema.md",
+      "old": "`not yet signed`, frozen at the close; read the `signature` block for the fingerprint signed.",
+      "new": "`not yet signed`; read the `signature` block for the fingerprint signed.",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py::SignoffFiguresMatchTheSchemaTests::test_a_signed_records_signoff_figures_read_as_the_schema_says",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "unsigned principal figure stamps a signer",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
+      "old": "\"principal\": fig(\"principal\", \"not yet signed\", state_rel),",
+      "new": "\"principal\": fig(\"principal\", \"Maya Okafor\", state_rel),",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py::SignoffFiguresMatchTheSchemaTests::test_an_unsigned_report_reads_not_yet_signed",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "rendered page stops filling the signer",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
+      "old": "scope[\"principal\"] = signed_by(sig)",
+      "new": "scope[\"principal\"] = \"not yet signed\"",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py::SignoffFiguresMatchTheSchemaTests::test_a_signed_records_signoff_figures_read_as_the_schema_says",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "rendered page stops filling the fingerprint",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
+      "old": "scope[\"signed_fingerprint\"] = sig.get(\"fingerprint\") or \"not recorded\"",
+      "new": "scope[\"signed_fingerprint\"] = \"not yet signed\"",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py::SignoffFiguresMatchTheSchemaTests::test_a_signed_records_signoff_figures_read_as_the_schema_says",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}
