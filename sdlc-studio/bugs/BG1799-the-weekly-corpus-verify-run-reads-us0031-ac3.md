@@ -23,14 +23,14 @@ In scheduled Lint run 46450377983 (2026-11-30, commit e4a05ac10), the corpus-ver
 
 ## Proposed Fix
 
-Diagnosed 2026-12-10: the class's one real gate run inherits the runner's environment. A push or
-release gate, and CI's corpus-verify job, export `SDLC_STUDIO_BOUNDARY_SUITE=1`
-(`gate.boundary_suite_env`), so the nested `gate.run_gate` runs every `@boundary_only` test its
-lanes reach. On StudyPC the class takes 13.6s with the switch unset and 187s with it set
-(`test_real_wrappers_run_and_shape` alone 184.6s), which is the timeout both criteria read. Run
-the class's real gate as the commit-boundary run it is meant to be: clear the boundary switch
-(and `SDLC_GATE_BOUNDARY`) for the nested run only, and restore the caller's environment after
-it. Neither ceiling is raised.
+Re-diagnosed 2026-12-10 by the round-one QA review. The class's one real gate run judges
+conformance over the whole workspace when the working tree is clean: on an empty diff
+`conformance.changed_story_ids` returns None by design, so the lane judges every unit. In a
+clean worktree the class took about 208s with the boundary switch set and about 267s without
+it, about 202s of it in the conformance lane; with one story file dirtied it took about 15s
+either way. The first diagnosis, that the boundary switch caused it, compared a dirty tree with
+a clean one. Make the class's real run cheap on a clean tree without weakening what the class
+asserts and without changing conformance's clean-tree rule. Neither ceiling is raised.
 
 ## Acceptance Criteria
 
@@ -61,3 +61,4 @@ fix should bring both selectors well inside the default 120s.
 | 2026-12-01 | sdlc-studio | Filed |
 | 2026-12-10 | orchestrator | Further evidence: the local release gate on StudyPC times out the class under the default 120s ceiling |
 | 2026-12-10 | orchestrator | Diagnosed (the nested real run inherits the boundary switch); Proposed Fix and criteria rewritten |
+| 2026-12-10 | orchestrator | Re-diagnosed after the round-one REJECT: the cost is clean-tree whole-workspace conformance, not the switch |
