@@ -1,6 +1,6 @@
 # BG1011: LL0056 ships with its label doubled and the template's placeholder sections left in, and nothing refuses a lesson with an unfilled placeholder
 
-> **Status:** Open
+> **Status:** Fixed
 > **Severity:** Low
 > **Points:** 3
 > **Affects:** .claude/skills/sdlc-studio/lessons/, .claude/skills/sdlc-studio/lessons/_template.md, .claude/skills/sdlc-studio/scripts/lessons.py, .claude/skills/sdlc-studio/scripts/tests/test_lessons.py, .claude/skills/sdlc-studio/scripts/tests/test_lessons_placeholders.py, changelog.d/BG1011.md
@@ -26,8 +26,10 @@ Remove the duplicated label and the leftover template sections from LL0056; refu
 
 - [ ] **AC1** No shipped lesson carries a repeated `**Lesson.**` label or an unfilled `{{...}}` placeholder section
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_lessons_placeholders.py::LessonPlaceholderTests::test_no_shipped_lesson_carries_a_placeholder_or_a_doubled_label
+  - **Verified:** yes (2026-12-10)
 - [ ] **AC2** `lessons.py add --global` writes a lesson with no unfilled `{{...}}` section: an optional section the author did not supply is omitted, not left as a placeholder
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_lessons_placeholders.py::LessonPlaceholderTests::test_add_global_leaves_no_placeholder
+  - **Verified:** yes (2026-12-10)
 
 ## Revision History
 
