@@ -178,3 +178,4 @@ lessons are promoted to the skill tier via `lessons add --global`. Template:
 | [RETRO-0166](RETRO0166-ci-on-main-runs-the-full-suite-in.md) | CI on main runs the full suite in fifteen minutes or less, and v6.6.1 ships six consumer fixes | 2026-12-08 | -- | -- |
 | [RETRO-0167](RETRO0167-the-push-gate-is-green-on-main-and.md) | The push gate is green on main, and v6.6.1 has no release-blocking defect open | 2026-12-09 | -- | -- |
 | [RETRO-0168](RETRO0168-v6-6-1-is-tagged-and-released-with.md) | v6.6.1 is tagged and released with fewer than 50 open bugs, and every release gate green | 2026-12-09 | -- | -- |
+| [RETRO-0169](RETRO0169-the-v6-6-1-review-s-low-follow.md) | The v6.6.1 review's Low follow-ups are fixed, and a local release gate runs green on a slower workstation | 2026-12-10 | -- | -- |
