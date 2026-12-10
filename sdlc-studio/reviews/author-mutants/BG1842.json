@@ -1,59 +1,86 @@
 {
   "unit": "BG1842",
-  "digest": "753909d9846d0234 at b275d38eded2",
-  "report": "sdlc-studio/.local/lane/landed/agent-bg1842/BG1842-mutation-edits.json",
+  "digest": "a59be5d12f562ac5 at 61d356b6b687",
+  "report": "sdlc-studio/.local/lane/landed/agent-bg1842r/BG1842-mutation-edits.json",
   "mutants": [
     {
-      "mutant": "fields ignores the alias fallback",
+      "mutant": "fields: every column reads the title fallback",
       "file": ".claude/skills/sdlc-studio/scripts/reconcile.py",
-      "old": "\"title\" if field in sdlc_md.TITLE_COLUMN_ALIASES else field)",
+      "old": "\"title\" if cols[field] == title_col else field)",
+      "new": "\"title\" if True else field)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_reconcile.py::TitleColumnChoiceTests::test_a_title_column_keeps_a_sprint_column",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "fields: every column reads the title fallback (description)",
+      "file": ".claude/skills/sdlc-studio/scripts/reconcile.py",
+      "old": "\"title\" if cols[field] == title_col else field)",
+      "new": "\"title\" if True else field)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_reconcile.py::TitleColumnChoiceTests::test_a_title_column_keeps_a_description_column",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "fields: the title beats the file's own field",
+      "file": ".claude/skills/sdlc-studio/scripts/reconcile.py",
+      "old": "src = field if fv.get(field) is not None else (",
+      "new": "src = field if fv.get(field) is not None and False else (",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_reconcile.py::TitleColumnChoiceTests::test_the_files_own_field_beats_the_title_fallback",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "chooser: rightmost alias",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/sdlc_md.py",
+      "old": "next((i for i, n in enumerate(lowered) if n in TITLE_COLUMN_ALIASES), None)",
+      "new": "next((i for i, n in reversed(list(enumerate(lowered))) if n in TITLE_COLUMN_ALIASES), None)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_reconcile.py::TitleColumnChoiceTests::test_two_aliases_and_no_title_write_the_leftmost_only",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "chooser: alias-list order",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/sdlc_md.py",
+      "old": "next((i for i, n in enumerate(lowered) if n in TITLE_COLUMN_ALIASES), None)",
+      "new": "next((lowered.index(n) for n in TITLE_COLUMN_ALIASES if n in lowered), None)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_reconcile.py::TitleColumnChoiceTests::test_two_aliases_and_no_title_write_the_leftmost_only",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "chooser: Title not preferred (unit)",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/sdlc_md.py",
+      "old": "    if \"title\" in lowered:\n        return lowered.index(\"title\")\n",
+      "new": "",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sdlc_md.py::RowAndHeaderTests::test_title_column_prefers_title_then_the_leftmost_alias",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "chooser: Title not preferred (writers)",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/sdlc_md.py",
+      "old": "    if \"title\" in lowered:\n        return lowered.index(\"title\")\n",
+      "new": "",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_reconcile.py::TitleColumnChoiceTests::test_a_title_column_right_of_an_alias_column_still_wins",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "retitle: writes the cell after the title column",
+      "file": ".claude/skills/sdlc-studio/scripts/reconcile.py",
+      "old": "cols[\"title\"] = tc\n",
+      "new": "cols[\"title\"] = tc + 1\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_reconcile.py::SpecColumnResyncTests::test_retitle_updates_the_spec_cell",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "fields: no title fallback at all",
+      "file": ".claude/skills/sdlc-studio/scripts/reconcile.py",
+      "old": "\"title\" if cols[field] == title_col else field)",
       "new": "field)",
       "test": ".claude/skills/sdlc-studio/scripts/tests/test_reconcile.py::SpecColumnResyncTests::test_fields_updates_the_spec_cell",
-      "result": "killed",
-      "answer": ""
-    },
-    {
-      "mutant": "retitle ignores the Spec column",
-      "file": ".claude/skills/sdlc-studio/scripts/reconcile.py",
-      "old": "                if alias:\n                    cols[\"title\"] = lowered.index(alias)",
-      "new": "                if False:\n                    cols[\"title\"] = lowered.index(alias)",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_reconcile.py::SpecColumnResyncTests::test_retitle_updates_the_spec_cell",
-      "result": "killed",
-      "answer": ""
-    },
-    {
-      "mutant": "aliases tuple loses spec",
-      "file": ".claude/skills/sdlc-studio/scripts/lib/sdlc_md.py",
-      "old": "\"sprint\", \"spec\")\n\n\ndef row_from_header",
-      "new": "\"sprint\")\n\n\ndef row_from_header",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_reconcile.py::SpecColumnResyncTests::test_fields_updates_the_spec_cell",
-      "result": "killed",
-      "answer": ""
-    },
-    {
-      "mutant": "aliases tuple loses description",
-      "file": ".claude/skills/sdlc-studio/scripts/lib/sdlc_md.py",
-      "old": "(\"title\", \"description\", \"feature\"",
-      "new": "(\"title\", \"feature\"",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sdlc_md.py::RowAndHeaderTests::test_title_column_aliases_are_the_ones_row_from_header_fills",
-      "result": "killed",
-      "answer": ""
-    },
-    {
-      "mutant": "every column treated as title alias",
-      "file": ".claude/skills/sdlc-studio/scripts/reconcile.py",
-      "old": "\"title\" if field in sdlc_md.TITLE_COLUMN_ALIASES else field)",
-      "new": "\"title\")",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_reconcile.py::SpecColumnResyncTests::test_a_title_column_still_works_and_other_columns_are_untouched",
-      "result": "killed",
-      "answer": ""
-    },
-    {
-      "mutant": "retitle never finds an alias column",
-      "file": ".claude/skills/sdlc-studio/scripts/reconcile.py",
-      "old": "alias = next((n for n in sdlc_md.TITLE_COLUMN_ALIASES if n in lowered), None)",
-      "new": "alias = None",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_reconcile.py::SpecColumnResyncTests::test_retitle_updates_the_spec_cell",
       "result": "killed",
       "answer": ""
     }

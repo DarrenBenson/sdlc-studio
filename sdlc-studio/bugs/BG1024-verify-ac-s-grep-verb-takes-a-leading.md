@@ -1,6 +1,6 @@
 # BG1024: verify_ac's grep verb takes a leading flag as the pattern, so `grep -q -e X file` and `grep -E ... file` Verify lines fail
 
-> **Status:** Open
+> **Status:** Fixed
 > **Severity:** Low
 > **Points:** 2
 > **Affects:** .claude/skills/sdlc-studio/scripts/verify_ac.py, .claude/skills/sdlc-studio/scripts/tests/test_verify_ac_grep_flags.py, .claude/skills/sdlc-studio/scripts/tests/test_verify_ac.py, .claude/skills/sdlc-studio/reference-verify.md, changelog.d/BG1024.md
@@ -25,12 +25,16 @@ Read a known set of leading grep flags (-E, -F, -i, -w, -q, and -e PATTERN) befo
 
 - [ ] **AC1** Given a Verify line `grep -E 'a|b' <file>` over a file containing `a`, when verify_ac runs it, then the criterion passes, and the same line over a file containing neither `a` nor `b` fails
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_verify_ac_grep_flags.py::GrepFlagTests::test_extended_flag_is_read_as_a_flag
+  - **Verified:** yes (2026-12-10)
 - [ ] **AC2** Given a Verify line `grep -q -e foo <file>` over a file containing `foo`, when verify_ac runs it, then the criterion passes
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_verify_ac_grep_flags.py::GrepFlagTests::test_e_pattern_is_the_pattern
+  - **Verified:** yes (2026-12-10)
 - [ ] **AC3** Given a Verify line `grep -Ran <file>` whose leading token is not a known flag, when verify_ac builds the command, then it still searches for `-Ran` literally
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_verify_ac_grep_flags.py::GrepFlagTests::test_an_unknown_dash_token_stays_the_pattern
+  - **Verified:** yes (2026-12-10)
 - [ ] **AC4** Given a Verify line `grep -q A f && grep -q B g` where A matches `f` and B does not match `g`, when `verify_ac.py run` checks it, then the criterion fails, or the line is refused for carrying a shell operator the grep verb cannot run. Fails on: a pass, because the verb hands `&&`, `grep` and the rest to `rg` as paths and `rg -q` exits 0 on the first match despite the missing paths (found in run twenty-three on BG1551 AC4).
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_verify_ac_grep_flags.py::GrepFlagTests::test_a_chained_grep_is_refused_not_passed_on_its_first_match
+  - **Verified:** yes (2026-12-10)
 
 ## Impact
 
