@@ -84,10 +84,11 @@ class CarriedCriteriaTests(unittest.TestCase):
             self.assertTrue(any("the changelog names a flag" in t for t in findings), titles)
             self.assertFalse(any("round-1 rulings" in t or "BG0777" in t for t in titles), titles)
             summary = text.split("## Summary", 1)[1].split("## ", 1)[0]
-            self.assertIn("BG0777 the gate is slow", summary)
-            self.assertIn("round-1 rulings", summary)
-            self.assertIn("pre-existing", summary)
-            self.assertIn("info", summary)
+            self.assertIn("Not carried as criteria, pre-existing items already filed under "
+                          "their own id: [pre-existing] BG0777 the gate is slow", summary)
+            self.assertIn("Not carried as criteria, info items: "
+                          "[new] info, round-1 rulings", summary)
+            self.assertNotIn("filed as their own bugs", summary)
 
     def test_carried_criteria_skip_info_and_pre_existing_unit(self) -> None:
         """AC1. The reader itself: tags other than a non-info `[new]` or `[regression]` give no
@@ -103,6 +104,44 @@ class CarriedCriteriaTests(unittest.TestCase):
             self.assertNotIn(gone, joined)
         self.assertEqual(4, len(acs), acs)
         self.assertEqual(len(acs), len(verify))
+
+    def test_carried_blocking_and_uncited_items_keep_a_criterion(self) -> None:
+        """AC1. A BLOCKING finding is never an info ruling, `info` opens an info ruling only in
+        its written forms, an untagged item is never info, and a `[pre-existing]` item is left
+        without a criterion only when it cites an id that already files it."""
+        def split(*items: str) -> tuple[list[str], list[str], list[str]]:
+            return critic.carried_split({"round": 2, "issues": "; ".join(items)})
+
+        leak = "[new] info leak: the access token is written to the run log (x.py:3)"
+        findings, pre, info = split(f"BLOCKING: {leak}")
+        self.assertEqual([f"BLOCKING: {leak}"], findings)
+        self.assertEqual(([], []), (pre, info))
+        findings, pre, info = split("BLOCKING: [new] info: the token leaks")
+        self.assertEqual(1, len(findings))
+        self.assertEqual([], info)
+        findings, _, info = split(leak)  # unmarked, an ordinary finding all the same
+        self.assertEqual([leak], findings)
+        self.assertEqual([], info)
+        findings, _, info = split("[new] info-level logging hides the failure")
+        self.assertEqual(1, len(findings))
+        self.assertEqual([], info)
+        for ruling in ("[new] info: closed", "[new] info, round 1: closed",
+                       "[new] info sample: closed", "[new] INFO: closed"):
+            findings, _, info = split(ruling)
+            self.assertEqual(([], [ruling]), (findings, info), ruling)
+        findings, _, info = split("info: an untagged ruling")
+        self.assertEqual(["info: an untagged ruling"], findings)
+        self.assertEqual([], info)
+        findings, pre, _ = split("[pre-existing] the gate is slow")
+        self.assertEqual(["[pre-existing] the gate is slow"], findings)
+        self.assertEqual([], pre)
+        findings, pre, _ = split("[pre-existing] BG0777 the gate is slow")
+        self.assertEqual(([], ["[pre-existing] BG0777 the gate is slow"]), (findings, pre))
+        findings, pre, _ = split("[pre-existing] CR0123 the gate is slow")
+        self.assertEqual(1, len(pre))
+        findings, pre, _ = split("BLOCKING: [pre-existing] BG0777 the gate is slow")
+        self.assertEqual(1, len(findings))
+        self.assertEqual([], pre)
 
 
 if __name__ == "__main__":

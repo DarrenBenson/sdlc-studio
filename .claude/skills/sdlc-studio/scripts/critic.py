@@ -2449,7 +2449,7 @@ def carry_at_cap(repo_root: Path | str, unit: str, row: dict) -> str | None:
     issues = "; ".join(i.strip() for i in open_items) or (
         "(none: the REJECT's other items are named below)" if pre_existing or info
         else "(the REJECT itemised no findings)")
-    for label, items in (("pre-existing items, filed as their own bugs", pre_existing),
+    for label, items in (("pre-existing items already filed under their own id", pre_existing),
                          ("info items", info)):
         if items:
             issues += f". Not carried as criteria, {label}: {'; '.join(items)}"
@@ -2487,17 +2487,25 @@ def carry_at_cap(repo_root: Path | str, unit: str, row: dict) -> str | None:
 CARRIED_FINDING_CHECK = "manual - the independent review of the redelivery re-checks this finding"
 
 
-_INFO_ITEM = re.compile(r"info\b", re.IGNORECASE)
+#: The forms a ruling opens with in the verdict ledger: `info:`, `info,` and `info sample`.
+#: A word merely starting `info` (`info leak`, `info-level`, `information`) is a finding.
+_INFO_ITEM = re.compile(r"info(?:\s*[:,]|\s+sample\b)", re.IGNORECASE)
+_BLOCKING_MARK = re.compile(r"^\s*BLOCKING\s*:", re.IGNORECASE)
+#: A bug or change request id: the item it rides on is already filed under it.
+_FILED_ID = re.compile(r"\b(?:BG|CR)-?[0-9A-Z]*\d[0-9A-Z]*\b")
 
 
 def carried_split(row: dict) -> tuple[list[str], list[str], list[str]]:
     """The items of a capping REJECT's `;`-separated Issues, as `(findings, pre_existing, info)`.
 
-    Only a finding is a redelivery's work: an item tagged `[new]` (or `[regression]`, `[gap]`)
-    whose text is not an info ruling, and an item with no tag, which cannot be told from one. A
-    `[pre-existing]` item is already filed as its own bug, and an item opening `info` records a
-    ruling (a closure, say) that nothing can redeliver; each is returned apart, whole, so the
-    carried bug's summary can name it. A rulings item is none of the three."""
+    A finding is a redelivery's work: an item tagged `[new]` (or `[regression]`, `[gap]`) that is
+    not an info ruling, an item with no tag, which cannot be told from one, and any item the
+    reviewer marked `BLOCKING`, whatever it opens with. An item that is not blocking is returned
+    apart, whole, so the carried bug's summary can name it, when it is a `[pre-existing]` one
+    citing a bug or change request id (it is already filed there; an uncited one is a defect
+    nothing else holds, so it stays a finding), or a tagged one opening an info ruling
+    (`info:`, `info,` or `info sample`: a closure, say, that nothing can redeliver). A rulings
+    item is none of the three."""
     findings: list[str] = []
     pre_existing: list[str] = []
     info: list[str] = []
@@ -2505,9 +2513,12 @@ def carried_split(row: dict) -> tuple[list[str], list[str], list[str]]:
         if not item.strip(" -") or _RULINGS_ITEM.match(item):
             continue
         m = _ORIGIN_TAG.match(item)
-        if m and m.group(1).lower().replace(" ", "-") == ORIGIN_PRE_EXISTING:
+        if _BLOCKING_MARK.match(item) or not m:
+            findings.append(item)
+        elif (m.group(1).lower().replace(" ", "-") == ORIGIN_PRE_EXISTING
+                and _FILED_ID.search(m.group(2))):
             pre_existing.append(item.strip())
-        elif m and _INFO_ITEM.match(m.group(2).strip()):
+        elif _INFO_ITEM.match(m.group(2).strip()):
             info.append(item.strip())
         else:
             findings.append(item)
@@ -2518,7 +2529,7 @@ def carried_criteria(unit: str, text: str, row: dict) -> tuple[list[str], list[s
     """The carried bug's criteria and their verifiers, paired by position: `(acs, verify)`.
 
     One criterion per finding of the carrying REJECT (`carried_split`: its `;`-separated items
-    but the `[pre-existing]` and info ones, origin tag kept), each stating that the finding no longer holds - what the reviewer found is what the bug is
+    but the filed `[pre-existing]` and info ones, origin tag kept), each stating that the finding no longer holds - what the reviewer found is what the bug is
     about. Beneath them, the unit's own criteria (`verify_ac.criteria_blocks`, the one reader)
     with their `Verify:` lines, which the redelivery must still pass: they make the bug
     executable, so `sprint plan` takes it without hand grooming. A finding has no test of its own
