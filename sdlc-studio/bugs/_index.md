@@ -6,14 +6,14 @@
 
 | Status | Count |
 | --- | --- |
-| Open | 31 |
+| Open | 38 |
 | In Progress | 0 |
 | Fixed | 1375 |
 | Verified | 0 |
 | Closed | 88 |
 | Won't Fix | 332 |
 | Superseded | 59 |
-| **Total** | **1885** |
+| **Total** | **1892** |
 
 ## All Bugs
 
@@ -139,6 +139,13 @@
 | [BG1884](BG1884-lessons-add-global-refuses-any-lesson-whose-own.md) | lessons add --global refuses any lesson whose own text contains a literal double brace, and nothing documents it | Open | Low | 2026-12-10 | 2026-12-10 |
 | [BG1885](BG1885-critic-s-carried-finding-filter-reads-a-crc32.md) | critic's carried-finding filter reads a CRC32, an id named in passing or a Fixed bug as a filing, so an unfiled pre-existing item loses its criterion | Open | Low | 2026-12-10 | 2026-12-10 |
 | [BG1886](BG1886-a-lane-whose-watchdog-has-died-runs-its.md) | A lane whose watchdog has died runs its CLI into SIGPIPE before exec instead of refusing with a LandError | Open | Low | 2026-12-10 | 2026-12-10 |
+| [BG1887](BG1887-the-sprint-report-runs-a-full-live-checklist.md) | The sprint report runs a full live checklist pass on every first derivation and unanchored render, and its waiver bounds are unpinned | Open | Low | 2026-12-10 | 2026-12-10 |
+| [BG1888](BG1888-the-lane-run-return-and-the-run-state.md) | The lane-run return and the run state's dollar total still token-price a Copilot reading on a shared model id under request billing | Open | Low | 2026-12-10 | 2026-12-10 |
+| [BG1889](BG1889-the-retitle-s-link-definition-rewriter-rewrites-a.md) | The retitle's link-definition rewriter rewrites a tab-indented code line and misses definitions inside blockquotes and lists | Open | Low | 2026-12-10 | 2026-12-10 |
+| [BG1890](BG1890-lessons-revalidate-close-appends-a-dash-status-bullet.md) | lessons revalidate --close appends a dash Status bullet tight under a star or plus list item, which fails markdownlint MD004 and MD032 | Open | Low | 2026-12-10 | 2026-12-10 |
+| [BG1891](BG1891-gate-py-s-review-currency-carve-out-excuses.md) | gate.py's review-currency carve-out excuses close-owned keys in code fences, list prose and inline fields, and its comment claims a writer that does not exist | Open | Low | 2026-12-10 | 2026-12-10 |
+| [BG1892](BG1892-adding-a-companion-test-rebuilds-affects-without-its.md) | Adding a companion test rebuilds Affects without its notes, and the carry swap misses a ./changelog.d/<unit>.md entry | Open | Low | 2026-12-10 | 2026-12-10 |
+| [BG1893](BG1893-find-data-header-files-a-workflow-row-in.md) | `find_data_header` files a workflow row in the wrong table when the status column is aliased through `conventions.status_column` | Open | Low | 2026-12-10 | 2026-12-10 |
 
 ## Archived Releases
 
