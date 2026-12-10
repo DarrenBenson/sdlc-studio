@@ -115,7 +115,8 @@ else `grep -rqE` - **different regex dialects** (Rust regex vs POSIX ERE). For a
 identical everywhere, keep `grep` patterns POSIX-ERE-portable (avoid `\d`, `\w`, `\b`, lookahead)
 or install ripgrep so every host uses the same engine. Leading flags `-E`, `-q`, `-r`, `-R`,
 `-i` and `-e <pattern>` are read as flags; any other dash token (`-Ran`) stays the pattern. A
-shell operator in the path list (`&&`, `||`, `;`, `|`) is refused: one `grep` per `Verify:` line.
+path token that is or contains a shell operator (`&&`, `||`, `;`, `|`, `&`, `<`, `>`, as in `f;`)
+is refused: one `grep` per `Verify:` line.
 
 The `http` form builds a pipeline equivalent to:
 

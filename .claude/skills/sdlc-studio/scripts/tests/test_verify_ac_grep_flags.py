@@ -82,6 +82,42 @@ class GrepFlagTests(unittest.TestCase):
         r = self._run("grep -e '&&' f", {"f": "a && b\n"})
         self.assertTrue(r.ok, f"exit={r.exit_code} stderr={r.stderr}")
 
+    def test_an_operator_glued_to_a_path_is_refused(self) -> None:
+        files = {"f": "A\n"}
+        for expr in (r"grep -q A f\; grep -q B f", "grep -q A f&& grep -q B f",
+                     "grep -q A f; grep -q B f", "grep -q A f|grep -q B f",
+                     "grep -q A f >out", "grep -q A f 2>/dev/null",
+                     "grep -q A f 2>&1", "grep -q A f <in", "grep -q A f &"):
+            with self.subTest(expr=expr):
+                r = self._run(expr, files)
+                self.assertFalse(r.ok)
+                self.assertEqual(r.kind, "invalid")
+                self.assertIn("shell operator", r.stderr)
+
+    def test_every_standalone_operator_is_refused(self) -> None:
+        for op in ("&&", "||", ";", "|", "&", ">", ">>", "<", "2>", "2>&1"):
+            with self.subTest(op=op):
+                r = self._run(f"grep -q A f {op} x", {"f": "A\n"})
+                self.assertFalse(r.ok)
+                self.assertEqual(r.kind, "invalid")
+
+    def test_every_pattern_given_with_e_reaches_the_engine(self) -> None:
+        _, argv = verify_ac._build_command("grep -e foo -e bar f.txt", cwd=".")
+        self.assertEqual([argv[i + 1] for i, t in enumerate(argv) if t == "-e"], ["foo", "bar"])
+        later = self._run("grep -e nope -e foo f.txt", {"f.txt": "foo\n"})
+        self.assertTrue(later.ok, f"exit={later.exit_code} stderr={later.stderr}")
+
+    def test_recursive_flags_are_read_as_flags(self) -> None:
+        for flag in ("-r", "-R"):
+            with self.subTest(flag=flag):
+                hit = self._run(f"grep {flag} foo f.txt", {"f.txt": "foo\n"})
+                self.assertTrue(hit.ok, f"exit={hit.exit_code} stderr={hit.stderr}")
+                self.assertFalse(self._run(f"grep {flag} foo f.txt", {"f.txt": f"{flag}\n"}).ok)
+
+    def test_the_target_fallback_names_the_tokens_of_an_unparsable_line(self) -> None:
+        self.assertEqual(verify_ac._verifier_targets("grep -q A f && grep"),
+                         ["A", "f", "&&", "grep"])
+
     def test_the_markdown_guard_reads_the_same_split(self) -> None:
         self.assertEqual(verify_ac._verifier_targets("grep -E 'a|b' f.txt"), ["f.txt"])
         self.assertEqual(verify_ac._verifier_targets("grep -q -e foo f.txt"), ["f.txt"])
