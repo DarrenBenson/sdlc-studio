@@ -5562,7 +5562,14 @@ class ReadinessVerdictTests(ChecklistBase):
 
     def test_rendering_a_filed_report_reads_its_recorded_readiness_never_the_live_checklist(
             self) -> None:
-        """AC2, no re-judging. MUTANT: cmd_render calls `checklist` again for the verdict."""
+        """AC2, no re-judging. MUTANT: cmd_render calls `checklist` again for the verdict.
+        The Waivers in force section reads the checklist for the waivers that answered a row, so
+        that one reader is stubbed out: what is pinned here is the verdict."""
+        def no_waivers(*_a):
+            return frozenset()
+        stub = mock.patch.object(sr, "_waivers_answering_rows", no_waivers)
+        stub.start()
+        self.addCleanup(stub.stop)
         rid = self._filed(sr.readiness(self._synthetic()))
         with mock.patch.object(sr, "checklist", side_effect=AssertionError("live")) as live:
             page = self._render(rid, "html")
