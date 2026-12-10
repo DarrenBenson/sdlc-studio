@@ -1,6 +1,6 @@
 # BG1277: The close's closing-review row does not credit a unit carried at the review cap whose carrying bug was fixed and approved in the same run
 
-> **Status:** Open
+> **Status:** Fixed
 > **Severity:** Low
 > **Points:** 2
 > **Affects:** .claude/skills/sdlc-studio/scripts/sprint_report.py, .claude/skills/sdlc-studio/scripts/sprint.py, .claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py, .claude/skills/sdlc-studio/scripts/tests/test_sprint.py, changelog.d/BG1277.md
@@ -26,10 +26,13 @@ Read a carried unit as answered when its carrying bug is terminal on an independ
 
 - [ ] **AC1** Given a unit carried at the review cap whose carrying bug is in the batch and Fixed on an independent APPROVE inside the run, when `sprint.py close --dry-run` prints the closing-review row, then the carried unit is not named as unresolved. Fails on: the row reading only the carried unit's latest REJECT, so a waiver is the only way through.
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py::ClosingReviewVerdictTests::test_a_carried_unit_whose_carrying_bug_was_approved_is_answered
+  - **Verified:** yes (2026-12-10)
 - [ ] **AC2** Given the same run, when the report lists its discharged carries, then the carried unit is among them once it is terminal. Fails on: `_discharged_carry` crediting only an APPROVE on the carried unit itself.
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py::ClosingReviewVerdictTests::test_a_carry_answered_through_its_carrying_bug_is_discharged
+  - **Verified:** yes (2026-12-10)
 - [ ] **AC3** Given a carrying bug that is not terminal, or whose only APPROVE is its author's or falls outside the run, when the closing-review row is printed, then the carried unit is still named as unresolved. Fails on: any carrying bug, whatever its state, clearing the carried unit.
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py::ClosingReviewVerdictTests::test_an_unanswered_carrying_bug_leaves_the_carry_unresolved
+  - **Verified:** yes (2026-12-10)
 
 ## Revision History
 

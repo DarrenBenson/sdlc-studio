@@ -1,0 +1,6 @@
+UNIT: BG1277
+BRIEF: ad350e42bab0-3838dd85
+VERDICT: APPROVE
+ISSUES: none
+BLOCKING: none
+RULINGS: [new] "the closing-review row and the discharged-carries reading this diff adds disagree on one run" CLOSED: `_carries_answered_through_bug` and `discharged_carries` now both read the carrying bug through `_carry_bug_rows` (sprint_report.py, frozen rows then REVIEW_BASE via `_run_rows`), and reverting the row to the date-only reader fails test_the_row_and_the_discharged_reading_place_the_bugs_rows_alike (mutant applied once and watched to fail). [gap] "any terminal status of the carrying bug credits the carry" CLOSED: changelog.d/BG1277.md now says terminal, and a Fixed-only mutant fails the Won't Fix subtest. [gap] "surviving mutant: dropping the critic.is_superseded filter" CLOSED: now killed. [gap] "surviving mutant: replacing discharged_carries's bug_rows with unwindowed rows" CLOSED: the unwindowed helper mutant now fails 3 tests. [gap] "the new test block's comment reads BG:" CLOSED: now reads BG1277. Checks at 20dbfa15c: test_sprint_report.py whole passes (278 passed, 39 subtests)\; verify_ac --id BG1277 --dry-run gives 3 of 3 pass\; `sprint_report.py check` over the 24 signed pages that record a carry at the review cap all re-derive VALID, so the repair re-derives no signed report differently.
