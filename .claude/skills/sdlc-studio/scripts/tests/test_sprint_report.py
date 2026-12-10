@@ -1745,15 +1745,17 @@ class ClosingReviewVerdictTests(ChecklistBase):
         self.assertIn("US0002", row["detail"])
         self.assertNotIn("US0001", row["detail"].replace("US0002", ""))
 
-    # BG: a unit carried at the review cap, answered through the bug that carries its findings.
+    # BG1277: a unit carried at the review cap, answered through the bug that carries its findings.
     LEDGER_HEAD = ("# Critic Verdicts\n\n"
                    "| Unit | Verdict | Reviewer | Author | Date | Brief | Tier | Issues |\n"
                    "| --- | --- | --- | --- | --- | --- | --- | --- |\n")
 
     def _carry(self, *, bug_status: str = "Fixed", bug_rows: list[tuple] | None = None,
-               bug_in_batch: bool = True, carried_status: str = "Done") -> None:
+               bug_in_batch: bool = True, carried_status: str = "Done",
+               retired: list[tuple] | None = None) -> None:
         """US0001 approved; US0002 rejected at the cap and carried as BG0201, whose verdict
-        rows are `bug_rows` as (verdict, reviewer, author, date)."""
+        rows are `bug_rows` as (verdict, reviewer, author, date); `retired` names rows of those
+        by (verdict, reviewer, date) that a supersession record retires."""
         self._ledgers([("APPROVE", "US0001", "2026-01-02"), ("REJECT", "US0002", "2026-01-02")])
         _story(self.root, "US0002", 5)
         story = next((self.root / "sdlc-studio" / "stories").glob("US0002*.md"))
@@ -1769,7 +1771,11 @@ class ClosingReviewVerdictTests(ChecklistBase):
         (self.root / "sdlc-studio" / "reviews" / "critic-verdicts.md").write_text(
             self.LEDGER_HEAD + "".join(
                 f"| BG0201 | {v} | {r} | {a} | {d} | abcdef012345 | full | none |\n"
-                for v, r, a, d in rows), encoding="utf-8")
+                for v, r, a, d in rows)
+            + "\n## Supersessions\n\n" + "".join(
+                f"SUPERSEDED unit=BG0201 row-date={d} row-verdict={v} row-reviewer={r} "
+                f"authorised-by=Darren boundary=- reason=ruled recorded=2026-01-05\n"
+                for v, r, d in retired or []), encoding="utf-8")
         self._run(batch=["US0001", "BG0201"] if bug_in_batch else ["US0001"],
                   batch_changes=[{"action": "drop", "id": "US0002",
                                   "reason": "carried at the review cap: BG0201",
@@ -1831,6 +1837,70 @@ class ClosingReviewVerdictTests(ChecklistBase):
             self.assertEqual([], sr.discharged_carries(
                 self.root, run_state.read(self.root),
                 ("2026-01-01T00:00:00Z", "2026-01-09T00:00:00Z")))
+
+    WINDOW = ("2026-01-01T00:00:00Z", "2026-01-09T00:00:00Z")
+
+    def test_the_row_and_the_discharged_reading_place_the_bugs_rows_alike(self) -> None:
+        """Mutant: the row places the carrying bug's rows by date alone. A run that records
+        review bases for its units and none for the bug never reviewed it, so an APPROVE of
+        the bug dated inside the run's days is an earlier same-day run's: neither reading
+        credits the carry."""
+        self._carry()
+        run_state.update(self.root, review_base={"US0001": 0, "US0002": 0})
+        row = self._row(sr.checklist(self.root, "RETRO9100"), "closing-review")
+        self.assertEqual(sr.NOT_RUN, row["state"], row["detail"])
+        self.assertIn("US0002", row["detail"])
+        self.assertEqual([], sr.discharged_carries(
+            self.root, run_state.read(self.root), self.WINDOW))
+        with self.subTest("the run did review the bug"):
+            run_state.update(self.root, review_base={"US0001": 0, "US0002": 0, "BG0201": 0})
+            row = self._row(sr.checklist(self.root, "RETRO9100"), "closing-review")
+            self.assertEqual(sr.RAN, row["state"], row["detail"])
+            self.assertEqual(["US0002"], sr.discharged_carries(
+                self.root, run_state.read(self.root), self.WINDOW))
+
+    def test_a_carrying_bug_answers_only_through_a_terminal_state_and_a_live_verdict(self) -> None:
+        """Mutants: the superseded-row filter dropped, so a superseded REJECT after the
+        APPROVE blocks it and a superseded APPROVE clears it; the discharged reading reads
+        the bug's whole ledger instead of the run's rows. A Won't Fix bug is terminal, so an
+        independent APPROVE on it answers the carry."""
+        author, rev = "dev; agent; v1", "qa-rev; agent; v1"
+        with self.subTest("a superseded REJECT after the APPROVE is no verdict"):
+            self._carry(bug_rows=[("APPROVE", rev, author, "2026-01-03"),
+                                  ("REJECT", rev, author, "2026-01-04")],
+                        retired=[("REJECT", rev, "2026-01-04")])
+            self.assertEqual(sr.RAN, self._row(
+                sr.checklist(self.root, "RETRO9100"), "closing-review")["state"])
+        with self.subTest("a superseded APPROVE is no answer"):
+            self._carry(bug_rows=[("APPROVE", rev, author, "2026-01-03")],
+                        retired=[("APPROVE", rev, "2026-01-03")])
+            self.assertEqual(sr.NOT_RUN, self._row(
+                sr.checklist(self.root, "RETRO9100"), "closing-review")["state"])
+            self.assertEqual([], sr.discharged_carries(
+                self.root, run_state.read(self.root), self.WINDOW))
+        with self.subTest("a row superseded after PREPARE froze it is no answer"):
+            import critic
+            self._carry(bug_rows=[("APPROVE", rev, author, "2026-01-03")],
+                        retired=[("APPROVE", rev, "2026-01-03")])
+            frozen = {"BG0201": [critic.row_identity(r) for r in critic.read_verdicts(self.root)
+                                 if r["unit"] == "BG0201"]}
+            run_state.update(self.root, review_rows=frozen)
+            self.assertEqual(sr.NOT_RUN, self._row(
+                sr.checklist(self.root, "RETRO9100"), "closing-review")["state"])
+            self.assertEqual([], sr.discharged_carries(
+                self.root, run_state.read(self.root), self.WINDOW))
+        with self.subTest("the discharged reading honours the run window"):
+            self._carry(bug_rows=[("APPROVE", rev, author, "2025-12-01")])
+            self.assertEqual([], sr.discharged_carries(
+                self.root, run_state.read(self.root), self.WINDOW))
+        with self.subTest("the discharged reading honours independence"):
+            self._carry(bug_rows=[("APPROVE", author, author, "2026-01-03")])
+            self.assertEqual([], sr.discharged_carries(
+                self.root, run_state.read(self.root), self.WINDOW))
+        with self.subTest("a Won't Fix carrying bug is terminal"):
+            self._carry(bug_status="Won't Fix")
+            self.assertEqual(sr.RAN, self._row(
+                sr.checklist(self.root, "RETRO9100"), "closing-review")["state"])
 
 
 class SprintChecklistStageTests(ChecklistBase):

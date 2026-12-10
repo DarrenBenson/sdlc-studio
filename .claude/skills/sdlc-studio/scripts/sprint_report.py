@@ -1274,11 +1274,8 @@ def _carries_answered_through_bug(ctx: dict, units: list[str]) -> set[str]:
     except Exception as exc:  # noqa: BLE001 - a report must not die on a ledger read
         sdlc_md.debug("sprint_report.carries_answered", exc)
         return set()
-    window = (run.get("started_at"), run.get("ended_at"))
-
-    def bug_rows(bug: str) -> list[dict]:
-        return [r for r in verdicts if sdlc_md.norm_id(r.get("unit", "")) == bug
-                and _in_run(str(r.get("date") or "").strip(), *window)]
+    bug_rows = _carry_bug_rows(ctx["root"], run, verdicts,
+                               (run.get("started_at"), run.get("ended_at")))
 
     wanted = set(units)
     return {u for c in changes
@@ -3781,6 +3778,24 @@ def _run_rows(uid: str, verdicts: list[dict], frozen, state: dict, later_base: i
     return _counted_rows(uid, verdicts, state, later_base, window)
 
 
+def _carry_bug_rows(root: Path, state: dict, verdicts: list[dict], window: tuple):
+    """A function from a bug id to its delivery verdict rows in the run `state` records, read
+    as the report reads every unit's rounds (`_run_rows`): the rows PREPARE froze, else those
+    the run's review bases and dates place (`_counted_rows`). The closing-review row and the
+    discharged carries both read the carrying bug through it, so they cannot disagree on a
+    run whose bug an earlier same-day run approved."""
+    frozen = state.get(REVIEW_ROWS)
+    if isinstance(frozen, dict):
+        frozen = {sdlc_md.norm_id(u): ids for u, ids in frozen.items()}
+    later = {} if isinstance(frozen, dict) else _later_review_bases(root, state)
+
+    def bug_rows(bug: str) -> list[dict]:
+        return _run_rows(bug, [r for r in verdicts if sdlc_md.norm_id(r.get("unit", "")) == bug],
+                         frozen, state, later.get(bug), window)
+
+    return bug_rows
+
+
 def _carry_bug_answered(root: Path, change: dict, batch, bug_rows) -> bool:
     """Was this unit's carry answered through the bug that carries its findings?
 
@@ -3839,15 +3854,12 @@ def discharged_carries(root, state: dict, window: tuple) -> list[str]:
     if not drops or not critic.verdicts_path(root, "delivery").is_file():
         return []
     verdicts = critic.read_verdicts(root)
+    bug_rows = _carry_bug_rows(root, state, verdicts, window)
     frozen = state.get(REVIEW_ROWS)
     if isinstance(frozen, dict):
         frozen = {sdlc_md.norm_id(u): ids for u, ids in frozen.items()}
     later = {} if isinstance(frozen, dict) else _later_review_bases(root, state)
     batch = state.get("batch") or []
-
-    def bug_rows(bug: str) -> list[dict]:
-        return _run_rows(bug, [r for r in verdicts if sdlc_md.norm_id(r.get("unit", "")) == bug],
-                         frozen, state, later.get(bug), window)
 
     return [u for u, c in drops.items()
             if _discharged_carry(root, c, _run_rows(u, verdicts, frozen, state, later.get(u),
