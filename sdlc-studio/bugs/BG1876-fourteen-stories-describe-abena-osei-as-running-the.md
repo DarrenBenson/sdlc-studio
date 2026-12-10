@@ -1,6 +1,6 @@
 # BG1876: fourteen stories describe Abena Osei as running the skill's sprints, where her card says she reads the record and signs the runs
 
-> **Status:** Open
+> **Status:** Fixed
 > **Severity:** Low
 > **Points:** 1
 > **Affects:** sdlc-studio/stories/US1354-a-review-finding-can-be-tagged-gap-a.md, sdlc-studio/stories/US1355-an-approve-whose-only-findings-are-gap-holds.md, sdlc-studio/stories/US1356-the-shipped-seat-cards-say-what-blocks-and.md, sdlc-studio/stories/US1357-a-re-review-brief-judges-the-repair-the.md, sdlc-studio/stories/US1358-a-high-risk-unit-s-second-seat-is.md, sdlc-studio/stories/US1359-the-sprint-report-shows-what-the-review-spend.md, sdlc-studio/stories/US1360-cut-v6-5-1.md, sdlc-studio/stories/US1361-builders-and-repair-agents-keep-their-prompt-cache.md, sdlc-studio/stories/US1362-an-irreversible-action-waits-for-the-operator-on.md, sdlc-studio/stories/US1363-an-approve-whose-only-findings-are-gap-s.md, sdlc-studio/stories/US1364-this-repository-reviews-at-the-shipped-v6-4.md, sdlc-studio/stories/US1365-a-review-brief-replays-the-author-s-recorded.md, sdlc-studio/stories/US1375-cut-v6-6-0.md, sdlc-studio/stories/US1437-cut-v6-6-1.md
@@ -26,6 +26,7 @@ Correct each story's As-line to describe her as the card does (she reads the com
 
 - [ ] **AC1** No story describes Abena Osei as running the skill's sprints
   - **Verify:** shell ! grep -l "runs the skill's sprints" sdlc-studio/stories/*.md
+  - **Verified:** yes (2026-12-10)
 
 ## Impact
 
