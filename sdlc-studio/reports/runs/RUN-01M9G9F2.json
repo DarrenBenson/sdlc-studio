@@ -2699,8 +2699,8 @@
     "BG1835": 0
   },
   "sprint_goal_verdict": {
-    "verdict": "achieved",
-    "note": "All 26 planned bugs reached Fixed on an independent review. Twenty-one passed their first review; five (BG1277, BG1319, BG1024, BG1467, BG1842) were rejected, repaired once and approved in round two by the same reviewer; BG1869, a high-risk unit, also took a second (engineering) seat. BG1829 and BG1835 were built as one change answering the earlier QA REJECT. The reviews raised 20 follow-up defects, filed as BG1880 to BG1899 for the next run."
+    "verdict": "partial",
+    "note": "All 26 planned bugs reached Fixed on an independent review (five after one repair round with the same reviewer, BG1869 with a second seat), so the first half holds. The panel's three seats each judged the clause partial: the run's own report cannot measure its cost (every unit NOT MEASURED), and the reviews raised 20 follow-ups (BG1880 to BG1899), so the 'so' is not yet delivered."
   },
   "scaffolded_retro": "RETRO0170",
   "close_attempts": [
@@ -2708,6 +2708,13 @@
       "at": "2026-12-10T22:56:47Z",
       "outstanding": 0,
       "stages": []
+    },
+    {
+      "at": "2026-12-10T23:11:09Z",
+      "outstanding": 1,
+      "stages": [
+        "checklist"
+      ]
     }
   ],
   "close_known_issues": [
@@ -2817,7 +2824,7 @@
     }
   ],
   "close_goal_judgement": {
-    "panel": "UNANSWERED over 1 clause(s), 3 seat(s), no seat matched the author; UNANSWERED (3 seat(s) silent): Twenty-six groomed bugs are fixed, so reports, reviews, records and gates say what the toolchain actually did",
+    "panel": "partial over 1 clause(s), 3 seat(s), no seat matched the author; partial: Twenty-six groomed bugs are fixed, so reports, reviews, records and gates say what the toolchain actually did",
     "defects": "0 BLOCKING, 42 leavable",
     "blocking": [],
     "caller_check": "26 unit(s) of 26 ship a mechanism with no named caller"
@@ -2834,20 +2841,13 @@
     }
   ],
   "close_readiness": {
-    "ready": false,
-    "items": [
-      {
-        "id": "goal-judged",
-        "state": "not-run"
-      }
-    ],
-    "ids": [
-      "goal-judged"
-    ],
-    "count": 1,
-    "line": "NOT READY TO SIGN: 1 item(s): goal-judged"
+    "ready": true,
+    "items": [],
+    "ids": [],
+    "count": 0,
+    "line": "READY TO SIGN"
   },
-  "close_tree": "0a7b5a0df792172e1c902a52878d0acd78fb00f1",
+  "close_tree": "23765aaffbf02dc46a3a15f21b78c6d0fda82e31",
   "retro": "RETRO0170",
   "report_gate_clear": [
     "BG0946",
@@ -2877,7 +2877,7 @@
     "BG1860",
     "BG1869"
   ],
-  "verified_sha": "4fca1ab9535fbc7a8b6df63a066c3f7a2fe88a1a",
+  "verified_sha": "a47cedf1dafb9bbe015e448bcf82ae39a3c405d7",
   "ci_runs": {
     "source": "gh run list",
     "runs": []
@@ -3042,7 +3042,7 @@
     "skipped": 0
   },
   "report": "RPT0056",
-  "report_fingerprint": "ee1ba52d9bf303cc",
+  "report_fingerprint": "00131335af34666a",
   "report_window_end": "2026-12-10T23:03:50Z",
   "evidence_schema": "1.3"
 }

@@ -4,7 +4,7 @@
   "report_id": "RPT0056",
   "run_id": "RUN-01M9G9F2",
   "retro_id": "RETRO0170",
-  "generated_at": "2026-12-10T23:03:50Z",
+  "generated_at": "2026-12-10T23:18:01Z",
   "window_end": "2026-12-10T23:03:50Z",
   "signature": null,
   "sections": [
@@ -19,12 +19,12 @@
         },
         "goal_verdict": {
           "key": "goal_verdict",
-          "value": "Judged achieved",
+          "value": "Judged partial",
           "source": "sdlc-studio/reports/runs/RUN-01M9G9F2.json"
         },
         "goal_verdict_note": {
           "key": "goal_verdict_note",
-          "value": "All 26 planned bugs reached Fixed on an independent review. Twenty-one passed their first review; five (BG1277, BG1319, BG1024, BG1467, BG1842) were rejected, repaired once and approved in round two by the same reviewer; BG1869, a high-risk unit, also took a second (engineering) seat. BG1829 and BG1835 were built as one change answering the earlier QA REJECT. The reviews raised 20 follow-up defects, filed as BG1880 to BG1899 for the next run.",
+          "value": "All 26 planned bugs reached Fixed on an independent review (five after one repair round with the same reviewer, BG1869 with a second seat), so the first half holds. The panel's three seats each judged the clause partial: the run's own report cannot measure its cost (every unit NOT MEASURED), and the reviews raised 20 follow-ups (BG1880 to BG1899), so the 'so' is not yet delivered.",
           "source": "sdlc-studio/reports/runs/RUN-01M9G9F2.json"
         },
         "run_id": {
@@ -49,7 +49,7 @@
         },
         "verified_sha": {
           "key": "verified_sha",
-          "value": "4fca1ab9535fbc7a8b6df63a066c3f7a2fe88a1a",
+          "value": "a47cedf1dafb9bbe015e448bcf82ae39a3c405d7",
           "source": "sdlc-studio/reports/runs/RUN-01M9G9F2.json"
         }
       },
@@ -2570,7 +2570,7 @@
           },
           "judged_detail": {
             "key": "judged_detail",
-            "value": "UNANSWERED over 1 clause(s), 3 seat(s), no seat matched the author; UNANSWERED (3 seat(s) silent): Twenty-six groomed bugs are fixed, so reports, reviews, records and gates say what the toolchain actually did",
+            "value": "partial over 1 clause(s), 3 seat(s), no seat matched the author; partial: Twenty-six groomed bugs are fixed, so reports, reviews, records and gates say what the toolchain actually did",
             "source": "sdlc-studio/reports/runs/RUN-01M9G9F2.json"
           }
         },
@@ -3318,7 +3318,7 @@
           },
           "dora_value": {
             "key": "dora_value",
-            "value": 81,
+            "value": 82,
             "source": "git log"
           },
           "dora_mapping": {
@@ -3333,7 +3333,7 @@
           },
           "dora_source": {
             "key": "dora_source",
-            "value": "git history - 81 commit(s) on main inside the run window",
+            "value": "git history - 82 commit(s) on main inside the run window",
             "source": "git log"
           }
         },
@@ -3345,7 +3345,7 @@
           },
           "dora_value": {
             "key": "dora_value",
-            "value": "7h 16m",
+            "value": "7h 31m",
             "source": "git log"
           },
           "dora_mapping": {
@@ -3360,7 +3360,7 @@
           },
           "dora_source": {
             "key": "dora_source",
-            "value": "git history - first to last of 81 commit(s)",
+            "value": "git history - first to last of 82 commit(s)",
             "source": "git log"
           }
         },
@@ -3756,39 +3756,16 @@
       "figures": {
         "waivers_note": {
           "key": "waivers_note",
-          "value": "1 gate(s) were not holding when this page was derived",
+          "value": "no gate stood down for this seal - the log was read and carries no accepted waiver dated inside this report's window",
           "source": "sdlc-studio/decisions.md"
         },
         "waivers_count": {
           "key": "waivers_count",
-          "value": 1,
+          "value": 0,
           "source": "sdlc-studio/decisions.md"
         }
       },
-      "rows": [
-        {
-          "waiver_id": {
-            "key": "waiver_id",
-            "value": "D0533",
-            "source": "sdlc-studio/decisions.md"
-          },
-          "waiver_subject": {
-            "key": "waiver_subject",
-            "value": "rule:sprint-checklist:goal-seat-reviewed",
-            "source": "sdlc-studio/decisions.md"
-          },
-          "waiver_reason": {
-            "key": "waiver_reason",
-            "value": "Run seventeen's goal was never seat-reviewed before the plan: the review on record was of an earlier run's goal, and sprint plan printed advice and opened the run (BG1601). The window closed at the plan, so the operator authorised this waiver on 2026-11-18 to record the process failure; it is not a judgement that the review was unneeded. [kind: expired] [authorised by: Darren Benson]",
-            "source": "sdlc-studio/decisions.md"
-          },
-          "waiver_date": {
-            "key": "waiver_date",
-            "value": "2026-11-18T19:22:52+00:00",
-            "source": "sdlc-studio/decisions.md"
-          }
-        }
-      ],
+      "rows": [],
       "not_measured": null
     },
     {
@@ -5033,6 +5010,7 @@
       "not_measured": null
     }
   ],
+  "findings_window_end": "2026-12-10T23:18:01Z",
   "record_paths": "portable",
   "token_ratio": "every-delivered-unit-delegated",
   "restore_pairing": "next-success-after-failure",
@@ -5495,19 +5473,12 @@
   "usd_prices": "per-model-prices-and-delegated-dollars",
   "cost_forecast": "forecast-actual-ratio",
   "dispatch_effort": "per-role-from-plan",
-  "fingerprint": "ee1ba52d9bf303cc",
+  "fingerprint": "00131335af34666a",
   "readiness": {
-    "ready": false,
-    "items": [
-      {
-        "id": "goal-judged",
-        "state": "not-run"
-      }
-    ],
-    "ids": [
-      "goal-judged"
-    ],
-    "count": 1,
-    "line": "NOT READY TO SIGN: 1 item(s): goal-judged"
+    "ready": true,
+    "items": [],
+    "ids": [],
+    "count": 0,
+    "line": "READY TO SIGN"
   }
 }

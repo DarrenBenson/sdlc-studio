@@ -1,17 +1,15 @@
 # Sprint Report: RUN-01M9G9F2
 
-NOT READY TO SIGN: 1 item(s): goal-judged
-
-Answer each, or waive it on the record: `decisions.py waive --subject rule:sprint-checklist:<item> --rationale '<why>' --authorised-by '<the operator>'`.
+READY TO SIGN
 
 ## Goal
 
 Twenty-six groomed bugs are fixed, so reports, reviews, records and gates say what the toolchain actually did
 
-**Verdict: Judged achieved** - All 26 planned bugs reached Fixed on an independent review. Twenty-one passed their first review; five (BG1277, BG1319, BG1024, BG1467, BG1842) were rejected, repaired once and approved in round two by the same reviewer; BG1869, a high-risk unit, also took a second (engineering) seat. BG1829 and BG1835 were built as one change answering the earlier QA REJECT. The reviews raised 20 follow-up defects, filed as BG1880 to BG1899 for the next run.
+**Verdict: Judged partial** - All 26 planned bugs reached Fixed on an independent review (five after one repair round with the same reviewer, BG1869 with a second seat), so the first half holds. The panel's three seats each judged the clause partial: the run's own report cannot measure its cost (every unit NOT MEASURED), and the reviews raised 20 follow-ups (BG1880 to BG1899), so the 'so' is not yet delivered.
 
 > **Run:** 2026-12-10T15:27:53Z to 2026-12-10T23:03:50Z (7.6h)
-> **Verified on:** 4fca1ab9535fbc7a8b6df63a066c3f7a2fe88a1a   **Fingerprint:** ee1ba52d9bf303cc
+> **Verified on:** a47cedf1dafb9bbe015e448bcf82ae39a3c405d7   **Fingerprint:** 00131335af34666a
 
 ## Estimates
 
@@ -160,7 +158,7 @@ close refuses on none of them; they are here for the signer to weigh.
 
 | Item | Ruling | Detail |
 | --- | --- | --- |
-| sprint goal | goal panel | UNANSWERED over 1 clause(s), 3 seat(s), no seat matched the author; UNANSWERED (3 seat(s) silent): Twenty-six groomed bugs are fixed, so reports, reviews, records and gates say what the toolchain actually did |
+| sprint goal | goal panel | partial over 1 clause(s), 3 seat(s), no seat matched the author; partial: Twenty-six groomed bugs are fixed, so reports, reviews, records and gates say what the toolchain actually did |
 | open defects | defects vs goal | 0 BLOCKING, 42 leavable |
 | batch | caller-check | 26 unit(s) of 26 ship a mechanism with no named caller |
 
@@ -222,8 +220,8 @@ wrote no cache reads not available, never 0.
 
 | Key | This run | Mapping | Elite band | Derived from |
 | --- | --- | --- | --- | --- |
-| Deployment frequency | 81 | a push to main IS the deployment in this trunk-based repository: there is no separate deploy step, and CI on that commit is what decides whether the change stood up; with no forge run data a deployment is counted as a commit on main inside the run window | on demand | git history - 81 commit(s) on main inside the run window |
-| Lead time for changes | 7h 16m | the span from the run's first commit on main to its last - per-commit lead time is not derived, because the work is committed locally and pushed in batches | under a day | git history - first to last of 81 commit(s) |
+| Deployment frequency | 82 | a push to main IS the deployment in this trunk-based repository: there is no separate deploy step, and CI on that commit is what decides whether the change stood up; with no forge run data a deployment is counted as a commit on main inside the run window | on demand | git history - 82 commit(s) on main inside the run window |
+| Lead time for changes | 7h 31m | the span from the run's first commit on main to its last - per-commit lead time is not derived, because the work is committed locally and pushed in batches | under a day | git history - first to last of 82 commit(s) |
 | Change failure rate | NOT MEASURED - no forge run data | a push to main IS the deployment in this trunk-based repository: there is no separate deploy step, and CI on that commit is what decides whether the change stood up; the rate is the share of push-triggered CI runs on main that concluded failure or timed out - a cancelled or skipped run is not a failed deployment | 0-15% | no push-triggered CI run is readable for this run window |
 | Time to restore | NOT MEASURED - no forge run data | per red streak on main, in creation order, the span from its first failure's conclusion to the conclusion of the first push-triggered run created after it that concluded success, floored at zero; the median over the window's restored streaks, or not restored while the window's last streak is still red | under an hour | no push-triggered CI run is readable for this run window |
 
@@ -273,9 +271,7 @@ precedent; the operator ruled 0 time(s).
 
 ### Waivers in force
 
-1 gate(s) were not holding when this page was derived
-
-- **D0533** - rule:sprint-checklist:goal-seat-reviewed (2026-11-18T19:22:52+00:00): Run seventeen's goal was never seat-reviewed before the plan: the review on record was of an earlier run's goal, and sprint plan printed advice and opened the run (BG1601). The window closed at the plan, so the operator authorised this waiver on 2026-11-18 to record the process failure; it is not a judgement that the review was unneeded. [kind: expired] [authorised by: Darren Benson]
+no gate stood down for this seal - the log was read and carries no accepted waiver dated inside this report's window
 
 ### Lane yield
 
