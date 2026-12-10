@@ -1,7 +1,9 @@
 """Inbound markdown references to a workspace artefact: finding them and repointing them.
 
 A retitle renames an artefact's file, so every relative `.md` link that resolves to the old
-filename must be found first and rewritten after. Both halves live here, in the shipped
+filename must be found first and rewritten after. A link is an inline `[text](path.md)` or a
+reference-style definition `[label]: path.md`, and it counts whether it sits in the SDLC
+workspace or in a Markdown file directly in the project root, such as a README. Both halves live here, in the shipped
 runtime, so an installed skill with no repository around it can rename an artefact without
 leaving a link dangling. The skill's own source repository runs its link checker on these
 same functions, so the checker and the retitle agree about which links are references.
@@ -28,6 +30,10 @@ LINK_RE = re.compile(r"\]\(([\w./-]+\.md)(?:#[\w-]+)?\)")
 
 # The same link split into the parts a rewrite keeps: `](`, the target, the anchor, `)`.
 _INBOUND_LINK_RE = re.compile(r"(\]\()([\w./-]+\.md)(#[\w-]+)?(\))")
+
+# A reference-style definition: up to three spaces, `[label]:`, the target (optionally in angle
+# brackets), its anchor. Groups: the part before the target, the target, the anchor, `>` if any.
+_REF_DEF_RE = re.compile(r"^(\s{0,3}\[[^\]]+\]:\s*<?)([\w./-]+\.md)(#[\w-]+)?(>?)(?=\s|$)")
 
 _SPAN_RE = re.compile(r"`[^`]*`")
 
@@ -62,22 +68,30 @@ def inbound_references(repo_root: Path | str, target_name: str,
     Two exclusions keep the scan to references a retitle is responsible for: the live
     `_index.md` of a type (the retitle updates the target's own row through reconcile, not
     here) and the target file itself. Fenced and inline-code links are ignored (they are
-    examples, not references). Returns [] when the workspace does not exist - a consuming
-    repo need not have one."""
+    examples, not references). Besides the workspace, the Markdown files directly in the repo
+    root (a README) are scanned, never those in its other directories. Returns [] when neither
+    holds a reference - a consuming repo need not have a workspace."""
     root = Path(repo_root)
     ws = Path(workspace) if workspace else root / "sdlc-studio"
     out: list[dict] = []
-    if not ws.is_dir():
-        return out
-    for path in sorted(ws.rglob("*.md")):
-        parts = path.relative_to(ws).parts
+    paths = sorted(ws.rglob("*.md")) if ws.is_dir() else []
+    paths += [p for p in sorted(root.glob("*.md")) if p not in paths]
+    for path in paths:
+        parts = path.relative_to(ws).parts if path.is_relative_to(ws) else ()
         in_archive = "archive" in parts
         if path.name == "_index.md" and not in_archive:
             continue  # the live index is reconcile's domain (the retitle syncs it there)
         if path.name == target_name:
             continue  # the artefact itself
-        for i, line in enumerate(without_code(path.read_text(encoding="utf-8")), 1):
-            for tgt in LINK_RE.findall(line):
+        raw = path.read_text(encoding="utf-8")
+        raw_lines = raw.splitlines()
+        for i, line in enumerate(without_code(raw), 1):
+            targets = LINK_RE.findall(line)
+            # a definition is read from the raw line, unless a fence blanked the line
+            definition = _REF_DEF_RE.match(raw_lines[i - 1]) if line else None
+            if definition:
+                targets.append(definition.group(2))
+            for tgt in targets:
                 if Path(tgt).name == target_name:
                     out.append({"path": str(path),
                                 "rel": path.relative_to(root).as_posix(),
@@ -87,19 +101,21 @@ def inbound_references(repo_root: Path | str, target_name: str,
 
 def rewrite_inbound_links(text: str, old_name: str, new_name: str) -> tuple[str, int]:
     """`text` with every markdown link whose target basename is `old_name` repointed to
-    `new_name`, preserving each link's directory prefix and anchor. Returns (new_text, n)
+    `new_name`, preserving each link's directory prefix and anchor. A reference-style
+    definition (`[label]: path.md`) is repointed as an inline link is. Returns (new_text, n)
     where n counts the lines changed.
 
     Fenced blocks and inline-code spans are left untouched, so an example link that quotes
     the old filename survives a rename - the same code-blindness `inbound_references` uses to
     find them, so the finder and the rewriter agree about which references are real."""
+    def repl(m: re.Match) -> str:
+        inner = m.group(2)
+        if Path(inner).name != old_name:
+            return m.group(0)
+        prefix = inner[: len(inner) - len(old_name)]
+        return f"{m.group(1)}{prefix}{new_name}{m.group(3) or ''}{m.group(4)}"
+
     def _sub(seg: str) -> str:
-        def repl(m: re.Match) -> str:
-            inner = m.group(2)
-            if Path(inner).name != old_name:
-                return m.group(0)
-            prefix = inner[: len(inner) - len(old_name)]
-            return f"{m.group(1)}{prefix}{new_name}{m.group(3) or ''}{m.group(4)}"
         return _INBOUND_LINK_RE.sub(repl, seg)
 
     out: list[str] = []
@@ -110,9 +126,12 @@ def rewrite_inbound_links(text: str, old_name: str, new_name: str) -> tuple[str,
         if is_fence_line or fence is not None:
             out.append(line)   # illustration: a rename never rewrites an example
             continue
+        # a definition is read from the whole line, as the finder reads it
+        redone = _REF_DEF_RE.sub(repl, line)
+        line_changed = redone != line
+        line = redone
         # rewrite only the segments OUTSIDE inline code spans (odd `-split indices are code)
         segs = line.split("`")
-        line_changed = False
         for k in range(0, len(segs), 2):
             new_seg = _sub(segs[k])
             if new_seg != segs[k]:
