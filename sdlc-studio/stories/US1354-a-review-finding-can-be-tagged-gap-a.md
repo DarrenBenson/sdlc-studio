@@ -13,7 +13,7 @@
 
 ## User Story
 
-**As** Abena Osei, head of engineering in an audited organisation who runs the skill's sprints
+**As** Abena Osei, head of engineering in an audited organisation who reads the committed record and signs the runs
 **I want** a reviewer to tag a test-thoroughness or wording gap on the unit's own diff `[gap]`, which the record never lets block
 **So that** a surviving mutant or an imprecise sentence is still fixed in the unit, but no longer buys a whole review round
 

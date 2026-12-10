@@ -14,7 +14,7 @@
 
 ## User Story
 
-**As** Abena Osei, head of engineering in an audited organisation who runs the skill's sprints
+**As** Abena Osei, head of engineering in an audited organisation who reads the committed record and signs the runs
 **I want** each review seat card to say that only a `[regression]` or a `[new]` behaviour defect blocks, and that a test or wording gap is a `[gap]`
 **So that** the seat framing a reviewer reads agrees with the contract the record enforces
 

@@ -15,7 +15,7 @@
 
 ## User Story
 
-**As** Abena Osei, head of engineering in an audited organisation who runs the skill's sprints
+**As** Abena Osei, head of engineering in an audited organisation who reads the committed record and signs the runs
 **I want** a re-review after a REJECT to judge the repair: the commits since the REJECT and the prior round's probes, at the light tier unless a prior blocking finding was a regression
 **So that** a reviewer does not re-judge the whole unit at the full tier to check a repair
 

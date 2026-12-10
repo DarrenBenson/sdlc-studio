@@ -14,7 +14,7 @@
 
 ## User Story
 
-**As** Abena Osei, head of engineering in an audited organisation who runs the skill's sprints
+**As** Abena Osei, head of engineering in an audited organisation who reads the committed record and signs the runs
 **I want** the shipped builder agent, which builders and repair agents run under, to keep its prompt cache for an hour while the reviewer keeps the five-minute default
 **So that** a builder sent back for a repair reads its context from cache instead of paying to write it all again
 

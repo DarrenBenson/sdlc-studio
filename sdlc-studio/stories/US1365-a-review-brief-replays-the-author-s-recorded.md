@@ -13,7 +13,7 @@
 
 ## User Story
 
-**As** Abena Osei, head of engineering in an audited organisation who runs the skill's sprints
+**As** Abena Osei, head of engineering in an audited organisation who reads the committed record and signs the runs
 **I want** a review brief to skip replaying the author's recorded mutants unless I turn the replay on
 **So that** each brief stops paying for a mutation-runner run (up to 600 s) that v6.4's reviews did without
 

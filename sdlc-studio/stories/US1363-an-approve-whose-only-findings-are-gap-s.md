@@ -14,7 +14,7 @@
 
 ## User Story
 
-**As** Abena Osei, head of engineering in an audited organisation who runs the skill's sprints
+**As** Abena Osei, head of engineering in an audited organisation who reads the committed record and signs the runs
 **I want** an APPROVE whose only findings are test or wording gaps to move the unit, with the gaps recorded as owed
 **So that** I do not pay a builder round trip for every such APPROVE unless I choose to
 

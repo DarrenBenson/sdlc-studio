@@ -14,7 +14,7 @@
 
 ## User Story
 
-**As** Abena Osei, head of engineering in an audited organisation who runs the skill's sprints
+**As** Abena Osei, head of engineering in an audited organisation who reads the committed record and signs the runs
 **I want** the sprint report to show what the run's review spend bought
 **So that** a project can see whether its review rounds catch defects or only cost tokens, run over run
 

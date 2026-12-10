@@ -14,7 +14,7 @@
 
 ## User Story
 
-**As** Abena Osei, head of engineering in an audited organisation who runs the skill's sprints
+**As** Abena Osei, head of engineering in an audited organisation who reads the committed record and signs the runs
 **I want** a repair of a high-risk unit to be briefed to the seat whose REJECT stands, and only that seat
 **So that** a seat whose APPROVE stands is not paid to review the repair again
 

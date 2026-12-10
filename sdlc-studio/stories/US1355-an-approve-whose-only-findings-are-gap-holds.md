@@ -15,7 +15,7 @@
 
 ## User Story
 
-**As** Abena Osei, head of engineering in an audited organisation who runs the skill's sprints
+**As** Abena Osei, head of engineering in an audited organisation who reads the committed record and signs the runs
 **I want** an APPROVE whose only findings are `[gap]`s to hold the unit until a commit naming it lands and its criteria pass, with no further review
 **So that** the gaps a reviewer finds are fixed inside the unit, as D0561 asks, without paying another review round to check them
 

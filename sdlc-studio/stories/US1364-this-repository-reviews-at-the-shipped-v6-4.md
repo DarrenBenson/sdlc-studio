@@ -13,7 +13,7 @@
 
 ## User Story
 
-**As** Abena Osei, head of engineering in an audited organisation who runs the skill's sprints
+**As** Abena Osei, head of engineering in an audited organisation who reads the committed record and signs the runs
 **I want** this repository to review its own work at the level the skill ships, with a second seat kept only for the gate files
 **So that** the skill costs what it did at v6.4 to develop, and its own runs measure the default a user gets
 

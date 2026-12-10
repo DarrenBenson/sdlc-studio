@@ -15,7 +15,7 @@
 
 ## User Story
 
-**As** Abena Osei, head of engineering in an audited organisation who runs the skill's sprints
+**As** Abena Osei, head of engineering in an audited organisation who reads the committed record and signs the runs
 **I want** an irreversible action to wait for me on its own while the rest of an unattended run keeps building
 **So that** one question asked while I am away does not hold every lane until I answer
 
