@@ -236,11 +236,14 @@ def _bounded(cmd: list[str], timeout: float, grace: float | None = None,
     the suites they run, or the mutation runner a brief replays, ran on after the bound said it
     stopped. Its own session puts the group out of reach of a kill sent to this process's
     group, so a watchdog (`_watchdog`) ends it the same way, with the same grace, if this
-    process dies while `cmd` runs (a `timeout` around `lane land`, a harness ending it)."""
+    process dies while `cmd` runs (a `timeout` around `lane land`, a harness ending it). The
+    new process names its own group to the watchdog before it executes `cmd`
+    (`_watchdog`'s `arm.announce`), so no death of this process after `cmd` has started leaves
+    the watchdog without the group."""
     with _watchdog(grace) as arm:
-        with subprocess.Popen(cmd, text=True, start_new_session=True, **popen) as proc:
+        with subprocess.Popen(cmd, text=True, start_new_session=True,
+                              preexec_fn=arm.announce, **popen) as proc:
             try:
-                arm(proc.pid)
                 out, err = proc.communicate(timeout=timeout)
             except BaseException:
                 _kill_group(proc, grace)
@@ -2615,11 +2618,18 @@ def _watchdog(grace: float | None = None):
     process dies while the lane runs, giving it `grace` seconds (KILL_GRACE when None) between
     the SIGTERM and the SIGKILL: the CLI's own session puts it out of reach of a kill sent
     to this process's group, and no handler runs for SIGKILL. Yields `arm(pgid)`, which names
-    the group to the watchdog; leaving the block stands the watchdog down and reaps it. Where
+    the group to the watchdog, and `arm.announce`, for a `Popen`'s `preexec_fn` (None where
+    there is no watchdog), names the group from inside the new process, after its session has
+    been made and before it executes the command, so the watchdog holds the group however soon
+    this process dies once the command runs; leaving the block stands the watchdog down and
+    reaps it. Where
     `os.killpg` does not exist, no watchdog is started. A watchdog that cannot be started is a
     `LandError` (exit 2), raised before the CLI starts."""
     if not hasattr(os, "killpg"):
-        yield lambda pgid: None
+        def no_arm(pgid):
+            return None
+        no_arm.announce = None
+        yield no_arm
         return
     read, write = os.pipe()
     try:
@@ -2633,8 +2643,12 @@ def _watchdog(grace: float | None = None):
                         f"({exc.strerror or exc}), so no lane ran", 2) from exc
     finally:
         os.close(read)
+    def arm(pgid):
+        os.write(write, f"{pgid}\n".encode())
+
+    arm.announce = lambda: arm(os.getpid())
     try:
-        yield lambda pgid: os.write(write, f"{pgid}\n".encode())
+        yield arm
     finally:
         with contextlib.suppress(OSError):
             os.write(write, b"\n")
@@ -2693,8 +2707,9 @@ def _run_in_group(cmd: list[str], timeout: int, cwd: Path, env: dict,
     kills only the CLI, so a child it started ran on and staged work in the worktree after the
     lane's record said what was staged. A group that had to be sent SIGKILL leaves no
     `index.lock` that appeared in the worktree while the CLI ran (`_clear_killed_lock`). A
-    watchdog (`_watchdog`) ends the group the same way if this process dies while the CLI runs.
-    A CLI that cannot be executed is a `LandError` (exit 2) naming its path, raised before
+    watchdog (`_watchdog`) ends the group the same way if this process dies while the CLI runs,
+    and the CLI names its own group to the watchdog before it executes (`arm.announce`). A CLI
+    that cannot be executed is a `LandError` (exit 2) naming its path, raised before
     `on_start` is called."""
     where = _run_git(cwd, "rev-parse", "--git-path", "index.lock")
     lock = (cwd / where.stdout.strip()) if not where.returncode and where.stdout.strip() else None
@@ -2703,7 +2718,7 @@ def _run_in_group(cmd: list[str], timeout: int, cwd: Path, env: dict,
         try:
             proc = subprocess.Popen(cmd, cwd=str(cwd), stdin=subprocess.DEVNULL,
                                     stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
-                                    env=env, start_new_session=True)
+                                    env=env, start_new_session=True, preexec_fn=arm.announce)
         except OSError as exc:
             why = exc.strerror or str(exc)
             if isinstance(exc, FileNotFoundError) and Path(cmd[0]).exists():
@@ -2712,7 +2727,6 @@ def _run_in_group(cmd: list[str], timeout: int, cwd: Path, env: dict,
                             2) from exc
         with proc, _reaping(proc):
             try:
-                arm(proc.pid)
                 if on_start is not None:
                     on_start()
                 stdout, stderr = proc.communicate(timeout=timeout)
