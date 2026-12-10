@@ -1,0 +1,70 @@
+{
+  "unit": "BG1008",
+  "digest": "a2d672db0b944af5 at 31440e56de5d",
+  "report": "sdlc-studio/.local/lane/landed/agent-bg1008/BG1008-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "date-only branch ignores answered",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
+      "old": "(when < lo and filed is None and rec[\"id\"] not in answered)",
+      "new": "(when < lo and filed is None)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_report_waivers_in_force_used.py::WaiversInForceTests::test_a_waiver_that_answered_a_row_is_listed_whatever_its_date",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "date-only branch ignores filed replay",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
+      "old": "(when < lo and filed is None and rec[\"id\"] not in answered)",
+      "new": "(when < lo and rec[\"id\"] not in answered)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_report_waivers_in_force_used.py::WaiversInForceTests::test_a_filed_page_re_derives_with_the_old_waiver_it_listed",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "timestamped branch ignores answered",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
+      "old": "if filed is not None or rec[\"id\"] in answered else start)",
+      "new": "if filed is not None else start)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_report_waivers_in_force_used.py::WaiversInForceTests::test_a_waiver_recorded_with_its_moment_is_listed_the_same_way",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "every old waiver listed",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
+      "old": "(when < lo and filed is None and rec[\"id\"] not in answered)",
+      "new": "False",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_report_waivers_in_force_used.py::WaiversInForceTests::test_an_old_waiver_that_answered_no_row_stays_out",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "upper bound dropped",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
+      "old": "elif when > hi or (when < lo",
+      "new": "elif (when < lo",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_report_waivers_in_force_used.py::WaiversInForceTests::test_a_waiver_after_the_window_stays_out_though_it_answers_a_row",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "answered reader names none",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
+      "old": "return frozenset(r[\"waiver\"] for r in items if r.get(\"state\") == WAIVED and r.get(\"waiver\"))",
+      "new": "return frozenset()",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_report_waivers_in_force_used.py::WaiversInForceTests::test_a_waiver_that_answered_a_row_is_listed_whatever_its_date",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "stub in readiness test removed",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py",
+      "old": "        stub.start()\n",
+      "new": "",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py::ReadinessVerdictTests::test_rendering_a_filed_report_reads_its_recorded_readiness_never_the_live_checklist",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

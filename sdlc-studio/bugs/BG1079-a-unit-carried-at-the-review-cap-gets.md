@@ -1,6 +1,6 @@
 # BG1079: A unit carried at the review cap gets a criterion for every ISSUES item, including info rulings and pre-existing findings already filed
 
-> **Status:** Open
+> **Status:** Fixed
 > **Supersedes:** BG1046
 > **Severity:** Low
 > **Points:** 1
@@ -27,6 +27,7 @@ Carry only the `[new]` findings that are not info; name `[pre-existing]` items (
 
 - [ ] **AC1** A REJECT carried at the cap gives the carried bug a criterion for each [new] non-info finding only, and names its [pre-existing] and info items in the summary
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_critic_carry.py -k carried_criteria_skip_info_and_pre_existing
+  - **Verified:** yes (2026-12-10)
 
 ## Impact
 
