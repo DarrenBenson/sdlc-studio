@@ -1376,9 +1376,10 @@ def new(repo_root: Path | str, type_: str, title: str, fields: dict | None = Non
                         "epic_linked": linked, "dry_run": False}, ac_warnings, dupes)
 
 
-V3_PREVIEW_ID = "<minted-at-write>"
-V3_PREVIEW_NOTE_ONE = ("note: ids are minted at write time on a schema v3 project; the id above "
-                       "is a placeholder, not the id the real run will create")
+# The id placeholder and the one-id note are file_finding's own objects (it cannot import this
+# module at top level, so they live there); the plural note is batch-only and stays here.
+V3_PREVIEW_ID = file_finding.V3_PREVIEW_ID
+V3_PREVIEW_NOTE_ONE = file_finding.V3_PREVIEW_NOTE
 V3_PREVIEW_NOTE = ("note: ids are minted at write time on a schema v3 project; the ids below are "
                    "placeholders, not the ids the real run will create")
 

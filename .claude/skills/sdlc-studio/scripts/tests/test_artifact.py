@@ -3970,6 +3970,21 @@ class TestSpecIndexIndexingTests(unittest.TestCase):
                 self.assertEqual(drift, [])
 
 
+class V3PreviewConstantsSourceTests(unittest.TestCase):
+    """BG1875: file_finding says artifact shows the same preview wording because it imports
+    file_finding; the objects themselves are shared, not a second copy that can drift."""
+
+    def test_preview_id_and_one_id_note_are_file_findings_objects(self):
+        file_finding = artifact.file_finding  # the module artifact bound; a sibling suite may reload sys.modules'
+        self.assertIs(artifact.V3_PREVIEW_ID, file_finding.V3_PREVIEW_ID)
+        self.assertIs(artifact.V3_PREVIEW_NOTE_ONE, file_finding.V3_PREVIEW_NOTE)
+
+    def test_plural_note_stays_artifacts_own(self):
+        file_finding = artifact.file_finding
+        self.assertNotEqual(artifact.V3_PREVIEW_NOTE, file_finding.V3_PREVIEW_NOTE)
+        self.assertIn("ids below are", artifact.V3_PREVIEW_NOTE)
+
+
 if __name__ == "__main__":
     unittest.main()
 
