@@ -6,9 +6,9 @@
 
 | Status | Count |
 | --- | --- |
-| Open | 52 |
+| Open | 51 |
 | In Progress | 0 |
-| Fixed | 1347 |
+| Fixed | 1348 |
 | Verified | 0 |
 | Closed | 88 |
 | Won't Fix | 332 |
@@ -124,7 +124,7 @@
 | [BG1868](BG1868-the-review-currency-carve-out-skips-a-changed.md) | the review-currency carve-out skips a changed line whose content starts with ++ or -- | Fixed | Low | 2026-12-09 | 2026-12-09 |
 | [BG1869](BG1869-the-review-currency-carve-out-excuses-an-added.md) | the review-currency carve-out excuses an added line that merely mentions a close-owned field name | Open | Low | 2026-12-09 | 2026-12-09 |
 | [BG1870](BG1870-the-sprint-report-s-markdown-twin-carries-a.md) | the sprint report's Markdown twin carries a bare double-underscore name, so the close's paperwork cannot be committed | Fixed | Medium | 2026-12-09 | 2026-12-09 |
-| [BG1872](BG1872-the-report-twin-s-dunder-wrap-still-puts.md) | the report twin's dunder wrap still puts backticks inside a typed mailto or ftp autolink | Open | Low | 2026-12-10 | -- |
+| [BG1872](BG1872-the-report-twin-s-dunder-wrap-still-puts.md) | the report twin's dunder wrap still puts backticks inside a typed mailto or ftp autolink | Fixed | Low | 2026-12-10 | -- |
 | [BG1873](BG1873-test-scripts-executable-py-sweeps-every-shipped-script.md) | `test_scripts_executable.py` sweeps every shipped script but names one arbitrary census subject and carries no sweep marker | Fixed | Low | 2026-12-10 | 2026-12-10 |
 | [BG1874](BG1874-tsd-md-names-two-test-module-naming-conventions.md) | tsd.md names two test-module naming conventions when most modules follow a third | Fixed | Low | 2026-12-10 | 2026-12-10 |
 | [BG1875](BG1875-file-finding-py-says-artifact-py-imports-its.md) | `file_finding.py` says artifact.py imports its v3 preview constants, but artifact.py keeps its own copies | Open | Low | 2026-12-10 | 2026-12-10 |

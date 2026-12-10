@@ -1,6 +1,6 @@
 # BG1872: the report twin's dunder wrap still puts backticks inside a typed mailto or ftp autolink
 
-> **Status:** Open
+> **Status:** Fixed
 > **Severity:** Low
 > **Points:** 1
 > **Affects:** .claude/skills/sdlc-studio/scripts/sprint_report.py, .claude/skills/sdlc-studio/scripts/tests/test_sprint_report_md_dunder.py, .claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py, changelog.d/BG1872.md
@@ -27,6 +27,7 @@ Skip any CommonMark autolink (<scheme:...> with a URI scheme) as the http(s) aut
 
 - [ ] **AC1** A dunder inside a typed autolink of any URI scheme is left as it is in the Markdown twin
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_sprint_report_md_dunder.py::AnyAutolinkSchemeTests
+  - **Verified:** yes (2026-12-10)
 
 ## Impact
 
