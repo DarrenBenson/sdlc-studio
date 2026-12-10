@@ -1,6 +1,6 @@
 # BG0966: review_prep persona_usage calls a persona unused unless its file's H1 appears verbatim in prd.md - stories, CRs and consult logs are never read
 
-> **Status:** Open
+> **Status:** Fixed
 > **Severity:** Low
 > **Points:** 2
 > **Affects:** .claude/skills/sdlc-studio/scripts/review_prep.py, .claude/skills/sdlc-studio/scripts/tests/test_review_prep_persona_usage.py, .claude/skills/sdlc-studio/scripts/tests/test_review_prep.py, changelog.d/BG0966.md
@@ -26,10 +26,13 @@ Count a persona referenced when its file path, file stem, or display name (not t
 
 - [ ] **AC1** A persona linked by path from a story is not reported unused
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_review_prep_persona_usage.py -k path_link_counts
+  - **Verified:** yes (2026-12-10)
 - [ ] **AC2** A persona named only by display name in a CR is not reported unused
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_review_prep_persona_usage.py -k display_name_counts
+  - **Verified:** yes (2026-12-10)
 - [ ] **AC3** A persona referenced nowhere is still reported unused
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_review_prep_persona_usage.py -k unreferenced_still_unused
+  - **Verified:** yes (2026-12-10)
 
 ## Triage
 
