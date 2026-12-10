@@ -4028,9 +4028,13 @@ def project_fields(repo_root: Path | str, type_: str = "story", dry_run: bool = 
             continue
         row_changed = False
         for field in [c for c in cols if c != "id"]:
-            if field in cols and cols[field] < len(cells) and fv.get(field) is not None:
+            # A title-alias column (the test-spec index's `Spec`) the file has no field of its
+            # own for reads the file's title.
+            src = field if fv.get(field) is not None else (
+                "title" if field in sdlc_md.TITLE_COLUMN_ALIASES else field)
+            if field in cols and cols[field] < len(cells) and fv.get(src) is not None:
                 cur = cells[cols[field]].strip()
-                new = str(fv[field]).strip()
+                new = str(fv[src]).strip()
                 # A PLACEHOLDER never overwrites a populated cell: `--` means "not wired yet",
                 # not "wired to nothing", and writing it destroys what the index recorded.
                 if new.lower() in _PLACEHOLDER_VALUES and cur:
@@ -4043,9 +4047,9 @@ def project_fields(repo_root: Path | str, type_: str = "story", dry_run: bool = 
                 if (new and re.search(rf"(?<![A-Za-z0-9]){re.escape(new)}(?![A-Za-z0-9])", cur)
                         and not sdlc_md.is_swallowed_run(cur, new)):
                     continue
-                if cur != fv[field]:
-                    drift.append({"id": m.group(0), "field": field, "index": cur, "file": fv[field]})
-                    cells[cols[field]] = fv[field]
+                if cur != fv[src]:
+                    drift.append({"id": m.group(0), "field": field, "index": cur, "file": fv[src]})
+                    cells[cols[field]] = fv[src]
                     row_changed = True
         if row_changed:
             lines[i] = _join_row(cells)
@@ -4092,6 +4096,10 @@ def retitle_index_row(repo_root: Path | str, type_: str, file_id: str, new_slug:
         lowered = [c.strip().lower() for c in cells]
         if "id" in lowered:  # header row - re-pin the columns for the table that follows
             cols = {n: lowered.index(n) for n in ("id", "title") if n in lowered}
+            if "title" not in cols:  # the test-spec index heads its title column `Spec`
+                alias = next((n for n in sdlc_md.TITLE_COLUMN_ALIASES if n in lowered), None)
+                if alias:
+                    cols["title"] = lowered.index(alias)
             continue
         if "id" not in cols or cols["id"] >= len(cells):
             continue

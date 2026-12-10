@@ -374,6 +374,15 @@ class RowAndHeaderTests(unittest.TestCase):
                                       "Login", "Draft", {"epic": "EP0007"})
         self.assertEqual(row, "| [TS-1](x.md) | Login | EP0007 | Draft |")
 
+    def test_title_column_aliases_are_the_ones_row_from_header_fills(self):
+        self.assertEqual(sdlc_md.TITLE_COLUMN_ALIASES,
+                         ("title", "description", "feature", "name", "sprint", "spec"))
+        for alias in sdlc_md.TITLE_COLUMN_ALIASES:
+            row = sdlc_md.row_from_header(["ID", alias], "[X-1](x.md)", "T1", "Draft", {})
+            self.assertEqual(row, "| [X-1](x.md) | T1 |", alias)
+        row = sdlc_md.row_from_header(["ID", "Owner"], "[X-1](x.md)", "T1", "Draft", {})
+        self.assertNotIn("T1 |", row.split("|", 2)[2])
+
     def test_row_from_header_rfc_cells_under_named_columns(self):
         hdr = ["ID", "Title", "Priority", "Status", "Author", "Date", "Spawned CRs"]
         row = sdlc_md.row_from_header(hdr, "[RFC-0001](x.md)", "a title", "Draft",

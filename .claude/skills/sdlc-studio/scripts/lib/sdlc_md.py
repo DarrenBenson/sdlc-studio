@@ -1153,6 +1153,11 @@ def find_data_header(lines: list[str]) -> tuple[int, list[str]] | None:
     return with_status or found
 
 
+#: Index column names that hold an artefact's title. The test-spec index heads its title
+#: column `Spec`, so every reader or writer that locates the title cell uses this one tuple.
+TITLE_COLUMN_ALIASES = ("title", "description", "feature", "name", "sprint", "spec")
+
+
 def row_from_header(header: list[str], link: str, title: str, status: str, f: dict,
                     derived: dict | None = None) -> str:
     """Build an index data row matching the index's own columns - generic across every type,
@@ -1178,7 +1183,7 @@ def row_from_header(header: list[str], link: str, title: str, status: str, f: di
             out.append(str(by_derived[hl]))
         elif hl == "id":
             out.append(link)
-        elif hl in ("title", "description", "feature", "name", "sprint", "spec"):
+        elif hl in TITLE_COLUMN_ALIASES:
             out.append(title)
         elif hl == "status":
             out.append(status)

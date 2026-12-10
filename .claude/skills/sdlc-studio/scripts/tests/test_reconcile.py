@@ -6101,6 +6101,65 @@ class UlidTitleCellTests(unittest.TestCase):
         self.assertIsNone(reconcile._file_field_values("# Overview: notes\n")["title"])
 
 
+class SpecColumnResyncTests(unittest.TestCase):
+    """A test-spec index heads its title column `Spec`; `fields` and a retitle still reach it."""
+
+    def _project(self, root: Path, header: str, dirname: str, rid: str, heading: str) -> Path:
+        ss = root / "sdlc-studio"
+        d = ss / dirname
+        d.mkdir(parents=True)
+        (ss / ".config.yaml").write_text("schema_version: 2\n", encoding="utf-8")
+        (d / f"{rid}-old.md").write_text(
+            f"# {rid}: {heading}\n\n> **Status:** Draft\n", encoding="utf-8")
+        idx = d / "_index.md"
+        idx.write_text(f"# Index\n\n| ID | {header} | Status |\n|---|---|---|\n"
+                       f"| [{rid}]({rid}-old.md) | Old title | Draft |\n", encoding="utf-8")
+        return idx
+
+    def _cells(self, idx: Path) -> list:
+        row = next(ln for ln in idx.read_text(encoding="utf-8").splitlines()
+                   if ln.startswith("| ["))
+        return [c.strip() for c in row.strip("|").split("|")]
+
+    def test_fields_updates_the_spec_cell(self) -> None:
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            idx = self._project(root, "Spec", "test-specs", "TS0001", "Heading title")
+            found = reconcile.project_fields(root, "test-spec", dry_run=True)
+            self.assertEqual([x["index"] for x in found["drift"]], ["Old title"], found)
+            self.assertEqual(self._cells(idx)[1], "Old title")  # dry run writes nothing
+            reconcile.project_fields(root, "test-spec", dry_run=False)
+            self.assertEqual(self._cells(idx)[1], "Heading title")
+            self.assertEqual(reconcile.project_fields(root, "test-spec")["drift"], [])
+
+    def test_retitle_updates_the_spec_cell(self) -> None:
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            idx = self._project(root, "Spec", "test-specs", "TS0001", "Heading title")
+            self.assertTrue(reconcile.retitle_index_row(
+                root, "test-spec", "TS0001", "new-slug", "Renamed spec", dry_run=True))
+            self.assertEqual(self._cells(idx)[1], "Old title")  # dry run writes nothing
+            self.assertTrue(reconcile.retitle_index_row(
+                root, "test-spec", "TS0001", "new-slug", "Renamed spec"))
+            cells = self._cells(idx)
+            self.assertEqual(cells[1], "Renamed spec")
+            self.assertIn("TS0001-new-slug.md", cells[0])
+            self.assertEqual(cells[2], "Draft")
+
+    def test_a_title_column_still_works_and_other_columns_are_untouched(self) -> None:
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            idx = self._project(root, "Title", "stories", "US0001", "Heading title")
+            idx.write_text(idx.read_text(encoding="utf-8").replace(
+                "| ID | Title | Status |", "| ID | Title | Owner | Status |").replace(
+                "|---|---|---|", "|---|---|---|---|").replace(
+                "| Old title |", "| Old title | Sam |"), encoding="utf-8")
+            reconcile.project_fields(root, "story", dry_run=False)
+            self.assertEqual(self._cells(idx)[1:3], ["Heading title", "Sam"])
+            reconcile.retitle_index_row(root, "story", "US0001", "s", "Again")
+            self.assertEqual(self._cells(idx)[1:], ["Again", "Sam", "Draft"])
+
+
 def _norm(rec_id: str) -> str:
     return sdlc_md.norm_id(rec_id)
 
