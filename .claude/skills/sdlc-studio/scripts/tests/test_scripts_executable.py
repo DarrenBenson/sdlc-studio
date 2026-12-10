@@ -3,7 +3,7 @@
 The script CLI contract asks for a shebang and the executable bit; the index, not the
 working tree, is what a consuming project receives, so this reads `git ls-files -s`.
 """
-# test-census-subject: .claude/skills/sdlc-studio/scripts/flow.py
+# test-selection: sweep 0.1s
 import pathlib
 import sys
 import unittest
