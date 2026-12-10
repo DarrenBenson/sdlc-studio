@@ -2,7 +2,7 @@
 """Check that markdown links resolve - anchors AND relative file targets.
 
 A skill-development CI tool (it lives in tools/, not in the runtime scripts/
-directory). Four passes:
+directory). Five passes:
 
 1. skill tree: every `{#anchor}` (on any line - the skill attaches anchors to
    non-heading lines too) plus implicit heading slugs are indexed, then every
@@ -18,6 +18,10 @@ directory). Four passes:
 4. workspace artefact BODIES (everything else under `sdlc-studio/`): a
    cross-reference inside an artefact - a test spec's Stories Covered table, a
    Traceability row, a bug's Affects link - must name a real file too.
+
+5. skill help pages (`help/*.md`): a relative `.md` link must name a file, resolved from
+   `help/` as a reader's click is. Only `help/` is read; the rest of the skill tree stays
+   payload (see below).
 
 `--staged` runs every pass over the tree the commit will record: the index, written
 out to a temporary directory, rather than the working tree. A link or loading-guide
@@ -283,6 +287,30 @@ def check_body_links(workspace: Path, allow: set[str], *,
     return sorted(broken)
 
 
+def check_help_page_links(root: Path, *, tag: Tagger = _file_missing) -> list[str]:
+    """File-existence for the relative `.md` links on the skill's help pages (`help/*.md`).
+
+    The skill tree is payload (see the module docstring), but a help page is not a template:
+    it is read in place and its links are clicked from `help/`. The reference catalogue linked
+    each reference by bare name, which resolves under `help/` to nothing, and no pass noticed.
+    Each link is resolved relative to the page it sits in, anchors ignored, code spans and
+    fences blanked as the sibling passes do. Only `help/` is read; templates and guides keep
+    their placeholder links.
+    """
+    broken: list[str] = []
+    help_dir = root / "help"
+    if not help_dir.is_dir():
+        return broken
+    for path in sorted(help_dir.glob("*.md")):
+        rel = path.relative_to(root).as_posix()
+        for i, line in enumerate(_without_code(path.read_text(encoding="utf-8")), 1):
+            for tgt in _LINK_RE.findall(line):
+                if (path.parent / tgt).exists():
+                    continue
+                broken.append(f"{rel}:{i} -> {tgt} {tag(path.parent / tgt)}")
+    return sorted(broken)
+
+
 # The retitle's inbound-reference scan and rewrite, shipped so an installed skill has them.
 inbound_references = link_refs.inbound_references
 rewrite_inbound_links = link_refs.rewrite_inbound_links
@@ -488,7 +516,8 @@ def _run_passes(root: Path, repo_root: Path, workspace: Path, allow: set[str],
     return (check(root, allow, tag=tag) + check_loading_guide(root, tag=tag)
             + check_root_docs(repo_root, tag=tag) + check_changelog_anchors(repo_root)
             + check_index_links(workspace, tag=tag)
-            + check_body_links(workspace, body_allow, tag=tag))
+            + check_body_links(workspace, body_allow, tag=tag)
+            + check_help_page_links(root, tag=tag))
 
 
 class StagedError(Exception):
@@ -580,7 +609,7 @@ def main(argv: list[str] | None = None) -> int:
         for b in broken:
             print(f"  {b}")
         return 1
-    print("All markdown links resolve (anchors, root docs, index rows, artefact bodies).")
+    print("All markdown links resolve (anchors, root docs, index rows, artefact bodies, help pages).")
     return 0
 
 

@@ -234,6 +234,29 @@ class ReferenceIndexTests(unittest.TestCase):
                                    f"{name}'s row reads {desc!r}, which tells a reader choosing "
                                    f"between 50 references nothing")
 
+    def test_every_rendered_target_exists_relative_to_the_help_page(self) -> None:
+        """A row's link is read from help/references.md, so it resolves against help/, not the
+        skill directory the references sit in. Over the real tree, and the committed page must
+        be what the generator renders.
+
+        Mutant: link the bare file name, which resolves under help/ to nothing.
+        Mutant: render the rows but leave the committed page stale.
+        """
+        import re
+        skill = DIR.parent
+        help_dir = skill / "help"
+        body = docgen.render_references(skill)
+        targets = re.findall(r"\]\(([^)]+)\)", body)
+        self.assertEqual(len(docgen.reference_rows(skill)), len(targets))
+        self.assertGreater(len(targets), 40, "the render linked almost nothing")
+        for target in targets:
+            with self.subTest(target=target):
+                self.assertTrue((help_dir / target).is_file(),
+                                f"{target} does not exist relative to {help_dir}")
+        page = (help_dir / "references.md").read_text(encoding="utf-8")
+        self.assertEqual(page, docgen.splice(page, body, "references.md"),
+                         "the committed help/references.md is not the regenerated output")
+
 
 class GenerationThroughTheCliTests(unittest.TestCase):
     """The claims driven through `docgen.py` itself. A library test cannot see the wiring: the

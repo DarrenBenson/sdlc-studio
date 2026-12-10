@@ -553,6 +553,60 @@ def _guide_fixture(rows: list[str]) -> Path:
     return d
 
 
+class HelpPageFileLinkTests(unittest.TestCase):
+    """A help page's relative `.md` links are clicked from help/, so each must name a file.
+    The skill tree is otherwise payload, so only help/ is read for this."""
+
+    def _repo(self, root: Path) -> Path:
+        _write(root, ".claude/skills/sdlc-studio/SKILL.md", "# Skill\n")
+        return root / ".claude/skills/sdlc-studio"
+
+    def _main(self, root: Path) -> int:
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            rc = check_links.main(["--root", str(root / ".claude/skills/sdlc-studio"),
+                                   "--repo-root", str(root)])
+        self.output = out.getvalue()
+        return rc
+
+    def test_a_help_page_linking_a_missing_sibling_is_reported(self) -> None:
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            skill = self._repo(root)
+            _write(root, ".claude/skills/sdlc-studio/reference-x.md", "# X\n")
+            _write(root, ".claude/skills/sdlc-studio/help/references.md",
+                   "| [reference-x.md](reference-x.md) | x |\n")
+            broken = check_links.check_help_page_links(skill)
+            self.assertEqual(1, len(broken), broken)
+            self.assertIn("help/references.md:1", broken[0])
+            self.assertIn("reference-x.md", broken[0])
+            self.assertEqual(1, self._main(root))
+            self.assertIn("help/references.md", self.output)
+            self.assertNotIn("All markdown links resolve", self.output)
+
+    def test_a_parent_directory_link_passes_and_the_body_pass_scope_is_kept(self) -> None:
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            skill = self._repo(root)
+            _write(root, ".claude/skills/sdlc-studio/reference-x.md", "# X\n")
+            _write(root, ".claude/skills/sdlc-studio/help/references.md",
+                   "| [reference-x.md](../reference-x.md) | x |\n"
+                   "`[example](gone.md)` stays an example\n")
+            _write(root, ".claude/skills/sdlc-studio/templates/t.md",
+                   "[payload](../epics/EP{{id}}-gone.md) [p](path/to/guide.md)\n")
+            _write(root, "sdlc-studio/bugs/BG0001-x.md", "[gone](gone.md)\n")
+            self.assertEqual([], check_links.check_help_page_links(skill))
+            # the workspace-scoped body pass exempts its own allowlisted pair, and the new
+            # pass does not read the artefact at all
+            allow = {"bugs/BG0001-x.md -> gone.md"}
+            self.assertEqual([], check_links.check_body_links(root / "sdlc-studio", allow))
+            self.assertEqual(
+                [], [b for b in check_links.check_help_page_links(skill) if "BG0001" in b])
+            rc = check_links.main(["--root", str(skill), "--repo-root", str(root),
+                                   "--allow-body", "bugs/BG0001-x.md -> gone.md"])
+            self.assertEqual(0, rc)
+
+
 class LoadingGuideTests(unittest.TestCase):
     """US0486: every guide cell that PRESENTS a path resolves.
 
