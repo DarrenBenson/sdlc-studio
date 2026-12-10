@@ -514,7 +514,7 @@ def index_row_links(text: str) -> list[tuple[int, str, str]]:
 # Judged against today, every index in every project would re-drift at midnight and `apply`
 # would rewrite four files a day to say nothing new.
 _INDEX_STAMP_RE = re.compile(r"^(\s*\*\*Last Updated:\*\*\s*)(\d{4}-\d{2}-\d{2})\s*$")
-_ISO_DATE_RE = re.compile(r"\b(\d{4}-\d{2}-\d{2})\b")
+_ISO_DATE_RE = re.compile(r"(?<!\d)(\d{4}-\d{2}-\d{2})(?!\d)")  # `T` may follow the day
 
 
 def index_stamp(lines: list) -> tuple[int, str] | None:
@@ -529,8 +529,9 @@ def index_stamp(lines: list) -> tuple[int, str] | None:
 
 def newest_row_date(text: str) -> str | None:
     """The newest date in an index's data rows, read from the Updated column, else Created,
-    else Date - the three date headers the shipped index templates use (story/bug/epic carry
-    Created + Updated, change-request/RFC carry a single Date).
+    else Date, else Generated - the date headers the shipped index templates use (story/bug/epic
+    carry Created + Updated, change-request/RFC carry a single Date, the report index carries
+    Generated).
 
     None when a data table declares none of them: the rows then date nothing, so there is
     nothing for the stamp to be stale against. ISO dates sort as strings, so no date parsing
@@ -539,7 +540,7 @@ def newest_row_date(text: str) -> str | None:
     for tbl in sdlc_md.iter_tables(text, header_predicate=lambda cells: any(
             c.strip().lower() == "id" for c in cells)):
         lowered = [c.strip().lower() for c in (tbl["header"] or [])]
-        col = next((lowered.index(name) for name in ("updated", "created", "date")
+        col = next((lowered.index(name) for name in ("updated", "created", "date", "generated")
                     if name in lowered), None)
         if col is None:  # iter_tables yields EVERY table, not only the ones matching above
             continue
@@ -831,6 +832,12 @@ def _meta_index_row_ids(text: str, prefix: str) -> list[str]:
     return ids
 
 
+#: The meta types whose index rows carry a date column the header stamp is judged against.
+#: The report index (`Generated`) is the one that does; the retro and review indexes keep the
+#: row-presence check alone.
+_META_STAMPED = ("report",)
+
+
 def meta_index_drift(repo_root: Path | str) -> list[dict]:
     """Row-presence drift for the meta indexes (retros/, reviews/): a numbered file with no
     index row, an index row with no backing file, or a wholly missing index. Same drift-dict
@@ -847,7 +854,16 @@ def meta_index_drift(repo_root: Path | str) -> list[dict]:
                               "file_status": None, "index_status": None,
                               "fix": f"create {rel}/_index.md from the {len(census)} {prefix} files"})
             continue
-        rows = set(_meta_index_row_ids(index_path.read_text(encoding="utf-8"), prefix))
+        index_text = index_path.read_text(encoding="utf-8")
+        rows = set(_meta_index_row_ids(index_text, prefix))
+        if type_ in _META_STAMPED:
+            stamp, newest = index_stamp(index_text.splitlines()), newest_row_date(index_text)
+            if stamp is not None and newest is not None and stamp[1] < newest:
+                drift.append({"type": type_, "id": None, "kind": "stale-index-stamp",
+                              "file_status": None, "index_status": None,
+                              "fix": (f"{rel}/_index.md claims Last Updated {stamp[1]} but "
+                                      f"carries rows dated {newest} - run `reconcile apply` "
+                                      f"to restamp it from the rows")})
         for norm, disp in sorted(census.items()):
             if norm not in rows:
                 drift.append({"type": type_, "id": disp, "kind": "missing-row",
@@ -902,10 +918,8 @@ def apply_meta(repo_root: Path | str, dry_run: bool = False) -> dict:
         lines = index_path.read_text(encoding="utf-8").splitlines()
         rows = set(_meta_index_row_ids("\n".join(lines), prefix))
         missing = [(norm, disp) for norm, disp in sorted(census.items()) if norm not in rows]
-        if not missing:
-            continue
-        hdr = sdlc_md.find_data_header(lines)
-        if hdr is None:
+        hdr = sdlc_md.find_data_header(lines) if missing else None
+        if missing and hdr is None:
             result["missing_unapplied"].extend(disp for _n, disp in missing)
             continue
         changed = False
@@ -923,6 +937,8 @@ def apply_meta(repo_root: Path | str, dry_run: bool = False) -> dict:
                 pos += 1
             lines.insert(pos, row)
             result["appended"].append(disp)
+            changed = True
+        if type_ in _META_STAMPED and _freshen_stamp(lines):
             changed = True
         if changed and not dry_run:
             sdlc_md.atomic_write(index_path, "\n".join(lines) + "\n")

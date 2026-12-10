@@ -3070,6 +3070,44 @@ class ReportIndexTests(unittest.TestCase):
         self.assertIn(second, text)
 
 
+    def _row_report(self, rid: str, generated: str) -> dict:
+        return {"report_id": rid, "run_id": "RUN-X", "generated_at": generated,
+                "fingerprint": "f" * 8, "header": {}, "signature": None}
+
+    def _file_row(self, rid: str, generated: str) -> pathlib.Path:
+        d = self.root / "sdlc-studio" / "reports"
+        d.mkdir(parents=True, exist_ok=True)
+        sr._sync_report_index(self.root, d, rid, d / f"{rid}.md", self._row_report(rid, generated))
+        return d / "_index.md"
+
+    def test_filing_into_an_existing_index_restamps_report_index(self) -> None:
+        """MUTANT: stamp only when the index is created - the stamp then freezes at the first
+        report's date while later rows are added under it."""
+        idx = self._file_row("RPT0001", "2026-09-18T10:00:00Z")
+        self.assertIn("**Last Updated:** 2026-09-18", idx.read_text(encoding="utf-8"))
+        self._file_row("RPT0002", "2026-10-05T08:30:00Z")
+        text = idx.read_text(encoding="utf-8")
+        self.assertIn("**Last Updated:** 2026-10-05", text)
+        self.assertNotIn("**Last Updated:** 2026-09-18", text)
+        self.assertEqual(text.count("**Last Updated:**"), 1)
+
+    def test_a_refile_of_an_older_report_never_lowers_the_report_index_stamp(self) -> None:
+        """MUTANT: assign the stamp unconditionally - re-sealing an old report would then
+        walk the header back behind a newer row."""
+        idx = self._file_row("RPT0002", "2026-10-05T08:30:00Z")
+        self._file_row("RPT0001", "2026-09-18T10:00:00Z")
+        self.assertIn("**Last Updated:** 2026-10-05", idx.read_text(encoding="utf-8"))
+
+    def test_an_existing_index_without_a_stamp_is_left_unstamped(self) -> None:
+        d = self.root / "sdlc-studio" / "reports"
+        d.mkdir(parents=True)
+        (d / "_index.md").write_text("# Report Index\n\n| ID | Run | Generated | Fingerprint "
+                                     "| Signed |\n| --- | --- | --- | --- | --- |\n",
+                                     encoding="utf-8")
+        idx = self._file_row("RPT0001", "2026-10-05T08:30:00Z")
+        self.assertNotIn("Last Updated", idx.read_text(encoding="utf-8"))
+
+
 class DocSurfaceRowTests(unittest.TestCase):
     """US0655 AC3: the close row is DERIVED, never a number somebody wrote down."""
 

@@ -6105,5 +6105,44 @@ def _norm(rec_id: str) -> str:
     return sdlc_md.norm_id(rec_id)
 
 
+class ReportIndexStaleStampTests(unittest.TestCase):
+    """The report index's `Generated` column dates its rows, so its stamp is judged by it."""
+
+    def _repo(self, d: str, stamp: str = "2026-09-18") -> Path:
+        root = Path(d)
+        rd = root / "sdlc-studio" / "reports"
+        rd.mkdir(parents=True)
+        (rd / "RPT0019.json").write_text("{}\n", encoding="utf-8")
+        (rd / "RPT0019-r.md").write_text("# RPT0019\n", encoding="utf-8")
+        (rd / "_index.md").write_text(
+            "# Report Index\n\n" + f"**Last Updated:** {stamp}\n\n"
+            "| ID | Run | Generated | Fingerprint | Signed |\n| --- | --- | --- | --- | --- |\n"
+            "| [RPT0019](RPT0019-r.md) | RUN-X | 2026-10-05T08:30:00Z | abcd1234 | unsigned |\n",
+            encoding="utf-8")
+        return root
+
+    def _kinds(self, root: Path) -> set:
+        return {x["kind"] for x in reconcile.meta_index_drift(root) if x["type"] == "report"}
+
+    def test_report_index_stale_stamp_is_detected_and_apply_clears_it(self) -> None:
+        with tempfile.TemporaryDirectory() as d:
+            root = self._repo(d)
+            self.assertIn("stale-index-stamp", self._kinds(root))
+            fix = next(x["fix"] for x in reconcile.meta_index_drift(root)
+                       if x["type"] == "report" and x["kind"] == "stale-index-stamp")
+            self.assertIn("2026-09-18", fix)
+            self.assertIn("2026-10-05", fix)
+            res = reconcile.apply_meta(root)
+            self.assertEqual(res["appended"], [])
+            idx = root / "sdlc-studio" / "reports" / "_index.md"
+            self.assertIn("**Last Updated:** 2026-10-05", idx.read_text(encoding="utf-8"))
+            self.assertNotIn("stale-index-stamp", self._kinds(root))
+
+    def test_report_index_current_stamp_is_not_flagged(self) -> None:
+        with tempfile.TemporaryDirectory() as d:
+            root = self._repo(d, stamp="2026-10-05")
+            self.assertNotIn("stale-index-stamp", self._kinds(root))
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -6906,6 +6906,9 @@ than edited when a figure moves.
 """
 
 
+_STAMP_LINE = re.compile(r"^(\*\*Last Updated:\*\*\s*)(\d{4}-\d{2}-\d{2})\s*$")
+
+
 def _sync_report_index(root: Path, d: Path, rid: str, md: Path, report: dict) -> None:
     """Add or replace this report's row, keeping every other row already there.
 
@@ -6927,6 +6930,15 @@ def _sync_report_index(root: Path, d: Path, rid: str, md: Path, report: dict) ->
     if idx.is_file():
         kept = [ln for ln in idx.read_text(encoding="utf-8").splitlines()
                 if not (ln.startswith("| [") and f"[{rid}]" in ln)]
+        # The header's freshness claim follows the rows: restamp to this report's date, never
+        # backwards (re-sealing an old report must not walk the stamp behind a newer row).
+        day = str(report.get("generated_at") or "")[:10]
+        for i, ln in enumerate(kept):
+            m = _STAMP_LINE.match(ln)
+            if m:
+                if re.fullmatch(r"\d{4}-\d{2}-\d{2}", day) and day > m.group(2):
+                    kept[i] = f"{m.group(1)}{day}"
+                break
         text = "\n".join(kept).rstrip("\n") + "\n" + row + "\n"
     else:
         text = _REPORT_INDEX_HEAD.format(updated=str(report.get("generated_at") or "")[:10]

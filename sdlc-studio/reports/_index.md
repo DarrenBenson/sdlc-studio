@@ -1,6 +1,6 @@
 # Report Index
 
-**Last Updated:** 2026-09-18
+**Last Updated:** 2026-12-10
 
 Sprint reports of record, one per run that reached a close. Each is a JSON record derived from
 the run's own artefacts with a Markdown twin rendered from it, and a fingerprint over the
