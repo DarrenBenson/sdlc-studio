@@ -1,0 +1,124 @@
+{
+  "unit": "BG0966",
+  "digest": "d8626b42260b353a at e14cce7f8454",
+  "report": "sdlc-studio/.local/lane/landed/agent-bg0966/BG0966-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "no stem in needle",
+      "file": ".claude/skills/sdlc-studio/scripts/review_prep.py",
+      "old": "(display, stem)",
+      "new": "(display,)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_review_prep_persona_usage.py::PersonaUsageReferenceTests::test_path_link_counts",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "no display name",
+      "file": ".claude/skills/sdlc-studio/scripts/review_prep.py",
+      "old": "(display, stem)",
+      "new": "(stem,)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_review_prep_persona_usage.py::PersonaUsageReferenceTests::test_display_name_counts",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "case sensitive",
+      "file": ".claude/skills/sdlc-studio/scripts/review_prep.py",
+      "old": "re.IGNORECASE)\n\n\ndef persona_usage",
+      "new": "0)\n\n\ndef persona_usage",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_review_prep_persona_usage.py::PersonaUsageReferenceTests::test_display_name_counts",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "hyphen edge dropped",
+      "file": ".claude/skills/sdlc-studio/scripts/review_prep.py",
+      "old": "(?<![\\w-])(?:",
+      "new": "(?<![\\w])(?:",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_review_prep_persona_usage.py::PersonaUsageReferenceTests::test_unreferenced_still_unused",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "trailing edge dropped",
+      "file": ".claude/skills/sdlc-studio/scripts/review_prep.py",
+      "old": ")(?![\\w-])\"",
+      "new": ")\"",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_review_prep_persona_usage.py::PersonaUsageReferenceTests::test_unreferenced_still_unused",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "decoration kept",
+      "file": ".claude/skills/sdlc-studio/scripts/review_prep.py",
+      "old": "return _H1_DECORATION.split(h1, maxsplit=1)[0].strip()",
+      "new": "return h1",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_review_prep_persona_usage.py::PersonaUsageReferenceTests::test_display_name_counts",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "stories not scanned",
+      "file": ".claude/skills/sdlc-studio/scripts/review_prep.py",
+      "old": "(\"stories\", \"epics\", \"change-requests\", \"rfcs\", \"bugs\")",
+      "new": "(\"epics\", \"change-requests\", \"rfcs\", \"bugs\")",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_review_prep_persona_usage.py::PersonaUsageReferenceTests::test_path_link_counts",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "CRs not scanned",
+      "file": ".claude/skills/sdlc-studio/scripts/review_prep.py",
+      "old": "\"epics\", \"change-requests\"",
+      "new": "\"epics\"",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_review_prep_persona_usage.py::PersonaUsageReferenceTests::test_display_name_counts",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "PRD not scanned",
+      "file": ".claude/skills/sdlc-studio/scripts/review_prep.py",
+      "old": "texts = [prd_text] if prd_md.exists() else []",
+      "new": "texts = []",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_review_prep_persona_usage.py::PersonaUsageReferenceTests::test_counts_sum_across_files_and_kinds",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "count per hit not file",
+      "file": ".claude/skills/sdlc-studio/scripts/review_prep.py",
+      "old": "sum(1 for t in texts if needle.search(t))",
+      "new": "sum(len(needle.findall(t)) for t in texts)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_review_prep_persona_usage.py::PersonaUsageReferenceTests::test_counts_sum_across_files_and_kinds",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "unused ignores count",
+      "file": ".claude/skills/sdlc-studio/scripts/review_prep.py",
+      "old": "\"unused\": [name for name in defined if not counts[name]]",
+      "new": "\"unused\": []",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_review_prep_persona_usage.py::PersonaUsageReferenceTests::test_unreferenced_still_unused",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "referenced_in_prd widened",
+      "file": ".claude/skills/sdlc-studio/scripts/review_prep.py",
+      "old": "\"referenced_in_prd\": [name for name in defined if name and name in prd_text]",
+      "new": "\"referenced_in_prd\": referenced",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_review_prep_persona_usage.py::PersonaUsageReferenceTests::test_counts_sum_across_files_and_kinds",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "flat fallback stem",
+      "file": ".claude/skills/sdlc-studio/scripts/review_prep.py",
+      "old": "stems.get(name, \"\")",
+      "new": "stems.get(name, \"persona\")",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_review_prep.py::PersonaUsageTests::test_flat_personas_file_counts_a_story_reference",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

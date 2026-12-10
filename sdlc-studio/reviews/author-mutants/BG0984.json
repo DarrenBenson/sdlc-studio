@@ -1,0 +1,61 @@
+{
+  "unit": "BG0984",
+  "digest": "a106b86d2d867b99 at 2b2f4bad2098",
+  "report": "sdlc-studio/.local/lane/landed/agent-bg0984/BG0984-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "restamp-only-when-equal",
+      "file": ".claude/skills/sdlc-studio/scripts/verify_ac.py",
+      "old": "prior is not None and prior != fingerprint",
+      "new": "prior is not None and prior == fingerprint",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_verify_restamp_on_changed_expression.py::ChangedExpressionTests::test_changed_expression_restamps",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "evidence-kept",
+      "file": ".claude/skills/sdlc-studio/scripts/verify_ac.py",
+      "old": "        if block.heading_line in restamped:",
+      "new": "        if False:",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_verify_restamp_on_changed_expression.py::ChangedExpressionTests::test_changed_expression_restamps",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "fingerprint-never-stable",
+      "file": ".claude/skills/sdlc-studio/scripts/verify_ac.py",
+      "old": "report.verifier_fingerprints[block.ac_id] = fingerprint",
+      "new": "report.verifier_fingerprints[block.ac_id] = 'x'",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_verify_restamp_on_changed_expression.py::UnchangedExpressionTests::test_unchanged_expression_keeps_its_stamp",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "report-drops-fingerprints",
+      "file": ".claude/skills/sdlc-studio/scripts/verify_ac.py",
+      "old": "\"verifier_fingerprints\": s.verifier_fingerprints,",
+      "new": "\"verifier_fingerprints\": {},",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_verify_ac.py::VerifierFingerprintReportTests::test_report_carries_fingerprints_and_a_rerun_leaves_the_story_alone",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "restamp-written-in-dry-run",
+      "file": ".claude/skills/sdlc-studio/scripts/verify_ac.py",
+      "old": "                if not dry_run:\n                    pending.append((block, \"yes\"))\n                    restamped",
+      "new": "                if True:\n                    pending.append((block, \"yes\"))\n                    restamped",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_verify_restamp_on_changed_expression.py::ChangedExpressionTests::test_changed_expression_dry_run_writes_nothing",
+      "result": "survived",
+      "answer": "equivalent: the file write is guarded by `report.changed and not dry_run`, so a pending entry in a dry run is never written"
+    },
+    {
+      "mutant": "manual-restamped-too",
+      "file": ".claude/skills/sdlc-studio/scripts/verify_ac.py",
+      "old": "if recorded == \"yes\" and prior is not None",
+      "new": "if prior is not None",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_verify_restamp_on_changed_expression.py::ChangedExpressionTests::test_changed_expression_leaves_a_hand_verified_stamp",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

@@ -1,0 +1,61 @@
+{
+  "unit": "BG0977",
+  "digest": "cc511e975d232d96 at 1f5412facf5a",
+  "report": "sdlc-studio/.local/lane/landed/agent-bg0977/BG0977-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "brief ignores flag",
+      "file": ".claude/skills/sdlc-studio/scripts/status.py",
+      "old": "if getattr(args, \"brief\", False):",
+      "new": "if False:",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_status_brief.py::BriefTests::test_brief_prints_one_line",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "TRD always yes",
+      "file": ".claude/skills/sdlc-studio/scripts/status.py",
+      "old": "f\" | TRD {'yes' if data['code']['trd'] else 'no'}\"",
+      "new": "f\" | TRD yes\"",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_status_brief.py::BriefTests::test_brief_on_an_empty_tree_is_still_one_line",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "TSD always no",
+      "file": ".claude/skills/sdlc-studio/scripts/status.py",
+      "old": "f\" | TSD {'yes' if data['tests']['tsd'] else 'no'}\"",
+      "new": "f\" | TSD no\"",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_status_brief.py::BriefTests::test_brief_reports_a_present_tsd",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "no next command",
+      "file": ".claude/skills/sdlc-studio/scripts/status.py",
+      "old": "f\" | next /sdlc-studio {hint['next_command']}\")",
+      "new": "f\" | next\")",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_status_brief.py::BriefTests::test_brief_prints_one_line",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "pillars verb drops brief",
+      "file": ".claude/skills/sdlc-studio/scripts/status.py",
+      "old": "default=argparse.SUPPRESS,\n                    help=\"Print",
+      "new": "default=False,\n                    help=\"Print",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_status_brief.py::BriefTests::test_brief_before_the_verb_still_prints_one_line",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "brief prints newline-terminated extra line",
+      "file": ".claude/skills/sdlc-studio/scripts/status.py",
+      "old": "print(brief_line(data, compute_hint(data, root)))",
+      "new": "print(brief_line(data, compute_hint(data, root)) + '\\nx')",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_status_brief.py::BriefTests::test_brief_prints_one_line",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

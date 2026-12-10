@@ -1,6 +1,6 @@
 # BG0977: help/status.md documents '/sdlc-studio status --brief' but status.py has no --brief, so the documented one-line summary errors
 
-> **Status:** Open
+> **Status:** Fixed
 > **Severity:** Low
 > **Points:** 1
 > **Affects:** .claude/skills/sdlc-studio/scripts/status.py, .claude/skills/sdlc-studio/help/status.md, .claude/skills/sdlc-studio/help/help.md, .claude/skills/sdlc-studio/templates/workflows/release-gate.md, .claude/skills/sdlc-studio/scripts/tests/test_status_brief.py, .claude/skills/sdlc-studio/scripts/tests/test_status.py, changelog.d/BG0977.md
@@ -26,6 +26,7 @@ Add `--brief` (or a `brief` subcommand) that prints the documented single line, 
 
 - [ ] **AC1** The command help/status.md documents for the one-line summary runs and prints one line
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_status_brief.py -k brief_prints_one_line
+  - **Verified:** yes (2026-12-10)
 
 ## Triage
 
