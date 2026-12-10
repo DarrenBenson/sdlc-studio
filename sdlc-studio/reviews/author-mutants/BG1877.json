@@ -1,0 +1,52 @@
+{
+  "unit": "BG1877",
+  "digest": "bb9de68485299dad at 04a7919a5cb1",
+  "report": "sdlc-studio/.local/lane/landed/agent-bg1877/BG1877-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "drop the unreadable-field check",
+      "file": ".claude/skills/sdlc-studio/scripts/evidence_pack.py",
+      "old": "    if bad := _unreadable_field(report.get(\"signature\")):\n        return {}, bad\n",
+      "new": "",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_evidence_pack_build.py::MalformedReportRefusalTests",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "stop checking signed_at",
+      "file": ".claude/skills/sdlc-studio/scripts/evidence_pack.py",
+      "old": "(\"principal\", \"signed_at\", \"fingerprint\", \"report\", \"decision\")",
+      "new": "(\"principal\", \"fingerprint\", \"report\", \"decision\")",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_evidence_pack_build.py::MalformedReportRefusalTests",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "stop checking principal",
+      "file": ".claude/skills/sdlc-studio/scripts/evidence_pack.py",
+      "old": "(\"principal\", \"signed_at\", \"fingerprint\", \"report\", \"decision\")",
+      "new": "(\"signed_at\", \"fingerprint\", \"report\", \"decision\")",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_evidence_pack_build.py::MalformedReportRefusalTests",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "stop catching dict values",
+      "file": ".claude/skills/sdlc-studio/scripts/evidence_pack.py",
+      "old": "isinstance(value, (list, dict))",
+      "new": "isinstance(value, list)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_evidence_pack_build.py::MalformedReportRefusalTests",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "lose the field name in the message",
+      "file": ".claude/skills/sdlc-studio/scripts/evidence_pack.py",
+      "old": "f\"field {key} could not be read: expected",
+      "new": "f\"field could not be read: expected",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_evidence_pack_build.py::MalformedReportRefusalTests",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

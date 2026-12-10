@@ -1,6 +1,6 @@
 # BG1874: tsd.md names two test-module naming conventions when most modules follow a third
 
-> **Status:** Open
+> **Status:** Fixed
 > **Severity:** Low
 > **Points:** 1
 > **Affects:** sdlc-studio/tsd.md
@@ -26,6 +26,7 @@ Name the third convention, a per-behaviour module `test_`<script>_<behaviour>.py
 
 - [ ] **AC1** tsd.md names the per-behaviour module convention beside the per-script and per-unit lean ones
   - **Verify:** grep 'per-behaviour' sdlc-studio/tsd.md
+  - **Verified:** yes (2026-12-10)
 
 ## Impact
 

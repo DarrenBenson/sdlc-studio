@@ -1,0 +1,34 @@
+{
+  "unit": "BG1875",
+  "digest": "04a975d28f0c0a3e at f35316065765",
+  "report": "sdlc-studio/.local/lane/landed/agent-bg1875/BG1875-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "artifact keeps its own copy of the preview id",
+      "file": ".claude/skills/sdlc-studio/scripts/artifact.py",
+      "old": "V3_PREVIEW_ID = file_finding.V3_PREVIEW_ID",
+      "new": "V3_PREVIEW_ID = \"\".join(list(file_finding.V3_PREVIEW_ID))",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_artifact.py::V3PreviewConstantsSourceTests",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "artifact keeps its own copy of the one-id note",
+      "file": ".claude/skills/sdlc-studio/scripts/artifact.py",
+      "old": "V3_PREVIEW_NOTE_ONE = file_finding.V3_PREVIEW_NOTE",
+      "new": "V3_PREVIEW_NOTE_ONE = \"\".join(list(file_finding.V3_PREVIEW_NOTE))",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_artifact.py::V3PreviewConstantsSourceTests",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "plural note collapsed onto the one-id note",
+      "file": ".claude/skills/sdlc-studio/scripts/artifact.py",
+      "old": "V3_PREVIEW_NOTE = (\"note: ids are minted at write time on a schema v3 project; the ids below are \"\n                   \"placeholders, not the ids the real run will create\")",
+      "new": "V3_PREVIEW_NOTE = file_finding.V3_PREVIEW_NOTE",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_artifact.py::V3PreviewConstantsSourceTests",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

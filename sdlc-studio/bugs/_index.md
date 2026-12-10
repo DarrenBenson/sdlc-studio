@@ -6,9 +6,9 @@
 
 | Status | Count |
 | --- | --- |
-| Open | 53 |
+| Open | 52 |
 | In Progress | 0 |
-| Fixed | 1346 |
+| Fixed | 1347 |
 | Verified | 0 |
 | Closed | 88 |
 | Won't Fix | 332 |
@@ -126,7 +126,7 @@
 | [BG1870](BG1870-the-sprint-report-s-markdown-twin-carries-a.md) | the sprint report's Markdown twin carries a bare double-underscore name, so the close's paperwork cannot be committed | Fixed | Medium | 2026-12-09 | 2026-12-09 |
 | [BG1872](BG1872-the-report-twin-s-dunder-wrap-still-puts.md) | the report twin's dunder wrap still puts backticks inside a typed mailto or ftp autolink | Open | Low | 2026-12-10 | -- |
 | [BG1873](BG1873-test-scripts-executable-py-sweeps-every-shipped-script.md) | `test_scripts_executable.py` sweeps every shipped script but names one arbitrary census subject and carries no sweep marker | Fixed | Low | 2026-12-10 | 2026-12-10 |
-| [BG1874](BG1874-tsd-md-names-two-test-module-naming-conventions.md) | tsd.md names two test-module naming conventions when most modules follow a third | Open | Low | 2026-12-10 | 2026-12-10 |
+| [BG1874](BG1874-tsd-md-names-two-test-module-naming-conventions.md) | tsd.md names two test-module naming conventions when most modules follow a third | Fixed | Low | 2026-12-10 | 2026-12-10 |
 | [BG1875](BG1875-file-finding-py-says-artifact-py-imports-its.md) | `file_finding.py` says artifact.py imports its v3 preview constants, but artifact.py keeps its own copies | Open | Low | 2026-12-10 | 2026-12-10 |
 | [BG1876](BG1876-fourteen-stories-describe-abena-osei-as-running-the.md) | fourteen stories describe Abena Osei as running the skill's sprints, where her card says she reads the record and signs the runs | Fixed | Low | 2026-12-10 | 2026-12-10 |
 | [BG1877](BG1877-the-evidence-pack-s-malformed-report-refusal-names.md) | the evidence pack's malformed-report refusal names the report and the raw exception text, not the field by name | Open | Low | 2026-12-10 | 2026-12-10 |

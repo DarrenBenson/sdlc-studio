@@ -1,0 +1,7 @@
+UNIT: BG1874
+BRIEF: c1cb604baa58-d7f8a791
+VERDICT: APPROVE
+ISSUES: [gap] AC1's Verify `grep 'per-behaviour' sdlc-studio/tsd.md` still passes at the base ref fe621e834 on three older "per-behaviour verdict" lines (tsd.md:79, :125, :357), so it does not pin the new paragraph and would stay green if the paragraph were reverted. Pin it to the row, for example `grep -F 'A **per-behaviour** module is named for' sdlc-studio/tsd.md` [LC-051]
+[pre-existing] BG1878 the tools/test_census.py module docstring (:32-45) gives the order marker, affects, name, reference while the code at :221-236 checks the name before the declaring unit
+BLOCKING: none
+RULINGS: Round-one "the added census sentence states the wrong fixed order" is CLOSED: commit 04a7919a5 rewrites tsd.md:862-863 to marker, then file-name match, then a unit's Affects beside exactly one script, then mention count, which is the order `_attribute` runs in tools/test_census.py:221-236 (marker at :226, name returns at :233, `_declared_by_affects` at :234, count after). The repair touches only those two lines of sdlc-studio/tsd.md. Round-one [pre-existing] docstring order is now filed as BG1878 (Open). Round-one [gap] on the Verify grep is still open and was out of the repair's scope, so it is carried above and does not hold the gate. verify_ac --dry-run returns ac=1 pass=1 fail=0.

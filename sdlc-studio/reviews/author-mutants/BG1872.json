@@ -1,0 +1,43 @@
+{
+  "unit": "BG1872",
+  "digest": "abc2ef03ca7af664 at fd3848ea0e17",
+  "report": "sdlc-studio/.local/lane/landed/agent-bg1872/BG1872-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "revert to http(s)-only autolink",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
+      "old": "<[A-Za-z][A-Za-z0-9+.-]{1,31}:[^\\s<>]*>",
+      "new": "<https?://[^\\s<>]*>",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_report_md_dunder.py::AnyAutolinkSchemeTests",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "scheme must start with a letter dropped to digits only",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
+      "old": "<[A-Za-z][A-Za-z0-9+.-]{1,31}:",
+      "new": "<[0-9][A-Za-z0-9+.-]{1,31}:",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_report_md_dunder.py::AnyAutolinkSchemeTests",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "autolink branch requires // so mailto escapes",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
+      "old": "{1,31}:[^\\s<>]*>",
+      "new": "{1,31}://[^\\s<>]*>",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_report_md_dunder.py::AnyAutolinkSchemeTests",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "autolink body allows whitespace",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
+      "old": "{1,31}:[^\\s<>]*>",
+      "new": "{1,31}:[^<>]*>",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_report_md_dunder.py::AnyAutolinkSchemeTests",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}
