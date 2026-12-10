@@ -1326,7 +1326,13 @@ def _is_dirty(root: Path, path: Path) -> bool:
 #: Metadata fields the CLOSE itself writes onto a unit: the status transition, the AC
 #: back-annotation and the verification tier it gates on. A change confined to these is the
 #: close's own bookkeeping, not content a review would have judged differently.
-_CLOSE_OWNED_FIELDS = ("Status:", "Verified:", "Verification depth:", "Signed-off", "Critiqued")
+#: A close-owned field is read only as a line's own key: the blockquote or list-item form
+#: (`> **Status:** Done`, `- **Verified:** yes`) with the label opening the line. A line that
+#: merely mentions a label, such as a heading `### AC2: Signed-off by legal`, has no such key.
+_CLOSE_OWNED_KEY = re.compile(
+    r"^(?:[>\s]*)(?:[-*]\s+)?\*{0,2}"
+    r"(Status|Verified|Verification depth|Signed-off[\w-]*|Critiqued[\w-]*)"
+    r"(?::\*{0,2}|\*{0,2}:)")
 
 #: The field whose carve-out is DIRECTIONAL. Every other close-owned field above is a stamp
 #: the close adds; `Status` is the one whose meaning depends entirely on which way it moved.
@@ -1582,9 +1588,10 @@ def _close_owned_change_only(root: Path, path: Path, since: str) -> bool:
         body = line[1:].strip().lstrip("> ").strip()
         if not body:
             continue
-        if not any(f in body for f in _CLOSE_OWNED_FIELDS):
+        key = _CLOSE_OWNED_KEY.match(line[1:].strip())
+        if key is None:
             return False
-        if _STATUS_FIELD in body:
+        if key.group(1) + ":" == _STATUS_FIELD:
             value = _status_value(body)
             if value is None:
                 return False   # a Status line whose value cannot be read is not evidence

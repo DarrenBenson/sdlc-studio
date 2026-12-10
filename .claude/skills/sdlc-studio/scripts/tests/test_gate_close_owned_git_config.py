@@ -165,5 +165,74 @@ class HunkLineFilterTests(unittest.TestCase):
             self.assertTrue(gate._close_owned_change_only(root, story, base))
 
 
+class FieldKeyMatchTests(unittest.TestCase):
+    """BG1869: a close-owned field name is read only as a line's own key. A changed line that
+    merely mentions one, as a heading or in prose, is review content."""
+
+    HEAD = "# US0003: z\n\n> **Status:** Review\n\nbody\n"
+
+    def _added(self, d: str, line: str, before: str = HEAD, after: str | None = None) -> tuple:
+        return BinaryAttributeAndControlTests._repo(
+            None, d, before, after if after is not None else before + line + "\n", [])
+
+    def test_an_added_line_that_only_mentions_a_field_name_is_review_content(self) -> None:
+        mentions = [
+            "### AC2: Signed-off by legal before launch",
+            "++ AC2: Verified: must hold",
+            "The Status: column is shown",
+            "### AC3: Verification depth: report it",
+            "AC4: Critiqued: by two seats",
+            "> prose, then Verified: yes",
+            "- AC5 says Status: Done is required",
+            "Signed-off by legal before launch",
+            "Critiqued twice already",
+            "Status page updated",
+        ]
+        for line in mentions:
+            with self.subTest(line), tempfile.TemporaryDirectory() as d:
+                root, story, base = self._added(d, line)
+                self.assertFalse(gate._close_owned_change_only(root, story, base))
+
+    def test_a_removed_line_that_only_mentions_a_field_name_is_review_content(self) -> None:
+        with tempfile.TemporaryDirectory() as d:
+            root, story, base = self._added(
+                d, "", before=self.HEAD + "### AC2: Signed-off by legal\n", after=self.HEAD)
+            self.assertFalse(gate._close_owned_change_only(root, story, base))
+
+    def test_a_field_line_of_its_own_is_still_close_bookkeeping(self) -> None:
+        stamps = [
+            "> **Verified:** 2026-06-01",
+            "> **Verification depth:** functional",
+            "  - **Verified:** yes (pytest, 2026-12-09)",
+            "- **Verified:** manual (read it)",
+            "> **Critiqued:** 2026-06-01",
+            "> **Signed-off-by:** x",
+            "Verified: yes",
+        ]
+        for line in stamps:
+            with self.subTest(line), tempfile.TemporaryDirectory() as d:
+                root, story, base = self._added(d, line)
+                self.assertTrue(gate._close_owned_change_only(root, story, base))
+
+    def test_a_mention_in_a_later_hunk_beside_a_stamp_is_review_content(self) -> None:
+        padding = "".join(f"filler {i}\n" for i in range(20))
+        before = self.HEAD + padding
+        after = before.replace("Review", "Done", 1) + "### AC2: Signed-off by legal\n"
+        with tempfile.TemporaryDirectory() as d:
+            root, story, base = self._added(d, "", before=before, after=after)
+            hunks = gitutil.git(["diff", "--unified=0", base, "--", str(story)],
+                                cwd=root).stdout.count(b"\n@@ ")
+            self.assertEqual(hunks, 2, "the stamp and the mention are separate hunks")
+            self.assertFalse(gate._close_owned_change_only(root, story, base))
+
+    def test_a_stamp_in_each_of_two_hunks_is_still_bookkeeping(self) -> None:
+        padding = "".join(f"filler {i}\n" for i in range(20))
+        before = self.HEAD + padding + "> **Verified:** no\n"
+        after = (self.HEAD.replace("Review", "Done", 1) + padding + "> **Verified:** yes\n")
+        with tempfile.TemporaryDirectory() as d:
+            root, story, base = self._added(d, "", before=before, after=after)
+            self.assertTrue(gate._close_owned_change_only(root, story, base))
+
+
 if __name__ == "__main__":
     unittest.main()
