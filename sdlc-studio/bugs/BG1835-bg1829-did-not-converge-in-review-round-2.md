@@ -1,6 +1,6 @@
 # BG1835: BG1829 did not converge in review: round 2 REJECT findings
 
-> **Status:** Open
+> **Status:** Fixed
 > **Severity:** Low
 > **Points:** 1
 > **Affects:** .claude/skills/sdlc-studio/scripts/sprint_report.py, .claude/skills/sdlc-studio/scripts/sprint.py, .claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py, changelog.d/BG1835.md, .claude/skills/sdlc-studio/scripts/tests/test_sprint.py
@@ -33,6 +33,7 @@ Fix each finding above, then deliver BG1829 again in a later run.
   - **Verify:** manual - the independent review of the redelivery re-checks this finding
 - [ ] **AC5** BG1829 AC1 still passes: Given a run metered by copilot with an unpriced unit, when the report is rendered, then neither the priced note nor the Cost by role line names a Claude transcript or the Claude projects store, and the unit's remedy is not lane return --agent; a run metered by claude keeps today's wording
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py::CopilotRunWordingTests::test_copilot_run_names_no_claude_transcript_or_agent_remedy
+  - **Verified:** yes (2026-12-10)
 
 ## Revision History
 

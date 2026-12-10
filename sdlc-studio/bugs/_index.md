@@ -6,9 +6,9 @@
 
 | Status | Count |
 | --- | --- |
-| Open | 43 |
+| Open | 42 |
 | In Progress | 0 |
-| Fixed | 1376 |
+| Fixed | 1377 |
 | Verified | 0 |
 | Closed | 88 |
 | Won't Fix | 332 |
@@ -88,7 +88,7 @@
 | [BG1832](BG1832-ci-is-red-on-main-the-skill-suite.md) | CI is red on main: the skill suite under coverage writes its data files into the work tree, which real-tree tests copy and inspect | Fixed | High | 2026-12-07 | 2026-12-07 |
 | [BG1833](BG1833-every-commit-in-a-clone-with-no-gate.md) | Every commit in a clone with no gate host is refused by repo-writes, because the unit-tests lane writes sdlc-studio/.local/suite-durations.json inside the guard's window | Fixed | Low | 2026-12-08 | 2026-12-08 |
 | [BG1834](BG1834-us1429-did-not-converge-in-review-round-2.md) | US1429 did not converge in review: round 2 REJECT findings | Superseded | Low | 2026-12-08 | 2026-12-08 |
-| [BG1835](BG1835-bg1829-did-not-converge-in-review-round-2.md) | BG1829 did not converge in review: round 2 REJECT findings | Open | Low | 2026-12-08 | 2026-12-08 |
+| [BG1835](BG1835-bg1829-did-not-converge-in-review-round-2.md) | BG1829 did not converge in review: round 2 REJECT findings | Fixed | Low | 2026-12-08 | 2026-12-08 |
 | [BG1836](BG1836-artifact-py-new-dry-run-on-a-schema.md) | artifact.py new --dry-run on a schema v3 project previews a ULID id that the real run does not create | Fixed | Low | 2026-12-08 | 2026-12-08 |
 | [BG1837](BG1837-the-retro-capture-adds-a-supplied-delegated-total.md) | The retro capture adds a supplied delegated total over a Claude reading that already holds the sub-agents when the run's stamps predate them | Fixed | Medium | 2026-12-08 | 2026-12-08 |
 | [BG1838](BG1838-reconcile-apply-writes-a-v3-artefact-s-id.md) | reconcile apply writes a v3 artefact's id into an added row's Title cell, and the title projection never repairs it, because the heading pattern cannot match a ULID | Fixed | Medium | 2026-12-08 | 2026-12-08 |
