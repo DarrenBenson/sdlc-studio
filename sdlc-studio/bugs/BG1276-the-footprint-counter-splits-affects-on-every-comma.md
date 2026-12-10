@@ -1,6 +1,6 @@
 # BG1276: The footprint counter splits Affects on every comma, so a path inside a bracketed note is dropped from the unit's file count
 
-> **Status:** Open
+> **Status:** Fixed
 > **Severity:** Low
 > **Points:** 2
 > **Affects:** .claude/skills/sdlc-studio/scripts/engagement_floor.py, .claude/skills/sdlc-studio/scripts/tests/test_engagement_floor.py, .claude/skills/sdlc-studio/scripts/tests/test_gitutil_fixture_template.py, changelog.d/BG1276.md
@@ -26,10 +26,13 @@ Split on commas outside brackets, the way `declared_keys` does, and pin the thre
 
 - [ ] **AC1** Given an Affects field `a.py (with b.py, c.py)`, when the footprint is counted, then it reads the field as `declared_keys` does, split on the commas outside the brackets, and no fragment of the note is lost or miscounted. Fails on: the field split on the comma inside the note.
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_engagement_floor.py::DeclarationIsCheckableTests::test_a_comma_inside_a_bracketed_note_does_not_split_the_field
+  - **Verified:** yes (2026-12-10)
 - [ ] **AC2** Given the three shapes in this tree (a note holding one comma, a note holding several, and a note followed by further paths), when `_declared_tokens` reads each, then its tokens equal those `sdlc_md.affects_files` returns for the same field. Fails on: the footprint counter and the ownership reader disagreeing on any shape.
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_engagement_floor.py::DeclarationIsCheckableTests::test_the_footprint_and_ownership_readers_agree_on_bracketed_notes
+  - **Verified:** yes (2026-12-10)
 - [ ] **AC3** Given an Affects field with no bracketed note, when the footprint is counted, then the count is what it was before. Fails on: a plain comma-separated declaration counted differently.
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_engagement_floor.py::DeclarationIsCheckableTests::test_a_plain_declaration_counts_as_before
+  - **Verified:** yes (2026-12-10)
 
 ## Revision History
 

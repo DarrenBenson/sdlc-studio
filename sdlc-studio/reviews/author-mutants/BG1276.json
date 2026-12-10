@@ -1,0 +1,52 @@
+{
+  "unit": "BG1276",
+  "digest": "b3176e77f58a81c1 at 18c25b413ccb",
+  "report": "sdlc-studio/.local/lane/landed/agent-bg1276/BG1276-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "placeholder tokens kept",
+      "file": ".claude/skills/sdlc-studio/scripts/engagement_floor.py",
+      "old": "if \"{{\" not in tok]",
+      "new": "if True]",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_engagement_floor.py::DeclarationIsCheckableTests::test_a_plain_declaration_counts_as_before",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "split on every comma",
+      "file": ".claude/skills/sdlc-studio/scripts/engagement_floor.py",
+      "old": "sdlc_md._affects_tokens(text) if",
+      "new": "(t.strip() for t in (sdlc_md.extract_field(text, \"Affects\") or \"\").split(\",\") if t.strip()) if",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_engagement_floor.py::DeclarationIsCheckableTests::test_a_comma_inside_a_bracketed_note_does_not_split_the_field",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "split on every comma (agreement)",
+      "file": ".claude/skills/sdlc-studio/scripts/engagement_floor.py",
+      "old": "sdlc_md._affects_tokens(text) if",
+      "new": "(t.strip() for t in (sdlc_md.extract_field(text, \"Affects\") or \"\").split(\",\") if t.strip()) if",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_engagement_floor.py::DeclarationIsCheckableTests::test_the_footprint_and_ownership_readers_agree_on_bracketed_notes",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "file-token filter dropped",
+      "file": ".claude/skills/sdlc-studio/scripts/engagement_floor.py",
+      "old": "return [tok for tok in _declared_tokens(text) if _is_file_token(tok)]",
+      "new": "return _declared_tokens(text)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_engagement_floor.py::DeclarationIsCheckableTests::test_a_plain_declaration_counts_as_before",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "drops all tokens",
+      "file": ".claude/skills/sdlc-studio/scripts/engagement_floor.py",
+      "old": "sdlc_md._affects_tokens(text) if",
+      "new": "[] if",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_engagement_floor.py::DeclarationIsCheckableTests::test_a_plain_declaration_counts_as_before",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

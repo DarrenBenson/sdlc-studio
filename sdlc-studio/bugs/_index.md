@@ -6,9 +6,9 @@
 
 | Status | Count |
 | --- | --- |
-| Open | 41 |
+| Open | 40 |
 | In Progress | 0 |
-| Fixed | 1358 |
+| Fixed | 1359 |
 | Verified | 0 |
 | Closed | 88 |
 | Won't Fix | 332 |
@@ -34,7 +34,7 @@
 | [BG1079](BG1079-a-unit-carried-at-the-review-cap-gets.md) | A unit carried at the review cap gets a criterion for every ISSUES item, including info rulings and pre-existing findings already filed | Open | Low | 2026-10-19 | 2026-10-19 |
 | [BG1146](BG1146-lessons-py-revalidate-close-appends-its-status-bullet.md) | lessons.py revalidate --close appends its Status bullet straight after a paragraph, so the lessons log fails markdownlint MD032 | Fixed | Low | 2026-11-01 | 2026-11-01 |
 | [BG1200](BG1200-mutation-changed-lines-reports-no-lines-when-git.md) | mutation.changed_lines reports no lines when git's color.ui or color.diff is always, because the +++ b/ header arrives wrapped in ANSI codes | Fixed | Low | 2026-11-04 | 2026-11-04 |
-| [BG1276](BG1276-the-footprint-counter-splits-affects-on-every-comma.md) | The footprint counter splits Affects on every comma, so a path inside a bracketed note is dropped from the unit's file count | Open | Low | 2026-11-06 | 2026-11-06 |
+| [BG1276](BG1276-the-footprint-counter-splits-affects-on-every-comma.md) | The footprint counter splits Affects on every comma, so a path inside a bracketed note is dropped from the unit's file count | Fixed | Low | 2026-11-06 | 2026-11-06 |
 | [BG1277](BG1277-the-close-s-closing-review-row-does-not.md) | The close's closing-review row does not credit a unit carried at the review cap whose carrying bug was fixed and approved in the same run | Open | Low | 2026-11-06 | 2026-11-06 |
 | [BG1283](BG1283-one-old-codex-thread-whose-rollout-file-is.md) | One old Codex thread whose rollout file is gone makes every later Codex reading in that workspace unmetered, permanently | Fixed | Low | 2026-11-08 | 2026-11-08 |
 | [BG1319](BG1319-five-copilot-model-ids-priced-from-the-shared.md) | Five Copilot model ids priced from the shared OpenAI entries stay token-priced under `pricing.copilot_billing: requests`, so a request-billed Copilot run on one of them is billed twice | Open | Low | 2026-11-09 | 2026-11-09 |
