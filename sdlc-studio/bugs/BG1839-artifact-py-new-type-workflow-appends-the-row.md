@@ -1,6 +1,6 @@
 # BG1839: artifact.py new --type workflow appends the row to the Completed Workflows table, so detect reports index-status-column on a fresh project
 
-> **Status:** Open
+> **Status:** Fixed
 > **Severity:** Low
 > **Points:** 2
 > **Affects:** .claude/skills/sdlc-studio/scripts/lib/sdlc_md.py, .claude/skills/sdlc-studio/scripts/file_finding.py, .claude/skills/sdlc-studio/scripts/tests/test_artifact.py, .claude/skills/sdlc-studio/scripts/tests/test_sdlc_md.py, .claude/skills/sdlc-studio/scripts/tests/test_file_finding.py, changelog.d/BG1839.md
@@ -27,6 +27,7 @@ Choose the data table for a new row by the type's status column, not by position
 
 - [ ] **AC1** Given a project with the shipped workflow index, when artifact.py new --type workflow creates a workflow, then its row is in the table that has a Status column and reconcile.py detect reports no index-status-column drift
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_artifact.py::WorkflowIndexPlacementTests::test_new_workflow_lands_in_the_status_table_and_detect_is_clean
+  - **Verified:** yes (2026-12-10)
 
 ## Impact
 
