@@ -1,50 +1,68 @@
 {
   "unit": "BG1079",
-  "digest": "bd714e79e213372e at 9b60a5a490f3",
-  "report": "sdlc-studio/.local/lane/landed/agent-bg1079/BG1079-mutation-edits.json",
+  "digest": "29e1e9890eb79f9f at 327c8e1b8faa",
+  "report": "sdlc-studio/.local/lane/landed/agent-bg1079r/BG1079-mutation-edits.json",
   "mutants": [
     {
-      "mutant": "info item kept as a finding",
+      "mutant": "BLOCKING marker ignored",
       "file": ".claude/skills/sdlc-studio/scripts/critic.py",
-      "old": "        elif m and _INFO_ITEM.match(m.group(2).strip()):",
-      "new": "        elif False:",
+      "old": "if _BLOCKING_MARK.match(item) or not m:",
+      "new": "if not m:",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_critic_carry.py::CarriedCriteriaTests::test_carried_blocking_and_uncited_items_keep_a_criterion",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "info regex loosened to any word",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "info(?:\\s*[:,]|\\s+sample\\b)",
+      "new": "info\\b",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_critic_carry.py::CarriedCriteriaTests::test_carried_blocking_and_uncited_items_keep_a_criterion",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "untagged item opening info dropped as info",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "if _BLOCKING_MARK.match(item) or not m:\n            findings.append(item)\n        elif (m.group",
+      "new": "if _BLOCKING_MARK.match(item):\n            findings.append(item)\n        elif not m and _INFO_ITEM.match(item.strip()):\n            info.append(item.strip())\n        elif not m:\n            findings.append(item)\n        elif (m.group",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_critic_carry.py::CarriedCriteriaTests::test_carried_blocking_and_uncited_items_keep_a_criterion",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "uncited pre-existing dropped",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "== ORIGIN_PRE_EXISTING\n                and _FILED_ID.search(m.group(2))):",
+      "new": "== ORIGIN_PRE_EXISTING):",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_critic_carry.py::CarriedCriteriaTests::test_carried_blocking_and_uncited_items_keep_a_criterion",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "summary label reverted to false claim",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "pre-existing items already filed under their own id",
+      "new": "pre-existing items, filed as their own bugs",
       "test": ".claude/skills/sdlc-studio/scripts/tests/test_critic_carry.py::CarriedCriteriaTests::test_carried_criteria_skip_info_and_pre_existing",
       "result": "killed",
       "answer": ""
     },
     {
-      "mutant": "pre-existing item kept as a finding",
+      "mutant": "info items dropped from summary",
       "file": ".claude/skills/sdlc-studio/scripts/critic.py",
-      "old": "        if m and m.group(1).lower().replace(\" \", \"-\") == ORIGIN_PRE_EXISTING:",
-      "new": "        if False:",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_critic_carry.py::CarriedCriteriaTests::test_carried_criteria_skip_info_and_pre_existing_unit",
-      "result": "killed",
-      "answer": ""
-    },
-    {
-      "mutant": "info match loses its word boundary",
-      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
-      "old": "_INFO_ITEM = re.compile(r\"info\\b\", re.IGNORECASE)",
-      "new": "_INFO_ITEM = re.compile(r\"info\", re.IGNORECASE)",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_critic_carry.py::CarriedCriteriaTests::test_carried_criteria_skip_info_and_pre_existing_unit",
-      "result": "killed",
-      "answer": ""
-    },
-    {
-      "mutant": "skipped items left out of the summary",
-      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
-      "old": "            issues += f\". Not carried as criteria, {label}: {'; '.join(items)}\"",
-      "new": "            pass",
+      "old": "(\"info items\", info)",
+      "new": "(\"info items\", [])",
       "test": ".claude/skills/sdlc-studio/scripts/tests/test_critic_carry.py::CarriedCriteriaTests::test_carried_criteria_skip_info_and_pre_existing",
       "result": "killed",
       "answer": ""
     },
     {
-      "mutant": "info match case-sensitive",
+      "mutant": "BLOCKING marker ignored for a cited pre-existing item",
       "file": ".claude/skills/sdlc-studio/scripts/critic.py",
-      "old": "_INFO_ITEM = re.compile(r\"info\\b\", re.IGNORECASE)",
-      "new": "_INFO_ITEM = re.compile(r\"info\\b\")",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_critic_carry.py::CarriedCriteriaTests::test_carried_criteria_skip_info_and_pre_existing_unit",
+      "old": "if _BLOCKING_MARK.match(item) or not m:",
+      "new": "if not m or (_BLOCKING_MARK.match(item) and not _FILED_ID.search(item)):",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_critic_carry.py::CarriedCriteriaTests::test_carried_blocking_and_uncited_items_keep_a_criterion",
       "result": "killed",
       "answer": ""
     }

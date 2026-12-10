@@ -1,0 +1,43 @@
+{
+  "unit": "BG1793",
+  "digest": "1ad7823d813687f4 at bd193e78f674",
+  "report": "sdlc-studio/.local/lane/landed/agent-bg1793/BG1793-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "_bounded starts its command without announcing the group",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/lanes.py",
+      "old": "preexec_fn=arm.announce, **popen) as proc:",
+      "new": "**popen) as proc:",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lane_land_commit_timeout_group.py::LandCommitTimeoutKillsHooksTests::test_a_lane_killed_as_its_command_starts_leaves_no_member_of_the_group",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "_run_in_group starts the CLI without announcing the group",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/lanes.py",
+      "old": "start_new_session=True, preexec_fn=arm.announce)",
+      "new": "start_new_session=True)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lane_land_commit_timeout_group.py::LandCommitTimeoutKillsHooksTests::test_a_lane_killed_as_its_command_starts_leaves_no_member_of_the_group",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "announce names no group",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/lanes.py",
+      "old": "arm.announce = lambda: arm(os.getpid())",
+      "new": "arm.announce = lambda: None",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lane_land_commit_timeout_group.py::LandCommitTimeoutKillsHooksTests::test_a_lane_killed_as_its_command_starts_leaves_no_member_of_the_group",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "test: the window never fires (kill hook matches no command)",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_lane_land_commit_timeout_group.py",
+      "old": "if cmd[0] == 'sh'",
+      "new": "if cmd[0] == 'zz'",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lane_land_commit_timeout_group.py::LandCommitTimeoutKillsHooksTests::test_a_lane_killed_as_its_command_starts_leaves_no_member_of_the_group",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

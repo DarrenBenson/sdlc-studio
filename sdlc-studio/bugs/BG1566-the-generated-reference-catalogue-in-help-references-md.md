@@ -1,6 +1,6 @@
 # BG1566: The generated reference catalogue in help/references.md links all 58 references to paths that do not exist
 
-> **Status:** Open
+> **Status:** Fixed
 > **Severity:** Low
 > **Points:** 3
 > **Affects:** .claude/skills/sdlc-studio/scripts/docgen.py, .claude/skills/sdlc-studio/help/references.md, tools/check_links.py, .claude/skills/sdlc-studio/scripts/tests/test_docgen.py, tools/tests/test_check_links.py, changelog.d/BG1566.md
@@ -30,10 +30,13 @@ In `render_references`, write each link target relative to the page that holds i
 
 - [ ] **AC1** Given the skill directory, when `docgen.py references` renders the catalogue, then every link target resolves to an existing file relative to the help directory that holds the page, and the committed help/references.md matches the regenerated output. Fails on: a row linking the bare file name, which resolves under help/ to nothing.
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_docgen.py::ReferenceIndexTests::test_every_rendered_target_exists_relative_to_the_help_page
+  - **Verified:** yes (2026-12-10)
 - [ ] **AC2** Given a fixture skill tree whose help page links a sibling file that does not exist, when `tools/check_links.py` runs, then it reports the link with the linking file and exits non-zero. Fails on: the links lane printing that all markdown links resolve over a plain relative link to a missing file.
   - **Verify:** pytest tools/tests/test_check_links.py::HelpPageFileLinkTests::test_a_help_page_linking_a_missing_sibling_is_reported
+  - **Verified:** yes (2026-12-10)
 - [ ] **AC3** Given the same fixture with a help page linking an existing file in the parent directory, and an artefact body outside the skill tree linking a missing file the workspace-scoped pass already exempts, when the checker runs, then neither is reported by the new pass. Fails on: the new pass refusing a correct parent-directory link, or widening the artefact-body pass beyond its stated scope.
   - **Verify:** pytest tools/tests/test_check_links.py::HelpPageFileLinkTests::test_a_parent_directory_link_passes_and_the_body_pass_scope_is_kept
+  - **Verified:** yes (2026-12-10)
 
 ## Revision History
 
