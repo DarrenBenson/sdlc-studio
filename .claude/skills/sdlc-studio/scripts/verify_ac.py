@@ -2382,22 +2382,46 @@ def verifier_fingerprint(block: ACBlock) -> str:
 
 
 _EVIDENCE_RE = re.compile(r"^(\s*)-?\s*\*\*Evidence:\*\*", re.IGNORECASE)
+_BLOCK_START_RE = re.compile(r"^\s*(#|- \[)")
+
+
+def _indent_of(line: str) -> int:
+    return len(line) - len(line.lstrip())
 
 
 def drop_evidence(lines: list[str], block: ACBlock) -> list[str]:
-    """Remove the `Evidence:` bullet (and its deeper-indented continuation) that follows the
-    block's Verified line: it describes a run of an earlier expression."""
-    if block.verified_line is None:
+    """Remove every `Evidence:` bullet of this criterion, wherever it sits among its bullets
+    (before or after the Verified line), with its deeper-indented continuation, blank-line
+    separated paragraphs included: it describes a run of an earlier expression. Sibling bullets
+    at the same indent are kept."""
+    if block.verified_line is None or block.verified_line >= len(lines):
         return lines
+    floor = _indent_of(lines[block.verified_line])
     out = list(lines)
-    i = block.verified_line + 1
+    start = block.heading_line + 1
+    i = start
     while i < len(out):
-        m = _EVIDENCE_RE.match(out[i])
-        if not m:
+        line = out[i]
+        if line.strip() and (_indent_of(line) < floor or (i > start and _BLOCK_START_RE.match(line))):
             break
+        m = _EVIDENCE_RE.match(line)
+        if not m:
+            i += 1
+            continue
         indent = len(m.group(1))
         j = i + 1
-        while j < len(out) and out[j].strip() and (len(out[j]) - len(out[j].lstrip())) > indent:
+        while j < len(out):
+            if out[j].strip():
+                if _indent_of(out[j]) <= indent:
+                    break
+            else:
+                k = j
+                while k < len(out) and not out[k].strip():
+                    k += 1
+                if k >= len(out) or _indent_of(out[k]) <= indent:
+                    break
+                j = k
+                continue
             j += 1
         del out[i:j]
     return out
@@ -3002,10 +3026,14 @@ def verify_story(
     shell just because a workflow copied it into a story.
 
     `prior_fingerprints` maps each criterion to the hash of the expression it last passed under
-    (the previous report's `verifier_fingerprints`). A criterion stamped `yes` whose expression
-    now hashes differently and passes is restamped with the run's date and loses its `Evidence:`
-    bullet; with no prior entry for it nothing is restamped."""
+    (the previous report's `verifier_fingerprints`; a red run carries the last passing hash
+    forward). A passing criterion whose expression hash is not among that set is a changed
+    expression: when it was stamped `yes`, or downgraded to `no` by an earlier red run, it takes
+    the run's date and loses its `Evidence:` bullet. Matching the set rather than the criterion
+    id keeps a renumbered, unchanged criterion's stamp; with no prior entries nothing is
+    restamped."""
     prior_fingerprints = prior_fingerprints or {}
+    prior_hashes = set(prior_fingerprints.values())
     text = _read_body(story_path)
     lines = text.splitlines()
     blocks = criteria_blocks(text)
@@ -3089,8 +3117,8 @@ def verify_story(
             report.verified += 1
             report.passed.append(block.ac_id)
             report.verifier_fingerprints[block.ac_id] = fingerprint
-            prior = prior_fingerprints.get(block.ac_id)
-            if recorded == "yes" and prior is not None and prior != fingerprint:
+            expression_changed = bool(prior_hashes) and fingerprint not in prior_hashes
+            if recorded == "yes" and expression_changed:
                 # The stamp attests to a run of an EARLIER expression. Re-dating it and dropping
                 # that run's evidence makes it say what this run judged.
                 report.flips.append({"ac": block.ac_id, "old_state": "yes", "new_state": "yes",
@@ -3117,7 +3145,13 @@ def verify_story(
                 report.changed += 1
                 if not dry_run:
                     pending.append((block, "yes"))
+                    if expression_changed:
+                        restamped.add(block.heading_line)
         else:
+            if block.ac_id in prior_fingerprints:
+                # A red run keeps the last passing hash, so a later pass can still tell that
+                # the evidence on file belongs to an older expression.
+                report.verifier_fingerprints[block.ac_id] = prior_fingerprints[block.ac_id]
             report.failed += 1
             report.failures.append(
                 {

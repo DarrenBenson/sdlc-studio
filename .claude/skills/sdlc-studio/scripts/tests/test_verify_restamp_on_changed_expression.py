@@ -84,6 +84,58 @@ class ChangedExpressionTests(_Case):
         self.swap_command("false", "test 1 -eq 1")
         self.assertEqual(_run(self.root), 0)
         self.assertEqual(self.stamp(1), f"- **Verified:** yes ({verify_ac.sdlc_md.now_date()})")
+        self.assertFalse([ln for ln in self.lines() if "**Evidence:**" in ln],
+                         "the earlier expression's evidence survived an intervening red run")
+
+    def test_changed_expression_restamps_across_a_failed_run_with_one_criterion(self) -> None:
+        only = STORY.format(cmd="true", date=OLD_DATE).split("- [ ] **AC2**")[0]
+        self.path.write_text(only, encoding="utf-8")
+        _run(self.root)
+        self.swap_command("true", "false")
+        self.assertEqual(_run(self.root), 1)
+        self.swap_command("false", "test 1 -eq 1")
+        self.assertEqual(_run(self.root), 0)
+        self.assertFalse([ln for ln in self.lines() if "**Evidence:**" in ln])
+        self.assertEqual(self.stamp(1), f"- **Verified:** yes ({verify_ac.sdlc_md.now_date()})")
+
+    def test_changed_expression_restamps_when_the_old_expression_returns_after_a_red_run(self) -> None:
+        self.write("true")
+        _run(self.root)
+        self.swap_command("true", "false")
+        _run(self.root)
+        self.swap_command("false", "true")             # back to the expression the evidence is for
+        self.assertEqual(_run(self.root), 0)
+        self.assertTrue([ln for ln in self.lines() if "**Evidence:**" in ln])
+
+    def test_changed_expression_restamps_second_verify_line(self) -> None:
+        text = STORY.format(cmd="true", date=OLD_DATE).replace(
+            "  - **Verify:** shell true\n",
+            "  - **Verify:** shell true\n  - **Verify:** shell test 3 -eq 3\n")
+        self.path.write_text(text, encoding="utf-8")
+        _run(self.root)
+        self.path.write_text(text.replace("test 3 -eq 3", "test 4 -eq 4"), encoding="utf-8")
+        self.assertEqual(_run(self.root), 0)
+        self.assertEqual(self.stamp(1), f"- **Verified:** yes ({verify_ac.sdlc_md.now_date()})")
+
+    def test_changed_expression_drops_evidence_wherever_it_sits_and_keeps_siblings(self) -> None:
+        text = STORY.format(cmd="true", date=OLD_DATE)
+        self.path.write_text(text, encoding="utf-8")
+        _run(self.root)
+        self.swap_command("true", "test 1 -eq 1")
+        text = self.path.read_text(encoding="utf-8").replace(
+            "  - **Evidence:** the old command ran green on 2026-08-21\n",
+            "  - **Notes:** keep me\n  - **Evidence:** old run\n\n    second paragraph\n"
+            "  - **Notes:** keep me too\n")
+        text = text.replace("  - **Verified:** yes (2026-08-21)\n  - **Notes:** keep me",
+                            "  - **Evidence:** before the stamp\n"
+                            "  - **Verified:** yes (2026-08-21)\n  - **Notes:** keep me", 1)
+        self.path.write_text(text, encoding="utf-8")
+        self.assertEqual(_run(self.root), 0)
+        body = "\n".join(self.lines())
+        self.assertNotIn("Evidence", body)
+        self.assertNotIn("second paragraph", body)
+        self.assertIn("keep me too", body)
+        self.assertIn("**Notes:** keep me\n", body + "\n")
 
     def test_changed_expression_leaves_a_hand_verified_stamp(self) -> None:
         self.write("true")
@@ -114,6 +166,21 @@ class UnchangedExpressionTests(_Case):
         self.assertEqual(_run(self.root), 0)
         self.assertEqual(self.path.read_bytes(), before)
         self.assertIn(OLD_DATE, self.stamp(1))
+
+    def test_unchanged_expression_keeps_its_stamp_when_criteria_are_renumbered(self) -> None:
+        self.write("true")
+        _run(self.root)
+        text = self.path.read_text(encoding="utf-8")
+        text = text.replace("- [ ] **AC2**", "- [ ] **AC3**").replace("- [ ] **AC1**", "- [ ] **AC2**")
+        text = text.replace("## Acceptance Criteria\n\n", "## Acceptance Criteria\n\n"
+                            "- [ ] **AC1** a new first criterion\n  - **Verify:** shell test 5 -eq 5\n", 1)
+        self.path.write_text(text, encoding="utf-8")
+        self.assertEqual(_run(self.root), 0)
+        kept = [ln for ln in self.lines() if "**Evidence:**" in ln]
+        self.assertEqual(len(kept), 1, "renumbering deleted an unchanged criterion's evidence")
+        self.assertEqual(self.stamp(1), f"- **Verified:** yes ({verify_ac.sdlc_md.now_date()})")  # new AC1
+        self.assertIn(OLD_DATE, self.stamp(2))
+        self.assertIn(OLD_DATE, self.stamp(3))
 
     def test_unchanged_expression_keeps_its_stamp_with_no_prior_report(self) -> None:
         self.write("true")
