@@ -1,6 +1,6 @@
 # BG1840: reconcile reports a held Deps cell on every apply when an epic depends on a ULID epic that has no file, because the derived spelling drops the dash
 
-> **Status:** Open
+> **Status:** Fixed
 > **Severity:** Low
 > **Points:** 1
 > **Affects:** .claude/skills/sdlc-studio/scripts/reconcile.py, .claude/skills/sdlc-studio/scripts/tests/test_epic_index_derivation.py, .claude/skills/sdlc-studio/scripts/tests/test_reconcile.py, changelog.d/BG1840.md
@@ -28,6 +28,7 @@ When a dependency key has no file, respell a ULID-shaped key with its dash (`EP-
 
 - [ ] **AC1** Given a v3 epic whose Blocked By names a ULID epic with no file, when reconcile.py apply derives its Deps cell, then the cell is written and read as the dashed id and no held-cell warning is printed on a repeat apply
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_epic_index_derivation.py::UlidDepWithoutFileTests::test_a_fileless_ulid_dependency_is_spelled_with_its_dash_and_does_not_warn
+  - **Verified:** yes (2026-12-10)
 
 ## Impact
 

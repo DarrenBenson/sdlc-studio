@@ -6,9 +6,9 @@
 
 | Status | Count |
 | --- | --- |
-| Open | 31 |
+| Open | 30 |
 | In Progress | 0 |
-| Fixed | 1368 |
+| Fixed | 1369 |
 | Verified | 0 |
 | Closed | 88 |
 | Won't Fix | 332 |
@@ -93,7 +93,7 @@
 | [BG1837](BG1837-the-retro-capture-adds-a-supplied-delegated-total.md) | The retro capture adds a supplied delegated total over a Claude reading that already holds the sub-agents when the run's stamps predate them | Fixed | Medium | 2026-12-08 | 2026-12-08 |
 | [BG1838](BG1838-reconcile-apply-writes-a-v3-artefact-s-id.md) | reconcile apply writes a v3 artefact's id into an added row's Title cell, and the title projection never repairs it, because the heading pattern cannot match a ULID | Fixed | Medium | 2026-12-08 | 2026-12-08 |
 | [BG1839](BG1839-artifact-py-new-type-workflow-appends-the-row.md) | artifact.py new --type workflow appends the row to the Completed Workflows table, so detect reports index-status-column on a fresh project | Fixed | Low | 2026-12-08 | 2026-12-08 |
-| [BG1840](BG1840-reconcile-reports-a-held-deps-cell-on-every.md) | reconcile reports a held Deps cell on every apply when an epic depends on a ULID epic that has no file, because the derived spelling drops the dash | Open | Low | 2026-12-08 | 2026-12-08 |
+| [BG1840](BG1840-reconcile-reports-a-held-deps-cell-on-every.md) | reconcile reports a held Deps cell on every apply when an epic depends on a ULID epic that has no file, because the derived spelling drops the dash | Fixed | Low | 2026-12-08 | 2026-12-08 |
 | [BG1841](BG1841-a-linked-blocked-by-cell-derives-no-deps.md) | A linked Blocked By cell derives no Deps cell, because `epic_declared_deps` counts the id twice (link text and link target) | Fixed | Low | 2026-12-08 | 2026-12-08 |
 | [BG1842](BG1842-a-test-spec-s-spec-cell-is-never.md) | A test-spec's Spec cell is never re-synced from its heading, by reconcile fields or by artifact retitle, because both look for a Title column | Open | Low | 2026-12-08 | 2026-12-08 |
 | [BG1843](BG1843-reconcile-apply-writes-a-garbled-heading-into-the.md) | reconcile apply writes a garbled heading into the story index's Stories by Epic view when a story's Epic field is a markdown link | Fixed | Medium | 2026-12-08 | 2026-12-08 |
