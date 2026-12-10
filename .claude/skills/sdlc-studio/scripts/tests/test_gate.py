@@ -204,44 +204,62 @@ class GateRealWrapperTests(unittest.TestCase):
                 "dev-repo-only: the real gate run needs an sdlc-studio/ workspace at the "
                 "expected root (running from an installed copy)")
         if cls._real_report is None:
-            # BG1799: the runner's boundary switch must not reach this nested run (see the test).
+            # BG1799: two costs kept out of this one real run. (1) The runner's boundary switch
+            # must not reach it (see the test). (2) On a clean tree the conformance lane has no
+            # diff to narrow to and judges every unit in the workspace (~200s, measured); an EMPTY
+            # `conformance_scope` is the lane's documented bounded scope (per-unit ledger charged
+            # nothing, repo-wide stages at full strength), and this class asserts the report's
+            # shape, not the corpus's conformance, so the real lane still runs and still reports.
             scrub = {gate.BOUNDARY_SUITE_ENV, gate.BOUNDARY_ENV}
             kept = {k: v for k, v in os.environ.items() if k in scrub}
             for k in scrub:
                 os.environ.pop(k, None)
             try:
                 with quiet.diagnostics():
-                    cls._real_report = gate.run_gate(str(REPO))
+                    cls._real_report = gate.run_gate(str(REPO), conformance_scope=set())
             finally:
                 os.environ.update(kept)
         return cls._real_report
 
     def test_the_real_run_does_not_inherit_the_boundary_switch(self) -> None:
-        """BG1799: a push or release gate exports the boundary switch to its runners, and the one
-        real `run_gate` this class makes then ran every boundary-only test its lanes reach (187s
-        against 13.6s). The nested run must see neither variable, and the caller's environment
-        must come back after it, however the run ends."""
+        """BG1799: the one real `run_gate` this class makes must see neither boundary variable
+        (a push or release gate exports them to its runners) and must be given a bounded
+        conformance scope, since on a clean tree an unscoped conformance lane judges the whole
+        workspace and took ~200s. The caller's environment must come back after the run,
+        including when the run raises."""
+        def _drive(stub):
+            saved = GateRealWrapperTests._real_report
+            GateRealWrapperTests._real_report = None
+            try:
+                with mock.patch.dict(os.environ, {gate.BOUNDARY_SUITE_ENV: "1",
+                                                  gate.BOUNDARY_ENV: "push"}), \
+                        mock.patch.object(gate, "run_gate", stub), \
+                        mock.patch.object(sys.modules[__name__], "_in_dev_repo",
+                                          lambda: True):
+                    try:
+                        GateRealWrapperTests._report()
+                    except RuntimeError:
+                        pass
+                    return (os.environ.get(gate.BOUNDARY_SUITE_ENV),
+                            os.environ.get(gate.BOUNDARY_ENV))
+            finally:
+                GateRealWrapperTests._real_report = saved
+
         seen: dict = {}
 
         def _stub(root=".", **kw):
             seen["suite"] = os.environ.get(gate.BOUNDARY_SUITE_ENV)
             seen["boundary"] = os.environ.get(gate.BOUNDARY_ENV)
+            seen["scope"] = kw.get("conformance_scope")
             return {"ok": True, "checks": []}
 
-        saved = GateRealWrapperTests._real_report
-        GateRealWrapperTests._real_report = None
-        try:
-            with mock.patch.dict(os.environ, {gate.BOUNDARY_SUITE_ENV: "1",
-                                              gate.BOUNDARY_ENV: "push"}), \
-                    mock.patch.object(gate, "run_gate", _stub), \
-                    mock.patch.object(sys.modules[__name__], "_in_dev_repo",
-                                      lambda: True):
-                GateRealWrapperTests._report()
-                self.assertEqual(os.environ.get(gate.BOUNDARY_SUITE_ENV), "1")
-                self.assertEqual(os.environ.get(gate.BOUNDARY_ENV), "push")
-        finally:
-            GateRealWrapperTests._real_report = saved
-        self.assertEqual(seen, {"suite": None, "boundary": None})
+        self.assertEqual(_drive(_stub), ("1", "push"))
+        self.assertEqual(seen, {"suite": None, "boundary": None, "scope": set()})
+
+        def _raising(root=".", **kw):
+            raise RuntimeError("the run failed")
+
+        self.assertEqual(_drive(_raising), ("1", "push"))
 
     @live_repository
     def test_the_real_gate_runs_once_per_class(self) -> None:
