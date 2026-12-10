@@ -1,6 +1,6 @@
 # BG0984: Changing a criterion's Verify expression keeps the old Verified date and evidence when the new one passes
 
-> **Status:** Open
+> **Status:** Fixed
 > **Severity:** Low
 > **Points:** 2
 > **Affects:** .claude/skills/sdlc-studio/scripts/verify_ac.py, .claude/skills/sdlc-studio/scripts/tests/test_verify_restamp_on_changed_expression.py, .claude/skills/sdlc-studio/scripts/tests/test_verify_ac.py, changelog.d/BG0984.md
@@ -28,8 +28,10 @@ Record the expression's fingerprint beside the stamp (or compare against the las
 
 - [ ] **AC1** After a criterion's Verify expression changes and the new one passes, `verify_ac.py run` rewrites its Verified date to the run's date, and no evidence from the earlier expression's run stays attached to it
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_verify_restamp_on_changed_expression.py -k changed_expression_restamps
+  - **Verified:** yes (2026-12-10)
 - [ ] **AC2** A criterion whose Verify expression is unchanged and still passes keeps its Verified date, so a re-run does not churn every stamp
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_verify_restamp_on_changed_expression.py -k unchanged_expression_keeps_its_stamp
+  - **Verified:** yes (2026-12-10)
 
 ## Triage
 
