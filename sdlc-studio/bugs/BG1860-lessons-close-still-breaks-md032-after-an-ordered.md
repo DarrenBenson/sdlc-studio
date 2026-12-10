@@ -1,6 +1,6 @@
 # BG1860: lessons close still breaks MD032 after an ordered list item or an indented continuation line
 
-> **Status:** Open
+> **Status:** Fixed
 > **Severity:** Low
 > **Points:** 2
 > **Affects:** .claude/skills/sdlc-studio/scripts/lessons.py, .claude/skills/sdlc-studio/scripts/tests/test_lean_lesson_lifecycle.py, .claude/skills/sdlc-studio/scripts/tests/test_lessons_close_ordered_item.py, .claude/skills/sdlc-studio/scripts/tests/test_lessons.py, changelog.d/BG1860.md
@@ -26,6 +26,7 @@ Stay tight only after an unordered item the Status bullet can continue; add a bl
 
 - [ ] **AC1** A close after an ordered item or an indented continuation leaves the log clean under markdownlint
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_lessons_close_ordered_item.py
+  - **Verified:** yes (2026-12-10)
 
 ## Impact
 
