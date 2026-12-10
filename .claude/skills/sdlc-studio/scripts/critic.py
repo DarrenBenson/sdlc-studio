@@ -2431,19 +2431,25 @@ def carry_severity(repo_root: Path | str) -> tuple[str, str]:
 def _own_the_fragment(path: str | None, unit: str, bug: str) -> None:
     """Point the carry bug's Affects at its own changelog fragment. The bug is filed with the
     carried unit's Affects, so it names `changelog.d/<unit>.md`, which its builder does not
-    write. That one entry becomes `changelog.d/<bug>.md`, in place; every other entry, noted
-    ones included, is written back byte for byte. A bug whose Affects names no such entry is left untouched."""
+    write. That one entry's path becomes `changelog.d/<bug>.md`, in place, its note and
+    backticks kept; every other entry is written back byte for byte. An entry is the unit's
+    fragment when `sdlc_md.affects_files` reads its path as exactly `changelog.d/<unit>.md`,
+    the id spelled with or without its dash. A bug whose Affects has no such entry is left
+    untouched."""
     if not path:
         return
     file = Path(path)
     text = sdlc_md.read_text_safe(file)
-    own = f"changelog.d/{unit}.md"
     line = re.search(r"^(> \*\*Affects:\*\* )(.*)$", text, re.MULTILINE)
     if not line:
         return
-    parts = re.split(r"(,)", line.group(2))
-    swapped = [p.replace(p.strip(), f"changelog.d/{bug}.md")
-               if p.strip().strip("`") == own else p for p in parts]
+    own = {f"changelog.d/{unit}.md", f"changelog.d/{unit.replace('-', '')}.md"}
+    parts = re.split(r"(,(?![^()]*\)))", line.group(2))
+    swapped = []
+    for piece in parts:
+        found = sdlc_md.affects_files(f"> **Affects:** {piece}")
+        swapped.append(piece.replace(found[0], f"changelog.d/{bug}.md", 1)
+                       if len(found) == 1 and found[0] in own else piece)
     if swapped == parts:
         return
     sdlc_md.atomic_write(file, text[:line.start(2)] + "".join(swapped) + text[line.end(2):])

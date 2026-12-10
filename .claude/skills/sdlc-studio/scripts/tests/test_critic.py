@@ -4822,6 +4822,40 @@ class CarryBugAffectsTests(unittest.TestCase):
         _, plain = self._carry(self.OTHERS)
         self.assertEqual(self.OTHERS, self._entries(plain))
 
+    def test_a_noted_or_backticked_fragment_entry_is_still_the_units_fragment(self) -> None:
+        """The entry is read as `sdlc_md.affects_files` reads it, so a parenthetical note, a
+        comma inside it, or backticks do not hide the unit's fragment; the note stays.
+        MUTANT: the whole piece compared to the bare path; the backtick strip dropped."""
+        own = f"changelog.d/{self.UNIT}.md"
+        for entry, kept in ((f"{own} (new, with comma)", " (new, with comma)"),
+                            (f"{own} (new)", " (new)"), (f"`{own}`", "")):
+            with self.subTest(entry=entry):
+                self.tearDown()
+                self.setUp()
+                bug, affects = self._carry([self.OTHERS[0], entry, self.OTHERS[1]])
+                shown = f"`changelog.d/{bug}.md`" if entry.startswith("`") else \
+                    f"changelog.d/{bug}.md"
+                self.assertEqual(
+                    ", ".join([self.OTHERS[0], shown + kept, self.OTHERS[1]]), affects)
+                self.assertNotIn(self.UNIT, affects)
+
+    def test_only_the_exact_fragment_of_the_unit_is_replaced(self) -> None:
+        """A path that merely contains the unit's fragment path, or a longer id sharing its
+        prefix, is another file and stays. MUTANT: `own in piece` in place of equality."""
+        other = [f"changelog.d/{self.UNIT}0.md", f"docs/changelog.d/{self.UNIT}.md"]
+        _, affects = self._carry([self.OTHERS[0], *other, self.OTHERS[1]])
+        self.assertEqual(", ".join([self.OTHERS[0], *other, self.OTHERS[1]]), affects)
+
+    def test_a_dashless_spelling_of_a_schema_3_fragment_is_replaced(self) -> None:
+        """`changelog.fragment_names` accepts `changelog.d/US01ABC.md` for `US-01ABC`.
+        MUTANT: only the dashed display id compared."""
+        bug_file = self.tmp / "bug.md"
+        bug_file.write_text("# BG-01XYZ: b\n\n> **Affects:** src/a.py, changelog.d/US01ABC.md (new)\n",
+                            encoding="utf-8")
+        self.mod._own_the_fragment(str(bug_file), "US-01ABC", "BG-01XYZ")
+        self.assertIn("> **Affects:** src/a.py, changelog.d/BG-01XYZ.md (new)\n",
+                      bug_file.read_text(encoding="utf-8"))
+
 
 class CarrySeverityTests(unittest.TestCase):
     """A unit carried at the review cap is filed at a severity the project's release bar
