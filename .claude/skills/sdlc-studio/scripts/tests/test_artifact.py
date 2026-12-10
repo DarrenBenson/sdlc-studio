@@ -963,6 +963,39 @@ class FullTemplateTests(unittest.TestCase):
             self.assertNotIn("## Inherited Constraints", text)   # minimal stays terse
             self.assertIn("**Created-by:** sdlc-studio new", text)
 
+    _FLOOR_LINES = ("Minimum edge cases", "Minimum test scenarios")
+
+    def _assert_no_unrendered_config(self, text: str) -> None:
+        self.assertNotIn("{{config.", text)
+        for floor in self._FLOOR_LINES:
+            self.assertNotIn(floor, text)
+        # the sections themselves must survive the removal of the floor lines
+        self.assertIn("## Edge Cases & Error Handling", text)
+        self.assertIn("## Test Scenarios", text)
+
+    def test_a_full_story_carries_no_config_token_or_floor_line(self) -> None:
+        with tempfile.TemporaryDirectory() as d:
+            repo = Path(d)
+            epic = artifact.new(repo, "epic", "parent epic", {"summary": "the group"})["id"]
+            r = artifact.new(repo, "story", "a full story", {"epic": epic, "template": "full"})
+            text = Path(r["path"]).read_text(encoding="utf-8")
+            self.assertIn("## Inherited Constraints", text)  # the full body, not a planning stub
+            self._assert_no_unrendered_config(text)
+
+    def test_a_promoted_story_carries_no_config_token_or_floor_line(self) -> None:
+        with tempfile.TemporaryDirectory() as d:
+            repo = Path(d)
+            epic = artifact.new(repo, "epic", "parent epic", {"summary": "the group"})["id"]
+            r = artifact.new(repo, "story", "a planning story",
+                             {"epic": epic, "template": "planning"})
+            self.assertNotIn("## Edge Cases & Error Handling",
+                             Path(r["path"]).read_text(encoding="utf-8"))
+            res = artifact.promote(repo, r["id"], "full")
+            self.assertTrue(res["promoted"])
+            text = Path(r["path"]).read_text(encoding="utf-8")
+            self.assertEqual(sdlc_md.extract_field(text, "Template"), "full")
+            self._assert_no_unrendered_config(text)
+
 
 class SubsectionPreservationTests(unittest.TestCase):
     """BG0113: a supplied field replaces a section's prose body but keeps the template's

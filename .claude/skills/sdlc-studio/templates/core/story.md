@@ -125,15 +125,11 @@ Related: help/story.md, reference-story.md
 | --- | --- |
 | {{edge_case}} | {{expected_behaviour}} |
 
-> **Minimum edge cases:** {{config.story_quality.edge_cases.api}} for API stories, {{config.story_quality.edge_cases.other}} for others
-
 ---
 
 ## Test Scenarios
 
 - [ ] {{test_scenario}}
-
-> **Minimum test scenarios:** {{config.story_quality.test_scenarios.api}} for API stories, {{config.story_quality.test_scenarios.ui}} for UI
 
 ---
 
