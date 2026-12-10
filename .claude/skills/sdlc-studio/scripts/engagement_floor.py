@@ -453,21 +453,13 @@ def _declared_file_tokens(text: str) -> list[str]:
 
 
 def _declared_tokens(text: str) -> list[str]:
-    """Every comma-separated token of the unit's `Affects` field, each stripped of a trailing
-    `(parenthetical)` and backticks, an unfilled placeholder dropped, before the file-token filter.
-    It feeds only the footprint count and the declared boolean (`_declared_file_tokens`). It splits
-    on every comma, so a bracketed note holding one yields fragments `_is_file_token` then drops.
-    Staged-file ownership does not read it: the hook and the close guard read declarations
-    through `declared_keys`."""
-    val = sdlc_md.extract_field(text, "Affects")
-    if val is None:
-        return []
-    out: list[str] = []
-    for tok in val.split(","):
-        tok = re.sub(r"\s*\(.*\)\s*$", "", tok.strip()).strip().strip("`").strip()
-        if tok and "{{" not in tok:
-            out.append(tok)
-    return out
+    """Every token of the unit's `Affects` field, each stripped of a trailing `(parenthetical)`
+    and backticks, an unfilled placeholder dropped, before the file-token filter. The field is
+    split by `sdlc_md._affects_tokens`, the tokeniser `sdlc_md.affects_files` and so
+    `declared_keys` read it through: on the commas outside a bracketed note, so a note holding
+    commas stays attached to its path. It feeds the footprint count and the declared boolean
+    (`_declared_file_tokens`)."""
+    return [tok for tok in sdlc_md._affects_tokens(text) if "{{" not in tok]
 
 
 def _affects_declared(text: str) -> bool:

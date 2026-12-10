@@ -599,6 +599,36 @@ class DeclarationIsCheckableTests(unittest.TestCase):
                 self.assertFalse(u["declared"], noise)
                 self.assertTrue(u["violation"], noise)
 
+    def test_a_comma_inside_a_bracketed_note_does_not_split_the_field(self):
+        ef = _load()
+        text = "> **Affects:** a.py (with b.py, c.py)\n"
+        self.assertEqual(ef._declared_tokens(text), ["a.py"])
+        self.assertEqual(ef._declared_source_files(text), {"a.py"})
+        self.assertTrue(ef._affects_declared(text))
+        # A note with a comma and no file-shaped word must not lose or invent a path either.
+        text = "> **Affects:** x/a.py (one, two), x/b.py\n"
+        self.assertEqual(ef._declared_source_files(text), {"x/a.py", "x/b.py"})
+
+    def test_the_footprint_and_ownership_readers_agree_on_bracketed_notes(self):
+        ef = _load()
+        sdlc_md = sys.modules["sdlc_md"] if "sdlc_md" in sys.modules else ef.sdlc_md
+        shapes = (
+            "a.py (with b.py, c.py)",
+            "a.py (one, two, three, four), x/y.py",
+            "a.py (note, more), b/c.md, d.py (also e.py, f.py), g.json",
+        )
+        for field in shapes:
+            text = f"> **Affects:** {field}\n"
+            self.assertEqual(ef._declared_tokens(text), sdlc_md.affects_files(text), field)
+
+    def test_a_plain_declaration_counts_as_before(self):
+        ef = _load()
+        text = "> **Affects:** src/a.py, `src/b.py`, n/a, {{placeholder}}, x/c.md (a note)\n"
+        self.assertEqual(ef._declared_tokens(text), ["src/a.py", "src/b.py", "n/a", "x/c.md"])
+        self.assertEqual(ef._declared_file_tokens(text), ["src/a.py", "src/b.py", "x/c.md"])
+        self.assertEqual(ef._declared_source_files(text), {"src/a.py", "src/b.py"})
+        self.assertEqual(ef._declared_tokens("> **Status:** Fixed\n"), [])
+
     def test_real_path_is_a_declaration(self):
         with tempfile.TemporaryDirectory() as d:
             root = Path(d)
