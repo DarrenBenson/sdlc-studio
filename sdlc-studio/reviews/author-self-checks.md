@@ -1135,3 +1135,7 @@
 | US1437 | agent-us1437r | 2026-12-09 | TRUE 16, FALSE 0, UNVERIFIABLE 1 | killed 14, survived 0 | d8a94b1dca3b3eac at 3240c533df6d |
 | BG1870 | agent-bg1870 | 2026-12-09 | TRUE 5, FALSE 0, UNVERIFIABLE 0 | killed 3, survived 0 | 8aeece4458afaf20 at c25c4fba407d |
 | BG1870 | agent-bg1870r | 2026-12-09 | TRUE 4, FALSE 0, UNVERIFIABLE 0 | killed 7, survived 0 | 2af6ca4c81be5228 at 3f611bdf23e5 |
+| BG1874 | Dani Okafor (engineering) | 2026-12-10 | TRUE 3, FALSE 0, UNVERIFIABLE 1 | none - no test declared | f823834bd0c0fcbe at 4a22c06b8a49 |
+| BG1876 | Dani Okafor (engineering) | 2026-12-10 | TRUE 15, FALSE 0, UNVERIFIABLE 0 | none - no test declared | 743fd80f777924f6 at 1c5c0e2bf54e |
+| BG1873 | Dani Okafor (engineering) | 2026-12-10 | TRUE 3, FALSE 0, UNVERIFIABLE 0 | killed 1, survived 1 | d0f043e530da70b6 at 2c9b91e5eabf |
+| BG1799 | Dani Okafor (engineering) | 2026-12-10 | TRUE 4, FALSE 0, UNVERIFIABLE 0 | killed 3, survived 0 | b77dbee913db9c26 at 765bb08fed05 |

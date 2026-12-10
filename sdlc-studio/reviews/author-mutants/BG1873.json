@@ -1,0 +1,25 @@
+{
+  "unit": "BG1873",
+  "digest": "d0f043e530da70b6 at 2c9b91e5eabf",
+  "report": "sdlc-studio/.local/lane/landed/agent-bg1873/BG1873-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "executable-bit check accepts 100644",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_scripts_executable.py",
+      "old": "bad = sorted(p for p, m in modes.items() if m != \"100755\")\n        self.assertEqual(bad, [], f\"tracked without",
+      "new": "bad = sorted(p for p, m in modes.items() if m not in (\"100755\", \"100644\"))\n        self.assertEqual(bad, [], f\"tracked without",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_scripts_executable.py::ScriptsExecutableTests::test_every_script_is_executable",
+      "result": "survived",
+      "answer": "Equivalent here: the marker change leaves the assertions untouched, and every tracked script is 100755 today, so weakening the mode comparison cannot fail until a script is committed 100644; the live tree is the oracle, not a fixture."
+    },
+    {
+      "mutant": "too-few-scripts guard raised to 5000",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_scripts_executable.py",
+      "old": "self.assertGreater(len(modes), 50,",
+      "new": "self.assertGreater(len(modes), 5000,",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_scripts_executable.py::ScriptsExecutableTests::test_every_script_is_executable",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

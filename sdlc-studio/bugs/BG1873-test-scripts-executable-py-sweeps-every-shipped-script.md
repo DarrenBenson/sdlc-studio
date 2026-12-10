@@ -1,6 +1,6 @@
 # BG1873: `test_scripts_executable.py` sweeps every shipped script but names one arbitrary census subject and carries no sweep marker
 
-> **Status:** Open
+> **Status:** Fixed
 > **Severity:** Low
 > **Points:** 1
 > **Affects:** .claude/skills/sdlc-studio/scripts/tests/test_scripts_executable.py
@@ -26,6 +26,7 @@ Replace the arbitrary subject line with a '# test-selection: sweep' marker, as t
 
 - [ ] **AC1** The executable-bit sweep carries a sweep marker the gate's selection reads, and no arbitrary census subject
   - **Verify:** grep '^# test-selection: sweep' .claude/skills/sdlc-studio/scripts/tests/test_scripts_executable.py
+  - **Verified:** yes (2026-12-10)
 
 ## Impact
 
