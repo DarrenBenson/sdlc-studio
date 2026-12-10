@@ -1745,6 +1745,24 @@ class _ScopeCase(unittest.TestCase):
         return set(self._stories(report))
 
 
+class VerifierFingerprintReportTests(_ScopeCase):
+    """A report entry names the expression each passing criterion was verified under, and a
+    re-run over an unchanged story leaves the story file byte-identical."""
+
+    def test_report_carries_fingerprints_and_a_rerun_leaves_the_story_alone(self) -> None:
+        rc, _, err = _run_quiet(["run", "--root", str(self.root), "--ids", "US0001"])
+        self.assertEqual(rc, 0, err)
+        entry = self._stories()["US0001-login"]
+        self.assertTrue(entry["verifier_fingerprints"])
+        story = self.root / "sdlc-studio" / "stories" / "US0001-login.md"
+        before = story.read_bytes()
+        rc, _, err = _run_quiet(["run", "--root", str(self.root), "--ids", "US0001"])
+        self.assertEqual(rc, 0, err)
+        self.assertEqual(story.read_bytes(), before)
+        self.assertEqual(self._stories()["US0001-login"]["verifier_fingerprints"],
+                         entry["verifier_fingerprints"])
+
+
 class IdListScopeTests(_ScopeCase):
     """US0394 AC1: `--ids` scopes the run to exactly the stories named."""
 

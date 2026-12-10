@@ -2369,6 +2369,38 @@ class StoryReport:
     # sha256 over the ACs and their verifiers as they stood at verification time; the
     # Done gate compares it to the story's current fingerprint (see `ac_fingerprint`)
     ac_fingerprint: str = ""
+    #: Per criterion, a hash of the Verify expression(s) it was last verified under. Written to
+    #: the report so the next run can tell a pass under a changed expression from a re-run.
+    verifier_fingerprints: dict[str, str] = field(default_factory=dict)
+
+
+def verifier_fingerprint(block: ACBlock) -> str:
+    """A short hash of every Verify expression in the block, in order."""
+    import hashlib
+    joined = chr(0x1d).join(v.strip() for v in block.verifiers)
+    return hashlib.sha256(joined.encode("utf-8")).hexdigest()[:16]
+
+
+_EVIDENCE_RE = re.compile(r"^(\s*)-?\s*\*\*Evidence:\*\*", re.IGNORECASE)
+
+
+def drop_evidence(lines: list[str], block: ACBlock) -> list[str]:
+    """Remove the `Evidence:` bullet (and its deeper-indented continuation) that follows the
+    block's Verified line: it describes a run of an earlier expression."""
+    if block.verified_line is None:
+        return lines
+    out = list(lines)
+    i = block.verified_line + 1
+    while i < len(out):
+        m = _EVIDENCE_RE.match(out[i])
+        if not m:
+            break
+        indent = len(m.group(1))
+        j = i + 1
+        while j < len(out) and out[j].strip() and (len(out[j]) - len(out[j].lstrip())) > indent:
+            j += 1
+        del out[i:j]
+    return out
 
 
 def _is_manual(expression: str) -> bool:
@@ -2958,6 +2990,7 @@ def verify_story(
     allow_shell: bool = True,
     allow_external: bool = False,
     allow_fallback: bool = False,
+    prior_fingerprints: dict[str, str] | None = None,
 ) -> StoryReport:
     """Run every AC verifier in one story and update its Verified state. With `jest_cache`
     (batch mode) a jest verifier resolves against the cached single run; anything not
@@ -2966,7 +2999,13 @@ def verify_story(
     Shell-backed verifiers are executed only when `allow_shell` is set AND the story is not
     stamped `Provenance: external` (unless `allow_external` overrides) - the technical control
     matching the documented trust boundary, so externally ingested content cannot reach a
-    shell just because a workflow copied it into a story."""
+    shell just because a workflow copied it into a story.
+
+    `prior_fingerprints` maps each criterion to the hash of the expression it last passed under
+    (the previous report's `verifier_fingerprints`). A criterion stamped `yes` whose expression
+    now hashes differently and passes is restamped with the run's date and loses its `Evidence:`
+    bullet; with no prior entry for it nothing is restamped."""
+    prior_fingerprints = prior_fingerprints or {}
     text = _read_body(story_path)
     lines = text.splitlines()
     blocks = criteria_blocks(text)
@@ -2975,6 +3014,7 @@ def verify_story(
     story_allow_shell = shell_allowed_for(text, allow_shell=allow_shell,
                                           allow_external=allow_external)
     pending: list = []  # (block, new_state) - applied bottom-up after the loop
+    restamped: set[int] = set()  # heading lines whose evidence goes with the old stamp
     batched: set[str] = set()  # the verifier lines a batch answered, not their own run
 
     def run_alone(verifier: str) -> VerifierResult:
@@ -3012,6 +3052,7 @@ def verify_story(
         # line its failure names. Once only the first ran, so a criterion that must hold
         # in two environments was green while its second line failed.
         verifier, result = first_red(run_lines(block.verifiers, run_one))
+        fingerprint = verifier_fingerprint(block)
 
         if result.ok:
             recorded = (block.verified_state or "").strip().lower()
@@ -3047,6 +3088,17 @@ def verify_story(
                 continue
             report.verified += 1
             report.passed.append(block.ac_id)
+            report.verifier_fingerprints[block.ac_id] = fingerprint
+            prior = prior_fingerprints.get(block.ac_id)
+            if recorded == "yes" and prior is not None and prior != fingerprint:
+                # The stamp attests to a run of an EARLIER expression. Re-dating it and dropping
+                # that run's evidence makes it say what this run judged.
+                report.flips.append({"ac": block.ac_id, "old_state": "yes", "new_state": "yes",
+                                     "restamped": "verify expression changed"})
+                report.changed += 1
+                if not dry_run:
+                    pending.append((block, "yes"))
+                    restamped.add(block.heading_line)
             if block.verified_reason.strip():
                 # Group 4 of the widened pattern is the whole reason the pattern was widened. It
                 # used to be interpolated only into a failure message, so for a POSITIVE value -
@@ -3105,6 +3157,8 @@ def verify_story(
     # leaves every earlier block's cached indices valid.
     for block, state in sorted(pending, key=lambda bs: bs[0].heading_line, reverse=True):
         lines = update_verified(lines, block, state)
+        if block.heading_line in restamped:
+            lines = drop_evidence(lines, block)
 
     if report.changed and not dry_run:
         new_text = "\n".join(lines)
@@ -3208,6 +3262,9 @@ def write_report(path: Path, stories: list[StoryReport], dry_run: bool = False,
             # what was verified: a hash of the ACs and their verifiers. The Done gate
             # prefers this over mtime, so metadata-only edits do not invalidate a green.
             "ac_fingerprint": s.ac_fingerprint,
+            # per criterion, the expression it last passed under: the next run compares it
+            # to the current one to see that a pass is under a changed expression
+            "verifier_fingerprints": s.verifier_fingerprints,
         }
         for s in stories
     }
@@ -3829,6 +3886,19 @@ def cmd_coverage(args: argparse.Namespace) -> int:
     return 0
 
 
+def _prior_fingerprints(path: Path) -> dict[str, dict[str, str]]:
+    """Each story's per-criterion expression hashes from the live report; empty when the report
+    is absent or unreadable, so a first run restamps nothing."""
+    try:
+        stories = json.loads(path.read_text(encoding="utf-8")).get("stories", {})
+    except (OSError, ValueError):
+        return {}
+    if not isinstance(stories, dict):
+        return {}
+    return {name: entry["verifier_fingerprints"] for name, entry in stories.items()
+            if isinstance(entry, dict) and isinstance(entry.get("verifier_fingerprints"), dict)}
+
+
 def cmd_run(args: argparse.Namespace) -> int:
     """Run verifiers across stories, update files, and write the report."""
     repo_root = resolve_root(args)
@@ -3912,12 +3982,14 @@ def cmd_run(args: argparse.Namespace) -> int:
     reports: list[StoryReport] = []
     overall_fail = 0
     overall_pass = 0
+    prior_report = _prior_fingerprints(under_root(repo_root, args.report))
     for p in paths:
         if not p.exists():
             print(f"skip: {p} not found", file=sys.stderr)
             continue
         report = verify_story(
             p, args.dry_run, args.timeout, repo_root, jest_cache=jest_cache,
+            prior_fingerprints=prior_report.get(p.stem),
             pytest_cache=pytest_cache, pytest_collected=pytest_collected,
             allow_shell=not getattr(args, "no_shell", False),
             allow_external=getattr(args, "allow_external", False),
