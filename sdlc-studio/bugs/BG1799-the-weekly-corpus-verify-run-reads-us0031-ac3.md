@@ -30,8 +30,19 @@ Find which of GateRealWrapperTests' 23 tests dominates the runner's time and nar
 - [ ] **AC1** The behaviour described is corrected: In scheduled Lint run 46450377983 (2026-11-30, commit e4a05ac10), the corpus-verify job reported two new red criteria, US0031::AC3 and US0284::AC4.
 - [ ] **AC2** The proposed fix lands, pinned by a test: Find which of GateRealWrapperTests' 23 tests dominates the runner's time and narrow the two criteria's Verify selectors to the tests they rest on, or give the...
 
+## Further evidence
+
+The same class also fails a local `gate.py --release`, under verify_ac's default per-verifier
+ceiling of 120s. At the v6.6.1 release (2026-12-10, commit 9af93535b), the release gate on
+StudyPC read US0031::AC3 and US0284::AC4 as timeouts on two runs, one on an idle machine.
+`GateRealWrapperTests` passed 23 of 23 each time it ran alone there, taking about 186s. The same
+commit passed the release gate on the gate host devserver1. So the class outgrows the default
+ceiling on a slower workstation, as well as the corpus-verify lane's 450s ceiling in CI, and the
+fix should bring both selectors well inside the default 120s.
+
 ## Revision History
 
 | Date | Author | Change |
 | --- | --- | --- |
 | 2026-12-01 | sdlc-studio | Filed |
+| 2026-12-10 | orchestrator | Further evidence: the local release gate on StudyPC times out the class under the default 120s ceiling |
