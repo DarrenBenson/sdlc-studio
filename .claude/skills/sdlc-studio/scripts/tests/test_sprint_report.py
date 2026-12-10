@@ -1745,6 +1745,93 @@ class ClosingReviewVerdictTests(ChecklistBase):
         self.assertIn("US0002", row["detail"])
         self.assertNotIn("US0001", row["detail"].replace("US0002", ""))
 
+    # BG: a unit carried at the review cap, answered through the bug that carries its findings.
+    LEDGER_HEAD = ("# Critic Verdicts\n\n"
+                   "| Unit | Verdict | Reviewer | Author | Date | Brief | Tier | Issues |\n"
+                   "| --- | --- | --- | --- | --- | --- | --- | --- |\n")
+
+    def _carry(self, *, bug_status: str = "Fixed", bug_rows: list[tuple] | None = None,
+               bug_in_batch: bool = True, carried_status: str = "Done") -> None:
+        """US0001 approved; US0002 rejected at the cap and carried as BG0201, whose verdict
+        rows are `bug_rows` as (verdict, reviewer, author, date)."""
+        self._ledgers([("APPROVE", "US0001", "2026-01-02"), ("REJECT", "US0002", "2026-01-02")])
+        _story(self.root, "US0002", 5)
+        story = next((self.root / "sdlc-studio" / "stories").glob("US0002*.md"))
+        story.write_text(story.read_text(encoding="utf-8").replace(
+            "Status:** Done", f"Status:** {carried_status}"), encoding="utf-8")
+        bugs = self.root / "sdlc-studio" / "bugs"
+        bugs.mkdir(parents=True, exist_ok=True)
+        (bugs / "BG0201-carry.md").write_text(
+            f"# BG0201: carry\n\n> **Status:** {bug_status}\n> **Severity:** Low\n",
+            encoding="utf-8")
+        rows = bug_rows if bug_rows is not None else [
+            ("APPROVE", "qa-rev; agent; v1", "dev; agent; v1", "2026-01-03")]
+        (self.root / "sdlc-studio" / "reviews" / "critic-verdicts.md").write_text(
+            self.LEDGER_HEAD + "".join(
+                f"| BG0201 | {v} | {r} | {a} | {d} | abcdef012345 | full | none |\n"
+                for v, r, a, d in rows), encoding="utf-8")
+        self._run(batch=["US0001", "BG0201"] if bug_in_batch else ["US0001"],
+                  batch_changes=[{"action": "drop", "id": "US0002",
+                                  "reason": "carried at the review cap: BG0201",
+                                  "at": "2026-01-02T06:00:00Z"}])
+
+    def test_a_carried_unit_whose_carrying_bug_was_approved_is_answered(self) -> None:
+        """Mutant: drop the carried-unit exemption from `open_units`, so the row reads the
+        carried unit's latest REJECT alone."""
+        self._carry()
+        row = self._row(sr.checklist(self.root, "RETRO9100"), "closing-review")
+        self.assertEqual(sr.RAN, row["state"], f"{row['value']}: {row['detail']}")
+        self.assertNotIn("US0002", row["detail"])
+
+    def test_a_carry_answered_through_its_carrying_bug_is_discharged(self) -> None:
+        """Mutant: `discharged_carries` ignores the carrying bug, crediting only an APPROVE on
+        the carried unit itself. A carried unit not yet terminal is not delivered."""
+        self._carry()
+        window = ("2026-01-01T00:00:00Z", "2026-01-09T00:00:00Z")
+        state = run_state.read(self.root)
+        self.assertEqual(["US0002"], sr.discharged_carries(self.root, state, window))
+        self._carry(carried_status="Review")
+        self.assertEqual([], sr.discharged_carries(self.root, run_state.read(self.root), window))
+
+    def test_the_unit_ledger_reads_the_carried_unit_as_delivered(self) -> None:
+        """Mutant: `_unit_ledger` passes no carrying-bug answer to `_discharged_carry`."""
+        self._carry()
+        state = run_state.read(self.root)
+        window = ("2026-01-01T00:00:00Z", "2026-01-09T00:00:00Z")
+        entry = next(e for e in sr._unit_ledger(self.root, state, "run-state.json", None, window)
+                     if e["id"] == "US0002")
+        self.assertTrue(entry["discharged"] and entry["delivered"])
+        self.assertFalse(entry["dropped"])
+
+    def test_an_unanswered_carrying_bug_leaves_the_carry_unresolved(self) -> None:
+        """Mutants: any carrying bug clears the carry; the terminal test is dropped; the
+        independence test is dropped; the run-window test is dropped; the batch test is
+        dropped."""
+        author = "dev; agent; v1"
+        cases = {
+            "bug not terminal": dict(bug_status="In Progress"),
+            "approved by its author": dict(bug_rows=[
+                ("APPROVE", author, author, "2026-01-03")]),
+            "approved before the run": dict(bug_rows=[
+                ("APPROVE", "qa-rev; agent; v1", author, "2025-12-01")]),
+            "bug not in the batch": dict(bug_in_batch=False),
+            "latest verdict a reject": dict(bug_rows=[
+                ("APPROVE", "qa-rev; agent; v1", author, "2026-01-03"),
+                ("REJECT", "qa-rev; agent; v1", author, "2026-01-04")]),
+            "no verdict at all": dict(bug_rows=[]),
+        }
+        for name, kw in cases.items():
+            with self.subTest(name):
+                self._carry(**kw)
+                row = self._row(sr.checklist(self.root, "RETRO9100"), "closing-review")
+                self.assertEqual(sr.NOT_RUN, row["state"], row["detail"])
+                self.assertIn("US0002", row["detail"])
+        with self.subTest("not discharged either"):
+            self._carry(bug_status="In Progress")
+            self.assertEqual([], sr.discharged_carries(
+                self.root, run_state.read(self.root),
+                ("2026-01-01T00:00:00Z", "2026-01-09T00:00:00Z")))
+
 
 class SprintChecklistStageTests(ChecklistBase):
     """US0574. The compulsory set is the cycle's own stages, so a stage nobody held is visible

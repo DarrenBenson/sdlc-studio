@@ -1260,6 +1260,32 @@ def _ck_coverage_consistency(ctx: dict) -> tuple:
     return (ANSWERED, f"{shared}/{len(units)} covered, both readings agree", "")
 
 
+def _carries_answered_through_bug(ctx: dict, units: list[str]) -> set[str]:
+    """The units of `units` carried at the review cap whose carrying bug answers the carry
+    (`_carry_bug_answered`) inside the run: their own latest REJECT is the carry, not an open
+    verdict, so the closing review does not name them."""
+    run = ctx.get("run") or {}
+    changes = [c for c in run.get("batch_changes") or [] if isinstance(c, dict)]
+    if not changes:
+        return set()
+    try:
+        import critic  # noqa: PLC0415 - deferred sibling, as elsewhere in this module
+        verdicts = critic.read_verdicts(ctx["root"])
+    except Exception as exc:  # noqa: BLE001 - a report must not die on a ledger read
+        sdlc_md.debug("sprint_report.carries_answered", exc)
+        return set()
+    window = (run.get("started_at"), run.get("ended_at"))
+
+    def bug_rows(bug: str) -> list[dict]:
+        return [r for r in verdicts if sdlc_md.norm_id(r.get("unit", "")) == bug
+                and _in_run(str(r.get("date") or "").strip(), *window)]
+
+    wanted = set(units)
+    return {u for c in changes
+            if (u := sdlc_md.norm_id(c.get("id") or "")) in wanted
+            and _carry_bug_answered(ctx["root"], c, run.get("batch"), bug_rows)}
+
+
 def _ck_closing_review(ctx: dict) -> tuple:
     """Does an APPROVE cover EVERY unit in the batch?
 
@@ -1296,9 +1322,10 @@ def _ck_closing_review(ctx: dict) -> tuple:
     # REJECT cleared the row and printed "N unit(s) approved" over a batch nobody had cleared.
     # A delivery review caught it by executing the case; two of US0593's own mutants had gone
     # from killed to surviving in the commit that was supposed to unify the readings.
-    open_units = [u for u in units
-                  if not (cov.get(u) or {}).get("covered")
-                  or (latest.get(u) and latest[u] != _APPROVE)]
+    carried = _carries_answered_through_bug(ctx, units)
+    open_units = [u for u in units if u not in carried
+                  and (not (cov.get(u) or {}).get("covered")
+                       or (latest.get(u) and latest[u] != _APPROVE))]
     rejected = [u for u in open_units if latest.get(u) and latest[u] != _APPROVE]
     # EVERY open unit lands in one of the two buckets. The residue - uncovered, verdict present,
     # verdict is an APPROVE - matched neither test, so it fell through both and the row reported
@@ -3754,17 +3781,41 @@ def _run_rows(uid: str, verdicts: list[dict], frozen, state: dict, later_base: i
     return _counted_rows(uid, verdicts, state, later_base, window)
 
 
-def _discharged_carry(root: Path, change: dict, rows: list[dict]) -> bool:
+def _carry_bug_answered(root: Path, change: dict, batch, bug_rows) -> bool:
+    """Was this unit's carry answered through the bug that carries its findings?
+
+    The drop names the cap and a bug on disk (`critic.CARRIED_REASON: <bug>`); the bug is in
+    `batch`, is terminal, and its last live delivery row in the run, which `bug_rows(bug)`
+    returns, is an APPROVE from a reviewer who is not its author. A bug that is open, whose
+    only APPROVE is its author's, or whose rows fall outside the run answers nothing."""
+    import critic  # noqa: PLC0415 - deferred sibling, as elsewhere in this module
+    if change.get("action") != "drop":
+        return False
+    bug = critic._carry_bug(root, change.get("reason"))  # noqa: SLF001 - the one parser of it
+    if not bug or bug not in {sdlc_md.norm_id(u) for u in batch or []}:
+        return False
+    if not _terminal(root, bug)[1]:
+        return False
+    live = [r for r in bug_rows(bug) if not critic.is_superseded(r)]
+    return bool(live) and str(live[-1].get("verdict") or "").upper() == critic.APPROVE \
+        and critic.is_independent(live[-1])
+
+
+def _discharged_carry(root: Path, change: dict, rows: list[dict],
+                      via_bug: bool = False) -> bool:
     """Was this dropped unit carried at the review cap and then discharged inside the run?
 
     Carried: the drop names the cap (`critic.CARRIED_REASON`). Discharged: the run's last row
     for the unit is an APPROVE from a reviewer whose REJECT it holds - the one verdict the cap
-    admits on a carried unit, which answers the carrying REJECT. Delivered only once the unit
+    admits on a carried unit, which answers the carrying REJECT - or `via_bug`, the carrying
+    bug's own independent APPROVE (`_carry_bug_answered`). Delivered only once the unit
     is terminal too: an answered carry nobody moved is not delivered work."""
     import critic  # noqa: PLC0415 - deferred sibling, as elsewhere in this module
     if change.get("action") != "drop" or not str(change.get("reason") or "").startswith(
             critic.CARRIED_REASON):
         return False
+    if via_bug:
+        return _terminal(root, sdlc_md.norm_id(change.get("id") or ""))[1]
     live = [r for r in rows if not critic.is_superseded(r)]
     if not live or str(live[-1].get("verdict") or "").upper() != critic.APPROVE:
         return False
@@ -3792,9 +3843,16 @@ def discharged_carries(root, state: dict, window: tuple) -> list[str]:
     if isinstance(frozen, dict):
         frozen = {sdlc_md.norm_id(u): ids for u, ids in frozen.items()}
     later = {} if isinstance(frozen, dict) else _later_review_bases(root, state)
+    batch = state.get("batch") or []
+
+    def bug_rows(bug: str) -> list[dict]:
+        return _run_rows(bug, [r for r in verdicts if sdlc_md.norm_id(r.get("unit", "")) == bug],
+                         frozen, state, later.get(bug), window)
+
     return [u for u, c in drops.items()
             if _discharged_carry(root, c, _run_rows(u, verdicts, frozen, state, later.get(u),
-                                                    window))]
+                                                    window),
+                                 _carry_bug_answered(root, c, batch, bug_rows))]
 
 
 def _unit_ledger(root: Path, state: dict, state_rel: str, filed_points: dict | None,
@@ -3848,7 +3906,11 @@ def _unit_ledger(root: Path, state: dict, state_rel: str, filed_points: dict | N
         discharged = discharge_rule and (
             uid in frozen_discharged if isinstance(frozen_discharged, set) else
             ledger_found and _discharged_carry(
-                root, change, _run_rows(uid, verdicts, frozen, state, later.get(uid), window)))
+                root, change, _run_rows(uid, verdicts, frozen, state, later.get(uid), window),
+                _carry_bug_answered(
+                    root, change, state.get("batch"),
+                    lambda b: _run_rows(b, by_unit.get(b, []), frozen, state, later.get(b),
+                                        window))))
         dropped = change.get("action") == "drop" and not discharged
         delivered = (True if discharged else False if dropped else
                      uid in cleared if gate_clear is not None else _terminal(root, uid)[1])
