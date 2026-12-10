@@ -1153,9 +1153,19 @@ def find_data_header(lines: list[str]) -> tuple[int, list[str]] | None:
     return with_status or found
 
 
-#: Index column names that hold an artefact's title. The test-spec index heads its title
-#: column `Spec`, so every reader or writer that locates the title cell uses this one tuple.
+#: Index column names `row_from_header` fills with an artefact's title. The test-spec index
+#: heads its title column `Spec`.
 TITLE_COLUMN_ALIASES = ("title", "description", "feature", "name", "sprint", "spec")
+
+
+def title_column(lowered: list[str]) -> int | None:
+    """The position of the one column of a lowercased index header that holds the title: the
+    `Title` column when there is one, otherwise the leftmost column named in
+    `TITLE_COLUMN_ALIASES`, otherwise None. `project_fields` and `retitle_index_row` both
+    choose their title cell here, so a header with two alias columns gets one cell written."""
+    if "title" in lowered:
+        return lowered.index("title")
+    return next((i for i, n in enumerate(lowered) if n in TITLE_COLUMN_ALIASES), None)
 
 
 def row_from_header(header: list[str], link: str, title: str, status: str, f: dict,

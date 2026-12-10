@@ -3988,6 +3988,7 @@ def project_fields(repo_root: Path | str, type_: str = "story", dry_run: bool = 
     original = index_path.read_text(encoding="utf-8")
     lines = original.splitlines()
     cols: dict = {}
+    title_col = None
     ncols = 0
     drift: list = []
     changed = False
@@ -4008,6 +4009,7 @@ def project_fields(repo_root: Path | str, type_: str = "story", dry_run: bool = 
             owned = _owned_columns(repo_root)
             cols = {n: i for i, n in enumerate(lowered) if n and n not in owned}
             ncols = len(cells)
+            title_col = sdlc_md.title_column(lowered)
             continue
         if "id" not in cols or cols["id"] >= len(cells):
             continue
@@ -4028,10 +4030,11 @@ def project_fields(repo_root: Path | str, type_: str = "story", dry_run: bool = 
             continue
         row_changed = False
         for field in [c for c in cols if c != "id"]:
-            # A title-alias column (the test-spec index's `Spec`) the file has no field of its
-            # own for reads the file's title.
+            # The header's one title column (`Spec` on a test-spec index when it has no
+            # `Title`) reads the file's title when the file has no field of that name. No other
+            # column does, so a Sprint or Description beside a Title column is left alone.
             src = field if fv.get(field) is not None else (
-                "title" if field in sdlc_md.TITLE_COLUMN_ALIASES else field)
+                "title" if cols[field] == title_col else field)
             if field in cols and cols[field] < len(cells) and fv.get(src) is not None:
                 cur = cells[cols[field]].strip()
                 new = str(fv[src]).strip()
@@ -4069,7 +4072,8 @@ _RETITLE_LINK_RE = re.compile(r"(\]\()([^)\s]+\.md)(\))")
 def retitle_index_row(repo_root: Path | str, type_: str, file_id: str, new_slug: str,
                       new_title: str, dry_run: bool = False) -> bool:
     """Rewrite the index rows for `file_id`: the self-link target's filename to
-    `{file_id}-{new_slug}.md`, and the Title cell to `new_title`. Every data table that
+    `{file_id}-{new_slug}.md`, and the title cell (the one `sdlc_md.title_column` picks: `Title`,
+    else the leftmost of its aliases such as `Spec`) to `new_title`. Every data table that
     carries the row is rewritten (a multi-view index lists an id once per view).
 
     The one index-side writer a deterministic retitle uses - reconcile already owns the
@@ -4095,11 +4099,10 @@ def retitle_index_row(repo_root: Path | str, type_: str, file_id: str, new_slug:
             continue
         lowered = [c.strip().lower() for c in cells]
         if "id" in lowered:  # header row - re-pin the columns for the table that follows
-            cols = {n: lowered.index(n) for n in ("id", "title") if n in lowered}
-            if "title" not in cols:  # the test-spec index heads its title column `Spec`
-                alias = next((n for n in sdlc_md.TITLE_COLUMN_ALIASES if n in lowered), None)
-                if alias:
-                    cols["title"] = lowered.index(alias)
+            cols = {n: lowered.index(n) for n in ("id",) if n in lowered}
+            tc = sdlc_md.title_column(lowered)  # `Spec` on a test-spec index with no `Title`
+            if tc is not None:
+                cols["title"] = tc
             continue
         if "id" not in cols or cols["id"] >= len(cells):
             continue

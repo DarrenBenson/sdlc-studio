@@ -6160,6 +6160,70 @@ class SpecColumnResyncTests(unittest.TestCase):
             self.assertEqual(self._cells(idx)[1:], ["Again", "Sam", "Draft"])
 
 
+class TitleColumnChoiceTests(unittest.TestCase):
+    """`fields` and a retitle write the title into the ONE column the header names for it:
+    `Title` when present, else the leftmost alias column, and nowhere else."""
+
+    def _index(self, root: Path, header: list, row: list, extra: str = "") -> Path:
+        ss = root / "sdlc-studio"
+        d = ss / "stories"
+        d.mkdir(parents=True)
+        (ss / ".config.yaml").write_text("schema_version: 2\n", encoding="utf-8")
+        (d / "US0001-old.md").write_text(
+            f"# US0001: Heading title\n\n> **Status:** Draft\n{extra}", encoding="utf-8")
+        idx = d / "_index.md"
+        idx.write_text("# Index\n\n| " + " | ".join(header) + " |\n"
+                       + "|" + "---|" * len(header) + "\n| " + " | ".join(row) + " |\n",
+                       encoding="utf-8")
+        return idx
+
+    def _cells(self, idx: Path) -> list:
+        row = next(ln for ln in idx.read_text(encoding="utf-8").splitlines()
+                   if ln.startswith("| ["))
+        return [c.strip() for c in row.strip("|").split("|")]
+
+    def _run_both(self, header: list, row: list, extra: str = "") -> tuple:
+        """The cells after project_fields apply, and after retitle, on identical indexes."""
+        with tempfile.TemporaryDirectory() as d1, tempfile.TemporaryDirectory() as d2:
+            a = self._index(Path(d1), header, row, extra)
+            reconcile.project_fields(Path(d1), "story", dry_run=False)
+            b = self._index(Path(d2), header, row, extra)
+            reconcile.retitle_index_row(Path(d2), "story", "US0001", "s", "Retitled")
+            return self._cells(a), self._cells(b)
+
+    def test_a_title_column_keeps_a_sprint_column(self) -> None:
+        fields, retitle = self._run_both(
+            ["ID", "Title", "Sprint", "Status"], ["[US0001](US0001-old.md)", "Old", "S3", "Draft"])
+        self.assertEqual(fields[1:], ["Heading title", "S3", "Draft"])
+        self.assertEqual(retitle[1:], ["Retitled", "S3", "Draft"])
+
+    def test_a_title_column_right_of_an_alias_column_still_wins(self) -> None:
+        fields, retitle = self._run_both(
+            ["ID", "Sprint", "Title", "Status"], ["[US0001](US0001-old.md)", "S3", "Old", "Draft"])
+        self.assertEqual(fields[1:], ["S3", "Heading title", "Draft"])
+        self.assertEqual(retitle[1:], ["S3", "Retitled", "Draft"])
+
+    def test_a_title_column_keeps_a_description_column(self) -> None:
+        fields, retitle = self._run_both(
+            ["ID", "Title", "Description", "Status"],
+            ["[US0001](US0001-old.md)", "Old", "One-line summary", "Draft"])
+        self.assertEqual(fields[2], "One-line summary")
+        self.assertEqual(retitle[2], "One-line summary")
+
+    def test_two_aliases_and_no_title_write_the_leftmost_only(self) -> None:
+        for header in (["Name", "Description"], ["Description", "Name"]):
+            row = ["[US0001](US0001-old.md)", "Old name", "Summary", "Draft"]
+            fields, retitle = self._run_both(["ID", *header, "Status"], row)
+            self.assertEqual(fields[1:], ["Heading title", "Summary", "Draft"], header)
+            self.assertEqual(retitle[1:], ["Retitled", "Summary", "Draft"], header)
+
+    def test_the_files_own_field_beats_the_title_fallback(self) -> None:
+        fields, _ = self._run_both(
+            ["ID", "Description", "Status"], ["[US0001](US0001-old.md)", "Old", "Draft"],
+            extra="> **Description:** Own summary\n")
+        self.assertEqual(fields[1], "Own summary")
+
+
 def _norm(rec_id: str) -> str:
     return sdlc_md.norm_id(rec_id)
 

@@ -383,6 +383,13 @@ class RowAndHeaderTests(unittest.TestCase):
         row = sdlc_md.row_from_header(["ID", "Owner"], "[X-1](x.md)", "T1", "Draft", {})
         self.assertNotIn("T1 |", row.split("|", 2)[2])
 
+    def test_title_column_prefers_title_then_the_leftmost_alias(self):
+        self.assertEqual(sdlc_md.title_column(["id", "sprint", "title", "name"]), 2)
+        self.assertEqual(sdlc_md.title_column(["id", "name", "description"]), 1)
+        self.assertEqual(sdlc_md.title_column(["id", "description", "name"]), 1)
+        self.assertEqual(sdlc_md.title_column(["id", "owner", "spec", "status"]), 2)
+        self.assertIsNone(sdlc_md.title_column(["id", "owner", "status"]))
+
     def test_row_from_header_rfc_cells_under_named_columns(self):
         hdr = ["ID", "Title", "Priority", "Status", "Author", "Date", "Spawned CRs"]
         row = sdlc_md.row_from_header(hdr, "[RFC-0001](x.md)", "a title", "Draft",
