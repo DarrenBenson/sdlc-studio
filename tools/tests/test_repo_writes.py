@@ -19,10 +19,13 @@ import unittest.mock
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[2]
+SCRIPTS = REPO / ".claude" / "skills" / "sdlc-studio" / "scripts"
 GITHOOKS = REPO / ".githooks"
 GUARD = REPO / "tools" / "repo_writes.py"
 
 sys.path.insert(0, str(REPO / "tools"))
+sys.path.insert(0, str(SCRIPTS))
+import gate  # noqa: E402 - the writer of the durations record the guard must let through
 import repo_writes  # noqa: E402 - the module under test, imported the way its callers reach it
 
 
@@ -141,6 +144,31 @@ class SnapshotTests(unittest.TestCase):
             (local / "mutation-runs.json").write_text("{}\n", encoding="utf-8")
         self.assertEqual([("created", "sdlc-studio/.local/mutation-runs.json")],
                          self._round(write))
+
+    def test_the_durations_record_the_unit_tests_lane_writes_is_exempt_beside_a_fixture_write(
+            self) -> None:
+        """A clone with no gate host runs the suites, and so `gate.record_durations`, inside the
+        guard's window. Driven through the real writer, not a hand-made copy of its file: the
+        record is written TWICE (created, then rewritten in place, as the next commit does), and
+        a fixture write into the same `.local/` is still the one finding."""
+        line = "0.123s call     tools/tests/test_x.py::T::test_a\n"
+
+        def write(r: Path) -> None:
+            gate.record_durations(str(r), [line])
+            self.assertTrue((r / gate.SUITE_DURATIONS).is_file(), "the writer wrote nothing")
+            (r / "sdlc-studio" / ".local" / "mutation-runs.json").write_text(
+                "{}\n", encoding="utf-8")
+        self.assertEqual([("created", "sdlc-studio/.local/mutation-runs.json")],
+                         self._round(write))
+
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d) / "r"
+            root.mkdir()
+            _seed(root)
+            gate.record_durations(str(root), [line])
+            before = snapshot(root)
+            gate.record_durations(str(root), [line.replace("0.123", "9.999")])
+            self.assertEqual([], differences(before, snapshot(root)))
 
     def test_bytecode_is_not_a_finding_in_either_reading(self) -> None:
         """Running python writes `__pycache__`, and the suites purge and rebuild it every run. A

@@ -74,6 +74,7 @@ HARNESS_PATHS = (
     f"{LOCAL_REL}/gate-suite-last.log",      # commit-msg keeps a failing lane's output
     f"{LOCAL_REL}/gate-suite-verdict.json",  # gate.py --record-suite-verdict
     f"{LOCAL_REL}/suite-verdict.json",       # tools/run-suite.sh
+    f"{LOCAL_REL}/suite-durations.json",     # gate.py record_durations, after the unit-tests lane
 )
 
 #: Directories under `.local/` the harness owns wholesale (one file per run, pruned by age), and
