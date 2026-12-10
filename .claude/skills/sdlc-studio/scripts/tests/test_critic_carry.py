@@ -1,0 +1,109 @@
+"""A REJECT carried at the review cap: which of its findings become criteria of the carried bug.
+
+Only a `[new]` finding that is not an info ruling is a redelivery's work. A `[pre-existing]`
+finding is already filed as its own bug and an info item records a closure; both are named in the
+carried bug's summary and given no criterion. Driven through `critic.py record`, the shipped entry
+point, in a throwaway workspace; nothing reads this repository's own config, ledgers or state.
+"""
+# test-census-subject: .claude/skills/sdlc-studio/scripts/critic.py
+from __future__ import annotations
+
+import contextlib
+import io
+import os
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+SCRIPTS = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(SCRIPTS))
+import critic  # noqa: E402
+import verify_ac  # noqa: E402
+from lib import run_state, sdlc_md  # noqa: E402
+
+UNIT = "US0001"
+BLOCKING = "BLOCKING: [new] the parser drops the last row"
+LOW = "[new] low: the changelog names a flag no test pins"
+INFO = "[new] info, round-1 rulings: every round-1 finding is CLOSED"
+PRE = "[pre-existing] BG0777 the gate is slow"
+ISSUES = "; ".join((BLOCKING, INFO, PRE, LOW))
+
+
+def _workspace(d: str) -> Path:
+    root = Path(d)
+    stories = root / "sdlc-studio" / "stories"
+    stories.mkdir(parents=True)
+    (stories / f"{UNIT}-a-unit.md").write_text(
+        f"# {UNIT}: a unit\n\n> **Status:** Review\n> **Epic:** EP0001\n> **Points:** 3\n"
+        "> **Affects:** src/unit.py\n\n## Acceptance Criteria\n\n"
+        "- [ ] **AC1** the parser keeps every row\n  - **Verify:** pytest tests/t.py::T::test_a\n",
+        encoding="utf-8")
+    (root / "src").mkdir()
+    (root / "src" / "unit.py").write_text("x = 1\n", encoding="utf-8")
+    (root / "sdlc-studio" / ".config.yaml").write_text(
+        "review:\n  require_brief_provenance: false\n", encoding="utf-8")
+    return root
+
+
+def _reject(root: Path, issues: str) -> tuple[int, str]:
+    buf = io.StringIO()
+    with contextlib.redirect_stdout(buf), contextlib.redirect_stderr(buf):
+        rc = critic.main(["record", "--unit", UNIT, "--verdict", "REJECT", "--reviewer", "rev-a",
+                          "--author", "builder", "--issues", issues, "--root", str(root)])
+    return rc, buf.getvalue()
+
+
+class CarriedCriteriaTests(unittest.TestCase):
+    def setUp(self) -> None:
+        self._env = os.environ.get(run_state.TRANSCRIPTS_ENV)
+        os.environ[run_state.TRANSCRIPTS_ENV] = "/nonexistent-transcripts-for-tests"
+
+    def tearDown(self) -> None:
+        if self._env is None:
+            os.environ.pop(run_state.TRANSCRIPTS_ENV, None)
+        else:
+            os.environ[run_state.TRANSCRIPTS_ENV] = self._env
+
+    def test_carried_criteria_skip_info_and_pre_existing(self) -> None:
+        """AC1. MUTANTS: HEAD's one criterion per item; info kept as a criterion; a
+        pre-existing item kept as a criterion; an item dropped from the summary altogether."""
+        with tempfile.TemporaryDirectory() as d:
+            root = _workspace(d)
+            run_state.open_run(root, batch=[UNIT, "US0002"], goal="g")
+            self.assertEqual(0, _reject(root, "[new] the parser drops a row")[0])
+            rc, out = _reject(root, ISSUES)
+            self.assertEqual(0, rc, out)
+            bugs = list((root / "sdlc-studio" / "bugs").glob("BG*.md"))
+            self.assertEqual(1, len(bugs), out)
+            text = sdlc_md.read_text_safe(bugs[0])
+            titles = [b.title for b in verify_ac.criteria_blocks(text)]
+            findings = [t for t in titles if "REJECT finding no longer holds" in t]
+            self.assertEqual(2, len(findings), titles)
+            self.assertTrue(any("the parser drops the last row" in t for t in findings), titles)
+            self.assertTrue(any("the changelog names a flag" in t for t in findings), titles)
+            self.assertFalse(any("round-1 rulings" in t or "BG0777" in t for t in titles), titles)
+            summary = text.split("## Summary", 1)[1].split("## ", 1)[0]
+            self.assertIn("BG0777 the gate is slow", summary)
+            self.assertIn("round-1 rulings", summary)
+            self.assertIn("pre-existing", summary)
+            self.assertIn("info", summary)
+
+    def test_carried_criteria_skip_info_and_pre_existing_unit(self) -> None:
+        """AC1. The reader itself: tags other than a non-info `[new]` or `[regression]` give no
+        criterion, and an untagged or `[gap]` item still does."""
+        row = {"round": 2, "issues": "; ".join((
+            "[regression] a regression", "[gap] a missing test", "an untagged item",
+            "[New] INFO: closed", "[pre-existing] BG0001 old", "[new] information leak"))}
+        acs, verify = critic.carried_criteria("US0001", "", row)
+        joined = "\n".join(acs)
+        for kept in ("a regression", "a missing test", "an untagged item", "information leak"):
+            self.assertIn(kept, joined)
+        for gone in ("closed", "BG0001"):
+            self.assertNotIn(gone, joined)
+        self.assertEqual(4, len(acs), acs)
+        self.assertEqual(len(acs), len(verify))
+
+
+if __name__ == "__main__":
+    unittest.main()

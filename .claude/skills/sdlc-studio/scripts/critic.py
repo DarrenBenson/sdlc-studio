@@ -2445,7 +2445,14 @@ def carry_at_cap(repo_root: Path | str, unit: str, row: dict) -> str | None:
     if not run_state.batch_holds(run_state.read(repo_root) or {}, uid):
         return None
     import file_finding  # noqa: PLC0415 - needed only when a unit is carried
-    issues = str(row.get("issues") or "").strip(" -") or "(the REJECT itemised no findings)"
+    open_items, pre_existing, info = carried_split(row)
+    issues = "; ".join(i.strip() for i in open_items) or (
+        "(none: the REJECT's other items are named below)" if pre_existing or info
+        else "(the REJECT itemised no findings)")
+    for label, items in (("pre-existing items, filed as their own bugs", pre_existing),
+                         ("info items", info)):
+        if items:
+            issues += f". Not carried as criteria, {label}: {'; '.join(items)}"
     # The fix lands where the unit did, at the unit's own size: the filer refuses a bug that
     # `sprint plan` could not size or place, and a planned unit carries both.
     found = sdlc_md.find_by_id(repo_root, uid)
@@ -2480,11 +2487,38 @@ def carry_at_cap(repo_root: Path | str, unit: str, row: dict) -> str | None:
 CARRIED_FINDING_CHECK = "manual - the independent review of the redelivery re-checks this finding"
 
 
+_INFO_ITEM = re.compile(r"info\b", re.IGNORECASE)
+
+
+def carried_split(row: dict) -> tuple[list[str], list[str], list[str]]:
+    """The items of a capping REJECT's `;`-separated Issues, as `(findings, pre_existing, info)`.
+
+    Only a finding is a redelivery's work: an item tagged `[new]` (or `[regression]`, `[gap]`)
+    whose text is not an info ruling, and an item with no tag, which cannot be told from one. A
+    `[pre-existing]` item is already filed as its own bug, and an item opening `info` records a
+    ruling (a closure, say) that nothing can redeliver; each is returned apart, whole, so the
+    carried bug's summary can name it. A rulings item is none of the three."""
+    findings: list[str] = []
+    pre_existing: list[str] = []
+    info: list[str] = []
+    for item in split_items(str(row.get("issues") or "").strip()):
+        if not item.strip(" -") or _RULINGS_ITEM.match(item):
+            continue
+        m = _ORIGIN_TAG.match(item)
+        if m and m.group(1).lower().replace(" ", "-") == ORIGIN_PRE_EXISTING:
+            pre_existing.append(item.strip())
+        elif m and _INFO_ITEM.match(m.group(2).strip()):
+            info.append(item.strip())
+        else:
+            findings.append(item)
+    return findings, pre_existing, info
+
+
 def carried_criteria(unit: str, text: str, row: dict) -> tuple[list[str], list[str]]:
     """The carried bug's criteria and their verifiers, paired by position: `(acs, verify)`.
 
-    One criterion per finding of the carrying REJECT (its `;`-separated items, origin tag kept),
-    each stating that the finding no longer holds - what the reviewer found is what the bug is
+    One criterion per finding of the carrying REJECT (`carried_split`: its `;`-separated items
+    but the `[pre-existing]` and info ones, origin tag kept), each stating that the finding no longer holds - what the reviewer found is what the bug is
     about. Beneath them, the unit's own criteria (`verify_ac.criteria_blocks`, the one reader)
     with their `Verify:` lines, which the redelivery must still pass: they make the bug
     executable, so `sprint plan` takes it without hand grooming. A finding has no test of its own
@@ -2492,8 +2526,7 @@ def carried_criteria(unit: str, text: str, row: dict) -> tuple[list[str], list[s
     independent review of the redelivery.
     """
     import verify_ac  # noqa: PLC0415 - needed only when a unit is carried
-    findings = [f for f in split_items(str(row.get("issues") or "").strip())
-                if f.strip(" -") and not _RULINGS_ITEM.match(f)]
+    findings = carried_split(row)[0]
     acs = [f"The round {row.get('round')} REJECT finding no longer holds: {f}" for f in findings]
     verify = [CARRIED_FINDING_CHECK] * len(acs)
     for block in verify_ac.criteria_blocks(text):
