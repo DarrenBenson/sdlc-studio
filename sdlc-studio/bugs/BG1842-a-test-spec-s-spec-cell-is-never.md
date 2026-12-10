@@ -26,8 +26,9 @@ Give the title-bearing column aliases one definition (the tuple `row_from_header
 ## Acceptance Criteria
 
 - [ ] **AC1** Given a test-spec whose heading title differs from its index row's Spec cell, when reconcile.py fields --apply runs, then the Spec cell holds the heading title
-  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_reconcile.py::SpecColumnResyncTests::test_fields_and_retitle_update_the_spec_cell
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_reconcile.py::SpecColumnResyncTests::test_fields_updates_the_spec_cell
 - [ ] **AC2** Given a test-spec index row, when artifact.py retitle renames the test-spec, then the row's Spec cell holds the new title
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_reconcile.py::SpecColumnResyncTests::test_retitle_updates_the_spec_cell
 
 ## Impact
 
