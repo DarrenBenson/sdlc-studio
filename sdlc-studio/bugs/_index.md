@@ -6,14 +6,14 @@
 
 | Status | Count |
 | --- | --- |
-| Open | 38 |
+| Open | 44 |
 | In Progress | 0 |
 | Fixed | 1375 |
 | Verified | 0 |
 | Closed | 88 |
 | Won't Fix | 332 |
 | Superseded | 59 |
-| **Total** | **1892** |
+| **Total** | **1898** |
 
 ## All Bugs
 
@@ -146,6 +146,12 @@
 | [BG1891](BG1891-gate-py-s-review-currency-carve-out-excuses.md) | gate.py's review-currency carve-out excuses close-owned keys in code fences, list prose and inline fields, and its comment claims a writer that does not exist | Open | Low | 2026-12-10 | 2026-12-10 |
 | [BG1892](BG1892-adding-a-companion-test-rebuilds-affects-without-its.md) | Adding a companion test rebuilds Affects without its notes, and the carry swap misses a ./changelog.d/<unit>.md entry | Open | Low | 2026-12-10 | 2026-12-10 |
 | [BG1893](BG1893-find-data-header-files-a-workflow-row-in.md) | `find_data_header` files a workflow row in the wrong table when the status column is aliased through `conventions.status_column` | Open | Low | 2026-12-10 | 2026-12-10 |
+| [BG1894](BG1894-a-verify-selector-write-guard-test-fails-when.md) | A Verify-selector write-guard test fails when pytest runs from the scripts directory because it passes . as the repository root | Open | Low | 2026-12-10 | 2026-12-10 |
+| [BG1895](BG1895-reconcile-holds-an-epic-deps-cell-that-differs.md) | reconcile holds an epic Deps cell that differs from the derived value only in spelling, so a cell an older apply wrote dashless warns every run with no repair | Open | Low | 2026-12-10 | 2026-12-10 |
+| [BG1896](BG1896-verify-ac-s-grep-verb-reads-as-the.md) | `verify_ac`'s grep verb reads -- as the pattern and an unknown flag such as -n as the pattern, so a criterion can pass by matching the flag text | Open | Low | 2026-12-10 | 2026-12-10 |
+| [BG1897](BG1897-check-links-help-page-pass-skips-titled-and.md) | `check_links`' help-page pass skips titled and reference-style links and does not read help subdirectories | Open | Low | 2026-12-10 | 2026-12-10 |
+| [BG1898](BG1898-reference-config-repo-writes-and-help-status-md.md) | reference-config, `repo_writes` and help/status.md name readers and commands their code does not | Open | Low | 2026-12-10 | 2026-12-10 |
+| [BG1899](BG1899-four-run-a-fixes-leave-surviving-mutants-brief.md) | Four Run A fixes leave surviving mutants: `brief_line` fields, footprint agreement, the signer check and a borrowed criterion expression | Open | Low | 2026-12-10 | 2026-12-10 |
 
 ## Archived Releases
 
