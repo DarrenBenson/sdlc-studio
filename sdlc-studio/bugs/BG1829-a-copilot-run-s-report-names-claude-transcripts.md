@@ -1,6 +1,6 @@
 # BG1829: A Copilot run's report names Claude transcripts and offers a lane return --agent remedy that cannot work on Copilot
 
-> **Status:** Open
+> **Status:** Fixed
 > **Severity:** Low
 > **Points:** 1
 > **Affects:** .claude/skills/sdlc-studio/scripts/sprint_report.py, .claude/skills/sdlc-studio/scripts/sprint.py, .claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py, changelog.d/BG1829.md
@@ -25,6 +25,7 @@ Word each line for the harness that metered the run: say the Copilot reader does
 
 - [ ] **AC1** Given a run metered by copilot with an unpriced unit, when the report is rendered, then neither the priced note nor the Cost by role line names a Claude transcript or the Claude projects store, and the unit's remedy is not lane return --agent; a run metered by claude keeps today's wording
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py::CopilotRunWordingTests::test_copilot_run_names_no_claude_transcript_or_agent_remedy
+  - **Verified:** yes (2026-12-10)
 
 ## Revision History
 

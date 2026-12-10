@@ -1,0 +1,88 @@
+{
+  "unit": "BG1835",
+  "digest": "8341c030b3c869d0 at 13353ee7336c",
+  "report": "sdlc-studio/.local/lane/landed/agent-bg1829/BG1835-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "stamp harness read from the first reading only",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
+      "old": "named = list(dict.fromkeys(run_state.harness_of(s) for s in rows))\n    return named[0] if len(named) == 1 and named[0]",
+      "new": "named = list(dict.fromkeys(run_state.harness_of(s) for s in rows))\n    return named[0] if named and named[0]",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py::CopilotRunWordingTests::test_a_claude_stamp_beside_the_copilot_one_keeps_the_claude_wording",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a stamp naming no harness read as non-Claude",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
+      "old": "run_state.harness_of(s) for s in rows",
+      "new": "str(s.get('harness') or 'unknown') for s in rows",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py::CopilotRunWordingTests::test_a_stamp_naming_no_harness_is_claudes",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the close reads meters only",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
+      "old": "metered = _metered(state, None)\n    return _unclaudelike(_named_by_stamps(\n        metered, run_state.run_token_total(metered, None, None)))",
+      "new": "metered = _metered(state, None)\n    return _unclaudelike(run_state.run_token_total(metered, None, None))",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py::CopilotRunWordingTests::test_a_copilot_run_holding_only_its_open_stamp_offers_no_agent_remedy",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the page reads meters only",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
+      "old": "tokens = _named_by_stamps(metered, run_state.run_token_total(metered, current, current_path))",
+      "new": "tokens = run_state.run_token_total(metered, current, current_path)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py::CopilotRunWordingTests::test_a_copilot_run_holding_only_its_open_stamp_offers_no_agent_remedy",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "Cost by role handed tokens whatever the rule",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
+      "old": "tokens if harness_rule else None",
+      "new": "tokens",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py::CopilotRunWordingTests::test_a_page_filed_before_the_harness_rule_reads_the_generic_roles_reason",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "unit remedy ignores the harness rule",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
+      "old": "_unclaudelike(run_tokens) if harness_rule else \"\"),",
+      "new": "_unclaudelike(run_tokens)),",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py::CopilotRunWordingTests::test_a_page_filed_before_the_harness_rule_reads_the_claude_remedy",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "remedy names a cell again",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
+      "old": "does not price the unit, whose cost stays NOT \"\n                f\"MEASURED)",
+      "new": "does not price this cell, which stays NOT \"\n                f\"MEASURED)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py::CopilotRunWordingTests::test_the_known_issue_remedy_names_no_cell",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "stamp harness overrides a measured Claude meter",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
+      "old": "    if not meters:\n        return str((run_tokens",
+      "new": "    if True:\n        return str((run_tokens",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py::CopilotRunWordingTests::test_a_measured_claude_meter_outranks_the_stamps_harness",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "priced note ignores the harness rule",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
+      "old": "other = _unclaudelike(run_tokens) if harness_rule else \"\"",
+      "new": "other = _unclaudelike(run_tokens)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py::CopilotRunWordingTests::test_a_page_filed_before_the_harness_rule_re_checks_valid",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

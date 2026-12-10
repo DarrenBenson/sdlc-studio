@@ -1,113 +1,86 @@
 {
   "unit": "BG1829",
-  "digest": "15f1c7fd0f860754 at c49e32cf9be0",
+  "digest": "6b2a62d28487d0ad at 13353ee7336c",
   "report": "sdlc-studio/.local/lane/landed/agent-bg1829/BG1829-mutation-edits.json",
   "mutants": [
     {
-      "mutant": "mixed-run-any",
+      "mutant": "stamp harness read from the first reading only",
       "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
-      "old": "if meters and all(m.get(\"harness\") != run_state.CLAUDE for m in meters)",
-      "new": "if meters and any(m.get(\"harness\") != run_state.CLAUDE for m in meters)",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py::CopilotRunWordingTests::test_a_run_a_claude_meter_also_read_keeps_the_claude_wording",
+      "old": "named = list(dict.fromkeys(run_state.harness_of(s) for s in rows))\n    return named[0] if len(named) == 1 and named[0]",
+      "new": "named = list(dict.fromkeys(run_state.harness_of(s) for s in rows))\n    return named[0] if named and named[0]",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py::CopilotRunWordingTests::test_a_claude_stamp_beside_the_copilot_one_keeps_the_claude_wording",
       "result": "killed",
       "answer": ""
     },
     {
-      "mutant": "priced-note-drops-name",
+      "mutant": "a stamp naming no harness read as non-Claude",
       "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
-      "old": "the {other} reader's usage, once per message - a lower",
-      "new": "the reader's usage, once per message - a lower",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py::CopilotRunWordingTests::test_copilot_run_names_no_claude_transcript_or_agent_remedy",
+      "old": "run_state.harness_of(s) for s in rows",
+      "new": "str(s.get('harness') or 'unknown') for s in rows",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py::CopilotRunWordingTests::test_a_stamp_naming_no_harness_is_claudes",
       "result": "killed",
       "answer": ""
     },
     {
-      "mutant": "delegating-note-drops-name",
+      "mutant": "the close reads meters only",
       "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
-      "old": "the {other} reader's usage, once per message, with",
-      "new": "the reader's usage, once per message, with",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py::CopilotRunWordingTests::test_a_copilot_run_that_delegated_names_no_claude_transcript",
+      "old": "metered = _metered(state, None)\n    return _unclaudelike(_named_by_stamps(\n        metered, run_state.run_token_total(metered, None, None)))",
+      "new": "metered = _metered(state, None)\n    return _unclaudelike(run_state.run_token_total(metered, None, None))",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py::CopilotRunWordingTests::test_a_copilot_run_holding_only_its_open_stamp_offers_no_agent_remedy",
       "result": "killed",
       "answer": ""
     },
     {
-      "mutant": "delegating-branch-skipped",
+      "mutant": "the page reads meters only",
       "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
-      "old": "if other and run_tokens.get(\"includes_subagents\") else",
-      "new": "if False else",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py::CopilotRunWordingTests::test_a_copilot_run_that_delegated_names_no_claude_transcript",
+      "old": "tokens = _named_by_stamps(metered, run_state.run_token_total(metered, current, current_path))",
+      "new": "tokens = run_state.run_token_total(metered, current, current_path)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py::CopilotRunWordingTests::test_a_copilot_run_holding_only_its_open_stamp_offers_no_agent_remedy",
       "result": "killed",
       "answer": ""
     },
     {
-      "mutant": "roles-ignores-missing-reading",
+      "mutant": "Cost by role handed tokens whatever the rule",
       "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
-      "old": "if other and got else",
-      "new": "if other else",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py::CopilotRunWordingTests::test_a_copilot_run_with_no_closing_reading_keeps_the_generic_reason",
+      "old": "tokens if harness_rule else None",
+      "new": "tokens",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py::CopilotRunWordingTests::test_a_page_filed_before_the_harness_rule_reads_the_generic_roles_reason",
       "result": "killed",
       "answer": ""
     },
     {
-      "mutant": "remedy-claims-to-clear",
+      "mutant": "unit remedy ignores the harness rule",
       "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
-      "old": "which stays NOT \"\n                f\"MEASURED)",
-      "new": "which clears \"\n                f\"it)",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py::CopilotRunWordingTests::test_the_remedy_does_not_claim_to_clear_the_cell",
+      "old": "_unclaudelike(run_tokens) if harness_rule else \"\"),",
+      "new": "_unclaudelike(run_tokens)),",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py::CopilotRunWordingTests::test_a_page_filed_before_the_harness_rule_reads_the_claude_remedy",
       "result": "killed",
       "answer": ""
     },
     {
-      "mutant": "revalidate-rule-hardwired",
+      "mutant": "remedy names a cell again",
       "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
-      "old": "harness_rule=basis.get(HARNESS_RULE) == HARNESS_WORDED,",
-      "new": "harness_rule=True,",
+      "old": "does not price the unit, whose cost stays NOT \"\n                f\"MEASURED)",
+      "new": "does not price this cell, which stays NOT \"\n                f\"MEASURED)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py::CopilotRunWordingTests::test_the_known_issue_remedy_names_no_cell",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "stamp harness overrides a measured Claude meter",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
+      "old": "    if not meters:\n        return str((run_tokens",
+      "new": "    if True:\n        return str((run_tokens",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py::CopilotRunWordingTests::test_a_measured_claude_meter_outranks_the_stamps_harness",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "priced note ignores the harness rule",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
+      "old": "other = _unclaudelike(run_tokens) if harness_rule else \"\"",
+      "new": "other = _unclaudelike(run_tokens)",
       "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py::CopilotRunWordingTests::test_a_page_filed_before_the_harness_rule_re_checks_valid",
-      "result": "killed",
-      "answer": ""
-    },
-    {
-      "mutant": "mark-not-stamped",
-      "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
-      "old": "**({HARNESS_RULE: HARNESS_WORDED} if harness_rule else {}),",
-      "new": "**({}),",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py::CopilotRunWordingTests::test_a_page_filed_before_the_harness_rule_re_checks_valid",
-      "result": "killed",
-      "answer": ""
-    },
-    {
-      "mutant": "close-gap-claude-wording",
-      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
-      "old": "sprint_report.unpriced_remedy(uid, other)",
-      "new": "sprint_report.unpriced_remedy(uid, \"\")",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py::CopilotRunWordingTests::test_the_close_gap_names_no_agent_remedy_on_a_copilot_run",
-      "result": "killed",
-      "answer": ""
-    },
-    {
-      "mutant": "close-reads-no-meter",
-      "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
-      "old": "return _unclaudelike(run_state.run_token_total(_metered(state, None), None, None))",
-      "new": "return \"\"",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py::CopilotRunWordingTests::test_the_close_gap_names_no_agent_remedy_on_a_copilot_run",
-      "result": "killed",
-      "answer": ""
-    },
-    {
-      "mutant": "roles-not-passed-run-tokens",
-      "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
-      "old": "tokens if harness_rule else None)",
-      "new": "None)",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py::CopilotRunWordingTests::test_copilot_run_names_no_claude_transcript_or_agent_remedy",
-      "result": "killed",
-      "answer": ""
-    },
-    {
-      "mutant": "remedy-branch-inverted",
-      "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
-      "old": "    if other:\n        return (f\"record its agent",
-      "new": "    if not other:\n        return (f\"record its agent",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py::CopilotRunWordingTests::test_copilot_run_names_no_claude_transcript_or_agent_remedy",
       "result": "killed",
       "answer": ""
     }
