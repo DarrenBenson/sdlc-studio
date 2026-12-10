@@ -2734,13 +2734,13 @@ class UnpricedUnitIsAGapTests(unittest.TestCase):
     transcript: the close runs through `sprint.py close` (the chain's steps stubbed, as the
     close tests stub them) and must name the other as a gap, which the page then counts."""
 
-    def _run(self, root: Path) -> None:
+    def _run(self, root: Path, **state_over) -> None:
         import test_sprint as ts  # noqa: PLC0415 - the close tests' own fixture
         # US0103 was dropped: off the page's per-unit table, so no gap
         ts._close_state(root, batch=["US0101", "US0102"], report=None, plan_snapshot={"units": {
             uid: {"planned_points": 5, "forecast_minutes": 30.0, "forecast_tokens": 1000}
             for uid in ("US0101", "US0102", "US0103")}}, batch_changes=[
-                {"id": "US0103", "action": "drop", "reason": "out of appetite"}])
+                {"id": "US0103", "action": "drop", "reason": "out of appetite"}], **state_over)
         ts._close_story(root)
         # US0102 is carried, still at Review: a unit the run did not deliver is priced or not too
         (root / "sdlc-studio" / "stories" / "US0102-s.md").write_text(
@@ -5988,6 +5988,91 @@ class CopilotRunWordingTests(unittest.TestCase):
                 self.assertEqual(1, len(gaps), gaps)
                 self.assertIn(want, gaps[0])
                 self.assertNotIn(refuse, gaps[0])
+
+    OPEN = {"tokens": 1_000, "source": "/fixture/session-a", "at": "2026-07-16T00:00:00Z",
+            "kind": "open", "model": "m", "harness": "copilot"}
+
+    def _unpatched(self, stamps: list[dict], rule: bool = True) -> dict:
+        """The close and the page over a run holding `stamps`, with `run_token_total` NOT
+        patched, so the harness is decided from the state as a real close finds it."""
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            UnpricedUnitIsAGapTests._run(self, root, session_token_stamps=stamps)
+            gaps = [g["detail"] for g in run_state.read(root).get(
+                run_state.CLOSE_KNOWN_ISSUES) or [] if "NOT MEASURED" in g["detail"]]
+            page = sr.build_report(root, "RETRO0001", harness_rule=rule)
+        secs = {s["key"]: s for s in page["sections"]}
+        remedy = next(r["eu_priced"]["reason"] for r in secs["estimates"]["unit_rows"]
+                      if r["unit_id"]["value"] == "US0102")
+        return {"gaps": gaps, "remedy": remedy,
+                "roles": secs["cost_roles"]["not_measured"]["reason"]}
+
+    def test_a_copilot_run_holding_only_its_open_stamp_offers_no_agent_remedy(self) -> None:
+        """The run's harness is named by its stamps, so a run with no measured delta yet (one
+        open stamp) is worded for Copilot in the close's known issue and on the page alike."""
+        got = self._unpatched([self.OPEN])
+        self.assertEqual(1, len(got["gaps"]), got["gaps"])
+        for text in (got["gaps"][0], got["remedy"]):
+            self.assertIn("--tokens N", text)
+            self.assertNotIn("--agent", text)
+        self.assertNotIn("transcript", got["roles"].lower(), got["roles"])
+
+    def test_the_close_and_the_page_agree_once_a_second_copilot_stamp_lands(self) -> None:
+        got = self._unpatched([self.OPEN, {**self.OPEN, "tokens": 2_000, "kind": "report",
+                                           "at": "2026-07-16T01:00:00Z"}])
+        for text in (got["gaps"][0], got["remedy"]):
+            self.assertIn("--tokens N", text)
+            self.assertNotIn("--agent", text)
+
+    def test_a_claude_stamp_beside_the_copilot_one_keeps_the_claude_wording(self) -> None:
+        """MUTANT: the harness read from the first stamp alone."""
+        got = self._unpatched([self.OPEN, {**self.OPEN, "harness": "claude",
+                                           "source": "/fixture/session-b"}])
+        for text in (got["gaps"][0], got["remedy"]):
+            self.assertIn("--agent A", text)
+            self.assertNotIn("--tokens N", text)
+
+    def test_a_measured_claude_meter_outranks_the_stamps_harness(self) -> None:
+        """MUTANT: the stamps' harness consulted even when the total names its meters."""
+        a, b = self._patched([{"harness": "claude", "includes_subagents": False,
+                               "basis": "Claude transcript usage"}])
+        with tempfile.TemporaryDirectory() as d, a, b:
+            UnpricedUnitIsAGapTests._run(self, Path(d), session_token_stamps=[self.OPEN])
+            gaps = [g["detail"] for g in run_state.read(Path(d)).get(
+                run_state.CLOSE_KNOWN_ISSUES) or [] if "NOT MEASURED" in g["detail"]]
+        self.assertIn("--agent A", gaps[0])
+
+    def test_a_stamp_naming_no_harness_is_claudes(self) -> None:
+        got = self._unpatched([{k: v for k, v in self.OPEN.items() if k != "harness"}])
+        self.assertIn("--agent A", got["gaps"][0])
+        self.assertIn("--agent A", got["remedy"])
+
+    def test_a_page_filed_before_the_harness_rule_reads_the_claude_remedy(self) -> None:
+        """MUTANT: the unit remedy ignoring `harness_rule`; a page filed before the rule
+        re-renders its reason with the Claude wording."""
+        got = self._unpatched([self.OPEN], rule=False)
+        self.assertIn("--agent A", got["remedy"])
+        self.assertNotIn("--tokens N", got["remedy"])
+
+    def test_a_page_filed_before_the_harness_rule_reads_the_generic_roles_reason(self) -> None:
+        """MUTANT: `_cost_roles_section` handed the run's tokens whatever `harness_rule` says."""
+        reading = {"reason": self.NO_STORE}
+        for rule, want in ((False, self.NO_STORE), (True, "copilot reader does not split")):
+            with self.subTest(rule=rule), tempfile.TemporaryDirectory() as d:
+                a, b = self._patched([self.COPILOT])
+                with a, mock.patch.object(sr, "_closing_roles", return_value=reading):
+                    UnpricedUnitIsAGapTests._run(self, Path(d))
+                    page = sr.build_report(Path(d), "RETRO0001", harness_rule=rule)
+                roles = next(s for s in page["sections"] if s["key"] == "cost_roles")
+                self.assertIn(want, roles["not_measured"]["reason"])
+
+    def test_the_known_issue_remedy_names_no_cell(self) -> None:
+        """A known-issue row has no cell, so the remedy says the unit's cost stays unmeasured
+        in words that fit a row and a cell alike."""
+        got = self._unpatched([self.OPEN])
+        self.assertNotIn("cell", got["gaps"][0])
+        self.assertIn("stays NOT MEASURED", got["gaps"][0])
+        self.assertIn("stays NOT MEASURED", got["remedy"])
 
     def test_a_page_filed_before_the_harness_rule_re_checks_valid(self) -> None:
         """MUTANT: the harness rule hard-wired on in `revalidate`, so a page filed with the

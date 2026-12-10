@@ -4096,13 +4096,37 @@ def _meters_named(run_tokens: dict) -> str:
         for m in run_tokens.get("meters") or [])
 
 
+#: The key `_named_by_stamps` adds to a run's token total: the one non-Claude harness every
+#: reading the run's meter holds names, "" otherwise.
+STAMP_HARNESS = "stamp_harness"
+
+
+def _stamp_harness(state: dict) -> str:
+    """The one non-Claude harness every reading `state` holds names, "" otherwise. The readings
+    are the stamps and the legacy baseline that carry a count. A run's opening stamp names its
+    harness before any delta can be measured, which is when a total has no `meters` yet."""
+    rows = [s for s in [*(state.get(run_state.TOKEN_STAMPS) or []),
+                        state.get(run_state.TOKEN_BASELINE)]
+            if isinstance(s, dict) and isinstance(s.get("tokens"), int)]
+    named = list(dict.fromkeys(run_state.harness_of(s) for s in rows))
+    return named[0] if len(named) == 1 and named[0] != run_state.CLAUDE else ""
+
+
+def _named_by_stamps(state: dict, run_tokens: dict) -> dict:
+    """`run_tokens` with the harness `state`'s own readings name (`STAMP_HARNESS`)."""
+    return {**run_tokens, STAMP_HARNESS: _stamp_harness(state)}
+
+
 def _unclaudelike(run_tokens: dict) -> str:
     """The harness that metered the run when none of its meters is Claude's, "" otherwise. Only
     a run Claude metered has a transcript store a lane's agent can be read from, so wording that
-    names one is Claude's alone."""
+    names one is Claude's alone. A total with no `meters`, because no delta is measurable yet,
+    is worded for the harness its readings name (`STAMP_HARNESS`)."""
     meters = (run_tokens or {}).get("meters") or []
     if meters and all(m.get("harness") != run_state.CLAUDE for m in meters):
         return ", ".join(dict.fromkeys(str(m["harness"]) for m in meters))
+    if not meters:
+        return str((run_tokens or {}).get(STAMP_HARNESS) or "")
     return ""
 
 
@@ -4110,10 +4134,11 @@ def unpriced_remedy(uid: str, other: str = "") -> str:
     """How an unpriced unit's cost is recorded, worded for the harness that metered the run
     (`other`, from `_unclaudelike`; "" for a run Claude metered). An agent's transcript can be
     priced only from the Claude store, so another harness's run is offered a supplied total,
-    which the page counts but does not price, so the unit's priced cell stays NOT MEASURED."""
+    which the page counts but does not price, so the unit's cost stays NOT MEASURED. The words
+    fit a close's known issue and a page's priced cell alike."""
     if other:
         return (f"record its agent's total with `sprint.py lane return --units {uid} --tokens "
-                f"N` (supplied, not read: it does not price this cell, which stays NOT "
+                f"N` (supplied, not read: it does not price the unit, whose cost stays NOT "
                 f"MEASURED)")
     return f"price one with `sprint.py lane return --units {uid} --agent A`"
 
@@ -4121,7 +4146,9 @@ def unpriced_remedy(uid: str, other: str = "") -> str:
 def metered_by_other(root: Path | str, state: dict) -> str:
     """The harness that metered the run `state` records when none of its meters is Claude's, as
     the report words it (`_unclaudelike`), "" otherwise."""
-    return _unclaudelike(run_state.run_token_total(_metered(state, None), None, None))
+    metered = _metered(state, None)
+    return _unclaudelike(_named_by_stamps(
+        metered, run_state.run_token_total(metered, None, None)))
 
 
 def _tokens_ratio_withheld(state: dict, live: list[dict], meter: str = "main-thread meter"
@@ -5909,7 +5936,7 @@ def build_report(root, retro_id: str, as_of: str | None = None,
         if portable:
             current = run_state.portable(current, root)
     metered = _metered(state, end)
-    tokens = run_state.run_token_total(metered, current, current_path)
+    tokens = _named_by_stamps(metered, run_state.run_token_total(metered, current, current_path))
     readings = _page_readings(filed)
     usd = None
     if usd_rule:
