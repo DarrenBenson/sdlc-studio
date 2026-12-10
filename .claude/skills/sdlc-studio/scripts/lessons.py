@@ -1734,10 +1734,11 @@ def close_entry(entry: dict, reason: str | None) -> bool:
     bullet = f"- **Status:** {label}"
     body = (entry["body"] or "").rstrip()
     last = body.splitlines()[-1] if body else ""
-    # A list item straight after a paragraph line fails markdownlint MD032; after a list item
-    # (or an indented continuation of one) it must stay tight.
-    in_list = not last.strip() or last[0].isspace() or re.match(r"(?:[-*+]|\d+[.)])\s", last)
-    entry["body"] = (body + ("\n" if in_list else "\n\n") + bullet).strip() if body else bullet
+    # The Status bullet stays tight only after an unordered item it can continue. After an
+    # ordered item, an indented continuation line or a paragraph, a bullet straight underneath
+    # fails markdownlint MD032, so a blank line goes first.
+    tight = re.match(r"[-*+]\s", last)
+    entry["body"] = (body + ("\n" if tight else "\n\n") + bullet).strip() if body else bullet
     entry["fields"]["status"] = label
     return True
 
