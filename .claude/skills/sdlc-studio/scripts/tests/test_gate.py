@@ -204,9 +204,44 @@ class GateRealWrapperTests(unittest.TestCase):
                 "dev-repo-only: the real gate run needs an sdlc-studio/ workspace at the "
                 "expected root (running from an installed copy)")
         if cls._real_report is None:
-            with quiet.diagnostics():
-                cls._real_report = gate.run_gate(str(REPO))
+            # BG1799: the runner's boundary switch must not reach this nested run (see the test).
+            scrub = {gate.BOUNDARY_SUITE_ENV, gate.BOUNDARY_ENV}
+            kept = {k: v for k, v in os.environ.items() if k in scrub}
+            for k in scrub:
+                os.environ.pop(k, None)
+            try:
+                with quiet.diagnostics():
+                    cls._real_report = gate.run_gate(str(REPO))
+            finally:
+                os.environ.update(kept)
         return cls._real_report
+
+    def test_the_real_run_does_not_inherit_the_boundary_switch(self) -> None:
+        """BG1799: a push or release gate exports the boundary switch to its runners, and the one
+        real `run_gate` this class makes then ran every boundary-only test its lanes reach (187s
+        against 13.6s). The nested run must see neither variable, and the caller's environment
+        must come back after it, however the run ends."""
+        seen: dict = {}
+
+        def _stub(root=".", **kw):
+            seen["suite"] = os.environ.get(gate.BOUNDARY_SUITE_ENV)
+            seen["boundary"] = os.environ.get(gate.BOUNDARY_ENV)
+            return {"ok": True, "checks": []}
+
+        saved = GateRealWrapperTests._real_report
+        GateRealWrapperTests._real_report = None
+        try:
+            with mock.patch.dict(os.environ, {gate.BOUNDARY_SUITE_ENV: "1",
+                                              gate.BOUNDARY_ENV: "push"}), \
+                    mock.patch.object(gate, "run_gate", _stub), \
+                    mock.patch.object(sys.modules[__name__], "_in_dev_repo",
+                                      lambda: True):
+                GateRealWrapperTests._report()
+                self.assertEqual(os.environ.get(gate.BOUNDARY_SUITE_ENV), "1")
+                self.assertEqual(os.environ.get(gate.BOUNDARY_ENV), "push")
+        finally:
+            GateRealWrapperTests._real_report = saved
+        self.assertEqual(seen, {"suite": None, "boundary": None})
 
     @live_repository
     def test_the_real_gate_runs_once_per_class(self) -> None:
