@@ -6,9 +6,9 @@
 
 | Status | Count |
 | --- | --- |
-| Open | 29 |
+| Open | 28 |
 | In Progress | 0 |
-| Fixed | 1370 |
+| Fixed | 1371 |
 | Verified | 0 |
 | Closed | 88 |
 | Won't Fix | 332 |
@@ -41,7 +41,7 @@
 | [BG1365](BG1365-sprint-report-py-build-of-a-signed-run.md) | sprint_report.py build of a signed run ignores the time window saved on its signed page | Won't Fix | Low | 2026-11-12 | 2026-11-12 |
 | [BG1435](BG1435-retitle-leaves-a-reference-style-link-definition-and.md) | retitle leaves a reference-style link definition and a link in the project-root README dangling, while its changelog says it finds every link to the renamed file | Fixed | Low | 2026-11-15 | 2026-11-15 |
 | [BG1466](BG1466-a-signed-report-s-signoff-principal-and-signed.md) | A signed report's signoff principal and signed_at figures still read not yet signed, though the evidence schema says they hold who signed and when | Fixed | Low | 2026-11-15 | 2026-11-15 |
-| [BG1467](BG1467-a-review-cap-carry-bug-copies-the-carried.md) | A review-cap carry bug copies the carried unit's Affects verbatim, so it declares the unit's changelog fragment, not its own | Open | Low | 2026-11-15 | 2026-11-15 |
+| [BG1467](BG1467-a-review-cap-carry-bug-copies-the-carried.md) | A review-cap carry bug copies the carried unit's Affects verbatim, so it declares the unit's changelog fragment, not its own | Fixed | Low | 2026-11-15 | 2026-11-15 |
 | [BG1566](BG1566-the-generated-reference-catalogue-in-help-references-md.md) | The generated reference catalogue in help/references.md links all 58 references to paths that do not exist | Fixed | Low | 2026-11-17 | 2026-11-17 |
 | [BG1572](BG1572-the-evidence-pack-crashes-with-a-traceback-on.md) | The evidence pack crashes with a traceback on a malformed report instead of refusing it by name | Fixed | Low | 2026-11-18 | 2026-11-18 |
 | [BG1576](BG1576-the-skill-tests-lane-s-serial-only-collection.md) | The skill-tests lane's serial_only collection may read empty under an inherited -q, so serial tests could be skipped unseen | Won't Fix | Low | 2026-11-18 | 2026-11-18 |

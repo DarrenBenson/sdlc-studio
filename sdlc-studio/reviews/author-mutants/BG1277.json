@@ -1,22 +1,49 @@
 {
   "unit": "BG1277",
-  "digest": "2c1e9b3a272446d4 at 0730427aca7b",
-  "report": "sdlc-studio/.local/lane/landed/agent-bg1277/BG1277-mutation-edits.json",
+  "digest": "f5c20f6042161b35 at 20dbfa15c4ff",
+  "report": "sdlc-studio/.local/lane/landed/agent-bg1277r/BG1277-mutation-edits.json",
   "mutants": [
     {
-      "mutant": "row ignores carries",
+      "mutant": "rows by date alone in shared helper",
       "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
-      "old": "open_units = [u for u in units if u not in carried\n",
-      "new": "open_units = [u for u in units\n",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py::ClosingReviewVerdictTests::test_a_carried_unit_whose_carrying_bug_was_approved_is_answered",
+      "old": "        return _run_rows(bug, [r for r in verdicts if sdlc_md.norm_id(r.get(\"unit\", \"\")) == bug],\n                         frozen, state, later.get(bug), window)",
+      "new": "        return [r for r in verdicts if sdlc_md.norm_id(r.get(\"unit\", \"\")) == bug\n                and _in_run(str(r.get(\"date\") or \"\").strip(), *window)]",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py::ClosingReviewVerdictTests::test_the_row_and_the_discharged_reading_place_the_bugs_rows_alike",
       "result": "killed",
       "answer": ""
     },
     {
-      "mutant": "bug terminal test dropped",
+      "mutant": "row path reads bug rows by date alone",
       "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
-      "old": "    if not _terminal(root, bug)[1]:\n        return False\n    live =",
-      "new": "    live =",
+      "old": "    bug_rows = _carry_bug_rows(ctx[\"root\"], run, verdicts,\n                               (run.get(\"started_at\"), run.get(\"ended_at\")))",
+      "new": "    bug_rows = lambda bug: [r for r in verdicts if sdlc_md.norm_id(r.get(\"unit\", \"\")) == bug and _in_run(str(r.get(\"date\") or \"\").strip(), run.get(\"started_at\"), run.get(\"ended_at\"))]",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py::ClosingReviewVerdictTests::test_the_row_and_the_discharged_reading_place_the_bugs_rows_alike",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "discharged path reads the bug unwindowed",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
+      "old": "    bug_rows = _carry_bug_rows(root, state, verdicts, window)\n    frozen = state.get(REVIEW_ROWS)",
+      "new": "    bug_rows = lambda bug: [r for r in verdicts if sdlc_md.norm_id(r.get(\"unit\", \"\")) == bug]\n    frozen = state.get(REVIEW_ROWS)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py::ClosingReviewVerdictTests::test_a_carrying_bug_answers_only_through_a_terminal_state_and_a_live_verdict",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "superseded filter dropped",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
+      "old": "live = [r for r in bug_rows(bug) if not critic.is_superseded(r)]",
+      "new": "live = list(bug_rows(bug))",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py::ClosingReviewVerdictTests::test_a_carrying_bug_answers_only_through_a_terminal_state_and_a_live_verdict",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "terminal test dropped",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
+      "old": "    if not _terminal(root, bug)[1]:\n        return False\n    live",
+      "new": "    live",
       "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py::ClosingReviewVerdictTests::test_an_unanswered_carrying_bug_leaves_the_carry_unresolved",
       "result": "killed",
       "answer": ""
@@ -24,7 +51,7 @@
     {
       "mutant": "independence dropped",
       "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
-      "old": " and critic.is_independent(live[-1])",
+      "old": "\\\n        and critic.is_independent(live[-1])",
       "new": "",
       "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py::ClosingReviewVerdictTests::test_an_unanswered_carrying_bug_leaves_the_carry_unresolved",
       "result": "killed",
@@ -40,56 +67,29 @@
       "answer": ""
     },
     {
-      "mutant": "window dropped in row",
+      "mutant": "last verdict not required to be APPROVE",
       "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
-      "old": " and _in_run(str(r.get(\"date\") or \"\").strip(), *window)]\n\n    wanted",
-      "new": "]\n\n    wanted",
+      "old": "and str(live[-1].get(\"verdict\") or \"\").upper() == critic.APPROVE",
+      "new": "",
       "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py::ClosingReviewVerdictTests::test_an_unanswered_carrying_bug_leaves_the_carry_unresolved",
       "result": "killed",
       "answer": ""
     },
     {
-      "mutant": "last verdict not checked",
+      "mutant": "carried unit terminal test dropped",
       "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
-      "old": "live[-1].get(\"verdict\") or \"\").upper() == critic.APPROVE \\\n        and",
-      "new": "live[-1].get(\"verdict\") or \"\").upper() in (critic.APPROVE, critic.REJECT) \\\n        and",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py::ClosingReviewVerdictTests::test_an_unanswered_carrying_bug_leaves_the_carry_unresolved",
-      "result": "killed",
-      "answer": ""
-    },
-    {
-      "mutant": "via_bug ignored in discharge",
-      "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
-      "old": "    if via_bug:\n        return _terminal",
-      "new": "    if False:\n        return _terminal",
+      "old": "        return _terminal(root, sdlc_md.norm_id(change.get(\"id\") or \"\"))[1]\n    live = [r for r in rows",
+      "new": "        return True\n    live = [r for r in rows",
       "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py::ClosingReviewVerdictTests::test_a_carry_answered_through_its_carrying_bug_is_discharged",
       "result": "killed",
       "answer": ""
     },
     {
-      "mutant": "via_bug skips terminal",
+      "mutant": "closing row ignores the answered carries",
       "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
-      "old": "    if via_bug:\n        return _terminal(root, sdlc_md.norm_id(change.get(\"id\") or \"\"))[1]",
-      "new": "    if via_bug:\n        return True",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py::ClosingReviewVerdictTests::test_a_carry_answered_through_its_carrying_bug_is_discharged",
-      "result": "killed",
-      "answer": ""
-    },
-    {
-      "mutant": "discharged_carries ignores bug",
-      "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
-      "old": "_carry_bug_answered(root, c, batch, bug_rows))]",
-      "new": "False)]",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py::ClosingReviewVerdictTests::test_a_carry_answered_through_its_carrying_bug_is_discharged",
-      "result": "killed",
-      "answer": ""
-    },
-    {
-      "mutant": "ledger path ignores bug",
-      "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
-      "old": "                _carry_bug_answered(\n                    root, change, state.get(\"batch\"),",
-      "new": "                False and _carry_bug_answered(\n                    root, change, state.get(\"batch\"),",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py::ClosingReviewVerdictTests::test_the_unit_ledger_reads_the_carried_unit_as_delivered",
+      "old": "and _carry_bug_answered(ctx[\"root\"], c, run.get(\"batch\"), bug_rows)}",
+      "new": "and False}",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py::ClosingReviewVerdictTests::test_a_carried_unit_whose_carrying_bug_was_approved_is_answered",
       "result": "killed",
       "answer": ""
     }

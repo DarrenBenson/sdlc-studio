@@ -1,41 +1,68 @@
 {
   "unit": "BG1467",
-  "digest": "df861e1e9cad19a7 at 22cd48d1ba00",
-  "report": "sdlc-studio/.local/lane/landed/agent-bg1467/BG1467-mutation-edits.json",
+  "digest": "d9c72d03ba4704bb at f7116f4c7307",
+  "report": "sdlc-studio/.local/lane/landed/agent-bg1467r/BG1467-mutation-edits.json",
   "mutants": [
     {
-      "mutant": "carry bug keeps the unit's Affects verbatim",
+      "mutant": "carry replaces nothing (verbatim copy)",
       "file": ".claude/skills/sdlc-studio/scripts/critic.py",
-      "old": "    _own_the_fragment(res.get(\"path\"), disp, bug)\n",
-      "new": "",
+      "old": "    if swapped == parts:\n        return\n    sdlc_md.atomic_write(file, text[:line.start(2)]",
+      "new": "    if True:\n        return\n    sdlc_md.atomic_write(file, text[:line.start(2)]",
       "test": ".claude/skills/sdlc-studio/scripts/tests/test_critic.py::CarryBugAffectsTests::test_the_carry_bug_declares_its_own_fragment",
       "result": "killed",
       "answer": ""
     },
     {
-      "mutant": "rewrite drops the other entries",
+      "mutant": "whole piece must equal the bare path (note not read)",
       "file": ".claude/skills/sdlc-studio/scripts/critic.py",
-      "old": "    sdlc_md.atomic_write(file, text[:line.start(2)] + \"\".join(swapped) + text[line.end(2):])",
-      "new": "    sdlc_md.atomic_write(file, text[:line.start(2)] + f\"changelog.d/{bug}.md\" + text[line.end(2):])",
+      "old": "found = sdlc_md.affects_files(f\"> **Affects:** {piece}\")",
+      "new": "found = [piece.strip()]",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_critic.py::CarryBugAffectsTests::test_a_noted_or_backticked_fragment_entry_is_still_the_units_fragment",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "substring match",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "found[0] in own else piece",
+      "new": "any(o in found[0] for o in own) else piece",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_critic.py::CarryBugAffectsTests::test_only_the_exact_fragment_of_the_unit_is_replaced",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "dashless spelling dropped",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "own = {f\"changelog.d/{unit}.md\", f\"changelog.d/{unit.replace('-', '')}.md\"}",
+      "new": "own = {f\"changelog.d/{unit}.md\"}",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_critic.py::CarryBugAffectsTests::test_a_dashless_spelling_of_a_schema_3_fragment_is_replaced",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "backticks dropped on rewrite",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "piece.replace(found[0], f\"changelog.d/{bug}.md\", 1)",
+      "new": "piece.replace(piece.strip(), f\"changelog.d/{bug}.md\", 1)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_critic.py::CarryBugAffectsTests::test_a_noted_or_backticked_fragment_entry_is_still_the_units_fragment",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "rewrite replaces every comma-split entry's path",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "if len(found) == 1 and found[0] in own else piece)",
+      "new": "if len(found) == 1 else piece)",
       "test": ".claude/skills/sdlc-studio/scripts/tests/test_critic.py::CarryBugAffectsTests::test_the_other_affects_entries_are_carried_unchanged",
       "result": "killed",
       "answer": ""
     },
     {
-      "mutant": "entries other than the fragment are stripped of their spacing",
+      "mutant": "entry removed instead of replaced in place",
       "file": ".claude/skills/sdlc-studio/scripts/critic.py",
-      "old": "if p.strip().strip(\"`\") == own else p for p in parts]",
-      "new": "if p.strip().strip(\"`\") == own else p.strip() for p in parts]",
+      "old": "piece.replace(found[0], f\"changelog.d/{bug}.md\", 1)",
+      "new": "''",
       "test": ".claude/skills/sdlc-studio/scripts/tests/test_critic.py::CarryBugAffectsTests::test_the_other_affects_entries_are_carried_unchanged",
-      "result": "killed",
-      "answer": ""
-    },
-    {
-      "mutant": "fragment swapped to the unit's id again",
-      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
-      "old": "p.replace(p.strip(), f\"changelog.d/{bug}.md\")",
-      "new": "p.replace(p.strip(), f\"changelog.d/{unit}.md\")",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_critic.py::CarryBugAffectsTests::test_the_carry_bug_declares_its_own_fragment",
       "result": "killed",
       "answer": ""
     }

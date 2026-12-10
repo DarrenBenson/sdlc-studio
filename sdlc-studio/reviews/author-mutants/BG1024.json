@@ -1,95 +1,113 @@
 {
   "unit": "BG1024",
-  "digest": "b0c0da03a4a3d364 at 282fe2d03479",
-  "report": "sdlc-studio/.local/lane/landed/agent-bg1024/BG1024-mutation-edits.json",
+  "digest": "0f91df3e277b8c3a at 57f65a3c9ce9",
+  "report": "sdlc-studio/.local/lane/landed/agent-bg1024r/BG1024-mutation-edits.json",
   "mutants": [
     {
-      "mutant": "drop -E from noop flags",
+      "mutant": "glued-operator char check removed",
+      "file": ".claude/skills/sdlc-studio/scripts/verify_ac.py",
+      "old": "t in _GREP_SHELL_OPERATORS or _GREP_OPERATOR_CHARS & set(t)]",
+      "new": "t in _GREP_SHELL_OPERATORS]",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_verify_ac_grep_flags.py::GrepFlagTests::test_an_operator_glued_to_a_path_is_refused",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "drop '&' from operator chars",
+      "file": ".claude/skills/sdlc-studio/scripts/verify_ac.py",
+      "old": "frozenset(\"&;|<>\")",
+      "new": "frozenset(\";|<>\")",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_verify_ac_grep_flags.py::GrepFlagTests::test_an_operator_glued_to_a_path_is_refused",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "drop '>' from operator chars",
+      "file": ".claude/skills/sdlc-studio/scripts/verify_ac.py",
+      "old": "frozenset(\"&;|<>\")",
+      "new": "frozenset(\"&;|<\")",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_verify_ac_grep_flags.py::GrepFlagTests::test_an_operator_glued_to_a_path_is_refused",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "drop '<' from operator chars",
+      "file": ".claude/skills/sdlc-studio/scripts/verify_ac.py",
+      "old": "frozenset(\"&;|<>\")",
+      "new": "frozenset(\"&;|>\")",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_verify_ac_grep_flags.py::GrepFlagTests::test_an_operator_glued_to_a_path_is_refused",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "drop ';' from operator chars",
+      "file": ".claude/skills/sdlc-studio/scripts/verify_ac.py",
+      "old": "frozenset(\"&;|<>\")",
+      "new": "frozenset(\"&|<>\")",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_verify_ac_grep_flags.py::GrepFlagTests::test_an_operator_glued_to_a_path_is_refused",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "drop '|' from operator chars",
+      "file": ".claude/skills/sdlc-studio/scripts/verify_ac.py",
+      "old": "frozenset(\"&;|<>\")",
+      "new": "frozenset(\"&;<>\")",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_verify_ac_grep_flags.py::GrepFlagTests::test_an_operator_glued_to_a_path_is_refused",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "drop && standalone",
+      "file": ".claude/skills/sdlc-studio/scripts/verify_ac.py",
+      "old": "frozenset({\"&&\", \"||\"",
+      "new": "frozenset({\"||\"",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_verify_ac_grep_flags.py::GrepFlagTests::test_a_chained_grep_is_refused_not_passed_on_its_first_match",
+      "result": "survived",
+      "answer": "Equivalent: `&&` contains `&`, which the operator-character check refuses, so removing the standalone entry changes no verdict."
+    },
+    {
+      "mutant": "drop 2>&1 standalone",
+      "file": ".claude/skills/sdlc-studio/scripts/verify_ac.py",
+      "old": ", \"2>\", \"2>&1\"})",
+      "new": ", \"2>\"})",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_verify_ac_grep_flags.py::GrepFlagTests::test_every_standalone_operator_is_refused",
+      "result": "survived",
+      "answer": "Equivalent: `2>&1` contains `>` and `&`, which the operator-character check refuses, so removing the standalone entry changes no verdict."
+    },
+    {
+      "mutant": "keep first -e only",
+      "file": ".claude/skills/sdlc-studio/scripts/verify_ac.py",
+      "old": "            patterns.append(args[i + 1])",
+      "new": "            patterns = patterns or [args[i + 1]]",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_verify_ac_grep_flags.py::GrepFlagTests::test_every_pattern_given_with_e_reaches_the_engine",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "drop -r",
       "file": ".claude/skills/sdlc-studio/scripts/verify_ac.py",
       "old": "frozenset({\"-E\", \"-q\", \"-r\", \"-R\"})",
-      "new": "frozenset({\"-q\", \"-r\", \"-R\"})",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_verify_ac_grep_flags.py::GrepFlagTests::test_extended_flag_is_read_as_a_flag",
+      "new": "frozenset({\"-E\", \"-q\", \"-R\"})",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_verify_ac_grep_flags.py::GrepFlagTests::test_recursive_flags_are_read_as_flags",
       "result": "killed",
       "answer": ""
     },
     {
-      "mutant": "drop -e handling",
+      "mutant": "drop -R",
       "file": ".claude/skills/sdlc-studio/scripts/verify_ac.py",
-      "old": "elif tok == \"-e\":",
-      "new": "elif tok == \"-e-disabled\":",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_verify_ac_grep_flags.py::GrepFlagTests::test_e_pattern_is_the_pattern",
+      "old": "frozenset({\"-E\", \"-q\", \"-r\", \"-R\"})",
+      "new": "frozenset({\"-E\", \"-q\", \"-r\"})",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_verify_ac_grep_flags.py::GrepFlagTests::test_recursive_flags_are_read_as_flags",
       "result": "killed",
       "answer": ""
     },
     {
-      "mutant": "-e consumes only one pattern",
+      "mutant": "fallback returns empty",
       "file": ".claude/skills/sdlc-studio/scripts/verify_ac.py",
-      "old": "patterns.append(args[i + 1])\n            i += 2",
-      "new": "patterns[:] = [args[i + 1]]\n            i += 2",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_verify_ac_grep_flags.py::GrepFlagTests::test_e_pattern_is_the_pattern",
-      "result": "killed",
-      "answer": ""
-    },
-    {
-      "mutant": "-i not passed on",
-      "file": ".claude/skills/sdlc-studio/scripts/verify_ac.py",
-      "old": "case = [\"-i\"] if ignore_case else []",
-      "new": "case = []",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_verify_ac_grep_flags.py::GrepFlagTests::test_ignore_case_flag_reaches_the_engine",
-      "result": "killed",
-      "answer": ""
-    },
-    {
-      "mutant": "treat any dash token as a flag",
-      "file": ".claude/skills/sdlc-studio/scripts/verify_ac.py",
-      "old": "        else:\n            break\n    rest",
-      "new": "        elif tok.startswith(\"-\") and len(tok) > 1:\n            i += 1\n        else:\n            break\n    rest",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_verify_ac_grep_flags.py::GrepFlagTests::test_an_unknown_dash_token_stays_the_pattern",
-      "result": "killed",
-      "answer": ""
-    },
-    {
-      "mutant": "no operator refusal",
-      "file": ".claude/skills/sdlc-studio/scripts/verify_ac.py",
-      "old": "if ops:\n        raise",
-      "new": "if False:\n        raise",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_verify_ac_grep_flags.py::GrepFlagTests::test_a_chained_grep_is_refused_not_passed_on_its_first_match",
-      "result": "killed",
-      "answer": ""
-    },
-    {
-      "mutant": "drop && from operators",
-      "file": ".claude/skills/sdlc-studio/scripts/verify_ac.py",
-      "old": "frozenset({\"&&\", ",
-      "new": "frozenset({",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_verify_ac_grep_flags.py::GrepFlagTests::test_a_chained_grep_is_refused_not_passed_on_its_first_match",
-      "result": "killed",
-      "answer": ""
-    },
-    {
-      "mutant": "drop | from operators",
-      "file": ".claude/skills/sdlc-studio/scripts/verify_ac.py",
-      "old": "\"||\", \";\", \"|\", \"&\"",
-      "new": "\"||\", \";\", \"&\"",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_verify_ac_grep_flags.py::GrepFlagTests::test_a_chained_grep_is_refused_not_passed_on_its_first_match",
-      "result": "killed",
-      "answer": ""
-    },
-    {
-      "mutant": "targets ignore flags",
-      "file": ".claude/skills/sdlc-studio/scripts/verify_ac.py",
-      "old": "return _grep_operands(args)[1]\n        except ValueError:\n            return args[1:]",
-      "new": "return args[1:]\n        except ValueError:\n            return args[1:]",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_verify_ac_grep_flags.py::GrepFlagTests::test_the_markdown_guard_reads_the_same_split",
-      "result": "killed",
-      "answer": ""
-    },
-    {
-      "mutant": "operator check scans pattern too",
-      "file": ".claude/skills/sdlc-studio/scripts/verify_ac.py",
-      "old": "ops = [t for t in rest if",
-      "new": "ops = [t for t in (patterns + rest) if",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_verify_ac_grep_flags.py::GrepFlagTests::test_a_shell_operator_inside_the_pattern_is_still_a_pattern",
+      "old": "            return args[1:]",
+      "new": "            return []",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_verify_ac_grep_flags.py::GrepFlagTests::test_the_target_fallback_names_the_tokens_of_an_unparsable_line",
       "result": "killed",
       "answer": ""
     }
