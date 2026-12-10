@@ -1,7 +1,7 @@
 # RV0030 - Unified Review - before the v6.6.1 tag
 
 <!-- close-status:begin -->
-> **RUN-01M9FYJY closed, awaiting signature (goal verdict: partial).** 7 unit(s) in the batch. **The run signature is OWED and is the operator's** - `sprint sign` seals the batch in one signature.
+> **RUN-01M9FYJY closed partial.** 7 unit(s) in the batch. **The run is SIGNED** - nothing is owed on this run.
 > Stamped by `sprint close` - edit the prose below, not this block.
 <!-- close-status:end -->
 
