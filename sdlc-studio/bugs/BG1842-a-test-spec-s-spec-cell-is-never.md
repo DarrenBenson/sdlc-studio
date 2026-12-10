@@ -1,6 +1,6 @@
 # BG1842: A test-spec's Spec cell is never re-synced from its heading, by reconcile fields or by artifact retitle, because both look for a Title column
 
-> **Status:** Open
+> **Status:** Fixed
 > **Severity:** Low
 > **Points:** 2
 > **Affects:** .claude/skills/sdlc-studio/scripts/reconcile.py, .claude/skills/sdlc-studio/scripts/lib/sdlc_md.py, .claude/skills/sdlc-studio/scripts/tests/test_reconcile.py, .claude/skills/sdlc-studio/scripts/tests/test_sdlc_md.py, changelog.d/BG1842.md
@@ -27,8 +27,10 @@ Give the title-bearing column aliases one definition (the tuple `row_from_header
 
 - [ ] **AC1** Given a test-spec whose heading title differs from its index row's Spec cell, when reconcile.py fields --apply runs, then the Spec cell holds the heading title
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_reconcile.py::SpecColumnResyncTests::test_fields_updates_the_spec_cell
+  - **Verified:** yes (2026-12-10)
 - [ ] **AC2** Given a test-spec index row, when artifact.py retitle renames the test-spec, then the row's Spec cell holds the new title
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_reconcile.py::SpecColumnResyncTests::test_retitle_updates_the_spec_cell
+  - **Verified:** yes (2026-12-10)
 
 ## Impact
 
