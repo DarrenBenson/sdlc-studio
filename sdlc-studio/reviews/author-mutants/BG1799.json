@@ -1,10 +1,28 @@
 {
   "unit": "BG1799",
-  "digest": "b77dbee913db9c26 at 765bb08fed05",
+  "digest": "756b7b23b23c4757 at 2e8154515772",
   "report": "sdlc-studio/.local/lane/landed/agent-bg1799/BG1799-mutation-edits.json",
   "mutants": [
     {
-      "mutant": "no scrub of the suite switch",
+      "mutant": "no scope passed",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_gate.py",
+      "old": "cls._real_report = gate.run_gate(str(REPO), conformance_scope=set())",
+      "new": "cls._real_report = gate.run_gate(str(REPO))",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate.py::GateRealWrapperTests::test_the_real_run_does_not_inherit_the_boundary_switch",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "scope None",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_gate.py",
+      "old": "conformance_scope=set())",
+      "new": "conformance_scope=None)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate.py::GateRealWrapperTests::test_the_real_run_does_not_inherit_the_boundary_switch",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "suite switch kept",
       "file": ".claude/skills/sdlc-studio/scripts/tests/test_gate.py",
       "old": "scrub = {gate.BOUNDARY_SUITE_ENV, gate.BOUNDARY_ENV}",
       "new": "scrub = {gate.BOUNDARY_ENV}",
@@ -13,7 +31,7 @@
       "answer": ""
     },
     {
-      "mutant": "no scrub of the boundary variable",
+      "mutant": "boundary var kept",
       "file": ".claude/skills/sdlc-studio/scripts/tests/test_gate.py",
       "old": "scrub = {gate.BOUNDARY_SUITE_ENV, gate.BOUNDARY_ENV}",
       "new": "scrub = {gate.BOUNDARY_SUITE_ENV}",
@@ -22,10 +40,19 @@
       "answer": ""
     },
     {
-      "mutant": "environment not restored",
+      "mutant": "not restored",
       "file": ".claude/skills/sdlc-studio/scripts/tests/test_gate.py",
       "old": "                os.environ.update(kept)",
       "new": "                pass",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate.py::GateRealWrapperTests::test_the_real_run_does_not_inherit_the_boundary_switch",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "restore only on success",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_gate.py",
+      "old": "            try:\n                with quiet.diagnostics():\n                    cls._real_report = gate.run_gate(str(REPO), conformance_scope=set())\n            finally:\n                os.environ.update(kept)",
+      "new": "            with quiet.diagnostics():\n                cls._real_report = gate.run_gate(str(REPO), conformance_scope=set())\n            os.environ.update(kept)",
       "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate.py::GateRealWrapperTests::test_the_real_run_does_not_inherit_the_boundary_switch",
       "result": "killed",
       "answer": ""

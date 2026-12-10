@@ -1,6 +1,6 @@
 # BG1799: The weekly corpus-verify run reads US0031 AC3 and US0284 AC4 red because `test_gate.py`'s GateRealWrapperTests took 554 s in the batch, past the 450 s per-verifier ceiling
 
-> **Status:** Open
+> **Status:** Fixed
 > **Severity:** Low
 > **Points:** 2
 > **Affects:** .claude/skills/sdlc-studio/scripts/tests/test_gate.py, changelog.d/
@@ -38,9 +38,11 @@ asserts and without changing conformance's clean-tree rule. Neither ceiling is r
   `SDLC_STUDIO_BOUNDARY_SUITE=1` and `SDLC_GATE_BOUNDARY` set in the caller, the nested run
   reads both unset, and the caller's values are as they were afterwards
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_gate.py::GateRealWrapperTests::test_the_real_run_does_not_inherit_the_boundary_switch
+  - **Verified:** yes (2026-12-10)
 - [ ] **AC2** With the boundary switch set, the class runs well inside verify's default
   per-verifier ceiling
   - **Verify:** shell SDLC_STUDIO_BOUNDARY_SUITE=1 timeout 120 python3 -m pytest -q -p no:cacheprovider .claude/skills/sdlc-studio/scripts/tests/test_gate.py::GateRealWrapperTests
+  - **Verified:** yes (2026-12-10)
 - [ ] **AC3** A release gate on StudyPC reads US0031 AC3 and US0284 AC4 green
   - **Verify:** manual run gate.py --release on StudyPC at the next release and confirm both criteria read yes
 
