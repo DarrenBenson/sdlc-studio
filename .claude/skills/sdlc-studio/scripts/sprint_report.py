@@ -6695,9 +6695,10 @@ _BARE_URL = re.compile(r"(?<!<)https?://[^\s<>]*[^\s<>.,;:!?'\")\]]")
 #: A double-underscore name (`__main__`, `__init__.py`) outside a code span. markdownlint reads a
 #: bare pair as strong emphasis, and the committed twin cannot be corrected by hand.
 _BARE_DUNDER = re.compile(r"(?<![\w`])__\w+__(?:\.\w+)*(?![\w`])")
-#: What `_md_dunders` leaves as it is: a code span, and an autolinked address, whose target a
-#: backtick inside the angle brackets would break.
-_CODE_SPAN = re.compile(r"(`+)(.+?)\1|<https?://[^\s<>]*>")
+#: What `_md_dunders` leaves as it is: a code span, and an autolink of any URI scheme (a scheme
+#: of 2 to 32 characters, as CommonMark reads one), whose target a backtick inside the angle
+#: brackets would break.
+_CODE_SPAN = re.compile(r"(`+)(.+?)\1|<[A-Za-z][A-Za-z0-9+.-]{1,31}:[^\s<>]*>")
 
 
 def _md_dunders(text: str) -> str:

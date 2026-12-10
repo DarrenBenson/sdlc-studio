@@ -78,5 +78,25 @@ class MarkdownTwinDunderTests(unittest.TestCase):
         self.assertIn("after the __main__ guard", page)
 
 
+class AnyAutolinkSchemeTests(unittest.TestCase):
+    """BG1872: the wrap skipped only an http(s) autolink, so a typed autolink of another URI
+    scheme gained backticks inside its angle brackets and lost its target."""
+
+    def test_a_dunder_inside_any_autolink_is_left_as_it_is(self) -> None:
+        for link in ("<ftp://host/__init__.py>", "<mailto:__main__@x.example>",
+                     "<sftp://h/__main__.py>", "<http://ex.com/__init__.py>"):
+            with self.subTest(link):
+                self.assertEqual(sprint_report._md_dunders(f"see {link} now"),
+                                 f"see {link} now")
+
+    def test_angle_brackets_that_are_not_an_autolink_still_wrap(self) -> None:
+        self.assertEqual(sprint_report._md_dunders("a <b __main__ c> d"),
+                         "a <b `__main__` c> d")
+
+    def test_a_scheme_shaped_head_with_a_space_is_not_an_autolink(self) -> None:
+        self.assertEqual(sprint_report._md_dunders("a <ab:c __main__> d"),
+                         "a <ab:c `__main__`> d")
+
+
 if __name__ == "__main__":
     unittest.main()
