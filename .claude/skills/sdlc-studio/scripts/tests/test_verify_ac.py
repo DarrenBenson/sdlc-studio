@@ -3777,9 +3777,9 @@ class MarkdownEvidenceLintTests(unittest.TestCase):
             shutil.rmtree(tmp, ignore_errors=True)
 
     def test_a_missing_operand_proves_nothing(self) -> None:
-        # MEASURED: `rg -q -e -r -- x help/` exits 0, warning about the missing path while
-        # matching inside the directory. A flag form is a working silent verifier, not a
-        # loudly broken one, so an unread operand must not license it.
+        # `-r` is now a flag the verb reads, so the search is `rg -q -e x -- help/`, a
+        # directory of markdown. A flag form that reads only prose must not license a
+        # criterion, whichever way the verb splits its operands.
         root = self._root()
         self.assertIsNotNone(verify_ac.lint_markdown_evidence(
             'grep -r "x" .claude/skills/sdlc-studio/help/', root))

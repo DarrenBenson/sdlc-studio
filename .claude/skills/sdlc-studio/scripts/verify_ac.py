@@ -1013,13 +1013,61 @@ def _still_authoring(artefact_id: str, raw_status: str | None) -> bool:
     return not sdlc_md.is_terminal_status(type_, canon)
 
 
+#: The leading `grep` flags the verb reads as flags. Any other dash token (`-Ran`, `-x`) is
+#: still the pattern, so a pattern that happens to start with a dash keeps its meaning. `-E`
+#: is the engine's own default, `-q`, `-r` and `-R` are what the verb already runs, and `-i`
+#: is passed on to the engine.
+_GREP_NOOP_FLAGS = frozenset({"-E", "-q", "-r", "-R"})
+_GREP_SHELL_OPERATORS = frozenset({"&&", "||", ";", "|", "&", ">", ">>", "<", "2>", "2>&1"})
+
+
+def _grep_operands(args: list[str]) -> tuple[list[str], list[str], bool]:
+    """Split a `grep` verb's tokens into (patterns, paths, ignore_case).
+
+    Leading known flags are consumed; `-e <pattern>` names a pattern, and with no `-e` the
+    first operand left is the pattern. Raises ValueError when no pattern or no path is left,
+    or when a path token is a shell operator: the verb runs as an argv list, so `&&` would
+    reach the engine as a path, and `rg -q` exits 0 on a match in the paths it can read.
+    """
+    patterns: list[str] = []
+    ignore_case = False
+    i = 0
+    while i < len(args):
+        tok = args[i]
+        if tok in _GREP_NOOP_FLAGS:
+            i += 1
+        elif tok == "-i":
+            ignore_case = True
+            i += 1
+        elif tok == "-e":
+            if i + 1 >= len(args):
+                raise ValueError("grep: -e needs a pattern")
+            patterns.append(args[i + 1])
+            i += 2
+        else:
+            break
+    rest = args[i:]
+    if not patterns:
+        if not rest:
+            raise ValueError("grep: expected <regex> <path>")
+        patterns, rest = [rest[0]], rest[1:]
+    if not rest:
+        raise ValueError("grep: expected <regex> <path>")
+    ops = [t for t in rest if t in _GREP_SHELL_OPERATORS]
+    if ops:
+        raise ValueError(
+            f"grep: {ops[0]!r} is a shell operator the grep verb cannot run (it takes one "
+            f"pattern and its paths); use one `grep` per Verify line or prefix `shell`")
+    return patterns, rest, ignore_case
+
+
 def _verifier_targets(expr: str) -> list[str]:
     """The paths a `grep`/`file` expression names, using the DSL's OWN operand split.
 
-    `_build_command` does `pattern, *paths = args`, so operand 0 is the pattern whatever it
-    looks like and a leading flag becomes the pattern. Splitting flags out here would be a
-    second parse that disagrees with the runner, which is how one earlier version of this
-    guard was defeated. Used as the fallback when `_build_command` cannot parse.
+    `_build_command` and this function both split through `_grep_operands`, so a flag the verb
+    reads is never counted as a path here. Splitting flags out separately would be a second
+    parse that disagrees with the runner, which is how one earlier version of this guard was
+    defeated. Used as the fallback when `_build_command` cannot parse.
     """
     parts = expr.split(None, 1)
     head = parts[0].lower() if parts else ""
@@ -1033,7 +1081,10 @@ def _verifier_targets(expr: str) -> list[str]:
             args = shlex.split(tail)
         except ValueError:
             return []
-        return args[1:]
+        try:
+            return _grep_operands(args)[1]
+        except ValueError:
+            return args[1:]
     return []
 
 
@@ -2222,9 +2273,7 @@ def _build_command(expr: str, allow_fallback: bool = False, cwd=None) -> tuple[s
             args = shlex.split(tail)
         except ValueError as e:
             raise ValueError(f"grep: {e}")
-        if len(args) < 2:
-            raise ValueError("grep: expected <regex> <path>")
-        pattern, *paths = args
+        patterns, paths, ignore_case = _grep_operands(args)
         # The verb runs as an argv list (no shell), so a glob would otherwise reach rg/grep
         # literally and always miss - the documented `src/**/*.ts` example matched present code
         # only after this expansion, against cwd, before the tool sees the paths.
@@ -2237,9 +2286,11 @@ def _build_command(expr: str, allow_fallback: bool = False, cwd=None) -> tuple[s
         # with a dash (`-Ran`, `--foo`) was otherwise read by the tool as its own flags, so the
         # AC silently stopped searching for what it said it searched for - it errored out, or
         # worse, ran a different search and reported on that.
+        pat_args = [a for p in patterns for a in ("-e", p)]
+        case = ["-i"] if ignore_case else []
         if shutil.which("rg"):
-            return "grep", ["rg", "-q", "-e", pattern, "--"] + paths
-        return "grep", ["grep", "-rqE", "-e", pattern, "--"] + paths
+            return "grep", ["rg", "-q", *case, *pat_args, "--"] + paths
+        return "grep", ["grep", "-rqE", *case, *pat_args, "--"] + paths
     if head == "http" and tail:
         return "http", _build_http(tail)
     if head == "shell" and tail:
