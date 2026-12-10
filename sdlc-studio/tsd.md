@@ -852,12 +852,18 @@ pytest.ini                  # importlib mode and the serial_only and boundary_on
 package.json                # lint and test entry points
 ```
 
-Both test trees hold modules of each convention. A **per-script** module, `test_<script>.py`, is
-named after the script or `lib/` module it tests, as the script contract asks. A **per-unit
+Both test trees hold modules of three conventions. A **per-script** module, `test_<script>.py`,
+is named after the script or `lib/` module it tests, as the script contract asks. A **per-unit
 lean** module, `test_lean_<topic>.py`, is named for what a delivered unit's criteria hold,
-which can span several scripts or a document; it can name the module it covers with a
-`# test-census-subject: <path>` line, which `tools/test_census.py` reads before any derived
-attribution.
+which can span several scripts or a document. A **per-behaviour** module is named for the
+behaviour or fix it pins (`test_gate_close_owned_git_config.py`,
+`test_sprint_report_md_dunder.py`), not for a script, and most modules in both trees follow
+this one. `tools/test_census.py` attributes a module in a fixed order: a
+`# test-census-subject: <path>` line in the file's first 40 lines wins, then a unit whose
+Affects names the file beside exactly one script, then the module the file name matches, then
+the sibling module the text mentions most. A per-behaviour module that does not import its
+subject should carry the marker, since its name matches nothing and a count of mentions is the
+weakest of the four routes.
 
 The two markers in `pytest.ini` shape a pytest run: a `serial_only` test runs in a serial
 phase after the parallel one, and a `boundary_only` test is left out of a commit's selected run
