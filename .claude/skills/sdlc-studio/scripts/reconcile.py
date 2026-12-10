@@ -1596,14 +1596,28 @@ def _spell_epic_deps(repo_root: Path, epic_id: str, derived: dict) -> dict:
     the cell was written, and a correct `EP-01JQK3G1` held, in the wrong spelling. Each key goes
     back to the spelling of the dependency's own artefact file (`display_id`), which follows the
     project's id scheme and never prose in the epic. A sequential id's file spelling is its key,
-    so those cells are unchanged. A dependency with no file keeps its key, as before.
+    so those cells are unchanged. A dependency with no file keeps its key, unless the key is a
+    ULID id (a letter prefix, then a digit-led tail `is_v3_id` accepts once dashed): that gets its
+    dash back, so a dependency on an archived or unsynced epic reads as `EP-01JQK3G1`.
     """
     deps = derived.get("Deps")
     if not deps or deps == sdlc_md.DEPS_DECLARED_NONE:
         return derived
     out = dict(derived)
-    out["Deps"] = ", ".join(sdlc_md.display_id(repo_root, k.strip()) for k in deps.split(","))
+    out["Deps"] = ", ".join(_spell_dep_key(repo_root, k.strip()) for k in deps.split(","))
     return out
+
+
+_ULID_KEY_RE = re.compile(r"^([A-Za-z]{1,6})(\d[0-9A-Za-z]{7,})$")
+
+
+def _spell_dep_key(repo_root: Path, key: str) -> str:
+    """One dependency key in its file's spelling; a fileless ULID key gets its dash back."""
+    spelled = sdlc_md.display_id(repo_root, key)
+    match = _ULID_KEY_RE.match(spelled)
+    if match and sdlc_md.is_v3_id(f"{match.group(1)}-{match.group(2)}"):
+        return f"{match.group(1)}-{match.group(2)}"
+    return spelled
 
 
 def _epic_index_cells(repo_root: Path, text: str | None = None) -> list[dict]:

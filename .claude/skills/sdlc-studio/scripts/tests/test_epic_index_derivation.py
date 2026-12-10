@@ -252,6 +252,53 @@ class UlidEpicDepsSpellingTests(unittest.TestCase):
                         .rstrip().endswith("| EP0009 |"))
 
 
+class UlidDepWithoutFileTests(unittest.TestCase):
+    """A ULID dependency no artefact file carries is still spelled with its dash."""
+
+    HEADER = UlidEpicDepsSpellingTests.HEADER
+
+    def setUp(self) -> None:
+        self.root = Path(tempfile.mkdtemp(prefix="epicdeps_nofile_"))
+        self.addCleanup(shutil.rmtree, self.root, ignore_errors=True)
+        self.reconcile = loader.load_script("reconcile")
+        self.index = self.root / "sdlc-studio" / "epics" / "_index.md"
+
+    def _row(self, cell: str, deps: str = "| EP-01ZZZZZZ | Epic | Done | X |") -> None:
+        _epic(self.root, "EP-01M9B8WG", deps)
+        self.index.write_text(
+            f"{self.HEADER}| EP-01M9B8WG | An epic | Ready | 0 | {cell} |\n", encoding="utf-8")
+
+    def test_a_fileless_ulid_dependency_is_spelled_with_its_dash_and_does_not_warn(self) -> None:
+        # A correct dashed cell is neither drift nor held, and a repeat apply is silent.
+        self._row("EP-01ZZZZZZ")
+        before = self.index.read_text(encoding="utf-8")
+        self.assertEqual([], [d for d in self.reconcile.epic_index_derivable_drift(self.root)
+                              if d["column"] == "Deps"])
+        self.assertEqual([], [d for d in self.reconcile.epic_index_uncorroborated_advisory(
+            self.root) if d["column"] == "Deps"])
+        for _ in range(2):
+            result = self.reconcile.apply_epic_index_derivable(self.root)
+            self.assertEqual([], result["held"])
+        self.assertEqual(before, self.index.read_text(encoding="utf-8"))
+        # A placeholder cell is filled with the dashed spelling.
+        self._row("--")
+        self.reconcile.apply_epic_index_derivable(self.root)
+        row = self.index.read_text(encoding="utf-8").splitlines()[-1]
+        self.assertTrue(row.rstrip().endswith("| EP-01ZZZZZZ |"), row)
+        # One dependency with a file and one without: each in its own spelling.
+        self._row("--", "| EP-01JQK3G1 | Epic | Done | X |\n| EP-01ZZZZZZ | Epic | Done | X |")
+        _epic(self.root, "EP-01JQK3G1", None)
+        self.reconcile.apply_epic_index_derivable(self.root)
+        row = self.index.read_text(encoding="utf-8").splitlines()[-1]
+        self.assertTrue(row.rstrip().endswith("| EP-01JQK3G1, EP-01ZZZZZZ |"), row)
+
+    def test_a_fileless_sequential_dependency_keeps_its_key(self) -> None:
+        self._row("--", "| EP0009 | Epic | Done | X |")
+        self.reconcile.apply_epic_index_derivable(self.root)
+        row = self.index.read_text(encoding="utf-8").splitlines()[-1]
+        self.assertTrue(row.rstrip().endswith("| EP0009 |"), row)
+
+
 class UlidEpicRowTests(unittest.TestCase):
     """BG1818: an epic index row written with a ULID id is checked like a sequential one."""
 
