@@ -2,8 +2,8 @@
 
 > **Status:** Open
 > **Severity:** Low
-> **Points:** 1
-> **Affects:** .claude/skills/sdlc-studio/scripts/mutation.py, .claude/skills/sdlc-studio/scripts/tests/test_mutation_runner.py, changelog.d/BG1615.md, .claude/skills/sdlc-studio/scripts/tests/test_mutation.py
+> **Points:** 2
+> **Affects:** .claude/skills/sdlc-studio/scripts/mutation.py, .claude/skills/sdlc-studio/scripts/tests/test_mutation_runner.py, changelog.d/BG1615.md
 > **Evidence:** run eighteen, 2026-11-19: sdlc-studio/reviews/verdicts/US1200/5a0e5843e1c9-40b4aafd.txt
 > **Created:** 2026-11-19
 > **Created-by:** sdlc-studio file
@@ -24,12 +24,16 @@ Report an edit whose target no longer compiles as invalid, not killed; refuse or
 
 ## Acceptance Criteria
 
-- [ ] **AC1** The behaviour described is corrected: Non-blocking findings from the mutation runner's qa review (run eighteen).
-- [ ] **AC2** Following the recorded steps no longer reproduces the defect: Write an edits list whose replacement is a syntax error, run `mutation.py run --edits <list> --scope X`: the line reads killed and the command exits 0.
-- [ ] **AC3** The proposed fix lands, pinned by a test: Report an edit whose target no longer compiles as invalid, not killed; refuse or honour --format and --max-mutations in the edits mode; pin the symlink guard...
+- [ ] **AC1** Given an edits list whose replacement leaves a Python target unable to compile, when `mutation.py run --edits <list> --scope <id>` runs, then that entry's line and report row are not `killed` (an invalid or `error` result whose reason names the compile failure), its test is not run on the broken file, and the command exits 1. Fails on: the entry read as killed, or exit 0.
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_mutation_runner.py::MutationRunnerTests::test_an_edit_that_does_not_compile_is_reported_invalid_not_killed
+- [ ] **AC2** `mutation.py run --edits <list> --scope <id>` given `--format` or `--max-mutations` refuses in one stderr line naming the flag, exits 2 and runs nothing, as it already does for `--files`, `--since` and `--test`.
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_mutation_runner.py::MutationRunnerTests::test_format_and_max_mutations_are_refused_in_the_edits_mode
+- [ ] **AC3** An edit whose file is a symlink in the scratch copy is reported `not-applied` and never counted killed, and `mutation.py run --scope <id>` with no `--edits` is refused with exit 2; each is pinned by a test that fails if its guard is removed.
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_mutation_runner.py::MutationRunnerTests::test_a_symlinked_target_and_scope_without_edits_are_refused
 
 ## Revision History
 
 | Date | Author | Change |
 | --- | --- | --- |
 | 2026-11-19 | sdlc-studio | Filed |
+| 2026-12-10 | orchestrator | Groomed: criteria with Verify lines |

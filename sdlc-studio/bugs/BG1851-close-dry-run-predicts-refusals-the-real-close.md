@@ -2,8 +2,8 @@
 
 > **Status:** Open
 > **Severity:** Low
-> **Points:** 2
-> **Affects:** .claude/skills/sdlc-studio/scripts/sprint.py, .claude/skills/sdlc-studio/scripts/tests/test_close_dry_run_nonblocking.py, .claude/skills/sdlc-studio/scripts/tests/test_sprint.py
+> **Points:** 3
+> **Affects:** .claude/skills/sdlc-studio/scripts/sprint.py, .claude/skills/sdlc-studio/scripts/gate.py, .claude/skills/sdlc-studio/scripts/tests/test_close_dry_run_nonblocking.py, changelog.d/BG1851.md
 > **Created:** 2026-12-09
 > **Created-by:** sdlc-studio file
 > **Raised-by:** sdlc-studio; agent; v1
@@ -24,7 +24,10 @@ Carry reconcile drift in `close_dry_run` as the real step does (status carried),
 
 ## Acceptance Criteria
 
-- [ ] **AC1** close --dry-run counts a refusal only where the real close refuses: reconcile drift it carries is shown carried, and validate is scoped as the real gate scopes it
+- [ ] **AC1** When `_close_reconcile` reports drift, `close --dry-run` shows the reconcile step as carried to the report (the `note` icon, not `STOP`) and does not count it among its refusals, as `close` carries it as a known issue
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_close_dry_run_nonblocking.py::DryRunAgreesWithCloseOnReconcileAndValidateTests::test_reconcile_drift_is_previewed_as_carried_not_refused
+- [ ] **AC2** On a clean tree whose only validation errors lie in artefacts the real close's gate does not judge, `close --dry-run` prints no `STOP gate: validate` refusal and reaches the same validate verdict as the close's gate step
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_close_dry_run_nonblocking.py::DryRunAgreesWithCloseOnReconcileAndValidateTests::test_validate_preview_is_scoped_as_the_real_gate_scopes_it
 
 ## Impact
 
@@ -35,3 +38,4 @@ An operator is sent to clear things the close never asks for.
 | Date | Author | Change |
 | --- | --- | --- |
 | 2026-12-09 | sdlc-studio | Filed |
+| 2026-12-10 | orchestrator | Groomed: criteria with Verify lines |

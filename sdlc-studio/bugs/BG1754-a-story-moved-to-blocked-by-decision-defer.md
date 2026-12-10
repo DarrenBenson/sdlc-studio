@@ -2,8 +2,8 @@
 
 > **Status:** Open
 > **Severity:** Low
-> **Points:** 2
-> **Affects:** .claude/skills/sdlc-studio/scripts/sprint.py, .claude/skills/sdlc-studio/scripts/tests/test_sprint_decision.py, .claude/skills/sdlc-studio/scripts/tests/test_sprint.py
+> **Points:** 3
+> **Affects:** .claude/skills/sdlc-studio/scripts/sprint.py, .claude/skills/sdlc-studio/scripts/tests/test_sprint_decision.py, changelog.d/BG1754.md
 > **Evidence:** an independent reviewer's verdict in run twenty-six (RUN-01M87B5M), recorded as non-blocking and pre-existing at the unit's base (BG1335, engineering seat, verdict dc661386c2cf-328e7e0b)
 > **Created:** 2026-11-25
 > **Created-by:** sdlc-studio file
@@ -26,10 +26,16 @@ On the last blocking decision's resolve, restore the status the story held befor
 
 ## Acceptance Criteria
 
-- [ ] **AC1** Given a story moved to Blocked by `decision defer --block`, when its last blocking decision is resolved, then its status returns to the status it held before the block, and `deferred_units` keeps the unit while any of its decisions is open. Fails on: the story left Blocked, or the unit dropped from `deferred_units` with a decision still open.
+- [ ] **AC1** A story moved to Blocked by `sprint decision defer --block`: when `sprint decision resolve` answers its last open blocking decision, the story's Status returns to the status it held before the block. Fails on: the story left Blocked
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_sprint_decision.py::DeferBlockTests::test_resolving_the_last_blocking_decision_restores_the_prior_status
+- [ ] **AC2** A story with two blocking decisions open stays Blocked, and stays in `blocked_units`, when only the first is resolved. Fails on: the status restored while a blocking decision is still open
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_sprint_decision.py::DeferBlockTests::test_a_story_stays_blocked_while_another_blocking_decision_is_open
+- [ ] **AC3** A unit with two decisions deferred stays in `deferred_units` after the first is resolved, and leaves it when the last is. Fails on: the unit dropped from `deferred_units` with a decision still open
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_sprint_decision.py::DeferBlockTests::test_deferred_units_keeps_a_unit_while_any_of_its_decisions_is_open
 
 ## Revision History
 
 | Date | Author | Change |
 | --- | --- | --- |
 | 2026-11-25 | sdlc-studio | Filed |
+| 2026-12-10 | orchestrator | Groomed: criteria with Verify lines |

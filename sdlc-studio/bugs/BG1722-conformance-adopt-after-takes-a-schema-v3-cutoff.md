@@ -24,11 +24,16 @@ Refuse a v3 cutoff in `conformance.adopt_after` before schema v3, as the engagem
 
 ## Acceptance Criteria
 
-- [ ] **AC1** Given a schema v2 project whose `conformance.adopt_after` is a v3 id, when conformance.py and validate.py read it, then each refuses it with the engagement floor's remedy and exits non-zero. Fails on: the lane running with every sequential unit exempt.
-- [ ] **AC2** Given a schema v3 project with the same cutoff, when they read it, then it is honoured as today. Fails on: a v3 project refused.
+- [ ] **AC1** Given a schema v2 project whose `conformance.adopt_after` is a v3 id such as BG-01KX95QP, when conformance.py reads it, then it refuses the cutoff with the engagement floor's remedy (use a bare integer or a prefixed id) and exits non-zero. Fails on: the lane running with every sequential unit exempt.
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_conformance.py::AdoptCutoffTests::test_v3_cutoff_refused_on_schema_v2_project
+- [ ] **AC2** Given the same schema v2 project, when validate.py reads the cutoff for its no-ac exemption, then it refuses it with the same remedy and exits non-zero. Fails on: a sequential story with no criteria exempted by the v3 cutoff.
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_validate.py::ValidateFileTests::test_v3_adopt_after_refused_on_schema_v2_project
+- [ ] **AC3** Given a schema v3 project with the same cutoff, when conformance.py and validate.py read it, then it is honoured as today: ids in an earlier timestamp bucket are exempt and later ones judged. Fails on: a v3 project refused.
+  - **Verify:** shell python3 -m pytest -q .claude/skills/sdlc-studio/scripts/tests/test_conformance.py::AdoptCutoffTests::test_v3_cutoff_honoured_on_schema_v3_project .claude/skills/sdlc-studio/scripts/tests/test_validate.py::ValidateFileTests::test_v3_adopt_after_honoured_on_schema_v3_project
 
 ## Revision History
 
 | Date | Author | Change |
 | --- | --- | --- |
 | 2026-11-23 | sdlc-studio | Filed |
+| 2026-12-10 | orchestrator | Groomed: criteria with Verify lines |

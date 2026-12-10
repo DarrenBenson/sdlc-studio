@@ -3,7 +3,7 @@
 > **Status:** Open
 > **Severity:** Low
 > **Points:** 1
-> **Affects:** .claude/skills/sdlc-studio/scripts/init.py, .claude/skills/sdlc-studio/scripts/project_upgrade.py, .claude/skills/sdlc-studio/scripts/tests/test_persona_standard_mode.py, .claude/skills/sdlc-studio/scripts/tests/test_init.py, .claude/skills/sdlc-studio/scripts/tests/test_project_upgrade.py
+> **Affects:** .claude/skills/sdlc-studio/scripts/init.py, .claude/skills/sdlc-studio/templates/config.yaml, .claude/skills/sdlc-studio/scripts/tests/test_persona_standard_mode.py, .claude/skills/sdlc-studio/scripts/tests/test_init.py, changelog.d/BG1671.md
 > **Created:** 2026-11-20
 > **Created-by:** sdlc-studio file
 > **Raised-by:** sdlc-studio; agent; v1
@@ -23,12 +23,14 @@ Have init.py write personas.standard: block into a new project's config (and its
 
 ## Acceptance Criteria
 
-- [ ] **AC1** The behaviour described is corrected: US1322's round-two qa review (RUN-01M7VNR0) found that `project_upgrade.py` --apply writes personas.standard: report whenever a project's config does not set...
-- [ ] **AC2** Following the recorded steps no longer reproduces the defect: Run init.py in an empty fixture, then `project_upgrade.py` --apply: the config gains personas.standard: report though the project never ran without the...
-- [ ] **AC3** The proposed fix lands, pinned by a test: Have init.py write personas.standard: block into a new project's config (and its template), so the upgrade finds an explicit setting and leaves it; pin it with...
+- [ ] **AC1** `init.py run` writes `personas: {standard: block}` into a new project's `sdlc-studio/.config.yaml` (from its config template), so the setting is explicit from the start.
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_init.py::InitTests::test_init_writes_personas_standard_block
+- [ ] **AC2** Given a project created by `init.py run` that later gains its own persona or seat cards, when `project_upgrade.py --apply` runs, then `personas.standard` stays `block` and the dry run lists no `standard: report` write; a project with its own cards and no setting still gets `standard: report` (US1322 kept).
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_persona_standard_mode.py::PersonaStandardModeTests::test_an_initialised_project_keeps_block_through_an_upgrade
 
 ## Revision History
 
 | Date | Author | Change |
 | --- | --- | --- |
 | 2026-11-20 | sdlc-studio | Filed |
+| 2026-12-10 | orchestrator | Groomed: criteria with Verify lines |

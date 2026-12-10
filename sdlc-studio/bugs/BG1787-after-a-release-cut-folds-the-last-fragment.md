@@ -3,7 +3,7 @@
 > **Status:** Open
 > **Severity:** Low
 > **Points:** 2
-> **Affects:** .claude/skills/sdlc-studio/scripts/changelog.py, .claude/skills/sdlc-studio/scripts/release_cut.py, .claude/skills/sdlc-studio/scripts/tests/test_changelog_cut_keeps_dir.py, changelog.d/BG1787.md, .claude/skills/sdlc-studio/scripts/tests/test_changelog.py, .claude/skills/sdlc-studio/scripts/tests/test_release_cut.py
+> **Affects:** .claude/skills/sdlc-studio/scripts/changelog.py, .claude/skills/sdlc-studio/scripts/release_cut.py, .claude/skills/sdlc-studio/scripts/tests/test_changelog_cut_keeps_dir.py, changelog.d/.gitkeep, changelog.d/BG1787.md
 > **Evidence:** Run twenty-eight, 2026-11-28: after f2440fd9b main holds no changelog.d/; executed in a throwaway clone, `changelog.required` returned [] with no directory and refused once one fragment re-created it. US1330's qa seat noted the directory's absence (pre-existing) at c52e294ed593-ae8295f6.
 > **Created:** 2026-11-28
 > **Created-by:** sdlc-studio file
@@ -26,11 +26,16 @@ Keep the directory through a cut, for example with a tracked keep file that `cha
 
 ## Acceptance Criteria
 
-- [ ] **AC1** The behaviour described is corrected: `changelog.required` applies only where the project keeps a `changelog.d/` directory.
-- [ ] **AC2** The proposed fix lands, pinned by a test: Keep the directory through a cut, for example with a tracked keep file that `changelog-cut` leaves in place and compose ignores, or read the rule's presence...
+- [ ] **AC1** After `changelog.compose(root, apply=True)` (the fold `release_cut.py changelog-cut` runs) consumes the last fragment, `changelog.d/` still exists and still holds a tracked keep file that compose neither folds nor removes
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_changelog_cut_keeps_dir.py::ChangelogCutKeepsDirTests::test_folding_the_last_fragment_leaves_the_keep_file
+- [ ] **AC2** In a git repo whose `changelog.d/` holds only the keep file (the state right after a cut), `changelog.required` refuses a commit that stages a code file and no fragment, naming `changelog.d/<ID>.md`
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_changelog_cut_keeps_dir.py::ChangelogCutKeepsDirTests::test_a_code_commit_after_a_cut_with_no_fragment_is_refused
+- [ ] **AC3** This repository tracks the keep file, so the fragment rule stays on across the next cut
+  - **Verify:** shell git ls-files --error-unmatch changelog.d/.gitkeep
 
 ## Revision History
 
 | Date | Author | Change |
 | --- | --- | --- |
 | 2026-11-28 | sdlc-studio | Filed |
+| 2026-12-10 | orchestrator | Groomed: criteria with Verify lines |

@@ -3,7 +3,7 @@
 > **Status:** Open
 > **Severity:** Low
 > **Points:** 2
-> **Affects:** .claude/skills/sdlc-studio/scripts/config.py, .claude/skills/sdlc-studio/scripts/tests/test_config.py, tools/tests/test_config_refusal_pages.py
+> **Affects:** .claude/skills/sdlc-studio/scripts/config.py, .claude/skills/sdlc-studio/scripts/tests/test_config.py, tools/tests/test_config_refusal_pages.py, changelog.d/BG1642.md
 > **Created:** 2026-11-20
 > **Created-by:** sdlc-studio file
 > **Raised-by:** sdlc-studio; agent; v1
@@ -23,9 +23,12 @@ Route config.py's `_yaml` through `sdlc_md.require_pyyaml` so show refuses in on
 
 ## Acceptance Criteria
 
-- [ ] **AC1** The behaviour described is corrected: US1297 made every config-reading command refuse in one stderr line (PyYamlRequired, exit 1) when PyYAML will not import.
-- [ ] **AC2** Following the recorded steps no longer reproduces the defect: In an empty directory, put a yaml.py that raises ImportError on PYTHONPATH and run python3 .claude/skills/sdlc-studio/scripts/config.py show: exit 1 with a...
-- [ ] **AC3** The proposed fix lands, pinned by a test: Route config.py's `_yaml` through `sdlc_md.require_pyyaml` so show refuses in one line, pin it in `test_config.py` with stderr asserted to hold no 'Traceback'...
+- [ ] **AC1** Given a project with no `.config.yaml` and PyYAML hidden (a `yaml.py` raising ImportError on PYTHONPATH), when `config.py show` runs, then it exits 1 with nothing on stdout and one stderr line naming PyYAML and `pip install pyyaml`, with no `Traceback`.
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_config.py::RequiredPyYamlTests::test_show_without_a_project_config_refuses_in_one_line
+- [ ] **AC2** `config.get` with no project config and PyYAML hidden still degrades to the supplied default with its one-line warning (BG0093 kept), with the import hidden for real rather than by patching `_yaml`.
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_config.py::GracefulDegradeTests::test_get_degrades_without_pyyaml_and_no_project_config
+- [ ] **AC3** The reference-page check in `tools/tests/test_config_refusal_pages.py` reports a paragraph whose PyYAML sentence denies the refusal ("does not refuse", "never refuses") as a finding, and its `_EXIT_1` rule and negation-adjacency window are each pinned by a case that fails when the rule is loosened.
+  - **Verify:** pytest tools/tests/test_config_refusal_pages.py::ReferencePagesPyYamlTests::test_a_denied_refusal_and_the_exit_and_negation_rules_are_pinned
 
 ## Revision History
 
@@ -33,3 +36,4 @@ Route config.py's `_yaml` through `sdlc_md.require_pyyaml` so show refuses in on
 | --- | --- | --- |
 | 2026-11-20 | sdlc-studio | Filed |
 | 2026-11-23 | sdlc-studio | Renamed the tools-side page check to tools/tests/test_config_refusal_pages.py in Affects, so unittest discovery over tools/tests no longer clashes with the skill test module of the old name (BG1730) |
+| 2026-12-10 | orchestrator | Groomed: criteria with Verify lines |

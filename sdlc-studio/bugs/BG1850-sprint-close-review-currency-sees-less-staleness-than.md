@@ -3,7 +3,7 @@
 > **Status:** Open
 > **Severity:** Low
 > **Points:** 2
-> **Affects:** .claude/skills/sdlc-studio/scripts/sprint.py, .claude/skills/sdlc-studio/scripts/tests/test_sprint.py
+> **Affects:** .claude/skills/sdlc-studio/scripts/sprint.py, .claude/skills/sdlc-studio/scripts/tests/test_sprint.py, changelog.d/BG1850.md
 > **Created:** 2026-12-09
 > **Created-by:** sdlc-studio file
 > **Raised-by:** sdlc-studio; agent; v1
@@ -24,7 +24,10 @@ Date the close's view of the anchor from the same prose commit the gate uses, so
 
 ## Acceptance Criteria
 
-- [ ] **AC1** `close_review_currency` reports an artefact stale whenever the review-current gate does
+- [ ] **AC1** When the anchor's last commit is a sign stamp of its close-status block only, `close_review_currency` dates the anchor from the same prose commit as `gate._anchor_prose_commit`, so an artefact changed after that prose commit and not written by the close is in its `stale` list, as the review-current gate counts it
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_sprint.py::CloseSelfInvalidationTests::test_a_sign_stamp_on_the_anchor_does_not_hide_staleness_the_gate_counts
+- [ ] **AC2** In that BG1817 scenario `close_review_currency` returns `self_caused` False, so the close pre-flight and its gate step keep the review-current lane rather than skipping it as the close's own doing
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_sprint.py::CloseSelfInvalidationTests::test_a_stale_lane_behind_a_sign_stamp_is_not_attributed_to_the_close
 
 ## Impact
 
@@ -35,3 +38,4 @@ A close can report the review-current lane as its own doing and skip it while th
 | Date | Author | Change |
 | --- | --- | --- |
 | 2026-12-09 | sdlc-studio | Filed |
+| 2026-12-10 | orchestrator | Groomed: criteria with Verify lines |

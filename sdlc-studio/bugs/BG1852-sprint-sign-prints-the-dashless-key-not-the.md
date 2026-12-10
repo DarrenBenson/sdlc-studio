@@ -3,7 +3,7 @@
 > **Status:** Open
 > **Severity:** Low
 > **Points:** 1
-> **Affects:** .claude/skills/sdlc-studio/scripts/sprint.py, .claude/skills/sdlc-studio/scripts/tests/test_sprint.py
+> **Affects:** .claude/skills/sdlc-studio/scripts/sprint.py, .claude/skills/sdlc-studio/scripts/tests/test_sign_names_its_trailers.py, changelog.d/BG1852.md
 > **Created:** 2026-12-09
 > **Created-by:** sdlc-studio file
 > **Raised-by:** sdlc-studio; agent; v1
@@ -24,7 +24,8 @@ Print `sdlc_md.display_id(root`, unit) in the sign's messages and its Refs trail
 
 ## Acceptance Criteria
 
-- [ ] **AC1** On a schema v3 project the sign's progress lines and Refs trailer name each unit by its file's id
+- [ ] **AC1** On a schema v3 project, `sprint sign` names each unit by its file's id (`sdlc_md.display_id`, for example `US-01M9C8PM`), never the dashless key, in its `sign: <id> -> <terminal>` progress line, its carried and stopped lines, and its `Refs:` trailer
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_sign_names_its_trailers.py::SignNamesV3FileIdsTests::test_v3_sign_lines_and_refs_trailer_name_the_file_id
 
 ## Impact
 
@@ -35,3 +36,4 @@ A reader cannot grep the trailer's id against the file name on a v3 project.
 | Date | Author | Change |
 | --- | --- | --- |
 | 2026-12-09 | sdlc-studio | Filed |
+| 2026-12-10 | orchestrator | Groomed: criteria with Verify lines |

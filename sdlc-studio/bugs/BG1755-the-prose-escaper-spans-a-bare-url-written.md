@@ -3,7 +3,7 @@
 > **Status:** Open
 > **Severity:** Low
 > **Points:** 2
-> **Affects:** .claude/skills/sdlc-studio/scripts/file_finding.py, .claude/skills/sdlc-studio/scripts/tests/test_file_finding.py
+> **Affects:** .claude/skills/sdlc-studio/scripts/file_finding.py, .claude/skills/sdlc-studio/scripts/tests/test_file_finding.py, changelog.d/BG1755.md
 > **Evidence:** an independent reviewer's verdict in run twenty-six (RUN-01M87B5M), recorded as non-blocking and pre-existing at the unit's base (BG1304, qa seat, verdict 9a8369b48d4b-53de4086)
 > **Created:** 2026-11-25
 > **Created-by:** sdlc-studio file
@@ -25,10 +25,14 @@ Leave a bare URL bare, or set it apart, where spanning it would touch an author'
 
 ## Acceptance Criteria
 
-- [ ] **AC1** Given prose whose bare URL sits straight against an author's code span, when the escaper runs, then no span it makes touches the author's span and the author's span is unchanged. Fails on: a URL span touching an author's span.
+- [ ] **AC1** Prose holding an author's code span followed directly by a bare http(s) URL (`` `foo`https://example.com/a ``): after `_md_safe` the author's span is unchanged, no span the escaper makes touches it, the URL's text is intact, and the line raises no markdownlint MD034 (bare URL). Fails on: the URL spanned whole straight after the author's closing backtick, so the two spans touch
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_file_finding.py::MdSafeProseTests::test_a_bare_url_after_an_author_span_is_not_spanned_against_it
+- [ ] **AC2** The same holds for a bare URL written directly before an author's code span, the URL ending where the author's opening backtick begins. Fails on: the URL span touching the author's span on its other side
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_file_finding.py::MdSafeProseTests::test_a_bare_url_before_an_author_span_is_not_spanned_against_it
 
 ## Revision History
 
 | Date | Author | Change |
 | --- | --- | --- |
 | 2026-11-25 | sdlc-studio | Filed |
+| 2026-12-10 | orchestrator | Groomed: criteria with Verify lines |

@@ -3,7 +3,7 @@
 > **Status:** Open
 > **Severity:** Low
 > **Points:** 2
-> **Affects:** .claude/skills/sdlc-studio/scripts/retro.py, .claude/skills/sdlc-studio/scripts/sprint_report.py, .claude/skills/sdlc-studio/scripts/tests/test_run_state.py, .claude/skills/sdlc-studio/scripts/tests/test_retro.py, .claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py
+> **Affects:** .claude/skills/sdlc-studio/scripts/retro.py, .claude/skills/sdlc-studio/scripts/sprint_report.py, .claude/skills/sdlc-studio/scripts/tests/test_retro.py, .claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py, changelog.d/BG1738.md
 > **Evidence:** run twenty-five, lane RS repair hand-back and qa probe
 > **Created:** 2026-11-24
 > **Created-by:** sdlc-studio file
@@ -24,8 +24,12 @@ Add a delegated record that no reading can hold (an untagged lane-run record) ev
 
 ## Acceptance Criteria
 
-- [ ] **AC1** The behaviour described is corrected: When every session reading in a run includes its subagents, retro.py (`whole` at retro.py:2930) and `sprint_report.py` (near 3803) add no supplied delegated...
-- [ ] **AC2** The proposed fix lands, pinned by a test: Add a delegated record that no reading can hold (an untagged lane-run record) even when every reading includes its subagents; keep excluding in-session...
+- [ ] **AC1** Given a run whose session stamps all include their subagents and a lane-run delegated record (untagged, provenance `lanes.HARNESS_OUTPUT`, as `sprint lane run` writes on return), when `retro.py` captures the run's actual, then its token total includes the lane run's tokens and its basis names the lane-run total as added. Fails on: the lane run's tokens missing from the total.
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_retro.py::LaneRunDelegatedTotalTests::test_lane_run_total_added_when_every_reading_holds_subagents
+- [ ] **AC2** Given the same run, when `sprint_report.py` composes the page, then `tokens_total` and the Tokens actual include the lane run's tokens and equal the retro's figure. Fails on: the report and the retro disagreeing, or either dropping the lane-run total.
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py::LaneRunDelegatedTotalTests::test_lane_run_total_added_when_every_reading_holds_subagents
+- [ ] **AC3** Given the same stamps and an in-session subagent's delegated record (untagged, not a lane run), when either script totals the run, then that record is still left out as already in the reading. Fails on: an in-session subagent's spend counted twice.
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_retro.py::LaneRunDelegatedTotalTests::test_in_session_subagent_record_still_excluded
 
 ## Revision History
 
@@ -34,3 +38,4 @@ Add a delegated record that no reading can hold (an untagged lane-run record) ev
 | 2026-11-24 | Sam Eriksson (qa) | Filed |
 | 2026-11-25 | sdlc-studio | Retitled: was "A Claude-only run whose sessions all hold their subagents drops a claude -p lane run's delegated total" |
 | 2026-12-06 | audit ruling | Fixed with US1184 under CR0653 (D0694): the same whole-run branch in retro.py; this bug closes when that story lands. |
+| 2026-12-10 | orchestrator | Groomed: criteria with Verify lines |

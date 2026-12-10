@@ -2,8 +2,8 @@
 
 > **Status:** Open
 > **Severity:** Low
-> **Points:** 2
-> **Affects:** .claude/skills/sdlc-studio/scripts/critic.py, .claude/skills/sdlc-studio/scripts/tests/test_second_seat.py, .claude/skills/sdlc-studio/reference-review.md, .claude/skills/sdlc-studio/scripts/tests/test_critic.py
+> **Points:** 3
+> **Affects:** .claude/skills/sdlc-studio/scripts/critic.py, .claude/skills/sdlc-studio/scripts/tests/test_second_seat.py, .claude/skills/sdlc-studio/reference-review.md, .claude/skills/sdlc-studio/scripts/tests/test_critic.py, changelog.d/BG1665.md
 > **Created:** 2026-11-20
 > **Created-by:** sdlc-studio file
 > **Raised-by:** sdlc-studio; agent; v1
@@ -23,9 +23,10 @@ Count verdicts on the same delivery (same diff fingerprint) from different seats
 
 ## Acceptance Criteria
 
-- [ ] **AC1** The behaviour described is corrected: In run twenty (RUN-01M7VNR0) US1055's qa and engineering seats reviewed the same delivery (b30aa999) in parallel and both rejected it on the same blocker.
-- [ ] **AC2** Following the recorded steps no longer reproduces the defect: Brief a high-risk unit's qa and engineering seats on the same delivery, have both write a REJECT, record the qa one with lane accept, then record the...
-- [ ] **AC3** The proposed fix lands, pinned by a test: Count verdicts on the same delivery (same diff fingerprint) from different seats as one round, so a parallel second seat's verdict records beside the first; or...
+- [ ] **AC1** Given a top-risk-class unit whose qa and engineering seats both judged the same delivery and whose qa REJECT is recorded at round 1, when the engineering seat's REJECT on that delivery is recorded with `critic.py record --from-verdict`, then it is written beside the qa row at round 1, not refused, and the ledger shows both seats' rows.
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_second_seat.py::ParallelSeatRoundTests::test_a_parallel_second_seat_reject_records_at_the_first_seat_round
+- [ ] **AC2** After both seats rejected round 1, each rejecting seat may record its round-2 verdict on the repair under the cap, and the unit is not moved to Fixed until both have approved; a reviewer who did not reject is still refused round 2, and a verdict from another seat on a later delivery after a REJECT is still refused as today.
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_second_seat.py::ParallelSeatRoundTests::test_both_rejecting_seats_judge_round_two_and_others_are_still_refused
 
 ## Revision History
 
@@ -33,3 +34,4 @@ Count verdicts on the same delivery (same diff fingerprint) from different seats
 | --- | --- | --- |
 | 2026-11-20 | sdlc-studio | Filed |
 | 2026-12-06 | audit ruling | Fixed with BG1753 (D0694): the same seat and round logic in critic.py; this bug closes when BG1753 is Fixed. |
+| 2026-12-10 | orchestrator | Groomed: criteria with Verify lines |

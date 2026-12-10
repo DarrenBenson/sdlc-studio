@@ -3,7 +3,7 @@
 > **Status:** Open
 > **Severity:** Low
 > **Points:** 1
-> **Affects:** .claude/skills/sdlc-studio/scripts/sprint.py, .claude/skills/sdlc-studio/scripts/tests/test_sprint.py
+> **Affects:** .claude/skills/sdlc-studio/scripts/sprint.py, .claude/skills/sdlc-studio/scripts/tests/test_sprint_sign_readiness.py, changelog.d/BG1854.md
 > **Distinct-from:** BG0985, BG0823, BG1128
 > **Created:** 2026-12-09
 > **Created-by:** sdlc-studio file
@@ -26,7 +26,10 @@ Clear or ignore the recorded goal judgement in the pre-flight the same way the c
 
 ## Acceptance Criteria
 
-- [ ] **AC1** A re-close's pre-flight and close --dry-run read the goal panel the close's chain will read, not the previous attempt's
+- [ ] **AC1** On a re-close whose previous attempt recorded an UNANSWERED goal panel and whose seats have since recorded per-clause answers, `close --dry-run` does not list `goal-judged: goal panel silent`
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_sprint_sign_readiness.py::GoalPanelCloseOrderTests::test_a_re_close_dry_run_does_not_read_the_previous_attempts_panel
+- [ ] **AC2** `close_preflight` on that re-close ignores the recorded `close_goal_judgement` in its checklist rows and leaves the run state's recorded judgement unchanged (the pre-flight stays read-only)
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_sprint_sign_readiness.py::GoalPanelCloseOrderTests::test_a_re_close_preflight_ignores_the_previous_panel_and_writes_nothing
 
 ## Impact
 
@@ -37,3 +40,4 @@ An operator re-closing a run is told a row blocks that the close will clear: adv
 | Date | Author | Change |
 | --- | --- | --- |
 | 2026-12-09 | sdlc-studio | Filed |
+| 2026-12-10 | orchestrator | Groomed: criteria with Verify lines |

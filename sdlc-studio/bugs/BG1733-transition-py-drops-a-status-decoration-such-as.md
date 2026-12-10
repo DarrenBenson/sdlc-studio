@@ -3,7 +3,7 @@
 > **Status:** Open
 > **Severity:** Low
 > **Points:** 2
-> **Affects:** .claude/skills/sdlc-studio/scripts/transition.py, .claude/skills/sdlc-studio/scripts/tests/test_transition.py
+> **Affects:** .claude/skills/sdlc-studio/scripts/transition.py, .claude/skills/sdlc-studio/scripts/tests/test_transition.py, changelog.d/BG1733.md
 > **Evidence:** run twenty-four RFC lane hand-back (BG1569/BG1678 migration), transition.py `_set_field` near line 1487
 > **Created:** 2026-11-23
 > **Created-by:** sdlc-studio file
@@ -24,11 +24,16 @@ Carry a parenthesised decoration from the old status onto the new one unless the
 
 ## Acceptance Criteria
 
-- [ ] **AC1** The behaviour described is corrected: transition.py writes the whole new status with `_set_field(text`, 'Status', `new_status)`, so a decorated status such as 'Accepted (partially superseded)'...
-- [ ] **AC2** The proposed fix lands, pinned by a test: Carry a parenthesised decoration from the old status onto the new one unless the caller passes its own, and say so in transition's output; pin both cases in...
+- [ ] **AC1** Given an RFC whose status is 'Accepted (partially superseded)', when `transition.py set --id <RFC> --status Delivered` runs, then the Status line reads 'Delivered (partially superseded)' and the command's output says the decoration was carried. Fails on: the Status line reading 'Delivered' with the note gone.
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_transition.py::StatusDecorationCarryTests::test_decoration_carried_onto_new_status_and_reported
+- [ ] **AC2** Given the same RFC, when the caller passes a status with its own decoration, such as 'Delivered (superseded in part by RFC0012)', then the Status line reads exactly the caller's value and the old decoration is not appended. Fails on: two decorations, or the caller's replaced by the old one.
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_transition.py::StatusDecorationCarryTests::test_caller_decoration_replaces_old_one
+- [ ] **AC3** Given a story whose status is 'Done (v2.83.0)', a release-tag decoration, when it is moved to 'Open' or any non-terminal status, then the Status line reads 'Open' with no release tag carried. Fails on: 'Open (v2.83.0)'.
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_transition.py::StatusDecorationCarryTests::test_release_tag_is_not_carried_onto_a_reopened_status
 
 ## Revision History
 
 | Date | Author | Change |
 | --- | --- | --- |
 | 2026-11-23 | sdlc-studio | Filed |
+| 2026-12-10 | orchestrator | Groomed: criteria with Verify lines |

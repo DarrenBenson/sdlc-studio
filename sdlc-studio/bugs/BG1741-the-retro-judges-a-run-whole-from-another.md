@@ -3,7 +3,7 @@
 > **Status:** Open
 > **Severity:** Low
 > **Points:** 2
-> **Affects:** .claude/skills/sdlc-studio/scripts/retro.py, .claude/skills/sdlc-studio/scripts/tests/test_run_state.py, .claude/skills/sdlc-studio/scripts/tests/test_retro.py
+> **Affects:** .claude/skills/sdlc-studio/scripts/retro.py, .claude/skills/sdlc-studio/scripts/tests/test_retro.py, changelog.d/BG1741.md
 > **Evidence:** run twenty-five, BG1204 round-six qa review
 > **Created:** 2026-11-24
 > **Created-by:** sdlc-studio file
@@ -24,8 +24,10 @@ Judge 'whole' from the closing capture's own reading (or require its stamp) rath
 
 ## Acceptance Criteria
 
-- [ ] **AC1** The behaviour described is corrected: When the session running the close has no closing stamp, retro.py's stamp-based judgement (the `if whole:` branch) can find every reading holding its subagents...
-- [ ] **AC2** The proposed fix lands, pinned by a test: Judge 'whole' from the closing capture's own reading (or require its stamp) rather than from other sessions' stamps alone, and pin the no-closing-stamp case.
+- [ ] **AC1** A Claude closing capture that reads the main thread only, whose session carries no closing stamp, beside an opencode session stamped as holding its subagents: an untagged supplied delegated total of 300 is added to `retro.py accuracy --tokens-from-harness`'s figure, and the basis does not say the subagents are already in the reading. Fails on: the 300 dropped as already counted
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_retro.py::HarnessBasisTests::test_an_untagged_total_is_added_when_the_closing_session_has_no_closing_stamp
+- [ ] **AC2** Where the closing capture itself holds its subagents and every stamped session does too, the untagged supplied total is still left out and the basis says so, as today. Fails on: the fix adding a total the reading already holds
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_retro.py::HarnessBasisTests::test_an_untagged_total_is_left_out_when_the_closing_capture_holds_its_subagents
 
 ## Revision History
 
@@ -33,3 +35,4 @@ Judge 'whole' from the closing capture's own reading (or require its stamp) rath
 | --- | --- | --- |
 | 2026-11-24 | Sam Eriksson (qa) | Filed |
 | 2026-12-06 | audit ruling | Fixed with US1184 under CR0653 (D0694): the same whole-run branch in retro.py; this bug closes when that story lands. |
+| 2026-12-10 | orchestrator | Groomed: criteria with Verify lines |
