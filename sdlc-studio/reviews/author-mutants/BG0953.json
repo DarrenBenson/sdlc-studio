@@ -1,0 +1,43 @@
+{
+  "unit": "BG0953",
+  "digest": "f0e2b8f2cf22450b at f70f94660e90",
+  "report": "sdlc-studio/.local/lane/landed/agent-bg0953/BG0953-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "restore the edge cases floor line in the story template",
+      "file": ".claude/skills/sdlc-studio/templates/core/story.md",
+      "old": "| {{edge_case}} | {{expected_behaviour}} |\n",
+      "new": "| {{edge_case}} | {{expected_behaviour}} |\n\n> **Minimum edge cases:** {{config.story_quality.edge_cases.api}} for API stories\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_artifact.py::FullTemplateTests::test_a_full_story_carries_no_config_token_or_floor_line",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "restore the test scenarios floor line (promote path)",
+      "file": ".claude/skills/sdlc-studio/templates/core/story.md",
+      "old": "- [ ] {{test_scenario}}\n",
+      "new": "- [ ] {{test_scenario}}\n\n> **Minimum test scenarios:** 10 for API stories\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_artifact.py::FullTemplateTests::test_a_promoted_story_carries_no_config_token_or_floor_line",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a bare config token in the edge cases table",
+      "file": ".claude/skills/sdlc-studio/templates/core/story.md",
+      "old": "| {{edge_case}} | {{expected_behaviour}} |\n",
+      "new": "| {{edge_case}} | {{config.x}} |\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_artifact.py::FullTemplateTests::test_a_promoted_story_carries_no_config_token_or_floor_line",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "drop the Test Scenarios heading",
+      "file": ".claude/skills/sdlc-studio/templates/core/story.md",
+      "old": "## Test Scenarios\n",
+      "new": "## Test Cases\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_artifact.py::FullTemplateTests::test_a_full_story_carries_no_config_token_or_floor_line",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

@@ -1,0 +1,52 @@
+{
+  "unit": "BG1566",
+  "digest": "b435e777eb98908c at 30a801c282bb",
+  "report": "sdlc-studio/.local/lane/landed/agent-bg1566/BG1566-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "link the bare file name in the catalogue row",
+      "file": ".claude/skills/sdlc-studio/scripts/docgen.py",
+      "old": "| [{name}](../{name}) |",
+      "new": "| [{name}]({name}) |",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_docgen.py::ReferenceIndexTests::test_every_rendered_target_exists_relative_to_the_help_page",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "leave the help-page pass out of the run",
+      "file": "tools/check_links.py",
+      "old": "            + check_help_page_links(root, tag=tag))",
+      "new": "            )",
+      "test": "tools/tests/test_check_links.py::HelpPageFileLinkTests::test_a_help_page_linking_a_missing_sibling_is_reported",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "resolve help links against the skill root, not the page",
+      "file": "tools/check_links.py",
+      "old": "                if (path.parent / tgt).exists():\n                    continue\n                broken.append(f\"{rel}:{i} -> {tgt} {tag(path.parent / tgt)}\")\n    return sorted(broken)\n\n\n# The retitle",
+      "new": "                if (root / tgt).exists():\n                    continue\n                broken.append(f\"{rel}:{i} -> {tgt} {tag(path.parent / tgt)}\")\n    return sorted(broken)\n\n\n# The retitle",
+      "test": "tools/tests/test_check_links.py::HelpPageFileLinkTests::test_a_parent_directory_link_passes_and_the_body_pass_scope_is_kept",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "widen the pass to the whole skill tree",
+      "file": "tools/check_links.py",
+      "old": "for path in sorted(help_dir.glob(\"*.md\")):",
+      "new": "for path in sorted(root.rglob(\"*.md\")):",
+      "test": "tools/tests/test_check_links.py::HelpPageFileLinkTests::test_a_parent_directory_link_passes_and_the_body_pass_scope_is_kept",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "read links inside code spans too",
+      "file": "tools/check_links.py",
+      "old": "for i, line in enumerate(_without_code(path.read_text(encoding=\"utf-8\")), 1):\n            for tgt in _LINK_RE.findall(line):\n                if (path.parent / tgt).exists():\n                    continue\n                broken.append(f\"{rel}:{i}",
+      "new": "for i, line in enumerate(path.read_text(encoding=\"utf-8\").splitlines(), 1):\n            for tgt in _LINK_RE.findall(line):\n                if (path.parent / tgt).exists():\n                    continue\n                broken.append(f\"{rel}:{i}",
+      "test": "tools/tests/test_check_links.py::HelpPageFileLinkTests::test_a_parent_directory_link_passes_and_the_body_pass_scope_is_kept",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

@@ -1,6 +1,6 @@
 # BG0953: Full-template story and TSD ship unrendered {{config.story_quality.*}} placeholders
 
-> **Status:** Open
+> **Status:** Fixed
 > **Severity:** Low
 > **Points:** 1
 > **Affects:** .claude/skills/sdlc-studio/templates/core/story.md, .claude/skills/sdlc-studio/reference-config.md, .claude/skills/sdlc-studio/scripts/tests/test_artifact.py, changelog.d/BG0953.md
@@ -29,10 +29,13 @@ Resolve `{{config.<dotted.key>}}` from the merged project config (config-default
 
 - [ ] **AC1** A story written by `artifact.py new --type story --template full` contains no `{{config.` token and no `Minimum edge cases` or `Minimum test scenarios` line
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_artifact.py::FullTemplateTests::test_a_full_story_carries_no_config_token_or_floor_line
+  - **Verified:** yes (2026-12-10)
 - [ ] **AC2** The same holds for a planning story raised by `artifact.py promote --id <id> --to full`
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_artifact.py::FullTemplateTests::test_a_promoted_story_carries_no_config_token_or_floor_line
+  - **Verified:** yes (2026-12-10)
 - [ ] **AC3** reference-config.md no longer names the story template as a reader of `story_quality.edge_cases.api` or `story_quality.test_scenarios.api`
   - **Verify:** shell ! grep -qE '^\| .(edge_cases\.api|test_scenarios\.api). \|.*story template' .claude/skills/sdlc-studio/reference-config.md
+  - **Verified:** yes (2026-12-10)
 
 ## Triage
 
