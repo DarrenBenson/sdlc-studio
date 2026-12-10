@@ -6,14 +6,14 @@
 
 | Status | Count |
 | --- | --- |
-| Open | 24 |
+| Open | 31 |
 | In Progress | 0 |
 | Fixed | 1375 |
 | Verified | 0 |
 | Closed | 88 |
 | Won't Fix | 332 |
 | Superseded | 59 |
-| **Total** | **1878** |
+| **Total** | **1885** |
 
 ## All Bugs
 
@@ -132,6 +132,13 @@
 | [BG1877](BG1877-the-evidence-pack-s-malformed-report-refusal-names.md) | the evidence pack's malformed-report refusal names the report and the raw exception text, not the field by name | Fixed | Low | 2026-12-10 | 2026-12-10 |
 | [BG1878](BG1878-test-census-py-s-docstring-gives-its-attribution.md) | `test_census.py`'s docstring gives its attribution order as marker, affects, name, reference, but the code checks the name before the declaring unit | Open | Low | 2026-12-10 | 2026-12-10 |
 | [BG1879](BG1879-the-evidence-pack-refuses-a-report-whose-sections.md) | the evidence pack refuses a report whose sections cannot be read with the raw exception text, naming no section or row | Open | Low | 2026-12-10 | 2026-12-10 |
+| [BG1880](BG1880-init-py-seeds-the-tsd-from-its-template.md) | init.py seeds the TSD from its template with five {{config.coverage.*}} tokens left unrendered | Open | Low | 2026-12-10 | 2026-12-10 |
+| [BG1881](BG1881-reconcile-s-stale-index-stamp-check-covers-the.md) | reconcile's stale-index-stamp check covers the report index only, though the retro and review indexes carry dated rows too | Open | Low | 2026-12-10 | 2026-12-10 |
+| [BG1882](BG1882-meter-codex-reads-a-finished-run-whose-outcome.md) | `meter_codex` reads a finished run whose outcome still says running as open, so a new run inherits its skip set and reports NOT ATTRIBUTABLE | Open | Low | 2026-12-10 | 2026-12-10 |
+| [BG1883](BG1883-persona-usage-counts-any-case-insensitive-mention-of.md) | `persona_usage` counts any case-insensitive mention of a role word as a reference, so a single-word persona is never reported unused | Open | Low | 2026-12-10 | 2026-12-10 |
+| [BG1884](BG1884-lessons-add-global-refuses-any-lesson-whose-own.md) | lessons add --global refuses any lesson whose own text contains a literal double brace, and nothing documents it | Open | Low | 2026-12-10 | 2026-12-10 |
+| [BG1885](BG1885-critic-s-carried-finding-filter-reads-a-crc32.md) | critic's carried-finding filter reads a CRC32, an id named in passing or a Fixed bug as a filing, so an unfiled pre-existing item loses its criterion | Open | Low | 2026-12-10 | 2026-12-10 |
+| [BG1886](BG1886-a-lane-whose-watchdog-has-died-runs-its.md) | A lane whose watchdog has died runs its CLI into SIGPIPE before exec instead of refusing with a LandError | Open | Low | 2026-12-10 | 2026-12-10 |
 
 ## Archived Releases
 
