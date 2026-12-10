@@ -446,11 +446,13 @@ class RenderGlobalLessonTests(unittest.TestCase):
         self.assertIn("origin: orig-proj", out)
         self.assertIn("**Lesson.** Body here", out)
 
-    def test_unfilled_placeholders_retained_for_author(self) -> None:
+    def test_unsupplied_sections_are_omitted_not_left_as_placeholders(self) -> None:
         out = lessons.render_global_lesson(
             TEMPLATE, "LL0009", "T", [], "B", "o", "2026-03-04")
-        self.assertIn("{{the failure that taught it}}", out)
-        self.assertIn("{{when to recall it}}", out)
+        self.assertNotIn("{{", out)
+        self.assertNotIn("Why / what it cost", out)
+        self.assertNotIn("Generalises to", out)
+        self.assertIn("**Lesson.** B", out)
 
     def test_template_without_comment_is_handled(self) -> None:
         tpl = ("id: LLxxxx\ntitle: T\ntags: []\nadded: D\norigin: O\n\n"

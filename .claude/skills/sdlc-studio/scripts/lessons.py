@@ -244,38 +244,58 @@ def next_global_id(lessons_dir: Path) -> str:
     return f"LL{max(nums) + 1:04d}"
 
 
+PLACEHOLDER_RE = re.compile(r"\{\{.*?\}\}", re.DOTALL)
+_FILLED_PREFIXES = ("id:", "title:", "tags:", "added:", "origin:", "**Lesson.**")
+SECTION_LABEL_RE = re.compile(r"^\*\*[^*]+\*\*$")
+
+
+def _kept_template_blocks(template: str) -> list[str]:
+    """The template's blank-line separated blocks, less every HTML comment, bare section
+    label and block that holds a `{{placeholder}}`; the frontmatter and Lesson lines stay."""
+    blocks: list[list[str]] = [[]]
+    for line in re.sub(r"<!--.*?-->", "", template, flags=re.DOTALL).splitlines():
+        if line.strip():
+            blocks[-1].append(line)
+        elif blocks[-1]:
+            blocks.append([])
+    kept = []
+    for block in blocks:
+        if not block:
+            continue
+        text = "\n".join(block)
+        if SECTION_LABEL_RE.match(text.strip()):
+            continue
+        if PLACEHOLDER_RE.search(text) and not any(ln.startswith(_FILLED_PREFIXES) for ln in block):
+            continue
+        kept.append(text)
+    return kept
+
+
 def render_global_lesson(template: str, id_: str, title: str, tags: list[str],
                          body: str, origin: str, date: str) -> str:
     """Fill `_template.md` for a new skill-tier lesson.
 
-    Strips the leading HTML usage comment, fills the frontmatter and the
-    Lesson paragraph; the remaining `{{placeholder}}` sections stay for the
-    author to complete by judgement.
+    Fills the frontmatter and the Lesson paragraph and omits every other section: a
+    section the author did not supply is left out, never written as a `{{placeholder}}`.
     """
-    lines = template.splitlines()
-    i = 0
-    if lines and lines[0].lstrip().startswith("<!--"):
-        while i < len(lines) and "-->" not in lines[i]:
-            i += 1
-        i += 1
-        while i < len(lines) and not lines[i].strip():
-            i += 1
     out: list[str] = []
-    for line in lines[i:]:
-        if line.startswith("id:"):
-            out.append(f"id: {id_}")
-        elif line.startswith("title:"):
-            out.append(f"title: {title}")
-        elif line.startswith("tags:"):
-            out.append(f"tags: [{', '.join(tags)}]")
-        elif line.startswith("added:"):
-            out.append(f"added: {date}")
-        elif line.startswith("origin:"):
-            out.append(f"origin: {origin}")
-        elif line.startswith("**Lesson.**"):
-            out.append(f"**Lesson.** {body}")
-        else:
-            out.append(line)
+    for block in _kept_template_blocks(template):
+        for line in block.splitlines():
+            if line.startswith("id:"):
+                out.append(f"id: {id_}")
+            elif line.startswith("title:"):
+                out.append(f"title: {title}")
+            elif line.startswith("tags:"):
+                out.append(f"tags: [{', '.join(tags)}]")
+            elif line.startswith("added:"):
+                out.append(f"added: {date}")
+            elif line.startswith("origin:"):
+                out.append(f"origin: {origin}")
+            elif line.startswith("**Lesson.**"):
+                out.append(f"**Lesson.** {body}")
+            else:
+                out.append(line)
+        out.append("")
     return "\n".join(out).rstrip() + "\n"
 
 
@@ -564,6 +584,10 @@ def cmd_add(args: argparse.Namespace) -> int:
             template_path.read_text(encoding="utf-8"),
             id_, args.title, tags, args.body, origin, sdlc_md.now_date(),
         )
+        if PLACEHOLDER_RE.search(content):
+            print("error: refusing to write a lesson carrying an unfilled {{...}} placeholder",
+                  file=sys.stderr)
+            return 2
         sdlc_md.atomic_write(dest, content)
         append_index_row(index_path, id_, filename, args.title, tags)
         print(f"Wrote {id_} to {dest} and appended the index row")

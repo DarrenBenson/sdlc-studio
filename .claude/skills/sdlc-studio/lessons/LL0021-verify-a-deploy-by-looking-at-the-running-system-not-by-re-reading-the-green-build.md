@@ -14,9 +14,3 @@ Then somebody opened  and noticed one line that should have been there was missi
 No test could have caught it, because the test fixture supplied the missing machinery (see the caplog lesson). The health endpoint could not catch it, because the app was genuinely healthy - just mute.
 
 So the last step of a deploy is not 'the gate is green'. It is: go and LOOK at the running system, and check that the things you believe should be true are observably true. Read the logs. Trigger the feature. Watch it do the thing. The gap between 'all checks passed' and 'it works' is exactly where the interesting bugs live.
-
-**Why / what it cost.** {{the failure or friction that taught it}}
-
-**How to apply.** {{the concrete check or habit that prevents recurrence}}
-
-**Generalises to.** {{the class of situations this covers – when to recall it}}

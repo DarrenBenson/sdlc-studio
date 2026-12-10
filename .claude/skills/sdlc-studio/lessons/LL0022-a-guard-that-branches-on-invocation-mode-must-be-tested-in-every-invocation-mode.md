@@ -19,9 +19,3 @@ Two rules follow:
 A corollary for the probe itself: verify the probe FAILS against the pre-fix code before trusting it. A test that cannot detect the bug it was written for is worse than no test, because it looks like coverage.
 
 Related: [[LL0008]] (fail loud, never report success not achieved), [[LL0009]] (silent misleading failure), [[LL0020]] (a fixture that supplies the thing under test proves nothing).
-
-**Why / what it cost.** {{the failure or friction that taught it}}
-
-**How to apply.** {{the concrete check or habit that prevents recurrence}}
-
-**Generalises to.** {{the class of situations this covers – when to recall it}}

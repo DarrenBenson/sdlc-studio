@@ -16,9 +16,3 @@ The damage was not cosmetic: the component with the worst failure mode (an unatt
 Ask of any fixture: does it PROVIDE something production must provide for itself? caplog provides a handler. A test client provides an app instance. An in-memory DB provides a schema. Wherever the answer is yes, at least one test must run WITHOUT the fixture and assert the real thing works - capture real stdout, boot the real app, run the real migration.
 
 Corollary: this bug was found by opening 'docker logs' on the running container, not by any test. Deploy verification is not ceremony.
-
-**Why / what it cost.** {{the failure or friction that taught it}}
-
-**How to apply.** {{the concrete check or habit that prevents recurrence}}
-
-**Generalises to.** {{the class of situations this covers – when to recall it}}

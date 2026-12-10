@@ -12,9 +12,3 @@ origin: a consuming project
 The app shipped by container redeploy, so every deploy was a chance to permanently brick a project.
 
 Two rules fall out. (1) Cleanup that releases a lock must catch BaseException and re-raise, or use try/finally. (2) A lock with no expiry and no reaper is a trap: any status that BLOCKS an operation needs an answer to 'what clears this if the holder never returns?' - and a SIGKILL runs no handler at all, so the answer has to live at startup.
-
-**Why / what it cost.** {{the failure or friction that taught it}}
-
-**How to apply.** {{the concrete check or habit that prevents recurrence}}
-
-**Generalises to.** {{the class of situations this covers – when to recall it}}

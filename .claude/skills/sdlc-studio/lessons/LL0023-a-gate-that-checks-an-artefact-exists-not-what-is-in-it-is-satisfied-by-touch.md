@@ -16,9 +16,3 @@ The rule: a gate on an artefact must assert on the artefact's CONTENT - the sect
 The tell that you are about to build one of these: there is no deterministic tool that produces or validates the artefact, so the gate has nothing to check but the filesystem. Build the tool first; a gate is only as good as the thing it can interrogate.
 
 Corollary for the reviewer: to test a ceremony gate, produce the emptiest artefact that satisfies its letter and check it fails ([[LL0010]] - validate a defence using the bug it defends against).
-
-**Why / what it cost.** {{the failure or friction that taught it}}
-
-**How to apply.** {{the concrete check or habit that prevents recurrence}}
-
-**Generalises to.** {{the class of situations this covers – when to recall it}}

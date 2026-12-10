@@ -12,9 +12,3 @@ origin: a consuming project
 A path that is live under one path and absent under the other gets ADDED as a document by one sync and DELETED by the next, for ever - flip-flopping the corpus and reporting spurious deletions.
 
 Two producers of the same artefact need a shared, tested definition of what belongs in it, not two independently plausible ones.
-
-**Why / what it cost.** {{the failure or friction that taught it}}
-
-**How to apply.** {{the concrete check or habit that prevents recurrence}}
-
-**Generalises to.** {{the class of situations this covers – when to recall it}}
