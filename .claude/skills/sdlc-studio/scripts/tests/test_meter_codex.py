@@ -27,6 +27,10 @@ Pinned here:
   subdirectory is counted; and only a spawned thread says delegated spend is in the reading;
 * BG1280: a reading over threads on two models is named `run_state.SESSION_MODEL_MIXED` and
   carries each model's own components (`run_state.BY_MODEL`), the split summing to the reading.
+* a thread that spent tokens, whose rollout is gone and which has not changed since the run's
+  first reading, is skipped and named in the basis; the first reading, the one the real
+  `open_run` takes, fixes the skipped set for the run, so a rollout pruned during the run makes
+  the later reading tokens None and the run total NOT ATTRIBUTABLE, never a wrong figure.
 
 Run from the repo root:
     python3 -m pytest .claude/skills/sdlc-studio/scripts/tests/test_meter_codex.py
@@ -213,6 +217,118 @@ class CodexMeterTests(unittest.TestCase):
         self.assertIsNone(got["tokens"])
         self.assertIn("old-thread", got["reason"])
         self.assertIn("rollout-old-thread.jsonl", got["reason"])
+
+    def grow(self, tid: str, usage: dict, used: int) -> None:
+        """Thread `tid`'s rollout records `usage` and its row says it changed a minute from now,
+        as a thread that spent in the open run is in Codex's own store."""
+        rollout = self.codex / "sessions" / f"rollout-{tid}.jsonl"
+        rollout.write_text(json.dumps(token_count(usage)) + "\n", encoding="utf-8")
+        con = sqlite3.connect(self.db)
+        con.execute("UPDATE threads SET tokens_used = ?, updated_at = ? WHERE id = ?",
+                    (used, int(time.time()) + 60, tid))
+        con.commit()
+        con.close()
+
+    def opened_spent_and_closed(self, prune_after_open: bool, old: int = 500) -> dict:
+        """A live thread of 1010 tokens and an old one of `old` + 5, its rollout removed before
+        the run opens or, with `prune_after_open`, after; then the real `open_run`, the live
+        thread growing to 3030, the close stamp and `run_token_total` over the state on disk."""
+        self.store(("live", self.root, usage(1000, 10), 1010),
+                   ("old-thread", self.root, usage(old, 5), old + 5))
+        rollout = self.codex / "sessions" / "rollout-old-thread.jsonl"
+        with self.env(SDLC_STUDIO_HARNESS="codex", CODEX_HOME=str(self.codex)):
+            if not prune_after_open:
+                rollout.unlink()
+            run_state.open_run(self.root, batch=["BG0001"], goal="g")
+            if prune_after_open:
+                rollout.unlink()
+            self.grow("live", usage(3000, 30), 3030)
+            self.reading = run_state.session_tokens(self.root)
+            run_state.stamp_tokens(self.root, "report")
+            state = run_state.read(self.root)
+        self.assertEqual(state["outcome"], run_state.RUNNING)
+        return state
+
+    def test_a_run_opened_beside_an_old_pruned_thread_reports_its_true_spend(self) -> None:
+        """AC1 end to end, through the real `open_run`. Mutant: the open-time reading judged
+        against a run that is not yet running, so the baseline and the open stamp are tokens
+        None and the run total NOT ATTRIBUTABLE."""
+        state = self.opened_spent_and_closed(prune_after_open=False)
+        self.assertEqual(state[run_state.TOKEN_BASELINE]["tokens"], 1010)
+        self.assertEqual([s["tokens"] for s in state[run_state.TOKEN_STAMPS]], [1010, 3030])
+        total = run_state.run_token_total(state)
+        self.assertEqual(total["tokens"], 2020, total.get("reason"))
+
+    def test_a_rollout_pruned_during_the_run_is_never_a_wrong_number(self) -> None:
+        """A thread the open stamp counted, whose rollout goes during the run, makes the later
+        reading tokens None and the run total NOT ATTRIBUTABLE, whatever the thread's size.
+        Mutant: an old thread skipped at a later reading though an earlier one counted it, which
+        gives 1515, or 47985 for an old thread of 50005."""
+        for old in (500, 50000):
+            with self.subTest(old=old):
+                self.setUp()
+                state = self.opened_spent_and_closed(prune_after_open=True, old=old)
+                self.assertEqual(state[run_state.TOKEN_STAMPS][0]["tokens"], 1010 + old + 5)
+                self.assertIsNone(self.reading["tokens"])
+                self.assertIn("old-thread", self.reading["reason"])
+                total = run_state.run_token_total(state)
+                self.assertIsNone(total["tokens"], total)
+
+    def test_an_old_thread_is_judged_against_a_run_only_while_it_runs(self) -> None:
+        """With no run running, the reading is the one a run being opened takes, and an old
+        thread is judged against the moment of reading; a closed run's start and stamps are not
+        read. Mutant: the RUNNING check dropped, so a closed run's stamp, which counted the old
+        thread, makes the reading tokens None."""
+        self.old_and_live("2026-11-07T00:00:00Z")
+        source = f"the Codex state store {self.db} and the rollouts it names"
+        run_state.path(self.root).write_text(json.dumps({
+            "run_id": "RUN-X", "started_at": "2026-11-07T00:00:00Z", "outcome": run_state.CLOSED[0],
+            run_state.TOKEN_STAMPS: [{"tokens": TOKENS + 105, "source": source, "kind": "open",
+                                      token_meters.HARNESS: "codex", "basis": "summed"}]}),
+            encoding="utf-8")
+        with self.env(SDLC_STUDIO_HARNESS="codex"):
+            got = run_state.session_tokens(self.root)
+        self.assertEqual((got["tokens"], got["threads"]), (TOKENS, 1), got.get("reason"))
+
+    def test_an_old_thread_updated_at_the_run_s_start_is_old_and_one_without_a_time_is_not(
+            self) -> None:
+        """A thread whose `updated_at` equals the run's start has not changed since, and is
+        skipped; one whose `updated_at` is not a number is never skipped. Mutants: `>` made `>=`,
+        or a value that is not a number taken as old."""
+        self.old_and_live("2026-11-07T00:00:00Z")
+        con = sqlite3.connect(self.db)
+        (updated,) = con.execute("SELECT updated_at FROM threads WHERE id = 'old-thread'").fetchone()
+        con.close()
+        at = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(updated))
+        self.open_run(at)
+        with self.env(SDLC_STUDIO_HARNESS="codex"):
+            got = run_state.session_tokens(self.root)
+        self.assertEqual(got["tokens"], TOKENS, got.get("reason"))
+        con = sqlite3.connect(self.db)
+        con.execute("UPDATE threads SET updated_at = 'soon' WHERE id = 'old-thread'")
+        con.commit()
+        con.close()
+        with self.env(SDLC_STUDIO_HARNESS="codex"):
+            got = run_state.session_tokens(self.root)
+        self.assertIsNone(got["tokens"])
+        self.assertIn("rollout-old-thread.jsonl is missing", got["reason"])
+
+    def test_the_run_s_first_reading_fixes_which_threads_are_skipped(self) -> None:
+        """A thread the open stamp skipped is skipped at every later reading, its rollout put
+        back or not, and one that has changed since the run opened makes the reading tokens None.
+        Mutants: a later reading counting a thread its first reading skipped, or skipping one
+        that has spent in the run."""
+        self.opened_spent_and_closed(prune_after_open=False)
+        (self.codex / "sessions" / "rollout-old-thread.jsonl").write_text(
+            json.dumps(token_count(usage(500, 5))) + "\n", encoding="utf-8")
+        with self.env(SDLC_STUDIO_HARNESS="codex", CODEX_HOME=str(self.codex)):
+            got = run_state.session_tokens(self.root)
+            self.assertEqual((got["tokens"], got["threads"]), (3030, 1), got.get("reason"))
+            self.assertIn(f"1 thread{meter_codex.SKIPPED}old-thread", got["basis"])
+            self.grow("old-thread", usage(600, 5), 605)
+            got = run_state.session_tokens(self.root)
+        self.assertIsNone(got["tokens"])
+        self.assertIn("Codex thread old-thread, skipped by this run's first reading", got["reason"])
 
     def test_reads_the_captured_session(self) -> None:
         """AC1. Mutants: `input_tokens` booked whole beside the cached input (the cached input

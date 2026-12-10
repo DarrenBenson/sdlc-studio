@@ -31,11 +31,20 @@ delegated spend is in it (`includes_subagents`) only when it counts a thread a s
 as a child. A missing, locked or unreadable store, a store with no thread for the workspace
 outside its lane worktrees, or a thread that has spent tokens whose rollout holds no usable
 count, is tokens None with the reason, never zero; a thread whose `tokens_used` is 0 and whose
-rollout holds no usable count has spent nothing, and adds nothing. A thread whose rollout file is
-gone and whose `updated_at` is no later than the open run's `started_at` is an old thread's: it
-is skipped, left out of `threads`, and the basis names each by its id. With no run open nothing
-can be judged older than the run, so none is skipped. A missing rollout of a thread updated after
-the run opened is this run's own spend, and stays tokens None.
+rollout holds no usable count has spent nothing, and adds nothing.
+
+A thread that spent tokens and whose rollout file is gone is skipped as an old thread's only when
+every reading of one run skips it alike, since a run's spend is the difference of its readings:
+skipped and left out of `threads`, the basis naming each by its id after `SKIPPED`. The run's
+first reading from this store fixes which: with no run open (the reading `open_run` takes for the
+run it is minting) a thread is skipped when its `updated_at` is no later than the moment of
+reading; with a run open and none of its stamps or its baseline read from this store, when it is
+no later than the run's `started_at`. Every later reading of the run skips exactly the threads
+its first reading's basis names, and is tokens None, naming the thread, when one of them has
+changed since the run opened or when any other thread that has spent tokens has a missing
+rollout, a thread an earlier reading counted among them: its spend can no longer be read, and a
+figure without it would be wrong. A missing rollout of a thread updated after the run opened is this run's own spend, and
+stays tokens None. A run state that cannot be read skips nothing.
 The store is never written: every open is a `mode=ro` URI, though SQLite may create the store's
 `-wal` and `-shm` files beside it, as any reader of a WAL database may, and leave them. A store
 another process has locked is waited on for `TIMEOUT_SECONDS` at most. Reasons name an error by its type, never by its message.
@@ -45,6 +54,7 @@ from __future__ import annotations
 import json
 import os
 import sqlite3
+import time
 from collections.abc import Mapping
 from pathlib import Path
 
@@ -63,6 +73,8 @@ USAGE_FIELDS = ("input_tokens", "cached_input_tokens", "cache_write_input_tokens
 MISSING = "is missing"
 #: The longest a reading waits on a store another process holds locked, in seconds.
 TIMEOUT_SECONDS = 1.0
+#: What a reading's basis says before the ids of the threads it skipped, which close it.
+SKIPPED = " skipped for a missing rollout, unchanged since the run opened: "
 
 
 def codex_home(env: Mapping) -> Path:
@@ -106,15 +118,23 @@ def read(repo_root: Path, env: Mapping) -> dict:
     comps = {"input": 0, "output": 0, "cache_write_5m": 0, "cache_write_1h": 0, "cache_read": 0}
     split: dict[str, dict] = {}
     models = set()
-    opened = _run_opened(Path(repo_root))
-    skipped: list[str] = []
+    source = f"the Codex state store {db} and the rollouts it names"
+    opened, fixed = _reference(Path(repo_root), source)
+    skipped: list[tuple[str, Path]] = []
     for thread_id, rollout, used, model, updated in threads:
+        if fixed is not None and thread_id in fixed:
+            if _after(updated, opened):
+                return none(f"Codex thread {thread_id}, skipped by this run's first reading for "
+                            f"a missing rollout, has changed since the run opened")
+            skipped.append((thread_id, rollout))
+            continue
         usage = _usage(rollout)
         if isinstance(usage, str):
             if not used:
                 continue
-            if usage == MISSING and (opened is not None and not _after(updated, opened)):
-                skipped.append(thread_id)
+            if (usage == MISSING and fixed is None and opened is not None
+                    and not _after(updated, opened)):
+                skipped.append((thread_id, rollout))
                 continue
             return none(f"Codex thread {thread_id}'s rollout {rollout} {usage}")
         cached, write = usage["cached_input_tokens"], usage["cache_write_input_tokens"]
@@ -130,11 +150,12 @@ def read(repo_root: Path, env: Mapping) -> dict:
             models.add(model)
     n = len(threads) - len(skipped)
     if not n:
-        return none(f"every thread of the Codex state store {db} for {workspace} has a missing "
-                    f"rollout and no run spend, so none could be read")
-    left_out = (f"; {len(skipped)} thread{'' if len(skipped) == 1 else 's'} skipped for a "
-                f"missing rollout that had not changed since the run opened: "
-                f"{', '.join(skipped)}") if skipped else ""
+        return none(f"every thread of the Codex state store {db} for {workspace} was skipped for "
+                    f"a missing rollout, so none could be read ("
+                    + "; ".join(f"Codex thread {t}'s rollout {r} {MISSING}" for t, r in skipped)
+                    + ")")
+    left_out = (f"; {len(skipped)} thread{'' if len(skipped) == 1 else 's'}{SKIPPED}"
+                f"{', '.join(t for t, _ in skipped)}") if skipped else ""
     basis = (f"Codex state store {db}, the last token_count total of each of its {n} "
              f"thread{'' if n == 1 else 's'} for {workspace}, summed: input is input_tokens less "
              f"its cached input and cache write, never below zero; the cached input is the cache "
@@ -146,7 +167,7 @@ def read(repo_root: Path, env: Mapping) -> dict:
             "model": (next(iter(models)) if len(models) == 1 else
                       run_state.SESSION_MODEL_MIXED if models else None),
             run_state.BY_MODEL: split,
-            "source": f"the Codex state store {db} and the rollouts it names", "basis": basis,
+            "source": source, "basis": basis,
             "includes_subagents": bool(spawned)}
 
 
@@ -170,18 +191,29 @@ def _threads(db: Path, repo_root: Path) -> tuple[list[tuple], set[str]]:
     return mine, children & {row[0] for row in mine}
 
 
-def _run_opened(repo_root: Path) -> float | None:
-    """When the open run started, as epoch seconds, or None when no run is open or its state
-    cannot be read (then no thread can be judged older than the run, and none is skipped)."""
-    from . import run_state, sdlc_md  # noqa: PLC0415 - lazy: run_state loads this reader
+def _reference(repo_root: Path, source: str) -> tuple[float | None, set[str] | None]:
+    """What a reading from `source` judges a missing rollout against: (the time a thread must not
+    have changed since to be skipped, the threads the open run's first reading from `source`
+    skipped, or None when it holds no reading from there). With no run open the time is now; with
+    the run state unreadable it is None, and nothing is skipped."""
+    from . import run_state, sdlc_md, token_meters  # noqa: PLC0415 - lazy: run_state loads this reader
     try:
         state = run_state.read(repo_root)
         if state.get("outcome") != run_state.RUNNING:
-            return None
+            return time.time(), None
         when = sdlc_md.parse_iso8601(state.get("started_at"))
-        return when.timestamp() if when else None
-    except (run_state.RunStateError, OSError, ValueError, AttributeError):
-        return None
+        if when is None:
+            return None, None
+        readings = [state.get(run_state.TOKEN_BASELINE), *(state.get(run_state.TOKEN_STAMPS) or [])]
+        first = next((r for r in readings if isinstance(r, dict) and r.get("source") == source
+                      and token_meters.harness_of(r) == token_meters.CODEX), None)
+    except (run_state.RunStateError, OSError, ValueError, AttributeError, TypeError):
+        return None, None
+    if first is None:
+        return when.timestamp(), None
+    basis = first.get("basis") if isinstance(first.get("basis"), str) else ""
+    return when.timestamp(), (set(basis.split(SKIPPED, 1)[1].split(", ")) if SKIPPED in basis
+                              else set())
 
 
 def _after(updated, opened: float) -> bool:
