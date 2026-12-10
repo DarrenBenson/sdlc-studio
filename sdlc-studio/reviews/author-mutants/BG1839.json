@@ -1,0 +1,52 @@
+{
+  "unit": "BG1839",
+  "digest": "3086e335d2df76f7 at f2b3ab26000e",
+  "report": "sdlc-studio/.local/lane/landed/agent-bg1839/BG1839-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "drop the Status preference: return the last ID table",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/sdlc_md.py",
+      "old": "    return with_status or found\n",
+      "new": "    return found\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_artifact.py::WorkflowIndexPlacementTests::test_new_workflow_lands_in_the_status_table_and_detect_is_clean",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "take the first Status table instead of the last",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/sdlc_md.py",
+      "old": "                if \"status\" in lowered:\n                    with_status = found",
+      "new": "                if \"status\" in lowered and with_status is None:\n                    with_status = found",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sdlc_md.py::FindDataHeaderStatusPreferenceTests::test_last_of_several_status_tables_wins",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "no fallback when no table has Status",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/sdlc_md.py",
+      "old": "    return with_status or found\n",
+      "new": "    return with_status\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sdlc_md.py::FindDataHeaderStatusPreferenceTests::test_falls_back_to_the_last_id_table_when_none_has_status",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "prefer the last ID table over the status one",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/sdlc_md.py",
+      "old": "    return with_status or found\n",
+      "new": "    return found or with_status\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sdlc_md.py::FindDataHeaderStatusPreferenceTests::test_status_table_wins_over_a_later_table_without_one",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "second workflow lands in Completed",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/sdlc_md.py",
+      "old": "    return with_status or found\n",
+      "new": "    return found\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_artifact.py::WorkflowIndexPlacementTests::test_second_workflow_follows_the_first_in_the_active_table",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

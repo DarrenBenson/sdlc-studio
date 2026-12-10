@@ -1,0 +1,70 @@
+{
+  "unit": "BG1869",
+  "digest": "023839bbf5f356e9 at 19ef432442ed",
+  "report": "sdlc-studio/.local/lane/landed/agent-bg1869/BG1869-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "drop the list-item bullet from the key",
+      "file": ".claude/skills/sdlc-studio/scripts/gate.py",
+      "old": "(?:[-*]\\s+)?\\*{0,2}\"",
+      "new": "\\*{0,2}\"",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate_close_owned_git_config.py::FieldKeyMatchTests",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "allow any prefix before the key",
+      "file": ".claude/skills/sdlc-studio/scripts/gate.py",
+      "old": "r\"^(?:[>\\s]*)",
+      "new": "r\"^(?:.*?)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate_close_owned_git_config.py::FieldKeyMatchTests",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "excuse a line with no key",
+      "file": ".claude/skills/sdlc-studio/scripts/gate.py",
+      "old": "        if key is None:\n            return False",
+      "new": "        if key is None:\n            continue",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate_close_owned_git_config.py::FieldKeyMatchTests",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "skip the Status direction check",
+      "file": ".claude/skills/sdlc-studio/scripts/gate.py",
+      "old": "key.group(1) + \":\" == _STATUS_FIELD",
+      "new": "key.group(1) + \":\" != _STATUS_FIELD",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate.py::ReviewCurrentSelfStalenessTests::test_a_hand_flip_straight_to_done_is_not_close_bookkeeping",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "drop Critiqued from the key",
+      "file": ".claude/skills/sdlc-studio/scripts/gate.py",
+      "old": "|Critiqued[\\w-]*)",
+      "new": ")",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate_close_owned_git_config.py::FieldKeyMatchTests",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "drop Verification depth from the key",
+      "file": ".claude/skills/sdlc-studio/scripts/gate.py",
+      "old": "|Verification depth|",
+      "new": "|",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate_close_owned_git_config.py::FieldKeyMatchTests",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "require no colon after the label",
+      "file": ".claude/skills/sdlc-studio/scripts/gate.py",
+      "old": "r\"(?::\\*{0,2}|\\*{0,2}:)\")",
+      "new": "r\"\")",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate_close_owned_git_config.py::FieldKeyMatchTests",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

@@ -1,0 +1,34 @@
+{
+  "unit": "BG1840",
+  "digest": "6f2e16232ad0fd04 at 6477b30f7b6b",
+  "report": "sdlc-studio/.local/lane/landed/agent-bg1840/BG1840-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "drop the dash restoration (return spelled)",
+      "file": ".claude/skills/sdlc-studio/scripts/reconcile.py",
+      "old": "    if match and sdlc_md.is_v3_id(f\"{match.group(1)}-{match.group(2)}\"):\n        return f\"{match.group(1)}-{match.group(2)}\"\n",
+      "new": "    if False:\n        return spelled\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_epic_index_derivation.py::UlidDepWithoutFileTests::test_a_fileless_ulid_dependency_is_spelled_with_its_dash_and_does_not_warn",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "respell any digit-led key, dropping the ULID length guard",
+      "file": ".claude/skills/sdlc-studio/scripts/reconcile.py",
+      "old": "_ULID_KEY_RE = re.compile(r\"^([A-Za-z]{1,6})(\\d[0-9A-Za-z]{7,})$\")\n\n\ndef _spell_dep_key(repo_root: Path, key: str) -> str:\n    \"\"\"One dependency key in its file's spelling; a fileless ULID key gets its dash back.\"\"\"\n    spelled = sdlc_md.display_id(repo_root, key)\n    match = _ULID_KEY_RE.match(spelled)\n    if match and sdlc_md.is_v3_id(f\"{match.group(1)}-{match.group(2)}\"):",
+      "new": "_ULID_KEY_RE = re.compile(r\"^([A-Za-z]{1,6})(\\d[0-9A-Za-z]{3,})$\")\n\n\ndef _spell_dep_key(repo_root: Path, key: str) -> str:\n    \"\"\"One dependency key in its file's spelling; a fileless ULID key gets its dash back.\"\"\"\n    spelled = sdlc_md.display_id(repo_root, key)\n    match = _ULID_KEY_RE.match(spelled)\n    if match:",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_epic_index_derivation.py::UlidDepWithoutFileTests::test_a_fileless_sequential_dependency_keeps_its_key",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "respelling skipped for the second dependency only (join uses raw key)",
+      "file": ".claude/skills/sdlc-studio/scripts/reconcile.py",
+      "old": "_spell_dep_key(repo_root, k.strip()) for k in deps.split(\",\")",
+      "new": "sdlc_md.display_id(repo_root, k.strip()) for k in deps.split(\",\")",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_epic_index_derivation.py::UlidDepWithoutFileTests::test_a_fileless_ulid_dependency_is_spelled_with_its_dash_and_does_not_warn",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}
