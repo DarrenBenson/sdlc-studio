@@ -1,6 +1,6 @@
 # BG1793: lib/lanes.py `_bounded` arms its watchdog only after Popen returns, so a lane process that dies between the two leaves the command it started running
 
-> **Status:** Open
+> **Status:** Fixed
 > **Severity:** Low
 > **Points:** 2
 > **Affects:** .claude/skills/sdlc-studio/scripts/lib/lanes.py, .claude/skills/sdlc-studio/scripts/tests/test_lane_land_commit_timeout_group.py, changelog.d/BG1793.md
@@ -26,6 +26,7 @@ Arm the watchdog before the command can run: for example, start the command stop
 
 - [ ] **AC1** A lane process killed after `_bounded` has started its command and before it would have armed the watchdog leaves no member of the command's group running once the grace has passed, on the `_bounded` path and on the CLI path.
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_lane_land_commit_timeout_group.py
+  - **Verified:** yes (2026-12-10)
 
 ## Revision History
 
