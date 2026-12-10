@@ -1,0 +1,34 @@
+{
+  "unit": "BG1833",
+  "digest": "7e2b33a7d9b626d8 at 168ae218f690",
+  "report": "sdlc-studio/.local/lane/landed/agent-bg1833/BG1833-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "drop the suite-durations exemption",
+      "file": "tools/repo_writes.py",
+      "old": "    f\"{LOCAL_REL}/suite-durations.json\",     # gate.py record_durations, after the unit-tests lane\n",
+      "new": "",
+      "test": "tools/tests/test_repo_writes.py::SnapshotTests::test_the_durations_record_the_unit_tests_lane_writes_is_exempt_beside_a_fixture_write",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "widen the exemption to the whole .local directory",
+      "file": "tools/repo_writes.py",
+      "old": "    return any(rel == d or rel.startswith(d + \"/\") for d in HARNESS_DIRS)",
+      "new": "    return rel.startswith(LOCAL_REL + \"/\") or any(rel == d or rel.startswith(d + \"/\") for d in HARNESS_DIRS)",
+      "test": "tools/tests/test_repo_writes.py::SnapshotTests::test_the_durations_record_the_unit_tests_lane_writes_is_exempt_beside_a_fixture_write",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "exempt by suffix .json under .local",
+      "file": "tools/repo_writes.py",
+      "old": "    if rel in HARNESS_PATHS:\n        return True",
+      "new": "    if rel in HARNESS_PATHS or rel.startswith(LOCAL_REL) and rel.endswith(\".json\"):\n        return True",
+      "test": "tools/tests/test_repo_writes.py::SnapshotTests::test_the_durations_record_the_unit_tests_lane_writes_is_exempt_beside_a_fixture_write",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

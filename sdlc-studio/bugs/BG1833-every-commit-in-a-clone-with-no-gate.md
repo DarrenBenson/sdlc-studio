@@ -1,6 +1,6 @@
 # BG1833: Every commit in a clone with no gate host is refused by repo-writes, because the unit-tests lane writes sdlc-studio/.local/suite-durations.json inside the guard's window
 
-> **Status:** Open
+> **Status:** Fixed
 > **Severity:** Low
 > **Points:** 1
 > **Affects:** tools/repo_writes.py, tools/tests/test_repo_writes.py
@@ -27,6 +27,7 @@ Add `sdlc-studio/.local/suite-durations.json` to `HARNESS_PATHS` in `tools/repo_
 
 - [ ] **AC1** The unit-tests lane writing its durations record leaves repo-writes green, while a fixture write into .local/ beside it is still reported
   - **Verify:** pytest tools/tests/test_repo_writes.py
+  - **Verified:** yes (2026-12-10)
 
 ## Impact
 
