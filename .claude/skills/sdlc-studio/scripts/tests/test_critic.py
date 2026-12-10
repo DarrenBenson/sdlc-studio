@@ -4746,6 +4746,83 @@ class NonPytestSelfCheckTests(unittest.TestCase):
         self.assertIn("A mutant the runner cannot run goes in US0103-mutants.json", section)
 
 
+class CarryBugAffectsTests(unittest.TestCase):
+    """The bug a review-cap carry files declares its own changelog fragment, not the carried
+    unit's, and carries the unit's other Affects entries unchanged and in order."""
+
+    UNIT = "US0001"
+    OTHERS = ["src/unit.py", "tests/test_unit.py", "docs/guide.md (the note, with a comma)"]
+
+    @classmethod
+    def setUpClass(cls) -> None:
+        cls.mod = _load()
+        from lib import run_state, sdlc_md  # noqa: PLC0415 - the open run the carry drops from
+        cls.run_state, cls.sdlc_md = run_state, sdlc_md
+
+    def setUp(self) -> None:
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.tmp = Path(tmp.name)
+        (self.tmp / "transcripts").mkdir()
+        env = unittest.mock.patch.dict(
+            "os.environ", {self.run_state.TRANSCRIPTS_ENV: str(self.tmp / "transcripts")})
+        env.start()
+        self.addCleanup(env.stop)
+
+    def _carry(self, affects: list[str]) -> tuple[str, str]:
+        """Carry a unit declaring `affects` at the cap: the bug's id and its Affects value."""
+        root = self.tmp / "ws"
+        (root / "sdlc-studio" / "stories").mkdir(parents=True)
+        (root / "sdlc-studio" / "stories" / f"{self.UNIT}-a-unit.md").write_text(
+            f"# {self.UNIT}: a unit\n\n> **Status:** Review\n> **Epic:** EP0001\n"
+            f"> **Points:** 2\n> **Affects:** {', '.join(affects)}\n\n## Acceptance Criteria\n\n"
+            "- [ ] **AC1** the parser keeps every row\n"
+            "  - **Verify:** pytest tests/test_unit.py::UnitTests::test_rows_kept\n",
+            encoding="utf-8")
+        for rel in ("src/unit.py", "tests/test_unit.py", "docs/guide.md"):
+            (root / rel).parent.mkdir(parents=True, exist_ok=True)
+            (root / rel).write_text("x = 1\n", encoding="utf-8")
+        (root / "sdlc-studio" / ".config.yaml").write_text(
+            "review:\n  require_brief_provenance: false\n", encoding="utf-8")
+        self.run_state.open_run(root, batch=[self.UNIT, "US0002"], goal="g")
+        for issues in ("[new] the parser drops a row", "[new] the parser still drops the last row"):
+            with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+                rc = self.mod.main(["record", "--unit", self.UNIT, "--verdict", "REJECT",
+                                    "--reviewer", "rev-a", "--author", "builder",
+                                    "--issues", issues, "--root", str(root)])
+            self.assertEqual(0, rc)
+        bugs = list((root / "sdlc-studio" / "bugs").glob("BG*.md"))
+        self.assertEqual(1, len(bugs), "premise: the carry filed no bug")
+        text = bugs[0].read_text(encoding="utf-8")
+        bug = self.sdlc_md.extract_field(text, "ID") or bugs[0].name.split("-")[0]
+        return bug, self.sdlc_md.extract_field(text, "Affects") or ""
+
+    def _entries(self, affects: str) -> list[str]:
+        return [e.strip() for e in re.split(r",(?![^()]*\))", affects)]
+
+    def test_the_carry_bug_declares_its_own_fragment(self) -> None:
+        """AC1. The unit's fragment is replaced by the bug's own, at the same place, and the
+        unit's is gone. MUTANT: the Affects copied verbatim."""
+        bug, affects = self._carry([*self.OTHERS[:2], f"changelog.d/{self.UNIT}.md"])
+        entries = self._entries(affects)
+        self.assertIn(f"changelog.d/{bug}.md", entries, affects)
+        self.assertNotIn(f"changelog.d/{self.UNIT}.md", entries, affects)
+        self.assertNotIn(self.UNIT, affects)
+
+    def test_the_other_affects_entries_are_carried_unchanged(self) -> None:
+        """AC2. Every other entry, a noted one included, survives in order, with the fragment's
+        entry where it stood; a unit declaring no fragment keeps its Affects as filed.
+        MUTANT: the rewrite drops or reorders an entry."""
+        bug, affects = self._carry([self.OTHERS[0], f"changelog.d/{self.UNIT}.md",
+                                    *self.OTHERS[1:]])
+        self.assertEqual(", ".join([self.OTHERS[0], f"changelog.d/{bug}.md", *self.OTHERS[1:]]),
+                         affects)
+        self.tearDown()
+        self.setUp()
+        _, plain = self._carry(self.OTHERS)
+        self.assertEqual(self.OTHERS, self._entries(plain))
+
+
 class CarrySeverityTests(unittest.TestCase):
     """A unit carried at the review cap is filed at a severity the project's release bar
     (`review.blocking_priority`) allows, and its bug file names the rule that set it. Before,

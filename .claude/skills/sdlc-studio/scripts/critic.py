@@ -2428,6 +2428,27 @@ def carry_severity(repo_root: Path | str) -> tuple[str, str]:
     return "Low", f"Filed at Low, the least severe level, because {bar} bars every severity."
 
 
+def _own_the_fragment(path: str | None, unit: str, bug: str) -> None:
+    """Point the carry bug's Affects at its own changelog fragment. The bug is filed with the
+    carried unit's Affects, so it names `changelog.d/<unit>.md`, which its builder does not
+    write. That one entry becomes `changelog.d/<bug>.md`, in place; every other entry, noted
+    ones included, is written back byte for byte. A bug whose Affects names no such entry is left untouched."""
+    if not path:
+        return
+    file = Path(path)
+    text = sdlc_md.read_text_safe(file)
+    own = f"changelog.d/{unit}.md"
+    line = re.search(r"^(> \*\*Affects:\*\* )(.*)$", text, re.MULTILINE)
+    if not line:
+        return
+    parts = re.split(r"(,)", line.group(2))
+    swapped = [p.replace(p.strip(), f"changelog.d/{bug}.md")
+               if p.strip().strip("`") == own else p for p in parts]
+    if swapped == parts:
+        return
+    sdlc_md.atomic_write(file, text[:line.start(2)] + "".join(swapped) + text[line.end(2):])
+
+
 def carry_at_cap(repo_root: Path | str, unit: str, row: dict) -> str | None:
     """File the findings of a REJECT recorded at the cap as a bug, and drop the unit from the
     open run's batch naming it. Returns the bug id, or None when no open run holds the unit:
@@ -2476,6 +2497,7 @@ def carry_at_cap(repo_root: Path | str, unit: str, row: dict) -> str | None:
         "fix": f"Fix each finding above, then deliver {disp} again in a later run.",
     }, counted=False)  # a review outcome, not a new finding: outside the triage session cap
     bug = res["id"]
+    _own_the_fragment(res.get("path"), disp, bug)
     fp = _brief_key(row)
     judged = str(((_noted_row(repo_root, uid, fp) if fp else None) or {}).get("commit") or "")
     run_state.drop_from_batch(repo_root, uid, f"{CARRIED_REASON}: {bug}",
