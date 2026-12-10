@@ -3160,6 +3160,42 @@ class ArtifactNewNormalisesFencesTooTests(unittest.TestCase):
                       "markdownlint MD040 refuses")
 
 
+class WorkflowIndexPlacementTests(unittest.TestCase):
+    """A new workflow's row goes in the index table that carries a Status column.
+
+    The shipped workflow index holds two ID tables: Active (with Status) and Completed (without).
+    Choosing the LAST ID table filed every new workflow as completed and left the project born
+    with an `index-status-column` drift it could not clear without hand-editing.
+    """
+
+    def test_new_workflow_lands_in_the_status_table_and_detect_is_clean(self) -> None:
+        """AC1.
+
+        MUTANT: make `find_data_header` return the last ID table again (drop the Status
+        preference). The row lands under Completed Workflows and `detect` reports
+        `index-status-column`.
+        """
+        with tempfile.TemporaryDirectory() as d:
+            repo = Path(d)
+            r = artifact.new(repo, "workflow", "Release flow")
+            text = (repo / "sdlc-studio" / "workflows" / "_index.md").read_text(encoding="utf-8")
+            active = text.index("## Active Workflows")
+            completed = text.index("## Completed Workflows")
+            at = text.index(f"[{r['id']}]")
+            self.assertTrue(active < at < completed, "row is not under Active Workflows")
+            self.assertEqual(reconcile.detect_type("workflow", repo)["drift"], [])
+
+    def test_second_workflow_follows_the_first_in_the_active_table(self) -> None:
+        with tempfile.TemporaryDirectory() as d:
+            repo = Path(d)
+            a = artifact.new(repo, "workflow", "First flow")["id"]
+            b = artifact.new(repo, "workflow", "Second flow")["id"]
+            text = (repo / "sdlc-studio" / "workflows" / "_index.md").read_text(encoding="utf-8")
+            completed = text.index("## Completed Workflows")
+            self.assertLess(text.index(f"[{a}]"), text.index(f"[{b}]"))
+            self.assertLess(text.index(f"[{b}]"), completed)
+
+
 TEMPLATE_EPIC_INDEX = (SCR.parent / "templates" / "indexes" / "epic.md")
 
 

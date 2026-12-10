@@ -396,6 +396,25 @@ class RowAndHeaderTests(unittest.TestCase):
         self.assertIsNone(sdlc_md.find_data_header(["| Status | Count |", "| Open | 1 |"]))
 
 
+class FindDataHeaderStatusPreferenceTests(unittest.TestCase):
+    """`find_data_header` prefers the last ID table that has a Status column."""
+
+    ACTIVE = ["| ID | Story | Current Phase | Status | Last Updated |", "| --- | --- | --- | --- | --- |", ""]
+    DONE = ["| ID | Story | Completed | Duration | Sessions |", "| --- | --- | --- | --- | --- |", ""]
+
+    def test_status_table_wins_over_a_later_table_without_one(self):
+        lines = self.ACTIVE + self.DONE
+        self.assertEqual(sdlc_md.find_data_header(lines), (0, ["ID", "Story", "Current Phase", "Status", "Last Updated"]))
+
+    def test_last_of_several_status_tables_wins(self):
+        lines = self.ACTIVE + self.ACTIVE
+        self.assertEqual(sdlc_md.find_data_header(lines)[0], 3)
+
+    def test_falls_back_to_the_last_id_table_when_none_has_status(self):
+        lines = self.DONE + self.DONE
+        self.assertEqual(sdlc_md.find_data_header(lines)[0], 3)
+
+
 class ParseCutoffTests(unittest.TestCase):
     """One shared adoption-cutoff parser: accepts a bare int OR a prefixed id, returns
     the numeric id, and fails loud on garbage (BG0039, lesson LL0008)."""

@@ -1133,15 +1133,24 @@ def join_row(cells: list[str]) -> str:
 
 
 def find_data_header(lines: list[str]) -> tuple[int, list[str]] | None:
-    """The last index DATA-table header (the row carrying an `ID` column) as (line, cells),
-    or None. Locates the data table so a new row never lands in the Summary table. Shared by
-    `artifact new` and the finding filer."""
+    """The index DATA-table header (a row carrying an `ID` column) as (line, cells), or None.
+    Locates the data table so a new row never lands in the Summary table. Shared by
+    `artifact new` and the finding filer.
+
+    When several tables carry an `ID` column, the last one that also has a `Status` column wins,
+    so a row is filed where its status can be read (the workflow index lists Active, with Status,
+    before Completed, without). Only when none has a Status column does the last ID table win."""
     found = None
+    with_status = None
     for i, ln in enumerate(lines):
         cells = table_cells(ln)
-        if cells and len(cells) > 2 and "id" in [c.lower() for c in cells]:
-            found = (i, cells)
-    return found
+        if cells and len(cells) > 2:
+            lowered = [c.lower() for c in cells]
+            if "id" in lowered:
+                found = (i, cells)
+                if "status" in lowered:
+                    with_status = found
+    return with_status or found
 
 
 def row_from_header(header: list[str], link: str, title: str, status: str, f: dict,
