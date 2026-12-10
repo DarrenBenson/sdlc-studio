@@ -1,6 +1,6 @@
 # BG1834: US1429 did not converge in review: round 2 REJECT findings
 
-> **Status:** Open
+> **Status:** Superseded
 > **Severity:** Low
 > **Points:** 5
 > **Affects:** conftest.py, pytest.ini, .claude/skills/sdlc-studio/scripts/gate.py, .github/workflows/lint.yml, tools/tests/test_repo_records_marker.py, .claude/skills/sdlc-studio/scripts/tests/test_lean_test_selection.py, sdlc-studio/tsd.md, changelog.d/US1429.md, .claude/skills/sdlc-studio/scripts/tests/test_gate.py
@@ -41,3 +41,4 @@ Fix each finding above, then deliver US1429 again in a later run.
 | Date | Author | Change |
 | --- | --- | --- |
 | 2026-12-08 | sdlc-studio | Filed |
+| 2026-12-10 | orchestrator | Superseded under D0709 (operator ruling): US1429, whose review this carries, was reverted in v6.6.1 |

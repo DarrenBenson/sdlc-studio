@@ -6,13 +6,13 @@
 
 | Status | Count |
 | --- | --- |
-| Open | 49 |
+| Open | 48 |
 | In Progress | 0 |
 | Fixed | 1351 |
 | Verified | 0 |
 | Closed | 88 |
 | Won't Fix | 332 |
-| Superseded | 58 |
+| Superseded | 59 |
 | **Total** | **1878** |
 
 ## All Bugs
@@ -87,7 +87,7 @@
 | [BG1831](BG1831-the-push-gate-is-red-on-main-two.md) | The push gate is red on main: two landed test modules put a class after the main guard and a new tools test is unattributed | Fixed | High | 2026-12-07 | 2026-12-07 |
 | [BG1832](BG1832-ci-is-red-on-main-the-skill-suite.md) | CI is red on main: the skill suite under coverage writes its data files into the work tree, which real-tree tests copy and inspect | Fixed | High | 2026-12-07 | 2026-12-07 |
 | [BG1833](BG1833-every-commit-in-a-clone-with-no-gate.md) | Every commit in a clone with no gate host is refused by repo-writes, because the unit-tests lane writes sdlc-studio/.local/suite-durations.json inside the guard's window | Open | Low | 2026-12-08 | 2026-12-08 |
-| [BG1834](BG1834-us1429-did-not-converge-in-review-round-2.md) | US1429 did not converge in review: round 2 REJECT findings | Open | Low | 2026-12-08 | 2026-12-08 |
+| [BG1834](BG1834-us1429-did-not-converge-in-review-round-2.md) | US1429 did not converge in review: round 2 REJECT findings | Superseded | Low | 2026-12-08 | 2026-12-08 |
 | [BG1835](BG1835-bg1829-did-not-converge-in-review-round-2.md) | BG1829 did not converge in review: round 2 REJECT findings | Open | Low | 2026-12-08 | 2026-12-08 |
 | [BG1836](BG1836-artifact-py-new-dry-run-on-a-schema.md) | artifact.py new --dry-run on a schema v3 project previews a ULID id that the real run does not create | Fixed | Low | 2026-12-08 | 2026-12-08 |
 | [BG1837](BG1837-the-retro-capture-adds-a-supplied-delegated-total.md) | The retro capture adds a supplied delegated total over a Claude reading that already holds the sub-agents when the run's stamps predate them | Fixed | Medium | 2026-12-08 | 2026-12-08 |
