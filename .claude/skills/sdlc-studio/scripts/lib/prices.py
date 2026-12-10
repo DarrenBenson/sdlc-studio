@@ -32,9 +32,10 @@ A plan bills Copilot on one basis, never both: `pricing.copilot_billing` is `tok
 default), where the block's ids are priced and a premium request is not, or `requests`, for a
 plan kept on request-based billing, where every id the block rates reads not priced, saying
 the plan bills by request, and the report prices the premium requests instead. Any other
-value is refused, naming the key and the two values it takes. The basis applies by harness, not
-by price block: a Copilot reading on request billing prices no model's tokens, whichever block
-rates its id (`bills_by_request`), where a Codex reading on the same id keeps its token price.
+value is refused, naming the key and the two values it takes. A Copilot reading on request
+billing prices no model's tokens, whichever block rates its id (`bills_by_request`), where a
+Codex reading on the same id keeps its token price; a Codex reading on an id the Copilot block
+rates stays unpriced.
 
 Pure stdlib. The project config is read through `config.get` only when `load` is given a repo
 root, and that loader degrades to no override, with a warning, where PyYAML is absent.

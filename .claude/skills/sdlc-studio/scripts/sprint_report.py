@@ -4428,7 +4428,8 @@ def _unit_usd(u: dict, usd: dict) -> dict:
     if usd["error"]:
         return unmeasured("eu_usd", u["rel"], f"the price table cannot be read: {usd['error']}")
     table = usd["table"]
-    got = run_state.usd(u["by_model"], prices.for_harness(table, u.get("harness"))
+    got = run_state.usd(u["by_model"], prices.for_harness(
+        table, u.get("harness") if usd.get("harness_rule", True) else None)
                         if table is not None else table, usd["today"])
     if got["usd"] is None:
         return unmeasured("eu_usd", u["rel"], got["reason"])
@@ -5722,6 +5723,13 @@ PRICES_SOURCE = ("sdlc-studio/.config.yaml, "
 #: requests priced at the request price.
 BILLED_BY_REQUEST = "billed_by_request"
 
+#: The envelope mark of a page whose dollars price a Copilot reading by the harness that read
+#: it (`prices.for_harness`), so a request-billed plan's Copilot reading prices no model's
+#: tokens whichever block holds its id. A page filed before it re-derives pricing each model by
+#: the block that holds its id.
+HARNESS_BILLING_RULE = "harness_billing"
+HARNESS_BILLED = "priced-by-reading-harness"
+
 #: The envelope mark of a page whose Priced cost, Priced per point, Dollar cost, Dollars per
 #: point and Wall-clock span rows state the plan snapshot's forecast and actual over forecast,
 #: or `not forecast: <reason>`, with `FORECAST_NOTE` beside them (`_state_cost_forecasts`). A
@@ -5777,6 +5785,7 @@ def build_report(root, retro_id: str, as_of: str | None = None,
                  priced_rule: bool = True, priced_unit_rule: bool = True,
                  usd_rule: bool = True, table_rule: bool = True,
                  filed_prices: dict | None = None, premium_usd_rule: bool = True,
+                 harness_billing_rule: bool = True,
                  prices_rule: bool = True, stamp_rule: bool = True,
                  evidence_schema: str | None = None,
                  cost_forecast_rule: bool = True, effort_rule: bool = True,
@@ -5930,7 +5939,8 @@ def build_report(root, retro_id: str, as_of: str | None = None,
                 table, billed_by_request=(), copilot_billing=prices.TOKEN_BILLING)
         usd = {"table": table, "error": error, "today": end.date() if end else None,
                "premium_rule": premium_usd_rule, "billing": billing,
-               "harness": _run_harness(state, tokens)}
+               "harness_rule": harness_billing_rule,
+               "harness": _run_harness(state, tokens) if harness_billing_rule else None}
     ledger = _unit_ledger(root, state, state_rel, readings["points"],
                           (state.get("started_at"), _iso(end)), discharge_rule,
                           agent_minutes_rule, unit_id_rule)
@@ -6017,6 +6027,8 @@ def build_report(root, retro_id: str, as_of: str | None = None,
               **({TABLE_RULE: TABLE_REPLAYED}
                  if table_rule and usd and usd["table"] is not None else {}),
               **({PREMIUM_USD_RULE: PREMIUM_PRICED} if premium_usd_rule and usd_rule else {}),
+              **({HARNESS_BILLING_RULE: HARNESS_BILLED}
+                 if harness_billing_rule and usd_rule else {}),
               **({PRICES_RULE: PRICES_STATED} if prices_rule and usd_rule else {}),
               **({COST_FORECAST_RULE: COST_FORECAST_STATED} if cost_forecast_rule else {}),
               **({EFFORT_RULE: EFFORT_STATED} if effort_rule else {})}
@@ -7384,6 +7396,7 @@ def revalidate(root, report_id: str, record: dict | None = None) -> dict:
                          usd_rule=basis.get(USD_RULE) == USD_PER_MODEL,
                          table_rule=replays,
                          premium_usd_rule=basis.get(PREMIUM_USD_RULE) == PREMIUM_PRICED,
+                         harness_billing_rule=basis.get(HARNESS_BILLING_RULE) == HARNESS_BILLED,
                          prices_rule=basis.get(PRICES_RULE) == PRICES_STATED,
                          stamp_rule=bool(basis.get(run_state.EVIDENCE_SCHEMA)),
                          evidence_schema=basis.get(run_state.EVIDENCE_SCHEMA),

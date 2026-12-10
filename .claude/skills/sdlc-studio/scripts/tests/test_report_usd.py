@@ -840,9 +840,9 @@ class ReportUsdTests(meter._Case):
     def test_a_request_billed_copilot_run_on_a_shared_openai_id_is_priced_by_requests_alone(
             self) -> None:
         """BG1319 AC1. MUTANTS: the basis applied by the id's price block, so gpt-6-luna stays
-        token-priced beside the premium requests; the unit's row and the run's Dollar cost row
-        read differently; the reason silent that the plan bills by request. The control: the
-        same session under token billing prices the tokens (AC3 holds a Codex one)."""
+        token-priced beside the premium requests; the reason silent that the plan bills by
+        request. The control: the same session under token billing prices the tokens (AC3
+        holds a Codex one)."""
         ws = self._shared_id_run("copilot")
         page = ws.page()
         tokens = _money(self._luna_usd())
@@ -857,9 +857,9 @@ class ReportUsdTests(meter._Case):
 
     def test_a_codex_reading_on_a_shared_id_keeps_its_token_price_under_request_billing(
             self) -> None:
-        """BG1319 AC3. MUTANTS: the token price of a shared id dropped for every harness under
-        request billing; a lane run whose harness is unnamed read as Copilot. The control: the
-        same session as a Copilot one reads NOT MEASURED (AC1)."""
+        """BG1319 AC3. MUTANT: the token price of a shared id dropped for every harness under
+        request billing. The control: the same session as a Copilot one reads NOT MEASURED
+        (AC1)."""
         ws = self._shared_id_run("codex")
         page = ws.page()
         tokens = _money(self._luna_usd())
@@ -868,10 +868,10 @@ class ReportUsdTests(meter._Case):
 
     def test_the_run_s_dollars_follow_the_harness_that_read_the_run(self) -> None:
         """BG1319 AC1 and AC3, on the run's Dollar cost row, which a one-harness fixture cannot
-        reach (the row prices delegated records only beside a main-thread split). MUTANTS: the
-        run's harness read from the first meter only; a run mixing harnesses priced as Copilot;
-        an unnamed record read as Copilot; the basis dropped from a filed table. The control: a
-        run Claude alone metered keeps the price."""
+        reach (the row prices delegated records only beside a main-thread split). MUTANTS: a
+        run mixing harnesses priced as Copilot; an unnamed record read as Copilot; the run's
+        Dollar cost row priced without the harness. The control: a run Claude alone metered
+        keeps the price."""
         sr = self.sr
         table = self._shipped_table()
         split = {"gpt-6-luna": dict(meter._parts(CODEX))}
@@ -899,6 +899,58 @@ class ReportUsdTests(meter._Case):
         self.assertAlmostEqual(self._luna_usd(), priced("copilot", "requests",
                                                         delegated=("some-agent",))["usd"])
         self.assertIsNone(priced("copilot", "requests", delegated=("lane-run-copilot",))["usd"])
+
+    def test_a_page_filed_before_the_harness_basis_replays_on_the_basis_it_was_filed_on(
+            self) -> None:
+        """A page's own mark gates the harness basis. MUTANTS: the basis applied to a page filed
+        without the mark, so it reads INVALIDATED where it signed token dollars; the mark left
+        off a new page, so a page filed under the basis replays without it; the mark read
+        as always set on re-derivation. The controls: the new page reads NOT MEASURED, and
+        a new page whose mark is removed reads INVALIDATED."""
+        sr = self.sr
+        ws = self._shared_id_run("copilot")
+        tokens = _money(self._luna_usd())
+        with unittest.mock.patch.object(sr, "_run_harness", return_value="copilot"), \
+                unittest.mock.patch.object(sr, "_run_usd", wraps=sr._run_usd) as run_usd:
+            old = sr.build_report(ws.root, meter.RETRO, harness_billing_rule=False)
+            self.assertEqual({None}, {c.args[1]["harness"] for c in run_usd.call_args_list})
+            run_usd.reset_mock()
+            sr.build_report(ws.root, meter.RETRO)
+            self.assertEqual({"copilot"}, {c.args[1]["harness"] for c in run_usd.call_args_list})
+        self.assertNotIn(sr.HARNESS_BILLING_RULE, old)
+        self.assertEqual(tokens, self._unit(old, "US0102")["eu_usd"]["value"])
+        check = sr.revalidate(ws.root, sr.file_report(ws.root, old))
+        self.assertTrue(check["valid"], check["changes"])
+        new = sr.build_report(ws.root, meter.RETRO)
+        self.assertEqual(sr.HARNESS_BILLED, new[sr.HARNESS_BILLING_RULE])
+        self.assertEqual(sr.NOT_MEASURED, self._unit(new, "US0102")["eu_usd"]["value"])
+        check = sr.revalidate(ws.root, sr.file_report(ws.root, new))
+        self.assertTrue(check["valid"], check["changes"])
+        dropped = {k: v for k, v in new.items()
+                   if k not in (sr.HARNESS_BILLING_RULE, "fingerprint")}
+        check = sr.revalidate(ws.root, sr.file_report(ws.root, dropped))
+        self.assertFalse(check["valid"], "without its mark the page re-derives on the old basis")
+
+    def test_a_filed_page_replays_its_own_billing_basis_not_the_live_one(self) -> None:
+        """The billing basis a page's table carries is the page's own. MUTANT: the filed table's
+        `copilot_billing` not restored on re-derivation, so a project that moves from request to
+        token billing after filing moves a page it filed on request billing."""
+        sr = self.sr
+        ws = self._shared_id_run("copilot")
+        filed = sr.file_report(ws.root, sr.build_report(ws.root, meter.RETRO))
+        self._bill(ws, "tokens")
+        check = sr.revalidate(ws.root, filed)
+        self.assertTrue(check["valid"], check["changes"])
+
+    def test_a_page_filed_before_the_premium_rule_prices_every_model_on_a_shared_id(self) -> None:
+        """A page without the premium mark predates the billing basis. MUTANT: the live table's
+        request billing kept for such a page, so a Copilot lane on a shared id reads NOT
+        MEASURED where the page priced every model."""
+        sr = self.sr
+        ws = self._shared_id_run("copilot")
+        before = sr.build_report(ws.root, meter.RETRO, premium_usd_rule=False)
+        self.assertNotIn(sr.PREMIUM_USD_RULE, before)
+        self.assertEqual(_money(self._luna_usd()), self._unit(before, "US0102")["eu_usd"]["value"])
 
     def test_one_copilot_run_prices_differently_under_each_basis(self) -> None:
         """US1145 AC3. MUTANTS: the basis ignored, so both reports state one figure; a basis
