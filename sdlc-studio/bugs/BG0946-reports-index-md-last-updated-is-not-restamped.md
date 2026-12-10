@@ -1,6 +1,6 @@
 # BG0946: reports/_index.md Last Updated is not restamped when a report is filed
 
-> **Status:** Open
+> **Status:** Fixed
 > **Severity:** Low
 > **Points:** 2
 > **Affects:** .claude/skills/sdlc-studio/scripts/sprint_report.py, .claude/skills/sdlc-studio/scripts/reconcile.py, .claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py, .claude/skills/sdlc-studio/scripts/tests/test_reconcile.py, changelog.d/BG0946.md, sdlc-studio/reports/_index.md
@@ -25,8 +25,10 @@ Restamp the report index when `sprint close` files a report, and extend the stal
 
 - [ ] **AC1** Filing a report into an index that already exists restamps `reports/_index.md` `Last Updated` to that report's generated date, not only when the index is first created (`sprint_report._sync_report_index`)
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py -k restamps_report_index
+  - **Verified:** yes (2026-12-10)
 - [ ] **AC2** `reconcile detect` reports `stale-index-stamp` for a report index whose `Last Updated` is older than its newest `Generated` row, and `reconcile apply` clears it
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_reconcile.py -k report_index_stale_stamp
+  - **Verified:** yes (2026-12-10)
 
 ## Revision History
 

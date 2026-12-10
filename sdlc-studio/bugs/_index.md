@@ -6,9 +6,9 @@
 
 | Status | Count |
 | --- | --- |
-| Open | 45 |
+| Open | 44 |
 | In Progress | 0 |
-| Fixed | 1354 |
+| Fixed | 1355 |
 | Verified | 0 |
 | Closed | 88 |
 | Won't Fix | 332 |
@@ -19,7 +19,7 @@
 
 | ID | Title | Status | Severity | Created | Updated |
 | --- | --- | --- | --- | --- | --- |
-| [BG0946](BG0946-reports-index-md-last-updated-is-not-restamped.md) | reports/_index.md Last Updated is not restamped when a report is filed | Open | Low | 2026-10-05 | 2026-10-05 |
+| [BG0946](BG0946-reports-index-md-last-updated-is-not-restamped.md) | reports/_index.md Last Updated is not restamped when a report is filed | Fixed | Low | 2026-10-05 | 2026-10-05 |
 | [BG0953](BG0953-full-template-story-and-tsd-ship-unrendered-config.md) | Full-template story and TSD ship unrendered {{config.story_quality.*}} placeholders | Open | Low | 2026-10-06 | 2026-10-06 |
 | [BG0964](BG0964-help-refine-md-never-mentions-into-so-a.md) | help/refine.md never mentions `--into`, so a story added to an already-refined epic is made with `artifact.py new` and carries no Delivers link | Fixed | Low | 2026-10-07 | 2026-10-07 |
 | [BG0966](BG0966-review-prep-persona-usage-calls-a-persona-unused.md) | review_prep persona_usage calls a persona unused unless its file's H1 appears verbatim in prd.md - stories, CRs and consult logs are never read | Fixed | Low | 2026-10-07 | 2026-10-07 |
