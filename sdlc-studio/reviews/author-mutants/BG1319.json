@@ -1,10 +1,73 @@
 {
   "unit": "BG1319",
-  "digest": "028b6722cacea996 at 4cb343449d84",
-  "report": "sdlc-studio/.local/lane/landed/agent-bg1319/BG1319-mutation-edits.json",
+  "digest": "34d14c5230d3cbc7 at 8ecb20009dc7",
+  "report": "sdlc-studio/.local/lane/landed/agent-bg1319r/BG1319-mutation-edits.json",
   "mutants": [
     {
-      "mutant": "cost ignores the harness",
+      "mutant": "run harness read without the page's mark",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
+      "old": "_run_harness(state, tokens) if harness_billing_rule else None",
+      "new": "_run_harness(state, tokens)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_report_usd.py::ReportUsdTests::test_a_page_filed_before_the_harness_basis_replays_on_the_basis_it_was_filed_on",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "unit harness read without the page's mark",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
+      "old": "u.get(\"harness\") if usd.get(\"harness_rule\", True) else None",
+      "new": "u.get(\"harness\")",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_report_usd.py::ReportUsdTests::test_a_page_filed_before_the_harness_basis_replays_on_the_basis_it_was_filed_on",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "mark left off a new page",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
+      "old": "if harness_billing_rule and usd_rule else {}",
+      "new": "if False and usd_rule else {}",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_report_usd.py::ReportUsdTests::test_a_page_filed_before_the_harness_basis_replays_on_the_basis_it_was_filed_on",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "mark read as always set on re-derivation",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
+      "old": "harness_billing_rule=basis.get(HARNESS_BILLING_RULE) == HARNESS_BILLED,",
+      "new": "harness_billing_rule=True,",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_report_usd.py::ReportUsdTests::test_a_page_filed_before_the_harness_basis_replays_on_the_basis_it_was_filed_on",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "filed table's billing basis not restored",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
+      "old": "copilot_billing=billing if billing in prices.BILLING_BASES\n                    else prices.TOKEN_BILLING)",
+      "new": "copilot_billing=table.copilot_billing)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_report_usd.py::ReportUsdTests::test_a_filed_page_replays_its_own_billing_basis_not_the_live_one",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "pre-premium page keeps the live billing basis",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
+      "old": "billed_by_request=(), copilot_billing=prices.TOKEN_BILLING)",
+      "new": "billed_by_request=())",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_report_usd.py::ReportUsdTests::test_a_page_filed_before_the_premium_rule_prices_every_model_on_a_shared_id",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "basis applied to every harness",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/prices.py",
+      "old": "(harness or \"\").strip().lower() == COPILOT_HARNESS\n            and ",
+      "new": "True\n            and ",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_report_usd.py::ReportUsdTests::test_a_codex_reading_on_a_shared_id_keeps_its_token_price_under_request_billing",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "harness basis dropped from cost",
       "file": ".claude/skills/sdlc-studio/scripts/lib/prices.py",
       "old": "if name in table.billed_by_request or bills_by_request(harness, table):",
       "new": "if name in table.billed_by_request:",
@@ -13,65 +76,20 @@
       "answer": ""
     },
     {
-      "mutant": "every harness billed by request",
-      "file": ".claude/skills/sdlc-studio/scripts/lib/prices.py",
-      "old": "return ((harness or \"\").strip().lower() == COPILOT_HARNESS\n            and table.copilot_billing == REQUEST_BILLING)",
-      "new": "return table.copilot_billing == REQUEST_BILLING",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_report_usd.py::ReportUsdTests::test_a_codex_reading_on_a_shared_id_keeps_its_token_price_under_request_billing",
-      "result": "killed",
-      "answer": ""
-    },
-    {
-      "mutant": "for_harness leaves the table whole",
-      "file": ".claude/skills/sdlc-studio/scripts/lib/prices.py",
-      "old": "    if not bills_by_request(harness, table):\n        return table\n    return replace",
-      "new": "    return table\n    return replace",
+      "mutant": "unit row priced without the harness",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
+      "old": "table, u.get(\"harness\") if usd.get(\"harness_rule\", True) else None)",
+      "new": "table, None)",
       "test": ".claude/skills/sdlc-studio/scripts/tests/test_report_usd.py::ReportUsdTests::test_a_request_billed_copilot_run_on_a_shared_openai_id_is_priced_by_requests_alone",
       "result": "killed",
       "answer": ""
     },
     {
-      "mutant": "lane run agent prefix misread",
+      "mutant": "run row priced without the harness",
       "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
-      "old": "_LANE_RUN_AGENT = \"lane-run-\"",
-      "new": "_LANE_RUN_AGENT = \"lane-runs-\"",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_report_usd.py::ReportUsdTests::test_a_request_billed_copilot_run_on_a_shared_openai_id_is_priced_by_requests_alone",
-      "result": "killed",
-      "answer": ""
-    },
-    {
-      "mutant": "mixed harnesses read as the last one",
-      "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
-      "old": "return named.pop() if len(named) == 1 and None not in named else None",
-      "new": "return named.pop() if named else None",
+      "old": "prices.for_harness(table, usd.get(\"harness\"))",
+      "new": "prices.for_harness(table, None)",
       "test": ".claude/skills/sdlc-studio/scripts/tests/test_report_usd.py::ReportUsdTests::test_the_run_s_dollars_follow_the_harness_that_read_the_run",
-      "result": "killed",
-      "answer": ""
-    },
-    {
-      "mutant": "run dollars price by block",
-      "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
-      "old": "prices.for_harness(table, usd.get(\"harness\")) if table is not None\n                         else table",
-      "new": "table",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_report_usd.py::ReportUsdTests::test_the_run_s_dollars_follow_the_harness_that_read_the_run",
-      "result": "killed",
-      "answer": ""
-    },
-    {
-      "mutant": "unit dollars price by block",
-      "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
-      "old": "prices.for_harness(table, u.get(\"harness\"))\n                        if table is not None else table",
-      "new": "table",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_report_usd.py::ReportUsdTests::test_a_request_billed_copilot_run_on_a_shared_openai_id_is_priced_by_requests_alone",
-      "result": "killed",
-      "answer": ""
-    },
-    {
-      "mutant": "codex unit read as copilot",
-      "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
-      "old": "\"harness\": _unit_harness(state, uid),",
-      "new": "\"harness\": \"copilot\",",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_report_usd.py::ReportUsdTests::test_a_codex_reading_on_a_shared_id_keeps_its_token_price_under_request_billing",
       "result": "killed",
       "answer": ""
     }

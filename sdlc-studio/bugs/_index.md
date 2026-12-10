@@ -6,9 +6,9 @@
 
 | Status | Count |
 | --- | --- |
-| Open | 25 |
+| Open | 24 |
 | In Progress | 0 |
-| Fixed | 1374 |
+| Fixed | 1375 |
 | Verified | 0 |
 | Closed | 88 |
 | Won't Fix | 332 |
@@ -37,7 +37,7 @@
 | [BG1276](BG1276-the-footprint-counter-splits-affects-on-every-comma.md) | The footprint counter splits Affects on every comma, so a path inside a bracketed note is dropped from the unit's file count | Fixed | Low | 2026-11-06 | 2026-11-06 |
 | [BG1277](BG1277-the-close-s-closing-review-row-does-not.md) | The close's closing-review row does not credit a unit carried at the review cap whose carrying bug was fixed and approved in the same run | Fixed | Low | 2026-11-06 | 2026-11-06 |
 | [BG1283](BG1283-one-old-codex-thread-whose-rollout-file-is.md) | One old Codex thread whose rollout file is gone makes every later Codex reading in that workspace unmetered, permanently | Fixed | Low | 2026-11-08 | 2026-11-08 |
-| [BG1319](BG1319-five-copilot-model-ids-priced-from-the-shared.md) | Five Copilot model ids priced from the shared OpenAI entries stay token-priced under `pricing.copilot_billing: requests`, so a request-billed Copilot run on one of them is billed twice | Open | Low | 2026-11-09 | 2026-11-09 |
+| [BG1319](BG1319-five-copilot-model-ids-priced-from-the-shared.md) | Five Copilot model ids priced from the shared OpenAI entries stay token-priced under `pricing.copilot_billing: requests`, so a request-billed Copilot run on one of them is billed twice | Fixed | Low | 2026-11-09 | 2026-11-09 |
 | [BG1365](BG1365-sprint-report-py-build-of-a-signed-run.md) | sprint_report.py build of a signed run ignores the time window saved on its signed page | Won't Fix | Low | 2026-11-12 | 2026-11-12 |
 | [BG1435](BG1435-retitle-leaves-a-reference-style-link-definition-and.md) | retitle leaves a reference-style link definition and a link in the project-root README dangling, while its changelog says it finds every link to the renamed file | Fixed | Low | 2026-11-15 | 2026-11-15 |
 | [BG1466](BG1466-a-signed-report-s-signoff-principal-and-signed.md) | A signed report's signoff principal and signed_at figures still read not yet signed, though the evidence schema says they hold who signed and when | Fixed | Low | 2026-11-15 | 2026-11-15 |
