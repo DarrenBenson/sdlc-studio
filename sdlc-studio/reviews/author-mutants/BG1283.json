@@ -1,0 +1,52 @@
+{
+  "unit": "BG1283",
+  "digest": "a33ca6c9a2e4d36c at 1bcdf78d137e",
+  "report": "sdlc-studio/.local/lane/landed/agent-bg1283/BG1283-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "skip never applies",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/meter_codex.py",
+      "old": "if usage == MISSING and (opened is not None and not _after(updated, opened)):",
+      "new": "if False:",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_meter_codex.py::CodexMeterTests::test_an_old_thread_whose_rollout_is_gone_is_skipped_and_the_rest_is_read",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "every missing rollout skipped",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/meter_codex.py",
+      "old": "if usage == MISSING and (opened is not None and not _after(updated, opened)):",
+      "new": "if usage == MISSING:",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_meter_codex.py::CodexMeterTests::test_a_thread_that_spent_in_this_run_with_no_rollout_is_still_unmetered",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "skipped kept in threads",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/meter_codex.py",
+      "old": "n = len(threads) - len(skipped)",
+      "new": "n = len(threads)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_meter_codex.py::CodexMeterTests::test_the_basis_names_each_thread_skipped_for_a_missing_rollout",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "basis omits ids",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/meter_codex.py",
+      "old": "{', '.join(skipped)}\")",
+      "new": "\")",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_meter_codex.py::CodexMeterTests::test_the_basis_names_each_thread_skipped_for_a_missing_rollout",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "updated after run counted as old",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/meter_codex.py",
+      "old": "return not isinstance(updated, (int, float)) or updated > opened",
+      "new": "return False",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_meter_codex.py::CodexMeterTests::test_a_thread_that_spent_in_this_run_with_no_rollout_is_still_unmetered",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}
