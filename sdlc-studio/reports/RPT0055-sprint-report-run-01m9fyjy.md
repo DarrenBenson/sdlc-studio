@@ -1,17 +1,15 @@
 # Sprint Report: RUN-01M9FYJY
 
-NOT READY TO SIGN: 1 item(s): goal-judged
-
-Answer each, or waive it on the record: `decisions.py waive --subject rule:sprint-checklist:<item> --rationale '<why>' --authorised-by '<the operator>'`.
+READY TO SIGN
 
 ## Goal
 
 The v6.6.1 review's Low follow-ups are fixed, and a local release gate runs green on a slower workstation
 
-**Verdict: Judged partial** - Partial. Clause 1 achieved: the five RV0030 Low follow-ups and BG1872 are Fixed on independent APPROVEs. Clause 2 in part: on StudyPC, gate.py --release over a clean worktree of 0ed44361b no longer reads US0031 AC3 or US0284 AC4 red (GateRealWrapperTests 214s to 13s), but the gate still failed on uncomposed changelog fragments and known-issues drift, which the next cut clears, and on lint-corpus and noise-shape criteria that pass in the main checkout, so it was not shown green end to end.
+**Verdict: Judged partial** - Partial. Clause 1 partial: BG1872 to BG1877 and BG1799 are Fixed on independent APPROVEs, but the refusal RV0030 PERSONA-4 cites is untouched and open as BG1879. Clause 2 partial: on StudyPC a clean release gate no longer reads US0031 AC3 or US0284 AC4 red (GateRealWrapperTests 214s to 13s), but it still finished FAIL (uncomposed fragments and known-issues drift that the next cut clears, and verify criteria that pass in the main checkout), so it was not shown green.
 
 > **Run:** 2026-12-10T12:21:55Z to 2026-12-10T13:57:28Z (1.6h)
-> **Verified on:** 0ed44361ba29518e57d5016b826be5d7fc0c8467   **Fingerprint:** 2e6168b087919b17
+> **Verified on:** 684e89aee6277385ab6c2e9ded6b774da13fc83f   **Fingerprint:** c55a3665c088324e
 
 ## Estimates
 
@@ -106,8 +104,8 @@ close refuses on none of them; they are here for the signer to weigh.
 
 | Item | Ruling | Detail |
 | --- | --- | --- |
-| sprint goal | goal panel | UNANSWERED over 2 clause(s), 3 seat(s), no seat matched the author; UNANSWERED (3 seat(s) silent): The v6.6.1 review's Low follow-ups are fixed; UNANSWERED (3 seat(s) silent): a local release gate runs green on a slower workstation |
-| open defects | defects vs goal | 0 BLOCKING, 49 leavable |
+| sprint goal | goal panel | partial over 2 clause(s), 3 seat(s), no seat matched the author; partial: The v6.6.1 review's Low follow-ups are fixed; partial: a local release gate runs green on a slower workstation |
+| open defects | defects vs goal | 0 BLOCKING, 48 leavable |
 | batch | caller-check | 5 unit(s) of 7 ship a mechanism with no named caller |
 
 ### Tokens by model
@@ -169,7 +167,7 @@ wrote no cache reads not available, never 0.
 | Key | This run | Mapping | Elite band | Derived from |
 | --- | --- | --- | --- | --- |
 | Deployment frequency | 1 | a push to main IS the deployment in this trunk-based repository: there is no separate deploy step, and CI on that commit is what decides whether the change stood up | on demand | forge runs 48558472359 - 1 push-triggered run(s) on main in the run window |
-| Lead time for changes | 0h 50m | the span from the run's first commit on main to its last - per-commit lead time is not derived, because the work is committed locally and pushed in batches | under a day | git history - first to last of 20 commit(s) |
+| Lead time for changes | 1h 36m | the span from the run's first commit on main to its last - per-commit lead time is not derived, because the work is committed locally and pushed in batches | under a day | git history - first to last of 22 commit(s) |
 | Change failure rate | 0% | a push to main IS the deployment in this trunk-based repository: there is no separate deploy step, and CI on that commit is what decides whether the change stood up; the rate is the share of push-triggered CI runs on main that concluded failure or timed out - a cancelled or skipped run is not a failed deployment | 0-15% | forge runs 48558472359 - 1 deployment(s); 0 failed on none |
 | Time to restore | no restore needed | per red streak on main, in creation order, the span from its first failure's conclusion to the conclusion of the first push-triggered run created after it that concluded success, floored at zero; the median over the window's restored streaks, or not restored while the window's last streak is still red | under an hour | forge runs 48558472359 - no push-triggered run on main concluded failure |
 

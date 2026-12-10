@@ -4,7 +4,7 @@
   "report_id": "RPT0055",
   "run_id": "RUN-01M9FYJY",
   "retro_id": "RETRO0169",
-  "generated_at": "2026-12-10T13:57:28Z",
+  "generated_at": "2026-12-10T14:08:41Z",
   "window_end": "2026-12-10T13:57:28Z",
   "signature": null,
   "sections": [
@@ -24,7 +24,7 @@
         },
         "goal_verdict_note": {
           "key": "goal_verdict_note",
-          "value": "Partial. Clause 1 achieved: the five RV0030 Low follow-ups and BG1872 are Fixed on independent APPROVEs. Clause 2 in part: on StudyPC, gate.py --release over a clean worktree of 0ed44361b no longer reads US0031 AC3 or US0284 AC4 red (GateRealWrapperTests 214s to 13s), but the gate still failed on uncomposed changelog fragments and known-issues drift, which the next cut clears, and on lint-corpus and noise-shape criteria that pass in the main checkout, so it was not shown green end to end.",
+          "value": "Partial. Clause 1 partial: BG1872 to BG1877 and BG1799 are Fixed on independent APPROVEs, but the refusal RV0030 PERSONA-4 cites is untouched and open as BG1879. Clause 2 partial: on StudyPC a clean release gate no longer reads US0031 AC3 or US0284 AC4 red (GateRealWrapperTests 214s to 13s), but it still finished FAIL (uncomposed fragments and known-issues drift that the next cut clears, and verify criteria that pass in the main checkout), so it was not shown green.",
           "source": "sdlc-studio/reports/runs/RUN-01M9FYJY.json"
         },
         "run_id": {
@@ -49,7 +49,7 @@
         },
         "verified_sha": {
           "key": "verified_sha",
-          "value": "0ed44361ba29518e57d5016b826be5d7fc0c8467",
+          "value": "684e89aee6277385ab6c2e9ded6b774da13fc83f",
           "source": "sdlc-studio/reports/runs/RUN-01M9FYJY.json"
         }
       },
@@ -1044,7 +1044,7 @@
           },
           "judged_detail": {
             "key": "judged_detail",
-            "value": "UNANSWERED over 2 clause(s), 3 seat(s), no seat matched the author; UNANSWERED (3 seat(s) silent): The v6.6.1 review's Low follow-ups are fixed; UNANSWERED (3 seat(s) silent): a local release gate runs green on a slower workstation",
+            "value": "partial over 2 clause(s), 3 seat(s), no seat matched the author; partial: The v6.6.1 review's Low follow-ups are fixed; partial: a local release gate runs green on a slower workstation",
             "source": "sdlc-studio/reports/runs/RUN-01M9FYJY.json"
           }
         },
@@ -1061,7 +1061,7 @@
           },
           "judged_detail": {
             "key": "judged_detail",
-            "value": "0 BLOCKING, 49 leavable",
+            "value": "0 BLOCKING, 48 leavable",
             "source": "sdlc-studio/reports/runs/RUN-01M9FYJY.json"
           }
         },
@@ -1819,7 +1819,7 @@
           },
           "dora_value": {
             "key": "dora_value",
-            "value": "0h 50m",
+            "value": "1h 36m",
             "source": "git log"
           },
           "dora_mapping": {
@@ -1834,7 +1834,7 @@
           },
           "dora_source": {
             "key": "dora_source",
-            "value": "git history - first to last of 20 commit(s)",
+            "value": "git history - first to last of 22 commit(s)",
             "source": "git log"
           }
         },
@@ -3401,6 +3401,7 @@
       "not_measured": null
     }
   ],
+  "findings_window_end": "2026-12-10T14:08:41Z",
   "record_paths": "portable",
   "token_ratio": "every-delivered-unit-delegated",
   "restore_pairing": "next-success-after-failure",
@@ -3862,19 +3863,12 @@
   "usd_prices": "per-model-prices-and-delegated-dollars",
   "cost_forecast": "forecast-actual-ratio",
   "dispatch_effort": "per-role-from-plan",
-  "fingerprint": "2e6168b087919b17",
+  "fingerprint": "c55a3665c088324e",
   "readiness": {
-    "ready": false,
-    "items": [
-      {
-        "id": "goal-judged",
-        "state": "not-run"
-      }
-    ],
-    "ids": [
-      "goal-judged"
-    ],
-    "count": 1,
-    "line": "NOT READY TO SIGN: 1 item(s): goal-judged"
+    "ready": true,
+    "items": [],
+    "ids": [],
+    "count": 0,
+    "line": "READY TO SIGN"
   }
 }

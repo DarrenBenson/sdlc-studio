@@ -972,11 +972,16 @@
   "scaffolded_retro": "RETRO0169",
   "sprint_goal_verdict": {
     "verdict": "partial",
-    "note": "Partial. Clause 1 achieved: the five RV0030 Low follow-ups and BG1872 are Fixed on independent APPROVEs. Clause 2 in part: on StudyPC, gate.py --release over a clean worktree of 0ed44361b no longer reads US0031 AC3 or US0284 AC4 red (GateRealWrapperTests 214s to 13s), but the gate still failed on uncomposed changelog fragments and known-issues drift, which the next cut clears, and on lint-corpus and noise-shape criteria that pass in the main checkout, so it was not shown green end to end."
+    "note": "Partial. Clause 1 partial: BG1872 to BG1877 and BG1799 are Fixed on independent APPROVEs, but the refusal RV0030 PERSONA-4 cites is untouched and open as BG1879. Clause 2 partial: on StudyPC a clean release gate no longer reads US0031 AC3 or US0284 AC4 red (GateRealWrapperTests 214s to 13s), but it still finished FAIL (uncomposed fragments and known-issues drift that the next cut clears, and verify criteria that pass in the main checkout), so it was not shown green."
   },
   "close_attempts": [
     {
       "at": "2026-12-10T13:52:36Z",
+      "outstanding": 0,
+      "stages": []
+    },
+    {
+      "at": "2026-12-10T14:03:56Z",
       "outstanding": 0,
       "stages": []
     }
@@ -1012,8 +1017,8 @@
     }
   ],
   "close_goal_judgement": {
-    "panel": "UNANSWERED over 2 clause(s), 3 seat(s), no seat matched the author; UNANSWERED (3 seat(s) silent): The v6.6.1 review's Low follow-ups are fixed; UNANSWERED (3 seat(s) silent): a local release gate runs green on a slower workstation",
-    "defects": "0 BLOCKING, 49 leavable",
+    "panel": "partial over 2 clause(s), 3 seat(s), no seat matched the author; partial: The v6.6.1 review's Low follow-ups are fixed; partial: a local release gate runs green on a slower workstation",
+    "defects": "0 BLOCKING, 48 leavable",
     "blocking": [],
     "caller_check": "5 unit(s) of 7 ship a mechanism with no named caller"
   },
@@ -1029,20 +1034,13 @@
     }
   ],
   "close_readiness": {
-    "ready": false,
-    "items": [
-      {
-        "id": "goal-judged",
-        "state": "not-run"
-      }
-    ],
-    "ids": [
-      "goal-judged"
-    ],
-    "count": 1,
-    "line": "NOT READY TO SIGN: 1 item(s): goal-judged"
+    "ready": true,
+    "items": [],
+    "ids": [],
+    "count": 0,
+    "line": "READY TO SIGN"
   },
-  "close_tree": "f096cfa2587b743ecae0ac64cf8d785b8c860995",
+  "close_tree": "acc1077f6fbe70150a9c7a14c46e03a638bb6f28",
   "retro": "RETRO0169",
   "report_gate_clear": [
     "BG1799",
@@ -1053,7 +1051,7 @@
     "BG1876",
     "BG1877"
   ],
-  "verified_sha": "0ed44361ba29518e57d5016b826be5d7fc0c8467",
+  "verified_sha": "684e89aee6277385ab6c2e9ded6b774da13fc83f",
   "ci_runs": {
     "source": "gh run list",
     "runs": [
@@ -1139,7 +1137,7 @@
     "skipped": 0
   },
   "report": "RPT0055",
-  "report_fingerprint": "2e6168b087919b17",
+  "report_fingerprint": "c55a3665c088324e",
   "report_window_end": "2026-12-10T13:57:28Z",
   "evidence_schema": "1.3"
 }
