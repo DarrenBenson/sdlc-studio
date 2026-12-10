@@ -3,7 +3,7 @@
 > **Status:** Open
 > **Severity:** Low
 > **Points:** 2
-> **Affects:** sdlc-studio/stories/US0031-portable-ci-gate.md, sdlc-studio/stories/US0284-test-gate-s-two-real-wrapper-tests-share.md, .github/workflows/lint.yml, .claude/skills/sdlc-studio/scripts/tests/test_gate.py, changelog.d/
+> **Affects:** .claude/skills/sdlc-studio/scripts/tests/test_gate.py, changelog.d/
 > **Evidence:** Scheduled Lint run 46450377983 (`https://github.com/DarrenBenson/sdlc-studio/actions/runs/46450377983`), corpus-verify job, 2026-11-30T16:10Z; read and acknowledged for the 2026-12-01 push of 5896691ca
 > **Distinct-from:** BG1054, BG1578
 > **Created:** 2026-12-01
@@ -23,12 +23,26 @@ In scheduled Lint run 46450377983 (2026-11-30, commit e4a05ac10), the corpus-ver
 
 ## Proposed Fix
 
-Find which of GateRealWrapperTests' 23 tests dominates the runner's time and narrow the two criteria's Verify selectors to the tests they rest on, or give the class its own recorded ceiling in the corpus-verify lane; either way the weekly run reads both criteria green on the runner.
+Diagnosed 2026-12-10: the class's one real gate run inherits the runner's environment. A push or
+release gate, and CI's corpus-verify job, export `SDLC_STUDIO_BOUNDARY_SUITE=1`
+(`gate.boundary_suite_env`), so the nested `gate.run_gate` runs every `@boundary_only` test its
+lanes reach. On StudyPC the class takes 13.6s with the switch unset and 187s with it set
+(`test_real_wrappers_run_and_shape` alone 184.6s), which is the timeout both criteria read. Run
+the class's real gate as the commit-boundary run it is meant to be: clear the boundary switch
+(and `SDLC_GATE_BOUNDARY`) for the nested run only, and restore the caller's environment after
+it. Neither ceiling is raised.
 
 ## Acceptance Criteria
 
-- [ ] **AC1** The behaviour described is corrected: In scheduled Lint run 46450377983 (2026-11-30, commit e4a05ac10), the corpus-verify job reported two new red criteria, US0031::AC3 and US0284::AC4.
-- [ ] **AC2** The proposed fix lands, pinned by a test: Find which of GateRealWrapperTests' 23 tests dominates the runner's time and narrow the two criteria's Verify selectors to the tests they rest on, or give the...
+- [ ] **AC1** The class's real gate run does not see the runner's boundary switch: with
+  `SDLC_STUDIO_BOUNDARY_SUITE=1` and `SDLC_GATE_BOUNDARY` set in the caller, the nested run
+  reads both unset, and the caller's values are as they were afterwards
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_gate.py::GateRealWrapperTests::test_the_real_run_does_not_inherit_the_boundary_switch
+- [ ] **AC2** With the boundary switch set, the class runs well inside verify's default
+  per-verifier ceiling
+  - **Verify:** shell SDLC_STUDIO_BOUNDARY_SUITE=1 timeout 120 python3 -m pytest -q -p no:cacheprovider .claude/skills/sdlc-studio/scripts/tests/test_gate.py::GateRealWrapperTests
+- [ ] **AC3** A release gate on StudyPC reads US0031 AC3 and US0284 AC4 green
+  - **Verify:** manual run gate.py --release on StudyPC at the next release and confirm both criteria read yes
 
 ## Further evidence
 
@@ -46,3 +60,4 @@ fix should bring both selectors well inside the default 120s.
 | --- | --- | --- |
 | 2026-12-01 | sdlc-studio | Filed |
 | 2026-12-10 | orchestrator | Further evidence: the local release gate on StudyPC times out the class under the default 120s ceiling |
+| 2026-12-10 | orchestrator | Diagnosed (the nested real run inherits the boundary switch); Proposed Fix and criteria rewritten |
