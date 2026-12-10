@@ -31,7 +31,11 @@ delegated spend is in it (`includes_subagents`) only when it counts a thread a s
 as a child. A missing, locked or unreadable store, a store with no thread for the workspace
 outside its lane worktrees, or a thread that has spent tokens whose rollout holds no usable
 count, is tokens None with the reason, never zero; a thread whose `tokens_used` is 0 and whose
-rollout holds no usable count has spent nothing, and adds nothing.
+rollout holds no usable count has spent nothing, and adds nothing. A thread whose rollout file is
+gone and whose `updated_at` is no later than the open run's `started_at` is an old thread's: it
+is skipped, left out of `threads`, and the basis names each by its id. With no run open nothing
+can be judged older than the run, so none is skipped. A missing rollout of a thread updated after
+the run opened is this run's own spend, and stays tokens None.
 The store is never written: every open is a `mode=ro` URI, though SQLite may create the store's
 `-wal` and `-shm` files beside it, as any reader of a WAL database may, and leave them. A store
 another process has locked is waited on for `TIMEOUT_SECONDS` at most. Reasons name an error by its type, never by its message.
@@ -55,6 +59,8 @@ STATE_DB = "state_5.sqlite"
 #: The counts a rollout's `token_count` total carries that the reading is formed from.
 USAGE_FIELDS = ("input_tokens", "cached_input_tokens", "cache_write_input_tokens",
                 "output_tokens")
+#: What `_usage` returns for a rollout file that is not there.
+MISSING = "is missing"
 #: The longest a reading waits on a store another process holds locked, in seconds.
 TIMEOUT_SECONDS = 1.0
 
@@ -100,10 +106,15 @@ def read(repo_root: Path, env: Mapping) -> dict:
     comps = {"input": 0, "output": 0, "cache_write_5m": 0, "cache_write_1h": 0, "cache_read": 0}
     split: dict[str, dict] = {}
     models = set()
-    for thread_id, rollout, used, model in threads:
+    opened = _run_opened(Path(repo_root))
+    skipped: list[str] = []
+    for thread_id, rollout, used, model, updated in threads:
         usage = _usage(rollout)
         if isinstance(usage, str):
             if not used:
+                continue
+            if usage == MISSING and (opened is not None and not _after(updated, opened)):
+                skipped.append(thread_id)
                 continue
             return none(f"Codex thread {thread_id}'s rollout {rollout} {usage}")
         cached, write = usage["cached_input_tokens"], usage["cache_write_input_tokens"]
@@ -117,12 +128,18 @@ def read(repo_root: Path, env: Mapping) -> dict:
             held[c] += v
         if model:
             models.add(model)
-    n = len(threads)
+    n = len(threads) - len(skipped)
+    if not n:
+        return none(f"every thread of the Codex state store {db} for {workspace} has a missing "
+                    f"rollout and no run spend, so none could be read")
+    left_out = (f"; {len(skipped)} thread{'' if len(skipped) == 1 else 's'} skipped for a "
+                f"missing rollout that had not changed since the run opened: "
+                f"{', '.join(skipped)}") if skipped else ""
     basis = (f"Codex state store {db}, the last token_count total of each of its {n} "
              f"thread{'' if n == 1 else 's'} for {workspace}, summed: input is input_tokens less "
              f"its cached input and cache write, never below zero; the cached input is the cache "
              f"read, apart from tokens; tokens is input + output + cache write, and the priced "
-             f"figure weighs every component, each cache write at the five-minute weight")
+             f"figure weighs every component, each cache write at the five-minute weight{left_out}")
     return {"tokens": comps["input"] + comps["output"] + comps["cache_write_5m"],
             CACHE_READ: comps["cache_read"], "components": comps,
             "priced": run_state.price(comps), "threads": n,
@@ -135,21 +152,42 @@ def read(repo_root: Path, env: Mapping) -> dict:
 
 def _threads(db: Path, repo_root: Path) -> tuple[list[tuple], set[str]]:
     """Each thread of the store `db` whose working directory is the workspace `repo_root` or under
-    it but not under its lane worktrees, as (id, rollout path, tokens_used, model), and which of
+    it but not under its lane worktrees, as (id, rollout path, tokens_used, model, updated_at), and which of
     them were spawned. The store is opened read-only; RAISES what SQLite raises."""
     from . import lanes  # noqa: PLC0415 - lazy: only a reading needs the lane worktrees
     con = sqlite3.connect(f"{db.absolute().as_uri()}?mode=ro", uri=True, timeout=TIMEOUT_SECONDS)
     try:
-        rows = con.execute("SELECT id, cwd, rollout_path, tokens_used, model FROM threads "
+        rows = con.execute("SELECT id, cwd, rollout_path, tokens_used, model, updated_at FROM threads "
                            "ORDER BY created_at, id").fetchall()
         children = {row[0] for row in con.execute("SELECT child_thread_id FROM thread_spawn_edges")}
     finally:
         con.close()
     workspace = os.path.realpath(repo_root)
     worktrees = os.path.realpath(Path(repo_root) / lanes.RUN_WORKTREES)
-    mine = [(tid, db.parent / path, used, model) for tid, cwd, path, used, model in rows
+    mine = [(tid, db.parent / path, used, model, updated)
+            for tid, cwd, path, used, model, updated in rows
             if isinstance(cwd, str) and _within(cwd, workspace) and not _within(cwd, worktrees)]
     return mine, children & {row[0] for row in mine}
+
+
+def _run_opened(repo_root: Path) -> float | None:
+    """When the open run started, as epoch seconds, or None when no run is open or its state
+    cannot be read (then no thread can be judged older than the run, and none is skipped)."""
+    from . import run_state, sdlc_md  # noqa: PLC0415 - lazy: run_state loads this reader
+    try:
+        state = run_state.read(repo_root)
+        if state.get("outcome") != run_state.RUNNING:
+            return None
+        when = sdlc_md.parse_iso8601(state.get("started_at"))
+        return when.timestamp() if when else None
+    except (run_state.RunStateError, OSError, ValueError, AttributeError):
+        return None
+
+
+def _after(updated, opened: float) -> bool:
+    """Whether a thread's `updated_at` (epoch seconds, as Codex writes it) is later than
+    `opened`. A value that is not a number is taken as later, so it is never skipped."""
+    return not isinstance(updated, (int, float)) or updated > opened
 
 
 def _within(cwd: str, workspace: str) -> bool:
@@ -179,7 +217,7 @@ def _usage(rollout: Path) -> dict | str:
                         and isinstance(info.get("total_token_usage"), dict)):
                     last = info["total_token_usage"]
     except FileNotFoundError:
-        return "is missing"
+        return MISSING
     except OSError as exc:
         return f"could not be read ({type(exc).__name__})"
     if last is None:

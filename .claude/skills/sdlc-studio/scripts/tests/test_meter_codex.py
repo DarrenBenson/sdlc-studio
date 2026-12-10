@@ -169,6 +169,51 @@ class CodexMeterTests(unittest.TestCase):
                                run_state.TRANSCRIPTS_ENV: str(self.transcripts), **values})
             yield
 
+    def open_run(self, started_at: str) -> None:
+        """A run state under the workspace, running since `started_at`."""
+        state = run_state.path(self.root)
+        state.parent.mkdir(parents=True, exist_ok=True)
+        state.write_text(json.dumps({"run_id": "RUN-X", "started_at": started_at,
+                                     "outcome": run_state.RUNNING}), encoding="utf-8")
+
+    def old_and_live(self, started_at: str) -> None:
+        """A live thread and an old one that spent tokens, its rollout since removed; the run
+        opened at `started_at` (thread rows are updated at 1793963554 + n, 2026-11-06)."""
+        self.store((THREAD, self.root, CAPTURED_USAGE, CAPTURED_TOKENS_USED),
+                   ("old-thread", self.root, usage(100, 5), 105))
+        (self.codex / "sessions" / "rollout-old-thread.jsonl").unlink()
+        self.open_run(started_at)
+
+    def test_an_old_thread_whose_rollout_is_gone_is_skipped_and_the_rest_is_read(self) -> None:
+        """AC1. Mutants: a missing rollout still refusing the reading, or the old thread's
+        tokens counted."""
+        self.old_and_live("2026-11-07T00:00:00Z")
+        with self.env(SDLC_STUDIO_HARNESS="codex"):
+            got = run_state.session_tokens(self.root)
+        self.assertEqual((got["tokens"], got[token_meters.CACHE_READ]), (TOKENS, CACHED),
+                         got.get("reason"))
+        self.assertEqual(got["components"]["input"], 2236)
+
+    def test_the_basis_names_each_thread_skipped_for_a_missing_rollout(self) -> None:
+        """AC2. Mutants: the skipped thread left unnamed, its count absent, or it kept in
+        `threads`."""
+        self.old_and_live("2026-11-07T00:00:00Z")
+        with self.env(SDLC_STUDIO_HARNESS="codex"):
+            got = run_state.session_tokens(self.root)
+        self.assertEqual(got["threads"], 1)
+        self.assertIn("1 thread skipped for a missing rollout", got["basis"])
+        self.assertIn("old-thread", got["basis"])
+        self.assertNotIn(THREAD, got["basis"].split("skipped")[1])
+
+    def test_a_thread_that_spent_in_this_run_with_no_rollout_is_still_unmetered(self) -> None:
+        """AC3. Mutants: a thread updated after the run opened skipped as an old one's."""
+        self.old_and_live("2026-11-01T00:00:00Z")
+        with self.env(SDLC_STUDIO_HARNESS="codex"):
+            got = run_state.session_tokens(self.root)
+        self.assertIsNone(got["tokens"])
+        self.assertIn("old-thread", got["reason"])
+        self.assertIn("rollout-old-thread.jsonl", got["reason"])
+
     def test_reads_the_captured_session(self) -> None:
         """AC1. Mutants: `input_tokens` booked whole beside the cached input (the cached input
         counted twice), the cached input dropped, `tokens_used` read as the figure, or a thread
