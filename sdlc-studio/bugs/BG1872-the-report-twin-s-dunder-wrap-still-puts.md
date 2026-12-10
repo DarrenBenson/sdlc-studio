@@ -3,7 +3,7 @@
 > **Status:** Open
 > **Severity:** Low
 > **Points:** 1
-> **Affects:** .claude/skills/sdlc-studio/scripts/sprint_report.py, .claude/skills/sdlc-studio/scripts/tests/test_sprint_report_md_dunder.py, .claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py
+> **Affects:** .claude/skills/sdlc-studio/scripts/sprint_report.py, .claude/skills/sdlc-studio/scripts/tests/test_sprint_report_md_dunder.py, .claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py, changelog.d/BG1872.md
 > **Evidence:** BG1870 round-two QA review (RUN-01M9CSD6 follow-up), advisory [new] note
 > **Distinct-from:** BG1870
 > **Created:** 2026-12-10
