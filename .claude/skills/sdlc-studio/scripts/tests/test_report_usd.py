@@ -23,6 +23,7 @@ Copilot block, its credit's value and the run's usage are typed here.
 from __future__ import annotations
 
 import contextlib
+import dataclasses
 import datetime as dt
 import io
 import json
@@ -811,6 +812,93 @@ class ReportUsdTests(meter._Case):
                                self.prices.load(ws.root))
         self.assertIsNone(got.usd)
         self.assertIn("the plan bills by request", got.unpriced)
+
+    def _shared_id_run(self, harness: str):
+        """A run on the shipped table whose one lane session, in `harness`, ran on gpt-6-luna, an
+        id the table prices from OpenAI's rates beside Copilot's own block; the run's closing
+        reading stamped with 7 premium requests, and the project on request billing."""
+        self._shipped_table()
+        ws = self.workspace()
+        ws.open()
+        self._lane_session(ws, "s1-builder", CODEX, "gpt-6-luna", harness=harness)
+        rc, out = ws.lane("return", "--units", "US0102")
+        self.assertEqual(0, rc, out)
+        self.assertIsNotNone(self.rs.stamp_tokens(ws.root, "close"))
+        self._ask_premium(ws)
+        self._bill(ws, "requests")
+        return ws
+
+    def _luna_usd(self) -> float:
+        """What CODEX's tokens cost at gpt-6-luna's rate in the shipped table."""
+        shipped = Path(self.prices.__file__).resolve().parents[2] / "templates" / \
+            "model-prices.json"
+        rates = next(e for e in json.loads(shipped.read_text(encoding="utf-8"))["models"]
+                     if e["model"] == "gpt-6-luna")
+        parts = meter._parts(CODEX)
+        return sum(parts[c] * rates[c] for c in meter.COMPONENTS) / 1_000_000
+
+    def test_a_request_billed_copilot_run_on_a_shared_openai_id_is_priced_by_requests_alone(
+            self) -> None:
+        """BG1319 AC1. MUTANTS: the basis applied by the id's price block, so gpt-6-luna stays
+        token-priced beside the premium requests; the unit's row and the run's Dollar cost row
+        read differently; the reason silent that the plan bills by request. The control: the
+        same session under token billing prices the tokens (AC3 holds a Codex one)."""
+        ws = self._shared_id_run("copilot")
+        page = ws.page()
+        tokens = _money(self._luna_usd())
+        unit = self._unit(page, "US0102")["eu_usd"]
+        self.assertEqual(self.sr.NOT_MEASURED, unit["value"], unit)
+        self.assertIn("the plan bills by request", unit["reason"])
+        self.assertEqual([_money(7 * REQUEST_USD)], self._billed(ws, page), "billed once")
+        self.assertNotIn(tokens, json.dumps(page), "no token cost on the page")
+        self.assertNotEqual(tokens, _money(7 * REQUEST_USD), "premise: the two bases differ")
+        self._bill(ws, "tokens")
+        self.assertEqual(tokens, self._unit(ws.page(), "US0102")["eu_usd"]["value"])
+
+    def test_a_codex_reading_on_a_shared_id_keeps_its_token_price_under_request_billing(
+            self) -> None:
+        """BG1319 AC3. MUTANTS: the token price of a shared id dropped for every harness under
+        request billing; a lane run whose harness is unnamed read as Copilot. The control: the
+        same session as a Copilot one reads NOT MEASURED (AC1)."""
+        ws = self._shared_id_run("codex")
+        page = ws.page()
+        tokens = _money(self._luna_usd())
+        self.assertEqual(tokens, self._unit(page, "US0102")["eu_usd"]["value"])
+        self.assertEqual([_money(7 * REQUEST_USD)], self._billed(ws, page))
+
+    def test_the_run_s_dollars_follow_the_harness_that_read_the_run(self) -> None:
+        """BG1319 AC1 and AC3, on the run's Dollar cost row, which a one-harness fixture cannot
+        reach (the row prices delegated records only beside a main-thread split). MUTANTS: the
+        run's harness read from the first meter only; a run mixing harnesses priced as Copilot;
+        an unnamed record read as Copilot; the basis dropped from a filed table. The control: a
+        run Claude alone metered keeps the price."""
+        sr = self.sr
+        table = self._shipped_table()
+        split = {"gpt-6-luna": dict(meter._parts(CODEX))}
+
+        def priced(harness: str | None, billing: str, *, delegated: tuple = ()) -> dict:
+            state = {sr.run_state.DELEGATED: [{"tokens": 5, "agent": a, "unit": "US0102", "priced": 5}
+                                   for a in delegated]}
+            meters = [] if harness == "claude" else [{"harness": harness, "basis": "x"}]
+            run = {"by_model": split, "meters": meters}
+            held = dataclasses.replace(table, copilot_billing=billing)
+            usd = {"table": held, "today": dt.date.today(), "error": None,
+                   "harness": sr._run_harness(state, run)}
+            return sr._run_usd(run, usd)
+
+        by_request = priced("copilot", "requests")
+        self.assertIsNone(by_request["usd"], by_request)
+        self.assertIn("the plan bills by request", by_request["unpriced"][0]["reason"])
+        for harness in ("codex", "claude"):
+            with self.subTest(harness=harness):
+                self.assertAlmostEqual(self._luna_usd(), priced(harness, "requests")["usd"])
+        self.assertAlmostEqual(self._luna_usd(), priced("copilot", "tokens")["usd"])
+        # Mixed harnesses cannot be told apart in one split: priced by block, as before.
+        self.assertAlmostEqual(self._luna_usd(),
+                               priced("copilot", "requests", delegated=("lane-run-codex",))["usd"])
+        self.assertAlmostEqual(self._luna_usd(), priced("copilot", "requests",
+                                                        delegated=("some-agent",))["usd"])
+        self.assertIsNone(priced("copilot", "requests", delegated=("lane-run-copilot",))["usd"])
 
     def test_one_copilot_run_prices_differently_under_each_basis(self) -> None:
         """US1145 AC3. MUTANTS: the basis ignored, so both reports state one figure; a basis

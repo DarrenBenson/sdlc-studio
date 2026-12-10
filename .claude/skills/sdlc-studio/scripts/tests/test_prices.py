@@ -772,6 +772,31 @@ class CopilotTokenPriceTests(unittest.TestCase):
                 for word in ("pricing.copilot_billing", "tokens", "requests"):
                     self.assertIn(word, said)
 
+    def test_each_shared_id_is_unpriced_by_token_for_a_copilot_reading_under_request_billing(
+            self) -> None:
+        """BG1319 AC2. MUTANTS: the basis applied by price block, so an id the `models` block
+        prices stays token-priced; the harness ignored, so a Codex reading loses its price too;
+        the basis ignored on token billing; the reason silent that the plan bills by request.
+        The controls: the same id read for Codex, or for no harness, is priced, and so is a
+        Copilot reading on token billing."""
+        shared = ("gpt-6.1-sol", "gpt-6.1-terra", "gpt-6-astra", "gpt-6-luna", "gpt-5.3-codex")
+        reading = {"input": 1_000_000}
+        by_request = prices.load(path=SHIPPED, pricing={"copilot_billing": "requests"})
+        by_token = prices.load(path=SHIPPED, pricing={"copilot_billing": "tokens"})
+        for model in shared:
+            with self.subTest(model=model):
+                self.assertIn(model, by_request.models, "premise: the models block prices it")
+                self.assertNotIn(model, by_request.billed_by_request, "premise: not the block")
+                got = prices.cost(model, reading, by_request, harness="copilot")
+                self.assertIsNone(got.usd)
+                self.assertIn("the plan bills by request", got.unpriced)
+                self.assertIn(model, got.unpriced)
+                for harness in ("codex", None):
+                    self.assertIsNotNone(prices.cost(model, reading, by_request,
+                                                     harness=harness).usd, harness)
+                self.assertIsNotNone(prices.cost(model, reading, by_token,
+                                                 harness="copilot").usd)
+
     def test_the_configuration_reference_states_the_copilot_billing_basis(self) -> None:
         """US1145 AC5. MUTANTS: the key's row dropped, or its default not `tokens`; the plans
         each value is for, or the day GitHub moved Copilot to AI credits, left out."""

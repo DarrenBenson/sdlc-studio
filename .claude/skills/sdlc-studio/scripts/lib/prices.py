@@ -32,7 +32,9 @@ A plan bills Copilot on one basis, never both: `pricing.copilot_billing` is `tok
 default), where the block's ids are priced and a premium request is not, or `requests`, for a
 plan kept on request-based billing, where every id the block rates reads not priced, saying
 the plan bills by request, and the report prices the premium requests instead. Any other
-value is refused, naming the key and the two values it takes.
+value is refused, naming the key and the two values it takes. The basis applies by harness, not
+by price block: a Copilot reading on request billing prices no model's tokens, whichever block
+rates its id (`bills_by_request`), where a Codex reading on the same id keeps its token price.
 
 Pure stdlib. The project config is read through `config.get` only when `load` is given a repo
 root, and that loader degrades to no override, with a warning, where PyYAML is absent.
@@ -42,7 +44,7 @@ from __future__ import annotations
 import datetime as dt
 import json
 import math
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Mapping, NamedTuple
 
@@ -78,6 +80,9 @@ COPILOT_RATE_REQUIRED = ("model",) + COMPONENTS
 COPILOT_BILLING = "copilot_billing"
 TOKEN_BILLING, REQUEST_BILLING = "tokens", "requests"
 BILLING_BASES = (TOKEN_BILLING, REQUEST_BILLING)
+#: The harness whose readings the Copilot billing basis applies to, by the name the token meters
+#: record it under.
+COPILOT_HARNESS = "copilot"
 _PER = 1_000_000
 _USD = "US dollars per million tokens"
 _CREDITS = "AI credits per million tokens"
@@ -400,6 +405,24 @@ def load(repo_root: Path | str | None = None, *, path: Path | str | None = None,
                       copilot=billing, copilot_billing=basis, billed_by_request=by_request)
 
 
+def bills_by_request(harness: str | None, table: PriceTable) -> bool:
+    """Is a reading from `harness` billed by request under `table`: a Copilot reading on a plan
+    kept on request-based billing (`pricing.copilot_billing: requests`)? Whichever block holds
+    the model's id, its tokens carry no price then; no other harness's reading is affected."""
+    return ((harness or "").strip().lower() == COPILOT_HARNESS
+            and table.copilot_billing == REQUEST_BILLING)
+
+
+def for_harness(table: PriceTable, harness: str | None) -> PriceTable:
+    """`table` as `harness`'s readings are priced from it: where they are billed by request
+    (`bills_by_request`), every id the table lists is read as billed by request, so a caller
+    that prices through `table` alone leaves no token price on them; else `table` itself."""
+    if not bills_by_request(harness, table):
+        return table
+    return replace(table, billed_by_request=tuple(sorted(
+        {*table.billed_by_request, *table.models})))
+
+
 def long_context(model: str | None, table: PriceTable) -> Price | None:
     """`model`'s long-context price, listed under its `LONG_CONTEXT_ID` id; None for a model
     priced at one rate whatever its prompt size."""
@@ -431,12 +454,14 @@ def request_id(model: str | None, prompt_tokens: int, table: PriceTable) -> str 
 
 
 def cost(model: str | None, components: Mapping[str, int],
-         table: PriceTable | None = None, prompt_tokens: int | None = None) -> Cost:
+         table: PriceTable | None = None, prompt_tokens: int | None = None,
+         harness: str | None = None) -> Cost:
     """A reading's estimated cost in US dollars: each component's tokens times its price per
     million, summed. A component the reading omits counts as no tokens; one the table does not
     know, or a count that is not a whole number of 0 or more, raises ValueError rather than
     dropping out of the sum. A model the table does not list costs `usd=None`, naming it, and
-    so does one the plan bills by request (`billed_by_request`), saying so.
+    so does one the plan bills by request (`billed_by_request`), saying so, and so does any model
+    read from `harness` when that harness is billed by request (`bills_by_request`).
 
     `prompt_tokens` is given when `components` are ONE request's, of a prompt that size: a
     model with a long-context price is then priced at the rate that prompt bills, for all its
@@ -454,7 +479,7 @@ def cost(model: str | None, components: Mapping[str, int],
         name = request_id(name, prompt_tokens, table)
     if not name:
         return Cost(None, model, "not priced: the reading names no model")
-    if name in table.billed_by_request:
+    if name in table.billed_by_request or bills_by_request(harness, table):
         return Cost(None, model, f"not priced: the plan bills by request "
                                  f"(pricing.{COPILOT_BILLING}: {REQUEST_BILLING}), so model "
                                  f"{name}'s tokens carry no price and the premium requests do")

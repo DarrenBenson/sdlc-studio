@@ -3855,6 +3855,47 @@ def discharged_carries(root, state: dict, window: tuple) -> list[str]:
                                  _carry_bug_answered(root, c, batch, bug_rows))]
 
 
+def _record_harness(rec: dict) -> str | None:
+    """The harness a delegated record was taken from: the harness it is tagged to, else the one
+    a lane run's own agent name carries (`lane-run-<harness>`); None when it names neither."""
+    tagged = rec.get(run_state.HARNESS)
+    if isinstance(tagged, str) and tagged.strip():
+        return tagged.strip()
+    agent = rec.get("agent")
+    if isinstance(agent, str) and agent.startswith(_LANE_RUN_AGENT):
+        return agent[len(_LANE_RUN_AGENT):].strip() or None
+    return None
+
+
+#: The prefix of the agent name a `sprint lane run` return records its session under.
+_LANE_RUN_AGENT = "lane-run-"
+
+
+def _sole(harnesses) -> str | None:
+    """The one harness every reading came from; None when they came from several or any is
+    unnamed, so a split that mixes harnesses is priced by its price blocks, as it always was."""
+    named = set(harnesses)
+    return named.pop() if len(named) == 1 and None not in named else None
+
+
+def _unit_harness(state: dict, uid: str) -> str | None:
+    """The harness a unit's priced delegated records came from, if one (`_sole`)."""
+    return _sole(_record_harness(r) for r in run_state.delegated_records(state)
+                 if sdlc_md.norm_id(str(r.get("unit") or "")) == uid
+                 and isinstance(r.get("priced"), int) and not isinstance(r.get("priced"), bool)
+                 and r["priced"] >= 0)
+
+
+def _run_harness(state: dict, run_tokens: dict) -> str | None:
+    """The harness the run's dollars were read from, if one (`_sole`): the meters that read the
+    main thread (Claude alone when none is named, `run_state.run_token_total`) and every
+    delegated record."""
+    meters = run_tokens.get("meters") or []
+    seen = [m.get(run_state.HARNESS) for m in meters] or (
+        [run_state.CLAUDE] if run_tokens.get(run_state.BY_MODEL) else [])
+    return _sole([*seen, *(_record_harness(r) for r in run_state.delegated_records(state))])
+
+
 def _unit_ledger(root: Path, state: dict, state_rel: str, filed_points: dict | None,
                  window: tuple, discharge_rule: bool = True,
                  agent_minutes_rule: bool = True, unit_id_rule: bool = True) -> list[dict]:
@@ -3955,6 +3996,7 @@ def _unit_ledger(root: Path, state: dict, state_rel: str, filed_points: dict | N
             "priced": agent.get("priced"), "priced_agents": agent.get("priced_agents", 0),
             "apportioned": agent.get("apportioned", 0),
             "by_model": agent.get(run_state.BY_MODEL),
+            "harness": _unit_harness(state, uid),
             "in_plan": bool(plan), "measured": bool(act) or bool(agent),
             "rounds": (None if not ledger_found else
                        _frozen_rounds(frozen.get(uid) or [], present)
@@ -4209,7 +4251,9 @@ def _run_usd(run_tokens: dict, usd: dict, delegated: dict | None = None) -> dict
             for c in run_state.TOKEN_COMPONENTS:
                 held[c] = int(held.get(c) or 0) + int(comps.get(c) or 0)
         split, held_total = merged, held_total | totalled(delegated)
-    return run_state.usd(split, usd["table"], usd["today"], held_total)
+    table = usd["table"]
+    return run_state.usd(split, prices.for_harness(table, usd.get("harness")) if table is not None
+                         else table, usd["today"], held_total)
 
 
 def _delegated_reach(delegated: dict) -> str:
@@ -4371,7 +4415,9 @@ def _unit_usd(u: dict, usd: dict) -> dict:
                           "no agent returned for it was priced from its own transcript")
     if usd["error"]:
         return unmeasured("eu_usd", u["rel"], f"the price table cannot be read: {usd['error']}")
-    got = run_state.usd(u["by_model"], usd["table"], usd["today"])
+    table = usd["table"]
+    got = run_state.usd(u["by_model"], prices.for_harness(table, u.get("harness"))
+                        if table is not None else table, usd["today"])
     if got["usd"] is None:
         return unmeasured("eu_usd", u["rel"], got["reason"])
     return fig("eu_usd", _usd_text(got["usd"]), u["rel"],
@@ -5861,14 +5907,18 @@ def build_report(root, retro_id: str, as_of: str | None = None,
                     prices.PREMIUM_REQUEST) is None else prices.request_price(
                         record[prices.PREMIUM_REQUEST],
                         f"the page's price table, {prices.PREMIUM_REQUEST}"),
-                    billed_by_request=tuple(record.get(BILLED_BY_REQUEST) or ()))
+                    billed_by_request=tuple(record.get(BILLED_BY_REQUEST) or ()),
+                    copilot_billing=billing if billing in prices.BILLING_BASES
+                    else prices.TOKEN_BILLING)
             except prices.PriceTableError as exc:
                 table, error = None, str(exc)
         if not premium_usd_rule and table is not None:
             # A page filed before the premium rule predates the basis: every model is priced.
-            billing, table = None, dataclasses.replace(table, billed_by_request=())
+            billing, table = None, dataclasses.replace(
+                table, billed_by_request=(), copilot_billing=prices.TOKEN_BILLING)
         usd = {"table": table, "error": error, "today": end.date() if end else None,
-               "premium_rule": premium_usd_rule, "billing": billing}
+               "premium_rule": premium_usd_rule, "billing": billing,
+               "harness": _run_harness(state, tokens)}
     ledger = _unit_ledger(root, state, state_rel, readings["points"],
                           (state.get("started_at"), _iso(end)), discharge_rule,
                           agent_minutes_rule, unit_id_rule)
