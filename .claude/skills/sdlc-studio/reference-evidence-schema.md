@@ -218,9 +218,9 @@ The keys of each section's `figures` object.
 | `delivered` | `added_units` | Units added mid-run, delivered or not. |
 | `delivered` | `points_delivered` | Points delivered, at each unit's current size. |
 | `known_issues` | `findings_scan` | What the scan of open findings, close gaps and carried units found. |
-| `signoff` | `principal` | Who signed, or `not yet signed`. |
-| `signoff` | `signed_at` | When, or `not yet signed`. |
-| `signoff` | `signed_fingerprint` | The fingerprint signed, filled from `signature` when the page renders. |
+| `signoff` | `principal` | `not yet signed`, frozen at the close; read the `signature` block for who signed. The rendered page fills it from `signature`. |
+| `signoff` | `signed_at` | `not yet signed`, frozen at the close; read the `signature` block for when. The rendered page fills it from `signature`. |
+| `signoff` | `signed_fingerprint` | `not yet signed`, frozen at the close; read the `signature` block for the fingerprint signed. The rendered page fills it from `signature`. |
 | `cost` | `tokens_delegated` | The delegated agents' supplied token total. |
 | `cost` | `tokens_total` | The run's token total. |
 | `cost` | `token_coverage` | The sessions the total covers, and any it could not. |

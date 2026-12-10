@@ -5940,5 +5940,73 @@ class CopilotRunWordingTests(unittest.TestCase):
                                  "the rule moves no figure on this fixture")
 
 
+class SignoffFiguresMatchTheSchemaTests(unittest.TestCase):
+    """The record's `signoff` figures are read beside the schema's rows for them.
+
+    The page is sealed before the signature is written, and the signature lives in the top-level
+    `signature` block, so a signed record's `signoff` figures keep the value they had at the
+    close. Each schema row must say that, and must name `signature` as the block to read.
+    """
+
+    SCHEMA_PAGE = Path(__file__).resolve().parents[2] / "reference-evidence-schema.md"
+    FIGURES = {"principal": "principal", "signed_at": "signed_at",
+               "signed_fingerprint": "fingerprint"}
+
+    def setUp(self) -> None:
+        import test_lean_report as lean  # noqa: PLC0415 - the one-page report's fixture run
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.root = Path(self.tmp.name)
+        lean.lean_run(self.root)
+        self.retro = lean.RETRO
+
+    def _rows(self) -> dict[str, str]:
+        rows = {}
+        for line in self.SCHEMA_PAGE.read_text(encoding="utf-8").splitlines():
+            cells = [c.strip() for c in line.strip().strip("|").split("|")]
+            if len(cells) == 3 and cells[0] == "`signoff`" and cells[1].startswith("`"):
+                rows[cells[1].strip("`")] = cells[2]
+        return rows
+
+    def _figures(self, report: dict) -> dict[str, str]:
+        section = next(s for s in report["sections"] if s["key"] == "signoff")
+        return {k: str(f["value"]) for k, f in section["figures"].items()}
+
+    def test_a_signed_records_signoff_figures_read_as_the_schema_says(self) -> None:
+        import sprint  # noqa: PLC0415 - the seal's own signature writer
+        rid = sr.file_report(self.root, sr.build_report(self.root, self.retro))
+        with contextlib.redirect_stdout(io.StringIO()):
+            sprint._write_the_signature(self.root, rid, "Maya Okafor")
+        record = sr.read_report(self.root, rid)
+        signature = record["signature"]
+        self.assertEqual("Maya Okafor", signature["principal"])
+        rows = self._rows()
+        self.assertEqual(set(self.FIGURES), set(rows), rows)
+        figures = self._figures(record)
+        page = sr.render_markdown(record)
+        self.assertIn(f"| {sr.signed_by(signature)} | {signature['signed_at']} | "
+                      f"{signature['fingerprint']} |", page)
+        for figure, key in self.FIGURES.items():
+            row = rows[figure]
+            if figures[figure] == str(signature[key]):
+                continue    # the row may say the record holds the signature's own value
+            self.assertEqual("not yet signed", figures[figure], figure)
+            self.assertIn("the `signature` block", row, f"{figure}: a figure frozen at the close must "
+                                              f"name the block that holds the signature")
+            self.assertIn("close", row, f"{figure}: the row must say the value is frozen at "
+                                        f"the close")
+            self.assertNotRegex(row, r"^(Who signed|When)\b", f"{figure}: {row}")
+
+    def test_an_unsigned_report_reads_not_yet_signed(self) -> None:
+        report = sr.build_report(self.root, self.retro)
+        self.assertFalse(report.get("signature"))
+        self.assertEqual({k: "not yet signed" for k in self.FIGURES}, self._figures(report))
+        rid = sr.file_report(self.root, report)
+        stored = sr.read_report(self.root, rid)
+        self.assertFalse(stored.get("signature"))
+        self.assertEqual({k: "not yet signed" for k in self.FIGURES}, self._figures(stored))
+        self.assertIn("not yet signed", self._rows()["principal"])
+
+
 if __name__ == "__main__":
     unittest.main()
