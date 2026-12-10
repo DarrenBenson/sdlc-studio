@@ -8,12 +8,12 @@
 | --- | --- |
 | Open | 54 |
 | In Progress | 0 |
-| Fixed | 1344 |
+| Fixed | 1345 |
 | Verified | 0 |
 | Closed | 88 |
 | Won't Fix | 332 |
 | Superseded | 58 |
-| **Total** | **1876** |
+| **Total** | **1877** |
 
 ## All Bugs
 
@@ -128,8 +128,9 @@
 | [BG1873](BG1873-test-scripts-executable-py-sweeps-every-shipped-script.md) | `test_scripts_executable.py` sweeps every shipped script but names one arbitrary census subject and carries no sweep marker | Open | Low | 2026-12-10 | 2026-12-10 |
 | [BG1874](BG1874-tsd-md-names-two-test-module-naming-conventions.md) | tsd.md names two test-module naming conventions when most modules follow a third | Open | Low | 2026-12-10 | 2026-12-10 |
 | [BG1875](BG1875-file-finding-py-says-artifact-py-imports-its.md) | `file_finding.py` says artifact.py imports its v3 preview constants, but artifact.py keeps its own copies | Open | Low | 2026-12-10 | 2026-12-10 |
-| [BG1876](BG1876-fourteen-stories-describe-abena-osei-as-running-the.md) | fourteen stories describe Abena Osei as running the skill's sprints, where her card says she reads the record and signs the runs | Open | Low | 2026-12-10 | 2026-12-10 |
+| [BG1876](BG1876-fourteen-stories-describe-abena-osei-as-running-the.md) | fourteen stories describe Abena Osei as running the skill's sprints, where her card says she reads the record and signs the runs | Fixed | Low | 2026-12-10 | 2026-12-10 |
 | [BG1877](BG1877-the-evidence-pack-s-malformed-report-refusal-names.md) | the evidence pack's malformed-report refusal names the report and the raw exception text, not the field by name | Open | Low | 2026-12-10 | 2026-12-10 |
+| [BG1878](BG1878-test-census-py-s-docstring-gives-its-attribution.md) | `test_census.py`'s docstring gives its attribution order as marker, affects, name, reference, but the code checks the name before the declaring unit | Open | Low | 2026-12-10 | 2026-12-10 |
 
 ## Archived Releases
 
