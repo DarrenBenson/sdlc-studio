@@ -62,7 +62,7 @@ import sprint  # noqa: E402
 import sprint_report  # noqa: E402
 import verify_ac  # noqa: E402
 import telemetry  # noqa: E402
-from lib import lanes, run_state, sdlc_md  # noqa: E402
+from lib import lanes, run_state, sdlc_md, spend_corrections  # noqa: E402
 
 #: The authority's name. Each test first checks `sdlc_md` defines it, so a rename fails here
 #: rather than leaving the documents naming a set that no longer exists.
@@ -571,7 +571,7 @@ class TrdStorageTests(unittest.TestCase):
         file, other than a record the code writes and this repository holds none of yet. The set
         is read from the writers' code: the actuals and forecast shards, the lessons store, the
         verdict log of each `critic.PHASES` phase, the verdict files a brief issues, the
-        self-check log, the author mutant lists, the reports, the run records, and the persona
+        spend-corrections ledger, the self-check log, the author mutant lists, the reports, the run records, and the persona
         memory files, a release's evidence pack and the persona review ledger, and the release
         records and the solution review ledger, each while git tracks no file at its path. A
         listed path's `<placeholder>` matches any name."""
@@ -586,11 +586,12 @@ class TrdStorageTests(unittest.TestCase):
             *(critic.verdicts_path("", phase) for phase in critic.PHASES),
             critic.VERDICTS_DIR_REL / "<unit>" / "<fp>-<token>.txt",
             report_dir / f"{sdlc_md.META_TYPES['report'][1]}*.json",
-            run_state.tracked_path("", "*"))} | {AUTHOR_MUTANTS}
+            run_state.tracked_path("", "*"), spend_corrections.LEDGER_REL)} | {AUTHOR_MUTANTS}
         # Records the code writes that need not be tracked yet, each held to its row, not a
         # tracked file: `pending_records()` names them, two only while git tracks neither.
         pending = pending_records()
         self.assertIn("sdlc-studio/lessons.jsonl", expected)
+        self.assertIn(spend_corrections.LEDGER_REL.as_posix(), expected)
         self.assertEqual(sdlc_md.META_TYPES["report"][0], report_dir.as_posix())
         tracked = _tracked("sdlc-studio")
         for pattern in sorted(expected):

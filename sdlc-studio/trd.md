@@ -612,6 +612,7 @@ for any name.
 | Per-tranche ledgers | `sdlc-studio/decisions/<tranche>.md` | `ledger.py` | One append-only ledger per tranche of work, each row a ruling with its time and rationale, so a run's rulings survive a context reset. |
 | Run reports | `sdlc-studio/reports/RPT*.json` | `sprint_report.py`, through `sprint.py close` and `sprint.py sign` | The report of record for a run, which the sign writes its signature onto. |
 | Report twins | `sdlc-studio/reports/RPT*-*.md` | `sprint_report.py` | The Markdown rendering of each report, re-rendered whenever the JSON is written. |
+| Spend corrections | `sdlc-studio/reports/spend-corrections.jsonl` | `sprint.py spend-correction record`, through `spend_corrections.py` | The append-only ledger of a corrected spend for a sealed run, one JSON line per correction; the run's last row is its current correction. It never touches the signed report page or run record. |
 | Run records | `sdlc-studio/reports/runs/*.json` | `run_state.py`, through `sprint.py close` and `sprint.py sign` | The tracked run state below. |
 | Verdict files | `sdlc-studio/reviews/verdicts/<unit>/<fp>-<token>.txt` | issued by `critic.py brief`, bound by `critic.py record` | The reviewer's verdict for one brief, in the fresh file the brief names under the unit's folder. `critic.py record --from-verdict` refuses a file whose bytes an earlier row already carries, or whose header names another unit or brief, and writes the file's digest and name into the ledger row's Source cell. |
 | Persona memory | `sdlc-studio/personas/memory/<persona>.md` | `persona_memory.py`, and through it `sprint.py close` and `sprint.py sign` | Each persona's evidenced learnings, one file per seat role or user persona card: `persona_memory.py` records a learning as proposed and another seat's approval or rejection of it, the close stamps each approved learning it lists, and `sprint.py sign --strike` strikes one. A brief carries a learning only once a signed close has listed it. |
@@ -1789,6 +1790,7 @@ touches the component. The constraints below span components.
 | 2026-12-09 | 6.6.0 | BG1848: the Test framework row says CI runs the skill suite under `pytest` in six CI shards with one combine job judging coverage and noise (US1263, US1423, US1424), and the close and sign lifecycle rows name the readiness verdict and the sign's refusal of a run not ready (US1433, US1434, US1435, US1436); this row also records the earlier unrecorded changes, the suite-durations record (US1426) and the evidence annex's move to 1.3 (BG1844) |
 | 2026-12-09 | 6.6.1 | US1437: the release cut. The Version field reads 6.6.1 and the Coverage line v6.6.1 as cut, plus the 6.7 work on `main`; 6.6.1 adds no ADR, since its runs changed behaviour inside the existing design |
 | 2026-12-09 | 6.6.1 | US1437 repair: ADR-012's Built so far states the persona remedy as `persona_review.remedy` gives it since BG1670, BG1861 and BG1865: the fix and `check --card` for a rule-held card, then the brief step or the lift-one way out when a FAIL row holds it too |
+| 2026-12-11 | 6.6.1 | BG1909: §6's committed records table lists the spend-corrections ledger and its writer |
 
 ---
 
