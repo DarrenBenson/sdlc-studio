@@ -87,10 +87,6 @@ class BriefTests(unittest.TestCase):
         self.assertEqual(len(text.splitlines()), 1, text)
 
 
-if __name__ == "__main__":
-    unittest.main()
-
-
 class BriefDocSampleTests(unittest.TestCase):
     """The sample line in help/status.md must be one `status --brief` can print."""
 
@@ -121,3 +117,7 @@ class BriefDocSampleTests(unittest.TestCase):
             rc, text = _run(["--root", d, "--brief"])
         self.assertEqual(rc, 0)
         self.assertEqual(text.strip(), self._sample())
+
+
+if __name__ == "__main__":
+    unittest.main()
