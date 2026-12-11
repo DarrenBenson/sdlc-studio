@@ -10,7 +10,8 @@ inline-link pattern and the code-blanking with these functions, so it agrees wit
 about inline links; it does not read reference-style definitions.
 
 A reference-style definition counts after a blockquote or list marker, and not when a tab or
-four spaces indent it, which makes it an indented code block. A target followed by a further
+four spaces indent it, or when five or more spaces follow a list marker, which makes it an
+indented code block. A target followed by a further
 suffix (`old.md.bak`) and a definition with an empty label are not references.
 
 A link inside a fenced block or an inline code span is an example, not a reference: the
@@ -37,8 +38,11 @@ LINK_RE = re.compile(r"\]\(([\w./-]+\.md)(?:#[\w-]+)?\)")
 _INBOUND_LINK_RE = re.compile(r"(\]\()([\w./-]+\.md)(#[\w-]+)?(\))")
 
 # What may precede a definition on its line: a blockquote marker, or a list marker with its
-# padding. Anything else indented, a tab included, is an indented code block.
-_CONTAINER = r"(?:[ ]{0,3}>[ \t]?|[ ]{0,3}(?:[-+*]|\d{1,9}[.)])(?:[ ]{1,4}|\t))"
+# padding. Anything else indented, a tab included, is an indented code block, and so is the
+# content of a list item that starts five or more columns after its marker, so the padding
+# after a marker ends at a non-space and nothing more may indent the definition after it.
+_CONTAINER = (r"(?:[ ]{0,3}>[ \t]?"
+              r"|[ ]{0,3}(?:[-+*]|\d{1,9}[.)])(?:[ ]{1,4}(?! )|\t[ ]?(?! )))")
 
 # A reference-style definition: any containers, up to three spaces, `[label]:` with a label
 # that holds a non-space character, the target (optionally in angle brackets), its anchor.

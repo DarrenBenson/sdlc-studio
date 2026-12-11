@@ -2449,7 +2449,8 @@ def retitle(repo_root: Path | str, artifact_id: str, new_title: str,
         reconcile.retitle_index_row(root, type_, file_id, new_slug, new_title, dry_run=False)
         for r in rewritable:
             rp = Path(r["path"])
-            body = rp.read_text(encoding="utf-8")
+            # decoded without newline translation, so a CRLF file is rewritten as CRLF
+            body = rp.read_bytes().decode("utf-8")
             updated, _n = link_refs.rewrite_inbound_links(body, path.name, new_name)
             updated = _retext_inbound_links(updated, new_name, file_id, old_title, new_title)
             if updated != body:

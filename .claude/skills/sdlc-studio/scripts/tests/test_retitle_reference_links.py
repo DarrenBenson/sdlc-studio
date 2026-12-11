@@ -161,7 +161,8 @@ class DefinitionShapeTests(unittest.TestCase):
         self.assertEqual(1, len(self._found(spaced)))
 
     def test_a_definition_in_a_blockquote_or_list_is_repointed(self) -> None:
-        for lead in ("> ", ">", "> > ", "- ", "* ", "+ ", "1. ", "12) ", "  - ", "> - ", "-\t"):
+        for lead in ("> ", ">", "> > ", "- ", "* ", "+ ", "1. ", "12) ", "  - ", "> - ", "-\t",
+                     ">\t", "-  ", "1.    "):
             with self.subTest(lead=lead):
                 text = f"{lead}[x]: ../a/{OLD_NAME}#s\n"
                 self.assertEqual((f"{lead}[x]: ../a/{NEW_NAME}#s\n", 1), self._rewrite(text))
@@ -169,6 +170,13 @@ class DefinitionShapeTests(unittest.TestCase):
         code = f">     [x]: {OLD_NAME}\n"
         self.assertEqual((code, 0), self._rewrite(code))
         self.assertEqual([], self._found(code))
+
+    def test_a_list_item_opening_an_indented_code_block_is_not_a_definition(self) -> None:
+        for lead in ("-     ", "-       ", "1.     ", "*      ", "- >     ", "-  \t  "):
+            with self.subTest(lead=lead):
+                text = f"{lead}[x]: {OLD_NAME}\n"
+                self.assertEqual((text, 0), self._rewrite(text))
+                self.assertEqual([], self._found(text))
 
     def test_suffix_and_empty_label_are_not_definitions(self) -> None:
         for text in (f"[x]: {OLD_NAME}.bak\n", f"[x]: <{OLD_NAME}.bak>\n",
@@ -178,10 +186,31 @@ class DefinitionShapeTests(unittest.TestCase):
                 self.assertEqual([], self._found(text))
 
     def test_crlf_endings_are_kept(self) -> None:
-        text = f"# T\r\n\r\n[x]: {OLD_NAME}\r\nSee [a]({OLD_NAME}).\r\nlast"
+        text = (f"# T\r\n\r\n[x]: {OLD_NAME}\r\nSee [a]({OLD_NAME}).\r\n"
+                f"```\r\n[y]: {OLD_NAME}\r\n```\r\nlast")
         new, n = self._rewrite(text)
         self.assertEqual(2, n)
-        self.assertEqual(f"# T\r\n\r\n[x]: {NEW_NAME}\r\nSee [a]({NEW_NAME}).\r\nlast", new)
+        self.assertEqual(
+            f"# T\r\n\r\n[x]: {NEW_NAME}\r\nSee [a]({NEW_NAME}).\r\n"
+            f"```\r\n[y]: {OLD_NAME}\r\n```\r\nlast", new)
+
+    def test_a_crlf_file_stays_crlf_through_a_retitle(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            _workspace(root)
+            readme = root / "README.md"
+            readme.write_bytes((
+                f"# Project\r\n\r\nSee [the CR](sdlc-studio/change-requests/{OLD_NAME}).\r\n"
+                f"\r\n[cr]: sdlc-studio/change-requests/{OLD_NAME}\r\n"
+                f"```\r\n[ex]: {OLD_NAME}\r\n```\r\nend\r\n").encode("utf-8"))
+            r = artifact.retitle(root, "CR-0001", NEW)
+            data = readme.read_bytes()
+            self.assertIn("README.md", r["references"])
+            self.assertNotIn(b"\n", data.replace(b"\r\n", b""))
+            self.assertEqual(9, data.count(b"\r\n"))
+            self.assertIn(f"(sdlc-studio/change-requests/{NEW_NAME})".encode(), data)
+            self.assertIn(f"[cr]: sdlc-studio/change-requests/{NEW_NAME}\r\n".encode(), data)
+            self.assertIn(f"[ex]: {OLD_NAME}\r\n".encode(), data)
 
     def test_mixed_and_unusual_endings_survive_a_rewrite(self) -> None:
         text = f"a\r\n[x]: {OLD_NAME}\nb\r[y]: {OLD_NAME}\x0cc\n\n"
