@@ -1,19 +1,19 @@
 # Bug Index
 
-**Last Updated:** 2026-12-10
+**Last Updated:** 2026-12-11
 
 ## Summary
 
 | Status | Count |
 | --- | --- |
-| Open | 43 |
+| Open | 45 |
 | In Progress | 0 |
 | Fixed | 1377 |
 | Verified | 0 |
 | Closed | 88 |
 | Won't Fix | 332 |
 | Superseded | 59 |
-| **Total** | **1899** |
+| **Total** | **1901** |
 
 ## All Bugs
 
@@ -153,6 +153,8 @@
 | [BG1898](BG1898-reference-config-repo-writes-and-help-status-md.md) | reference-config, `repo_writes` and help/status.md name readers and commands their code does not | Open | Low | 2026-12-10 | 2026-12-10 |
 | [BG1899](BG1899-four-run-a-fixes-leave-surviving-mutants-brief.md) | Four Run A fixes leave surviving mutants: `brief_line` fields, footprint agreement, the signer check and a borrowed criterion expression | Open | Low | 2026-12-10 | 2026-12-10 |
 | [BG1900](BG1900-the-push-gate-is-red-on-main-the.md) | The push gate is red on main: the BG1319 repair's `harness_billing` mark is not in the evidence annex, and BG0984 added a bare report read | Open | High | 2026-12-10 | 2026-12-10 |
+| [BG1901](BG1901-sprint-report-usd-harness-rule-holds-the-harness.md) | `sprint_report`: usd['`harness_rule`'] holds the harness-billing mark while the `harness_rule` parameter beside it is the older wording rule, and the BG1319 changelog omits that a mixed-harness run keeps the old pricing | Open | Low | 2026-12-11 | 2026-12-11 |
+| [BG1902](BG1902-sprint-report-stamp-harness-the-legacy-baseline-the.md) | `sprint_report` `_stamp_harness`: the legacy baseline, the countless-stamp filter and the page's windowed stamps are unpinned (three surviving mutants) | Open | Low | 2026-12-11 | 2026-12-11 |
 
 ## Archived Releases
 
