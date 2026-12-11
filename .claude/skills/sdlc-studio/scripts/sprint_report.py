@@ -2065,6 +2065,8 @@ def _ck_cost(ctx: dict) -> tuple:
                     "the run's meter, "
                     + (named or "which reads the main thread and every subagent transcript, "
                                 "so the subagents are already in it")
+                    + (f" plus {agents} lane run total(s), each a session no reading holds"
+                       if agents else "")
                     + ", as the report's Estimates section states it" + rebased + priced)
         return (ANSWERED, f"{measured:,} tokens, measured",
                 "the run's meter" + (f" plus {agents} delegated agent(s)' reported totals"
@@ -4074,16 +4076,29 @@ def _run_tokens_actual(state: dict, run_tokens: dict, delegated_rule: bool = Tru
 
     A record tagged to a harness whose reading holds its agents' spend (`subagent_readers`) is
     not added either, in a run another harness's reading sits beside Claude's main thread: an
-    untagged record still is."""
+    untagged record still is. A lane run's record (`retro.is_lane_run`) is added over every
+    meter: the session it records is no reading's, so no reading holds it."""
     tokens = run_tokens.get("tokens")
-    readers = run_state.subagent_readers(run_tokens)
-    delegated = run_state.delegated_total(state, readers)
-    if (not delegated or tokens is None or not (tokens or delegated_rule)
-            or run_tokens.get("includes_subagents")):
+    added = _added_delegated(state, run_tokens)
+    delegated = sum(r["tokens"] for r in added)
+    if not delegated or tokens is None or not (tokens or delegated_rule):
         return tokens, 0
+    if run_tokens.get("includes_subagents"):
+        return tokens + delegated, len(added)
+    readers = run_state.subagent_readers(run_tokens)
     agents = len([r for r in (state.get(run_state.DELEGATED) or [])
                   if isinstance(r, dict) and r.get(run_state.HARNESS) not in readers])
     return tokens + delegated, agents
+
+
+def _added_delegated(state: dict, run_tokens: dict) -> list[dict]:
+    """The delegated records the run's token actual adds to the meter's total: those no reading
+    holds. Over a meter whose readings hold the subagent transcripts that is the lane runs alone
+    (`retro.is_lane_run`); otherwise every record not tagged to a harness whose reading holds its
+    agents (`subagent_readers`)."""
+    kept = run_state.delegated_records(state, run_state.subagent_readers(run_tokens))
+    return [r for r in kept if retro.is_lane_run(r)] if run_tokens.get("includes_subagents") \
+        else kept
 
 
 def _meters_named(run_tokens: dict) -> str:
@@ -4630,7 +4645,7 @@ def _estimates_section(state: dict, state_rel: str, ledger: list[dict], run_toke
     named = _meters_named(run_tokens)
     meter = "run meter" if named else "main-thread meter"
     if whole:
-        supplied = len(run_state.delegated_records(state))
+        supplied = len(run_state.delegated_records(state)) - agents
         basis = (f"{over}; actual is the run meter, {named}"
                  + (f", so the {supplied} delegated total(s) supplied are not added"
                     if supplied else "") if named else
@@ -4638,6 +4653,9 @@ def _estimates_section(state: dict, state_rel: str, ledger: list[dict], run_toke
                  f"subagent transcript, so the subagents are already in the reading"
                  + (f" and the {supplied} delegated total(s) supplied are not added"
                     if supplied else ""))
+        if agents:
+            basis += (f"; the {agents} lane run total(s) are added, since a lane run is a "
+                      f"session of its own that no reading holds")
     elif agents and run_tokens.get("tokens") == 0:
         basis = (f"{over}; actual is {agents} delegated agent(s)' reported totals, split in the "
                  f"appendix - the {meter} read 0, taken as unread, not as no spend")
@@ -4671,7 +4689,7 @@ def _estimates_section(state: dict, state_rel: str, ledger: list[dict], run_toke
     if head and usd is not None:
         rows += _usd_rows(run_tokens, delivered, state_rel, usd,
                           run_state.delegated_split(state, run_state.subagent_readers(run_tokens))
-                          if prices_rule and agents else None)
+                          if prices_rule and agents and not whole else None)
     # Under `COST_FORECAST_RULE` the cost rows state the plan's forecasts; a page filed before
     # it keeps each row's literal `not forecast` and `no ratio`.
     if cost_forecast_rule:
@@ -5036,9 +5054,8 @@ def _cost_section(state: dict, state_rel: str, total: dict, effort: dict | None 
         f"this total: {', '.join(uncovered)}" if uncovered else "")
     figures.update({
         # The supplied totals are not added over a meter that already read the subagents.
-        "tokens_total": fig("tokens_total", total["tokens"] + (
-            0 if total.get("includes_subagents") else
-            run_state.delegated_total(state, run_state.subagent_readers(total))), state_rel),
+        "tokens_total": fig("tokens_total", total["tokens"] + sum(
+            r["tokens"] for r in _added_delegated(state, total)), state_rel),
         "token_coverage": fig("token_coverage", coverage, state_rel),
         # A run another harness metered names it and its reader's basis here, in the figure the
         # page renders as the cost section's reading; a Claude run's figure reads as filed.

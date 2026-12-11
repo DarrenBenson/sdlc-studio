@@ -2831,6 +2831,16 @@ TRANSCRIPTS_ENV = run_state.TRANSCRIPTS_ENV
 harness_tokens = run_state.session_tokens
 
 
+def is_lane_run(record: dict) -> bool:
+    """Is this delegated record a `claude -p` lane run's own session, which no reading of the run
+    holds? `sprint lane run` writes it untagged under every harness, with the provenance
+    `lanes.HARNESS_OUTPUT`: a reading that holds its subagents holds an in-session subagent's
+    record but never a session the lane started apart from it, so the run's total adds it."""
+    from lib import lanes  # noqa: PLC0415 - only the delegated-total rules need it
+    return (isinstance(record, dict) and not record.get(run_state.HARNESS)
+            and record.get("provenance") == lanes.HARNESS_OUTPUT)
+
+
 def _priced_window(opening: dict, closing: dict) -> dict:
     """The priced half of the window `run_attributed_tokens` measures: each component's delta
     from the `opening` reading to the `closing` one, priced by the run total's own rule, or
@@ -2980,10 +2990,11 @@ def run_attributed_tokens(root, retro_id: str, transcripts_dir=None) -> dict:
     # This figure is ONE capture, this session's own reading, not every session's stamps. A
     # total tagged to a harness is in it only when the capture is that harness's reading and
     # holds its subagents; under any other capture it is added, since this reading does not read
-    # that harness's session. An untagged total is in it only over stamps that all hold theirs.
+    # that harness's session. An untagged total is in it only over stamps that all hold theirs,
+    # and a lane run's never is: its session is no reading's.
     def in_capture(r: dict) -> bool:
         tag = r.get(run_state.HARNESS)
-        return reads_agents and tag == harness if tag else whole
+        return reads_agents and tag == harness if tag else whole and not is_lane_run(r)
 
     every = run_state.delegated_records(state)
     left = [r for r in every if in_capture(r)]
@@ -2999,6 +3010,9 @@ def run_attributed_tokens(root, retro_id: str, transcripts_dir=None) -> dict:
     # harness whose stamped reading holds its agents, a session this capture does not read.
     apart = sum(1 for r in delegated
                 if r.get(run_state.HARNESS) in run_state.subagent_readers(stamped))
+    lane = [r for r in delegated if is_lane_run(r)]
+    lane_sum = sum(r["tokens"] for r in lane)
+    tagged = [r for r in delegated if not is_lane_run(r)]
     held_out = (f". The {harness} reading already holds delegated agents' spend, so the {mine} "
                 f"delegated total(s) supplied under {harness} are not added: adding them would "
                 f"count that spend twice" if mine else "")
@@ -3029,9 +3043,11 @@ def run_attributed_tokens(root, retro_id: str, transcripts_dir=None) -> dict:
                  + (f", so the {len(left)} delegated total(s) supplied are not added"
                     + ("" if claude else ": adding them would count that spend twice")
                     if left else "")
-                 + (f". It adds {supplied:,} SUPPLIED by {len(delegated)} delegated agent(s) "
-                    f"tagged to another harness, whose session this reading does not read"
-                    if delegated else ""))
+                 + (f". It adds {supplied - lane_sum:,} SUPPLIED by {len(tagged)} delegated "
+                    f"agent(s) tagged to another harness, whose session this reading does not "
+                    f"read" if tagged else "")
+                 + (f". It adds {lane_sum:,} SUPPLIED by {len(lane)} lane run(s), each a "
+                    f"session of its own that no reading of the run holds" if lane else ""))
     elif reads_agents:
         # This reading holds the subagent transcripts and the run's stamps do not say theirs
         # did: the totals are added as the report adds them, and the figure is not called a

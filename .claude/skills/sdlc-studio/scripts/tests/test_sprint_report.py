@@ -5351,6 +5351,70 @@ class HarnessBasisReportTests(ReportOfRecordBase):
                 self.assertFalse(check["valid"], "the control moved no compared figure")
 
 
+class LaneRunDelegatedTotalTests(ReportOfRecordBase):
+    """A run whose every stamp holds the subagents still misses a `claude -p` lane run: the
+    page adds its delegated record (untagged, provenance `lanes.HARNESS_OUTPUT`) in the cost
+    section and the Tokens row, as the retro's capture does, and leaves an in-session
+    subagent's record out.
+
+    MUTANTS this must fail on: the lane run left out of either figure whenever the stamps hold
+    the subagents; every untagged record added over such stamps; the cost section and the
+    Estimates row stating different totals."""
+
+    LANE = 250_000
+    AGENT = 180_000
+
+    def _whole_run(self, *records: dict) -> None:
+        """The fixture run on the current meter, every stamp holding the subagents, with the
+        delegated `records` written beside them."""
+        fixture_run(self.root)
+        p = self.root / "sdlc-studio" / ".local" / "run-state.json"
+        state = json.loads(p.read_text(encoding="utf-8"))
+        for s, n in zip(state["session_token_stamps"], (FIX_OPEN_READING, FIX_REPORT_READING)):
+            s.update({run_state.METER: run_state.METER_BASIS, "subagents": True,
+                      "priced": 2 * n, "components": {
+                          "input": n, "output": 0, "cache_write_5m": 0, "cache_write_1h": 0,
+                          "cache_read": n}})
+        state[run_state.DELEGATED] = [{"agent": "builder", "unit": "US0101",
+                                       "at": "2026-09-15T12:00:00Z", **r} for r in records]
+        p.write_text(json.dumps(state), encoding="utf-8")
+
+    def _stated(self) -> tuple[int, int]:
+        """The cost section's `tokens_total` and the Estimates Tokens row's actual."""
+        rep = sr.build_report(self.root, FIX_RETRO)
+        sections = {s["key"]: s for s in rep["sections"]}
+        row = next(r for r in sections["estimates"]["rows"]
+                   if r["est_measure"]["value"] == "Tokens")
+        return (sections["cost"]["figures"]["tokens_total"]["value"], row["est_actual"]["value"])
+
+    def test_lane_run_total_added_when_every_reading_holds_subagents(self) -> None:
+        """AC2."""
+        from lib import lanes
+        self._whole_run({"tokens": self.LANE, "agent": "lane-run-claude",
+                         "provenance": lanes.HARNESS_OUTPUT})
+        want = FIX_RUN_TOKENS + self.LANE
+        self.assertEqual(self._stated(), (want, want))
+        rep = sr.build_report(self.root, FIX_RETRO)
+        row = next(r for r in {s["key"]: s for s in rep["sections"]}["estimates"]["rows"]
+                   if r["est_measure"]["value"] == "Tokens")
+        self.assertIn("1 lane run total(s) are added", row["est_basis"]["value"])
+        self.assertNotIn("supplied are not added", row["est_basis"]["value"])
+
+    def test_in_session_subagent_record_is_still_left_out(self) -> None:
+        """AC3 on the page: an untagged record that is not a lane run adds nothing, whether
+        alone or beside a lane run, and a record that only names itself a lane run adds nothing."""
+        from lib import lanes
+        self._whole_run({"tokens": self.AGENT, "agent": "a1"},
+                        {"tokens": self.LANE, "agent": "lane-run-claude"})
+        self.assertEqual(self._stated(), (FIX_RUN_TOKENS, FIX_RUN_TOKENS))
+        self.setUp()
+        self._whole_run({"tokens": self.AGENT, "agent": "a1"},
+                        {"tokens": self.LANE, "agent": "lane-run-claude",
+                         "provenance": lanes.HARNESS_OUTPUT})
+        want = FIX_RUN_TOKENS + self.LANE
+        self.assertEqual(self._stated(), (want, want))
+
+
 class DelegatedSignatureTests(ReportOfRecordBase):
     """US1292: a signature entered under delegation says so in the page's signature block and
     names the decision that authorised it; one the operator entered carries no delegation."""

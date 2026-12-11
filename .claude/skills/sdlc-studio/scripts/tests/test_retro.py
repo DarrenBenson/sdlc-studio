@@ -4390,5 +4390,76 @@ class StaleOpenStampTests(InteractiveSprintFixture):
         self.assertIn("LOWER BOUND", cap["basis"])
 
 
+class LaneRunDelegatedTotalTests(InteractiveSprintFixture):
+    """A run whose every reading holds its subagents still misses a `claude -p` lane run, a
+    session of its own that no reading holds: its delegated record (untagged, provenance
+    `lanes.HARNESS_OUTPUT`) is added, and an in-session subagent's untagged record, already in
+    the reading, is not.
+
+    MUTANTS this must fail on: the lane run's record left out whenever the stamps hold the
+    subagents; every untagged record added over such stamps; the lane run recognised by its
+    agent name instead of its provenance."""
+
+    LANE = 250_000
+    AGENT = 300_000
+
+    def _whole_run(self) -> None:
+        """A run opened and read with the subagent transcripts present, so every stamp, and
+        the closing reading, say they hold the subagents."""
+        sub = self.transcripts / "s1" / "subagents"
+        sub.mkdir(parents=True)
+        (sub / "agent-a1.jsonl").write_text(
+            json.dumps({"isSidechain": True,
+                        "message": {"usage": {"input_tokens": self.AGENT}}}) + "\n",
+            encoding="utf-8")
+        self._session("s1.jsonl", {"input_tokens": 60_000})
+        self._open_run()
+        stamps = run_state.read(str(self.root))[run_state.TOKEN_STAMPS]
+        self.assertTrue(all(s.get("subagents") for s in stamps),
+                        "premise: every stamp holds the subagents")
+        self._append("s1.jsonl", {"input_tokens": 400_000})
+
+    def _cap(self) -> dict:
+        return retro.run_attributed_tokens(str(self.root), "RETRO9002",
+                                           transcripts_dir=self.transcripts)
+
+    def test_lane_run_total_added_when_every_reading_holds_subagents(self) -> None:
+        """AC1."""
+        from lib import lanes
+        self._whole_run()
+        run_state.record_delegated_tokens(str(self.root), self.LANE, agent="lane-run-claude",
+                                          provenance=lanes.HARNESS_OUTPUT)
+        cap = self._cap()
+        self.assertTrue(cap["reads_subagents"], "premise: the reading holds the subagents")
+        self.assertEqual(cap["measured_tokens"], 400_000)
+        self.assertEqual((cap["tokens"], cap["delegated_tokens"]),
+                         (400_000 + self.LANE, self.LANE))
+        self.assertIn(f"{self.LANE:,}", cap["basis"])
+        self.assertIn("lane run", cap["basis"])
+        self.assertNotIn("tagged to another harness", cap["basis"])
+
+    def test_in_session_subagent_record_still_excluded(self) -> None:
+        """AC3, with a lane run beside it: only the lane run is added."""
+        from lib import lanes
+        self._whole_run()
+        run_state.record_delegated_tokens(str(self.root), self.AGENT, agent="a1")
+        alone = self._cap()
+        self.assertEqual((alone["tokens"], alone["delegated_tokens"]), (400_000, 0))
+        self.assertIn("not added", alone["basis"])
+        self.assertNotIn("lane run", alone["basis"])
+        run_state.record_delegated_tokens(str(self.root), self.LANE, agent="a1",
+                                          provenance=lanes.HARNESS_OUTPUT)
+        both = self._cap()
+        self.assertEqual((both["tokens"], both["delegated_tokens"]),
+                         (400_000 + self.LANE, self.LANE))
+
+    def test_a_supplied_record_named_like_a_lane_run_is_not_one(self) -> None:
+        """The provenance decides, not the agent's name."""
+        self._whole_run()
+        run_state.record_delegated_tokens(str(self.root), self.LANE, agent="lane-run-claude")
+        cap = self._cap()
+        self.assertEqual((cap["tokens"], cap["delegated_tokens"]), (400_000, 0))
+
+
 if __name__ == "__main__":
     unittest.main()
