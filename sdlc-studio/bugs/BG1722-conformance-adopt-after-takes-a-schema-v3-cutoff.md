@@ -1,6 +1,6 @@
 # BG1722: `conformance.adopt_after` takes a schema v3 cutoff on a schema v2 project, so the conformance lane exempts every sequential unit
 
-> **Status:** Open
+> **Status:** Fixed
 > **Severity:** Low
 > **Points:** 2
 > **Affects:** .claude/skills/sdlc-studio/scripts/conformance.py, .claude/skills/sdlc-studio/scripts/validate.py, .claude/skills/sdlc-studio/scripts/tests/test_conformance.py, .claude/skills/sdlc-studio/scripts/tests/test_validate.py, changelog.d/BG1722.md
@@ -26,10 +26,13 @@ Refuse a v3 cutoff in `conformance.adopt_after` before schema v3, as the engagem
 
 - [ ] **AC1** Given a schema v2 project whose `conformance.adopt_after` is a v3 id such as BG-01KX95QP, when conformance.py reads it, then it refuses the cutoff with the engagement floor's remedy (use a bare integer or a prefixed id) and exits non-zero. Fails on: the lane running with every sequential unit exempt.
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_conformance.py::AdoptCutoffTests::test_v3_cutoff_refused_on_schema_v2_project
+  - **Verified:** yes (2026-12-11)
 - [ ] **AC2** Given the same schema v2 project, when validate.py reads the cutoff for its no-ac exemption, then it refuses it with the same remedy and exits non-zero. Fails on: a sequential story with no criteria exempted by the v3 cutoff.
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_validate.py::ValidateFileTests::test_v3_adopt_after_refused_on_schema_v2_project
+  - **Verified:** yes (2026-12-11)
 - [ ] **AC3** Given a schema v3 project with the same cutoff, when conformance.py and validate.py read it, then it is honoured as today: ids in an earlier timestamp bucket are exempt and later ones judged. Fails on: a v3 project refused.
   - **Verify:** shell python3 -m pytest -q .claude/skills/sdlc-studio/scripts/tests/test_conformance.py::AdoptCutoffTests::test_v3_cutoff_honoured_on_schema_v3_project .claude/skills/sdlc-studio/scripts/tests/test_validate.py::ValidateFileTests::test_v3_adopt_after_honoured_on_schema_v3_project
+  - **Verified:** yes (2026-12-11)
 
 ## Revision History
 
