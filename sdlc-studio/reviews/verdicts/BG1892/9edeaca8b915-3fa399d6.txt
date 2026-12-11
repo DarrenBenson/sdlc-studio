@@ -1,0 +1,6 @@
+UNIT: BG1892
+BRIEF: 9edeaca8b915-3fa399d6
+VERDICT: APPROVE
+ISSUES: [gap] the final rstrip() in complete_affects (file_finding.py:777) is unpinned: dropping it leaves all four tests green, so a value written like "lib/x.py (a) , " would gain a stray space before the comma and no test notices
+BLOCKING: none
+RULINGS: Both ACs verified by execution in a detached worktree. Base (c075f35e7^) is red on both named tests (2 failed) and head is green (4 passed). Mutants run and killed: dropping removeprefix("./") in critic.py (fails), dropping the whole trailing-comma strip or the strip() in file_finding.py (fail). Wider suites test_critic_carry.py plus test_file_finding.py (226 passed, 1 skipped) and tools/tests/test_test_census.py in full with MARKDOWNLINT_BIN exported (56 passed). Claim inventory: the _own_the_fragment docstring ("with or without a leading ./") TRUE, the changelog fragment TRUE, the OwnTheFragmentTests and CompleteAffectsNotesTests docstrings TRUE. Negative cases (US00010, docs/changelog.d, ../changelog.d) stay untouched, so the swap does not over-match. No prior findings to rule on. Worktree removed, no background runs left.

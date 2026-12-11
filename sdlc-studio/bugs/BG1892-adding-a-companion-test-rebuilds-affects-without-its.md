@@ -1,6 +1,6 @@
 # BG1892: Adding a companion test rebuilds Affects without its notes, and the carry swap misses a ./changelog.d/<unit>.md entry
 
-> **Status:** Open
+> **Status:** Fixed
 > **Created:** 2026-12-10
 > **Created-by:** sdlc-studio new
 > **Raised-by:** sdlc-studio; agent; v1
@@ -27,8 +27,10 @@ Append the companion tests to the declared value as written rather than rebuildi
 
 - [ ] **AC1** Given an Affects entry with a note beside its path, when a companion test is folded in, then the note is kept and the test appended
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_file_finding.py::CompleteAffectsNotesTests::test_a_companion_test_keeps_the_declared_notes
+  - **Verified:** yes (2026-12-11)
 - [ ] **AC2** Given a carried unit whose Affects names ./changelog.d/<unit>.md, when the carry bug is filed, then its Affects names changelog.d/<bug>.md
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_critic_carry.py::OwnTheFragmentTests::test_a_dot_slash_fragment_is_swapped
+  - **Verified:** yes (2026-12-11)
 
 ## Impact
 

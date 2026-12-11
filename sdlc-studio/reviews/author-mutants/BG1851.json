@@ -1,19 +1,73 @@
 {
   "unit": "BG1851",
-  "digest": "bad208198c760af1 at 9c443c235ea1",
+  "digest": "e6e05385079e4557 at fde30d9ef96a",
   "report": "sdlc-studio/.local/lane/landed/agent-bg1851/BG1851-mutation-edits.json",
   "mutants": [
     {
-      "mutant": "reconcile drift previews as refusal again",
+      "mutant": "replace-not-union: the named scope replaces the diff",
+      "file": ".claude/skills/sdlc-studio/scripts/gate.py",
+      "old": "names=sorted(_n | set(diff)),",
+      "new": "names=sorted(_n),",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_close_dry_run_nonblocking.py::DryRunAgreesWithCloseOnReconcileAndValidateTests::test_an_uncommitted_artefact_is_judged_as_the_close_judges_it",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "diff only: the named scope is dropped",
+      "file": ".claude/skills/sdlc-studio/scripts/gate.py",
+      "old": "names=sorted(_n | set(diff)),",
+      "new": "names=sorted(set(diff)),",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_close_dry_run_nonblocking.py::DryRunAgreesWithCloseOnReconcileAndValidateTests::test_an_error_in_what_the_close_writes_is_still_judged",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the not-release guard removed",
+      "file": ".claude/skills/sdlc-studio/scripts/gate.py",
+      "old": "if validate_scope is not None and not release:",
+      "new": "if validate_scope is not None:",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_close_dry_run_nonblocking.py::RunGateValidateScopeGuardTests::test_a_release_still_judges_the_whole_workspace",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the shipped-lane identity check removed",
+      "file": ".claude/skills/sdlc-studio/scripts/gate.py",
+      "old": "        if registry.get(\"validate\") in (DEFAULT_CHECKS.get(\"validate\"),\n                                        WHOLE_WORKSPACE_LANES.get(\"validate\")):\n            _named",
+      "new": "        if True:\n            _named",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_close_dry_run_nonblocking.py::RunGateValidateScopeGuardTests::test_an_injected_validate_lane_is_left_alone",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "an unanswered probe judges only the named scope",
+      "file": ".claude/skills/sdlc-studio/scripts/gate.py",
+      "old": "                if diff is None:\n                    return _validate(r)\n",
+      "new": "                if diff is None:\n                    diff = []\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_close_dry_run_nonblocking.py::DryRunAgreesWithCloseOnReconcileAndValidateTests::test_an_unanswered_git_probe_judges_the_whole_workspace",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the pre-flight names no scope",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "validate_scope = set(close_own_output(root, state)) if writes_anchor else None",
+      "new": "validate_scope = None",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_close_dry_run_nonblocking.py::DryRunAgreesWithCloseOnReconcileAndValidateTests::test_validate_preview_is_scoped_as_the_real_gate_scopes_it",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "reconcile drift is a refusal again",
       "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
       "old": "elif not ok and step == \"reconcile\":",
-      "new": "elif False and step == \"reconcile\":",
+      "new": "elif False:",
       "test": ".claude/skills/sdlc-studio/scripts/tests/test_close_dry_run_nonblocking.py::DryRunAgreesWithCloseOnReconcileAndValidateTests::test_reconcile_drift_is_previewed_as_carried_not_refused",
       "result": "killed",
       "answer": ""
     },
     {
-      "mutant": "carry every failing step, not only reconcile",
+      "mutant": "every failing step is carried",
       "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
       "old": "elif not ok and step == \"reconcile\":",
       "new": "elif not ok:",
@@ -22,56 +76,29 @@
       "answer": ""
     },
     {
-      "mutant": "carried reconcile loses its remedy",
-      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
-      "old": "                    note(step, \"carried\", detail, remedy)\n                else:",
-      "new": "                    note(step, \"carried\", detail, \"\")\n                else:",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_close_dry_run_nonblocking.py::DryRunAgreesWithCloseOnReconcileAndValidateTests::test_reconcile_drift_is_previewed_as_carried_not_refused",
+      "mutant": "test: the dirty case committed, so the tree is clean",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_close_dry_run_nonblocking.py",
+      "old": "            gitutil.git([\"rm\", \"-q\", \"--cached\", stray.relative_to(root).as_posix()], cwd=root)\n            gitutil.git([\"commit\", \"-qm\", \"unstage the stray\"], cwd=root)\n",
+      "new": "",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_close_dry_run_nonblocking.py::DryRunAgreesWithCloseOnReconcileAndValidateTests::test_an_uncommitted_artefact_is_judged_as_the_close_judges_it",
       "result": "killed",
       "answer": ""
     },
     {
-      "mutant": "validate scope not passed by the pre-flight",
-      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
-      "old": "conformance_scope=batch_scope, validate_scope=validate_scope)",
-      "new": "conformance_scope=batch_scope)",
+      "mutant": "test: the AC2 pre-flight drops writes_anchor",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_close_dry_run_nonblocking.py",
+      "old": "            pre = mod.close_preflight(root, \"RETRO0001\", record_cost=False, writes_anchor=True)\n            self.assertEqual([], _validate_rows(pre), pre[\"blockers\"])",
+      "new": "            pre = mod.close_preflight(root, \"RETRO0001\", record_cost=False)\n            self.assertEqual([], _validate_rows(pre), pre[\"blockers\"])",
       "test": ".claude/skills/sdlc-studio/scripts/tests/test_close_dry_run_nonblocking.py::DryRunAgreesWithCloseOnReconcileAndValidateTests::test_validate_preview_is_scoped_as_the_real_gate_scopes_it",
       "result": "killed",
       "answer": ""
     },
     {
-      "mutant": "scope applied to every pre-flight, not only the dry run's",
-      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
-      "old": "set(close_own_output(root, state)) if writes_anchor else None",
-      "new": "set(close_own_output(root, state))",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_close_dry_run_nonblocking.py::DryRunAgreesWithCloseOnReconcileAndValidateTests::test_validate_preview_is_scoped_as_the_real_gate_scopes_it",
-      "result": "killed",
-      "answer": ""
-    },
-    {
-      "mutant": "scope judges nothing (close output dropped)",
-      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
-      "old": "set(close_own_output(root, state)) if writes_anchor else None",
-      "new": "set() if writes_anchor else None",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_close_dry_run_nonblocking.py::DryRunAgreesWithCloseOnReconcileAndValidateTests::test_an_error_in_what_the_close_writes_is_still_judged",
-      "result": "killed",
-      "answer": ""
-    },
-    {
-      "mutant": "gate ignores the validate scope",
-      "file": ".claude/skills/sdlc-studio/scripts/gate.py",
-      "old": "if validate_scope is not None and not release:",
-      "new": "if False and validate_scope is not None and not release:",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_close_dry_run_nonblocking.py::DryRunAgreesWithCloseOnReconcileAndValidateTests::test_validate_preview_is_scoped_as_the_real_gate_scopes_it",
-      "result": "killed",
-      "answer": ""
-    },
-    {
-      "mutant": "gate scope lane swapped for the whole-workspace lane",
-      "file": ".claude/skills/sdlc-studio/scripts/gate.py",
-      "old": "r, names=_n, scope_label=\"the scope the caller named\")",
-      "new": "r)",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_close_dry_run_nonblocking.py::DryRunAgreesWithCloseOnReconcileAndValidateTests::test_validate_preview_is_scoped_as_the_real_gate_scopes_it",
+      "mutant": "test: the uncut stub moves back onto reconcile",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_close_dry_run_uncut.py",
+      "old": "unittest.mock.patch.object(mod, \"_close_retro_validate\", lambda *a, **k: step)",
+      "new": "unittest.mock.patch.object(mod, \"_close_reconcile\", lambda *a, **k: step)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_close_dry_run_uncut.py::DryRunUncutTests",
       "result": "killed",
       "answer": ""
     }
