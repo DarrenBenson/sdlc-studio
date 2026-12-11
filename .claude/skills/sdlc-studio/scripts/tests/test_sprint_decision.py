@@ -63,6 +63,26 @@ def _defer(root: Path, unit: str, *extra: str) -> tuple[int, str, str]:
                  "--root", str(root), *extra)
 
 
+def _story(root: Path, num: int, status: str = "In Progress") -> Path:
+    d = root / "sdlc-studio" / "stories"
+    d.mkdir(parents=True, exist_ok=True)
+    path = d / f"US{num:04d}-x.md"
+    path.write_text(f"# US{num:04d}: s\n\n> **Status:** {status}\n> **Created:** 2026-08-10\n\n"
+                    "## Acceptance Criteria\n\n### AC1: a\n\n- **Given** x\n- **When** y\n"
+                    "- **Then** z\n- **Verify:** manual look\n", encoding="utf-8")
+    return path
+
+
+def _resolve(root: Path, index: int = 1, choice: str = "a") -> None:
+    rc, _out, err = _main("decision", "resolve", "--index", str(index), "--choice", choice,
+                          "--root", str(root))
+    assert rc == 0, err
+
+
+def _state(root: Path) -> dict:
+    return json.loads((root / STATE_REL).read_text(encoding="utf-8"))
+
+
 class DeferBlockTests(unittest.TestCase):
 
     def test_a_deferred_bug_is_shown_blocked(self) -> None:
@@ -195,6 +215,73 @@ class DeferBlockTests(unittest.TestCase):
             state = json.loads((root / STATE_REL).read_text(encoding="utf-8"))
             self.assertEqual(["BG0002"], state["blocked_units"])
             self.assertEqual(["Blocked:      BG0002"], [ln[:20] for ln in _status(root)])
+
+    def test_resolving_the_last_blocking_decision_restores_the_prior_status(self) -> None:
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            story = _story(root, 1, "In Progress")
+            _open_run(root, ["US0001"])
+            rc, _out, err = _defer(root, "US0001", "--block")
+            self.assertEqual(0, rc, err)
+            self.assertIn("> **Status:** Blocked", story.read_text(encoding="utf-8"))
+            _resolve(root)
+            self.assertIn("> **Status:** In Progress", story.read_text(encoding="utf-8"))
+            self.assertEqual([], _state(root)["blocked_units"])
+            # a different prior status comes back as itself, not as a default
+            story = _story(root, 2, "Ready")
+            _defer(root, "US0002", "--block")
+            _resolve(root)
+            self.assertIn("> **Status:** Ready", story.read_text(encoding="utf-8"))
+
+    def test_a_story_stays_blocked_while_another_blocking_decision_is_open(self) -> None:
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            story = _story(root, 1, "In Progress")
+            _open_run(root, ["US0001"])
+            for _ in range(2):
+                rc, _out, err = _defer(root, "US0001", "--block")
+                self.assertEqual(0, rc, err)
+            _resolve(root)
+            self.assertIn("> **Status:** Blocked", story.read_text(encoding="utf-8"))
+            self.assertEqual(["US0001"], _state(root)["blocked_units"])
+            # the second block did not overwrite the status to return to
+            _resolve(root)
+            self.assertIn("> **Status:** In Progress", story.read_text(encoding="utf-8"))
+            self.assertEqual([], _state(root)["blocked_units"])
+
+    def test_a_non_blocking_decision_does_not_hold_the_status_blocked(self) -> None:
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            story = _story(root, 1, "Ready")
+            _open_run(root, ["US0001"])
+            _defer(root, "US0001", "--block")
+            _defer(root, "US0001")
+            _resolve(root)
+            self.assertIn("> **Status:** Ready", story.read_text(encoding="utf-8"))
+
+    def test_deferred_units_keeps_a_unit_while_any_of_its_decisions_is_open(self) -> None:
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            _bug(root, 1)
+            _open_run(root, ["BG0001"])
+            for _ in range(2):
+                rc, _out, err = _defer(root, "BG0001")
+                self.assertEqual(0, rc, err)
+            _resolve(root)
+            self.assertEqual(["BG0001"], _state(root)["deferred_units"])
+            _resolve(root)
+            self.assertEqual([], _state(root)["deferred_units"])
+
+    def test_a_story_moved_on_by_hand_is_not_pulled_back_to_its_prior_status(self) -> None:
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            story = _story(root, 1, "In Progress")
+            _open_run(root, ["US0001"])
+            _defer(root, "US0001", "--block")
+            story.write_text(story.read_text(encoding="utf-8").replace(
+                "**Status:** Blocked", "**Status:** Ready"), encoding="utf-8")
+            _resolve(root)
+            self.assertIn("> **Status:** Ready", story.read_text(encoding="utf-8"))
 
 
 if __name__ == "__main__":

@@ -15524,9 +15524,19 @@ def cmd_decision(args) -> int:
                        f"{raw.strip()}, since a {hit[1]} has no Blocked status")
         elif args.block:
             import transition  # noqa: PLC0415
+            before = (sdlc_md.canonical_status(
+                sdlc_md.extract_field(sdlc_md.read_text_safe(hit[0]) or "", "Status") or "",
+                sdlc_md.status_vocab(hit[1], root)) or "")
             try:
                 transition.transition(root, args.unit, "Blocked")
                 blocked = ", unit marked Blocked (recorded, never defaulted)"
+                # The status to return to, kept once: a second blocking question finds the
+                # unit already Blocked and must not replace it with Blocked.
+                prior = dict(run_state.read(root).get("blocked_prior_status") or {})
+                key = sdlc_md.norm_id(args.unit)
+                if before and before != "Blocked" and key not in prior:
+                    prior[key] = before
+                    run_state.update(root, blocked_prior_status=prior)
             except (ValueError, OSError) as exc:
                 blocked = (f", unit held Blocked on the run state but its Status NOT marked "
                            f"Blocked ({exc})")
@@ -15571,17 +15581,40 @@ def cmd_decision(args) -> int:
     # so a unit whose question was answered stayed "deferred" for ever: the close then reported
     # it held on an operator decision while counting it delivered on the same page. A list that
     # is only ever appended to is a log, and this one is read as a state.
+    # Only when no other open question names the unit: a unit with a second decision still
+    # open stays deferred, as `decision list` shows it.
+    open_units = {sdlc_md.norm_id(p.get("unit") or "") for p in pending}
     still_deferred = [u for u in (state.get("deferred_units") or [])
-                      if sdlc_md.norm_id(u) != sdlc_md.norm_id(entry.get("unit") or "")]
+                      if sdlc_md.norm_id(u) != sdlc_md.norm_id(entry.get("unit") or "")
+                      or sdlc_md.norm_id(u) in open_units]
     # The block `defer --block` held goes with the unit's last open blocking question, for the
     # same reason: a unit another open blocking question names stays held, as the list shows it.
     open_blocks = {sdlc_md.norm_id(p.get("unit") or "") for p in pending if p.get("blocked")}
     still_held = [u for u in (state.get("blocked_units") or [])
                   if sdlc_md.norm_id(u) != sdlc_md.norm_id(entry.get("unit") or "")
                   or sdlc_md.norm_id(u) in open_blocks]
+    # A unit `defer --block` moved to Blocked returns to the status it held, once no blocking
+    # question is open for it; the status is dropped from the run state either way.
+    ukey = sdlc_md.norm_id(entry.get("unit") or "")
+    prior = dict(state.get("blocked_prior_status") or {})
+    restore = prior.pop(ukey, None) if ukey not in open_blocks else None
     run_state.update(root, pending_decisions=pending, resolved_decisions=resolved,
                      deferred_units=still_deferred,
-                     **({"blocked_units": still_held} if "blocked_units" in state else {}))
+                     **({"blocked_units": still_held} if "blocked_units" in state else {}),
+                     **({"blocked_prior_status": prior} if "blocked_prior_status" in state
+                        else {}))
+    if restore:
+        hit = sdlc_md.find_by_id(root, entry["unit"])
+        now = sdlc_md.canonical_status(
+            sdlc_md.extract_field(sdlc_md.read_text_safe(hit[0]) or "", "Status") or "",
+            sdlc_md.status_vocab(hit[1], root)) if hit else ""
+        if now == "Blocked":   # a unit someone already moved on is left where it is
+            import transition  # noqa: PLC0415
+            try:
+                transition.transition(root, entry["unit"], restore)
+            except (ValueError, OSError) as exc:
+                print(f"{entry['unit']} left Blocked: its status could not return to "
+                      f"{restore} ({exc})", file=sys.stderr)
     # The operator answered a question the run could not, so it is counted as an operator
     # ruling, as `decisions.py add --by operator` counts one; the report's Rulings read it.
     run_state.record_ruling(root, None, "operator",
