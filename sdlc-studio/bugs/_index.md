@@ -6,9 +6,9 @@
 
 | Status | Count |
 | --- | --- |
-| Open | 39 |
+| Open | 38 |
 | In Progress | 0 |
-| Fixed | 1384 |
+| Fixed | 1385 |
 | Verified | 0 |
 | Closed | 88 |
 | Won't Fix | 332 |
@@ -62,7 +62,7 @@
 | [BG1741](BG1741-the-retro-judges-a-run-whole-from-another.md) | The retro judges a run whole from another harness's session when the closing session has no closing stamp, and drops a supplied delegated total | Fixed | Low | 2026-11-24 | 2026-11-24 |
 | [BG1753](BG1753-a-high-risk-unit-goes-fixed-on-one.md) | A high-risk unit goes Fixed on one seat's round-two APPROVE after the second seat's REJECT | Open | Low | 2026-11-25 | 2026-11-25 |
 | [BG1754](BG1754-a-story-moved-to-blocked-by-decision-defer.md) | A story moved to Blocked by decision defer --block stays Blocked after its last blocking decision is resolved | Open | Low | 2026-11-25 | 2026-11-25 |
-| [BG1755](BG1755-the-prose-escaper-spans-a-bare-url-written.md) | The prose escaper spans a bare URL written straight against an author's code span so the two spans touch | Open | Low | 2026-11-25 | 2026-11-25 |
+| [BG1755](BG1755-the-prose-escaper-spans-a-bare-url-written.md) | The prose escaper spans a bare URL written straight against an author's code span so the two spans touch | Fixed | Low | 2026-11-25 | 2026-11-25 |
 | [BG1756](BG1756-a-plan-refused-for-a-criteria-problem-other.md) | A plan refused for a criteria problem other than a missing Verify line names only the Affects and Points template | Open | Low | 2026-11-25 | 2026-11-25 |
 | [BG1757](BG1757-a-commit-can-stage-a-review-ledger-row.md) | A commit can stage a review-ledger row whose ruling cites a decision the commit does not carry | Won't Fix | Low | 2026-11-25 | 2026-11-25 |
 | [BG1787](BG1787-after-a-release-cut-folds-the-last-fragment.md) | After a release cut folds the last fragment, the changelog.d directory leaves the tree and the fragment check passes every commit until a fragment is written | Open | Low | 2026-11-28 | 2026-11-28 |
