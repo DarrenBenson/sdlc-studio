@@ -3,7 +3,7 @@
 > **Status:** Open
 > **Severity:** Low
 > **Points:** 2
-> **Affects:** .claude/skills/sdlc-studio/scripts/transition.py, .claude/skills/sdlc-studio/scripts/tests/test_transition.py, changelog.d/BG1733.md
+> **Affects:** .claude/skills/sdlc-studio/scripts/transition.py, .claude/skills/sdlc-studio/scripts/tests/test_transition.py, .claude/skills/sdlc-studio/scripts/tests/test_gitutil_fixture_template.py, changelog.d/BG1733.md
 > **Evidence:** run twenty-four RFC lane hand-back (BG1569/BG1678 migration), transition.py `_set_field` near line 1487
 > **Created:** 2026-11-23
 > **Created-by:** sdlc-studio file
