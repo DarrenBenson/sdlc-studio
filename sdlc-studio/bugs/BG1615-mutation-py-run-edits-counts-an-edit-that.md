@@ -1,6 +1,6 @@
 # BG1615: mutation.py run --edits counts an edit that does not compile as killed and exits 0, and silently ignores --format and --max-mutations
 
-> **Status:** Open
+> **Status:** Fixed
 > **Severity:** Low
 > **Points:** 2
 > **Affects:** .claude/skills/sdlc-studio/scripts/mutation.py, .claude/skills/sdlc-studio/scripts/tests/test_mutation_runner.py, changelog.d/BG1615.md
@@ -26,10 +26,13 @@ Report an edit whose target no longer compiles as invalid, not killed; refuse or
 
 - [ ] **AC1** Given an edits list whose replacement leaves a Python target unable to compile, when `mutation.py run --edits <list> --scope <id>` runs, then that entry's line and report row are not `killed` (an invalid or `error` result whose reason names the compile failure), its test is not run on the broken file, and the command exits 1. Fails on: the entry read as killed, or exit 0.
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_mutation_runner.py::MutationRunnerTests::test_an_edit_that_does_not_compile_is_reported_invalid_not_killed
+  - **Verified:** yes (2026-12-11)
 - [ ] **AC2** `mutation.py run --edits <list> --scope <id>` given `--format` or `--max-mutations` refuses in one stderr line naming the flag, exits 2 and runs nothing, as it already does for `--files`, `--since` and `--test`.
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_mutation_runner.py::MutationRunnerTests::test_format_and_max_mutations_are_refused_in_the_edits_mode
+  - **Verified:** yes (2026-12-11)
 - [ ] **AC3** An edit whose file is a symlink in the scratch copy is reported `not-applied` and never counted killed, and `mutation.py run --scope <id>` with no `--edits` is refused with exit 2; each is pinned by a test that fails if its guard is removed.
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_mutation_runner.py::MutationRunnerTests::test_a_symlinked_target_and_scope_without_edits_are_refused
+  - **Verified:** yes (2026-12-11)
 
 ## Revision History
 

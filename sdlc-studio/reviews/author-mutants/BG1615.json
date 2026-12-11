@@ -1,86 +1,50 @@
 {
   "unit": "BG1615",
-  "digest": "e108969e17c6eb71 at 0c9bbba1d077",
+  "digest": "622aef23f91da315 at 6026a7cfe01f",
   "report": "sdlc-studio/.local/lane/landed/agent-bg1615/BG1615-mutation-edits.json",
   "mutants": [
     {
-      "mutant": "compile-check-skipped",
+      "mutant": "py-guard-removed",
       "file": ".claude/skills/sdlc-studio/scripts/mutation.py",
-      "old": "    if not rel.endswith(\".py\"):\n        return None",
-      "new": "    if True:\n        return None",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_mutation_runner.py::MutationRunnerTests::test_an_edit_that_does_not_compile_is_reported_invalid_not_killed",
-      "result": "killed",
-      "answer": ""
-    },
-    {
-      "mutant": "compile-syntax-error-uncaught",
-      "file": ".claude/skills/sdlc-studio/scripts/mutation.py",
-      "old": "except (SyntaxError, ValueError) as exc:\n        return",
-      "new": "except ZeroDivisionError as exc:\n        return",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_mutation_runner.py::MutationRunnerTests::test_an_edit_that_does_not_compile_is_reported_invalid_not_killed",
-      "result": "killed",
-      "answer": ""
-    },
-    {
-      "mutant": "format-not-refused",
-      "file": ".claude/skills/sdlc-studio/scripts/mutation.py",
-      "old": "(\"--format\", args.format),",
+      "old": "    if not rel.endswith(\".py\"):\n        return None\n",
       "new": "",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_mutation_runner.py::MutationRunnerTests::test_a_non_python_edit_is_not_compiled",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "bom-decoded-as-text",
+      "file": ".claude/skills/sdlc-studio/scripts/mutation.py",
+      "old": "compile(source, rel, \"exec\")",
+      "new": "compile(source.decode(\"utf-8\"), rel, \"exec\")",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_mutation_runner.py::MutationRunnerTests::test_a_valid_edit_to_a_byte_order_marked_file_is_killed_not_errored",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "compile-check-removed",
+      "file": ".claude/skills/sdlc-studio/scripts/mutation.py",
+      "old": "elif (broken := _compile_error(",
+      "new": "elif (broken := None and _compile_error(",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_mutation_runner.py::MutationRunnerTests::test_an_edit_that_does_not_compile_is_reported_invalid_not_killed",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "format-refusal-removed",
+      "file": ".claude/skills/sdlc-studio/scripts/mutation.py",
+      "old": "(\"--format\", getattr(args, \"format_given\", False))",
+      "new": "(\"--format\", False)",
       "test": ".claude/skills/sdlc-studio/scripts/tests/test_mutation_runner.py::MutationRunnerTests::test_format_and_max_mutations_are_refused_in_the_edits_mode",
       "result": "killed",
       "answer": ""
     },
     {
-      "mutant": "max-mutations-not-refused",
+      "mutant": "max-mutations-refusal-removed",
       "file": ".claude/skills/sdlc-studio/scripts/mutation.py",
-      "old": "                                      (\"--max-mutations\", args.max_mutations is not None))",
-      "new": "                                      (\"--files\", None))",
+      "old": "(\"--max-mutations\", args.max_mutations is not None)",
+      "new": "(\"--max-mutations\", False)",
       "test": ".claude/skills/sdlc-studio/scripts/tests/test_mutation_runner.py::MutationRunnerTests::test_format_and_max_mutations_are_refused_in_the_edits_mode",
-      "result": "killed",
-      "answer": ""
-    },
-    {
-      "mutant": "max-mutations-zero-allowed",
-      "file": ".claude/skills/sdlc-studio/scripts/mutation.py",
-      "old": "args.max_mutations is not None))",
-      "new": "args.max_mutations))",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_mutation_runner.py::MutationRunnerTests::test_format_and_max_mutations_are_refused_in_the_edits_mode",
-      "result": "killed",
-      "answer": ""
-    },
-    {
-      "mutant": "symlink-guard-removed",
-      "file": ".claude/skills/sdlc-studio/scripts/mutation.py",
-      "old": "or p.is_symlink() or not p.is_file()",
-      "new": "or not p.is_file()",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_mutation_runner.py::MutationRunnerTests::test_a_symlinked_target_and_scope_without_edits_are_refused",
-      "result": "killed",
-      "answer": ""
-    },
-    {
-      "mutant": "scope-alone-allowed",
-      "file": ".claude/skills/sdlc-studio/scripts/mutation.py",
-      "old": "if not (args.edits and args.scope):",
-      "new": "if not (args.edits or args.scope):",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_mutation_runner.py::MutationRunnerTests::test_a_symlinked_target_and_scope_without_edits_are_refused",
-      "result": "killed",
-      "answer": ""
-    },
-    {
-      "mutant": "scope-alone-not-dispatched",
-      "file": ".claude/skills/sdlc-studio/scripts/mutation.py",
-      "old": "if args.edits or args.scope or args.report:\n        return cmd_edits",
-      "new": "if args.edits or args.report:\n        return cmd_edits",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_mutation_runner.py::MutationRunnerTests::test_a_symlinked_target_and_scope_without_edits_are_refused",
-      "result": "killed",
-      "answer": ""
-    },
-    {
-      "mutant": "symlink-not-in-originals-check",
-      "file": ".claude/skills/sdlc-studio/scripts/mutation.py",
-      "old": "    if rel not in originals:\n        return (f\"{entry",
-      "new": "    if False:\n        return (f\"{entry",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_mutation_runner.py::MutationRunnerTests::test_a_symlinked_target_and_scope_without_edits_are_refused",
       "result": "killed",
       "answer": ""
     }

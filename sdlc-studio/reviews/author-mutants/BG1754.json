@@ -1,0 +1,70 @@
+{
+  "unit": "BG1754",
+  "digest": "50c6be54ea9a0ed2 at 216b382646ec",
+  "report": "sdlc-studio/.local/lane/landed/agent-bg1754/BG1754-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "no restore",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "if restore:",
+      "new": "if False:",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_decision.py::DeferBlockTests::test_resolving_the_last_blocking_decision_restores_the_prior_status",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "restore even while open",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "restore = prior.pop(ukey, None) if ukey not in open_blocks else None",
+      "new": "restore = prior.pop(ukey, None)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_decision.py::DeferBlockTests::test_a_story_stays_blocked_while_another_blocking_decision_is_open",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "overwrite prior with Blocked",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "if before and before != \"Blocked\" and key not in prior:",
+      "new": "if before and key not in prior or before == \"Blocked\":",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_decision.py::DeferBlockTests::test_a_story_stays_blocked_while_another_blocking_decision_is_open",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "always overwrite prior",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "before != \"Blocked\" and key not in prior:",
+      "new": "before != \"Blocked\":",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_decision.py::DeferBlockTests::test_a_story_stays_blocked_while_another_blocking_decision_is_open",
+      "result": "survived",
+      "answer": "Equivalent: a second blocking decision finds the story already Blocked, so before != Blocked is already false and the extra key-not-in-prior guard changes no reachable outcome."
+    },
+    {
+      "mutant": "deferred dropped early",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "                      or sdlc_md.norm_id(u) in open_units]",
+      "new": "                      or False]",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_decision.py::DeferBlockTests::test_deferred_units_keeps_a_unit_while_any_of_its_decisions_is_open",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "restore clobbers moved unit",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "if now == \"Blocked\":",
+      "new": "if True:",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_decision.py::DeferBlockTests::test_a_story_moved_on_by_hand_is_not_pulled_back_to_its_prior_status",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "prior never recorded",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "prior[key] = before",
+      "new": "prior[key] = \"Draft\"",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_decision.py::DeferBlockTests::test_resolving_the_last_blocking_decision_restores_the_prior_status",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}
