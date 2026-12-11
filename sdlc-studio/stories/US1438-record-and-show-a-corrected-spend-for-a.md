@@ -4,7 +4,7 @@
 > **Created:** 2026-12-11
 > **Created-by:** sdlc-studio new
 > **Raised-by:** sdlc-studio; agent; v1
-> **Affects:** .claude/skills/sdlc-studio/scripts/sprint.py, .claude/skills/sdlc-studio/scripts/lib/spend_corrections.py, .claude/skills/sdlc-studio/scripts/tests/test_spend_correction.py, .claude/skills/sdlc-studio/reference-sprint.md, changelog.d/
+> **Affects:** .claude/skills/sdlc-studio/scripts/sprint.py, .claude/skills/sdlc-studio/scripts/lib/spend_corrections.py, .claude/skills/sdlc-studio/scripts/tests/test_spend_correction.py, .claude/skills/sdlc-studio/reference-sprint.md, .claude/skills/sdlc-studio/scripts/sprint_report.py, .claude/skills/sdlc-studio/help/sprint.md, .claude/skills/sdlc-studio/reference-scripts-surface.md, sdlc-studio/reviews/command-audit.md, changelog.d/
 > **Epic:** EP0394
 > **Points:** 3
 > **Persona:** Abena Osei
