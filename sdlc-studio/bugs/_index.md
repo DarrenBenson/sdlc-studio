@@ -6,9 +6,9 @@
 
 | Status | Count |
 | --- | --- |
-| Open | 19 |
+| Open | 18 |
 | In Progress | 0 |
-| Fixed | 1410 |
+| Fixed | 1411 |
 | Verified | 0 |
 | Closed | 88 |
 | Won't Fix | 332 |
@@ -161,7 +161,7 @@
 | [BG1906](BG1906-test-status-brief-py-defines-a-test-class.md) | `test_status_brief.py` defines a test class after its main guard, so main is red on the repo-hygiene guard check | Open | High | 2026-12-11 | 2026-12-11 |
 | [BG1907](BG1907-run-state-py-hand-rolls-the-utc-stamp.md) | `run_state.py` hand-rolls the UTC stamp pattern, so main is red on the one-stamp-reader telemetry check | Fixed | High | 2026-12-11 | 2026-12-11 |
 | [BG1908](BG1908-init-py-reads-a-config-key-the-census.md) | init.py reads a config key the census cannot resolve, so main is red on the config-keys-read check | Fixed | High | 2026-12-11 | 2026-12-11 |
-| [BG1909](BG1909-the-trd-storage-table-does-not-list-the.md) | The TRD storage table does not list the spend-corrections ledger, so main is red on the committed-records check | Open | High | 2026-12-11 | 2026-12-11 |
+| [BG1909](BG1909-the-trd-storage-table-does-not-list-the.md) | The TRD storage table does not list the spend-corrections ledger, so main is red on the committed-records check | Fixed | High | 2026-12-11 | 2026-12-11 |
 
 ## Archived Releases
 

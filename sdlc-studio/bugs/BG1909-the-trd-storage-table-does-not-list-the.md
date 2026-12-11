@@ -1,6 +1,6 @@
 # BG1909: The TRD storage table does not list the spend-corrections ledger, so main is red on the committed-records check
 
-> **Status:** Open
+> **Status:** Fixed
 > **Created:** 2026-12-11
 > **Created-by:** sdlc-studio new
 > **Raised-by:** Darren Benson; human; v1
@@ -24,6 +24,7 @@ Add a Storage Strategy row for the spend-corrections ledger naming its writer, a
 
 - [ ] **AC1** the TRD Storage Strategy table lists the spend-corrections ledger with its writer and the committed-records check passes
   - **Verify:** pytest tools/tests/test_lean_trd_refresh.py::TrdStorageTests::test_every_committed_record_is_listed
+  - **Verified:** yes (2026-12-11)
 
 ## Impact
 

@@ -1,0 +1,52 @@
+{
+  "unit": "BG1850",
+  "digest": "eb73becbc14582f2 at 8ffc33ea6d82",
+  "report": "sdlc-studio/.local/lane/landed/agent-bg1850/BG1850-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "drop the prose-commit stamp",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "        stamps.append(review_prep._parse_dt(gate._anchor_prose_commit(rr, anchor)[1]))",
+      "new": "        pass",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint.py::CloseSelfInvalidationTests::test_a_sign_stamp_on_the_anchor_does_not_hide_staleness_the_gate_counts",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "drop the prose-commit stamp, AC2",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "        stamps.append(review_prep._parse_dt(gate._anchor_prose_commit(rr, anchor)[1]))",
+      "new": "        pass",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint.py::CloseSelfInvalidationTests::test_a_stale_lane_behind_a_sign_stamp_is_not_attributed_to_the_close",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "prose time replaces the others with max",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "    anchor_dt = min(known) if known else None\n    stale, own_stale",
+      "new": "    anchor_dt = max(known) if known else None\n    stale, own_stale",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint.py::CloseSelfInvalidationTests::test_a_sign_stamp_on_the_anchor_does_not_hide_staleness_the_gate_counts",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "own output no longer set aside",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "        (own_stale if rec.get(\"path\") in own else stale).append(key)",
+      "new": "        stale.append(key)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint.py::CloseSelfInvalidationTests::test_a_sign_stamp_on_the_anchor_does_not_hide_staleness_the_gate_counts",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "unstamped anchor dated one day later",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "        stamps.append(review_prep._parse_dt(gate._anchor_prose_commit(rr, anchor)[1]))",
+      "new": "        stamps.append(review_prep._parse_dt('2026-01-01T09:00:00+00:00'))",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint.py::CloseSelfInvalidationTests::test_an_anchor_with_no_sign_stamp_is_dated_as_before",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}
