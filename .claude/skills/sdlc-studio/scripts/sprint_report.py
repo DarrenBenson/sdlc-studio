@@ -4956,9 +4956,11 @@ def _effort_counts(rows: list[dict], role: str) -> str:
     return ", ".join(f"{v} ({counts[v]} unit{'' if counts[v] == 1 else 's'})" for v in order)
 
 
-def _builder_effort(rows: list[dict], headless: dict[str, list[str]]) -> str:
-    """The builders' effort over the plan's rows (`_effort_counts`), with each unit a headless
-    lane built under a command that carried no effort flag (`lanes.effort_not_applied`) counted
+def _builder_effort(rows: list[dict], headless: dict[str, list[str]], role: str = "builder",
+                    how: str = "built headless by `sprint lane run`") -> str:
+    """The `role`'s effort over the plan's rows (`_effort_counts`), with each unit a headless
+    lane built, or `sprint drive` reviewed, under a command that carried no effort flag
+    (`lanes.effort_not_applied`, `lanes.review_effort_not_applied`; `how` says which) counted
     apart as configured and not applied, after the rest, each stamp with its count, lowest
     effort first as `_effort_counts` orders them, and why, naming the harnesses: it ran at its
     harness's own default, so the plan's stamp is never reported as the effort it was
@@ -4968,20 +4970,20 @@ def _builder_effort(rows: list[dict], headless: dict[str, list[str]]) -> str:
 
     def stamp(r: dict) -> str | None:
         effort = r.get("effort")
-        return effort.get("builder") if isinstance(effort, dict) else None
+        return effort.get(role) if isinstance(effort, dict) else None
 
     apart = [r for r in rows if sdlc_md.norm_id(str(r.get("id") or "")) in headless
              and stamp(r) and stamp(r) != "inherit"]
     if not apart:
-        return _effort_counts(rows, "builder")
+        return _effort_counts(rows, role)
     ran = sorted({h for r in apart for h in headless[sdlc_md.norm_id(str(r.get("id")))]})
     kept = [r for r in rows if r not in apart]
     by_stamp = Counter(str(stamp(r)) for r in apart)
     rank = {v: i for i, v in enumerate(sprint.EFFORT_VALUES)}
-    parts = ([_effort_counts(kept, "builder")] if kept else []) + [
+    parts = ([_effort_counts(kept, role)] if kept else []) + [
         f"{v} configured and not applied ({by_stamp[v]} unit{'' if by_stamp[v] == 1 else 's'})"
         for v in sorted(by_stamp, key=lambda v: (rank.get(v, len(rank)), v))]
-    return (", ".join(parts) + f": built headless by `sprint lane run` ({', '.join(ran)}), whose "
+    return (", ".join(parts) + f": {how} ({', '.join(ran)}), whose "
             f"command carries no effort flag, so each ran at its harness's own default")
 
 
@@ -5015,8 +5017,10 @@ def _dispatch_effort(root: Path, state: dict, state_rel: str, replay: dict | Non
         return {key: unmeasured(key, source, reason) for _role, key in EFFORT_FIGURES}
     from lib import lanes  # noqa: PLC0415 - only the effort figure reads the lane records
     headless = lanes.effort_not_applied(root, state.get("run_id"))
-    return {key: fig(key, _builder_effort(rows, headless) if role == "builder"
-                     else _effort_counts(rows, role), source) for role, key in EFFORT_FIGURES}
+    reviewed = lanes.review_effort_not_applied(root, state.get("run_id"))
+    return {key: fig(key, _builder_effort(rows, headless) if role == "builder" else
+                     _builder_effort(rows, reviewed, role, "reviewed headless by `sprint drive`"),
+                     source) for role, key in EFFORT_FIGURES}
 
 
 def _cost_section(state: dict, state_rel: str, total: dict, effort: dict | None = None) -> dict:

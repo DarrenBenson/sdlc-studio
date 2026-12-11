@@ -286,6 +286,41 @@ class ReportEffortTests(unittest.TestCase):
         self.assertIn("builder low (4 units); reviewer medium (4 units)", md)
         self.assertNotIn("not applied", md)
 
+    def reviewed(self, unit: str, harness: str = "claude", run_id: str = lean.RUN) -> None:
+        """A `sprint drive` review record of `unit` in the run, its command having carried no
+        effort flag, as `lanes.record_review` writes it."""
+        lanes.record_review(self.root, unit, harness, "medium", None, run_id)
+
+    def test_drive_reviewer_without_effort_flag_reported_not_applied(self) -> None:
+        """BG1696 AC2. MUTANTS: the plan's stamp counted for every reviewer, as it was; the
+        harness left unnamed; a review record of another run counted; the `inherit` exemption
+        dropped; the builder's figure read from the review records."""
+        self.plan({uid: _effort("low", "medium") for uid in UNITS})
+        self.reviewed("US0001")
+        self.reviewed("US0002", harness="codex")
+        self.reviewed("US0004", run_id="RUN-01OTHERRUN")
+        page, md, html = self.built()
+        value = self.cost(page)["effort_reviewer"]["value"]
+        self.assertTrue(value.startswith("medium (2 units), "), value)
+        self.assertIn("medium configured and not applied (2 units)", value)
+        self.assertIn("`sprint drive`", value)
+        self.assertIn("claude, codex", value)
+        self.assertIn("no effort flag", value)
+        self.assertEqual("low (4 units)", self.cost(page)["effort_builder"]["value"])
+        for rendered in (md, html):
+            self.assertIn(f"reviewer {value}", rendered)
+            self.assertNotIn("reviewer medium (4 units)", rendered)
+
+    def test_a_drive_reviewer_stamped_inherit_is_counted_as_stamped(self) -> None:
+        self.plan({"US0001": _effort("low", "inherit"), "US0002": _effort("low", "medium")})
+        self.reviewed("US0001")
+        self.reviewed("US0002")
+        page, _md, _html = self.built()
+        self.assertEqual("inherit (1 unit), medium configured and not applied (1 unit): "
+                         "reviewed headless by `sprint drive` (claude), whose command carries "
+                         "no effort flag, so each ran at its harness's own default",
+                         self.cost(page)["effort_reviewer"]["value"])
+
     def test_an_unsigned_page_checks_valid_where_its_plan_is_not_held(self) -> None:
         """MUTANT: `revalidate` re-reading the plan for an unsigned page instead of replaying the
         page's own effort - a clone that holds no `.local/` plan reads NOT MEASURED and the page

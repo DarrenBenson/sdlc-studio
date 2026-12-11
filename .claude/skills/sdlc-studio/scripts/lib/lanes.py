@@ -2358,9 +2358,10 @@ PLAN = Path("sdlc-studio") / ".local" / "sprint-plan.json"
 EFFORT_INHERIT = "inherit"
 
 
-def stamped_effort(root: Path, unit: str) -> str | None:
-    """The builder effort the plan stamped on `unit`'s row, or None where there is no plan, no
-    row for the unit, no stamp on it, or a plan that cannot be read as UTF-8 JSON."""
+def stamped_effort(root: Path, unit: str, role: str = "builder") -> str | None:
+    """The `role` (builder, or reviewer) effort the plan stamped on `unit`'s row, or None where
+    there is no plan, no row for the unit, no stamp on it, or a plan that cannot be read as
+    UTF-8 JSON."""
     try:
         plan = json.loads((Path(root) / PLAN).read_text(encoding="utf-8"))
     except (OSError, UnicodeDecodeError, ValueError):
@@ -2370,7 +2371,7 @@ def stamped_effort(root: Path, unit: str) -> str | None:
     for row in rows if isinstance(rows, list) else []:
         if isinstance(row, dict) and sdlc_md.norm_id(str(row.get("id") or "")) == key:
             effort = row.get("effort")
-            value = effort.get("builder") if isinstance(effort, dict) else None
+            value = effort.get(role) if isinstance(effort, dict) else None
             return value if isinstance(value, str) and value.strip() else None
     return None
 
@@ -2870,16 +2871,53 @@ def run_readings(root: Path | str, unit: str,
             for path in sorted((Path(root) / RUN_RECORDS / unit).glob("*.json"))]
 
 
-def effort_not_applied(root: Path | str, run_id: str | None) -> dict[str, list[str]]:
+#: `sprint drive`'s review records, one `<unit>/<session>.json` each, kept apart from the lane
+#: records so a review is never read as a builder's session or priced as one.
+REVIEW_RECORDS = Path("sdlc-studio") / ".local" / "review-runs"
+
+
+def record_review(root: Path | str, unit: str, harness: str, stamped: str | None,
+                  carried: str | None, run_id: str | None) -> Path:
+    """Write the record of one headless review `sprint drive` ran for `unit` under
+    `REVIEW_RECORDS`: the reviewer effort the plan `stamped` and the effort its command
+    `carried` (None where it carried none). Its path."""
+    path = Path(root) / REVIEW_RECORDS / unit / f"{_session_key()}.json"
+    sdlc_md.atomic_write(path, json.dumps({
+        "unit": unit, "run_id": run_id, "harness": harness, "effort": carried,
+        "effort_stamped": stamped}, indent=2) + "\n")
+    return path
+
+
+def review_effort_not_applied(root: Path | str, run_id: str | None) -> dict[str, list[str]]:
+    """Each unit `sprint drive` reviewed in `run_id` under a stamp other than `inherit` whose
+    review command carried no effort flag, with the harnesses that ran it, as
+    `effort_not_applied` reads the lane records. A review stamped `inherit`, or not stamped,
+    asked for nothing to carry and is not counted."""
+    asked = set()
+    for path in (Path(root) / REVIEW_RECORDS).glob("*/*.json"):
+        try:
+            rec = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, UnicodeDecodeError, ValueError):
+            continue
+        stamp = rec.get("effort_stamped") if isinstance(rec, dict) else None
+        if stamp and stamp != EFFORT_INHERIT:
+            asked.add(sdlc_md.norm_id(str(rec.get("unit") or path.parent.name)))
+    return {u: h for u, h in effort_not_applied(root, run_id, REVIEW_RECORDS).items()
+            if u in asked}
+
+
+def effort_not_applied(root: Path | str, run_id: str | None,
+                       records: Path = RUN_RECORDS) -> dict[str, list[str]]:
     """Each unit a headless lane ran in `run_id` whose command carried no effort flag, with the
     harnesses that ran it so: a lane record of the run whose `effort` is empty. A record written
     before the field was kept carried none either, since no headless command took the flag
     then. A record that cannot be read as UTF-8 JSON, or is another run's, is passed over, and a
-    run with no id counts none: a record naming no run is no run's."""
+    run with no id counts none: a record naming no run is no run's. `records` names the
+    directory read, the lane records by default."""
     out: dict[str, list[str]] = {}
     if not run_id:
         return out
-    for path in sorted((Path(root) / RUN_RECORDS).glob("*/*.json")):
+    for path in sorted((Path(root) / records).glob("*/*.json")):
         try:
             rec = json.loads(path.read_text(encoding="utf-8"))
         except (OSError, UnicodeDecodeError, ValueError):

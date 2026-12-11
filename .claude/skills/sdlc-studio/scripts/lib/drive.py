@@ -559,8 +559,12 @@ def _review(w: _Wave, unit: str, ctx: dict) -> str:
         why = (f"{lanes.BINARIES[w.harness]} is not on PATH" if binary is None
                else f"the brief is over {lanes.BRIEF_MAX_BYTES:,} bytes")
         raise _Stop(decision_record(unit, "review", REFUSAL, quote=[why], resume=w.again), 2)
-    cmd = lanes.headless_command(w.harness, brief, w.model, w.root)
+    stamp = lanes.stamped_effort(w.root, unit, "reviewer")
+    carried = lanes.effort_carried(w.harness, stamp)[1]
+    cmd = lanes.headless_command(w.harness, brief, w.model, w.root, effort=stamp)
     cmd[0] = binary
+    lanes.record_review(w.root, unit, w.harness, stamp, carried,
+                        (run_state.read(w.root) or {}).get("run_id"))
     shown = ["<brief>" if a == brief else a for a in cmd]
     # the reviewer reads the root outside the root lock, so its git takes no optional lock
     try:
