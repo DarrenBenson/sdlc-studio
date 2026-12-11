@@ -5517,8 +5517,9 @@ def _breakdown_detail(bd: dict) -> list[str]:
             for u in bd["ungroomed"]]
 
 
-#: The repair for a unit missing a field (Affects, Points or Size), and for every other miss
-#: but the one `VERIFY_FIX` answers. `_breakdown_fix` prints each block the batch needs, once.
+#: The repair for a unit missing a field (Affects, Points or Size). A unit whose only miss is its
+#: criteria already has these, so `_breakdown_fix` leaves the block out for it and prints the
+#: criteria repair `_AC_REPAIRS` names. Each block the batch needs is printed once.
 BREAKDOWN_FIX = """    Affects   > **Affects:** path/to/file.py, path/to/other.py
               the files the unit will touch. Without it nothing can size the unit, and
               nothing can see that two units touch the same file.
@@ -5534,6 +5535,28 @@ VERIFY_FIX = """    Verify    - **Verify:** pytest path/to/test_file.py::TestCas
               under each criterion, the check `verify_ac.py run` executes to prove it. A
               criterion only a person can check says so:
               - **Verify:** manual <what a human checks>"""
+
+#: The repair for a unit whose criteria are tool-derived from its own summary, still the grooming
+#: placeholder, or absent: nothing states what passing is, so the fix is to author them. It
+#: carries the `Verify:` line too, since a criterion with none is the next refusal.
+CRITERIA_FIX = """    Criteria  ### AC1: <what must be true once the unit is done, in your own words>
+              - **Verify:** pytest path/to/test_file.py::TestCase::test_name
+              authored criteria, each with its own `Verify:` line. A criterion the tool wrote
+              from the summary, the grooming placeholder, or no criterion at all states
+              nothing a check can run against. A criterion only a person can check says so:
+              - **Verify:** manual <what a human checks>"""
+
+#: The repair for each reason `ac_miss_vocabulary()` lists, keyed by it, so a reason added to
+#: `_AC_MISS_RENDERINGS` with no entry here is caught by the suite rather than printed bare.
+#: An unparseable verifier is answered by the Verify block: the runner's own message sits
+#: beside the unit's line, and the block shows the forms it accepts.
+_AC_REPAIRS: dict[str, str] = {
+    "no-criteria": CRITERIA_FIX,
+    "placeholder": CRITERIA_FIX,
+    "derived-only": CRITERIA_FIX,
+    "no-verifier": VERIFY_FIX,
+    "unparseable-verifier": VERIFY_FIX,
+}
 
 BREAKDOWN_FIX_TAIL = """  see the whole grooming list, read-only:  sprint.py breakdown {sel}
   opt out ONLY as a recorded decision: set `sprint.breakdown: judgement` in
@@ -5594,19 +5617,18 @@ def _refuse_ungroomed(bd: dict, count: int, sel: str) -> None:
 
 
 def _breakdown_fix(bd: dict, sel: str) -> str:
-    """The repair for each kind of miss the ungroomed units hold, each block once: the Verify
-    line for every unit none of whose criteria carries a verifier (`ac_why` `no-verifier`),
-    whatever else it lacks, and the field template unless every unit's only miss is that."""
+    """The repair for each kind of miss the ungroomed units hold, each block once: the field
+    template for a unit missing Affects, Points or Size (or naming a mistyped path), and for
+    each criteria reason a unit carries (`ac_why`) the block `_AC_REPAIRS` names for it. A unit
+    whose only miss is its criteria already has its fields, so it adds no field template."""
     units = bd.get("ungroomed") or []
-    verify_only = [u.get("ac_why") == "no-verifier" and len(u.get("missing") or []) == 1
-                   for u in units]
+    repairs = [_AC_REPAIRS[u["ac_why"]] for u in units if u.get("ac_why") in _AC_REPAIRS]
     blocks = ["  fix each one on the artefact, then re-plan:"]
-    if not all(verify_only):
+    if any(len(u.get("missing") or []) - (u.get("ac_why") in _AC_REPAIRS) > 0 for u in units):
         blocks.append(BREAKDOWN_FIX.format(
             ceiling=bd.get("ceiling", sdlc_md.POINTS_SPLIT_ABOVE),
             scale=", ".join(str(p) for p in sdlc_md.POINTS_SCALE)))
-    if any(u.get("ac_why") == "no-verifier" for u in units):
-        blocks.append(VERIFY_FIX)
+    blocks.extend(dict.fromkeys(repairs))
     blocks.append(BREAKDOWN_FIX_TAIL.format(sel=sel))
     return "\n".join(blocks)
 

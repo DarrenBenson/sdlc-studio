@@ -2138,6 +2138,7 @@ class BreakdownGateTests(unittest.TestCase):
     #: The two repairs, each by a line only its own block prints.
     _FIELD_FIX = "> **Affects:** path/to/file.py"
     _VERIFY_FIX = "- **Verify:** pytest path/to/test_file.py::TestCase::test_name"
+    _VERIFY_BLOCK = "under each criterion, the check `verify_ac.py run` executes to prove it"
 
     @staticmethod
     def _no_verifier_bug(root: Path, num: int, affects: bool = True) -> None:
@@ -2177,15 +2178,17 @@ class BreakdownGateTests(unittest.TestCase):
             _, _, err = self._plan(root)
             self.assertEqual(err.count(self._FIELD_FIX), 1)      # today's field template...
             self.assertEqual(err.count("> **Points:** 3"), 1)
-            self.assertNotIn(self._VERIFY_FIX, err)              # ...and no Verify repair
+            self.assertEqual(err.count(self._CRITERIA_FIX), 1)   # ...its criteria repair, and
+            self.assertNotIn(self._VERIFY_BLOCK, err)            # not the Verify block's own text
         with tempfile.TemporaryDirectory() as d:
             root = Path(d)
             _bug(root, 1, groomed=False)
             self._no_verifier_bug(root, 2)
             self._no_verifier_bug(root, 3)
             _, _, err = self._plan(root)
-            self.assertEqual(err.count(self._FIELD_FIX), 1)      # both repairs, each once
-            self.assertEqual(err.count(self._VERIFY_FIX), 1)
+            self.assertEqual(err.count(self._FIELD_FIX), 1)      # each repair, each once
+            self.assertEqual(err.count(self._VERIFY_BLOCK), 1)
+            self.assertEqual(err.count(self._CRITERIA_FIX), 1)
             self.assertEqual(err.count("sprint.breakdown: judgement"), 1)
         with tempfile.TemporaryDirectory() as d:
             root = Path(d)
@@ -2208,6 +2211,88 @@ class BreakdownGateTests(unittest.TestCase):
             self.assertIn("BG0006", err)
             self.assertEqual(err.count(self._FIELD_FIX), 1)
             self.assertNotIn(self._VERIFY_FIX, err)
+
+    #: The criteria repair, by a line only its own block prints.
+    _CRITERIA_FIX = "### AC1: <what must be true once the unit is done, in your own words>"
+
+    @staticmethod
+    def _criteria_bug(root: Path, num: int, criteria: str) -> None:
+        """A bug with Affects and Points, so its only miss is what `criteria` makes of its
+        Acceptance Criteria section (`criteria` is the section's whole body, or None for none)."""
+        _src(root, f"src/cr{num}.py")
+        d = root / "sdlc-studio" / "bugs"
+        d.mkdir(parents=True, exist_ok=True)
+        body = "" if criteria is None else f"## Acceptance Criteria\n\n{criteria}"
+        (d / f"BG{num:04d}-x.md").write_text(
+            f"# BG{num:04d}: b\n\n> **Status:** Open\n> **Severity:** Medium\n"
+            f"> **Affects:** src/cr{num}.py\n> **Points:** 2\n{body}", encoding="utf-8")
+
+    def test_the_refusal_names_the_criteria_fix_for_derived_placeholder_and_missing_criteria(
+            self) -> None:
+        shapes = {
+            "derived-only": "### AC1: The recorded impact is satisfied: it restates the summary\n",
+            "placeholder": "Ungroomed - acceptance criteria are a grooming placeholder\n\n"
+                           "- [ ] {{criterion}}\n",
+            "no-criteria": None,
+        }
+        for why, criteria in shapes.items():
+            with self.subTest(reason=why), tempfile.TemporaryDirectory() as d:
+                root = Path(d)
+                self._criteria_bug(root, 9, criteria)
+                rc, out, err = self._plan(root)
+                self.assertNotEqual(rc, 0)
+                self.assertNotIn("batch:", out)
+                self.assertIn("BG0009", err)
+                self.assertIn("Acceptance Criteria", err.split("ungroomed:")[1].split("\n")[1])
+                self.assertEqual(err.count(self._CRITERIA_FIX), 1)   # the criteria repair...
+                self.assertIn("- **Verify:** pytest path/to/test_file.py", err)   # ...with its Verify line
+                self.assertNotIn(self._FIELD_FIX, err)       # not fields the unit already has
+                self.assertNotIn("> **Points:** 3", err)
+                self.assertIn("sprint.breakdown: judgement", err)
+
+    def test_a_criteria_miss_beside_a_field_miss_prints_both_repairs_once(self) -> None:
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            _bug(root, 1, groomed=False)                       # Affects and Points
+            self._criteria_bug(root, 2, None)
+            self._criteria_bug(root, 3, None)
+            _, _, err = self._plan(root)
+            self.assertEqual(err.count(self._FIELD_FIX), 1)
+            self.assertEqual(err.count(self._CRITERIA_FIX), 1)
+
+    def test_the_refusal_names_the_verify_fix_for_an_unparseable_verifier(self) -> None:
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            self._criteria_bug(root, 5, "### AC1: it behaves as recorded\n\n"
+                                        "- **Given** the recorded state\n"
+                                        "- **Verify:** frobnicate the widget\n")
+            rc, out, err = self._plan(root)
+            self.assertNotEqual(rc, 0)
+            self.assertNotIn("batch:", out)
+            lacks = err.split("ungroomed:")[1].split("\n")[1]
+            self.assertIn("BG0005", lacks)
+            self.assertIn("AC1:", lacks)                 # the runner's message, beside the unit...
+            self.assertIn(self._VERIFY_BLOCK, err)       # ...and the line repair beside it,
+            self.assertNotIn(self._CRITERIA_FIX, err)    # not the one for absent criteria
+            self.assertIn("- **Verify:** manual <what a human checks>", err)
+            self.assertNotIn(self._FIELD_FIX, err)       # the unit already has its fields
+
+    def test_every_criteria_reason_has_a_named_repair(self) -> None:
+        s = _load()
+        # The marker each reason's repair prints, written here rather than read from the table
+        # under test, so a reason pointed at the wrong block fails.
+        marker = {"no-criteria": self._CRITERIA_FIX, "placeholder": self._CRITERIA_FIX,
+                  "derived-only": self._CRITERIA_FIX, "no-verifier": self._VERIFY_FIX,
+                  "unparseable-verifier": self._VERIFY_FIX}
+        self.assertEqual(set(s.ac_miss_vocabulary()), set(marker),
+                         "a reason was added to the vocabulary: name its repair here and in "
+                         "`_AC_REPAIRS`")
+        for why in s.ac_miss_vocabulary():
+            with self.subTest(reason=why):
+                bd = {"ungroomed": [{"id": "BG0001", "ac_why": why, "missing": ["Acceptance"]}]}
+                fix = s._breakdown_fix(bd, "--bugs Open")
+                self.assertIn(marker[why], fix)
+                self.assertNotIn(self._FIELD_FIX, fix)
 
     def test_breakdown_prints_the_verify_repair_for_a_no_verifier_unit(self) -> None:
         with tempfile.TemporaryDirectory() as d:
