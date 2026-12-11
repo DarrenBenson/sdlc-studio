@@ -927,6 +927,15 @@ with the remedy: hand off at each wave boundary with `sprint.py handoff` and `sp
 It counts an agent whose own record shows a review (spawned as `sdlc-reviewer`, or given a `critic.py brief`) as a reviewer though no verdict names it, and shows each role's tokens and dollars on each model, naming a model with no price as unpriced and saying the priced total excludes it.
 `reference-sprint.md#cost-anatomy` has the detail.
 
+Correct a sealed run's spend without touching its signed report:
+
+```bash
+python3 <skill>/scripts/sprint.py spend-correction record --run RUN-01M9G9F2 --usd 12.34 --priced 5000000 --basis "session transcripts" --reason "the meter read zero"
+python3 <skill>/scripts/sprint.py spend-correction show --run RUN-01M9G9F2 --format json
+```
+
+`record` appends one row to `sdlc-studio/reports/spend-corrections.jsonl` and `show` prints the signed reading, the current correction and the superseded ones.
+
 The pair also measures the unit. `lane brief` opens the unit's span (a unit already In Progress
 keeps the span it has) and a passing `lane return` closes it, so the sprint report states the
 unit's minutes and tokens over that span. A blocked return leaves the span open. A lane briefed

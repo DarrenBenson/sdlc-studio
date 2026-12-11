@@ -11314,6 +11314,37 @@ def _lane_return_hint(root: Path, uid: str) -> str:
             f"clears its lane")
 
 
+def cmd_spend_correction(args: argparse.Namespace) -> int:
+    """`sprint spend-correction record|show`: a corrected spend for a sealed run.
+
+    `record` appends one row to the tracked ledger (`spend_corrections.LEDGER_REL`) and writes
+    nothing else: the report page, its JSON, the run archive and the signed run record stay as
+    sealed. `show` prints the run's original reading, its current correction and the ones it
+    superseded. Refused input exits 2 naming what to fix, with nothing written."""
+    from lib import spend_corrections as sc  # noqa: PLC0415 - only this verb reads the ledger
+    root = Path(args.root)
+    try:
+        if args.sccmd == "record":
+            author = args.author
+            if author is None:
+                author = (run_state.git_identity() or {}).get("name") or ""
+                if not author.strip():
+                    raise sc.CorrectionError("--author is not given and git names no user - "
+                                             "pass --author NAME")
+            row = sc.record(root, args.run, args.usd, args.priced, args.basis, args.reason,
+                            author)
+            print(f"recorded a spend correction for {row['run']} in "
+                  f"{sc.LEDGER_REL.as_posix()}: ${row['usd']:,.2f}, {row['priced']:,} priced "
+                  f"tokens - the sealed report and its signature are unchanged")
+            return 0
+        view = sc.show(root, args.run)
+    except sc.CorrectionError as exc:
+        print(f"spend-correction {args.sccmd}: {exc}. Nothing was written.", file=sys.stderr)
+        return 2
+    print(json.dumps(view, indent=2) if args.format == "json" else sc.render(view))
+    return 0
+
+
 def cmd_cost(args: argparse.Namespace) -> int:
     """`sprint cost --anatomy`: the open run's spend by role and its heaviest tool outputs, read
     from the current session's records after the run's start, or the whole session's under
@@ -16476,6 +16507,31 @@ def build_parser() -> argparse.ArgumentParser:
     co.add_argument("--format", choices=("text", "json"), default="text")
     co.add_argument("--root", default=".", help="Repo root (default: .)")
     co.set_defaults(func=cmd_cost)
+
+    scp = sub.add_parser(
+        "spend-correction",
+        help="Correct a sealed run's spend without touching its signed report: `record` "
+             "appends one row to sdlc-studio/reports/spend-corrections.jsonl, and `show` prints "
+             "the run's original reading, its current correction and the superseded ones. "
+             "Exit 2, writing nothing, on a run that is unknown or not sealed, a negative or "
+             "non-numeric figure, or an empty basis or reason.")
+    scs = scp.add_subparsers(dest="sccmd", required=True)
+    scr = scs.add_parser("record", help="append one correction row for a sealed run")
+    scr.add_argument("--run", required=True, help="the sealed run's id (RUN-...)")
+    scr.add_argument("--usd", required=True, help="the recomputed dollars, 0 or more")
+    scr.add_argument("--priced", required=True, help="the recomputed priced tokens, a whole "
+                     "number, 0 or more")
+    scr.add_argument("--basis", required=True, help="what the figures were computed from")
+    scr.add_argument("--reason", required=True, help="why the signed reading was wrong")
+    scr.add_argument("--author", default=None,
+                     help="who records it (default: the git user name)")
+    scsh = scs.add_parser("show", help="the run's original spend and its corrections")
+    scsh.add_argument("--run", required=True, help="the sealed run's id (RUN-...)")
+    scsh.add_argument("--format", choices=("text", "json"), default="text")
+    for sp in (scr, scsh):
+        sp.add_argument("--root", default=argparse.SUPPRESS, help="Repo root (default: .)")
+    scp.add_argument("--root", default=".", help="Repo root (default: .)")
+    scp.set_defaults(func=cmd_spend_correction)
 
     ho = sub.add_parser(
         "handoff",

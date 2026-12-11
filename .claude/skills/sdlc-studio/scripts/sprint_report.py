@@ -965,9 +965,11 @@ NON_CEREMONY_VERBS = {
     # they move no unit and certify nothing.
     # `drive` runs the `lane` verbs in sequence during the run, as `lane` itself does; the close
     # certifies their results, never the command that chained them.
+    # `spend-correction` appends a corrected spend for a run already sealed to a ledger beside
+    # the reports; the run it corrects was certified at its own close.
     "sprint": ("appetite", "close", "boundary", "report", "sign",
                "reopen", "stop", "decision", "batch", "lane", "next", "queue", "call", "cost",
-               "handoff", "resume", "drive"),
+               "handoff", "resume", "drive", "spend-correction"),
     # `approach` reviews an approach note before code; the close certifies the code review.
     "critic": ("approach", "brief", "caller-check", "correct", "self-check", "show",
                "supersede"),
