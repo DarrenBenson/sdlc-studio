@@ -1,0 +1,70 @@
+{
+  "unit": "BG1738",
+  "digest": "32c1e6f8c3f47d30 at 0e89628cb4bf",
+  "report": "sdlc-studio/.local/lane/landed/agent-bg1738/BG1738-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "retro: a lane run counted in the capture over whole stamps",
+      "file": ".claude/skills/sdlc-studio/scripts/retro.py",
+      "old": "else whole and not is_lane_run(r)",
+      "new": "else whole",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_retro.py::LaneRunDelegatedTotalTests::test_lane_run_total_added_when_every_reading_holds_subagents",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "retro: every untagged record is a lane run",
+      "file": ".claude/skills/sdlc-studio/scripts/retro.py",
+      "old": "return (isinstance(record, dict) and not record.get(run_state.HARNESS)\n            and record.get(\"provenance\") == lanes.HARNESS_OUTPUT)",
+      "new": "return isinstance(record, dict) and not record.get(run_state.HARNESS)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_retro.py::LaneRunDelegatedTotalTests::test_in_session_subagent_record_still_excluded",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "retro: lane run known by agent name, not provenance",
+      "file": ".claude/skills/sdlc-studio/scripts/retro.py",
+      "old": "record.get(\"provenance\") == lanes.HARNESS_OUTPUT)",
+      "new": "\"lane-run\" in str(record.get(\"agent\")))",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_retro.py::LaneRunDelegatedTotalTests::test_a_supplied_record_named_like_a_lane_run_is_not_one",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "report: no lane run added over whole stamps",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
+      "old": "return [r for r in kept if retro.is_lane_run(r)] if run_tokens.get(\"includes_subagents\") \\\n        else kept",
+      "new": "return [] if run_tokens.get(\"includes_subagents\") else kept",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py::LaneRunDelegatedTotalTests::test_lane_run_total_added_when_every_reading_holds_subagents",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "report: tokens_total drops the lane run over whole stamps",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
+      "old": "r[\"tokens\"] for r in _added_delegated(state, total)), state_rel)",
+      "new": "r[\"tokens\"] for r in ([] if total.get(\"includes_subagents\") else _added_delegated(state, total))), state_rel)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py::LaneRunDelegatedTotalTests::test_lane_run_total_added_when_every_reading_holds_subagents",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "report: every kept record added over whole stamps",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
+      "old": "return [r for r in kept if retro.is_lane_run(r)] if run_tokens.get(\"includes_subagents\") \\\n        else kept",
+      "new": "return kept",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py::LaneRunDelegatedTotalTests::test_in_session_subagent_record_is_still_left_out",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "report: Tokens row adds no agent count over whole stamps",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
+      "old": "return tokens + delegated, len(added)",
+      "new": "return tokens + delegated, 0",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py::LaneRunDelegatedTotalTests::test_lane_run_total_added_when_every_reading_holds_subagents",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

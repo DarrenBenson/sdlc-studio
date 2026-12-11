@@ -1,0 +1,52 @@
+{
+  "unit": "BG1900",
+  "digest": "2667cc45df8273e8 at 4f7922d590e5",
+  "report": "BG1900-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "stamp constant left at 1.3 (review-yield pin)",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
+      "old": "EVIDENCE_SCHEMA_VERSION = \"1.4\"",
+      "new": "EVIDENCE_SCHEMA_VERSION = \"1.3\"",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_report_review_yield.py::ReviewYieldTests::test_the_report_shows_what_the_review_spend_bought",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "annex row names a different mark",
+      "file": ".claude/skills/sdlc-studio/reference-evidence-schema.md",
+      "old": "| `harness_billing` | rule mark |",
+      "new": "| `harness_billed` | rule mark |",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_evidence_annex_report.py::ReportAnnexTests::test_a_filed_report_conforms_to_the_annex",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "annex row gives a different rule value",
+      "file": ".claude/skills/sdlc-studio/reference-evidence-schema.md",
+      "old": "| rule mark | `priced-by-reading-harness` |",
+      "new": "| rule mark | `priced-by-model-block` |",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_evidence_annex_report.py::ReportAnnexTests::test_a_filed_report_conforms_to_the_annex",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "verify_ac read exemption removed",
+      "file": ".claude/skills/sdlc-studio/scripts/verify_ac.py",
+      "old": "# bare-read-ok: the live verify report JSON, not",
+      "new": "# the live verify report JSON, not",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_repo_hygiene.py::BareArtefactReadSweepTests::test_no_bare_artefact_body_reads_in_scanners",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "verify_ac read exemption left with no reason",
+      "file": ".claude/skills/sdlc-studio/scripts/verify_ac.py",
+      "old": "# bare-read-ok: the live verify report JSON, not",
+      "new": "# bare-read-ok: x",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_repo_hygiene.py::BareArtefactReadSweepTests::test_every_exemption_states_a_reason",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

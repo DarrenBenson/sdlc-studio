@@ -1,95 +1,59 @@
 {
   "unit": "BG1889",
-  "digest": "fe14f28e6bb98952 at 81ae61a415d3",
+  "digest": "5dcfa89d515ac2c8 at a3b26f049155",
   "report": "sdlc-studio/.local/lane/landed/agent-bg1889/BG1889-mutation-edits.json",
   "mutants": [
     {
-      "mutant": "tab-as-whitespace-before-label",
-      "file": ".claude/skills/sdlc-studio/scripts/lib/link_refs.py",
-      "old": "(?:{_CONTAINER})*[ ]{{0,3}}\\[",
-      "new": "(?:{_CONTAINER})*\\s{{0,3}}\\[",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_retitle_reference_links.py::DefinitionShapeTests::test_a_tab_indented_definition_is_code_and_unchanged",
+      "mutant": "retitle reads the referring file with read_text again",
+      "file": ".claude/skills/sdlc-studio/scripts/artifact.py",
+      "old": "body = rp.read_bytes().decode(\"utf-8\")",
+      "new": "body = rp.read_text(encoding=\"utf-8\")",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_retitle_reference_links.py::DefinitionShapeTests::test_a_crlf_file_stays_crlf_through_a_retitle",
       "result": "killed",
       "answer": ""
     },
     {
-      "mutant": "four-spaces-allowed",
+      "mutant": "list padding may be followed by more spaces",
       "file": ".claude/skills/sdlc-studio/scripts/lib/link_refs.py",
-      "old": "[ ]{{0,3}}\\[(?=",
-      "new": "[ ]{{0,4}}\\[(?=",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_retitle_reference_links.py::DefinitionShapeTests::test_a_tab_indented_definition_is_code_and_unchanged",
+      "old": "(?:[ ]{1,4}(?! )|",
+      "new": "(?:[ ]{1,4}|",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_retitle_reference_links.py::DefinitionShapeTests::test_a_list_item_opening_an_indented_code_block_is_not_a_definition",
       "result": "killed",
       "answer": ""
     },
     {
-      "mutant": "no-blockquote-marker",
+      "mutant": "list padding widened to nine spaces",
       "file": ".claude/skills/sdlc-studio/scripts/lib/link_refs.py",
-      "old": "[ ]{0,3}>[ \\t]?|",
-      "new": "",
+      "old": "(?:[ ]{1,4}(?! )|",
+      "new": "(?:[ ]{1,9}(?! )|",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_retitle_reference_links.py::DefinitionShapeTests::test_a_list_item_opening_an_indented_code_block_is_not_a_definition",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "blockquote marker drops the tab",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/link_refs.py",
+      "old": ">[ \\t]?\"",
+      "new": ">[ ]?\"",
       "test": ".claude/skills/sdlc-studio/scripts/tests/test_retitle_reference_links.py::DefinitionShapeTests::test_a_definition_in_a_blockquote_or_list_is_repointed",
       "result": "killed",
       "answer": ""
     },
     {
-      "mutant": "no-list-marker",
+      "mutant": "a fence line is written back with LF",
       "file": ".claude/skills/sdlc-studio/scripts/lib/link_refs.py",
-      "old": "|[ ]{0,3}(?:[-+*]|\\d{1,9}[.)])(?:[ ]{1,4}|\\t))",
-      "new": ")",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_retitle_reference_links.py::DefinitionShapeTests::test_a_definition_in_a_blockquote_or_list_is_repointed",
-      "result": "killed",
-      "answer": ""
-    },
-    {
-      "mutant": "single-container-only",
-      "file": ".claude/skills/sdlc-studio/scripts/lib/link_refs.py",
-      "old": "(?:{_CONTAINER})*[ ]{{0,3}}",
-      "new": "(?:{_CONTAINER})?[ ]{{0,3}}",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_retitle_reference_links.py::DefinitionShapeTests::test_a_definition_in_a_blockquote_or_list_is_repointed",
-      "result": "killed",
-      "answer": ""
-    },
-    {
-      "mutant": "no-suffix-lookahead",
-      "file": ".claude/skills/sdlc-studio/scripts/lib/link_refs.py",
-      "old": "(>?)(?=\\s|$)\")",
-      "new": "(>?)\")",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_retitle_reference_links.py::DefinitionShapeTests::test_suffix_and_empty_label_are_not_definitions",
-      "result": "killed",
-      "answer": ""
-    },
-    {
-      "mutant": "empty-label-allowed",
-      "file": ".claude/skills/sdlc-studio/scripts/lib/link_refs.py",
-      "old": "(?=[ \\t]*[^\\]\\s])[^\\]]+",
-      "new": "[^\\]]*",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_retitle_reference_links.py::DefinitionShapeTests::test_suffix_and_empty_label_are_not_definitions",
-      "result": "killed",
-      "answer": ""
-    },
-    {
-      "mutant": "blank-label-allowed",
-      "file": ".claude/skills/sdlc-studio/scripts/lib/link_refs.py",
-      "old": "(?=[ \\t]*[^\\]\\s])",
-      "new": "",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_retitle_reference_links.py::DefinitionShapeTests::test_suffix_and_empty_label_are_not_definitions",
-      "result": "killed",
-      "answer": ""
-    },
-    {
-      "mutant": "endings-dropped",
-      "file": ".claude/skills/sdlc-studio/scripts/lib/link_refs.py",
-      "old": "\"`\".join(segs) + ending",
-      "new": "\"`\".join(segs) + \"\\n\"",
+      "old": "out.append(raw)   # illustration",
+      "new": "out.append(line + \"\\n\")   # illustration",
       "test": ".claude/skills/sdlc-studio/scripts/tests/test_retitle_reference_links.py::DefinitionShapeTests::test_crlf_endings_are_kept",
       "result": "killed",
       "answer": ""
     },
     {
-      "mutant": "fence-line-ending-dropped",
+      "mutant": "a rewritten line loses its terminator",
       "file": ".claude/skills/sdlc-studio/scripts/lib/link_refs.py",
-      "old": "out.append(raw)   # illustration",
-      "new": "out.append(line + \"\\n\")   # illustration",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_retitle_reference_links.py::DefinitionShapeTests::test_mixed_and_unusual_endings_survive_a_rewrite",
+      "old": "out.append(\"`\".join(segs) + ending)",
+      "new": "out.append(\"`\".join(segs) + \"\\n\")",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_retitle_reference_links.py::DefinitionShapeTests::test_crlf_endings_are_kept",
       "result": "killed",
       "answer": ""
     }

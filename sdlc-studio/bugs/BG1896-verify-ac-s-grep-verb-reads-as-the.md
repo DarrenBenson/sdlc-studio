@@ -1,6 +1,6 @@
 # BG1896: `verify_ac`'s grep verb reads -- as the pattern and an unknown flag such as -n as the pattern, so a criterion can pass by matching the flag text
 
-> **Status:** Open
+> **Status:** Fixed
 > **Created:** 2026-12-10
 > **Created-by:** sdlc-studio new
 > **Raised-by:** sdlc-studio; agent; v1
@@ -27,8 +27,10 @@ Read `--` as the end of flags; refuse a dash token the verb does not know (or ac
 
 - [ ] **AC1** Given grep -- -x file, when the verb runs, then -x is the pattern
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_verify_ac_grep_flags.py::GrepEndOfFlagsTests::test_double_dash_ends_the_flags
+  - **Verified:** yes (2026-12-11)
 - [ ] **AC2** Given grep -n PATTERN file where PATTERN is absent from the file, then the criterion fails rather than matching -n
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_verify_ac_grep_flags.py::GrepEndOfFlagsTests::test_an_unknown_flag_is_never_the_pattern
+  - **Verified:** yes (2026-12-11)
 
 ## Impact
 

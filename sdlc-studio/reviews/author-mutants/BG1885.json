@@ -1,0 +1,88 @@
+{
+  "unit": "BG1885",
+  "digest": "270a3c2c5fff4911 at 76f59705426e",
+  "report": "sdlc-studio/.local/lane/landed/agent-bg1885/BG1885-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "no-root-counts-as-filed",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "    if repo_root is None:\n        return False",
+      "new": "    if repo_root is None:\n        return True",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_critic_carry.py::FiledIdTests::test_an_in_passing_or_fixed_id_is_not_a_filing",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "terminal-status-counts-as-open",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "if status.strip() not in sdlc_md.terminal_statuses(found[1]):",
+      "new": "if status.strip() in sdlc_md.terminal_statuses(found[1]):",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_critic_carry.py::FiledIdTests::test_an_in_passing_or_fixed_id_is_not_a_filing",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "drops-parenthesis-form",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "rf\"\\(\\s*({_ID})\\s*\\)\",",
+      "new": "rf\"\\(\\s*(ZZZ)\\s*\\)\",",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_critic_carry.py::FiledIdTests::test_an_open_bug_citation_is_a_filing",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "drops-leading-form",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "rf\"^\\s*({_ID})\\b\",",
+      "new": "rf\"^\\s*(ZZZ)\\b\",",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_critic_carry.py::FiledIdTests::test_an_open_bug_citation_is_a_filing",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "drops-tracked-form",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "\\b(?:filed|tracked|held|logged)",
+      "new": "\\b(?:filed)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_critic_carry.py::FiledIdTests::test_an_open_bug_citation_is_a_filing",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "any-mention-files",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "rf\"^\\s*({_ID})\\b\",",
+      "new": "rf\"({_ID})\\b\",",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_critic_carry.py::FiledIdTests::test_an_in_passing_or_fixed_id_is_not_a_filing",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "unresolved-id-files",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "            if not found or found[1] not in (\"bug\", \"cr\"):\n                continue\n            status",
+      "new": "            if not found:\n                return True\n            status",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_critic_carry.py::FiledIdTests::test_a_crc32_is_not_a_filing",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "criteria-drops-root",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "findings = carried_split(row, repo_root)[0]",
+      "new": "findings = carried_split(row)[0]",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_critic_carry.py::CarriedCriteriaTests::test_carried_criteria_skip_info_and_pre_existing_unit",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "carry-drops-root",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "carried_split(row, repo_root)\n    issues",
+      "new": "carried_split(row)\n    issues",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_critic_carry.py::CarriedCriteriaTests::test_carried_criteria_skip_info_and_pre_existing",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}
