@@ -53,6 +53,20 @@ class GuardAtEofTests(unittest.TestCase):
                          + "\n".join(offenders))
 
 
+    def test_status_brief_tests_has_its_guard_as_the_last_statement(self) -> None:
+        """`test_status_brief.py` carries a main guard and it is the final statement, so a direct
+        run of that file reaches every test class above it. Checked on this file by name: the
+        repo-wide sweep passes vacuously for a file with no guard at all."""
+        tree = ast.parse((TESTS_DIR / "test_status_brief.py").read_text(encoding="utf-8"))
+        gi = _guard_index(tree)
+        self.assertIsNotNone(gi, "test_status_brief.py has no `if __name__` guard")
+        comparators = [c.value for c in tree.body[gi].test.comparators if isinstance(c, ast.Constant)]
+        self.assertEqual(comparators, ["__main__"], "test_status_brief.py: the guard is not on __main__")
+        self.assertEqual(gi, len(tree.body) - 1,
+                         "test_status_brief.py: a statement follows the main guard")
+        self.assertTrue(any(isinstance(n, ast.ClassDef) for n in tree.body[:gi]),
+                        "test_status_brief.py: no test class precedes the guard")
+
     def test_a_class_after_the_guard_is_reported_by_filename(self) -> None:
         """US0114 AC3, on a selector of its own (US0635).
 
