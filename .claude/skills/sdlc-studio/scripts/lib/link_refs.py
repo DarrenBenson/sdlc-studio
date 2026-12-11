@@ -5,8 +5,13 @@ filename must be found first and rewritten after. A link is an inline `[text](pa
 reference-style definition `[label]: path.md`, and it counts whether it sits in the SDLC
 workspace or in a Markdown file directly in the project root, such as a README. Both halves live here, in the shipped
 runtime, so an installed skill with no repository around it can rename an artefact without
-leaving a link dangling. The skill's own source repository runs its link checker on these
-same functions, so the checker and the retitle agree about which links are references.
+leaving a link dangling. The skill's own source repository's link checker shares the
+inline-link pattern and the code-blanking with these functions, so it agrees with the retitle
+about inline links; it does not read reference-style definitions.
+
+A reference-style definition counts after a blockquote or list marker, and not when a tab or
+four spaces indent it, which makes it an indented code block. A target followed by a further
+suffix (`old.md.bak`) and a definition with an empty label are not references.
 
 A link inside a fenced block or an inline code span is an example, not a reference: the
 finder skips it and the rewriter leaves it alone. Fences are read with `sdlc_md.fence_step`,
@@ -31,9 +36,16 @@ LINK_RE = re.compile(r"\]\(([\w./-]+\.md)(?:#[\w-]+)?\)")
 # The same link split into the parts a rewrite keeps: `](`, the target, the anchor, `)`.
 _INBOUND_LINK_RE = re.compile(r"(\]\()([\w./-]+\.md)(#[\w-]+)?(\))")
 
-# A reference-style definition: up to three spaces, `[label]:`, the target (optionally in angle
-# brackets), its anchor. Groups: the part before the target, the target, the anchor, `>` if any.
-_REF_DEF_RE = re.compile(r"^(\s{0,3}\[[^\]]+\]:\s*<?)([\w./-]+\.md)(#[\w-]+)?(>?)(?=\s|$)")
+# What may precede a definition on its line: a blockquote marker, or a list marker with its
+# padding. Anything else indented, a tab included, is an indented code block.
+_CONTAINER = r"(?:[ ]{0,3}>[ \t]?|[ ]{0,3}(?:[-+*]|\d{1,9}[.)])(?:[ ]{1,4}|\t))"
+
+# A reference-style definition: any containers, up to three spaces, `[label]:` with a label
+# that holds a non-space character, the target (optionally in angle brackets), its anchor.
+# Groups: the part before the target, the target, the anchor, `>` if any.
+_REF_DEF_RE = re.compile(
+    rf"^((?:{_CONTAINER})*[ ]{{0,3}}\[(?=[ \t]*[^\]\s])[^\]]+\]:[ \t]*<?)"
+    r"([\w./-]+\.md)(#[\w-]+)?(>?)(?=\s|$)")
 
 _SPAN_RE = re.compile(r"`[^`]*`")
 
@@ -107,7 +119,8 @@ def rewrite_inbound_links(text: str, old_name: str, new_name: str) -> tuple[str,
 
     Fenced blocks and inline-code spans are left untouched, so an example link that quotes
     the old filename survives a rename - the same code-blindness `inbound_references` uses to
-    find them, so the finder and the rewriter agree about which references are real."""
+    find them, so the finder and the rewriter agree about which references are real. Every
+    line keeps its own terminator, so a CRLF file stays CRLF."""
     def repl(m: re.Match) -> str:
         inner = m.group(2)
         if Path(inner).name != old_name:
@@ -121,10 +134,13 @@ def rewrite_inbound_links(text: str, old_name: str, new_name: str) -> tuple[str,
     out: list[str] = []
     fence = None
     changed = 0
-    for line in text.splitlines():
+    for raw in text.splitlines(keepends=True):
+        parts = raw.splitlines()
+        line = parts[0] if parts else raw
+        ending = raw[len(line):]   # the line's own terminator, kept as it was
         fence, is_fence_line = sdlc_md.fence_step(line.lstrip(), fence)
         if is_fence_line or fence is not None:
-            out.append(line)   # illustration: a rename never rewrites an example
+            out.append(raw)   # illustration: a rename never rewrites an example
             continue
         # a definition is read from the whole line, as the finder reads it
         redone = _REF_DEF_RE.sub(repl, line)
@@ -137,10 +153,7 @@ def rewrite_inbound_links(text: str, old_name: str, new_name: str) -> tuple[str,
             if new_seg != segs[k]:
                 segs[k] = new_seg
                 line_changed = True
-        out.append("`".join(segs))
+        out.append("`".join(segs) + ending)
         if line_changed:
             changed += 1
-    new_text = "\n".join(out)
-    if text.endswith("\n"):
-        new_text += "\n"
-    return new_text, changed
+    return "".join(out), changed

@@ -138,5 +138,59 @@ class RetitleReferenceLinkTests(unittest.TestCase):
         self.assertEqual(f"[a]: x/{NEW_NAME}\nprose\n[b]: {NEW_NAME}#s\n", new)
 
 
+class DefinitionShapeTests(unittest.TestCase):
+    """Which lines are definitions, and what a rewrite does to the rest of the file."""
+
+    def _rewrite(self, text: str) -> tuple[str, int]:
+        return link_refs.rewrite_inbound_links(text, OLD_NAME, NEW_NAME)
+
+    def _found(self, text: str) -> list[dict]:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "README.md").write_bytes(text.encode("utf-8"))
+            return link_refs.inbound_references(root, OLD_NAME)
+
+    def test_a_tab_indented_definition_is_code_and_unchanged(self) -> None:
+        for text in (f"\t[x]: {OLD_NAME}\n", f"    [x]: {OLD_NAME}\n",
+                     f" \t[x]: {OLD_NAME}\n"):
+            with self.subTest(text=text):
+                self.assertEqual((text, 0), self._rewrite(text))
+                self.assertEqual([], self._found(text))
+        spaced = f"   [x]: {OLD_NAME}\n"
+        self.assertEqual((f"   [x]: {NEW_NAME}\n", 1), self._rewrite(spaced))
+        self.assertEqual(1, len(self._found(spaced)))
+
+    def test_a_definition_in_a_blockquote_or_list_is_repointed(self) -> None:
+        for lead in ("> ", ">", "> > ", "- ", "* ", "+ ", "1. ", "12) ", "  - ", "> - ", "-\t"):
+            with self.subTest(lead=lead):
+                text = f"{lead}[x]: ../a/{OLD_NAME}#s\n"
+                self.assertEqual((f"{lead}[x]: ../a/{NEW_NAME}#s\n", 1), self._rewrite(text))
+                self.assertEqual(1, len(self._found(text)))
+        code = f">     [x]: {OLD_NAME}\n"
+        self.assertEqual((code, 0), self._rewrite(code))
+        self.assertEqual([], self._found(code))
+
+    def test_suffix_and_empty_label_are_not_definitions(self) -> None:
+        for text in (f"[x]: {OLD_NAME}.bak\n", f"[x]: <{OLD_NAME}.bak>\n",
+                     f"[]: {OLD_NAME}\n", f"[ ]: {OLD_NAME}\n", f"> []: {OLD_NAME}\n"):
+            with self.subTest(text=text):
+                self.assertEqual((text, 0), self._rewrite(text))
+                self.assertEqual([], self._found(text))
+
+    def test_crlf_endings_are_kept(self) -> None:
+        text = f"# T\r\n\r\n[x]: {OLD_NAME}\r\nSee [a]({OLD_NAME}).\r\nlast"
+        new, n = self._rewrite(text)
+        self.assertEqual(2, n)
+        self.assertEqual(f"# T\r\n\r\n[x]: {NEW_NAME}\r\nSee [a]({NEW_NAME}).\r\nlast", new)
+
+    def test_mixed_and_unusual_endings_survive_a_rewrite(self) -> None:
+        text = f"a\r\n[x]: {OLD_NAME}\nb\r[y]: {OLD_NAME}\x0cc\n\n"
+        new, n = self._rewrite(text)
+        self.assertEqual(2, n)
+        self.assertEqual(text.replace(OLD_NAME, NEW_NAME), new)
+        fenced = f"```\r\n[x]: {OLD_NAME}\r\n```\r\n"
+        self.assertEqual((fenced, 0), self._rewrite(fenced))
+
+
 if __name__ == "__main__":
     unittest.main()
