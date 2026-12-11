@@ -5839,7 +5839,8 @@ def build_report(root, retro_id: str, as_of: str | None = None,
                  cache_writes_rule: bool = True, solution_review_rule: bool = True,
                  release_cfr_rule: bool = True, filed_release_cfr: dict | None = None,
                  review_yield_rule: bool = True, roles_models_rule: bool = True,
-                 unit_id_rule: bool = True, harness_rule: bool = True) -> dict:
+                 unit_id_rule: bool = True, harness_rule: bool = True,
+                 built_checklist: dict | None = None) -> dict:
     """The report of record for `retro_id`'s run: every figure derived, every figure sourced.
 
     Read-only. Raises `ReportError` when the run cannot be reported honestly - no sprint goal
@@ -5888,7 +5889,9 @@ def build_report(root, retro_id: str, as_of: str | None = None,
     none, after Calibration; a re-derivation passes whether the page carries it too.
     `review_yield_rule` states what the run's review bought, after Solution review
     (`_review_yield_section`); a re-derivation passes whether the page carries it, so a page
-    filed before it re-derives without it.
+    filed before it re-derives without it. `built_checklist` is a checklist the caller already
+    derived for this run: the waivers section reads the waivers behind its WAIVED rows from it
+    rather than making a second live pass, and a filed page's re-derivation never reads one.
     """
     root = Path(root)
     state, read_rel = _run_state_for(root, run_id, record)
@@ -6035,10 +6038,12 @@ def build_report(root, retro_id: str, as_of: str | None = None,
                               generated_at)
         if review_yield_rule else None,
         _rulings_section(state, state_rel),
-        # Bounded at both ends by the run's own window, like DORA, so a decision taken before
-        # or after the run cannot move a signed page.
+        # Bounded by the run's own window, like DORA: a decision taken after it cannot move a
+        # signed page, and one taken before it is listed only if it answered a checklist row or
+        # the filed page listed it.
         _waivers_section(root, _iso(f_end), _iso(start), readings["waivers"],
-                         units=_units_ever_in_batch(state), retro_id=retro_id),
+                         units=_units_ever_in_batch(state), retro_id=retro_id,
+                         built_checklist=built_checklist),
         _lane_yield_section(root, state, state_rel, start, end),
         _lessons_section(root, state.get("run_id")),
         _unmeasured_section(state, state_rel),
@@ -6171,17 +6176,20 @@ def _waivers_in_force(root: Path | str, window_end: str | None,
     waiver is prose and is not one. Only `accepted` rows count: a superseded waiver did not hold,
     and reporting it would tell the signer a gate stood down that did not.
 
-    Bounded at BOTH ends by the run's own window, the same bounds the DORA figures use. The upper
-    bound stops a decision taken after the page was derived from moving it - BG0718 is the scar,
-    where signing widened a window and invalidated the page one second later. The lower bound is
+    Bounded by the run's own window, the same bounds the DORA figures use, with one exception at
+    the lower end (below). The upper bound stops a decision taken after the page was derived
+    from moving it - BG0718 is the scar, where signing widened a window and invalidated the
+    page one second later. The lower bound is
     what makes the section a disclosure rather than an archive: without it this repository returns
     67 rows, almost all one-shot per-story waivers discharged months ago, and the one that matters
     lands around row 60. A section that buries what it exists to surface has disclosed nothing.
 
     A waiver that ANSWERED a checklist row (`answered`, the ids of the WAIVED rows) is listed
     whatever its date before the window: a standing waiver from an earlier month still turned
-    that row WAIVED, so the section cannot say no gate stood down. The upper bound still holds.
-    A filed page's own rows are replayed past the lower bound for the same reason.
+    that row WAIVED, so the section cannot say no gate stood down. The upper bound still holds,
+    so a waiver dated after the window is not listed even when it answered a row, and the
+    section can then read no gate stood down beside a WAIVED row. A filed page's own rows are
+    replayed past the lower bound, because the page lists them.
 
     A missing bound is FAIL-CLOSED. An unbounded read would return every waiver ever recorded and
     call them all in force, which is the direction a signer must never be shown.
@@ -6311,14 +6319,16 @@ def _forced_overrides_in_window(root: Path | str, units: list[str], window_end: 
     return out
 
 
-def _waivers_answering_rows(root: Path | str, retro_id: str | None) -> frozenset[str]:
+def _waivers_answering_rows(root: Path | str, retro_id: str | None,
+                            built: dict | None = None) -> frozenset[str]:
     """The ids of the waivers behind the run's WAIVED checklist rows, so the section lists each
     one whatever its date. A checklist that cannot be read names none: the section then falls
-    back to its window, as it did before the rows were consulted."""
-    if not retro_id:
+    back to its window, as it did before the rows were consulted. `built` is a checklist the
+    caller already derived: its rows are read and no second pass is made."""
+    if built is None and not retro_id:
         return frozenset()
     try:
-        items = checklist(root, retro_id)["items"]
+        items = (built if built is not None else checklist(root, retro_id))["items"]
     except Exception as exc:  # noqa: BLE001 - a report must not die on a row it cannot read
         sdlc_md.debug("sprint_report._waivers_answering_rows", exc)
         return frozenset()
@@ -6327,7 +6337,8 @@ def _waivers_answering_rows(root: Path | str, retro_id: str | None) -> frozenset
 
 def _waivers_section(root: Path | str, window_end: str | None,
                      window_start: str | None = None, on_page: dict | None = None,
-                     units: list[str] | None = None, retro_id: str | None = None) -> dict:
+                     units: list[str] | None = None, retro_id: str | None = None,
+                     built_checklist: dict | None = None) -> dict:
     """The waivers section, ALWAYS present. An absent section reads as "not checked", and the
     whole point is that the signer can tell that apart from "nothing stood down".
 
@@ -6345,7 +6356,7 @@ def _waivers_section(root: Path | str, window_end: str | None,
                             "the run record carries no usable window, so the waivers in force "
                             "could not be bounded - which is NOT the same as none standing down"))
     rows, undated = _waivers_in_force(root, window_end, window_start, on_page,
-                                      _waivers_answering_rows(root, retro_id)
+                                      _waivers_answering_rows(root, retro_id, built_checklist)
                                       if on_page is None else frozenset())
     rows += _forced_overrides_in_window(root, units or [], window_end, window_start, on_page)
     # The note's wording is unchanged: it is in the digest, and a page signed before overrides

@@ -5819,6 +5819,115 @@ class ReadinessVerdictTests(ChecklistBase):
         self.assertIn("waive it on the record", shown)
 
 
+class WaiverChecklistPassTests(unittest.TestCase):
+    """The Waivers in force section reads the checklist the derivation built, never a live pass of
+    its own, and its window bounds are pinned. The fixture run's `lessons` row is NOT RUN, so a
+    waiver of it turns the row WAIVED."""
+
+    AS_OF = "2026-09-21T09:00:00Z"      # the fixture run ends 2026-09-20T18:00:00Z
+    ITEM = "lessons"
+
+    def setUp(self) -> None:
+        import test_lean_report as lean  # noqa: PLC0415 - the one-page report's fixture run
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.root = Path(self.tmp.name)
+        lean.lean_run(self.root)
+        self.retro = lean.RETRO
+
+    def _waive(self, date: str, item: str | None = None) -> str:
+        import decisions  # noqa: PLC0415 - the decision log's own writer
+        return decisions.record_waiver(
+            self.root, f"{sr.WAIVER_SUBJECT}:{item or self.ITEM}", "the store is out of scope",
+            today=date, authorised_by="the operator")["id"]
+
+    def _ids(self, report: dict) -> list[str]:
+        section = next(s for s in report["sections"] if s["key"] == "waivers")
+        return [r["waiver_id"]["value"] for r in section["rows"]]
+
+    def _filed(self) -> dict:
+        rid = sr.file_report(self.root, sr.build_report(self.root, self.retro, as_of=self.AS_OF))
+        return sr.read_report(self.root, rid)
+
+    def _rederive(self, filed: dict) -> dict:
+        return sr.build_report(self.root, self.retro, as_of=filed["generated_at"],
+                               window_end=filed["window_end"], filed=filed)
+
+    def test_the_waivers_section_reuses_the_derived_checklist(self) -> None:
+        """AC1. MUTANT: `_waivers_section` drops the built checklist and makes a live pass;
+        `_waivers_answering_rows` ignores `built`."""
+        old = self._waive("2026-01-05")
+        built = sr.checklist(self.root, self.retro)
+        with mock.patch.object(sr, "checklist", side_effect=AssertionError("second pass")) as live:
+            report = sr.build_report(self.root, self.retro, as_of=self.AS_OF,
+                                     built_checklist=built)
+        self.assertEqual(0, live.call_count)
+        self.assertEqual([old], self._ids(report))
+
+    def test_a_derivation_with_no_built_checklist_still_makes_the_one_live_pass(self) -> None:
+        """The fallback holds, and is one pass: the waiver that answered the row is still listed."""
+        old = self._waive("2026-01-05")
+        with mock.patch.object(sr, "_waivers_answering_rows",
+                               wraps=sr._waivers_answering_rows) as rows, \
+                mock.patch.object(sr, "checklist", wraps=sr.checklist) as live:
+            report = sr.build_report(self.root, self.retro, as_of=self.AS_OF)
+        self.assertEqual(1, rows.call_count)
+        # `checklist` derives its own report when handed none, so the live pass is the one call
+        # made without a `rep`.
+        self.assertEqual(1, sum(1 for c in live.call_args_list if "rep" not in c.kwargs))
+        self.assertEqual([old], self._ids(report))
+
+    def test_a_built_checklist_with_no_waived_row_lists_no_old_waiver(self) -> None:
+        """The rows come from the checklist handed in, not from the log: a built checklist that
+        holds no WAIVED row lists no old waiver. MUTANT: the section reads the log for old ones."""
+        self._waive("2026-01-05")
+        built = sr.checklist(self.root, self.retro)
+        built["items"] = [r for r in built["items"] if r.get("state") != sr.WAIVED]
+        report = sr.build_report(self.root, self.retro, as_of=self.AS_OF, built_checklist=built)
+        self.assertEqual([], self._ids(report))
+
+    def test_an_anchored_page_never_reads_the_live_checklist(self) -> None:
+        """AC2. MUTANT: the anchored derivation asks `_waivers_answering_rows` too."""
+        self._waive("2026-01-05")
+        filed = self._filed()
+        with mock.patch.object(sr, "checklist", side_effect=AssertionError("live")) as live, \
+                mock.patch.object(sr, "_waivers_answering_rows",
+                                  side_effect=AssertionError("live")) as rows:
+            again = self._rederive(filed)
+        self.assertEqual(0, live.call_count)
+        self.assertEqual(0, rows.call_count)
+        self.assertEqual(self._ids(filed), self._ids(again))
+
+    def test_after_window_bound_and_timestamped_replay(self) -> None:
+        """AC3. MUTANT: the upper bound is lifted for an answered waiver, date-only or
+        timestamped; the lower bound is not lifted for a filed page's row."""
+        for date in ("2026-12-01", "2026-12-01T10:00:00Z"):
+            with self.subTest(late=date):
+                self._fresh_root()
+                late = self._waive(date)               # after the window, and it answers the row
+                states = {r["id"]: r["state"]
+                          for r in sr.checklist(self.root, self.retro)["items"]}
+                self.assertEqual("waived", states[self.ITEM])
+                built = sr.build_report(self.root, self.retro, as_of=self.AS_OF)
+                self.assertNotIn(late, self._ids(built))
+                self.assertNotIn(late, self._ids(self._filed()))
+        # A timestamped waiver from before the window, listed by a filed page, is replayed.
+        self._fresh_root()
+        old = self._waive("2026-01-05T10:00:00Z")
+        filed = self._filed()
+        self.assertEqual([old], self._ids(filed))
+        self.assertEqual([old], self._ids(self._rederive(filed)))
+
+    def _fresh_root(self) -> None:
+        """A fresh fixture run, so each case's waiver is the only one answering the row."""
+        import test_lean_report as lean  # noqa: PLC0415
+        self.tmp.cleanup()
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.root = Path(self.tmp.name)
+        lean.lean_run(self.root)
+
+
 class UlidUnitDisplayIdTests(ReportOfRecordBase):
     """A schema v3 unit's id is printed as its file spells it, never as its comparison key."""
 
