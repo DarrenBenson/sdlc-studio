@@ -1,6 +1,6 @@
 # BG1741: The retro judges a run whole from another harness's session when the closing session has no closing stamp, and drops a supplied delegated total
 
-> **Status:** Open
+> **Status:** Fixed
 > **Severity:** Low
 > **Points:** 2
 > **Affects:** .claude/skills/sdlc-studio/scripts/retro.py, .claude/skills/sdlc-studio/scripts/tests/test_retro.py, changelog.d/BG1741.md
@@ -26,8 +26,10 @@ Judge 'whole' from the closing capture's own reading (or require its stamp) rath
 
 - [ ] **AC1** A Claude closing capture that reads the main thread only, whose session carries no closing stamp, beside an opencode session stamped as holding its subagents: an untagged supplied delegated total of 300 is added to `retro.py accuracy --tokens-from-harness`'s figure, and the basis does not say the subagents are already in the reading. Fails on: the 300 dropped as already counted
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_retro.py::HarnessBasisTests::test_an_untagged_total_is_added_when_the_closing_session_has_no_closing_stamp
+  - **Verified:** yes (2026-12-11)
 - [ ] **AC2** Where the closing capture itself holds its subagents and every stamped session does too, the untagged supplied total is still left out and the basis says so, as today. Fails on: the fix adding a total the reading already holds
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_retro.py::HarnessBasisTests::test_an_untagged_total_is_left_out_when_the_closing_capture_holds_its_subagents
+  - **Verified:** yes (2026-12-11)
 
 ## Revision History
 
