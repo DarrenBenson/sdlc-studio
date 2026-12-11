@@ -693,6 +693,9 @@ class CodexMeterTests(unittest.TestCase):
                 self.assertIn(said, text, f"{where} does not say {said!r}")
 
 
+NOW = 1796000000.5
+
+
 class ReferenceSpentRunTests(unittest.TestCase):
     """`_reference` agrees with the run state about which run is open."""
 
@@ -718,14 +721,28 @@ class ReferenceSpentRunTests(unittest.TestCase):
     def test_a_spent_run_still_marked_running_is_not_the_open_run(self) -> None:
         """AC1. Mutants: `_reference` testing the outcome string alone, or testing only one
         close artefact."""
-        before = time.time()
         for close in ({"ended_at": "2026-11-08T00:00:00Z"}, {"handoff": {"to": "next"}}):
             with self.subTest(close=close):
                 self.spent_run(**close)
-                when, skip = meter_codex._reference(self.root, str(self.db))
-                self.assertIsNotNone(when)
-                self.assertGreaterEqual(when, before)
+                with mock.patch.object(meter_codex, "time") as clock:
+                    clock.time.return_value = NOW
+                    when, skip = meter_codex._reference(self.root, str(self.db))
+                self.assertEqual(when, NOW)
                 self.assertIsNone(skip)
+
+    def test_a_running_state_with_no_run_id_is_no_open_run(self) -> None:
+        """A running state that never minted a `run_id` is spent as `run_state.is_spent`
+        judges it, so the reference is the time now and nothing is skipped, not the recorded
+        start. Mutant: `is_spent` dropping its `run_id` test."""
+        self.spent_run()
+        state = run_state.path(self.root)
+        data = json.loads(state.read_text(encoding="utf-8"))
+        del data["run_id"]
+        state.write_text(json.dumps(data), encoding="utf-8")
+        with mock.patch.object(meter_codex, "time") as clock:
+            clock.time.return_value = NOW
+            when, skip = meter_codex._reference(self.root, str(self.db))
+        self.assertEqual((when, skip), (NOW, None))
 
     def test_a_run_with_no_close_artefact_is_still_the_open_run(self) -> None:
         """A running state with no close artefact keeps its start time and skip set."""
@@ -742,10 +759,10 @@ class ReferenceSpentRunTests(unittest.TestCase):
 
     def test_no_run_state_at_all_judges_against_now(self) -> None:
         """With no run state file the reference is the time now and nothing is skipped."""
-        before = time.time()
-        when, skip = meter_codex._reference(self.root, str(self.db))
-        self.assertGreaterEqual(when, before)
-        self.assertIsNone(skip)
+        with mock.patch.object(meter_codex, "time") as clock:
+            clock.time.return_value = NOW
+            when, skip = meter_codex._reference(self.root, str(self.db))
+        self.assertEqual((when, skip), (NOW, None))
 
 
 if __name__ == "__main__":
