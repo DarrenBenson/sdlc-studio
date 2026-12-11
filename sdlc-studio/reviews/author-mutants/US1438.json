@@ -1,0 +1,151 @@
+{
+  "unit": "US1438",
+  "digest": "db11aa7e703d244f at d08c85ad5da7",
+  "report": "sdlc-studio/.local/lane/landed/agent-us1438/US1438-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "M1-negative-usd-accepted",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/spend_corrections.py",
+      "old": "if not math.isfinite(value) or value < 0:",
+      "new": "if not math.isfinite(value):",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_spend_correction.py::SpendCorrectionTests::test_record_refuses_bad_input_and_writes_nothing",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "M2-nan-accepted",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/spend_corrections.py",
+      "old": "if not math.isfinite(value) or value < 0:",
+      "new": "if value < 0:",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_spend_correction.py::SpendCorrectionTests::test_record_refuses_bad_input_and_writes_nothing",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "M3-priced-float-accepted",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/spend_corrections.py",
+      "old": "if not re.fullmatch(r\"[0-9]+\", text):",
+      "new": "if not re.fullmatch(r\"[0-9.]+\", text):",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_spend_correction.py::SpendCorrectionTests::test_record_refuses_bad_input_and_writes_nothing",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "M4-empty-text-accepted",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/spend_corrections.py",
+      "old": "    if not text:\n        raise CorrectionError(f\"{flag} is empty",
+      "new": "    if False:\n        raise CorrectionError(f\"{flag} is empty",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_spend_correction.py::SpendCorrectionTests::test_record_refuses_bad_input_and_writes_nothing",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "M5-open-run-accepted",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/spend_corrections.py",
+      "old": "if rec.get(\"outcome\") not in run_state.CLOSED or not rec.get(\"signature\"):",
+      "new": "if not rec.get(\"signature\"):",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_spend_correction.py::SpendCorrectionTests::test_record_refuses_bad_input_and_writes_nothing",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "M6-unsigned-run-accepted",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/spend_corrections.py",
+      "old": "if rec.get(\"outcome\") not in run_state.CLOSED or not rec.get(\"signature\"):",
+      "new": "if rec.get(\"outcome\") not in run_state.CLOSED:",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_spend_correction.py::SpendCorrectionTests::test_record_refuses_bad_input_and_writes_nothing",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "M7-unknown-run-accepted",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/spend_corrections.py",
+      "old": "    if not rec:\n        raise",
+      "new": "    if False:\n        raise",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_spend_correction.py::SpendCorrectionTests::test_record_refuses_bad_input_and_writes_nothing",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "M8-run-id-unchecked",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/spend_corrections.py",
+      "old": "if not _RUN_ID.fullmatch(str(run_id or \"\")):",
+      "new": "if False:",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_spend_correction.py::SpendCorrectionTests::test_record_refuses_bad_input_and_writes_nothing",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "M9-ledger-overwritten",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/spend_corrections.py",
+      "old": "sdlc_md.atomic_write(p, old + line + \"\\n\")",
+      "new": "sdlc_md.atomic_write(p, line + \"\\n\")",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_spend_correction.py::SpendCorrectionTests::test_record_appends_and_leaves_sealed_files_unchanged",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "M10-author-dropped",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/spend_corrections.py",
+      "old": "\"author\": _text(\"--author\", author)",
+      "new": "\"author\": \"unknown\"",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_spend_correction.py::SpendCorrectionTests::test_record_appends_and_leaves_sealed_files_unchanged",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "M11-signature-touched",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/spend_corrections.py",
+      "old": "    row[\"run\"] = run_id\n",
+      "new": "    row[\"run\"] = run_id\n    run_state.tracked_path(root, run_id).write_text(run_state.tracked_path(root, run_id).read_text() + \" \")\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_spend_correction.py::SpendCorrectionTests::test_record_appends_and_leaves_sealed_files_unchanged",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "M12-first-row-current",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/spend_corrections.py",
+      "old": "\"current\": mine[-1] if mine else None, \"superseded\": mine[:-1]",
+      "new": "\"current\": mine[0] if mine else None, \"superseded\": mine[1:]",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_spend_correction.py::SpendCorrectionTests::test_show_prints_current_and_superseded_corrections",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "M13-original-not-read",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/spend_corrections.py",
+      "old": "            if measure == \"Dollar cost\":\n                out[\"usd\"] = actual",
+      "new": "            if measure == \"Dollar cost\":\n                pass",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_spend_correction.py::SpendCorrectionTests::test_show_prints_current_and_superseded_corrections",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "M14-superseded-not-printed",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/spend_corrections.py",
+      "old": "        lines.append(f\"  superseded: {_row_text(r)}\")",
+      "new": "        pass",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_spend_correction.py::SpendCorrectionTests::test_show_prints_current_and_superseded_corrections",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "M15-refusal-exit-1",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "print(f\"spend-correction {args.sccmd}: {exc}. Nothing was written.\", file=sys.stderr)\n        return 2",
+      "new": "print(f\"spend-correction {args.sccmd}: {exc}. Nothing was written.\", file=sys.stderr)\n        return 1",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_spend_correction.py::SpendCorrectionTests::test_record_refuses_bad_input_and_writes_nothing",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "M16-test-hash-check-dropped",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_spend_correction.py",
+      "old": "        rc, out, err = self._record()\n        self.assertEqual(rc, 0, err)\n        self.assertEqual(self._sealed_hashes(), before)\n",
+      "new": "        rc, out, err = self._record()\n        self.assertEqual(rc, 0, err)\n        self.assertEqual(self._sealed_hashes(), self._sealed_hashes())\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_spend_correction.py::SpendCorrectionTests::test_record_appends_and_leaves_sealed_files_unchanged",
+      "result": "survived",
+      "answer": "a test mutant, expected to survive: it drops the before/after hash comparison while the code stays correct, so the test passes; M11 (a sealed record touched) is what proves that comparison kills a real write"
+    }
+  ]
+}

@@ -1,6 +1,6 @@
 # BG1895: reconcile holds an epic Deps cell that differs from the derived value only in spelling, so a cell an older apply wrote dashless warns every run with no repair
 
-> **Status:** Open
+> **Status:** Fixed
 > **Created:** 2026-12-10
 > **Created-by:** sdlc-studio new
 > **Raised-by:** sdlc-studio; agent; v1
@@ -27,10 +27,13 @@ Treat a Deps cell whose ids normalise (`norm_id`) to the derived set as derivabl
 
 - [ ] **AC1** Given a Deps cell equal to the derived value up to id spelling, when reconcile apply runs, then the cell is rewritten in the derived spelling and no warning is printed
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_reconcile.py::EpicDepsSpellingTests::test_a_spelling_only_difference_is_rewritten
+  - **Verified:** yes (2026-12-11)
 - [ ] **AC2** Given a Deps cell naming a different dependency set, then it is still held
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_reconcile.py::EpicDepsSpellingTests::test_a_different_dependency_set_is_held
+  - **Verified:** yes (2026-12-11)
 - [ ] **AC3** The two surviving `_spell_dep_key` mutants are killed and its docstring and `_spell_epic_deps`'s no longer say every key returns to its file's spelling
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_reconcile.py::EpicDepsSpellingTests::test_spell_dep_key_mutants_are_killed
+  - **Verified:** yes (2026-12-11)
 
 ## Impact
 

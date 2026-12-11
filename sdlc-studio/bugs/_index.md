@@ -6,9 +6,9 @@
 
 | Status | Count |
 | --- | --- |
-| Open | 22 |
+| Open | 21 |
 | In Progress | 0 |
-| Fixed | 1405 |
+| Fixed | 1406 |
 | Verified | 0 |
 | Closed | 88 |
 | Won't Fix | 332 |
@@ -147,7 +147,7 @@
 | [BG1892](BG1892-adding-a-companion-test-rebuilds-affects-without-its.md) | Adding a companion test rebuilds Affects without its notes, and the carry swap misses a ./changelog.d/<unit>.md entry | Open | Low | 2026-12-10 | 2026-12-10 |
 | [BG1893](BG1893-find-data-header-files-a-workflow-row-in.md) | `find_data_header` files a workflow row in the wrong table when the status column is aliased through `conventions.status_column` | Fixed | Low | 2026-12-10 | 2026-12-10 |
 | [BG1894](BG1894-a-verify-selector-write-guard-test-fails-when.md) | A Verify-selector write-guard test fails when pytest runs from the scripts directory because it passes . as the repository root | Fixed | Low | 2026-12-10 | 2026-12-10 |
-| [BG1895](BG1895-reconcile-holds-an-epic-deps-cell-that-differs.md) | reconcile holds an epic Deps cell that differs from the derived value only in spelling, so a cell an older apply wrote dashless warns every run with no repair | Open | Low | 2026-12-10 | 2026-12-10 |
+| [BG1895](BG1895-reconcile-holds-an-epic-deps-cell-that-differs.md) | reconcile holds an epic Deps cell that differs from the derived value only in spelling, so a cell an older apply wrote dashless warns every run with no repair | Fixed | Low | 2026-12-10 | 2026-12-10 |
 | [BG1896](BG1896-verify-ac-s-grep-verb-reads-as-the.md) | `verify_ac`'s grep verb reads -- as the pattern and an unknown flag such as -n as the pattern, so a criterion can pass by matching the flag text | Fixed | Low | 2026-12-10 | 2026-12-10 |
 | [BG1897](BG1897-check-links-help-page-pass-skips-titled-and.md) | `check_links`' help-page pass skips titled and reference-style links and does not read help subdirectories | Fixed | Low | 2026-12-10 | 2026-12-10 |
 | [BG1898](BG1898-reference-config-repo-writes-and-help-status-md.md) | reference-config, `repo_writes` and help/status.md name readers and commands their code does not | Fixed | Low | 2026-12-10 | 2026-12-10 |
