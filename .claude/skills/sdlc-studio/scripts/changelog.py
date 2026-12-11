@@ -43,6 +43,9 @@ except ImportError:  # pragma: no cover - flat install layout
     import sdlc_md  # type: ignore
 
 FRAGMENT_DIR = "changelog.d"
+#: The tracked file that keeps `changelog.d/` in every clone once a cut has consumed the last
+#: fragment: git tracks no empty directory, and `required` applies only where the directory exists.
+KEEP_FILE = ".gitkeep"
 # Keep-a-Changelog vocabulary plus the Breaking section this repo already uses.
 SECTIONS = ("Breaking", "Added", "Changed", "Deprecated", "Removed", "Fixed", "Security")
 _MARKER = re.compile(r"^<!--\s*section:\s*([A-Za-z]+)\s*-->\s*$")
@@ -301,7 +304,9 @@ def compose(root, *, apply: bool = False) -> dict:
     `- ` marker. Entries land at the TOP of their section's list, except a fragment's `####`
     block (a retired-flags table), which lands at the END of its section; a missing section heading
     is created at the head of [Unreleased] (most recently composed first - a hand-edit may reorder
-    headings freely)."""
+    headings freely). After consuming the fragments it leaves `changelog.d/.gitkeep` in place,
+    writing it empty when absent, so the directory survives the cut commit and `required` stays on;
+    it never folds or removes that file."""
     root = Path(root)
     frags = _fragment_paths(root)
     if not frags:
@@ -354,6 +359,9 @@ def compose(root, *, apply: bool = False) -> dict:
     sdlc_md.atomic_write(clog, head + "## [Unreleased]" + unreleased + tail)
     for p, _s, _e in parsed:
         p.unlink()
+    keep = root / FRAGMENT_DIR / KEEP_FILE
+    if not keep.exists():
+        sdlc_md.atomic_write(keep, "")
     return {"composed": len(parsed), "would_compose": len(parsed), "applied": True,
             "sections": sorted({s for _p, s, _e in parsed})}
 

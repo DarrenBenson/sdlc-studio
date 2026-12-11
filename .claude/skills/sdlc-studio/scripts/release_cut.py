@@ -178,7 +178,8 @@ def cut_changelog(root: Path | str, version: str) -> str:
     `[Unreleased]` and deletes every fragment: a refusal that says nothing was cut must leave
     nothing changed. The release record (`RELEASES_REL`) is planned after those checks and
     before the compose, so a malformed record file refuses with nothing changed too, and it is
-    written before CHANGELOG.md: a cut stopped between the two re-runs to the same record."""
+    written before CHANGELOG.md: a cut stopped between the two re-runs to the same record.
+    The compose leaves `changelog.d/.gitkeep` behind, so the directory outlives the cut commit."""
     root = Path(root)
     clog = root / "CHANGELOG.md"
     header = f"## [{version}]"
