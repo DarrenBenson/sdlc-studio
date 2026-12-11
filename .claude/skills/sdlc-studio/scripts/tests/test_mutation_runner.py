@@ -311,10 +311,42 @@ class MutationRunnerTests(unittest.TestCase):
         self.assertEqual(report["mutants"][0]["result"], "error")
         self.assertIn("unable to compile", report["mutants"][0]["reason"])
         self.assertFalse(mark.exists(), "the test ran against a file that cannot compile")
-        # A well-formed edit beside it still runs, and a non-Python file is not compiled.
+        # The same break under a test that imports the target: were it applied, the import
+        # would fail the test and the row would read `killed`.
+        imports = _entry("imports", "calc.py", "a + b", "a +", "tests/test_calc.py::test_add")
+        proc = self._run(self._write_list([imports]), self.base / "imports.json")
+        self.assertEqual(proc.returncode, 1, proc.stdout + proc.stderr)
+        self.assertTrue(proc.stdout.startswith("imports error: "), proc.stdout)
+        self.assertIn("unable to compile", proc.stdout.splitlines()[0])
+        self.assertIn("killed 0, survived 0, not applied 0, error 1", proc.stdout)
+        # A well-formed edit beside the broken one still runs.
         ok = _entry("ok", "calc.py", "a + b", "a - b", "tests/test_calc.py::test_add")
         proc = self._run(self._write_list([broken, ok]))
         self.assertTrue(proc.stdout.splitlines()[1].startswith("ok killed: "), proc.stdout)
+
+    def test_a_non_python_edit_is_not_compiled(self) -> None:
+        """An edit to a Markdown file that would not compile as Python is run, not refused."""
+        (self.root / "notes.md").write_text("total = a + b\n", encoding="utf-8")
+        story = self.root / "sdlc-studio" / "stories" / "US0001-x.md"
+        story.write_text(STORY.format(affects=AFFECTS + ", notes.md"), encoding="utf-8")
+        gitutil.git(["add", "-A"], self.root)
+        gitutil.git(["commit", "-qm", "notes"], self.root)
+        note = _entry("note", "notes.md", "a + b", "a +", "tests/test_calc.py::test_add")
+        proc = self._run(self._write_list([note]))
+        self.assertTrue(proc.stdout.startswith("note survived: "), proc.stdout + proc.stderr)
+        self.assertNotIn("unable to compile", proc.stdout)
+
+    def test_a_valid_edit_to_a_byte_order_marked_file_is_killed_not_errored(self) -> None:
+        """A Python file saved with a UTF-8 byte-order mark compiles as Python reads it, so a
+        valid edit to it is run and killed, not refused as uncompilable."""
+        (self.root / "calc.py").write_bytes(b"\xef\xbb\xbf" + CALC.encode("utf-8"))
+        gitutil.git(["add", "-A"], self.root)
+        gitutil.git(["commit", "-qm", "bom"], self.root)
+        proc = self._run(self._write_list([KILLED]), self.base / "bom.json")
+        self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
+        self.assertTrue(proc.stdout.startswith("adds killed: "), proc.stdout)
+        report = json.loads((self.base / "bom.json").read_text(encoding="utf-8"))
+        self.assertEqual(report["mutants"][0]["result"], "killed")
 
     def test_format_and_max_mutations_are_refused_in_the_edits_mode(self) -> None:
         """`--format` and `--max-mutations` beside `--edits` are refused in one stderr line

@@ -2400,13 +2400,14 @@ def _last_line() -> str:
     return lines[-1] if lines else "(the test printed nothing)"
 
 
-def _compile_error(rel: str, text: str) -> str | None:
-    """Why `text`, the edited content of `rel`, does not compile, or None when it does or
-    `rel` is not a Python file."""
+def _compile_error(rel: str, source: bytes) -> str | None:
+    """Why `source`, the edited bytes of `rel`, does not compile, or None when it does or
+    `rel` is not a Python file. Bytes, so a byte-order mark and a coding line read as
+    Python's own import reads them."""
     if not rel.endswith(".py"):
         return None
     try:
-        compile(text, rel, "exec")
+        compile(source, rel, "exec")
     except (SyntaxError, ValueError) as exc:
         return f"{type(exc).__name__}: {exc}"
     return None
@@ -2431,7 +2432,8 @@ def run_edits(root: Path, unit: str, entries: list[dict], affects: list[str], sc
         if reason:
             row.update(result="not-applied", reason=reason)
         elif (broken := _compile_error(rel, originals[rel].decode("utf-8")
-                                       .replace(entry["old"], entry["new"], 1))):
+                                       .replace(entry["old"], entry["new"], 1)
+                                       .encode("utf-8"))):
             row.update(result="error",
                        reason=f"the edit leaves {entry['file']} unable to compile: {broken}")
         else:
@@ -2475,7 +2477,7 @@ def cmd_edits(args: argparse.Namespace) -> int:
                                       ("--story", args.story), ("--test", args.test),
                                       ("--suggest-test", args.suggest_test),
                                       ("--dry-run", args.dry_run),
-                                      ("--format", args.format),
+                                      ("--format", getattr(args, "format_given", False)),
                                       ("--max-mutations", args.max_mutations is not None))
              if given]
     try:
@@ -2537,6 +2539,15 @@ def cmd_edits(args: argparse.Namespace) -> int:
     return 0 if counts["killed"] == len(rows) else 1
 
 
+class _RecordedFormat(argparse.Action):
+    """Store `--format` and note that it was given, so the edits mode can refuse it while the
+    flag still defaults to text."""
+
+    def __call__(self, parser, namespace, values, option_string=None):
+        setattr(namespace, self.dest, values)
+        namespace.format_given = True
+
+
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(description="Opt-in mutation probe: would the tests fail if the code "
                                             "broke? No gate reads a run's result; only an "
@@ -2560,7 +2571,8 @@ def build_parser() -> argparse.ArgumentParser:
     r.add_argument("--dry-run", action="store_true", dest="dry_run",
                    help="run the mutants and print the verdicts, but write no report and "
                         "no series row - a rehearsal leaves no evidence")
-    r.add_argument("--format", choices=("text", "json"), default=None,
+    r.add_argument("--format", choices=("text", "json"), default="text",
+                   action=_RecordedFormat,
                    help="text (the default) or json; the edits mode refuses it")
     r.add_argument("--edits", metavar="LIST.json",
                    help="run chosen mutants instead of enumerating them: a JSON list of "
