@@ -1,6 +1,6 @@
 # BG1902: `sprint_report` `_stamp_harness`: the legacy baseline, the countless-stamp filter and the page's windowed stamps are unpinned (three surviving mutants)
 
-> **Status:** Open
+> **Status:** Fixed
 > **Created:** 2026-12-11
 > **Created-by:** sdlc-studio new
 > **Raised-by:** sdlc-studio; agent; v1
@@ -24,6 +24,7 @@ Add one test per branch in a new module: a non-Claude run whose only reading is 
 
 - [ ] **AC1** Each of the three branches has a test that fails when the branch is mutated
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_stamp_harness_branches.py::StampHarnessBranchTests
+  - **Verified:** yes (2026-12-11)
 
 ## Revision History
 

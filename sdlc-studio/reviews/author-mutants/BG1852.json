@@ -1,0 +1,61 @@
+{
+  "unit": "BG1852",
+  "digest": "f270792af63205a1 at 73f15e64f343",
+  "report": "sdlc-studio/.local/lane/landed/agent-bg1852/BG1852-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "progress line dashless",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "print(f\"sign: {named(unit)} -> {terminal}\")",
+      "new": "print(f\"sign: {unit} -> {terminal}\")",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sign_names_its_trailers.py::SignNamesV3FileIdsTests::test_v3_sign_lines_and_refs_trailer_name_the_file_id",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "refs trailer dashless",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "moved.append(named(unit))",
+      "new": "moved.append(unit)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sign_names_its_trailers.py::SignNamesV3FileIdsTests::test_v3_sign_lines_and_refs_trailer_name_the_file_id",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "carried line dashless",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "print(f\"sign: {named(unit)} is carried as",
+      "new": "print(f\"sign: {unit} is carried as",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sign_names_its_trailers.py::SignNamesV3FileIdsTests::test_v3_sign_lines_and_refs_trailer_name_the_file_id",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "stopped transition dashless",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "print(f\"sign STOPPED at {named(unit)}: {terminal}",
+      "new": "print(f\"sign STOPPED at {unit}: {terminal}",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sign_names_its_trailers.py::SignNamesV3FileIdsTests::test_v3_stopped_line_names_the_file_id",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "named returns raw key",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "return sdlc_md.display_id(root, unit)",
+      "new": "return sdlc_md.norm_id(unit)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sign_names_its_trailers.py::SignNamesV3FileIdsTests::test_v3_sign_lines_and_refs_trailer_name_the_file_id",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "named returns raw key (stopped)",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "return sdlc_md.display_id(root, unit)",
+      "new": "return sdlc_md.norm_id(unit)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sign_names_its_trailers.py::SignNamesV3FileIdsTests::test_v3_stopped_line_names_the_file_id",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}
