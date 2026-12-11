@@ -1,14 +1,18 @@
 """`lessons revalidate --close` leaves the log clean under markdownlint MD032.
 
-MD032 wants a blank line before a list, so the appended Status bullet stays tight only after an
-unordered item it can continue. After an ordered item, an indented continuation line or a
-paragraph it needs a blank line.
+MD032 wants a blank line before a list, so the appended Status bullet stays tight only after a
+top-level unordered item it can continue. After an ordered item, an indented continuation line, a
+nested item or a paragraph it needs a blank line. After a star or plus item the bullet takes that
+marker, because markdownlint MD004 holds a document to the marker its first list used.
 """
 from __future__ import annotations
 
 import contextlib
 import importlib.util
 import io
+import re
+import shutil
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -24,7 +28,7 @@ _spec.loader.exec_module(lessons)
 STATUS = "- **Status:** Closed - x"
 
 
-class CloseAfterOrderedItemTests(unittest.TestCase):
+class _CloseHelper(unittest.TestCase):
     def _close(self, body: str) -> list[str]:
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
@@ -38,6 +42,9 @@ class CloseAfterOrderedItemTests(unittest.TestCase):
         self.assertEqual(0, rc)
         return log.read_text(encoding="utf-8").splitlines()
 
+
+
+class CloseAfterOrderedItemTests(_CloseHelper):
     def _assert_blank_before_status(self, body: str, last: str) -> None:
         lines = self._close(body)
         i = lines.index(STATUS)
@@ -59,12 +66,10 @@ class CloseAfterOrderedItemTests(unittest.TestCase):
     def test_after_a_paragraph(self) -> None:
         self._assert_blank_before_status("- **Added:** 2026-01-01\n\nProse.", "Prose.")
 
-    def test_after_an_unordered_item_stays_tight(self) -> None:
-        for marker in ("-", "*", "+"):
-            with self.subTest(marker=marker):
-                lines = self._close(f"{marker} item")
-                i = lines.index(STATUS)
-                self.assertEqual(f"{marker} item", lines[i - 1])
+    def test_after_a_dash_item_stays_tight(self) -> None:
+        lines = self._close("- item")
+        i = lines.index(STATUS)
+        self.assertEqual("- item", lines[i - 1])
 
     def test_a_number_without_a_marker_gap_is_a_paragraph(self) -> None:
         self._assert_blank_before_status("2026-01-01 was the day", "2026-01-01 was the day")
@@ -86,6 +91,79 @@ class CloseAfterOrderedItemTests(unittest.TestCase):
         entry = {"body": "", "fields": {}}
         lessons.close_entry(entry, "x")
         self.assertEqual(STATUS, entry["body"])
+
+
+def _lint_problems(lines: list[str]) -> list[str]:
+    """A stand-in for markdownlint MD004 (consistent) and MD032 over plain top-level lists."""
+    problems: list[str] = []
+    first = ""
+    prev = ""
+    for n, line in enumerate(lines, 1):
+        m = re.match(r"([-*+])\s", line)
+        if m:
+            first = first or m.group(1)
+            if m.group(1) != first:
+                problems.append(f"{n}: MD004 {m.group(1)} after {first}")
+            if prev.strip() and not re.match(r"\s*[-*+]\s|\s+\S", prev) and not prev.startswith("#"):
+                problems.append(f"{n}: MD032 list not preceded by a blank line")
+        elif line.strip() and not line.startswith(("  ", "\t", "#")) and re.match(r"[-*+]\s", prev):
+            problems.append(f"{n}: MD032 list not followed by a blank line")
+        prev = line
+    return problems
+
+
+class CloseStatusBulletTests(_CloseHelper):
+    """The Status bullet follows the body's own list marker, and never joins a nested list."""
+
+    def _status_line(self, lines: list[str]) -> int:
+        return next(i for i, ln in enumerate(lines) if re.match(r"[-*+]\s+\*\*Status:\*\*", ln))
+
+    def test_after_a_star_or_plus_item_the_log_lints_clean(self) -> None:
+        for marker in ("*", "+"):
+            with self.subTest(marker=marker):
+                lines = self._close(f"{marker} first\n{marker} item")
+                self.assertEqual([], _lint_problems(lines), lines)
+                i = self._status_line(lines)
+                self.assertEqual(f"{marker} item", lines[i - 1])
+                self.assertEqual(f"{marker} **Status:** Closed - x", lines[i])
+
+    def test_a_star_log_passes_the_real_markdownlint(self) -> None:
+        root = Path(__file__).resolve().parents[5]
+        exe = root / "node_modules" / ".bin" / "markdownlint"
+        found = str(exe) if exe.exists() else shutil.which("markdownlint")
+        if not found:
+            self.skipTest("markdownlint is not installed")
+        lines = self._close("* first\n* item")
+        with tempfile.TemporaryDirectory() as tmp:
+            md = Path(tmp) / "log.md"
+            md.write_text("\n".join(lines) + "\n", encoding="utf-8")
+            done = subprocess.run([found, "-c", str(root / ".markdownlint.json"), str(md)],
+                                  capture_output=True, text=True)
+        self.assertEqual(0, done.returncode, done.stdout + done.stderr)
+
+    def test_a_star_close_is_recognised_and_idempotent(self) -> None:
+        entry = {"body": "* item", "fields": {}}
+        self.assertTrue(lessons.close_entry(entry, "x"))
+        once = entry["body"]
+        self.assertEqual("* item\n* **Status:** Closed - x", once)
+        reread = {"body": once, "fields": {}}
+        self.assertTrue(lessons.is_closed(reread))
+        self.assertFalse(lessons.close_entry(reread, "x"))
+        self.assertEqual(once, reread["body"])
+
+    def test_after_a_nested_item_the_bullet_is_top_level(self) -> None:
+        for last in ("  - nested", "    * deeper", "\t- tabbed"):
+            with self.subTest(last=last):
+                lines = self._close(f"- parent\n{last}")
+                i = lines.index(STATUS)
+                self.assertEqual("", lines[i - 1], lines)
+                self.assertEqual(last, lines[i - 2])
+                self.assertTrue(STATUS.startswith("- "))
+
+    def test_a_dash_body_is_unchanged(self) -> None:
+        lines = self._close("- a\n- b")
+        i = lines.index(STATUS)
+        self.assertEqual("- b", lines[i - 1])
 
 
 if __name__ == "__main__":

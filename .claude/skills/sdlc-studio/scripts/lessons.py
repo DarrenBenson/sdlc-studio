@@ -756,7 +756,12 @@ def cmd_recall(args: argparse.Namespace) -> int:
 
 def is_closed(entry: dict) -> bool:
     """A lesson is closed (no longer valid) when it carries a Status field starting 'Closed'."""
-    return entry["fields"].get("status", "").strip().lower().startswith("closed")
+    if entry["fields"].get("status", "").strip().lower().startswith("closed"):
+        return True
+    # A close written after a star or plus item takes that marker, which the field reader
+    # (dash bullets only) does not see, so the body is read for it too.
+    return bool(re.search(r"^[*+]\s+\*\*Status:\*\*\s*closed", entry["body"] or "",
+                         re.IGNORECASE | re.MULTILINE))
 
 
 def upsert_field(entry: dict, name: str, value: str) -> None:
@@ -1748,13 +1753,15 @@ def close_entry(entry: dict, reason: str | None) -> bool:
     if is_closed(entry):
         return False
     label = f"Closed - {reason}" if reason else "Closed"
-    bullet = f"- **Status:** {label}"
     body = (entry["body"] or "").rstrip()
     last = body.splitlines()[-1] if body else ""
-    # The Status bullet stays tight only after an unordered item it can continue. After an
-    # ordered item, an indented continuation line or a paragraph, a bullet straight underneath
-    # fails markdownlint MD032, so a blank line goes first.
+    # The Status bullet stays tight only under a top-level unordered item it can continue, and
+    # takes that item's marker: a dash under a star or plus item fails markdownlint MD004
+    # (and MD032 when tight). After an ordered item, an indented continuation line, a nested
+    # item or a paragraph, a bullet straight underneath fails MD032, so a blank line goes first.
     tight = re.match(r"[-*+]\s", last)
+    marker = last[0] if tight else "-"
+    bullet = f"{marker} **Status:** {label}"
     entry["body"] = (body + ("\n" if tight else "\n\n") + bullet).strip() if body else bullet
     entry["fields"]["status"] = label
     return True
