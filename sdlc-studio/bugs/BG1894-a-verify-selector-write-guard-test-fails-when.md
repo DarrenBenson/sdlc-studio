@@ -1,6 +1,6 @@
 # BG1894: A Verify-selector write-guard test fails when pytest runs from the scripts directory because it passes . as the repository root
 
-> **Status:** Open
+> **Status:** Fixed
 > **Created:** 2026-12-10
 > **Created-by:** sdlc-studio new
 > **Raised-by:** sdlc-studio; agent; v1
@@ -26,6 +26,7 @@ Pass `self._ROOT` instead of `"."` in the selector-guard calls (lines ~3535, ~35
 
 - [ ] **AC1** The selector write-guard tests pass when pytest runs from the scripts directory and from the repository root
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_file_finding.py::VerifySelectorWriteGuardTests::test_one_reader_answers_which_file_a_selector_targets
+  - **Verified:** yes (2026-12-11)
 
 ## Impact
 

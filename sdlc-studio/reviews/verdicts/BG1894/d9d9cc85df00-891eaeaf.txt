@@ -1,0 +1,6 @@
+UNIT: BG1894
+BRIEF: d9d9cc85df00-891eaeaf
+VERDICT: APPROVE
+ISSUES: [gap] the AC1 Verify selector runs from the repository root, where the named test already passed at the base (1 passed at 743ca3d4f^ from the root), so the AC's own Verify does not discriminate the fix\; the discriminating pin is the new subprocess test test_the_selector_guard_tests_pass_from_the_scripts_directory (test_file_finding.py:3595), which a later AC Verify could name instead
+BLOCKING: none
+RULINGS: Red captured by the reviewer at the base 743ca3d4f^ from the scripts directory: the AC1 test failed with "ValueError not raised" at tests/test_file_finding.py:3590. At main 5ad6daa68 the VerifySelectorWriteGuardTests class passes from the repository root, the scripts directory and the tests directory (11 passed each), and verify_ac run --id BG1894 --dry-run reports pass=1 fail=0. Mutant applied once (second write-guard call in test_one_reader_answers_which_file_a_selector_targets reverted to a bare "." root, pycache purged): the new subprocess test went red (1 failed), then restored. No bare "." root remains in the class's check_verify_selectors calls. tools/tests/test_test_census.py run in full: 56 passed. The changelog fragment matches the change. The diff touches only the declared Affects.
