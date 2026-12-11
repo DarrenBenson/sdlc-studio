@@ -202,6 +202,8 @@ def _fixture_64(tmp: Path, *, cards: bool = True,
                                      'upgraded_at: 2026-11-16\nskill_version: "6.4.0"\n')
     config = fx.root / "sdlc-studio" / ".config.yaml"
     body = _read(config) if config.is_file() else ""
+    # init now seeds the persona standard; a 6.4 project never carried it
+    body = re.sub(r"(?m)^personas:\n(?:[ \t]+.*\n?)*", "", body)
     if retired:
         body += "\nrequire_ac_verification: true\n"
     config.write_text(body, encoding="utf-8")
