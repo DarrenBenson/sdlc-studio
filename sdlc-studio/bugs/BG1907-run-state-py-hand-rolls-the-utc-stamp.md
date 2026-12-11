@@ -1,6 +1,6 @@
 # BG1907: `run_state.py` hand-rolls the UTC stamp pattern, so main is red on the one-stamp-reader telemetry check
 
-> **Status:** Open
+> **Status:** Fixed
 > **Created:** 2026-12-11
 > **Created-by:** sdlc-studio new
 > **Raised-by:** Darren Benson; human; v1
@@ -24,6 +24,7 @@ Format the stale time through the shared `sdlc_md` pattern rather than a literal
 
 - [ ] **AC1** `run_state.py` carries no literal copy of the UTC stamp pattern and the one-stamp-reader check passes
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_telemetry.py::OneStampReaderTests::test_no_module_hand_rolls_the_pattern
+  - **Verified:** yes (2026-12-11)
 
 ## Impact
 

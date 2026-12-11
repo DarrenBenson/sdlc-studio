@@ -1,0 +1,16 @@
+{
+  "unit": "BG1906",
+  "digest": "47d38d7db1b48db8 at b6396852aee8",
+  "report": "sdlc-studio/.local/lane/landed/agent-bg1906/BG1906-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "guard moved back above BriefDocSampleTests",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_status_brief.py",
+      "old": "\n\nclass BriefDocSampleTests(unittest.TestCase):",
+      "new": "\n\nif __name__ == \"__main__\":\n    unittest.main()\n\n\nclass BriefDocSampleTests(unittest.TestCase):",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_repo_hygiene.py::GuardAtEofTests::test_every_main_guard_is_the_last_statement",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}
