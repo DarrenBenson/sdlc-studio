@@ -6,9 +6,9 @@
 
 | Status | Count |
 | --- | --- |
-| Open | 11 |
+| Open | 10 |
 | In Progress | 0 |
-| Fixed | 1420 |
+| Fixed | 1421 |
 | Verified | 0 |
 | Closed | 88 |
 | Won't Fix | 332 |
@@ -107,7 +107,7 @@
 | [BG1851](BG1851-close-dry-run-predicts-refusals-the-real-close.md) | close --dry-run predicts refusals the real close does not make: a whole-workspace validate and reconcile drift | Open | Low | 2026-12-09 | 2026-12-09 |
 | [BG1852](BG1852-sprint-sign-prints-the-dashless-key-not-the.md) | sprint sign prints the dashless key, not the file's id, on a schema v3 project | Fixed | Low | 2026-12-09 | 2026-12-09 |
 | [BG1853](BG1853-the-close-says-a-checklist-row-past-its.md) | The close says a checklist row past its window is reported not held, then sprint sign refuses the run on that row | Fixed | Medium | 2026-12-09 | 2026-12-09 |
-| [BG1854](BG1854-a-re-close-s-pre-flight-and-close.md) | A re-close's pre-flight and close --dry-run read the previous attempt's goal panel | Open | Low | 2026-12-09 | 2026-12-09 |
+| [BG1854](BG1854-a-re-close-s-pre-flight-and-close.md) | A re-close's pre-flight and close --dry-run read the previous attempt's goal panel | Fixed | Low | 2026-12-09 | 2026-12-09 |
 | [BG1855](BG1855-bg1849-did-not-converge-in-review-round-2.md) | BG1849 did not converge in review: round 2 REJECT findings | Fixed | Low | 2026-12-09 | 2026-12-09 |
 | [BG1856](BG1856-help-refine-md-says-the-done-epic-exception.md) | help/refine.md says the Done-epic exception holds for refine add --into, but only apply allows it | Fixed | Low | 2026-12-09 | 2026-12-09 |
 | [BG1857](BG1857-mutation-changed-lines-reports-no-lines-when-the.md) | mutation `changed_lines` reports no lines when the repository sets diff.external | Fixed | Low | 2026-12-09 | 2026-12-09 |
