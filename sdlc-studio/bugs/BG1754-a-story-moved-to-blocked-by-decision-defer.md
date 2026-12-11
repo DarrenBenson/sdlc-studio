@@ -1,6 +1,6 @@
 # BG1754: A story moved to Blocked by decision defer --block stays Blocked after its last blocking decision is resolved
 
-> **Status:** Open
+> **Status:** Fixed
 > **Severity:** Low
 > **Points:** 3
 > **Affects:** .claude/skills/sdlc-studio/scripts/sprint.py, .claude/skills/sdlc-studio/scripts/tests/test_sprint_decision.py, changelog.d/BG1754.md
@@ -28,10 +28,13 @@ On the last blocking decision's resolve, restore the status the story held befor
 
 - [ ] **AC1** A story moved to Blocked by `sprint decision defer --block`: when `sprint decision resolve` answers its last open blocking decision, the story's Status returns to the status it held before the block. Fails on: the story left Blocked
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_sprint_decision.py::DeferBlockTests::test_resolving_the_last_blocking_decision_restores_the_prior_status
+  - **Verified:** yes (2026-12-11)
 - [ ] **AC2** A story with two blocking decisions open stays Blocked, and stays in `blocked_units`, when only the first is resolved. Fails on: the status restored while a blocking decision is still open
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_sprint_decision.py::DeferBlockTests::test_a_story_stays_blocked_while_another_blocking_decision_is_open
+  - **Verified:** yes (2026-12-11)
 - [ ] **AC3** A unit with two decisions deferred stays in `deferred_units` after the first is resolved, and leaves it when the last is. Fails on: the unit dropped from `deferred_units` with a decision still open
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_sprint_decision.py::DeferBlockTests::test_deferred_units_keeps_a_unit_while_any_of_its_decisions_is_open
+  - **Verified:** yes (2026-12-11)
 
 ## Revision History
 

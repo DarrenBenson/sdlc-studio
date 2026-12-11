@@ -1,0 +1,52 @@
+{
+  "unit": "BG1884",
+  "digest": "e5a5dea54603c9dc at 21e104344300",
+  "report": "sdlc-studio/.local/lane/landed/agent-bg1884/BG1884-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "strip no code spans",
+      "file": ".claude/skills/sdlc-studio/scripts/lessons.py",
+      "old": "_CODE_SPAN_RE.sub(\"\", content)",
+      "new": "content",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lessons_placeholders.py::QuotedTemplateSyntaxTests::test_add_global_accepts_quoted_template_syntax",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "own placeholders ignored in spans",
+      "file": ".claude/skills/sdlc-studio/scripts/lessons.py",
+      "old": "if \" \".join(m.split()) in own)",
+      "new": "if False)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lessons_placeholders.py::QuotedTemplateSyntaxTests::test_add_global_refuses_a_template_section_placeholder",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "lazy inline span lets unbalanced tick strip",
+      "file": ".claude/skills/sdlc-studio/scripts/lessons.py",
+      "old": "(?<!`)(?P<tick>`+)(?!`).+?(?<!`)(?P=tick)(?!`)",
+      "new": "(?P<tick>`+).+?(?P=tick)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lessons_placeholders.py::QuotedTemplateSyntaxTests::test_add_global_refuses_a_template_section_placeholder",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "refusal check removed",
+      "file": ".claude/skills/sdlc-studio/scripts/lessons.py",
+      "old": "if unfilled_placeholders(content, template_text):",
+      "new": "if False:",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lessons_placeholders.py::QuotedTemplateSyntaxTests::test_add_global_refuses_a_template_section_placeholder",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "all placeholders in spans refused",
+      "file": ".claude/skills/sdlc-studio/scripts/lessons.py",
+      "old": "found = [m for m in PLACEHOLDER_RE.findall(_CODE_SPAN_RE.sub(\"\", content))]",
+      "new": "found = [m for m in PLACEHOLDER_RE.findall(content)]",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lessons_placeholders.py::QuotedTemplateSyntaxTests::test_add_global_accepts_quoted_template_syntax",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

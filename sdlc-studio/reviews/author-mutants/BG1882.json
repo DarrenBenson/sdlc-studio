@@ -1,0 +1,52 @@
+{
+  "unit": "BG1882",
+  "digest": "437252daf9a01c73 at b7cf4ae26613",
+  "report": "sdlc-studio/.local/lane/landed/agent-bg1882/BG1882-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "outcome string alone decides",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/meter_codex.py",
+      "old": "if run_state.is_spent(state):",
+      "new": "if state.get(\"outcome\") != run_state.RUNNING:",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_meter_codex.py::ReferenceSpentRunTests::test_a_spent_run_still_marked_running_is_not_the_open_run",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "is_spent ignores handoff",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/run_state.py",
+      "old": "_CLOSE_ARTEFACTS = (\"ended_at\", \"handoff\")",
+      "new": "_CLOSE_ARTEFACTS = (\"ended_at\",)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_meter_codex.py::ReferenceSpentRunTests::test_a_spent_run_still_marked_running_is_not_the_open_run",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "is_spent ignores ended_at",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/run_state.py",
+      "old": "_CLOSE_ARTEFACTS = (\"ended_at\", \"handoff\")",
+      "new": "_CLOSE_ARTEFACTS = (\"handoff\",)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_meter_codex.py::ReferenceSpentRunTests::test_a_spent_run_still_marked_running_is_not_the_open_run",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "every running run counts as spent",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/run_state.py",
+      "old": "    return any(state.get(k) for k in _CLOSE_ARTEFACTS)",
+      "new": "    return True",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_meter_codex.py::ReferenceSpentRunTests::test_a_run_with_no_close_artefact_is_still_the_open_run",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "empty ended_at read as close artefact",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/run_state.py",
+      "old": "    return any(state.get(k) for k in _CLOSE_ARTEFACTS)",
+      "new": "    return any(k in state for k in _CLOSE_ARTEFACTS)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_meter_codex.py::ReferenceSpentRunTests::test_a_running_run_whose_only_close_artefact_is_empty_is_open",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}
