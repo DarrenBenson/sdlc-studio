@@ -25,6 +25,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from lib import sdlc_md  # noqa: E402
+import config  # noqa: E402  (the merged project config a seeded singleton states)
 import file_finding  # noqa: E402  (reuse ensure_index - the index helper)
 
 SKILL = Path(__file__).resolve().parent.parent
@@ -251,12 +252,14 @@ def _fill_known(text: str, fields: dict) -> str:
     return text
 
 
-def seed_text(template: Path, fields: dict) -> str:
+def seed_text(template: Path, fields: dict, root: Path | str | None = None) -> str:
     """The body a template-seeded file gets: guidance comment stripped, derivable
     placeholders filled, judgement fields left visibly unfilled. The one seeding path -
     the upgrade route into a brownfield project calls it too, so a file seeded there
-    cannot drift from one seeded here."""
-    return _fill_known(_strip_comment(template.read_text(encoding="utf-8")), fields)
+    cannot drift from one seeded here. Given the project `root`, each `{{config.<key>}}` token
+    is also replaced by that key's configured value."""
+    text = _fill_known(_strip_comment(template.read_text(encoding="utf-8")), fields)
+    return text if root is None else _resolve_config_tokens(text, root)
 
 
 def seed_fields(root: Path | str, today: str) -> dict:
@@ -382,7 +385,7 @@ def _unreadable(path: Path) -> str | None:
 def _seeded(root: Path, template: Path) -> str:
     """The body seeding writes from `template` for this project, as `_seed_singleton` and
     `stage_agents` write it."""
-    return seed_text(template, seed_fields(root, date.today().isoformat()))
+    return seed_text(template, seed_fields(root, date.today().isoformat()), root)
 
 
 def _undated(text: str) -> str:
@@ -581,6 +584,18 @@ def stage_agents(root: Path | str, force: bool = False) -> dict:
             **({"directive": "; ".join(todo)} if todo else {})}
 
 
+_CONFIG_TOKEN_RE = re.compile(r"\{\{config\.([A-Za-z0-9_.]+)\}\}")
+
+
+def _resolve_config_tokens(text: str, root: Path | str) -> str:
+    """Replace each `{{config.<dotted.key>}}` with that key's value from the merged project
+    config. A key the config does not hold keeps its token, visibly unfilled."""
+    def value(m: re.Match) -> str:
+        found = config.get(root, m.group(1))
+        return m.group(0) if found is None or isinstance(found, (dict, list)) else str(found)
+    return _CONFIG_TOKEN_RE.sub(value, text)
+
+
 def _seed_singleton(root: Path | str, name: str) -> tuple[list[str], list[str]]:
     """Seed the singleton's output (`_SINGLETON_FILES`) from its shipped template if absent
     (returned as `created`); an existing one is left for the operator to edit (`skipped`). The
@@ -593,7 +608,8 @@ def _seed_singleton(root: Path | str, name: str) -> tuple[list[str], list[str]]:
     if dst.exists():
         return [], [rel]
     dst.parent.mkdir(parents=True, exist_ok=True)
-    dst.write_text(seed_text(tmpl, seed_fields(root, date.today().isoformat())), encoding="utf-8")
+    dst.write_text(seed_text(tmpl, seed_fields(root, date.today().isoformat()), root),
+                   encoding="utf-8")
     return [rel], []
 
 
@@ -844,7 +860,7 @@ def init(repo_root: Path | str, detect: bool = False, scaffold: bool = False,
         for name in SINGLETONS:
             st, rel = _singleton(name)
             if st.exists():
-                _write(rel, seed_text(st, fields))
+                _write(rel, seed_text(st, fields, root))
 
     return {"created": created, "skipped": skipped, "unwritable": unwritable, "language": lang,
             "scaffold": scaffold, "dry_run": dry_run,

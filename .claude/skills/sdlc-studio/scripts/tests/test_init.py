@@ -981,3 +981,57 @@ class SeededPersonaIndexTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class SingletonSeedConfigTokenTests(unittest.TestCase):
+    """A seeded singleton states the configured figure where its template names a config key,
+    and never ships the `{{config.<key>}}` token itself."""
+
+    def _scaffold(self, config_yaml: str | None = None) -> str:
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        root = Path(tmp.name)
+        if config_yaml is not None:
+            (root / "sdlc-studio").mkdir()
+            (root / "sdlc-studio" / ".config.yaml").write_text(config_yaml, encoding="utf-8")
+        with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+            rc = init.main(["run", "--root", str(root), "--scaffold"])
+        self.assertEqual(0, rc)
+        return (root / "sdlc-studio" / "tsd.md").read_text(encoding="utf-8")
+
+    def test_a_seeded_tsd_carries_no_config_token(self) -> None:
+        text = self._scaffold()
+        self.assertNotIn("{{config.", text)
+        self.assertIn("| Unit | 90% |", text)
+        self.assertIn("| Integration | 85% |", text)
+        self.assertIn("| E2E | 100% feature coverage |", text)
+        self.assertIn("| Coverage Target | 90% |", text)
+        self.assertIn("| Unit coverage | >= 90% | Yes |", text)
+
+    def test_a_seeded_tsd_states_the_projects_own_figure(self) -> None:
+        text = self._scaffold("coverage:\n  unit: 70\n")
+        self.assertNotIn("{{config.", text)
+        self.assertIn("| Unit | 70% |", text)
+        self.assertIn("| Unit coverage | >= 70% | Yes |", text)
+        self.assertIn("| Integration | 85% |", text)
+
+    def test_the_guided_tsd_stage_seeds_the_same_resolved_text(self) -> None:
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        root = Path(tmp.name)
+        created, _skipped = init._seed_singleton(root, "tsd")
+        self.assertEqual(["sdlc-studio/tsd.md"], created)
+        text = (root / "sdlc-studio" / "tsd.md").read_text(encoding="utf-8")
+        self.assertNotIn("{{config.", text)
+        self.assertIn("| Unit | 90% |", text)
+
+    def test_an_unknown_config_key_stays_visible(self) -> None:
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        tmpl = Path(tmp.name) / "t.md"
+        tmpl.write_text("a {{config.coverage.unit}} b {{config.no.such_key}} c {{config.coverage}}\n", encoding="utf-8")
+        text = init.seed_text(tmpl, {}, tmp.name)
+        self.assertIn("{{config.no.such_key}}", text)
+        self.assertNotIn("{{config.coverage.unit}}", text)
+        self.assertIn("a 90 b", text)
+        self.assertIn("{{config.coverage}}", text, "a section is not a figure")
