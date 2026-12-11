@@ -1,6 +1,6 @@
 # BG1851: close --dry-run predicts refusals the real close does not make: a whole-workspace validate and reconcile drift
 
-> **Status:** Open
+> **Status:** Fixed
 > **Severity:** Low
 > **Points:** 3
 > **Affects:** .claude/skills/sdlc-studio/scripts/sprint.py, .claude/skills/sdlc-studio/scripts/gate.py, .claude/skills/sdlc-studio/scripts/tests/test_close_dry_run_nonblocking.py, changelog.d/BG1851.md, .claude/skills/sdlc-studio/scripts/tests/test_close_dry_run_uncut.py
@@ -26,8 +26,10 @@ Carry reconcile drift in `close_dry_run` as the real step does (status carried),
 
 - [ ] **AC1** When `_close_reconcile` reports drift, `close --dry-run` shows the reconcile step as carried to the report (the `note` icon, not `STOP`) and does not count it among its refusals, as `close` carries it as a known issue
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_close_dry_run_nonblocking.py::DryRunAgreesWithCloseOnReconcileAndValidateTests::test_reconcile_drift_is_previewed_as_carried_not_refused
+  - **Verified:** yes (2026-12-11)
 - [ ] **AC2** On a clean tree whose only validation errors lie in artefacts the real close's gate does not judge, `close --dry-run` prints no `STOP gate: validate` refusal and reaches the same validate verdict as the close's gate step
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_close_dry_run_nonblocking.py::DryRunAgreesWithCloseOnReconcileAndValidateTests::test_validate_preview_is_scoped_as_the_real_gate_scopes_it
+  - **Verified:** yes (2026-12-11)
 
 ## Impact
 

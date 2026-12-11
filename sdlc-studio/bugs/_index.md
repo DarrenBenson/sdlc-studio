@@ -6,9 +6,9 @@
 
 | Status | Count |
 | --- | --- |
-| Open | 7 |
+| Open | 6 |
 | In Progress | 0 |
-| Fixed | 1424 |
+| Fixed | 1425 |
 | Verified | 0 |
 | Closed | 88 |
 | Won't Fix | 332 |
@@ -104,7 +104,7 @@
 | [BG1848](BG1848-the-prd-trd-and-tsd-do-not-describe.md) | The PRD, TRD and TSD do not describe what v6.6.1 ships: sign's readiness refusal, and the suite run under pytest in six CI shards | Fixed | Medium | 2026-12-09 | 2026-12-09 |
 | [BG1849](BG1849-sprint-sign-refuses-a-person-s-name-that.md) | sprint sign refuses a person's name that starts RUN, RPT or RETRO and holds a digit, such as Runa2 | Fixed | Low | 2026-12-09 | 2026-12-09 |
 | [BG1850](BG1850-sprint-close-review-currency-sees-less-staleness-than.md) | `sprint.close_review_currency` sees less staleness than the review-current gate, so a close can drop the lane's debt as self-caused | Fixed | Low | 2026-12-09 | 2026-12-09 |
-| [BG1851](BG1851-close-dry-run-predicts-refusals-the-real-close.md) | close --dry-run predicts refusals the real close does not make: a whole-workspace validate and reconcile drift | Open | Low | 2026-12-09 | 2026-12-09 |
+| [BG1851](BG1851-close-dry-run-predicts-refusals-the-real-close.md) | close --dry-run predicts refusals the real close does not make: a whole-workspace validate and reconcile drift | Fixed | Low | 2026-12-09 | 2026-12-09 |
 | [BG1852](BG1852-sprint-sign-prints-the-dashless-key-not-the.md) | sprint sign prints the dashless key, not the file's id, on a schema v3 project | Fixed | Low | 2026-12-09 | 2026-12-09 |
 | [BG1853](BG1853-the-close-says-a-checklist-row-past-its.md) | The close says a checklist row past its window is reported not held, then sprint sign refuses the run on that row | Fixed | Medium | 2026-12-09 | 2026-12-09 |
 | [BG1854](BG1854-a-re-close-s-pre-flight-and-close.md) | A re-close's pre-flight and close --dry-run read the previous attempt's goal panel | Fixed | Low | 2026-12-09 | 2026-12-09 |
