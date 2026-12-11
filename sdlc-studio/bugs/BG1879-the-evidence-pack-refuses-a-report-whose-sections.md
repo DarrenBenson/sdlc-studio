@@ -1,6 +1,6 @@
 # BG1879: the evidence pack refuses a report whose sections cannot be read with the raw exception text, naming no section or row
 
-> **Status:** Open
+> **Status:** Fixed
 > **Severity:** Low
 > **Points:** 2
 > **Affects:** .claude/skills/sdlc-studio/scripts/evidence_pack.py, .claude/skills/sdlc-studio/scripts/tests/test_evidence_pack_build.py, changelog.d/
@@ -27,6 +27,7 @@ Find the first section and row the fingerprint derivation cannot read and name t
 
 - [ ] **AC1** A committed report whose sections cannot be read is refused naming the section, and the row where there is one, with the exception detail after it
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_evidence_pack_build.py::MalformedReportRefusalTests
+  - **Verified:** yes (2026-12-11)
 
 ## Impact
 
