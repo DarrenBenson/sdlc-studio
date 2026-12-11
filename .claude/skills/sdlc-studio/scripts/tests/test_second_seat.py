@@ -236,13 +236,15 @@ def _capped_root(d: str, max_rounds: int | None = None) -> Path:
 
 
 def _verdict(root: Path, unit: str, seat: str, verdict: str,
-             issues: str = "") -> tuple[int, str, str]:
+             issues: str = "", brief: str = "") -> tuple[int, str, str]:
     """One delivery verdict through the shipped `critic.py record`, refusals returned, not
     raised."""
     argv = ["record", "--unit", unit, "--verdict", verdict, "--reviewer", seat,
             "--author", "builder", "--root", str(root)]
     if issues:
         argv += ["--issues", issues]
+    if brief:
+        argv += ["--brief", brief]
     out, err = io.StringIO(), io.StringIO()
     with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
         rc = critic.main(argv)
@@ -359,6 +361,126 @@ class SecondSeatLedgerLimitTests(unittest.TestCase):
             rc, _out, err = _verdict(root, unit, "engineering", "APPROVE")
             self.assertEqual(rc, 0, err)
             self.assertEqual([r["reviewer"] for r in _rows(root, unit)], ["qa", "engineering"])
+
+
+class ParallelSeatRoundTests(unittest.TestCase):
+    """Two seats of a top-risk unit judge one delivery in parallel: the second seat's REJECT
+    takes the first seat's round, and each rejecting seat re-checks the repair in round 2."""
+
+    def setUp(self) -> None:
+        self._env = os.environ.get(run_state.TRANSCRIPTS_ENV)
+        os.environ[run_state.TRANSCRIPTS_ENV] = "/nonexistent-transcripts-for-tests"
+
+    def tearDown(self) -> None:
+        if self._env is None:
+            os.environ.pop(run_state.TRANSCRIPTS_ENV, None)
+        else:
+            os.environ[run_state.TRANSCRIPTS_ENV] = self._env
+
+    @staticmethod
+    def _brief(root: Path, unit: str, seat: str, fp: str, commit: str) -> str:
+        """Note a brief for `seat` cut at `commit`, as `critic.py brief` does, and return its
+        fingerprint."""
+        critic.note_brief(root, unit, seat, "full", fp, False, False, commit=commit)
+        return fp
+
+    def _verdict_file(self, root: Path, unit: str, seat: str, fp: str) -> tuple[int, str]:
+        """Record a REJECT through `record --from-verdict` against brief `fp`."""
+        path = root / f"{unit}-{seat}-{fp}.txt"
+        path.write_text(f"UNIT: {unit}\nBRIEF: {fp}\nVERDICT: REJECT\nREVIEWER: {seat}\n"
+                        f"ISSUES: [new] the charge is taken twice\n", encoding="utf-8")
+        err = io.StringIO()
+        with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(err):
+            rc = critic.main(["record", "--unit", unit, "--reviewer", seat, "--author",
+                              "builder", "--brief", fp, "--from-verdict", str(path),
+                              "--root", str(root)])
+        return rc, err.getvalue()
+
+    def test_a_parallel_second_seat_reject_records_at_the_first_seat_round(self) -> None:
+        """AC1. MUTANTS: drop the parallel join; compare commits loosely (an empty commit
+        matches); number the parallel row as round 2. Each leaves the engineering REJECT
+        refused, or at round 2 with the unit carried."""
+        with tempfile.TemporaryDirectory() as d:
+            root = _capped_root(d)
+            unit = _story(root, 1, "high")
+            qa = self._brief(root, unit, "qa", "aaaaaaaaaaaa", "c1")
+            eng = self._brief(root, unit, "engineering", "bbbbbbbbbbbb", "c1")
+            rc, err = self._verdict_file(root, unit, "qa", qa)
+            self.assertEqual(rc, 0, err)
+            rc, err = self._verdict_file(root, unit, "engineering", eng)
+            self.assertEqual(rc, 0, err)
+            rows = critic.delivery_rounds(root, unit)
+            self.assertEqual([(r["round"], r["verdict"], r["reviewer"]) for r in rows],
+                             [(1, "REJECT", "qa"), (1, "REJECT", "engineering")])
+            self.assertEqual(critic.rounds_spent(rows), 1)
+            self.assertEqual([r["reviewer"] for r in _rows(root, unit)], ["qa", "engineering"])
+            self.assertIsNone(critic.carried_by(root, unit), "one round is below the cap")
+        # Controls, each refused as today with nothing written: a brief cut at a later commit
+        # (a later delivery), a brief no note names, a brief whose note has no commit on either
+        # side, and a second reviewer of the first seat.
+        for who, qa_commit, fp, commit in (
+                ("engineering", "c1", "cccccccccccc", "c2"),
+                ("engineering", "c1", "dddddddddddd", None),
+                ("engineering", "c1", "eeeeeeeeeeee", ""),
+                ("engineering", "", "ffffffffffff", ""),
+                ("qa-2", "c1", "gggggggggggg", "c1")):
+            with self.subTest(reviewer=who, brief=fp), tempfile.TemporaryDirectory() as d:
+                root = _capped_root(d)
+                unit = _story(root, 1, "high")
+                qa = self._brief(root, unit, "qa", "aaaaaaaaaaaa", qa_commit)
+                self.assertEqual(self._verdict_file(root, unit, "qa", qa)[0], 0)
+                if commit is not None:
+                    self._brief(root, unit, who, fp, commit)
+                rc, err = self._verdict_file(root, unit, who, fp)
+                self.assertEqual(rc, 2, err)
+                self.assertIn("must be recorded by qa", err)
+                self.assertEqual(len(_rows(root, unit)), 1)
+
+    def test_both_rejecting_seats_judge_round_two_and_others_are_still_refused(self) -> None:
+        """AC2. MUTANTS: let any reviewer answer a parallel round; refuse the second rejecting
+        seat its round 2; drop the Fixed guard's wait for the second seat. Each fails a step."""
+        with tempfile.TemporaryDirectory() as d:
+            root = _capped_root(d)
+            unit = _story(root, 1, "high")
+            qa = self._brief(root, unit, "qa", "aaaaaaaaaaaa", "c1")
+            eng = self._brief(root, unit, "engineering", "bbbbbbbbbbbb", "c1")
+            self.assertEqual(self._verdict_file(root, unit, "qa", qa)[0], 0)
+            self.assertEqual(self._verdict_file(root, unit, "engineering", eng)[0], 0)
+            # A reviewer who did not reject, in either seat, is refused round 2.
+            for stranger in ("qa-2", "engineering-2", "security"):
+                rc, _out, err = _verdict(root, unit, stranger, "APPROVE")
+                self.assertEqual(rc, 2, f"{stranger}: {err}")
+                self.assertIn("re-checks the fixes", err)
+            self.assertEqual(len(_rows(root, unit)), 2, "a refused verdict wrote a row")
+            # qa re-checks the repair, then engineering does, each at round 2 under the cap.
+            rc, _out, err = _verdict(root, unit, "qa", "APPROVE")
+            self.assertEqual(rc, 0, err)
+            self.assertIn("engineering seat's REJECT stands",
+                          critic.second_seat_owed(root, unit), "not Fixed on one seat")
+            # Round 2 is still the rejecting seats' alone once one of them has judged it.
+            rc, _out, err = _verdict(root, unit, "security", "APPROVE")
+            self.assertEqual(rc, 2, err)
+            self.assertEqual(len(_rows(root, unit)), 3, "a refused verdict wrote a row")
+            rc, _out, err = _verdict(root, unit, "engineering", "APPROVE")
+            self.assertEqual(rc, 0, err)
+            rows = critic.delivery_rounds(root, unit)
+            self.assertEqual([(r["round"], r["verdict"], r["reviewer"]) for r in rows],
+                             [(1, "REJECT", "qa"), (1, "REJECT", "engineering"),
+                              (2, "APPROVE", "qa"), (2, "APPROVE", "engineering")])
+            self.assertEqual(critic.second_seat_owed(root, unit), "")
+            # A seat that has judged round 2 takes no third round.
+            self.assertEqual(_verdict(root, unit, "engineering", "APPROVE")[0], 2)
+        # The seat that rejected may answer in either order.
+        with tempfile.TemporaryDirectory() as d:
+            root = _capped_root(d)
+            unit = _story(root, 1, "high")
+            qa = self._brief(root, unit, "qa", "aaaaaaaaaaaa", "c1")
+            eng = self._brief(root, unit, "engineering", "bbbbbbbbbbbb", "c1")
+            self.assertEqual(self._verdict_file(root, unit, "engineering", eng)[0], 0)
+            self.assertEqual(self._verdict_file(root, unit, "qa", qa)[0], 0)
+            self.assertEqual(_verdict(root, unit, "qa", "APPROVE")[0], 0)
+            self.assertEqual(_verdict(root, unit, "engineering", "APPROVE")[0], 0)
+            self.assertEqual(critic.rounds_spent(critic.delivery_rounds(root, unit)), 2)
 
 
 class RepairSeatTests(seatbrief.RepairFixture, unittest.TestCase):

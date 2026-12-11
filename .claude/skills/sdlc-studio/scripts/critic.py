@@ -550,8 +550,10 @@ def _write_verdict(repo_root, unit, verdict, reviewer, author, issues, phase, br
         past_cap = (phase == "delivery" and bool(ruling)
                     and next_round(repo_root, unit, reviewer) > review_ceiling(repo_root))
         if phase == "delivery" and (why := round_refusal(repo_root, unit, reviewer, verdict,
-                                                         ruling, author)):
+                                                         ruling, author, brief)):
             raise ValueError(why)
+        joined = (phase == "delivery" and _parallel_join(
+            repo_root, unit, reviewer, verdict, brief, delivery_rounds(repo_root, unit)))
         if not path.exists():
             sdlc_md.atomic_write(path, _header(phase))
         _ensure_brief_column(path)
@@ -559,6 +561,8 @@ def _write_verdict(repo_root, unit, verdict, reviewer, author, issues, phase, br
         if phase == "delivery":
             _ensure_column(path, "Source", 8)
         _write_verdict_row(path, row)
+        if joined:
+            mark_parallel(repo_root, unit)
         if past_cap:
             _append_ruling(path, unit, ruling, reviewer)
         elif ruling:
@@ -935,6 +939,95 @@ def hold_for_second_seat(repo_root: Path | str, unit: str) -> str:
     return key
 
 
+#: Where `critic.py record` notes each REJECT it wrote beside another seat's REJECT of the same
+#: delivery: one JSON line per row, `{"unit": <id>, "row": <the row's key>}` (`_row_keys`).
+SEAT_PARALLEL_REL = Path("sdlc-studio") / ".local" / "seat-parallel.jsonl"
+
+
+def parallel_rows(repo_root: Path | str, unit: str) -> set[str]:
+    """The keys of `unit`'s delivery rows written in parallel with another seat's REJECT
+    (`mark_parallel`). A line that is not a JSON object naming a unit and a row is skipped."""
+    try:
+        text = (Path(repo_root) / SEAT_PARALLEL_REL).read_text(encoding="utf-8", errors="replace")
+    except OSError:
+        return set()
+    uid, out = sdlc_md.norm_id(unit), set()
+    for line in text.splitlines():
+        try:
+            note = json.loads(line)
+        except ValueError:
+            continue
+        if (isinstance(note, dict) and isinstance(note.get("row"), str)
+                and isinstance(note.get("unit"), str) and sdlc_md.norm_id(note["unit"]) == uid):
+            out.add(note["row"])
+    return out
+
+
+def mark_parallel(repo_root: Path | str, unit: str) -> str:
+    """Note `unit`'s latest delivery row as written in parallel with another seat's REJECT, so
+    it takes that REJECT's round (`delivery_rounds`). The row's key; raises ValueError with no
+    row and OSError when the note cannot be written."""
+    uid = sdlc_md.norm_id(unit)
+    rows = [r for r in read_verdicts(repo_root) if sdlc_md.norm_id(r.get("unit", "")) == uid]
+    if not rows:
+        raise ValueError(f"{uid} has no delivery verdict to mark")
+    key = _row_keys(rows)[-1]
+    path = Path(repo_root) / SEAT_PARALLEL_REL
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.open("a", encoding="utf-8") as fh:  # append-only, one short line per row
+        fh.write(json.dumps({"unit": uid, "row": key}) + "\n")
+    return key
+
+
+def _same_delivery(repo_root: Path | str, unit: str, rejected: dict, brief: str) -> bool:
+    """Whether the brief `brief` names was cut at the same commit as the one `rejected`'s names:
+    the commit each brief note records (`note_brief`), so two seats briefed on one delivery
+    agree and a brief cut after a repair does not. False when either brief has no note or its
+    note records no commit."""
+    mine, theirs = (_brief_key({"brief": brief}), _brief_key(rejected))
+    if not mine or not theirs:
+        return False
+    uid = sdlc_md.norm_id(unit)
+    a = str((_noted_row(repo_root, uid, mine) or {}).get("commit") or "")
+    b = str((_noted_row(repo_root, uid, theirs) or {}).get("commit") or "")
+    return bool(a) and a == b
+
+
+def _parallel_join(repo_root: Path | str, unit: str, reviewer: str, verdict: str | None,
+                   brief: str, prior: list[dict]) -> bool:
+    """Whether a REJECT by `reviewer` takes the round of the REJECT it follows: the last
+    delivery row is a REJECT of another seat, every row of that round is a REJECT, none is
+    `reviewer`'s own seat's, and both seats judged the same delivery (`_same_delivery`). Two
+    seats of a top-risk unit briefed on one delivery then reject it in either order."""
+    if str(verdict or "").upper() != REJECT or not prior or not brief:
+        return False
+    rnd = [r for r in prior if r.get("round") == prior[-1].get("round")]
+    seat = verdict_seat(repo_root, reviewer or "")
+    return (all(str(r.get("verdict") or "").upper() == REJECT for r in rnd)
+            and all(verdict_seat(repo_root, r.get("reviewer") or "") != seat for r in rnd)
+            and _same_delivery(repo_root, unit, prior[-1], brief))
+
+
+def _owed_parallel(repo_root: Path | str, prior: list[dict], reviewer: str) -> bool:
+    """Whether `reviewer` is one of the seats that rejected a parallel round and has not yet
+    judged the repair: the round before the last is made of REJECTs from two or more seats,
+    `reviewer` is one of those rejecting reviewers, and `reviewer` has no row in the last round.
+    Its verdict then takes the last round, as the other rejecting seat's did."""
+    if not prior or not reviewer:
+        return False
+    last = int(prior[-1].get("round") or 0)
+    before = [r for r in prior if r.get("round") == last - 1]
+    rejectors = [r.get("reviewer") or "" for r in before]
+    return (last >= 2 and bool(before)
+            and all(str(r.get("verdict") or "").upper() == REJECT for r in before)
+            and len({verdict_seat(repo_root, who) for who in rejectors}) > 1
+            and any(same_identity(who, reviewer) for who in rejectors)
+            and not any(same_identity(r.get("reviewer") or "", reviewer)
+                        for r in prior if r.get("round") == last)
+            and all(any(same_identity(who, r.get("reviewer") or "") for who in rejectors)
+                    for r in prior if r.get("round") == last))
+
+
 def _shares_round(repo_root: Path | str, prev: dict | None, reviewer: str) -> bool:
     """Whether a verdict by `reviewer` after the delivery row `prev` takes `prev`'s round: `prev`
     is an APPROVE held for a second seat and `reviewer` sits in another seat."""
@@ -955,7 +1048,9 @@ def next_round(repo_root: Path | str, unit: str, reviewer: str,
     """The round a further delivery verdict on `unit` by `reviewer` would take."""
     prior = delivery_rounds(repo_root, unit) if prior is None else prior
     spent = rounds_spent(prior)
-    return spent if _shares_round(repo_root, prior[-1] if prior else None, reviewer) else spent + 1
+    joins = (_shares_round(repo_root, prior[-1] if prior else None, reviewer)
+             or _owed_parallel(repo_root, prior, reviewer))
+    return spent if joins else spent + 1
 
 
 def _top_class(repo_root: Path | str, unit: str) -> bool:
@@ -1022,6 +1117,10 @@ def delivery_rounds(repo_root: Path | str, unit: str, state: dict | None = None)
     held = held_rows(repo_root, uid)
     if held:
         rows = [{**r, "held": True} if key in held else r for key, r in zip(_row_keys(rows), rows)]
+    parallel = parallel_rows(repo_root, uid)
+    if parallel:
+        rows = [{**r, "parallel": True} if key in parallel else r
+                for key, r in zip(_row_keys(rows), rows)]
     # A caller holding a run's own record (the report of a sealed run) counts against THAT
     # run's base whether or not it is still open: a figure that moved when the run sealed would
     # invalidate the very page the seal signs.
@@ -1032,13 +1131,27 @@ def delivery_rounds(repo_root: Path | str, unit: str, state: dict | None = None)
         rows = [r for r in rows[base:] if not is_superseded(r)] if isinstance(base, int) else []
     else:
         rows = [r for r in rows if not is_superseded(r)]
+        # An APPROVE whose next row takes its round (a parallel round's seats) closes nothing
+        numbered = _numbered_rounds(repo_root, rows)
         closed = [i for i, r in enumerate(rows[:-1])
-                  if str(r.get("verdict") or "").upper() == APPROVE and not r.get("held")]
+                  if str(r.get("verdict") or "").upper() == APPROVE and not r.get("held")
+                  and numbered[i + 1]["round"] != numbered[i]["round"]]
         rows = rows[closed[-1] + 1:] if closed else rows
+    return _numbered_rounds(repo_root, rows)
+
+
+def _numbered_rounds(repo_root: Path | str, rows: list[dict]) -> list[dict]:
+    """`rows` oldest first, each with its `round` from 1: a row takes the previous row's round
+    when it is a held APPROVE's second seat (`_shares_round`), a REJECT written in parallel
+    with the REJECT before it (`mark_parallel`), or a rejecting seat's verdict on the repair of
+    a parallel round (`_owed_parallel`)."""
     out: list[dict] = []
     for row in rows:
         prev = out[-1] if out else None
-        shares = _shares_round(repo_root, prev, row.get("reviewer") or "")
+        shares = (_shares_round(repo_root, prev, row.get("reviewer") or "")
+                  or bool(row.get("parallel") and prev
+                          and str(prev.get("verdict") or "").upper() == REJECT)
+                  or _owed_parallel(repo_root, out, row.get("reviewer") or ""))
         out.append({**row, "round": prev["round"] if shares else (prev["round"] + 1 if prev else 1)})
     return out
 
@@ -2263,7 +2376,7 @@ def review_ceiling(repo_root: Path | str) -> int:
 
 def round_refusal(repo_root: Path | str, unit: str, reviewer: str,
                   verdict: str | None = None, ruling: str | None = None,
-                  author: str | None = "") -> str | None:
+                  author: str | None = "", brief: str = "") -> str | None:
     """Why a further delivery `verdict` on `unit` by `reviewer` must not be written, or None.
 
     Two rules: no round past the cap, and a round after a REJECT comes from the reviewer who
@@ -2286,7 +2399,9 @@ def round_refusal(repo_root: Path | str, unit: str, reviewer: str,
     prior = delivery_rounds(repo_root, unit)
     cap = review_ceiling(repo_root)
     uid = sdlc_md.norm_id(unit)
-    spent, over = rounds_spent(prior), next_round(repo_root, uid, reviewer, prior) > cap
+    spent = rounds_spent(prior)
+    parallel = _parallel_join(repo_root, uid, reviewer, verdict, brief, prior)
+    over = (spent if parallel else next_round(repo_root, uid, reviewer, prior)) > cap
     authorised = bool(ruling) and over and ruling_refusal(repo_root, uid, ruling) is None
     if over and not authorised:
         at_cap = (f"{uid} has {spent} review round(s) recorded, at the cap of {cap} "
@@ -2314,9 +2429,14 @@ def round_refusal(repo_root: Path | str, unit: str, reviewer: str,
         return (f"{at_cap}. A unit still rejected at the cap is carried as a known issue, not "
                 f"reviewed again")
     last = prior[-1] if prior else None
-    if (last and str(last.get("verdict") or "").upper() == REJECT
-            and not same_identity(last.get("reviewer", ""), reviewer or "")
-            and not fresh_admits(repo_root, last, reviewer, author)):
+    # A parallel round holds each seat's REJECT of one delivery, and any of those seats may judge
+    # the repair; the round's last row alone names no one else.
+    rejectors = [r for r in prior if last and r.get("round") == last.get("round")
+                 and str(r.get("verdict") or "").upper() == REJECT]
+    if (last and str(last.get("verdict") or "").upper() == REJECT and not parallel
+            and not any(same_identity(r.get("reviewer", ""), reviewer or "") for r in rejectors)
+            and not fresh_admits(repo_root, last, reviewer, author)
+            and not _owed_parallel(repo_root, prior, reviewer)):
         return (f"round {spent + 1} of {uid} re-checks the fixes to "
                 f"{last.get('reviewer')}'s REJECT, so it must be recorded by "
                 f"{last.get('reviewer')}, not {reviewer}")
@@ -6721,7 +6841,7 @@ def _dry_run_verdict(args: argparse.Namespace, unit: str, brief: str) -> None:
     for value in (args.reviewer, args.author, brief, _code_urls(args.issues)):
         _clean(value)
     if why := round_refusal(args.root, unit, args.reviewer, verdict,
-                            getattr(args, "ruling", None), args.author):
+                            getattr(args, "ruling", None), args.author, brief):
         raise ValueError(why)
     print(f"dry run: {sdlc_md.norm_id(unit)} {verdict} would be recorded [delivery]; "
           f"nothing was written")
