@@ -1,0 +1,151 @@
+{
+  "unit": "BG1904",
+  "digest": "062d858f1431cff8 at 9451a29adce4",
+  "report": "sdlc-studio/.local/lane/landed/agent-bg1904/BG1904-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "own folder frozen accepted",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/run_state.py",
+      "old": "if held is not None and held >= floor else None",
+      "new": "if held is not None else None",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_meter_session_resolution.py::LiveSessionTests::test_no_live_transcript_is_unmeasured_and_warns",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "other folder stale accepted",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/run_state.py",
+      "old": "if m is not None and m >= floor:\n                others.append",
+      "new": "if m is not None:\n                others.append",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_meter_session_resolution.py::LiveSessionTests::test_no_live_transcript_is_unmeasured_and_warns",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "repo mention not required",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/run_state.py",
+      "old": "if _works_in(f, root):",
+      "new": "if True:",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_meter_session_resolution.py::LiveSessionTests::test_a_candidate_quoting_the_root_in_text_only_is_not_live",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "sibling path prefix accepted",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/run_state.py",
+      "old": "re.escape(root) + r\"(?![\\w.\\-])\")",
+      "new": "re.escape(root))",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_meter_session_resolution.py::LiveSessionTests::test_a_sibling_repository_sharing_the_root_as_a_prefix_is_not_this_one",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "cwd beside the root accepted",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/run_state.py",
+      "old": "cwd.startswith(root + \"/\")",
+      "new": "cwd.startswith(root)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_meter_session_resolution.py::LiveSessionTests::test_a_cwd_beside_the_root_is_not_below_it",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "oldest live candidate first",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/run_state.py",
+      "old": "key=lambda t: t[0], reverse=True",
+      "new": "key=lambda t: t[0], reverse=False",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_meter_session_resolution.py::LiveSessionTests::test_the_newest_of_two_live_candidates_is_chosen",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "override ignored",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/run_state.py",
+      "old": "    if pinned:\n        d = Path(pinned)",
+      "new": "    if False:\n        d = Path(pinned)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_meter_session_resolution.py::LiveSessionTests::test_the_variable_wins_over_a_live_candidate_and_a_frozen_folder",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "no recency window",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/run_state.py",
+      "old": "(time.time() - LIVE_WITHIN_SECONDS,",
+      "new": "(0.0,",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_meter_session_resolution.py::LiveSessionTests::test_no_live_transcript_is_unmeasured_and_warns",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "run start ignored",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/run_state.py",
+      "old": "    if moment is not None:\n        return moment.timestamp(), f\"since the run",
+      "new": "    if False:\n        return moment.timestamp(), f\"since the run",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_meter_session_resolution.py::LiveSessionTests::test_a_transcript_last_written_before_the_run_opened_is_rejected",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "window opening never given",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/run_state.py",
+      "old": "    owed: list[dict] = _window_opening(state, stamp)",
+      "new": "    owed: list[dict] = []",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_meter_session_resolution.py::LiveSessionTests::test_a_cross_source_run_is_priced_from_its_window",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "window opening repeated",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/run_state.py",
+      "old": "or not isinstance(started, str) or _session_rows(state, source)):",
+      "new": "or not isinstance(started, str)):",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_meter_session_resolution.py::LiveSessionTests::test_a_cross_source_run_is_priced_from_its_window",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "session begun after start has no opening",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/run_state.py",
+      "old": "        except _NothingYet:\n            fields = {",
+      "new": "        except _NothingYet:\n            return []\n            fields = {",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_meter_session_resolution.py::LiveSessionTests::test_a_session_begun_after_the_run_opened_is_counted_whole",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "close warning silent",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "            else:\n                print(run_state.unmeasured_close_warning(root), file=sys.stderr)\n",
+      "new": "            else:\n                pass\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_meter_session_resolution.py::LiveSessionTests::test_a_close_with_no_live_transcript_warns_and_reads_not_measured",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "anatomy reads the own folder",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/cost_anatomy.py",
+      "old": "    main, _folder, why = run_state.resolve_session(repo_root, transcripts_dir, env)\n    if main is None:\n        raise AnatomyError",
+      "new": "    why = ''\n    main = run_state._newest_transcript(run_state._harness_transcript_dir(repo_root))\n    if main is None:\n        raise AnatomyError",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_meter_session_resolution.py::LiveSessionTests::test_cost_anatomy_reads_the_live_session",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "session context reads the own folder",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/cost_anatomy.py",
+      "old": "    main, _folder, why = run_state.resolve_session(repo_root, transcripts_dir, env)\n    if main is None:\n        return {",
+      "new": "    why = ''\n    main = run_state._newest_transcript(run_state._harness_transcript_dir(repo_root))\n    if main is None:\n        return {",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_meter_session_resolution.py::LiveSessionTests::test_cost_anatomy_reads_the_live_session",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "claude reader reads the own folder",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/run_state.py",
+      "old": "    src, _folder, why = resolve_session(repo_root, transcripts_dir, env)\n    if src is None:     # a dangling",
+      "new": "    why = ''\n    src = _newest_transcript(_harness_transcript_dir(repo_root))\n    if src is None:     # a dangling",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_meter_session_resolution.py::LiveSessionTests::test_a_frozen_own_folder_transcript_yields_to_the_live_one",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

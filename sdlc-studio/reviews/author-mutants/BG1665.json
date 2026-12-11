@@ -1,77 +1,59 @@
 {
   "unit": "BG1665",
-  "digest": "5c7247459aca05d7 at f66066239d6a",
+  "digest": "5bde4e19a5494009 at 55a0a0b367a5",
   "report": "sdlc-studio/.local/lane/landed/agent-bg1665/BG1665-mutation-edits.json",
   "mutants": [
     {
-      "mutant": "same-delivery check dropped",
+      "mutant": "round_refusal fires only when the last row is a REJECT",
       "file": ".claude/skills/sdlc-studio/scripts/critic.py",
-      "old": "            and _same_delivery(repo_root, unit, prior[-1], brief))",
-      "new": "            and True)",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_second_seat.py::ParallelSeatRoundTests::test_a_parallel_second_seat_reject_records_at_the_first_seat_round",
+      "old": "if ((last_rejects or standing) and not parallel",
+      "new": "if ((last_rejects) and not parallel",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_second_seat.py::ParallelSeatRoundTests::test_a_standing_reject_keeps_every_later_round_to_the_rejecting_seats",
       "result": "killed",
       "answer": ""
     },
     {
-      "mutant": "empty commits match",
+      "mutant": "delivery_rounds closes on any APPROVE",
       "file": ".claude/skills/sdlc-studio/scripts/critic.py",
-      "old": "    return bool(a) and a == b",
-      "new": "    return a == b",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_second_seat.py::ParallelSeatRoundTests::test_a_parallel_second_seat_reject_records_at_the_first_seat_round",
+      "old": "\n                  and not _standing_parallel(repo_root, numbered[:i + 1])]",
+      "new": "]",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_second_seat.py::ParallelSeatRoundTests::test_an_earlier_approve_does_not_close_a_delivery_a_reject_still_holds",
       "result": "killed",
       "answer": ""
     },
     {
-      "mutant": "same-seat REJECT may join",
+      "mutant": "_parallel_join not gated on the top class",
       "file": ".claude/skills/sdlc-studio/scripts/critic.py",
-      "old": "            and all(verdict_seat(repo_root, r.get(\"reviewer\") or \"\") != seat for r in rnd)",
-      "new": "            and True",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_second_seat.py::ParallelSeatRoundTests::test_a_parallel_second_seat_reject_records_at_the_first_seat_round",
+      "old": "            or not _top_class(repo_root, unit)):",
+      "new": "            ):",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_second_seat.py::ParallelSeatRoundTests::test_a_standard_risk_second_seat_reject_is_not_a_parallel_join",
       "result": "killed",
       "answer": ""
     },
     {
-      "mutant": "parallel row not marked",
+      "mutant": "_owed_parallel drops the last-round-rejectors clause",
       "file": ".claude/skills/sdlc-studio/scripts/critic.py",
-      "old": "        if joined:\n            mark_parallel(repo_root, unit)",
-      "new": "        if False:\n            mark_parallel(repo_root, unit)",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_second_seat.py::ParallelSeatRoundTests::test_a_parallel_second_seat_reject_records_at_the_first_seat_round",
+      "old": "\n            and all(any(same_identity(who, r.get(\"reviewer\") or \"\") for who in rejectors)\n                    for r in prior if r.get(\"round\") == last))",
+      "new": ")",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_second_seat.py::ParallelSeatRoundTests::test_the_join_numbering_and_owed_clauses_each_hold_alone",
       "result": "killed",
       "answer": ""
     },
     {
-      "mutant": "round-2 owed seat takes no shared round",
+      "mutant": "_parallel_join reads the last row of the round only",
       "file": ".claude/skills/sdlc-studio/scripts/critic.py",
-      "old": "                  or _owed_parallel(repo_root, out, row.get(\"reviewer\") or \"\"))",
-      "new": "                  )",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_second_seat.py::ParallelSeatRoundTests::test_both_rejecting_seats_judge_round_two_and_others_are_still_refused",
+      "old": "    return (all(str(r.get(\"verdict\") or \"\").upper() == REJECT for r in rnd)",
+      "new": "    return (str(rnd[-1].get(\"verdict\") or \"\").upper() == REJECT",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_second_seat.py::ParallelSeatRoundTests::test_the_join_numbering_and_owed_clauses_each_hold_alone",
       "result": "killed",
       "answer": ""
     },
     {
-      "mutant": "any reviewer is owed the repair round",
+      "mutant": "a parallel mark shares a round beside an APPROVE",
       "file": ".claude/skills/sdlc-studio/scripts/critic.py",
-      "old": "            and any(same_identity(who, reviewer) for who in rejectors)\n",
-      "new": "            and True\n",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_second_seat.py::ParallelSeatRoundTests::test_both_rejecting_seats_judge_round_two_and_others_are_still_refused",
-      "result": "killed",
-      "answer": ""
-    },
-    {
-      "mutant": "only the last row names who may answer",
-      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
-      "old": "            and not any(same_identity(r.get(\"reviewer\", \"\"), reviewer or \"\") for r in rejectors)",
-      "new": "            and not same_identity(last.get(\"reviewer\", \"\"), reviewer or \"\")",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_second_seat.py::ParallelSeatRoundTests::test_both_rejecting_seats_judge_round_two_and_others_are_still_refused",
-      "result": "killed",
-      "answer": ""
-    },
-    {
-      "mutant": "round-two approve closes the delivery",
-      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
-      "old": "                  and numbered[i + 1][\"round\"] != numbered[i][\"round\"]]",
-      "new": "                  and True]",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_second_seat.py::ParallelSeatRoundTests::test_both_rejecting_seats_judge_round_two_and_others_are_still_refused",
+      "old": "bool(row.get(\"parallel\") and prev\n                          and str(prev.get(\"verdict\") or \"\").upper() == REJECT)",
+      "new": "bool(row.get(\"parallel\") and prev)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_second_seat.py::ParallelSeatRoundTests::test_the_join_numbering_and_owed_clauses_each_hold_alone",
       "result": "killed",
       "answer": ""
     }

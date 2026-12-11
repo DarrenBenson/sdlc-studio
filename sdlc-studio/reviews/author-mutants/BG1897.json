@@ -1,0 +1,106 @@
+{
+  "unit": "BG1897",
+  "digest": "9a76c1fea410953d at de3583b3a820",
+  "report": "sdlc-studio/.local/lane/landed/agent-bg1897/BG1897-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "rglob-to-glob",
+      "file": "tools/check_links.py",
+      "old": "sorted(help_dir.rglob(\"*.md\"))",
+      "new": "sorted(help_dir.glob(\"*.md\"))",
+      "test": "tools/tests/test_check_links.py::HelpPageLinkTests::test_help_subdirectories_are_read",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "untitled-regex",
+      "file": "tools/check_links.py",
+      "old": "targets = _TITLED_LINK_RE.findall(line)",
+      "new": "targets = _LINK_RE.findall(line)",
+      "test": "tools/tests/test_check_links.py::HelpPageLinkTests::test_titled_and_reference_links_are_checked",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "drop-definitions",
+      "file": "tools/check_links.py",
+      "old": "            if definition:\n                targets.append(definition.group(2))\n            for tgt in targets:\n                if (path.parent",
+      "new": "            if False:\n                targets.append(definition.group(2))\n            for tgt in targets:\n                if (path.parent",
+      "test": "tools/tests/test_check_links.py::HelpPageLinkTests::test_titled_and_reference_links_are_checked",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "drop-single-quote-title",
+      "file": "tools/check_links.py",
+      "old": "|'[^']*'|",
+      "new": "|",
+      "test": "tools/tests/test_check_links.py::HelpPageLinkTests::test_titled_and_reference_links_are_checked",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "drop-paren-title",
+      "file": "tools/check_links.py",
+      "old": "|\\([^)]*\\)))?",
+      "new": "))?",
+      "test": "tools/tests/test_check_links.py::HelpPageLinkTests::test_titled_and_reference_links_are_checked",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "drop-double-quote-title",
+      "file": "tools/check_links.py",
+      "old": "(?:\\\"[^\\\"]*\\\"|",
+      "new": "(?:",
+      "test": "tools/tests/test_check_links.py::HelpPageLinkTests::test_titled_and_reference_links_are_checked",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "definition-in-fence",
+      "file": "tools/check_links.py",
+      "old": "if line else None\n            if definition:\n                targets.append(definition.group(2))\n            for tgt in targets:\n                if (path.parent",
+      "new": "if True else None\n            if definition:\n                targets.append(definition.group(2))\n            for tgt in targets:\n                if (path.parent",
+      "test": "tools/tests/test_check_links.py::HelpPageLinkTests::test_code_and_indented_definitions_stay_examples",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "help-pass-off-in-staged",
+      "file": "tools/check_links.py",
+      "old": "+ check_help_page_links(root, tag=tag))",
+      "new": "+ [])",
+      "test": "tools/tests/test_check_links.py::HelpPageLinkTests::test_staged_help_pass_and_wording",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "help-wording",
+      "file": "tools/check_links.py",
+      "old": "artefact bodies, help pages).",
+      "new": "artefact bodies).",
+      "test": "tools/tests/test_check_links.py::HelpPageLinkTests::test_staged_help_pass_and_wording",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "staged-reads-worktree",
+      "file": "tools/check_links.py",
+      "old": "untracked_tagger(export, worktree))",
+      "new": "untracked_tagger(export, worktree)) if False else _run_passes(root, repo_root, workspace, allow, body_allow)",
+      "test": "tools/tests/test_check_links.py::HelpPageLinkTests::test_staged_help_pass_and_wording",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "subdir-link-from-help-dir",
+      "file": "tools/check_links.py",
+      "old": "(path.parent / tgt).exists():\n                    continue\n                broken.append(f\"{rel}:{i} -> {tgt} {tag(path.parent / tgt)}\")\n    return sorted(broken)\n\n\n# The retitle",
+      "new": "(help_dir / tgt).exists():\n                    continue\n                broken.append(f\"{rel}:{i} -> {tgt} {tag(path.parent / tgt)}\")\n    return sorted(broken)\n\n\n# The retitle",
+      "test": "tools/tests/test_check_links.py::HelpPageLinkTests::test_help_subdirectories_are_read",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

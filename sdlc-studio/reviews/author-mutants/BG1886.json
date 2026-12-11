@@ -1,0 +1,43 @@
+{
+  "unit": "BG1886",
+  "digest": "a55204c7b266cc75 at f785b8efdba2",
+  "report": "sdlc-studio/.local/lane/landed/agent-bg1886/BG1886-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "announce leaves SIGPIPE at its default",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/lanes.py",
+      "old": "        signal.signal(signal.SIGPIPE, signal.SIG_IGN)\n        try:\n            with contextlib.suppress",
+      "new": "        try:\n            with contextlib.suppress",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lane_run.py::WatchdogDeathTests::test_a_dead_watchdog_never_kills_the_child_with_sigpipe",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "announce leaves SIGPIPE ignored for the command",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/lanes.py",
+      "old": "            signal.signal(signal.SIGPIPE, signal.SIG_DFL)\n\n    arm.announce",
+      "new": "            pass\n\n    arm.announce",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lane_run.py::WatchdogDeathTests::test_a_command_run_after_a_dead_watchdog_gets_the_default_sigpipe",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "announce lets the broken pipe error out",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/lanes.py",
+      "old": "            with contextlib.suppress(OSError):\n                arm(os.getpid())",
+      "new": "            if True:\n                arm(os.getpid())",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lane_run.py::WatchdogDeathTests::test_a_dead_watchdog_never_kills_the_child_with_sigpipe",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a watchdog started without os.killpg",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/lanes.py",
+      "old": "    if not hasattr(os, \"killpg\"):\n        def no_arm",
+      "new": "    if False:\n        def no_arm",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lane_run.py::WatchdogDeathTests::test_no_killpg_runs_without_a_watchdog",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

@@ -1,0 +1,79 @@
+{
+  "unit": "BG1756",
+  "digest": "700a476fe0dc4d52 at 1a6f52ae6bc8",
+  "report": "sdlc-studio/.local/lane/landed/agent-bg1756/BG1756-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "derived reason mapped to the verify block",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "    \"derived-only\": CRITERIA_FIX,",
+      "new": "    \"derived-only\": VERIFY_FIX,",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint.py::BreakdownGateTests::test_every_criteria_reason_has_a_named_repair",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "derived refusal prints the verify block",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "    \"derived-only\": CRITERIA_FIX,",
+      "new": "    \"derived-only\": VERIFY_FIX,",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint.py::BreakdownGateTests::test_the_refusal_names_the_criteria_fix_for_derived_placeholder_and_missing_criteria",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "unparseable reason mapped to the criteria block",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "    \"unparseable-verifier\": VERIFY_FIX,",
+      "new": "    \"unparseable-verifier\": CRITERIA_FIX,",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint.py::BreakdownGateTests::test_the_refusal_names_the_verify_fix_for_an_unparseable_verifier",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "field template always printed",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "- (u.get(\"ac_why\") in _AC_REPAIRS) > 0",
+      "new": "- (u.get(\"ac_why\") in _AC_REPAIRS) >= 0",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint.py::BreakdownGateTests::test_the_refusal_names_the_criteria_fix_for_derived_placeholder_and_missing_criteria",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "criteria miss counted as a field miss",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "len(u.get(\"missing\") or []) - (u.get(\"ac_why\") in _AC_REPAIRS) > 0",
+      "new": "len(u.get(\"missing\") or []) > 0",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint.py::BreakdownGateTests::test_the_refusal_names_the_verify_fix_for_an_unparseable_verifier",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "repairs not deduplicated",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "blocks.extend(dict.fromkeys(repairs))",
+      "new": "blocks.extend(repairs)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint.py::BreakdownGateTests::test_a_criteria_miss_beside_a_field_miss_prints_both_repairs_once",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "repair only for the verifier reason",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "for u in units if u.get(\"ac_why\") in _AC_REPAIRS]",
+      "new": "for u in units if u.get(\"ac_why\") == \"no-verifier\"]",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint.py::BreakdownGateTests::test_every_criteria_reason_has_a_named_repair",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "field miss beside a criteria miss swallowed",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "- (u.get(\"ac_why\") in _AC_REPAIRS) > 0",
+      "new": "- len(u.get(\"missing\") or []) > 0",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint.py::BreakdownGateTests::test_a_criteria_miss_beside_a_field_miss_prints_both_repairs_once",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

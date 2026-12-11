@@ -1197,3 +1197,14 @@
 | BG1889 | Dani Okafor (engineering) | 2026-12-11 | TRUE 14, FALSE 0, UNVERIFIABLE 0 | killed 10, survived 0 | fe14f28e6bb98952 at 81ae61a415d3 |
 | BG1893 | Dani Okafor (engineering) | 2026-12-11 | TRUE 8, FALSE 0, UNVERIFIABLE 0 | killed 7, survived 0 | 2341198e03238149 at fbcc297fe656 |
 | BG1882 | Dani Okafor (engineering) | 2026-12-11 | TRUE 10, FALSE 0, UNVERIFIABLE 0 | killed 6, survived 0 | 7304f9761b5727e3 at 150842a19b1c |
+| BG1886 | Dani Okafor (engineering) | 2026-12-11 | TRUE 7, FALSE 0, UNVERIFIABLE 0 | killed 4, survived 0 | a55204c7b266cc75 at f785b8efdba2 |
+| BG1904 | Dani Okafor (engineering) | 2026-12-11 | TRUE 18, FALSE 0, UNVERIFIABLE 0 | killed 16, survived 0 | 062d858f1431cff8 at 9451a29adce4 |
+| BG1891 | Dani Okafor (engineering) | 2026-12-11 | TRUE 12, FALSE 0, UNVERIFIABLE 0 | killed 25, survived 3 | a37480f94498dc26 at 9723753cb5b4 |
+| BG1665 | Dani Okafor (engineering) | 2026-12-11 | TRUE 10, FALSE 0, UNVERIFIABLE 0 | killed 6, survived 0 | 5bde4e19a5494009 at 55a0a0b367a5 |
+| BG1898 | Dani Okafor (engineering) | 2026-12-11 | TRUE 12, FALSE 0, UNVERIFIABLE 0 | killed 3, survived 0 | a933ca1e44c4c507 at fdeabe041e83 |
+| BG1879 | Dani Okafor (engineering) | 2026-12-11 | TRUE 6, FALSE 0, UNVERIFIABLE 0 | killed 6, survived 0 | becec67d81bab09c at 01466d104d83 |
+| BG1897 | Dani Okafor (engineering) | 2026-12-11 | TRUE 10, FALSE 0, UNVERIFIABLE 0 | killed 11, survived 0 | 9a76c1fea410953d at de3583b3a820 |
+| BG1894 | Dani Okafor (engineering) | 2026-12-11 | TRUE 5, FALSE 0, UNVERIFIABLE 0 | killed 1, survived 2 | b8759dc6c254bc7f at 743ca3d4f52f |
+| BG1881 | Dani Okafor (engineering) | 2026-12-11 | TRUE 7, FALSE 0, UNVERIFIABLE 0 | killed 5, survived 0 | 9298f59a781ebef8 at 4445d0f2aa42 |
+| BG1890 | Dani Okafor (engineering) | 2026-12-11 | TRUE 12, FALSE 0, UNVERIFIABLE 0 | killed 5, survived 0 | 808ab82d8197f1b7 at 5ad6daa684f3 |
+| BG1756 | Dani Okafor (engineering) | 2026-12-11 | TRUE 9, FALSE 0, UNVERIFIABLE 0 | killed 8, survived 0 | 700a476fe0dc4d52 at 1a6f52ae6bc8 |

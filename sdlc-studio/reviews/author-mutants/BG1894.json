@@ -1,0 +1,34 @@
+{
+  "unit": "BG1894",
+  "digest": "b8759dc6c254bc7f at 743ca3d4f52f",
+  "report": "sdlc-studio/.local/lane/landed/agent-bg1894/BG1894-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "first guard call back to cwd",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_file_finding.py",
+      "old": "            with self.assertRaises(ValueError) as caught:\n                ff.check_verify_selectors(self._ROOT,",
+      "new": "            with self.assertRaises(ValueError) as caught:\n                ff.check_verify_selectors(\".\",",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_file_finding.py::VerifySelectorWriteGuardTests::test_the_selector_guard_tests_pass_from_the_scripts_directory",
+      "result": "survived",
+      "answer": "Equivalent: with the helper patched to a path that exists nowhere, the first refusal is raised whatever the root is, so the working directory cannot change it; the original failure was only at the second call."
+    },
+    {
+      "mutant": "second guard call back to cwd",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_file_finding.py",
+      "old": "            verify_ac.selector_collected = lambda *a, **k: True  # noqa: ARG005\n            with self.assertRaises(ValueError):\n                ff.check_verify_selectors(self._ROOT,",
+      "new": "            verify_ac.selector_collected = lambda *a, **k: True  # noqa: ARG005\n            with self.assertRaises(ValueError):\n                ff.check_verify_selectors(\".\",",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_file_finding.py::VerifySelectorWriteGuardTests::test_the_selector_guard_tests_pass_from_the_scripts_directory",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "root pointed at scripts dir",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_file_finding.py",
+      "old": "                ff.check_verify_selectors(self._ROOT, {\"acs\": [f\"x. **Verify:** {dead}\"]})\n            self.assertIn",
+      "new": "                ff.check_verify_selectors(self._SCRIPTS, {\"acs\": [f\"x. **Verify:** {dead}\"]})\n            self.assertIn",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_file_finding.py::VerifySelectorWriteGuardTests::test_the_selector_guard_tests_pass_from_the_scripts_directory",
+      "result": "survived",
+      "answer": "Equivalent: the first half's refusal comes from the patched helper's nonexistent path, so the root passed there does not decide it; the second call carries the directory dependence and is killed."
+    }
+  ]
+}

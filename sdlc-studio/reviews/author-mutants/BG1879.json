@@ -1,0 +1,61 @@
+{
+  "unit": "BG1879",
+  "digest": "becec67d81bab09c at 01466d104d83",
+  "report": "sdlc-studio/.local/lane/landed/agent-bg1879/BG1879-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "no-row-narrowing",
+      "file": ".claude/skills/sdlc-studio/scripts/evidence_pack.py",
+      "old": "                if _digest_fails(report, [{**bare, field: [row]}]):\n                    return f\"{name} {field}[{n}]\"",
+      "new": "                if _digest_fails(report, [{**bare, field: [row]}]):\n                    return name",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_evidence_pack_build.py::MalformedReportRefusalTests",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "drop-sections-case",
+      "file": ".claude/skills/sdlc-studio/scripts/evidence_pack.py",
+      "old": "    if not isinstance(sections, list):\n        return \"sections\"",
+      "new": "    if not isinstance(sections, list):\n        return \"\"",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_evidence_pack_build.py::MalformedReportRefusalTests",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "skip-unit-rows",
+      "file": ".claude/skills/sdlc-studio/scripts/evidence_pack.py",
+      "old": "for field in (\"rows\", \"unit_rows\"):\n            rows = sec.get(field)",
+      "new": "for field in (\"rows\",):\n            rows = sec.get(field)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_evidence_pack_build.py::MalformedReportRefusalTests",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "detail-dropped",
+      "file": ".claude/skills/sdlc-studio/scripts/evidence_pack.py",
+      "old": "f\"({type(exc).__name__}: {exc}), so its signature cannot be checked\")\n    if derived",
+      "new": "f\"(), so its signature cannot be checked\")\n    if derived",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_evidence_pack_build.py::MalformedReportRefusalTests",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "figures-ignored",
+      "file": ".claude/skills/sdlc-studio/scripts/evidence_pack.py",
+      "old": "        if _digest_fails(report, [bare]):\n            return name",
+      "new": "        if False:\n            return name",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_evidence_pack_build.py::MalformedReportRefusalTests",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "nondict-section-passed",
+      "file": ".claude/skills/sdlc-studio/scripts/evidence_pack.py",
+      "old": "            if _digest_fails(report, [sec]):\n                return name\n            continue",
+      "new": "            continue",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_evidence_pack_build.py::MalformedReportRefusalTests",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

@@ -1,0 +1,34 @@
+{
+  "unit": "BG1898",
+  "digest": "a933ca1e44c4c507 at fdeabe041e83",
+  "report": "sdlc-studio/.local/lane/landed/agent-bg1898/BG1898-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "seed one epic fewer",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_status_brief.py",
+      "old": "enumerate((\"Ready\", \"Done\", \"Draft\"), start=1)",
+      "new": "enumerate((\"Ready\", \"Done\"), start=1)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_status_brief.py::BriefDocSampleTests::test_the_help_sample_is_reachable",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "seed no TRD",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_status_brief.py",
+      "old": "for name in (\"prd.md\", \"trd.md\"):\n                (base / name).write_text(\"# x\\n\", encoding=\"utf-8\")\n            for n, st",
+      "new": "for name in (\"prd.md\",):\n                (base / name).write_text(\"# x\\n\", encoding=\"utf-8\")\n            for n, st",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_status_brief.py::BriefDocSampleTests::test_the_help_sample_is_reachable",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "seed a TSD-less tree with reviews 3",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_status_brief.py",
+      "old": "for n in (1, 2):",
+      "new": "for n in (1, 2, 3):",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_status_brief.py::BriefDocSampleTests::test_the_help_sample_is_reachable",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

@@ -1,6 +1,6 @@
 # BG1898: reference-config, `repo_writes` and help/status.md name readers and commands their code does not
 
-> **Status:** Open
+> **Status:** Fixed
 > **Created:** 2026-12-10
 > **Created-by:** sdlc-studio new
 > **Raised-by:** sdlc-studio; agent; v1
@@ -31,6 +31,7 @@ Correct each Used In cell to the files that read the key, name both lanes in the
   - **Verify:** manual read tools/repo_writes.py around suite-durations.json
 - [ ] **AC3** The sample brief line in help/status.md is one status.py --brief can print
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_status_brief.py::BriefDocSampleTests::test_the_help_sample_is_reachable
+  - **Verified:** yes (2026-12-11)
 
 ## Impact
 

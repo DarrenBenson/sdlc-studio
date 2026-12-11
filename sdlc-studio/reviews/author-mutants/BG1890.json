@@ -1,0 +1,52 @@
+{
+  "unit": "BG1890",
+  "digest": "808ab82d8197f1b7 at 5ad6daa684f3",
+  "report": "sdlc-studio/.local/lane/landed/agent-bg1890/BG1890-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "always blank line before bullet",
+      "file": ".claude/skills/sdlc-studio/scripts/lessons.py",
+      "old": "entry[\"body\"] = (body + (\"\\n\" if tight else",
+      "new": "entry[\"body\"] = (body + (\"\\n\" if False else",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lessons_close_ordered_item.py::CloseAfterOrderedItemTests::test_after_a_dash_item_stays_tight",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "marker always dash",
+      "file": ".claude/skills/sdlc-studio/scripts/lessons.py",
+      "old": "marker = last[0] if tight else \"-\"",
+      "new": "marker = \"-\"",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lessons_close_ordered_item.py::CloseStatusBulletTests::test_after_a_star_or_plus_item_the_log_lints_clean",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "tight no longer needs a match",
+      "file": ".claude/skills/sdlc-studio/scripts/lessons.py",
+      "old": "tight = re.match(r\"[-*+]\\s\", last)",
+      "new": "tight = last",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lessons_close_ordered_item.py::CloseStatusBulletTests::test_after_a_nested_item_the_bullet_is_top_level",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "is_closed ignores body bullet",
+      "file": ".claude/skills/sdlc-studio/scripts/lessons.py",
+      "old": "    return bool(re.search(r\"^[*+]\\s+",
+      "new": "    return False and bool(re.search(r\"^[*+]\\s+",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lessons_close_ordered_item.py::CloseStatusBulletTests::test_a_star_close_is_recognised_and_idempotent",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "marker taken from the first char of any line (nested)",
+      "file": ".claude/skills/sdlc-studio/scripts/lessons.py",
+      "old": "tight = re.match(r\"[-*+]\\s\", last)",
+      "new": "tight = re.match(r\"\\s*[-*+]\\s\", last)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lessons_close_ordered_item.py::CloseStatusBulletTests::test_after_a_nested_item_the_bullet_is_top_level",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}
