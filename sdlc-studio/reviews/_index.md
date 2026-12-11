@@ -1,6 +1,6 @@
 # Review Index
 
-**Last Updated:** 2026-07-10
+**Last Updated:** 2026-12-09
 
 Repository and artefact reviews, one per review pass (a unified review, an
 adversarial audit, or a periodic repository review). The report holds the
