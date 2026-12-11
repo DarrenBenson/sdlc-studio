@@ -1,0 +1,88 @@
+{
+  "unit": "BG1613",
+  "digest": "f9098b8cbf142419 at 448bb83f102e",
+  "report": "sdlc-studio/.local/lane/landed/agent-bg1613/BG1613-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "literal 30m back",
+      "file": ".claude/skills/sdlc-studio/reference-code.md",
+      "old": "timeout <ci.wait_timeout_minutes>m gh",
+      "new": "timeout 30m gh",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_trunk_ci_wait_guidance.py::TrunkCiWaitGuidanceTests::test_the_wait_fence_reads_its_timeout_from_the_config_key",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "literal 5m",
+      "file": ".claude/skills/sdlc-studio/reference-code.md",
+      "old": "timeout <ci.wait_timeout_minutes>m gh",
+      "new": "timeout 5m gh",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_trunk_ci_wait_guidance.py::TrunkCiWaitGuidanceTests::test_the_wait_fence_reads_its_timeout_from_the_config_key",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "wrong key",
+      "file": ".claude/skills/sdlc-studio/reference-code.md",
+      "old": "timeout <ci.wait_timeout_minutes>m gh",
+      "new": "timeout <ci.rerun_max>m gh",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_trunk_ci_wait_guidance.py::TrunkCiWaitGuidanceTests::test_the_wait_fence_reads_its_timeout_from_the_config_key",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "unit m dropped",
+      "file": ".claude/skills/sdlc-studio/reference-code.md",
+      "old": "timeout <ci.wait_timeout_minutes>m gh",
+      "new": "timeout <ci.wait_timeout_minutes> gh",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_trunk_ci_wait_guidance.py::TrunkCiWaitGuidanceTests::test_the_wait_fence_reads_its_timeout_from_the_config_key",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "default dropped",
+      "file": ".claude/skills/sdlc-studio/reference-code.md",
+      "old": "once (ci.wait_timeout_minutes, default 30):",
+      "new": "once (ci.wait_timeout_minutes):",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_trunk_ci_wait_guidance.py::TrunkCiWaitGuidanceTests::test_the_wait_fence_reads_its_timeout_from_the_config_key",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "default 45",
+      "file": ".claude/skills/sdlc-studio/reference-code.md",
+      "old": "once (ci.wait_timeout_minutes, default 30):",
+      "new": "once (ci.wait_timeout_minutes, default 45):",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_trunk_ci_wait_guidance.py::TrunkCiWaitGuidanceTests::test_the_wait_fence_reads_its_timeout_from_the_config_key",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "sentence cut",
+      "file": ".claude/skills/sdlc-studio/templates/agent-instructions.md",
+      "old": " `ci.wait_timeout_minutes` bounds the wait.",
+      "new": "",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_trunk_ci_wait_guidance.py::TrunkCiWaitGuidanceTests::test_the_agent_instructions_template_names_the_wait_timeout_key",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "key misspelt",
+      "file": ".claude/skills/sdlc-studio/templates/agent-instructions.md",
+      "old": "`ci.wait_timeout_minutes` bounds",
+      "new": "`ci.wait_timeout_minute` bounds",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_trunk_ci_wait_guidance.py::TrunkCiWaitGuidanceTests::test_the_agent_instructions_template_names_the_wait_timeout_key",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "template over cap",
+      "file": ".claude/skills/sdlc-studio/templates/agent-instructions.md",
+      "old": "## Don't\n",
+      "new": "## Don't\nxxxxxxxxxxxxxxxxxxxx\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_trunk_ci_wait_guidance.py::TrunkCiWaitGuidanceTests::test_the_agent_instructions_template_names_the_wait_timeout_key",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

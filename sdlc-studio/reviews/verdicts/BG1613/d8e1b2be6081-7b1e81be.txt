@@ -1,0 +1,6 @@
+UNIT: BG1613
+BRIEF: d8e1b2be6081-7b1e81be
+VERDICT: APPROVE
+ISSUES: [gap] to fit the 5,000-character cap the template's header comment drops its rationale "Every call loads this file", leaving a bare "Keep it short." (templates/agent-instructions.md:1-5)\; the template now sits at 4,995 characters, so the next sentence added to it must buy its room elsewhere
+BLOCKING: none
+RULINGS: Ran in a detached worktree at main (448bb83f1). verify_ac.py run --id BG1613 --dry-run: ac=2 pass=2 fail=0. The ten suites that read reference-code.md or the agent-instructions template (test_init, test_project_upgrade, test_validate, test_status, test_trunk_integration, test_agent_instructions_budget, test_trunk_ci_wait_guidance and three lean_* suites) pass: 469 passed, 90 subtests. Five mutants, each asserted to occur exactly once before it was applied, with __pycache__ purged, and all five were killed: the placeholder replaced by `timeout 30m` (AC1), the comment's default changed to 45 (AC1), the placeholder naming `ci.rerun_limit` (AC1), the template sentence cut (AC2), and the template grown past the cap (AC2). No `timeout <n>m` literal is left in any skill markdown file. The diff stays within its declared Affects, and the changelog fragment is present.

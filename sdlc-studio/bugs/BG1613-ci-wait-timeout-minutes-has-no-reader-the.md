@@ -1,6 +1,6 @@
 # BG1613: ci.wait_timeout_minutes has no reader: the trunk guidance's wait fence hardcodes `timeout 30m`, so a project's override changes nothing
 
-> **Status:** Open
+> **Status:** Fixed
 > **Severity:** Low
 > **Points:** 1
 > **Affects:** .claude/skills/sdlc-studio/reference-code.md, .claude/skills/sdlc-studio/templates/agent-instructions.md, .claude/skills/sdlc-studio/scripts/tests/test_trunk_ci_wait_guidance.py, changelog.d/BG1613.md
@@ -26,8 +26,10 @@ Have the trunk guidance name the key and its default instead of a literal, or ha
 
 - [ ] **AC1** The `trunk` wait fence in `reference-code.md` takes its timeout from `ci.wait_timeout_minutes` (a placeholder or variable naming the key, with its default of 30 stated beside it) and holds no literal minute figure such as `timeout 30m`, so a project that sets `ci: {wait_timeout_minutes: 5}` is told to wait 5 minutes. Fails on: any `timeout <n>m` literal left in the trunk section's fence.
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_trunk_ci_wait_guidance.py::TrunkCiWaitGuidanceTests::test_the_wait_fence_reads_its_timeout_from_the_config_key
+  - **Verified:** yes (2026-12-11)
 - [ ] **AC2** The shipped agent-instructions template's wait sentence names `ci.wait_timeout_minutes` as the bound on the blocking wait, and the template stays within its 5,000-character cap.
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_trunk_ci_wait_guidance.py::TrunkCiWaitGuidanceTests::test_the_agent_instructions_template_names_the_wait_timeout_key
+  - **Verified:** yes (2026-12-11)
 
 ## Revision History
 

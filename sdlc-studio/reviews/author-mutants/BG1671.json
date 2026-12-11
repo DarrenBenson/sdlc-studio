@@ -1,0 +1,61 @@
+{
+  "unit": "BG1671",
+  "digest": "f3b7081356c52f46 at 835fc3b498e9",
+  "report": "sdlc-studio/.local/lane/landed/agent-bg1671/BG1671-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "template drops the personas block",
+      "file": ".claude/skills/sdlc-studio/templates/config.yaml",
+      "old": "personas:\n  standard: block\n",
+      "new": "",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_init.py::InitTests::test_init_writes_personas_standard_block",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "template writes report instead of block",
+      "file": ".claude/skills/sdlc-studio/templates/config.yaml",
+      "old": "  standard: block\n",
+      "new": "  standard: report\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_init.py::InitTests::test_init_writes_personas_standard_block",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "template drops the block (upgrade test)",
+      "file": ".claude/skills/sdlc-studio/templates/config.yaml",
+      "old": "personas:\n  standard: block\n",
+      "new": "",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_persona_standard_mode.py::PersonaStandardModeTests::test_an_initialised_project_keeps_block_through_an_upgrade",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "template writes report (upgrade test)",
+      "file": ".claude/skills/sdlc-studio/templates/config.yaml",
+      "old": "  standard: block\n",
+      "new": "  standard: report\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_persona_standard_mode.py::PersonaStandardModeTests::test_an_initialised_project_keeps_block_through_an_upgrade",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "test no longer checks the unset project gets report",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_persona_standard_mode.py",
+      "old": "self.assertEqual(\"report\", configs[\"unset\"][\"personas\"][\"standard\"])",
+      "new": "pass",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_persona_standard_mode.py::PersonaStandardModeTests::test_an_initialised_project_keeps_block_through_an_upgrade",
+      "result": "survived",
+      "answer": "Redundant by design: the unset project's dry run is still asserted to list `set personas.standard: report`, and the mutant to the template or upgrade that would break the report case fails that line; the removed line asserted the same plan's applied result."
+    },
+    {
+      "mutant": "upgrade test no longer checks the dry run for a report write",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_persona_standard_mode.py",
+      "old": "        for out in (dry[1], apply[1]):\n            self.assertNotIn(\"standard: report\", out)\n",
+      "new": "",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_persona_standard_mode.py::PersonaStandardModeTests::test_an_initialised_project_keeps_block_through_an_upgrade",
+      "result": "survived",
+      "answer": "Equivalent: dry run and apply share one plan (report_mode_plan), so a report write listed in either would also be applied, and the config assertion that personas.standard is still block kills any such upgrade."
+    }
+  ]
+}

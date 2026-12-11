@@ -1,0 +1,52 @@
+{
+  "unit": "BG1741",
+  "digest": "ffab33ebd4008ce9 at 9ad57c108919",
+  "report": "sdlc-studio/.local/lane/landed/agent-bg1741/BG1741-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "judge the run from its own stamps without the closing reading stamped on",
+      "file": ".claude/skills/sdlc-studio/scripts/retro.py",
+      "old": "    stamped = (run_state.total_closing_on(state, cap) if flagged or not claude\n               else run_state.run_token_total(state, cap))",
+      "new": "    stamped = run_state.run_token_total(state, cap)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_retro.py::HarnessBasisTests::test_an_untagged_total_is_added_when_the_closing_session_has_no_closing_stamp",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "always judge the run whole",
+      "file": ".claude/skills/sdlc-studio/scripts/retro.py",
+      "old": "    whole = bool(stamped.get(\"includes_subagents\"))",
+      "new": "    whole = True",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_retro.py::HarnessBasisTests::test_an_untagged_total_is_added_when_the_closing_session_has_no_closing_stamp",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "never judge the run whole",
+      "file": ".claude/skills/sdlc-studio/scripts/retro.py",
+      "old": "    whole = bool(stamped.get(\"includes_subagents\"))",
+      "new": "    whole = False",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_retro.py::HarnessBasisTests::test_an_untagged_total_is_left_out_when_the_closing_capture_holds_its_subagents",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the AC2 test's closing capture stops holding its subagents",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_retro.py",
+      "old": "\"includes_subagents\": subagents}):",
+      "new": "\"includes_subagents\": False}):",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_retro.py::HarnessBasisTests::test_an_untagged_total_is_left_out_when_the_closing_capture_holds_its_subagents",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the AC1 test's opencode session stops holding its subagents",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_retro.py",
+      "old": "        self._claude_open_then_opencode_stamped(includes=True)\n        cap = self._claude_close(subagents=False)",
+      "new": "        self._claude_open_then_opencode_stamped(includes=False)\n        cap = self._claude_close(subagents=False)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_retro.py::HarnessBasisTests::test_an_untagged_total_is_added_when_the_closing_session_has_no_closing_stamp",
+      "result": "survived",
+      "answer": "Equivalent for AC1: when the opencode session does not hold its subagents the run is not judged whole either way, so the test passes by construction; the input that separates the fix from the old judgement is the closing stamp, which the first mutant removes and the test kills."
+    }
+  ]
+}
