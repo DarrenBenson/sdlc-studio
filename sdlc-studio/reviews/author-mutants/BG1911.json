@@ -1,0 +1,25 @@
+{
+  "unit": "BG1911",
+  "digest": "b3e167ec9767381d at 0eb40f30e2ca",
+  "report": "sdlc-studio/.local/lane/landed/agent-bg1911/BG1911-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "rebind the class by from-import",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_stamp_harness_branches.py",
+      "old": "import test_sprint_report as tsr  # noqa: E402",
+      "new": "from test_sprint_report import UnpricedUnitIsAGapTests  # noqa: E402\nimport test_sprint_report as tsr  # noqa: E402",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_test_hygiene.py::DoubleRunByImportTests::test_the_skill_s_tests_bind_no_test_class_from_another_module",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "drop the fixture call in the remedy test",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_stamp_harness_branches.py",
+      "old": "                tsr.UnpricedUnitIsAGapTests._run(self, root)\n                path",
+      "new": "                path",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_stamp_harness_branches.py::StampHarnessBranchTests::test_a_stamp_of_another_harness_after_the_window_leaves_the_remedy",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

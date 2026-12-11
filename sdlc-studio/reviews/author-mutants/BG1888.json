@@ -1,0 +1,70 @@
+{
+  "unit": "BG1888",
+  "digest": "7db43a52347b5389 at 43c2abea92f3",
+  "report": "sdlc-studio/.local/lane/landed/agent-bg1888/BG1888-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "lane return prices without the reading's harness",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "prices.load(root),\n                               harness=reading[\"harness\"])",
+      "new": "prices.load(root))",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint.py::LaneRunCopilotBillingTests::test_a_copilot_lane_run_on_a_shared_id_is_not_token_priced",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "lane return prices every run as Codex",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "harness=reading[\"harness\"])",
+      "new": "harness=\"codex\")",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint.py::LaneRunCopilotBillingTests::test_a_copilot_lane_run_on_a_shared_id_is_not_token_priced",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "usd ignores the harness when pricing a part",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/run_state.py",
+      "old": "prices.for_harness(table, h) if table is not None and h else table)",
+      "new": "table)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_run_state.py::UsdHarnessBillingTests::test_mixed_harness_total_is_priced_by_harness",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "usd prices every part as Copilot",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/run_state.py",
+      "old": "prices.for_harness(table, h) if table is not None and h else table)",
+      "new": "prices.for_harness(table, \"copilot\") if table is not None else table)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_run_state.py::UsdHarnessBillingTests::test_mixed_harness_total_is_priced_by_harness",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "usd folds the harness parts into one split before pricing",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/run_state.py",
+      "old": "for h, split in sorted(by_harness.items()) if split])",
+      "new": "for h, split in sorted(by_harness.items()) if split][:1])",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_run_state.py::UsdHarnessBillingTests::test_mixed_harness_total_is_priced_by_harness",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "usd drops the Codex part's share from coverage",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/run_state.py",
+      "old": "    whole = sum(weighed)\n",
+      "new": "    whole = sum(weighed[:1])\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_run_state.py::UsdHarnessBillingTests::test_mixed_harness_total_is_priced_by_harness",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "usd no longer prices a split given without a harness",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/run_state.py",
+      "old": "parts = ([(None, by_model)] if by_harness is None else",
+      "new": "parts = ([] if by_harness is None else",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_run_state.py::UsdHarnessBillingTests::test_a_split_without_a_harness_is_priced_as_it_was",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

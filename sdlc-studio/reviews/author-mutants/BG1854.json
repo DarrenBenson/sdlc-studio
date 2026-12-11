@@ -1,0 +1,52 @@
+{
+  "unit": "BG1854",
+  "digest": "decaecbd508a1a08 at b67cf39afc4a",
+  "report": "sdlc-studio/.local/lane/landed/agent-bg1854/BG1854-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "pre-flight reads the recorded panel",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "        with _without_recorded_goal_panel():\n            ck = sprint_report.checklist(root, retro_id, unit_ids=units or None, live_gate=True)",
+      "new": "        if True:\n            ck = sprint_report.checklist(root, retro_id, unit_ids=units or None, live_gate=True)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_sign_readiness.py::GoalPanelCloseOrderTests::test_a_re_close_preflight_ignores_the_previous_panel_and_writes_nothing",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "dry run keeps the panel on its scratch copy",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "        run_state.update(scratch, **{_sr.CLOSE_GOAL_JUDGEMENT: None})\n",
+      "new": "",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_sign_readiness.py::GoalPanelCloseOrderTests::test_a_re_close_dry_run_does_not_read_the_previous_attempts_panel",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the reader strips nothing",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "            return {k: v for k, v in run.items() if k != sprint_report.CLOSE_GOAL_JUDGEMENT}",
+      "new": "            return run",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_sign_readiness.py::GoalPanelCloseOrderTests::test_a_re_close_preflight_ignores_the_previous_panel_and_writes_nothing",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the reader is not restored",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "    finally:\n        sprint_report._run_record = held\n",
+      "new": "    finally:\n        pass\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_sign_readiness.py::GoalPanelCloseOrderTests::test_a_re_close_preflight_ignores_the_previous_panel_and_writes_nothing",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the pre-flight clears the recorded panel in run state",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "        with _without_recorded_goal_panel():\n            ck = sprint_report.checklist(",
+      "new": "        run_state.update(root, **{sprint_report.CLOSE_GOAL_JUDGEMENT: None})\n        with _without_recorded_goal_panel():\n            ck = sprint_report.checklist(",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_sign_readiness.py::GoalPanelCloseOrderTests::test_a_re_close_preflight_ignores_the_previous_panel_and_writes_nothing",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

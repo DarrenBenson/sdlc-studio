@@ -1,0 +1,124 @@
+{
+  "unit": "BG1696",
+  "digest": "6ec0a7ee2de92507 at ef749a5059cf",
+  "report": "sdlc-studio/.local/lane/landed/agent-bg1696/BG1696-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "review built with no effort",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/drive.py",
+      "old": "lanes.headless_command(w.harness, brief, w.model, w.root, effort=stamp)",
+      "new": "lanes.headless_command(w.harness, brief, w.model, w.root)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_drive_review_effort.py::DriveReviewEffortTests::test_review_command_carries_stamped_reviewer_effort",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "builder stamp read for the review",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/drive.py",
+      "old": "lanes.stamped_effort(w.root, unit, \"reviewer\")",
+      "new": "lanes.stamped_effort(w.root, unit)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_drive_review_effort.py::DriveReviewEffortTests::test_review_command_carries_stamped_reviewer_effort",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "role ignored in stamped_effort",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/lanes.py",
+      "old": "effort.get(role) if",
+      "new": "effort.get('builder') if",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_drive_review_effort.py::DriveReviewEffortTests::test_stamped_effort_reads_the_role_it_is_asked_for",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "no review record written",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/drive.py",
+      "old": "    lanes.record_review(w.root, unit, w.harness, stamp, carried,\n                        (run_state.read(w.root) or {}).get(\"run_id\"))\n",
+      "new": "",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_drive_review_effort.py::DriveReviewEffortTests::test_a_review_whose_command_carried_no_effort_is_recorded_not_applied",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "record carries the stamp as the effort",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/drive.py",
+      "old": "lanes.record_review(w.root, unit, w.harness, stamp, carried,",
+      "new": "lanes.record_review(w.root, unit, w.harness, stamp, stamp,",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_drive_review_effort.py::DriveReviewEffortTests::test_a_review_whose_command_carried_no_effort_is_recorded_not_applied",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "review record run id dropped",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/lanes.py",
+      "old": "\"unit\": unit, \"run_id\": run_id, \"harness\": harness, \"effort\": carried,",
+      "new": "\"unit\": unit, \"run_id\": None, \"harness\": harness, \"effort\": carried,",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_drive_review_effort.py::DriveReviewEffortTests::test_a_review_whose_command_carried_no_effort_is_recorded_not_applied",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "inherit exemption dropped from review reader",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/lanes.py",
+      "old": "if stamp and stamp != EFFORT_INHERIT:",
+      "new": "if True:",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_drive_review_effort.py::DriveReviewEffortTests::test_a_review_stamped_inherit_asked_for_nothing",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "review records read as lane records",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/lanes.py",
+      "old": "for path in sorted((Path(root) / records).glob",
+      "new": "for path in sorted((Path(root) / RUN_RECORDS).glob",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_drive_review_effort.py::DriveReviewEffortTests::test_a_review_whose_command_carried_no_effort_is_recorded_not_applied",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "reviewer figure ignores the review records",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
+      "old": "_builder_effort(rows, reviewed, role, \"reviewed headless by `sprint drive`\")",
+      "new": "_effort_counts(rows, role)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_report_effort.py::ReportEffortTests::test_drive_reviewer_without_effort_flag_reported_not_applied",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "reviewer how-text names the lane",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
+      "old": "reviewed headless by `sprint drive`\"",
+      "new": "built headless by `sprint lane run`\"",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_report_effort.py::ReportEffortTests::test_drive_reviewer_without_effort_flag_reported_not_applied",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "role ignored in the report's stamp reader",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
+      "old": "return effort.get(role) if isinstance(effort, dict) else None",
+      "new": "return effort.get('builder') if isinstance(effort, dict) else None",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_report_effort.py::ReportEffortTests::test_a_drive_reviewer_stamped_inherit_is_counted_as_stamped",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "inherit exemption dropped from the report",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
+      "old": "and stamp(r) and stamp(r) != \"inherit\"]",
+      "new": "and stamp(r)]",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_report_effort.py::ReportEffortTests::test_a_drive_reviewer_stamped_inherit_is_counted_as_stamped",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "builder figure read from the review records",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
+      "old": "_builder_effort(rows, headless) if role == \"builder\"",
+      "new": "_builder_effort(rows, reviewed) if role == \"builder\"",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_report_effort.py::ReportEffortTests::test_drive_reviewer_without_effort_flag_reported_not_applied",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}
