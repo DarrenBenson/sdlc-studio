@@ -6267,5 +6267,68 @@ class ReportIndexStaleStampTests(unittest.TestCase):
             self.assertNotIn("stale-index-stamp", self._kinds(root))
 
 
+class MetaIndexStampTests(unittest.TestCase):
+    """The retro and review indexes carry a dated column too, so their stamp is judged by it."""
+
+    _CASES = {
+        "retro": ("retros", "RETRO", "RETRO-0001-s.md",
+                  "| ID | Sprint | Date | Delivered | Blocked |\n| --- | --- | --- | --- | --- |\n"
+                  "| [RETRO-0001](RETRO-0001-s.md) | S1 | 2026-11-05 | 2 | 0 |\n"),
+        "review": ("reviews", "RV", "RV0001-r.md",
+                   "| ID | Title | Date |\n| --- | --- | --- |\n"
+                   "| [RV-0001](RV0001-r.md) | R1 | 2026-11-05 |\n"),
+    }
+
+    def _repo(self, d: str, type_: str, stamp: str = "2026-06-27") -> Path:
+        rel, _prefix, fname, table = self._CASES[type_]
+        root = Path(d)
+        md = root / "sdlc-studio" / rel
+        md.mkdir(parents=True)
+        (md / fname).write_text("# Doc\n\n> **Date:** 2026-11-05\n", encoding="utf-8")
+        (md / "_index.md").write_text(
+            f"# Index\n\n**Last Updated:** {stamp}\n\n{table}", encoding="utf-8")
+        return root
+
+    def _stale(self, root: Path, type_: str) -> list:
+        return [x for x in reconcile.meta_index_drift(root)
+                if x["type"] == type_ and x["kind"] == "stale-index-stamp"]
+
+    def _check(self, type_: str) -> None:
+        rel = self._CASES[type_][0]
+        with tempfile.TemporaryDirectory() as d:
+            root = self._repo(d, type_)
+            items = self._stale(root, type_)
+            self.assertEqual(len(items), 1)
+            self.assertIn("2026-06-27", items[0]["fix"])
+            self.assertIn("2026-11-05", items[0]["fix"])
+            reconcile.apply_meta(root)
+            idx = root / "sdlc-studio" / rel / "_index.md"
+            self.assertIn("**Last Updated:** 2026-11-05", idx.read_text(encoding="utf-8"))
+            self.assertEqual(self._stale(root, type_), [])
+            before = idx.read_text(encoding="utf-8")
+            reconcile.apply_meta(root)  # steady state: a second apply rewrites nothing
+            self.assertEqual(idx.read_text(encoding="utf-8"), before)
+
+    def test_a_stale_retro_index_stamp_is_reported_and_restamped(self) -> None:
+        self._check("retro")
+
+    def test_a_stale_review_index_stamp_is_reported_and_restamped(self) -> None:
+        self._check("review")
+
+    def test_a_current_or_newer_stamp_is_not_flagged(self) -> None:
+        for type_ in ("retro", "review"):
+            for stamp in ("2026-11-05", "2026-12-01"):
+                with tempfile.TemporaryDirectory() as d:
+                    root = self._repo(d, type_, stamp=stamp)
+                    self.assertEqual(self._stale(root, type_), [], (type_, stamp))
+
+    def test_apply_does_not_move_a_stamp_backwards(self) -> None:
+        with tempfile.TemporaryDirectory() as d:
+            root = self._repo(d, "review", stamp="2026-12-01")
+            reconcile.apply_meta(root)
+            idx = root / "sdlc-studio" / "reviews" / "_index.md"
+            self.assertIn("**Last Updated:** 2026-12-01", idx.read_text(encoding="utf-8"))
+
+
 if __name__ == "__main__":
     unittest.main()

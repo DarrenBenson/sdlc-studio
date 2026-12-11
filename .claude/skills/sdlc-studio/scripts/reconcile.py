@@ -832,10 +832,10 @@ def _meta_index_row_ids(text: str, prefix: str) -> list[str]:
     return ids
 
 
-#: The meta types whose index rows carry a date column the header stamp is judged against.
-#: The report index (`Generated`) is the one that does; the retro and review indexes keep the
-#: row-presence check alone.
-_META_STAMPED = ("report",)
+#: The meta types whose index rows carry a date column the header stamp is judged against: the
+#: report index (`Generated`), the retro index and the review index (both `Date`). The handoff
+#: index is not listed here and keeps the row-presence check alone.
+_META_STAMPED = ("report", "retro", "review")
 
 
 def meta_index_drift(repo_root: Path | str) -> list[dict]:
