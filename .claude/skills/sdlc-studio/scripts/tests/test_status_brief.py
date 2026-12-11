@@ -89,3 +89,35 @@ class BriefTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class BriefDocSampleTests(unittest.TestCase):
+    """The sample line in help/status.md must be one `status --brief` can print."""
+
+    HELP = Path(__file__).resolve().parent.parent.parent / "help" / "status.md"
+
+    def _sample(self) -> str:
+        lines = [ln for ln in self.HELP.read_text(encoding="utf-8").splitlines()
+                 if ln.startswith("SDLC: ")]
+        self.assertEqual(len(lines), 1, lines)
+        return lines[0]
+
+    def test_the_help_sample_is_reachable(self) -> None:
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            base = root / "sdlc-studio"
+            for sub in ("epics", "stories", "reviews"):
+                (base / sub).mkdir(parents=True)
+            for name in ("prd.md", "trd.md"):
+                (base / name).write_text("# x\n", encoding="utf-8")
+            for n, st in enumerate(("Ready", "Done", "Draft"), start=1):
+                (base / "epics" / f"EP{n:04d}-x.md").write_text(
+                    f"# E\n\n> **Status:** {st}\n", encoding="utf-8")
+            for n in range(1, 13):
+                (base / "stories" / f"US{n:04d}-x.md").write_text(
+                    "# S\n\n> **Status:** Done\n", encoding="utf-8")
+            for n in (1, 2):
+                (base / "reviews" / f"RV{n:04d}-x.md").write_text("# R\n", encoding="utf-8")
+            rc, text = _run(["--root", d, "--brief"])
+        self.assertEqual(rc, 0)
+        self.assertEqual(text.strip(), self._sample())

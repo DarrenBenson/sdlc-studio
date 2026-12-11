@@ -261,7 +261,7 @@ Resume:
 line from the artefact census and the hint ladder, with no run line, advisories or update notice:
 
 ```text
-SDLC: epics 3 (67% ready+), stories 12 (100% done) | TRD yes | TSD yes | reviews 2 | next /sdlc-studio epic review --epic EP0001
+SDLC: epics 3 (67% ready+), stories 12 (100% done) | TRD yes | TSD no | reviews 2 | next /sdlc-studio tsd
 ```
 
 ## Data Sources

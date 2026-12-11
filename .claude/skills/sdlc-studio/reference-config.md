@@ -131,8 +131,8 @@ Control minimum requirements for story readiness.
 
 | Setting | Default | Used In |
 | --- | --- | --- |
-| `edge_cases.api` | 8 | reference-story |
-| `edge_cases.other` | 5 | reference-story, reference-decisions |
+| `edge_cases.api` | 8 | reference-outputs |
+| `edge_cases.other` | 5 | reference-outputs |
 
 **API stories require more edge cases** because they handle input validation, authentication/authorisation, rate limiting, concurrent access, and network failures.
 
@@ -141,7 +141,7 @@ Control minimum requirements for story readiness.
 | Setting | Default | Used In |
 | --- | --- | --- |
 | `test_scenarios.api` | 10 | reference-outputs |
-| `test_scenarios.ui` | 8 | reference-story |
+| `test_scenarios.ui` | 8 | none (no reference reads it) |
 
 ### Story Sizing
 
