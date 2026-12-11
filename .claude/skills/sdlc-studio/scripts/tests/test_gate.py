@@ -3561,6 +3561,141 @@ def _git_fixture(root: Path, files: dict) -> None:
     sp.run(["git", "add", "-A"], cwd=root, check=True, env=env)
 
 
+class CloseOwnedKeyTests(unittest.TestCase):
+    """The review-currency carve-out excuses a changed line only when it is a close-owned key
+    that is the whole metadata field and sits outside any code fence."""
+
+    HEAD = "# US0003: z\n\n> **Status:** Review\n\nbody\n"
+
+    def _changed(self, before: str, after: str) -> bool:
+        """`_close_owned_change_only` over a real repo whose file moved from `before` to
+        `after` after the base commit."""
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            (root / "sdlc-studio" / "stories").mkdir(parents=True)
+            gitutil.git(["init", "-q"], cwd=root)
+            gitutil.git(["config", "user.email", "t@example.com"], cwd=root)
+            gitutil.git(["config", "user.name", "t"], cwd=root)
+            story = root / "sdlc-studio" / "stories" / "US0003-z.md"
+            story.write_text(before, encoding="utf-8")
+            gitutil.git(["add", "-A"], cwd=root)
+            gitutil.git(["commit", "-q", "-m", "seed"], cwd=root)
+            base = gitutil.git(["rev-parse", "HEAD"], cwd=root).stdout.strip()
+            story.write_text(after, encoding="utf-8")
+            return gate._close_owned_change_only(root, story, base)
+
+    def _appended(self, line: str) -> bool:
+        return self._changed(self.HEAD, self.HEAD + line + "\n")
+
+    def test_fenced_or_prose_key_shapes_are_not_excused(self) -> None:
+        fence = "```\n{}\n```\n"
+        # a fenced key line, changed in place, in the new text and in the old text
+        self.assertFalse(self._changed(self.HEAD + fence.format("Status: Done"),
+                                       self.HEAD + fence.format("Status: Doner")))
+        self.assertFalse(self._changed(self.HEAD + fence.format("> **Verified:** no"),
+                                       self.HEAD + fence.format("> **Verified:** yes")))
+        self.assertFalse(self._changed(self.HEAD + "~~~md\nVerified: no\n~~~\n",
+                                       self.HEAD + "~~~md\nVerified: yes\n~~~\n"))
+        # a fence opened with four backticks is not closed by three
+        self.assertFalse(self._changed(
+            self.HEAD + "````\n```\nVerified: no\n```\n````\n",
+            self.HEAD + "````\n```\nVerified: yes\n```\n````\n"))
+        # an unclosed fence runs to the end of the text
+        self.assertFalse(self._changed(self.HEAD + "```\nVerified: no\n",
+                                       self.HEAD + "```\nVerified: yes\n"))
+        # the same key after a closed fence is a field again
+        self.assertTrue(self._changed(
+            self.HEAD + "```\ncode\n```\n> **Verified:** no\n",
+            self.HEAD + "```\ncode\n```\n> **Verified:** yes\n"))
+        # a closing fence is the same character, and carries no info string
+        self.assertFalse(self._changed(
+            self.HEAD + "```\nx\n~~~\nVerified: no\n```\n",
+            self.HEAD + "```\nx\n~~~\nVerified: yes\n```\n"))
+        self.assertFalse(self._changed(
+            self.HEAD + "```\n```md\nVerified: no\n```\n",
+            self.HEAD + "```\n```md\nVerified: yes\n```\n"))
+        # a run of changed field lines is judged line by line: the fence opening after them
+        # is not theirs, whichever side of the diff they sit on
+        self.assertTrue(self._changed(
+            self.HEAD + "> **Verified:** no\n> **Verification depth:** no\n```\ncode\n```\n",
+            self.HEAD + "> **Verified:** yes\n> **Verification depth:** yes\n```\ncode\n```\n"))
+        # a Status line with no readable value, on both sides, is not a transition
+        self.assertFalse(self._changed(self.HEAD + "Status:\n", self.HEAD + "> Status:\n"))
+        # list prose opening with a close-owned word, bare or starred
+        for prose in ("- Status: the column is shown", "* Verified: when the gate says so",
+                      "- Verification depth: report it", "- Signed-off-by: someone",
+                      "- Critiqued: twice", "  - Status: Done is required"):
+            with self.subTest(prose):
+                self.assertFalse(self._appended(prose))
+                self.assertFalse(self._changed(self.HEAD + prose + "\n", self.HEAD))
+        # the bold list-item form is the field, and is still bookkeeping
+        self.assertTrue(self._appended("- **Verified:** yes"))
+
+    def test_an_inline_field_after_a_key_is_not_excused(self) -> None:
+        dot = "\u00b7"
+        self.assertFalse(self._appended(f"> **Verified:** yes {dot} Owner: mallory"))
+        self.assertFalse(self._changed(
+            self.HEAD + f"> **Verified:** yes {dot} Owner: a\n",
+            self.HEAD + f"> **Verified:** yes {dot} Owner: b\n"))
+        self.assertFalse(self._changed(
+            self.HEAD, self.HEAD.replace("Review", f"Done {dot} Owner: x")))
+        self.assertFalse(self._appended(f"Verified: yes{dot}x"))
+        # without the field the same line is bookkeeping
+        self.assertTrue(self._appended("> **Verified:** yes"))
+
+    def test_each_accepted_and_refused_shape_is_pinned(self) -> None:
+        accepted = [
+            "> **Verified:** 2026-06-01",           # blockquote, bold
+            "Verified: yes",                         # bare, no list marker
+            "**Verified:** yes",                     # bold, no marker
+            "**Verified**: yes",                     # colon outside the bold
+            ">> **Verified:** yes",                  # nested quote
+            "   > **Verified:** yes",                # indented quote
+            "- **Verified:** yes",                   # bold list item
+            "* **Verified:** yes",                   # starred list item
+            "  - **Verified:** manual (read it)",    # indented list item
+            "> **Verification depth:** functional",
+            "> **Signed-off:** x",
+            "> **Signed-off-by:** x",
+            "> **Signed-off-legal_2:** x",
+            "> **Critiqued:** 2026-06-01",
+            "> **Critiqued-by:** two seats",
+            "> **Critiqued_round2:** yes",
+        ]
+        refused = [
+            "++ **Verified:** yes",                  # ++ before the key
+            "xx **Verified:** yes",                  # any other lead-in
+            "xx Verified: yes",
+            "| **Verified:** | yes |",               # table row
+            "| Verified: yes |",
+            "- Verified: yes",                       # list prose, label not bold
+            "> **Verifiedx:** yes",                  # not the key
+            "> **Verification:** yes",
+            "> **Signed:** x",
+            "> **Critique:** x",
+            "> **Statuses:** x",
+            "> **Verified** yes",                    # no colon
+            "Status:",                               # a Status line carrying no value
+        ]
+        for line in accepted:
+            with self.subTest(accepted=line):
+                self.assertTrue(self._appended(line))
+        for line in refused:
+            with self.subTest(refused=line):
+                self.assertFalse(self._appended(line))
+                self.assertFalse(self._changed(self.HEAD + line + "\n", self.HEAD))
+        # the Status direction: the close's own move is read, a hand-flip is not
+        self.assertTrue(self._changed(self.HEAD, self.HEAD.replace("Review", "Done")))
+        self.assertFalse(self._changed(self.HEAD, self.HEAD.replace("Review", "Draft")))
+        self.assertFalse(self._changed(self.HEAD.replace("Review", "Done"), self.HEAD))
+        self.assertFalse(self._changed(self.HEAD, self.HEAD + "> **Status:** Done\n"))
+        self.assertFalse(self._changed(self.HEAD, self.HEAD.replace("> **Status:** Review\n", "")))
+        self.assertFalse(self._changed(self.HEAD, self.HEAD.replace("Review", "")))
+        # a stamp beside a content change is the content change
+        self.assertFalse(self._changed(
+            self.HEAD, self.HEAD.replace("Review", "Done") + "### AC1: new\n"))
+
+
 class GateBudgetTests(unittest.TestCase):
     """US0496: the gate reports its OWN cost against a budget, per run.
 

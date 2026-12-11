@@ -1323,16 +1323,59 @@ def _is_dirty(root: Path, path: Path) -> bool:
         return False
 
 
-#: Metadata fields the CLOSE itself writes onto a unit: the status transition, the AC
-#: back-annotation and the verification tier it gates on. A change confined to these is the
-#: close's own bookkeeping, not content a review would have judged differently.
-#: A close-owned field is read only as a line's own key: the blockquote or list-item form
-#: (`> **Status:** Done`, `- **Verified:** yes`) with the label opening the line. A line that
-#: merely mentions a label, such as a heading `### AC2: Signed-off by legal`, has no such key.
+#: Metadata fields the carve-out reads as bookkeeping rather than content: the status
+#: transition, the AC back-annotation and the verification tier the close gates on. `Signed-off*`
+#: and `Critiqued*` are also accepted as stamp keys, though no script in this repository writes
+#: them. A change confined to these is not content a review would have judged differently.
+#: A field counts only as a line's own key, in one of three spellings: the blockquote form
+#: (`> **Status:** Done`), the bold list-item form (`- **Verified:** yes`), or the bare form on
+#: a line that is not a list item (`Verified: yes`). A list item whose label is not bold
+#: (`- Status: the column is shown`) is prose, and so is a line that merely mentions a label,
+#: such as a heading `### AC2: Signed-off by legal`. A line carrying a middle-dot inline field
+#: after the key is refused as well (see `_close_owned_key`), and so is any line inside a code
+#: fence (see `_fenced_lines`).
 _CLOSE_OWNED_KEY = re.compile(
-    r"^(?:[>\s]*)(?:[-*]\s+)?\*{0,2}"
+    r"^(?:[>\s]*)(?:(?:[-*]\s+)\*{2}|\*{0,2})"
     r"(Status|Verified|Verification depth|Signed-off[\w-]*|Critiqued[\w-]*)"
     r"(?::\*{0,2}|\*{0,2}:)")
+
+#: The separator of the inline fields some metadata lines carry after their key
+#: (the status value, a middle dot, then `Owner: x`). A field after the key is content of its own.
+_INLINE_FIELD_SEP = "\u00b7"
+
+
+def _close_owned_key(line: str) -> "re.Match[str] | None":
+    """The close-owned key `line` opens with, or None when it is not the whole metadata field.
+
+    `_CLOSE_OWNED_KEY` finds the key; a middle-dot inline field after it means the line carries
+    more than that one field, so a change to it is not confined to the key's own bookkeeping.
+    """
+    m = _CLOSE_OWNED_KEY.match(line)
+    if m is None or _INLINE_FIELD_SEP in line[m.end():]:
+        return None
+    return m
+
+
+_FENCE_LINE = re.compile(r"^[>\s]*(`{3,}|~{3,})")
+
+
+def _fenced_lines(text: str) -> set[int]:
+    """The 1-based numbers of the lines of `text` that sit inside a fenced code block,
+    counting the opening and closing fence lines. A fence closes on the same character at least
+    as long as its opener; one never closed runs to the end of the text."""
+    fenced: set[int] = set()
+    opener = ""
+    for number, line in enumerate(text.split("\n"), 1):
+        m = _FENCE_LINE.match(line)
+        if opener:
+            fenced.add(number)
+            if (m and m.group(1)[0] == opener[0] and len(m.group(1)) >= len(opener)
+                    and not line[m.end():].strip()):
+                opener = ""
+        elif m:
+            opener = m.group(1)
+            fenced.add(number)
+    return fenced
 
 #: The field whose carve-out is DIRECTIONAL. Every other close-owned field above is a stamp
 #: the close adds; `Status` is the one whose meaning depends entirely on which way it moved.
@@ -1541,6 +1584,27 @@ def _anchor_prose_commit(root: Path, path: Path) -> tuple[str, str]:
     return "", ""
 
 
+def _text_at(root: Path, path: Path, rev: str | None) -> str | None:
+    """`path` as committed at `rev`, or as it stands in the working tree when `rev` is None.
+    None when it cannot be read."""
+    import subprocess  # noqa: PLC0415 - as elsewhere in this module
+    try:
+        if rev is None:
+            raw = path.read_bytes()
+        else:
+            rel = path.resolve().relative_to(root.resolve()).as_posix()
+            if isinstance(rev, bytes):   # a caller may hand over the sha as git printed it
+                rev = rev.decode("ascii", errors="replace")
+            proc = subprocess.run(["git", "show", f"{rev}:{rel}"], cwd=str(root),
+                                  capture_output=True, timeout=30)  # nosec B603 B607
+            if proc.returncode != 0:
+                return None
+            raw = proc.stdout
+    except (OSError, subprocess.SubprocessError, ValueError):
+        return None
+    return raw.decode("utf-8", errors="replace")
+
+
 def _close_owned_change_only(root: Path, path: Path, since: str) -> bool:
     """True when everything that changed in `path` since commit `since` is close bookkeeping.
 
@@ -1578,19 +1642,38 @@ def _close_owned_change_only(root: Path, path: Path, since: str) -> bool:
         return False
     removed_status: list[str] = []
     added_status: list[str] = []
+    fences: dict[str, set[int]] = {}   # "-" old text, "+" new text; read on first key
+    old_no = new_no = 0
     in_hunk = False   # `+++` and `---` are headers only before the first `@@`; inside a
     for line in proc.stdout.splitlines():   # hunk a line opening `++` or `--` is a change
         if line.startswith("@@"):
             in_hunk = True
+            span = re.match(r"@@ -(\d+)(?:,\d+)? \+(\d+)", line)
+            if span is None:
+                return False
+            old_no, new_no = int(span.group(1)), int(span.group(2))
             continue
         if not in_hunk or not line.startswith(("+", "-")):
             continue
+        side = line[0]
+        number = old_no if side == "-" else new_no
+        if side == "-":
+            old_no += 1
+        else:
+            new_no += 1
         body = line[1:].strip().lstrip("> ").strip()
         if not body:
             continue
-        key = _CLOSE_OWNED_KEY.match(line[1:].strip())
+        key = _close_owned_key(line[1:].strip())
         if key is None:
             return False
+        if side not in fences:
+            text = _text_at(root, path, since if side == "-" else None)
+            if text is None:
+                return False
+            fences[side] = _fenced_lines(text)
+        if number in fences[side]:
+            return False   # a key-shaped line in a code fence is content, not a field
         if key.group(1) + ":" == _STATUS_FIELD:
             value = _status_value(body)
             if value is None:
