@@ -1206,7 +1206,7 @@ def resolve_session(repo_root: Path | str, transcripts_dir: Path | str | None = 
         return None, own, f"no harness transcript directory at {own}, and {remedy}"
     if newest is None:
         return None, own, f"no session transcript (*.jsonl) in {own}, and {remedy}"
-    stale = (datetime.fromtimestamp(held, timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    stale = (datetime.fromtimestamp(held, timezone.utc).strftime(sdlc_md._ISO_Z)
              if held is not None else "at a time that cannot be read")
     return None, own, (f"no live session transcript: the newest in {own} is {newest.name}, "
                        f"last written {stale}, not {since}, and {remedy}")
