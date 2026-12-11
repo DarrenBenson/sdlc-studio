@@ -1,6 +1,6 @@
 # BG1908: init.py reads a config key the census cannot resolve, so main is red on the config-keys-read check
 
-> **Status:** Open
+> **Status:** Fixed
 > **Created:** 2026-12-11
 > **Created-by:** sdlc-studio new
 > **Raised-by:** Darren Benson; human; v1
@@ -24,8 +24,10 @@ Name the config keys the shipped TSD template's tokens may read in a module cons
 
 - [ ] **AC1** every config read in init.py resolves to a named key and the config-keys-read census passes
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_lean_config_keys_read.py::ConfigKeysReadTests::test_a_key_the_code_reads_must_be_in_the_reference_and_the_defaults
+  - **Verified:** yes (2026-12-11)
 - [ ] **AC2** the TSD seeded by init still has each config-token token the shipped template carries filled from config, and an unknown token is left unfilled
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_init.py -k config_token
+  - **Verified:** yes (2026-12-11)
 
 ## Impact
 
