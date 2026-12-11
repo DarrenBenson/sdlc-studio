@@ -259,5 +259,30 @@ class FiledIdTests(unittest.TestCase):
             self.assertEqual(([item], []), self._split(item), item)
 
 
+class OwnTheFragmentTests(unittest.TestCase):
+    """`_own_the_fragment` swaps the carried unit's fragment for the carry bug's, whether the
+    Affects entry writes the path plainly or with a leading `./`."""
+
+    def _swap(self, entry: str, unit: str = "US0001", bug: str = "BG0009") -> str:
+        with tempfile.TemporaryDirectory() as d:
+            f = Path(d) / "bug.md"
+            f.write_text(f"# {bug}: b\n\n> **Affects:** src/a.py, {entry}, src/b.py\n",
+                         encoding="utf-8")
+            critic._own_the_fragment(str(f), unit, bug)
+            return next(ln for ln in f.read_text(encoding="utf-8").splitlines()
+                        if ln.startswith("> **Affects:**"))
+
+    def test_a_dot_slash_fragment_is_swapped(self) -> None:
+        for entry, want in (("./changelog.d/US0001.md", "changelog.d/BG0009.md"),
+                            ("`./changelog.d/US0001.md`", "`changelog.d/BG0009.md`"),
+                            ("./changelog.d/US0001.md (new)", "changelog.d/BG0009.md (new)")):
+            self.assertEqual(f"> **Affects:** src/a.py, {want}, src/b.py", self._swap(entry), entry)
+
+    def test_a_dot_slash_path_that_is_not_the_fragment_stays(self) -> None:
+        for entry in ("./changelog.d/US00010.md", "./docs/changelog.d/US0001.md",
+                      "../changelog.d/US0001.md"):
+            self.assertEqual(f"> **Affects:** src/a.py, {entry}, src/b.py", self._swap(entry), entry)
+
+
 if __name__ == "__main__":
     unittest.main()

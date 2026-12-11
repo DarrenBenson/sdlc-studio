@@ -2579,8 +2579,8 @@ def _own_the_fragment(path: str | None, unit: str, bug: str) -> None:
     write. That one entry's path becomes `changelog.d/<bug>.md`, in place, its note and
     backticks kept; every other entry is written back byte for byte. An entry is the unit's
     fragment when `sdlc_md.affects_files` reads its path as exactly `changelog.d/<unit>.md`,
-    the id spelled with or without its dash. A bug whose Affects has no such entry is left
-    untouched."""
+    the id spelled with or without its dash and the path with or without a leading `./`. A bug
+    whose Affects has no such entry is left untouched."""
     if not path:
         return
     file = Path(path)
@@ -2594,7 +2594,7 @@ def _own_the_fragment(path: str | None, unit: str, bug: str) -> None:
     for piece in parts:
         found = sdlc_md.affects_files(f"> **Affects:** {piece}")
         swapped.append(piece.replace(found[0], f"changelog.d/{bug}.md", 1)
-                       if len(found) == 1 and found[0] in own else piece)
+                       if len(found) == 1 and found[0].removeprefix("./") in own else piece)
     if swapped == parts:
         return
     sdlc_md.atomic_write(file, text[:line.start(2)] + "".join(swapped) + text[line.end(2):])

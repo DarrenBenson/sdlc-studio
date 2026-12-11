@@ -3666,6 +3666,33 @@ class VerifySelectorWriteGuardTests(unittest.TestCase):
         self.assertNotEqual(0, r.returncode, r.stdout + r.stderr)
 
 
+class CompleteAffectsNotesTests(unittest.TestCase):
+    """Folding a companion test into `Affects` appends it to the value as the author wrote it."""
+
+    def _fold(self, value: str) -> tuple[str, list[tuple[str, str]]]:
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            (root / "lib").mkdir()
+            (root / "lib" / "x.py").write_text("x\n", encoding="utf-8")
+            (root / "tests").mkdir()
+            (root / "tests" / "test_x.py").write_text("x\n", encoding="utf-8")
+            return ff.complete_affects(root, value, "bug")
+
+    def test_a_companion_test_keeps_the_declared_notes(self) -> None:
+        for value, want in (
+                ("lib/x.py (the parser, in part), changelog.d/",
+                 "lib/x.py (the parser, in part), changelog.d/, tests/test_x.py"),
+                ("`lib/x.py` (the parser)", "`lib/x.py` (the parser), tests/test_x.py"),
+                ("lib/x.py (the parser),  ", "lib/x.py (the parser), tests/test_x.py")):
+            got, added = self._fold(value)
+            self.assertEqual(want, got, value)
+            self.assertEqual([("lib/x.py", "tests/test_x.py")], added)
+
+    def test_a_value_with_no_missing_test_is_returned_untouched(self) -> None:
+        value = "lib/x.py (the parser), tests/test_x.py"
+        self.assertEqual((value, []), self._fold(value))
+
+
 class AffectsInferenceScopeTests(unittest.TestCase):
     """BG0564/BG0538: two ways the affects checks punished correct behaviour."""
 

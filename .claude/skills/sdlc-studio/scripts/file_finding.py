@@ -774,8 +774,8 @@ def complete_affects(repo_root: Path | str, affects_value: str,
     missing = missing_companion_tests(repo_root, affects_value, type_)
     if not missing:
         return str(affects_value or ""), []
-    declared = declared_affects(affects_value)
-    return ", ".join([*declared, *(t for _s, t in missing)]), missing
+    written = str(affects_value or "").strip().rstrip(",").rstrip()
+    return ", ".join([written, *(t for _s, t in missing)]), missing
 
 
 def report_completed_affects(added: list[tuple[str, str]], label: str = "") -> None:
