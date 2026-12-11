@@ -998,8 +998,10 @@ def _parallel_join(repo_root: Path | str, unit: str, reviewer: str, verdict: str
     """Whether a REJECT by `reviewer` takes the round of the REJECT it follows: the last
     delivery row is a REJECT of another seat, every row of that round is a REJECT, none is
     `reviewer`'s own seat's, and both seats judged the same delivery (`_same_delivery`). Two
-    seats of a top-risk unit briefed on one delivery then reject it in either order."""
-    if str(verdict or "").upper() != REJECT or not prior or not brief:
+    seats briefed on one delivery of a top-risk unit then reject it in either order; below the
+    top class a second seat's REJECT follows the first's as any other reviewer's does."""
+    if (str(verdict or "").upper() != REJECT or not prior or not brief
+            or not _top_class(repo_root, unit)):
         return False
     rnd = [r for r in prior if r.get("round") == prior[-1].get("round")]
     seat = verdict_seat(repo_root, reviewer or "")
@@ -1026,6 +1028,19 @@ def _owed_parallel(repo_root: Path | str, prior: list[dict], reviewer: str) -> b
                         for r in prior if r.get("round") == last)
             and all(any(same_identity(who, r.get("reviewer") or "") for who in rejectors)
                     for r in prior if r.get("round") == last))
+
+
+def _standing_parallel(repo_root: Path | str, rows: list[dict]) -> bool:
+    """Whether `rows` (numbered, oldest first) hold a REJECT that no later APPROVE of its own
+    reviewer has answered, in a round that two or more seats rejected: a parallel round's
+    REJECT still waiting for its repair to be judged."""
+    for rej in _unanswered_rejects(rows, repo_root):
+        seats = {verdict_seat(repo_root, r.get("reviewer") or "") for r in rows
+                 if r.get("round") == rej.get("round")
+                 and str(r.get("verdict") or "").upper() == REJECT}
+        if len(seats) > 1:
+            return True
+    return False
 
 
 def _shares_round(repo_root: Path | str, prev: dict | None, reviewer: str) -> bool:
@@ -1131,11 +1146,13 @@ def delivery_rounds(repo_root: Path | str, unit: str, state: dict | None = None)
         rows = [r for r in rows[base:] if not is_superseded(r)] if isinstance(base, int) else []
     else:
         rows = [r for r in rows if not is_superseded(r)]
-        # An APPROVE whose next row takes its round (a parallel round's seats) closes nothing
+        # An APPROVE closes nothing when the next row takes its round (a parallel round's
+        # seats) or while a parallel round's REJECT stands unanswered
         numbered = _numbered_rounds(repo_root, rows)
         closed = [i for i, r in enumerate(rows[:-1])
                   if str(r.get("verdict") or "").upper() == APPROVE and not r.get("held")
-                  and numbered[i + 1]["round"] != numbered[i]["round"]]
+                  and numbered[i + 1]["round"] != numbered[i]["round"]
+                  and not _standing_parallel(repo_root, numbered[:i + 1])]
         rows = rows[closed[-1] + 1:] if closed else rows
     return _numbered_rounds(repo_root, rows)
 
@@ -2430,16 +2447,24 @@ def round_refusal(repo_root: Path | str, unit: str, reviewer: str,
                 f"reviewed again")
     last = prior[-1] if prior else None
     # A parallel round holds each seat's REJECT of one delivery, and any of those seats may judge
-    # the repair; the round's last row alone names no one else.
+    # the repair; the round's last row alone names no one else. Whichever row was written last,
+    # while a REJECT of the delivery stands unanswered only its reviewer, or one the lane's log
+    # admits for it, may record the next round, so the write order of a repair round's rows
+    # cannot open it to anyone else.
     rejectors = [r for r in prior if last and r.get("round") == last.get("round")
                  and str(r.get("verdict") or "").upper() == REJECT]
-    if (last and str(last.get("verdict") or "").upper() == REJECT and not parallel
-            and not any(same_identity(r.get("reviewer", ""), reviewer or "") for r in rejectors)
-            and not fresh_admits(repo_root, last, reviewer, author)
+    standing = _unanswered_rejects(prior, repo_root)
+    last_rejects = bool(last) and str(last.get("verdict") or "").upper() == REJECT
+    if ((last_rejects or standing) and not parallel
+            and not any(same_identity(r.get("reviewer", ""), reviewer or "")
+                        for r in rejectors + standing)
+            and not any(fresh_admits(repo_root, r, reviewer, author)
+                        for r in ([last] if last_rejects else standing))
             and not _owed_parallel(repo_root, prior, reviewer)):
-        return (f"round {spent + 1} of {uid} re-checks the fixes to "
-                f"{last.get('reviewer')}'s REJECT, so it must be recorded by "
-                f"{last.get('reviewer')}, not {reviewer}")
+        named = last if last_rejects else standing[-1]
+        who = named.get("reviewer")
+        return (f"round {spent + 1} of {uid} re-checks the fixes to {who}'s REJECT, so it must "
+                f"be recorded by {who}, not {reviewer}")
     return None
 
 

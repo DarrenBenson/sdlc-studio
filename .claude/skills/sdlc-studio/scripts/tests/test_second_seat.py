@@ -437,39 +437,44 @@ class ParallelSeatRoundTests(unittest.TestCase):
                 self.assertEqual(len(_rows(root, unit)), 1)
 
     def test_both_rejecting_seats_judge_round_two_and_others_are_still_refused(self) -> None:
-        """AC2. MUTANTS: let any reviewer answer a parallel round; refuse the second rejecting
-        seat its round 2; drop the Fixed guard's wait for the second seat. Each fails a step."""
-        with tempfile.TemporaryDirectory() as d:
-            root = _capped_root(d)
-            unit = _story(root, 1, "high")
-            qa = self._brief(root, unit, "qa", "aaaaaaaaaaaa", "c1")
-            eng = self._brief(root, unit, "engineering", "bbbbbbbbbbbb", "c1")
-            self.assertEqual(self._verdict_file(root, unit, "qa", qa)[0], 0)
-            self.assertEqual(self._verdict_file(root, unit, "engineering", eng)[0], 0)
-            # A reviewer who did not reject, in either seat, is refused round 2.
-            for stranger in ("qa-2", "engineering-2", "security"):
-                rc, _out, err = _verdict(root, unit, stranger, "APPROVE")
-                self.assertEqual(rc, 2, f"{stranger}: {err}")
-                self.assertIn("re-checks the fixes", err)
-            self.assertEqual(len(_rows(root, unit)), 2, "a refused verdict wrote a row")
-            # qa re-checks the repair, then engineering does, each at round 2 under the cap.
-            rc, _out, err = _verdict(root, unit, "qa", "APPROVE")
-            self.assertEqual(rc, 0, err)
-            self.assertIn("engineering seat's REJECT stands",
-                          critic.second_seat_owed(root, unit), "not Fixed on one seat")
-            # Round 2 is still the rejecting seats' alone once one of them has judged it.
-            rc, _out, err = _verdict(root, unit, "security", "APPROVE")
-            self.assertEqual(rc, 2, err)
-            self.assertEqual(len(_rows(root, unit)), 3, "a refused verdict wrote a row")
-            rc, _out, err = _verdict(root, unit, "engineering", "APPROVE")
-            self.assertEqual(rc, 0, err)
-            rows = critic.delivery_rounds(root, unit)
-            self.assertEqual([(r["round"], r["verdict"], r["reviewer"]) for r in rows],
-                             [(1, "REJECT", "qa"), (1, "REJECT", "engineering"),
-                              (2, "APPROVE", "qa"), (2, "APPROVE", "engineering")])
-            self.assertEqual(critic.second_seat_owed(root, unit), "")
-            # A seat that has judged round 2 takes no third round.
-            self.assertEqual(_verdict(root, unit, "engineering", "APPROVE")[0], 2)
+        """AC2, at the default cap and at a cap of 3, where only the rejecting-seat rule can
+        refuse a third round. MUTANTS: let any reviewer answer a parallel round; refuse the
+        second rejecting seat its round 2; drop the Fixed guard's wait for the second seat.
+        Each fails a step."""
+        for cap in (None, 3):
+            with self.subTest(max_rounds=cap), tempfile.TemporaryDirectory() as d:
+                root = _capped_root(d, max_rounds=cap)
+                unit = _story(root, 1, "high")
+                qa = self._brief(root, unit, "qa", "aaaaaaaaaaaa", "c1")
+                eng = self._brief(root, unit, "engineering", "bbbbbbbbbbbb", "c1")
+                self.assertEqual(self._verdict_file(root, unit, "qa", qa)[0], 0)
+                self.assertEqual(self._verdict_file(root, unit, "engineering", eng)[0], 0)
+                # A reviewer who did not reject, in either seat, is refused round 2.
+                for stranger in ("qa-2", "engineering-2", "security"):
+                    rc, _out, err = _verdict(root, unit, stranger, "APPROVE")
+                    self.assertEqual(rc, 2, f"{stranger}: {err}")
+                    self.assertIn("re-checks the fixes", err)
+                self.assertEqual(len(_rows(root, unit)), 2, "a refused verdict wrote a row")
+                # qa re-checks the repair, then engineering does, each at round 2 under the cap.
+                rc, _out, err = _verdict(root, unit, "qa", "APPROVE")
+                self.assertEqual(rc, 0, err)
+                self.assertIn("engineering seat's REJECT stands",
+                              critic.second_seat_owed(root, unit), "not Fixed on one seat")
+                # Round 2 is still the rejecting seats' alone once one of them has judged it.
+                rc, _out, err = _verdict(root, unit, "security", "APPROVE")
+                self.assertEqual(rc, 2, err)
+                if cap:
+                    self.assertIn("re-checks the fixes to", err, "refused by the rule, not the cap")
+                self.assertEqual(len(_rows(root, unit)), 3, "a refused verdict wrote a row")
+                rc, _out, err = _verdict(root, unit, "engineering", "APPROVE")
+                self.assertEqual(rc, 0, err)
+                rows = critic.delivery_rounds(root, unit)
+                self.assertEqual([(r["round"], r["verdict"], r["reviewer"]) for r in rows],
+                                 [(1, "REJECT", "qa"), (1, "REJECT", "engineering"),
+                                  (2, "APPROVE", "qa"), (2, "APPROVE", "engineering")])
+                self.assertEqual(critic.second_seat_owed(root, unit), "")
+                if not cap:  # a seat that has judged round 2 takes no third round
+                    self.assertEqual(_verdict(root, unit, "engineering", "APPROVE")[0], 2)
         # The seat that rejected may answer in either order.
         with tempfile.TemporaryDirectory() as d:
             root = _capped_root(d)
@@ -481,6 +486,113 @@ class ParallelSeatRoundTests(unittest.TestCase):
             self.assertEqual(_verdict(root, unit, "qa", "APPROVE")[0], 0)
             self.assertEqual(_verdict(root, unit, "engineering", "APPROVE")[0], 0)
             self.assertEqual(critic.rounds_spent(critic.delivery_rounds(root, unit)), 2)
+
+
+    def _parallel_round_one(self, root: Path, unit: str) -> None:
+        """qa and engineering both reject round 1 of one delivery, in parallel."""
+        qa = self._brief(root, unit, "qa", "aaaaaaaaaaaa", "c1")
+        eng = self._brief(root, unit, "engineering", "bbbbbbbbbbbb", "c1")
+        self.assertEqual(self._verdict_file(root, unit, "qa", qa)[0], 0)
+        self.assertEqual(self._verdict_file(root, unit, "engineering", eng)[0], 0)
+
+    @staticmethod
+    def _append_row(root: Path, reviewer: str, verdict: str) -> None:
+        """A row written past the recorder's rules, as a forced or older ledger holds one: the
+        last row's cells with this reviewer and verdict."""
+        path = root / "sdlc-studio" / "reviews" / "critic-verdicts.md"
+        cells = path.read_text(encoding="utf-8").rstrip("\n").splitlines()[-1].split("|")
+        cells[2], cells[3] = f" {verdict} ", f" {reviewer} "
+        critic._write_verdict_row(path, "|".join(cells) + "\n")  # noqa: SLF001
+
+    def test_a_standing_reject_keeps_every_later_round_to_the_rejecting_seats(self) -> None:
+        """At a cap of 3, whichever order the round-2 rows were written in, a reviewer who did
+        not reject is refused round 3 while a rejecting seat's REJECT stands, and the round
+        count and the owed second seat stay right. MUTANT: the rule firing only when the last
+        row is a REJECT."""
+        orders = (("qa", "REJECT"), ("engineering", "APPROVE")), (
+            ("engineering", "APPROVE"), ("qa", "REJECT")), (
+            ("qa", "APPROVE"),), (("engineering", "APPROVE"),)
+        stands = ("qa", "qa", "engineering", "qa")
+        for order, who in zip(orders, stands):
+            for stranger in ("security", "qa-2", "engineering-2"):
+                with self.subTest(order=order, stranger=stranger), \
+                        tempfile.TemporaryDirectory() as d:
+                    root = _capped_root(d, max_rounds=3)
+                    unit = _story(root, 1, "high")
+                    self._parallel_round_one(root, unit)
+                    for seat, verdict in order:
+                        rc, _out, err = _verdict(root, unit, seat, verdict,
+                                                 issues="[new] still wrong" if verdict == "REJECT" else "")
+                        self.assertEqual(rc, 0, err)
+                    rc, _out, err = _verdict(root, unit, stranger, "APPROVE")
+                    self.assertEqual(rc, 2, err)
+                    self.assertIn(f"must be recorded by {who}", err)
+                    self.assertEqual(len(_rows(root, unit)), 2 + len(order), "a refused row")
+                    rows = critic.delivery_rounds(root, unit)
+                    self.assertEqual(critic.rounds_spent(rows), 2)
+                    self.assertIn(f"the {who} seat's REJECT stands",
+                                  critic.second_seat_owed(root, unit))
+
+    def test_an_earlier_approve_does_not_close_a_delivery_a_reject_still_holds(self) -> None:
+        """A row past the recorder's rules cannot restart the delivery at round 1 and drop the
+        standing REJECT: the count, the cap and the owed second seat read through it. MUTANT:
+        `delivery_rounds` closing on any APPROVE whose next row opens a round."""
+        with tempfile.TemporaryDirectory() as d:
+            root = _capped_root(d, max_rounds=3)
+            unit = _story(root, 1, "high")
+            self._parallel_round_one(root, unit)
+            self.assertEqual(_verdict(root, unit, "qa", "APPROVE")[0], 0)
+            self._append_row(root, "security", "APPROVE")
+            rows = critic.delivery_rounds(root, unit)
+            self.assertEqual([(r["round"], r["reviewer"]) for r in rows],
+                             [(1, "qa"), (1, "engineering"), (2, "qa"), (3, "security")])
+            self.assertEqual(critic.rounds_spent(rows), 3)
+            self.assertIn("engineering seat's REJECT stands", critic.second_seat_owed(root, unit))
+
+    def test_a_standard_risk_second_seat_reject_is_not_a_parallel_join(self) -> None:
+        """The join is the top risk class's alone: below it the second seat's REJECT is refused
+        as before and writes nothing. MUTANT: `_parallel_join` not gated on the class."""
+        with tempfile.TemporaryDirectory() as d:
+            root = _capped_root(d, max_rounds=3)
+            unit = _story(root, 1, "standard", "src/core/a.py")
+            qa = self._brief(root, unit, "qa", "aaaaaaaaaaaa", "c1")
+            eng = self._brief(root, unit, "engineering", "bbbbbbbbbbbb", "c1")
+            self.assertEqual(self._verdict_file(root, unit, "qa", qa)[0], 0)
+            rc, err = self._verdict_file(root, unit, "engineering", eng)
+            self.assertEqual(rc, 2, err)
+            self.assertIn("must be recorded by qa", err)
+            self.assertEqual(len(_rows(root, unit)), 1)
+
+    def test_the_join_numbering_and_owed_clauses_each_hold_alone(self) -> None:
+        """Three clauses the recorder never exercises on its own, each pinned on rows built to
+        reach only it. MUTANTS: `_parallel_join` reading the last row of the round only;
+        `_owed_parallel` ignoring a non-rejecting row in the last round; `_numbered_rounds`
+        numbering a parallel-marked row beside an APPROVE."""
+        def row(n: int, verdict: str, who: str, brief: str = "-") -> dict:
+            return {"unit": "US0001", "round": n, "verdict": verdict, "reviewer": who,
+                    "brief": brief}
+
+        with tempfile.TemporaryDirectory() as d:
+            root = _capped_root(d)
+            unit = _story(root, 1, "high")
+            self._brief(root, unit, "engineering", "bbbbbbbbbbbb", "c1")
+            self._brief(root, unit, "security", "cccccccccccc", "c1")
+            held = [row(1, "APPROVE", "qa"), row(1, "REJECT", "engineering", "bbbbbbbbbbbb")]
+            self.assertFalse(critic._parallel_join(  # noqa: SLF001
+                root, unit, "security", "REJECT", "cccccccccccc", held),
+                "a round holding an APPROVE is not a parallel round")
+            both = [row(1, "REJECT", "qa"), row(1, "REJECT", "engineering", "bbbbbbbbbbbb")]
+            self.assertTrue(critic._parallel_join(  # noqa: SLF001
+                root, unit, "security", "REJECT", "cccccccccccc", both))
+            # engineering and qa rejected round 1; security answered round 2, so engineering's
+            # verdict is a later round's, not the one security already holds
+            third = both[:1] + [both[1]] + [row(2, "APPROVE", "security")]
+            self.assertFalse(critic._owed_parallel(root, third, "engineering"))  # noqa: SLF001
+            self.assertTrue(critic._owed_parallel(  # noqa: SLF001
+                root, both + [row(2, "APPROVE", "qa")], "engineering"))
+            marked = [row(1, "APPROVE", "qa"), {**row(1, "REJECT", "engineering"), "parallel": True}]
+            self.assertEqual([r["round"] for r in critic._numbered_rounds(root, marked)],  # noqa: SLF001
+                             [1, 2], "a parallel mark shares only a REJECT's round")
 
 
 class RepairSeatTests(seatbrief.RepairFixture, unittest.TestCase):
