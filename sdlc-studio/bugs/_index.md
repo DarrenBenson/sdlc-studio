@@ -6,14 +6,14 @@
 
 | Status | Count |
 | --- | --- |
-| Open | 37 |
+| Open | 38 |
 | In Progress | 0 |
 | Fixed | 1386 |
 | Verified | 0 |
 | Closed | 88 |
 | Won't Fix | 332 |
 | Superseded | 59 |
-| **Total** | **1902** |
+| **Total** | **1903** |
 
 ## All Bugs
 
@@ -156,6 +156,7 @@
 | [BG1901](BG1901-sprint-report-usd-harness-rule-holds-the-harness.md) | `sprint_report`: usd['`harness_rule`'] holds the harness-billing mark while the `harness_rule` parameter beside it is the older wording rule, and the BG1319 changelog omits that a mixed-harness run keeps the old pricing | Open | Low | 2026-12-11 | 2026-12-11 |
 | [BG1902](BG1902-sprint-report-stamp-harness-the-legacy-baseline-the.md) | `sprint_report` `_stamp_harness`: the legacy baseline, the countless-stamp filter and the page's windowed stamps are unpinned (three surviving mutants) | Open | Low | 2026-12-11 | 2026-12-11 |
 | [BG1903](BG1903-test-lean-docs-v65-is-red-on-main.md) | `test_lean_docs_v65` is red on main: its 6.4 project fixture now carries personas.standard: block, because BG1671 seeds it from the config template | Open | High | 2026-12-11 | 2026-12-11 |
+| [BG1904](BG1904-the-token-meter-reads-a-frozen-transcript-from.md) | The token meter reads a frozen transcript from the repository's own project folder when the run is driven from a session started elsewhere, so every run's spend reads zero with no warning | Open | High | 2026-12-11 | 2026-12-11 |
 
 ## Archived Releases
 
