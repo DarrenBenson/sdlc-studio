@@ -1,0 +1,6 @@
+UNIT: BG1906
+BRIEF: 33b5e8b44751-6104fa1c
+VERDICT: APPROVE
+ISSUES: [gap] the new by-name test sits after a blank-line pair in GuardAtEofTests with an extra blank line before it (test_repo_hygiene.py, after line 53), a cosmetic style point only
+BLOCKING: none
+RULINGS: Round 1 finding "[new] AC1 is not met" is CLOSED: at main (f48d410d1) the Verify test test_every_main_guard_is_the_last_statement passes, and GuardAtEofTests plus test_status_brief.py plus test_init.py give 77 passed. test_init.py now ends with the main guard (BG1880 had left it mid-file). Round 1 "[gap] no regression cover" is CLOSED: commit 3ac4a1692 adds test_status_brief_tests_has_its_guard_as_the_last_statement, which pins presence, the __main__ comparison, last position and a preceding test class. Round 1 changelog claim is CLOSED: the fragment now describes the guard position and the pin. Mutant run in a detached worktree: moving the guard back above the last test class made both the repo-wide check and the by-name test fail (applied, seen red, worktree removed).

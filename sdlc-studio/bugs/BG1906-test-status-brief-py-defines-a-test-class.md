@@ -1,6 +1,6 @@
 # BG1906: `test_status_brief.py` defines a test class after its main guard, so main is red on the repo-hygiene guard check
 
-> **Status:** Open
+> **Status:** Fixed
 > **Created:** 2026-12-11
 > **Created-by:** sdlc-studio new
 > **Raised-by:** Darren Benson; human; v1
@@ -24,6 +24,7 @@ Move BriefDocSampleTests above the main guard in `test_status_brief.py` so the g
 
 - [ ] **AC1** The main guard in `test_status_brief.py` is the last statement and the repo-hygiene guard check passes
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_repo_hygiene.py::GuardAtEofTests::test_every_main_guard_is_the_last_statement
+  - **Verified:** yes (2026-12-11)
 
 ## Impact
 
