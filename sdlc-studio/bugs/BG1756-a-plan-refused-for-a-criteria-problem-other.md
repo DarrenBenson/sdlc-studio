@@ -1,6 +1,6 @@
 # BG1756: A plan refused for a criteria problem other than a missing Verify line names only the Affects and Points template
 
-> **Status:** Open
+> **Status:** Fixed
 > **Severity:** Low
 > **Points:** 2
 > **Affects:** .claude/skills/sdlc-studio/scripts/sprint.py, .claude/skills/sdlc-studio/scripts/tests/test_sprint.py, changelog.d/BG1756.md
@@ -29,10 +29,13 @@ Have `_breakdown_fix` name the repair for each `ac_why` reason the breakdown can
 
 - [ ] **AC1** A batch unit with Affects and Points whose criteria are tool-derived (`ac_why` `derived-only`), still the placeholder, or absent: `sprint plan`'s refusal names the criteria repair (authored criteria, each with a `Verify:` line) and does not print the Affects and Points template, which that unit already satisfies. Fails on: the refusal printing only the Affects and Points templates
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_sprint.py::BreakdownGateTests::test_the_refusal_names_the_criteria_fix_for_derived_placeholder_and_missing_criteria
+  - **Verified:** yes (2026-12-11)
 - [ ] **AC2** A unit refused for an `unparseable-verifier` criterion gets the `Verify:` line repair beside the runner's message, not only the field template. Fails on: no Verify repair printed for a refused verifier
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_sprint.py::BreakdownGateTests::test_the_refusal_names_the_verify_fix_for_an_unparseable_verifier
+  - **Verified:** yes (2026-12-11)
 - [ ] **AC3** Every reason `sprint.ac_miss_vocabulary()` lists has a repair `_breakdown_fix` prints for it. Fails on: a reason added to the vocabulary with no named repair
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_sprint.py::BreakdownGateTests::test_every_criteria_reason_has_a_named_repair
+  - **Verified:** yes (2026-12-11)
 
 ## Revision History
 
