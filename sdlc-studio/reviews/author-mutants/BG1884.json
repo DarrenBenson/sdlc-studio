@@ -1,19 +1,37 @@
 {
   "unit": "BG1884",
-  "digest": "e5a5dea54603c9dc at 21e104344300",
+  "digest": "89205b17cb4d1369 at a84088a55f6c",
   "report": "sdlc-studio/.local/lane/landed/agent-bg1884/BG1884-mutation-edits.json",
   "mutants": [
     {
-      "mutant": "strip no code spans",
+      "mutant": "M1 whitespace normalisation dropped: m in own",
       "file": ".claude/skills/sdlc-studio/scripts/lessons.py",
-      "old": "_CODE_SPAN_RE.sub(\"\", content)",
-      "new": "content",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lessons_placeholders.py::QuotedTemplateSyntaxTests::test_add_global_accepts_quoted_template_syntax",
+      "old": "\" \".join(m.split()) in own",
+      "new": "m in own",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lessons_placeholders.py::UnfilledPlaceholderRuleTests::test_a_template_placeholder_is_refused_in_a_span_whatever_its_whitespace",
       "result": "killed",
       "answer": ""
     },
     {
-      "mutant": "own placeholders ignored in spans",
+      "mutant": "M2 code span may cross a blank line",
+      "file": ".claude/skills/sdlc-studio/scripts/lessons.py",
+      "old": "(?:(?!\\n[ \\t]*\\n).)+?",
+      "new": ".+?",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lessons_placeholders.py::UnfilledPlaceholderRuleTests::test_a_backtick_pair_across_a_blank_line_is_not_a_code_span",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "M3 span may open at an escaped backtick",
+      "file": ".claude/skills/sdlc-studio/scripts/lessons.py",
+      "old": "(?<![`\\\\])(?P<tick>",
+      "new": "(?<!`)(?P<tick>",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lessons_placeholders.py::UnfilledPlaceholderRuleTests::test_an_escaped_backtick_does_not_open_a_code_span",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "M4 quoted template placeholder exempt",
       "file": ".claude/skills/sdlc-studio/scripts/lessons.py",
       "old": "if \" \".join(m.split()) in own)",
       "new": "if False)",
@@ -22,29 +40,20 @@
       "answer": ""
     },
     {
-      "mutant": "lazy inline span lets unbalanced tick strip",
+      "mutant": "M5 refusal hint always the quote advice",
       "file": ".claude/skills/sdlc-studio/scripts/lessons.py",
-      "old": "(?<!`)(?P<tick>`+)(?!`).+?(?<!`)(?P=tick)(?!`)",
-      "new": "(?P<tick>`+).+?(?P=tick)",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lessons_placeholders.py::QuotedTemplateSyntaxTests::test_add_global_refuses_a_template_section_placeholder",
+      "old": "if outside else",
+      "new": "if True else",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lessons_placeholders.py::QuotedTemplateSyntaxTests::test_the_message_for_a_quoted_template_placeholder_says_it_is_refused_in_a_span",
       "result": "killed",
       "answer": ""
     },
     {
-      "mutant": "refusal check removed",
-      "file": ".claude/skills/sdlc-studio/scripts/lessons.py",
-      "old": "if unfilled_placeholders(content, template_text):",
-      "new": "if False:",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lessons_placeholders.py::QuotedTemplateSyntaxTests::test_add_global_refuses_a_template_section_placeholder",
-      "result": "killed",
-      "answer": ""
-    },
-    {
-      "mutant": "all placeholders in spans refused",
-      "file": ".claude/skills/sdlc-studio/scripts/lessons.py",
-      "old": "found = [m for m in PLACEHOLDER_RE.findall(_CODE_SPAN_RE.sub(\"\", content))]",
-      "new": "found = [m for m in PLACEHOLDER_RE.findall(content)]",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lessons_placeholders.py::QuotedTemplateSyntaxTests::test_add_global_accepts_quoted_template_syntax",
+      "mutant": "M6 lint reverts to the raw search",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_lessons_placeholders.py",
+      "old": "return lessons.unfilled_placeholders(text, TEMPLATE_TEXT)",
+      "new": "return PLACEHOLDER.findall(text)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lessons_placeholders.py::WriterAndLintAgreeTests::test_a_lesson_the_writer_accepts_passes_the_lint",
       "result": "killed",
       "answer": ""
     }

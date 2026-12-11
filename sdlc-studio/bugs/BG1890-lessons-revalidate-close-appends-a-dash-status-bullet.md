@@ -1,6 +1,6 @@
 # BG1890: lessons revalidate --close appends a dash Status bullet tight under a star or plus list item, which fails markdownlint MD004 and MD032
 
-> **Status:** Open
+> **Status:** Fixed
 > **Created:** 2026-12-10
 > **Created-by:** sdlc-studio new
 > **Raised-by:** sdlc-studio; agent; v1
@@ -28,8 +28,10 @@ Keep the bullet tight only after a `-` item at the same indent (or write the Sta
 
 - [ ] **AC1** Given a lesson body ending in a star or plus item, when it is closed, then the log passes markdownlint MD004 and MD032
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_lessons_close_ordered_item.py::CloseStatusBulletTests::test_after_a_star_or_plus_item_the_log_lints_clean
+  - **Verified:** yes (2026-12-11)
 - [ ] **AC2** Given a body ending in a nested dash item, then the Status bullet is not attached to the nested list
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_lessons_close_ordered_item.py::CloseStatusBulletTests::test_after_a_nested_item_the_bullet_is_top_level
+  - **Verified:** yes (2026-12-11)
 
 ## Impact
 
