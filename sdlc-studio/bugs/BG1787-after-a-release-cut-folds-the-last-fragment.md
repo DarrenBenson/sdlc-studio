@@ -1,6 +1,6 @@
 # BG1787: After a release cut folds the last fragment, the changelog.d directory leaves the tree and the fragment check passes every commit until a fragment is written
 
-> **Status:** Open
+> **Status:** Fixed
 > **Severity:** Low
 > **Points:** 2
 > **Affects:** .claude/skills/sdlc-studio/scripts/changelog.py, .claude/skills/sdlc-studio/scripts/release_cut.py, .claude/skills/sdlc-studio/scripts/tests/test_changelog_cut_keeps_dir.py, changelog.d/.gitkeep, changelog.d/BG1787.md
@@ -28,10 +28,13 @@ Keep the directory through a cut, for example with a tracked keep file that `cha
 
 - [ ] **AC1** After `changelog.compose(root, apply=True)` (the fold `release_cut.py changelog-cut` runs) consumes the last fragment, `changelog.d/` still exists and still holds a tracked keep file that compose neither folds nor removes
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_changelog_cut_keeps_dir.py::ChangelogCutKeepsDirTests::test_folding_the_last_fragment_leaves_the_keep_file
+  - **Verified:** yes (2026-12-11)
 - [ ] **AC2** In a git repo whose `changelog.d/` holds only the keep file (the state right after a cut), `changelog.required` refuses a commit that stages a code file and no fragment, naming `changelog.d/<ID>.md`
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_changelog_cut_keeps_dir.py::ChangelogCutKeepsDirTests::test_a_code_commit_after_a_cut_with_no_fragment_is_refused
+  - **Verified:** yes (2026-12-11)
 - [ ] **AC3** This repository tracks the keep file, so the fragment rule stays on across the next cut
   - **Verify:** shell git ls-files --error-unmatch changelog.d/.gitkeep
+  - **Verified:** yes (2026-12-11)
 
 ## Revision History
 
