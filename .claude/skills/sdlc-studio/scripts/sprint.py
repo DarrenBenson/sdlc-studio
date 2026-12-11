@@ -12711,6 +12711,8 @@ def _file_the_report(root, retro_id):
                 if reopened:
                     run_state.update(root, **{sprint_report.METER_REREAD: {
                         "reopened_at": reopened, "read_at": stamp.get("at")}})
+            else:
+                print(run_state.unmeasured_close_warning(root), file=sys.stderr)
     except sdlc_md.AllocationLockTimeout as exc:   # the close goes on; the missing stamp is said
         print(f"warning: the report-time token stamp was not recorded - {exc.reason}",
               file=sys.stderr)

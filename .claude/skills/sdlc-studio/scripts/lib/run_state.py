@@ -47,7 +47,9 @@ import math
 import os
 import re
 import sys
+import time
 import types
+from datetime import datetime, timezone
 from pathlib import Path
 
 from . import prices, sdlc_md, token_meters
@@ -131,6 +133,14 @@ TOKEN_STAMPS = "session_token_stamps"
 #: beside it are the run's OPENING readings: one moment read twice, which spans no spend, so a
 #: session holding only those has no closing reading.
 OPEN_STAMP = "open"
+#: The KIND of the opening reading a stamp on a transcript the run held no earlier reading of is
+#: given (`_window_opening`): that transcript read up to the run's `started_at`, so its delta is
+#: the records inside the run's window and never a subtraction between two files. An opening
+#: reading like `OPEN_STAMP`.
+WINDOW_OPEN = "window-open"
+#: With no run open, a transcript last written longer ago than this (seconds) is not the live
+#: session (`resolve_session`).
+LIVE_WITHIN_SECONDS = 3600
 
 # The delegated agents' token totals, one record per agent, SUPPLIED rather than measured.
 #
@@ -1076,6 +1086,132 @@ def store_folders(repo_root: Path | str) -> list[Path]:
     return [own, *others]
 
 
+def _strings(value, depth: int = 0):
+    """Every string inside a JSON value, to a shallow depth."""
+    if isinstance(value, str):
+        yield value
+    elif depth < 4 and isinstance(value, dict):
+        for v in value.values():
+            yield from _strings(v, depth + 1)
+    elif depth < 4 and isinstance(value, list):
+        for v in value:
+            yield from _strings(v, depth + 1)
+
+
+def _works_in(transcript: Path, root: str) -> bool:
+    """True when the session `transcript` records work under the repository `root`: a record's
+    `cwd` is `root` or below it, or a tool call's input names a path at `root` or below it. A
+    path that only begins with `root` (a sibling `root-two`) is not below it, and text a message
+    quotes (a user's prompt, an assistant's prose, a tool result) is not a tool call, so a
+    session that merely mentions the path is not one working there."""
+    needle = json.dumps(root)[1:-1]
+    named = re.compile(re.escape(root) + r"(?![\w.\-])")
+    try:
+        with transcript.open(encoding="utf-8", errors="replace") as fh:
+            for line in fh:
+                if needle not in line:
+                    continue
+                try:
+                    rec = json.loads(line)
+                except ValueError:
+                    continue
+                if not isinstance(rec, dict):
+                    continue
+                cwd = rec.get("cwd")
+                if isinstance(cwd, str) and (cwd == root or cwd.startswith(root + "/")):
+                    return True
+                message = rec.get("message")
+                content = message.get("content") if isinstance(message, dict) else None
+                for block in content if isinstance(content, list) else []:
+                    if (isinstance(block, dict) and block.get("type") == "tool_use"
+                            and any(named.search(t) for t in _strings(block.get("input")))):
+                        return True
+    except OSError:
+        return False
+    return False
+
+
+def _live_floor(repo_root: Path | str) -> tuple[float, str]:
+    """`(epoch seconds, words)`: the moment before which a transcript's last write is not the
+    live session's, and the words saying so. The open run's `started_at` while a run is open;
+    else `LIVE_WITHIN_SECONDS` before now."""
+    try:
+        state = read(repo_root)
+    except Exception:  # noqa: BLE001 - an unreadable run state leaves the recency window
+        state = {}
+    started = state.get("started_at") if state.get("outcome") == RUNNING else None
+    moment = sdlc_md.parse_iso8601(started) if isinstance(started, str) else None
+    if moment is not None:
+        return moment.timestamp(), f"since the run opened at {started}"
+    return (time.time() - LIVE_WITHIN_SECONDS,
+            f"within the last {LIVE_WITHIN_SECONDS // 60} minutes")
+
+
+def _mtime(path: Path) -> float | None:
+    try:
+        return path.stat().st_mtime
+    except OSError:
+        return None
+
+
+def resolve_session(repo_root: Path | str, transcripts_dir: Path | str | None = None,
+                    env=None) -> tuple[Path | None, Path, str | None]:
+    """`(transcript, folder, reason)`: the transcript the meter reads as the CURRENT session, the
+    folder it sits in, and, when there is none, why.
+
+    A folder named by `transcripts_dir` or `TRANSCRIPTS_ENV` wins outright, as the explicit
+    override: its newest transcript, whatever its age. Otherwise the session is the live one,
+    which the harness may have filed under another project's folder (a session started in
+    another repository), so a frozen file is never read as a measurement: the candidates are
+    the newest transcript of this repository's own folder (`_harness_transcript_dir`) and every
+    transcript of any other folder of the store (`store_folders`), each only when last written
+    since the run opened (`_live_floor`), and an other folder's only when it records work under
+    this repository's root (`_works_in`). The most recently written candidate wins; the own
+    folder's wins a tie. With none, `transcript` is None and `reason` names the own folder,
+    `TRANSCRIPTS_ENV` and, when that folder holds a transcript, its newest file and when it was
+    last written."""
+    env = os.environ if env is None else env
+    pinned = transcripts_dir or env.get(TRANSCRIPTS_ENV)
+    if pinned:
+        d = Path(pinned)
+        main = _newest_transcript(d) if d.is_dir() else None
+        reason = (None if main is not None else
+                  f"no harness transcript directory at {d}" if not d.is_dir()
+                  else f"no session transcript (*.jsonl) in {d}")
+        return main, d, reason
+    own = _harness_transcript_dir(repo_root)
+    floor, since = _live_floor(repo_root)
+    newest = _newest_transcript(own) if own.is_dir() else None
+    held = _mtime(newest) if newest is not None else None
+    best = (held, newest) if held is not None and held >= floor else None
+    root = str(Path(repo_root).resolve())
+    others = []
+    for folder in store_folders(repo_root)[1:]:
+        for f in folder.glob("*.jsonl"):
+            m = _mtime(f)
+            if m is not None and m >= floor:
+                others.append((m, f))
+    for m, f in sorted(others, key=lambda t: t[0], reverse=True):
+        if best is not None and best[0] >= m:
+            break
+        if _works_in(f, root):
+            best = (m, f)
+            break
+    if best is not None:
+        return best[1], best[1].parent, None
+    remedy = (f"no other project folder of the store holds one written {since} that records "
+              f"work under {root}; set {TRANSCRIPTS_ENV}=<the folder holding the live "
+              f"session's transcript> to name it")
+    if not own.is_dir():
+        return None, own, f"no harness transcript directory at {own}, and {remedy}"
+    if newest is None:
+        return None, own, f"no session transcript (*.jsonl) in {own}, and {remedy}"
+    stale = (datetime.fromtimestamp(held, timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+             if held is not None else "at a time that cannot be read")
+    return None, own, (f"no live session transcript: the newest in {own} is {newest.name}, "
+                       f"last written {stale}, not {since}, and {remedy}")
+
+
 def subagent_files(folder: Path, agent_id: str | None = None) -> list[Path]:
     """Every subagent transcript in the subagents directory `folder`: the flat ones
     (`SUBAGENT_GLOB`), then each a Workflow spawned (`WORKFLOW_GLOB`), each group sorted; [] when
@@ -1146,6 +1282,10 @@ def _usage_components(usage: dict) -> dict:
 
 class _MeterError(Exception):
     """Why a transcript gives no reading. Its text is the reason the caller reports."""
+
+
+class _NothingYet(_MeterError):
+    """A reading up to a time, of a transcript holding no usage record at or before it."""
 
 
 def _line_record(line: str, path: Path):
@@ -1422,7 +1562,7 @@ def _aggregate(collected: dict, until=None) -> dict:
             split[c] += parts[c]
     both = {c: sides["main"][c] + sides["subagents"][c] for c in TOKEN_COMPONENTS}
     if not seen or _counted(both) <= 0:
-        raise _MeterError(
+        raise (_NothingYet if until is not None else _MeterError)(
             f"transcript {collected['source'].name} carries no usage records" if until is None
             else f"transcript {collected['source'].name} no longer holds a usage record up to "
                  f"the stamp's time, so the records the stamp read are gone")
@@ -1454,8 +1594,8 @@ def session_tokens(repo_root: Path | str, transcripts_dir: Path | str | None = N
 
 def _claude_store(repo_root: Path | str, transcripts_dir, env) -> str | None:
     """The directory holding this repo's Claude Code transcripts, when it holds one."""
-    d = Path(transcripts_dir or env.get(TRANSCRIPTS_ENV) or _harness_transcript_dir(repo_root))
-    return str(d) if d.is_dir() and _newest_transcript(d) is not None else None
+    main, folder, _why = resolve_session(repo_root, transcripts_dir, env)
+    return str(folder) if main is not None else None
 
 
 def claude_tokens(repo_root: Path | str, transcripts_dir: Path | str | None = None,
@@ -1480,15 +1620,9 @@ def claude_tokens(repo_root: Path | str, transcripts_dir: Path | str | None = No
     no reading can be had.
     """
     env = os.environ if env is None else env
-    d = transcripts_dir or env.get(TRANSCRIPTS_ENV)
-    if not d:
-        d = _harness_transcript_dir(repo_root)
-    d = Path(d)
-    if not d.is_dir():
-        return {"tokens": None, "reason": f"no harness transcript directory at {d}"}
-    src = _newest_transcript(d)     # a dangling or self-looping link is skipped, not raised
-    if src is None:
-        return {"tokens": None, "reason": f"no session transcript (*.jsonl) in {d}"}
+    src, _folder, why = resolve_session(repo_root, transcripts_dir, env)
+    if src is None:     # a dangling or self-looping link is skipped, not raised
+        return {"tokens": None, "reason": why}
     memo_path = _memo_path(repo_root)
     memo = _load_memo(memo_path)
     try:
@@ -1520,8 +1654,9 @@ def agent_transcript_tokens(repo_root: Path | str, agent_id: str,
     `-`) names no transcript, so no path is built from it and no other folder is searched."""
     env = os.environ if env is None else env
     pinned = transcripts_dir or env.get(TRANSCRIPTS_ENV)
-    d = Path(pinned or _harness_transcript_dir(repo_root))
-    main = _newest_transcript(d) if d.is_dir() else None
+    main, d, _why = resolve_session(repo_root, transcripts_dir, env)
+    if not pinned and main is None:
+        d = _harness_transcript_dir(repo_root)
     plain = bool(re.fullmatch(r"[A-Za-z0-9_-]+", agent_id or ""))
     others = [] if pinned or not plain else store_folders(repo_root)[1:]
     folder = main.parent / main.stem / SUBAGENTS_DIR if main is not None else None
@@ -1676,6 +1811,32 @@ def _session_rows(state: dict, source: str) -> list[dict]:
     return rows
 
 
+def _window_opening(state: dict, stamp: dict) -> list[dict]:
+    """The opening reading a new Claude stamp owes when the run holds no earlier reading of the
+    transcript it names, as `[row]` or `[]`: that transcript read up to the open run's
+    `started_at` (`WINDOW_OPEN`), so the run's spend on it is the records inside the run's window
+    and never a count taken from one file subtracted from another's. A transcript with no
+    record at or before `started_at` (a session begun after the run) opens at zero."""
+    source, started = str(stamp.get("source") or ""), state.get("started_at")
+    if (not source or harness_of(stamp) != CLAUDE or state.get("outcome") != RUNNING
+            or not isinstance(started, str) or _session_rows(state, source)):
+        return []
+    until, path = sdlc_md.parse_iso8601(started), Path(source)
+    if until is None or not path.is_file():
+        return []
+    try:
+        collected = _collect(path)
+        try:
+            got = _reading(_aggregate(collected, until), path, collected["note"])
+            fields = {"tokens": got["tokens"], **_priced_fields(got)}
+        except _NothingYet:
+            fields = {"tokens": 0, METER: METER_BASIS, "priced": 0, "components": _zero(),
+                      "subagents": False, BY_MODEL: {}}
+    except _MeterError:
+        return []
+    return [{**fields, "source": source, "at": started, "kind": WINDOW_OPEN}]
+
+
 def _rederivations(state: dict, stamp: dict | None) -> list[dict]:
     """The `REDERIVED` rows a new stamp on `METER_BASIS` owes: one per time at which any of the
     run's sessions, the new stamp's own included, holds a reading on an earlier basis (a stamp,
@@ -1685,7 +1846,7 @@ def _rederivations(state: dict, stamp: dict | None) -> list[dict]:
     if not stamp or stamp.get(METER) != METER_BASIS:
         return []
     state = state or {}
-    owed: list[dict] = []
+    owed: list[dict] = _window_opening(state, stamp)
     sources = [str(s.get("source")) for s in state.get(TOKEN_STAMPS) or []
                if isinstance(s, dict) and s.get("source")]
     for source in dict.fromkeys([*sources, str(stamp.get("source") or "")]):
@@ -1871,6 +2032,16 @@ def unmetered_warning(repo_root: Path | str, state: dict | None) -> str | None:
             f"repository's harness folder: set {TRANSCRIPTS_ENV}=<that folder> on every "
             f"sprint.py and transition.py call of this run, so the meter reads the session's own "
             f"store.")
+
+
+def unmeasured_close_warning(repo_root: Path | str) -> str:
+    """The close's warning that no closing token reading could be taken: that the run's cost
+    reads NOT MEASURED and the variable that names the live session's store. It names no path,
+    so the same close prints the same text whatever store the meter looked in. Never raises."""
+    return ("warning: no closing token reading could be taken (no live session transcript was "
+            "found), so this run's cost reads NOT MEASURED. Set "
+            f"{TRANSCRIPTS_ENV}=<the folder holding the live session's transcript> on the "
+            "sprint.py call that closes the run.")
 
 
 #: The session's spend by role, as `sprint cost --anatomy` reads it at the close, recorded on the
@@ -2212,7 +2383,7 @@ def _opening(row: dict, opening: set) -> bool:
     folded beside it, or the re-derivation of either (`opening` holds their times)?"""
     if row.get("kind") == REDERIVED:
         return row.get(REDERIVES) in opening
-    return row.get("kind") in (OPEN_STAMP, TOKEN_BASELINE)
+    return row.get("kind") in (OPEN_STAMP, TOKEN_BASELINE, WINDOW_OPEN)
 
 
 def _meters(spans: list[list[dict]]) -> list[dict]:
@@ -2325,7 +2496,8 @@ def run_token_total(state: dict, current: dict | None = None,
                  f"this run predates the open stamp")
         total, covered, uncovered, spans, rebased = 0, [], [], [], 0
         for (harness, src), rows in by_session.items():
-            opening = {r.get("at") for r in rows if r.get("kind") in (OPEN_STAMP, TOKEN_BASELINE)}
+            opening = {r.get("at") for r in rows
+                       if r.get("kind") in (OPEN_STAMP, TOKEN_BASELINE, WINDOW_OPEN)}
             # The counting bases are the Claude reader's: another harness's session is read as
             # its stamps stand.
             rows, redone, why = _one_basis(src, rows, failed, rebase and harness == CLAUDE)

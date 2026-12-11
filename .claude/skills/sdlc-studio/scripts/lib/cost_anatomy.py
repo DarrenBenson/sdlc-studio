@@ -497,8 +497,8 @@ def _orchestrator_budget(finished: list[dict]) -> dict:
 def session_context(repo_root, transcripts_dir=None, env=None) -> dict:
     """The current session's size, as the sprint entry checks it: `{"context",
     "source", "reason"}`, `context` the newest call's context (input + cache write + cache read)
-    in the newest transcript of the directory the meter reads (`transcripts_dir`, else
-    `run_state.TRANSCRIPTS_ENV`, else the harness's folder for this repo), at its largest usage
+    in the transcript the meter reads (`run_state.resolve_session`: `transcripts_dir`, else
+    `run_state.TRANSCRIPTS_ENV`, else the live session's), at its largest usage
     record. Claude Code's synthetic records (model `SYNTHETIC_MODEL`, every usage count 0, as
     "No response requested." or a spend-limit notice) are no call and are skipped, so the newest
     call is the newest real one. `context` is None with the `reason` when no size can be read:
@@ -517,12 +517,9 @@ def session_context(repo_root, transcripts_dir=None, env=None) -> dict:
         return {"context": None, "source": None, "reason": chosen.get("reason") or (
             f"the token meter reads {harness} ({chosen.get('selected_by')}), whose store "
             f"gives no per-call context")}
-    d = Path(transcripts_dir or env.get(run_state.TRANSCRIPTS_ENV)
-             or run_state._harness_transcript_dir(repo_root))
-    main = run_state._newest_transcript(d) if d.is_dir() else None
+    main, _folder, why = run_state.resolve_session(repo_root, transcripts_dir, env)
     if main is None:
-        return {"context": None, "source": None,
-                "reason": f"no session transcript (*.jsonl) in {d}"}
+        return {"context": None, "source": None, "reason": why}
     try:
         records = [rec for rec in _records_of(main, "main") if rec[4] != SYNTHETIC_MODEL]
     except AnatomyError as exc:
@@ -707,18 +704,17 @@ def from_reading(reading: dict, table=None) -> dict:
 
 def anatomy(repo_root: Path | str, transcripts_dir: Path | str | None = None,
             env=None, session: bool = False) -> dict:
-    """The CURRENT session's anatomy, from the directory the meter reads (`transcripts_dir`,
-    else `run_state.TRANSCRIPTS_ENV`, else the harness's folder for this repo), over the open
+    """The CURRENT session's anatomy, from the transcript the meter reads
+    (`run_state.resolve_session`: `transcripts_dir`, else `run_state.TRANSCRIPTS_ENV`, else the
+    live session's, wherever the store files it), over the open
     run's window (`run_window`; the whole session under `session`), with roles from the open
     run's records and the recorded verdicts. RAISES `AnatomyError`, `store` False when that
     directory holds no session transcript."""
     import critic  # noqa: PLC0415 - sibling script; only the roles need its verdict reader
     env = os.environ if env is None else env
-    d = Path(transcripts_dir or env.get(run_state.TRANSCRIPTS_ENV)
-             or run_state._harness_transcript_dir(repo_root))
-    main = run_state._newest_transcript(d) if d.is_dir() else None
+    main, _folder, why = run_state.resolve_session(repo_root, transcripts_dir, env)
     if main is None:
-        raise AnatomyError(f"no session transcript (*.jsonl) in {d}", store=False)
+        raise AnatomyError(why, store=False)
     folder = main.parent / main.stem / run_state.SUBAGENTS_DIR
     files = run_state.subagent_files(folder)
     state = run_state.read(repo_root)
