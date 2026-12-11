@@ -8,12 +8,12 @@
 | --- | --- |
 | Open | 17 |
 | In Progress | 0 |
-| Fixed | 1412 |
+| Fixed | 1413 |
 | Verified | 0 |
 | Closed | 88 |
 | Won't Fix | 332 |
 | Superseded | 59 |
-| **Total** | **1908** |
+| **Total** | **1909** |
 
 ## All Bugs
 
@@ -103,7 +103,7 @@
 | [BG1847](BG1847-the-push-gate-is-red-bg1844-changed-the.md) | The push gate is red: BG1844 changed the PRD and its Changelog table names no row for BG1844 | Fixed | High | 2026-12-09 | 2026-12-09 |
 | [BG1848](BG1848-the-prd-trd-and-tsd-do-not-describe.md) | The PRD, TRD and TSD do not describe what v6.6.1 ships: sign's readiness refusal, and the suite run under pytest in six CI shards | Fixed | Medium | 2026-12-09 | 2026-12-09 |
 | [BG1849](BG1849-sprint-sign-refuses-a-person-s-name-that.md) | sprint sign refuses a person's name that starts RUN, RPT or RETRO and holds a digit, such as Runa2 | Fixed | Low | 2026-12-09 | 2026-12-09 |
-| [BG1850](BG1850-sprint-close-review-currency-sees-less-staleness-than.md) | `sprint.close_review_currency` sees less staleness than the review-current gate, so a close can drop the lane's debt as self-caused | Open | Low | 2026-12-09 | 2026-12-09 |
+| [BG1850](BG1850-sprint-close-review-currency-sees-less-staleness-than.md) | `sprint.close_review_currency` sees less staleness than the review-current gate, so a close can drop the lane's debt as self-caused | Fixed | Low | 2026-12-09 | 2026-12-09 |
 | [BG1851](BG1851-close-dry-run-predicts-refusals-the-real-close.md) | close --dry-run predicts refusals the real close does not make: a whole-workspace validate and reconcile drift | Open | Low | 2026-12-09 | 2026-12-09 |
 | [BG1852](BG1852-sprint-sign-prints-the-dashless-key-not-the.md) | sprint sign prints the dashless key, not the file's id, on a schema v3 project | Open | Low | 2026-12-09 | 2026-12-09 |
 | [BG1853](BG1853-the-close-says-a-checklist-row-past-its.md) | The close says a checklist row past its window is reported not held, then sprint sign refuses the run on that row | Fixed | Medium | 2026-12-09 | 2026-12-09 |
@@ -162,6 +162,7 @@
 | [BG1907](BG1907-run-state-py-hand-rolls-the-utc-stamp.md) | `run_state.py` hand-rolls the UTC stamp pattern, so main is red on the one-stamp-reader telemetry check | Fixed | High | 2026-12-11 | 2026-12-11 |
 | [BG1908](BG1908-init-py-reads-a-config-key-the-census.md) | init.py reads a config key the census cannot resolve, so main is red on the config-keys-read check | Fixed | High | 2026-12-11 | 2026-12-11 |
 | [BG1909](BG1909-the-trd-storage-table-does-not-list-the.md) | The TRD storage table does not list the spend-corrections ledger, so main is red on the committed-records check | Fixed | High | 2026-12-11 | 2026-12-11 |
+| [BG1910](BG1910-bg1885-did-not-converge-in-review-round-2.md) | BG1885 did not converge in review: round 2 REJECT findings | Open | Low | 2026-12-11 | 2026-12-11 |
 
 ## Archived Releases
 
