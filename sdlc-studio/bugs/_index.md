@@ -6,9 +6,9 @@
 
 | Status | Count |
 | --- | --- |
-| Open | 42 |
+| Open | 41 |
 | In Progress | 0 |
-| Fixed | 1380 |
+| Fixed | 1381 |
 | Verified | 0 |
 | Closed | 88 |
 | Won't Fix | 332 |
@@ -47,7 +47,7 @@
 | [BG1576](BG1576-the-skill-tests-lane-s-serial-only-collection.md) | The skill-tests lane's serial_only collection may read empty under an inherited -q, so serial tests could be skipped unseen | Won't Fix | Low | 2026-11-18 | 2026-11-18 |
 | [BG1613](BG1613-ci-wait-timeout-minutes-has-no-reader-the.md) | ci.wait_timeout_minutes has no reader: the trunk guidance's wait fence hardcodes `timeout 30m`, so a project's override changes nothing | Fixed | Low | 2026-11-19 | 2026-11-19 |
 | [BG1615](BG1615-mutation-py-run-edits-counts-an-edit-that.md) | mutation.py run --edits counts an edit that does not compile as killed and exits 0, and silently ignores --format and --max-mutations | Open | Low | 2026-11-19 | 2026-11-19 |
-| [BG1642](BG1642-config-py-show-prints-a-runtimeerror-traceback-without.md) | config.py show prints a RuntimeError traceback without PyYAML instead of the one-line refusal | Open | Low | 2026-11-20 | 2026-11-20 |
+| [BG1642](BG1642-config-py-show-prints-a-runtimeerror-traceback-without.md) | config.py show prints a RuntimeError traceback without PyYAML instead of the one-line refusal | Fixed | Low | 2026-11-20 | 2026-11-20 |
 | [BG1665](BG1665-critic-py-record-refuses-a-parallel-second-seat.md) | critic.py record refuses a parallel second seat's verdict once the first seat's REJECT is recorded, so its REJECT never reaches the ledger | Open | Low | 2026-11-20 | 2026-11-20 |
 | [BG1669](BG1669-reference-scripts-review-md-does-not-describe-persona.md) | reference-scripts-review.md does not describe persona_review.py owed | Fixed | Low | 2026-11-20 | 2026-11-20 |
 | [BG1670](BG1670-persona-review-remedy-names-a-brief-command-for.md) | persona_review.remedy names a brief command for a card held by a blocking rule, whose PASS persona_review.py record then refuses | Fixed | Low | 2026-11-20 | 2026-11-20 |
