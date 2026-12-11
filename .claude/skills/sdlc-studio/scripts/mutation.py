@@ -28,7 +28,8 @@ Subcommands:
              edit and no test runs in the working tree, and the report is the one file
              written there. An edit outside the unit's Affects, or whose old
              text is absent or not unique, is reported not applied and is never counted
-             killed. Writes sdlc-studio/.local/mutation-edits-<unit>.json, whose shape is
+             killed; an edit that leaves a Python file unable to compile is reported
+             error, with its test never run, and --format and --max-mutations are refused. Writes sdlc-studio/.local/mutation-edits-<unit>.json, whose shape is
              documented above `EDITS_REPORT_VERSION`.
   yield      what one run COST (wall-clock) against what was FILED from it - the
              artefacts attributed to the run, never its raw survivor count.
@@ -1985,6 +1986,7 @@ def _pct(part: int, whole: int) -> str:
 def cmd_run(args: argparse.Namespace) -> int:
     if args.edits or args.scope or args.report:
         return cmd_edits(args)
+    args.format = args.format or "text"
     root = Path(args.root)
     try:
         files = select_files(root, files=args.files, since=args.since, story=args.story)
@@ -2398,6 +2400,18 @@ def _last_line() -> str:
     return lines[-1] if lines else "(the test printed nothing)"
 
 
+def _compile_error(rel: str, text: str) -> str | None:
+    """Why `text`, the edited content of `rel`, does not compile, or None when it does or
+    `rel` is not a Python file."""
+    if not rel.endswith(".py"):
+        return None
+    try:
+        compile(text, rel, "exec")
+    except (SyntaxError, ValueError) as exc:
+        return f"{type(exc).__name__}: {exc}"
+    return None
+
+
 def run_edits(root: Path, unit: str, entries: list[dict], affects: list[str], scratch: Path,
               emit=print) -> list[dict]:
     """Run each entry in `scratch`, a copy of `root`, emitting one line per entry as it
@@ -2416,6 +2430,10 @@ def run_edits(root: Path, unit: str, entries: list[dict], affects: list[str], sc
         reason = _why_not_applied(entry, rel, unit, affects, originals)
         if reason:
             row.update(result="not-applied", reason=reason)
+        elif (broken := _compile_error(rel, originals[rel].decode("utf-8")
+                                       .replace(entry["old"], entry["new"], 1))):
+            row.update(result="error",
+                       reason=f"the edit leaves {entry['file']} unable to compile: {broken}")
         else:
             if entry["test"] not in baselines:
                 verdict = _run_tests(_test_command(entry["test"]), scratch)
@@ -2456,7 +2474,10 @@ def cmd_edits(args: argparse.Namespace) -> int:
     mixed = [flag for flag, given in (("--files", args.files), ("--since", args.since),
                                       ("--story", args.story), ("--test", args.test),
                                       ("--suggest-test", args.suggest_test),
-                                      ("--dry-run", args.dry_run)) if given]
+                                      ("--dry-run", args.dry_run),
+                                      ("--format", args.format),
+                                      ("--max-mutations", args.max_mutations is not None))
+             if given]
     try:
         if not (args.edits and args.scope):
             raise EditsRefused("--edits and --scope go together, and --report needs both")
@@ -2539,7 +2560,8 @@ def build_parser() -> argparse.ArgumentParser:
     r.add_argument("--dry-run", action="store_true", dest="dry_run",
                    help="run the mutants and print the verdicts, but write no report and "
                         "no series row - a rehearsal leaves no evidence")
-    r.add_argument("--format", choices=("text", "json"), default="text")
+    r.add_argument("--format", choices=("text", "json"), default=None,
+                   help="text (the default) or json; the edits mode refuses it")
     r.add_argument("--edits", metavar="LIST.json",
                    help="run chosen mutants instead of enumerating them: a JSON list of "
                         "{file, old, new, test} entries (optional mutant name and answer; test "

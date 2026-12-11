@@ -67,8 +67,16 @@ def test_slow_under_the_mutant():
         pathlib.Path(os.environ["RUNNER_MARK"]).write_text(str(os.getpid()), encoding="utf-8")
         time.sleep(60)
 """
+# Leaves a mark each time it runs, so a test that was never run leaves none.
+TEST_MARK = """import os
+import pathlib
+
+
+def test_marks():
+    pathlib.Path(os.environ["RUNNER_MARK"]).write_text("ran", encoding="utf-8")
+"""
 STORY = "# US0001: x\n\n> **Status:** Ready\n> **Affects:** {affects}\n"
-AFFECTS = "calc.py, lib/, tests/test_calc.py, tests/test_rewrite.py, tests/test_slow.py"
+AFFECTS = "calc.py, lib/, tests/test_calc.py, tests/test_mark.py, tests/test_rewrite.py, tests/test_slow.py"
 
 
 def _entry(name, file, old, new, test):
@@ -100,6 +108,7 @@ class MutationRunnerTests(unittest.TestCase):
             "lib/extra.py": EXTRA,
             "other.py": "def other():\n    return 1\n",
             "tests/test_calc.py": TEST_CALC,
+            "tests/test_mark.py": TEST_MARK,
             "tests/test_rewrite.py": TEST_REWRITE,
             "tests/test_slow.py": TEST_SLOW,
             "sdlc-studio/stories/US0001-x.md": STORY.format(affects=AFFECTS),
@@ -281,6 +290,75 @@ class MutationRunnerTests(unittest.TestCase):
             self.assertIn("--edits", proc.stderr)
             self.assertEqual(proc.stdout, "")
             self.assertEqual(list(self.tmp.iterdir()), [])
+
+    def test_an_edit_that_does_not_compile_is_reported_invalid_not_killed(self) -> None:
+        """An edit that leaves a Python target unable to compile is an `error` row naming the
+        compile failure, not a kill; its test never runs and the command exits 1."""
+        mark = self.base / "mark"
+        broken = _entry("broken", "calc.py", "a + b", "a +", "tests/test_mark.py::test_marks")
+        report_path = self.base / "report.json"
+        proc = subprocess.run(self._args(self._write_list([broken]), report_path),
+                              capture_output=True, text=True, timeout=300,
+                              env=self._env(RUNNER_MARK=str(mark)))
+        lines = proc.stdout.splitlines()
+        self.assertEqual(proc.returncode, 1, proc.stdout + proc.stderr)
+        self.assertTrue(lines[0].startswith("broken error: "), proc.stdout)
+        self.assertIn("unable to compile", lines[0])
+        self.assertIn("SyntaxError", lines[0])
+        self.assertNotIn("killed", lines[0])
+        self.assertIn("killed 0, survived 0, not applied 0, error 1", lines[1])
+        report = json.loads(report_path.read_text(encoding="utf-8"))
+        self.assertEqual(report["mutants"][0]["result"], "error")
+        self.assertIn("unable to compile", report["mutants"][0]["reason"])
+        self.assertFalse(mark.exists(), "the test ran against a file that cannot compile")
+        # A well-formed edit beside it still runs, and a non-Python file is not compiled.
+        ok = _entry("ok", "calc.py", "a + b", "a - b", "tests/test_calc.py::test_add")
+        proc = self._run(self._write_list([broken, ok]))
+        self.assertTrue(proc.stdout.splitlines()[1].startswith("ok killed: "), proc.stdout)
+
+    def test_format_and_max_mutations_are_refused_in_the_edits_mode(self) -> None:
+        """`--format` and `--max-mutations` beside `--edits` are refused in one stderr line
+        naming the flag, at exit 2, with nothing run and no report written."""
+        good = self._write_list([KILLED])
+        for flags, name in ((["--format", "json"], "--format"), (["--format", "text"], "--format"),
+                            (["--max-mutations", "5"], "--max-mutations"),
+                            (["--max-mutations", "0"], "--max-mutations")):
+            report = self.base / "refused.json"
+            proc = subprocess.run(self._args(good, report) + flags, capture_output=True,
+                                  text=True, env=self._env(), timeout=120)
+            self.assertEqual(proc.returncode, 2, f"{flags}: {proc.stdout}{proc.stderr}")
+            self.assertEqual(proc.stdout, "", flags)
+            self.assertEqual(len(proc.stderr.strip().splitlines()), 1, proc.stderr)
+            self.assertIn(name, proc.stderr)
+            self.assertFalse(report.exists(), flags)
+            self.assertEqual(list(self.tmp.iterdir()), [], flags)
+
+    def test_a_symlinked_target_and_scope_without_edits_are_refused(self) -> None:
+        """An edit whose file is a link in the scratch copy is `not-applied`, never killed, and
+        leaves the real file alone; `--scope` or `--report` with no `--edits` is refused at 2."""
+        os.symlink("extra.py", self.root / "lib" / "link.py")
+        gitutil.git(["add", "-A"], self.root)
+        gitutil.git(["commit", "-qm", "link"], self.root)
+        before = self._snapshot()
+        linked = _entry("linked", "lib/link.py", "x * 2", "x * 3", "tests/test_calc.py::test_add")
+        report_path = self.base / "report.json"
+        proc = self._run(self._write_list([linked]), report_path)
+        self.assertEqual(proc.returncode, 1, proc.stdout + proc.stderr)
+        self.assertTrue(proc.stdout.startswith("linked not-applied: "), proc.stdout)
+        self.assertIn("link", proc.stdout.splitlines()[0])
+        report = json.loads(report_path.read_text(encoding="utf-8"))
+        self.assertEqual(report["counts"],
+                         {"killed": 0, "survived": 0, "not_applied": 1, "error": 0})
+        self.assertEqual(self._snapshot(), before)
+        for flags in (["--scope", "US0001"], ["--report", str(self.base / "r.json")]):
+            proc = subprocess.run([sys.executable, str(SCRIPT), "run", "--root", str(self.root)]
+                                  + flags, capture_output=True, text=True, env=self._env(),
+                                  timeout=120)
+            self.assertEqual(proc.returncode, 2, f"{flags}: {proc.stdout}{proc.stderr}")
+            self.assertIn("--edits", proc.stderr)
+            self.assertEqual(proc.stdout, "")
+        self.assertFalse((self.base / "r.json").exists())
+        self.assertFalse((self.root / "sdlc-studio" / ".local").exists())
 
 
 if __name__ == "__main__":
