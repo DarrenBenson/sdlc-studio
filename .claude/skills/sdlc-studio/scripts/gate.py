@@ -1356,25 +1356,33 @@ def _close_owned_key(line: str) -> "re.Match[str] | None":
     return m
 
 
-_FENCE_LINE = re.compile(r"^[>\s]*(`{3,}|~{3,})")
+#: A fence opens after any run of blockquote markers, indentation and list markers (a dash,
+#: star or plus, or a number with `.` or `)`), each list marker followed by a space; it closes
+#: after quote markers and indentation only, as a closing fence cannot carry a list marker.
+_FENCE_OPEN = re.compile(r"^(?:[>\s]|(?:[-*+]|\d+[.)])\s)*(`{3,}|~{3,})")
+_FENCE_CLOSE = re.compile(r"^[>\s]*(`{3,}|~{3,})")
 
 
 def _fenced_lines(text: str) -> set[int]:
     """The 1-based numbers of the lines of `text` that sit inside a fenced code block,
-    counting the opening and closing fence lines. A fence closes on the same character at least
-    as long as its opener; one never closed runs to the end of the text."""
+    counting the opening and closing fence lines. A fence may open on a list-item line or inside
+    a blockquote (see `_FENCE_OPEN`), so its closing fence may be indented. A fence closes on the
+    same character at least as long as its opener, with no info string; one never closed runs to
+    the end of the text."""
     fenced: set[int] = set()
     opener = ""
     for number, line in enumerate(text.split("\n"), 1):
-        m = _FENCE_LINE.match(line)
         if opener:
             fenced.add(number)
+            m = _FENCE_CLOSE.match(line)
             if (m and m.group(1)[0] == opener[0] and len(m.group(1)) >= len(opener)
                     and not line[m.end():].strip()):
                 opener = ""
-        elif m:
-            opener = m.group(1)
-            fenced.add(number)
+        else:
+            m = _FENCE_OPEN.match(line)
+            if m:
+                opener = m.group(1)
+                fenced.add(number)
     return fenced
 
 #: The field whose carve-out is DIRECTIONAL. Every other close-owned field above is a stamp

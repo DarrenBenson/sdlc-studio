@@ -3614,8 +3614,53 @@ class CloseOwnedKeyTests(unittest.TestCase):
         self.assertFalse(self._changed(
             self.HEAD + "```\n```md\nVerified: no\n```\n",
             self.HEAD + "```\n```md\nVerified: yes\n```\n"))
+        # a fence opened on a list-item line, bare or inside a quote, with its indented closer
+        for opener in ("- ```", "* ```", "+ ```", "1. ```", "2) ```", "> - ```", "  - ```"):
+            with self.subTest(opener=opener):
+                body = "{}\n  Verified: {}\n  ```\n"
+                self.assertFalse(self._changed(self.HEAD + body.format(opener, "no"),
+                                               self.HEAD + body.format(opener, "yes")))
+                # the indented closer closes it: a genuine stamp after is a field again
+                self.assertTrue(self._changed(
+                    self.HEAD + body.format(opener, "x") + "> **Verified:** no\n",
+                    self.HEAD + body.format(opener, "x") + "> **Verified:** yes\n"))
+        # a list marker is not a closer: inside a fence it does not end it
+        self.assertFalse(self._changed(
+            self.HEAD + "```\n- ```\nVerified: no\n```\n",
+            self.HEAD + "```\n- ```\nVerified: yes\n```\n"))
+        # a fence inside a blockquote
+        self.assertFalse(self._changed(self.HEAD + "> ```\n> Verified: no\n> ```\n",
+                                       self.HEAD + "> ```\n> Verified: yes\n> ```\n"))
+        # and its quoted closer closes it
+        self.assertTrue(self._changed(
+            self.HEAD + "> ```\n> code\n> ```\n> **Verified:** no\n",
+            self.HEAD + "> ```\n> code\n> ```\n> **Verified:** yes\n"))
+        # two tildes are strikethrough, not a fence: a stamp after them is still a field
+        self.assertTrue(self._changed(
+            self.HEAD + "~~struck~~\n~~\n> **Verified:** no\n",
+            self.HEAD + "~~struck~~\n~~\n> **Verified:** yes\n"))
+        # each side of the diff is numbered, and read, as its own text: the old text ends in a
+        # fenced key line (old line 7), the new text puts four stamps above an emptied fence,
+        # so the removed line's number in the NEW text (11) falls in no old fence
+        self.assertFalse(self._changed(
+            self.HEAD + "```\nVerified: no\n```\n",
+            self.HEAD + "> **Verified:** yes\n> **Verification depth:** yes\n"
+            "> **Critiqued:** yes\n> **Signed-off:** yes\n```\n```\n"))
+        # two backticks or two tildes are not a fence, opening or closing
+        self.assertTrue(self._changed(
+            self.HEAD + "``code`` span\n> **Verified:** no\n",
+            self.HEAD + "``code`` span\n> **Verified:** yes\n"))
+        self.assertFalse(self._changed(
+            self.HEAD + "```\n``\nVerified: no\n```\n",
+            self.HEAD + "```\n``\nVerified: yes\n```\n"))
+        self.assertFalse(self._changed(
+            self.HEAD + "~~~\n~~\nVerified: no\n~~~\n",
+            self.HEAD + "~~~\n~~\nVerified: yes\n~~~\n"))
+        # a text that cannot be read is not evidence: the carve-out fails closed
+        with mock.patch.object(gate, "_text_at", return_value=None):
+            self.assertFalse(self._appended("> **Verified:** yes"))
         # a run of changed field lines is judged line by line: the fence opening after them
-        # is not theirs, whichever side of the diff they sit on
+        # is not theirs
         self.assertTrue(self._changed(
             self.HEAD + "> **Verified:** no\n> **Verification depth:** no\n```\ncode\n```\n",
             self.HEAD + "> **Verified:** yes\n> **Verification depth:** yes\n```\ncode\n```\n"))
