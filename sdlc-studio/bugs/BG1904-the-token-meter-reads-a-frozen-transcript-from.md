@@ -1,6 +1,6 @@
 # BG1904: The token meter reads a frozen transcript from the repository's own project folder when the run is driven from a session started elsewhere, so every run's spend reads zero with no warning
 
-> **Status:** Open
+> **Status:** Fixed
 > **Created:** 2026-12-11
 > **Created-by:** sdlc-studio new
 > **Raised-by:** sdlc-studio; agent; v1
@@ -28,12 +28,16 @@ Resolve the CURRENT session's transcript, not the newest file in the repository'
 
 - [ ] **AC1** Given the repository's own project folder holds only a transcript last written before the run opened, and another folder in the store holds a transcript written since the run opened that records work under this repository's root, when a stamp is taken, then its source is the live transcript and its count grows as that transcript grows. Fails on: a stamp naming the frozen transcript
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_meter_session_resolution.py::LiveSessionTests::test_a_frozen_own_folder_transcript_yields_to_the_live_one
+  - **Verified:** yes (2026-12-11)
 - [ ] **AC2** Given no live transcript can be identified (the only candidate was last written before the run opened and `SDLC_STUDIO_TRANSCRIPTS` is unset), when a stamp is taken and the run is planned or closed, then the stamp is recorded as unmeasured, the command prints a warning naming `SDLC_STUDIO_TRANSCRIPTS`, and the report's cost reads NOT MEASURED rather than zero. Fails on: a flat count from the frozen file, or a zero spend
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_meter_session_resolution.py::LiveSessionTests::test_no_live_transcript_is_unmeasured_and_warns
+  - **Verified:** yes (2026-12-11)
 - [ ] **AC3** Given a run whose baseline stamp names one transcript and whose closing stamp names another, when the run's spend is computed, then it is priced from the closing transcript's records inside the run's window, not by subtracting counts taken from two files. Fails on: a negative, zero or cross-file difference
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_meter_session_resolution.py::LiveSessionTests::test_a_cross_source_run_is_priced_from_its_window
+  - **Verified:** yes (2026-12-11)
 - [ ] **AC4** Given the same frozen and live transcripts as the first criterion, when `sprint cost --anatomy` runs with no --transcripts, then it reads the live session. Fails on: reading the frozen session
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_meter_session_resolution.py::LiveSessionTests::test_cost_anatomy_reads_the_live_session
+  - **Verified:** yes (2026-12-11)
 
 ## Impact
 
