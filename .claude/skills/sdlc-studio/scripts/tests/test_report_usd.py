@@ -1112,6 +1112,56 @@ class GrokSessionTotalOnThePageTests(meter._Case):
         self.assertTrue(check["valid"], check["changes"])
         self.assertEqual(page["fingerprint"], check["fingerprint"])
 
+class HarnessBillingKeyNameTests(meter._Case):
+    """The usd dict's harness-billing mark has its own key, `harness_billing_rule`, never the
+    `harness_rule` that names the wording rule's parameter on the same functions. The cases reuse
+    ReportUsdTests' typed-table and lane-session helpers over a Copilot run on a shared OpenAI id
+    under request billing, where the harness basis decides the unit's dollars."""
+
+    def setUp(self) -> None:
+        super().setUp()
+        self.sr = meter._live("sprint_report")
+        self.prices = meter._live("lib.prices")
+        self.table(dt.date.today())
+
+    for _name in ("table", "_shared_id_run", "_shipped_table", "_lane_session",
+                  "_ask_premium", "_bill", "_unit", "_billed", "_luna_usd"):
+        locals()[_name] = ReportUsdTests.__dict__[_name]
+    del _name
+
+    def _usd_dicts(self, **rules) -> list[dict]:
+        """The usd dict each `_run_usd` call of a fresh page read, under `rules`."""
+        sr = self.sr
+        ws = self._shared_id_run("copilot")
+        with unittest.mock.patch.object(sr, "_run_harness", return_value="copilot"), \
+                unittest.mock.patch.object(sr, "_run_usd", wraps=sr._run_usd) as run_usd:
+            self.page = sr.build_report(ws.root, meter.RETRO, **rules)
+        self.ws = ws
+        return [c.args[1] for c in run_usd.call_args_list]
+
+    def test_the_usd_dict_names_the_billing_mark_apart_from_the_wording_rule(self) -> None:
+        """BG1901 AC1. MUTANTS: the key left as `harness_rule`; the key renamed with the unit
+        reader still on the old name (so a rule-off page prices by the harness)."""
+        dicts = self._usd_dicts()
+        self.assertTrue(dicts, "premise: the run is priced")
+        for usd in dicts:
+            self.assertIs(True, usd["harness_billing_rule"], usd)
+            self.assertNotIn("harness_rule", usd)
+            self.assertEqual("copilot", usd["harness"])
+        unit = self._unit(self.page, "US0102")["eu_usd"]
+        self.assertEqual(self.sr.NOT_MEASURED, unit["value"], "premise: the basis is applied")
+
+    def test_a_page_filed_without_the_billing_mark_reads_its_unit_by_the_old_pricing(
+            self) -> None:
+        """BG1901 AC1. MUTANT: the unit reader keyed on a name the dict does not hold, so the
+        default applies and a rule-off page prices the unit by the harness."""
+        dicts = self._usd_dicts(harness_billing_rule=False)
+        for usd in dicts:
+            self.assertIs(False, usd["harness_billing_rule"], usd)
+            self.assertIsNone(usd["harness"])
+        self.assertEqual(_money(self._luna_usd()),
+                         self._unit(self.page, "US0102")["eu_usd"]["value"])
+
 
 if __name__ == "__main__":
     unittest.main()

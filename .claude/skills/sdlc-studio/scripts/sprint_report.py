@@ -4473,7 +4473,7 @@ def _unit_usd(u: dict, usd: dict) -> dict:
         return unmeasured("eu_usd", u["rel"], f"the price table cannot be read: {usd['error']}")
     table = usd["table"]
     got = run_state.usd(u["by_model"], prices.for_harness(
-        table, u.get("harness") if usd.get("harness_rule", True) else None)
+        table, u.get("harness") if usd.get("harness_billing_rule", True) else None)
                         if table is not None else table, usd["today"])
     if got["usd"] is None:
         return unmeasured("eu_usd", u["rel"], got["reason"])
@@ -5988,7 +5988,7 @@ def build_report(root, retro_id: str, as_of: str | None = None,
                 table, billed_by_request=(), copilot_billing=prices.TOKEN_BILLING)
         usd = {"table": table, "error": error, "today": end.date() if end else None,
                "premium_rule": premium_usd_rule, "billing": billing,
-               "harness_rule": harness_billing_rule,
+               "harness_billing_rule": harness_billing_rule,
                "harness": _run_harness(state, tokens) if harness_billing_rule else None}
     ledger = _unit_ledger(root, state, state_rel, readings["points"],
                           (state.get("started_at"), _iso(end)), discharge_rule,
