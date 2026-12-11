@@ -2678,8 +2678,11 @@ _FILING_FORMS = tuple(re.compile(p, re.IGNORECASE) for p in (
 def _is_filed(text: str, repo_root: Path | str | None) -> bool:
     """Whether a `[pre-existing]` item's text cites, in a filing form, a bug or change request
     that is on disk and still open: an id that resolves to nothing (`CRC32`), one only mentioned
-    in passing, or one whose bug is already at a terminal status holds nothing. With no
-    `repo_root` there is nothing to resolve against, so no item is filed."""
+    in passing, one whose bug or change request is at a terminal status, and one whose file has
+    no Status line (or one outside the type's vocabulary) hold nothing. The Status field is
+    reduced with `sdlc_md.canonical_status` first, so a decorated `Fixed (v2.83.0)` or
+    `**Fixed**` reads as Fixed. With no `repo_root` there is nothing to resolve against, so no
+    item is filed."""
     if repo_root is None:
         return False
     for form in _FILING_FORMS:
@@ -2687,8 +2690,9 @@ def _is_filed(text: str, repo_root: Path | str | None) -> bool:
             found = sdlc_md.find_by_id(repo_root, m.group(1))
             if not found or found[1] not in ("bug", "cr"):
                 continue
-            status = sdlc_md.extract_field(sdlc_md.read_text_safe(found[0]), "Status") or ""
-            if status.strip() not in sdlc_md.terminal_statuses(found[1]):
+            raw = sdlc_md.extract_field(sdlc_md.read_text_safe(found[0]), "Status")
+            status = sdlc_md.canonical_status(raw, sdlc_md.STATUS_VOCAB[found[1]])
+            if status is not None and status not in sdlc_md.terminal_statuses(found[1]):
                 return True
     return False
 

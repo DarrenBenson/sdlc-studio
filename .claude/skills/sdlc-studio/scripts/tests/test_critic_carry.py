@@ -46,11 +46,12 @@ def _workspace(d: str) -> Path:
     return root
 
 
-def _file_bug(root: Path, bug_id: str, status: str = "Open") -> None:
+def _file_bug(root: Path, bug_id: str, status: str | None = "Open") -> None:
     bugs = root / "sdlc-studio" / ("change-requests" if bug_id.startswith("CR") else "bugs")
     bugs.mkdir(parents=True, exist_ok=True)
+    line = "" if status is None else f"> **Status:** {status}\n"
     (bugs / f"{bug_id}-a-bug.md").write_text(
-        f"# {bug_id}: a bug\n\n> **Status:** {status}\n> **Severity:** Low\n", encoding="utf-8")
+        f"# {bug_id}: a bug\n\n{line}> **Severity:** Low\n", encoding="utf-8")
 
 
 def _reject(root: Path, issues: str) -> tuple[int, str]:
@@ -123,7 +124,8 @@ class CarriedCriteriaTests(unittest.TestCase):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         for bug in ("BG0777", "CR0123"):
-            _file_bug(Path(tmp.name), bug)
+            # A change request has no `Open` status: its open one is `Proposed`.
+            _file_bug(Path(tmp.name), bug, status="Proposed" if bug.startswith("CR") else "Open")
 
         def split(*items: str) -> tuple[list[str], list[str], list[str]]:
             return critic.carried_split({"round": 2, "issues": "; ".join(items)},
@@ -171,6 +173,15 @@ class FiledIdTests(unittest.TestCase):
         self.root = Path(tmp.name)
         _file_bug(self.root, "BG0777")
         _file_bug(self.root, "BG0888", status="Fixed")
+        # A project decorates its status line: release context, bold, case, or no line at all.
+        _file_bug(self.root, "BG0901", status="Fixed (v2.83.0)")
+        _file_bug(self.root, "BG0902", status="fixed")
+        _file_bug(self.root, "BG0903", status="**Fixed**")
+        _file_bug(self.root, "BG0904", status=None)
+        _file_bug(self.root, "BG0905", status="Open (v2.84.0)")
+        _file_bug(self.root, "CR0101", status="Complete")
+        _file_bug(self.root, "CR0102", status="Rejected")
+        _file_bug(self.root, "CR0103", status="Proposed")
 
     def _split(self, item: str) -> tuple[list[str], list[str]]:
         findings, pre, _ = critic.carried_split({"round": 2, "issues": item}, self.root)
@@ -189,7 +200,11 @@ class FiledIdTests(unittest.TestCase):
                      "[pre-existing] BG0888 the gate is slow",
                      "[pre-existing] the gate is slow (BG0888)",
                      "[pre-existing] filed as BG0888: the gate is slow",
-                     "[pre-existing] BG0999 the gate is slow"):
+                     "[pre-existing] BG0999 the gate is slow",
+                     "[pre-existing] the gate is slow (BG0901)",
+                     "[pre-existing] the gate is slow (BG0902)",
+                     "[pre-existing] the gate is slow (BG0903)",
+                     "[pre-existing] the gate is slow (BG0904)"):
             self.assertEqual(([item], []), self._split(item), item)
         # With no root to resolve against, no id counts as a filing.
         row = {"round": 2, "issues": "[pre-existing] BG0777 the gate is slow"}
@@ -205,6 +220,43 @@ class FiledIdTests(unittest.TestCase):
         # One filing among several mentions is enough.
         item = "[pre-existing] same class as BG0888, the gate is slow (BG0777)"
         self.assertEqual(([], [item]), self._split(item))
+        # A decorated open status still reads as open.
+        item = "[pre-existing] the gate is slow (BG0905)"
+        self.assertEqual(([], [item]), self._split(item))
+
+    def test_one_open_filing_among_several_filing_forms_is_enough(self) -> None:
+        # Both ids match a filing form: the Fixed one comes first, the open one second, and the
+        # item is filed whichever order they are written in.
+        for item in ("[pre-existing] (BG0888) the gate is slow (BG0777)",
+                     "[pre-existing] (BG0777) the gate is slow (BG0888)",
+                     "[pre-existing] (BG0999) the gate is slow, filed as BG0777",
+                     "[pre-existing] BG0888 the gate is slow (BG0901) (CR0103)"):
+            self.assertEqual(([], [item]), self._split(item), item)
+        # Two filing forms, neither open: still a finding.
+        item = "[pre-existing] (BG0888) the gate is slow (BG0901)"
+        self.assertEqual(([item], []), self._split(item))
+
+    def test_a_change_request_filing_follows_its_own_terminal_set(self) -> None:
+        # Complete and Rejected are terminal for a change request, Proposed is open.
+        for item in ("[pre-existing] the gate is slow (CR0101)",
+                     "[pre-existing] CR0102 the gate is slow",
+                     "[pre-existing] the gate is slow, filed as CR0101"):
+            self.assertEqual(([item], []), self._split(item), item)
+        for item in ("[pre-existing] the gate is slow (CR0103)",
+                     "[pre-existing] CR0103 the gate is slow"):
+            self.assertEqual(([], [item]), self._split(item), item)
+
+    def test_every_filing_verb_sets_an_open_bug_apart(self) -> None:
+        for verb in ("filed", "tracked", "held", "logged"):
+            for prep in ("as", "under", "in"):
+                item = f"[pre-existing] the gate is slow, {verb} {prep} BG0777"
+                self.assertEqual(([], [item]), self._split(item), item)
+                closed = f"[pre-existing] the gate is slow, {verb} {prep} BG0888"
+                self.assertEqual(([closed], []), self._split(closed), closed)
+        # A verb outside the set, or a preposition outside it, is a mention.
+        for item in ("[pre-existing] the gate is slow, noted as BG0777",
+                     "[pre-existing] the gate is slow, filed by BG0777"):
+            self.assertEqual(([item], []), self._split(item), item)
 
 
 if __name__ == "__main__":
