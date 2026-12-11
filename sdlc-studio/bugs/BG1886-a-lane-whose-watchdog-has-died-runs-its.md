@@ -1,6 +1,6 @@
 # BG1886: A lane whose watchdog has died runs its CLI into SIGPIPE before exec instead of refusing with a LandError
 
-> **Status:** Open
+> **Status:** Fixed
 > **Created:** 2026-12-10
 > **Created-by:** sdlc-studio new
 > **Raised-by:** sdlc-studio; agent; v1
@@ -27,8 +27,10 @@ Make `announce` tolerate a broken pipe (ignore EPIPE in the child, or check the 
 
 - [ ] **AC1** Given a watchdog that died after starting, when a lane CLI is run, then either a LandError is raised before `on_start` or the command runs to completion; never rc -13
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_lane_run.py::WatchdogDeathTests::test_a_dead_watchdog_never_kills_the_child_with_sigpipe
+  - **Verified:** yes (2026-12-11)
 - [ ] **AC2** Given no os.killpg, when a lane CLI is run, then it runs with no watchdog and the command's output is returned
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_lane_run.py::WatchdogDeathTests::test_no_killpg_runs_without_a_watchdog
+  - **Verified:** yes (2026-12-11)
 
 ## Impact
 
