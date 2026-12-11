@@ -11,6 +11,8 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
+import yaml
+
 SCR = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(SCR))
 from lib import sdlc_md  # noqa: E402
@@ -51,6 +53,16 @@ class InitTests(unittest.TestCase):
             self.assertTrue(gi.exists())
             self.assertIn(".local/", gi.read_text(encoding="utf-8"))
             self.assertFalse(r["dry_run"])
+
+    def test_init_writes_personas_standard_block(self) -> None:
+        """A new project states `personas.standard: block` itself, so a later upgrade finds it set."""
+        with tempfile.TemporaryDirectory() as d:
+            repo = Path(d)
+            init.init(repo)
+            cfg = yaml.safe_load((repo / "sdlc-studio" / ".config.yaml").read_text(encoding="utf-8"))
+            self.assertEqual({"standard": "block"}, cfg["personas"])
+            self.assertEqual(3, cfg["schema_version"])
+            self.assertEqual("block", sdlc_md.project_override(repo, "personas.standard"))
 
     def test_idempotent_second_run_creates_nothing(self) -> None:
         with tempfile.TemporaryDirectory() as d:

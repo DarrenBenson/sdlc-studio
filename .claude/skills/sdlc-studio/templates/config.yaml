@@ -8,6 +8,11 @@
 # `project upgrade`. See reference-config.md and reference-upgrade.md.
 schema_version: 3
 
+# How the persona standard holds the project's own persona and seat cards: `block` refuses a
+# card that breaks a blocking rule, `report` names it on stderr and frames it anyway.
+personas:
+  standard: block
+
 # Example overrides - uncomment and modify as needed:
 
 # profile: lite      # collapse the pipeline to PRD -> story -> implement (default: full)

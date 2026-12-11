@@ -159,6 +159,39 @@ class PersonaStandardModeTests(unittest.TestCase):
             self.assertIn(word, named[0])
         self.assertNotIn(FRAMED["resolve"], out)
 
+    def test_an_initialised_project_keeps_block_through_an_upgrade(self) -> None:
+        """A project `init.py run` created and that later gains its own cards keeps
+        `personas.standard: block` through `project_upgrade.py --apply`, its dry run listing no
+        write; a carded project whose config sets nothing still gets `report`. Mutants: the
+        template or init dropping the key; the upgrade rewriting an explicit block."""
+        runs, configs = {}, {}
+        with tempfile.TemporaryDirectory() as d:
+            for name, strip in (("init", False), ("unset", True)):
+                root = Path(d) / name
+                root.mkdir()
+                pb._cli(root, "init.py", "run", "--root", str(root))
+                cfg = root / "sdlc-studio" / ".config.yaml"
+                if strip:
+                    cfg.write_text(cfg.read_text(encoding="utf-8").replace(
+                        "personas:\n  standard: block\n", ""), encoding="utf-8")
+                pb._write(root, pb.QA, pb._seat("qa", "Ivy Cole"))
+                pb._write(root, "sdlc-studio/personas/ada-lane.md", "# Ada Lane\n\nSomebody.\n")
+                before = cfg.read_bytes()
+                dry = pb._cli(root, "project_upgrade.py", "--root", str(root))
+                self.assertEqual(before, cfg.read_bytes(), f"{name}: the dry run wrote")
+                apply = pb._cli(root, "project_upgrade.py", "--apply", "--root", str(root))
+                runs[name] = (dry, apply)
+                configs[name] = yaml.safe_load(cfg.read_text(encoding="utf-8"))
+        for name, pair in runs.items():
+            for rc, out, err in pair:
+                self.assertEqual(0, rc, f"{name}: {err}")
+        dry, apply = runs["init"]
+        self.assertEqual("block", configs["init"]["personas"]["standard"])
+        for out in (dry[1], apply[1]):
+            self.assertNotIn("standard: report", out)
+        self.assertEqual("report", configs["unset"]["personas"]["standard"])
+        self.assertIn("set personas.standard: report", runs["unset"][0][1])
+
     def test_the_dry_run_lists_the_config_write_apply_performs(self) -> None:
         """Mutants: the dry run's auto-correctable list leaving out the write `--apply` makes;
         listing it for a project with no cards of its own or a value set; the dry run writing."""
