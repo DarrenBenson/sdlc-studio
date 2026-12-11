@@ -1,6 +1,6 @@
 # BG1882: `meter_codex` reads a finished run whose outcome still says running as open, so a new run inherits its skip set and reports NOT ATTRIBUTABLE
 
-> **Status:** Open
+> **Status:** Fixed
 > **Created:** 2026-12-10
 > **Created-by:** sdlc-studio new
 > **Raised-by:** sdlc-studio; agent; v1
@@ -27,6 +27,7 @@ Have `_reference` ask `run_state._is_spent` (or a shared public predicate) wheth
 
 - [ ] **AC1** Given a run state whose outcome is running but which carries `ended_at`, when `meter_codex` judges a missing rollout, then it uses the time now and no inherited skip set, as for no open run
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_meter_codex.py::ReferenceSpentRunTests::test_a_spent_run_still_marked_running_is_not_the_open_run
+  - **Verified:** yes (2026-12-11)
 
 ## Impact
 
