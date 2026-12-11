@@ -1,6 +1,6 @@
 # BG1852: sprint sign prints the dashless key, not the file's id, on a schema v3 project
 
-> **Status:** Open
+> **Status:** Fixed
 > **Severity:** Low
 > **Points:** 1
 > **Affects:** .claude/skills/sdlc-studio/scripts/sprint.py, .claude/skills/sdlc-studio/scripts/tests/test_sign_names_its_trailers.py, changelog.d/BG1852.md
@@ -26,6 +26,7 @@ Print `sdlc_md.display_id(root`, unit) in the sign's messages and its Refs trail
 
 - [ ] **AC1** On a schema v3 project, `sprint sign` names each unit by its file's id (`sdlc_md.display_id`, for example `US-01M9C8PM`), never the dashless key, in its `sign: <id> -> <terminal>` progress line, its carried and stopped lines, and its `Refs:` trailer
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_sign_names_its_trailers.py::SignNamesV3FileIdsTests::test_v3_sign_lines_and_refs_trailer_name_the_file_id
+  - **Verified:** yes (2026-12-11)
 
 ## Impact
 

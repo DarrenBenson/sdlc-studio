@@ -1,0 +1,61 @@
+{
+  "unit": "BG1892",
+  "digest": "22d065ba3d7fb1e2 at c075f35e76f9",
+  "report": "sdlc-studio/.local/lane/landed/agent-bg1892/BG1892-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "rebuild Affects from declared paths again",
+      "file": ".claude/skills/sdlc-studio/scripts/file_finding.py",
+      "old": "    written = str(affects_value or \"\").strip().rstrip(\",\").rstrip()\n    return \", \".join([written,",
+      "new": "    written = \", \".join(declared_affects(affects_value))\n    return \", \".join([written,",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_file_finding.py::CompleteAffectsNotesTests::test_a_companion_test_keeps_the_declared_notes",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "keep the trailing comma",
+      "file": ".claude/skills/sdlc-studio/scripts/file_finding.py",
+      "old": ".strip().rstrip(\",\").rstrip()",
+      "new": ".strip()",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_file_finding.py::CompleteAffectsNotesTests::test_a_companion_test_keeps_the_declared_notes",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "no strip of leading dot-slash",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "found[0].removeprefix(\"./\") in own",
+      "new": "found[0] in own",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_critic_carry.py::OwnTheFragmentTests::test_a_dot_slash_fragment_is_swapped",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "strip any leading dots and slashes",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "found[0].removeprefix(\"./\") in own",
+      "new": "found[0].lstrip(\"./\") in own",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_critic_carry.py::OwnTheFragmentTests::test_a_dot_slash_path_that_is_not_the_fragment_stays",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "match by suffix",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "found[0].removeprefix(\"./\") in own",
+      "new": "any(found[0].endswith(o) for o in own)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_critic_carry.py::OwnTheFragmentTests::test_a_dot_slash_path_that_is_not_the_fragment_stays",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "always rebuild even when nothing missing",
+      "file": ".claude/skills/sdlc-studio/scripts/file_finding.py",
+      "old": "        return str(affects_value or \"\"), []",
+      "new": "        return \", \".join(declared_affects(affects_value)), []",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_file_finding.py::CompleteAffectsNotesTests::test_a_value_with_no_missing_test_is_returned_untouched",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}
