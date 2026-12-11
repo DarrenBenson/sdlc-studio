@@ -17,7 +17,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import sprint_report as sr  # noqa: E402
 from lib import run_state  # noqa: E402
-from test_sprint_report import UnpricedUnitIsAGapTests  # noqa: E402
+import test_sprint_report as tsr  # noqa: E402
 
 STAMPS, BASELINE = run_state.TOKEN_STAMPS, run_state.TOKEN_BASELINE
 COPILOT = {"harness": "copilot", "tokens": 900}
@@ -55,7 +55,7 @@ class StampHarnessBranchTests(unittest.TestCase):
         def remedy(after: dict | None) -> str:
             with tempfile.TemporaryDirectory() as d:
                 root = Path(d)
-                UnpricedUnitIsAGapTests._run(self, root)
+                tsr.UnpricedUnitIsAGapTests._run(self, root)
                 path = root / "sdlc-studio" / ".local" / "run-state.json"
                 state = json.loads(path.read_text(encoding="utf-8"))
                 state[STAMPS] = [{**COPILOT, "at": IN_WINDOW}] + (
