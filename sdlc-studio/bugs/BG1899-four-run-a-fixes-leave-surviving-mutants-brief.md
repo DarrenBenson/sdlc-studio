@@ -4,7 +4,7 @@
 > **Created:** 2026-12-10
 > **Created-by:** sdlc-studio new
 > **Raised-by:** sdlc-studio; agent; v1
-> **Affects:** .claude/skills/sdlc-studio/scripts/tests/test_status_brief.py, .claude/skills/sdlc-studio/scripts/tests/test_engagement_floor.py, .claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py, .claude/skills/sdlc-studio/scripts/tests/test_verify_restamp_on_changed_expression.py, .claude/skills/sdlc-studio/scripts/verify_ac.py, changelog.d/BG0984.md, changelog.d/
+> **Affects:** .claude/skills/sdlc-studio/scripts/tests/test_status_brief.py, .claude/skills/sdlc-studio/scripts/tests/test_engagement_floor.py, .claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py, .claude/skills/sdlc-studio/scripts/tests/test_verify_restamp_on_changed_expression.py, .claude/skills/sdlc-studio/scripts/verify_ac.py, changelog.d/BG0984.md, changelog.d/, .claude/skills/sdlc-studio/scripts/tests/test_gitutil_fixture_template.py
 > **Severity:** Low
 > **Points:** 2
 > **Evidence:** Run A reviews of BG0977, BG1276, BG1466, BG1860, BG1840, BG0984 and BG1839 (RUN-01M9G9F2), gap
