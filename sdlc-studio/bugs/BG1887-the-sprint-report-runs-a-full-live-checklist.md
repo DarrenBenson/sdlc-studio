@@ -1,6 +1,6 @@
 # BG1887: The sprint report runs a full live checklist pass on every first derivation and unanchored render, and its waiver bounds are unpinned
 
-> **Status:** Open
+> **Status:** Fixed
 > **Created:** 2026-12-10
 > **Created-by:** sdlc-studio new
 > **Raised-by:** sdlc-studio; agent; v1
@@ -27,10 +27,13 @@ Take the answered waivers from the checklist the derivation already built (`rep[
 
 - [ ] **AC1** Given a derivation that has built its checklist, when the waivers section is derived, then checklist() is not called a second time
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py::WaiverChecklistPassTests::test_the_waivers_section_reuses_the_derived_checklist
+  - **Verified:** yes (2026-12-11)
 - [ ] **AC2** Given an anchored page, when it is rendered, then the live checklist is never read
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py::WaiverChecklistPassTests::test_an_anchored_page_never_reads_the_live_checklist
+  - **Verified:** yes (2026-12-11)
 - [ ] **AC3** Given a waiver dated after the window that answered a row, then it is not listed, and a timestamped waiver on a filed page is replayed
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py::WaiverChecklistPassTests::test_after_window_bound_and_timestamped_replay
+  - **Verified:** yes (2026-12-11)
 
 ## Impact
 

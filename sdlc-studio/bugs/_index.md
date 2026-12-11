@@ -6,9 +6,9 @@
 
 | Status | Count |
 | --- | --- |
-| Open | 22 |
+| Open | 21 |
 | In Progress | 0 |
-| Fixed | 1407 |
+| Fixed | 1408 |
 | Verified | 0 |
 | Closed | 88 |
 | Won't Fix | 332 |
@@ -139,7 +139,7 @@
 | [BG1884](BG1884-lessons-add-global-refuses-any-lesson-whose-own.md) | lessons add --global refuses any lesson whose own text contains a literal double brace, and nothing documents it | Open | Low | 2026-12-10 | 2026-12-10 |
 | [BG1885](BG1885-critic-s-carried-finding-filter-reads-a-crc32.md) | critic's carried-finding filter reads a CRC32, an id named in passing or a Fixed bug as a filing, so an unfiled pre-existing item loses its criterion | Open | Low | 2026-12-10 | 2026-12-10 |
 | [BG1886](BG1886-a-lane-whose-watchdog-has-died-runs-its.md) | A lane whose watchdog has died runs its CLI into SIGPIPE before exec instead of refusing with a LandError | Fixed | Low | 2026-12-10 | 2026-12-10 |
-| [BG1887](BG1887-the-sprint-report-runs-a-full-live-checklist.md) | The sprint report runs a full live checklist pass on every first derivation and unanchored render, and its waiver bounds are unpinned | Open | Low | 2026-12-10 | 2026-12-10 |
+| [BG1887](BG1887-the-sprint-report-runs-a-full-live-checklist.md) | The sprint report runs a full live checklist pass on every first derivation and unanchored render, and its waiver bounds are unpinned | Fixed | Low | 2026-12-10 | 2026-12-10 |
 | [BG1888](BG1888-the-lane-run-return-and-the-run-state.md) | The lane-run return and the run state's dollar total still token-price a Copilot reading on a shared model id under request billing | Open | Low | 2026-12-10 | 2026-12-10 |
 | [BG1889](BG1889-the-retitle-s-link-definition-rewriter-rewrites-a.md) | The retitle's link-definition rewriter rewrites a tab-indented code line and misses definitions inside blockquotes and lists | Fixed | Low | 2026-12-10 | 2026-12-10 |
 | [BG1890](BG1890-lessons-revalidate-close-appends-a-dash-status-bullet.md) | lessons revalidate --close appends a dash Status bullet tight under a star or plus list item, which fails markdownlint MD004 and MD032 | Fixed | Low | 2026-12-10 | 2026-12-10 |

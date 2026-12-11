@@ -1,0 +1,43 @@
+{
+  "unit": "BG1908",
+  "digest": "3452b265eecfddb7 at f6112381a0ab",
+  "report": "sdlc-studio/.local/lane/landed/agent-bg1908/BG1908-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "fill only coverage.unit",
+      "file": ".claude/skills/sdlc-studio/scripts/init.py",
+      "old": "    for name, found in (section.items() if isinstance(section, dict) else ()):",
+      "new": "    for name, found in ((k, v) for k, v in section.items() if k == 'unit'):",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_init.py::ConfigTokenKeysTests::test_config_token_every_template_token_is_filled_from_config",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "fill any token, any section",
+      "file": ".claude/skills/sdlc-studio/scripts/init.py",
+      "old": "text.replace(\"{{config.coverage.\" + name + \"}}\", str(found))",
+      "new": "text.replace(\"{{config.coverage.\" + name + \"}}\", str(found)).replace('{{config.coverage}}', '1')",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_init.py::ConfigTokenKeysTests::test_config_token_outside_the_coverage_section_is_left_unfilled",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "fill a nested block",
+      "file": ".claude/skills/sdlc-studio/scripts/init.py",
+      "old": "if found is not None and not isinstance(found, (dict, list)):",
+      "new": "if found is not None:",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_init.py::ConfigTokenKeysTests::test_config_token_naming_a_nested_block_is_left_unfilled",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "never fill",
+      "file": ".claude/skills/sdlc-studio/scripts/init.py",
+      "old": "if found is not None and not isinstance(found, (dict, list)):",
+      "new": "if False:",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_init.py::ConfigTokenKeysTests::test_config_token_every_template_token_is_filled_from_config",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}
