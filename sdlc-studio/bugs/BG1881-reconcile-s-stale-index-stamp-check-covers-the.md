@@ -1,6 +1,6 @@
 # BG1881: reconcile's stale-index-stamp check covers the report index only, though the retro and review indexes carry dated rows too
 
-> **Status:** Open
+> **Status:** Fixed
 > **Created:** 2026-12-10
 > **Created-by:** sdlc-studio new
 > **Raised-by:** sdlc-studio; agent; v1
@@ -28,8 +28,10 @@ Add `retro` and `review` to `_META_STAMPED` (or derive the set from which meta i
 
 - [ ] **AC1** Given a retro index whose Last Updated predates its newest row date, when reconcile detect runs, then it reports a stale-index-stamp item for the retro index, and apply restamps it
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_reconcile.py::MetaIndexStampTests::test_a_stale_retro_index_stamp_is_reported_and_restamped
+  - **Verified:** yes (2026-12-11)
 - [ ] **AC2** The same holds for the review index
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_reconcile.py::MetaIndexStampTests::test_a_stale_review_index_stamp_is_reported_and_restamped
+  - **Verified:** yes (2026-12-11)
 
 ## Impact
 
