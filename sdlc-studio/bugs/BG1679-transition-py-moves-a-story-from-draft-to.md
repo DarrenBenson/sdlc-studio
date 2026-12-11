@@ -3,7 +3,7 @@
 > **Status:** Open
 > **Severity:** Low
 > **Points:** 2
-> **Affects:** .claude/skills/sdlc-studio/scripts/transition.py, .claude/skills/sdlc-studio/scripts/tests/test_transition.py, changelog.d/BG1679.md
+> **Affects:** .claude/skills/sdlc-studio/scripts/transition.py, .claude/skills/sdlc-studio/scripts/tests/test_transition.py, changelog.d/BG1679.md, .claude/skills/sdlc-studio/scripts/tests/test_gitutil_fixture_template.py, .claude/skills/sdlc-studio/scripts/tests/test_planning_tier.py
 > **Evidence:** Run twenty-one qa review of BG0954 (verdict 6ddbf7d546d3-fe5d33d6), marked pre-existing with no open bug covering it.
 > **Created:** 2026-11-21
 > **Created-by:** sdlc-studio file
