@@ -472,9 +472,9 @@ def _unready_items(root: Path, text: str) -> tuple[list[str], list[str]]:
     for, and the ones it misses that the project downgraded to human judgement. Both are []
     when it meets them: a declared `Affects` that is not a typo, and `Points` on the scale.
 
-    Asked of a Draft or Proposed story moving straight to Done, and of no other move: a story
-    set to Ready first is not asked here, and the Ready gate does not ask these items, so Draft
-    to Ready to Done still reaches Done without them. The predicates are the grooming gate's
+    Asked of a Draft or Proposed story moving to Ready or straight to Done, and of no other
+    move: a story already Ready is not asked again at Done, because it met them on the way in.
+    The predicates are the grooming gate's
     own (`sdlc_md.affects_files`, `file_finding.fictional_affects`, `sdlc_md.read_points`), and
     the project's `definition-of-ready.md` decides which of the two enforce, as it does for the
     plan: a check its Story section carries no `[check:]` tag for is downgraded, and a missed
@@ -502,8 +502,9 @@ def _unready_items(root: Path, text: str) -> tuple[list[str], list[str]]:
     return enforced, downgraded
 
 
-def _never_ready_gate(root: Path, text: str, from_canon: str | None) -> tuple[str | None, str | None]:
-    """(block, warning) for a story leaving Draft or Proposed for Done, or (None, None).
+def _never_ready_gate(root: Path, text: str, from_canon: str | None,
+                      target_canon: str | None = "Done") -> tuple[str | None, str | None]:
+    """(block, warning) for a story leaving Draft or Proposed for Ready or Done, or (None, None).
 
     A recorded `> **Decision-Override:** <reason>` lets the move through and the reason is
     reported back, the same sanctioned skip the RFC accept gate takes. `sprint.breakdown:
@@ -525,7 +526,8 @@ def _never_ready_gate(root: Path, text: str, from_canon: str | None) -> tuple[st
     else:
         import sprint  # noqa: PLC0415 - heavy; only this path needs the plan's mode reader
         if sprint.breakdown_mode(root) != "judgement":
-            return (f"it is {from_canon} and was never Ready: it misses the Definition of Ready "
+            held = ("it is {0}" if target_canon == "Ready" else "it is {0} and was never Ready")
+            return (f"{held.format(from_canon)}: it misses the Definition of Ready "
                     f"`sprint plan` applies - {listed}. Meet each item, or record "
                     f"`> **Decision-Override:** <reason>` on the story. Override with "
                     f"--force"), None
@@ -1182,13 +1184,15 @@ def _pre_write_gates(root, artifact_id, new_status, type_, path, text,
             else:
                 verify_warn = f"AC-verify advisory (quality.done_requires_verified=false): {block}"
                 gate_warn = f"{gate_warn}; {verify_warn}" if gate_warn else verify_warn
-    # THE DEFINITION OF READY, at the second way into Done. `sprint plan` refuses an ungroomed
-    # story, but a story closed outside a sprint never met that gate: Draft -> Done went
-    # through on green criteria alone. Only a DELIVERED terminal is asked; Won't Implement,
+    # THE DEFINITION OF READY, at the way into Ready and at the second way into Done.
+    # `sprint plan` refuses an ungroomed story, but a story closed outside a sprint never met that gate: Draft -> Done went
+    # through on green criteria alone, and Draft -> Ready -> Done walked past it by asking
+    # nothing at Ready. Only Ready and a DELIVERED terminal are asked; Won't Implement,
     # Deferred and Superseded close a story nobody built, so they owe no readiness.
     if (type_ == "story" and not force
-            and sdlc_md.is_delivered_terminal(type_, target_canon or "")):
-        block, warn = _never_ready_gate(root, text, from_canon)
+            and (target_canon == "Ready"
+                 or sdlc_md.is_delivered_terminal(type_, target_canon or ""))):
+        block, warn = _never_ready_gate(root, text, from_canon, target_canon)
         if block:
             blocks.append(block)
         if warn:

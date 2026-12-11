@@ -3028,7 +3028,8 @@ class ReadyGateTests(unittest.TestCase):
     def _story(self, root: Path, acs: str) -> Path:
         sp = root / "sdlc-studio" / "stories" / "US0001-x.md"
         sp.write_text("# US0001: s\n\n> **Status:** Draft\n"
-                      "> **Epic:** [EP0001: e](../epics/EP0001-e.md)\n\n"
+                      "> **Epic:** [EP0001: e](../epics/EP0001-e.md)\n"
+                      "> **Affects:** src/new_file.py\n> **Points:** 2\n\n"
                       f"## Acceptance Criteria\n\n{acs}", encoding="utf-8")
         return sp
 
@@ -4358,6 +4359,87 @@ class DraftToDoneReadyTests(unittest.TestCase):
                 self.assertEqual(code, 0, f"{affects!r} was refused: {out}")
                 self.assertEqual(self._status(root), "Done")
                 self.assertNotIn("Definition of Ready", out)
+
+
+class DraftToReadyGateTests(unittest.TestCase):
+    """The Definition of Ready is asked at the move to Ready, so Draft to Ready to Done is
+    refused at the first step. Every fixture carries a GREEN verify report, so a refusal here
+    is the readiness gate and no other."""
+
+    def _status(self, root: Path) -> str:
+        return sdlc_md.extract_field(_read(root, "stories", "US0001-x.md"), "Status")
+
+    def test_draft_to_ready_refused_without_affects_or_points(self) -> None:
+        for start in ("Draft", "Proposed"):
+            with self.subTest(start=start), tempfile.TemporaryDirectory() as d:
+                root = _ready_story_repo(Path(d), status=start, affects=None, points=None)
+                code, out = _cli(root, "set", "--id", "US0001", "--status", "Ready")
+                self.assertNotEqual(code, 0, f"an unready story moved to Ready: {out}")
+                self.assertIn("Definition of Ready", out)
+                self.assertIn("no `Affects`", out)
+                self.assertIn("no `Points`", out)
+                self.assertEqual(self._status(root), start, "a refusal wrote the status")
+                self.assertNotIn("never Ready", out, "the Ready refusal claims it was never Ready")
+                code, out = _cli(root, "set", "--id", "US0001", "--status", "Done")
+                self.assertNotEqual(code, 0, f"Draft to Ready to Done reached Done: {out}")
+        for case, kwargs, named in (("Affects", {"affects": None}, "no `Affects`"),
+                                    ("Points", {"points": None}, "no `Points`"),
+                                    ("typo", {"affects": "lib/thing.py"}, "lib/thing.py")):
+            with self.subTest(case=case), tempfile.TemporaryDirectory() as d:
+                root = _ready_story_repo(Path(d), **kwargs)
+                code, out = _cli(root, "set", "--id", "US0001", "--status", "Ready")
+                self.assertNotEqual(code, 0, f"{case} unmet, moved to Ready: {out}")
+                self.assertIn(named, out)
+                self.assertEqual(self._status(root), "Draft")
+        with tempfile.TemporaryDirectory() as d:
+            root = _ready_story_repo(Path(d), affects=None, points=None)
+            code, out = _cli(root, "requirements", "--id", "US0001", "--status", "Ready")
+            self.assertIn("Definition of Ready", out, "the preflight does not name the gate")
+            self.assertEqual(self._status(root), "Draft")
+
+    def test_ready_overridden_or_downgraded_story_moves_to_ready(self) -> None:
+        with tempfile.TemporaryDirectory() as d:
+            root = _ready_story_repo(Path(d))
+            code, out = _cli(root, "set", "--id", "US0001", "--status", "Ready")
+            self.assertEqual(code, 0, f"a ready story was refused: {out}")
+            self.assertEqual(self._status(root), "Ready")
+            self.assertNotIn("Definition of Ready", out)
+        reason = "sized by hand before the build"
+        with tempfile.TemporaryDirectory() as d:
+            root = _ready_story_repo(Path(d), affects=None, points=None, override=reason)
+            code, out = _cli(root, "set", "--id", "US0001", "--status", "Ready")
+            self.assertEqual(code, 0, f"a recorded override was refused: {out}")
+            self.assertEqual(self._status(root), "Ready")
+            self.assertIn(reason, out, "the override was used but not reported")
+            self.assertIn("Definition of Ready", out)
+        with tempfile.TemporaryDirectory() as d:
+            root = _ready_story_repo(Path(d), affects=None, points=None, override="   ")
+            code, out = _cli(root, "set", "--id", "US0001", "--status", "Ready")
+            self.assertNotEqual(code, 0, f"a blank override bought the move: {out}")
+            self.assertEqual(self._status(root), "Draft")
+        with tempfile.TemporaryDirectory() as d:
+            root = _ready_story_repo(Path(d), affects=None, points=None)
+            (root / "sdlc-studio" / "definition-of-ready.md").write_text(
+                "# Definition of Ready\n\n## Story\n\n- [ ] groomed [check: grooming.points]\n",
+                encoding="utf-8")
+            code, out = _cli(root, "set", "--id", "US0001", "--status", "Ready")
+            self.assertNotEqual(code, 0, f"an enforced item was let through: {out}")
+            self.assertIn("no `Points`", out)
+        with tempfile.TemporaryDirectory() as d:
+            root = _ready_story_repo(Path(d), affects=None, points=None)
+            (root / "sdlc-studio" / "definition-of-ready.md").write_text(
+                "# Definition of Ready\n\n## Story\n\n- [ ] a human has groomed it\n",
+                encoding="utf-8")
+            code, out = _cli(root, "set", "--id", "US0001", "--status", "Ready")
+            self.assertEqual(code, 0, f"a downgraded check still refused: {out}")
+            self.assertEqual(self._status(root), "Ready")
+            self.assertIn("human judgement", out)
+            for item in ("no `Affects`", "no `Points`"):
+                self.assertIn(item, out, f"the downgraded item is not reported: {out}")
+        with tempfile.TemporaryDirectory() as d:
+            root = _ready_story_repo(Path(d), status="Ready", affects=None, points=None)
+            code, out = _cli(root, "set", "--id", "US0001", "--status", "Ready")
+            self.assertNotIn("Definition of Ready", out, "a story already Ready was asked again")
 
 
 _BUG_INDEX = (

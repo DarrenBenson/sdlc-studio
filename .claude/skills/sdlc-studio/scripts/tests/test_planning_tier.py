@@ -283,7 +283,14 @@ class PlanningPromotionGateTests(unittest.TestCase):
         """Planning IS the point of the tier: Ready/Blocked and the rest stay open."""
         with tempfile.TemporaryDirectory() as d:
             root = Path(d)
-            sid = self._ready(root)
+            path = _story(root)
+            sid = sdlc_md.extract_record_id(path.stem)
+            text = path.read_text(encoding="utf-8")
+            marker = "> **Status:** Draft\n"
+            self.assertIn(marker, text)
+            path.write_text(text.replace(
+                marker, marker + "> **Affects:** src/new_file.py\n> **Points:** 2\n", 1),
+                encoding="utf-8")
             res = transition.transition(root, sid, "Ready")
             self.assertEqual(res["to"], "Ready")
 
