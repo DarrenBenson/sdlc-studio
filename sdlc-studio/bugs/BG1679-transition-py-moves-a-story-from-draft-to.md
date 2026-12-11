@@ -1,6 +1,6 @@
 # BG1679: transition.py moves a story from Draft to Ready without checking its Definition of Ready, so Draft to Ready to Done skips the gate BG0954 adds
 
-> **Status:** Open
+> **Status:** Fixed
 > **Severity:** Low
 > **Points:** 2
 > **Affects:** .claude/skills/sdlc-studio/scripts/transition.py, .claude/skills/sdlc-studio/scripts/tests/test_transition.py, changelog.d/BG1679.md, .claude/skills/sdlc-studio/scripts/tests/test_gitutil_fixture_template.py, .claude/skills/sdlc-studio/scripts/tests/test_planning_tier.py
@@ -26,8 +26,10 @@ Run the same Definition of Ready check BG0954 uses on the move to Ready, refusin
 
 - [ ] **AC1** Given a Draft story with criteria but no `Affects` and no `Points`, when `transition.py set --id <story> --status Ready` runs, then it exits non-zero, names each unmet Definition of Ready item, and leaves the Status line Draft, so Draft to Ready to Done is refused at the first step. Fails on: the move to Ready succeeding.
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_transition.py::DraftToReadyGateTests::test_draft_to_ready_refused_without_affects_or_points
+  - **Verified:** yes (2026-12-11)
 - [ ] **AC2** Given a Draft story that meets the Definition of Ready, or misses it but records `> **Decision-Override:** <reason>`, or misses only an item `definition-of-ready.md` downgrades, when it is set to Ready, then the move succeeds, and an override or downgrade is reported in the output as the Draft to Done gate reports it. Fails on: a ready, overridden or downgraded story refused.
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_transition.py::DraftToReadyGateTests::test_ready_overridden_or_downgraded_story_moves_to_ready
+  - **Verified:** yes (2026-12-11)
 
 ## Revision History
 

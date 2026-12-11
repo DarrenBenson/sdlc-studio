@@ -1,0 +1,97 @@
+{
+  "unit": "BG1722",
+  "digest": "915115f364b8cf6d at d6d951b08b37",
+  "report": "sdlc-studio/.local/lane/landed/agent-bg1722/BG1722-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "validate helper drops the v3 refusal",
+      "file": ".claude/skills/sdlc-studio/scripts/validate.py",
+      "old": "if not v3 and sdlc_md.is_v3_id(str(value).strip()):",
+      "new": "if False and sdlc_md.is_v3_id(str(value).strip()):",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_conformance.py::AdoptCutoffTests::test_v3_cutoff_refused_on_schema_v2_project",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "validate helper drops the refusal (validate test)",
+      "file": ".claude/skills/sdlc-studio/scripts/validate.py",
+      "old": "if not v3 and sdlc_md.is_v3_id(str(value).strip()):",
+      "new": "if False and sdlc_md.is_v3_id(str(value).strip()):",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_validate.py::ValidateFileTests::test_v3_adopt_after_refused_on_schema_v2_project",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "refusal fires on schema v3 too",
+      "file": ".claude/skills/sdlc-studio/scripts/validate.py",
+      "old": "if not v3 and sdlc_md.is_v3_id(str(value).strip()):",
+      "new": "if sdlc_md.is_v3_id(str(value).strip()):",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_conformance.py::AdoptCutoffTests::test_v3_cutoff_honoured_on_schema_v3_project",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "refusal fires on schema v3 too (validate test)",
+      "file": ".claude/skills/sdlc-studio/scripts/validate.py",
+      "old": "if not v3 and sdlc_md.is_v3_id(str(value).strip()):",
+      "new": "if sdlc_md.is_v3_id(str(value).strip()):",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_validate.py::ValidateFileTests::test_v3_adopt_after_honoured_on_schema_v3_project",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "parse_cutoff never allows ulid on v3",
+      "file": ".claude/skills/sdlc-studio/scripts/validate.py",
+      "old": "return sdlc_md.parse_cutoff(value, allow_ulid=v3)",
+      "new": "return sdlc_md.parse_cutoff(value, allow_ulid=False)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_conformance.py::AdoptCutoffTests::test_v3_cutoff_honoured_on_schema_v3_project",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "refusal widened to any sequential cutoff",
+      "file": ".claude/skills/sdlc-studio/scripts/validate.py",
+      "old": "if not v3 and sdlc_md.is_v3_id(str(value).strip()):",
+      "new": "if not v3 and value is not None:",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_conformance.py::AdoptCutoffTests::test_sequential_cutoff_still_accepted_on_schema_v2_project",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "conformance reads the cutoff with allow_ulid unguarded",
+      "file": ".claude/skills/sdlc-studio/scripts/conformance.py",
+      "old": "cutoff_num = _validate.adopt_after_cutoff(root)",
+      "new": "cutoff_num = sdlc_md.parse_cutoff(sdlc_md.project_override(root, 'conformance.adopt_after'), allow_ulid=True)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_conformance.py::AdoptCutoffTests::test_v3_cutoff_refused_on_schema_v2_project",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "_ac_exempt reads the cutoff unguarded",
+      "file": ".claude/skills/sdlc-studio/scripts/validate.py",
+      "old": "return sdlc_md.cutoff_exempts(rec, adopt_after_cutoff(repo_root))",
+      "new": "return sdlc_md.cutoff_exempts(rec, sdlc_md.parse_cutoff(sdlc_md.project_override(repo_root, 'conformance.adopt_after'), allow_ulid=True))",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_validate.py::ValidateFileTests::test_v3_adopt_after_refused_on_schema_v2_project",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "remedy text dropped",
+      "file": ".claude/skills/sdlc-studio/scripts/validate.py",
+      "old": "use a bare integer (103) or a \"\n                         f\"prefixed id",
+      "new": "fix it\"\n                         f\"",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_validate.py::ValidateFileTests::test_v3_adopt_after_refused_on_schema_v2_project",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "schema 2 written out not treated as v2",
+      "file": ".claude/skills/sdlc-studio/scripts/validate.py",
+      "old": "v3 = sdlc_md.is_schema_v3(repo_root)",
+      "new": "v3 = sdlc_md.project_override(repo_root, 'schema_version') is not None",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_conformance.py::AdoptCutoffTests::test_v3_cutoff_refused_on_v2_project_with_explicit_schema_2",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}
