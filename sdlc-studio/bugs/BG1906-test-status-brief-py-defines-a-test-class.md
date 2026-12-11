@@ -4,7 +4,7 @@
 > **Created:** 2026-12-11
 > **Created-by:** sdlc-studio new
 > **Raised-by:** Darren Benson; human; v1
-> **Affects:** .claude/skills/sdlc-studio/scripts/tests/test_status_brief.py, changelog.d/
+> **Affects:** .claude/skills/sdlc-studio/scripts/tests/test_status_brief.py, changelog.d/, .claude/skills/sdlc-studio/scripts/tests/test_repo_hygiene.py
 > **Severity:** High
 > **Points:** 1
 
