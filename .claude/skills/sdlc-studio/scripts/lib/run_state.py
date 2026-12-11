@@ -2314,7 +2314,7 @@ def _priced_split(by_model: dict, table) -> dict:
     return out
 
 
-def usd(by_model: dict | None, table, today=None, totalled=None) -> dict:
+def usd(by_model: dict | None, table, today=None, totalled=None, by_harness=None) -> dict:
     """The estimated US dollar cost of a per-model split (`BY_MODEL`), each model priced from
     its own components by `prices.cost`: `{usd, covered, models, unpriced, effective, stale,
     reason, lower_bound}`. A model the table does not price, `SESSION_MODEL_MIXED` among them, is
@@ -2325,37 +2325,46 @@ def usd(by_model: dict | None, table, today=None, totalled=None) -> dict:
     prompt size is priced from a total; a split that names that model's long-context id beside
     it was booked request by request (`token_meters.book`), so it is exact and carries none,
     unless the model is in `totalled`: the models a part summed into the split read from a
-    session total (`FROM_TOTAL`)."""
+    session total (`FROM_TOTAL`).
+
+    `by_harness`, `{harness: per-model split}`, prices a run that mixed harnesses by the harness
+    that read each part: each split is priced from `prices.for_harness` of the table, so a
+    request-billed Copilot part carries no token price while a Codex part on the same model id
+    does. It stands in for `by_model`, which is then ignored."""
     out = {"usd": None, "covered": None, "models": [], "unpriced": [], "reason": None,
            "effective": None, "stale": None, "lower_bound": None}
     if table is not None:
         newest = table.newest_effective
         out.update(effective=newest.isoformat() if newest else None,
                    stale=prices.stale(table, today))
-    if not by_model:
+    parts = ([(None, by_model)] if by_harness is None else
+             [(h, split) for h, split in sorted(by_harness.items()) if split])
+    if not any(split for _, split in parts):
         out["reason"] = "the reading carries no per-model split of its components"
         return out
     if table is not None:
-        by_model = _priced_split(by_model, table)
-    weighed = {m: price(c) for m, c in by_model.items()}
-    whole = sum(weighed.values())
+        parts = [(h, _priced_split(split, table)) for h, split in parts]
+    rows = [(m, c, split, prices.for_harness(table, h) if table is not None and h else table)
+            for h, split in parts for m, c in sorted(split.items())]
+    weighed = [price(c) for _, c, _, _ in rows]
+    whole = sum(weighed)
     total, lower = 0.0, []
-    for m in sorted(by_model):
-        if not weighed[m]:
+    for (m, comps, split, held), w in zip(rows, weighed):
+        if not w:
             continue
         got = (prices.Cost(None, m, "not priced: the reading spans more than one model and "
                                     "carries no per-model split")
-               if m == SESSION_MODEL_MIXED or table is None else
-               prices.cost(m or None, by_model[m], table))
+               if m == SESSION_MODEL_MIXED or held is None else
+               prices.cost(m or None, comps, held))
         if got.usd is None:
-            out["unpriced"].append({"model": m or "no model named", "priced": weighed[m],
-                                    "share": weighed[m] / whole if whole else None,
+            out["unpriced"].append({"model": m or "no model named", "priced": w,
+                                    "share": w / whole if whole else None,
                                     "reason": got.unpriced})
         else:
             total += got.usd
-            out["models"].append({"model": m, "usd": got.usd, "priced": weighed[m]})
+            out["models"].append({"model": m, "usd": got.usd, "priced": w})
             if got.lower_bound and (m in (totalled or ())
-                                    or m + prices.LONG_CONTEXT_ID not in by_model):
+                                    or m + prices.LONG_CONTEXT_ID not in split):
                 lower.append(got.lower_bound)
     out["lower_bound"] = "; ".join(lower) or None
     covered = sum(r["priced"] for r in out["models"])

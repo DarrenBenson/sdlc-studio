@@ -10882,7 +10882,8 @@ def _lane_run_totals(root: Path, args: argparse.Namespace, results: list[dict]) 
             continue
         reading["priced"] = run_state.price(reading["components"])
         try:
-            cost = prices.cost(reading["model"], reading["components"], prices.load(root))
+            cost = prices.cost(reading["model"], reading["components"], prices.load(root),
+                               harness=reading["harness"])
             usd, note = cost.usd, cost.unpriced
         except (prices.PriceTableError, ValueError) as exc:
             usd, note = None, f"not priced: {exc}"

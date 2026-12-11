@@ -1797,5 +1797,58 @@ class DelegatedHarnessTests(unittest.TestCase):
         self.assertEqual((4000 + 300, 1), sprint_report._run_tokens_actual(claude_only, total))
 
 
+class UsdHarnessBillingTests(unittest.TestCase):
+    """`run_state.usd` prices a run that mixed harnesses by the harness that read each part."""
+
+    def _table(self, billing: str):
+        from lib import prices  # noqa: PLC0415
+        shipped = Path(prices.__file__).resolve().parents[2] / "templates" / "model-prices.json"
+        return prices.load(path=shipped, pricing={"copilot_billing": billing})
+
+    @staticmethod
+    def _split(tokens: int) -> dict:
+        comps = dict.fromkeys(run_state.TOKEN_COMPONENTS, 0)
+        return {"gpt-6-luna": {**comps, "input": tokens, "output": tokens}}
+
+    def test_mixed_harness_total_is_priced_by_harness(self) -> None:
+        """BG1888 AC2. MUTANTS: every part priced from the one table, so the Copilot part's
+        shared id keeps its token price; every part priced as Copilot, so the Codex part loses
+        its price; only the first part priced; the covered share read from the first part
+        alone. The controls: the Codex part alone, and the same two parts under token
+        billing."""
+        from lib import prices  # noqa: PLC0415
+        table = self._table("requests")
+        codex_only = run_state.usd(self._split(500), table)
+        self.assertIsNotNone(codex_only["usd"], "premise: the table prices the id")
+        got = run_state.usd(None, table, by_harness={"copilot": self._split(300),
+                                                     "codex": self._split(500)})
+        self.assertAlmostEqual(codex_only["usd"], got["usd"])
+        self.assertEqual(["gpt-6-luna"], [m["model"] for m in got["models"]])
+        [one] = got["unpriced"]
+        self.assertIn("the plan bills by request", one["reason"])
+        self.assertAlmostEqual(300 * 2 / (300 * 2 + 500 * 2), one["share"])
+        self.assertAlmostEqual(500 * 2 / (300 * 2 + 500 * 2), got["covered"])
+        alone = run_state.usd(None, table, by_harness={"copilot": self._split(300)})
+        self.assertIsNone(alone["usd"])
+        tokens = run_state.usd(None, self._table("tokens"),
+                               by_harness={"copilot": self._split(300),
+                                           "codex": self._split(500)})
+        self.assertAlmostEqual(run_state.usd(self._split(800), self._table("tokens"))["usd"],
+                               tokens["usd"])
+        self.assertEqual([], tokens["unpriced"])
+        self.assertEqual(prices.REQUEST_BILLING, table.copilot_billing)
+
+    def test_a_split_without_a_harness_is_priced_as_it_was(self) -> None:
+        """MUTANT: a split with no `by_harness` read as empty, so a caller that names none
+        reads no split."""
+        table = self._table("requests")
+        got = run_state.usd(self._split(500), table)
+        self.assertIsNotNone(got["usd"])
+        self.assertEqual({"usd": None, "reason": "the reading carries no per-model split of "
+                                                 "its components"},
+                         {k: run_state.usd(None, table)[k] for k in ("usd", "reason")})
+        self.assertIsNone(run_state.usd(None, table, by_harness={})["usd"])
+
+
 if __name__ == "__main__":
     unittest.main()

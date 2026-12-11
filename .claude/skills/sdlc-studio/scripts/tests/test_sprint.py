@@ -19268,5 +19268,51 @@ class SignNameNotArtefactIdTests(unittest.TestCase):
             self.assertIsNone(principal)
 
 
+class LaneRunCopilotBillingTests(unittest.TestCase):
+    """`sprint lane return` prices a lane run's session by the harness that ran it, so a Copilot
+    one on an id the table also lists under another block carries no token price on a plan
+    billed by request."""
+
+    _COMPS = {"input": 900, "output": 100, "cache_write_5m": 0, "cache_write_1h": 0,
+              "cache_read": 0}
+
+    def _returned(self, harness: str, billing: str) -> dict:
+        """The `lane_runs` entry `_lane_run_totals` records for one `harness` lane run on
+        gpt-6-luna, over the shipped table with `pricing.copilot_billing` set to `billing`."""
+        sprint = _load()
+        from lib import lanes, prices  # noqa: PLC0415
+        shipped = SCRIPT.parent.parent / "templates" / "model-prices.json"
+        table = prices.load(path=shipped, pricing={"copilot_billing": billing})
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            (root / "sdlc-studio" / ".local").mkdir(parents=True)
+            sprint.run_state.open_run(str(root), batch=["BG0001"], goal="g")
+            reading = {"tokens": 1000, "components": dict(self._COMPS), "model": "gpt-6-luna",
+                       "harness": harness, "source": f"/lane/{harness}.json", "priced": 0}
+            results = [{"unit": "BG0001", "outcome": "delivered"}]
+            with unittest.mock.patch.object(lanes, "run_readings",
+                                            return_value=[(reading, None)]), \
+                    unittest.mock.patch.object(prices, "load", return_value=table):
+                sprint._lane_run_totals(root, argparse.Namespace(tokens=None, agent=None),
+                                        results)
+        [run] = results[0]["lane_runs"]
+        return run["lane_run_cost"]
+
+    def test_a_copilot_lane_run_on_a_shared_id_is_not_token_priced(self) -> None:
+        """BG1888 AC1. MUTANTS: the reading's harness not passed to `prices.cost`, so the
+        shared id keeps its OpenAI token price on a request-billed plan; every run priced as
+        a Codex one. The controls: a Codex run on the same id is priced, and
+        so is the Copilot one under token billing."""
+        got = self._returned("copilot", "requests")
+        self.assertIsNone(got["usd"], got)
+        self.assertIn("the plan bills by request", got["unpriced"])
+        self.assertEqual("gpt-6-luna", got["model"])
+        codex = self._returned("codex", "requests")
+        self.assertIsNotNone(codex["usd"], "premise: the id is priced for another harness")
+        self.assertGreater(codex["usd"], 0)
+        self.assertIsNone(codex["unpriced"])
+        self.assertEqual(codex["usd"], self._returned("copilot", "tokens")["usd"])
+
+
 if __name__ == "__main__":
     unittest.main()

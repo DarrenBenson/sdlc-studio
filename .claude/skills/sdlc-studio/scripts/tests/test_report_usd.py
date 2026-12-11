@@ -942,6 +942,25 @@ class ReportUsdTests(meter._Case):
         check = sr.revalidate(ws.root, filed)
         self.assertTrue(check["valid"], check["changes"])
 
+    def test_replay_restores_copilot_billing(self) -> None:
+        """BG1888 AC3. MUTANTS: the filed table's `copilot_billing` not restored when a page is
+        replayed, or replaced by the live one, so a replay prices a request-billed Copilot
+        lane on a shared id by tokens. The control: the live table is moved to token billing
+        before the replay, and the unit that the original page left NOT MEASURED stays so."""
+        sr = self.sr
+        ws = self._shared_id_run("copilot")
+        page = sr.build_report(ws.root, meter.RETRO)
+        record = page[sr.PRICE_TABLE]
+        self.assertEqual("requests", record[self.prices.COPILOT_BILLING])
+        original = self._unit(page, "US0102")["eu_usd"]
+        self.assertEqual(sr.NOT_MEASURED, original["value"], original)
+        self._bill(ws, "tokens")
+        live = self._unit(ws.page(), "US0102")["eu_usd"]
+        self.assertEqual(_money(self._luna_usd()), live["value"], "premise: the live basis moved")
+        replay = sr.build_report(ws.root, meter.RETRO, filed_prices=record)
+        self.assertEqual(original, self._unit(replay, "US0102")["eu_usd"])
+        self.assertEqual("requests", replay[sr.PRICE_TABLE][self.prices.COPILOT_BILLING])
+
     def test_a_page_filed_before_the_premium_rule_prices_every_model_on_a_shared_id(self) -> None:
         """A page without the premium mark predates the billing basis. MUTANT: the live table's
         request billing kept for such a page, so a Copilot lane on a shared id reads NOT
