@@ -1,0 +1,97 @@
+{
+  "unit": "BG1642",
+  "digest": "9d3d4f3e279f00d9 at ea9f73096d3f",
+  "report": "sdlc-studio/.local/lane/landed/agent-bg1642/BG1642-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "main no longer catches the missing-PyYAML error",
+      "file": ".claude/skills/sdlc-studio/scripts/config.py",
+      "old": "    except _PyYamlMissing as exc:",
+      "new": "    except KeyError as exc:",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_config.py::RequiredPyYamlTests::test_show_without_a_project_config_refuses_in_one_line",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "refusal exits 0",
+      "file": ".claude/skills/sdlc-studio/scripts/config.py",
+      "old": "        print(f\"error: {exc}\", file=sys.stderr)\n        return 1",
+      "new": "        print(f\"error: {exc}\", file=sys.stderr)\n        return 0",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_config.py::RequiredPyYamlTests::test_show_without_a_project_config_refuses_in_one_line",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "refusal message goes to stdout",
+      "file": ".claude/skills/sdlc-studio/scripts/config.py",
+      "old": "print(f\"error: {exc}\", file=sys.stderr)",
+      "new": "print(f\"error: {exc}\")",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_config.py::RequiredPyYamlTests::test_show_without_a_project_config_refuses_in_one_line",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "missing-PyYAML error is no longer caught by get",
+      "file": ".claude/skills/sdlc-studio/scripts/config.py",
+      "old": "class _PyYamlMissing(RuntimeError):",
+      "new": "class _PyYamlMissing(SystemExit):",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_config.py::GracefulDegradeTests::test_get_degrades_without_pyyaml_and_no_project_config",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a negated refusal still counts as stating it",
+      "file": "tools/tests/test_config_refusal_pages.py",
+      "old": "        if not _NEGATED.search(before.rstrip()):\n            return True",
+      "new": "        if True:\n            return True",
+      "test": "tools/tests/test_config_refusal_pages.py::ReferencePagesPyYamlTests::test_a_denied_refusal_and_the_exit_and_negation_rules_are_pinned",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "denied refusal is not reported",
+      "file": "tools/tests/test_config_refusal_pages.py",
+      "old": "_REFUSES.search(s) and not _states_refusal(s):",
+      "new": "_REFUSES.search(s) and False:",
+      "test": "tools/tests/test_config_refusal_pages.py::ReferencePagesPyYamlTests::test_a_denied_refusal_and_the_exit_and_negation_rules_are_pinned",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "exit rule loses its trailing boundary",
+      "file": "tools/tests/test_config_refusal_pages.py",
+      "old": "(?:status\\s+|code\\s+)?1\\b\", re.I)",
+      "new": "(?:status\\s+|code\\s+)?1\", re.I)",
+      "test": "tools/tests/test_config_refusal_pages.py::ReferencePagesPyYamlTests::test_a_denied_refusal_and_the_exit_and_negation_rules_are_pinned",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "exit rule accepts any status",
+      "file": "tools/tests/test_config_refusal_pages.py",
+      "old": "(?:status\\s+|code\\s+)?1\\b\", re.I)",
+      "new": "(?:status\\s+|code\\s+)?\\d+\\b\", re.I)",
+      "test": "tools/tests/test_config_refusal_pages.py::ReferencePagesPyYamlTests::test_a_denied_refusal_and_the_exit_and_negation_rules_are_pinned",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "negation window widened",
+      "file": "tools/tests/test_config_refusal_pages.py",
+      "old": "_NEGATION_WINDOW = 24",
+      "new": "_NEGATION_WINDOW = 200",
+      "test": "tools/tests/test_config_refusal_pages.py::ReferencePagesPyYamlTests::test_a_denied_refusal_and_the_exit_and_negation_rules_are_pinned",
+      "result": "survived",
+      "answer": "Equivalent: _NEGATED is anchored with $ on a slice of the text before the phrase, so a negation word must sit directly against the phrase whatever the window; widening the slice cannot change a verdict. Narrowing it is killed."
+    },
+    {
+      "mutant": "negation window narrowed",
+      "file": "tools/tests/test_config_refusal_pages.py",
+      "old": "_NEGATION_WINDOW = 24",
+      "new": "_NEGATION_WINDOW = 3",
+      "test": "tools/tests/test_config_refusal_pages.py::ReferencePagesPyYamlTests::test_a_denied_refusal_and_the_exit_and_negation_rules_are_pinned",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

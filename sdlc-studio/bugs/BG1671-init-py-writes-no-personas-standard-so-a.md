@@ -1,6 +1,6 @@
 # BG1671: init.py writes no personas.standard, so a project created at the persona-standard release is switched to report mode by its first later project upgrade
 
-> **Status:** Open
+> **Status:** Fixed
 > **Severity:** Low
 > **Points:** 1
 > **Affects:** .claude/skills/sdlc-studio/scripts/init.py, .claude/skills/sdlc-studio/templates/config.yaml, .claude/skills/sdlc-studio/scripts/tests/test_persona_standard_mode.py, .claude/skills/sdlc-studio/scripts/tests/test_init.py, changelog.d/BG1671.md
@@ -25,8 +25,10 @@ Have init.py write personas.standard: block into a new project's config (and its
 
 - [ ] **AC1** `init.py run` writes `personas: {standard: block}` into a new project's `sdlc-studio/.config.yaml` (from its config template), so the setting is explicit from the start.
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_init.py::InitTests::test_init_writes_personas_standard_block
+  - **Verified:** yes (2026-12-11)
 - [ ] **AC2** Given a project created by `init.py run` that later gains its own persona or seat cards, when `project_upgrade.py --apply` runs, then `personas.standard` stays `block` and the dry run lists no `standard: report` write; a project with its own cards and no setting still gets `standard: report` (US1322 kept).
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_persona_standard_mode.py::PersonaStandardModeTests::test_an_initialised_project_keeps_block_through_an_upgrade
+  - **Verified:** yes (2026-12-11)
 
 ## Revision History
 

@@ -1,0 +1,61 @@
+{
+  "unit": "BG1679",
+  "digest": "ce53d5c185a82b7b at 129624cf9321",
+  "report": "sdlc-studio/.local/lane/landed/agent-bg1679/BG1679-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "gate not asked at Ready",
+      "file": ".claude/skills/sdlc-studio/scripts/transition.py",
+      "old": "            and (target_canon == \"Ready\"\n                 or sdlc_md.is_delivered_terminal(type_, target_canon or \"\"))):",
+      "new": "            and (sdlc_md.is_delivered_terminal(type_, target_canon or \"\"))):",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_transition.py::DraftToReadyGateTests::test_draft_to_ready_refused_without_affects_or_points",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "gate not asked at Done",
+      "file": ".claude/skills/sdlc-studio/scripts/transition.py",
+      "old": "            and (target_canon == \"Ready\"\n                 or sdlc_md.is_delivered_terminal(type_, target_canon or \"\"))):",
+      "new": "            and (target_canon == \"Ready\")):",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_transition.py::DraftToDoneReadyTests::test_draft_to_done_requires_ready",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "refusal wording claims never Ready at Ready",
+      "file": ".claude/skills/sdlc-studio/scripts/transition.py",
+      "old": "target_canon == \"Ready\" else \"it is {0} and",
+      "new": "target_canon == \"Zzz\" else \"it is {0} and",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_transition.py::DraftToReadyGateTests::test_draft_to_ready_refused_without_affects_or_points",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "gate refuses a story already Ready",
+      "file": ".claude/skills/sdlc-studio/scripts/transition.py",
+      "old": "_NEVER_READY = (\"Draft\", \"Proposed\")",
+      "new": "_NEVER_READY = (\"Draft\", \"Proposed\", \"Ready\")",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_transition.py::DraftToReadyGateTests::test_ready_overridden_or_downgraded_story_moves_to_ready",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "Proposed not gated",
+      "file": ".claude/skills/sdlc-studio/scripts/transition.py",
+      "old": "_NEVER_READY = (\"Draft\", \"Proposed\")",
+      "new": "_NEVER_READY = (\"Draft\",)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_transition.py::DraftToReadyGateTests::test_draft_to_ready_refused_without_affects_or_points",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "override ignored at Ready",
+      "file": ".claude/skills/sdlc-studio/scripts/transition.py",
+      "old": "    reason = _rfc_override_reason(text)\n    if reason:\n        warn = f\"Definition of Ready not met",
+      "new": "    reason = \"\"\n    if reason:\n        warn = f\"Definition of Ready not met",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_transition.py::DraftToReadyGateTests::test_ready_overridden_or_downgraded_story_moves_to_ready",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

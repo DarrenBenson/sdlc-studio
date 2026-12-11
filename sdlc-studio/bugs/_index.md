@@ -6,9 +6,9 @@
 
 | Status | Count |
 | --- | --- |
-| Open | 44 |
+| Open | 43 |
 | In Progress | 0 |
-| Fixed | 1378 |
+| Fixed | 1379 |
 | Verified | 0 |
 | Closed | 88 |
 | Won't Fix | 332 |
@@ -51,7 +51,7 @@
 | [BG1665](BG1665-critic-py-record-refuses-a-parallel-second-seat.md) | critic.py record refuses a parallel second seat's verdict once the first seat's REJECT is recorded, so its REJECT never reaches the ledger | Open | Low | 2026-11-20 | 2026-11-20 |
 | [BG1669](BG1669-reference-scripts-review-md-does-not-describe-persona.md) | reference-scripts-review.md does not describe persona_review.py owed | Fixed | Low | 2026-11-20 | 2026-11-20 |
 | [BG1670](BG1670-persona-review-remedy-names-a-brief-command-for.md) | persona_review.remedy names a brief command for a card held by a blocking rule, whose PASS persona_review.py record then refuses | Fixed | Low | 2026-11-20 | 2026-11-20 |
-| [BG1671](BG1671-init-py-writes-no-personas-standard-so-a.md) | init.py writes no personas.standard, so a project created at the persona-standard release is switched to report mode by its first later project upgrade | Open | Low | 2026-11-20 | 2026-11-20 |
+| [BG1671](BG1671-init-py-writes-no-personas-standard-so-a.md) | init.py writes no personas.standard, so a project created at the persona-standard release is switched to report mode by its first later project upgrade | Fixed | Low | 2026-11-20 | 2026-11-20 |
 | [BG1679](BG1679-transition-py-moves-a-story-from-draft-to.md) | transition.py moves a story from Draft to Ready without checking its Definition of Ready, so Draft to Ready to Done skips the gate BG0954 adds | Open | Low | 2026-11-21 | 2026-11-21 |
 | [BG1696](BG1696-sprint-drive-s-headless-review-passes-no-effort.md) | sprint drive's headless review passes no effort, while the sprint report says the reviewer ran at the plan's stamp | Open | Low | 2026-11-21 | 2026-11-21 |
 | [BG1708](BG1708-verify-ac-py-ts-check-reports-two-test.md) | verify_ac.py ts-check reports two test ids pytest collects: a file under a dotted directory in importlib form, and a def whose decorator gives it a docstring with an example | Won't Fix | Low | 2026-11-22 | 2026-11-22 |
