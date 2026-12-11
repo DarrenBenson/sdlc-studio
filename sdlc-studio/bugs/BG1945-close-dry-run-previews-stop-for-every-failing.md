@@ -1,0 +1,38 @@
+# BG1945: close --dry-run previews STOP for every failing chain step the real close carries to the report
+
+> **Status:** Open
+> **Created:** 2026-12-11
+> **Created-by:** sdlc-studio new
+> **Raised-by:** Darren Benson; human; v1
+> **Affects:** .claude/skills/sdlc-studio/scripts/sprint.py, .claude/skills/sdlc-studio/scripts/tests/test_close_dry_run_nonblocking.py, changelog.d/
+> **Severity:** Medium
+> **Points:** 2
+
+## Summary
+
+Found by the BG1851 product review. `cmd_close` carries every failing chain step to the report and exits 0, but `close_dry_run` marks every failing step other than reconcile and validate as a refusal. With the retro-validate step failing, `sprint close` prints that the issue was carried to the report while `close --dry-run` exits 1 with STOP retro-validate. A failing gate lane is likewise carried by the close but previewed as STOP. BG1827 and BG1851 fixed this one row at a time. The test `test_other_failing_steps_still_preview_as_refusals` pins the divergence as intended, and the sprint.py comment that the close's gate step runs with the close's paperwork in the working tree holds only when a pre-gate step writes a tracked file.
+
+## Steps to Reproduce
+
+On the lean close fixture, make the retro fail validation, then run `sprint.py close --dry-run` and `sprint.py close`: the dry run exits 1 with STOP retro-validate, the close exits 0 and carries it.
+
+## Proposed Fix
+
+Have `close_dry_run` classify each failing step by the same carry rule `cmd_close` uses, so a step the close carries previews as carried. Rewrite the test docstring and the sprint.py comment to match.
+
+## Acceptance Criteria
+
+- [ ] **AC1** every chain step the real close carries to the report previews as carried, not as a STOP, in close --dry-run
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_close_dry_run_nonblocking.py::CarriedStepParityTests::test_every_carried_step_previews_as_carried
+- [ ] **AC2** the test and comment that described the divergence as intended are corrected
+  - **Verify:** manual the sprint.py comment above the pre-flight validate scope and the test docstring no longer describe a STOP the close does not make
+
+## Impact
+
+A maintainer previewing a close is told it will stop when it will not, so the preview cannot be trusted for any carried step.
+
+## Revision History
+
+| Date | Author | Change |
+| --- | --- | --- |
+| 2026-12-11 | Darren Benson | Created via `new` (deterministic) |
