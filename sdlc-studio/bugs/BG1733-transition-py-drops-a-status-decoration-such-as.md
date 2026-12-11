@@ -1,6 +1,6 @@
 # BG1733: transition.py drops a status decoration such as '(partially superseded)' on every move
 
-> **Status:** Open
+> **Status:** Fixed
 > **Severity:** Low
 > **Points:** 2
 > **Affects:** .claude/skills/sdlc-studio/scripts/transition.py, .claude/skills/sdlc-studio/scripts/tests/test_transition.py, .claude/skills/sdlc-studio/scripts/tests/test_gitutil_fixture_template.py, changelog.d/BG1733.md
@@ -26,10 +26,13 @@ Carry a parenthesised decoration from the old status onto the new one unless the
 
 - [ ] **AC1** Given an RFC whose status is 'Accepted (partially superseded)', when `transition.py set --id <RFC> --status Delivered` runs, then the Status line reads 'Delivered (partially superseded)' and the command's output says the decoration was carried. Fails on: the Status line reading 'Delivered' with the note gone.
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_transition.py::StatusDecorationCarryTests::test_decoration_carried_onto_new_status_and_reported
+  - **Verified:** yes (2026-12-11)
 - [ ] **AC2** Given the same RFC, when the caller passes a status with its own decoration, such as 'Delivered (superseded in part by RFC0012)', then the Status line reads exactly the caller's value and the old decoration is not appended. Fails on: two decorations, or the caller's replaced by the old one.
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_transition.py::StatusDecorationCarryTests::test_caller_decoration_replaces_old_one
+  - **Verified:** yes (2026-12-11)
 - [ ] **AC3** Given a story whose status is 'Done (v2.83.0)', a release-tag decoration, when it is moved to 'Open' or any non-terminal status, then the Status line reads 'Open' with no release tag carried. Fails on: 'Open (v2.83.0)'.
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_transition.py::StatusDecorationCarryTests::test_release_tag_is_not_carried_onto_a_reopened_status
+  - **Verified:** yes (2026-12-11)
 
 ## Revision History
 

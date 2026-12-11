@@ -6,9 +6,9 @@
 
 | Status | Count |
 | --- | --- |
-| Open | 16 |
+| Open | 15 |
 | In Progress | 0 |
-| Fixed | 1414 |
+| Fixed | 1415 |
 | Verified | 0 |
 | Closed | 88 |
 | Won't Fix | 332 |
@@ -56,7 +56,7 @@
 | [BG1696](BG1696-sprint-drive-s-headless-review-passes-no-effort.md) | sprint drive's headless review passes no effort, while the sprint report says the reviewer ran at the plan's stamp | Open | Low | 2026-11-21 | 2026-11-21 |
 | [BG1708](BG1708-verify-ac-py-ts-check-reports-two-test.md) | verify_ac.py ts-check reports two test ids pytest collects: a file under a dotted directory in importlib form, and a def whose decorator gives it a docstring with an example | Won't Fix | Low | 2026-11-22 | 2026-11-22 |
 | [BG1722](BG1722-conformance-adopt-after-takes-a-schema-v3-cutoff.md) | `conformance.adopt_after` takes a schema v3 cutoff on a schema v2 project, so the conformance lane exempts every sequential unit | Fixed | Low | 2026-11-23 | 2026-11-23 |
-| [BG1733](BG1733-transition-py-drops-a-status-decoration-such-as.md) | transition.py drops a status decoration such as '(partially superseded)' on every move | Open | Low | 2026-11-23 | 2026-11-23 |
+| [BG1733](BG1733-transition-py-drops-a-status-decoration-such-as.md) | transition.py drops a status decoration such as '(partially superseded)' on every move | Fixed | Low | 2026-11-23 | 2026-11-23 |
 | [BG1738](BG1738-a-run-whose-sessions-all-run-on-claude.md) | A run whose sessions all run on Claude and hold their subagents drops a claude -p lane run's delegated total | Fixed | Low | 2026-11-24 | 2026-11-24 |
 | [BG1740](BG1740-reference-review-md-lists-the-optional-claim-surfaces.md) | reference-review.md lists the optional claim surfaces without the declared pages | Fixed | Low | 2026-11-24 | 2026-11-24 |
 | [BG1741](BG1741-the-retro-judges-a-run-whole-from-another.md) | The retro judges a run whole from another harness's session when the closing session has no closing stamp, and drops a supplied delegated total | Fixed | Low | 2026-11-24 | 2026-11-24 |
