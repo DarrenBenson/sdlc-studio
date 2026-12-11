@@ -637,6 +637,45 @@ class DeclarationIsCheckableTests(unittest.TestCase):
             self.assertFalse(_units(root)["BG0602"]["violation"])
 
 
+class FootprintAgreementMutantTests(unittest.TestCase):
+    """The footprint counter is checked against tokens written out by hand, and against a
+    counter written independently of both readers: the two shipped readers share one tokeniser,
+    so agreeing with each other proves nothing about how the field is split."""
+
+    # field text -> the tokens a reader must find (a semicolon is not a separator)
+    EXPECTED = {
+        "a.py, b.py; c.py": ["a.py", "b.py; c.py"],
+        "a.py (note; more), b.py": ["a.py", "b.py"],
+        "x/a.py; x/b.py": ["x/a.py; x/b.py"],
+    }
+
+    @staticmethod
+    def _semicolon_counter(text):
+        import re as _re
+        field = _re.search(r"\*\*Affects:\*\*\s*(.*)", text).group(1)
+        out = []
+        for tok in _re.split(r"[,;](?![^()]*\))", field):
+            tok = _re.sub(r"\s*\(.*\)\s*$", "", tok.strip()).strip().strip("`").strip()
+            if tok:
+                out.append(tok)
+        return out
+
+    def _disagreements(self, counter):
+        return [field for field, tokens in self.EXPECTED.items()
+                if counter(f"> **Affects:** {field}\n") != tokens]
+
+    def test_a_semicolon_splitting_counter_disagrees(self):
+        ef = _load()
+        self.assertEqual(self._disagreements(ef._declared_tokens), [])
+        self.assertEqual(self._disagreements(ef.sdlc_md._affects_tokens), [])
+        self.assertEqual(self._disagreements(self._semicolon_counter),
+                         ["a.py, b.py; c.py", "x/a.py; x/b.py"])
+        # The ownership reader and the footprint count see the same single path in the first shape.
+        text = "> **Affects:** a.py, b.py; c.py\n"
+        self.assertEqual(ef.sdlc_md.affects_files(text), ["a.py"])
+        self.assertEqual(ef._declared_source_files(text), {"a.py"})
+
+
 class ExtensionlessFootprintTests(unittest.TestCase):
     """BG0118: a checkable footprint is not only a dotted path. An extension-less real file
     (Makefile, Dockerfile, LICENSE, Containerfile) or a dotfile (.gitignore, .env) is a real,

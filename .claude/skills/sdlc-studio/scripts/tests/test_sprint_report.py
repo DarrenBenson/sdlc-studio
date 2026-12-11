@@ -6336,5 +6336,40 @@ class SignoffFiguresMatchTheSchemaTests(unittest.TestCase):
         self.assertIn("not yet signed", self._rows()["principal"])
 
 
+class SignerNeverInRecordTests(unittest.TestCase):
+    """The signer lives in the record's `signature` block and nowhere else.
+
+    The page is sealed before the signature is written, so the `signoff` figures keep the value
+    they had at the close. A check that skips a figure which already equals the signature's value
+    lets a writer put the signer into the sealed sections; this one fails on the figure itself."""
+
+    FIGURES = {"principal": "principal", "signed_at": "signed_at",
+               "signed_fingerprint": "fingerprint"}
+
+    def setUp(self) -> None:
+        import test_lean_report as lean  # noqa: PLC0415 - the one-page report's fixture run
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.root = Path(self.tmp.name)
+        lean.lean_run(self.root)
+        self.retro = lean.RETRO
+
+    def test_the_signer_never_reaches_the_record(self) -> None:
+        import sprint  # noqa: PLC0415 - the seal's own signature writer
+        rid = sr.file_report(self.root, sr.build_report(self.root, self.retro))
+        with contextlib.redirect_stdout(io.StringIO()):
+            sprint._write_the_signature(self.root, rid, "Maya Okafor")
+        record = sr.read_report(self.root, rid)
+        signature = record["signature"]
+        self.assertEqual("Maya Okafor", signature["principal"])
+        section = next(s for s in record["sections"] if s["key"] == "signoff")
+        for figure, key in self.FIGURES.items():
+            value = str(section["figures"][figure]["value"])
+            self.assertEqual("not yet signed", value, figure)
+            self.assertNotEqual(str(signature[key]), value, figure)
+        sealed = {k: v for k, v in record.items() if k != "signature"}
+        self.assertNotIn("Maya Okafor", json.dumps(sealed))
+
+
 if __name__ == "__main__":
     unittest.main()

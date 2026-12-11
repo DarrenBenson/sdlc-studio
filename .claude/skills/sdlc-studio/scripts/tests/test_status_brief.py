@@ -87,6 +87,26 @@ class BriefTests(unittest.TestCase):
         self.assertEqual(len(text.splitlines()), 1, text)
 
 
+class BriefLineFieldTests(unittest.TestCase):
+    """Every figure in the line comes from its own field: each value below is distinct."""
+
+    def test_each_brief_line_field_is_pinned(self) -> None:
+        data = {
+            "requirements": {
+                "epics": {"total": 7}, "epics_ready_pct": 41,
+                "stories": {"total": 23}, "stories_done_pct": 58,
+            },
+            "code": {"trd": True},
+            "tests": {"tsd": False},
+            "reviews": {"review_files": 13},
+        }
+        line = status.brief_line(data, {"next_command": "hint-cmd"})
+        self.assertEqual(
+            line,
+            "SDLC: epics 7 (41% ready+), stories 23 (58% done)"
+            " | TRD yes | TSD no | reviews 13 | next /sdlc-studio hint-cmd")
+
+
 class BriefDocSampleTests(unittest.TestCase):
     """The sample line in help/status.md must be one `status --brief` can print."""
 

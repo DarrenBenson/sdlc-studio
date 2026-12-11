@@ -36,6 +36,7 @@ from __future__ import annotations
 
 import argparse
 import ast
+import collections
 import contextlib
 import doctest
 import glob
@@ -3098,12 +3099,17 @@ def verify_story(
     expression: when it was stamped `yes`, or downgraded to `no` by an earlier red run, it takes
     the run's date and loses its `Evidence:` bullet. Matching the set rather than the criterion
     id keeps a renumbered, unchanged criterion's stamp; with no prior entries nothing is
-    restamped."""
+    restamped. A criterion edited to read exactly like another one is still a changed
+    expression: the hash is in the set, but more criteria now hold it than before and this one
+    did not hold it under its own id."""
     prior_fingerprints = prior_fingerprints or {}
     prior_hashes = set(prior_fingerprints.values())
     text = _read_body(story_path)
     lines = text.splitlines()
     blocks = criteria_blocks(text)
+    prior_holders = collections.Counter(prior_fingerprints.values())
+    current_holders = collections.Counter(
+        verifier_fingerprint(b) for b in blocks if b.verifier is not None and not _is_manual(b.verifier))
     report = StoryReport(path=str(story_path), ac_count=len(blocks),
                          ac_fingerprint=ac_fingerprint(text))
     story_allow_shell = shell_allowed_for(text, allow_shell=allow_shell,
@@ -3184,7 +3190,9 @@ def verify_story(
             report.verified += 1
             report.passed.append(block.ac_id)
             report.verifier_fingerprints[block.ac_id] = fingerprint
-            expression_changed = bool(prior_hashes) and fingerprint not in prior_hashes
+            borrowed = (prior_fingerprints.get(block.ac_id) != fingerprint
+                        and current_holders[fingerprint] > prior_holders[fingerprint])
+            expression_changed = bool(prior_hashes) and (fingerprint not in prior_hashes or borrowed)
             if recorded == "yes" and expression_changed:
                 # The stamp attests to a run of an EARLIER expression. Re-dating it and dropping
                 # that run's evidence makes it say what this run judged.

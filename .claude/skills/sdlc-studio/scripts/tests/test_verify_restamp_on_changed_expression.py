@@ -157,6 +157,25 @@ class ChangedExpressionTests(_Case):
         self.assertEqual(self.path.read_bytes(), before)
 
 
+class RestampTests(_Case):
+    def test_an_expression_borrowed_from_another_criterion_is_restamped(self) -> None:
+        self.write("true")
+        _run(self.root)
+        self.swap_command("true", "test 2 -eq 2")      # AC1 now reads exactly as AC2 does
+        self.assertEqual(_run(self.root), 0)
+        self.assertEqual(self.stamp(1), f"- **Verified:** yes ({verify_ac.sdlc_md.now_date()})")
+        self.assertFalse([ln for ln in self.lines() if "**Evidence:**" in ln],
+                         "the borrowed expression kept the earlier expression's evidence")
+        self.assertIn(OLD_DATE, self.stamp(2))         # the criterion it borrowed from is untouched
+
+    def test_two_criteria_that_always_shared_an_expression_keep_their_stamps(self) -> None:
+        self.path.write_text(STORY.format(cmd="test 2 -eq 2", date=OLD_DATE), encoding="utf-8")
+        _run(self.root)
+        before = self.path.read_bytes()
+        self.assertEqual(_run(self.root), 0)
+        self.assertEqual(self.path.read_bytes(), before)
+
+
 class UnchangedExpressionTests(_Case):
     def test_unchanged_expression_keeps_its_stamp(self) -> None:
         self.write("true")
