@@ -3785,8 +3785,13 @@ class MarkdownEvidenceLintTests(unittest.TestCase):
             'grep -r "x" .claude/skills/sdlc-studio/help/', root))
 
     def test_the_written_split_matches_the_dsl_not_an_invented_one(self) -> None:
+        # `-c` is a flag the verb does not read (it tests for a match, it does not count), so
+        # the runner refuses the line rather than searching for the text `-c`; the lint's
+        # fallback split still names the operands as written.
         self.assertEqual(verify_ac._verifier_targets('grep -c "x" a.md'), ["x", "a.md"])
-        _, argv = verify_ac._build_command('grep -c "x" a.md', cwd=".")
+        with self.assertRaises(ValueError):
+            verify_ac._build_command('grep -c "x" a.md', cwd=".")
+        _, argv = verify_ac._build_command('grep -e "-c" x a.md', cwd=".")
         self.assertEqual(argv[argv.index("--") + 1:], ["x", "a.md"])
 
     def test_without_rg_a_symlinked_code_file_still_licenses_nothing(self) -> None:

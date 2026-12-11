@@ -124,5 +124,83 @@ class GrepFlagTests(unittest.TestCase):
         self.assertEqual(verify_ac._verifier_targets("grep -Ran f.txt"), ["f.txt"])
 
 
+class GrepEndOfFlagsTests(unittest.TestCase):
+    def _run(self, expr: str, files: dict[str, str]):
+        with tempfile.TemporaryDirectory() as td:
+            for name, body in files.items():
+                (Path(td) / name).write_text(body, encoding="utf-8")
+            return verify_ac.run_verifier(expr, 30, Path(td))
+
+    def test_double_dash_ends_the_flags(self) -> None:
+        patterns, paths, _ = verify_ac._grep_operands(["--", "-x", "f.txt"])
+        self.assertEqual((patterns, paths), (["-x"], ["f.txt"]))
+        hit = self._run("grep -- -x f.txt", {"f.txt": "has -x in it\n"})
+        self.assertTrue(hit.ok, f"exit={hit.exit_code} stderr={hit.stderr}")
+        # `--` itself is not the pattern: a file holding only `--` does not satisfy `-x`.
+        miss = self._run("grep -- -x f.txt", {"f.txt": "--\n"})
+        self.assertFalse(miss.ok)
+        # Flags before `--` are still read, and a dash-led path after it stays a path.
+        both = self._run("grep -i -- -X f.txt", {"f.txt": "-x\n"})
+        self.assertTrue(both.ok, f"exit={both.exit_code} stderr={both.stderr}")
+        # After `--` a later dash token is an operand, not a flag to refuse.
+        after = verify_ac._grep_operands(["--", "-x", "-y.txt", "-z.txt"])
+        self.assertEqual(after[:2], (["-x"], ["-y.txt", "-z.txt"]))
+
+    def test_an_unknown_flag_is_never_the_pattern(self) -> None:
+        files = {"f.txt": "this holds -n but not the word\n", "g.txt": "also -n\n"}
+        miss = self._run("grep -n ABSENT f.txt", {"f.txt": "has -n here\n", "ABSENT": "x\n"})
+        self.assertFalse(miss.ok)
+        self.assertEqual(miss.kind, "invalid")
+        self.assertIn("-n", miss.stderr)
+        # Present pattern with an unknown flag is refused too: the flag is not read.
+        present = self._run("grep -n word f.txt", files)
+        self.assertFalse(present.ok)
+        self.assertEqual(present.kind, "invalid")
+        # Several paths do not turn the flag into the pattern.
+        multi = self._run("grep -x nothing f.txt g.txt", files)
+        self.assertFalse(multi.ok)
+        self.assertEqual(multi.kind, "invalid")
+        # The remedies the refusal names still work.
+        ok = self._run("grep -e -n f.txt g.txt", files)
+        self.assertTrue(ok.ok, f"exit={ok.exit_code} stderr={ok.stderr}")
+        ok = self._run("grep -- -n f.txt g.txt", files)
+        self.assertTrue(ok.ok, f"exit={ok.exit_code} stderr={ok.stderr}")
+
+
+class GrepFlagsInUseTests(unittest.TestCase):
+    """Flag forms callers already rely on keep parsing after the unknown-flag refusal."""
+
+    def test_count_form_is_refused_not_searched_for(self) -> None:
+        with self.assertRaises(ValueError):
+            verify_ac._build_command('grep -c "x" a.md', cwd=".")
+        self.assertEqual(verify_ac._verifier_targets('grep -c "x" a.md'), ["x", "a.md"])
+        # The remedy the refusal names keeps the split.
+        _, argv = verify_ac._build_command('grep -e "-c" x a.md', cwd=".")
+        self.assertEqual(argv[argv.index("--") + 1:], ["x", "a.md"])
+
+    def test_the_other_flags_in_use_still_parse(self) -> None:
+        for expr, targets in [
+            ('grep -q "x" a.md', ["a.md"]),
+            ('grep -E "x" a.md', ["a.md"]),
+            ('grep -i "x" a.md', ["a.md"]),
+            ('grep -r "x" a.md', ["a.md"]),
+            ('grep -R "x" a.md', ["a.md"]),
+            ('grep -e "x" a.md', ["a.md"]),
+            ("grep -x a.md", ["a.md"]),
+            ("grep -Ran a.md", ["a.md"]),
+        ]:
+            with self.subTest(expr=expr):
+                self.assertEqual(verify_ac._verifier_targets(expr)[-1:], targets)
+                verify_ac._build_command(expr, cwd=".")
+
+    def test_c_is_refused_like_n(self) -> None:
+        with self.assertRaises(ValueError):
+            verify_ac._grep_operands(["-c", "x", "a.md"])
+
+    def test_n_stays_refused_so_it_cannot_become_the_pattern(self) -> None:
+        with self.assertRaises(ValueError):
+            verify_ac._grep_operands(["-n", "x", "a.md"])
+
+
 if __name__ == "__main__":
     unittest.main()

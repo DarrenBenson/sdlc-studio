@@ -23,7 +23,7 @@
 - **Given** the doctrine's changelog guidance
 - **When** an author working in a parallel lane follows it
 - **Then** it directs them to write a fragment, and the [Unreleased] instruction is scoped to the release step rather than stated as the general rule
-- **Verify:** grep -n 'fragment' .claude/skills/sdlc-studio/reference-doctrine.md
+- **Verify:** grep 'A lane writes a FRAGMENT, never the' .claude/skills/sdlc-studio/reference-doctrine.md
 - **Verified:** yes (2026-07-28)
 
 ## Revision History

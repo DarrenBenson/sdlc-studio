@@ -1013,10 +1013,12 @@ def _still_authoring(artefact_id: str, raw_status: str | None) -> bool:
     return not sdlc_md.is_terminal_status(type_, canon)
 
 
-#: The leading `grep` flags the verb reads as flags. Any other dash token (`-Ran`, `-x`) is
-#: still the pattern, so a pattern that happens to start with a dash keeps its meaning. `-E`
-#: is the engine's own default, `-q`, `-r` and `-R` are what the verb already runs, and `-i`
-#: is passed on to the engine.
+#: The leading `grep` flags the verb reads as flags. `--` ends them, so `grep -- -x f` searches
+#: for `-x`. Any other leading dash token is the pattern only when it is followed by exactly one
+#: path (`grep -Ran notes.md`); followed by a pattern and a path (`grep -n PAT f`) it is an
+#: unknown flag and is refused, since taking it as the pattern would let the line pass on the
+#: flag's own text. `-E` is the engine's own default, `-q`, `-r` and `-R` are what the verb
+#: already runs, and `-i` is passed on to the engine.
 _GREP_NOOP_FLAGS = frozenset({"-E", "-q", "-r", "-R"})
 _GREP_SHELL_OPERATORS = frozenset({"&&", "||", ";", "|", "&", ">", ">>", "<", "2>", "2>&1"})
 #: A path token carrying one of these characters is refused too: `f;` or `f&&` is a path with an
@@ -1027,13 +1029,16 @@ _GREP_OPERATOR_CHARS = frozenset("&;|<>")
 def _grep_operands(args: list[str]) -> tuple[list[str], list[str], bool]:
     """Split a `grep` verb's tokens into (patterns, paths, ignore_case).
 
-    Leading known flags are consumed; `-e <pattern>` names a pattern, and with no `-e` the
-    first operand left is the pattern. Raises ValueError when no pattern or no path is left,
-    or when a path token is, or contains, a shell operator: the verb runs as an argv list, so `&&` would
-    reach the engine as a path, and `rg -q` exits 0 on a match in the paths it can read.
+    Leading known flags are consumed; `--` ends the flags; `-e <pattern>` names a pattern, and
+    with no `-e` the first operand left is the pattern. Raises ValueError for a leading dash
+    token the verb does not know when two or more operands follow it, as it is then a flag; when
+    no pattern or no path is left; or when a path token is, or contains, a shell operator: the verb
+    runs as an argv list, so `&&` would reach the engine as a path, and `rg -q` exits 0 on a match
+    in the paths it can read.
     """
     patterns: list[str] = []
     ignore_case = False
+    dashed = False
     i = 0
     while i < len(args):
         tok = args[i]
@@ -1047,12 +1052,20 @@ def _grep_operands(args: list[str]) -> tuple[list[str], list[str], bool]:
                 raise ValueError("grep: -e needs a pattern")
             patterns.append(args[i + 1])
             i += 2
+        elif tok == "--":
+            i += 1
+            dashed = True
+            break
         else:
             break
     rest = args[i:]
     if not patterns:
         if not rest:
             raise ValueError("grep: expected <regex> <path>")
+        if rest[0].startswith("-") and len(rest) >= 3 and not dashed:
+            raise ValueError(
+                f"grep: {rest[0]!r} is a flag the grep verb does not read; write the pattern "
+                f"after `--` or give it with -e if it starts with a dash")
         patterns, rest = [rest[0]], rest[1:]
     if not rest:
         raise ValueError("grep: expected <regex> <path>")
