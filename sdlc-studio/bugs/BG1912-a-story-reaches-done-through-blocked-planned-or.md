@@ -1,0 +1,40 @@
+# BG1912: A story reaches Done through Blocked, Planned or In Progress without ever being asked the Definition of Ready
+
+> **Status:** Open
+> **Created:** 2026-12-11
+> **Created-by:** sdlc-studio new
+> **Raised-by:** Darren Benson; human; v1
+> **Affects:** .claude/skills/sdlc-studio/scripts/transition.py, .claude/skills/sdlc-studio/scripts/tests/test_transition.py, changelog.d/
+> **Severity:** Medium
+> **Points:** 2
+
+## Summary
+
+Found by the BG1679 review as a pre-existing gap. `transition._never_ready_gate` asks the Definition of Ready (an `Affects` that is not a typo, and `Points` on the scale) only when the story leaves Draft or Proposed (`_NEVER_READY`). A story that goes Draft to Blocked to Ready, Draft to Planned to Done, or Draft to In Progress to Done is never asked, so it reaches Done with no `Affects` and no `Points`. The `_unready_items` docstring also says a story already Ready is not asked again at Done because it met the items on the way in, which is false for the Blocked route.
+
+## Steps to Reproduce
+
+1. Create a story with no Affects and no Points, status Draft. 2. `transition.py set <story> Blocked`, then `Ready`, then `Done`, or Draft to In Progress to Done. 3. The Ready or Done step is accepted and the story is Done with neither field.
+
+## Proposed Fix
+
+Ask the Definition of Ready on any move into Ready or Done from a status that has not yet met it, not only from Draft or Proposed (for example by remembering that the story was asked on the way in, or by asking at Done whenever the fields are absent). Correct the `_unready_items` docstring to say what is actually asked and when.
+
+## Acceptance Criteria
+
+- [ ] **AC1** A story moved Draft to Blocked to Ready, Draft to Planned to Done, or Draft to In Progress to Done with no Affects or no Points is refused (or warned under the judgement mode) exactly as Draft to Done is
+  - **Verify:** .claude/skills/sdlc-studio/scripts/tests/test_transition.py::NeverReadyRouteTests::test_a_story_cannot_reach_done_through_blocked_planned_or_in_progress_unready
+- [ ] **AC2** A story that met the Definition of Ready on its way to Ready is not refused again at Done
+  - **Verify:** .claude/skills/sdlc-studio/scripts/tests/test_transition.py::NeverReadyRouteTests::test_a_story_that_met_the_bar_at_ready_is_not_asked_again_at_done
+- [ ] **AC3** The `_unready_items` docstring states when the Definition of Ready is asked, with no claim that contradicts the Blocked route
+  - **Verify:** manual read the `_unready_items` docstring in transition.py and confirm it states where the Definition of Ready is asked and makes no claim the Blocked route contradicts
+
+## Impact
+
+A story can be marked Done with no declared files and no size, so velocity, the grooming gate and the Affects check judge a unit that never met the bar the plan applies.
+
+## Revision History
+
+| Date | Author | Change |
+| --- | --- | --- |
+| 2026-12-11 | Darren Benson | Created via `new` (deterministic) |

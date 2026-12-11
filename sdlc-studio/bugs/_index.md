@@ -6,14 +6,14 @@
 
 | Status | Count |
 | --- | --- |
-| Open | 6 |
+| Open | 39 |
 | In Progress | 0 |
 | Fixed | 1425 |
 | Verified | 0 |
 | Closed | 88 |
 | Won't Fix | 332 |
 | Superseded | 59 |
-| **Total** | **1910** |
+| **Total** | **1943** |
 
 ## All Bugs
 
@@ -164,6 +164,39 @@
 | [BG1909](BG1909-the-trd-storage-table-does-not-list-the.md) | The TRD storage table does not list the spend-corrections ledger, so main is red on the committed-records check | Fixed | High | 2026-12-11 | 2026-12-11 |
 | [BG1910](BG1910-bg1885-did-not-converge-in-review-round-2.md) | BG1885 did not converge in review: round 2 REJECT findings | Open | Low | 2026-12-11 | 2026-12-11 |
 | [BG1911](BG1911-test-stamp-harness-branches-py-binds-another-module.md) | `test_stamp_harness_branches.py` binds another module's test class, so main is red on the double-run check | Fixed | High | 2026-12-11 | 2026-12-11 |
+| [BG1912](BG1912-a-story-reaches-done-through-blocked-planned-or.md) | A story reaches Done through Blocked, Planned or In Progress without ever being asked the Definition of Ready | Open | Medium | 2026-12-11 | 2026-12-11 |
+| [BG1913](BG1913-the-finding-filer-and-triage-noise-find-the.md) | The finding filer and `triage_noise` find the index data header without the project's status aliases, and `artifact.py` keeps a duplicate row appender | Open | Low | 2026-12-11 | 2026-12-11 |
+| [BG1914](BG1914-row-from-header-fills-only-an-exact-status.md) | `row_from_header` fills only an exact `status` header, so an aliased State column gets `--` instead of the created status | Open | Low | 2026-12-11 | 2026-12-11 |
+| [BG1915](BG1915-the-commit-gate-s-test-selection-does-not.md) | The commit gate's test selection does not choose `tools/tests/test_test_census.py` when a test module changes, so a wall-clock violation lands and main goes red | Open | Medium | 2026-12-11 | 2026-12-11 |
+| [BG1916](BG1916-seed-text-is-called-without-the-project-root.md) | `seed_text` is called without the project root by the upgrade seed and the agents stage, and its docstring names the wrong callers | Open | Low | 2026-12-11 | 2026-12-11 |
+| [BG1917](BG1917-sdlc-md-atomic-write-writes-through-the-platform.md) | `sdlc_md.atomic_write` writes through the platform's default newline, so Windows turns CRLF text into CR CR LF | Open | Low | 2026-12-11 | 2026-12-11 |
+| [BG1918](BG1918-link-refs-container-handling-leaves-tab-after-marker.md) | `link_refs` container handling leaves tab-after-marker forms unpinned and does not repoint a definition after a marker, spaces and a tab | Open | Low | 2026-12-11 | 2026-12-11 |
+| [BG1919](BG1919-the-dollar-cost-and-dollars-per-point-rows.md) | The Dollar cost and Dollars per point rows leave `claude -p` lane-run spend unpriced over stamps that hold their subagents | Open | Medium | 2026-12-11 | 2026-12-11 |
+| [BG1920](BG1920-check-links-reads-a-definition-from-the-raw.md) | `check_links` reads a definition from the raw line unpinned and still skips angle-bracket and escaped-quote titled links | Open | Low | 2026-12-11 | 2026-12-11 |
+| [BG1921](BG1921-the-lessons-close-tests-over-claim-a-tautological.md) | The lessons close tests over-claim: a tautological assertion, a changelog that overstates the nested-item fix, and a markdownlint test that ignores `MARKDOWNLINT_BIN` | Open | Low | 2026-12-11 | 2026-12-11 |
+| [BG1922](BG1922-lessons-revalidate-close-writes-a-dash-status-after.md) | `lessons revalidate --close` writes a dash Status after a star log's nested star item and a tight bullet after a body ending in `* * *` | Open | Low | 2026-12-11 | 2026-12-11 |
+| [BG1923](BG1923-evidence-pack-unreadable-place-has-unpinned-branches-and.md) | `evidence_pack._unreadable_place` has unpinned branches and a docstring that omits the forms it names | Open | Low | 2026-12-11 | 2026-12-11 |
+| [BG1924](BG1924-sprint-report-fingerprint-raises-on-a-section-whose.md) | `sprint_report.fingerprint` raises on a section whose `not_measured` is a string | Open | Low | 2026-12-11 | 2026-12-11 |
+| [BG1925](BG1925-the-close-s-no-closing-token-reading-warning.md) | The close's "no closing token reading" warning names the Claude transcript variable for every harness whose reading is None | Open | Medium | 2026-12-11 | 2026-12-11 |
+| [BG1926](BG1926-the-handoff-index-carries-a-stale-last-updated.md) | The handoff index carries a stale `Last Updated` stamp and `reconcile` does not judge it | Open | Low | 2026-12-11 | 2026-12-11 |
+| [BG1927](BG1927-the-close-owned-carve-out-in-gate-py.md) | The close-owned carve-out in `gate.py` excuses a key line in a four-space indented code block and reads a triple-backtick inline span as a fence | Open | Low | 2026-12-11 | 2026-12-11 |
+| [BG1928](BG1928-two-mutants-survive-in-critic-round-refusal-the.md) | Two mutants survive in `critic.round_refusal` (the standing set) and `_standing_parallel` (more than one seat against at least one) | Open | Low | 2026-12-11 | 2026-12-11 |
+| [BG1929](BG1929-the-grep-verb-s-documented-flag-contract-is.md) | The grep verb's documented flag contract is stale, a dash token after `-e` is read as a path, and dropping the break after `--` survives | Open | Low | 2026-12-11 | 2026-12-11 |
+| [BG1930](BG1930-no-production-caller-passes-built-checklist-to-build.md) | No production caller passes `built_checklist=` to `build_report`, so every build and close pays a second live checklist pass | Open | Low | 2026-12-11 | 2026-12-11 |
+| [BG1931](BG1931-epic-cell-is-derivable-and-spell-epic-deps.md) | `_epic_cell_is_derivable` and `_spell_epic_deps` docstrings over-claim, and the lossy cases have no tests | Open | Low | 2026-12-11 | 2026-12-11 |
+| [BG1932](BG1932-spend-corrections-record-rewrites-the-ledger-without-the.md) | `spend_corrections.record` rewrites the ledger without the allocation lock, and the ledger's edge cases are unpinned | Open | Medium | 2026-12-11 | 2026-12-11 |
+| [BG1933](BG1933-the-stale-transcript-time-in-run-state-resolve.md) | The stale-transcript time in `run_state.resolve_session` is pinned by no test, and `telemetry.py` re-declares the UTC stamp pattern | Open | Low | 2026-12-11 | 2026-12-11 |
+| [BG1934](BG1934-the-found-is-not-none-guard-in-resolve.md) | The `found is not None` guard in `_resolve_config_tokens` is unpinned, and `reference-config.md` never names `coverage.e2e` as a dotted key | Open | Low | 2026-12-11 | 2026-12-11 |
+| [BG1935](BG1935-the-trd-refresh-test-leaves-the-spend-corrections.md) | The TRD refresh test leaves the spend-corrections Writer cell unpinned and carries a 124-character docstring line | Open | Low | 2026-12-11 | 2026-12-11 |
+| [BG1936](BG1936-reference-sprint-md-dollar-cost-paragraph-says-a.md) | `reference-sprint.md` Dollar cost paragraph says a request-billed Copilot run drops the shared id's price, but a unit row follows its own harness | Open | Low | 2026-12-11 | 2026-12-11 |
+| [BG1937](BG1937-the-close-review-anchor-s-earliest-of-three.md) | The close review anchor's "earliest of three stamps" is unpinned once a prose commit exists | Open | Low | 2026-12-11 | 2026-12-11 |
+| [BG1938](BG1938-test-repo-hygiene-probeisolationtests-snapshots-tests-including-pycache.md) | `test_repo_hygiene` `ProbeIsolationTests` snapshots `tests/` including `__pycache__`, so a concurrent pytest run fails it | Open | Low | 2026-12-11 | 2026-12-11 |
+| [BG1939](BG1939-a-reopened-status-carries-a-note-holding-a.md) | A reopened status carries a note holding a release tag beside other words or a date | Open | Medium | 2026-12-11 | 2026-12-11 |
+| [BG1940](BG1940-the-single-harness-rule-in-stamp-harness-is.md) | The single-harness rule in `_stamp_harness` is pinned for one order only and the zero-token count is unpinned | Open | Low | 2026-12-11 | 2026-12-11 |
+| [BG1941](BG1941-the-report-s-run-dollar-cost-prices-a.md) | The report's run Dollar cost prices a mixed-harness run by one harness's price block, and the BG1888 changelog over-claims | Open | Medium | 2026-12-11 | 2026-12-11 |
+| [BG1942](BG1942-the-owes-abandoned-and-unreached-print-sites-in.md) | The owes, abandoned and unreached print sites in `_seal_units` are unpinned and the BG1852 fragment names only three lines | Open | Low | 2026-12-11 | 2026-12-11 |
+| [BG1943](BG1943-review-effort-not-applied-counts-every-run-s.md) | `review_effort_not_applied` counts every run's review records, not the run's own | Open | Medium | 2026-12-11 | 2026-12-11 |
+| [BG1944](BG1944-the-close-dry-run-s-validate-detail-says.md) | The close dry-run's validate detail says "outside the diff and the scope" on a clean tree | Open | Low | 2026-12-11 | 2026-12-11 |
 
 ## Archived Releases
 
