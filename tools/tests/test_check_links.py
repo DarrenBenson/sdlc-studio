@@ -10,6 +10,7 @@ import importlib.util
 import io
 import re
 import shutil
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -605,6 +606,93 @@ class HelpPageFileLinkTests(unittest.TestCase):
             rc = check_links.main(["--root", str(skill), "--repo-root", str(root),
                                    "--allow-body", "bugs/BG0001-x.md -> gone.md"])
             self.assertEqual(0, rc)
+
+
+def _load_gitutil():
+    """The shared confined-git helper, loaded by path under a private name."""
+    path = TOOLS.parents[1] / ".claude/skills/sdlc-studio/scripts/tests/gitutil.py"
+    spec = importlib.util.spec_from_file_location("_check_links_gitutil", path)
+    assert spec and spec.loader
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+class HelpPageLinkTests(unittest.TestCase):
+    """The help pass reads every help page, in every form a link is written."""
+
+    HELP = ".claude/skills/sdlc-studio/help"
+
+    def setUp(self) -> None:
+        self.tmp = Path(tempfile.mkdtemp(prefix="help_links_"))
+        self.addCleanup(shutil.rmtree, self.tmp, ignore_errors=True)
+        _write(self.tmp, ".claude/skills/sdlc-studio/SKILL.md", "# Skill\n")
+        self.skill = self.tmp / ".claude/skills/sdlc-studio"
+
+    def test_titled_and_reference_links_are_checked(self) -> None:
+        _write(self.tmp, ".claude/skills/sdlc-studio/real.md", "# Real\n")
+        _write(self.tmp, f"{self.HELP}/a.md",
+               '[dq](gone-dq.md "title") [sq](gone-sq.md \'t\') [pp](gone-pp.md (t)) '
+               '[anch](gone-an.md#x "t")\n'
+               "[ref]: gone-ref.md\n"
+               '[ref2]: <gone-ref2.md> "title"\n'
+               '[ok](../real.md "fine")\n[ok2]: ../real.md "fine"\n')
+        broken = check_links.check_help_page_links(self.skill)
+        named = sorted(b.split(" -> ")[1].split(" ")[0] for b in broken)
+        self.assertEqual(["gone-an.md", "gone-dq.md", "gone-pp.md", "gone-ref.md",
+                          "gone-ref2.md", "gone-sq.md"], named, broken)
+        self.assertIn("help/a.md:1 -> gone-dq.md", broken[1])
+        self.assertTrue(any("help/a.md:2 -> gone-ref.md" in b for b in broken), broken)
+
+    def test_code_and_indented_definitions_stay_examples(self) -> None:
+        _write(self.tmp, f"{self.HELP}/a.md",
+               '`[x](gone.md "t")` and `[y]: gone2.md`\n\n```\n[z]: gone3.md\n```\n\n'
+               "    [w]: gone4.md\n")
+        self.assertEqual([], check_links.check_help_page_links(self.skill))
+
+    def test_help_subdirectories_are_read(self) -> None:
+        _write(self.tmp, ".claude/skills/sdlc-studio/real.md", "# Real\n")
+        _write(self.tmp, f"{self.HELP}/deep/er/b.md",
+               "[up](../../../real.md) [gone](nope.md)\n")
+        broken = check_links.check_help_page_links(self.skill)
+        self.assertEqual(1, len(broken), broken)
+        self.assertIn("help/deep/er/b.md:1 -> nope.md", broken[0])
+        rc = check_links.main(["--root", str(self.skill), "--repo-root", str(self.tmp)])
+        self.assertEqual(1, rc)
+
+    def _run_staged(self) -> subprocess.CompletedProcess:
+        gitutil = _load_gitutil()
+        return subprocess.run(
+            [sys.executable, str(TOOLS), "--staged", "--root", str(self.skill),
+             "--repo-root", str(self.tmp)],
+            cwd=self.tmp, capture_output=True, text=True, env=gitutil.git_env(), timeout=120)
+
+    def test_staged_help_pass_and_wording(self) -> None:
+        gitutil = _load_gitutil()
+
+        def git(*args: str) -> None:
+            gitutil.git(list(args), cwd=self.tmp, text=True)
+
+        git("init", "-q")
+        _write(self.tmp, f"{self.HELP}/sub/a.md", '[x](../../gone.md "t")\n')
+        git("add", "-A")
+        # the working copy is mended but not staged: the staged page is what is judged
+        _write(self.tmp, f"{self.HELP}/sub/a.md", "no links\n")
+        res = self._run_staged()
+        self.assertEqual(1, res.returncode, res.stdout + res.stderr)
+        self.assertIn("help/sub/a.md:1 -> ../../gone.md", res.stdout)
+        # the target exists only in the working tree: the commit would not carry it
+        _write(self.tmp, f"{self.HELP}/sub/a.md", '[x](../../gone.md "t")\n')
+        git("add", "-A")
+        _write(self.tmp, ".claude/skills/sdlc-studio/gone.md", "# Gone\n")
+        res = self._run_staged()
+        self.assertEqual(1, res.returncode, res.stdout)
+        self.assertIn("untracked", res.stdout)
+        git("add", "-A")
+        res = self._run_staged()
+        self.assertEqual(0, res.returncode, res.stdout + res.stderr)
+        self.assertIn("All markdown links resolve (anchors, root docs, index rows, "
+                      "artefact bodies, help pages).", res.stdout)
 
 
 class LoadingGuideTests(unittest.TestCase):

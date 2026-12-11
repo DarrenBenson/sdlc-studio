@@ -19,7 +19,7 @@ directory). Five passes:
    cross-reference inside an artefact - a test spec's Stories Covered table, a
    Traceability row, a bug's Affects link - must name a real file too.
 
-5. skill help pages (`help/*.md`): a relative `.md` link must name a file, resolved from
+5. skill help pages (`help/**/*.md`): a relative `.md` link must name a file, resolved from
    `help/` as a reader's click is. Only `help/` is read; the rest of the skill tree stays
    payload (see below).
 
@@ -104,10 +104,16 @@ _ID_RE = re.compile(r"\{#([\w-]+)\}")
 _HEADING_RE = re.compile(r"^#{1,6}\s+(.*)")
 _REF_RE = re.compile(r"([\w./-]+\.md)#([\w-]+)")
 # Any markdown link to a `.md` file (anchored or not) - used by the root-docs file pass.
-# The skill tree is NOT scanned this way: its templates and doc examples carry many legitimate
-# non-resolving bare links (`../prd.md`, `path/to/guide.md`), so only anchored intra-skill
-# references are checked there. Root docs (README, AGENTS, ...) link to real files.
+# The skill tree is NOT scanned this way, except for its `help/` pages (pass 5): its templates
+# and doc examples carry many legitimate non-resolving bare links (`../prd.md`,
+# `path/to/guide.md`), so only anchored intra-skill references are checked there. Root docs
+# (README, AGENTS, ...) link to real files.
 _LINK_RE = link_refs.LINK_RE
+# The help pass also reads a link that carries a title, `](a.md "t")`, `](a.md 't')` or
+# `](a.md (t))`, which `_LINK_RE` skips, and a reference-style definition `[x]: a.md "t"`.
+_TITLED_LINK_RE = re.compile(
+    r"\]\(([\w./-]+\.md)(?:#[\w-]+)?(?:\s+(?:\"[^\"]*\"|'[^']*'|\([^)]*\)))?\)")
+_REF_DEF_RE = link_refs._REF_DEF_RE
 
 # Repo-root docs that link into the skill (and each other) but sit outside the skill tree,
 # so the skill-scoped scan never saw them.
@@ -288,23 +294,31 @@ def check_body_links(workspace: Path, allow: set[str], *,
 
 
 def check_help_page_links(root: Path, *, tag: Tagger = _file_missing) -> list[str]:
-    """File-existence for the relative `.md` links on the skill's help pages (`help/*.md`).
+    """File-existence for the relative `.md` links on the skill's help pages (`help/**/*.md`).
 
     The skill tree is payload (see the module docstring), but a help page is not a template:
     it is read in place and its links are clicked from `help/`. The reference catalogue linked
     each reference by bare name, which resolves under `help/` to nothing, and no pass noticed.
     Each link is resolved relative to the page it sits in, anchors ignored, code spans and
-    fences blanked as the sibling passes do. Only `help/` is read; templates and guides keep
-    their placeholder links.
+    fences blanked as the sibling passes do. A link title and a reference-style definition
+    are read as well as the bare form, and a page under a subdirectory of `help/` is read.
+    Only `help/` is read; templates and guides keep their placeholder links.
     """
     broken: list[str] = []
     help_dir = root / "help"
     if not help_dir.is_dir():
         return broken
-    for path in sorted(help_dir.glob("*.md")):
+    for path in sorted(help_dir.rglob("*.md")):
         rel = path.relative_to(root).as_posix()
-        for i, line in enumerate(_without_code(path.read_text(encoding="utf-8")), 1):
-            for tgt in _LINK_RE.findall(line):
+        text = path.read_text(encoding="utf-8")
+        raw_lines = text.splitlines()
+        for i, line in enumerate(_without_code(text), 1):
+            targets = _TITLED_LINK_RE.findall(line)
+            # a definition is read from the raw line, unless a fence blanked the line
+            definition = _REF_DEF_RE.match(raw_lines[i - 1]) if line else None
+            if definition:
+                targets.append(definition.group(2))
+            for tgt in targets:
                 if (path.parent / tgt).exists():
                     continue
                 broken.append(f"{rel}:{i} -> {tgt} {tag(path.parent / tgt)}")
