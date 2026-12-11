@@ -1132,14 +1132,18 @@ def join_row(cells: list[str]) -> str:
         for i, c in enumerate(cells, 1)) + " |"
 
 
-def find_data_header(lines: list[str]) -> tuple[int, list[str]] | None:
+def find_data_header(lines: list[str],
+                     status_aliases: tuple[str, ...] | list[str] = ()) -> tuple[int, list[str]] | None:
     """The index DATA-table header (a row carrying an `ID` column) as (line, cells), or None.
     Locates the data table so a new row never lands in the Summary table. Shared by
-    `artifact new` and the finding filer.
+    `artifact new`, the finding filer, `reconcile` and `triage_noise`.
 
-    When several tables carry an `ID` column, the last one that also has a `Status` column wins,
+    When several tables carry an `ID` column, the last one that also names a status column wins,
     so a row is filed where its status can be read (the workflow index lists Active, with Status,
-    before Completed, without). Only when none has a Status column does the last ID table win."""
+    before Completed, without). Only when none does does the last ID table win. A status column is
+    a header cell that is exactly `Status`, or exactly one of `status_aliases` (the project's
+    `conventions.status_column`, lowercase), compared whole: `Status note` is not one."""
+    aliases = {str(a).strip().lower() for a in status_aliases}
     found = None
     with_status = None
     for i, ln in enumerate(lines):
@@ -1148,7 +1152,7 @@ def find_data_header(lines: list[str]) -> tuple[int, list[str]] | None:
             lowered = [c.lower() for c in cells]
             if "id" in lowered:
                 found = (i, cells)
-                if "status" in lowered:
+                if "status" in lowered or aliases.intersection(lowered):
                     with_status = found
     return with_status or found
 

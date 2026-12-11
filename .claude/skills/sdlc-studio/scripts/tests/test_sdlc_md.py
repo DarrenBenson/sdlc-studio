@@ -431,6 +431,64 @@ class FindDataHeaderStatusPreferenceTests(unittest.TestCase):
         self.assertEqual(sdlc_md.find_data_header(lines)[0], 3)
 
 
+class FindDataHeaderAliasTests(unittest.TestCase):
+    """`find_data_header` judges the status column by the project's declared aliases, whole-cell."""
+
+    ACTIVE = ["| ID | Story | Current Phase | State | Last Updated |", "| --- | --- | --- | --- | --- |", ""]
+    DONE = ["| ID | Story | Completed | Duration | Sessions |", "| --- | --- | --- | --- | --- |", ""]
+
+    def test_an_aliased_status_column_is_preferred(self):
+        lines = self.ACTIVE + self.DONE
+        self.assertEqual(sdlc_md.find_data_header(lines, ["state"])[0], 0)
+        # Undeclared, `State` is no status column, so the last ID table still wins.
+        self.assertEqual(sdlc_md.find_data_header(lines)[0], 3)
+
+    def test_an_alias_is_matched_case_insensitively_and_as_a_tuple(self):
+        lines = self.ACTIVE + self.DONE
+        self.assertEqual(sdlc_md.find_data_header(lines, ("State",))[0], 0)
+
+    def test_a_substring_status_header_is_not_the_status_column(self):
+        noted = ["| ID | Story | Status note |", "| --- | --- | --- |", ""]
+        plain = ["| ID | Story | Phase |", "| --- | --- | --- |", ""]
+        self.assertEqual(sdlc_md.find_data_header(noted + plain)[0], 3)
+        # Nor does an alias that is only part of a header cell make it one.
+        self.assertEqual(sdlc_md.find_data_header(noted + plain, ["status"])[0], 3)
+        self.assertEqual(sdlc_md.find_data_header(noted + plain, ["stat"])[0], 3)
+
+    def test_a_literal_status_column_still_wins_alongside_aliases(self):
+        status = ["| ID | Story | Status |", "| --- | --- | --- |", ""]
+        self.assertEqual(sdlc_md.find_data_header(status + self.DONE, ["state"])[0], 0)
+
+    def test_the_last_of_several_aliased_tables_wins(self):
+        self.assertEqual(sdlc_md.find_data_header(self.ACTIVE + self.ACTIVE, ["state"])[0], 3)
+
+    def test_artifact_new_files_a_workflow_row_in_the_aliased_active_table(self):
+        try:
+            import yaml  # noqa: F401
+        except ImportError:
+            self.skipTest("PyYAML absent")
+        made = _load("artifact_for_alias_header", "artifact.py")
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            wf = root / "sdlc-studio" / "workflows"
+            wf.mkdir(parents=True)
+            (root / "sdlc-studio" / ".config.yaml").write_text(
+                "conventions:\n  status_column: [State]\n", encoding="utf-8")
+            (wf / "_index.md").write_text(
+                "# Workflow Registry\n\n## Active Workflows\n\n"
+                "| ID | Story | Current Phase | State | Last Updated |\n| --- | --- | --- | --- | --- |\n\n"
+                "## Completed Workflows\n\n"
+                "| ID | Story | Completed | Duration |\n| --- | --- | --- | --- |\n",
+                encoding="utf-8")
+            res = made.new(root, "workflow", "Alias flow")
+            self.assertTrue(res["indexed"])
+            text = (wf / "_index.md").read_text(encoding="utf-8")
+            self.assertLess(text.index(res["id"]), text.index("## Completed Workflows"))
+            # The row carries the Active table's five columns, not the Completed table's four.
+            row = next(ln for ln in text.splitlines() if res["id"] in ln)
+            self.assertEqual(len(sdlc_md.table_cells(row)), 5)
+
+
 class ParseCutoffTests(unittest.TestCase):
     """One shared adoption-cutoff parser: accepts a bare int OR a prefixed id, returns
     the numeric id, and fails loud on garbage (BG0039, lesson LL0008)."""
