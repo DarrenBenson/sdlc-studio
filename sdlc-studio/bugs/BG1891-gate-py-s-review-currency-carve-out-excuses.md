@@ -1,6 +1,6 @@
 # BG1891: gate.py's review-currency carve-out excuses close-owned keys in code fences, list prose and inline fields, and its comment claims a writer that does not exist
 
-> **Status:** Open
+> **Status:** Fixed
 > **Created:** 2026-12-10
 > **Created-by:** sdlc-studio new
 > **Raised-by:** sdlc-studio; agent; v1
@@ -27,10 +27,13 @@ Skip fenced lines before matching, require the key to be the whole metadata fiel
 
 - [ ] **AC1** Given a key-shaped line inside a code fence, or list prose opening with a close-owned word, when it changes, then the change counts against review currency
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_gate.py::CloseOwnedKeyTests::test_fenced_or_prose_key_shapes_are_not_excused
+  - **Verified:** yes (2026-12-11)
 - [ ] **AC2** Given a close-owned key line carrying a middle-dot inline field after it, when the field changes, then the change counts
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_gate.py::CloseOwnedKeyTests::test_an_inline_field_after_a_key_is_not_excused
+  - **Verified:** yes (2026-12-11)
 - [ ] **AC3** Each accepted shape (structural prefix, Status direction, Verify alternation, Critiqued suffix) and each refused one (++, xx, table row) is pinned so a mutant of it fails
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_gate.py::CloseOwnedKeyTests::test_each_accepted_and_refused_shape_is_pinned
+  - **Verified:** yes (2026-12-11)
 
 ## Impact
 

@@ -1,0 +1,43 @@
+{
+  "unit": "BG1901",
+  "digest": "b3f78576a3f9f46b at 575dbb143645",
+  "report": "sdlc-studio/.local/lane/landed/agent-bg1901/BG1901-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "M1 dict key left as harness_rule",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
+      "old": "\"harness_billing_rule\": harness_billing_rule,",
+      "new": "\"harness_rule\": harness_billing_rule,",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_report_usd.py::HarnessBillingKeyNameTests",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "M2 unit reader on the old key",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
+      "old": "usd.get(\"harness_billing_rule\", True)",
+      "new": "usd.get(\"harness_rule\", True)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_report_usd.py::HarnessBillingKeyNameTests",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "M3 reader default off",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
+      "old": "usd.get(\"harness_billing_rule\", True)",
+      "new": "usd.get(\"harness_billing_rule\", False)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_report_usd.py::HarnessBillingKeyNameTests",
+      "result": "survived",
+      "answer": "Equivalent: the get default applies only when the key is absent, and the one builder of the usd dict always sets harness_billing_rule, so no page read reaches it."
+    },
+    {
+      "mutant": "M4 dict value hard-wired on",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
+      "old": "\"harness_billing_rule\": harness_billing_rule,",
+      "new": "\"harness_billing_rule\": True,",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_report_usd.py::HarnessBillingKeyNameTests",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}
