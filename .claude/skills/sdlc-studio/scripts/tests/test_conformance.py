@@ -459,6 +459,61 @@ class AdoptCutoffTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 _load().detect_conformance(root)
 
+    def _v3_stories(self, root: Path) -> None:
+        stories = root / "sdlc-studio" / "stories"
+        stories.mkdir(parents=True, exist_ok=True)
+        for rid in ("US-01KX00AAAA", "US-01KZ00AAAA"):  # a bucket before, a bucket after
+            (stories / f"{rid}-s.md").write_text(f"# {rid}: s\n\n> **Status:** Ready\n\n",
+                                                 encoding="utf-8")
+
+    def test_v3_cutoff_refused_on_schema_v2_project(self) -> None:
+        # A v3 cutoff sits above every sequential id, so on a v2 project it would exempt them
+        # all, those not minted yet included. Refuse it with the engagement floor's remedy,
+        # in the library call and through the CLI (a non-zero exit, no verdict printed).
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            _story(root, 10, epic=False, ac=False)  # non-conformant: must not be exempted
+            self._config(root, "conformance:\n  adopt_after: BG-01KX95QP\n")
+            with self.assertRaises(ValueError) as ctx:
+                _load().detect_conformance(root)
+            self.assertIn("not on schema v3", str(ctx.exception))
+            self.assertIn("use a bare integer (103) or a prefixed id", str(ctx.exception))
+            proc = subprocess.run([sys.executable, str(SCRIPT), "check", "--root", str(root)],
+                                  capture_output=True, text=True, env=gitutil.git_env())
+            self.assertNotEqual(proc.returncode, 0)
+            self.assertIn("use a bare integer (103) or a prefixed id", proc.stderr)
+            self.assertNotIn("exempt", proc.stdout)
+
+    def test_v3_cutoff_refused_on_v2_project_with_explicit_schema_2(self) -> None:
+        # `schema_version: 2` written out is the same as the default: still refused.
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            _story(root, 10, epic=False, ac=False)
+            self._config(root, "schema_version: 2\nconformance:\n  adopt_after: BG-01KX95QP\n")
+            with self.assertRaises(ValueError):
+                _load().detect_conformance(root)
+
+    def test_sequential_cutoff_still_accepted_on_schema_v2_project(self) -> None:
+        # The refusal is for a v3 id only: a prefixed id and a bare integer still parse.
+        for cutoff in ("US0005", "5"):
+            with tempfile.TemporaryDirectory() as d:
+                root = Path(d)
+                _story(root, 1, epic=False, ac=False)
+                self._config(root, f"conformance:\n  adopt_after: {cutoff}\n")
+                self.assertTrue(_units(root)["US0001"]["exempt"], cutoff)
+
+    def test_v3_cutoff_honoured_on_schema_v3_project(self) -> None:
+        # On schema v3 the cutoff reads as it always did: an id in an earlier timestamp bucket
+        # is exempt and one in a later bucket is judged.
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            self._v3_stories(root)
+            self._config(root, "schema_version: 3\nconformance:\n  adopt_after: BG-01KX95QP\n")
+            units = _units(root)
+            self.assertTrue(units["US-01KX00AAAA"]["exempt"])
+            self.assertFalse(units["US-01KZ00AAAA"]["exempt"])
+            self.assertFalse(units["US-01KZ00AAAA"]["conformant"])
+
 
 def _critic_mod():
     spec = importlib.util.spec_from_file_location("critic", SCRIPT.parent / "critic.py")

@@ -710,11 +710,11 @@ def detect_conformance(repo_root: Path | str, changed: bool = False,
     vocab = sdlc_md.status_vocab("story", root)
     # Adoption cutoff: a project that turns the gate on partway can set
     # `conformance.adopt_after: US0360` (or the bare `360`, or on schema v3 an id such as
-    # `BG-01KX95QP`) in .config.yaml so units up to and including that id are exempt (reported,
+    # `BG-01KX95QP`; a v3 id is refused before schema v3) in .config.yaml so units up to and including that id are exempt (reported,
     # not judged) - the discipline applies forward, not retroactively. parse_cutoff accepts every
     # spelling and raises loud on a typo rather than silently dropping the cutoff.
-    cutoff_num = sdlc_md.parse_cutoff(sdlc_md.project_override(root, "conformance.adopt_after"),
-                                      allow_ulid=True)
+    import validate as _validate  # noqa: PLC0415 - deferred; the one reader of the cutoff
+    cutoff_num = _validate.adopt_after_cutoff(root)
     # The story-level Definition of Done, when the project declares one, decides whether the
     # review stage is REQUIRED: a DoD without `review.critic-approve` downgrades the critic
     # stage to human judgement (reported per unit, never silent).

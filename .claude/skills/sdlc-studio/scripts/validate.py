@@ -762,6 +762,23 @@ def _check_placeholders(text: str, add, ac_severity: str = SEVERITY_ERROR,
                 **({"baseline_key": key, "baseline": "placeholder"} if key else {}))
 
 
+def adopt_after_cutoff(repo_root: Path) -> int | str | None:
+    """The project's `conformance.adopt_after` cutoff, as `sdlc_md.parse_cutoff` reads it, or
+    None when none is set. A schema v3 id (`BG-01KX95QP`) is read only on a schema v3 project.
+    Before that, sequential ids are still minted and such a cutoff would exempt every one of
+    them, those not minted yet included, so it raises ValueError naming the remedy, as the
+    engagement floor does. Conformance and `_ac_exempt` both read the cutoff through here, so
+    the two cannot disagree on it."""
+    value = sdlc_md.project_override(repo_root, "conformance.adopt_after")
+    v3 = sdlc_md.is_schema_v3(repo_root)
+    if not v3 and sdlc_md.is_v3_id(str(value).strip()):
+        raise ValueError(f"adopt_after cutoff {value!r} is a schema v3 id, and this project "
+                         f"is not on schema v3: such a cutoff would exempt every sequential "
+                         f"id, those not minted yet included - use a bare integer (103) or a "
+                         f"prefixed id")
+    return sdlc_md.parse_cutoff(value, allow_ulid=v3)
+
+
 def _ac_exempt(rec: str | None, repo_root: Path | None) -> bool:
     """A story is exempt from the no-ac check when its id is at or before the project's
     forward-only adoption cutoff (`.config.yaml` `conformance.adopt_after`). Shares the
@@ -771,9 +788,7 @@ def _ac_exempt(rec: str | None, repo_root: Path | None) -> bool:
     executable-AC discipline partway does not retroactively fail every shipped story."""
     if repo_root is None or rec is None:
         return False
-    cutoff = sdlc_md.parse_cutoff(sdlc_md.project_override(repo_root, "conformance.adopt_after"),
-                                  allow_ulid=True)
-    return sdlc_md.cutoff_exempts(rec, cutoff)
+    return sdlc_md.cutoff_exempts(rec, adopt_after_cutoff(repo_root))
 
 
 def changed_artifact_paths(repo_root: Path, types=None) -> set[Path] | None:

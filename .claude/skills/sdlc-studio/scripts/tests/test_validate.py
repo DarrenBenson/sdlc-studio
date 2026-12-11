@@ -11,6 +11,7 @@ import io
 import json
 import re
 import shutil
+import subprocess
 import sys
 import tempfile
 import pathlib
@@ -156,6 +157,37 @@ class ValidateFileTests(unittest.TestCase):
             new_rules = {v["rule"] for v in validate.validate_file(new, "story", root)}
             self.assertNotIn("no-ac", old_rules)  # grandfathered
             self.assertIn("no-ac", new_rules)      # judged
+
+    def test_v3_adopt_after_refused_on_schema_v2_project(self) -> None:
+        # A v3 cutoff on a v2 project would exempt every sequential story from no-ac, those
+        # not minted yet included. validate refuses it with the engagement floor's remedy,
+        # through validate_file and through the CLI.
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            _write(root, "sdlc-studio/.config.yaml",
+                   "conformance:\n  adopt_after: BG-01KX95QP\n")
+            p = _write(root, "sdlc-studio/stories/US0700-y.md", "# Y\n\n> **Status:** Draft\n")
+            with self.assertRaises(ValueError) as ctx:
+                validate.validate_file(p, "story", root)
+            self.assertIn("not on schema v3", str(ctx.exception))
+            self.assertIn("use a bare integer (103) or a prefixed id", str(ctx.exception))
+            proc = subprocess.run([sys.executable, str(SCRIPT_PATH), "check", "--root", str(root)],
+                                  capture_output=True, text=True, env=gitutil.git_env())
+            self.assertNotEqual(proc.returncode, 0)
+            self.assertIn("use a bare integer (103) or a prefixed id", proc.stderr)
+
+    def test_v3_adopt_after_honoured_on_schema_v3_project(self) -> None:
+        # On schema v3 the same cutoff exempts an earlier timestamp bucket and judges a later one.
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            _write(root, "sdlc-studio/.config.yaml",
+                   "schema_version: 3\nconformance:\n  adopt_after: BG-01KX95QP\n")
+            old = _write(root, "sdlc-studio/stories/US-01KX00AAAA-x.md",
+                         "# X\n\n> **Status:** Draft\n")
+            new = _write(root, "sdlc-studio/stories/US-01KZ00AAAA-y.md",
+                         "# Y\n\n> **Status:** Draft\n")
+            self.assertNotIn("no-ac", {v["rule"] for v in validate.validate_file(old, "story", root)})
+            self.assertIn("no-ac", {v["rule"] for v in validate.validate_file(new, "story", root)})
 
     def test_no_ac_still_flagged_without_cutoff(self) -> None:
         # No .config.yaml cutoff -> the discipline applies to every story.
