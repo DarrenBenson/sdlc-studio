@@ -247,15 +247,18 @@ def next_global_id(lessons_dir: Path) -> str:
 PLACEHOLDER_RE = re.compile(r"\{\{.*?\}\}", re.DOTALL)
 _FILLED_PREFIXES = ("id:", "title:", "tags:", "added:", "origin:", "**Lesson.**")
 SECTION_LABEL_RE = re.compile(r"^\*\*[^*]+\*\*$")
-_CODE_SPAN_RE = re.compile(r"(?<!`)(?P<tick>`+)(?!`).+?(?<!`)(?P=tick)(?!`)", re.DOTALL)
+_CODE_SPAN_RE = re.compile(
+    r"(?<![`\\])(?P<tick>`+)(?!`)(?:(?!\n[ \t]*\n).)+?(?<!`)(?P=tick)(?!`)", re.DOTALL)
 
 
 def unfilled_placeholders(content: str, template: str) -> list[str]:
     """The `{{...}}` placeholders in `content` that mark a section left unfilled.
 
-    A placeholder inside a code span or fenced block is a quotation of template syntax and
-    passes, unless it is one of the template's own placeholders: those are refused wherever
-    they appear. Every placeholder outside a code span is refused.
+    A placeholder inside a code span, which includes a triple-backtick fence, is a quotation of
+    template syntax and passes, unless it is one of the template's own placeholders: those are
+    refused wherever they appear. Every placeholder outside a code span is refused, as is one in
+    a tilde fence or an indented code block, which are not read as code here. A span does not
+    cross a blank line and does not open at a backslash-escaped backtick.
     """
     own = {" ".join(m.split()) for m in PLACEHOLDER_RE.findall(template)}
     found = [m for m in PLACEHOLDER_RE.findall(_CODE_SPAN_RE.sub("", content))]
@@ -601,9 +604,14 @@ def cmd_add(args: argparse.Namespace) -> int:
             template_text,
             id_, args.title, tags, args.body, origin, sdlc_md.now_date(),
         )
-        if unfilled_placeholders(content, template_text):
+        refused = unfilled_placeholders(content, template_text)
+        if refused:
+            outside = PLACEHOLDER_RE.findall(_CODE_SPAN_RE.sub("", content))
+            hint = ("quote template syntax inside a code span" if outside else
+                    "a placeholder the lesson template itself carries is refused even inside "
+                    "a code span")
             print("error: refusing to write a lesson carrying an unfilled {{...}} placeholder "
-                  "(quote template syntax inside a code span)", file=sys.stderr)
+                  "(" + hint + ")", file=sys.stderr)
             return 2
         sdlc_md.atomic_write(dest, content)
         append_index_row(index_path, id_, filename, args.title, tags)

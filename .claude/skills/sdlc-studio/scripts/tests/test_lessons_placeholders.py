@@ -27,6 +27,12 @@ sys.modules["lessons_placeholders_subject"] = lessons
 _spec.loader.exec_module(lessons)
 
 PLACEHOLDER = re.compile(r"\{\{.*?\}\}", re.DOTALL)
+TEMPLATE_TEXT = (LESSONS_DIR / "_template.md").read_text(encoding="utf-8")
+
+
+def _lint(text: str) -> list[str]:
+    """The shipped-lesson lint's placeholder check on one lesson's text: the writer's own rule."""
+    return lessons.unfilled_placeholders(text, TEMPLATE_TEXT)
 
 
 def _run(argv: list[str]) -> tuple[int, str, str]:
@@ -43,7 +49,7 @@ class LessonPlaceholderTests(unittest.TestCase):
         bad: list[str] = []
         for path in files:
             text = path.read_text(encoding="utf-8")
-            if PLACEHOLDER.search(text):
+            if _lint(text):
                 bad.append(f"{path.name}: unfilled placeholder")
             if re.search(r"\*\*Lesson\.\*\*\s*\*\*Lesson\.\*\*", text) or text.count("**Lesson.**") != 1:
                 bad.append(f"{path.name}: **Lesson.** label is not exactly once")
@@ -144,6 +150,71 @@ class QuotedTemplateSyntaxTests(unittest.TestCase):
     def test_add_global_accepts_a_quoted_placeholder_in_the_title(self) -> None:
         rc, err, ldir = self._add("Quote `{{name}}` safely", "State the rule once.")
         self.assertEqual(rc, 0, err)
+
+    def test_the_message_for_a_bare_placeholder_says_to_quote_it(self) -> None:
+        rc, err, _ = self._add("T", "Unfilled {{name}} outside a span")
+        self.assertEqual(rc, 2)
+        self.assertIn("quote template syntax inside a code span", err)
+
+    def test_the_message_for_a_quoted_template_placeholder_says_it_is_refused_in_a_span(self) -> None:
+        rc, err, _ = self._add("T", "Keep `{{the failure or friction that taught it}}` as is")
+        self.assertEqual(rc, 2)
+        self.assertIn("refused even inside a code span", err)
+        self.assertNotIn("quote template syntax inside a code span", err)
+
+
+class WriterAndLintAgreeTests(unittest.TestCase):
+    """The writer and the shipped-lesson lint apply one rule: what `add --global` writes passes the lint."""
+
+    ACCEPTED = ("Quote `{{name}}` in the template",
+                "Fenced:\n```\n{{ user.name }}\n```\nend",
+                "Double ``{{`tick`}}`` span")
+    REFUSED = ("{{the generalisable rule, one or two sentences}}",
+               "Keep `{{the failure or friction that taught it}}` as is",
+               "Unfilled {{name}} outside a span",
+               "`one\n\n{{x}}\n\ntwo`",
+               "Escaped \\`{{x}}\\` ticks")
+
+    def _render(self, body: str) -> str:
+        return lessons.render_global_lesson(TEMPLATE_TEXT, "LL9999", "T", ["process"], body,
+                                            "demo", "2026-01-01")
+
+    def test_a_lesson_the_writer_accepts_passes_the_lint(self) -> None:
+        for body in self.ACCEPTED:
+            with self.subTest(body=body):
+                self.assertEqual(lessons.unfilled_placeholders(self._render(body), TEMPLATE_TEXT), [])
+                self.assertEqual(_lint(self._render(body)), [])
+
+    def test_a_lesson_the_writer_refuses_fails_the_lint(self) -> None:
+        for body in self.REFUSED:
+            with self.subTest(body=body):
+                self.assertTrue(lessons.unfilled_placeholders(self._render(body), TEMPLATE_TEXT))
+                self.assertTrue(_lint(self._render(body)))
+
+
+class UnfilledPlaceholderRuleTests(unittest.TestCase):
+    """Pins of `unfilled_placeholders` itself: whitespace, paragraph breaks and escapes."""
+
+    def _refused(self, content: str) -> list[str]:
+        return lessons.unfilled_placeholders(content, TEMPLATE_TEXT)
+
+    def test_a_template_placeholder_is_refused_in_a_span_whatever_its_whitespace(self) -> None:
+        for quoted in ("{{the  failure or friction that taught it}}",
+                       "{{the failure or\nfriction that taught it}}",
+                       "{{the\tfailure   or friction that taught it}}"):
+            with self.subTest(quoted=quoted):
+                self.assertEqual(self._refused(f"see `{quoted}` here"), [quoted])
+
+    def test_a_backtick_pair_across_a_blank_line_is_not_a_code_span(self) -> None:
+        for gap in ("\n\n", "\n  \n", "\n\t\n"):
+            with self.subTest(gap=repr(gap)):
+                self.assertEqual(self._refused(f"`one{gap}{{{{x}}}}{gap}two`"), ["{{x}}"])
+
+    def test_an_escaped_backtick_does_not_open_a_code_span(self) -> None:
+        self.assertEqual(self._refused("a \\`{{x}}\\` b"), ["{{x}}"])
+
+    def test_a_quoted_placeholder_in_a_one_paragraph_span_still_passes(self) -> None:
+        self.assertEqual(self._refused("a `{{x}}` and `two\nlines {{y}}` b"), [])
 
 
 if __name__ == "__main__":
