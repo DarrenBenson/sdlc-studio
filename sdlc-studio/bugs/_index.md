@@ -6,14 +6,14 @@
 
 | Status | Count |
 | --- | --- |
-| Open | 40 |
+| Open | 41 |
 | In Progress | 0 |
 | Fixed | 1425 |
 | Verified | 0 |
 | Closed | 88 |
 | Won't Fix | 332 |
 | Superseded | 59 |
-| **Total** | **1944** |
+| **Total** | **1945** |
 
 ## All Bugs
 
@@ -198,6 +198,7 @@
 | [BG1943](BG1943-review-effort-not-applied-counts-every-run-s.md) | `review_effort_not_applied` counts every run's review records, not the run's own | Open | Medium | 2026-12-11 | 2026-12-11 |
 | [BG1944](BG1944-the-close-dry-run-s-validate-detail-says.md) | The close dry-run's validate detail says "outside the diff and the scope" on a clean tree | Open | Low | 2026-12-11 | 2026-12-11 |
 | [BG1945](BG1945-close-dry-run-previews-stop-for-every-failing.md) | close --dry-run previews STOP for every failing chain step the real close carries to the report | Open | Medium | 2026-12-11 | 2026-12-11 |
+| [BG1946](BG1946-verify-ac-restamp-tests-leave-the-holder-count.md) | `verify_ac` restamp tests leave the holder-count comparison, the Affects bracket guard and an expression swap unpinned | Open | Low | 2026-12-11 | 2026-12-11 |
 
 ## Archived Releases
 
