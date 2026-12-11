@@ -439,6 +439,56 @@ class MdSafeProseTests(unittest.TestCase):
     def test_already_backticked_not_doubled(self) -> None:
         self.assertEqual(ff._md_safe("uses `_next_number` here"), "uses `_next_number` here")
 
+    def _assert_no_bare_url_lint(self, text: str) -> None:
+        """markdownlint's MD034 on `text`, when the tool is installed (CI enforces the lane)."""
+        import shutil
+        import subprocess
+        mdl = shutil.which("markdownlint") or str(
+            Path(__file__).resolve().parents[5] / "node_modules/.bin/markdownlint")
+        if not Path(mdl).exists():
+            return
+        with tempfile.TemporaryDirectory() as td:
+            p = Path(td) / "t.md"
+            p.write_text(f"# T\n\n{text}\n", encoding="utf-8")
+            r = subprocess.run([mdl, "--", str(p)], capture_output=True, text=True, check=False)
+        self.assertNotIn("MD034", r.stdout + r.stderr, f"{text!r} -> {r.stdout}{r.stderr}")
+
+    def test_a_bare_url_after_an_author_span_is_not_spanned_against_it(self) -> None:
+        """A URL written straight after an author's closing backtick is written as an autolink,
+        never as a span that would touch the author's. Mutants: the start test dropped; the
+        autolink choice dropped; the trailing-punctuation exemption widened."""
+        out = ff._md_safe("see `foo`https://example.com/a_b now")
+        self.assertEqual(out, "see `foo`<https://example.com/a_b> now")
+        self.assertNotIn("``", out)
+        self._assert_no_bare_url_lint(out)
+        # punctuation after the URL leaves our span clear of the author's, so it stays a span
+        self.assertEqual(ff._md_safe("`foo`https://example.com/a. and `b`"),
+                         "`foo`<https://example.com/a>. and `b`")
+        # a URL apart from any author span is still a span
+        self.assertEqual(ff._md_safe("`foo` https://example.com/a x"),
+                         "`foo` `https://example.com/a` x")
+        # a URL between two author spans, touching both, touches neither
+        self.assertEqual(ff._md_safe("`a`https://e.com/x`b`"), "`a`<https://e.com/x>`b`")
+
+    def test_a_bare_url_before_an_author_span_is_not_spanned_against_it(self) -> None:
+        """The same on the other side: the URL ends where the author's opening backtick begins.
+        Mutants: the end test dropped; the tail exemption dropped; the end test made to apply
+        to a part with no span after it."""
+        out = ff._md_safe("see https://example.com/a_b`foo` now")
+        self.assertEqual(out, "see <https://example.com/a_b>`foo` now")
+        self.assertNotIn("``", out)
+        self._assert_no_bare_url_lint(out)
+        # punctuation between the URL and the span keeps the URL a span, clear of the author's
+        self.assertEqual(ff._md_safe("https://example.com/a.`foo`"),
+                         "`https://example.com/a`.`foo`")
+        # a URL at the very end with no author's span after it is a span
+        self.assertEqual(ff._md_safe("a `x` then https://e.com/z"), "a `x` then `https://e.com/z`")
+        # a URL a space short of the author's span, or one mid-part, touches nothing
+        self.assertEqual(ff._md_safe("https://e.com/a `foo` x"), "`https://e.com/a` `foo` x")
+        self.assertEqual(ff._md_safe("https://e.com/a b `foo`"), "`https://e.com/a` b `foo`")
+        # an author's span is never altered
+        self.assertIn("`foo`", ff._md_safe("https://e.com/a`foo`"))
+
     # A wall-clock bound measures the load beside other work, so a commit's pytest run leaves it
     # out and the push runs it, serially.
     @pytest.mark.serial_only

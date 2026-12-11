@@ -1731,7 +1731,8 @@ def _md_safe(text) -> str:
     like `)[1]` are a rarer residual, noted in the CR.)
 
     A bare http(s) URL is code-spanned first (`_code_urls`), so the token pass below sees it
-    inside a span and leaves its underscores alone. A link or image destination is left as
+    inside a span and leaves its underscores alone; one that touches an author's span is an
+    angle-bracket autolink instead, so no span of ours touches the author's. A link or image destination is left as
     written too, since a backtick inside it breaks the link, when it reads as a path or URL
     (`_LINK_DEST_RE`): it holds no whitespace and holds a `/`, `.`, `#` or `:`, or it sits in
     angle brackets, and a quoted title after it is kept with it. Any other bracket before a
@@ -1769,15 +1770,25 @@ def _wrap_tokens(piece: str, at_start: bool, at_end: bool) -> str:
     say a code span sits against the piece's start or end: a token reaching that edge is left
     bare, since a span written against one renders as one span holding literal backticks. Two
     spans of ours left touching inside the piece (`open_x(` and a path after it) are merged. A
-    piece holds no backtick of the author's, so every "``" in it is two of ours."""
+    piece holds no backtick of the author's, so every "``" in it is two of ours. An autolink in
+    angle brackets (`_ANGLE_URL_RE`) is written as it is: a span inside one breaks the link."""
+    runs = _ANGLE_URL_RE.split(piece)  # odd runs are autolinks
+    last = len(runs) - 1 - (len(runs) - 1) % 2
+    runs[0::2] = [_wrap_run(r, at_start and k == 0, at_end and 2 * k == last)
+                  for k, r in enumerate(runs[0::2])]
+    return "".join(runs).replace("``", "")
+
+
+def _wrap_run(run: str, at_start: bool, at_end: bool) -> str:
+    """`_MD_TOKEN_RE` over one run of `_wrap_tokens`' piece, with its edge rules."""
     def wrap(m: re.Match) -> str:
         wrapped = _wrap_token(m)
         if (at_start and m.start() == 0) or (
-                at_end and m.end() == len(piece) and wrapped.endswith("`")):
+                at_end and m.end() == len(run) and wrapped.endswith("`")):
             return m.group(0)
         return wrapped
 
-    return _MD_TOKEN_RE.sub(wrap, piece).replace("``", "")
+    return _MD_TOKEN_RE.sub(wrap, run)
 
 
 def _wrap_token(m: re.Match) -> str:
@@ -1799,22 +1810,33 @@ _LINK_DEST_RE = re.compile(
     r"(?:[^\S\n]+(?:\"[^\"\n]*\"|'[^'\n]*'))?\))")
 
 
+#: An http(s) autolink in angle brackets, as `_code_url` writes one beside an author's span.
+_ANGLE_URL_RE = re.compile(r"(<https?://[^\s<>`]+>)", re.IGNORECASE)
+
+
 #: A bare http(s) URL: not after a letter or digit (no autolink starts there), not inside
 #: `<...>` (already an autolink) and not as a `](...)` link destination, where a backtick would
 #: break the link. It stops at whitespace, `<`, `>` and a backtick.
 _BARE_URL_RE = re.compile(r"(?<![A-Za-z0-9<])(?<!\]\()https?://[^\s<>`]+", re.IGNORECASE)
 
 
-def _code_url(m: re.Match) -> str:
+def _code_url(m: re.Match, at_start: bool = False, at_end: bool = False) -> str:
     """One bare URL as a code span, its trailing sentence punctuation and any unbalanced `)`
     left outside, where they were punctuation rather than part of the address. A trailing
     backslash is the author's escape of the character after the URL (`a\\;`), so it stays
     outside the span too: inside it, the span would close on an escaped backtick. A backslash
-    inside the address is kept."""
+    inside the address is kept.
+
+    `at_start` and `at_end` say an author's code span sits against the match's start or the
+    string's end. A span of ours there would touch the author's and render as one broken span,
+    so the URL is written as an autolink in angle brackets instead, which markdownlint's MD034
+    accepts and which touches no span. A URL with sentence punctuation after it does not reach
+    the author's span, so it stays a code span."""
     url, tail = m.group(0), ""
     while url[-1] in ".,;:!?*_~'\"\\" or (url[-1] == ")" and url.count(")") > url.count("(")):
         url, tail = url[:-1], url[-1] + tail
-    return f"`{url}`{tail}"
+    touches = (at_start and m.start() == 0) or (at_end and not tail and m.end() == m.endpos)
+    return f"<{url}>{tail}" if touches else f"`{url}`{tail}"
 
 
 def _code_urls(text) -> str:
@@ -1823,7 +1845,9 @@ def _code_urls(text) -> str:
     link destination is left as written."""
     parts = str(text).split("`")
     for i in range(0, len(parts), 2):  # even indices are outside backtick spans
-        parts[i] = _BARE_URL_RE.sub(_code_url, parts[i])
+        after, before = i > 0, i < len(parts) - 1  # an author's span sits against the part's edge
+        parts[i] = _BARE_URL_RE.sub(
+            lambda m, a=after, b=before: _code_url(m, a, b), parts[i])
     return "`".join(parts)
 
 
