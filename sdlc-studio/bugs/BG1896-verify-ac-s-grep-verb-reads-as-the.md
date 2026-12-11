@@ -4,7 +4,7 @@
 > **Created:** 2026-12-10
 > **Created-by:** sdlc-studio new
 > **Raised-by:** sdlc-studio; agent; v1
-> **Affects:** .claude/skills/sdlc-studio/scripts/verify_ac.py, .claude/skills/sdlc-studio/scripts/tests/test_verify_ac_grep_flags.py, sdlc-studio/stories/US0536-the-guidance-states-the-fragment-path-as-the.md, changelog.d/
+> **Affects:** .claude/skills/sdlc-studio/scripts/verify_ac.py, .claude/skills/sdlc-studio/scripts/tests/test_verify_ac.py, .claude/skills/sdlc-studio/scripts/tests/test_verify_ac_grep_flags.py, sdlc-studio/stories/US0536-the-guidance-states-the-fragment-path-as-the.md, changelog.d/
 > **Severity:** Low
 > **Points:** 1
 > **Evidence:** BG1024 review round 2 (RUN-01M9G9F2), pre-existing
