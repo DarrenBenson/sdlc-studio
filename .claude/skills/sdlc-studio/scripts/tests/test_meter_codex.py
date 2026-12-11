@@ -693,5 +693,60 @@ class CodexMeterTests(unittest.TestCase):
                 self.assertIn(said, text, f"{where} does not say {said!r}")
 
 
+class ReferenceSpentRunTests(unittest.TestCase):
+    """`_reference` agrees with the run state about which run is open."""
+
+    def setUp(self) -> None:
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root = Path(tmp.name) / "repo"
+        self.root.mkdir()
+        self.db = Path(tmp.name) / "state.sqlite"
+
+    def spent_run(self, **close: object) -> None:
+        """A run state still saying `running`, started 2026-11-07, whose first Codex reading
+        skipped `old-thread`, and which carries the close artefact `close`."""
+        state = run_state.path(self.root)
+        state.parent.mkdir(parents=True, exist_ok=True)
+        first = {"source": str(self.db), "harness": token_meters.CODEX,
+                 "basis": f"Codex{meter_codex.SKIPPED}old-thread"}
+        state.write_text(json.dumps({
+            "run_id": "RUN-X", "started_at": "2026-11-07T00:00:00Z",
+            "outcome": run_state.RUNNING, run_state.TOKEN_BASELINE: first, **close}),
+            encoding="utf-8")
+
+    def test_a_spent_run_still_marked_running_is_not_the_open_run(self) -> None:
+        """AC1. Mutants: `_reference` testing the outcome string alone, or testing only one
+        close artefact."""
+        before = time.time()
+        for close in ({"ended_at": "2026-11-08T00:00:00Z"}, {"handoff": {"to": "next"}}):
+            with self.subTest(close=close):
+                self.spent_run(**close)
+                when, skip = meter_codex._reference(self.root, str(self.db))
+                self.assertIsNotNone(when)
+                self.assertGreaterEqual(when, before)
+                self.assertIsNone(skip)
+
+    def test_a_run_with_no_close_artefact_is_still_the_open_run(self) -> None:
+        """A running state with no close artefact keeps its start time and skip set."""
+        self.spent_run()
+        when, skip = meter_codex._reference(self.root, str(self.db))
+        self.assertEqual(when, 1794009600.0)
+        self.assertEqual(skip, {"old-thread"})
+
+    def test_a_running_run_whose_only_close_artefact_is_empty_is_open(self) -> None:
+        """An empty `ended_at` is no close artefact, as `is_spent` reads it."""
+        self.spent_run(ended_at="")
+        when, skip = meter_codex._reference(self.root, str(self.db))
+        self.assertEqual((when, skip), (1794009600.0, {"old-thread"}))
+
+    def test_no_run_state_at_all_judges_against_now(self) -> None:
+        """With no run state file the reference is the time now and nothing is skipped."""
+        before = time.time()
+        when, skip = meter_codex._reference(self.root, str(self.db))
+        self.assertGreaterEqual(when, before)
+        self.assertIsNone(skip)
+
+
 if __name__ == "__main__":
     unittest.main()

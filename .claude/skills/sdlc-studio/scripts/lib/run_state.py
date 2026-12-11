@@ -935,9 +935,10 @@ def _mint_run_id(repo_root: Path | str, outgoing: dict | None = None) -> str:
         "archive and velocity records all join on the run id")
 
 
-def _is_spent(state: dict) -> bool:
+def is_spent(state: dict) -> bool:
     """True when the run is finalised: a terminal outcome, or a close artefact recorded while
-    the outcome string still says `running`. A judged run is history regardless of the string.
+    the outcome string still says `running`. `meter_codex` asks this to tell the open run.
+    A judged run is history regardless of the string.
 
     `close_attempts` is deliberately NOT a close artefact (see `_CLOSE_ARTEFACTS`): a run whose
     only close artefact is a FAILED close attempt is still `running`, so it stays open and
@@ -953,7 +954,7 @@ def _disjoint(state: dict, batch) -> bool:
     spent run (the next plan mints fresh), an empty incoming batch, and an open run with nothing
     approved yet (there is nothing to be disjoint from). Ids are normalised on both sides so a
     spelling difference is never read as disjointness."""
-    if batch is None or _is_spent(state):
+    if batch is None or is_spent(state):
         return False
     existing = {sdlc_md.norm_id(b) for b in (state.get("batch") or [])}
     incoming = {sdlc_md.norm_id(b) for b in batch}
@@ -2550,7 +2551,7 @@ def identity_drift(repo_root: Path | str) -> dict | None:
     except RunStateError:
         return None     # the run's own readers report an unreadable record
     recorded = state.get(GIT_IDENTITY)
-    if _is_spent(state) or not isinstance(recorded, dict):
+    if is_spent(state) or not isinstance(recorded, dict):
         return None
     found = git_identity()
     if found is None or not set(recorded.get("route") or []) & set(found["route"]):
@@ -2589,7 +2590,7 @@ def open_run(repo_root: Path | str, batch: list[str] | None = None, goal: str | 
     def apply(state: dict) -> dict:
         # A run CLOSED AND AWAITING ITS SIGNATURE is history to a disjoint batch, as a spent one
         # is: archived here, signed later from its tracked record, which this never touches.
-        if _is_spent(state) or (_disjoint(state, batch)
+        if is_spent(state) or (_disjoint(state, batch)
                                 and closed_awaiting_signature(repo_root, state)):
             # ARCHIVE BEFORE BLANKING. This is the last moment the finished run exists: the
             # next statement replaces it. `close_run` normally archived it already and this
@@ -2865,7 +2866,7 @@ def replan_spend_raise(repo_root: Path | str, spend: int,
     `spend_default`, the ceiling the breaker reads from config, as `resize_appetite` measures it."""
     state = read(repo_root)
     # The plan keeps a run's appetite once `appetite resize` has recorded a change to it.
-    if _is_spent(state) or (state.get("appetite_changes") and state.get("appetite")):
+    if is_spent(state) or (state.get("appetite_changes") and state.get("appetite")):
         return None
     held = (state.get("appetite") or {}).get("spend")
     before = int(spend_default or 0) if held is None else int(held)

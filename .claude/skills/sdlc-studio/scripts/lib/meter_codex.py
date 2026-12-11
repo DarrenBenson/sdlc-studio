@@ -194,12 +194,13 @@ def _threads(db: Path, repo_root: Path) -> tuple[list[tuple], set[str]]:
 def _reference(repo_root: Path, source: str) -> tuple[float | None, set[str] | None]:
     """What a reading from `source` judges a missing rollout against: (the time a thread must not
     have changed since to be skipped, the threads the open run's first reading from `source`
-    skipped, or None when it holds no reading from there). With no run open the time is now; with
-    the run state unreadable it is None, and nothing is skipped."""
+    skipped, or None when it holds no reading from there). With no run open (none recorded, or the recorded one
+    finished as `run_state.is_spent` judges, even if its outcome still reads running) the time
+    is now; with the run state unreadable it is None, and nothing is skipped."""
     from . import run_state, sdlc_md, token_meters  # noqa: PLC0415 - lazy: run_state loads this reader
     try:
         state = run_state.read(repo_root)
-        if state.get("outcome") != run_state.RUNNING:
+        if run_state.is_spent(state):
             return time.time(), None
         when = sdlc_md.parse_iso8601(state.get("started_at"))
         if when is None:
