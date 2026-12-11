@@ -15,6 +15,8 @@ carries, which the seal leaves where it stands, named among the trailers (BG1025
 # test-census-subject: .claude/skills/sdlc-studio/scripts/sprint.py
 from __future__ import annotations
 
+import contextlib
+import io
 import os
 import re
 import subprocess
@@ -118,6 +120,87 @@ class SignNamesItsTrailersTests(unittest.TestCase):
         self.assertIn(HEADER, out.splitlines(), out)
         self.assertEqual(["Refs: US0101", "Refs: BG0102"], _refs(out),
                          f"the trailers are not exactly the units the seal moved:\n{out}")
+
+
+V3_STORY, V3_BUG, V3_CARRIED = "US-01M9C8PM", "BG-01M9C8PN", "BG-01M9C8PP"
+
+
+class _V3Run(signing._SignMovesRun):
+    """A schema v3 run: the files carry dashed ids, `norm_id` keys drop the dash."""
+
+    UNITS = {V3_STORY: ("stories", "Ready", "Review"), V3_BUG: ("bugs", "Open", "In Progress"),
+             V3_CARRIED: ("bugs", "Open", "Open")}
+
+    def build(self) -> None:
+        super().build()
+        retro = next((self.root / "sdlc-studio" / "retros").glob("RETRO0001-*.md"))
+        text = retro.read_text(encoding="utf-8").replace(
+            "> **Date:** 2026-09-23\n",
+            f"> **Date:** 2026-09-23\n> **Run:** -\n> **Batch:** {', '.join(self.UNITS)}\n", 1)
+        retro.write_text(text + "\n## Known issues carried\n\n"
+                         "| ID | Ruling | Ruled by | Date |\n| --- | --- | --- | --- |\n"
+                         f"| {V3_CARRIED} | not-stop-ship | Maya | 2026-09-30 |\n",
+                         encoding="utf-8")
+        self._commit("the retro carries a v3 bug")
+
+
+def _dashless(unit: str) -> str:
+    return unit.replace("-", "")
+
+
+class SignNamesV3FileIdsTests(unittest.TestCase):
+
+    def _signed(self, refuse: bool = False) -> tuple[_V3Run, int, str, str]:
+        """Build, close and sign the v3 run: `(run, exit code, stdout, stderr)`. With `refuse`
+        the bug's terminal transition is stubbed to refuse."""
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        run = _V3Run(tmp.name)
+        env = unittest.mock.patch.dict(os.environ, run.env, clear=True)
+        env.start()
+        self.addCleanup(env.stop)
+        run.build()
+        report = run.close()
+        if not refuse:
+            return run, 0, run.sign(report), ""
+        import transition  # noqa: PLC0415
+        real = transition.transition
+
+        def refusing(root, unit, status, *a, **k):
+            if signing.sprint.sdlc_md.norm_id(unit) == signing.sprint.sdlc_md.norm_id(V3_BUG):
+                raise RuntimeError("gate red")
+            return real(root, unit, status, *a, **k)
+
+        run.spend(3000)
+        out, err = io.StringIO(), io.StringIO()
+        with unittest.mock.patch.object(transition, "transition", refusing), \
+                unittest.mock.patch.object(signing.run_state, "_unit_clock",
+                                           lambda: "2026-09-30T10:00:00Z"), \
+                unittest.mock.patch.object(signing.sprint, "_principal_refusals",
+                                           lambda *a, **k: []), \
+                contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+            rc = signing.sprint.main(["sign", "--report", report, "--principal", "Darren",
+                                      "--root", str(run.root)])
+        return run, rc, out.getvalue(), err.getvalue()
+
+    def test_v3_sign_lines_and_refs_trailer_name_the_file_id(self) -> None:
+        """AC1. The progress line, the carried line and the `Refs:` trailer name each unit by its
+        file's id, and no output line carries the dashless key."""
+        _run, _rc, out, _err = self._signed()
+        self.assertIn(f"sign: {V3_STORY} -> Done", out)
+        self.assertIn(f"sign: {V3_BUG} -> Fixed", out)
+        self.assertIn(f"sign: {V3_CARRIED} is carried as a known issue by RETRO0001", out)
+        self.assertIn(HEADER, out.splitlines(), out)
+        self.assertEqual([f"Refs: {V3_STORY}", f"Refs: {V3_BUG}"], _refs(out), out)
+        for unit in (V3_STORY, V3_BUG, V3_CARRIED):
+            self.assertNotIn(_dashless(unit), out)
+
+    def test_v3_stopped_line_names_the_file_id(self) -> None:
+        """AC1. A terminal gate that refuses stops the walk at the unit, named by its file's id."""
+        _run, rc, out, err = self._signed(refuse=True)
+        self.assertEqual(1, rc, out + err)
+        self.assertIn(f"sign STOPPED at {V3_BUG}: Fixed transition refused - gate red", err)
+        self.assertNotIn(_dashless(V3_BUG), err + out)
 
 
 if __name__ == "__main__":

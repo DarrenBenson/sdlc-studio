@@ -8028,14 +8028,20 @@ def _seal_units(root, state, moved: list | None = None) -> int:
     one exception is a unit the close's retro carries under a usable ruling that is not yet
     terminal: the seal leaves it at its status without judging it. A
     terminal gate that refuses stops the walk at that unit; a re-run resumes, skipping the units
-    already terminal, whose review stands. Each unit this walk moves is appended to `moved`,
-    when one is passed, after its transition lands; a unit already terminal or carried is not.
+    already terminal, whose review stands. Each unit this walk moves is appended to `moved` in its
+    file's spelling, when one is passed, after its transition lands; a unit already terminal or
+    carried is not.
     """
     import artifact  # noqa: PLC0415
     import transition  # noqa: PLC0415
     batch = state.get("batch") or []
+
+    def named(unit) -> str:
+        """The unit in its file's spelling, for every line this walk prints or hands back."""
+        return sdlc_md.display_id(root, unit)
+
     for uid, status in _batch_abandoned_units(root, batch):
-        print(f"sign: {uid} is {status} - ruled out, not built, so it is not moved")
+        print(f"sign: {named(uid)} is {status} - ruled out, not built, so it is not moved")
     units = _batch_story_units(root, batch)
     # The carried rulings are read BEFORE the bar: a unit the close's retro carries under a usable
     # ruling (`ok` true) and that is not yet terminal is left unmoved below and not judged by the
@@ -8054,7 +8060,7 @@ def _seal_units(root, state, moved: list | None = None) -> int:
             if (sdlc_md.norm_id(unit) not in carried or _terminal(unit))
             and (unmet := seal_bar_unmet(root, unit))]
     for unit, unmet in owed:
-        print(f"sign STOPPED at {unit}: it owes: {'; '.join(unmet)}", file=sys.stderr)
+        print(f"sign STOPPED at {named(unit)}: it owes: {'; '.join(unmet)}", file=sys.stderr)
     if owed:
         print("  nothing was moved and the run is still open - record the review each unit owes "
               "(`critic.py brief --unit <id> --seat qa`, then `critic.py record`), then sign "
@@ -8083,8 +8089,8 @@ def _seal_units(root, state, moved: list | None = None) -> int:
         else:
             pending.append((unit, terminal))
     for unit, status in kept:
-        print(f"sign: {unit} is carried as a known issue by {retro_id} - it stays {status}, "
-              f"not moved")
+        print(f"sign: {named(unit)} is carried as a known issue by {retro_id} - it stays "
+              f"{status}, not moved")
     for unit, terminal in pending:
         try:
             if terminal == "Done":
@@ -8094,12 +8100,12 @@ def _seal_units(root, state, moved: list | None = None) -> int:
                 # Done-shaped `artifact.close`, so no route skips the checks its type demands.
                 transition.transition(root, unit, terminal)
         except Exception as exc:  # noqa: BLE001 - a red terminal gate must stop the walk loudly
-            print(f"sign STOPPED at {unit}: {terminal} transition refused - {exc}",
+            print(f"sign STOPPED at {named(unit)}: {terminal} transition refused - {exc}",
                   file=sys.stderr)
             return 1
         if moved is not None:
-            moved.append(unit)
-        print(f"sign: {unit} -> {terminal}")
+            moved.append(named(unit))
+        print(f"sign: {named(unit)} -> {terminal}")
     unfanned = _batch_unfanned_units(root, batch)
     if unfanned:
         # Named, never silently skipped, and stated beside the count so an outcome of
@@ -8107,7 +8113,7 @@ def _seal_units(root, state, moved: list | None = None) -> int:
         print(f"sign: {len(unfanned)} batch unit(s) NOT reached - these are not terminal:",
               file=sys.stderr)
         for uid, kind, status in unfanned:
-            print(f"  {uid} ({kind}) is {status} - transition it before the run is read as "
+            print(f"  {named(uid)} ({kind}) is {status} - transition it before the run is read as "
                   f"delivered", file=sys.stderr)
     print(f"sign: {len(pending)} moved to their terminal status, {already} already there"
           + (f", {len(kept)} carried and left as they stand" if kept else "")
