@@ -207,6 +207,44 @@ def _unreadable_field(signature) -> str:
     return ""
 
 
+def _digest_fails(report: dict, sections) -> bool:
+    """Whether the fingerprint's own figure walk raises over `sections` in place of the report's."""
+    try:
+        sprint_report.digest_entries({**report, "sections": sections})
+    except (AttributeError, KeyError, TypeError, ValueError):
+        return True
+    return False
+
+
+def _unreadable_place(report: dict) -> str:
+    """Where the fingerprint's figure walk first fails: `section KEY`, then `rows[N]` or
+    `unit_rows[N]` when one row is the cause, or "sections" when the list itself is not one.
+    Found by running the walk itself over one section, then one row, at a time; "" when it
+    fails nowhere it can be narrowed to."""
+    sections = report.get("sections")
+    if not isinstance(sections, list):
+        return "sections"
+    for i, sec in enumerate(sections):
+        name = f"section {sec['key']}" if isinstance(sec, dict) and "key" in sec else f"section #{i}"
+        if not isinstance(sec, dict):
+            if _digest_fails(report, [sec]):
+                return name
+            continue
+        bare = {k: v for k, v in sec.items() if k not in ("rows", "unit_rows")}
+        if _digest_fails(report, [bare]):
+            return name
+        for field in ("rows", "unit_rows"):
+            rows = sec.get(field)
+            if not isinstance(rows, list):
+                if rows and _digest_fails(report, [{**bare, field: rows}]):
+                    return f"{name} {field}"
+                continue
+            for n, row in enumerate(rows):
+                if _digest_fails(report, [{**bare, field: [row]}]):
+                    return f"{name} {field}[{n}]"
+    return ""
+
+
 def _verified_signature(root: Path, sha: str, rid: str, report: dict) -> tuple[dict, str]:
     """`(signature, "")`: the signature the report's run record holds at `sha`, when it is the
     signature sealed when the record first signed the report (`_seal`), the report's figures
@@ -246,7 +284,9 @@ def _verified_signature(root: Path, sha: str, rid: str, report: dict) -> tuple[d
     try:
         derived = sprint_report.fingerprint(report)
     except (AttributeError, KeyError, TypeError, ValueError) as exc:
-        return {}, (f"the report's sections cannot be read to re-derive its signed fingerprint "
+        where = _unreadable_place(report)
+        return {}, (f"the report's sections cannot be read to re-derive its signed fingerprint"
+                    f"{': ' + where + ' ' if where else ' '}"
                     f"({type(exc).__name__}: {exc}), so its signature cannot be checked")
     if derived != want:
         return {}, (f"the report no longer re-derives its signed fingerprint: its figures digest "

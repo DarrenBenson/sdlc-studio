@@ -442,6 +442,74 @@ class MalformedReportRefusalTests(unittest.TestCase):
         self.assertIn("RPT0001: the report's sections cannot be read", proc.stderr)
         self.assertNotIn("RPT0002", proc.stderr, "only the malformed report is named")
 
+    def test_a_malformed_row_is_refused_naming_the_section_and_the_row(self) -> None:
+        """BG1879: the refusal names the section and the row the derivation cannot read, and
+        keeps the exception detail after them."""
+        def second_row_as_text(data: dict) -> None:
+            data["sections"][0].setdefault("rows", [{}, {}])
+            data["sections"][0]["rows"][1] = "truncated"
+
+        proc = self.built_over(second_row_as_text)
+        self.assertEqual(proc.returncode, 2, proc.stderr)
+        self.assertNotIn("Traceback", proc.stderr)
+        key = self.first_section_key()
+        self.assertRegex(
+            proc.stderr,
+            rf"RPT0001: the report's sections cannot be read to re-derive its signed "
+            rf"fingerprint: section {key} rows\[1\] \(AttributeError: [^)]+\)")
+        self.assertNotIn("RPT0002", proc.stderr)
+
+    def test_a_malformed_section_is_refused_naming_the_section(self) -> None:
+        def second_section_as_text(data: dict) -> None:
+            data["sections"].append("truncated")
+
+        proc = self.built_over(second_section_as_text)
+        count = self.section_count()
+        self.assertEqual(proc.returncode, 2, proc.stderr)
+        self.assertIn(f"signed fingerprint: section #{count} (AttributeError: ", proc.stderr)
+        self.assertNotIn("rows[", proc.stderr)
+
+    def test_a_malformed_figure_set_is_refused_naming_the_section_alone(self) -> None:
+        def figures_as_text(data: dict) -> None:
+            data["sections"][0]["figures"] = ["truncated"]
+
+        proc = self.built_over(figures_as_text)
+        key = self.first_section_key()
+        self.assertIn(f"signed fingerprint: section {key} (AttributeError: ", proc.stderr)
+        self.assertNotIn("rows[", proc.stderr)
+
+    def test_the_first_unreadable_row_is_the_one_named(self) -> None:
+        def two_bad_rows(data: dict) -> None:
+            data["sections"][0]["rows"] = [{}, "first", "second"]
+
+        proc = self.built_over(two_bad_rows)
+        self.assertIn("rows[1] (", proc.stderr)
+        self.assertNotIn("rows[2]", proc.stderr)
+
+    def test_unit_rows_are_named_as_such(self) -> None:
+        def bad_unit_row(data: dict) -> None:
+            data["sections"][0]["unit_rows"] = ["truncated"]
+
+        proc = self.built_over(bad_unit_row)
+        self.assertIn("unit_rows[0] (", proc.stderr)
+
+    def test_a_sections_value_that_is_not_a_list_is_named_as_sections(self) -> None:
+        proc = self.built_over(self.sections_as_text)
+        self.assertIn("signed fingerprint: sections (AttributeError: ", proc.stderr)
+
+    @staticmethod
+    def _sections() -> list:
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            project(root)
+            return json.loads((root / "sdlc-studio/reports/RPT0001.json").read_text())["sections"]
+
+    def first_section_key(self) -> str:
+        return re.escape(str(self._sections()[0]["key"]))
+
+    def section_count(self) -> int:
+        return len(self._sections())
+
     def test_a_malformed_signature_field_is_refused_naming_the_field(self) -> None:
         """BG1877: the refusal names the field as a field, then keeps the detail after it."""
         for field, bad in (("signed_at", ["2026-11-03"]), ("principal", {"name": "dana"}),
