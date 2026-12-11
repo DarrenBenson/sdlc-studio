@@ -2165,6 +2165,63 @@ class HarnessBasisTests(InteractiveSprintFixture):
         self.assertIn("MEASURED by the opencode reader", other["basis"])
         self.assertIn("the opencode reading leaves delegated agents' spend out", other["basis"])
 
+    def _claude_open_then_opencode_stamped(self, includes: bool) -> None:
+        """A run opened in a Claude session (its open stamp the only one that session holds) and
+        then stamped twice by an opencode session whose reader says `includes`."""
+        import types
+        reading = {"tokens": 100_000, "cache_read": 0, "source": "opencode session ses-1",
+                   "basis": self.BASIS, "includes_subagents": includes, "model": "m"}
+        mod = types.ModuleType("stub_meter")
+        mod.read = lambda root, env: dict(reading)
+        patch = mock.patch.dict(sys.modules, {"lib.meter_opencode": mod})
+        patch.start()
+        self.addCleanup(patch.stop)
+        with mock.patch.dict(os.environ, {"SDLC_STUDIO_HARNESS": "claude"}):
+            self._session("s1.jsonl", {"input_tokens": 60_000})
+            self._open_run()
+        with mock.patch.dict(os.environ, {"SDLC_STUDIO_HARNESS": "opencode"}):
+            run_state.stamp_tokens(str(self.root), "report")
+            reading["tokens"] = 600_000
+            run_state.stamp_tokens(str(self.root), "report")
+
+    def _claude_close(self, *, subagents: bool) -> dict:
+        """The Claude close over the s1 session, with an untagged 300 supplied. `subagents` makes
+        that session's reader say it holds its subagents."""
+        self._append("s1.jsonl", {"input_tokens": 400_000})
+        run_state.record_delegated_tokens(str(self.root), 300, agent="builder")
+        real = retro.harness_tokens
+        with mock.patch.dict(os.environ, {"SDLC_STUDIO_HARNESS": "claude"}), \
+                mock.patch.object(retro, "harness_tokens", lambda *a, **k: {
+                    **real(*a, **k), "includes_subagents": subagents}):
+            return retro.run_attributed_tokens(str(self.root), "RETRO9002",
+                                               transcripts_dir=self.transcripts)
+
+    def test_an_untagged_total_is_added_when_the_closing_session_has_no_closing_stamp(
+            self) -> None:
+        """AC1. MUTANTS: judge the run whole from the stamps alone, as before (the 300 is left
+        out and the basis says the subagents are already in the reading); add every supplied
+        total whatever the closing capture holds (see the AC2 test)."""
+        self._claude_open_then_opencode_stamped(includes=True)
+        cap = self._claude_close(subagents=False)
+        self.assertEqual(cap["delegated_tokens"], 300, "the untagged total was dropped as "
+                                                      "already counted")
+        self.assertEqual(cap["tokens"], cap["measured_tokens"] + 300)
+        self.assertNotIn("already in the reading", cap["basis"])
+        self.assertNotIn("are not added", cap["basis"])
+        self.assertTrue(cap["lower_bound"])
+
+    def test_an_untagged_total_is_left_out_when_the_closing_capture_holds_its_subagents(
+            self) -> None:
+        """AC2. MUTANT: add the supplied total whatever the closing capture holds. The same
+        run shape with a Claude closing capture that holds its subagents, beside an opencode
+        session that does too: the untagged 300 is not added and the basis says so."""
+        self._claude_open_then_opencode_stamped(includes=True)
+        cap = self._claude_close(subagents=True)
+        self.assertEqual(cap["delegated_tokens"], 0)
+        self.assertEqual(cap["tokens"], cap["measured_tokens"])
+        self.assertIn("The subagents are already in the reading", cap["basis"])
+        self.assertIn("the 1 delegated total(s) supplied are not added", cap["basis"])
+
     def test_the_basis_says_main_thread_only_where_the_reader_does(self) -> None:
         """AC3, at the close. MUTANT: keep the Claude transcript's "MAIN-THREAD spend" and "the
         meter read the main thread's transcript" for every harness. The control: a reader whose
