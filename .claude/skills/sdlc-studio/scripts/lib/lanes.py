@@ -2621,9 +2621,9 @@ def _watchdog(grace: float | None = None):
     the group to the watchdog, and `arm.announce`, for a `Popen`'s `preexec_fn` (None where
     there is no watchdog), names the group from inside the new process, after its session has
     been made and before it executes the command, so the watchdog holds the group however soon
-    this process dies once the command runs; leaving the block stands the watchdog down and
-    reaps it. Where
-    `os.killpg` does not exist, no watchdog is started. A watchdog that cannot be started is a
+    this process dies once the command runs, and a watchdog that has died by then leaves the
+    command running without one; leaving the block stands the watchdog down and reaps it.
+    Where `os.killpg` does not exist, no watchdog is started. A watchdog that cannot be started is a
     `LandError` (exit 2), raised before the CLI starts."""
     if not hasattr(os, "killpg"):
         def no_arm(pgid):
@@ -2646,7 +2646,18 @@ def _watchdog(grace: float | None = None):
     def arm(pgid):
         os.write(write, f"{pgid}\n".encode())
 
-    arm.announce = lambda: arm(os.getpid())
+    def announce():
+        # In the new process, before it executes. SIGPIPE is ignored only while the write runs
+        # (an ignored signal survives exec), so a watchdog that has died leaves the command
+        # running without one instead of killing it before it starts.
+        signal.signal(signal.SIGPIPE, signal.SIG_IGN)
+        try:
+            with contextlib.suppress(OSError):
+                arm(os.getpid())
+        finally:
+            signal.signal(signal.SIGPIPE, signal.SIG_DFL)
+
+    arm.announce = announce
     try:
         yield arm
     finally:

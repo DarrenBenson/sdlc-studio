@@ -908,6 +908,90 @@ class LaneDiesWithItsCallerTests(_LaneCase):
         self.assertEqual("src/late.py", _git(wt, "diff", "--cached", "--name-only"))
 
 
+class WatchdogDeathTests(unittest.TestCase):
+    """A lane's CLI is never killed by SIGPIPE before it executes: a watchdog that has died is
+    no reason for the command to fail, and a platform without `os.killpg` has no watchdog."""
+
+    def setUp(self) -> None:
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.cwd = Path(tmp.name).resolve()
+        self.env = gitutil.git_env()
+        self.started: list[subprocess.Popen] = []
+        started, real = self.started, subprocess.Popen
+
+        class _Recording(real):
+            def __init__(self, *args, **kwargs):
+                super().__init__(*args, **kwargs)
+                started.append(self)
+
+        patch = unittest.mock.patch.object(lanes.subprocess, "Popen", _Recording)
+        patch.start()
+        self.addCleanup(patch.stop)
+
+    def _watchdogs(self) -> list[subprocess.Popen]:
+        return [p for p in self.started if "-c" in p.args and lanes._WATCHDOG in p.args]
+
+    def _run(self, on_start) -> subprocess.CompletedProcess:
+        return lanes._run_in_group([sys.executable, "-c", "print('ran')"], 30, self.cwd,
+                                   self.env, on_start=on_start)
+
+    def test_a_dead_watchdog_never_kills_the_child_with_sigpipe(self) -> None:
+        """MUTANTS: `announce` writing the pipe with SIGPIPE at its default (rc -13, the
+        command never runs); the SIGPIPE disposition left ignored for the command."""
+        real = lanes._watchdog
+
+        @contextlib.contextmanager
+        def dead(grace=None):
+            with real(grace) as arm:
+                dog = self._watchdogs()[0]
+                dog.kill()
+                dog.wait()
+                yield arm
+
+        called: list[int] = []
+        with unittest.mock.patch.object(lanes, "_watchdog", dead):
+            try:
+                done = self._run(lambda: called.append(1))
+            except lanes.LandError:
+                self.assertEqual([], called, "on_start ran before the refusal")
+                return
+        self.assertEqual(0, done.returncode, done.stderr)
+        self.assertEqual("ran\n", done.stdout)
+        self.assertEqual([1], called)
+
+    @unittest.skipUnless(Path("/proc/self/status").exists(), "needs /proc")
+    def test_a_command_run_after_a_dead_watchdog_gets_the_default_sigpipe(self) -> None:
+        """The command's own SIGPIPE disposition is the default, whether or not the watchdog
+        was alive when it was named."""
+        real = lanes._watchdog
+
+        @contextlib.contextmanager
+        def dead(grace=None):
+            with real(grace) as arm:
+                dog = self._watchdogs()[0]
+                dog.kill()
+                dog.wait()
+                yield arm
+
+        with unittest.mock.patch.object(lanes, "_watchdog", dead):
+            done = lanes._run_in_group(["cat", "/proc/self/status"], 30, self.cwd, self.env)
+        ignored = int(re.search(r"SigIgn:\s*([0-9a-f]+)", done.stdout).group(1), 16)
+        self.assertEqual(0, ignored & (1 << (signal.SIGPIPE - 1)), done.stdout)
+
+    def test_no_killpg_runs_without_a_watchdog(self) -> None:
+        """MUTANT: a watchdog started where `os.killpg` is missing (one is recorded)."""
+        killpg = os.killpg
+        del os.killpg
+        self.addCleanup(setattr, os, "killpg", killpg)
+        called: list[int] = []
+        done = self._run(lambda: called.append(1))
+        self.assertEqual(0, done.returncode, done.stderr)
+        self.assertEqual("ran\n", done.stdout)
+        self.assertEqual([1], called)
+        self.assertEqual([], self._watchdogs())
+
+
 class HeadlessEffortTests(_LaneCase):
     """BG1539 AC2: a headless lane's record holds exactly the effort its command carried."""
 
