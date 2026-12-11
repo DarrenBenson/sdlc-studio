@@ -1,6 +1,6 @@
 # BG1888: The lane-run return and the run state's dollar total still token-price a Copilot reading on a shared model id under request billing
 
-> **Status:** Open
+> **Status:** Fixed
 > **Created:** 2026-12-10
 > **Created-by:** sdlc-studio new
 > **Raised-by:** sdlc-studio; agent; v1
@@ -27,10 +27,13 @@ Pass the reading's harness to `prices.cost` in both callers (carrying it per mod
 
 - [ ] **AC1** Given request billing and a Copilot lane run on gpt-6-luna, when sprint lane return prices it, then its `lane_run_cost` carries no token price
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_sprint.py::LaneRunCopilotBillingTests::test_a_copilot_lane_run_on_a_shared_id_is_not_token_priced
+  - **Verified:** yes (2026-12-11)
 - [ ] **AC2** Given the same setting and a run holding a Copilot and a Codex reading on gpt-6-luna, when `run_state.usd` totals it, then only the Codex reading carries a token price
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_run_state.py::UsdHarnessBillingTests::test_mixed_harness_total_is_priced_by_harness
+  - **Verified:** yes (2026-12-11)
 - [ ] **AC3** Given a replayed page, when `copilot_billing` is restored, then the replay prices as the original did
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_report_usd.py::ReportUsdTests::test_replay_restores_copilot_billing
+  - **Verified:** yes (2026-12-11)
 
 ## Impact
 
