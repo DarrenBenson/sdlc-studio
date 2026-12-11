@@ -8981,10 +8981,11 @@ def close_preflight(root, retro_id: str | None = None, *, record_cost: bool = Tr
     # blocks a fully delivered in-batch close. The batch is what this close owns.
     batch_scope = {sdlc_md.norm_id(b) for b in (state.get("batch") or [])}
     # The close's own gate step runs with the close's paperwork in the working tree, so its
-    # validate lane judges the artefacts that paperwork changed. This read runs before any of it
-    # exists, on a tree that is often clean, where the lane judges the whole workspace and
+    # validate lane judges the diff, which then holds that paperwork. This read runs before any
+    # of it exists, on a tree that is often clean, where the lane judges the whole workspace and
     # refuses over artefacts the close never judges. A caller whose close runs that chain
-    # (`writes_anchor`) is given the lane scoped to the paths the close records as its own output.
+    # (`writes_anchor`) is given the lane scoped to the working-tree diff together with the paths
+    # the close records as its own output, so an uncommitted artefact is still judged.
     validate_scope = set(close_own_output(root, state)) if writes_anchor else None
     gate_ran = False
     import time  # noqa: PLC0415 - local, only this path measures

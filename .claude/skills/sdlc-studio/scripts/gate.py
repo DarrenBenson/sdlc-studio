@@ -2540,14 +2540,24 @@ def run_gate(root: str = ".", only: list[str] | None = None,
             if "conformance" not in bound:
                 bound.append("conformance")
     # A caller that knows which artefacts its work will change (the close's pre-flight, run
-    # before the paperwork exists) names them, and the validate lane judges exactly those, as the
-    # diff-scoped lane does once they are written. Bound only over the shipped scoped/whole lane.
+    # before the paperwork exists) names them, and the validate lane judges the working-tree
+    # diff together with those names, as the diff-scoped lane does once they are written. The
+    # names are added to the diff, never put in its place: an uncommitted artefact the later
+    # diff-scoped run judges is judged here too. A git probe that cannot answer judges the whole
+    # workspace, as the diff-scoped lane does. Not at a release, and only over the shipped
+    # scoped/whole lane, so a caller's injected entry of that name is left alone.
     if validate_scope is not None and not release:
         if registry.get("validate") in (DEFAULT_CHECKS.get("validate"),
                                         WHOLE_WORKSPACE_LANES.get("validate")):
-            _names = sorted(str(x) for x in validate_scope)
-            registry["validate"] = lambda r, _n=_names: _validate(
-                r, names=_n, scope_label="the scope the caller named")
+            _named = {str(x) for x in validate_scope}
+
+            def _validate_named(r, _n=frozenset(_named)):
+                diff = changed_paths(r)
+                if diff is None:
+                    return _validate(r)
+                return _validate(r, names=sorted(_n | set(diff)),
+                                 scope_label="the diff and the scope the caller named")
+            registry["validate"] = _validate_named
     # The push boundary judges the pushed range. Swapped by identity against the shipped
     # scoped lane, AFTER the release swap and the close's batch scope, so either of those wins.
     if boundary == "push":

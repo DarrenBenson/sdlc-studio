@@ -334,6 +334,81 @@ class DryRunAgreesWithCloseOnReconcileAndValidateTests(unittest.TestCase):
             self.assertTrue(_validate_rows(pre),
                             f"the preview does not judge what the close writes: {pre['blockers']}")
 
+    def test_an_uncommitted_artefact_is_judged_as_the_close_judges_it(self) -> None:
+        """A dirty tree: the named scope is added to the diff, never put in its place, so an
+        uncommitted invalid story the close's gate step refuses is refused in the preview too."""
+        mod = lean._live("sprint")
+        gate = lean._live("gate")
+        with tempfile.TemporaryDirectory() as d, _validate_only_gate(mod):
+            root = Path(d)
+            stray = _clean_repo_with_stray_error(root)
+            gitutil.git(["rm", "-q", "--cached", stray.relative_to(root).as_posix()], cwd=root)
+            gitutil.git(["commit", "-qm", "unstage the stray"], cwd=root)
+            self.assertTrue(stray.exists(), "the stray story is uncommitted, still on disk")
+            real = gate.run_gate(str(root), only=["validate"])
+            real_lane = next(c for c in real["checks"] if c["check"] == "validate")
+            self.assertEqual("fail", real_lane["status"], f"the premise: {real_lane}")
+            pre = mod.close_preflight(root, "RETRO0001", record_cost=False, writes_anchor=True)
+            rows = _validate_rows(pre)
+            self.assertTrue(rows, f"the preview drops the diff it must add to: {pre['blockers']}")
+            self.assertIn("1 validation error(s)", rows[0]["detail"], rows[0])
+            out = io.StringIO()
+            with lean._green_steps(mod), contextlib.redirect_stdout(out), \
+                    contextlib.redirect_stderr(io.StringIO()):
+                rc = mod.main(["close", "--retro", "RETRO0001", "--dry-run", "--root", str(root)])
+            self.assertIn("STOP gate: validate", out.getvalue(), out.getvalue())
+            self.assertEqual(1, rc, out.getvalue())
+
+    def test_an_unanswered_git_probe_judges_the_whole_workspace(self) -> None:
+        """No git to ask: the diff-scoped lane judges everything, so the preview does too."""
+        mod = lean._live("sprint")
+        with tempfile.TemporaryDirectory() as d, _validate_only_gate(mod):
+            root = Path(d)
+            lean._fixture(root)
+            (root / "sdlc-studio" / "stories" / "US0999-stray.md").write_text(
+                _BAD_STORY, encoding="utf-8")
+            pre = mod.close_preflight(root, "RETRO0001", record_cost=False, writes_anchor=True)
+            rows = _validate_rows(pre)
+            self.assertTrue(rows, f"an unexamined workspace previewed as a pass: {pre['blockers']}")
+            self.assertNotIn("not judged here", rows[0]["detail"], rows[0])
+
+
+class RunGateValidateScopeGuardTests(unittest.TestCase):
+    """`run_gate`'s `validate_scope` replaces only the shipped lane, and never at a release."""
+
+    _OK = staticmethod(lambda *_a, **_k: {"count": 0, "blocking": True, "detail": ""})
+
+    def test_a_release_still_judges_the_whole_workspace(self) -> None:
+        gate = lean._live("gate")
+        with tempfile.TemporaryDirectory() as d, \
+                unittest.mock.patch.object(gate, "_verify_acs", self._OK), \
+                unittest.mock.patch.object(gate, "_review_legs", self._OK), \
+                unittest.mock.patch.object(gate, "_versions_strict", self._OK), \
+                unittest.mock.patch.object(gate, "_changelog_fragments", self._OK):
+            root = Path(d)
+            _clean_repo_with_stray_error(root)
+            rep = gate.run_gate(str(root), checks={"validate": gate.DEFAULT_CHECKS["validate"]},
+                                release=True, validate_scope={"sdlc-studio/.local/none.md"})
+        lane = next(c for c in rep["checks"] if c["check"] == "validate")
+        self.assertEqual("fail", lane["status"], f"a release judged the named scope: {lane}")
+        self.assertNotIn("not judged here", lane["detail"], lane)
+
+    def test_an_injected_validate_lane_is_left_alone(self) -> None:
+        gate = lean._live("gate")
+        calls: list[str] = []
+
+        def own(r):
+            calls.append(r)
+            return {"count": 0, "blocking": True, "detail": "the caller's own lane"}
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            _clean_repo_with_stray_error(root)
+            rep = gate.run_gate(str(root), checks={"validate": own},
+                                validate_scope={"sdlc-studio/.local/none.md"})
+        lane = next(c for c in rep["checks"] if c["check"] == "validate")
+        self.assertEqual([str(root)], calls, "the injected lane was swapped out")
+        self.assertEqual("the caller's own lane", lane["detail"], lane)
+
 
 if __name__ == "__main__":
     unittest.main()
