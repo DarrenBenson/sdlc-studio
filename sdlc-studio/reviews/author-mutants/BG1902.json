@@ -1,0 +1,43 @@
+{
+  "unit": "BG1902",
+  "digest": "cc02f57383b701aa at 729615e4f5ed",
+  "report": "sdlc-studio/.local/lane/landed/agent-bg1902/BG1902-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "S6 baseline left out",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
+      "old": "[*(state.get(run_state.TOKEN_STAMPS) or []),\n                        state.get(run_state.TOKEN_BASELINE)]",
+      "new": "[*(state.get(run_state.TOKEN_STAMPS) or [])]",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_stamp_harness_branches.py::StampHarnessBranchTests",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "S7 count filter dropped",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
+      "old": "if isinstance(s, dict) and isinstance(s.get(\"tokens\"), int)]\n    named",
+      "new": "if isinstance(s, dict)]\n    named",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_stamp_harness_branches.py::StampHarnessBranchTests",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "S9 unwindowed state",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
+      "old": "tokens = _named_by_stamps(metered, run_state.run_token_total(",
+      "new": "tokens = _named_by_stamps(state, run_state.run_token_total(",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_stamp_harness_branches.py::StampHarnessBranchTests",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "claude excluded dropped",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
+      "old": "named[0] != run_state.CLAUDE else \"\"",
+      "new": "True else \"\"",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_stamp_harness_branches.py::StampHarnessBranchTests",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

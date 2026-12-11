@@ -1,6 +1,6 @@
 # BG1880: init.py seeds the TSD from its template with five {{config.coverage.*}} tokens left unrendered
 
-> **Status:** Open
+> **Status:** Fixed
 > **Created:** 2026-12-10
 > **Created-by:** sdlc-studio new
 > **Raised-by:** sdlc-studio; agent; v1
@@ -27,6 +27,7 @@ Resolve `{{config.<dotted.key>}}` tokens from the merged project config when see
 
 - [ ] **AC1** Given a scratch project, when init seeds `sdlc-studio/tsd.md`, then the file carries no `{{config.` token and states the configured coverage figures
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_init.py::SingletonSeedConfigTokenTests::test_a_seeded_tsd_carries_no_config_token
+  - **Verified:** yes (2026-12-11)
 
 ## Impact
 

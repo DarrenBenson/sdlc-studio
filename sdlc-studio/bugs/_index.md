@@ -6,9 +6,9 @@
 
 | Status | Count |
 | --- | --- |
-| Open | 17 |
+| Open | 16 |
 | In Progress | 0 |
-| Fixed | 1413 |
+| Fixed | 1414 |
 | Verified | 0 |
 | Closed | 88 |
 | Won't Fix | 332 |
@@ -132,7 +132,7 @@
 | [BG1877](BG1877-the-evidence-pack-s-malformed-report-refusal-names.md) | the evidence pack's malformed-report refusal names the report and the raw exception text, not the field by name | Fixed | Low | 2026-12-10 | 2026-12-10 |
 | [BG1878](BG1878-test-census-py-s-docstring-gives-its-attribution.md) | `test_census.py`'s docstring gives its attribution order as marker, affects, name, reference, but the code checks the name before the declaring unit | Fixed | Low | 2026-12-10 | 2026-12-10 |
 | [BG1879](BG1879-the-evidence-pack-refuses-a-report-whose-sections.md) | the evidence pack refuses a report whose sections cannot be read with the raw exception text, naming no section or row | Fixed | Low | 2026-12-10 | 2026-12-10 |
-| [BG1880](BG1880-init-py-seeds-the-tsd-from-its-template.md) | init.py seeds the TSD from its template with five {{config.coverage.*}} tokens left unrendered | Open | Low | 2026-12-10 | 2026-12-10 |
+| [BG1880](BG1880-init-py-seeds-the-tsd-from-its-template.md) | init.py seeds the TSD from its template with five {{config.coverage.*}} tokens left unrendered | Fixed | Low | 2026-12-10 | 2026-12-10 |
 | [BG1881](BG1881-reconcile-s-stale-index-stamp-check-covers-the.md) | reconcile's stale-index-stamp check covers the report index only, though the retro and review indexes carry dated rows too | Fixed | Low | 2026-12-10 | 2026-12-10 |
 | [BG1882](BG1882-meter-codex-reads-a-finished-run-whose-outcome.md) | `meter_codex` reads a finished run whose outcome still says running as open, so a new run inherits its skip set and reports NOT ATTRIBUTABLE | Fixed | Low | 2026-12-10 | 2026-12-10 |
 | [BG1883](BG1883-persona-usage-counts-any-case-insensitive-mention-of.md) | `persona_usage` counts any case-insensitive mention of a role word as a reference, so a single-word persona is never reported unused | Fixed | Low | 2026-12-10 | 2026-12-10 |

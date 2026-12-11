@@ -1,0 +1,79 @@
+{
+  "unit": "BG1851",
+  "digest": "bad208198c760af1 at 9c443c235ea1",
+  "report": "sdlc-studio/.local/lane/landed/agent-bg1851/BG1851-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "reconcile drift previews as refusal again",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "elif not ok and step == \"reconcile\":",
+      "new": "elif False and step == \"reconcile\":",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_close_dry_run_nonblocking.py::DryRunAgreesWithCloseOnReconcileAndValidateTests::test_reconcile_drift_is_previewed_as_carried_not_refused",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "carry every failing step, not only reconcile",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "elif not ok and step == \"reconcile\":",
+      "new": "elif not ok:",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_close_dry_run_nonblocking.py::DryRunAgreesWithCloseOnReconcileAndValidateTests::test_other_failing_steps_still_preview_as_refusals",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "carried reconcile loses its remedy",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "                    note(step, \"carried\", detail, remedy)\n                else:",
+      "new": "                    note(step, \"carried\", detail, \"\")\n                else:",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_close_dry_run_nonblocking.py::DryRunAgreesWithCloseOnReconcileAndValidateTests::test_reconcile_drift_is_previewed_as_carried_not_refused",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "validate scope not passed by the pre-flight",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "conformance_scope=batch_scope, validate_scope=validate_scope)",
+      "new": "conformance_scope=batch_scope)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_close_dry_run_nonblocking.py::DryRunAgreesWithCloseOnReconcileAndValidateTests::test_validate_preview_is_scoped_as_the_real_gate_scopes_it",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "scope applied to every pre-flight, not only the dry run's",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "set(close_own_output(root, state)) if writes_anchor else None",
+      "new": "set(close_own_output(root, state))",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_close_dry_run_nonblocking.py::DryRunAgreesWithCloseOnReconcileAndValidateTests::test_validate_preview_is_scoped_as_the_real_gate_scopes_it",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "scope judges nothing (close output dropped)",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "set(close_own_output(root, state)) if writes_anchor else None",
+      "new": "set() if writes_anchor else None",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_close_dry_run_nonblocking.py::DryRunAgreesWithCloseOnReconcileAndValidateTests::test_an_error_in_what_the_close_writes_is_still_judged",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "gate ignores the validate scope",
+      "file": ".claude/skills/sdlc-studio/scripts/gate.py",
+      "old": "if validate_scope is not None and not release:",
+      "new": "if False and validate_scope is not None and not release:",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_close_dry_run_nonblocking.py::DryRunAgreesWithCloseOnReconcileAndValidateTests::test_validate_preview_is_scoped_as_the_real_gate_scopes_it",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "gate scope lane swapped for the whole-workspace lane",
+      "file": ".claude/skills/sdlc-studio/scripts/gate.py",
+      "old": "r, names=_n, scope_label=\"the scope the caller named\")",
+      "new": "r)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_close_dry_run_nonblocking.py::DryRunAgreesWithCloseOnReconcileAndValidateTests::test_validate_preview_is_scoped_as_the_real_gate_scopes_it",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}
