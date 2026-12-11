@@ -46,6 +46,13 @@ def _workspace(d: str) -> Path:
     return root
 
 
+def _file_bug(root: Path, bug_id: str, status: str = "Open") -> None:
+    bugs = root / "sdlc-studio" / ("change-requests" if bug_id.startswith("CR") else "bugs")
+    bugs.mkdir(parents=True, exist_ok=True)
+    (bugs / f"{bug_id}-a-bug.md").write_text(
+        f"# {bug_id}: a bug\n\n> **Status:** {status}\n> **Severity:** Low\n", encoding="utf-8")
+
+
 def _reject(root: Path, issues: str) -> tuple[int, str]:
     buf = io.StringIO()
     with contextlib.redirect_stdout(buf), contextlib.redirect_stderr(buf):
@@ -70,11 +77,13 @@ class CarriedCriteriaTests(unittest.TestCase):
         pre-existing item kept as a criterion; an item dropped from the summary altogether."""
         with tempfile.TemporaryDirectory() as d:
             root = _workspace(d)
+            _file_bug(root, "BG0777")
             run_state.open_run(root, batch=[UNIT, "US0002"], goal="g")
             self.assertEqual(0, _reject(root, "[new] the parser drops a row")[0])
             rc, out = _reject(root, ISSUES)
             self.assertEqual(0, rc, out)
-            bugs = list((root / "sdlc-studio" / "bugs").glob("BG*.md"))
+            bugs = [b for b in (root / "sdlc-studio" / "bugs").glob("BG*.md")
+                    if not b.name.startswith("BG0777")]
             self.assertEqual(1, len(bugs), out)
             text = sdlc_md.read_text_safe(bugs[0])
             titles = [b.title for b in verify_ac.criteria_blocks(text)]
@@ -96,7 +105,9 @@ class CarriedCriteriaTests(unittest.TestCase):
         row = {"round": 2, "issues": "; ".join((
             "[regression] a regression", "[gap] a missing test", "an untagged item",
             "[New] INFO: closed", "[pre-existing] BG0001 old", "[new] information leak"))}
-        acs, verify = critic.carried_criteria("US0001", "", row)
+        with tempfile.TemporaryDirectory() as d:
+            _file_bug(Path(d), "BG0001")
+            acs, verify = critic.carried_criteria("US0001", "", row, Path(d))
         joined = "\n".join(acs)
         for kept in ("a regression", "a missing test", "an untagged item", "information leak"):
             self.assertIn(kept, joined)
@@ -109,8 +120,14 @@ class CarriedCriteriaTests(unittest.TestCase):
         """AC1. A BLOCKING finding is never an info ruling, `info` opens an info ruling only in
         its written forms, an untagged item is never info, and a `[pre-existing]` item is left
         without a criterion only when it cites an id that already files it."""
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        for bug in ("BG0777", "CR0123"):
+            _file_bug(Path(tmp.name), bug)
+
         def split(*items: str) -> tuple[list[str], list[str], list[str]]:
-            return critic.carried_split({"round": 2, "issues": "; ".join(items)})
+            return critic.carried_split({"round": 2, "issues": "; ".join(items)},
+                                        Path(tmp.name))
 
         leak = "[new] info leak: the access token is written to the run log (x.py:3)"
         findings, pre, info = split(f"BLOCKING: {leak}")
@@ -142,6 +159,52 @@ class CarriedCriteriaTests(unittest.TestCase):
         findings, pre, _ = split("BLOCKING: [pre-existing] BG0777 the gate is slow")
         self.assertEqual(1, len(findings))
         self.assertEqual([], pre)
+
+
+class FiledIdTests(unittest.TestCase):
+    """A `[pre-existing]` item is set apart as filed only when it cites, in a filing form, a bug
+    or change request that is on disk and still open."""
+
+    def setUp(self) -> None:
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root = Path(tmp.name)
+        _file_bug(self.root, "BG0777")
+        _file_bug(self.root, "BG0888", status="Fixed")
+
+    def _split(self, item: str) -> tuple[list[str], list[str]]:
+        findings, pre, _ = critic.carried_split({"round": 2, "issues": item}, self.root)
+        return findings, pre
+
+    def test_a_crc32_is_not_a_filing(self) -> None:
+        for item in ("[pre-existing] the CRC32 check skips empty files",
+                     "[pre-existing] (CRC32) the check skips empty files",
+                     "[pre-existing] CRC32 the check skips empty files",
+                     "[pre-existing] filed as CRC32: the check skips empty files"):
+            self.assertEqual(([item], []), self._split(item), item)
+
+    def test_an_in_passing_or_fixed_id_is_not_a_filing(self) -> None:
+        for item in ("[pre-existing] same class as BG0777: the gate is slow",
+                     "[pre-existing] the gate is slow, see BG0777",
+                     "[pre-existing] BG0888 the gate is slow",
+                     "[pre-existing] the gate is slow (BG0888)",
+                     "[pre-existing] filed as BG0888: the gate is slow",
+                     "[pre-existing] BG0999 the gate is slow"):
+            self.assertEqual(([item], []), self._split(item), item)
+        # With no root to resolve against, no id counts as a filing.
+        row = {"round": 2, "issues": "[pre-existing] BG0777 the gate is slow"}
+        self.assertEqual(["[pre-existing] BG0777 the gate is slow"],
+                         critic.carried_split(row)[0])
+
+    def test_an_open_bug_citation_is_a_filing(self) -> None:
+        for item in ("[pre-existing] BG0777 the gate is slow",
+                     "[pre-existing] the gate is slow (BG0777)",
+                     "[pre-existing] the gate is slow, filed as BG0777",
+                     "[pre-existing] the gate is slow, tracked under BG0777"):
+            self.assertEqual(([], [item]), self._split(item), item)
+        # One filing among several mentions is enough.
+        item = "[pre-existing] same class as BG0888, the gate is slow (BG0777)"
+        self.assertEqual(([], [item]), self._split(item))
 
 
 if __name__ == "__main__":

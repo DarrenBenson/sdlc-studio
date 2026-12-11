@@ -2617,7 +2617,7 @@ def carry_at_cap(repo_root: Path | str, unit: str, row: dict) -> str | None:
     if not run_state.batch_holds(run_state.read(repo_root) or {}, uid):
         return None
     import file_finding  # noqa: PLC0415 - needed only when a unit is carried
-    open_items, pre_existing, info = carried_split(row)
+    open_items, pre_existing, info = carried_split(row, repo_root)
     issues = "; ".join(i.strip() for i in open_items) or (
         "(none: the REJECT's other items are named below)" if pre_existing or info
         else "(the REJECT itemised no findings)")
@@ -2632,7 +2632,7 @@ def carry_at_cap(repo_root: Path | str, unit: str, row: dict) -> str | None:
     # Named in its file's spelling: `uid` is the comparison key, and a title, slug or prose
     # naming it would name an id no file carries.
     disp = sdlc_md.display_id(repo_root, unit)
-    acs, verify = carried_criteria(disp, text, row)
+    acs, verify = carried_criteria(disp, text, row, repo_root)
     severity, rule = carry_severity(repo_root)
     res = file_finding.file_finding(repo_root, "bug", f"{disp} did not converge in review: "
                                     f"round {row.get('round')} REJECT findings", {
@@ -2664,18 +2664,46 @@ CARRIED_FINDING_CHECK = "manual - the independent review of the redelivery re-ch
 #: A word merely starting `info` (`info leak`, `info-level`, `information`) is a finding.
 _INFO_ITEM = re.compile(r"info(?:\s*[:,]|\s+sample\b)", re.IGNORECASE)
 _BLOCKING_MARK = re.compile(r"^\s*BLOCKING\s*:", re.IGNORECASE)
-#: A bug or change request id: the item it rides on is already filed under it.
-_FILED_ID = re.compile(r"\b(?:BG|CR)-?[0-9A-Z]*\d[0-9A-Z]*\b")
+#: A bug or change request id as a reviewer writes one.
+_ID = r"(?:BG|CR)-?[0-9A-Z]*\d[0-9A-Z]*"
+#: The forms that cite an id as the item's filing: the id opening the item's text, in
+#: parentheses, or after `filed as/under/in` (or `tracked`, `held`, `logged`). An id met anywhere
+#: else (`same class as BG1079`) is a mention, not a filing.
+_FILING_FORMS = tuple(re.compile(p, re.IGNORECASE) for p in (
+    rf"^\s*({_ID})\b",
+    rf"\(\s*({_ID})\s*\)",
+    rf"\b(?:filed|tracked|held|logged)\s+(?:as|under|in)\s+({_ID})\b"))
 
 
-def carried_split(row: dict) -> tuple[list[str], list[str], list[str]]:
+def _is_filed(text: str, repo_root: Path | str | None) -> bool:
+    """Whether a `[pre-existing]` item's text cites, in a filing form, a bug or change request
+    that is on disk and still open: an id that resolves to nothing (`CRC32`), one only mentioned
+    in passing, or one whose bug is already at a terminal status holds nothing. With no
+    `repo_root` there is nothing to resolve against, so no item is filed."""
+    if repo_root is None:
+        return False
+    for form in _FILING_FORMS:
+        for m in form.finditer(text):
+            found = sdlc_md.find_by_id(repo_root, m.group(1))
+            if not found or found[1] not in ("bug", "cr"):
+                continue
+            status = sdlc_md.extract_field(sdlc_md.read_text_safe(found[0]), "Status") or ""
+            if status.strip() not in sdlc_md.terminal_statuses(found[1]):
+                return True
+    return False
+
+
+def carried_split(row: dict, repo_root: Path | str | None = None
+                  ) -> tuple[list[str], list[str], list[str]]:
     """The items of a capping REJECT's `;`-separated Issues, as `(findings, pre_existing, info)`.
 
     A finding is a redelivery's work: an item tagged `[new]` (or `[regression]`, `[gap]`) that is
     not an info ruling, an item with no tag, which cannot be told from one, and any item the
     reviewer marked `BLOCKING`, whatever it opens with. An item that is not blocking is returned
     apart, whole, so the carried bug's summary can name it, when it is a `[pre-existing]` one
-    citing a bug or change request id (it is already filed there; an uncited one is a defect
+    citing, in a filing form (`_FILING_FORMS`), a bug or change request that is on disk under
+    `repo_root` and not at a terminal status (it is already filed there; an uncited one, one
+    naming an id in passing, one citing a Fixed bug or an id that resolves to nothing is a defect
     nothing else holds, so it stays a finding), or a tagged one opening an info ruling
     (`info:`, `info,` or `info sample`: a closure, say, that nothing can redeliver). A rulings
     item is none of the three."""
@@ -2689,7 +2717,7 @@ def carried_split(row: dict) -> tuple[list[str], list[str], list[str]]:
         if _BLOCKING_MARK.match(item) or not m:
             findings.append(item)
         elif (m.group(1).lower().replace(" ", "-") == ORIGIN_PRE_EXISTING
-                and _FILED_ID.search(m.group(2))):
+                and _is_filed(m.group(2), repo_root)):
             pre_existing.append(item.strip())
         elif _INFO_ITEM.match(m.group(2).strip()):
             info.append(item.strip())
@@ -2698,7 +2726,8 @@ def carried_split(row: dict) -> tuple[list[str], list[str], list[str]]:
     return findings, pre_existing, info
 
 
-def carried_criteria(unit: str, text: str, row: dict) -> tuple[list[str], list[str]]:
+def carried_criteria(unit: str, text: str, row: dict,
+                     repo_root: Path | str | None = None) -> tuple[list[str], list[str]]:
     """The carried bug's criteria and their verifiers, paired by position: `(acs, verify)`.
 
     One criterion per finding of the carrying REJECT (`carried_split`: its `;`-separated items
@@ -2710,7 +2739,7 @@ def carried_criteria(unit: str, text: str, row: dict) -> tuple[list[str], list[s
     independent review of the redelivery.
     """
     import verify_ac  # noqa: PLC0415 - needed only when a unit is carried
-    findings = carried_split(row)[0]
+    findings = carried_split(row, repo_root)[0]
     acs = [f"The round {row.get('round')} REJECT finding no longer holds: {f}" for f in findings]
     verify = [CARRIED_FINDING_CHECK] * len(acs)
     for block in verify_ac.criteria_blocks(text):
