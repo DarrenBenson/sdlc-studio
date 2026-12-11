@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import contextlib
 import io
+import json
 import os
 import sys
 import tempfile
@@ -178,6 +179,58 @@ class GoalPanelCloseOrderTests(unittest.TestCase):
             self.assertFalse(any(r.startswith("goal-judged") for r in refusal), refusal)
             # Nor does the checklist step carry it to the report as a known issue.
             self.assertNotIn("goal-judged", str(state.get("close_known_issues")), state)
+
+    def _prior_panel_root(self, root: Path) -> None:
+        """A run whose previous close attempt recorded a silent goal panel, with the retro naming
+        the batch so the checklist finds the run's goal and verdict."""
+        import test_lean_close as lean  # noqa: PLC0415
+        import sprint_report  # noqa: PLC0415
+        lean._fixture(root, **{sprint_report.CLOSE_GOAL_JUDGEMENT: {"panel": self.SILENT}})
+        retro = root / "sdlc-studio" / "retros" / "RETRO0001-lean.md"
+        retro.write_text(retro.read_text(encoding="utf-8").replace(
+            "> **Date:** 2026-09-23\n", "> **Date:** 2026-09-23\n> **Batch:** US0101\n"),
+            encoding="utf-8")
+
+    def test_a_re_close_dry_run_does_not_read_the_previous_attempts_panel(self) -> None:
+        """BG1854 AC1. Mutant: the preview reads the recorded panel, so a re-close whose seats
+        have answered since is told goal-judged blocks."""
+        import test_lean_close as lean  # noqa: PLC0415
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            self._prior_panel_root(root)
+            mod = lean._live("sprint")
+            with contextlib.redirect_stdout(io.StringIO()), \
+                    contextlib.redirect_stderr(io.StringIO()):
+                result = json.dumps(mod.close_dry_run(root, "RETRO0001"))
+            self.assertNotIn("goal panel silent", result)
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out), contextlib.redirect_stderr(io.StringIO()):
+                mod.main(["close", "--dry-run", "--retro", "RETRO0001", "--root", str(root)])
+            self.assertNotIn("goal panel silent", out.getvalue())
+
+    def test_a_re_close_preflight_ignores_the_previous_panel_and_writes_nothing(self) -> None:
+        """BG1854 AC2. Mutants: the pre-flight reads the recorded panel; or it clears the
+        recorded judgement in the run state to avoid reading it."""
+        import test_lean_close as lean  # noqa: PLC0415
+        import sprint_report  # noqa: PLC0415
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            self._prior_panel_root(root)
+            mod = lean._live("sprint")
+            before = run_state.read(root)
+            reader = sprint_report._run_record
+            with contextlib.redirect_stdout(io.StringIO()), \
+                    contextlib.redirect_stderr(io.StringIO()):
+                pre = mod.close_preflight(root, "RETRO0001", record_cost=False)
+                rows = mod._checklist_blockers(root, "RETRO0001", before)
+            self.assertIs(reader, sprint_report._run_record, "the pre-flight left its reader")
+            text = json.dumps([pre["blockers"], rows])
+            self.assertNotIn("goal-judged", text)
+            self.assertEqual({"panel": self.SILENT},
+                             run_state.read(root)[sprint_report.CLOSE_GOAL_JUDGEMENT])
+            self.assertEqual(before, run_state.read(root))
+            # the record is still read by everything that is not this preview
+            self.assertEqual({"panel": self.SILENT}, before[sprint_report.CLOSE_GOAL_JUDGEMENT])
 
 
 if __name__ == "__main__":

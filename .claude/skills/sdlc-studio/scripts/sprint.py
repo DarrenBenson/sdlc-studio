@@ -9109,6 +9109,28 @@ def preflight_headline(blockers: list) -> str:
             else f"{held} unmet prerequisite(s) of {total} reported")
 
 
+@contextlib.contextmanager
+def _without_recorded_goal_panel():
+    """Read the run record WITHOUT the previous close attempt's goal panel, and write nothing.
+
+    The close clears `close_goal_judgement` before its chain so the checklist step reads this
+    attempt's own order. A read-only pre-flight cannot clear it, so it reads the run record
+    with that one key left out."""
+    import sprint_report  # noqa: PLC0415 - deferred, like the close path's other siblings
+    held = sprint_report._run_record
+
+    def read(root, unit_ids):
+        run = held(root, unit_ids)
+        if isinstance(run, dict) and sprint_report.CLOSE_GOAL_JUDGEMENT in run:
+            return {k: v for k, v in run.items() if k != sprint_report.CLOSE_GOAL_JUDGEMENT}
+        return run
+    sprint_report._run_record = read
+    try:
+        yield
+    finally:
+        sprint_report._run_record = held
+
+
 def _checklist_blockers(root: Path, retro_id: str, state: dict,
                         answered: set[str] | frozenset[str] = frozenset()) -> list[dict]:
     """Every compulsory checklist row the close would stop on, ASKED of the one authority.
@@ -9129,7 +9151,8 @@ def _checklist_blockers(root: Path, retro_id: str, state: dict,
     try:
         import sprint_report  # noqa: PLC0415 - deferred, like the close path's other siblings
         units = [sdlc_md.norm_id(b) for b in (state.get("batch") or [])]
-        ck = sprint_report.checklist(root, retro_id, unit_ids=units or None, live_gate=True)
+        with _without_recorded_goal_panel():
+            ck = sprint_report.checklist(root, retro_id, unit_ids=units or None, live_gate=True)
     except Exception as exc:  # noqa: BLE001 - a step that cannot check must not report a pass
         return [{"stage": "checklist",
                  "detail": f"the sprint checklist could not be composed: "
@@ -9366,6 +9389,10 @@ def close_dry_run(root, retro_id: str | None = None, goal_verdict: str | None = 
             # Recorded on the COPY, as the close records it before its chain runs, so the
             # previewed checklist judges the goal the close will have judged.
             run_state.record_goal_verdict(scratch, goal_verdict, "supplied to the dry run")
+        # The previous attempt's goal panel is not the close's: cleared on the COPY, as the close
+        # clears it before its chain, so the previewed checklist step reads no earlier answer.
+        import sprint_report as _sr  # noqa: PLC0415 - deferred sibling, as everywhere here
+        run_state.update(scratch, **{_sr.CLOSE_GOAL_JUDGEMENT: None})
         state = run_state.read(scratch) or {}
         if not retro_id:
             started("retro-scaffold")
