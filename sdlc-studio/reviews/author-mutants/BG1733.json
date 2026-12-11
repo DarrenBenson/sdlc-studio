@@ -1,0 +1,70 @@
+{
+  "unit": "BG1733",
+  "digest": "11d37c2fd94fe771 at 20f1f23e2b3c",
+  "report": "sdlc-studio/.local/lane/landed/agent-bg1733/BG1733-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "no carry",
+      "file": ".claude/skills/sdlc-studio/scripts/transition.py",
+      "old": "    if carried:\n        new_status = f\"{new_status.strip()} {carried}\"",
+      "new": "    if False:\n        new_status = f\"{new_status.strip()} {carried}\"",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_transition.py::StatusDecorationCarryTests::test_decoration_carried_onto_new_status_and_reported",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "ignore caller note",
+      "file": ".claude/skills/sdlc-studio/scripts/transition.py",
+      "old": "    if _status_note(new_status, target_canon):\n        return \"\"\n",
+      "new": "",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_transition.py::StatusDecorationCarryTests::test_caller_decoration_replaces_old_one",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "carry release tag",
+      "file": ".claude/skills/sdlc-studio/scripts/transition.py",
+      "old": "    if _RELEASE_TAG.match(note[1:-1].strip()):\n        return \"\"\n",
+      "new": "",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_transition.py::StatusDecorationCarryTests::test_release_tag_is_not_carried_onto_a_reopened_status",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "no report",
+      "file": ".claude/skills/sdlc-studio/scripts/transition.py",
+      "old": "        result[\"decoration_carried\"] = carried",
+      "new": "        pass",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_transition.py::StatusDecorationCarryTests::test_decoration_carried_onto_new_status_and_reported",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "report always",
+      "file": ".claude/skills/sdlc-studio/scripts/transition.py",
+      "old": "    if res.get(\"decoration_carried\"):",
+      "new": "    if True:",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_transition.py::StatusDecorationCarryTests::test_an_undecorated_status_reports_nothing_carried",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "dry-run unchanged",
+      "file": ".claude/skills/sdlc-studio/scripts/transition.py",
+      "old": "        new_status = f\"{new_status.strip()} {carried}\"",
+      "new": "        pass",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_transition.py::StatusDecorationCarryTests::test_dry_run_predicts_the_carried_status_and_writes_nothing",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "tag needs v",
+      "file": ".claude/skills/sdlc-studio/scripts/transition.py",
+      "old": "r\"^v?\\d+(?:\\.\\d+)+\\S*$\"",
+      "new": "r\"^v\\d+(?:\\.\\d+)+\\S*$\"",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_transition.py::StatusDecorationCarryTests::test_release_tag_is_not_carried_onto_a_reopened_status",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

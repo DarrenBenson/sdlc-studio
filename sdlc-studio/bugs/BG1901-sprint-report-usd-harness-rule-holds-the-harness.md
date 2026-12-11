@@ -1,6 +1,6 @@
 # BG1901: `sprint_report`: usd['`harness_rule`'] holds the harness-billing mark while the `harness_rule` parameter beside it is the older wording rule, and the BG1319 changelog omits that a mixed-harness run keeps the old pricing
 
-> **Status:** Open
+> **Status:** Fixed
 > **Created:** 2026-12-11
 > **Created-by:** sdlc-studio new
 > **Raised-by:** sdlc-studio; agent; v1
@@ -24,6 +24,7 @@ Rename the usd key to `harness_billing_rule` (and its readers), and add the mixe
 
 - [ ] **AC1** The usd dict names the harness-billing mark by a key distinct from the wording rule's parameter
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_report_usd.py::HarnessBillingKeyNameTests
+  - **Verified:** yes (2026-12-11)
 - [ ] **AC2** The documentation of the Dollar cost row says a mixed-harness or untagged delegated run keeps the per-block pricing
   - **Verify:** manual read the Dollar cost row's documentation for the mixed-harness caveat
 
