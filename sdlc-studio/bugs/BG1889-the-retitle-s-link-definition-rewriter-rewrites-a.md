@@ -4,7 +4,7 @@
 > **Created:** 2026-12-10
 > **Created-by:** sdlc-studio new
 > **Raised-by:** sdlc-studio; agent; v1
-> **Affects:** .claude/skills/sdlc-studio/scripts/lib/link_refs.py, .claude/skills/sdlc-studio/scripts/tests/test_retitle_reference_links.py, changelog.d/
+> **Affects:** .claude/skills/sdlc-studio/scripts/lib/link_refs.py, .claude/skills/sdlc-studio/scripts/artifact.py, .claude/skills/sdlc-studio/scripts/tests/test_retitle_reference_links.py, changelog.d/
 > **Severity:** Low
 > **Points:** 2
 > **Evidence:** BG1435 review (RUN-01M9G9F2), new, gap and pre-existing
