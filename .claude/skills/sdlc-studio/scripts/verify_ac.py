@@ -3978,7 +3978,8 @@ def _prior_fingerprints(path: Path) -> dict[str, dict[str, str]]:
     """Each story's per-criterion expression hashes from the live report; empty when the report
     is absent or unreadable, so a first run restamps nothing."""
     try:
-        stories = json.loads(path.read_text(encoding="utf-8")).get("stories", {})
+        stories = json.loads(path.read_text(  # bare-read-ok: the live verify report JSON, not
+                encoding="utf-8")).get("stories", {})  # an artefact body; the guard covers it
     except (OSError, ValueError):
         return {}
     if not isinstance(stories, dict):

@@ -163,7 +163,7 @@ class ReviewYieldTests(unittest.TestCase):
         with unittest.mock.patch.object(sr, "_estimates_section",
                                         priced_estimates(sr._estimates_section)):
             filed, md, html = self._file(self.root)
-        self.assertEqual("1.3", filed["evidence_schema"])
+        self.assertEqual("1.4", filed["evidence_schema"])
         keys = [s["key"] for s in filed["sections"]]
         self.assertEqual(keys.index("solution_review") + 1, keys.index("review_yield"))
         sec = section(filed)

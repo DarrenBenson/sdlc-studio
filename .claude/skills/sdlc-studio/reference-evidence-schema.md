@@ -5,11 +5,11 @@
 
 | Section | Lines |
 | --- | --- |
-| Versioning | 48-66 |
-| Reading the tables | 67-73 |
-| Report of record | 74-79 |
-| &nbsp;&nbsp;Report schemas | 80-89 |
-| &nbsp;&nbsp;Report envelope keys | 90-130 |
+| Versioning | 48-65 |
+| Reading the tables | 66-72 |
+| Report of record | 73-78 |
+| &nbsp;&nbsp;Report schemas | 79-88 |
+| &nbsp;&nbsp;Report envelope keys | 89-130 |
 | &nbsp;&nbsp;Report section shape | 131-143 |
 | &nbsp;&nbsp;Report figure shape | 144-155 |
 | &nbsp;&nbsp;Report sections | 156-193 |
@@ -41,17 +41,16 @@
 
 The published shape of the evidence a run leaves behind, versioned apart from the skill so a parser can tell what an upgrade moved.
 
-> **Annex version 1.3.** The artefact format is contracted in
+> **Annex version 1.4.** The artefact format is contracted in
 > [reference-schema.md](reference-schema.md); this annex contracts the evidence records that
 > page leaves out. Each record type has its own heading below.
 
 ## Versioning
 
-The annex carries its own version, starting at 1.0, and moves only when an evidence shape moves:
-a skill release that changes no record leaves it alone. A change a parser can ignore, such as a
-new key, section, row key or envelope mark, raises the minor version. A change that removes or
-renames a key, changes a rule mark's value or a figure's shape, or adds a report schema raises
-the major version.
+The annex carries its own version, starting at 1.0, and moves only when an evidence shape moves: a
+skill release that changes no record leaves it alone. A change a parser can ignore, such as a new key,
+section, row key or envelope mark, raises the minor version. A change that removes or renames a key,
+changes a rule mark's value or a figure's shape, or adds a report schema raises the major version.
 
 Every report page `sprint close` files, and every run record committed beside it, states the
 version it was written under as `evidence_schema`, in major.minor form. The close stamps the
@@ -125,6 +124,7 @@ code span is the only value the key takes.
 | `cost_forecast` | rule mark | `forecast-actual-ratio` | The Priced cost, Priced per point, Dollar cost, Dollars per point and Wall-clock span rows state the plan's forecast and actual over forecast, or why none was made. |
 | `unit_id_spelling` | rule mark | `as-the-file-spells-it` | A unit's id is written as its file spells it, not re-padded or re-cased. |
 | `harness_wording` | rule mark | `per-metering-harness` | The token and cost rows word the metering harness by what each run's meter reports. |
+| `harness_billing` | rule mark | `priced-by-reading-harness` | A page carrying it prices each delegated reading by the harness that read it, so a request-billed plan's Copilot reading prices no model's tokens. A page without it is replayed on the billing basis it was filed on. |
 | `dispatch_effort` | rule mark | `per-role-from-plan` | The cost section states the effort each unit's builder and reviewer were dispatched at; a builder a headless lane ran with no effort flag under a stamp other than `inherit` is stated as configured and not applied. |
 | `fingerprint` | always | a hex digest | The digest of the page's figure set, which a signature is over. |
 
