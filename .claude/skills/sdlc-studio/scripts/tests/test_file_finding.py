@@ -3582,15 +3582,29 @@ class VerifySelectorWriteGuardTests(unittest.TestCase):
             verify_ac.selector_target_file = lambda *a, **k: "no/such/dir/test_validate.py"  # noqa: ARG005
             verify_ac.selector_collected = lambda *a, **k: False  # noqa: ARG005
             with self.assertRaises(ValueError) as caught:
-                ff.check_verify_selectors(".", {"acs": [f"x. **Verify:** {dead}"]})
+                ff.check_verify_selectors(self._ROOT, {"acs": [f"x. **Verify:** {dead}"]})
             self.assertIn("no/such/dir/test_validate.py", str(caught.exception),
                           "the guard parsed the target itself instead of asking the helper")
             # ... and back: a helper reporting a collected file must restore the refusal.
             verify_ac.selector_collected = lambda *a, **k: True  # noqa: ARG005
             with self.assertRaises(ValueError):
-                ff.check_verify_selectors(".", {"acs": [f"x. **Verify:** {dead}"]})
+                ff.check_verify_selectors(self._ROOT, {"acs": [f"x. **Verify:** {dead}"]})
         finally:
             verify_ac.selector_target_file, verify_ac.selector_collected = real_target, real_coll
+
+    def test_the_selector_guard_tests_pass_from_the_scripts_directory(self) -> None:
+        """The guard tests name the repository root explicitly, so the working directory pytest
+        starts in cannot decide them. Run the two reader tests with the scripts directory as the
+        working directory, where a bare "." root resolves no test file."""
+        import subprocess  # noqa: PLC0415
+        cls = "VerifySelectorWriteGuardTests"
+        r = subprocess.run(
+            [sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider",
+             f"tests/test_file_finding.py::{cls}::test_one_reader_answers_which_file_a_selector_targets",
+             f"tests/test_file_finding.py::{cls}::test_one_reader_answers_whether_a_selector_resolves"],
+            capture_output=True, text=True, timeout=900, check=False, cwd=str(self._SCRIPTS))
+        self.assertEqual(0, r.returncode, r.stdout + r.stderr)
+        self.assertIn("2 passed", r.stdout)
 
     def test_the_refusal_names_the_near_miss(self) -> None:
         """CR0508: a refusal saying only 'this does not resolve' sends the author back to grep -
@@ -3622,10 +3636,10 @@ class VerifySelectorWriteGuardTests(unittest.TestCase):
         try:
             verify_ac.selector_resolves = lambda *a, **k: False  # noqa: ARG005
             with self.assertRaises(ValueError):
-                ff.check_verify_selectors(".", {"acs": ["x. **Verify:** shell true"]})
+                ff.check_verify_selectors(self._ROOT, {"acs": ["x. **Verify:** shell true"]})
             verify_ac.selector_resolves = lambda *a, **k: True  # noqa: ARG005
             self.assertEqual([], ff.check_verify_selectors(
-                ".", {"acs": ["x. **Verify:** pytest nowhere::Nope::test_nope"]}),
+                self._ROOT, {"acs": ["x. **Verify:** pytest nowhere::Nope::test_nope"]}),
                 "the writer did not follow the shared resolver")
         finally:
             verify_ac.selector_resolves = real
