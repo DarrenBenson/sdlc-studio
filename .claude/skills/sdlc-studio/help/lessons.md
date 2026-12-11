@@ -236,6 +236,7 @@ Doctrine (`reference-doctrine.md`) instructs this as a standing habit.
 Promote a generalisable lesson: next free `LL{NNNN}`, copy `lessons/_template.md`
 (Lesson / Why-it-cost / How-to-apply / Generalises-to), add the index row.
 Gate: it must apply *beyond* this project. Project facts go to memory instead.
+A `{{...}}` outside a code span is refused as an unfilled placeholder; quote template syntax in backticks.
 
 **It writes only where git actually holds the file.** An installed or vendored
 skill copy is a deployment artefact - the next update replaces the whole folder -

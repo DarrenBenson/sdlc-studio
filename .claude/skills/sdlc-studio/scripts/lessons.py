@@ -247,6 +247,22 @@ def next_global_id(lessons_dir: Path) -> str:
 PLACEHOLDER_RE = re.compile(r"\{\{.*?\}\}", re.DOTALL)
 _FILLED_PREFIXES = ("id:", "title:", "tags:", "added:", "origin:", "**Lesson.**")
 SECTION_LABEL_RE = re.compile(r"^\*\*[^*]+\*\*$")
+_CODE_SPAN_RE = re.compile(r"(?<!`)(?P<tick>`+)(?!`).+?(?<!`)(?P=tick)(?!`)", re.DOTALL)
+
+
+def unfilled_placeholders(content: str, template: str) -> list[str]:
+    """The `{{...}}` placeholders in `content` that mark a section left unfilled.
+
+    A placeholder inside a code span or fenced block is a quotation of template syntax and
+    passes, unless it is one of the template's own placeholders: those are refused wherever
+    they appear. Every placeholder outside a code span is refused.
+    """
+    own = {" ".join(m.split()) for m in PLACEHOLDER_RE.findall(template)}
+    found = [m for m in PLACEHOLDER_RE.findall(_CODE_SPAN_RE.sub("", content))]
+    for span in _CODE_SPAN_RE.finditer(content):
+        found.extend(m for m in PLACEHOLDER_RE.findall(span.group(0))
+                     if " ".join(m.split()) in own)
+    return found
 
 
 def _kept_template_blocks(template: str) -> list[str]:
@@ -580,13 +596,14 @@ def cmd_add(args: argparse.Namespace) -> int:
             print(f"error: refusing to overwrite {dest}", file=sys.stderr)
             return 1
         origin = args.origin or Path.cwd().name
+        template_text = template_path.read_text(encoding="utf-8")
         content = render_global_lesson(
-            template_path.read_text(encoding="utf-8"),
+            template_text,
             id_, args.title, tags, args.body, origin, sdlc_md.now_date(),
         )
-        if PLACEHOLDER_RE.search(content):
-            print("error: refusing to write a lesson carrying an unfilled {{...}} placeholder",
-                  file=sys.stderr)
+        if unfilled_placeholders(content, template_text):
+            print("error: refusing to write a lesson carrying an unfilled {{...}} placeholder "
+                  "(quote template syntax inside a code span)", file=sys.stderr)
             return 2
         sdlc_md.atomic_write(dest, content)
         append_index_row(index_path, id_, filename, args.title, tags)

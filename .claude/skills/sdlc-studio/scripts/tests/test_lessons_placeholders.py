@@ -93,5 +93,58 @@ class LessonPlaceholderTests(unittest.TestCase):
             self.assertEqual(list(ldir.glob("LL*.md")), [])
 
 
+class QuotedTemplateSyntaxTests(unittest.TestCase):
+    """A lesson may quote template syntax in a code span; an unfilled template placeholder is refused."""
+
+    def _add(self, title: str, body: str) -> tuple[int, str, Path]:
+        d = tempfile.TemporaryDirectory()
+        self.addCleanup(d.cleanup)
+        root = Path(d.name)
+        ldir = root / "lessons"
+        ldir.mkdir()
+        (ldir / "_template.md").write_text(
+            (LESSONS_DIR / "_template.md").read_text(encoding="utf-8"), encoding="utf-8")
+        (ldir / "_index.md").write_text(
+            "# Registry\n\n| ID | Title | Tags |\n| --- | --- | --- |\n\n## Notes\n",
+            encoding="utf-8")
+        gitutil.git(["init", "-q"], cwd=root)
+        gitutil.git(["add", "-A"], cwd=root)
+        rc, _, err = _run(["add", "--global", "--title", title, "--body", body,
+                           "--lessons-dir", str(ldir)])
+        return rc, err, ldir
+
+    def test_add_global_accepts_quoted_template_syntax(self) -> None:
+        for body in ("Quote `{{name}}` in the template",
+                     "Fenced:\n```\n{{ user.name }}\n```\nand `{{a}}` with `{{config.x}}`",
+                     "Double ``{{`tick`}}`` span"):
+            with self.subTest(body=body):
+                rc, err, ldir = self._add("Quoting templates", body)
+                self.assertEqual(rc, 0, err)
+                text = next(ldir.glob("LL*.md")).read_text(encoding="utf-8")
+                self.assertIn(body, text)
+
+    def test_add_global_refuses_a_template_section_placeholder(self) -> None:
+        for body in ("{{the generalisable rule, one or two sentences}}",
+                     "Keep `{{the failure or friction that taught it}}` as is",
+                     "Unfilled {{name}} outside a span",
+                     "Unbalanced `tick then {{name}}",
+                     "Span `ok` then {{name}}",
+                     "Mismatched ``{{name}}` ticks"):
+            with self.subTest(body=body):
+                rc, err, ldir = self._add("T", body)
+                self.assertEqual(rc, 2)
+                self.assertIn("placeholder", err)
+                self.assertEqual(list(ldir.glob("LL*.md")), [])
+
+    def test_add_global_refuses_a_placeholder_in_the_title(self) -> None:
+        rc, err, ldir = self._add("{{short title}}", "State the rule once.")
+        self.assertEqual(rc, 2)
+        self.assertEqual(list(ldir.glob("LL*.md")), [])
+
+    def test_add_global_accepts_a_quoted_placeholder_in_the_title(self) -> None:
+        rc, err, ldir = self._add("Quote `{{name}}` safely", "State the rule once.")
+        self.assertEqual(rc, 0, err)
+
+
 if __name__ == "__main__":
     unittest.main()
