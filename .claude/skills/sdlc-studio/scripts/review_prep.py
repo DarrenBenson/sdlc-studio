@@ -197,11 +197,16 @@ def _display_name(h1: str) -> str:
 
 def _persona_needle(display: str, stem: str) -> "re.Pattern[str]":
     """One pattern for a persona: its display name exactly as written (case-sensitive), or its
-    file stem in a path such as `personas/<stem>.md`. A role word in lower-case prose is
-    not a reference. Both sit on word edges that also refuse a hyphen, so `Tom` never matches
-    inside `Tom-Bradley`."""
+    file stem. A stem of one word could be a role word, so it counts only inside a
+    `personas/<stem>.md` path; a hyphenated stem cannot, so it counts bare or with `.md`, as in
+    `(<stem>.md:65-66)` or `--persona <stem>`. A role word in lower-case prose is not a reference.
+    Every alternative sits on word edges that also refuse a hyphen, so `Tom` never matches inside
+    `Tom-Bradley` and `<stem>-v2` is not `<stem>`. With neither a name nor a stem the pattern
+    matches nothing."""
     alternatives = [re.escape(display)] if display else []
-    if stem:
+    if stem and "-" in stem:
+        alternatives.append(re.escape(stem) + r"(?:\.md)?")
+    elif stem:
         alternatives.append(r"personas/" + re.escape(stem) + r"\.md")
     if not alternatives:
         return re.compile(r"(?!)")
@@ -213,8 +218,8 @@ def persona_usage(repo_root: Path) -> dict:
 
     Definitions are the H1 of each personas/*.md, else H2 headings in personas.md. A persona is
     referenced by a file when its display name (the H1 without its decoration) appears there as
-    written, or a path such as personas/<stem>.md names its file; lower-case prose is not a
-    reference. `reference_counts`
+    written, or its file stem is cited (a hyphenated stem bare or with `.md`, a one-word stem as
+    personas/<stem>.md); lower-case prose is not a reference. `reference_counts`
     is the number of files naming each persona, so thin and unused are told apart; `unused` is
     the defined personas with a count of zero. `referenced_in_prd` stays the PRD-only subset.
     """
@@ -236,7 +241,7 @@ def persona_usage(repo_root: Path) -> dict:
                     stems[defined[-1]] = p.stem
                     break
         method = ("heuristic: H1 of each personas/*.md (preferred); display name as written or "
-                  "personas/<stem>.md path in prd.md, stories, epics, change requests, RFCs and bugs")
+                  "file stem in prd.md, stories, epics, change requests, RFCs and bugs")
     elif personas_md.exists():
         for line in personas_md.read_text(encoding="utf-8").splitlines():
             m = re.match(r"^##\s+(.+?)\s*$", line)

@@ -110,11 +110,27 @@ class RoleWordPersonaTests(unittest.TestCase):
         self.assertEqual(1, link["reference_counts"]["Operator"])
         self.assertNotIn("Operator", link["unused"])
 
-    def test_a_bare_stem_or_a_longer_path_is_not_a_reference(self) -> None:
+    def test_a_single_word_bare_stem_or_a_longer_path_is_not_a_reference(self) -> None:
         pu = self._usage({
             "stories/US0001-x.md": "see operator.md and old-personas/operator.md and personas/operator.mdx\n",
         })
         self.assertEqual(0, pu["reference_counts"]["Operator"])
+
+    def test_a_hyphenated_bare_stem_is_a_reference_but_a_longer_stem_is_not(self) -> None:
+        story = "# X\n\nPersona: (tom-bradley.md:65-66)\n"
+        flag = "Run with --persona tom-bradley today.\n"
+        for text in (story, flag, "see personas/tom-bradley.md\n", "tom-bradley\n"):
+            pu = self._usage({"stories/US0001-x.md": text})
+            self.assertEqual(1, pu["reference_counts"]["Tom Bradley"], text)
+        for text in ("tom-bradley-v2\n", "tom-bradley-v2.md\n", "mega-tom-bradley.md\n",
+                     "tom-bradleys.md\n", "personas/tom-bradley-v2.md\n"):
+            pu = self._usage({"stories/US0001-x.md": text})
+            self.assertEqual(0, pu["reference_counts"]["Tom Bradley"], text)
+
+    def test_a_needle_with_no_name_and_no_stem_matches_nothing(self) -> None:
+        needle = review_prep._persona_needle("", "")
+        self.assertIsNone(needle.search("anything at all"))
+        self.assertIsNone(needle.search(""))
 
     def test_a_decorated_name_matches_its_plain_name_only_as_written(self) -> None:
         pu = self._usage({"stories/US0001-x.md": "cora wells and CORA WELLS\n"})
