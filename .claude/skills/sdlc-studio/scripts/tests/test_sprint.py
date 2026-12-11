@@ -10582,6 +10582,94 @@ class CloseSelfInvalidationTests(unittest.TestCase):
         self.assertFalse(ok)
         self.assertIn("could not be attributed", detail)
 
+    def _signed_repo(self) -> Path:
+        """A git repo where a review anchor was committed, US0001 changed after it, the anchor's
+        close-status block was then stamped by a sign, and the close created US0002."""
+        import os
+        d = Path(tempfile.mkdtemp(prefix="close_sign_"))
+        self.addCleanup(shutil.rmtree, d, ignore_errors=True)
+        (d / "sdlc-studio" / ".local").mkdir(parents=True)
+        (d / "sdlc-studio" / "reviews").mkdir(parents=True)
+        (d / "sdlc-studio" / "stories").mkdir(parents=True)
+        anchor = d / "sdlc-studio" / "reviews" / "LATEST.md"
+        story = d / "sdlc-studio" / "stories" / "US0001-x.md"
+        _run(d, "init", "-q")
+
+        def commit(when: str, msg: str) -> None:
+            env = {**gitutil.git_env(), "GIT_AUTHOR_DATE": when, "GIT_COMMITTER_DATE": when}
+            _run(d, "add", "-A")
+            subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@example.test",
+                            "-c", "commit.gpgsign=false", "commit", "-q", "-m", msg],
+                           cwd=str(d), env=env, check=True, capture_output=True)
+
+        anchor.write_text("# Reviews - LATEST (anchor)\n\nreview prose\n", encoding="utf-8")
+        story.write_text("# US0001: s\n\n> **Status:** Draft\n", encoding="utf-8")
+        commit("2026-01-01T09:00:00+00:00", "the review")
+        story.write_text("# US0001: s\n\n> **Status:** Done\n", encoding="utf-8")
+        commit("2026-01-02T09:00:00+00:00", "US0001 changes after the review")
+        anchor.write_text(anchor.read_text(encoding="utf-8") + "\n<!-- close-status:begin -->\n"
+                          "signed\n<!-- close-status:end -->\n", encoding="utf-8")
+        commit("2026-01-03T09:00:00+00:00", "sign stamps the close-status block only")
+        (d / "sdlc-studio" / "stories" / "US0002-y.md").write_text(
+            "# US0002: made by the close\n\n> **Status:** Draft\n", encoding="utf-8")
+        commit("2026-01-04T09:00:00+00:00", "the close creates US0002")
+        (d / "sdlc-studio" / ".local" / "run-state.json").write_text(json.dumps({
+            "run_id": "RUN-SIGN", "batch": ["US0001"], "outcome": "running",
+            "started_at": "2026-01-02T08:00:00Z",
+            "close_output": ["sdlc-studio/reviews/LATEST.md",
+                             "sdlc-studio/stories/US0002-y.md"]}), encoding="utf-8")
+        os.utime(anchor, None)
+        return d
+
+    def test_a_sign_stamp_on_the_anchor_does_not_hide_staleness_the_gate_counts(self) -> None:
+        """BG1850 AC1: the close dates the anchor from the prose commit the gate uses, so an
+        artefact changed after that commit and not written by the close is in `stale`."""
+        import gate
+        sprint = _load()
+        root = self._signed_repo()
+        anchor = root / "sdlc-studio" / "reviews" / "LATEST.md"
+        _sha, prose_when = gate._anchor_prose_commit(root, anchor)
+        self.assertTrue(prose_when.startswith("2026-01-01"), "the gate dates it at the prose commit")
+        currency = sprint.close_review_currency(root, self._state(root))
+        self.assertIn("US0001", currency["stale"],
+                      "the gate counts US0001 changed after the prose commit; so must the close")
+        self.assertNotIn("US0002", currency["stale"], "the close's own output stays set aside")
+        self.assertIn("US0002", currency["own_stale"])
+
+    def test_a_stale_lane_behind_a_sign_stamp_is_not_attributed_to_the_close(self) -> None:
+        """BG1850 AC2: the same scenario is not self-caused, so the review-current lane stays."""
+        sprint = _load()
+        root = self._signed_repo()
+        currency = sprint.close_review_currency(root, self._state(root))
+        self.assertFalse(currency["self_caused"])
+        import gate as real_gate
+        stub = _stub_gate([("review-current", "reviews/LATEST.md is stale")])
+        stub._anchor_prose_commit = real_gate._anchor_prose_commit   # as the real gate has it
+        out, err = io.StringIO(), io.StringIO()
+        with unittest.mock.patch.dict(sys.modules, {"gate": stub}), \
+                contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+            ok, detail, _ = sprint._close_gate(root, "RETRO0001", self._state(root))
+        self.assertFalse(ok, "a lane the gate still counts stale is not skipped as the close's own")
+        self.assertIn("in the WORK", detail)
+
+    def test_an_anchor_with_no_sign_stamp_is_dated_as_before(self) -> None:
+        """Pin: with no stamp the prose commit is the last commit, so nothing moves."""
+        import gate
+        sprint = _load()
+        root = self._signed_repo()
+        anchor = root / "sdlc-studio" / "reviews" / "LATEST.md"
+        anchor.write_text("# Reviews - LATEST (anchor)\n\nnew review prose\n", encoding="utf-8")
+        env = {**gitutil.git_env(), "GIT_AUTHOR_DATE": "2026-01-05T09:00:00+00:00",
+               "GIT_COMMITTER_DATE": "2026-01-05T09:00:00+00:00"}
+        _run(root, "add", "-A")
+        subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@example.test",
+                        "-c", "commit.gpgsign=false", "commit", "-q", "-m", "re-review"],
+                       cwd=str(root), env=env, check=True, capture_output=True)
+        self.assertTrue(gate._anchor_prose_commit(root, anchor)[1].startswith("2026-01-05"))
+        currency = sprint.close_review_currency(root, self._state(root))
+        self.assertEqual(currency["stale"], [])
+        self.assertEqual(currency["own_stale"], [])
+
 
 class CloseRecordsNoSuiteVerdictTests(unittest.TestCase):
     """US0553 is REVERTED, and this is the guard that it stays reverted.

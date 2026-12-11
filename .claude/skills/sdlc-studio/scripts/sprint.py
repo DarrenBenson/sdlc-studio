@@ -6683,9 +6683,11 @@ def close_review_currency(root, state) -> dict:
     the gate saw, it reports nothing as self-caused, because agreeing to a pass on a
     disagreement is how a carve-out becomes a hole.
 
-    The anchor's timestamp is the EARLIER of its last commit time and its working-tree mtime,
-    so the stale set computed here is a superset of the gate's rather than a subset. A
-    narrower view than the gate's would exempt artefacts the gate is still refusing over.
+    The anchor's timestamp is the EARLIEST of its last commit time, the time of the last commit
+    that changed its prose (the commit the gate dates it from, so a sign's stamp of the
+    close-status block does not move it), and its working-tree mtime, so the stale set computed
+    here is a superset of the gate's rather than a subset. A narrower view than the gate's would
+    exempt artefacts the gate is still refusing over.
     """
     import review_prep  # noqa: PLC0415 - deferred sibling, as elsewhere in this module
     from datetime import datetime, timezone  # noqa: PLC0415 - local, as elsewhere here
@@ -6702,6 +6704,11 @@ def close_review_currency(root, state) -> dict:
     stamps = [review_prep._parse_dt(review_prep._modified_iso(anchor, rr)[0]),
               review_prep._parse_dt(
                   datetime.fromtimestamp(anchor.stat().st_mtime, timezone.utc).isoformat())]
+    try:
+        import gate  # noqa: PLC0415 - deferred, as in the close's other gate calls
+        stamps.append(review_prep._parse_dt(gate._anchor_prose_commit(rr, anchor)[1]))
+    except (AttributeError, ImportError):
+        pass   # no prose commit to read: the two stamps above stand, as before
     known = [s for s in stamps if s]
     anchor_dt = min(known) if known else None
     stale, own_stale = [], []
