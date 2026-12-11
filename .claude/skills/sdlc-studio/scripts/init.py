@@ -255,9 +255,10 @@ def _fill_known(text: str, fields: dict) -> str:
 def seed_text(template: Path, fields: dict, root: Path | str | None = None) -> str:
     """The body a template-seeded file gets: guidance comment stripped, derivable
     placeholders filled, judgement fields left visibly unfilled. The one seeding path -
-    the upgrade route into a brownfield project calls it too, so a file seeded there
-    cannot drift from one seeded here. Given the project `root`, each `{{config.coverage.<name>}}`
-    token is also replaced by that figure's configured value."""
+    the upgrade route into a brownfield project calls it too, but without `root`, so a
+    template carrying `{{config.coverage.<name>}}` tokens would keep them there. Only a
+    caller that passes the project `root` has each such token replaced by that figure's
+    configured value; the init stages and `_seeded` pass it."""
     text = _fill_known(_strip_comment(template.read_text(encoding="utf-8")), fields)
     return text if root is None else _resolve_config_tokens(text, root)
 

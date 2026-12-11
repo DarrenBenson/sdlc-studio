@@ -1022,6 +1022,16 @@ class SingletonSeedConfigTokenTests(unittest.TestCase):
         self.assertNotIn("{{config.", text)
         self.assertIn("| Unit | 90% |", text)
 
+    def test_seeded_resolves_config_tokens_from_the_project_root(self) -> None:
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        root = Path(tmp.name)
+        (root / "sdlc-studio").mkdir()
+        (root / "sdlc-studio" / ".config.yaml").write_text("coverage:\n  unit: 66\n", encoding="utf-8")
+        text = init._seeded(root, init.SKILL / "templates" / "core" / "tsd.md")
+        self.assertNotIn("{{config.", text)
+        self.assertIn("| Unit | 66% |", text)
+
     def test_an_unknown_config_key_stays_visible(self) -> None:
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
