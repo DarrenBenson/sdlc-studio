@@ -1,14 +1,41 @@
 {
   "unit": "BG1906",
-  "digest": "47d38d7db1b48db8 at b6396852aee8",
+  "digest": "303a2511462c8cc2 at 3ac4a1692caa",
   "report": "sdlc-studio/.local/lane/landed/agent-bg1906/BG1906-mutation-edits.json",
   "mutants": [
     {
-      "mutant": "guard moved back above BriefDocSampleTests",
+      "mutant": "status-brief guard renamed so no guard exists",
       "file": ".claude/skills/sdlc-studio/scripts/tests/test_status_brief.py",
-      "old": "\n\nclass BriefDocSampleTests(unittest.TestCase):",
-      "new": "\n\nif __name__ == \"__main__\":\n    unittest.main()\n\n\nclass BriefDocSampleTests(unittest.TestCase):",
+      "old": "if __name__ == \"__main__\":\n    unittest.main()",
+      "new": "if __name__ == \"__other__\":\n    unittest.main()",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_repo_hygiene.py::GuardAtEofTests::test_status_brief_tests_has_its_guard_as_the_last_statement",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "statement appended after the status-brief guard",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_status_brief.py",
+      "old": "if __name__ == \"__main__\":\n    unittest.main()",
+      "new": "if __name__ == \"__main__\":\n    unittest.main()\n\n\nTRAILER = 1",
       "test": ".claude/skills/sdlc-studio/scripts/tests/test_repo_hygiene.py::GuardAtEofTests::test_every_main_guard_is_the_last_statement",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "pin accepts a statement after the guard",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_repo_hygiene.py",
+      "old": "self.assertEqual(gi, len(tree.body) - 1,",
+      "new": "self.assertEqual(gi, gi,",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_repo_hygiene.py::GuardAtEofTests::test_status_brief_tests_has_its_guard_as_the_last_statement",
+      "result": "survived",
+      "answer": "equivalent on the real tree: the last-statement assertion cannot fail while the guard is last; the planted-offender test (test_a_class_after_the_guard_is_reported_by_filename) covers the detector"
+    },
+    {
+      "mutant": "status-brief guard moved above the last class",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_status_brief.py",
+      "old": "if __name__ == \"__main__\":\n    unittest.main()",
+      "new": "if __name__ == \"__main__\":\n    unittest.main()\n\n\nclass Late(unittest.TestCase):\n    pass",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_repo_hygiene.py::GuardAtEofTests::test_status_brief_tests_has_its_guard_as_the_last_statement",
       "result": "killed",
       "answer": ""
     }

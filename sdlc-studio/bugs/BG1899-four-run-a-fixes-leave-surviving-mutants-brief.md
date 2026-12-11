@@ -1,6 +1,6 @@
 # BG1899: Four Run A fixes leave surviving mutants: `brief_line` fields, footprint agreement, the signer check and a borrowed criterion expression
 
-> **Status:** Open
+> **Status:** Fixed
 > **Created:** 2026-12-10
 > **Created-by:** sdlc-studio new
 > **Raised-by:** sdlc-studio; agent; v1
@@ -25,12 +25,16 @@ Add one killing assertion per mutant in the unit's existing test file; for BG098
 
 - [ ] **AC1** BG0977: each `brief_line` field (review count, reviews segment, epics and stories percentages, story total) is pinned so its mutant fails
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_status_brief.py::BriefLineFieldTests::test_each_brief_line_field_is_pinned
+  - **Verified:** yes (2026-12-11)
 - [ ] **AC2** BG1276: the footprint agreement test fails for a counter that splits Affects on semicolons
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_engagement_floor.py::FootprintAgreementMutantTests::test_a_semicolon_splitting_counter_disagrees
+  - **Verified:** yes (2026-12-11)
 - [ ] **AC3** BG1466: the signer-in-record mutant is killed even when the figure equals the signature's value
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py::SignerNeverInRecordTests::test_the_signer_never_reaches_the_record
+  - **Verified:** yes (2026-12-11)
 - [ ] **AC4** BG0984: a criterion edited to match another criterion's existing expression is restamped, not kept with its stale date and Evidence
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_verify_restamp_on_changed_expression.py::RestampTests::test_an_expression_borrowed_from_another_criterion_is_restamped
+  - **Verified:** yes (2026-12-11)
 
 ## Impact
 

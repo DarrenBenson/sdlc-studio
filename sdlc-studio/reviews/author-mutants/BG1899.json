@@ -1,0 +1,34 @@
+{
+  "unit": "BG1899",
+  "digest": "7b896f970ff6c8d8 at fcf04156aa74",
+  "report": "sdlc-studio/.local/lane/landed/agent-bg1899/BG1899-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "borrowed expression no longer counts as changed",
+      "file": ".claude/skills/sdlc-studio/scripts/verify_ac.py",
+      "old": "(fingerprint not in prior_hashes or borrowed)",
+      "new": "(fingerprint not in prior_hashes)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_verify_restamp_on_changed_expression.py::RestampTests::test_an_expression_borrowed_from_another_criterion_is_restamped",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "borrowed test ignores the criterion's own prior",
+      "file": ".claude/skills/sdlc-studio/scripts/verify_ac.py",
+      "old": "borrowed = (prior_fingerprints.get(block.ac_id) != fingerprint\n                        and",
+      "new": "borrowed = (True\n                        and",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_verify_restamp_on_changed_expression.py::RestampTests::test_an_expression_borrowed_from_another_criterion_is_restamped",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "holder comparison loosened to at least",
+      "file": ".claude/skills/sdlc-studio/scripts/verify_ac.py",
+      "old": "current_holders[fingerprint] > prior_holders[fingerprint])",
+      "new": "current_holders[fingerprint] >= prior_holders[fingerprint])",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_verify_restamp_on_changed_expression.py::UnchangedExpressionTests::test_unchanged_expression_keeps_its_stamp_when_criteria_are_renumbered",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}
