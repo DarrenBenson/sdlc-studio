@@ -32,6 +32,8 @@ CAP = 5_000
 WAIT = "one blocking command under a timeout"
 NO_LOOP = "never a polling loop"
 RED_MAIN = "read a red main before pushing again"
+#: The config key that bounds the wait.
+KEY = "ci.wait_timeout_minutes"
 #: The GitHub form of the one blocking command.
 WATCH = "gh run watch <id> --exit-status"
 #: A shell loop or a sleep in a fence: the shape of polling.
@@ -133,6 +135,37 @@ class TrunkCiWaitGuidanceTests(unittest.TestCase):
             repo.mkdir()
             init.init(repo)
             self.assertEqual(rule, _rule((repo / "AGENTS.md").read_text(encoding="utf-8")))
+
+    def test_the_wait_fence_reads_its_timeout_from_the_config_key(self) -> None:
+        """The fence's timeout is the `ci.wait_timeout_minutes` placeholder, with the key's
+        default stated in the fence beside it, and no literal minute figure. MUTANTS: the
+        placeholder replaced by `30m` or another literal; the placeholder naming another key;
+        the default dropped from the fence or stated as another figure; the `m` unit dropped."""
+        fence = [c.strip() for c in _fenced(_trunk_section())]
+        text = "\n".join(fence)
+        self.assertIsNone(re.search(r"\btimeout\s+\d+\s*[smhd]?\b", text), fence)
+        watch = [c for c in fence if "gh run watch" in c]
+        self.assertEqual(1, len(watch), fence)
+        self.assertEqual(f"timeout <{KEY}>m {WATCH}", watch[0])
+        # A project that sets the key to 5 is told to wait 5 minutes.
+        self.assertEqual(f"timeout 5m {WATCH}", watch[0].replace(f"<{KEY}>", "5"))
+        comments = [c for c in fence if c.startswith("#") and KEY in c]
+        self.assertEqual(1, len(comments), fence)
+        self.assertRegex(comments[0], r"\bdefault 30\b")
+        self.assertLess(fence.index(comments[0]), fence.index(watch[0]))
+
+    def test_the_agent_instructions_template_names_the_wait_timeout_key(self) -> None:
+        """The template's integrate paragraph names the key as the bound on the blocking wait,
+        in a sentence of its own, and the file stays within its cap. MUTANTS: the sentence cut;
+        the key misspelt; the sentence moved out of the integrate paragraph; the template grown
+        past 5,000 characters."""
+        text = TEMPLATE.read_text(encoding="utf-8")
+        self.assertLessEqual(len(text), CAP, f"the template is {len(text):,} chars")
+        para = next(p for p in text.split("\n\n") if p.startswith("**Integrate continuously.**"))
+        sentences = [s.strip() for s in re.split(r"(?<=[.])\s+", _fold(para))]
+        bound = [s for s in sentences if f"`{KEY}`" in s]
+        self.assertEqual([f"`{KEY}` bounds the wait."], bound, sentences)
+        self.assertIn(WAIT, _fold(para))
 
 
 if __name__ == "__main__":

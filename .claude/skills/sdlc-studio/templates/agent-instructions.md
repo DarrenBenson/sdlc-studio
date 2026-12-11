@@ -1,7 +1,7 @@
 <!--
-Template: Agent Instructions (tool-neutral). Save as AGENTS.md at the project root; Claude
-Code imports it from a one-line CLAUDE.md (agent-instructions.CLAUDE.md). Fill in every
-{{placeholder}}, then delete this comment. Every call loads this file: keep it short.
+Template: Agent Instructions (tool-neutral). Save as AGENTS.md at the root; Claude
+Code imports it from a one-line CLAUDE.md (agent-instructions.CLAUDE.md). Fill every
+{{placeholder}}, delete this comment. Keep it short.
 -->
 # {{PROJECT_NAME}} - Agent Instructions
 
@@ -39,7 +39,7 @@ not write the change, records each unit's verdict with `critic.py record`, and i
 decides the unit. The run is signed once, with `sprint sign`, by its reviewer of record: the
 operator, or a named delegate in a separate trust boundary, never a unit's author or reviewer.
 
-**Integrate continuously.** Commit each unit to `main` when its gate passes and push `main`; open no PR and push no branch unless `release_strategy` is `pr-required`. After the push, wait on its CI run with one blocking command under a timeout, never a polling loop, and read a red main before pushing again.
+**Integrate continuously.** Commit each unit to `main` when its gate passes and push `main`; open no PR and push no branch unless `release_strategy` is `pr-required`. After the push, wait on its CI run with one blocking command under a timeout, never a polling loop, and read a red main before pushing again. `ci.wait_timeout_minutes` bounds the wait.
 
 **No ad-hoc coding.** Every change flows CR / RFC -> Epic -> Story -> code plan -> code
 implement -> code verify -> reconcile -> review. Default to TDD: write the `Verify:`

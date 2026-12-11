@@ -758,7 +758,7 @@ git commit
 git push origin main
 # Wait on the run that push started, once (ci.wait_timeout_minutes, default 30):
 gh run list --commit "$(git rev-parse HEAD)" --limit 1 --json databaseId --jq '.[0].databaseId'
-timeout 30m gh run watch <id> --exit-status
+timeout <ci.wait_timeout_minutes>m gh run watch <id> --exit-status
 ```
 
 Default (`solo-dev` is read as `trunk`). Commit each unit to `main` when its gate passes and push `main`: no branch, no PR. The Three Amigos consult + verify + check + reconcile chain and the push gate replace the PR review gate. Work isolated in a local worktree lands the same way: fast-forward it onto `main` and push `main`, never the worktree's own branch.
