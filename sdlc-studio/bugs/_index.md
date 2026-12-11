@@ -6,9 +6,9 @@
 
 | Status | Count |
 | --- | --- |
-| Open | 23 |
+| Open | 22 |
 | In Progress | 0 |
-| Fixed | 1404 |
+| Fixed | 1405 |
 | Verified | 0 |
 | Closed | 88 |
 | Won't Fix | 332 |
@@ -141,7 +141,7 @@
 | [BG1886](BG1886-a-lane-whose-watchdog-has-died-runs-its.md) | A lane whose watchdog has died runs its CLI into SIGPIPE before exec instead of refusing with a LandError | Fixed | Low | 2026-12-10 | 2026-12-10 |
 | [BG1887](BG1887-the-sprint-report-runs-a-full-live-checklist.md) | The sprint report runs a full live checklist pass on every first derivation and unanchored render, and its waiver bounds are unpinned | Open | Low | 2026-12-10 | 2026-12-10 |
 | [BG1888](BG1888-the-lane-run-return-and-the-run-state.md) | The lane-run return and the run state's dollar total still token-price a Copilot reading on a shared model id under request billing | Open | Low | 2026-12-10 | 2026-12-10 |
-| [BG1889](BG1889-the-retitle-s-link-definition-rewriter-rewrites-a.md) | The retitle's link-definition rewriter rewrites a tab-indented code line and misses definitions inside blockquotes and lists | Open | Low | 2026-12-10 | 2026-12-10 |
+| [BG1889](BG1889-the-retitle-s-link-definition-rewriter-rewrites-a.md) | The retitle's link-definition rewriter rewrites a tab-indented code line and misses definitions inside blockquotes and lists | Fixed | Low | 2026-12-10 | 2026-12-10 |
 | [BG1890](BG1890-lessons-revalidate-close-appends-a-dash-status-bullet.md) | lessons revalidate --close appends a dash Status bullet tight under a star or plus list item, which fails markdownlint MD004 and MD032 | Fixed | Low | 2026-12-10 | 2026-12-10 |
 | [BG1891](BG1891-gate-py-s-review-currency-carve-out-excuses.md) | gate.py's review-currency carve-out excuses close-owned keys in code fences, list prose and inline fields, and its comment claims a writer that does not exist | Open | Low | 2026-12-10 | 2026-12-10 |
 | [BG1892](BG1892-adding-a-companion-test-rebuilds-affects-without-its.md) | Adding a companion test rebuilds Affects without its notes, and the carry swap misses a ./changelog.d/<unit>.md entry | Open | Low | 2026-12-10 | 2026-12-10 |

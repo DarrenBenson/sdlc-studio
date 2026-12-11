@@ -1,6 +1,6 @@
 # BG1889: The retitle's link-definition rewriter rewrites a tab-indented code line and misses definitions inside blockquotes and lists
 
-> **Status:** Open
+> **Status:** Fixed
 > **Created:** 2026-12-10
 > **Created-by:** sdlc-studio new
 > **Raised-by:** sdlc-studio; agent; v1
@@ -28,12 +28,16 @@ Accept only spaces (up to three) before a definition outside a container, and re
 
 - [ ] **AC1** Given a tab-indented definition line, when a retitle repoints references, then the line is unchanged
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_retitle_reference_links.py::DefinitionShapeTests::test_a_tab_indented_definition_is_code_and_unchanged
+  - **Verified:** yes (2026-12-11)
 - [ ] **AC2** Given a definition inside a blockquote or a list item, then it is repointed
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_retitle_reference_links.py::DefinitionShapeTests::test_a_definition_in_a_blockquote_or_list_is_repointed
+  - **Verified:** yes (2026-12-11)
 - [ ] **AC3** Given a target followed by a further suffix such as old.md.bak, or an empty label, then nothing is rewritten
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_retitle_reference_links.py::DefinitionShapeTests::test_suffix_and_empty_label_are_not_definitions
+  - **Verified:** yes (2026-12-11)
 - [ ] **AC4** Given a CRLF file, when a reference in it is repointed, then its line endings stay CRLF
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_retitle_reference_links.py::DefinitionShapeTests::test_crlf_endings_are_kept
+  - **Verified:** yes (2026-12-11)
 
 ## Impact
 
