@@ -8974,12 +8974,18 @@ def close_preflight(root, retro_id: str | None = None, *, record_cost: bool = Tr
     # whole workspace and an out-of-batch unit's debt - a different author, a different epic -
     # blocks a fully delivered in-batch close. The batch is what this close owns.
     batch_scope = {sdlc_md.norm_id(b) for b in (state.get("batch") or [])}
+    # The close's own gate step runs with the close's paperwork in the working tree, so its
+    # validate lane judges the artefacts that paperwork changed. This read runs before any of it
+    # exists, on a tree that is often clean, where the lane judges the whole workspace and
+    # refuses over artefacts the close never judges. A caller whose close runs that chain
+    # (`writes_anchor`) is given the lane scoped to the paths the close records as its own output.
+    validate_scope = set(close_own_output(root, state)) if writes_anchor else None
     gate_ran = False
     import time  # noqa: PLC0415 - local, only this path measures
     started = time.monotonic()
     try:
         report = gate.run_gate(str(root), require_retro=retro_id, require_review=True,
-                               conformance_scope=batch_scope)
+                               conformance_scope=batch_scope, validate_scope=validate_scope)
     except Exception as exc:  # noqa: BLE001 - a broken lane must not hide the other blockers
         block("gate", f"gate could not run: {exc}", "run `gate.py` directly for detail")
     else:
@@ -9434,6 +9440,10 @@ def close_dry_run(root, retro_id: str | None = None, goal_verdict: str | None = 
                     note(step, "carried", detail, remedy)
                     if _CHECKLIST_ROW_RE.search(detail or ""):
                         steps[-1]["known_issues"] = len(close_known_issues_from(step, detail))
+                elif not ok and step == "reconcile":
+                    # Index drift is a known issue the close files and carries to the report;
+                    # it does not stop the close, so the preview must not count it a refusal.
+                    note(step, "carried", detail, remedy)
                 else:
                     note(step, "ok" if ok else "refuse", detail, remedy)
     finally:

@@ -122,7 +122,8 @@ def _index_derived(root: str) -> dict:
             if issues else "indexes are derived output"}
 
 
-def _validate(root: str, changed: bool = False, names: "list[str] | None" = None) -> dict:
+def _validate(root: str, changed: bool = False, names: "list[str] | None" = None,
+              scope_label: str = "the pushed range") -> dict:
     """Structural validation over the artefact tree.
 
     `changed` narrows what is JUDGED to the artefacts in this working tree's diff, and `names`
@@ -154,7 +155,7 @@ def _validate(root: str, changed: bool = False, names: "list[str] | None" = None
     detail = f"{errors} validation error(s)"
     if scope is not None:
         detail += (f" over {judged} changed artefact(s); "
-                   f"{untouched} outside {'the pushed range' if names is not None else 'the diff'}"
+                   f"{untouched} outside {scope_label if names is not None else 'the diff'}"
                    " not judged here")
         if advisory:
             detail += (f", {advisory} of them carrying an advisory error "
@@ -2426,7 +2427,8 @@ def run_gate(root: str = ".", only: list[str] | None = None,
              require_lessons: bool = False,
              require_review: bool = False,
              conformance_scope: "set[str] | None" = None,
-             record_cost: bool = False, boundary: str | None = None) -> dict:
+             record_cost: bool = False, boundary: str | None = None,
+             validate_scope: "set[str] | None" = None) -> dict:
     """Run the selected checks and report. `ok` is False only when a BLOCKING check
     fails; a non-blocking failure is reported but does not fail the gate. `require_retro`
     is the SPRINT-CLOSE gate: it binds a blocking check that the named batch retro exists,
@@ -2537,6 +2539,15 @@ def run_gate(root: str = ".", only: list[str] | None = None,
             registry["conformance"] = lambda r, _s=_scope: _conformance(r, scope_ids=_s)
             if "conformance" not in bound:
                 bound.append("conformance")
+    # A caller that knows which artefacts its work will change (the close's pre-flight, run
+    # before the paperwork exists) names them, and the validate lane judges exactly those, as the
+    # diff-scoped lane does once they are written. Bound only over the shipped scoped/whole lane.
+    if validate_scope is not None and not release:
+        if registry.get("validate") in (DEFAULT_CHECKS.get("validate"),
+                                        WHOLE_WORKSPACE_LANES.get("validate")):
+            _names = sorted(str(x) for x in validate_scope)
+            registry["validate"] = lambda r, _n=_names: _validate(
+                r, names=_n, scope_label="the scope the caller named")
     # The push boundary judges the pushed range. Swapped by identity against the shipped
     # scoped lane, AFTER the release swap and the close's batch scope, so either of those wins.
     if boundary == "push":

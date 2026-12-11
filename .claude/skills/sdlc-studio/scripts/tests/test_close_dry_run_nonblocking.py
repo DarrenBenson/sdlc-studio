@@ -7,6 +7,10 @@ exited 1 for a close that would proceed. Driven through `sprint.main(["close", "
 the lean close fixture with every chain step stubbed green and the pre-flight's rows fixed, so
 the pre-flight row is the only thing the preview can refuse on.
 
+BG1851 adds the preview's two remaining disagreements with the real close: reconcile drift (the
+close carries it as a known issue) and the validate lane (the close's gate judges the artefacts
+the close changes, the preview's pre-flight judged the whole workspace on a clean tree).
+
 MUTANTS, each of which a test here fails on: (1) every row is a refusal again; (2) the advisory
 row is dropped from the preview rather than shown; (3) every row is advisory, so a blocking row
 previews as a pass; (4) the gate step is left out whenever the pre-flight carries any gate row,
@@ -18,6 +22,7 @@ from __future__ import annotations
 
 import contextlib
 import io
+import json
 import re
 import sys
 import tempfile
@@ -26,6 +31,7 @@ import unittest.mock
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import gitutil  # noqa: E402 - the confined git the fixture repo is built with
 import test_lean_close as lean  # noqa: E402 - the close fixture and its green chain, shared
 
 ADVISORY = "review-current: CADENCE DEBT (reported, not blocking) - so the close proceeds"
@@ -177,6 +183,156 @@ class DryRunAgreesWithCloseOnChecklistTests(unittest.TestCase):
                   "detail": "the sprint checklist could not be composed: OSError: boom"}]
         out = mod.dry_run_report(mod._dry_run_result(steps, None))
         self.assertNotIn("outstanding checklist", out, out)
+
+
+#: A story whose Status is no status at all: one validation error, in an artefact no close of the
+#: lean fixture's run touches.
+_BAD_STORY = ("# US0999: stray\n\n> **Status:** Bananas\n> **Points:** 3\n> **Epic:** EP0001\n\n"
+              "## Acceptance Criteria\n\n### AC1: works\n- **Verify:** shell true\n")
+
+
+def _clean_repo_with_stray_error(root: Path) -> Path:
+    """The lean fixture plus one invalid artefact, all committed: a CLEAN working tree."""
+    lean._fixture(root)
+    stray = root / "sdlc-studio" / "stories" / "US0999-stray.md"
+    stray.write_text(_BAD_STORY, encoding="utf-8")
+    gitutil.git(["init", "-q"], cwd=root)
+    gitutil.git(["add", "-A"], cwd=root)
+    gitutil.git(["commit", "-qm", "base"], cwd=root)
+    return stray
+
+
+def _validate_only_gate(mod):
+    """`gate.run_gate` limited to the validate lane, every other argument passed through."""
+    gate = lean._live("gate")
+    real = gate.run_gate
+
+    def run(root, *a, **k):
+        k["only"] = ["validate"]
+        # Lanes the close binds cannot be deselected, so the binding arguments are dropped;
+        # `validate_scope` is the one argument under test and is passed through untouched.
+        k.update(require_retro=None, require_review=False, conformance_scope=None)
+        return real(root, *a, **k)
+    return unittest.mock.patch.object(gate, "run_gate", run)
+
+
+def _validate_rows(pre: dict) -> list[dict]:
+    return [b for b in pre["blockers"] if b["stage"] == "gate"
+            and b["detail"].startswith("validate:")]
+
+
+class DryRunAgreesWithCloseOnReconcileAndValidateTests(unittest.TestCase):
+    """BG1851: the preview and the close reach one verdict on reconcile drift and on validate."""
+
+    def _reconcile(self, dry: bool) -> tuple[int, str, str]:
+        mod = lean._live("sprint")
+        reconcile = lean._live("reconcile")
+        item = [{"kind": "epic-status-stale", "id": "EP0001", "type": "epics",
+                 "fix": "set Status to Done"}]
+        with tempfile.TemporaryDirectory() as d, \
+                unittest.mock.patch.object(mod, "_derive_close_parents", lambda *a, **k: None), \
+                unittest.mock.patch.object(reconcile, "detect_all",
+                                           lambda *a, **k: ({}, item)), \
+                unittest.mock.patch.object(reconcile, "derivable_request_drift",
+                                           lambda *a, **k: []):
+            root = Path(d)
+            lean._fixture(root)
+            if not dry:
+                return lean._close(root, real=("reconcile",))
+            out, err = io.StringIO(), io.StringIO()
+            pre = {"blockers": [], "ready": True, "gate_ran": True}
+            with lean._green_steps(mod, real=("reconcile",)), \
+                    unittest.mock.patch.object(mod, "close_preflight", lambda *a, **k: pre), \
+                    contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+                rc = mod.main(["close", "--retro", "RETRO0001", "--dry-run",
+                               "--root", str(root)])
+            return rc, out.getvalue(), err.getvalue()
+
+    def test_reconcile_drift_is_previewed_as_carried_not_refused(self) -> None:
+        real_rc, real_out, real_err = self._reconcile(dry=False)
+        self.assertEqual(0, real_rc, real_err)
+        self.assertRegex(real_err, r"reconcile: 1 known issue\(s\), carried to the report",
+                         "the premise: the real close carries the drift as a known issue")
+        rc, out, _ = self._reconcile(dry=True)
+        self.assertRegex(out, r"(?m)^  note reconcile, carried to the report: "
+                              r"epic-status-stale EP0001: set Status to Done$", out)
+        self.assertNotIn("STOP", out, f"the preview refuses what the close carries:\n{out}")
+        self.assertNotIn("refusal(s)", out, out)
+        self.assertIn("dry run CLEAN", out, out)
+        self.assertIn("-> `reconcile.py detect` explains each kind", out,
+                      f"the carried line lost its remedy:\n{out}")
+        self.assertEqual(0, rc, out)
+
+    def test_other_failing_steps_still_preview_as_refusals(self) -> None:
+        """Only reconcile changed: a failing retro-validate is still a STOP."""
+        mod = lean._live("sprint")
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            lean._fixture(root)
+            out = io.StringIO()
+            pre = {"blockers": [], "ready": True, "gate_ran": True}
+            stack = lean._green_steps(mod)
+            with stack, unittest.mock.patch.object(
+                    mod, "_close_retro_validate", lambda *a, **k: (False, "no lessons", "")), \
+                    unittest.mock.patch.object(mod, "close_preflight", lambda *a, **k: pre), \
+                    contextlib.redirect_stdout(out), contextlib.redirect_stderr(io.StringIO()):
+                rc = mod.main(["close", "--retro", "RETRO0001", "--dry-run",
+                               "--root", str(root)])
+        self.assertIn("STOP retro-validate: no lessons", out.getvalue(), out.getvalue())
+        self.assertEqual(1, rc, out.getvalue())
+
+    def test_validate_preview_is_scoped_as_the_real_gate_scopes_it(self) -> None:
+        mod = lean._live("sprint")
+        gate = lean._live("gate")
+        with tempfile.TemporaryDirectory() as d, _validate_only_gate(mod):
+            root = Path(d)
+            _clean_repo_with_stray_error(root)
+            # The premise, probed: the whole-workspace judgement the preview used to make.
+            whole = mod.close_preflight(root, "RETRO0001", record_cost=False)
+            self.assertTrue(_validate_rows(whole), "the fixture's stray error is not judged "
+                            f"by the unscoped pre-flight: {whole['blockers']}")
+            self.assertIn("no diff to scope to", _validate_rows(whole)[0]["detail"])
+            pre = mod.close_preflight(root, "RETRO0001", record_cost=False, writes_anchor=True)
+            self.assertEqual([], _validate_rows(pre), pre["blockers"])
+            # The close's gate step, run as the close runs it: the tree now holds the close's
+            # own paperwork, so the lane is scoped to the diff.
+            retro = next((root / "sdlc-studio" / "retros").glob("RETRO0001*.md"))
+            retro.write_text(retro.read_text(encoding="utf-8") + "\n", encoding="utf-8")
+            step = gate.run_gate(str(root), only=["validate"])
+            lane = next(c for c in step["checks"] if c["check"] == "validate")
+            self.assertEqual("pass", lane["status"], lane)
+            self.assertEqual(0, lane["count"], lane)
+            # And end to end: `close --dry-run` prints no STOP for the lane.
+            gitutil.git(["checkout", "--", "."], cwd=root)
+            out = io.StringIO()
+            with lean._green_steps(mod), contextlib.redirect_stdout(out), \
+                    contextlib.redirect_stderr(io.StringIO()):
+                mod.main(["close", "--retro", "RETRO0001", "--dry-run", "--root", str(root)])
+            self.assertNotIn("STOP gate: validate", out.getvalue(), out.getvalue())
+
+    def test_an_error_in_what_the_close_writes_is_still_judged(self) -> None:
+        """The scope is the close's own recorded output, not nothing: an artefact the run
+        records as written by the close stays judged in the preview, as the gate judges it."""
+        mod = lean._live("sprint")
+        gate = lean._live("gate")
+        with tempfile.TemporaryDirectory() as d, _validate_only_gate(mod):
+            root = Path(d)
+            stray = _clean_repo_with_stray_error(root)
+            rel = stray.relative_to(root).as_posix()
+            state = lean._read(root)
+            state[mod.CLOSE_OUTPUT_KEY] = [rel]
+            (root / "sdlc-studio" / ".local" / "run-state.json").write_text(
+                json.dumps(state), encoding="utf-8")
+            gitutil.git(["add", "-A"], cwd=root)
+            gitutil.git(["commit", "-qm", "record"], cwd=root)
+            stray.write_text(_BAD_STORY + "\n", encoding="utf-8")
+            real = gate.run_gate(str(root), only=["validate"])
+            real_lane = next(c for c in real["checks"] if c["check"] == "validate")
+            self.assertEqual("fail", real_lane["status"], f"the premise: {real_lane}")
+            gitutil.git(["checkout", "--", "."], cwd=root)
+            pre = mod.close_preflight(root, "RETRO0001", record_cost=False, writes_anchor=True)
+            self.assertTrue(_validate_rows(pre),
+                            f"the preview does not judge what the close writes: {pre['blockers']}")
 
 
 if __name__ == "__main__":

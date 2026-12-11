@@ -88,7 +88,7 @@ class DryRunUncutTests(unittest.TestCase):
             lean._fixture(root)
             out = io.StringIO()
             with lean._green_steps(mod), \
-                    unittest.mock.patch.object(mod, "_close_reconcile", lambda *a, **k: step), \
+                    unittest.mock.patch.object(mod, "_close_retro_validate", lambda *a, **k: step), \
                     unittest.mock.patch.object(mod, "close_preflight", lambda *a, **k: pre), \
                     contextlib.redirect_stdout(out), contextlib.redirect_stderr(io.StringIO()):
                 rc = mod.main(["close", "--retro", "RETRO0001", "--dry-run", "--root", str(root)])
