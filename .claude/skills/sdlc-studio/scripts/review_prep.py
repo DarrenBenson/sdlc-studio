@@ -196,18 +196,25 @@ def _display_name(h1: str) -> str:
 
 
 def _persona_needle(display: str, stem: str) -> "re.Pattern[str]":
-    """One case-insensitive pattern for a persona's display name and file stem, on word edges
-    that also refuse a hyphen, so `tom` never matches inside `tom-bradley`."""
-    names = [re.escape(n) for n in dict.fromkeys(filter(None, (display, stem)))]
-    return re.compile(r"(?<![\w-])(?:" + "|".join(names) + r")(?![\w-])", re.IGNORECASE)
+    """One pattern for a persona: its display name exactly as written (case-sensitive), or its
+    file stem in a path such as `personas/<stem>.md`. A role word in lower-case prose is
+    not a reference. Both sit on word edges that also refuse a hyphen, so `Tom` never matches
+    inside `Tom-Bradley`."""
+    alternatives = [re.escape(display)] if display else []
+    if stem:
+        alternatives.append(r"personas/" + re.escape(stem) + r"\.md")
+    if not alternatives:
+        return re.compile(r"(?!)")
+    return re.compile(r"(?<![\w-])(?:" + "|".join(alternatives) + r")(?![\w-])")
 
 
 def persona_usage(repo_root: Path) -> dict:
     """Persona names defined vs referenced across the PRD, stories, epics, CRs, RFCs and bugs.
 
     Definitions are the H1 of each personas/*.md, else H2 headings in personas.md. A persona is
-    referenced by a file when its display name (the H1 without its decoration) or its file stem
-    appears there; a path link such as personas/<stem>.md carries the stem. `reference_counts`
+    referenced by a file when its display name (the H1 without its decoration) appears there as
+    written, or a path such as personas/<stem>.md names its file; lower-case prose is not a
+    reference. `reference_counts`
     is the number of files naming each persona, so thin and unused are told apart; `unused` is
     the defined personas with a count of zero. `referenced_in_prd` stays the PRD-only subset.
     """
@@ -228,14 +235,14 @@ def persona_usage(repo_root: Path) -> dict:
                     defined.append(m.group(1).strip())
                     stems[defined[-1]] = p.stem
                     break
-        method = ("heuristic: H1 of each personas/*.md (preferred); display name or file stem "
-                  "in prd.md, stories, epics, change requests, RFCs and bugs")
+        method = ("heuristic: H1 of each personas/*.md (preferred); display name as written or "
+                  "personas/<stem>.md path in prd.md, stories, epics, change requests, RFCs and bugs")
     elif personas_md.exists():
         for line in personas_md.read_text(encoding="utf-8").splitlines():
             m = re.match(r"^##\s+(.+?)\s*$", line)
             if m:
                 defined.append(m.group(1).strip())
-        method = ("heuristic: H2 headings in personas.md (fallback); display name in prd.md, "
+        method = ("heuristic: H2 headings in personas.md (fallback); display name as written in prd.md, "
                   "stories, epics, change requests, RFCs and bugs")
     prd_text = prd_md.read_text(encoding="utf-8") if prd_md.exists() else ""
     texts = [prd_text] if prd_md.exists() else []

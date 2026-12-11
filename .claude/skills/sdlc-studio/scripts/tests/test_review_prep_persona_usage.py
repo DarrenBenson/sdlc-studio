@@ -52,7 +52,7 @@ class PersonaUsageReferenceTests(unittest.TestCase):
 
     def test_display_name_counts(self) -> None:
         def setup(base: Path) -> None:
-            _put(base, "change-requests/CR0001-x.md", "# CR\n\nAsked for by cora wells.\n")
+            _put(base, "change-requests/CR0001-x.md", "# CR\n\nAsked for by Cora Wells.\n")
         pu = self._usage(setup)
         self.assertNotIn(DECORATED, pu["unused"])
         self.assertEqual(1, pu["reference_counts"][DECORATED])
@@ -82,6 +82,55 @@ class PersonaUsageReferenceTests(unittest.TestCase):
         self.assertEqual(3, pu["reference_counts"]["Tom Bradley"])
         self.assertEqual(["Tom Bradley"], pu["referenced_in_prd"])
         self.assertEqual(1, pu["reference_counts"][DECORATED])
+
+
+class RoleWordPersonaTests(unittest.TestCase):
+    def _usage(self, files: dict[str, str]) -> dict:
+        with tempfile.TemporaryDirectory() as d:
+            base = _workspace(Path(d))
+            (base / "personas" / "operator.md").write_text("# Operator\n", encoding="utf-8")
+            for rel, text in files.items():
+                _put(base, rel, text)
+            return review_prep.persona_usage(Path(d))
+
+    def test_a_role_word_in_prose_is_not_a_reference(self) -> None:
+        pu = self._usage({
+            "stories/US0001-x.md": "# X\n\nThe operator runs it; OPERATOR-only, an operator's call.\n",
+            "prd.md": "# PRD\n\nEach operator decides.\n",
+        })
+        self.assertIn("Operator", pu["unused"])
+        self.assertEqual(0, pu["reference_counts"]["Operator"])
+        self.assertNotIn("Operator", pu["referenced"])
+
+    def test_the_name_as_written_or_a_stem_link_is_a_reference(self) -> None:
+        written = self._usage({"stories/US0001-x.md": "Persona: Operator.\n"})
+        self.assertEqual(1, written["reference_counts"]["Operator"])
+        self.assertNotIn("Operator", written["unused"])
+        link = self._usage({"epics/EP0001-x.md": "See [o](../personas/operator.md).\n"})
+        self.assertEqual(1, link["reference_counts"]["Operator"])
+        self.assertNotIn("Operator", link["unused"])
+
+    def test_a_bare_stem_or_a_longer_path_is_not_a_reference(self) -> None:
+        pu = self._usage({
+            "stories/US0001-x.md": "see operator.md and old-personas/operator.md and personas/operator.mdx\n",
+        })
+        self.assertEqual(0, pu["reference_counts"]["Operator"])
+
+    def test_a_decorated_name_matches_its_plain_name_only_as_written(self) -> None:
+        pu = self._usage({"stories/US0001-x.md": "cora wells and CORA WELLS\n"})
+        self.assertEqual(0, pu["reference_counts"][DECORATED])
+        pu = self._usage({"stories/US0001-x.md": "Cora Wells\n"})
+        self.assertEqual(1, pu["reference_counts"][DECORATED])
+
+    def test_the_personas_md_fallback_matches_names_as_written(self) -> None:
+        with tempfile.TemporaryDirectory() as d:
+            base = Path(d) / "sdlc-studio"
+            base.mkdir()
+            (base / "personas.md").write_text("# Personas\n\n## Operator\n", encoding="utf-8")
+            _put(base, "stories/US0001-x.md", "the operator\n")
+            self.assertEqual(["Operator"], review_prep.persona_usage(Path(d))["unused"])
+            _put(base, "stories/US0002-y.md", "Operator\n")
+            self.assertEqual([], review_prep.persona_usage(Path(d))["unused"])
 
 
 if __name__ == "__main__":
