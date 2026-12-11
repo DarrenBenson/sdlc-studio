@@ -979,9 +979,6 @@ class SeededPersonaIndexTests(unittest.TestCase):
         self.assertNotIn("](../../reference-persona.md)", self.text)
 
 
-if __name__ == "__main__":
-    unittest.main()
-
 
 class SingletonSeedConfigTokenTests(unittest.TestCase):
     """A seeded singleton states the configured figure where its template names a config key,
@@ -1035,3 +1032,41 @@ class SingletonSeedConfigTokenTests(unittest.TestCase):
         self.assertNotIn("{{config.coverage.unit}}", text)
         self.assertIn("a 90 b", text)
         self.assertIn("{{config.coverage}}", text, "a section is not a figure")
+
+
+class ConfigTokenKeysTests(unittest.TestCase):
+    """A seeded TSD fills the coverage figures its template names and leaves any other token."""
+
+    def test_config_token_every_template_token_is_filled_from_config(self) -> None:
+        tmpl = (Path(init.__file__).resolve().parents[1] / "templates" / "core" / "tsd.md")
+        raw = tmpl.read_text(encoding="utf-8")
+        carried = set(re.findall(r"\{\{config\.([A-Za-z0-9_.]+)\}\}", raw))
+        self.assertTrue(carried, "the shipped TSD template carries no config token")
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            (root / "sdlc-studio").mkdir()
+            (root / "sdlc-studio" / ".config.yaml").write_text(
+                "coverage:\n  unit: 71\n  integration: 72\n  e2e: 73\n", encoding="utf-8")
+            text = init._resolve_config_tokens(raw, root)
+        self.assertNotIn("{{config.", text)
+        for figure in ("71", "72", "73"):
+            self.assertIn(figure, text)
+
+    def test_config_token_outside_the_coverage_section_is_left_unfilled(self) -> None:
+        with tempfile.TemporaryDirectory() as d:
+            text = ("{{config.sprint.points_split_above}} {{config.no.such_key}} "
+                    "{{config.coverage.nope}} {{config.coverage}}")
+            self.assertEqual(text, init._resolve_config_tokens(text, d))
+
+    def test_config_token_naming_a_nested_block_is_left_unfilled(self) -> None:
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            (root / "sdlc-studio").mkdir()
+            (root / "sdlc-studio" / ".config.yaml").write_text(
+                "coverage:\n  nest:\n    a: 1\n", encoding="utf-8")
+            self.assertEqual("{{config.coverage.nest}}",
+                             init._resolve_config_tokens("{{config.coverage.nest}}", root))
+
+
+if __name__ == "__main__":
+    unittest.main()

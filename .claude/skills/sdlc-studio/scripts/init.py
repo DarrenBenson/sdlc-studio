@@ -256,8 +256,8 @@ def seed_text(template: Path, fields: dict, root: Path | str | None = None) -> s
     """The body a template-seeded file gets: guidance comment stripped, derivable
     placeholders filled, judgement fields left visibly unfilled. The one seeding path -
     the upgrade route into a brownfield project calls it too, so a file seeded there
-    cannot drift from one seeded here. Given the project `root`, each `{{config.<key>}}` token
-    is also replaced by that key's configured value."""
+    cannot drift from one seeded here. Given the project `root`, each `{{config.coverage.<name>}}`
+    token is also replaced by that figure's configured value."""
     text = _fill_known(_strip_comment(template.read_text(encoding="utf-8")), fields)
     return text if root is None else _resolve_config_tokens(text, root)
 
@@ -584,16 +584,16 @@ def stage_agents(root: Path | str, force: bool = False) -> dict:
             **({"directive": "; ".join(todo)} if todo else {})}
 
 
-_CONFIG_TOKEN_RE = re.compile(r"\{\{config\.([A-Za-z0-9_.]+)\}\}")
-
-
 def _resolve_config_tokens(text: str, root: Path | str) -> str:
-    """Replace each `{{config.<dotted.key>}}` with that key's value from the merged project
-    config. A key the config does not hold keeps its token, visibly unfilled."""
-    def value(m: re.Match) -> str:
-        found = config.get(root, m.group(1))
-        return m.group(0) if found is None or isinstance(found, (dict, list)) else str(found)
-    return _CONFIG_TOKEN_RE.sub(value, text)
+    """Replace each `{{config.coverage.<name>}}` token with that figure from the merged project
+    config's `coverage` section, the only section the shipped TSD template names. A figure the
+    section does not hold, a nested block, or a token outside the section keeps its token,
+    visibly unfilled."""
+    section = config.get(root, "coverage")
+    for name, found in (section.items() if isinstance(section, dict) else ()):
+        if found is not None and not isinstance(found, (dict, list)):
+            text = text.replace("{{config.coverage." + name + "}}", str(found))
+    return text
 
 
 def _seed_singleton(root: Path | str, name: str) -> tuple[list[str], list[str]]:
