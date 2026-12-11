@@ -6,14 +6,14 @@
 
 | Status | Count |
 | --- | --- |
-| Open | 26 |
+| Open | 24 |
 | In Progress | 0 |
-| Fixed | 1400 |
+| Fixed | 1403 |
 | Verified | 0 |
 | Closed | 88 |
 | Won't Fix | 332 |
 | Superseded | 59 |
-| **Total** | **1905** |
+| **Total** | **1906** |
 
 ## All Bugs
 
@@ -57,7 +57,7 @@
 | [BG1708](BG1708-verify-ac-py-ts-check-reports-two-test.md) | verify_ac.py ts-check reports two test ids pytest collects: a file under a dotted directory in importlib form, and a def whose decorator gives it a docstring with an example | Won't Fix | Low | 2026-11-22 | 2026-11-22 |
 | [BG1722](BG1722-conformance-adopt-after-takes-a-schema-v3-cutoff.md) | `conformance.adopt_after` takes a schema v3 cutoff on a schema v2 project, so the conformance lane exempts every sequential unit | Fixed | Low | 2026-11-23 | 2026-11-23 |
 | [BG1733](BG1733-transition-py-drops-a-status-decoration-such-as.md) | transition.py drops a status decoration such as '(partially superseded)' on every move | Open | Low | 2026-11-23 | 2026-11-23 |
-| [BG1738](BG1738-a-run-whose-sessions-all-run-on-claude.md) | A run whose sessions all run on Claude and hold their subagents drops a claude -p lane run's delegated total | Open | Low | 2026-11-24 | 2026-11-24 |
+| [BG1738](BG1738-a-run-whose-sessions-all-run-on-claude.md) | A run whose sessions all run on Claude and hold their subagents drops a claude -p lane run's delegated total | Fixed | Low | 2026-11-24 | 2026-11-24 |
 | [BG1740](BG1740-reference-review-md-lists-the-optional-claim-surfaces.md) | reference-review.md lists the optional claim surfaces without the declared pages | Fixed | Low | 2026-11-24 | 2026-11-24 |
 | [BG1741](BG1741-the-retro-judges-a-run-whole-from-another.md) | The retro judges a run whole from another harness's session when the closing session has no closing stamp, and drops a supplied delegated total | Fixed | Low | 2026-11-24 | 2026-11-24 |
 | [BG1753](BG1753-a-high-risk-unit-goes-fixed-on-one.md) | A high-risk unit goes Fixed on one seat's round-two APPROVE after the second seat's REJECT | Open | Low | 2026-11-25 | 2026-11-25 |
@@ -135,7 +135,7 @@
 | [BG1880](BG1880-init-py-seeds-the-tsd-from-its-template.md) | init.py seeds the TSD from its template with five {{config.coverage.*}} tokens left unrendered | Open | Low | 2026-12-10 | 2026-12-10 |
 | [BG1881](BG1881-reconcile-s-stale-index-stamp-check-covers-the.md) | reconcile's stale-index-stamp check covers the report index only, though the retro and review indexes carry dated rows too | Fixed | Low | 2026-12-10 | 2026-12-10 |
 | [BG1882](BG1882-meter-codex-reads-a-finished-run-whose-outcome.md) | `meter_codex` reads a finished run whose outcome still says running as open, so a new run inherits its skip set and reports NOT ATTRIBUTABLE | Fixed | Low | 2026-12-10 | 2026-12-10 |
-| [BG1883](BG1883-persona-usage-counts-any-case-insensitive-mention-of.md) | `persona_usage` counts any case-insensitive mention of a role word as a reference, so a single-word persona is never reported unused | Open | Low | 2026-12-10 | 2026-12-10 |
+| [BG1883](BG1883-persona-usage-counts-any-case-insensitive-mention-of.md) | `persona_usage` counts any case-insensitive mention of a role word as a reference, so a single-word persona is never reported unused | Fixed | Low | 2026-12-10 | 2026-12-10 |
 | [BG1884](BG1884-lessons-add-global-refuses-any-lesson-whose-own.md) | lessons add --global refuses any lesson whose own text contains a literal double brace, and nothing documents it | Open | Low | 2026-12-10 | 2026-12-10 |
 | [BG1885](BG1885-critic-s-carried-finding-filter-reads-a-crc32.md) | critic's carried-finding filter reads a CRC32, an id named in passing or a Fixed bug as a filing, so an unfiled pre-existing item loses its criterion | Open | Low | 2026-12-10 | 2026-12-10 |
 | [BG1886](BG1886-a-lane-whose-watchdog-has-died-runs-its.md) | A lane whose watchdog has died runs its CLI into SIGPIPE before exec instead of refusing with a LandError | Fixed | Low | 2026-12-10 | 2026-12-10 |
@@ -152,13 +152,14 @@
 | [BG1897](BG1897-check-links-help-page-pass-skips-titled-and.md) | `check_links`' help-page pass skips titled and reference-style links and does not read help subdirectories | Fixed | Low | 2026-12-10 | 2026-12-10 |
 | [BG1898](BG1898-reference-config-repo-writes-and-help-status-md.md) | reference-config, `repo_writes` and help/status.md name readers and commands their code does not | Fixed | Low | 2026-12-10 | 2026-12-10 |
 | [BG1899](BG1899-four-run-a-fixes-leave-surviving-mutants-brief.md) | Four Run A fixes leave surviving mutants: `brief_line` fields, footprint agreement, the signer check and a borrowed criterion expression | Open | Low | 2026-12-10 | 2026-12-10 |
-| [BG1900](BG1900-the-push-gate-is-red-on-main-the.md) | The push gate is red on main: the BG1319 repair's `harness_billing` mark is not in the evidence annex, and BG0984 added a bare report read | Open | High | 2026-12-10 | 2026-12-10 |
+| [BG1900](BG1900-the-push-gate-is-red-on-main-the.md) | The push gate is red on main: the BG1319 repair's `harness_billing` mark is not in the evidence annex, and BG0984 added a bare report read | Fixed | High | 2026-12-10 | 2026-12-10 |
 | [BG1901](BG1901-sprint-report-usd-harness-rule-holds-the-harness.md) | `sprint_report`: usd['`harness_rule`'] holds the harness-billing mark while the `harness_rule` parameter beside it is the older wording rule, and the BG1319 changelog omits that a mixed-harness run keeps the old pricing | Open | Low | 2026-12-11 | 2026-12-11 |
 | [BG1902](BG1902-sprint-report-stamp-harness-the-legacy-baseline-the.md) | `sprint_report` `_stamp_harness`: the legacy baseline, the countless-stamp filter and the page's windowed stamps are unpinned (three surviving mutants) | Open | Low | 2026-12-11 | 2026-12-11 |
 | [BG1903](BG1903-test-lean-docs-v65-is-red-on-main.md) | `test_lean_docs_v65` is red on main: its 6.4 project fixture now carries personas.standard: block, because BG1671 seeds it from the config template | Open | High | 2026-12-11 | 2026-12-11 |
 | [BG1904](BG1904-the-token-meter-reads-a-frozen-transcript-from.md) | The token meter reads a frozen transcript from the repository's own project folder when the run is driven from a session started elsewhere, so every run's spend reads zero with no warning | Fixed | High | 2026-12-11 | 2026-12-11 |
 | [BG1905](BG1905-bg1884-did-not-converge-in-review-round-2.md) | BG1884 did not converge in review: round 2 REJECT findings | Open | Low | 2026-12-11 | 2026-12-11 |
 | [BG1906](BG1906-test-status-brief-py-defines-a-test-class.md) | `test_status_brief.py` defines a test class after its main guard, so main is red on the repo-hygiene guard check | Open | High | 2026-12-11 | 2026-12-11 |
+| [BG1907](BG1907-run-state-py-hand-rolls-the-utc-stamp.md) | `run_state.py` hand-rolls the UTC stamp pattern, so main is red on the one-stamp-reader telemetry check | Open | High | 2026-12-11 | 2026-12-11 |
 
 ## Archived Releases
 
