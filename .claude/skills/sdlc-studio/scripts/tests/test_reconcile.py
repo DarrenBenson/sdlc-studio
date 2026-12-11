@@ -6330,5 +6330,143 @@ class MetaIndexStampTests(unittest.TestCase):
             self.assertIn("**Last Updated:** 2026-12-01", idx.read_text(encoding="utf-8"))
 
 
+class EpicDepsSpellingTests(unittest.TestCase):
+    """An epic Deps cell that differs from the derived cell only in id spelling is repaired.
+
+    A cell an earlier apply wrote without a ULID id's dash differs from the derived dashed
+    spelling, and holding it warned on every run with no repair. A cell naming another set of
+    dependencies is still a judgement call and stays held.
+    """
+
+    HEADER = EPIC_INDEX_HEADER
+
+    def setUp(self) -> None:
+        self.root = Path(tempfile.mkdtemp(prefix="epicdeps_spell_"))
+        self.addCleanup(__import__("shutil").rmtree, self.root, ignore_errors=True)
+        self.epics = self.root / "sdlc-studio" / "epics"
+        self.epics.mkdir(parents=True)
+        self.index = self.epics / "_index.md"
+
+    def _row(self, cell: str, deps: str = "| EP-01ZZZZZZ | Epic | Done | X |") -> None:
+        body = ["# EP-01M9B8WG: an epic", "", "> **Status:** Ready", "", "## Dependencies", "",
+                "### Blocked By", "", "| Dependency | Type | Status | Owner |",
+                "| --- | --- | --- | --- |", *deps.splitlines()]
+        (self.epics / "EP-01M9B8WG-x.md").write_text("\n".join(body) + "\n", encoding="utf-8")
+        self.index.write_text(
+            f"{self.HEADER}| EP-01M9B8WG | An epic | Ready | 0 | {cell} | d | d |\n",
+            encoding="utf-8")
+
+    def _deps_cell(self) -> str:
+        line = self.index.read_text(encoding="utf-8").splitlines()[-1]
+        return reconcile._split_row_cells(line)[4]
+
+    def _apply(self) -> tuple[dict, str]:
+        err = io.StringIO()
+        with contextlib.redirect_stderr(err):
+            result = reconcile.apply_epic_index_derivable(self.root)
+        return result, err.getvalue()
+
+    def test_a_spelling_only_difference_is_rewritten(self) -> None:
+        """AC1. The dashless cell is rewritten dashed, silently, and a second apply is a no-op.
+
+        MUTANT: leave the spelling rule out of `_epic_cell_is_derivable`. The cell is held and
+        warned about on every run, which is the defect.
+        """
+        self._row("EP01ZZZZZZ")
+        drift = [d for d in reconcile.epic_index_derivable_drift(self.root)
+                 if d["column"] == "Deps"]
+        self.assertEqual([("EP01ZZZZZZ", "EP-01ZZZZZZ")],
+                         [(d["current"], d["expected"]) for d in drift],
+                         "a spelling-only Deps cell was not reported as derivable drift")
+        result, err = self._apply()
+        self.assertEqual("EP-01ZZZZZZ", self._deps_cell())
+        self.assertEqual([], result["held"])
+        self.assertEqual("", err, "a spelling repair printed a warning")
+        again, err = self._apply()
+        self.assertEqual(([], []), (again["synced"], again["held"]))
+        self.assertEqual("", err)
+
+    def test_a_spelling_only_difference_in_a_list_or_case_is_rewritten(self) -> None:
+        """A list, differing in case and in order, is the same dependency set."""
+        deps = "| EP-01JQK3G1 | Epic | Done | X |\n| EP-01ZZZZZZ | Epic | Done | X |"
+        (self.epics / "EP-01JQK3G1-x.md").write_text(
+            "# EP-01JQK3G1: dep\n\n> **Status:** Done\n", encoding="utf-8")
+        self._row("ep01zzzzzz, EP01JQK3G1", deps)
+        result, err = self._apply()
+        self.assertEqual("EP-01JQK3G1, EP-01ZZZZZZ", self._deps_cell())
+        self.assertEqual(([], ""), (result["held"], err))
+
+    def test_a_different_dependency_set_is_held(self) -> None:
+        """AC2. A subset, a superset or another id is not spelling: left alone and named.
+
+        MUTANT: treat any non-numeric cell as derivable. A dependency the tree no longer sees,
+        which may have been satisfied and removed, is overwritten.
+        """
+        for cell in ("EP-01YYYYYY", "EP01YYYYYY", "EP-01ZZZZZZ, EP-01YYYYYY", "EP9999"):
+            with self.subTest(cell=cell):
+                self._row(cell)
+                result, err = self._apply()
+                self.assertEqual(cell, self._deps_cell(), "a different set was rewritten")
+                self.assertEqual(1, len(result["held"]))
+                self.assertIn(f"`{cell}`", err)
+        # Two dependencies derived, one named: still a different set.
+        deps = "| EP-01JQK3G1 | Epic | Done | X |\n| EP-01ZZZZZZ | Epic | Done | X |"
+        self._row("EP01ZZZZZZ", deps)
+        result, _err = self._apply()
+        self.assertEqual("EP01ZZZZZZ", self._deps_cell())
+        self.assertEqual(1, len(result["held"]))
+
+    def test_the_rule_does_not_reach_a_count_or_a_placeholder(self) -> None:
+        """The spelling rule reads ids only: counts keep their direction rule."""
+        self.assertTrue(reconcile._epic_cell_is_derivable("EP01ZZZZZZ", "EP-01ZZZZZZ"))
+        self.assertFalse(reconcile._epic_cell_is_derivable("EP01ZZZZZZ", "EP-01YYYYYY"))
+        self.assertFalse(reconcile._epic_cell_is_derivable("6", "0"))
+        self.assertTrue(reconcile._epic_cell_is_derivable("--", "EP-01ZZZZZZ"))
+        self.assertFalse(reconcile._epic_cell_is_derivable(",", ","),
+                         "two cells naming no id are not the same dependency set")
+        self.assertFalse(reconcile._epic_cell_is_derivable("03", "3"))
+
+    def test_spell_dep_key_mutants_are_killed(self) -> None:
+        """AC3. `_spell_dep_key` dashes a fileless ULID key and nothing else.
+
+        MUTANT 1: drop the `is_v3_id` check, so any letter-then-digit key (a 7-char tail, a
+        7-letter prefix) is dashed. MUTANT 2: skip the file lookup, so the file's spelling is lost.
+        """
+        spell = lambda key: reconcile._spell_dep_key(self.root, key)  # noqa: E731
+        self.assertEqual("EP-01ZZZZZZ", spell("EP01ZZZZZZ"))
+        self.assertEqual("BG-01JQK3F8", spell("BG01JQK3F8"))
+        self.assertEqual("EP-01JQK3F8X", spell("EP01JQK3F8X"), "a longer tail is still a ULID id")
+        self.assertEqual("EP-1ZZZZZZZ", spell("EP1ZZZZZZZ"), "an 8-char tail is the minimum")
+        self.assertEqual("EP01ZZZZZ", spell("EP01ZZZZZ"), "a 7-char tail is not a ULID id")
+        self.assertEqual("ABCDEF-01ZZZZZZ", spell("ABCDEF01ZZZZZZ"),
+                         "a 6-letter prefix is accepted")
+        self.assertEqual("ABCDEFG01ZZZZZZ", spell("ABCDEFG01ZZZZZZ"),
+                         "a 7-letter prefix is not an id prefix")
+        self.assertEqual("EP0009", spell("EP0009"), "a sequential key is unchanged")
+        # The `is_v3_id` gate: a tail the id grammar refuses (U is not Crockford base32) is kept.
+        self.assertFalse(sdlc_md.is_v3_id("EP-1UUUUUUU"))
+        self.assertEqual("EP1UUUUUUU", spell("EP1UUUUUUU"))
+        # A key with a file takes the file's spelling, not a dash from the rule.
+        (self.epics / "EP-01JQK3G1-x.md").write_text(
+            "# EP-01JQK3G1: dep\n\n> **Status:** Done\n", encoding="utf-8")
+        self.assertEqual("EP-01JQK3G1", spell("EP01JQK3G1"))
+        # A sequential id with a dashed file stem takes the file's spelling; a dashless ULID
+        # file stem is still dashed.
+        (self.epics / "EP-0009-x.md").write_text("# EP-0009: dep\n", encoding="utf-8")
+        self.assertEqual("EP-0009", spell("EP0009"))
+        (self.epics / "EP01ABCDEFGH-x.md").write_text("# EP01ABCDEFGH: dep\n", encoding="utf-8")
+        self.assertEqual("EP-01ABCDEFGH", spell("EP01ABCDEFGH"))
+        # Neither docstring claims every key returns to its file's spelling.
+        for fn in (reconcile._spell_dep_key, reconcile._spell_epic_deps):
+            doc = " ".join((fn.__doc__ or "").split())
+            self.assertNotIn("back to the spelling of the dependency's own", doc)
+            self.assertNotIn("in its file's spelling;", doc)
+            self.assertNotIn("Each key goes", doc)
+            self.assertNotIn("in its file's spelling", doc)
+        self.assertIn("dash either way", " ".join(reconcile._spell_dep_key.__doc__.split()))
+        self.assertIn("even where the file's own stem has none",
+                      " ".join(reconcile._spell_epic_deps.__doc__.split()))
+
+
 if __name__ == "__main__":
     unittest.main()

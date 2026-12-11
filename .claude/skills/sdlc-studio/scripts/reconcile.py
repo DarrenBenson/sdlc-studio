@@ -1562,6 +1562,14 @@ def _column_index(index_text: str, name: str) -> int | None:
 _EPIC_CELL_PLACEHOLDERS = (sdlc_md.CELL_NOT_STATED, "-", "", "–", "—")
 
 
+def _same_dep_set(current: str, expected: str) -> bool:
+    """True when two Deps cells name the same non-empty set of ids, however each is spelled."""
+    def keys(cell: str) -> set[str]:
+        return {sdlc_md.norm_id(part) for part in cell.split(",") if sdlc_md.norm_id(part)}
+    wanted = keys(expected)
+    return bool(wanted) and keys(current) == wanted
+
+
 def _epic_cell_is_derivable(current: str, expected: str) -> bool:
     """May `apply` write `expected` over `current`, or must a human rule on it?
 
@@ -1579,10 +1587,15 @@ def _epic_cell_is_derivable(current: str, expected: str) -> bool:
       claim about delivered work that never became story artefacts. No story file has ever been
       deleted here, so the first explanation written for this - that the files were gone - was
       simply wrong; the hold is right for the better reason. Held for a human.
-    - A non-numeric cell (a Deps list) that differs: held. A dependency the tree no longer sees may
+    - A Deps list that names the same dependencies as `expected` and differs only in how the ids
+      are spelled (a dashless ULID id, a lower-case one, another order): rewritten into the derived
+      spelling. Nothing is lost, and holding it warned on every run with no repair.
+    - Any other non-numeric cell that differs: held. A dependency the tree no longer sees may
       have been satisfied and removed rather than never declared, and nothing mechanical can tell.
     """
     if current in _EPIC_CELL_PLACEHOLDERS:
+        return True
+    if _same_dep_set(current, expected):
         return True
     if current.isdigit() and expected.isdigit():
         return int(expected) > int(current)
@@ -1590,15 +1603,15 @@ def _epic_cell_is_derivable(current: str, expected: str) -> bool:
 
 
 def _spell_epic_deps(repo_root: Path, epic_id: str, derived: dict) -> dict:
-    """`derived` with its `Deps` cell in the ids' own spelling, not the `norm_id` key.
+    """`derived` with its `Deps` cell in the ids' spelling, not the `norm_id` key.
 
     The derivation reads each dependency as a key (`EP01JQK3G1`), which drops a ULID id's dash, so
-    the cell was written, and a correct `EP-01JQK3G1` held, in the wrong spelling. Each key goes
-    back to the spelling of the dependency's own artefact file (`display_id`), which follows the
-    project's id scheme and never prose in the epic. A sequential id's file spelling is its key,
-    so those cells are unchanged. A dependency with no file keeps its key, unless the key is a
-    ULID id (a letter prefix, then a digit-led tail `is_v3_id` accepts once dashed): that gets its
-    dash back, so a dependency on an archived or unsynced epic reads as `EP-01JQK3G1`.
+    the cell was written, and a correct `EP-01JQK3G1` held, in the wrong spelling. A dependency
+    that has an artefact file starts from that file's spelling (`display_id`), which follows the
+    project's id scheme and never prose in the epic; one with no file starts from its key. A ULID
+    id (a letter prefix, then a digit-led tail `is_v3_id` accepts once dashed) is then written with
+    its dash, even where the file's own stem has none, so a dependency on an archived or unsynced
+    epic reads as `EP-01JQK3G1`. A sequential id is never dashed.
     """
     deps = derived.get("Deps")
     if not deps or deps == sdlc_md.DEPS_DECLARED_NONE:
@@ -1608,11 +1621,13 @@ def _spell_epic_deps(repo_root: Path, epic_id: str, derived: dict) -> dict:
     return out
 
 
-_ULID_KEY_RE = re.compile(r"^([A-Za-z]{1,6})(\d[0-9A-Za-z]{7,})$")
+#: Splits a key into a letter prefix and a digit-led tail; `is_v3_id` alone decides the lengths.
+_ULID_KEY_RE = re.compile(r"^([A-Za-z]+)(\d[0-9A-Za-z]*)$")
 
 
 def _spell_dep_key(repo_root: Path, key: str) -> str:
-    """One dependency key in its file's spelling; a fileless ULID key gets its dash back."""
+    """One dependency key, spelled as its artefact file spells it, or as the key when no file
+    carries it; a ULID id (`is_v3_id` accepts it once dashed) is written with its dash either way."""
     spelled = sdlc_md.display_id(repo_root, key)
     match = _ULID_KEY_RE.match(spelled)
     if match and sdlc_md.is_v3_id(f"{match.group(1)}-{match.group(2)}"):
