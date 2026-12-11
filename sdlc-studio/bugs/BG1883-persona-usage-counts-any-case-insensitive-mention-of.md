@@ -1,6 +1,6 @@
 # BG1883: `persona_usage` counts any case-insensitive mention of a role word as a reference, so a single-word persona is never reported unused
 
-> **Status:** Open
+> **Status:** Fixed
 > **Created:** 2026-12-10
 > **Created-by:** sdlc-studio new
 > **Raised-by:** sdlc-studio; agent; v1
@@ -28,8 +28,10 @@ Match the display name case-sensitively as written (and the stem only in a link 
 
 - [ ] **AC1** Given a persona whose name is a common word referenced nowhere by name, when `persona_usage` runs over prose that uses the word in lower case, then the persona is listed unused
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_review_prep_persona_usage.py::RoleWordPersonaTests::test_a_role_word_in_prose_is_not_a_reference
+  - **Verified:** yes (2026-12-11)
 - [ ] **AC2** Given the same persona named as written or linked by its stem path, then it is counted as referenced
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_review_prep_persona_usage.py::RoleWordPersonaTests::test_the_name_as_written_or_a_stem_link_is_a_reference
+  - **Verified:** yes (2026-12-11)
 
 ## Impact
 

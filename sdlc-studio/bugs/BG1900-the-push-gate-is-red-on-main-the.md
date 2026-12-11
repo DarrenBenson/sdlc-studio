@@ -1,6 +1,6 @@
 # BG1900: The push gate is red on main: the BG1319 repair's `harness_billing` mark is not in the evidence annex, and BG0984 added a bare report read
 
-> **Status:** Open
+> **Status:** Fixed
 > **Created:** 2026-12-10
 > **Created-by:** sdlc-studio new
 > **Raised-by:** sdlc-studio; agent; v1
@@ -24,8 +24,10 @@ Add a `harness_billing` row (rule mark, priced-by-reading-harness) to the Report
 
 - [ ] **AC1** A report filed on main conforms to the evidence annex, with a catalogue row for every envelope mark `build_report` writes
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_evidence_annex_report.py::ReportAnnexTests::test_a_filed_report_conforms_to_the_annex
+  - **Verified:** yes (2026-12-11)
 - [ ] **AC2** No tree-walking scanner reads an artefact body bare
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_repo_hygiene.py::BareArtefactReadSweepTests::test_no_bare_artefact_body_reads_in_scanners
+  - **Verified:** yes (2026-12-11)
 
 ## Revision History
 
