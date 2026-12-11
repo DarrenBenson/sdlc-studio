@@ -1043,6 +1043,41 @@ class AttributionTests(unittest.TestCase):
             self.assertEqual("reference", how,
                              "a declaration naming several scripts decided the owner anyway")
 
+    def test_the_name_match_outranks_a_declaring_unit_that_disagrees(self) -> None:
+        """MUTANT: consult the declaring unit's Affects before the file-name match.
+
+        The module docstring, the code and the TSD all say marker, then name, then affects,
+        then reference. Here the file is named for alpha while a unit's Affects names it
+        beside beta alone: the name decides, and it says so. The control drops the name match
+        and shows the same declaration does decide, so the fixture reaches the affects route."""
+        with tempfile.TemporaryDirectory() as d:
+            root = self._tree(d)
+            rel = self._test_file(root, "test_alpha.py", "beta beta beta\n")
+            self._unit(root, "BG0001", f"{rel}, pkg/beta.py")
+            mod, how = tc.attribute(root, rel)
+            self.assertEqual("pkg/alpha.py", mod, f"the declaring unit overruled the name: {how}")
+            self.assertEqual("name", how)
+            control = self._test_file(root, "test_zeta.py", "alpha alpha alpha\n")
+            self._unit(root, "BG0002", f"{control}, pkg/beta.py")
+            cmod, chow = tc.attribute(root, control)
+            self.assertEqual(("pkg/beta.py", "affects"), (cmod, chow))
+
+    def test_the_documented_attribution_order_is_the_coded_one(self) -> None:
+        """MUTANT: swap the name and affects bullets in the docstring or in the TSD.
+
+        The docstring and the TSD paragraph each name the four routes in a sentence or list;
+        the order of their first mentions has to be the order the pinned tests above show."""
+        doc = tc.__doc__
+        order = [doc.index(f"- `{r}`:") for r in ("marker", "name", "affects", "reference")]
+        self.assertEqual(sorted(order), order, "the docstring lists the passes out of order")
+        tsd = (Path(__file__).resolve().parents[2] / "sdlc-studio" / "tsd.md").read_text(
+            encoding="utf-8")
+        para = tsd[tsd.index("`tools/test_census.py` attributes a module"):]
+        para = " ".join(para.split("\n\n")[0].split())
+        marks = [para.index(k) for k in ("test-census-subject", "file name matches",
+                                         "whose Affects names the file", "mentions most")]
+        self.assertEqual(sorted(marks), marks, "the TSD gives the passes out of order")
+
     def test_counting_is_the_fallback_and_says_so(self) -> None:
         """MUTANT: delete the counting fallback so a file with no declared subject is dropped."""
         with tempfile.TemporaryDirectory() as d:

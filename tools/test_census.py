@@ -29,28 +29,31 @@ design:
   writes no file at all, because a half-written record is what makes pruning quietly
   become coverage loss.
 
-Attribution is in FOUR passes, DECLARED first and derived after, and it says which pass
-placed each module so a reader can disagree with it:
+Attribution is in FOUR passes, tried in this order, and it says which pass placed each
+module so a reader can disagree with it:
 
 - `marker`: the file's own `# test-census-subject: <path>` line, read from its first 40
   lines. The author naming what the file covers, which nothing derived overrules. Read
   from the HEAD only, so a marker line inside a fixture's own string cannot claim a
   subject for the file that holds the fixture.
-- `affects`: no marker, but exactly one unit's `Affects` names this test file beside
-  exactly one script. Several declaring units, or one naming several scripts, decide
-  nothing.
 - `name`: `<dir>/tests/test_foo.py` covers `<dir>/foo.py` (or `foo.sh`; hyphens and
-  underscores are folded, because `test_lint_style.py` covers `lint-style.sh`).
-- `reference`: no matching name, but the test text mentions exactly one sibling module
+  underscores are folded, because `test_lint_style.py` covers `lint-style.sh`). A name
+  match is checked BEFORE the declaring unit, so where the two disagree the name wins.
+- `affects`: no marker and no name match, but exactly one unit's `Affects` names this test
+  file beside exactly one script. Several declaring units, or one naming several scripts,
+  decide nothing.
+- `reference`: none of the above, but the test text mentions exactly one sibling module
   more often than any other. `test_two_backlogs.py` is not named after anything.
 
-The two declared routes exist because counting is not stable: a file's owner moved from
-one module to unattributed because somebody added one more mention of a sibling in
-prose (BG0578). Counting is the fallback, not the rule.
+The marker and affects routes are declared and the name and reference routes are derived,
+and counting is not stable: a file's owner moved from one module to unattributed because
+somebody added one more mention of a sibling in prose. Counting is the last
+resort, not the rule.
 
 Anything else is unattributed. A tie between two modules is a guess, and a guess in a
 cost report is how an area gets pruned on another area's evidence - and a tie no longer
-buries a file that DECLARED its owner, because the declared routes are consulted first.
+buries a file that DECLARED its owner, because the marker and affects routes are consulted
+before counting.
 
 Subcommands:
   report          per-module test count and seconds, dearest first, plus the unattributed
@@ -224,6 +227,8 @@ def attribute(root: Path | str, rel: Path | str) -> tuple[str | None, str]:
     if marked and (base / marked).exists():
         return Path(marked).as_posix(), "marker"
     stem = _norm(rel.stem.removeprefix("test_"))
+    # The name match comes BEFORE the declaring unit: a file named for a script is placed by
+    # that name even when a unit's Affects names it beside a different script.
     by_name = [m for m in mods if _norm(m.stem) == stem]
     if by_name:
         return by_name[0].as_posix(), "name"
