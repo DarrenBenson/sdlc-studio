@@ -6,9 +6,9 @@
 
 | Status | Count |
 | --- | --- |
-| Open | 33 |
+| Open | 32 |
 | In Progress | 0 |
-| Fixed | 1391 |
+| Fixed | 1392 |
 | Verified | 0 |
 | Closed | 88 |
 | Won't Fix | 332 |
@@ -149,7 +149,7 @@
 | [BG1894](BG1894-a-verify-selector-write-guard-test-fails-when.md) | A Verify-selector write-guard test fails when pytest runs from the scripts directory because it passes . as the repository root | Open | Low | 2026-12-10 | 2026-12-10 |
 | [BG1895](BG1895-reconcile-holds-an-epic-deps-cell-that-differs.md) | reconcile holds an epic Deps cell that differs from the derived value only in spelling, so a cell an older apply wrote dashless warns every run with no repair | Open | Low | 2026-12-10 | 2026-12-10 |
 | [BG1896](BG1896-verify-ac-s-grep-verb-reads-as-the.md) | `verify_ac`'s grep verb reads -- as the pattern and an unknown flag such as -n as the pattern, so a criterion can pass by matching the flag text | Open | Low | 2026-12-10 | 2026-12-10 |
-| [BG1897](BG1897-check-links-help-page-pass-skips-titled-and.md) | `check_links`' help-page pass skips titled and reference-style links and does not read help subdirectories | Open | Low | 2026-12-10 | 2026-12-10 |
+| [BG1897](BG1897-check-links-help-page-pass-skips-titled-and.md) | `check_links`' help-page pass skips titled and reference-style links and does not read help subdirectories | Fixed | Low | 2026-12-10 | 2026-12-10 |
 | [BG1898](BG1898-reference-config-repo-writes-and-help-status-md.md) | reference-config, `repo_writes` and help/status.md name readers and commands their code does not | Fixed | Low | 2026-12-10 | 2026-12-10 |
 | [BG1899](BG1899-four-run-a-fixes-leave-surviving-mutants-brief.md) | Four Run A fixes leave surviving mutants: `brief_line` fields, footprint agreement, the signer check and a borrowed criterion expression | Open | Low | 2026-12-10 | 2026-12-10 |
 | [BG1900](BG1900-the-push-gate-is-red-on-main-the.md) | The push gate is red on main: the BG1319 repair's `harness_billing` mark is not in the evidence annex, and BG0984 added a bare report read | Open | High | 2026-12-10 | 2026-12-10 |

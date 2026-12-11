@@ -1,6 +1,6 @@
 # BG1897: `check_links`' help-page pass skips titled and reference-style links and does not read help subdirectories
 
-> **Status:** Open
+> **Status:** Fixed
 > **Created:** 2026-12-10
 > **Created-by:** sdlc-studio new
 > **Raised-by:** sdlc-studio; agent; v1
@@ -27,10 +27,13 @@ Read help pages recursively, accept a link title and reference-style definitions
 
 - [ ] **AC1** Given a help page with a titled link or a reference-style definition to a missing file, when `check_links` runs, then it fails naming the link
   - **Verify:** pytest tools/tests/test_check_links.py::HelpPageLinkTests::test_titled_and_reference_links_are_checked
+  - **Verified:** yes (2026-12-11)
 - [ ] **AC2** Given a broken link in a page under a help subdirectory, then it fails
   - **Verify:** pytest tools/tests/test_check_links.py::HelpPageLinkTests::test_help_subdirectories_are_read
+  - **Verified:** yes (2026-12-11)
 - [ ] **AC3** Given --staged, the help pass reads the staged tree and prints its success wording
   - **Verify:** pytest tools/tests/test_check_links.py::HelpPageLinkTests::test_staged_help_pass_and_wording
+  - **Verified:** yes (2026-12-11)
 
 ## Impact
 
