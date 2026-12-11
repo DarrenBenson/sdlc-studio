@@ -267,7 +267,11 @@ class SolutionReviewRecordTests(unittest.TestCase):
             with self.subTest(empty):
                 self._config(empty + "risk:\n  components:\n    src/: standard\n")
                 warned = io.StringIO()
-                with contextlib.redirect_stderr(warned):
+                # `config.get` warns once per process, so an earlier test in this process may
+                # already have spent the warning this case asserts on. Reset it for the call.
+                import config  # noqa: PLC0415 - the module critic's call resolves
+                with (mock.patch.object(config, "_DEGRADE_WARNED", False),
+                      contextlib.redirect_stderr(warned)):
                     got = critic.solution_review_settings(self.root)
                 self.assertEqual(got, (0, []))
                 if empty.startswith("review: [unclosed"):
