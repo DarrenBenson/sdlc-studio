@@ -610,6 +610,33 @@ def _find(repo_root: Path, artifact_id: str):
     return sdlc_md.find_by_id(repo_root, artifact_id) or (None, None)
 
 
+_RELEASE_TAG = re.compile(r"^v?\d+(?:\.\d+)+\S*$", re.I)
+
+
+def _status_note(raw: str | None, canon: str | None) -> str:
+    """The text after the canonical term in a status value, e.g. `(partially superseded)`
+    for `Accepted (partially superseded)`; empty when there is none."""
+    if not raw or not canon:
+        return ""
+    return raw.replace("*", "").strip()[len(canon):].strip()
+
+
+def _carried_decoration(current: str | None, from_canon: str | None,
+                        new_status: str, target_canon: str | None) -> str:
+    """The parenthesised note on `current` to carry onto `new_status`, or empty.
+
+    Nothing is carried when the caller's value has a note of its own, or when the old note is a
+    release tag such as `(v2.83.0)`."""
+    if _status_note(new_status, target_canon):
+        return ""
+    note = _status_note(current, from_canon)
+    if not (note.startswith("(") and note.endswith(")")):
+        return ""
+    if _RELEASE_TAG.match(note[1:-1].strip()):
+        return ""
+    return note
+
+
 def _set_field(text: str, name: str, value: str) -> tuple[str, bool]:
     """Replace a `**Name:** value` field's value in place (blockquote or inline `·`
     form), preserving the surrounding format. Returns (new_text, changed)."""
@@ -1487,6 +1514,9 @@ def transition(repo_root: Path | str, artifact_id: str, new_status: str,
     target_canon = sdlc_md.canonical_status(new_status, vocab)
     current = sdlc_md.extract_field(text, "Status")
     from_canon = sdlc_md.canonical_status(current, vocab)
+    carried = _carried_decoration(current, from_canon, new_status, target_canon)
+    if carried:
+        new_status = f"{new_status.strip()} {carried}"
 
     gate_warn = _pre_write_gates(root, artifact_id, new_status, type_, path, text,
                                  target_canon, from_canon, force, dry_run, triaged_by,
@@ -1504,6 +1534,8 @@ def transition(repo_root: Path | str, artifact_id: str, new_status: str,
     result = {"id": sdlc_md.extract_record_id(path.stem), "type": type_,
               "from": current, "to": new_status, "index_synced": False, "epic": None,
               "warning": gate_warn}
+    if carried:
+        result["decoration_carried"] = carried
     if dry_run:
         return result
     if reopened:
@@ -1541,6 +1573,8 @@ def _print_result(res: dict, dry_run: bool) -> None:
     extra = f"; epic {res['epic']} breakdown updated" if res.get("epic") else ""
     print(f"{verb} {res['id']} {res['from']} -> {res['to']}"
           + ("" if dry_run else f" (index synced={res['index_synced']}{extra})"))
+    if res.get("decoration_carried"):
+        print(f"  carried the old status note {res['decoration_carried']} onto the new status")
     if res.get("warning"):
         print(f"  warning: {res['warning']}")
     ov = res.get("forced_override")

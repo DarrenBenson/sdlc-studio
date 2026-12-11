@@ -4688,6 +4688,68 @@ class RfcDeliveredStatusTests(unittest.TestCase):
                               res["warning"] or "")
 
 
+class StatusDecorationCarryTests(unittest.TestCase):
+    """A parenthesised note on a status survives a move, unless the caller supplies its own."""
+
+    def _status_line(self, root: Path, *parts: str) -> str:
+        text = _read(root, *parts)
+        return next(ln for ln in text.splitlines() if "**Status:**" in ln)
+
+    def test_decoration_carried_onto_new_status_and_reported(self) -> None:
+        with tempfile.TemporaryDirectory() as d:
+            root = _rfc_repo(Path(d), status="Accepted (partially superseded)",
+                             rows="| D1 | settled | Closed |\n")
+            code, out = _cli(root, "set", "--id", "RFC0001", "--status", "Delivered")
+            self.assertEqual(code, 0, out)
+            self.assertEqual(self._status_line(root, "rfcs", "RFC0001-r.md"),
+                             "> **Status:** Delivered (partially superseded)")
+            self.assertIn("carried", out)
+            self.assertIn("(partially superseded)", out)
+
+    def test_caller_decoration_replaces_old_one(self) -> None:
+        with tempfile.TemporaryDirectory() as d:
+            root = _rfc_repo(Path(d), status="Accepted (partially superseded)",
+                             rows="| D1 | settled | Closed |\n")
+            code, out = _cli(root, "set", "--id", "RFC0001", "--status",
+                             "Delivered (superseded in part by RFC0012)")
+            self.assertEqual(code, 0, out)
+            self.assertEqual(self._status_line(root, "rfcs", "RFC0001-r.md"),
+                             "> **Status:** Delivered (superseded in part by RFC0012)")
+            self.assertNotIn("carried", out)
+
+    def test_release_tag_is_not_carried_onto_a_reopened_status(self) -> None:
+        for tag in ("Done (v2.83.0)", "Done (2.83.0)"):
+            with self.subTest(tag=tag), tempfile.TemporaryDirectory() as d:
+                root = _repo(Path(d))
+                path = root / "sdlc-studio" / "stories" / "US0001-x.md"
+                path.write_text(path.read_text(encoding="utf-8")
+                                .replace("**Status:** Ready", f"**Status:** {tag}"),
+                                encoding="utf-8")
+                code, out = _cli(root, "set", "--id", "US0001", "--status", "In Progress")
+                self.assertEqual(code, 0, out)
+                self.assertEqual(self._status_line(root, "stories", "US0001-x.md"),
+                                 "> **Status:** In Progress")
+                self.assertNotIn("carried", out)
+
+    def test_an_undecorated_status_reports_nothing_carried(self) -> None:
+        with tempfile.TemporaryDirectory() as d:
+            root = _rfc_repo(Path(d), status="Accepted", rows="| D1 | settled | Closed |\n")
+            code, out = _cli(root, "set", "--id", "RFC0001", "--status", "Delivered")
+            self.assertEqual(code, 0, out)
+            self.assertEqual(self._status_line(root, "rfcs", "RFC0001-r.md"),
+                             "> **Status:** Delivered")
+            self.assertNotIn("carried", out)
+
+    def test_dry_run_predicts_the_carried_status_and_writes_nothing(self) -> None:
+        with tempfile.TemporaryDirectory() as d:
+            root = _rfc_repo(Path(d), status="Accepted (partially superseded)",
+                             rows="| D1 | settled | Closed |\n")
+            res = tr.transition(root, "RFC0001", "Delivered", dry_run=True)
+            self.assertEqual(res["to"], "Delivered (partially superseded)")
+            self.assertEqual(self._status_line(root, "rfcs", "RFC0001-r.md"),
+                             "> **Status:** Accepted (partially superseded)")
+
+
 if __name__ == "__main__":
     unittest.main()
 
