@@ -1,0 +1,70 @@
+{
+  "unit": "BG1880",
+  "digest": "f9576004dad49615 at 8d6624a5e0b1",
+  "report": "sdlc-studio/.local/lane/landed/agent-bg1880/BG1880-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "no-resolve-in-seed_text",
+      "file": ".claude/skills/sdlc-studio/scripts/init.py",
+      "old": "    return text if root is None else _resolve_config_tokens(text, root)",
+      "new": "    return text",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_init.py::SingletonSeedConfigTokenTests::test_a_seeded_tsd_carries_no_config_token",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "scaffold-skips-root",
+      "file": ".claude/skills/sdlc-studio/scripts/init.py",
+      "old": "_write(rel, seed_text(st, fields, root))",
+      "new": "_write(rel, seed_text(st, fields))",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_init.py::SingletonSeedConfigTokenTests::test_a_seeded_tsd_carries_no_config_token",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "guided-skips-root",
+      "file": ".claude/skills/sdlc-studio/scripts/init.py",
+      "old": "seed_fields(root, date.today().isoformat()), root),\n                   encoding",
+      "new": "seed_fields(root, date.today().isoformat())),\n                   encoding",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_init.py::SingletonSeedConfigTokenTests::test_the_guided_tsd_stage_seeds_the_same_resolved_text",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "unknown-key-blanked",
+      "file": ".claude/skills/sdlc-studio/scripts/init.py",
+      "old": "return m.group(0) if found is None or",
+      "new": "return '' if found is None or",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_init.py::SingletonSeedConfigTokenTests::test_an_unknown_config_key_stays_visible",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "always-default",
+      "file": ".claude/skills/sdlc-studio/scripts/init.py",
+      "old": "found = config.get(root, m.group(1))",
+      "new": "found = config.get('/nonexistent-root-xyz', m.group(1))",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_init.py::SingletonSeedConfigTokenTests::test_a_seeded_tsd_states_the_projects_own_figure",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "regex-drops-dots",
+      "file": ".claude/skills/sdlc-studio/scripts/init.py",
+      "old": "[A-Za-z0-9_.]+)\\}\\}\")",
+      "new": "[A-Za-z0-9_]+)\\}\\}\")",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_init.py::SingletonSeedConfigTokenTests::test_a_seeded_tsd_carries_no_config_token",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "dict-stringified",
+      "file": ".claude/skills/sdlc-studio/scripts/init.py",
+      "old": "found is None or isinstance(found, (dict, list))",
+      "new": "found is None",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_init.py::SingletonSeedConfigTokenTests::test_an_unknown_config_key_stays_visible",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

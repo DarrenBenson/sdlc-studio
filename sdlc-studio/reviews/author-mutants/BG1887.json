@@ -1,0 +1,79 @@
+{
+  "unit": "BG1887",
+  "digest": "04331f29baef500b at 36f0b9bebd57",
+  "report": "sdlc-studio/.local/lane/landed/agent-bg1887/BG1887-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "section drops the built checklist",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
+      "old": "_waivers_answering_rows(root, retro_id, built_checklist)\n",
+      "new": "_waivers_answering_rows(root, retro_id)\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py::WaiverChecklistPassTests::test_the_waivers_section_reuses_the_derived_checklist",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "answering rows ignores built",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
+      "old": "(built if built is not None else checklist(root, retro_id))[\"items\"]",
+      "new": "checklist(root, retro_id)[\"items\"]",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py::WaiverChecklistPassTests::test_the_waivers_section_reuses_the_derived_checklist",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "anchored page reads the live checklist",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
+      "old": "if on_page is None else frozenset())",
+      "new": "if 1 else frozenset())",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py::WaiverChecklistPassTests::test_an_anchored_page_never_reads_the_live_checklist",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "date-only upper bound dropped",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
+      "old": "elif when > hi or (when < lo and",
+      "new": "elif (when < lo and",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py::WaiverChecklistPassTests::test_after_window_bound_and_timestamped_replay",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "timestamped upper bound dropped",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
+      "old": "if not _in_window(cell, lower, end):",
+      "new": "if not _in_window(cell, lower, datetime.max.replace(tzinfo=timezone.utc)):",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py::WaiverChecklistPassTests::test_after_window_bound_and_timestamped_replay",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "filed page not replayed past the lower bound",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
+      "old": "if filed is not None or rec[\"id\"] in answered else start)",
+      "new": "if rec[\"id\"] in answered else start)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py::WaiverChecklistPassTests::test_after_window_bound_and_timestamped_replay",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "timestamped answered waiver not lifted",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
+      "old": "if filed is not None or rec[\"id\"] in answered else start)",
+      "new": "if filed is not None else start)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py::WaiverChecklistPassTests::test_after_window_bound_and_timestamped_replay",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "date-only answered waiver not lifted",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
+      "old": "(when < lo and filed is None and rec[\"id\"] not in answered)",
+      "new": "(when < lo and filed is None)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py::WaiverChecklistPassTests::test_the_waivers_section_reuses_the_derived_checklist",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}
