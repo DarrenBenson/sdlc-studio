@@ -1,12 +1,12 @@
 # Change Request Index
 
-**Last Updated:** 2026-12-10
+**Last Updated:** 2026-12-11
 
 ## Summary
 
 | Status | Count |
 | --- | --- |
-| Proposed | 8 |
+| Proposed | 9 |
 | Approved | 0 |
 | In Progress | 64 |
 | Complete | 583 |
@@ -14,7 +14,7 @@
 | Deferred | 16 |
 | Superseded | 76 |
 | Blocked | 0 |
-| **Total** | **784** |
+| **Total** | **785** |
 
 ## All Changes
 
@@ -120,6 +120,7 @@
 | [CR-0782](CR0782-one-re-runnable-start-of-work-command-prints.md) | One re-runnable start-of-work command prints the session digest the agent-instructions start steps ask for | Proposed | Medium | Feature | 2026-12-08 | -- |
 | [CR-0783](CR0783-the-router-states-its-help-file-gate-on.md) | The router states its help-file gate on one line at the top, and status flags agent instructions left with template placeholders | Proposed | Medium | Feature | 2026-12-08 | -- |
 | [CR-0784](CR0784-prevent-or-retire-lesson-lc-051-a-spec.md) | Prevent or retire lesson LC-051 (a spec claim pins its own row) | Proposed | Medium | Improvement | 2026-12-10 | -- |
+| [CR-0785](CR0785-record-a-corrected-spend-against-a-sealed-run.md) | Record a corrected spend against a sealed run without touching its signed report | Proposed | Medium | Feature | 2026-12-11 | -- |
 
 ## Archived Releases
 

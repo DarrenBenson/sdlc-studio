@@ -90,7 +90,7 @@
 | [EP0391](EP0391-externally-sourced-text-reaches-a-builder-or-reviewer.md) | Externally sourced text reaches a builder or reviewer only as fenced data, naming its source | Draft | 3 | -- | 2026-12-06 | 2026-12-06 |
 | [EP0392](EP0392-the-shipped-docs-unit-effort-default-is-set.md) | The shipped docs-unit effort default is set from a measured run | Draft | 1 | -- | 2026-12-06 | 2026-12-06 |
 | [EP0393](EP0393-a-backlog-pair-judged-distinct-stops-reporting-as.md) | A backlog pair judged distinct stops reporting as a duplicate | Draft | 1 | -- | 2026-12-06 | 2026-12-06 |
-| [EP0394](EP0394-every-cost-figure-is-in-price-table-dollars.md) | Every cost figure is in price-table dollars | Draft | 4 | -- | 2026-12-06 | 2026-12-06 |
+| [EP0394](EP0394-every-cost-figure-is-in-price-table-dollars.md) | Every cost figure is in price-table dollars | Draft | 5 | -- | 2026-12-06 | 2026-12-06 |
 | [EP0395](EP0395-a-brief-carries-only-the-lessons-that-apply.md) | A brief carries only the lessons that apply, and a repair that keeps failing can step up a tier | Draft | 3 | -- | 2026-12-06 | 2026-12-06 |
 | [EP0396](EP0396-drive-and-the-verifier-read-the-machine-s.md) | Drive and the verifier read the machine's load before they start or judge work | Draft | 3 | -- | 2026-12-06 | 2026-12-06 |
 | [EP0397](EP0397-the-evidence-pack-carries-an-ai-use-register.md) | The evidence pack carries an AI-use register a change board can read | Draft | 3 | -- | 2026-12-06 | 2026-12-06 |

@@ -1,13 +1,13 @@
 # Story Index
 
-**Last Updated:** 2026-12-09
+**Last Updated:** 2026-12-11
 
 ## Summary
 
 | Status | Count |
 | --- | --- |
 | Proposed | 0 |
-| Draft | 174 |
+| Draft | 175 |
 | Ready | 0 |
 | Planned | 0 |
 | In Progress | 0 |
@@ -17,7 +17,7 @@
 | Deferred | 0 |
 | Superseded | 97 |
 | Blocked | 0 |
-| **Total** | **1437** |
+| **Total** | **1438** |
 
 ## All Stories
 
@@ -225,6 +225,7 @@
 | [US1435](US1435-the-goal-judged-checklist-row-reads-not-run.md) | The goal-judged checklist row reads NOT RUN when the goal panel did not answer, so the readiness verdict counts it until it is waived | Done | EP0405 | 2026-12-07 | 2026-12-07 |
 | [US1436](US1436-the-operator-signs-a-run-by-naming-only.md) | The operator signs a run by naming only who signs, from one skill command | Done | EP0406 | 2026-12-08 | 2026-12-08 |
 | [US1437](US1437-cut-v6-6-1.md) | Cut v6.6.1 | Done | EP0407 | 2026-12-09 | 2026-12-09 |
+| [US1438](US1438-record-and-show-a-corrected-spend-for-a.md) | Record and show a corrected spend for a sealed run without touching its signed report | Draft | EP0394 | 2026-12-11 | 2026-12-11 |
 
 ## Archived Releases
 
