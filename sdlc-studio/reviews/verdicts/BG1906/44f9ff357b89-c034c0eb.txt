@@ -1,0 +1,6 @@
+UNIT: BG1906
+BRIEF: 44f9ff357b89-c034c0eb
+VERDICT: REJECT
+ISSUES: [new] AC1 is not met: the named Verify test_every_main_guard_is_the_last_statement still fails on the unit's commit b6396852a, because a second offender remains, test_init.py (guard at statement 33, followed by a ClassDef\; test_init.py is not in the unit's Affects, and arrived with commit 8d6624a5e for BG1880, after the run base). The diff does fix test_status_brief.py (guard now last, lines 120-123\; its 7 tests pass), but the criterion is the guard check passing, and it reports "Lists differ: [test_init.py ...] != []" (test_repo_hygiene.py:50). The base f9eb48ffe1e1 passes this test, so the red state is on main only. The fix needs test_init.py's guard moved too (add it to Affects) or the AC narrowed to test_status_brief.py\; the changelog fragment changelog.d/BG1906.md also claims the check passes, which is currently untrue; [gap] no regression cover was added for the status-brief guard beyond the existing repo-wide hygiene test (acceptable for a mechanical move)
+BLOCKING: AC1 is not met
+RULINGS: Red run captured by me: at main (b6396852a) the Verify test fails naming only test_init.py\; at base f9eb48ffe1e1 it passes. test_status_brief.py itself is clean. No mutants run (mechanical move).
