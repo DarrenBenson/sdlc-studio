@@ -896,6 +896,7 @@ none.
 | 2026-12-09 | 6.6.0 | Sprint report and sign (BG1848, after US1433, US1434, US1435 and US1436): the row and Core Behaviours say the report leads with a readiness verdict, sign refuses a run the close recorded not ready (the goal-judged row reads a silent goal panel as not run), and sign takes the signer's name alone; the Mission says the same |
 | 2026-12-09 | 6.6.1 | Release cut (US1437): the Version field, the Coverage note and the Feature Inventory baseline read v6.6.1 as cut, plus the 6.7 work on `main` |
 | 2026-12-09 | 6.6.1 | Release cut repair (US1437): the sprint close and sign passages say the run is closed again after an item is answered or waived, as the sign reads only the recorded verdict, and the Release evidence pack row names the refusal of a malformed signed report (BG1572) |
+| 2026-12-11 | 6.6.1 | Evidence annex version (BG1900): the Evidence annex and committed run record row cites the annex at version 1.4, which catalogues the report mark `harness_billing` |
 
 ---
 
