@@ -1,6 +1,6 @@
 # BG1893: `find_data_header` files a workflow row in the wrong table when the status column is aliased through `conventions.status_column`
 
-> **Status:** Open
+> **Status:** Fixed
 > **Created:** 2026-12-10
 > **Created-by:** sdlc-studio new
 > **Raised-by:** sdlc-studio; agent; v1
@@ -27,8 +27,10 @@ Let `find_data_header` take the project's status-column aliases (as `reconcile` 
 
 - [ ] **AC1** Given a workflow index whose Active table names its status column by a declared alias, when a workflow row is added, then it lands in the Active table
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_sdlc_md.py::FindDataHeaderAliasTests::test_an_aliased_status_column_is_preferred
+  - **Verified:** yes (2026-12-11)
 - [ ] **AC2** Given a header cell that merely contains the word status (such as Status note), then it is not taken as the status column
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_sdlc_md.py::FindDataHeaderAliasTests::test_a_substring_status_header_is_not_the_status_column
+  - **Verified:** yes (2026-12-11)
 
 ## Impact
 

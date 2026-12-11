@@ -6,9 +6,9 @@
 
 | Status | Count |
 | --- | --- |
-| Open | 36 |
+| Open | 35 |
 | In Progress | 0 |
-| Fixed | 1388 |
+| Fixed | 1389 |
 | Verified | 0 |
 | Closed | 88 |
 | Won't Fix | 332 |
@@ -145,7 +145,7 @@
 | [BG1890](BG1890-lessons-revalidate-close-appends-a-dash-status-bullet.md) | lessons revalidate --close appends a dash Status bullet tight under a star or plus list item, which fails markdownlint MD004 and MD032 | Open | Low | 2026-12-10 | 2026-12-10 |
 | [BG1891](BG1891-gate-py-s-review-currency-carve-out-excuses.md) | gate.py's review-currency carve-out excuses close-owned keys in code fences, list prose and inline fields, and its comment claims a writer that does not exist | Open | Low | 2026-12-10 | 2026-12-10 |
 | [BG1892](BG1892-adding-a-companion-test-rebuilds-affects-without-its.md) | Adding a companion test rebuilds Affects without its notes, and the carry swap misses a ./changelog.d/<unit>.md entry | Open | Low | 2026-12-10 | 2026-12-10 |
-| [BG1893](BG1893-find-data-header-files-a-workflow-row-in.md) | `find_data_header` files a workflow row in the wrong table when the status column is aliased through `conventions.status_column` | Open | Low | 2026-12-10 | 2026-12-10 |
+| [BG1893](BG1893-find-data-header-files-a-workflow-row-in.md) | `find_data_header` files a workflow row in the wrong table when the status column is aliased through `conventions.status_column` | Fixed | Low | 2026-12-10 | 2026-12-10 |
 | [BG1894](BG1894-a-verify-selector-write-guard-test-fails-when.md) | A Verify-selector write-guard test fails when pytest runs from the scripts directory because it passes . as the repository root | Open | Low | 2026-12-10 | 2026-12-10 |
 | [BG1895](BG1895-reconcile-holds-an-epic-deps-cell-that-differs.md) | reconcile holds an epic Deps cell that differs from the derived value only in spelling, so a cell an older apply wrote dashless warns every run with no repair | Open | Low | 2026-12-10 | 2026-12-10 |
 | [BG1896](BG1896-verify-ac-s-grep-verb-reads-as-the.md) | `verify_ac`'s grep verb reads -- as the pattern and an unknown flag such as -n as the pattern, so a criterion can pass by matching the flag text | Open | Low | 2026-12-10 | 2026-12-10 |

@@ -1,0 +1,70 @@
+{
+  "unit": "BG1893",
+  "digest": "2341198e03238149 at fbcc297fe656",
+  "report": "sdlc-studio/.local/lane/landed/agent-bg1893/BG1893-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "alias match dropped from the status test",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/sdlc_md.py",
+      "old": " or aliases.intersection(lowered)",
+      "new": "",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sdlc_md.py::FindDataHeaderAliasTests::test_an_aliased_status_column_is_preferred",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "literal status matched as a substring",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/sdlc_md.py",
+      "old": "if \"status\" in lowered or",
+      "new": "if any(\"status\" in c for c in lowered) or",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sdlc_md.py::FindDataHeaderAliasTests::test_a_substring_status_header_is_not_the_status_column",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "alias matched as a substring",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/sdlc_md.py",
+      "old": "aliases.intersection(lowered)",
+      "new": "any(a in c for a in aliases for c in lowered)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sdlc_md.py::FindDataHeaderAliasTests::test_a_substring_status_header_is_not_the_status_column",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "alias case folding dropped",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/sdlc_md.py",
+      "old": "{str(a).strip().lower() for a in status_aliases}",
+      "new": "{str(a).strip() for a in status_aliases}",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sdlc_md.py::FindDataHeaderAliasTests::test_an_alias_is_matched_case_insensitively_and_as_a_tuple",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "first status table wins, not the last",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/sdlc_md.py",
+      "old": "if \"status\" in lowered or aliases.intersection(lowered):",
+      "new": "if with_status is None and (\"status\" in lowered or aliases.intersection(lowered)):",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sdlc_md.py::FindDataHeaderAliasTests::test_the_last_of_several_aliased_tables_wins",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "row inserter ignores aliases",
+      "file": ".claude/skills/sdlc-studio/scripts/artifact.py",
+      "old": "hdr = sdlc_md.find_data_header(lines, conventions.status_aliases(root))\n    if hdr is None:",
+      "new": "hdr = sdlc_md.find_data_header(lines)\n    if hdr is None:",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sdlc_md.py::FindDataHeaderAliasTests::test_artifact_new_files_a_workflow_row_in_the_aliased_active_table",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "header reader ignores aliases",
+      "file": ".claude/skills/sdlc-studio/scripts/artifact.py",
+      "old": "found = sdlc_md.find_data_header(idx.read_text(encoding=\"utf-8\").splitlines(),\n                                     conventions.status_aliases(root))",
+      "new": "found = sdlc_md.find_data_header(idx.read_text(encoding=\"utf-8\").splitlines())",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sdlc_md.py::FindDataHeaderAliasTests::test_artifact_new_files_a_workflow_row_in_the_aliased_active_table",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}
