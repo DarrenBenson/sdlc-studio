@@ -1,0 +1,79 @@
+{
+  "unit": "BG1755",
+  "digest": "be256f15f1b25bd6 at c15019bde300",
+  "report": "sdlc-studio/.local/lane/landed/agent-bg1755/BG1755-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "start test dropped",
+      "file": ".claude/skills/sdlc-studio/scripts/file_finding.py",
+      "old": "(at_start and m.start() == 0) or (at_end and not tail",
+      "new": "(False) or (at_end and not tail",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_file_finding.py::MdSafeProseTests::test_a_bare_url_after_an_author_span_is_not_spanned_against_it",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "end test dropped",
+      "file": ".claude/skills/sdlc-studio/scripts/file_finding.py",
+      "old": "or (at_end and not tail and m.end() == m.endpos)",
+      "new": "or (False)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_file_finding.py::MdSafeProseTests::test_a_bare_url_before_an_author_span_is_not_spanned_against_it",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "tail exemption dropped",
+      "file": ".claude/skills/sdlc-studio/scripts/file_finding.py",
+      "old": "(at_end and not tail and m.end()",
+      "new": "(at_end and m.end()",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_file_finding.py::MdSafeProseTests::test_a_bare_url_before_an_author_span_is_not_spanned_against_it",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "autolink replaced by span",
+      "file": ".claude/skills/sdlc-studio/scripts/file_finding.py",
+      "old": "return f\"<{url}>{tail}\" if touches else",
+      "new": "return f\"`{url}`{tail}\" if False else",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_file_finding.py::MdSafeProseTests::test_a_bare_url_after_an_author_span_is_not_spanned_against_it",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "end test ignores part edge",
+      "file": ".claude/skills/sdlc-studio/scripts/file_finding.py",
+      "old": "m.end() == m.endpos)",
+      "new": "True)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_file_finding.py::MdSafeProseTests::test_a_bare_url_before_an_author_span_is_not_spanned_against_it",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "after flag always false",
+      "file": ".claude/skills/sdlc-studio/scripts/file_finding.py",
+      "old": "after, before = i > 0, i < len(parts) - 1",
+      "new": "after, before = False, i < len(parts) - 1",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_file_finding.py::MdSafeProseTests::test_a_bare_url_after_an_author_span_is_not_spanned_against_it",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "before flag always false",
+      "file": ".claude/skills/sdlc-studio/scripts/file_finding.py",
+      "old": "after, before = i > 0, i < len(parts) - 1",
+      "new": "after, before = i > 0, False",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_file_finding.py::MdSafeProseTests::test_a_bare_url_before_an_author_span_is_not_spanned_against_it",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "angle runs not protected",
+      "file": ".claude/skills/sdlc-studio/scripts/file_finding.py",
+      "old": "runs = _ANGLE_URL_RE.split(piece)",
+      "new": "runs = [piece]",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_file_finding.py::MdSafeProseTests::test_a_bare_url_after_an_author_span_is_not_spanned_against_it",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

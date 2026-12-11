@@ -1,6 +1,6 @@
 # BG1878: `test_census.py`'s docstring gives its attribution order as marker, affects, name, reference, but the code checks the name before the declaring unit
 
-> **Status:** Open
+> **Status:** Fixed
 > **Severity:** Low
 > **Points:** 1
 > **Affects:** tools/test_census.py, tools/tests/test_test_census.py, sdlc-studio/tsd.md
@@ -26,6 +26,7 @@ Decide which order is intended. If declared-before-derived is the rule, move the
 
 - [ ] **AC1** `test_census.py`'s docstring, its attribution code and the TSD give the same attribution order, and a test pins the order where the name match and the declaring unit disagree
   - **Verify:** pytest tools/tests/test_test_census.py
+  - **Verified:** yes (2026-12-11)
 
 ## Impact
 

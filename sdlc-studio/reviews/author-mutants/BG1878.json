@@ -1,0 +1,34 @@
+{
+  "unit": "BG1878",
+  "digest": "44d67e8c7e6f9c9c at aede95227426",
+  "report": "sdlc-studio/.local/lane/landed/agent-bg1878/BG1878-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "affects before name",
+      "file": "tools/test_census.py",
+      "old": "    by_name = [m for m in mods if _norm(m.stem) == stem]\n    if by_name:\n        return by_name[0].as_posix(), \"name\"\n",
+      "new": "    by_name = [m for m in mods if _norm(m.stem) == stem]\n    _early = _declared_by_affects(base, rel, mods)\n    if _early:\n        return _early, \"affects\"\n    if by_name:\n        return by_name[0].as_posix(), \"name\"\n",
+      "test": "tools/tests/test_test_census.py::AttributionTests::test_the_name_match_outranks_a_declaring_unit_that_disagrees",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "swap docstring name and affects bullets",
+      "file": "tools/test_census.py",
+      "old": "- `name`: `<dir>/tests/test_foo.py`",
+      "new": "- `affects`: `<dir>/tests/test_foo.py`",
+      "test": "tools/tests/test_test_census.py::AttributionTests::test_the_documented_attribution_order_is_the_coded_one",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "tsd order swapped",
+      "file": "sdlc-studio/tsd.md",
+      "old": "then a\nunit whose",
+      "new": "then the text mentions most, then a\nunit whose",
+      "test": "tools/tests/test_test_census.py::AttributionTests::test_the_documented_attribution_order_is_the_coded_one",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}
