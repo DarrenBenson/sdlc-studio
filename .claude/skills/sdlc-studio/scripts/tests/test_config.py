@@ -211,6 +211,30 @@ class GracefulDegradeTests(unittest.TestCase):
                 self.assertEqual(config.get(d, "quality.mutation_max", 25), 25)
                 self.assertIsNone(config.get(d, "routing", None))
 
+    def test_get_degrades_without_pyyaml_and_no_project_config(self) -> None:
+        """The import is hidden for real (a `yaml.py` that raises ImportError on PYTHONPATH),
+        not by patching `_yaml`, and `get` still answers the supplied default with its warning."""
+        with tempfile.TemporaryDirectory() as d:
+            hidden = Path(d) / "no-yaml"
+            hidden.mkdir()
+            (hidden / "yaml.py").write_text("raise ImportError('PyYAML is hidden for this test')\n",
+                                            encoding="utf-8")
+            root = Path(d) / "proj"
+            root.mkdir()
+            code = ("import importlib.util, sys\n"
+                    f"spec = importlib.util.spec_from_file_location('config', {str(SCRIPT)!r})\n"
+                    "m = importlib.util.module_from_spec(spec); sys.modules['config'] = m\n"
+                    "spec.loader.exec_module(m)\n"
+                    f"print(m.get({str(root)!r}, 'quality.mutation_max', 'DEFAULT'))\n")
+            env = gitutil.git_env(PYTHONPATH=str(hidden), HOME=d)
+            run = subprocess.run([sys.executable, "-c", code], cwd=root, env=env,
+                                 capture_output=True, text=True, timeout=60)
+            self.assertEqual(0, run.returncode, run.stderr)
+            self.assertEqual("DEFAULT", run.stdout.strip())
+            self.assertIn("could not load", run.stderr)
+            self.assertIn("pip install pyyaml", run.stderr)
+            self.assertNotIn("Traceback", run.stderr)
+
     def test_get_degrades_on_malformed_yaml(self) -> None:
         # BG0160: a syntactically broken override raises yaml.YAMLError (Parser/Scanner),
         # a subclass of Exception - NOT ValueError - so it was uncaught and tracebacked
@@ -272,6 +296,30 @@ class RequiredPyYamlTests(unittest.TestCase):
                 self.assertNotIn("Traceback", run.stderr)
                 self.assertIn("PyYAML", run.stderr)
                 self.assertIn("pip install pyyaml", run.stderr)
+
+
+    def test_show_without_a_project_config_refuses_in_one_line(self) -> None:
+        """No `.config.yaml` and PyYAML hidden: `show` exits 1, prints nothing on stdout and
+        one stderr line naming PyYAML and the install command, never a traceback."""
+        with tempfile.TemporaryDirectory() as d:
+            hidden = Path(d) / "no-yaml"
+            hidden.mkdir()
+            (hidden / "yaml.py").write_text("raise ImportError('PyYAML is hidden for this test')\n",
+                                            encoding="utf-8")
+            root = Path(d) / "proj"
+            root.mkdir()
+            env = gitutil.git_env(PYTHONPATH=str(hidden), HOME=d)
+            for extra in ([], ["--key", "coverage.unit"], ["--sources"]):
+                run = subprocess.run([sys.executable, str(SCRIPT), "show", "--root", str(root),
+                                      *extra], cwd=root, env=env, capture_output=True, text=True,
+                                     timeout=60)
+                self.assertEqual(1, run.returncode, f"show {extra}: {run.stderr}")
+                self.assertEqual("", run.stdout, f"show {extra} printed on stdout")
+                self.assertNotIn("Traceback", run.stderr)
+                lines = run.stderr.strip().splitlines()
+                self.assertEqual(1, len(lines), run.stderr)
+                self.assertIn("PyYAML", lines[0])
+                self.assertIn("pip install pyyaml", lines[0])
 
 
 class ReviewKeysAreDeclaredTests(unittest.TestCase):

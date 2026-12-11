@@ -26,11 +26,16 @@ from lib import sdlc_md  # noqa: E402
 DEFAULTS_PATH = Path(__file__).resolve().parent.parent / "templates" / "config-defaults.yaml"
 
 
+class _PyYamlMissing(RuntimeError):
+    """PyYAML will not import and no project config is present to refuse over. A RuntimeError,
+    so `get` still degrades on it; `main` turns it into a one-line refusal for the CLI."""
+
+
 def _yaml():
     try:
         import yaml
-    except ImportError as exc:  # pragma: no cover - exercised only without PyYAML
-        raise RuntimeError("config loading needs PyYAML (pip install pyyaml)") from exc
+    except ImportError as exc:
+        raise _PyYamlMissing("config loading needs PyYAML (pip install pyyaml)") from exc
     return yaml
 
 
@@ -236,7 +241,13 @@ def main(argv: list[str] | None = None) -> int:
     # run belongs to. The family default `.` means "work it out from here", not "the cwd
     # is the project": otherwise a run from a subdirectory acts on a stray tree and exits 0.
     args.root = str(sdlc_md.resolve_root(args))
-    return args.func(args)
+    try:
+        return args.func(args)
+    except _PyYamlMissing as exc:
+        # `get` degrades on this; a command that prints the config has nothing to print without
+        # it, so it refuses in one line rather than ending in a traceback.
+        print(f"error: {exc}", file=sys.stderr)
+        return 1
 
 
 if __name__ == "__main__":

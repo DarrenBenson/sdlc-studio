@@ -68,6 +68,16 @@ def _sentences(paragraph: str) -> list[str]:
     return re.split(r"(?<=[.!?])\s+", paragraph)
 
 
+def _states_refusal(sentence: str) -> bool:
+    """Does the sentence say the command refuses, rather than deny it? A refusal word with a
+    negation directly before it ("does not refuse", "never refuses") is a denial."""
+    for m in _REFUSES.finditer(sentence):
+        before = sentence[max(0, m.start() - _NEGATION_WINDOW):m.start()]
+        if not _NEGATED.search(before.rstrip()):
+            return True
+    return False
+
+
 def pyyaml_findings(where: str, paras: list[str]) -> list[str]:
     """What each paragraph naming PyYAML gets wrong about a machine that cannot import it."""
     out = []
@@ -76,13 +86,16 @@ def pyyaml_findings(where: str, paras: list[str]) -> list[str]:
             continue
         head = f"{where}: {para[:60]!r}"
         sentences = _sentences(para)
-        if not any(_ABSENT.search(s) and _REFUSES.search(s) and _EXIT_1.search(s)
+        if not any(_ABSENT.search(s) and _states_refusal(s) and _EXIT_1.search(s)
                    and _NAMES_CONFIG.search(s) for s in sentences):
             out.append(f"{head} names PyYAML but does not say a config-reading command refuses "
                        "(exit 1) when PyYAML will not import")
         for s in sentences:
             if _ABSENT.search(s) and not _REFUSES.search(s):
                 out.append(f"{head} describes PyYAML's absence without the refusal: {s[:80]!r}")
+        for s in sentences:
+            if _ABSENT.search(s) and _REFUSES.search(s) and not _states_refusal(s):
+                out.append(f"{head} denies the refusal: {s[:80]!r}")
         for m in _CARRIES_ON.finditer(para):
             before = para[max(0, m.start() - _NEGATION_WINDOW):m.start()]
             if not _NEGATED.search(before.rstrip()):
@@ -174,6 +187,39 @@ class ReferencePagesPyYamlTests(unittest.TestCase):
                 negated = paras[:i] + [f"{paras[i]} It never falls back to the built-in "
                                        "defaults."] + paras[i + 1:]
                 self.assertEqual([], pyyaml_findings(name, negated))
+
+    def test_a_denied_refusal_and_the_exit_and_negation_rules_are_pinned(self) -> None:
+        """A sentence that denies the refusal is a finding; the `_EXIT_1` rule and the negation
+        window each fail a case when loosened. MUTANTS: `_states_refusal` counting a negated
+        refusal; `_EXIT_1` without its trailing word boundary; `_NEGATION_WINDOW` widened."""
+        good = ("When PyYAML will not import, a command that reads `.config.yaml` refuses "
+                "(exit 1).")
+        self.assertEqual([], pyyaml_findings("p", [good]))
+        for denial in ("does not refuse", "never refuses", "doesn't refuse", "no longer refuses"):
+            with self.subTest(denial=denial):
+                para = (f"When PyYAML will not import, a command that reads `.config.yaml` "
+                        f"{denial} (exit 1).")
+                found = pyyaml_findings("p", [para])
+                self.assertNotEqual([], found)
+                self.assertTrue(any("denies the refusal" in f for f in found), found)
+        # the exit rule: only exit status 1 counts, in each spelling, and no longer number
+        for ok in ("exit 1", "exits 1", "exit status 1", "exits code 1", "Exit1"):
+            with self.subTest(exit=ok):
+                para = good.replace("exit 1", ok)
+                self.assertEqual([], pyyaml_findings("p", [para]))
+        for bad in ("exit 12", "exit 2", "exits 10", "exit one"):
+            with self.subTest(exit=bad):
+                para = good.replace("exit 1", bad)
+                self.assertTrue(any("does not say" in f for f in pyyaml_findings("p", [para])))
+        # the negation window: a negation directly before the phrase licenses it, one further
+        # back than the window does not, in the refusal word and the carry-on phrase alike
+        near = good + " It never falls back to the built-in defaults."
+        self.assertEqual([], pyyaml_findings("p", [near]))
+        far = good + " It never, on any machine or in any run we know of, falls back to defaults."
+        self.assertTrue(any("carries on" in f for f in pyyaml_findings("p", [far])))
+        far_refusal = ("When PyYAML will not import, it does not matter which of the many "
+                       "commands reads `.config.yaml`, the command refuses (exit 1).")
+        self.assertEqual([], pyyaml_findings("p", [far_refusal]))
 
 
 if __name__ == "__main__":
