@@ -1,6 +1,6 @@
 # BG1911: `test_stamp_harness_branches.py` binds another module's test class, so main is red on the double-run check
 
-> **Status:** Open
+> **Status:** Fixed
 > **Created:** 2026-12-11
 > **Created-by:** sdlc-studio new
 > **Raised-by:** Darren Benson; human; v1
@@ -24,6 +24,7 @@ Import the module instead (`import test_sprint_report as tsr`) and call `tsr.Unp
 
 - [ ] **AC1** no test module binds another module's test class and the double-run check passes, with StampHarnessBranchTests still green
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_test_hygiene.py::DoubleRunByImportTests::test_the_skill_s_tests_bind_no_test_class_from_another_module
+  - **Verified:** yes (2026-12-11)
 
 ## Impact
 

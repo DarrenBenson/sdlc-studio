@@ -1,0 +1,6 @@
+UNIT: BG1911
+BRIEF: 14a632ba0ad7-d94f367e
+VERDICT: APPROVE
+ISSUES: none
+BLOCKING: none
+RULINGS: Claim inventory: the changelog fragment says the stamp-harness tests no longer bind UnpricedUnitIsAGapTests into their own module, so it is collected once and the double-run check passes - TRUE (the from-import is now an import of the module as tsr, test_stamp_harness_branches.py lines 20 and 58). Executed in a detached worktree at main (0eb40f30e): the AC1 Verify test and StampHarnessBranchTests pass (9 passed); verify_ac dry run reports ac=1 pass=1 fail=0; tools/tests/test_test_census.py passes in full (56 passed). Red run captured by me: with the test_stamp_harness_branches.py file taken from the parent of the fix commit, the hygiene check fails at test_test_hygiene.py:360. Mutant: re-adding the from-import alongside the module import turned the hygiene check red again (applied and seen to fail), so the guard is live and the fix is pinned by an existing test. Worktree removed; main checkout untouched.
