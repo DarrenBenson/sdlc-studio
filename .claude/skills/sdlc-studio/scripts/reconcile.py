@@ -1562,12 +1562,26 @@ def _column_index(index_text: str, name: str) -> int | None:
 _EPIC_CELL_PLACEHOLDERS = (sdlc_md.CELL_NOT_STATED, "-", "", "–", "—")
 
 
+#: One bare id in a Deps cell: letters and digits, joined by single dashes, and nothing else.
+_BARE_DEP_RE = re.compile(r"^[A-Za-z0-9]+(?:-[A-Za-z0-9]+)*$")
+
+
 def _same_dep_set(current: str, expected: str) -> bool:
-    """True when two Deps cells name the same non-empty set of ids, however each is spelled."""
-    def keys(cell: str) -> set[str]:
-        return {sdlc_md.norm_id(part) for part in cell.split(",") if sdlc_md.norm_id(part)}
-    wanted = keys(expected)
-    return bool(wanted) and keys(current) == wanted
+    """True when `current` names each id of `expected`'s non-empty set once, as a bare id.
+
+    Only the spelling may differ: the case, a ULID id's dash and the order. A comma-separated
+    part of `current` that carries anything else (`~~EP0001~~`, `EP0001 (?)`, a lone `(?)`, an
+    empty part) or a second mention of one id is not a spelling difference, because the rewrite
+    would drop it, so the answer is False.
+    """
+    parts = [part.strip() for part in current.split(",")]
+    if not all(_BARE_DEP_RE.match(part) for part in parts):
+        return False
+    have = [sdlc_md.norm_id(part) for part in parts]
+    if len(set(have)) != len(have):
+        return False
+    wanted = {sdlc_md.norm_id(part) for part in expected.split(",") if sdlc_md.norm_id(part)}
+    return set(have) == wanted
 
 
 def _epic_cell_is_derivable(current: str, expected: str) -> bool:
@@ -1587,9 +1601,12 @@ def _epic_cell_is_derivable(current: str, expected: str) -> bool:
       claim about delivered work that never became story artefacts. No story file has ever been
       deleted here, so the first explanation written for this - that the files were gone - was
       simply wrong; the hold is right for the better reason. Held for a human.
-    - A Deps list that names the same dependencies as `expected` and differs only in how the ids
-      are spelled (a dashless ULID id, a lower-case one, another order): rewritten into the derived
-      spelling. Nothing is lost, and holding it warned on every run with no repair.
+    - A Deps list of bare ids that names the same dependencies as `expected`, each once, and
+      differs only in how the ids are spelled (a dashless ULID id, a lower-case one, another
+      order): rewritten into the derived spelling. Nothing is lost, and holding it warned on every
+      run with no repair. A cell that marks an id (`~~EP0001~~`, `EP0001 (?)`, a lone `(?)`) or
+      names an id twice is not a spelling difference: the rewrite would drop the mark or the
+      repeat, so it is held like any other differing cell.
     - Any other non-numeric cell that differs: held. A dependency the tree no longer sees may
       have been satisfied and removed rather than never declared, and nothing mechanical can tell.
     """
@@ -1611,7 +1628,10 @@ def _spell_epic_deps(repo_root: Path, epic_id: str, derived: dict) -> dict:
     project's id scheme and never prose in the epic; one with no file starts from its key. A ULID
     id (a letter prefix, then a digit-led tail `is_v3_id` accepts once dashed) is then written with
     its dash, even where the file's own stem has none, so a dependency on an archived or unsynced
-    epic reads as `EP-01JQK3G1`. A sequential id is never dashed.
+    epic reads as `EP-01JQK3G1`. Only a key whose dashed form `is_v3_id` accepts gains a dash;
+    every other key (a sequential id such as `EP0010`, or a letter-prefixed key whose tail the id
+    grammar refuses) keeps the spelling it started from, so a sequential id is dashed only where
+    its own file stem is (`EP-0009`).
     """
     deps = derived.get("Deps")
     if not deps or deps == sdlc_md.DEPS_DECLARED_NONE:

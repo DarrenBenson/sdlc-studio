@@ -6520,5 +6520,66 @@ class EpicDepsSpellingTests(unittest.TestCase):
                       " ".join(reconcile._spell_epic_deps.__doc__.split()))
 
 
+
+class EpicDepsCellTests(unittest.TestCase):
+    """A Deps cell carrying a human mark or a repeated id is held, as the docstring says.
+
+    The spelling repair rewrites a cell into the derived list, so it may only fire when the cell
+    holds bare ids and nothing else: anything more would be dropped by the write.
+    """
+
+    HEADER = EpicDepsSpellingTests.HEADER
+    setUp = EpicDepsSpellingTests.setUp
+    _row = EpicDepsSpellingTests._row
+    _deps_cell = EpicDepsSpellingTests._deps_cell
+    _apply = EpicDepsSpellingTests._apply
+
+    MARKED = ("~~EP-01ZZZZZZ~~", "~~EP01ZZZZZZ~~", "EP-01ZZZZZZ (?)", "EP01ZZZZZZ, (?)",
+              "(EP-01ZZZZZZ)", "EP-01ZZZZZZ,", "EP-01ZZZZZZ.")
+    DUPLICATED = ("EP-01ZZZZZZ, EP-01ZZZZZZ", "EP-01ZZZZZZ, ep01zzzzzz", "EP01ZZZZZZ, EP-01ZZZZZZ")
+
+    def test_marks_and_duplicates_are_handled_as_documented(self) -> None:
+        """AC1. A punctuation-only mark and a repeated id are preserved: held, not rewritten.
+
+        MUTANT 1: drop the bare-id check, so `~~EP0001~~` or a lone `(?)` reads as the same set
+        and is rewritten away. MUTANT 2: drop the repeat check, so a repeated id collapses.
+        """
+        for cell in self.MARKED + self.DUPLICATED:
+            with self.subTest(cell=cell):
+                self.assertFalse(reconcile._epic_cell_is_derivable(cell, "EP-01ZZZZZZ"))
+                self._row(cell)
+                result, err = self._apply()
+                self.assertEqual(cell, self._deps_cell(), "a human mark was rewritten away")
+                self.assertEqual(1, len(result["held"]))
+                self.assertIn(f"`{cell}`", err)
+        # The repair still fires on a bare spelling difference beside the held forms.
+        self.assertTrue(reconcile._epic_cell_is_derivable(" ep01zzzzzz ", "EP-01ZZZZZZ"))
+        self.assertTrue(reconcile._epic_cell_is_derivable("EP01YYYYYY, EP01ZZZZZZ",
+                                                          "EP-01ZZZZZZ, EP-01YYYYYY"))
+        self.assertTrue(reconcile._epic_cell_is_derivable("ep-01zzzzzz, EP-01YYYYYY",
+                                                          "EP-01YYYYYY, EP-01ZZZZZZ"))
+        # The docstring names both forms as held, and no longer says the rewrite loses nothing
+        # for any cell naming the same set.
+        doc = " ".join(reconcile._epic_cell_is_derivable.__doc__.split())
+        self.assertIn("`~~EP0001~~`", doc)
+        self.assertIn("names an id twice", doc)
+        self.assertNotIn("however each is spelled", " ".join(
+            reconcile._same_dep_set.__doc__.split()))
+
+    def test_spell_epic_deps_docstring_names_which_ids_are_dashed(self) -> None:
+        """AC2. The docstring states the dash rule by `is_v3_id`, not by a "sequential" label.
+
+        A sequential id whose file stem is dashed (`EP-0009-x.md`) is written dashed, so the old
+        sentence "A sequential id is never dashed" was false as well as ambiguous.
+        """
+        doc = " ".join(reconcile._spell_epic_deps.__doc__.split())
+        self.assertNotIn("A sequential id is never dashed", doc)
+        self.assertIn("Only a key whose dashed form `is_v3_id` accepts gains a dash", doc)
+        (self.epics / "EP-0009-x.md").write_text("# EP-0009: dep\n", encoding="utf-8")
+        spelled = reconcile._spell_epic_deps(self.root, "EP0001",
+                                             {"Deps": "EP0009, EP0010, EP1UUUUUUU, EP01ZZZZZZ"})
+        self.assertEqual("EP-0009, EP0010, EP1UUUUUUU, EP-01ZZZZZZ", spelled["Deps"])
+
+
 if __name__ == "__main__":
     unittest.main()
