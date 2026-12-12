@@ -1333,8 +1333,8 @@ def _is_dirty(root: Path, path: Path) -> bool:
 #: a line that is not a list item (`Verified: yes`). A list item whose label is not bold
 #: (`- Status: the column is shown`) is prose, and so is a line that merely mentions a label,
 #: such as a heading `### AC2: Signed-off by legal`. A line carrying a middle-dot inline field
-#: after the key is refused as well (see `_close_owned_key`), and so is any line inside a fenced
-#: or indented code block (see `_fenced_lines`).
+#: after the key is refused as well (see `_close_owned_key`), and so is any line `_fenced_lines`
+#: reads as inside a fenced or indented code block (the shapes its docstring lists).
 _CLOSE_OWNED_KEY = re.compile(
     r"^(?:[>\s]*)(?:(?:[-*]\s+)\*{2}|\*{0,2})"
     r"(Status|Verified|Verification depth|Signed-off[\w-]*|Critiqued[\w-]*)"
@@ -1366,9 +1366,13 @@ _FENCE_CLOSE = re.compile(r"^[>\s]*(`{3,}|~{3,})")
 _QUOTE_PREFIX = re.compile(r"^(?:[ \t]{0,3}>[ ]?)*")
 #: A list item's marker and the spaces or tabs after it; the item's content starts after them.
 _LIST_ITEM = re.compile(r"^(?:[-*+]|\d+[.)])[ \t]+(?=\S)")
-#: A line after which an indented code block may open at once: an ATX heading, which a
-#: paragraph does not continue across.
+#: An ATX heading: an indented code block may open on the line after it, and at a column short
+#: of an open list item's content it ends the list.
 _ATX_HEADING = re.compile(r"^#{1,6}(?:\s|$)")
+#: A thematic break (three or more of one of `-`, `*` or `_`, spaces allowed between them) or a
+#: setext heading's underline (a run of `=` or of `-`): either lets an indented code block open
+#: on the next line.
+_BREAK_LINE = re.compile(r"^(?:=+|-+|(?:-[ \t]*){3,}|(?:\*[ \t]*){3,}|(?:_[ \t]*){3,})[ \t]*$")
 
 
 def _indent_columns(text: str) -> tuple[int, str]:
@@ -1386,8 +1390,9 @@ def _indent_columns(text: str) -> tuple[int, str]:
 
 
 def _fenced_lines(text: str) -> set[int]:
-    """The 1-based numbers of the lines of `text` that sit inside a code block: a fenced one,
-    counting its opening and closing fence lines, or an indented one.
+    """The 1-based numbers of the lines of `text` this reads as inside a code block: a fenced
+    one, counting its opening and closing fence lines, or an indented one. It approximates
+    CommonMark for the shapes below, and reads no other block structure.
 
     A fence may open on a list-item line or inside a blockquote (see `_FENCE_OPEN`), so its
     closing fence may be indented. A backtick fence's opener carries no further backtick on its
@@ -1396,15 +1401,26 @@ def _fenced_lines(text: str) -> set[int]:
     its opener, with no info string; one never closed runs to the end of the text.
 
     An indented code block is a line indented four or more columns past the content column of
-    the list item it sits in (column 0 outside a list), counted after any blockquote markers,
-    that follows a blank line, a heading, a fence or another such line; a line that follows
-    paragraph text continues the paragraph instead. A list stays open across blank lines until
-    a line indented less than its content column follows a blank line."""
+    the open list item (column 0 when no list is open), counted after any blockquote markers.
+    It opens only on the first line of the text or after a blank line, an ATX heading, a
+    thematic break or setext underline (`_BREAK_LINE`), any line of an HTML comment (from a
+    line opening `<!--` to the line holding `-->`), a closing fence or another indented code
+    line; after any other line it continues that line's paragraph instead.
+
+    A list item's line opens a list at its content column, inside as many blockquote markers as
+    it carries. The list ends on a blank line with fewer quote markers than that. It also ends
+    on a non-blank line that is not a list item and sits left of the content column or inside
+    fewer quote markers, when that line follows a blank line or an indented code line, or is
+    itself an ATX heading, a fence opener, a thematic break or setext underline, or a line
+    opening `<!--`."""
     fenced: set[int] = set()
     opener = ""
+    in_comment = False
     list_column: int | None = None   # content column of the open list item, if any
+    list_depth = 0                   # the blockquote markers that list item sits in
     may_open_code = True   # the previous line lets an indented block open; a code line keeps it
-    after_blank = True
+    after_blank = False
+    after_code = False
     for number, line in enumerate(text.split("\n"), 1):
         if opener:
             fenced.add(number)
@@ -1412,30 +1428,47 @@ def _fenced_lines(text: str) -> set[int]:
             if (m and m.group(1)[0] == opener[0] and len(m.group(1)) >= len(opener)
                     and not line[m.end():].strip()):
                 opener = ""
-                may_open_code, after_blank = True, False
+                may_open_code, after_blank, after_code = True, False, False
+            continue
+        prefix = _QUOTE_PREFIX.match(line).end()
+        depth = line[:prefix].count(">")
+        columns, content = _indent_columns(line[prefix:])
+        if not content:
+            after_blank = may_open_code = True
+            if list_column is not None and depth < list_depth:
+                list_column = None
+            continue
+        if in_comment:
+            in_comment = "-->" not in content
+            may_open_code, after_blank, after_code = True, False, False
             continue
         m = _FENCE_OPEN.match(line)
-        if m and not (m.group(1)[0] == "`" and "`" in line[m.end():]):
-            opener = m.group(1)
-            fenced.add(number)
-            continue
-        columns, content = _indent_columns(line[_QUOTE_PREFIX.match(line).end():])
-        if not content:
-            after_blank = True
-            may_open_code = True
-            continue
+        fence = m if m and not (m.group(1)[0] == "`" and "`" in line[m.end():]) else None
+        rule = _BREAK_LINE.match(content)
+        item = None if rule else _LIST_ITEM.match(content)
+        comment = content.startswith("<!--")
+        if (list_column is not None and item is None
+                and (columns < list_column or depth < list_depth)
+                and (after_blank or after_code or fence or rule or comment
+                     or _ATX_HEADING.match(content))):
+            list_column = None
         base = list_column if list_column is not None else 0
         if columns >= base + 4 and may_open_code:
             fenced.add(number)
-            after_blank = False
+            after_blank, after_code = False, True
             continue
-        item = _LIST_ITEM.match(content)
+        after_blank = after_code = False
+        if fence:
+            opener = fence.group(1)
+            fenced.add(number)
+            continue
+        if comment:
+            in_comment = "-->" not in content[4:]
+            may_open_code = True
+            continue
         if item:
-            list_column = columns + item.end()
-        elif list_column is not None and after_blank and columns < list_column:
-            list_column = None
-        may_open_code = bool(_ATX_HEADING.match(content))
-        after_blank = False
+            list_column, list_depth = columns + item.end(), depth
+        may_open_code = bool(rule or _ATX_HEADING.match(content))
     return fenced
 
 #: The field whose carve-out is DIRECTIONAL. Every other close-owned field above is a stamp

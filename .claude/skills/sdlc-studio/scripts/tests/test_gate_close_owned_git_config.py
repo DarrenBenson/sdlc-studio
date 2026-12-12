@@ -266,6 +266,19 @@ class IndentedBlockTests(unittest.TestCase):
             "inside a blockquote": "\n>\n>     Verified: {}\n",
             "four past a list item's content": "\n- item\n\n      Verified: {}\n",
             "after a list that a paragraph closed": "\n- item\n\npara\n\n    Verified: {}\n",
+            "after a paragraph and a closed fence": "\npara\n```\nx\n```\n    Verified: {}\n",
+            "after a list, a blank and a fence": "\n- item\n\n```\nx\n```\n\n    Verified: {}\n",
+            "after a setext heading": "\nNotes\n=====\n    Verified: {}\n",
+            "after a dashed setext heading": "\nNotes\n-----\n    Verified: {}\n",
+            "after a dashed thematic break": "\n---\n    Verified: {}\n",
+            "after a starred thematic break": "\n* * *\n    Verified: {}\n",
+            "after an HTML comment line": "\n<!-- note -->\n    Verified: {}\n",
+            "after a multi-line HTML comment": "\n<!--\nnote\n-->\n    Verified: {}\n",
+            "after a list a heading closed": "\n- item\n## Notes\n    Verified: {}\n",
+            "after a list its quote ended": "\n> - item\n\n    Verified: {}\n",
+            "in a new quote after a quoted list": "\n> - item\n\n>     Verified: {}\n",
+            "after a paragraph that ended a list's code":
+                "\n- item\n\n      code\npara\n\n    Verified: {}\n",
         }
         for name, block in blocks.items():
             with self.subTest(name):
@@ -284,6 +297,10 @@ class IndentedBlockTests(unittest.TestCase):
             "an indented item's paragraph": "\n  - item\n\n      Verified: {}\n",
             "a list paragraph after a lazy line": "\n- item\nlazy\n\n    Verified: {}\n",
             "a tab in a list item's paragraph": "\n- item\n\n  \tVerified: {}\n",
+            "a list paragraph after the item's code": "\n- item\n\n      code\n    Verified: {}\n",
+            "a list paragraph after one at the content column":
+                "\n- item\n\n  para\n\n    Verified: {}\n",
+            "a quoted list item's paragraph": "\n> - item\n>\n>     Verified: {}\n",
         }
         for name, block in stamps.items():
             with self.subTest(name):
