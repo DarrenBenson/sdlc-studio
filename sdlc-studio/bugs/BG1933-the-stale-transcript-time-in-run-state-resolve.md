@@ -1,6 +1,6 @@
 # BG1933: The stale-transcript time in `run_state.resolve_session` is pinned by no test, and `telemetry.py` re-declares the UTC stamp pattern
 
-> **Status:** Open
+> **Status:** Fixed
 > **Created:** 2026-12-11
 > **Created-by:** sdlc-studio new
 > **Raised-by:** Darren Benson; human; v1
@@ -24,8 +24,10 @@ Pin the stale time text with a frozen-transcript fixture and make `telemetry.py`
 
 - [ ] **AC1** The no-live-transcript reason's last-written time is asserted in a test against a frozen file
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_run_state.py::StaleTranscriptReasonTests::test_the_reason_names_the_last_written_time
+  - **Verified:** yes (2026-12-12)
 - [ ] **AC2** `telemetry.py` uses `sdlc_md._ISO_Z`, and the one-stamp check fails on a re-declared constant
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_telemetry.py::OneStampReaderTests::test_no_module_redeclares_the_stamp_constant
+  - **Verified:** yes (2026-12-12)
 
 ## Impact
 

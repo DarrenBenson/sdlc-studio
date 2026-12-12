@@ -1,0 +1,6 @@
+UNIT: BG1933
+BRIEF: 44f2468cf2a8-22d78ade
+VERDICT: APPROVE
+ISSUES: none
+BLOCKING: none
+RULINGS: Claims inventory: changelog fragment TRUE (telemetry.py no longer declares _ISO_Z\, the new AST test fails on a bound _ISO_Z or a copy of its value\, the time is pinned against a frozen file). Both AC Verify commands pass in a detached worktree. Mutants applied and seen to fail the named test: local-time strftime\, hour-only pattern and dropped clause (all fail AC1)\; a re-declared literal\, an alias _ISO_Z = sdlc_md._ISO_Z and a split implicit-concatenation literal (all fail AC2). Worktree removed\, no background runs.

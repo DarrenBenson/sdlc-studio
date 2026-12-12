@@ -1,0 +1,88 @@
+{
+  "unit": "BG1931",
+  "digest": "04306b1c61c04593 at 8acaa0f8509c",
+  "report": "sdlc-studio/.local/lane/landed/agent-bg1931/BG1931-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "drop the bare-id check",
+      "file": ".claude/skills/sdlc-studio/scripts/reconcile.py",
+      "old": "    if not all(_BARE_DEP_RE.match(part) for part in parts):\n",
+      "new": "    if False:\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_reconcile.py::EpicDepsCellTests::test_marks_and_duplicates_are_handled_as_documented",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "drop the repeated-id check",
+      "file": ".claude/skills/sdlc-studio/scripts/reconcile.py",
+      "old": "    if len(set(have)) != len(have):\n",
+      "new": "    if False:\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_reconcile.py::EpicDepsCellTests::test_marks_and_duplicates_are_handled_as_documented",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "loosen the bare-id pattern to any text",
+      "file": ".claude/skills/sdlc-studio/scripts/reconcile.py",
+      "old": "r\"^[A-Za-z0-9]+(?:-[A-Za-z0-9]+)*$\"",
+      "new": "r\"^.+$\"",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_reconcile.py::EpicDepsCellTests::test_marks_and_duplicates_are_handled_as_documented",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "refuse a dashed bare id",
+      "file": ".claude/skills/sdlc-studio/scripts/reconcile.py",
+      "old": "r\"^[A-Za-z0-9]+(?:-[A-Za-z0-9]+)*$\"",
+      "new": "r\"^[A-Za-z0-9]+$\"",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_reconcile.py::EpicDepsCellTests::test_marks_and_duplicates_are_handled_as_documented",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "skip stripping each part",
+      "file": ".claude/skills/sdlc-studio/scripts/reconcile.py",
+      "old": "    parts = [part.strip() for part in current.split(\",\")]\n",
+      "new": "    parts = current.split(\",\")\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_reconcile.py::EpicDepsCellTests::test_marks_and_duplicates_are_handled_as_documented",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "compare as a subset, not an equal set",
+      "file": ".claude/skills/sdlc-studio/scripts/reconcile.py",
+      "old": "    return set(have) == wanted\n",
+      "new": "    return set(have) <= wanted\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_reconcile.py::EpicDepsSpellingTests::test_a_different_dependency_set_is_held",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "restore the old lossless claim in the docstring",
+      "file": ".claude/skills/sdlc-studio/scripts/reconcile.py",
+      "old": "      names an id twice is not a spelling difference",
+      "new": "      repeats an id is not a spelling difference",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_reconcile.py::EpicDepsCellTests::test_marks_and_duplicates_are_handled_as_documented",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "restore the ambiguous sequential-id sentence",
+      "file": ".claude/skills/sdlc-studio/scripts/reconcile.py",
+      "old": "    epic reads as `EP-01JQK3G1`. Only a key whose dashed form `is_v3_id` accepts gains a dash;",
+      "new": "    epic reads as `EP-01JQK3G1`. A sequential id is never dashed. A key gains a dash;",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_reconcile.py::EpicDepsCellTests::test_spell_epic_deps_docstring_names_which_ids_are_dashed",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "test: invert the held-cell assertion",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_reconcile.py",
+      "old": "                self.assertEqual(cell, self._deps_cell(), \"a human mark was rewritten away\")\n",
+      "new": "                self.assertNotEqual(cell, self._deps_cell(), \"a human mark was rewritten away\")\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_reconcile.py::EpicDepsCellTests::test_marks_and_duplicates_are_handled_as_documented",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}
