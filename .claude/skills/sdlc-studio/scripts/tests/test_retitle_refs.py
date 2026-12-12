@@ -252,5 +252,72 @@ class RetitleRollbackTests(unittest.TestCase):
         self.assertTrue(target.exists())
 
 
+class TabContainerDefinitionTests(unittest.TestCase):
+    """A tab after a list marker counts to the next tab stop (every four columns), as
+    CommonMark reads it: a definition whose padding reaches at most four columns past its
+    marker is a definition, and one whose padding reaches five or more is indented code."""
+
+    OLD = "the mistaken title needing correction now"
+    NEW = "the corrected title"
+
+    def _names(self) -> tuple[str, str]:
+        return (f"CR0001-{file_finding._slug(self.OLD)}.md",
+                f"CR0001-{file_finding._slug(self.NEW)}.md")
+
+    def _found(self, text: str, name: str) -> list[dict]:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "README.md").write_bytes(text.encode("utf-8"))
+            return link_refs.inbound_references(root, name)
+
+    def test_marker_spaces_tab_definition_is_repointed(self):
+        """AC1: a retitle repoints a definition after a marker, one or two spaces and a tab,
+        and leaves a dash-tab-two-spaces line alone as code, as it does a line whose tab
+        reaches five columns past a marker that starts further along the line."""
+        old_name, new_name = self._names()
+        defs = ("- \t", "-  \t", "* \t", "+  \t", "1. \t", ">- \t")
+        code = ("-\t  ", "  - \t", "12) \t", "-   \t", "> - \t")
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            crd = root / "sdlc-studio" / "change-requests"
+            _cr(crd, self.OLD)
+            _cr_index(crd, self.OLD)
+            epd = root / "sdlc-studio" / "epics"
+            epd.mkdir(parents=True)
+            epic = epd / "EP0001-container.md"
+            lines = [f"{lead}[d{i}]: ../change-requests/{old_name}"
+                     for i, lead in enumerate(defs)]
+            lines += [f"{lead}[c{i}]: ../change-requests/{old_name}"
+                      for i, lead in enumerate(code)]
+            epic.write_text("# EP0001: container\n\n> **Status:** Draft\n\n"
+                            + "\n\n".join(lines) + "\n", encoding="utf-8")
+            r = artifact.retitle(root, "CR-0001", self.NEW)
+            self.assertIn(epic.relative_to(root).as_posix(), r["references"])
+            text = epic.read_text(encoding="utf-8")
+            for i, lead in enumerate(defs):
+                with self.subTest(definition=lead):
+                    self.assertIn(f"{lead}[d{i}]: ../change-requests/{new_name}\n", text)
+            for i, lead in enumerate(code):
+                with self.subTest(code=lead):
+                    self.assertIn(f"{lead}[c{i}]: ../change-requests/{old_name}\n", text)
+
+    def test_dash_tab_forms_are_pinned(self):
+        """AC2: a dash, a tab and one space (or none) opens a definition; a dash, a tab and two
+        spaces opens an indented code block. The finder reads each line as the rewriter does."""
+        old_name, new_name = self._names()
+        for lead in ("-\t ", "-\t", "1.\t  ", ">\t- ", ">\t "):
+            with self.subTest(definition=lead):
+                text = f"{lead}[x]: {old_name}\n"
+                self.assertEqual((f"{lead}[x]: {new_name}\n", 1),
+                                 link_refs.rewrite_inbound_links(text, old_name, new_name))
+                self.assertEqual(1, len(self._found(text, old_name)))
+        for lead in ("-\t  ", "-\t \t", "1.\t   "):
+            with self.subTest(code=lead):
+                text = f"{lead}[x]: {old_name}\n"
+                self.assertEqual((text, 0),
+                                 link_refs.rewrite_inbound_links(text, old_name, new_name))
+                self.assertEqual([], self._found(text, old_name))
+
+
 if __name__ == "__main__":
     unittest.main()

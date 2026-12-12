@@ -9,9 +9,11 @@ leaving a link dangling. The skill's own source repository's link checker shares
 inline-link pattern and the code-blanking with these functions, so it agrees with the retitle
 about inline links; it does not read reference-style definitions.
 
-A reference-style definition counts after a blockquote or list marker, and not when a tab or
-four spaces indent it, or when five or more spaces follow a list marker, which makes it an
-indented code block. A target followed by a further
+A reference-style definition counts after a blockquote or list marker, and not when it is
+indented four or more columns, or when the padding after a list marker reaches five or more
+columns, which makes it an indented code block. A tab counts to the next tab stop (every four
+columns), as CommonMark reads it, so `- \t[x]: a.md` is a definition and `-\t  [x]: a.md` is
+code. A target followed by a further
 suffix (`old.md.bak`) and a definition with an empty label are not references.
 
 A link inside a fenced block or an inline code span is an example, not a reference: the
@@ -37,19 +39,63 @@ LINK_RE = re.compile(r"\]\(([\w./-]+\.md)(?:#[\w-]+)?\)")
 # The same link split into the parts a rewrite keeps: `](`, the target, the anchor, `)`.
 _INBOUND_LINK_RE = re.compile(r"(\]\()([\w./-]+\.md)(#[\w-]+)?(\))")
 
-# What may precede a definition on its line: a blockquote marker, or a list marker with its
-# padding. Anything else indented, a tab included, is an indented code block, and so is the
-# content of a list item that starts five or more columns after its marker, so the padding
-# after a marker ends at a non-space and nothing more may indent the definition after it.
-_CONTAINER = (r"(?:[ ]{0,3}>[ \t]?"
-              r"|[ ]{0,3}(?:[-+*]|\d{1,9}[.)])(?:[ ]{1,4}(?! )|\t[ ]?(?! )))")
+# A container marker that may precede a definition on its line: a blockquote `>`, or a
+# bullet or ordered list marker followed by a space or a tab. Its column decides the rest.
+_CONTAINER = re.compile(r">|(?:[-+*]|\d{1,9}[.)])(?=[ \t])")
 
-# A reference-style definition: any containers, up to three spaces, `[label]:` with a label
-# that holds a non-space character, the target (optionally in angle brackets), its anchor.
-# Groups: the part before the target, the target, the anchor, `>` if any.
-_REF_DEF_RE = re.compile(
-    rf"^((?:{_CONTAINER})*[ ]{{0,3}}\[(?=[ \t]*[^\]\s])[^\]]+\]:[ \t]*<?)"
-    r"([\w./-]+\.md)(#[\w-]+)?(>?)(?=\s|$)")
+# The definition itself, once its containers and indentation are read: `[label]:` with a
+# label that holds a non-space character, the target (optionally in angle brackets), its
+# anchor. Groups: the label part before the target, the target, the anchor, `>` if any.
+_REF_DEF_BODY_RE = re.compile(
+    r"(\[(?=[ \t]*[^\]\s])[^\]]+\]:[ \t]*<?)([\w./-]+\.md)(#[\w-]+)?(>?)(?=\s|$)")
+
+
+def _whitespace_end(line: str, pos: int, col: int) -> tuple[int, int]:
+    """The position and column after the spaces and tabs at `pos`, a tab reaching the next
+    multiple of four columns."""
+    while pos < len(line) and line[pos] in " \t":
+        col = col + 4 - col % 4 if line[pos] == "\t" else col + 1
+        pos += 1
+    return pos, col
+
+
+def _ref_def(line: str) -> re.Match | None:
+    """The reference-style definition on `line`, or None when the line holds none.
+
+    Blockquote and list markers are read in turn, tracking the column each one's content
+    starts at; the definition counts only when it is indented less than four columns past
+    the innermost content column, so a line CommonMark reads as indented code is not one."""
+    pos = col = content = 0
+    while True:
+        pos, col = _whitespace_end(line, pos, col)
+        if col - content > 3:
+            return None   # indented code
+        marker = _CONTAINER.match(line, pos)
+        if not marker:
+            return _REF_DEF_BODY_RE.match(line, pos)
+        col += marker.end() - pos
+        pos = marker.end()
+        if marker.group() == ">":
+            # one column of the following space or tab belongs to the marker
+            content = col + 1 if line[pos:pos + 1] in (" ", "\t") else col
+            if line[pos:pos + 1] == " ":
+                pos, col = pos + 1, col + 1
+            continue
+        _end, padded = _whitespace_end(line, pos, col)
+        # padding of five or more columns: the content starts one column past the marker
+        content = padded if padded - col <= 4 else col + 1
+
+
+class _RefDefReader:
+    """`_ref_def` in the shape of a compiled pattern's `match`, which is how the skill's own
+    source repository's link checker reads a definition line (`_REF_DEF_RE.match(line)`)."""
+
+    @staticmethod
+    def match(line: str) -> re.Match | None:
+        return _ref_def(line)
+
+
+_REF_DEF_RE = _RefDefReader()
 
 _SPAN_RE = re.compile(r"`[^`]*`")
 
@@ -104,7 +150,7 @@ def inbound_references(repo_root: Path | str, target_name: str,
         for i, line in enumerate(without_code(raw), 1):
             targets = LINK_RE.findall(line)
             # a definition is read from the raw line, unless a fence blanked the line
-            definition = _REF_DEF_RE.match(raw_lines[i - 1]) if line else None
+            definition = _ref_def(raw_lines[i - 1]) if line else None
             if definition:
                 targets.append(definition.group(2))
             for tgt in targets:
@@ -147,7 +193,9 @@ def rewrite_inbound_links(text: str, old_name: str, new_name: str) -> tuple[str,
             out.append(raw)   # illustration: a rename never rewrites an example
             continue
         # a definition is read from the whole line, as the finder reads it
-        redone = _REF_DEF_RE.sub(repl, line)
+        definition = _ref_def(line)
+        redone = (line[:definition.start()] + repl(definition) + line[definition.end():]
+                  if definition else line)
         line_changed = redone != line
         line = redone
         # rewrite only the segments OUTSIDE inline code spans (odd `-split indices are code)
