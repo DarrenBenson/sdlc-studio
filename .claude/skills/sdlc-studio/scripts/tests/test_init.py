@@ -5,6 +5,7 @@ import contextlib
 import importlib.util
 import io
 import re
+import shutil
 import sys
 import tempfile
 import unittest
@@ -29,6 +30,7 @@ def _load():
 
 
 init = _load()
+import project_upgrade  # noqa: E402 - after `init` is registered, so it binds to the same module
 
 
 class InitTests(unittest.TestCase):
@@ -1076,6 +1078,79 @@ class ConfigTokenKeysTests(unittest.TestCase):
                 "coverage:\n  nest:\n    a: 1\n", encoding="utf-8")
             self.assertEqual("{{config.coverage.nest}}",
                              init._resolve_config_tokens("{{config.coverage.nest}}", root))
+
+
+class SeedTextRootTests(unittest.TestCase):
+    """Every path that seeds a template from a project root resolves a config token in it."""
+
+    TOKEN = "unit target {{config.coverage.unit}}"
+
+    def _skill_with_token(self, root: Path) -> Path:
+        """A copy of the shipped templates whose agent instruction files each carry a token."""
+        skill = root.parent / (root.name + "-skill")
+        shutil.copytree(init.SKILL / "templates", skill / "templates")
+        for src, _dst in init.AGENT_FILES:
+            tmpl = skill / "templates" / src
+            tmpl.write_text(tmpl.read_text(encoding="utf-8") + "\n" + self.TOKEN + "\n",
+                            encoding="utf-8")
+        self.addCleanup(shutil.rmtree, skill, True)
+        return skill
+
+    def _root(self, unit: int = 61) -> Path:
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        root = Path(tmp.name) / "proj"
+        (root / "sdlc-studio").mkdir(parents=True)
+        (root / "sdlc-studio" / ".config.yaml").write_text(
+            f"coverage:\n  unit: {unit}\n", encoding="utf-8")
+        return root
+
+    def _assert_resolved(self, root: Path, files: list[str]) -> None:
+        for rel in files:
+            text = (root / rel).read_text(encoding="utf-8")
+            self.assertNotIn("{{config.", text, rel)
+            self.assertIn("unit target 61", text, rel)
+
+    def test_every_seed_path_resolves_a_config_token(self) -> None:
+        files = [dst for _src, dst in init.AGENT_FILES]
+        # the init() agent loop
+        root = self._root()
+        with mock.patch.object(init, "SKILL", self._skill_with_token(root)):
+            init.init(root)
+        self._assert_resolved(root, files)
+        # the guided agents stage, instruction files and subagent definitions alike
+        root = self._root()
+        with mock.patch.object(init, "SKILL", self._skill_with_token(root)):
+            init.stage_agents(root)
+        self._assert_resolved(root, files)
+        # the upgrade's agent-instructions seed
+        root = self._root()
+        skill = self._skill_with_token(root)
+        with mock.patch.object(init, "SKILL", skill), \
+                mock.patch.object(project_upgrade, "instructions_seeds", return_value=[
+                    {"target": "AGENTS.md", "template": "templates/agent-instructions.md"}]):
+            project_upgrade.apply(root)
+        self._assert_resolved(root, ["AGENTS.md"])
+
+    def test_the_seeded_root_argument_is_used(self) -> None:
+        root = self._root()
+        tmpl = root.parent / "t.md"
+        tmpl.write_text(self.TOKEN + "\n", encoding="utf-8")
+        self.assertIn("unit target 61", init._seeded(root, tmpl))
+        self.assertNotIn("{{config.", init._seeded(root, tmpl))
+        # the upgrade seed, driven through apply with a token-carrying template
+        root = self._root()
+        skill = root.parent / "skill2"
+        (skill / "templates").mkdir(parents=True)
+        (skill / "templates" / "x.md").write_text(self.TOKEN + "\n", encoding="utf-8")
+        self.addCleanup(shutil.rmtree, skill, True)
+        with mock.patch.object(init, "SKILL", skill), \
+                mock.patch.object(project_upgrade, "instructions_seeds", return_value=[
+                    {"target": "AGENTS.md", "template": "templates/x.md"}]):
+            project_upgrade.apply(root)
+        text = (root / "AGENTS.md").read_text(encoding="utf-8")
+        self.assertNotIn("{{config.", text)
+        self.assertIn("unit target 61", text)
 
 
 if __name__ == "__main__":

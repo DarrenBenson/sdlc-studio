@@ -604,7 +604,7 @@ def apply(root: Path | str, with_reconcile: bool = False, today: str | None = No
     fields = init.seed_fields(root, today)
     for seed in instructions_seeds(root):
         (root / seed["target"]).write_text(
-            init.seed_text(init.SKILL / seed["template"], fields), encoding="utf-8")
+            init.seed_text(init.SKILL / seed["template"], fields, root), encoding="utf-8")
         actions.append(f"seeded {seed['target']} from {seed['template']}")
     # The runtime-state ignore file, from the same plan audit reports, so the two agree.
     ignore = runtime_gitignore_plan(root)

@@ -254,11 +254,11 @@ def _fill_known(text: str, fields: dict) -> str:
 
 def seed_text(template: Path, fields: dict, root: Path | str | None = None) -> str:
     """The body a template-seeded file gets: guidance comment stripped, derivable
-    placeholders filled, judgement fields left visibly unfilled. The one seeding path -
-    the upgrade route into a brownfield project calls it too, but without `root`, so a
-    template carrying `{{config.coverage.<name>}}` tokens would keep them there. Only a
-    caller that passes the project `root` has each such token replaced by that figure's
-    configured value; the init stages and `_seeded` pass it."""
+    placeholders filled, judgement fields left visibly unfilled. The one seeding path. Only a
+    caller that passes the project `root` has each `{{config.coverage.<name>}}` token replaced
+    by that figure's configured value; without it the token stays in the text. Every caller
+    that has a project root passes it: the agents stage, the singleton seeds, `init()`, `_seeded`
+    and the upgrade's agent-instructions seed."""
     text = _fill_known(_strip_comment(template.read_text(encoding="utf-8")), fields)
     return text if root is None else _resolve_config_tokens(text, root)
 
@@ -560,12 +560,12 @@ def stage_agents(root: Path | str, force: bool = False) -> dict:
             skipped.append(dst)
             continue
         if dst in DEFINITION_PATHS:
-            if why := _write_definition(p, seed_text(st, fields)):
+            if why := _write_definition(p, seed_text(st, fields, root)):
                 unwritable.append({"path": dst, "reason": why})
                 continue
         else:
             p.parent.mkdir(parents=True, exist_ok=True)
-            p.write_text(seed_text(st, fields), encoding="utf-8")
+            p.write_text(seed_text(st, fields, root), encoding="utf-8")
         created.append(dst)
     # A pre-existing AGENTS.md is the project's own and is never rewritten, so the stage OFFERS
     # the doctrine it lacks rather than ticking a file the project's agents learn nothing from.
@@ -825,7 +825,7 @@ def init(repo_root: Path | str, detect: bool = False, scaffold: bool = False,
     for src, dst in AGENT_FILES:
         st = SKILL / "templates" / src
         if st.exists():
-            _write(dst, seed_text(st, fields))
+            _write(dst, seed_text(st, fields, root))
 
     # 5. decisions log (project infrastructure, always seeded empty)
     dec_tmpl = SKILL / "templates" / "decisions.md"
