@@ -13495,7 +13495,12 @@ def _tree_of(root, commit: str):
     is the repository's. Nothing in `root` is touched beyond that worktree's own registration:
     no hook of the repository runs, and no other worktree is pruned. `root` again, said on
     stderr, when git cannot check the commit out: the working tree then judges, the stricter
-    reading."""
+    reading.
+
+    A worktree carries no ignored file, so the machine state the close read (the goal review,
+    the run state, under `.local`) is copied into the scratch tree, never linked: the page is
+    re-derived from the inputs it was filed from, and nothing the re-derivation writes reaches
+    `root`. Lane worktrees and other worktrees under it are left out."""
     import shutil  # noqa: PLC0415 - local; only this path makes a scratch tree
     import tempfile  # noqa: PLC0415
     if not commit:
@@ -13520,6 +13525,15 @@ def _tree_of(root, commit: str):
                   f"working tree", file=sys.stderr)
             yield Path(root)
             return
+        local = GOAL_REVIEW_REL.parent
+        try:
+            if (Path(root) / local).is_dir():
+                shutil.copytree(Path(root) / local, tree / local, symlinks=True,
+                                dirs_exist_ok=True,
+                                ignore=shutil.ignore_patterns("lane", "worktrees"))
+        except OSError as exc:
+            print(f"sign: {local} could not be copied into the scratch tree ({exc}), so the "
+                  f"page is re-derived without it", file=sys.stderr)
         yield tree
     finally:
         # Only the scratch's own registration goes: a bare prune would drop every other
