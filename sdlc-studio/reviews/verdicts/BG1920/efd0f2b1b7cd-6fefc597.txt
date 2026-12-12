@@ -1,0 +1,6 @@
+UNIT: BG1920
+BRIEF: efd0f2b1b7cd-6fefc597
+VERDICT: APPROVE
+ISSUES: none
+BLOCKING: none
+RULINGS: Both ACs hold by execution in a detached worktree (67 tests in test_check_links.py pass\, the live link check is clean). Mutants applied and seen to fail their tests: reading the definition from the blanked line (AC1 test red)\, dropping the raw-line guard (AC1 test and the example-stays-example test red)\, dropping the double-quote\, single-quote or parenthesis escape alternative (AC2 test red each)\, replacing the closed-angle conditional with an optional bracket (unbalanced-bracket test red). Dropping the angle group entirely makes the pattern invalid and errors rather than failing a test. Claim inventory: the changelog fragment\, the regex comment and the docstring claims are all TRUE. A trailing space before the closing parenthesis of a link\, as in a link followed by a space then the bracket\, is still unread\, as at the base\, and is outside both ACs.

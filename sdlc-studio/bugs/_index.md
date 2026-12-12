@@ -6,9 +6,9 @@
 
 | Status | Count |
 | --- | --- |
-| Open | 31 |
+| Open | 30 |
 | In Progress | 0 |
-| Fixed | 1438 |
+| Fixed | 1439 |
 | Verified | 0 |
 | Closed | 88 |
 | Won't Fix | 332 |
@@ -172,7 +172,7 @@
 | [BG1917](BG1917-sdlc-md-atomic-write-writes-through-the-platform.md) | `sdlc_md.atomic_write` writes through the platform's default newline, so Windows turns CRLF text into CR CR LF | Open | Low | 2026-12-11 | 2026-12-11 |
 | [BG1918](BG1918-link-refs-container-handling-leaves-tab-after-marker.md) | `link_refs` container handling leaves tab-after-marker forms unpinned and does not repoint a definition after a marker, spaces and a tab | Open | Low | 2026-12-11 | 2026-12-11 |
 | [BG1919](BG1919-the-dollar-cost-and-dollars-per-point-rows.md) | The Dollar cost and Dollars per point rows leave `claude -p` lane-run spend unpriced over stamps that hold their subagents | Open | Medium | 2026-12-11 | 2026-12-11 |
-| [BG1920](BG1920-check-links-reads-a-definition-from-the-raw.md) | `check_links` reads a definition from the raw line unpinned and still skips angle-bracket and escaped-quote titled links | Open | Low | 2026-12-11 | 2026-12-11 |
+| [BG1920](BG1920-check-links-reads-a-definition-from-the-raw.md) | `check_links` reads a definition from the raw line unpinned and still skips angle-bracket and escaped-quote titled links | Fixed | Low | 2026-12-11 | 2026-12-11 |
 | [BG1921](BG1921-the-lessons-close-tests-over-claim-a-tautological.md) | The lessons close tests over-claim: a tautological assertion, a changelog that overstates the nested-item fix, and a markdownlint test that ignores `MARKDOWNLINT_BIN` | Fixed | Low | 2026-12-11 | 2026-12-11 |
 | [BG1922](BG1922-lessons-revalidate-close-writes-a-dash-status-after.md) | `lessons revalidate --close` writes a dash Status after a star log's nested star item and a tight bullet after a body ending in `* * *` | Open | Low | 2026-12-11 | 2026-12-11 |
 | [BG1923](BG1923-evidence-pack-unreadable-place-has-unpinned-branches-and.md) | `evidence_pack._unreadable_place` has unpinned branches and a docstring that omits the forms it names | Fixed | Low | 2026-12-11 | 2026-12-11 |
