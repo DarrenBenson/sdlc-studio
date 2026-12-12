@@ -1,6 +1,6 @@
 # BG1949: sprint sign's re-derivation in the close commit's scratch tree leaves that tree's script modules in sys.modules, so the signature write afterwards fails on a removed path and the page is left unsigned
 
-> **Status:** Open
+> **Status:** Fixed
 > **Created:** 2026-12-12
 > **Created-by:** sdlc-studio new
 > **Raised-by:** Darren Benson; human; v1
