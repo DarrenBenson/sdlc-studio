@@ -1,0 +1,6 @@
+UNIT: BG1947
+BRIEF: e7110ad862fa-bc6de0b1
+VERDICT: APPROVE
+ISSUES: none
+BLOCKING: none
+RULINGS: AC1 verified in a detached worktree of main: the ordered pair (GracefulDegradeTests then test_a_malformed_setting_is_refused_by_name, no xdist) passes in one process (4 passed, 12 subtests), and the whole test_solution_review_record.py passes (23 passed). Mutant applied once (patch value False changed to True, pycache purged) turns the ordered pair red with 'could not load .config.yaml' not found in '', so the reset is pinned by the AC1 command. The patch restores the flag on exit and the import resolves the same config module critic uses. Changelog fragment claims are accurate (CI shard result itself is UNVERIFIABLE locally). Worktree removed\; main checkout untouched.

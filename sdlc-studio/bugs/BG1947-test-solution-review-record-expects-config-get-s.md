@@ -1,6 +1,6 @@
 # BG1947: `test_solution_review_record` expects config.get's once-per-process warning, so it fails when an earlier test in its process already printed it
 
-> **Status:** Open
+> **Status:** Fixed
 > **Created:** 2026-12-11
 > **Created-by:** sdlc-studio new
 > **Raised-by:** Darren Benson; human; v1
