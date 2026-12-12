@@ -110,9 +110,12 @@ _REF_RE = re.compile(r"([\w./-]+\.md)#([\w-]+)")
 # (README, AGENTS, ...) link to real files.
 _LINK_RE = link_refs.LINK_RE
 # The help pass also reads a link that carries a title, `](a.md "t")`, `](a.md 't')` or
-# `](a.md (t))`, which `_LINK_RE` skips, and a reference-style definition `[x]: a.md "t"`.
+# `](a.md (t))`, a title holding a backslash-escaped delimiter, and a target in angle
+# brackets, `](<a.md> "t")`, which `_LINK_RE` skips, and a reference-style definition
+# `[x]: a.md "t"`. An angle bracket is read only when it is closed.
 _TITLED_LINK_RE = re.compile(
-    r"\]\(([\w./-]+\.md)(?:#[\w-]+)?(?:\s+(?:\"[^\"]*\"|'[^']*'|\([^)]*\)))?\)")
+    r"\]\((?P<lt><)?(?P<target>[\w./-]+\.md)(?:#[\w-]+)?(?(lt)>)"
+    r"(?:\s+(?:\"(?:[^\"\\]|\\.)*\"|'(?:[^'\\]|\\.)*'|\((?:[^)\\]|\\.)*\)))?\)")
 _REF_DEF_RE = link_refs._REF_DEF_RE
 
 # Repo-root docs that link into the skill (and each other) but sit outside the skill tree,
@@ -300,8 +303,9 @@ def check_help_page_links(root: Path, *, tag: Tagger = _file_missing) -> list[st
     it is read in place and its links are clicked from `help/`. The reference catalogue linked
     each reference by bare name, which resolves under `help/` to nothing, and no pass noticed.
     Each link is resolved relative to the page it sits in, anchors ignored, code spans and
-    fences blanked as the sibling passes do. A link title and a reference-style definition
-    are read as well as the bare form, and a page under a subdirectory of `help/` is read.
+    fences blanked as the sibling passes do. A link title (an escaped quote in it too), a
+    target in angle brackets and a reference-style definition are read as well as the bare
+    form, and a page under a subdirectory of `help/` is read.
     Only `help/` is read; templates and guides keep their placeholder links.
     """
     broken: list[str] = []
@@ -313,7 +317,7 @@ def check_help_page_links(root: Path, *, tag: Tagger = _file_missing) -> list[st
         text = path.read_text(encoding="utf-8")
         raw_lines = text.splitlines()
         for i, line in enumerate(_without_code(text), 1):
-            targets = _TITLED_LINK_RE.findall(line)
+            targets = [m.group("target") for m in _TITLED_LINK_RE.finditer(line)]
             # a definition is read from the raw line, unless a fence blanked the line
             definition = _REF_DEF_RE.match(raw_lines[i - 1]) if line else None
             if definition:

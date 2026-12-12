@@ -619,7 +619,7 @@ def _load_gitutil():
 
 
 class HelpPageLinkTests(unittest.TestCase):
-    """The help pass reads every help page, in every form a link is written."""
+    """The help pass reads every help page, in the bare, titled and reference-style forms."""
 
     HELP = ".claude/skills/sdlc-studio/help"
 
@@ -693,6 +693,49 @@ class HelpPageLinkTests(unittest.TestCase):
         self.assertEqual(0, res.returncode, res.stdout + res.stderr)
         self.assertIn("All markdown links resolve (anchors, root docs, index rows, "
                       "artefact bodies, help pages).", res.stdout)
+
+
+class HelpPassFormsTests(unittest.TestCase):
+    """The help pass reads a definition whose label holds a code span, a link whose target
+    sits in angle brackets, and a title holding an escaped quote."""
+
+    HELP = ".claude/skills/sdlc-studio/help"
+
+    def setUp(self) -> None:
+        self.tmp = Path(tempfile.mkdtemp(prefix="help_forms_"))
+        self.addCleanup(shutil.rmtree, self.tmp, ignore_errors=True)
+        _write(self.tmp, ".claude/skills/sdlc-studio/SKILL.md", "# Skill\n")
+        _write(self.tmp, ".claude/skills/sdlc-studio/real.md", "# Real\n")
+        self.skill = self.tmp / ".claude/skills/sdlc-studio"
+
+    def _named(self) -> list[str]:
+        broken = check_links.check_help_page_links(self.skill)
+        return sorted(b.split(" -> ")[1].split(" ")[0] for b in broken)
+
+    def test_a_code_span_label_definition_is_checked(self) -> None:
+        # blanking the span leaves `[]: gone.md`, which is no definition, so only the raw
+        # line reads it; a span-only example line and a fenced definition stay examples
+        _write(self.tmp, f"{self.HELP}/a.md",
+               "[`x`]: gone-span.md\n"
+               "[`ok`]: ../real.md\n"
+               "`[y]: gone-example.md`\n"
+               "```\n[`z`]: gone-fenced.md\n```\n")
+        broken = check_links.check_help_page_links(self.skill)
+        self.assertEqual(["help/a.md:1 -> gone-span.md [file missing]"], broken)
+
+    def test_angle_bracket_and_escaped_quote_links_are_checked(self) -> None:
+        _write(self.tmp, f"{self.HELP}/a.md",
+               '[a](<gone-angle.md>) [b](<gone-angle-t.md#x> "t")\n'
+               '[c](gone-dq.md "say \\"hi\\" now") [d](gone-sq.md \'it\\\'s\')\n'
+               '[e](gone-pp.md (a \\) b)) [f](<gone-both.md> "q \\" q")\n'
+               '[ok](<../real.md> "fine \\" here") [ok2](../real.md \'x\\\'y\')\n')
+        self.assertEqual(["gone-angle-t.md", "gone-angle.md", "gone-both.md", "gone-dq.md",
+                          "gone-pp.md", "gone-sq.md"], self._named())
+
+    def test_an_unbalanced_angle_bracket_is_not_read_as_a_link(self) -> None:
+        _write(self.tmp, f"{self.HELP}/a.md",
+               "[a](<gone-open.md) [b](gone-close.md>) [c](gone-plain.md)\n")
+        self.assertEqual(["gone-plain.md"], self._named())
 
 
 class LoadingGuideTests(unittest.TestCase):
