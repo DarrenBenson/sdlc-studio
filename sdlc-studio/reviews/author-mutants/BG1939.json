@@ -1,0 +1,142 @@
+{
+  "unit": "BG1939",
+  "digest": "ec4e219e69bdcae0 at ab09e8abff57",
+  "report": "sdlc-studio/.local/lane/landed/agent-bg1939/BG1939-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "tag-search-to-match",
+      "file": ".claude/skills/sdlc-studio/scripts/transition.py",
+      "old": "_RELEASE_TAG.search(note) or",
+      "new": "_RELEASE_TAG.match(note[1:-1].strip()) or",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_transition.py::CarriedDecorationTests::test_a_note_with_a_tag_or_date_inside_is_dropped",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "date-check-removed",
+      "file": ".claude/skills/sdlc-studio/scripts/transition.py",
+      "old": " or _DATE.search(note):",
+      "new": ":",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_transition.py::CarriedDecorationTests::test_a_note_with_a_tag_or_date_inside_is_dropped",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "tag-check-removed",
+      "file": ".claude/skills/sdlc-studio/scripts/transition.py",
+      "old": "if _RELEASE_TAG.search(note) or _DATE.search(note):",
+      "new": "if _DATE.search(note):",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_transition.py::CarriedDecorationTests::test_a_note_with_a_tag_or_date_inside_is_dropped",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "tag-ignorecase-dropped",
+      "file": ".claude/skills/sdlc-studio/scripts/transition.py",
+      "old": "r\"\\bv?\\d+(?:\\.\\d+)+\", re.I)",
+      "new": "r\"\\bv?\\d+(?:\\.\\d+)+\")",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_transition.py::CarriedDecorationTests::test_the_tag_pattern_and_parenthesis_guard_are_pinned",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "tag-word-boundary-dropped",
+      "file": ".claude/skills/sdlc-studio/scripts/transition.py",
+      "old": "r\"\\bv?\\d+(?:\\.\\d+)+\", re.I)",
+      "new": "r\"v?\\d+(?:\\.\\d+)+\", re.I)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_transition.py::CarriedDecorationTests::test_the_tag_pattern_and_parenthesis_guard_are_pinned",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "tag-dot-optional",
+      "file": ".claude/skills/sdlc-studio/scripts/transition.py",
+      "old": "r\"\\bv?\\d+(?:\\.\\d+)+\", re.I)",
+      "new": "r\"\\bv?\\d+(?:\\.\\d+)*\", re.I)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_transition.py::CarriedDecorationTests::test_the_tag_pattern_and_parenthesis_guard_are_pinned",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "tag-v-required",
+      "file": ".claude/skills/sdlc-studio/scripts/transition.py",
+      "old": "r\"\\bv?\\d+(?:\\.\\d+)+\", re.I)",
+      "new": "r\"\\bv\\d+(?:\\.\\d+)+\", re.I)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_transition.py::CarriedDecorationTests::test_a_note_with_a_tag_or_date_inside_is_dropped",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "date-day-dropped",
+      "file": ".claude/skills/sdlc-studio/scripts/transition.py",
+      "old": "r\"\\b\\d{4}-\\d{2}-\\d{2}\\b\"",
+      "new": "r\"\\b\\d{4}-\\d{2}\"",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_transition.py::CarriedDecorationTests::test_the_tag_pattern_and_parenthesis_guard_are_pinned",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "date-dashes-optional",
+      "file": ".claude/skills/sdlc-studio/scripts/transition.py",
+      "old": "r\"\\b\\d{4}-\\d{2}-\\d{2}\\b\"",
+      "new": "r\"\\b\\d{4}-?\\d{2}-?\\d{2}\\b\"",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_transition.py::CarriedDecorationTests::test_the_tag_pattern_and_parenthesis_guard_are_pinned",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "paren-guard-open-only",
+      "file": ".claude/skills/sdlc-studio/scripts/transition.py",
+      "old": "if not (note.startswith(\"(\") and note.endswith(\")\")):",
+      "new": "if not note.startswith(\"(\"):",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_transition.py::CarriedDecorationTests::test_the_tag_pattern_and_parenthesis_guard_are_pinned",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "paren-guard-close-only",
+      "file": ".claude/skills/sdlc-studio/scripts/transition.py",
+      "old": "if not (note.startswith(\"(\") and note.endswith(\")\")):",
+      "new": "if not note.endswith(\")\"):",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_transition.py::CarriedDecorationTests::test_the_tag_pattern_and_parenthesis_guard_are_pinned",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "paren-guard-or",
+      "file": ".claude/skills/sdlc-studio/scripts/transition.py",
+      "old": "if not (note.startswith(\"(\") and note.endswith(\")\")):",
+      "new": "if not (note.startswith(\"(\") or note.endswith(\")\")):",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_transition.py::CarriedDecorationTests::test_the_tag_pattern_and_parenthesis_guard_are_pinned",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "caller-note-wins-removed",
+      "file": ".claude/skills/sdlc-studio/scripts/transition.py",
+      "old": "    if _status_note(new_status, target_canon):\n        return \"\"\n    note =",
+      "new": "    note =",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_transition.py::CarriedDecorationTests::test_the_tag_pattern_and_parenthesis_guard_are_pinned",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "test-helper-reads-the-wrong-canon",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_transition.py",
+      "old": "return tr._carried_decoration(current, \"Fixed\", new_status, \"Open\")",
+      "new": "return tr._carried_decoration(current, \"Open\", new_status, \"Open\")",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_transition.py::CarriedDecorationTests::test_the_tag_pattern_and_parenthesis_guard_are_pinned",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "test-helper-passes-the-caller-note-as-old",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_transition.py",
+      "old": "return tr._carried_decoration(current, \"Fixed\", new_status, \"Open\")",
+      "new": "return tr._carried_decoration(new_status, \"Open\", new_status, \"Open\")",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_transition.py::CarriedDecorationTests::test_the_tag_pattern_and_parenthesis_guard_are_pinned",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

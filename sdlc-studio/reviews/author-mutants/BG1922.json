@@ -1,0 +1,97 @@
+{
+  "unit": "BG1922",
+  "digest": "e67622d35f2318ae at 9534f13e7724",
+  "report": "sdlc-studio/.local/lane/landed/agent-bg1922/BG1922-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "drop the thematic-break exclusion",
+      "file": ".claude/skills/sdlc-studio/scripts/lessons.py",
+      "old": "return bool(re.match(r\"[-*+]\\s\", line)) and not _THEMATIC_BREAK_RE.match(line)",
+      "new": "return bool(re.match(r\"[-*+]\\s\", line))",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lessons_close_ordered_item.py::StarLogEdgeTests::test_a_thematic_break_is_not_a_list_item",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "take the marker from the last line only",
+      "file": ".claude/skills/sdlc-studio/scripts/lessons.py",
+      "old": "marker = owner[0] if _top_level_item(owner) else \"-\"",
+      "new": "marker = last[0] if tight else \"-\"",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lessons_close_ordered_item.py::StarLogEdgeTests::test_a_nested_star_item_keeps_the_star_marker",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "let an indented line own the list",
+      "file": ".claude/skills/sdlc-studio/scripts/lessons.py",
+      "old": "if ln.strip() and not ln[0].isspace()),",
+      "new": "if ln.strip()),",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lessons_close_ordered_item.py::StarLogEdgeTests::test_a_nested_star_item_keeps_the_star_marker",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "stop the owner search at a blank line",
+      "file": ".claude/skills/sdlc-studio/scripts/lessons.py",
+      "old": "if ln.strip() and not ln[0].isspace()),",
+      "new": "if not ln.strip() or not ln[0].isspace()),",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lessons_close_ordered_item.py::StarLogEdgeTests::test_a_nested_star_item_keeps_the_star_marker",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a thematic break needs four marks",
+      "file": ".claude/skills/sdlc-studio/scripts/lessons.py",
+      "old": "(?:[ \\t]*\\1){2,}",
+      "new": "(?:[ \\t]*\\1){3,}",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lessons_close_ordered_item.py::StarLogEdgeTests::test_a_thematic_break_is_not_a_list_item",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "star is not a thematic-break mark",
+      "file": ".claude/skills/sdlc-studio/scripts/lessons.py",
+      "old": "re.compile(r\"([-*_])",
+      "new": "re.compile(r\"([-_])",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lessons_close_ordered_item.py::StarLogEdgeTests::test_a_star_item_before_a_thematic_break_is_not_continued",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "tabs do not separate thematic-break marks",
+      "file": ".claude/skills/sdlc-studio/scripts/lessons.py",
+      "old": "(?:[ \\t]*\\1){2,}[ \\t]*$",
+      "new": "(?: *\\1){2,}[ \\t]*$",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lessons_close_ordered_item.py::StarLogEdgeTests::test_a_thematic_break_is_not_a_list_item",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a thematic break may carry trailing text",
+      "file": ".claude/skills/sdlc-studio/scripts/lessons.py",
+      "old": "(?:[ \\t]*\\1){2,}[ \\t]*$",
+      "new": "(?:[ \\t]*\\1){2,}",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lessons_close_ordered_item.py::StarLogEdgeTests::test_a_star_item_opening_with_bold_is_still_an_item",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "test expects a dash after a nested star item",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_lessons_close_ordered_item.py",
+      "old": "self.assertEqual([f\"{marker} **Status:** Closed - x\"], written, lines)\n                i = lines.index(written[0])\n                self.assertEqual([\"\", tail.lstrip",
+      "new": "self.assertEqual([\"- **Status:** Closed - x\"], written, lines)\n                i = lines.index(written[0])\n                self.assertEqual([\"\", tail.lstrip",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lessons_close_ordered_item.py::StarLogEdgeTests::test_a_nested_star_item_keeps_the_star_marker",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "test expects a tight bullet under a thematic break",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_lessons_close_ordered_item.py",
+      "old": "self.assertEqual([\"\", brk], [lines[i - 1], lines[i - 2]], lines)",
+      "new": "self.assertEqual([brk], [lines[i - 1]], lines)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lessons_close_ordered_item.py::StarLogEdgeTests::test_a_thematic_break_is_not_a_list_item",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

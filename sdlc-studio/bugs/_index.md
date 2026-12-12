@@ -6,9 +6,9 @@
 
 | Status | Count |
 | --- | --- |
-| Open | 24 |
+| Open | 23 |
 | In Progress | 0 |
-| Fixed | 1445 |
+| Fixed | 1446 |
 | Verified | 0 |
 | Closed | 88 |
 | Won't Fix | 332 |
@@ -191,7 +191,7 @@
 | [BG1936](BG1936-reference-sprint-md-dollar-cost-paragraph-says-a.md) | `reference-sprint.md` Dollar cost paragraph says a request-billed Copilot run drops the shared id's price, but a unit row follows its own harness | Fixed | Low | 2026-12-11 | 2026-12-11 |
 | [BG1937](BG1937-the-close-review-anchor-s-earliest-of-three.md) | The close review anchor's "earliest of three stamps" is unpinned once a prose commit exists | Open | Low | 2026-12-11 | 2026-12-11 |
 | [BG1938](BG1938-test-repo-hygiene-probeisolationtests-snapshots-tests-including-pycache.md) | `test_repo_hygiene` `ProbeIsolationTests` snapshots `tests/` including `__pycache__`, so a concurrent pytest run fails it | Fixed | Low | 2026-12-11 | 2026-12-11 |
-| [BG1939](BG1939-a-reopened-status-carries-a-note-holding-a.md) | A reopened status carries a note holding a release tag beside other words or a date | Open | Medium | 2026-12-11 | 2026-12-11 |
+| [BG1939](BG1939-a-reopened-status-carries-a-note-holding-a.md) | A reopened status carries a note holding a release tag beside other words or a date | Fixed | Medium | 2026-12-11 | 2026-12-11 |
 | [BG1940](BG1940-the-single-harness-rule-in-stamp-harness-is.md) | The single-harness rule in `_stamp_harness` is pinned for one order only and the zero-token count is unpinned | Open | Low | 2026-12-11 | 2026-12-11 |
 | [BG1941](BG1941-the-report-s-run-dollar-cost-prices-a.md) | The report's run Dollar cost prices a mixed-harness run by one harness's price block, and the BG1888 changelog over-claims | Open | Medium | 2026-12-11 | 2026-12-11 |
 | [BG1942](BG1942-the-owes-abandoned-and-unreached-print-sites-in.md) | The owes, abandoned and unreached print sites in `_seal_units` are unpinned and the BG1852 fragment names only three lines | Open | Low | 2026-12-11 | 2026-12-11 |

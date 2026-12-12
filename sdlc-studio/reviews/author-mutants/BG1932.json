@@ -1,0 +1,142 @@
+{
+  "unit": "BG1932",
+  "digest": "d54e189681c889dd at 302237778cc1",
+  "report": "sdlc-studio/.local/lane/landed/agent-bg1932/BG1932-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "no lock across read and write",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/spend_corrections.py",
+      "old": "        with sdlc_md.allocation_lock(root):\n",
+      "new": "        if True:\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_spend_correction.py::LedgerConcurrencyTests::test_concurrent_records_both_land",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "lock only around the write",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/spend_corrections.py",
+      "old": "        with sdlc_md.allocation_lock(root):\n            rows = read_rows(root)\n",
+      "new": "        rows = read_rows(root)\n        with sdlc_md.allocation_lock(root):\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_spend_correction.py::LedgerConcurrencyTests::test_concurrent_records_both_land",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "lock failure not converted",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/spend_corrections.py",
+      "old": "    except (sdlc_md.AllocationLockTimeout, sdlc_md.AllocationLockError) as exc:",
+      "new": "    except (KeyError,) as exc:",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_spend_correction.py::LedgerConcurrencyTests::test_a_lock_not_taken_is_refused_and_writes_nothing",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "open check ignores the run id",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/spend_corrections.py",
+      "old": "    return state.get(\"run_id\") == run_id and state.get(\"outcome\"",
+      "new": "    return state.get(\"outcome\"",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_spend_correction.py::LedgerRefusalTests::test_an_open_run_is_refused_as_open",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "open check skipped",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/spend_corrections.py",
+      "old": "        if _open_here(root, run_id):",
+      "new": "        if False:",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_spend_correction.py::LedgerRefusalTests::test_an_open_run_is_refused_as_open",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "open run worded as unknown",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/spend_corrections.py",
+      "old": "raise CorrectionError(f\"{run_id} is open - a spend",
+      "new": "raise CorrectionError(f\"{run_id} is unknown - a spend",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_spend_correction.py::LedgerRefusalTests::test_an_open_run_is_refused_as_open",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "tracked running record not named open",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/spend_corrections.py",
+      "old": "opened = \"is open and \" if",
+      "new": "opened = \"\" if",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_spend_correction.py::LedgerRefusalTests::test_an_open_run_is_refused_as_open",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "unreadable run state raises",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/spend_corrections.py",
+      "old": "    except run_state.RunStateError:\n        return False",
+      "new": "    except KeyError:\n        return False",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_spend_correction.py::LedgerRefusalTests::test_an_open_run_is_refused_as_open",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "non-object row accepted",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/spend_corrections.py",
+      "old": "        if not isinstance(row, dict):",
+      "new": "        if row is None:",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_spend_correction.py::LedgerEdgeTests::test_damaged_ledger_default_author_newline_and_order_are_pinned",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "trailing newline not repaired",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/spend_corrections.py",
+      "old": "            if old and not old.endswith(\"\\n\"):",
+      "new": "            if False:",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_spend_correction.py::LedgerEdgeTests::test_damaged_ledger_default_author_newline_and_order_are_pinned",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "default author ignores git",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "author = (run_state.git_identity() or {}).get(\"name\") or \"\"",
+      "new": "author = \"Someone\"",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_spend_correction.py::LedgerEdgeTests::test_damaged_ledger_default_author_newline_and_order_are_pinned",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "empty git identity accepted",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "                if not author.strip():\n                    raise sc.CorrectionError",
+      "new": "                if False:\n                    raise sc.CorrectionError",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_spend_correction.py::LedgerEdgeTests::test_damaged_ledger_default_author_newline_and_order_are_pinned",
+      "result": "survived",
+      "answer": "Equivalent: with the CLI's own check removed, record's _text('--author', author) still refuses a blank author with '--author is empty' and writes nothing, which the test asserts (exit 2, '--author' in stderr, ledger unchanged)."
+    },
+    {
+      "mutant": "text superseded oldest first",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/spend_corrections.py",
+      "old": "    for r in reversed(view[\"superseded\"]):",
+      "new": "    for r in view[\"superseded\"]:",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_spend_correction.py::LedgerEdgeTests::test_damaged_ledger_default_author_newline_and_order_are_pinned",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "json superseded newest first",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/spend_corrections.py",
+      "old": "\"superseded\": mine[:-1]}",
+      "new": "\"superseded\": mine[-2::-1]}",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_spend_correction.py::LedgerEdgeTests::test_damaged_ledger_default_author_newline_and_order_are_pinned",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "test: concurrency wait removed",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_spend_correction.py",
+      "old": "                b_done.wait(1.0)\n",
+      "new": "                pass\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_spend_correction.py::LedgerConcurrencyTests::test_concurrent_records_both_land",
+      "result": "survived",
+      "answer": "Expected to survive on the fixed code: the wait only opens the race window that the unfixed record loses; the code mutants 'no lock across read and write' and 'lock only around the write' show the test goes red when that window is unguarded, and the pre-fix run lost a row ([11.0] != [11.0, 22.0])."
+    }
+  ]
+}

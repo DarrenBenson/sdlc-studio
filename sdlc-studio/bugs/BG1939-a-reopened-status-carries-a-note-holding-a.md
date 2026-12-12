@@ -1,6 +1,6 @@
 # BG1939: A reopened status carries a note holding a release tag beside other words or a date
 
-> **Status:** Open
+> **Status:** Fixed
 > **Created:** 2026-12-11
 > **Created-by:** sdlc-studio new
 > **Raised-by:** Darren Benson; human; v1
@@ -24,8 +24,10 @@ Drop a note that contains a release tag or a date anywhere, and pin the tag rege
 
 - [ ] **AC1** A note containing a release tag or a date anywhere is not carried onto a reopened status
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_transition.py::CarriedDecorationTests::test_a_note_with_a_tag_or_date_inside_is_dropped
+  - **Verified:** yes (2026-12-12)
 - [ ] **AC2** The release-tag pattern and the parenthesis guard each have a test that fails when changed
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_transition.py::CarriedDecorationTests::test_the_tag_pattern_and_parenthesis_guard_are_pinned
+  - **Verified:** yes (2026-12-12)
 
 ## Impact
 
