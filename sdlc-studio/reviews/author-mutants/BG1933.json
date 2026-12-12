@@ -1,0 +1,70 @@
+{
+  "unit": "BG1933",
+  "digest": "7bf621076de94280 at e718d14b9d53",
+  "report": "sdlc-studio/.local/lane/landed/agent-bg1933/BG1933-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "hour-only stamp format",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/run_state.py",
+      "old": "strftime(sdlc_md._ISO_Z)",
+      "new": "strftime(\"%Y-%m-%dT%H\")",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_run_state.py::StaleTranscriptReasonTests::test_the_reason_names_the_last_written_time",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "local time instead of UTC",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/run_state.py",
+      "old": "datetime.fromtimestamp(held, timezone.utc)",
+      "new": "datetime.fromtimestamp(held)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_run_state.py::StaleTranscriptReasonTests::test_the_reason_names_the_last_written_time",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "drop the last-written clause",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/run_state.py",
+      "old": "f\"last written {stale}, not {since}, and {remedy}\"",
+      "new": "f\"not {since}, and {remedy}\"",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_run_state.py::StaleTranscriptReasonTests::test_the_reason_names_the_last_written_time",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "re-declare _ISO_Z in telemetry",
+      "file": ".claude/skills/sdlc-studio/scripts/telemetry.py",
+      "old": "IDLE_GAPS = \"idle_gaps\"\n",
+      "new": "IDLE_GAPS = \"idle_gaps\"\n_ISO_Z = \"%Y-%m-%dT%H:%M:%SZ\"\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_telemetry.py::OneStampReaderTests::test_no_module_redeclares_the_stamp_constant",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "annotated copy under another name",
+      "file": ".claude/skills/sdlc-studio/scripts/telemetry.py",
+      "old": "IDLE_GAPS = \"idle_gaps\"\n",
+      "new": "IDLE_GAPS = \"idle_gaps\"\n_STAMP: str = \"%Y-%m-%dT%H:%M:%SZ\"\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_telemetry.py::OneStampReaderTests::test_no_module_redeclares_the_stamp_constant",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "copy bound inside a function",
+      "file": ".claude/skills/sdlc-studio/scripts/telemetry.py",
+      "old": "def _parse_iso(value) -> \"datetime | None\":\n",
+      "new": "def _parse_iso(value) -> \"datetime | None\":\n    fmt = \"%Y-%m-%dT%H:%M:%SZ\"  # noqa: F841\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_telemetry.py::OneStampReaderTests::test_no_module_redeclares_the_stamp_constant",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "test skips annotated assignments",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_telemetry.py",
+      "old": "elif isinstance(node, (ast.AnnAssign, ast.NamedExpr)):",
+      "new": "elif False:",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_telemetry.py::OneStampReaderTests::test_no_module_redeclares_the_stamp_constant",
+      "result": "survived",
+      "answer": "Survives by construction: no script outside lib/sdlc_md.py binds the pattern through an annotated assignment, so dropping that branch changes no outcome on this tree; the annotated-copy code mutant is the one that needs the branch, and it is killed."
+    }
+  ]
+}

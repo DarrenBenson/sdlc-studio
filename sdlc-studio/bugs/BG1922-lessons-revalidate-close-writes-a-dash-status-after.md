@@ -1,6 +1,6 @@
 # BG1922: `lessons revalidate --close` writes a dash Status after a star log's nested star item and a tight bullet after a body ending in `* * *`
 
-> **Status:** Open
+> **Status:** Fixed
 > **Created:** 2026-12-11
 > **Created-by:** sdlc-studio new
 > **Raised-by:** Darren Benson; human; v1
@@ -24,8 +24,10 @@ Take the marker of the nearest top-level item in the list, and treat a thematic 
 
 - [ ] **AC1** A star log ending in a nested star item gets a star Status bullet that passes MD004 and MD032
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_lessons_close_ordered_item.py::StarLogEdgeTests::test_a_nested_star_item_keeps_the_star_marker
+  - **Verified:** yes (2026-12-12)
 - [ ] **AC2** A body ending in `* * *` gets a blank line before the Status bullet
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_lessons_close_ordered_item.py::StarLogEdgeTests::test_a_thematic_break_is_not_a_list_item
+  - **Verified:** yes (2026-12-12)
 
 ## Impact
 
