@@ -1,6 +1,6 @@
 # BG1923: `evidence_pack._unreadable_place` has unpinned branches and a docstring that omits the forms it names
 
-> **Status:** Open
+> **Status:** Fixed
 > **Created:** 2026-12-11
 > **Created-by:** sdlc-studio new
 > **Raised-by:** Darren Benson; human; v1
@@ -24,6 +24,7 @@ Add a test per branch asserting the returned place and complete the docstring.
 
 - [ ] **AC1** Each branch of `_unreadable_place` (non-list rows, keyless mapping, keyless section with rows) has a test asserting the place returned
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_evidence_pack_build.py::UnreadablePlaceTests::test_each_branch_names_its_place
+  - **Verified:** yes (2026-12-12)
 - [ ] **AC2** The docstring names every form the function returns
   - **Verify:** manual read the `_unreadable_place` docstring and confirm it lists every form it returns
 

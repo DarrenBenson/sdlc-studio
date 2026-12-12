@@ -6,9 +6,9 @@
 
 | Status | Count |
 | --- | --- |
-| Open | 32 |
+| Open | 31 |
 | In Progress | 0 |
-| Fixed | 1437 |
+| Fixed | 1438 |
 | Verified | 0 |
 | Closed | 88 |
 | Won't Fix | 332 |
@@ -175,7 +175,7 @@
 | [BG1920](BG1920-check-links-reads-a-definition-from-the-raw.md) | `check_links` reads a definition from the raw line unpinned and still skips angle-bracket and escaped-quote titled links | Open | Low | 2026-12-11 | 2026-12-11 |
 | [BG1921](BG1921-the-lessons-close-tests-over-claim-a-tautological.md) | The lessons close tests over-claim: a tautological assertion, a changelog that overstates the nested-item fix, and a markdownlint test that ignores `MARKDOWNLINT_BIN` | Fixed | Low | 2026-12-11 | 2026-12-11 |
 | [BG1922](BG1922-lessons-revalidate-close-writes-a-dash-status-after.md) | `lessons revalidate --close` writes a dash Status after a star log's nested star item and a tight bullet after a body ending in `* * *` | Open | Low | 2026-12-11 | 2026-12-11 |
-| [BG1923](BG1923-evidence-pack-unreadable-place-has-unpinned-branches-and.md) | `evidence_pack._unreadable_place` has unpinned branches and a docstring that omits the forms it names | Open | Low | 2026-12-11 | 2026-12-11 |
+| [BG1923](BG1923-evidence-pack-unreadable-place-has-unpinned-branches-and.md) | `evidence_pack._unreadable_place` has unpinned branches and a docstring that omits the forms it names | Fixed | Low | 2026-12-11 | 2026-12-11 |
 | [BG1924](BG1924-sprint-report-fingerprint-raises-on-a-section-whose.md) | `sprint_report.fingerprint` raises on a section whose `not_measured` is a string | Open | Low | 2026-12-11 | 2026-12-11 |
 | [BG1925](BG1925-the-close-s-no-closing-token-reading-warning.md) | The close's "no closing token reading" warning names the Claude transcript variable for every harness whose reading is None | Fixed | Medium | 2026-12-11 | 2026-12-11 |
 | [BG1926](BG1926-the-handoff-index-carries-a-stale-last-updated.md) | The handoff index carries a stale `Last Updated` stamp and `reconcile` does not judge it | Fixed | Low | 2026-12-11 | 2026-12-11 |

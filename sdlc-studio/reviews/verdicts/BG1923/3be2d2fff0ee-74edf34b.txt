@@ -1,0 +1,6 @@
+UNIT: BG1923
+BRIEF: 3be2d2fff0ee-74edf34b
+VERDICT: APPROVE
+ISSUES: [gap] the guard `rows and` before the non-list-rows digest check (evidence_pack.py:~246) survives removal (mutant run in a detached worktree, test seen to pass): the falsy-rows case in test_each_branch_names_its_place (rows {} and unit_rows 0, and a missing unit_rows) returns "" either way because the figure walk tolerates falsy non-lists, so the guard is behaviourally redundant (likely equivalent) and the case pins nothing about it\; also swapping `"key" in sec` for `sec.get("key")` survives, as no case has a falsy key value
+BLOCKING: none
+RULINGS: Claim inventory: every docstring form (sections, section KEY, section #N, name rows or unit_rows, name rows[N] or unit_rows[N], "") is TRUE against the code and each is returned by a case in the test. The changelog fragment claims are TRUE. AC1 test passes (1 test, 12 subtests). Ten mutants run in a detached worktree (since removed): dropping the field suffix, a fixed row index, skipping the bare-section check, wrong return for a non-mapping section, dropping unit_rows, dropping the keyless branch, returning "" for non-list sections and a 1-based row index were each killed, each seen to fail. AC2 manual read: docstring lists every returned form.

@@ -1,0 +1,169 @@
+{
+  "unit": "BG1927",
+  "digest": "8e37aadabc707b2f at 1974c76aab3c",
+  "report": "sdlc-studio/.local/lane/landed/agent-bg1927/BG1927-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "inline-span guard removed",
+      "file": ".claude/skills/sdlc-studio/scripts/gate.py",
+      "old": "if m and not (m.group(1)[0] == \"`\" and \"`\" in line[m.end():]):",
+      "new": "if m:",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate_close_owned_git_config.py::FenceParityTests::test_an_inline_triple_backtick_span_is_not_a_fence",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "inline-span guard applied to tildes too",
+      "file": ".claude/skills/sdlc-studio/scripts/gate.py",
+      "old": "if m and not (m.group(1)[0] == \"`\" and \"`\" in line[m.end():]):",
+      "new": "if m and \"`\" not in line[m.end():]:",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate_close_owned_git_config.py::FenceParityTests::test_a_real_fence_still_opens",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "indent threshold four becomes five",
+      "file": ".claude/skills/sdlc-studio/scripts/gate.py",
+      "old": "if columns >= base + 4 and may_open_code:",
+      "new": "if columns >= base + 5 and may_open_code:",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate_close_owned_git_config.py::IndentedBlockTests::test_an_indented_code_block_key_is_not_close_owned",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "indent threshold four becomes three",
+      "file": ".claude/skills/sdlc-studio/scripts/gate.py",
+      "old": "if columns >= base + 4 and may_open_code:",
+      "new": "if columns >= base + 3 and may_open_code:",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate_close_owned_git_config.py::IndentedBlockTests::test_a_key_line_short_of_a_code_indent_is_still_close_owned",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "list base ignored",
+      "file": ".claude/skills/sdlc-studio/scripts/gate.py",
+      "old": "base = list_column if list_column is not None else 0",
+      "new": "base = 0",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate_close_owned_git_config.py::IndentedBlockTests::test_a_key_line_short_of_a_code_indent_is_still_close_owned",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "paragraph continuation opens code",
+      "file": ".claude/skills/sdlc-studio/scripts/gate.py",
+      "old": "if columns >= base + 4 and may_open_code:",
+      "new": "if columns >= base + 4:",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate_close_owned_git_config.py::IndentedBlockTests::test_a_key_line_short_of_a_code_indent_is_still_close_owned",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "heading does not open code",
+      "file": ".claude/skills/sdlc-studio/scripts/gate.py",
+      "old": "may_open_code = bool(_ATX_HEADING.match(content))",
+      "new": "may_open_code = False",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate_close_owned_git_config.py::IndentedBlockTests::test_an_indented_code_block_key_is_not_close_owned",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "tab counts one column",
+      "file": ".claude/skills/sdlc-studio/scripts/gate.py",
+      "old": "columns += 4 - columns % 4",
+      "new": "columns += 1",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate_close_owned_git_config.py::IndentedBlockTests::test_an_indented_code_block_key_is_not_close_owned",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "tab counts four flat",
+      "file": ".claude/skills/sdlc-studio/scripts/gate.py",
+      "old": "columns += 4 - columns % 4",
+      "new": "columns += 4",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate_close_owned_git_config.py::IndentedBlockTests::test_a_key_line_short_of_a_code_indent_is_still_close_owned",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "quote prefix not stripped",
+      "file": ".claude/skills/sdlc-studio/scripts/gate.py",
+      "old": "columns, content = _indent_columns(line[_QUOTE_PREFIX.match(line).end():])",
+      "new": "columns, content = _indent_columns(line)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate_close_owned_git_config.py::IndentedBlockTests::test_an_indented_code_block_key_is_not_close_owned",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "list never closes",
+      "file": ".claude/skills/sdlc-studio/scripts/gate.py",
+      "old": "elif list_column is not None and after_blank and columns < list_column:",
+      "new": "elif False:",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate_close_owned_git_config.py::IndentedBlockTests::test_an_indented_code_block_key_is_not_close_owned",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "list closes without a blank",
+      "file": ".claude/skills/sdlc-studio/scripts/gate.py",
+      "old": "elif list_column is not None and after_blank and columns < list_column:",
+      "new": "elif list_column is not None and columns < list_column:",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate_close_owned_git_config.py::IndentedBlockTests::test_a_key_line_short_of_a_code_indent_is_still_close_owned",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "blank does not reopen code",
+      "file": ".claude/skills/sdlc-studio/scripts/gate.py",
+      "old": "            after_blank = True\n            may_open_code = True\n            continue",
+      "new": "            after_blank = True\n            continue",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate_close_owned_git_config.py::IndentedBlockTests::test_an_indented_code_block_key_is_not_close_owned",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "fence close does not reopen code",
+      "file": ".claude/skills/sdlc-studio/scripts/gate.py",
+      "old": "may_open_code, after_blank = True, False",
+      "new": "may_open_code, after_blank = False, False",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate_close_owned_git_config.py::IndentedBlockTests::test_an_indented_code_block_key_is_not_close_owned",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "list item content column from marker only",
+      "file": ".claude/skills/sdlc-studio/scripts/gate.py",
+      "old": "list_column = columns + item.end()",
+      "new": "list_column = item.end()",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate_close_owned_git_config.py::IndentedBlockTests::test_a_key_line_short_of_a_code_indent_is_still_close_owned",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "test: indented case uses two spaces",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_gate_close_owned_git_config.py",
+      "old": "\"after a blank line\": \"\\n    Verified: {}\\n\",",
+      "new": "\"after a blank line\": \"\\n  Verified: {}\\n\",",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate_close_owned_git_config.py::IndentedBlockTests::test_an_indented_code_block_key_is_not_close_owned",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "test: inline-span assert inverted",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_gate_close_owned_git_config.py",
+      "old": "self.assertTrue(_excused(before, before.replace(\"no\\n\", \"yes\\n\")),\n                                \"a stamp after an inline span is still a field\")",
+      "new": "self.assertFalse(_excused(before, before.replace(\"no\\n\", \"yes\\n\")),\n                                \"a stamp after an inline span is still a field\")",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate_close_owned_git_config.py::FenceParityTests::test_an_inline_triple_backtick_span_is_not_a_fence",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "code line clears may_open_code",
+      "file": ".claude/skills/sdlc-studio/scripts/gate.py",
+      "old": "            fenced.add(number)\n            after_blank = False\n            continue\n",
+      "new": "            fenced.add(number)\n            after_blank = False\n            may_open_code = False\n            continue\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate_close_owned_git_config.py::IndentedBlockTests::test_an_indented_code_block_key_is_not_close_owned",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}
