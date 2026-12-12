@@ -1,0 +1,124 @@
+{
+  "unit": "BG1923",
+  "digest": "92ab369e7483dbf3 at 251199c1eb9c",
+  "report": "sdlc-studio/.local/lane/landed/agent-bg1923/BG1923-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "sections-not-list-name",
+      "file": ".claude/skills/sdlc-studio/scripts/evidence_pack.py",
+      "old": "        return \"sections\"\n    for i, sec",
+      "new": "        return \"\"\n    for i, sec",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_evidence_pack_build.py::UnreadablePlaceTests::test_each_branch_names_its_place",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "position-off-by-one",
+      "file": ".claude/skills/sdlc-studio/scripts/evidence_pack.py",
+      "old": "else f\"section #{i}\"",
+      "new": "else f\"section #{i + 1}\"",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_evidence_pack_build.py::UnreadablePlaceTests::test_each_branch_names_its_place",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "non-dict-continue-to-return-empty",
+      "file": ".claude/skills/sdlc-studio/scripts/evidence_pack.py",
+      "old": "            if _digest_fails(report, [sec]):\n                return name\n            continue",
+      "new": "            continue",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_evidence_pack_build.py::UnreadablePlaceTests::test_each_branch_names_its_place",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "bare-check-skipped",
+      "file": ".claude/skills/sdlc-studio/scripts/evidence_pack.py",
+      "old": "        if _digest_fails(report, [bare]):\n            return name\n",
+      "new": "\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_evidence_pack_build.py::UnreadablePlaceTests::test_each_branch_names_its_place",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "nonlist-rows-blamed-on-section",
+      "file": ".claude/skills/sdlc-studio/scripts/evidence_pack.py",
+      "old": "                    return f\"{name} {field}\"\n",
+      "new": "                    return name\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_evidence_pack_build.py::UnreadablePlaceTests::test_each_branch_names_its_place",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "nonlist-rows-guard-dropped",
+      "file": ".claude/skills/sdlc-studio/scripts/evidence_pack.py",
+      "old": "                if rows and _digest_fails(report, [{**bare, field: rows}]):",
+      "new": "                if _digest_fails(report, [{**bare, field: rows}]):",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_evidence_pack_build.py::UnreadablePlaceTests::test_each_branch_names_its_place",
+      "result": "survived",
+      "answer": "equivalent: a falsy rows value is walked as an empty list (sec.get(rows) or []), so the walk never fails on it and the guard only saves one walk"
+    },
+    {
+      "mutant": "row-index-dropped",
+      "file": ".claude/skills/sdlc-studio/scripts/evidence_pack.py",
+      "old": "return f\"{name} {field}[{n}]\"",
+      "new": "return f\"{name} {field}\"",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_evidence_pack_build.py::UnreadablePlaceTests::test_each_branch_names_its_place",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "unit_rows-not-walked",
+      "file": ".claude/skills/sdlc-studio/scripts/evidence_pack.py",
+      "old": "        for field in (\"rows\", \"unit_rows\"):\n            rows = sec.get(field)",
+      "new": "        for field in (\"rows\",):\n            rows = sec.get(field)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_evidence_pack_build.py::UnreadablePlaceTests::test_each_branch_names_its_place",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "row-tested-alone-without-bare",
+      "file": ".claude/skills/sdlc-studio/scripts/evidence_pack.py",
+      "old": "_digest_fails(report, [{**bare, field: [row]}])",
+      "new": "_digest_fails(report, [{field: [row]}])",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_evidence_pack_build.py::UnreadablePlaceTests::test_each_branch_names_its_place",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "keyless-named-by-type",
+      "file": ".claude/skills/sdlc-studio/scripts/evidence_pack.py",
+      "old": "if isinstance(sec, dict) and \"key\" in sec else",
+      "new": "if isinstance(sec, dict) else",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_evidence_pack_build.py::UnreadablePlaceTests::test_each_branch_names_its_place",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "test-expects-keyless-row-blamed-on-section",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_evidence_pack_build.py",
+      "old": "             \"section #0 rows[1]\"),\n",
+      "new": "             \"section #0\"),\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_evidence_pack_build.py::UnreadablePlaceTests::test_each_branch_names_its_place",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "test-expects-nonlist-rows-as-row",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_evidence_pack_build.py",
+      "old": "             \"section a rows\"),\n",
+      "new": "             \"section a rows[0]\"),\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_evidence_pack_build.py::UnreadablePlaceTests::test_each_branch_names_its_place",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "test-expects-falsy-rows-named",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_evidence_pack_build.py",
+      "old": "(\"falsy rows\", {\"sections\": [{\"key\": \"a\", \"rows\": {}, \"unit_rows\": 0}]}, \"\"),",
+      "new": "(\"falsy rows\", {\"sections\": [{\"key\": \"a\", \"rows\": {}, \"unit_rows\": 0}]}, \"section a rows\"),",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_evidence_pack_build.py::UnreadablePlaceTests::test_each_branch_names_its_place",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

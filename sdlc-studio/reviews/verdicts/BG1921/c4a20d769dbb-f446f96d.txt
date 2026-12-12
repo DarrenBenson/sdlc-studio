@@ -1,0 +1,6 @@
+UNIT: BG1921
+BRIEF: c4a20d769dbb-f446f96d
+VERDICT: APPROVE
+ISSUES: none
+BLOCKING: none
+RULINGS: Named suite passes in a detached worktree (16 passed, 1 skipped\: the real-linter test, as markdownlint is not installed there). Mutant 1 applied (exactly one match\, tight regex widened to allow leading whitespace in lessons.py): the nested-item test failed on all three subcases (6 failures in the file). Mutant 2 applied (exactly one match\, MARKDOWNLINT_BIN dropped from the resolver): the markdownlint_bin test failed. Both restored and the worktree removed. AC1 closed (the old constant STATUS.startswith assertion is gone and the new test asserts the written line). AC2 closed (a fake linter proves env first\, then PATH). AC3 closed (the unpinned nested-list claim is removed from the BG1890 fragment\; the remaining star/plus MD004/MD032 claim is pinned by the star-log test).

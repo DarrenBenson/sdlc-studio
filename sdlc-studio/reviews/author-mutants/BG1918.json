@@ -1,0 +1,106 @@
+{
+  "unit": "BG1918",
+  "digest": "df9b99e86acd6e20 at c803691b1b1c",
+  "report": "sdlc-studio/.local/lane/landed/agent-bg1918/BG1918-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "tab counts as one column",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/link_refs.py",
+      "old": "col = col + 4 - col % 4 if line[pos] == \"\\t\" else col + 1",
+      "new": "col = col + 1",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_retitle_refs.py::TabContainerDefinitionTests::test_dash_tab_forms_are_pinned",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "tab after a list marker not accepted",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/link_refs.py",
+      "old": "_CONTAINER = re.compile(r\">|(?:[-+*]|\\d{1,9}[.)])(?=[ \\t])\")",
+      "new": "_CONTAINER = re.compile(r\">|(?:[-+*]|\\d{1,9}[.)])(?=[ ])\")",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_retitle_refs.py::TabContainerDefinitionTests::test_dash_tab_forms_are_pinned",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "list padding bound widened to five",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/link_refs.py",
+      "old": "content = padded if padded - col <= 4 else col + 1",
+      "new": "content = padded if padded - col <= 5 else col + 1",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_retitle_refs.py::TabContainerDefinitionTests::test_dash_tab_forms_are_pinned",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "list padding never opens code",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/link_refs.py",
+      "old": "content = padded if padded - col <= 4 else col + 1",
+      "new": "content = padded",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_retitle_refs.py::TabContainerDefinitionTests::test_marker_spaces_tab_definition_is_repointed",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "tab stop of eight columns",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/link_refs.py",
+      "old": "col = col + 4 - col % 4 if line[pos] == \"\\t\" else col + 1",
+      "new": "col = col + 8 - col % 8 if line[pos] == \"\\t\" else col + 1",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_retitle_refs.py::TabContainerDefinitionTests::test_marker_spaces_tab_definition_is_repointed",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "blockquote tab not counted as marker space",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/link_refs.py",
+      "old": "content = col + 1 if line[pos:pos + 1] in (\" \", \"\\t\") else col",
+      "new": "content = col + 1 if line[pos:pos + 1] == \" \" else col",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_retitle_refs.py::TabContainerDefinitionTests::test_dash_tab_forms_are_pinned",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "indent bound loosened",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/link_refs.py",
+      "old": "if col - content > 3:",
+      "new": "if col - content > 4:",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_retitle_refs.py::TabContainerDefinitionTests::test_marker_spaces_tab_definition_is_repointed",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "column restarts per container",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/link_refs.py",
+      "old": "        col += marker.end() - pos\n",
+      "new": "        col = marker.end() - pos\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_retitle_refs.py::TabContainerDefinitionTests::test_marker_spaces_tab_definition_is_repointed",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "rewriter skips definitions",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/link_refs.py",
+      "old": "redone = (line[:definition.start()] + repl(definition) + line[definition.end():]\n                  if definition else line)",
+      "new": "redone = line",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_retitle_refs.py::TabContainerDefinitionTests::test_marker_spaces_tab_definition_is_repointed",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "finder skips definitions",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/link_refs.py",
+      "old": "definition = _ref_def(raw_lines[i - 1]) if line else None",
+      "new": "definition = None",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_retitle_refs.py::TabContainerDefinitionTests::test_dash_tab_forms_are_pinned",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "AC2 test reads a dash, a tab and two spaces as a definition",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_retitle_refs.py",
+      "old": "for lead in (\"-\\t \", \"-\\t\", \"1.\\t  \", \">\\t- \", \">\\t \"):",
+      "new": "for lead in (\"-\\t \", \"-\\t\", \"1.\\t  \", \">\\t- \", \">\\t \", \"-\\t  \"):",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_retitle_refs.py::TabContainerDefinitionTests::test_dash_tab_forms_are_pinned",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

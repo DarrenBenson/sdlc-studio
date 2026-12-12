@@ -1,0 +1,70 @@
+{
+  "unit": "BG1919",
+  "digest": "2a31d30aa091bab3 at b163c580577a",
+  "report": "sdlc-studio/.local/lane/landed/agent-bg1919/BG1919-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "Dollar rows blind to lane runs over whole stamps",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
+      "old": "            if prices_rule and agents else None)",
+      "new": "            if prices_rule and agents and not whole else None)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py::LaneRunDollarRowTests::test_the_dollar_row_reaches_the_lane_runs_the_tokens_row_adds",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "every untagged record priced, not the lane runs alone",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
+      "old": "                _added_delegated(state, run_tokens), usd, whole)},",
+      "new": "                run_state.delegated_records(state), usd, whole)},",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py::LaneRunDollarRowTests::test_the_dollar_row_reaches_the_lane_runs_the_tokens_row_adds",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "unpriced total named without its token count",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
+      "old": "f\"{r['tokens']:,} tokens\" for r in gone)",
+      "new": "f\"{r['tokens']:,}\" for r in gone)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py::LaneRunDollarRowTests::test_the_dollar_row_reaches_the_lane_runs_the_tokens_row_adds",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "checklist lane-run clause removed",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
+      "old": "(f\" plus {agents} lane run total(s), each a session no reading holds\"\n                       if agents else \"\")",
+      "new": "\"\"",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py::LaneRunDollarRowTests::test_the_checklist_and_retro_lane_run_clauses_are_pinned",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "Dollar rows never priced from delegated totals",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
+      "old": "run_state.subagent_readers(run_tokens))\n            if prices_rule and agents else None)",
+      "new": "run_state.subagent_readers(run_tokens))\n            if prices_rule and agents and False else None)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py::LaneRunDollarRowTests::test_the_dollar_row_reaches_the_lane_runs_the_tokens_row_adds",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "request-billed lane run still priced at a token rate",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
+      "old": "if prices.bills_by_request(_record_harness(r), table) else r for r in records]",
+      "new": "if False else r for r in records]",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py::LaneRunDollarRowTests::test_a_lane_run_the_plan_bills_by_request_is_never_priced_at_a_token_rate",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "request-billed split stripped over a meter that leaves the subagents out too",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
+      "old": "    if not whole or table is None:\n        return records",
+      "new": "    if table is None:\n        return records",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py::LaneRunDollarRowTests::test_a_lane_run_the_plan_bills_by_request_is_never_priced_at_a_token_rate",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

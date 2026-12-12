@@ -1,0 +1,43 @@
+{
+  "unit": "BG1921",
+  "digest": "2ab194c3c4e454fb at 6b205e6f2ebf",
+  "report": "sdlc-studio/.local/lane/landed/agent-bg1921/BG1921-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "resolver ignores MARKDOWNLINT_BIN",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_lessons_close_ordered_item.py",
+      "old": "mdl = (os.environ.get(\"MARKDOWNLINT_BIN\") or shutil.which(\"markdownlint\")",
+      "new": "mdl = (shutil.which(\"markdownlint\")",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lessons_close_ordered_item.py::RealMarkdownlintTests::test_the_linter_is_found_through_markdownlint_bin",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "resolver prefers PATH over MARKDOWNLINT_BIN",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_lessons_close_ordered_item.py",
+      "old": "mdl = (os.environ.get(\"MARKDOWNLINT_BIN\") or shutil.which(\"markdownlint\")",
+      "new": "mdl = (shutil.which(\"markdownlint\") or os.environ.get(\"MARKDOWNLINT_BIN\")",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lessons_close_ordered_item.py::RealMarkdownlintTests::test_the_linter_is_found_through_markdownlint_bin",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "real-lint test back to node_modules then PATH",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_lessons_close_ordered_item.py",
+      "old": "        found = _markdownlint()\n",
+      "new": "        exe = root / \"node_modules\" / \".bin\" / \"markdownlint\"\n        found = str(exe) if exe.exists() else shutil.which(\"markdownlint\")\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lessons_close_ordered_item.py::RealMarkdownlintTests::test_the_linter_is_found_through_markdownlint_bin",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "nested-item test closes a top-level item instead",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_lessons_close_ordered_item.py",
+      "old": "lines = self._close(f\"- parent\\n{last}\")\n                written",
+      "new": "lines = self._close(f\"- parent\\n{last.strip()}\")\n                written",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lessons_close_ordered_item.py::NestedItemCloseTests::test_the_bullet_asserted_is_the_one_written",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

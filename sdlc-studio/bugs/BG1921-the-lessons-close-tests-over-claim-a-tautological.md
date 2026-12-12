@@ -1,6 +1,6 @@
 # BG1921: The lessons close tests over-claim: a tautological assertion, a changelog that overstates the nested-item fix, and a markdownlint test that ignores `MARKDOWNLINT_BIN`
 
-> **Status:** Open
+> **Status:** Fixed
 > **Created:** 2026-12-11
 > **Created-by:** sdlc-studio new
 > **Raised-by:** Darren Benson; human; v1
@@ -24,8 +24,10 @@ Assert the real bullet in the nested-item test, reword the changelog to what the
 
 - [ ] **AC1** The nested-item test asserts the bullet it produces, not a constant
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_lessons_close_ordered_item.py::NestedItemCloseTests::test_the_bullet_asserted_is_the_one_written
+  - **Verified:** yes (2026-12-12)
 - [ ] **AC2** The real-markdownlint test finds the linter through `MARKDOWNLINT_BIN` first, as the sibling tests do
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_lessons_close_ordered_item.py::RealMarkdownlintTests::test_the_linter_is_found_through_markdownlint_bin
+  - **Verified:** yes (2026-12-12)
 - [ ] **AC3** The changelog fragment states only what a test pins
   - **Verify:** manual read changelog.d/BG1890.md and confirm each claim has a test that fails without the fix
 
