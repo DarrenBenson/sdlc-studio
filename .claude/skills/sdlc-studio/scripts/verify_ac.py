@@ -1018,7 +1018,8 @@ def _still_authoring(artefact_id: str, raw_status: str | None) -> bool:
 #: for `-x`. Any other leading dash token is the pattern only when it is followed by exactly one
 #: path (`grep -Ran notes.md`); followed by a pattern and a path (`grep -n PAT f`) it is an
 #: unknown flag and is refused, since taking it as the pattern would let the line pass on the
-#: flag's own text. `-E` is the engine's own default, `-q`, `-r` and `-R` are what the verb
+#: flag's own text. Once `-e` has named the pattern, a dash token among the paths is refused
+#: unless `--` precedes it (`grep -e foo -- -x`). `-E` is the engine's own default, `-q`, `-r` and `-R` are what the verb
 #: already runs, and `-i` is passed on to the engine.
 _GREP_NOOP_FLAGS = frozenset({"-E", "-q", "-r", "-R"})
 _GREP_SHELL_OPERATORS = frozenset({"&&", "||", ";", "|", "&", ">", ">>", "<", "2>", "2>&1"})
@@ -1032,7 +1033,8 @@ def _grep_operands(args: list[str]) -> tuple[list[str], list[str], bool]:
 
     Leading known flags are consumed; `--` ends the flags; `-e <pattern>` names a pattern, and
     with no `-e` the first operand left is the pattern. Raises ValueError for a leading dash
-    token the verb does not know when two or more operands follow it, as it is then a flag; when
+    token the verb does not know when two or more operands follow it, as it is then a flag; for a
+    dash token among the paths after `-e` named the pattern and no `--` came first; when
     no pattern or no path is left; or when a path token is, or contains, a shell operator: the verb
     runs as an argv list, so `&&` would reach the engine as a path, and `rg -q` exits 0 on a match
     in the paths it can read.
@@ -1068,6 +1070,12 @@ def _grep_operands(args: list[str]) -> tuple[list[str], list[str], bool]:
                 f"grep: {rest[0]!r} is a flag the grep verb does not read; write the pattern "
                 f"after `--` or give it with -e if it starts with a dash")
         patterns, rest = [rest[0]], rest[1:]
+    elif not dashed:
+        flag = next((t for t in rest if t.startswith("-")), None)
+        if flag is not None:
+            raise ValueError(
+                f"grep: {flag!r} after -e is a flag the grep verb does not read; write `--` "
+                f"before a path that starts with a dash")
     if not rest:
         raise ValueError("grep: expected <regex> <path>")
     ops = [t for t in rest if t in _GREP_SHELL_OPERATORS or _GREP_OPERATOR_CHARS & set(t)]

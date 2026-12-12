@@ -2,8 +2,8 @@
 
 A line written the way an author writes grep (`grep -E 'a|b' file`, `grep -q -e foo file`)
 used to hand the flag to the tool as the pattern, so the criterion searched for the text `-E`.
-A dash token the verb does not know stays the pattern, and a line chaining two greps with `&&`
-is refused rather than run, since `rg -q` exits 0 on a match in the paths it can read even when
+A dash token the verb does not know stays the pattern only when one path follows it, and a line
+chaining two greps with `&&` is refused rather than run, since `rg -q` exits 0 on a match in the paths it can read even when
 `&&` and `grep` are named as paths. Each case runs through `run_verifier` on a real file.
 """
 from __future__ import annotations
@@ -200,6 +200,50 @@ class GrepFlagsInUseTests(unittest.TestCase):
     def test_n_stays_refused_so_it_cannot_become_the_pattern(self) -> None:
         with self.assertRaises(ValueError):
             verify_ac._grep_operands(["-n", "x", "a.md"])
+
+
+class DashTokenTests(unittest.TestCase):
+    """Once `-e` names the pattern a dash-led path is refused; after `--` every token is an operand."""
+
+    def _run(self, expr: str, files: dict[str, str]):
+        with tempfile.TemporaryDirectory() as td:
+            for name, body in files.items():
+                (Path(td) / name).write_text(body, encoding="utf-8")
+            return verify_ac.run_verifier(expr, 30, Path(td))
+
+    def test_a_dash_token_after_e_is_not_a_path(self) -> None:
+        for args in (["-e", "foo", "-x", "f.txt"], ["-e", "foo", "f.txt", "-x"],
+                     ["-q", "-e", "foo", "-n", "f.txt"]):
+            with self.subTest(args=args):
+                with self.assertRaises(ValueError) as cm:
+                    verify_ac._grep_operands(args)
+                self.assertIn("--", str(cm.exception))
+        # A file named `-x` holding the pattern does not let the line pass.
+        r = self._run("grep -e foo -x f.txt", {"-x": "foo\n", "f.txt": "foo\n"})
+        self.assertFalse(r.ok)
+        self.assertEqual(r.kind, "invalid")
+        # The target fallback still names the tokens, so the markdown guard sees `-x`.
+        self.assertEqual(verify_ac._verifier_targets("grep -e foo -x f.txt"),
+                         ["foo", "-x", "f.txt"])
+        # The remedy the refusal names: `--` before a dash-led path.
+        self.assertEqual(verify_ac._grep_operands(["-e", "foo", "--", "-x", "f.txt"])[:2],
+                         (["foo"], ["-x", "f.txt"]))
+        ok = self._run("grep -e foo -- -x", {"-x": "foo\n"})
+        self.assertTrue(ok.ok, f"exit={ok.exit_code} stderr={ok.stderr}")
+
+    def test_a_known_flag_after_double_dash_is_a_path(self) -> None:
+        for flag in ("-q", "-i", "-e", "-E", "-r", "-R", "--"):
+            with self.subTest(flag=flag):
+                self.assertEqual(
+                    verify_ac._grep_operands(["-e", "foo", "--", flag]), (["foo"], [flag], False))
+        # With no `-e`, a known flag after `--` is the pattern and the next token the path.
+        self.assertEqual(verify_ac._grep_operands(["--", "-i", "f.txt"]),
+                         (["-i"], ["f.txt"], False))
+        hit = self._run("grep -e foo -- -q", {"-q": "foo\n"})
+        self.assertTrue(hit.ok, f"exit={hit.exit_code} stderr={hit.stderr}")
+        miss = self._run("grep -e foo -- -q", {"-q": "bar\n"})
+        self.assertFalse(miss.ok)
+        self.assertEqual(miss.kind, "grep")
 
 
 if __name__ == "__main__":

@@ -114,9 +114,12 @@ glob passes through literally, giving an honest not-found). The engine is ripgre
 else `grep -rqE` - **different regex dialects** (Rust regex vs POSIX ERE). For a verdict that is
 identical everywhere, keep `grep` patterns POSIX-ERE-portable (avoid `\d`, `\w`, `\b`, lookahead)
 or install ripgrep so every host uses the same engine. Leading flags `-E`, `-q`, `-r`, `-R`,
-`-i` and `-e <pattern>` are read as flags; any other dash token (`-Ran`) stays the pattern. A
-path token that is or contains a shell operator (`&&`, `||`, `;`, `|`, `&`, `<`, `>`, as in `f;`)
-is refused: one `grep` per `Verify:` line.
+`-i` and `-e <pattern>` are read as flags, and `--` ends them, so every token after it is an
+operand (`grep -- -x f`). Any other leading dash token is the pattern when one path follows it
+(`grep -Ran f`), and is refused as an unread flag when two or more operands follow (`grep -n P
+f`). Once `-e` names the pattern, a dash token among the paths is refused unless `--` comes
+before it (`grep -e foo -- -x`). A path token that is or contains a shell operator (`&&`, `||`,
+`;`, `|`, `&`, `<`, `>`, as in `f;`) is refused: one `grep` per `Verify:` line.
 
 The `http` form builds a pipeline equivalent to:
 
