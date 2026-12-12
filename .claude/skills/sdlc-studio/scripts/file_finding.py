@@ -25,7 +25,7 @@ from datetime import date
 from pathlib import Path, PurePosixPath
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from lib import sdlc_md  # noqa: E402
+from lib import conventions, sdlc_md  # noqa: E402
 import next_id  # noqa: E402  (sibling)
 import reconcile  # noqa: E402  (sibling - reuse the tested count recompute)
 import triage_noise  # noqa: E402  (sibling - v3 triage noise controls; dormant on v2)
@@ -2424,15 +2424,17 @@ def _render_sections(type_: str, disp_id: str, title: str, today: str, f: dict,
 
 def append_index_row(repo_root: Path | str, type_: str, row_line: str) -> bool:
     """Insert a pre-built data-table row into a type's `_index.md` and recompute its summary
-    counts (reusing reconcile). Locates the DATA table by its ID-column header so the row
-    never lands in the Summary table. Returns False if the index is absent. Shared by the
-    finding filer and the general `artifact new`."""
+    counts (reusing reconcile). Locates the DATA table by its ID-column header, with the
+    project's declared status-column aliases, so the row never lands in the Summary table or a
+    later table the aliases do not name. Returns False if the index is absent or has no data
+    table. The one row appender: the finding filer, `artifact new` and `artifact new_batch`
+    all file through it."""
     root = Path(repo_root)
     index_path = root / sdlc_md.ARTIFACT_TYPES[type_][0] / "_index.md"
     if not index_path.exists():
         return False
     lines = index_path.read_text(encoding="utf-8").splitlines()
-    hdr = sdlc_md.find_data_header(lines)
+    hdr = sdlc_md.find_data_header(lines, conventions.status_aliases(root))
     if hdr is None:
         return False
     data_header = hdr[0]
@@ -2781,7 +2783,8 @@ def _file_finding_locked(root: Path, type_: str, spec: dict, title: str, fields:
     indexed = False
     idx = root / rel_dir / "_index.md"
     if idx.exists():
-        hdr = sdlc_md.find_data_header(idx.read_text(encoding="utf-8").splitlines())
+        hdr = sdlc_md.find_data_header(idx.read_text(encoding="utf-8").splitlines(),
+                                         conventions.status_aliases(root))
         if hdr:
             link = f"[{disp_id}]({file_id}-{slug}.md)"
             row = sdlc_md.row_from_header(hdr[1], link, title, create_status, fields)

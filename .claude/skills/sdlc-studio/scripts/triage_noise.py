@@ -30,7 +30,7 @@ from pathlib import Path
 import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from lib import sdlc_md  # noqa: E402
+from lib import conventions, sdlc_md  # noqa: E402
 import config  # noqa: E402  (sibling - merged defaults + project override)
 import next_id  # noqa: E402
 # file_finding is imported lazily inside _new_consolidation_cr: file_finding imports this
@@ -312,7 +312,8 @@ def _new_consolidation_cr(root, theme: str, title: str, detail: str, today: str,
     # project renders the authorship of record rather than '--'.
     idx = path.parent / "_index.md"
     if idx.exists():
-        hdr = sdlc_md.find_data_header(idx.read_text(encoding="utf-8").splitlines())
+        hdr = sdlc_md.find_data_header(idx.read_text(encoding="utf-8").splitlines(),
+                                         conventions.status_aliases(root))
         if hdr:
             link = f"[{disp}]({file_id}-{slug}.md)"
             rowf = {"date": today, "priority": "Low", "ctype": "Improvement",

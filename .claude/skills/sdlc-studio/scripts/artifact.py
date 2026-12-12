@@ -20,7 +20,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from lib import conventions, link_refs, sdlc_md, tiers  # noqa: E402
-import file_finding  # noqa: E402  (reuse _slug, _next_number, append_index_row)
+import file_finding  # noqa: E402  (reuse _slug, _next_number, append_index_row, the one row appender)
 import reconcile  # noqa: E402
 import triage_noise  # noqa: E402  (v3 triage noise controls; dormant on v2)
 import transition  # noqa: E402
@@ -941,28 +941,6 @@ def _header_cells(root: Path, type_: str) -> list[str] | None:
     return found[1] if found else None
 
 
-def _append_index_row(root: Path, type_: str, row_line: str) -> bool:
-    """Insert `row_line` under the index's data table, the one `_header_cells` read the columns
-    of, and recompute the summary counts. Returns False when there is no index or no data table.
-    The table is chosen with the project's declared status-column aliases, so a row built for an
-    aliased Active table is filed in that table and not in a later one."""
-    index_path = Path(root) / sdlc_md.ARTIFACT_TYPES[type_][0] / "_index.md"
-    if not index_path.exists():
-        return False
-    lines = index_path.read_text(encoding="utf-8").splitlines()
-    hdr = sdlc_md.find_data_header(lines, conventions.status_aliases(root))
-    if hdr is None:
-        return False
-    end = hdr[0] + 2
-    while end < len(lines) and lines[end].lstrip().startswith("|"):
-        end += 1
-    rows_after = [j for j in range(hdr[0] + 2, end) if lines[j].strip().startswith("| [")]
-    lines.insert((max(rows_after) + 1) if rows_after else hdr[0] + 2, row_line)
-    sdlc_md.atomic_write(index_path, "\n".join(lines) + "\n")
-    reconcile.apply_type(type_, root)
-    return True
-
-
 def _find_epic(root: Path, epic_id: str) -> Path | None:
     """The epic file whose id matches exactly (never a substring: EP001 != EP0010). Uses the
     era-aware `extract_record_id`: `split('-')[0]` yielded just `EP` for a v3 ULID filename
@@ -1382,7 +1360,7 @@ def new(repo_root: Path | str, type_: str, title: str, fields: dict | None = Non
                                           f["_status"], f,
                                           derived=sdlc_md.derive_epic_row_cells(root, disp)
                                           if type_ == "epic" else None)
-            indexed = _append_index_row(root, type_, row)
+            indexed = file_finding.append_index_row(root, type_, row)
         linked = _wire_story_to_epic(root, f["epic"], disp, title, file_id, slug) \
             if (type_ == "story" and f.get("epic")) else None
         if linked:
@@ -1551,7 +1529,7 @@ def new_batch(repo_root: Path | str, type_: str, items: list[dict],
                     header, link, title, create_status, f,
                     derived=sdlc_md.derive_epic_row_cells(root, p["disp"])
                     if type_ == "epic" else None)
-                _append_index_row(root, type_, row)
+                file_finding.append_index_row(root, type_, row)
             if type_ == "story":
                 _wire_story_to_epic(root, it["epic"], p["disp"], title, p["file_id"], p["slug"])
                 reopen_notes.extend(_reopen_done_epic(root, it.get("epic", "")))

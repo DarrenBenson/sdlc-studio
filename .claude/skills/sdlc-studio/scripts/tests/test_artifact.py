@@ -4054,6 +4054,65 @@ class V3PreviewConstantsSourceTests(unittest.TestCase):
         self.assertIn("ids below are", artifact.V3_PREVIEW_NOTE)
 
 
+class OneIndexAppenderTests(unittest.TestCase):
+    """`artifact` files every index row through `file_finding.append_index_row`, not a copy."""
+
+    def test_artifact_and_filer_share_one_row_appender(self) -> None:
+        self.assertFalse(hasattr(artifact, "_append_index_row"),
+                         "artifact.py carries its own copy of the row appender again")
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            (root / "sdlc-studio").mkdir()
+            calls = []
+            real = artifact.file_finding.append_index_row
+
+            def spy(*args):
+                calls.append(args[1])
+                return real(*args)
+
+            with mock.patch.object(artifact.file_finding, "append_index_row", spy):
+                artifact.new(root, "workflow", "one flow")
+                artifact.new_batch(root, "workflow", [{"title": "two flow"}])
+        self.assertEqual(["workflow", "workflow"], calls)
+
+
+class AliasedStatusColumnIndexTests(unittest.TestCase):
+    """`new_batch` and `meta_new` file into the table the project's status-column alias names."""
+
+    def _root(self, d: str, rel: str, middle: str) -> tuple[Path, Path]:
+        root = Path(d)
+        (root / "sdlc-studio" / rel).mkdir(parents=True)
+        (root / "sdlc-studio" / ".config.yaml").write_text(
+            "conventions:\n  status_column: [State]\n", encoding="utf-8")
+        idx = root / "sdlc-studio" / rel / "_index.md"
+        idx.write_text(
+            f"# Index\n\n## Active\n\n| ID | Title | State | {middle} |\n"
+            "| --- | --- | --- | --- |\n\n"
+            "## Completed\n\n| ID | Title | Closed |\n| --- | --- | --- |\n", encoding="utf-8")
+        return root, idx
+
+    def _assert_in_active(self, idx: Path, needle: str) -> None:
+        text = idx.read_text(encoding="utf-8")
+        row = next(ln for ln in text.splitlines() if needle in ln and ln.startswith("| ["))
+        self.assertLess(text.index(row), text.index("## Completed"), "the row fell to Completed")
+        self.assertEqual(4, len(sdlc_md.table_cells(row)))
+
+    def test_batch_and_meta_new_write_into_the_aliased_table(self) -> None:
+        try:
+            import yaml  # noqa: F401
+        except ImportError:
+            self.skipTest("PyYAML absent")
+        with tempfile.TemporaryDirectory() as d:
+            root, idx = self._root(d, "workflows", "Phase")
+            res = artifact.new_batch(root, "workflow", [{"title": "batch flow"}])
+            self._assert_in_active(idx, res["created"][0]["id"])
+        with tempfile.TemporaryDirectory() as d:
+            root, idx = self._root(d, "retros", "Date")
+            res = artifact.meta_new(root, "retro", "an aliased retro")
+            self.assertTrue(res["indexed"])
+            self._assert_in_active(idx, res["id"])
+
+
 if __name__ == "__main__":
     unittest.main()
 

@@ -4454,5 +4454,51 @@ class FileDryRunUlidPreviewTests(unittest.TestCase):
         self.assertNotIn("note", r2)
 
 
+class AliasedStatusColumnIndexTests(unittest.TestCase):
+    """The filer, and the consolidation CR it mints for a Low finding, pick the index's data
+    table with the project's declared status-column aliases, the same table `artifact new` picks."""
+
+    def _aliased(self, d: str, type_: str, rel: str, middle: str) -> tuple[Path, Path]:
+        root = Path(d)
+        (root / "sdlc-studio").mkdir(parents=True, exist_ok=True)
+        (root / "sdlc-studio" / ".config.yaml").write_text(
+            "conventions:\n  status_column: [State]\n", encoding="utf-8")
+        idx = _seed_index(root, type_)
+        idx.write_text(
+            "# Index\n\n## Summary\n\n| Status | Count |\n| --- | --- |\n| Open | 0 |\n"
+            "| **Total** | **0** |\n\n## Active\n\n"
+            f"| ID | Title | State | {middle} |\n| --- | --- | --- | --- |\n\n"
+            "## Archive\n\n| ID | Title | Closed |\n| --- | --- | --- |\n", encoding="utf-8")
+        return root, idx
+
+    def _assert_in_active(self, idx: Path, needle: str) -> None:
+        text = idx.read_text(encoding="utf-8")
+        row = next(ln for ln in text.splitlines() if needle in ln and ln.startswith("| ["))
+        self.assertLess(text.index(row), text.index("## Archive"), "the row fell to the Archive")
+        self.assertEqual(4, len(sdlc_md.table_cells(row)))  # the Active table's width, not 3
+
+    def test_the_filer_appends_to_the_table_an_alias_names(self) -> None:
+        try:
+            import yaml  # noqa: F401
+        except ImportError:
+            self.skipTest("PyYAML absent")
+        import triage_noise
+        with tempfile.TemporaryDirectory() as d:
+            root, idx = self._aliased(d, "bug", "bugs", "Severity")
+            self.assertTrue(ff.append_index_row(root, "bug", "| [BG0001](BG0001-a.md) | a | -- | x |"))
+            self._assert_in_active(idx, "BG0001")
+        with tempfile.TemporaryDirectory() as d:  # the filing path reads the header itself
+            root, idx = self._aliased(d, "bug", "bugs", "Severity")
+            res = ff.file_finding(root, "bug", "a defect", dict(BUG))
+            self.assertTrue(res["indexed"])
+            self._assert_in_active(idx, res["id"])
+        with tempfile.TemporaryDirectory() as d:  # the consolidation CR reads it in triage_noise
+            root, idx = self._aliased(d, "cr", "change-requests", "Priority")
+            res = triage_noise.consolidate_low_finding(
+                root, "bug", "a nit", {**BUG, "severity": "Low"}, "2026-12-12")
+            self.assertTrue(res.get("consolidated_into"))
+            self._assert_in_active(idx, "CR")
+
+
 if __name__ == "__main__":
     unittest.main()
