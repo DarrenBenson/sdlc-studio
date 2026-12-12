@@ -268,5 +268,46 @@ class RecordPastTheCapTests(unittest.TestCase):
         self.assertIn("A RULING record names", section, "a RULING line stood in for the note")
 
 
+class StandingRejectTests(unittest.TestCase):
+    """The rejecting-reviewer rule reads every REJECT of the delivery still unanswered, not only
+    the last round's, and a standing parallel round needs REJECTs from two or more seats."""
+
+    def _root(self, rows: tuple[tuple[str, str], ...]) -> Path:
+        """A project with a cap of three rounds whose ledger holds `rows` on BG0001."""
+        root = RecordPastTheCapTests._root(self, rows=rows)
+        (root / "sdlc-studio" / ".config.yaml").write_text("review:\n  max_rounds: 3\n",
+                                                           encoding="utf-8")
+        return root
+
+    def test_a_standing_reject_from_an_earlier_round_refuses_a_stranger(self) -> None:
+        mod = _critic()
+        root = self._root((("REJECT", "qa seat"), ("APPROVE", "engineering seat")))
+        prior = mod.delivery_rounds(root, "BG0001")
+        self.assertEqual([1, 2], [r["round"] for r in prior], "the REJECT is not in round 1")
+        self.assertEqual("APPROVE", prior[-1]["verdict"], "the last round rejects")
+        why = mod.round_refusal(root, "BG0001", "product seat", "APPROVE")
+        self.assertIsNotNone(why, "a stranger answered a REJECT from an earlier round")
+        self.assertIn("must be recorded by qa seat, not product seat", why)
+        self.assertIsNone(mod.round_refusal(root, "BG0001", "qa seat", "APPROVE"),
+                          "the reviewer whose REJECT stands was refused its re-check")
+
+    def test_one_seat_is_not_a_parallel_round(self) -> None:
+        mod = _critic()
+        root = self._root((("REJECT", "qa seat"),))
+
+        def rows(*who: str) -> list[dict]:
+            return [{"unit": "BG0001", "verdict": "REJECT", "reviewer": w, "round": 1}
+                    for w in who]
+
+        self.assertFalse(mod._standing_parallel(root, rows("qa seat")),
+                         "one seat's REJECT read as a parallel round")
+        self.assertFalse(mod._standing_parallel(root, rows("qa seat", "second qa seat")),
+                         "two reviewers of one seat read as a parallel round")
+        self.assertTrue(mod._standing_parallel(root, rows("qa seat", "engineering seat")),
+                        "two seats' REJECTs in one round are not a parallel round")
+        self.assertFalse(mod._standing_parallel(root, mod.delivery_rounds(root, "BG0001")),
+                         "the ledger's single-seat REJECT read as a parallel round")
+
+
 if __name__ == "__main__":
     unittest.main()
