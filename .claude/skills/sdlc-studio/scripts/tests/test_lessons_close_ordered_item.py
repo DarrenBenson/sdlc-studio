@@ -10,6 +10,7 @@ from __future__ import annotations
 import contextlib
 import importlib.util
 import io
+import os
 import re
 import shutil
 import subprocess
@@ -17,6 +18,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 SCRIPT_PATH = Path(__file__).resolve().parent.parent / "lessons.py"
 _spec = importlib.util.spec_from_file_location("lessons_close_ordered", SCRIPT_PATH)
@@ -112,6 +114,13 @@ def _lint_problems(lines: list[str]) -> list[str]:
     return problems
 
 
+def _markdownlint() -> str | None:
+    """`MARKDOWNLINT_BIN`, else PATH, else this checkout's node_modules; None when absent."""
+    mdl = (os.environ.get("MARKDOWNLINT_BIN") or shutil.which("markdownlint")
+           or str(Path(__file__).resolve().parents[5] / "node_modules/.bin/markdownlint"))
+    return mdl if Path(mdl).exists() else None
+
+
 class CloseStatusBulletTests(_CloseHelper):
     """The Status bullet follows the body's own list marker, and never joins a nested list."""
 
@@ -129,8 +138,7 @@ class CloseStatusBulletTests(_CloseHelper):
 
     def test_a_star_log_passes_the_real_markdownlint(self) -> None:
         root = Path(__file__).resolve().parents[5]
-        exe = root / "node_modules" / ".bin" / "markdownlint"
-        found = str(exe) if exe.exists() else shutil.which("markdownlint")
+        found = _markdownlint()
         if not found:
             self.skipTest("markdownlint is not installed")
         lines = self._close("* first\n* item")
@@ -158,12 +166,52 @@ class CloseStatusBulletTests(_CloseHelper):
                 i = lines.index(STATUS)
                 self.assertEqual("", lines[i - 1], lines)
                 self.assertEqual(last, lines[i - 2])
-                self.assertTrue(STATUS.startswith("- "))
 
     def test_a_dash_body_is_unchanged(self) -> None:
         lines = self._close("- a\n- b")
         i = lines.index(STATUS)
         self.assertEqual("- b", lines[i - 1])
+
+
+class NestedItemCloseTests(_CloseHelper):
+    """After a nested item the Status bullet is written top-level, under a blank line."""
+
+    def test_the_bullet_asserted_is_the_one_written(self) -> None:
+        for last in ("  - nested", "    * deeper", "\t- tabbed"):
+            with self.subTest(last=last):
+                lines = self._close(f"- parent\n{last}")
+                written = [ln for ln in lines if re.match(r"\s*[-*+]?\s*\*\*Status:\*\*", ln)]
+                self.assertEqual([STATUS], written, lines)
+                i = lines.index(written[0])
+                self.assertEqual(["", last], [lines[i - 1], lines[i - 2]], lines)
+
+
+class RealMarkdownlintTests(unittest.TestCase):
+    """The real-linter test resolves markdownlint as the sibling tests do."""
+
+    def _fake_linter(self, tmp: str, name: str) -> tuple[Path, Path]:
+        calls = Path(tmp) / f"{name}.calls"
+        exe = Path(tmp) / name / "markdownlint"
+        exe.parent.mkdir()
+        exe.write_text(f"#!/bin/sh\necho \"$@\" >> '{calls}'\nexit 0\n", encoding="utf-8")
+        exe.chmod(0o755)
+        return exe, calls
+
+    def test_the_linter_is_found_through_markdownlint_bin(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            chosen, chosen_calls = self._fake_linter(tmp, "bin")
+            on_path, path_calls = self._fake_linter(tmp, "path")
+            env = {"MARKDOWNLINT_BIN": str(chosen), "PATH": str(on_path.parent)}
+            with mock.patch.dict(os.environ, env):
+                self.assertEqual(str(chosen), _markdownlint())
+                result = unittest.TestResult()
+                CloseStatusBulletTests("test_a_star_log_passes_the_real_markdownlint").run(result)
+            self.assertEqual(([], [], []), (result.skipped, result.failures, result.errors))
+            self.assertTrue(chosen_calls.exists())
+            self.assertFalse(path_calls.exists())
+            with mock.patch.dict(os.environ, {"PATH": str(on_path.parent)}):
+                os.environ.pop("MARKDOWNLINT_BIN", None)
+                self.assertEqual(str(on_path), _markdownlint())
 
 
 if __name__ == "__main__":
