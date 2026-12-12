@@ -1,6 +1,6 @@
 # BG1931: `_epic_cell_is_derivable` and `_spell_epic_deps` docstrings over-claim, and the lossy cases have no tests
 
-> **Status:** Open
+> **Status:** Fixed
 > **Created:** 2026-12-11
 > **Created-by:** sdlc-studio new
 > **Raised-by:** Darren Benson; human; v1
@@ -24,6 +24,7 @@ State exactly what is lost (or stop treating those forms as the same set), rewor
 
 - [ ] **AC1** Punctuation-only marks and duplicates in a Deps cell are either preserved or named as lost in the docstring, with a test for each
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_reconcile.py::EpicDepsCellTests::test_marks_and_duplicates_are_handled_as_documented
+  - **Verified:** yes (2026-12-12)
 - [ ] **AC2** The `_spell_epic_deps` docstring says unambiguously which ids are dashed
   - **Verify:** manual read the `_spell_epic_deps` docstring and confirm which ids are dashed is unambiguous
 

@@ -1,0 +1,6 @@
+UNIT: BG1931
+BRIEF: a7e0d2840236-50f47582
+VERDICT: APPROVE
+ISSUES: [gap] the equality in _same_dep_set (reconcile.py:1584) is pinned only by cells that are equal sets or fail the bare-id and repeat checks: a mutant weakening it to a subset test (set(have) <= wanted) survives both new tests, so a cell naming fewer ids than derived would be rewritten with no test failing, add one cell naming a strict subset of the expected ids to the held list
+BLOCKING: none
+RULINGS: Claim inventory: the _same_dep_set and _epic_cell_is_derivable docstrings (marks, lone (?), empty part and repeats are held) are TRUE by execution\; the _spell_epic_deps docstring (only a key whose dashed form is_v3_id accepts gains a dash\; EP0010 and EP1UUUUUUU keep their spelling\; EP-0009 is dashed from its file stem) is TRUE and unambiguous, AC2 satisfied\; the changelog fragment is TRUE. Ran in a detached worktree: EpicDepsCellTests 2 passed, verify_ac dry-run ac=2 pass=1 manual=1 fail=0. Mutants, each applied once and seen red unless noted: dropping the bare-id check, dropping the repeat check, loosening the regex, removing the strip, and dashing every letter-prefixed key all killed\; subset-for-equality survived (the gap above). Worktree removed, main checkout untouched.
