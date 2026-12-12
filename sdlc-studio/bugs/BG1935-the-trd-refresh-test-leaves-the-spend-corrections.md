@@ -1,6 +1,6 @@
 # BG1935: The TRD refresh test leaves the spend-corrections Writer cell unpinned and carries a 124-character docstring line
 
-> **Status:** Open
+> **Status:** Fixed
 > **Created:** 2026-12-11
 > **Created-by:** sdlc-studio new
 > **Raised-by:** Darren Benson; human; v1
@@ -24,6 +24,7 @@ Assert the Writer cell and rewrap the docstring.
 
 - [ ] **AC1** The test asserts the spend-corrections row's Writer cell names `spend_corrections.py`
   - **Verify:** pytest tools/tests/test_lean_trd_refresh.py::CommittedRecordsTests::test_the_spend_corrections_writer_cell_is_pinned
+  - **Verified:** yes (2026-12-12)
 - [ ] **AC2** No line of the test module exceeds 120 characters
   - **Verify:** manual run awk 'length>120' on tools/tests/test_lean_trd_refresh.py and confirm no output
 

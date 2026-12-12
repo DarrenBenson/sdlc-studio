@@ -1,0 +1,6 @@
+UNIT: BG1935
+BRIEF: 90a56cd55867-598cd613
+VERDICT: APPROVE
+ISSUES: none
+BLOCKING: none
+RULINGS: AC1 test passes at head and goes red under five applied mutants (Writer cell naming another module\, module name dropped from the cell\, name kept as plain prose without a code span\, row listed twice\, name moved into the Record cell only), each seen to fail then restored. AC2 awk 'length>120' on the module prints nothing\, and the 45-test module passes. Changelog claim (test fails on a wrong Writer cell\, docstring rewrapped to 120 a line) is TRUE.

@@ -1,0 +1,70 @@
+{
+  "unit": "BG1938",
+  "digest": "3d1a20404854150f at 098a34c56a67",
+  "report": "sdlc-studio/.local/lane/landed/agent-bg1938/BG1938-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "drop-pycache-filter",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_repo_hygiene.py",
+      "old": "if \"__pycache__\" in rel.parts or p.suffix in (\".pyc\", \".pyo\"):",
+      "new": "if p.suffix in (\".pyc\", \".pyo\"):",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_repo_hygiene.py::ProbeIsolationTests::test_a_concurrent_pyc_does_not_fail_the_snapshot",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "drop-suffix-filter",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_repo_hygiene.py",
+      "old": "if \"__pycache__\" in rel.parts or p.suffix in (\".pyc\", \".pyo\"):",
+      "new": "if \"__pycache__\" in rel.parts:",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_repo_hygiene.py::ProbeIsolationTests::test_a_concurrent_pyc_does_not_fail_the_snapshot",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "drop-pyo",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_repo_hygiene.py",
+      "old": "p.suffix in (\".pyc\", \".pyo\"):",
+      "new": "p.suffix in (\".pyc\",):",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_repo_hygiene.py::ProbeIsolationTests::test_a_concurrent_pyc_does_not_fail_the_snapshot",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "filter-everything",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_repo_hygiene.py",
+      "old": "if \"__pycache__\" in rel.parts or p.suffix in (\".pyc\", \".pyo\"):",
+      "new": "if True:",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_repo_hygiene.py::ProbeIsolationTests::test_a_concurrent_pyc_does_not_fail_the_snapshot",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "filter-too-broad",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_repo_hygiene.py",
+      "old": "p.suffix in (\".pyc\", \".pyo\"):",
+      "new": "p.suffix in (\".pyc\", \".pyo\", \".md\", \".json\"):",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_repo_hygiene.py::ProbeIsolationTests::test_a_concurrent_pyc_does_not_fail_the_snapshot",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "key-by-name",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_repo_hygiene.py",
+      "old": "snap[str(rel)] =",
+      "new": "snap[p.name] =",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_repo_hygiene.py::ProbeIsolationTests::test_a_concurrent_pyc_does_not_fail_the_snapshot",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "drop-mtime",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_repo_hygiene.py",
+      "old": "snap[str(rel)] = (st.st_mtime_ns, st.st_size)",
+      "new": "snap[str(rel)] = (0, st.st_size)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_repo_hygiene.py::ProbeIsolationTests::test_a_concurrent_pyc_does_not_fail_the_snapshot",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}
