@@ -9,6 +9,7 @@ repository, for the reproduction the bug was filed on.
 # test-census-subject: .claude/skills/sdlc-studio/scripts/gate.py
 from __future__ import annotations
 
+import ast
 import os
 import subprocess
 import sys
@@ -187,6 +188,48 @@ class SelectionReachesLoadersTests(unittest.TestCase):
                        "test_lean_sign.py"):
             with self.subTest(module=module):
                 self.assertIn(f"{SKILL_TESTS}/{module}", got)
+
+
+CENSUS = f"{TOOLS_TESTS}/test_test_census.py"
+
+
+class CensusSweepSelectionTests(unittest.TestCase):
+    """The wall-clock census runs on every commit that changes a suite module."""
+
+    def test_a_changed_test_module_selects_the_wall_clock_census(self) -> None:
+        """AC1. The census is a sweep, so it joins every commit's selection, a changed test
+        module's included, as a class node: the module whole costs far more than a commit
+        may spend. Mutants: drop the sweep header from the census module; name no class in
+        it, which selects the whole module."""
+        for changed in (f"{SKILL_TESTS}/test_gate_selection_reaches_loaders.py",
+                        f"{TOOLS_TESTS}/test_doc_claims.py"):
+            with self.subTest(changed=changed):
+                got = _selected(REPO, changed)
+                nodes = sorted(s for s in got if s.startswith(f"{CENSUS}::"))
+                self.assertEqual([f"{CENSUS}::WallClockSweepTests"], nodes)
+                self.assertNotIn(CENSUS, got, "the whole census module is not a commit's cost")
+
+    def test_the_census_sweep_header_records_its_seconds(self) -> None:
+        """AC2. The header carries the seconds, and the sweeps together stay within the
+        commit's budget. Mutants: record no seconds; record more than the budget allows; name a
+        class the module does not define."""
+        sys.path.insert(0, str(SCRIPTS))
+        try:
+            import gate
+        finally:
+            sys.path.remove(str(SCRIPTS))
+        markers = gate.sweep_markers(str(REPO))
+        census = [m for m in markers if m["module"] == CENSUS]
+        self.assertEqual([[f"{CENSUS}::WallClockSweepTests"]], [m["selectors"] for m in census])
+        classes = {n.name for n in ast.parse((REPO / CENSUS).read_text(encoding="utf-8")).body
+                   if isinstance(n, ast.ClassDef)}
+        self.assertLessEqual({"WallClockSweepTests"}, classes,
+                             "the header names a class the census module does not define")
+        self.assertIsNotNone(census[0]["seconds"], "the header records no seconds")
+        self.assertGreater(census[0]["seconds"], 0)
+        budget = gate.sweep_budget(markers)
+        self.assertEqual([], budget["unrecorded"])
+        self.assertTrue(budget["within"], f"the sweeps cost {budget['seconds']}s per commit")
 
 
 if __name__ == "__main__":

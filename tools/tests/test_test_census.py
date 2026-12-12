@@ -12,6 +12,7 @@ and a prune report that cannot tell "killed nothing" from "never ran" nominates 
 tests for deletion. So most of what follows pins the honest-refusal paths rather than
 the happy one.
 """
+# test-selection: sweep WallClockSweepTests 5.0s
 from __future__ import annotations
 
 import ast
@@ -1784,6 +1785,22 @@ class WallClockCensusTests(unittest.TestCase):
                                  timeout=600, cwd=REPO, env={**env, "SDLC_VERIFY_TIMEOUT": "1"})
         self.assertNotEqual(0, ceiling.returncode, ceiling.stdout[-2000:])
         self.assertIn("red when the release gate runs it", ceiling.stdout)
+
+
+class WallClockSweepTests(unittest.TestCase):
+    """The census's own reading of both suites, the one part of it a commit runs. The header
+    at the top of this module marks this class a sweep, so every commit that changes a suite
+    module runs it, and a bound a new test adds is refused there instead of at the push. The
+    classes beside it spawn pytest runs and cost far more than a commit may spend, so they
+    wait for the push."""
+
+    def test_no_unmarked_test_bounds_a_measured_duration_by_a_constant(self) -> None:
+        found = [site for site, marked in wall_clock_sites(REPO) if not marked]
+        self.assertEqual([], found,
+                         "a test bounds a duration its own process measured, so it fails on "
+                         "a busy machine and passes alone; mark it `@pytest.mark.serial_only` "
+                         "and `@pytest.mark.boundary_only`, or take the clock out of the "
+                         "assertion:\n" + "\n".join(found))
 
 
 if __name__ == "__main__":

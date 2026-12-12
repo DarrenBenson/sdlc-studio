@@ -101,7 +101,7 @@ class SweepSelectionTests(unittest.TestCase):
 
     def test_the_repositorys_sweeps_are_marked_and_fit_the_budget(self) -> None:
         """AC3. MUTANTS: one named sweep unmarked; test_test_census.py's RealRepoTests (about
-        250 s) marked; a marker with no recorded time read as zero."""
+        250 s) marked; the whole test_test_census.py marked; a marker with no recorded time read as zero."""
         markers = gate.sweep_markers(str(REPO))
         marked = {s for m in markers for s in m["selectors"]}
         expected = {
@@ -113,8 +113,11 @@ class SweepSelectionTests(unittest.TestCase):
             "tools/tests/test_commit_msg_hook.py::HookInvocationHermeticityTests",
         }
         self.assertEqual(set(), expected - marked, "a named sweep carries no marker")
-        self.assertEqual([], [s for s in marked if s.startswith("tools/tests/test_test_census.py")],
-                         "test_test_census.py runs at push, never on every commit")
+        census = "tools/tests/test_test_census.py"
+        self.assertEqual([], [s for s in marked
+                              if s == census or s.startswith(f"{census}::RealRepoTests")],
+                         "the whole test_test_census.py and its RealRepoTests run at push, "
+                         "never on every commit; only a cheap census class may be marked")
         for selector in marked:
             path, _, cls = selector.partition("::")
             if cls:
