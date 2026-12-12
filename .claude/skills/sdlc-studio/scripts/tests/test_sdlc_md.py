@@ -368,6 +368,35 @@ class StatusVocabTests(unittest.TestCase):
                 self.assertEqual(sdlc_md.status_vocab("story", root), base, body)
 
 
+class RowFromHeaderTests(unittest.TestCase):
+    def test_an_aliased_status_column_gets_the_created_status(self):
+        row = sdlc_md.row_from_header(["ID", "Title", "State"], "[BG-1](x.md)", "t", "Open", {},
+                                      status_aliases=["state"])
+        self.assertEqual(sdlc_md.table_cells(row), ["[BG-1](x.md)", "t", "Open"])
+        # The alias is compared whole and case-insensitively: a longer header is no alias.
+        row = sdlc_md.row_from_header(["ID", "Title", "STATE", "State note"], "[BG-1](x.md)", "t",
+                                      "Open", {}, status_aliases=("State",))
+        self.assertEqual(sdlc_md.table_cells(row), ["[BG-1](x.md)", "t", "Open", "--"])
+
+    def test_an_exact_status_header_still_fills(self):
+        hdr = ["ID", "Title", "Status"]
+        for aliases in ((), ["state"]):
+            row = sdlc_md.row_from_header(hdr, "[BG-1](x.md)", "t", "Open", {}, status_aliases=aliases)
+            self.assertEqual(sdlc_md.table_cells(row), ["[BG-1](x.md)", "t", "Open"])
+        # Without the project's alias a column named like one is not the status column.
+        row = sdlc_md.row_from_header(["ID", "Title", "State"], "[BG-1](x.md)", "t", "Open", {})
+        self.assertEqual(sdlc_md.table_cells(row), ["[BG-1](x.md)", "t", "--"])
+        # An exact Status column owns the status: a beside-it alias column is not also filled.
+        row = sdlc_md.row_from_header(["ID", "State", "Status"], "[BG-1](x.md)", "t", "Open", {},
+                                      status_aliases=["state"])
+        self.assertEqual(sdlc_md.table_cells(row), ["[BG-1](x.md)", "--", "Open"])
+
+    def test_only_the_first_aliased_column_gets_the_status(self):
+        row = sdlc_md.row_from_header(["ID", "State", "Stage"], "[BG-1](x.md)", "t", "Open", {},
+                                      status_aliases=["state", "stage"])
+        self.assertEqual(sdlc_md.table_cells(row), ["[BG-1](x.md)", "Open", "--"])
+
+
 class RowAndHeaderTests(unittest.TestCase):
     def test_row_from_header_spec_column_holds_the_title(self):
         row = sdlc_md.row_from_header(["ID", "Spec", "Epic", "Status"], "[TS-1](x.md)",

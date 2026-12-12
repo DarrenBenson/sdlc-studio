@@ -1173,7 +1173,8 @@ def title_column(lowered: list[str]) -> int | None:
 
 
 def row_from_header(header: list[str], link: str, title: str, status: str, f: dict,
-                    derived: dict | None = None) -> str:
+                    derived: dict | None = None,
+                    status_aliases: tuple[str, ...] | list[str] = ()) -> str:
     """Build an index data row matching the index's own columns - generic across every type,
     so both create paths emit identical rows. `f` supplies priority/type/severity/points/
     author/epic/date; unknown columns get `--`. Every cell is rendered as text: a numeric field
@@ -1185,13 +1186,22 @@ def row_from_header(header: list[str], link: str, title: str, status: str, f: di
     it. Passed in rather than computed here, because this function is type-agnostic and has no root
     to census; a column absent from `derived` still falls through to `--`, which is what keeps the
     `Deps` cell honest for an epic that declares no Dependencies section.
+
+    `status_aliases` are the project's status-column names (`conventions.status_column`), the same
+    ones `find_data_header` locates an index by. A header that is exactly `Status` takes the
+    status; otherwise the first header cell equal to an alias, compared whole and
+    case-insensitively, does. Left empty, only `Status` is a status column.
     """
     field_for = {"priority": ("priority", "Medium"), "type": ("ctype", "Feature"),
                  "epic": ("epic", "--"), "severity": ("severity", "--"),
                  "author": ("author", "--"), "points": ("points", "--")}
     by_derived = {k.strip().lower(): v for k, v in (derived or {}).items()}
+    lowered = [h.strip().lower() for h in header]
+    aliases = {str(a).strip().lower() for a in status_aliases}
+    alias_at = None if "status" in lowered else next(
+        (i for i, n in enumerate(lowered) if n in aliases), None)
     out: list[str] = []
-    for h in header:
+    for i, h in enumerate(header):
         hl = h.strip().lower()
         if hl in by_derived:
             out.append(str(by_derived[hl]))
@@ -1199,7 +1209,7 @@ def row_from_header(header: list[str], link: str, title: str, status: str, f: di
             out.append(link)
         elif hl in TITLE_COLUMN_ALIASES:
             out.append(title)
-        elif hl == "status":
+        elif hl == "status" or i == alias_at:
             out.append(status)
         elif hl in ("created", "date", "raised", "updated"):
             out.append(f.get("date", "--"))
