@@ -810,10 +810,12 @@ through the repository's hooks (never a bypass), rebases the branch onto the one
 checked out, fast-forwards that, and removes the worktree and its branch. It then records each
 unit's self-check on the root and writes its QA brief to
 `sdlc-studio/.local/briefs/<unit>-qa.txt`, one line per unit naming the review tier and brief
-fingerprint. A high-risk unit's repair is briefed by `lane land` to the seat whose REJECT
-stands, alone: that brief is saved at the same `<unit>-qa.txt`, the path `lane accept` and
-`sprint drive` read whichever seat the brief is for, and the unit's line names each other seat
-whose APPROVE stands, which is not briefed again. A first delivery still takes the qa brief.
+fingerprint. A high-risk unit's repair is briefed by `lane land` to every seat that judged the
+delivery: the seat whose REJECT stands at the same `<unit>-qa.txt`, the path `lane accept` and
+`sprint drive` read whichever seat the brief is for, and each other seat at
+`<unit>-<seat>-seat.txt`, named on the unit's line. An APPROVE given before the REJECT no longer
+counts, and the rejecting seat's reviewer still records round two first. A first delivery still
+takes the qa brief.
 Where the project sets `sdlc.gateHost` and a push gate is running on it, `lane land` says the gate host is
 held by a push gate before it starts the commit's hooks, waits for the gate's marker to clear for up to 1500 s, then
 stops with a message naming that wait, so the hooks are not left to run into the 1800 s commit timeout. The marker

@@ -28,6 +28,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import gitutil  # noqa: E402
 import test_lane_accept as base  # noqa: E402 - the lane accept fixture and its helpers
+from lib import lanes  # noqa: E402 - the repair brief's saved path
 
 GREEN, RED, APPROVE, SCRIPTS = base.GREEN, base.RED, base.APPROVE, base.SCRIPTS
 critic = base.critic
@@ -422,29 +423,40 @@ class RepairFixture(base.AcceptFixture):
 
 class RepairSeatTests(RepairFixture, unittest.TestCase):
 
-    def test_the_rejecting_seat_s_approve_moves_the_unit_on_the_standing_approve(self) -> None:
-        """US1358 AC2. MUTANTS: the land saving the repair's brief at `<unit>-product.txt` (the
-        landing has cleared `<unit>-qa.txt`, so accept finds no brief and refuses with exit 2);
-        `second_seat_owed` asking for three approving seats (the APPROVE is held, exit 1)."""
+    def test_a_repair_moves_the_unit_once_every_seat_briefed_on_it_approves(self) -> None:
+        """US1358 AC2. MUTANTS: the qa APPROVE of round one still counted (the product seat's
+        round-two APPROVE moves the unit, exit 0); the land saving no qa brief (no verdict file
+        to answer); `second_seat_owed` asking for three approving seats (the qa APPROVE held)."""
         self._split_round_one()
         landed, _added = self._land_repair()
         printed = re.search(rf"^{GREEN}: self-check recorded; product seat's brief .* "
                             rf"fingerprint: (\S+)$", landed.stdout, re.M)
         self.assertIsNotNone(printed, landed.stdout + landed.stderr)
-        notes = (self.root / critic.BRIEF_NOTES_REL).read_bytes()
         self.calls.clear()
         rc, out, err = self._accept(GREEN, APPROVE, reviewer=PRODUCT)
+        self.assertEqual(rc, 1, out + err)
+        self.assertEqual(base._status(self.root, GREEN), "Review")
+        self.assertIn("a second seat is owed (only the product seat has approved)",
+                      " ".join(out.split()))
+        self.assertEqual(self._rows(GREEN)[-1][1:6:4], ["APPROVE", printed.group(1)])
+        # the qa seat answers the brief the landing saved for it, not one written since
+        saved = (self.root / lanes.BRIEFS / lanes.REPAIR_BRIEF.format(unit=GREEN, seat="qa")
+                 ).read_text(encoding="utf-8")
+        path = Path(re.search(r"^(/\S+\.txt)\nUNIT: ", saved, re.M).group(1))
+        notes = (self.root / critic.BRIEF_NOTES_REL).read_bytes()
+        self.calls.clear()
+        rc, out, err = self._accept(GREEN, f"UNIT: {GREEN}\nBRIEF: {path.stem}\n{APPROVE}",
+                                    at=path, reviewer="qa-seat")
         self.assertEqual(rc, 0, out + err)
         self.assertEqual(base._status(self.root, GREEN), "Done")
         self.assertEqual(self._scripts(), ["critic.py record", "verify_ac.py run",
                                            "transition.py set", "sprint.py lane"])
         self.assertEqual((self.root / critic.BRIEF_NOTES_REL).read_bytes(), notes,
-                         "lane accept wrote a second brief")
-        row = self._rows(GREEN)[-1]
-        self.assertEqual([row[1], row[2], row[5]], ["APPROVE", PRODUCT, printed.group(1)])
+                         "lane accept wrote another brief")
+        self.assertEqual(self._rows(GREEN)[-1][5], lanes.saved_brief_fingerprint(saved))
         latest = {critic.verdict_seat(self.root, r["reviewer"]): (r["verdict"], r["round"])
                   for r in critic.delivery_rounds(self.root, GREEN)}
-        self.assertEqual(latest, {"qa": ("APPROVE", 1), "product": ("APPROVE", 2)})
+        self.assertEqual(latest, {"qa": ("APPROVE", 2), "product": ("APPROVE", 2)})
 
 
 if __name__ == "__main__":

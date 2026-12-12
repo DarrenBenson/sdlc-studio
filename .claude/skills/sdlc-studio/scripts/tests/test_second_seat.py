@@ -596,28 +596,8 @@ class ParallelSeatRoundTests(unittest.TestCase):
 
 
 class RepairSeatTests(seatbrief.RepairFixture, unittest.TestCase):
-    """US1358: a high-risk unit's repair is briefed to the seat whose REJECT stands, alone."""
-
-    def test_a_repair_land_briefs_only_the_rejecting_seat(self) -> None:
-        """AC1. MUTANTS: the land briefing `--seat qa` whichever seat rejected (HEAD); the line
-        naming no standing APPROVE; the brief's role sentence left saying the qa seat reviews
-        it too."""
-        self._split_round_one()
-        landed, added = self._land_repair()
-        self.assertEqual([note.get("seat") for note in added], ["product"], added)
-        saved = self._brief().read_text(encoding="utf-8")
-        self.assertEqual(lanes.saved_brief_fingerprint(saved), added[0]["fp"])
-        said = " ".join(saved.split())
-        self.assertIn("The qa seat's APPROVE stands, so this repair is briefed to your seat "
-                      "alone: you judge the diff yourself.", said)
-        self.assertNotIn("reviews it too", said)
-        self.assertRegex(landed.stdout, rf"(?m)^{seatbrief.GREEN}: self-check recorded; product "
-                                        rf"seat's brief sdlc-studio/\.local/briefs/"
-                                        rf"{seatbrief.GREEN}-qa\.txt, review tier: \S+, "
-                                        rf"fingerprint: {added[0]['fp']}$")
-        # the reviewer as the ledger recorded it, in its `<holder> (<role>)` form
-        self.assertIn("  the qa seat's APPROVE (round 1, qa-seat (qa)) stands, so the qa seat is "
-                      "not briefed again", landed.stdout)
+    """US1358: a high-risk unit's repair is briefed to the seat whose REJECT stands and to every
+    other seat that judged the delivery before it."""
 
     def test_a_first_delivery_still_owes_two_seats(self) -> None:
         """AC3. MUTANTS: the land's default seat `product`; `second_seat_owed` taking one
@@ -636,19 +616,180 @@ class RepairSeatTests(seatbrief.RepairFixture, unittest.TestCase):
 
     def test_repair_seat_names_the_rejecting_seat_only_when_it_can(self) -> None:
         """`critic.repair_seat` on ledger rows alone. MUTANTS: each guard dropped (the class,
-        a seatless reviewer, a latest APPROVE); a standing APPROVE required."""
+        a seatless reviewer, a latest APPROVE); only an APPROVE taken as the other seat (the
+        parallel REJECT dropped); a seatless other reviewer briefed; the rejecting seat named
+        among the others."""
         with tempfile.TemporaryDirectory() as d:
             root = _root(d)
             high, low = _story(root, 1, "high"), _story(root, 2, "standard")
-            eng = "agent-e (engineering)"
-            for name, unit, verdict, who, want in (
-                    ("no APPROVE stands", high, "REJECT", eng, ("engineering", [])),
-                    ("a seatless reviewer", high, "REJECT", "agent-7", ("", [])),
-                    ("a latest APPROVE", high, "APPROVE", eng, ("", [])),
-                    ("below the top class", low, "REJECT", eng, ("", []))):
+            eng, qa = "agent-e (engineering)", "agent-q (qa)"
+            for name, unit, rows, want in (
+                    ("no other seat judged it", high, [("REJECT", eng)], ("engineering", [])),
+                    ("a seatless reviewer", high, [("REJECT", "agent-7")], ("", [])),
+                    ("a latest APPROVE", high, [("APPROVE", eng)], ("", [])),
+                    ("below the top class", low, [("REJECT", eng)], ("", [])),
+                    ("an APPROVE before the REJECT", high, [("APPROVE", qa), ("REJECT", eng)],
+                     ("engineering", [("qa", "APPROVE")])),
+                    ("a parallel REJECT", high, [("REJECT", qa), ("REJECT", eng)],
+                     ("engineering", [("qa", "REJECT")])),
+                    ("a seatless other reviewer", high, [("APPROVE", "agent-7"), ("REJECT", eng)],
+                     ("engineering", [])),
+                    ("the rejecting seat's own earlier row", high,
+                     [("APPROVE", eng), ("REJECT", eng)], ("engineering", []))):
                 with self.subTest(name):
-                    _ledger(root, (unit, verdict, who, "[new] a defect"))
-                    self.assertEqual(critic.repair_seat(root, unit), want)
+                    (root / critic.SEAT_HOLDS_REL).unlink(missing_ok=True)
+                    for n in range(1, len(rows) + 1):  # as `lane accept` holds each owed APPROVE
+                        _ledger(root, *[(unit, v, who, "[new] a defect" if v == "REJECT" else "")
+                                        for v, who in rows[:n]])
+                        if rows[n - 1][0] == "APPROVE" and critic.second_seat_owed(root, unit):
+                            critic.hold_for_second_seat(root, unit)
+                    seat, others = critic.repair_seat(root, unit)
+                    self.assertEqual((seat, [(critic.verdict_seat(root, r["reviewer"]),
+                                              r["verdict"]) for r in others]), want)
+
+
+    def test_a_repair_brief_says_which_verdict_each_seat_gave(self) -> None:
+        """The risk-class section of each seat's repair brief, on ledger rows alone. MUTANTS: a
+        parallel REJECT read as an APPROVE that no longer counts; the rejecting seat told it is
+        the one judged before the REJECT."""
+        with tempfile.TemporaryDirectory() as d:
+            root = _root(d)
+            unit = _story(root, 1, "high")
+            text = (root / "sdlc-studio" / "stories" / "US0001-s.md").read_text(encoding="utf-8")
+            _ledger(root, (unit, "REJECT", "agent-q (qa)", "[new] a defect"),
+                    (unit, "REJECT", "agent-e (engineering)", "[new] a defect"))
+            block = critic._risk_class_block  # noqa: SLF001 - the brief's section, alone
+            said = {seat: " ".join(block(root, text, unit, seat).split())
+                    for seat in ("qa", "engineering")}
+            self.assertIn("Your seat judged the diff before the engineering seat's REJECT, so "
+                          "its REJECT stands until you answer it: you judge the repaired diff "
+                          "yourself.", said["qa"])
+            self.assertIn("The qa seat judged the diff before the repair and is briefed on the "
+                          "repaired diff too", said["engineering"])
+
+
+class RepairRoundTakesBothSeatsTests(seatbrief.RepairFixture, unittest.TestCase):
+    """A high-risk unit's repair is judged by both seats: the qa seat's APPROVE of round one
+    judged the diff before the repair, so it does not stand beside the rejecting seat's round-two
+    APPROVE."""
+
+    def _repaired(self) -> None:
+        """Round one split (qa APPROVE held, product REJECT sharing it), then the repair landed."""
+        self._split_round_one()
+        self._land_repair()
+
+    def _product_round_two_approve(self) -> tuple[int, str, str]:
+        self.calls.clear()
+        return self._accept(seatbrief.GREEN, seatbrief.APPROVE, reviewer=seatbrief.PRODUCT)
+
+    def test_a_repair_land_briefs_every_seat(self) -> None:
+        """AC4. MUTANTS: the land briefing the rejecting seat alone (the old reading); the qa
+        seat's brief saved over the rejecting seat's at `<unit>-qa.txt`; the line naming no
+        second brief; the role sentence left saying the repair is briefed to one seat alone."""
+        self._split_round_one()
+        landed, added = self._land_repair()
+        self.assertEqual([note.get("seat") for note in added], ["product", "qa"], added)
+        saved = self._brief().read_text(encoding="utf-8")
+        self.assertEqual(lanes.saved_brief_fingerprint(saved), added[0]["fp"])
+        again = self.root / lanes.BRIEFS / lanes.REPAIR_BRIEF.format(unit=seatbrief.GREEN,
+                                                                      seat="qa")
+        self.assertEqual(lanes.saved_brief_fingerprint(again.read_text(encoding="utf-8")),
+                         added[1]["fp"])
+        product, qa = (" ".join(t.split()) for t in (saved, again.read_text(encoding="utf-8")))
+        self.assertIn("The qa seat judged the diff before the repair and is briefed on the "
+                      "repaired diff too; you judge it yourself, not that seat's verdict.",
+                      product)
+        self.assertIn("Your seat judged the diff before the product seat's REJECT, so its "
+                      "APPROVE no longer counts: you judge the repaired diff yourself.", qa)
+        for said in (product, qa):
+            self.assertNotIn("alone", said)
+        self.assertRegex(landed.stdout, rf"(?m)^{seatbrief.GREEN}: self-check recorded; product "
+                                        rf"seat's brief sdlc-studio/\.local/briefs/"
+                                        rf"{seatbrief.GREEN}-qa\.txt, review tier: \S+, "
+                                        rf"fingerprint: {added[0]['fp']}$")
+        # the reviewer as the ledger recorded it, in its `<holder> (<role>)` form
+        self.assertRegex(landed.stdout, rf"(?m)^  the qa seat judged the delivery before the "
+                                        rf"repair \(round 1 APPROVE, qa-seat \(qa\)\), so it "
+                                        rf"is briefed again: qa seat's brief sdlc-studio/"
+                                        rf"\.local/briefs/{seatbrief.GREEN}-qa-seat\.txt, review "
+                                        rf"tier: \S+, fingerprint: {added[1]['fp']}$")
+        self.assertNotIn("not briefed again", landed.stdout)
+
+    def test_one_seats_round_two_approve_after_a_repair_is_held(self) -> None:
+        """AC1. MUTANTS: a seat's latest APPROVE counted from before the last REJECT (the old
+        reading); the cut-off taken at the first REJECT, not the last."""
+        self._repaired()
+        rc, out, err = self._product_round_two_approve()
+        self.assertEqual(rc, 1, out + err)
+        self.assertEqual(seatbrief.base._status(self.root, seatbrief.GREEN), "Review")
+        self.assertIn("only the product seat has approved", " ".join(out.split()))
+        self.assertNotIn("transition.py set", self._scripts())
+        self.assertEqual(len(critic.held_rows(self.root, seatbrief.GREEN)), 2)
+        self.assertEqual(critic.second_seat_owed(self.root, seatbrief.GREEN),
+                         "only the product seat has approved")
+
+    def test_the_other_seats_round_two_verdict_shares_the_round_and_moves_the_unit(self) -> None:
+        """AC2. MUTANTS: the held round-two APPROVE not marked held (the qa verdict takes round 3
+        and the cap refuses it); the qa APPROVE moving the unit while the product APPROVE is
+        counted stale."""
+        self._repaired()
+        self.assertEqual(self._product_round_two_approve()[0], 1)
+        path, _fp, _tier = self._seat_brief(seat="qa")
+        self.calls.clear()
+        rc, out, err = self._accept(
+            seatbrief.GREEN, f"UNIT: {seatbrief.GREEN}\nBRIEF: {path.stem}\n{seatbrief.APPROVE}",
+            at=path, reviewer="qa-seat")
+        self.assertEqual(rc, 0, out + err)
+        self.assertNotIn("review cap", out + err)
+        self.assertEqual(seatbrief.base._status(self.root, seatbrief.GREEN), "Done")
+        rounds = [(critic.verdict_seat(self.root, r["reviewer"]), r["verdict"], r["round"])
+                  for r in critic.delivery_rounds(self.root, seatbrief.GREEN)]
+        self.assertEqual(rounds, [("qa", "APPROVE", 1), ("product", "REJECT", 1),
+                                  ("product", "APPROVE", 2), ("qa", "APPROVE", 2)])
+        self.assertEqual(critic.second_seat_owed(self.root, seatbrief.GREEN), "")
+
+    def test_two_round_one_approves_with_no_repair_still_move_the_unit(self) -> None:
+        """AC3. MUTANT: the stale cut-off applied with no REJECT in the delivery (it would hold
+        both APPROVEs)."""
+        uid = seatbrief.GREEN
+        landed = self._land_round("A = 2\n", f"feat({uid}): a is two")
+        self.assertEqual(landed.returncode, 0, landed.stdout + landed.stderr)
+        self.assertEqual(self._accept(uid, seatbrief.APPROVE)[0], 1)
+        path, _fp, _tier = self._seat_brief(seat="product")
+        rc, out, err = self._accept(
+            uid, f"UNIT: {uid}\nBRIEF: {path.stem}\n{seatbrief.APPROVE}", at=path,
+            reviewer=seatbrief.PRODUCT)
+        self.assertEqual(rc, 0, out + err)
+        self.assertEqual(seatbrief.base._status(self.root, uid), "Done")
+        self.assertEqual(critic.second_seat_owed(self.root, uid), "")
+
+    def test_the_stale_approve_is_read_from_the_ledger_rows_alone(self) -> None:
+        """MUTANTS: the cut-off ignoring a REJECT written in parallel; an APPROVE after the last
+        REJECT dropped; a seat's earlier APPROVE kept when its latest row is a REJECT."""
+        with tempfile.TemporaryDirectory() as d:
+            root = _root(d)
+            unit = _story(root, 1, "high")
+            qa, eng = "agent-q (qa)", "agent-e (engineering)"
+            for name, rows, want in (
+                    ("repair judged by both", [(qa, "APPROVE"), (eng, "REJECT"),
+                                               (eng, "APPROVE"), (qa, "APPROVE")], ""),
+                    ("repair judged by one", [(qa, "APPROVE"), (eng, "REJECT"),
+                                              (eng, "APPROVE")],
+                     "only the engineering seat has approved"),
+                    ("no REJECT", [(qa, "APPROVE"), (eng, "APPROVE")], ""),
+                    ("a REJECT stands", [(qa, "APPROVE"), (eng, "REJECT")],
+                     "the engineering seat's REJECT stands"),
+                    ("a stale APPROVE answered its seat's REJECT",
+                     [(eng, "REJECT"), (eng, "APPROVE"), (qa, "REJECT")],
+                     "the qa seat's REJECT stands")):
+                with self.subTest(name):
+                    (root / critic.SEAT_HOLDS_REL).unlink(missing_ok=True)
+                    for n in range(1, len(rows) + 1):  # as `lane accept` holds each owed APPROVE
+                        _ledger(root, *[(unit, v, who, "[new] a defect" if v == "REJECT" else "")
+                                        for who, v in rows[:n]])
+                        if rows[n - 1][1] == "APPROVE" and critic.second_seat_owed(root, unit):
+                            critic.hold_for_second_seat(root, unit)
+                    self.assertEqual(critic.second_seat_owed(root, unit), want)
 
 
 if __name__ == "__main__":

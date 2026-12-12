@@ -1077,35 +1077,45 @@ def _top_class(repo_root: Path | str, unit: str) -> bool:
 
 
 def repair_seat(repo_root: Path | str, unit: str) -> tuple[str, list[dict]]:
-    """The seat `sprint lane land` briefs on a top-risk-class `unit`'s repair, and the rows of
-    the APPROVEs that stand beside it. When the unit's current delivery (`delivery_rounds`)
-    ends in a REJECT from a seat the project has a card for (`_seat_cards`): that seat, whose
-    reviewer alone may record the next round (`round_refusal`), and each other seat's latest
-    row there that is an APPROVE. ("", []) below the top class, with no verdict, after an
-    APPROVE, or for a REJECT whose reviewer names no seat, so the land briefs the qa seat."""
+    """The seat `sprint lane land` briefs first on a top-risk-class `unit`'s repair, and the
+    latest rows of the other seats it briefs on that repair too. When the unit's current
+    delivery (`delivery_rounds`) ends in a REJECT from a seat the project has a card for
+    (`_seat_cards`): that seat, whose reviewer records the next round (`round_refusal`), and
+    each other carded seat's latest row there, APPROVE or REJECT: every seat that judged the
+    delivery before the repair judges the repaired diff, since an APPROVE given before the
+    REJECT no longer counts (`second_seat_owed`). ("", []) below the top class, with no
+    verdict, after an APPROVE, or for a REJECT whose reviewer names no seat, so the land
+    briefs the qa seat."""
     if not _top_class(repo_root, unit):
         return "", []
     rows = delivery_rounds(repo_root, unit)
     if not rows or str(rows[-1].get("verdict") or "").upper() != REJECT:
         return "", []
+    cards = _seat_cards(repo_root)
     seat = verdict_seat(repo_root, rows[-1].get("reviewer") or "")
-    if seat not in _seat_cards(repo_root):
+    if seat not in cards:
         return "", []
     latest = {verdict_seat(repo_root, row.get("reviewer") or ""): row for row in rows}
-    return seat, [row for other, row in latest.items()
-                  if other != seat and str(row.get("verdict") or "").upper() == APPROVE]
+    return seat, [row for other, row in latest.items() if other != seat and other in cards]
 
 
 def second_seat_owed(repo_root: Path | str, unit: str) -> str:
     """Why a top-risk-class `unit` may not move on the APPROVE just recorded, or "". It takes two
     independent seats, so it moves once two seats' latest verdicts in its current delivery are
-    APPROVEs and no seat's is a REJECT; below the top class one APPROVE moves it, as ever."""
+    APPROVEs and no seat's is a REJECT; below the top class one APPROVE moves it, as ever. After
+    a REJECT the builder repairs the diff, so an APPROVE written before the delivery's last
+    REJECT judged the unrepaired diff and counts for no seat: both seats must approve again."""
     if not _top_class(repo_root, unit):
         return ""
+    rows = delivery_rounds(repo_root, unit)
+    repaired_from = max((i for i, r in enumerate(rows)
+                         if str(r.get("verdict") or "").upper() == REJECT), default=-1)
     latest: dict[str, str] = {}
-    for row in delivery_rounds(repo_root, unit):
-        latest[verdict_seat(repo_root, row.get("reviewer") or "")] = str(
-            row.get("verdict") or "").upper()
+    for i, row in enumerate(rows):
+        verdict = str(row.get("verdict") or "").upper()
+        # a stale APPROVE still replaces that seat's earlier REJECT: it answered it
+        latest[verdict_seat(repo_root, row.get("reviewer") or "")] = (
+            "STALE" if verdict == APPROVE and i < repaired_from else verdict)
     rejecting = sorted(s for s, v in latest.items() if v == REJECT)
     approving = sorted(s for s, v in latest.items() if v == APPROVE)
     if rejecting:
@@ -4797,17 +4807,24 @@ def first_review_seat(repo_root: Path | str, unit: str) -> str:
 
 def _risk_class_block(root: Path, text: str, unit: str, seat: str) -> str:
     """The brief's risk-class section: empty below the top class, else the class and whether
-    this seat is the first or the second of the unit's two independent seats, or, on a repair
-    briefed to this seat alone (`repair_seat`), which seat's APPROVE stands."""
+    this seat is the first or the second of the unit's two independent seats, or, on a repair,
+    which every seat that judged the delivery is briefed on (`repair_seat`), whether this seat
+    rejected it or judged it before the REJECT."""
     from lib import risk_class  # noqa: PLC0415
     if unit_risk_class(root, text) != risk_class.CLASSES[-1]:
         return ""
     first = first_review_seat(root, unit)
-    rejecting, standing = repair_seat(root, unit)
-    held = " and ".join(verdict_seat(root, row.get("reviewer") or "") for row in standing)
-    role = (f"The {held} seat's APPROVE stands, so this repair is briefed to your seat alone: "
-            f"you judge the diff yourself."
-            if standing and rejecting == seat else
+    rejecting, others = repair_seat(root, unit)
+    again = {verdict_seat(root, row.get("reviewer") or ""): str(row.get("verdict") or "").upper()
+             for row in others}
+    mine = ("its REJECT stands until you answer it" if again.get(seat) == REJECT else
+            "its APPROVE no longer counts")
+    role = (f"The {' and '.join(again)} seat judged the diff before the repair and is briefed "
+            f"on the repaired diff too; you judge it yourself, not that seat's verdict."
+            if again and rejecting == seat else
+            f"Your seat judged the diff before the {rejecting} seat's REJECT, so {mine}: you "
+            f"judge the repaired diff yourself."
+            if seat in again else
             "You are the first of two independent seats; a second seat reviews it as well."
             if seat == first else
             f"You are the second independent seat: the {first} seat reviews it too, and you "

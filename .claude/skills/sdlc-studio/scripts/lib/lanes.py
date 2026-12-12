@@ -25,8 +25,9 @@ lane is then one command, so the minutes the commit hook takes are paid in no ag
    that changed at the root (`LEFT_FOR_PAPERWORK`), for the paperwork commit to carry;
 7. write each unit's QA brief with `critic.py brief --seat qa` to
    `sdlc-studio/.local/briefs/<unit>-qa.txt`, printing its review tier and fingerprint; a
-   high-risk unit's repair is briefed to the seat whose REJECT stands instead, saved at the same
-   path, its line naming each other seat whose APPROVE stands (`critic.repair_seat`). A unit
+   high-risk unit's repair is briefed first to the seat whose REJECT stands instead, saved at the
+   same path, then to every other seat that judged the delivery before the repair, each saved at
+   `<unit>-<seat>-seat.txt` and named on the unit's line (`critic.repair_seat`). A unit
    whose latest verdict is an unanswered REJECT has its brief open with a line naming that
    reviewer, to be resumed for round two, and the landing prints the line beside the path. A unit
    left with no brief has `<unit>-qa.none` beside it instead, naming this landing and why it
@@ -146,6 +147,9 @@ LANDED = HAND_IN / "landed"
 BRIEFS = Path("sdlc-studio") / ".local" / "briefs"
 #: beside a unit whose latest landing wrote no brief: that landing, and why it wrote none
 NO_BRIEF = "{unit}-qa.none"
+#: where a landing saves the brief of a seat it briefs again on a high-risk unit's repair, beside
+#: the rejecting seat's at `<unit>-qa.txt`; the `-seat` keeps a qa seat's off that path
+REPAIR_BRIEF = "{unit}-{seat}-seat.txt"
 #: a builder agent's worktree as the harness names it, `agent-<id>`: the id names its transcript
 AGENT_WORKTREE = re.compile(r"agent-([A-Za-z0-9_-]+)")
 COMMIT_MSG = "commit-msg.txt"
@@ -851,9 +855,11 @@ def _building_seat(root_top: Path, unit: str) -> str | None:
 
 def _record_and_brief(root_top: Path, keep: Path, unit: str, author: str) -> tuple[bool, str]:
     """Record one unit's self-check on the root and write its review brief; (ok, the unit's
-    line). The brief is the qa seat's, except on a high-risk unit's repair, which is briefed to
-    the seat whose REJECT stands alone (`critic.repair_seat`), its line naming each other seat
-    whose APPROVE stands; either is saved at `<unit>-qa.txt`.
+    line). The brief is the qa seat's, except on a high-risk unit's repair, which is briefed
+    first to the seat whose REJECT stands, saved at `<unit>-qa.txt`, then to every other seat
+    that judged the delivery before the repair (`critic.repair_seat`), each saved at
+    `REPAIR_BRIEF` and named on the unit's line. A brief any of them cannot write leaves the
+    unit unbriefed, since a repair judged by one seat alone is not the review it owes.
     A hand-in carrying the runner's report (`report_hand_in_name`) is recorded through
     `--mutants-from`, so its whole list is kept; its mutants file, when there is one beside it,
     through `--mutants` with it, so a mutant listed by hand is judged with the report's rows.
@@ -873,7 +879,7 @@ def _record_and_brief(root_top: Path, keep: Path, unit: str, author: str) -> tup
     if rec.returncode:
         return False, f"{unit}: self-check REFUSED and no brief written - {_tail(rec.stderr)}"
     import critic  # noqa: PLC0415 - sibling; it names the seat a repair is briefed to
-    seat, standing = critic.repair_seat(root_top, unit)
+    seat, others = critic.repair_seat(root_top, unit)
     seat = seat or "qa"
     label = "QA brief" if seat == "qa" else f"{seat} seat's brief"
     try:
@@ -893,20 +899,39 @@ def _record_and_brief(root_top: Path, keep: Path, unit: str, author: str) -> tup
     (root_top / BRIEFS / NO_BRIEF.format(unit=unit)).unlink(missing_ok=True)
     tier = re.search(r"^review tier: (\S+)", brief.stderr, re.M)
     fp = re.search(r"^brief fingerprint: (\S+)", brief.stderr, re.M)
-    stands = "".join(
-        f"\n  the {held} seat's APPROVE (round {row.get('round')}, {row.get('reviewer')}) "
-        f"stands, so the {held} seat is not briefed again"
-        for held, row in ((critic.verdict_seat(root_top, r.get("reviewer") or ""), r)
-                          for r in standing))
-    return True, (f"{unit}: self-check recorded; {label} {rel}, review tier: "
-                  f"{tier.group(1) if tier else 'UNKNOWN'}, fingerprint: "
-                  f"{fp.group(1) if fp else 'UNKNOWN'}" + stands
-                  + (f"\n  {resume}" if resume else ""))
+    for old in (root_top / BRIEFS).glob(REPAIR_BRIEF.format(unit=unit, seat="*")):
+        old.unlink(missing_ok=True)  # an earlier repair's, which judged an older diff
+    line = (f"{unit}: self-check recorded; {label} {rel}, review tier: "
+            f"{tier.group(1) if tier else 'UNKNOWN'}, fingerprint: "
+            f"{fp.group(1) if fp else 'UNKNOWN'}")
+    for row in others:
+        other = critic.verdict_seat(root_top, row.get("reviewer") or "")
+        again = BRIEFS / REPAIR_BRIEF.format(unit=unit, seat=other)
+        try:
+            done = _critic(root_top, "brief", "--unit", unit, "--seat", other)
+        except subprocess.TimeoutExpired as exc:
+            return False, (f"{line}; {other} seat's brief NOT WRITTEN - `critic.py brief` was "
+                           f"stopped at {exc.timeout:g}s; write it with `critic.py brief --unit "
+                           f"{unit} --seat {other}` and save it at {again}")
+        if done.returncode or not done.stdout.strip():
+            return False, f"{line}; {other} seat's brief REFUSED - {_tail(done.stderr)}"
+        sdlc_md.atomic_write(root_top / again, done.stdout)
+        tier = re.search(r"^review tier: (\S+)", done.stderr, re.M)
+        fp = re.search(r"^brief fingerprint: (\S+)", done.stderr, re.M)
+        line += (f"\n  the {other} seat judged the delivery before the repair (round "
+                 f"{row.get('round')} {row.get('verdict')}, {row.get('reviewer')}), so it is "
+                 f"briefed again: {other} seat's brief {again}, review tier: "
+                 f"{tier.group(1) if tier else 'UNKNOWN'}, fingerprint: "
+                 f"{fp.group(1) if fp else 'UNKNOWN'}")
+    return True, line + (f"\n  {resume}" if resume else "")
 
 
 def _unbrief(root_top: Path, unit: str, why: str) -> None:
-    """Leave `unit` with no QA brief, and the note of the landing that wrote none."""
+    """Leave `unit` with no QA brief nor any repair brief, and the note of the landing that
+    wrote none."""
     (root_top / BRIEFS / f"{unit}-qa.txt").unlink(missing_ok=True)
+    for again in (root_top / BRIEFS).glob(REPAIR_BRIEF.format(unit=unit, seat="*")):
+        again.unlink(missing_ok=True)
     (root_top / BRIEFS).mkdir(parents=True, exist_ok=True)
     sdlc_md.atomic_write(root_top / BRIEFS / NO_BRIEF.format(unit=unit), why + "\n")
 
