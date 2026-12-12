@@ -560,6 +560,23 @@ def _run_state_failures(body: str) -> list[str]:
     return out
 
 
+class CommittedRecordsTests(unittest.TestCase):
+    """The committed records table names the module that keeps the spend-corrections ledger."""
+
+    def test_the_spend_corrections_writer_cell_is_pinned(self) -> None:
+        """Mutants: the spend-corrections row's Writer cell naming another module than the one
+        that keeps `LEDGER_REL`, or no module at all; the row dropped or listed twice."""
+        table = _one_table(_section(_trd_body(), "Committed evidence and records"), "Record")
+        header, rows = table[0], table[1:]
+        ledger_path = spend_corrections.LEDGER_REL.as_posix()
+        found = [r for r in rows if ledger_path in _spans(r[header.index("Path")])]
+        self.assertEqual(1, len(found), f"{len(found)} rows list {ledger_path}")
+        writer = found[0][header.index("Writer")]
+        module = Path(spend_corrections.__file__).name
+        self.assertEqual("spend_corrections.py", module)
+        self.assertIn(module, _spans(writer), writer)
+
+
 class TrdStorageTests(unittest.TestCase):
     """US1100: the storage sections list the committed records and the run's state and lifecycle,
     each read from the code that writes it."""
@@ -571,8 +588,9 @@ class TrdStorageTests(unittest.TestCase):
         file, other than a record the code writes and this repository holds none of yet. The set
         is read from the writers' code: the actuals and forecast shards, the lessons store, the
         verdict log of each `critic.PHASES` phase, the verdict files a brief issues, the
-        spend-corrections ledger, the self-check log, the author mutant lists, the reports, the run records, and the persona
-        memory files, a release's evidence pack and the persona review ledger, and the release
+        spend-corrections ledger, the self-check log, the author mutant lists, the reports, the
+        run records, and the persona memory files, a release's evidence pack and the persona
+        review ledger, and the release
         records and the solution review ledger, each while git tracks no file at its path. A
         listed path's `<placeholder>` matches any name."""
         section = _section(_trd_body(), "Committed evidence and records")
