@@ -1,6 +1,6 @@
 # BG1914: `row_from_header` fills only an exact `status` header, so an aliased State column gets `--` instead of the created status
 
-> **Status:** Open
+> **Status:** Fixed
 > **Created:** 2026-12-11
 > **Created-by:** sdlc-studio new
 > **Raised-by:** Darren Benson; human; v1
@@ -24,8 +24,10 @@ Give `row_from_header` the project's status aliases (or the resolved status colu
 
 - [ ] **AC1** `row_from_header` writes the created status into a header that is one of the project's status aliases
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_sdlc_md.py::RowFromHeaderTests::test_an_aliased_status_column_gets_the_created_status
+  - **Verified:** yes (2026-12-12)
 - [ ] **AC2** An exact `Status` header still fills as before, and an unrelated column named like an alias in another table does not
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_sdlc_md.py::RowFromHeaderTests::test_an_exact_status_header_still_fills
+  - **Verified:** yes (2026-12-12)
 
 ## Impact
 

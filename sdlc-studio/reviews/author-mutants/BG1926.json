@@ -1,0 +1,52 @@
+{
+  "unit": "BG1926",
+  "digest": "a6e3bdfecce75f21 at 4e18934d68d4",
+  "report": "sdlc-studio/.local/lane/landed/agent-bg1926/BG1926-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "handoff dropped from _META_STAMPED",
+      "file": ".claude/skills/sdlc-studio/scripts/reconcile.py",
+      "old": "_META_STAMPED = (\"report\", \"handoff\", \"retro\", \"review\")",
+      "new": "_META_STAMPED = (\"report\", \"retro\", \"review\")",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_reconcile.py::HandoffIndexStampTests::test_a_stale_handoff_stamp_is_drift_and_apply_restamps_it",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "committed handoff index stamp reverted",
+      "file": "sdlc-studio/handoffs/_index.md",
+      "old": "**Last Updated:** 2026-10-01",
+      "new": "**Last Updated:** 2026-07-13",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_reconcile.py::HandoffIndexStampTests::test_the_committed_handoff_index_is_current",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "stamp comparison inverted",
+      "file": ".claude/skills/sdlc-studio/scripts/reconcile.py",
+      "old": "if stamp is not None and newest is not None and stamp[1] < newest:",
+      "new": "if stamp is not None and newest is not None and stamp[1] > newest:",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_reconcile.py::HandoffIndexStampTests::test_a_stale_handoff_stamp_is_drift_and_apply_restamps_it",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "apply restamp skipped",
+      "file": ".claude/skills/sdlc-studio/scripts/reconcile.py",
+      "old": "if type_ in _META_STAMPED and _freshen_stamp(lines):",
+      "new": "if type_ in _META_STAMPED and False and _freshen_stamp(lines):",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_reconcile.py::HandoffIndexStampTests::test_a_stale_handoff_stamp_is_drift_and_apply_restamps_it",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "docstring drops handoffs",
+      "file": ".claude/skills/sdlc-studio/scripts/reconcile.py",
+      "old": "(reports/, handoffs/, retros/, reviews/)",
+      "new": "(reports/, retros/, reviews/)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_reconcile.py::HandoffIndexStampTests::test_the_docstring_names_every_index_it_judges",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}
