@@ -14,14 +14,16 @@ import io
 import json
 import sys
 import tempfile
+import threading
 import unittest
+from unittest import mock
 from pathlib import Path
 
 SCRIPTS = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(SCRIPTS))
 import sprint  # noqa: E402
 import sprint_report as sr  # noqa: E402
-from lib import run_state, spend_corrections  # noqa: E402
+from lib import run_state, sdlc_md, spend_corrections  # noqa: E402
 
 RUN = "RUN-01TESTRUN"
 REPORT = "RPT0007"
@@ -40,7 +42,9 @@ def _page(fingerprint: str = "") -> dict:
     return page
 
 
-class SpendCorrectionTests(unittest.TestCase):
+class _SealedRunFixture(unittest.TestCase):
+    """A temporary tree holding one sealed, signed run and its filed report."""
+
     def setUp(self):
         self._tmp = tempfile.TemporaryDirectory()
         self.root = Path(self._tmp.name)
@@ -90,6 +94,8 @@ class SpendCorrectionTests(unittest.TestCase):
         return (sr.fingerprint(page) == page["fingerprint"] == page["signature"]["fingerprint"]
                 == rec["signature"]["fingerprint"])
 
+
+class SpendCorrectionTests(_SealedRunFixture):
     def test_record_appends_and_leaves_sealed_files_unchanged(self):
         before = self._sealed_hashes()
         self.assertTrue(self._signature_verifies())
@@ -201,6 +207,162 @@ class SpendCorrectionTests(unittest.TestCase):
         rc, _out, err = self._run("show", "--run", "RUN-01NOSUCH")
         self.assertEqual(rc, 2)
         self.assertIn("no tracked run record", err)
+
+
+class LedgerConcurrencyTests(_SealedRunFixture):
+    def test_concurrent_records_both_land(self):
+        """Recorder A reads the ledger, then waits up to a second for recorder B to finish
+        before writing. Without a lock across the read and the write, B writes in that gap
+        and A's write drops B's row; with one, B waits for A and both rows land."""
+        read_done, b_done = threading.Event(), threading.Event()
+        real_read = spend_corrections.read_rows
+
+        def slow_read(root):
+            rows = real_read(root)
+            if threading.current_thread().name == "recorder-a":
+                read_done.set()
+                b_done.wait(1.0)
+            return rows
+
+        results = {}
+
+        def recorder(name, usd):
+            # The library call, not the CLI: redirecting stdout is process-wide, not per thread.
+            try:
+                results[name] = spend_corrections.record(
+                    self.root, RUN, usd, "1000", "transcripts", "a frozen meter", name)
+            except Exception as exc:  # noqa: BLE001 - reported by the assertion below
+                results[name] = exc
+            finally:
+                if name == "recorder-b":
+                    b_done.set()
+
+        a = threading.Thread(target=recorder, args=("recorder-a", "11"), name="recorder-a")
+        b = threading.Thread(target=recorder, args=("recorder-b", "22"), name="recorder-b")
+        with mock.patch.object(spend_corrections, "read_rows", slow_read):
+            a.start()
+            self.assertTrue(read_done.wait(5.0), "recorder A never read the ledger")
+            b.start()
+            a.join(10.0)
+            b.join(10.0)
+        self.assertFalse(a.is_alive() or b.is_alive(), "a recorder did not finish")
+        for name in ("recorder-a", "recorder-b"):
+            self.assertIsInstance(results.get(name), dict, results.get(name))
+        rows = [json.loads(line) for line in
+                self.ledger.read_text(encoding="utf-8").splitlines()]
+        self.assertEqual(sorted(r["usd"] for r in rows), [11.0, 22.0])
+
+    def test_a_lock_not_taken_is_refused_and_writes_nothing(self):
+        @contextlib.contextmanager
+        def busy(_root, timeout=10.0):
+            raise sdlc_md.AllocationLockTimeout("could not take the allocation lock: busy")
+            yield  # pragma: no cover - never reached
+
+        with mock.patch.object(sdlc_md, "allocation_lock", busy):
+            rc, _out, err = self._record()
+        self.assertEqual(rc, 2, err)
+        self.assertIn("could not take the allocation lock", err)
+        self.assertIn("Nothing was written", err)
+        self.assertFalse(self.ledger.exists())
+
+
+class LedgerRefusalTests(_SealedRunFixture):
+    def test_an_open_run_is_refused_as_open(self):
+        """A run still open in the run state has no tracked record yet; the refusal says it is
+        open, not that it is unknown."""
+        open_id = "RUN-01OPENRUN"
+        run_state.write(self.root, {"schema": 1, "run_id": open_id,
+                                    "outcome": run_state.RUNNING})
+        for argv in (["record", "--run", open_id, "--usd", "1", "--priced", "1",
+                      "--basis", "b", "--reason", "r", "--author", "A"],
+                     ["show", "--run", open_id]):
+            with self.subTest(verb=argv[0]):
+                rc, _out, err = self._run(*argv)
+                self.assertEqual(rc, 2, err)
+                self.assertIn(f"{open_id} is open", err)
+                self.assertNotIn("no tracked run record", err)
+        self.assertFalse(self.ledger.exists())
+        # A tracked record still running is refused as open too, and as not sealed.
+        rec = json.loads(self.tracked.read_text(encoding="utf-8"))
+        tracked_open = "RUN-01TRACKEDOPEN"
+        run_state.tracked_path(self.root, tracked_open).write_text(
+            json.dumps({**rec, "run_id": tracked_open, "outcome": run_state.RUNNING}),
+            encoding="utf-8")
+        rc, _out, err = self._record(run=tracked_open)
+        self.assertEqual(rc, 2, err)
+        self.assertIn(f"{tracked_open} is open", err)
+        self.assertIn("not sealed", err)
+        # A different open run does not make an unknown id read as open.
+        rc, _out, err = self._record(run="RUN-01NOSUCH")
+        self.assertEqual(rc, 2, err)
+        self.assertIn("no tracked run record", err)
+        self.assertNotIn("is open", err)
+        # A run state that does not parse is not a reason to refuse differently.
+        run_state.path(self.root).write_text("{not json", encoding="utf-8")
+        rc, _out, err = self._record(run=open_id)
+        self.assertEqual(rc, 2, err)
+        self.assertIn("no tracked run record", err)
+        self.assertFalse(self.ledger.exists())
+
+
+class LedgerEdgeTests(_SealedRunFixture):
+    def test_damaged_ledger_default_author_newline_and_order_are_pinned(self):
+        self.ledger.parent.mkdir(parents=True, exist_ok=True)
+        # A damaged ledger is refused naming the line, and left byte for byte.
+        for damaged, bad_line in ((b"not json\n", 1),
+                                  (b'{"run": "RUN-01X", "usd": 1}\n[1, 2]\n', 2)):
+            with self.subTest(damaged=damaged):
+                self.ledger.write_bytes(damaged)
+                for argv in (("record", "--run", RUN, "--usd", "1", "--priced", "1",
+                              "--basis", "b", "--reason", "r", "--author", "A"),
+                             ("show", "--run", RUN)):
+                    rc, _out, err = self._run(*argv)
+                    self.assertEqual(rc, 2, err)
+                    self.assertIn(f"line {bad_line} is not a correction row", err)
+                    self.assertEqual(self.ledger.read_bytes(), damaged)
+        self.ledger.unlink()
+
+        # With no --author the git user name is recorded; with none set, record refuses.
+        with mock.patch.object(run_state, "git_identity", return_value={"name": "Git Person"}):
+            rc, _out, err = self._record(author=None)
+        self.assertEqual(rc, 0, err)
+        self.assertEqual(json.loads(self.ledger.read_text(encoding="utf-8"))["author"],
+                         "Git Person")
+        kept = self.ledger.read_bytes()
+        for identity in ({"name": "  "}, {}, None):
+            with self.subTest(identity=identity), \
+                    mock.patch.object(run_state, "git_identity", return_value=identity):
+                rc, _out, err = self._record(author=None)
+                self.assertEqual(rc, 2, err)
+                self.assertIn("--author", err)
+                self.assertEqual(self.ledger.read_bytes(), kept)
+
+        # A last row with no trailing newline is completed, not joined to the next row.
+        first = kept.rstrip(b"\n")
+        self.ledger.write_bytes(first)
+        rc, _out, err = self._record(usd="2")
+        self.assertEqual(rc, 0, err)
+        text = self.ledger.read_bytes()
+        self.assertTrue(text.endswith(b"\n"))
+        lines = text.split(b"\n")
+        self.assertEqual(lines[0], first)
+        self.assertEqual(len(text.splitlines()), 2)
+        self.assertEqual(json.loads(lines[1])["usd"], 2.0)
+
+        # Three rows: current is the newest; JSON lists superseded oldest first, text newest
+        # first.
+        self.assertEqual(self._record(usd="3")[0], 0)
+        rc, out, err = self._run("show", "--run", RUN, "--format", "json")
+        self.assertEqual(rc, 0, err)
+        view = json.loads(out)
+        self.assertEqual(view["current"]["usd"], 3.0)
+        self.assertEqual([r["usd"] for r in view["superseded"]], [12.34, 2.0])
+        rc, out, err = self._run("show", "--run", RUN)
+        self.assertEqual(rc, 0, err)
+        superseded = [line for line in out.splitlines() if "superseded:" in line]
+        self.assertEqual(len(superseded), 2)
+        self.assertIn("$2.00", superseded[0])
+        self.assertIn("$12.34", superseded[1])
 
 
 if __name__ == "__main__":

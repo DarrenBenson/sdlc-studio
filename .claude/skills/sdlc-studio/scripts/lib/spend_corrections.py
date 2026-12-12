@@ -75,14 +75,29 @@ def sealed_run(root: Path | str, run_id: str) -> dict:
     except run_state.RunStateError as exc:
         raise CorrectionError(str(exc)) from None
     if not rec:
+        if _open_here(root, run_id):
+            raise CorrectionError(f"{run_id} is open - a spend is corrected only after the "
+                                  f"run is closed and `sprint.py sign` seals it")
         raise CorrectionError(f"{run_id} has no tracked run record at "
                               f"{run_state.TRACKED_REL.as_posix()}/{run_id}.json - name a "
                               f"signed run")
     if rec.get("outcome") not in run_state.CLOSED or not rec.get("signature"):
-        raise CorrectionError(f"{run_id} is not sealed (outcome {rec.get('outcome')!r}, "
+        opened = "is open and " if rec.get("outcome") == run_state.RUNNING else ""
+        raise CorrectionError(f"{run_id} {opened}is not sealed (outcome {rec.get('outcome')!r}, "
                               f"{'signed' if rec.get('signature') else 'unsigned'}) - a spend "
                               f"is corrected only after `sprint.py sign`")
     return rec
+
+
+def _open_here(root: Path | str, run_id: str) -> bool:
+    """True when this checkout's run state holds `run_id` still running. A run state that
+    cannot be read answers False, so the refusal falls back to naming the missing record."""
+    try:
+        state = run_state.read(root)
+    except run_state.RunStateError:
+        return False
+    return state.get("run_id") == run_id and state.get("outcome", run_state.RUNNING) == \
+        run_state.RUNNING
 
 
 def read_rows(root: Path | str) -> list[dict]:
@@ -112,19 +127,25 @@ def record(root: Path | str, run_id: str, usd: str, priced: str, basis: str, rea
            author: str | None) -> dict:
     """Append one correction row for the sealed run `run_id` and return it. Every input is
     judged before anything is written; a refusal raises `CorrectionError` and writes nothing.
-    The ledger is rewritten whole through `atomic_write`, existing rows unchanged."""
+    The ledger is read and rewritten whole through `atomic_write`, existing rows unchanged,
+    under `sdlc_md.allocation_lock`, so a concurrent recorder waits rather than losing a row;
+    a lock that cannot be taken is refused as `CorrectionError` with nothing written."""
     row = {"run": None, "usd": parse_usd(usd), "priced": parse_priced(priced),
            "basis": _text("--basis", basis), "reason": _text("--reason", reason),
            "author": _text("--author", author), "at": sdlc_md.now_iso8601()}
     sealed_run(root, run_id)
     row["run"] = run_id
-    rows = read_rows(root)
-    p = ledger_path(root)
-    old = p.read_text(encoding="utf-8") if rows else ""
-    if old and not old.endswith("\n"):
-        old += "\n"
     line = json.dumps({k: row[k] for k in ROW_KEYS}, ensure_ascii=False)
-    sdlc_md.atomic_write(p, old + line + "\n")
+    p = ledger_path(root)
+    try:
+        with sdlc_md.allocation_lock(root):
+            rows = read_rows(root)
+            old = p.read_text(encoding="utf-8") if rows else ""
+            if old and not old.endswith("\n"):
+                old += "\n"
+            sdlc_md.atomic_write(p, old + line + "\n")
+    except (sdlc_md.AllocationLockTimeout, sdlc_md.AllocationLockError) as exc:
+        raise CorrectionError(str(exc)) from None
     return row
 
 
