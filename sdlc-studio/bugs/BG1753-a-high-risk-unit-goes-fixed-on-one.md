@@ -3,7 +3,7 @@
 > **Status:** Open
 > **Severity:** Low
 > **Points:** 5
-> **Affects:** .claude/skills/sdlc-studio/scripts/critic.py, .claude/skills/sdlc-studio/scripts/lib/lanes.py, .claude/skills/sdlc-studio/scripts/tests/test_second_seat.py, .claude/skills/sdlc-studio/scripts/tests/test_critic.py, .claude/skills/sdlc-studio/scripts/tests/test_lane_accept_second_seat_brief.py, sdlc-studio/stories/US1358-a-high-risk-unit-s-second-seat-is.md, changelog.d/BG1753.md
+> **Affects:** .claude/skills/sdlc-studio/scripts/critic.py, .claude/skills/sdlc-studio/scripts/lib/lanes.py, .claude/skills/sdlc-studio/scripts/tests/test_second_seat.py, .claude/skills/sdlc-studio/scripts/tests/test_critic.py, .claude/skills/sdlc-studio/scripts/tests/test_lane_accept_second_seat_brief.py, sdlc-studio/stories/US1358-a-high-risk-unit-s-second-seat-is.md, .claude/skills/sdlc-studio/help/sprint.md, changelog.d/BG1753.md
 > **Evidence:** run twenty-six, BG1287: the engineering seat's round-two APPROVE moved it to Fixed and the qa seat's round-two record was refused at the cap
 > **Created:** 2026-11-25
 > **Created-by:** sdlc-studio file
@@ -46,3 +46,4 @@ Hold a high-risk unit's round-two APPROVE until both seats have judged the repai
 | 2026-11-25 | sdlc-studio | Filed |
 | 2026-12-10 | orchestrator | Groomed: criteria with Verify lines |
 | 2026-12-12 | orchestrator | Widened on the operator's ruling D0711: AC4 (a repair briefs every seat) and AC5 (US1358 AC1 and AC2 rewritten to match) |
+| 2026-12-12 | orchestrator | Affects widened to help/sprint.md, whose repair-round paragraph states the rule D0711 replaces (found at build) |
