@@ -23,9 +23,9 @@ Take the marker of the nearest top-level item in the list, and treat a thematic 
 ## Acceptance Criteria
 
 - [ ] **AC1** A star log ending in a nested star item gets a star Status bullet that passes MD004 and MD032
-  - **Verify:** .claude/skills/sdlc-studio/scripts/tests/test_lessons_close_ordered_item.py::StarLogEdgeTests::test_a_nested_star_item_keeps_the_star_marker
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_lessons_close_ordered_item.py::StarLogEdgeTests::test_a_nested_star_item_keeps_the_star_marker
 - [ ] **AC2** A body ending in `* * *` gets a blank line before the Status bullet
-  - **Verify:** .claude/skills/sdlc-studio/scripts/tests/test_lessons_close_ordered_item.py::StarLogEdgeTests::test_a_thematic_break_is_not_a_list_item
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_lessons_close_ordered_item.py::StarLogEdgeTests::test_a_thematic_break_is_not_a_list_item
 
 ## Impact
 

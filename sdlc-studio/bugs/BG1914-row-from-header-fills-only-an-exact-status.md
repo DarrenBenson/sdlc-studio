@@ -23,9 +23,9 @@ Give `row_from_header` the project's status aliases (or the resolved status colu
 ## Acceptance Criteria
 
 - [ ] **AC1** `row_from_header` writes the created status into a header that is one of the project's status aliases
-  - **Verify:** .claude/skills/sdlc-studio/scripts/tests/test_sdlc_md.py::RowFromHeaderTests::test_an_aliased_status_column_gets_the_created_status
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_sdlc_md.py::RowFromHeaderTests::test_an_aliased_status_column_gets_the_created_status
 - [ ] **AC2** An exact `Status` header still fills as before, and an unrelated column named like an alias in another table does not
-  - **Verify:** .claude/skills/sdlc-studio/scripts/tests/test_sdlc_md.py::RowFromHeaderTests::test_an_exact_status_header_still_fills
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_sdlc_md.py::RowFromHeaderTests::test_an_exact_status_header_still_fills
 
 ## Impact
 

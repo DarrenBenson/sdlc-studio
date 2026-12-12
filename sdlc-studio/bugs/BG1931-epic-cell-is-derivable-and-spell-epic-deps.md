@@ -23,7 +23,7 @@ State exactly what is lost (or stop treating those forms as the same set), rewor
 ## Acceptance Criteria
 
 - [ ] **AC1** Punctuation-only marks and duplicates in a Deps cell are either preserved or named as lost in the docstring, with a test for each
-  - **Verify:** .claude/skills/sdlc-studio/scripts/tests/test_reconcile.py::EpicDepsCellTests::test_marks_and_duplicates_are_handled_as_documented
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_reconcile.py::EpicDepsCellTests::test_marks_and_duplicates_are_handled_as_documented
 - [ ] **AC2** The `_spell_epic_deps` docstring says unambiguously which ids are dashed
   - **Verify:** manual read the `_spell_epic_deps` docstring and confirm which ids are dashed is unambiguous
 

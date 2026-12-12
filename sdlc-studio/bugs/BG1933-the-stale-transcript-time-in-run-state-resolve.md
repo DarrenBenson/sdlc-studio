@@ -23,9 +23,9 @@ Pin the stale time text with a frozen-transcript fixture and make `telemetry.py`
 ## Acceptance Criteria
 
 - [ ] **AC1** The no-live-transcript reason's last-written time is asserted in a test against a frozen file
-  - **Verify:** .claude/skills/sdlc-studio/scripts/tests/test_run_state.py::StaleTranscriptReasonTests::test_the_reason_names_the_last_written_time
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_run_state.py::StaleTranscriptReasonTests::test_the_reason_names_the_last_written_time
 - [ ] **AC2** `telemetry.py` uses `sdlc_md._ISO_Z`, and the one-stamp check fails on a re-declared constant
-  - **Verify:** .claude/skills/sdlc-studio/scripts/tests/test_telemetry.py::OneStampReaderTests::test_no_module_redeclares_the_stamp_constant
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_telemetry.py::OneStampReaderTests::test_no_module_redeclares_the_stamp_constant
 
 ## Impact
 

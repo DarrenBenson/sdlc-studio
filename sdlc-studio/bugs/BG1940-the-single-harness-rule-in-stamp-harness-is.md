@@ -23,9 +23,9 @@ Add a mixed-harness case in each order and a zero-token reading.
 ## Acceptance Criteria
 
 - [ ] **AC1** A run with Claude and a non-Claude stamp in either order names no harness
-  - **Verify:** .claude/skills/sdlc-studio/scripts/tests/test_stamp_harness_branches.py::StampHarnessOrderTests::test_two_harnesses_name_none_in_either_order
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_stamp_harness_branches.py::StampHarnessOrderTests::test_two_harnesses_name_none_in_either_order
 - [ ] **AC2** A stamp with zero tokens counts as a reading
-  - **Verify:** .claude/skills/sdlc-studio/scripts/tests/test_stamp_harness_branches.py::StampHarnessOrderTests::test_a_zero_token_stamp_is_a_reading
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_stamp_harness_branches.py::StampHarnessOrderTests::test_a_zero_token_stamp_is_a_reading
 
 ## Impact
 

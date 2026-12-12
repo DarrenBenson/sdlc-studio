@@ -23,9 +23,9 @@ Decide the CommonMark reading of each tab form, make `_CONTAINER` match it, and 
 ## Acceptance Criteria
 
 - [ ] **AC1** A definition after a marker, one or two spaces and a tab is repointed by a retitle, and a dash-tab-two-spaces line is left alone as code
-  - **Verify:** .claude/skills/sdlc-studio/scripts/tests/test_retitle_refs.py::TabContainerDefinitionTests::test_marker_spaces_tab_definition_is_repointed
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_retitle_refs.py::TabContainerDefinitionTests::test_marker_spaces_tab_definition_is_repointed
 - [ ] **AC2** A dash-tab-one-space definition is repointed, with a test that fails when the tab branch of `_CONTAINER` is removed
-  - **Verify:** .claude/skills/sdlc-studio/scripts/tests/test_retitle_refs.py::TabContainerDefinitionTests::test_dash_tab_forms_are_pinned
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_retitle_refs.py::TabContainerDefinitionTests::test_dash_tab_forms_are_pinned
 
 ## Impact
 

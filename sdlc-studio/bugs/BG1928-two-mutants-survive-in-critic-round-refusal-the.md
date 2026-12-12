@@ -23,9 +23,9 @@ Add a test per mutant: a standing unanswered REJECT from another reviewer must r
 ## Acceptance Criteria
 
 - [ ] **AC1** A reviewer other than the one whose REJECT stands is refused when the REJECT is in an earlier round of the delivery
-  - **Verify:** .claude/skills/sdlc-studio/scripts/tests/test_critic_record_past_the_cap.py::StandingRejectTests::test_a_standing_reject_from_an_earlier_round_refuses_a_stranger
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_critic_record_past_the_cap.py::StandingRejectTests::test_a_standing_reject_from_an_earlier_round_refuses_a_stranger
 - [ ] **AC2** A round with a REJECT from one seat only is not a standing parallel round
-  - **Verify:** .claude/skills/sdlc-studio/scripts/tests/test_critic_record_past_the_cap.py::StandingRejectTests::test_one_seat_is_not_a_parallel_round
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_critic_record_past_the_cap.py::StandingRejectTests::test_one_seat_is_not_a_parallel_round
 
 ## Impact
 

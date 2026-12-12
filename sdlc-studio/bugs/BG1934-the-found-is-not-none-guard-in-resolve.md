@@ -23,7 +23,7 @@ Add a null-figure test and name the dotted keys in the coverage table.
 ## Acceptance Criteria
 
 - [ ] **AC1** A coverage figure set to null leaves its token unresolved, pinned by a test
-  - **Verify:** .claude/skills/sdlc-studio/scripts/tests/test_init.py::ConfigTokenNullTests::test_a_null_figure_is_left_unfilled
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_init.py::ConfigTokenNullTests::test_a_null_figure_is_left_unfilled
 - [ ] **AC2** `reference-config.md` names each coverage key in dotted form
   - **Verify:** manual read the Coverage Targets table in reference-config.md and confirm each key is written as `coverage.<name>`
 

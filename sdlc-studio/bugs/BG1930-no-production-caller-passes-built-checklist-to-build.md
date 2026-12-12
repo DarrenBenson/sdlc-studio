@@ -23,9 +23,9 @@ Build the checklist once in `cmd_build` and the close and pass it as `built_chec
 ## Acceptance Criteria
 
 - [ ] **AC1** `cmd_build` and the close pass `built_checklist=` to `build_report`, so each makes one checklist pass
-  - **Verify:** .claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py::BuildCallersChecklistTests::test_cmd_build_makes_one_checklist_pass
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py::BuildCallersChecklistTests::test_cmd_build_makes_one_checklist_pass
 - [ ] **AC2** The BG1887 changelog fragment states what the callers now do
-  - **Verify:** .claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py::BuildCallersChecklistTests::test_the_close_makes_one_checklist_pass
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py::BuildCallersChecklistTests::test_the_close_makes_one_checklist_pass
 
 ## Impact
 

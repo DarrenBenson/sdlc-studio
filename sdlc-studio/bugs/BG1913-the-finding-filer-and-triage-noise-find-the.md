@@ -23,11 +23,11 @@ Pass `conventions.status_aliases(root)` at every `find_data_header` call in `fil
 ## Acceptance Criteria
 
 - [ ] **AC1** Every `find_data_header` call in `file_finding.py` and `triage_noise.py` passes the project's status aliases, so an aliased status column picks the same table in every creator
-  - **Verify:** .claude/skills/sdlc-studio/scripts/tests/test_file_finding.py::AliasedStatusColumnIndexTests::test_the_filer_appends_to_the_table_an_alias_names
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_file_finding.py::AliasedStatusColumnIndexTests::test_the_filer_appends_to_the_table_an_alias_names
 - [ ] **AC2** There is one row appender: `artifact._append_index_row` and `file_finding.append_index_row` no longer duplicate each other
-  - **Verify:** .claude/skills/sdlc-studio/scripts/tests/test_artifact.py::OneIndexAppenderTests::test_artifact_and_filer_share_one_row_appender
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_artifact.py::OneIndexAppenderTests::test_artifact_and_filer_share_one_row_appender
 - [ ] **AC3** The `new_batch` appender and the `meta_new` alias write each have a test that fails when the alias is dropped
-  - **Verify:** .claude/skills/sdlc-studio/scripts/tests/test_artifact.py::AliasedStatusColumnIndexTests::test_batch_and_meta_new_write_into_the_aliased_table
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_artifact.py::AliasedStatusColumnIndexTests::test_batch_and_meta_new_write_into_the_aliased_table
 
 ## Impact
 

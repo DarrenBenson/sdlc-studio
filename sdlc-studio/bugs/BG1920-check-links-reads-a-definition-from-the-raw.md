@@ -23,9 +23,9 @@ Pin the raw-line read with a code-span-label case, read the angle-bracket and es
 ## Acceptance Criteria
 
 - [ ] **AC1** A definition whose label holds a code span is checked, and a test fails if the definition is read from the blanked line
-  - **Verify:** tools/tests/test_check_links.py::HelpPassFormsTests::test_a_code_span_label_definition_is_checked
+  - **Verify:** pytest tools/tests/test_check_links.py::HelpPassFormsTests::test_a_code_span_label_definition_is_checked
 - [ ] **AC2** An angle-bracket target and an escaped-quote titled link are checked, or the test docstring names only the forms read
-  - **Verify:** tools/tests/test_check_links.py::HelpPassFormsTests::test_angle_bracket_and_escaped_quote_links_are_checked
+  - **Verify:** pytest tools/tests/test_check_links.py::HelpPassFormsTests::test_angle_bracket_and_escaped_quote_links_are_checked
 
 ## Impact
 

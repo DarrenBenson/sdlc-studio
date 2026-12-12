@@ -23,9 +23,9 @@ Pass `root` at every call site that has one, or state in the docstring exactly w
 ## Acceptance Criteria
 
 - [ ] **AC1** Every `seed_text` call site that has a project root passes it, or the docstring names the paths that do not and why
-  - **Verify:** .claude/skills/sdlc-studio/scripts/tests/test_init.py::SeedTextRootTests::test_every_seed_path_resolves_a_config_token
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_init.py::SeedTextRootTests::test_every_seed_path_resolves_a_config_token
 - [ ] **AC2** A test seeds a template carrying a config token through `_seeded` and through the upgrade seed and fails if the token stays unresolved
-  - **Verify:** .claude/skills/sdlc-studio/scripts/tests/test_init.py::SeedTextRootTests::test_the_seeded_root_argument_is_used
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_init.py::SeedTextRootTests::test_the_seeded_root_argument_is_used
 
 ## Impact
 

@@ -23,7 +23,7 @@ Add cases where the last commit and the mtime are each the earliest.
 ## Acceptance Criteria
 
 - [ ] **AC1** A test where the working-tree mtime is the earliest stamp and one where the last commit is the earliest each fail under a prose-only dating mutant
-  - **Verify:** .claude/skills/sdlc-studio/scripts/tests/test_sprint.py::CloseReviewAnchorDatingTests::test_each_of_the_three_stamps_can_be_the_earliest
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_sprint.py::CloseReviewAnchorDatingTests::test_each_of_the_three_stamps_can_be_the_earliest
 
 ## Impact
 

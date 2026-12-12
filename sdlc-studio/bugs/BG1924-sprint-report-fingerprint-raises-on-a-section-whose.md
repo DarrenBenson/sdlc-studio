@@ -23,9 +23,9 @@ Treat a non-mapping `not_measured` as a figure with that value (or refuse it wit
 ## Acceptance Criteria
 
 - [ ] **AC1** `fingerprint` over a report with a string `not_measured` returns a digest or refuses with a message naming the section, never an AttributeError
-  - **Verify:** .claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py::FingerprintShapeTests::test_a_string_not_measured_is_read_or_refused_by_name
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py::FingerprintShapeTests::test_a_string_not_measured_is_read_or_refused_by_name
 - [ ] **AC2** A report with a mapping `not_measured` fingerprints exactly as before
-  - **Verify:** .claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py::FingerprintShapeTests::test_a_mapping_not_measured_is_unchanged
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py::FingerprintShapeTests::test_a_mapping_not_measured_is_unchanged
 
 ## Impact
 

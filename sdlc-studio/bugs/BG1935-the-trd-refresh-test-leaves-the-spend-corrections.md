@@ -23,7 +23,7 @@ Assert the Writer cell and rewrap the docstring.
 ## Acceptance Criteria
 
 - [ ] **AC1** The test asserts the spend-corrections row's Writer cell names `spend_corrections.py`
-  - **Verify:** tools/tests/test_lean_trd_refresh.py::CommittedRecordsTests::test_the_spend_corrections_writer_cell_is_pinned
+  - **Verify:** pytest tools/tests/test_lean_trd_refresh.py::CommittedRecordsTests::test_the_spend_corrections_writer_cell_is_pinned
 - [ ] **AC2** No line of the test module exceeds 120 characters
   - **Verify:** manual run awk 'length>120' on tools/tests/test_lean_trd_refresh.py and confirm no output
 

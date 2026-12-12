@@ -23,9 +23,9 @@ Refuse an indented-code key line (four or more columns outside a list or quote),
 ## Acceptance Criteria
 
 - [ ] **AC1** A key line inside a four-space indented code block is not excused as close-owned
-  - **Verify:** .claude/skills/sdlc-studio/scripts/tests/test_gate_close_owned_git_config.py::IndentedBlockTests::test_an_indented_code_block_key_is_not_close_owned
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_gate_close_owned_git_config.py::IndentedBlockTests::test_an_indented_code_block_key_is_not_close_owned
 - [ ] **AC2** A line opening with a triple-backtick inline span does not flip fence parity
-  - **Verify:** .claude/skills/sdlc-studio/scripts/tests/test_gate_close_owned_git_config.py::FenceParityTests::test_an_inline_triple_backtick_span_is_not_a_fence
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_gate_close_owned_git_config.py::FenceParityTests::test_an_inline_triple_backtick_span_is_not_a_fence
 - [ ] **AC3** The `_fenced_lines` docstring is true for both, and the test has its own fixture
   - **Verify:** manual read the `_fenced_lines` docstring in gate.py and the fixture in the test and confirm both are accurate
 

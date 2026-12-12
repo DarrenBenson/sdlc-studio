@@ -23,9 +23,9 @@ Word the warning by the harness that was asked and by the reason the reading was
 ## Acceptance Criteria
 
 - [ ] **AC1** The unmeasured-close warning names `SDLC_STUDIO_TRANSCRIPTS` only for a harness that reads transcripts from a folder
-  - **Verify:** .claude/skills/sdlc-studio/scripts/tests/test_run_state.py::UnmeasuredCloseWarningTests::test_the_variable_is_named_only_for_a_transcript_harness
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_run_state.py::UnmeasuredCloseWarningTests::test_the_variable_is_named_only_for_a_transcript_harness
 - [ ] **AC2** A transcript with no usage record is worded as such, not as a missing transcript
-  - **Verify:** .claude/skills/sdlc-studio/scripts/tests/test_run_state.py::UnmeasuredCloseWarningTests::test_a_transcript_without_usage_is_worded_as_such
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_run_state.py::UnmeasuredCloseWarningTests::test_a_transcript_without_usage_is_worded_as_such
 
 ## Impact
 

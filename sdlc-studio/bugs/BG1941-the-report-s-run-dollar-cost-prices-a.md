@@ -23,9 +23,9 @@ Build the per-harness split from the page's own readings and pass it to `run_sta
 ## Acceptance Criteria
 
 - [ ] **AC1** The Dollar cost row of a run two harnesses read prices each harness's tokens at its own prices
-  - **Verify:** .claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py::MixedHarnessDollarTests::test_each_harness_is_priced_at_its_own_rates
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py::MixedHarnessDollarTests::test_each_harness_is_priced_at_its_own_rates
 - [ ] **AC2** The `by_harness` lower-bound path has a test that fails when a model missing from the split is dropped
-  - **Verify:** .claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py::MixedHarnessDollarTests::test_the_lower_bound_names_a_model_not_in_the_split
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py::MixedHarnessDollarTests::test_the_lower_bound_names_a_model_not_in_the_split
 - [ ] **AC3** The BG1888 changelog states only what is wired
   - **Verify:** manual read changelog.d/BG1888.md and confirm it claims no mixed-run pricing the report does not do
 

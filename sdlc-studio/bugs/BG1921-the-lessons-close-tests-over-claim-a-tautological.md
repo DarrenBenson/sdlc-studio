@@ -23,9 +23,9 @@ Assert the real bullet in the nested-item test, reword the changelog to what the
 ## Acceptance Criteria
 
 - [ ] **AC1** The nested-item test asserts the bullet it produces, not a constant
-  - **Verify:** .claude/skills/sdlc-studio/scripts/tests/test_lessons_close_ordered_item.py::NestedItemCloseTests::test_the_bullet_asserted_is_the_one_written
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_lessons_close_ordered_item.py::NestedItemCloseTests::test_the_bullet_asserted_is_the_one_written
 - [ ] **AC2** The real-markdownlint test finds the linter through `MARKDOWNLINT_BIN` first, as the sibling tests do
-  - **Verify:** .claude/skills/sdlc-studio/scripts/tests/test_lessons_close_ordered_item.py::RealMarkdownlintTests::test_the_linter_is_found_through_markdownlint_bin
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_lessons_close_ordered_item.py::RealMarkdownlintTests::test_the_linter_is_found_through_markdownlint_bin
 - [ ] **AC3** The changelog fragment states only what a test pins
   - **Verify:** manual read changelog.d/BG1890.md and confirm each claim has a test that fails without the fix
 

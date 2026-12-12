@@ -23,9 +23,9 @@ Read `asked` only from records whose `run_id` is the run's, and cover the drive 
 ## Acceptance Criteria
 
 - [ ] **AC1** A stamped review record of another run does not mark a unit as asked in this run
-  - **Verify:** .claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py::ReviewEffortRunScopeTests::test_another_runs_record_is_not_asked_here
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py::ReviewEffortRunScopeTests::test_another_runs_record_is_not_asked_here
 - [ ] **AC2** `sprint drive` writes a review record that the report reads, with a test, and the `_dispatch_effort` docstring covers reviewers
-  - **Verify:** .claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py::ReviewEffortRunScopeTests::test_drive_records_the_review_effort_it_carried
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py::ReviewEffortRunScopeTests::test_drive_records_the_review_effort_it_carried
 
 ## Impact
 

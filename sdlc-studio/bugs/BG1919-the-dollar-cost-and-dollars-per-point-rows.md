@@ -23,11 +23,11 @@ Price the lane-run totals in the Dollar rows (or name them as unpriced with thei
 ## Acceptance Criteria
 
 - [ ] **AC1** Over a run whose readings hold their subagents, the Dollar cost row prices the lane-run totals the Tokens row adds, or names them as unpriced with their token count
-  - **Verify:** .claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py::LaneRunDollarRowTests::test_the_dollar_row_reaches_the_lane_runs_the_tokens_row_adds
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py::LaneRunDollarRowTests::test_the_dollar_row_reaches_the_lane_runs_the_tokens_row_adds
 - [ ] **AC2** The `PRICES_RULE` comment and the `_usd_rows` docstring describe the whole-run case correctly
   - **Verify:** manual read the PRICES_RULE comment and `_usd_rows` docstring in sprint_report.py and confirm each describes the whole-run case
 - [ ] **AC3** The checklist lane-run clause and the retro's tagged sentence each have a test that fails when the clause is removed
-  - **Verify:** .claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py::LaneRunDollarRowTests::test_the_checklist_and_retro_lane_run_clauses_are_pinned
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py::LaneRunDollarRowTests::test_the_checklist_and_retro_lane_run_clauses_are_pinned
 
 ## Impact
 

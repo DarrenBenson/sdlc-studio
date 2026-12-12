@@ -23,7 +23,7 @@ Pin each print site with a v3 unit and widen the fragment.
 ## Acceptance Criteria
 
 - [ ] **AC1** The owes, ruled-out and unreached lines of the seal print a v3 unit by its file id, each with a test
-  - **Verify:** .claude/skills/sdlc-studio/scripts/tests/test_sprint.py::SealUnitsV3SpellingTests::test_every_seal_line_names_the_file_id
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_sprint.py::SealUnitsV3SpellingTests::test_every_seal_line_names_the_file_id
 - [ ] **AC2** The BG1852 changelog fragment names every line fixed
   - **Verify:** manual read changelog.d/BG1852.md and confirm it names every line it fixes
 

@@ -23,9 +23,9 @@ Open the temporary file with `newline=""` so the text is written byte for byte, 
 ## Acceptance Criteria
 
 - [ ] **AC1** `atomic_write` writes the given text byte for byte on every platform, CRLF included
-  - **Verify:** .claude/skills/sdlc-studio/scripts/tests/test_sdlc_md.py::AtomicWriteNewlineTests::test_crlf_text_is_written_unchanged
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_sdlc_md.py::AtomicWriteNewlineTests::test_crlf_text_is_written_unchanged
 - [ ] **AC2** Text with no carriage returns is written exactly as before
-  - **Verify:** .claude/skills/sdlc-studio/scripts/tests/test_sdlc_md.py::AtomicWriteNewlineTests::test_lf_text_is_written_unchanged
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_sdlc_md.py::AtomicWriteNewlineTests::test_lf_text_is_written_unchanged
 
 ## Impact
 

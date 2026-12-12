@@ -23,9 +23,9 @@ Make the census a sweep (or otherwise reached by a change to any suite module) s
 ## Acceptance Criteria
 
 - [ ] **AC1** A commit that changes any module under the suite directories selects `tools/tests/test_test_census.py`
-  - **Verify:** .claude/skills/sdlc-studio/scripts/tests/test_gate_selection_reaches_loaders.py::CensusSweepSelectionTests::test_a_changed_test_module_selects_the_wall_clock_census
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_gate_selection_reaches_loaders.py::CensusSweepSelectionTests::test_a_changed_test_module_selects_the_wall_clock_census
 - [ ] **AC2** The census module's selection header records its measured seconds, and the commit lane still stays inside its time budget
-  - **Verify:** .claude/skills/sdlc-studio/scripts/tests/test_gate_selection_reaches_loaders.py::CensusSweepSelectionTests::test_the_census_sweep_header_records_its_seconds
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_gate_selection_reaches_loaders.py::CensusSweepSelectionTests::test_the_census_sweep_header_records_its_seconds
 
 ## Impact
 

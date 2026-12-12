@@ -23,7 +23,7 @@ Add a test per branch asserting the returned place and complete the docstring.
 ## Acceptance Criteria
 
 - [ ] **AC1** Each branch of `_unreadable_place` (non-list rows, keyless mapping, keyless section with rows) has a test asserting the place returned
-  - **Verify:** .claude/skills/sdlc-studio/scripts/tests/test_evidence_pack_build.py::UnreadablePlaceTests::test_each_branch_names_its_place
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_evidence_pack_build.py::UnreadablePlaceTests::test_each_branch_names_its_place
 - [ ] **AC2** The docstring names every form the function returns
   - **Verify:** manual read the `_unreadable_place` docstring and confirm it lists every form it returns
 

@@ -23,9 +23,9 @@ Drop a note that contains a release tag or a date anywhere, and pin the tag rege
 ## Acceptance Criteria
 
 - [ ] **AC1** A note containing a release tag or a date anywhere is not carried onto a reopened status
-  - **Verify:** .claude/skills/sdlc-studio/scripts/tests/test_transition.py::CarriedDecorationTests::test_a_note_with_a_tag_or_date_inside_is_dropped
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_transition.py::CarriedDecorationTests::test_a_note_with_a_tag_or_date_inside_is_dropped
 - [ ] **AC2** The release-tag pattern and the parenthesis guard each have a test that fails when changed
-  - **Verify:** .claude/skills/sdlc-studio/scripts/tests/test_transition.py::CarriedDecorationTests::test_the_tag_pattern_and_parenthesis_guard_are_pinned
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_transition.py::CarriedDecorationTests::test_the_tag_pattern_and_parenthesis_guard_are_pinned
 
 ## Impact
 

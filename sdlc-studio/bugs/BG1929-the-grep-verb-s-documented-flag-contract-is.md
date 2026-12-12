@@ -23,9 +23,9 @@ Refuse (or read) a dash token after `-e` explicitly, document `--`, `-e` and the
 ## Acceptance Criteria
 
 - [ ] **AC1** A dash token after `-e <pattern>` is refused or read as a flag by a stated rule
-  - **Verify:** .claude/skills/sdlc-studio/scripts/tests/test_verify_ac_grep_flags.py::DashTokenTests::test_a_dash_token_after_e_is_not_a_path
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_verify_ac_grep_flags.py::DashTokenTests::test_a_dash_token_after_e_is_not_a_path
 - [ ] **AC2** A known flag after `--` is taken as a path, pinned by a test that fails without the break
-  - **Verify:** .claude/skills/sdlc-studio/scripts/tests/test_verify_ac_grep_flags.py::DashTokenTests::test_a_known_flag_after_double_dash_is_a_path
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_verify_ac_grep_flags.py::DashTokenTests::test_a_known_flag_after_double_dash_is_a_path
 - [ ] **AC3** `reference-verify.md` describes `--`, `-e` and the refusal
   - **Verify:** manual read the grep verb paragraph in reference-verify.md and confirm it matches `_grep_operands`
 

@@ -23,9 +23,9 @@ Add `handoff` to `_META_STAMPED`, restamp the index from its rows, update the do
 ## Acceptance Criteria
 
 - [ ] **AC1** `reconcile` reports a stale-index-stamp for the handoff index when its stamp is older than its newest row, and `apply` restamps it
-  - **Verify:** .claude/skills/sdlc-studio/scripts/tests/test_reconcile.py::HandoffIndexStampTests::test_a_stale_handoff_stamp_is_drift_and_apply_restamps_it
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_reconcile.py::HandoffIndexStampTests::test_a_stale_handoff_stamp_is_drift_and_apply_restamps_it
 - [ ] **AC2** `sdlc-studio/handoffs/_index.md` carries the stamp its rows derive, and the `meta_index_drift` docstring names every index it judges
-  - **Verify:** .claude/skills/sdlc-studio/scripts/tests/test_reconcile.py::HandoffIndexStampTests::test_the_committed_handoff_index_is_current
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_reconcile.py::HandoffIndexStampTests::test_the_committed_handoff_index_is_current
 
 ## Impact
 

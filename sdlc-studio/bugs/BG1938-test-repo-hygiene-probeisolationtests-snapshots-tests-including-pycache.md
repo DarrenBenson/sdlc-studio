@@ -23,7 +23,7 @@ Skip `__pycache__` (and `.pyc` files) in `_snapshot`.
 ## Acceptance Criteria
 
 - [ ] **AC1** The snapshot ignores `__pycache__` and compiled files, so a concurrent compile does not fail the test, while a real fixture written under tests/ still does
-  - **Verify:** .claude/skills/sdlc-studio/scripts/tests/test_repo_hygiene.py::ProbeIsolationTests::test_a_concurrent_pyc_does_not_fail_the_snapshot
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_repo_hygiene.py::ProbeIsolationTests::test_a_concurrent_pyc_does_not_fail_the_snapshot
 
 ## Impact
 

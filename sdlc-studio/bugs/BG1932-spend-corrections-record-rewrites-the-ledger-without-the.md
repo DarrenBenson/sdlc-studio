@@ -23,11 +23,11 @@ Hold `sdlc_md.allocation_lock` across the read and the write, say "open" for an 
 ## Acceptance Criteria
 
 - [ ] **AC1** Two concurrent `record` calls both land their rows
-  - **Verify:** .claude/skills/sdlc-studio/scripts/tests/test_spend_correction.py::LedgerConcurrencyTests::test_concurrent_records_both_land
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_spend_correction.py::LedgerConcurrencyTests::test_concurrent_records_both_land
 - [ ] **AC2** An open run is refused naming that it is open
-  - **Verify:** .claude/skills/sdlc-studio/scripts/tests/test_spend_correction.py::LedgerRefusalTests::test_an_open_run_is_refused_as_open
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_spend_correction.py::LedgerRefusalTests::test_an_open_run_is_refused_as_open
 - [ ] **AC3** The damaged-ledger refusal, the default author, the trailing-newline repair and the superseded order each have a test
-  - **Verify:** .claude/skills/sdlc-studio/scripts/tests/test_spend_correction.py::LedgerEdgeTests::test_damaged_ledger_default_author_newline_and_order_are_pinned
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_spend_correction.py::LedgerEdgeTests::test_damaged_ledger_default_author_newline_and_order_are_pinned
 
 ## Impact
 
