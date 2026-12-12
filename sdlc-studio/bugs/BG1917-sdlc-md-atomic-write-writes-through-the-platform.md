@@ -25,7 +25,7 @@ Open the temporary file with `newline=""` so the text is written byte for byte, 
 - [ ] **AC1** `atomic_write` writes the given text byte for byte on every platform, CRLF included
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_sdlc_md.py::AtomicWriteNewlineTests::test_crlf_text_is_written_unchanged
   - **Verified:** yes (2026-12-12)
-- [ ] **AC2** Text with no carriage returns is written exactly as before
+- [ ] **AC2** Text with no carriage returns is written byte for byte, with no carriage returns added
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_sdlc_md.py::AtomicWriteNewlineTests::test_lf_text_is_written_unchanged
   - **Verified:** yes (2026-12-12)
 
@@ -38,3 +38,4 @@ A rewrite of a CRLF artefact on Windows corrupts its line endings and shows ever
 | Date | Author | Change |
 | --- | --- | --- |
 | 2026-12-11 | Darren Benson | Created via `new` (deterministic) |
+| 2026-12-12 | orchestrator | AC2 reworded to byte for byte with no carriage returns added, so it no longer contradicts AC1 on Windows (independent review ruling) |
