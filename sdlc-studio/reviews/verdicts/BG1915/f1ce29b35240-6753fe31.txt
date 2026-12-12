@@ -1,0 +1,6 @@
+UNIT: BG1915
+BRIEF: f1ce29b35240-6753fe31
+VERDICT: APPROVE
+ISSUES: none
+BLOCKING: none
+RULINGS: All three Verify selectors pass in a detached worktree at main (10 passed, 5 subtests). Claims ruled: changelog (5.0 s recorded, 25.4 s total against 30 s) TRUE by gate.sweep_budget, which returns 25.4 s, no unrecorded entries and within=True\; WallClockSweepTests docstring TRUE (the sibling classes spawn pytest runs)\; US1167 AC3 rewrite and revision row citing D0712 and BG1915 match D0712 (RealRepoTests and the whole module unmarked, a cheap class may be marked). Mutants applied and seen to fail: header names no class (whole module selected) fails AC1 and AC3-adjacent checks\; header adds RealRepoTests fails the US1167 AC3 test\; header with no seconds fails AC2\; header naming WallClockCensusTests fails AC1 and AC2. A 9.0 s record survives, correctly: the total 29.4 s is still within the 30 s budget, so it is not a defect. The census class measured 2.6 s by execution, inside its recorded 5.0 s.

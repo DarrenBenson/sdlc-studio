@@ -1,6 +1,6 @@
 # BG1915: The commit gate's test selection does not choose `tools/tests/test_test_census.py` when a test module changes, so a wall-clock violation lands and main goes red
 
-> **Status:** Open
+> **Status:** Fixed
 > **Created:** 2026-12-11
 > **Created-by:** sdlc-studio new
 > **Raised-by:** Darren Benson; human; v1
@@ -24,11 +24,14 @@ Make the census a sweep (or otherwise reached by a change to any suite module) s
 
 - [ ] **AC1** A commit that changes any module under the suite directories selects `tools/tests/test_test_census.py`
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_gate_selection_reaches_loaders.py::CensusSweepSelectionTests::test_a_changed_test_module_selects_the_wall_clock_census
+  - **Verified:** yes (2026-12-12)
 - [ ] **AC2** The census module's selection header records its measured seconds, and the commit lane still stays inside its time budget
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_gate_selection_reaches_loaders.py::CensusSweepSelectionTests::test_the_census_sweep_header_records_its_seconds
+  - **Verified:** yes (2026-12-12)
 
 - [ ] **AC3** US1167 AC3 and its test are narrowed to D0712: test_test_census.py's RealRepoTests and the whole module are never marked as a sweep, while the cheap census class may be, and US1167 carries a revision row citing D0712 and BG1915. Fails on: the sweep test still refusing any marker under test_test_census.py, or passing with RealRepoTests marked
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_sweep_selection.py::SweepSelectionTests::test_the_repositorys_sweeps_are_marked_and_fit_the_budget
+  - **Verified:** yes (2026-12-12)
 
 ## Impact
 
