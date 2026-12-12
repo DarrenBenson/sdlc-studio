@@ -96,7 +96,7 @@
 
 Review passes - read from the verdict ledger:
 
-  code review: 60 pass(es) over 49 unit(s), 9 rejected
+  code review: 61 pass(es) over 49 unit(s), 9 rejected
 
 Second review seats on 2 high-class unit(s) - read from the verdict ledger:
 

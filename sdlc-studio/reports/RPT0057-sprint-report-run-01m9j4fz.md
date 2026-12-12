@@ -216,7 +216,7 @@ size, plan and added together: 82.
 
 | Signed by | Date | Fingerprint signed |
 | --- | --- | --- |
-| not yet signed | not yet signed | not yet signed |
+| Darren Benson | 2026-12-12T10:42:14Z | c9eaf45919cda86c |
 
 Signing records the principal, the date and this report's fingerprint against RUN-01M9J4FZ.
 
