@@ -1,6 +1,6 @@
 # BG1948: sprint sign re-derives a page in a scratch worktree of the close commit that has no sdlc-studio/.local, so a goal reviewed only in .local reads unreviewed and a stale waiver refuses the seal
 
-> **Status:** Open
+> **Status:** Fixed
 > **Created:** 2026-12-12
 > **Created-by:** sdlc-studio new
 > **Raised-by:** Darren Benson; human; v1
