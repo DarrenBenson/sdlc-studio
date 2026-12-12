@@ -20,8 +20,8 @@ import critic  # noqa: E402
 _BUG = ("# {id}: a bug\n\n> **Status:** {status}\n> **Severity:** medium\n{extra}\n"
         "## Acceptance Criteria\n\n- [ ] **AC1** Given a, when b, then c\n"
         "  - **Verify:** shell {verdict}\n")
-_STORY = ("# {id}: a story\n\n> **Status:** In Progress\n\n## Acceptance Criteria\n\n"
-          "### AC1: it works\n\n- **Verify:** shell true\n{target}")
+_STORY = ("# {id}: a story\n\n> **Status:** In Progress\n> **Affects:** src/widget.py\n> **Points:** 2\n\n"
+          "## Acceptance Criteria\n\n### AC1: it works\n\n- **Verify:** shell true\n{target}")
 
 
 def _run(script: str, *argv: str, root: Path) -> subprocess.CompletedProcess:

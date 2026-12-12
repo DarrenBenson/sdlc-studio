@@ -4413,6 +4413,46 @@ class NeverReadyRouteTests(unittest.TestCase):
             self.assertEqual(code, 0, f"a recorded override was refused: {out}")
             self.assertIn("sized by hand", out)
 
+    def test_a_reset_of_done_is_accepted_and_other_sources_read_truthfully(self) -> None:
+        with tempfile.TemporaryDirectory() as d:
+            root = _ready_story_repo(Path(d), affects=None, points=None)
+            self._set_status(root, "Done")
+            code, out = _cli(root, "set", "--id", "US0001", "--status", "Done")
+            self.assertEqual(code, 0, f"re-setting Done on a Done story was refused: {out}")
+        for source in ("Superseded", "Won't Implement"):
+            with self.subTest(source=source), tempfile.TemporaryDirectory() as d:
+                root = _ready_story_repo(Path(d), affects=None, points=None)
+                self._set_status(root, source)
+                code, out = _cli(root, "set", "--id", "US0001", "--status", "Done")
+                self.assertNotEqual(code, 0, f"{source} to Done skipped the bar: {out}")
+                self.assertIn(f"it is {source}", out)
+        with tempfile.TemporaryDirectory() as d:
+            root = _ready_story_repo(Path(d), affects=None, points=None)
+            self._set_status(root, "Review")
+            code, out = _cli(root, "set", "--id", "US0001", "--status", "Done")
+            self.assertNotEqual(code, 0, out)
+            self.assertIn("which does not show the Definition of Ready was met", out)
+            for false_claim in ("never Ready", "not asked at Ready", "None"):
+                self.assertNotIn(false_claim, out)
+        with tempfile.TemporaryDirectory() as d:
+            root = _ready_story_repo(Path(d))
+            code, out = _cli(root, "set", "--id", "US0001", "--status", "Ready")
+            self.assertEqual(code, 0, out)
+            code, out = _cli(root, "set", "--id", "US0001", "--status", "In Progress")
+            self.assertEqual(code, 0, out)
+            p = root / "sdlc-studio" / "stories" / "US0001-x.md"
+            p.write_text(re.sub(r"> \*\*Affects:\*\*[^\n]*\n", "", p.read_text(encoding="utf-8")),
+                         encoding="utf-8")
+            code, out = _cli(root, "set", "--id", "US0001", "--status", "Done")
+            self.assertNotEqual(code, 0, f"a story that lost Affects after Ready reached Done: {out}")
+            self.assertNotIn("never Ready", out)
+            self.assertNotIn("not asked at Ready", out)
+        import transition  # noqa: PLC0415
+        block, _ = transition._never_ready_gate(Path("."), "# US1: x\n\n> **Status:** Draft\n",
+                                                None, "Done")
+        self.assertIn("unrecognised status", block or "")
+        self.assertNotIn("None", block or "")
+
     def test_a_story_that_met_the_bar_at_ready_is_not_asked_again_at_done(self) -> None:
         with tempfile.TemporaryDirectory() as d:
             root = _ready_story_repo(Path(d))

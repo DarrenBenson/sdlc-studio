@@ -114,7 +114,7 @@ class _Case(unittest.TestCase):
         report = {"stories": {}}
         for uid, pts in UNITS.items():
             (stories / f"{uid}-a.md").write_text(
-                f"# {uid}: a\n\n> **Status:** Review\n> **Points:** {pts}\n> **Epic:** EP0001\n\n"
+                f"# {uid}: a\n\n> **Status:** Review\n> **Points:** {pts}\n> **Affects:** src/widget.py\n> **Epic:** EP0001\n\n"
                 "## Acceptance Criteria\n\n### AC1: it behaves\n\n- **Verify:** shell true\n",
                 encoding="utf-8")
             report["stories"][f"{uid}-a"] = {"failed": 0, "stale": 0, "failures": [],

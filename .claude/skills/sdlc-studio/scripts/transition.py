@@ -463,10 +463,11 @@ def _rfc_override_reason(text: str) -> str:
     return ""
 
 
-#: The one story status whose entry already asked the Definition of Ready of the story. Every
-#: other status can be reached without that question (Draft, Proposed, Blocked, Planned,
-#: In Progress, Review), so a move into Ready or Done from any of them asks it.
-_MET_READY = ("Ready",)
+#: The story statuses a move into Ready or Done is not asked from: Ready, whose gated entry asked
+#: the question, and Done, which only a re-set of Done leaves. Every other status (Draft,
+#: Proposed, Blocked, Planned, In Progress, Review, and the abandonment terminals) can be
+#: reached without that question, so a move into Ready or Done from any of them asks it.
+_MET_READY = ("Ready", "Done")
 
 
 def _unready_items(root: Path, text: str) -> tuple[list[str], list[str]]:
@@ -475,9 +476,11 @@ def _unready_items(root: Path, text: str) -> tuple[list[str], list[str]]:
     when it meets them: a declared `Affects` that is not a typo, and `Points` on the scale.
 
     Asked of a story moving to Ready or to a delivered terminal status from any status except
-    Ready: Draft, Proposed, Blocked, Planned, In Progress and Review can each be reached without
-    the question, so the move out of them asks it. A story moving from Ready is not asked
-    again at Done, because it met the items on the way into Ready. The predicates are the
+    Ready and Done: Draft, Proposed, Blocked, Planned, In Progress, Review and the abandonment
+    terminals can each be reached without the question, so the move out of them asks it. Only
+    the direct move from Ready to Done is exempt, because the story met the items on the way
+    into Ready; a story that leaves Ready for In Progress or Review is asked again at Done. A
+    re-set of Done is not asked. The predicates are the
     grooming gate's own (`sdlc_md.affects_files`, `file_finding.fictional_affects`,
     `sdlc_md.read_points`), and
     the project's `definition-of-ready.md` decides which of the two enforce, as it does for the
@@ -508,8 +511,8 @@ def _unready_items(root: Path, text: str) -> tuple[list[str], list[str]]:
 
 def _never_ready_gate(root: Path, text: str, from_canon: str | None,
                       target_canon: str | None = "Done") -> tuple[str | None, str | None]:
-    """(block, warning) for a story moving to Ready or Done from any status but Ready, or
-    (None, None).
+    """(block, warning) for a story moving to Ready or Done from any status but Ready and Done,
+    or (None, None).
 
     A recorded `> **Decision-Override:** <reason>` lets the move through and the reason is
     reported back, the same sanctioned skip the RFC accept gate takes. `sprint.breakdown:
@@ -531,8 +534,10 @@ def _never_ready_gate(root: Path, text: str, from_canon: str | None,
     else:
         import sprint  # noqa: PLC0415 - heavy; only this path needs the plan's mode reader
         if sprint.breakdown_mode(root) != "judgement":
-            held = ("it is {0}" if target_canon == "Ready" else "it is {0} and was not asked at Ready")
-            return (f"{held.format(from_canon)}: it misses the Definition of Ready "
+            where = f"it is {from_canon}" if from_canon else "it is in an unrecognised status"
+            held = where if target_canon == "Ready" else (
+                f"{where}, which does not show the Definition of Ready was met")
+            return (f"{held}: it misses the Definition of Ready "
                     f"`sprint plan` applies - {listed}. Meet each item, or record "
                     f"`> **Decision-Override:** <reason>` on the story. Override with "
                     f"--force"), None
@@ -1217,7 +1222,9 @@ def _pre_write_gates(root, artifact_id, new_status, type_, path, text,
             else:
                 verify_warn = f"AC-verify advisory (quality.done_requires_verified=false): {block}"
                 gate_warn = f"{gate_warn}; {verify_warn}" if gate_warn else verify_warn
-    # THE DEFINITION OF READY, at the way into Ready and at the second way into Done.
+    # THE DEFINITION OF READY, at the way into Ready and at the way into Done from any status
+    # but Ready and Done: only the direct Ready -> Done move (and a re-set of Done) is exempt,
+    # so Ready -> In Progress -> Review -> Done is asked again at Done.
     # `sprint plan` refuses an ungroomed story, but a story closed outside a sprint never met that gate: Draft -> Done went
     # through on green criteria alone, and Draft -> Ready -> Done walked past it by asking
     # nothing at Ready. Only Ready and a DELIVERED terminal are asked; Won't Implement,

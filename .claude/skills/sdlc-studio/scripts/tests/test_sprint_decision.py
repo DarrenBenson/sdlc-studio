@@ -67,7 +67,8 @@ def _story(root: Path, num: int, status: str = "In Progress") -> Path:
     d = root / "sdlc-studio" / "stories"
     d.mkdir(parents=True, exist_ok=True)
     path = d / f"US{num:04d}-x.md"
-    path.write_text(f"# US{num:04d}: s\n\n> **Status:** {status}\n> **Created:** 2026-08-10\n\n"
+    path.write_text(f"# US{num:04d}: s\n\n> **Status:** {status}\n> **Created:** 2026-08-10\n"
+                    "> **Affects:** src/widget.py\n> **Points:** 2\n\n"
                     "## Acceptance Criteria\n\n### AC1: a\n\n- **Given** x\n- **When** y\n"
                     "- **Then** z\n- **Verify:** manual look\n", encoding="utf-8")
     return path

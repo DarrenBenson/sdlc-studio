@@ -23,7 +23,8 @@ import critic  # noqa: E402
 
 #: Each criterion is created after the cutoff the fixture sets, so HEAD's gates are armed.
 _CFG = 'schema_version: 3\nreview:\n  test_plan_after: "2026-01-01"\n  mutation_evidence: off\n'
-_HEAD = "> **Status:** In Progress\n> **Created:** 2026-08-10\n"
+_HEAD = ("> **Status:** In Progress\n> **Created:** 2026-08-10\n"
+         "> **Affects:** src/widget.py\n> **Points:** 2\n")
 _STORY = ("# US0001: a story\n\n" + _HEAD + "\n## Acceptance Criteria\n\n"
           "### AC1: it works\n\n- **Verify:** shell true\n")
 _BUG = ("# BG0001: a bug\n\n" + _HEAD + "> **Severity:** medium\n"
