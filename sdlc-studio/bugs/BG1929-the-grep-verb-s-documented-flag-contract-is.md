@@ -1,6 +1,6 @@
 # BG1929: The grep verb's documented flag contract is stale, a dash token after `-e` is read as a path, and dropping the break after `--` survives
 
-> **Status:** Open
+> **Status:** Fixed
 > **Created:** 2026-12-11
 > **Created-by:** sdlc-studio new
 > **Raised-by:** Darren Benson; human; v1
@@ -24,8 +24,10 @@ Refuse (or read) a dash token after `-e` explicitly, document `--`, `-e` and the
 
 - [ ] **AC1** A dash token after `-e <pattern>` is refused or read as a flag by a stated rule
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_verify_ac_grep_flags.py::DashTokenTests::test_a_dash_token_after_e_is_not_a_path
+  - **Verified:** yes (2026-12-12)
 - [ ] **AC2** A known flag after `--` is taken as a path, pinned by a test that fails without the break
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_verify_ac_grep_flags.py::DashTokenTests::test_a_known_flag_after_double_dash_is_a_path
+  - **Verified:** yes (2026-12-12)
 - [ ] **AC3** `reference-verify.md` describes `--`, `-e` and the refusal
   - **Verify:** manual read the grep verb paragraph in reference-verify.md and confirm it matches `_grep_operands`
 
