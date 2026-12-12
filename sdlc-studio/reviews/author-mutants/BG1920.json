@@ -1,0 +1,79 @@
+{
+  "unit": "BG1920",
+  "digest": "0c77ce26fa452461 at 5254f7f23831",
+  "report": "sdlc-studio/.local/lane/landed/agent-bg1920/BG1920-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "definition read from the blanked line",
+      "file": "tools/check_links.py",
+      "old": "_REF_DEF_RE.match(raw_lines[i - 1])",
+      "new": "_REF_DEF_RE.match(line)",
+      "test": "tools/tests/test_check_links.py::HelpPassFormsTests::test_a_code_span_label_definition_is_checked",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "fence guard dropped from the definition read",
+      "file": "tools/check_links.py",
+      "old": "raw_lines[i - 1]) if line else None",
+      "new": "raw_lines[i - 1]) if True else None",
+      "test": "tools/tests/test_check_links.py::HelpPassFormsTests::test_a_code_span_label_definition_is_checked",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "angle-bracket opener never read",
+      "file": "tools/check_links.py",
+      "old": "(?P<lt><)?",
+      "new": "(?P<lt>\\x00)?",
+      "test": "tools/tests/test_check_links.py::HelpPassFormsTests::test_angle_bracket_and_escaped_quote_links_are_checked",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "angle-bracket close made optional",
+      "file": "tools/check_links.py",
+      "old": "(?(lt)>)",
+      "new": ">?",
+      "test": "tools/tests/test_check_links.py::HelpPassFormsTests::test_an_unbalanced_angle_bracket_is_not_read_as_a_link",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "escaped double quote not read",
+      "file": "tools/check_links.py",
+      "old": "\\\"(?:[^\\\"\\\\]|\\\\.)*\\\"",
+      "new": "\\\"[^\\\"]*\\\"",
+      "test": "tools/tests/test_check_links.py::HelpPassFormsTests::test_angle_bracket_and_escaped_quote_links_are_checked",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "escaped single quote not read",
+      "file": "tools/check_links.py",
+      "old": "'(?:[^'\\\\]|\\\\.)*'",
+      "new": "'[^']*'",
+      "test": "tools/tests/test_check_links.py::HelpPassFormsTests::test_angle_bracket_and_escaped_quote_links_are_checked",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "escaped paren not read",
+      "file": "tools/check_links.py",
+      "old": "\\((?:[^)\\\\]|\\\\.)*\\)",
+      "new": "\\([^)]*\\)",
+      "test": "tools/tests/test_check_links.py::HelpPassFormsTests::test_angle_bracket_and_escaped_quote_links_are_checked",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "test: label without a code span",
+      "file": "tools/tests/test_check_links.py",
+      "old": "\"[`x`]: gone-span.md\\n\"",
+      "new": "\"[x]: gone-span.md\\n\"",
+      "test": "tools/tests/test_check_links.py::HelpPassFormsTests::test_a_code_span_label_definition_is_checked",
+      "result": "survived",
+      "answer": "Expected survivor: with a plain label the raw and blanked reads agree, so this input cannot tell them apart; the code-span label is what makes the blanked-line mutant above fail, which is why the test uses it."
+    }
+  ]
+}
