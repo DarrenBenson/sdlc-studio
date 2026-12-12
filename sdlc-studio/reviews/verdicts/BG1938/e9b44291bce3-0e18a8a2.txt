@@ -1,0 +1,6 @@
+UNIT: BG1938
+BRIEF: e9b44291bce3-0e18a8a2
+VERDICT: APPROVE
+ISSUES: none
+BLOCKING: none
+RULINGS: The named test passes and the full test_repo_hygiene.py suite passes (14 passed) in a detached worktree. Mutant applied (replacement text asserted to occur once, pycache purged): replacing the pycache and pyc/pyo filter condition with False made test_a_concurrent_pyc_does_not_fail_the_snapshot fail, so the criterion is pinned. The filter runs before stat, real top-level and nested fixtures and in-place rewrites still show, and the change touches only the declared files. Worktree removed.

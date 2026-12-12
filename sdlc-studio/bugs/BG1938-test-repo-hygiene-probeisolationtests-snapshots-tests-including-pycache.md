@@ -1,6 +1,6 @@
 # BG1938: `test_repo_hygiene` `ProbeIsolationTests` snapshots `tests/` including `__pycache__`, so a concurrent pytest run fails it
 
-> **Status:** Open
+> **Status:** Fixed
 > **Created:** 2026-12-11
 > **Created-by:** sdlc-studio new
 > **Raised-by:** Darren Benson; human; v1
@@ -24,6 +24,7 @@ Skip `__pycache__` (and `.pyc` files) in `_snapshot`.
 
 - [ ] **AC1** The snapshot ignores `__pycache__` and compiled files, so a concurrent compile does not fail the test, while a real fixture written under tests/ still does
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_repo_hygiene.py::ProbeIsolationTests::test_a_concurrent_pyc_does_not_fail_the_snapshot
+  - **Verified:** yes (2026-12-12)
 
 ## Impact
 
