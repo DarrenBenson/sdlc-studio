@@ -7,6 +7,7 @@ append-truncation. The guard must be the LAST top-level statement of every test 
 from __future__ import annotations
 
 import ast
+import os
 import re
 import shutil
 import tempfile
@@ -228,9 +229,22 @@ class ProbeIsolationTests(unittest.TestCase):
     """The probe's fixtures live in a scratch directory, never in the repository's tree."""
 
     @staticmethod
-    def _snapshot() -> dict[str, tuple[int, int]]:
-        return {str(p.relative_to(TESTS_DIR)): (p.stat().st_mtime_ns, p.stat().st_size)
-                for p in sorted(TESTS_DIR.rglob("*")) if p.is_file()}
+    def _snapshot(root: Path = TESTS_DIR) -> dict[str, tuple[int, int]]:
+        """Every file under `root` with its mtime and size, compiled bytecode left out.
+
+        A concurrent pytest run in the same checkout writes `__pycache__` entries (and their
+        half-written temporaries) between two snapshots; those are not fixture leaks. The
+        filter runs before `stat`, so a temporary renamed away mid-walk is never statted.
+        """
+        snap = {}
+        for p in sorted(root.rglob("*")):
+            rel = p.relative_to(root)
+            if "__pycache__" in rel.parts or p.suffix in (".pyc", ".pyo"):
+                continue
+            if p.is_file():
+                st = p.stat()
+                snap[str(rel)] = (st.st_mtime_ns, st.st_size)
+        return snap
 
     def test_the_probe_fixtures_write_nothing_into_the_repository_tree(self) -> None:
         before = self._snapshot()
@@ -242,6 +256,38 @@ class ProbeIsolationTests(unittest.TestCase):
         after = self._snapshot()
         self.assertEqual(after, before,
                          "a probe case created, removed or rewrote a file under tests/")
+
+    def test_a_concurrent_pyc_does_not_fail_the_snapshot(self) -> None:
+        # Another pytest process importing a test module writes bytecode into the same tree
+        # between the two snapshots; that is not a fixture leak and must not show as one.
+        root = Path(tempfile.mkdtemp(prefix="snapshot-root-"))
+        self.addCleanup(shutil.rmtree, root, ignore_errors=True)
+        (root / "test_x.py").write_text("x = 1\n", encoding="utf-8")
+        (root / "nested").mkdir()
+        (root / "nested" / "helper.py").write_text("y = 2\n", encoding="utf-8")
+        before = self._snapshot(root)
+        self.assertEqual(sorted(before), ["nested/helper.py", "test_x.py"])
+
+        cache = root / "__pycache__"
+        cache.mkdir()
+        (cache / "test_x.cpython-312.pyc").write_bytes(b"\x00compiled")
+        (cache / "test_x.cpython-312.pyc.140230").write_bytes(b"\x00half-written")
+        (root / "nested" / "__pycache__").mkdir()
+        (root / "nested" / "__pycache__" / "helper.cpython-312.pyc").write_bytes(b"\x00")
+        (root / "stray.pyc").write_bytes(b"\x00")
+        (root / "stray.pyo").write_bytes(b"\x00")
+        self.assertEqual(self._snapshot(root), before,
+                         "compiled files under the tree changed the snapshot")
+
+        # A real fixture written under the tree still changes it, at top level and nested.
+        (root / "leaked_fixture.md").write_text("leak\n", encoding="utf-8")
+        self.assertIn("leaked_fixture.md", self._snapshot(root))
+        (root / "nested" / "leaked.json").write_text("{}\n", encoding="utf-8")
+        self.assertIn("nested/leaked.json", self._snapshot(root))
+        self.assertNotEqual(self._snapshot(root), before)
+        # A rewrite in place (same size, new mtime) still shows.
+        os.utime(root / "test_x.py", ns=(1, 1))
+        self.assertNotEqual(self._snapshot(root)["test_x.py"], before["test_x.py"])
 
 
 class SiblingImportRunnabilityTests(unittest.TestCase):
