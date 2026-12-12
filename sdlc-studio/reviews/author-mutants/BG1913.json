@@ -1,0 +1,88 @@
+{
+  "unit": "BG1913",
+  "digest": "11a73aff0f4e72a8 at 1e1dbfe0858d",
+  "report": "sdlc-studio/.local/lane/landed/agent-bg1913/BG1913-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "filer appender drops aliases (AC1 test)",
+      "file": ".claude/skills/sdlc-studio/scripts/file_finding.py",
+      "old": "    hdr = sdlc_md.find_data_header(lines, conventions.status_aliases(root))\n    if hdr is None:\n        return False\n    data_header",
+      "new": "    hdr = sdlc_md.find_data_header(lines)\n    if hdr is None:\n        return False\n    data_header",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_file_finding.py::AliasedStatusColumnIndexTests::test_the_filer_appends_to_the_table_an_alias_names",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "filer appender drops aliases (AC3 test)",
+      "file": ".claude/skills/sdlc-studio/scripts/file_finding.py",
+      "old": "    hdr = sdlc_md.find_data_header(lines, conventions.status_aliases(root))\n    if hdr is None:\n        return False\n    data_header",
+      "new": "    hdr = sdlc_md.find_data_header(lines)\n    if hdr is None:\n        return False\n    data_header",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_artifact.py::AliasedStatusColumnIndexTests::test_batch_and_meta_new_write_into_the_aliased_table",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "file_finding filing path drops aliases",
+      "file": ".claude/skills/sdlc-studio/scripts/file_finding.py",
+      "old": ".splitlines(),\n                                         conventions.status_aliases(root))\n        if hdr:\n            link = f\"[{disp_id}]",
+      "new": ".splitlines())\n        if hdr:\n            link = f\"[{disp_id}]",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_file_finding.py::AliasedStatusColumnIndexTests::test_the_filer_appends_to_the_table_an_alias_names",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "triage_noise consolidation CR drops aliases",
+      "file": ".claude/skills/sdlc-studio/scripts/triage_noise.py",
+      "old": ".splitlines(),\n                                         conventions.status_aliases(root))",
+      "new": ".splitlines())",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_file_finding.py::AliasedStatusColumnIndexTests::test_the_filer_appends_to_the_table_an_alias_names",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "meta_new drops aliases",
+      "file": ".claude/skills/sdlc-studio/scripts/artifact.py",
+      "old": "            hdr = sdlc_md.find_data_header(lines, conventions.status_aliases(root))\n            if hdr is not None:",
+      "new": "            hdr = sdlc_md.find_data_header(lines)\n            if hdr is not None:",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_artifact.py::AliasedStatusColumnIndexTests::test_batch_and_meta_new_write_into_the_aliased_table",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "_header_cells drops aliases",
+      "file": ".claude/skills/sdlc-studio/scripts/artifact.py",
+      "old": "    found = sdlc_md.find_data_header(idx.read_text(encoding=\"utf-8\").splitlines(),\n                                     conventions.status_aliases(root))",
+      "new": "    found = sdlc_md.find_data_header(idx.read_text(encoding=\"utf-8\").splitlines())",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_artifact.py::AliasedStatusColumnIndexTests::test_batch_and_meta_new_write_into_the_aliased_table",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "artifact regrows its own _append_index_row",
+      "file": ".claude/skills/sdlc-studio/scripts/artifact.py",
+      "old": "def _find_epic(root: Path, epic_id: str)",
+      "new": "def _append_index_row(*a):\n    return False\n\n\ndef _find_epic(root: Path, epic_id: str)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_artifact.py::OneIndexAppenderTests::test_artifact_and_filer_share_one_row_appender",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "new_batch files no index row",
+      "file": ".claude/skills/sdlc-studio/scripts/artifact.py",
+      "old": "                file_finding.append_index_row(root, type_, row)\n            if type_ == \"story\":",
+      "new": "                pass\n            if type_ == \"story\":",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_artifact.py::OneIndexAppenderTests::test_artifact_and_filer_share_one_row_appender",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "new_batch files no index row (AC3 test)",
+      "file": ".claude/skills/sdlc-studio/scripts/artifact.py",
+      "old": "                file_finding.append_index_row(root, type_, row)\n            if type_ == \"story\":",
+      "new": "                pass\n            if type_ == \"story\":",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_artifact.py::AliasedStatusColumnIndexTests::test_batch_and_meta_new_write_into_the_aliased_table",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}
