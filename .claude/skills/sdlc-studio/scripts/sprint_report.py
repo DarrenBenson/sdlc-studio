@@ -4327,9 +4327,11 @@ def _run_usd(run_tokens: dict, usd: dict, delegated: dict | None = None) -> dict
                          else table, usd["today"], held_total)
 
 
-def _delegated_reach(delegated: dict) -> str:
+def _delegated_reach(delegated: dict, lane_rule: bool = True) -> str:
     """What the Dollar cost row adds of the delegated totals the Tokens row adds, and the
-    supplied totals it leaves unpriced, each named with its token count, as one clause."""
+    supplied totals it leaves unpriced, each named with its token count, as one clause. Under
+    `lane_rule` (`LANE_DOLLARS_RULE`) an unpriced total is one with no token price, a missing
+    per-model split or a plan billed by request; a page filed before it says no split."""
     out = []
     if delegated["read"]:
         out.append(f"adds the totals of {delegated['read']} delegated agent(s) read from their "
@@ -4339,8 +4341,10 @@ def _delegated_reach(delegated: dict) -> str:
         who = "; ".join(f"{' '.join(p for p in (r['unit'], r['agent']) if p) or 'untagged'}: "
                         f"{r['tokens']:,} tokens" for r in gone)
         out.append(f"not priced, and never counted as $0: {len(gone)} supplied delegated "
-                   f"total(s) with no token price (no per-model split, or a plan billed by "
-                   f"request) ({who}), so the dollars leave "
+                   f"total(s) with "
+                   + ("no token price (no per-model split, or a plan billed by request)"
+                      if lane_rule else "no per-model split")
+                   + f" ({who}), so the dollars leave "
                    f"{sum(r['tokens'] for r in gone):,} tokens unpriced")
     return "; ".join(out)
 
@@ -4353,8 +4357,8 @@ def _usd_rows(run_tokens: dict, delivered: list[dict], state_rel: str, usd: dict
     and the premium requests the readings carry, in their own unit, only when they carry any.
     `delegated` adds the delegated totals the Tokens row adds (`_run_usd`), whether that is
     every supplied total or, over a meter whose readings hold the subagents, the lane runs
-    alone, and names what it leaves unpriced (`_delegated_reach`). The pricing lands on `usd["got"]`, which the page's
-    price rows list (`_prices_section`)."""
+    alone, and names what it leaves unpriced (`_delegated_reach`). The pricing lands on
+    `usd["got"]`, which the page's price rows list (`_prices_section`)."""
     table, error = usd["table"], usd["error"]
     got = _run_usd(run_tokens, usd, delegated)
     points = sum(u["points"] for u in delivered if _num(u["points"]))
@@ -4362,7 +4366,8 @@ def _usd_rows(run_tokens: dict, delivered: list[dict], state_rel: str, usd: dict
            got["reason"] if got["usd"] is None else None)
     usd["got"], usd["why"] = got, why
     note = "" if error else f"; {_table_note(got)}"
-    reach = _delegated_reach(delegated) if delegated and why is None else ""
+    reach = (_delegated_reach(delegated, usd.get("lane_dollars_rule", True))
+             if delegated and why is None else "")
 
     def row(measure: str, actual: dict, basis: str) -> dict:
         return {"est_measure": fig("est_measure", measure, state_rel),
@@ -4705,15 +4710,19 @@ def _estimates_section(state: dict, state_rel: str, ledger: list[dict], run_toke
     # The dollars follow the token rows they price, so the Priced cost row still leads them.
     # Under `PRICES_RULE` the Dollar cost row prices the delegated totals the Tokens row adds
     # (`_added_delegated`). Over a meter that read the subagent transcripts those are the lane
-    # runs alone, so an in-session subagent is never priced twice; a lane run's total with no
-    # per-model split is named unpriced with its token count, never priced as $0.
+    # runs alone (under `LANE_DOLLARS_RULE`; a page filed before it adds none there), so an
+    # in-session subagent is never priced twice. A lane run's total with no per-model split, or
+    # one of a harness the plan bills by request, which `_priceable` strips, is named unpriced
+    # with its token count, never priced as $0.
     if head and usd is not None:
+        lane_rule = usd.get("lane_dollars_rule", True)
         rows += _usd_rows(
             run_tokens, delivered, state_rel, usd,
-            run_state.delegated_split({**state, run_state.DELEGATED: _priceable(
-                _added_delegated(state, run_tokens), usd, whole)},
-                run_state.subagent_readers(run_tokens))
-            if prices_rule and agents else None)
+            run_state.delegated_split(
+                {**state, run_state.DELEGATED: _priceable(
+                    _added_delegated(state, run_tokens), usd, whole)}
+                if lane_rule else state, run_state.subagent_readers(run_tokens))
+            if prices_rule and agents and (lane_rule or not whole) else None)
     # Under `COST_FORECAST_RULE` the cost rows state the plan's forecasts; a page filed before
     # it keeps each row's literal `not forecast` and `no ratio`.
     if cost_forecast_rule:
@@ -5782,8 +5791,18 @@ PREMIUM_PRICED = "per-request-dollars"
 #: price table (`_prices_section`), and whose Dollar cost row adds the delegated totals read
 #: from an agent's transcript where the Tokens row adds them, naming a supplied total it cannot
 #: price (`_run_usd`, `_delegated_reach`). A page filed before it re-derives as it was filed.
+#: Over a meter whose readings hold the subagents that row prices the lane runs alone, under
+#: `LANE_DOLLARS_RULE` below; a lane total with no split, and a lane run of a request-billed
+#: harness that `_priceable` strips, are named unpriced with their token count.
 PRICES_RULE = "usd_prices"
 PRICES_STATED = "per-model-prices-and-delegated-dollars"
+#: The envelope mark of a page whose Dollar cost row, over a meter whose readings hold the
+#: subagents, also prices the lane runs the Tokens row adds (a request-billed lane run, which
+#: `_priceable` strips, is named unpriced), and whose reach clause words an unpriced total as
+#: one with no token price (`_delegated_reach`). A page filed before it re-derives with the
+#: lane runs left out of the dollars and the reach worded as it was.
+LANE_DOLLARS_RULE = "lane_run_dollars"
+LANE_DOLLARS_STATED = "lane-runs-priced-or-named"
 #: Where a price row's figures come from: the shipped table with the project's `pricing` block
 #: laid over it, as the page's own `PRICE_TABLE` carries them from the close.
 PRICES_SOURCE = ("sdlc-studio/.config.yaml, "
@@ -5857,7 +5876,7 @@ def build_report(root, retro_id: str, as_of: str | None = None,
                  priced_rule: bool = True, priced_unit_rule: bool = True,
                  usd_rule: bool = True, table_rule: bool = True,
                  filed_prices: dict | None = None, premium_usd_rule: bool = True,
-                 harness_billing_rule: bool = True,
+                 harness_billing_rule: bool = True, lane_dollars_rule: bool = True,
                  prices_rule: bool = True, stamp_rule: bool = True,
                  evidence_schema: str | None = None,
                  cost_forecast_rule: bool = True, effort_rule: bool = True,
@@ -6015,6 +6034,7 @@ def build_report(root, retro_id: str, as_of: str | None = None,
         usd = {"table": table, "error": error, "today": end.date() if end else None,
                "premium_rule": premium_usd_rule, "billing": billing,
                "harness_billing_rule": harness_billing_rule,
+               "lane_dollars_rule": lane_dollars_rule,
                "harness": _run_harness(state, tokens) if harness_billing_rule else None}
     ledger = _unit_ledger(root, state, state_rel, readings["points"],
                           (state.get("started_at"), _iso(end)), discharge_rule,
@@ -6107,6 +6127,8 @@ def build_report(root, retro_id: str, as_of: str | None = None,
               **({HARNESS_BILLING_RULE: HARNESS_BILLED}
                  if harness_billing_rule and usd_rule else {}),
               **({PRICES_RULE: PRICES_STATED} if prices_rule and usd_rule else {}),
+              **({LANE_DOLLARS_RULE: LANE_DOLLARS_STATED}
+                 if lane_dollars_rule and prices_rule and usd_rule else {}),
               **({COST_FORECAST_RULE: COST_FORECAST_STATED} if cost_forecast_rule else {}),
               **({EFFORT_RULE: EFFORT_STATED} if effort_rule else {})}
     _refuse_sourceless(report, root)
@@ -7481,6 +7503,7 @@ def revalidate(root, report_id: str, record: dict | None = None) -> dict:
                          premium_usd_rule=basis.get(PREMIUM_USD_RULE) == PREMIUM_PRICED,
                          harness_billing_rule=basis.get(HARNESS_BILLING_RULE) == HARNESS_BILLED,
                          prices_rule=basis.get(PRICES_RULE) == PRICES_STATED,
+                         lane_dollars_rule=basis.get(LANE_DOLLARS_RULE) == LANE_DOLLARS_STATED,
                          stamp_rule=bool(basis.get(run_state.EVIDENCE_SCHEMA)),
                          evidence_schema=basis.get(run_state.EVIDENCE_SCHEMA),
                          cost_forecast_rule=basis.get(COST_FORECAST_RULE)

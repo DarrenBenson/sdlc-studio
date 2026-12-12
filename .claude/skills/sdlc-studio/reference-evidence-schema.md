@@ -9,15 +9,15 @@
 | Reading the tables | 66-72 |
 | Report of record | 73-78 |
 | &nbsp;&nbsp;Report schemas | 79-88 |
-| &nbsp;&nbsp;Report envelope keys | 89-130 |
-| &nbsp;&nbsp;Report section shape | 131-143 |
-| &nbsp;&nbsp;Report figure shape | 144-155 |
-| &nbsp;&nbsp;Report sections | 156-193 |
-| &nbsp;&nbsp;Report figure keys | 194-247 |
-| &nbsp;&nbsp;Report row keys | 248-355 |
-| &nbsp;&nbsp;Report source grammar | 356-396 |
-| &nbsp;&nbsp;Report fingerprint | 397-488 |
-| &nbsp;&nbsp;Report schema 1 | 489-530 |
+| &nbsp;&nbsp;Report envelope keys | 89-131 |
+| &nbsp;&nbsp;Report section shape | 132-144 |
+| &nbsp;&nbsp;Report figure shape | 145-156 |
+| &nbsp;&nbsp;Report sections | 157-194 |
+| &nbsp;&nbsp;Report figure keys | 195-248 |
+| &nbsp;&nbsp;Report row keys | 249-356 |
+| &nbsp;&nbsp;Report source grammar | 357-397 |
+| &nbsp;&nbsp;Report fingerprint | 398-489 |
+| &nbsp;&nbsp;Report schema 1 | 490-530 |
 | Run record | 531-545 |
 | &nbsp;&nbsp;Run record states | 546-553 |
 | &nbsp;&nbsp;Run record keys | 554-581 |
@@ -121,6 +121,7 @@ code span is the only value the key takes.
 | `price_table_rule` | conditional | `replayed-and-digested` | Present beside `price_table`: the table is replayed on re-derivation and is inside the fingerprint. |
 | `premium_usd` | rule mark | `per-request-dollars` | Premium requests are priced per request. |
 | `usd_prices` | rule mark | `per-model-prices-and-delegated-dollars` | Each priced model's prices are listed and the delegated totals priced. |
+| `lane_run_dollars` | rule mark | `lane-runs-priced-or-named` | Over a meter whose readings hold the subagents, the Dollar cost row prices the lane runs the Tokens row adds, or names one it cannot price with its token count, and an unpriced total is worded as having no token price. A page without it is replayed with the lane runs left out of the dollars and the older wording. |
 | `cost_forecast` | rule mark | `forecast-actual-ratio` | The Priced cost, Priced per point, Dollar cost, Dollars per point and Wall-clock span rows state the plan's forecast and actual over forecast, or why none was made. |
 | `unit_id_spelling` | rule mark | `as-the-file-spells-it` | A unit's id is written as its file spells it, not re-padded or re-cased. |
 | `harness_wording` | rule mark | `per-metering-harness` | The token and cost rows word the metering harness by what each run's meter reports. |
@@ -488,10 +489,9 @@ Whole sections read from stores that move after the run; the page still shows th
 
 ### Report schema 1
 
-The first report shape. No writer produces it now, so only pages already filed carry it, and
-they cannot be re-derived: each stands as filed. Its pages come in two shapes, the later adding
-`waivers`, and the earliest lacks `window_end` in the envelope. The tables below are the whole
-of schema 1; its figure keys are not catalogued.
+The first report shape. No writer produces it now, so only pages already filed carry it, and they cannot be
+re-derived: each stands as filed. Its pages come in two shapes, the later adding `waivers`, and the earliest lacks
+`window_end` in the envelope. The tables below are the whole of schema 1; its figure keys are not catalogued.
 
 #### Report schema 1 sections
 

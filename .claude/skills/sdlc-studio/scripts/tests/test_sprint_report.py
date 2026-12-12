@@ -5485,6 +5485,7 @@ class LaneRunDollarRowTests(ReportOfRecordBase):
         self.assertAlmostEqual(dollars, base, delta=0.006, msg="priced as $0, not left unpriced")
         self.assertIn(f"lane-run-claude: {self.UNSPLIT:,} tokens", basis)
         self.assertIn(f"the dollars leave {self.UNSPLIT:,} tokens unpriced", basis)
+        self.assertIn("no token price (no per-model split, or a plan billed by request)", basis)
         subagent = {"tokens": 180_000, "agent": "a1",
                     run_state.BY_MODEL: {FIX_MODEL: dict(self.LANE_PARTS)}}
         self.setUp()
@@ -5510,9 +5511,70 @@ class LaneRunDollarRowTests(ReportOfRecordBase):
             got = sr._priceable([copilot, claude], usd, True)
             self.assertEqual(got[1], claude)
             self.assertEqual(run_state.BY_MODEL in got[0], kept, billing)
+            self.assertEqual("components" in got[0], kept, billing)
             self.assertEqual(got[0]["tokens"], 7, "the token count is kept either way")
         usd = {"table": dataclasses.replace(table, copilot_billing=prices.REQUEST_BILLING)}
         self.assertEqual(sr._priceable([copilot], usd, False), [copilot])
+
+    def _filed_valid(self, page: dict) -> dict:
+        """File `page` and re-derive it, as a signed page is checked."""
+        return sr.revalidate(self.root, sr.file_report(self.root, page))
+
+    def test_a_page_filed_before_the_lane_dollars_mark_replays_as_it_was_filed(self) -> None:
+        """The envelope mark gates both changes: the lane run's dollars over stamps that hold
+        the subagents, and the reach clause's wording. MUTANTS: the mark left off a new page; the
+        mark read as always set on re-derivation, so a page filed without it reads INVALIDATED;
+        either change applied without the mark. The control: a new page whose mark is removed
+        reads INVALIDATED."""
+        from lib import lanes
+        lane = {"tokens": self.UNSPLIT, "agent": "lane-run-claude",
+                "provenance": lanes.HARNESS_OUTPUT}
+        self._whole_run(lane)
+        new = sr.build_report(self.root, FIX_RETRO)
+        self.assertEqual(sr.LANE_DOLLARS_STATED, new[sr.LANE_DOLLARS_RULE])
+        check = self._filed_valid(new)
+        self.assertTrue(check["valid"], check["changes"])
+        old = sr.build_report(self.root, FIX_RETRO, lane_dollars_rule=False)
+        self.assertNotIn(sr.LANE_DOLLARS_RULE, old)
+        rows = lambda page: {r["est_measure"]["value"]: r for r in  # noqa: E731
+                             {s["key"]: s for s in page["sections"]}["estimates"]["rows"]}
+        self.assertNotIn("delegated total", rows(old)["Dollar cost"]["est_basis"]["value"])
+        self.assertIn(f"{self.UNSPLIT:,} tokens unpriced",
+                      rows(new)["Dollar cost"]["est_basis"]["value"])
+        check = self._filed_valid(old)
+        self.assertTrue(check["valid"], check["changes"])
+        dropped = {k: v for k, v in new.items()
+                   if k not in (sr.LANE_DOLLARS_RULE, "fingerprint")}
+        self.assertFalse(self._filed_valid(dropped)["valid"],
+                         "without its mark the page re-derives on the old row")
+
+    def test_a_page_filed_before_the_lane_dollars_mark_keeps_the_old_reach_wording(self) -> None:
+        """The reach clause names an unpriced total as `no per-model split` on a page filed
+        before the mark, over a meter that leaves the subagents out, and as the wider wording on
+        one filed with it. MUTANTS: the new wording on an old page, so it reads INVALIDATED; the
+        old wording on a new page."""
+        fixture_run(self.root)
+        p = self.root / "sdlc-studio" / ".local" / "run-state.json"
+        state = json.loads(p.read_text(encoding="utf-8"))
+        for stamp, n in zip(state["session_token_stamps"], (FIX_OPEN_READING, FIX_REPORT_READING)):
+            stamp.update({run_state.METER: run_state.METER_BASIS, "priced": 2 * n, "components": {
+                "input": n, "output": 0, "cache_write_5m": 0, "cache_write_1h": 0,
+                "cache_read": n}})
+        state[run_state.DELEGATED] = [{"agent": "builder", "unit": "US0101", "tokens": 90_000,
+                                       "at": "2026-09-15T12:00:00Z"}]
+        p.write_text(json.dumps(state), encoding="utf-8")
+        basis = lambda page: next(  # noqa: E731
+            r for r in {s["key"]: s for s in page["sections"]}["estimates"]["rows"]
+            if r["est_measure"]["value"] == "Dollar cost")["est_basis"]["value"]
+        new = sr.build_report(self.root, FIX_RETRO)
+        self.assertIn("no token price (no per-model split, or a plan billed by request)",
+                      basis(new))
+        old = sr.build_report(self.root, FIX_RETRO, lane_dollars_rule=False)
+        self.assertIn("supplied delegated total(s) with no per-model split (", basis(old))
+        self.assertNotIn("no token price", basis(old))
+        for page in (new, old):
+            check = self._filed_valid(page)
+            self.assertTrue(check["valid"], check["changes"])
 
     def test_the_checklist_and_retro_lane_run_clauses_are_pinned(self) -> None:
         """AC3. Each clause is read from the figure that states it, and the same run without a
