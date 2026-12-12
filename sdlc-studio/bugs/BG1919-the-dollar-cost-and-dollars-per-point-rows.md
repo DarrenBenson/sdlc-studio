@@ -4,7 +4,7 @@
 > **Created:** 2026-12-11
 > **Created-by:** sdlc-studio new
 > **Raised-by:** Darren Benson; human; v1
-> **Affects:** .claude/skills/sdlc-studio/scripts/sprint_report.py, .claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py, .claude/skills/sdlc-studio/scripts/tests/test_report_usd.py, changelog.d/
+> **Affects:** .claude/skills/sdlc-studio/scripts/sprint_report.py, .claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py, .claude/skills/sdlc-studio/scripts/tests/test_report_usd.py, .claude/skills/sdlc-studio/reference-evidence-schema.md, changelog.d/
 > **Severity:** Medium
 > **Points:** 2
 
@@ -39,3 +39,4 @@ A signed page states a dollar figure that leaves out spend its own Tokens row co
 | --- | --- | --- |
 | 2026-12-11 | Darren Benson | Created via `new` (deterministic) |
 | 2026-12-12 | orchestrator | Affects widened to test_report_usd.py: BG1319 AC3 pinned the run Dollar row to the premium estimate alone over a Codex lane run, which is the omission this bug fixes. Its run-row assertion is re-ruled to expect the lane run at its token rate beside the premium estimate. The unit row is unchanged (found at build) |
+| 2026-12-12 | orchestrator | Affects widened to reference-evidence-schema.md, whose rule-mark table must list the lane_run_dollars mark the round-two repair adds |
