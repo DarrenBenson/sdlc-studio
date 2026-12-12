@@ -6330,6 +6330,58 @@ class MetaIndexStampTests(unittest.TestCase):
             self.assertIn("**Last Updated:** 2026-12-01", idx.read_text(encoding="utf-8"))
 
 
+class HandoffIndexStampTests(unittest.TestCase):
+    """The handoff index's `Date` column dates its rows, so its stamp is judged by it."""
+
+    REPO = Path(__file__).resolve().parents[5]
+
+    def _repo(self, d: str, stamp: str = "2026-07-13") -> Path:
+        root = Path(d)
+        hd = root / "sdlc-studio" / "handoffs"
+        hd.mkdir(parents=True)
+        (hd / "HO0001-h.md").write_text("# HO0001\n", encoding="utf-8")
+        (hd / "_index.md").write_text(
+            f"# Handoff Index\n\n**Last Updated:** {stamp}\n\n"
+            "| ID | Title | Date |\n| --- | --- | --- |\n"
+            "| [HO-0001](HO0001-h.md) | First | 2026-10-01 |\n", encoding="utf-8")
+        return root
+
+    def _stale(self, root: Path) -> list:
+        return [x for x in reconcile.meta_index_drift(root)
+                if x["type"] == "handoff" and x["kind"] == "stale-index-stamp"]
+
+    def test_a_stale_handoff_stamp_is_drift_and_apply_restamps_it(self) -> None:
+        with tempfile.TemporaryDirectory() as d:
+            root = self._repo(d)
+            items = self._stale(root)
+            self.assertEqual(len(items), 1)
+            self.assertIn("2026-07-13", items[0]["fix"])
+            self.assertIn("2026-10-01", items[0]["fix"])
+            reconcile.apply_meta(root)
+            idx = root / "sdlc-studio" / "handoffs" / "_index.md"
+            self.assertIn("**Last Updated:** 2026-10-01", idx.read_text(encoding="utf-8"))
+            self.assertEqual(self._stale(root), [])
+            before = idx.read_text(encoding="utf-8")
+            reconcile.apply_meta(root)
+            self.assertEqual(idx.read_text(encoding="utf-8"), before)
+
+    def test_a_current_handoff_stamp_is_not_flagged(self) -> None:
+        with tempfile.TemporaryDirectory() as d:
+            self.assertEqual(self._stale(self._repo(d, stamp="2026-10-01")), [])
+
+    def test_the_committed_handoff_index_is_current(self) -> None:
+        text = (self.REPO / "sdlc-studio" / "handoffs" / "_index.md").read_text(encoding="utf-8")
+        stamp = reconcile.index_stamp(text.splitlines())
+        self.assertIsNotNone(stamp)
+        self.assertEqual(stamp[1], reconcile.newest_row_date(text))
+        self.assertEqual(self._stale(self.REPO), [])
+
+    def test_the_docstring_names_every_index_it_judges(self) -> None:
+        doc = reconcile.meta_index_drift.__doc__
+        for rel in (v[0].rsplit("/", 1)[1] + "/" for v in reconcile._META_INDEX.values()):
+            self.assertIn(rel, doc)
+
+
 class EpicDepsSpellingTests(unittest.TestCase):
     """An epic Deps cell that differs from the derived cell only in id spelling is repaired.
 

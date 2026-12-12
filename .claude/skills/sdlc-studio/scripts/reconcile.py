@@ -833,15 +833,15 @@ def _meta_index_row_ids(text: str, prefix: str) -> list[str]:
 
 
 #: The meta types whose index rows carry a date column the header stamp is judged against: the
-#: report index (`Generated`), the retro index and the review index (both `Date`). The handoff
-#: index is not listed here and keeps the row-presence check alone.
-_META_STAMPED = ("report", "retro", "review")
+#: report index (`Generated`), and the handoff, retro and review indexes (all `Date`).
+_META_STAMPED = ("report", "handoff", "retro", "review")
 
 
 def meta_index_drift(repo_root: Path | str) -> list[dict]:
-    """Row-presence drift for the meta indexes (retros/, reviews/): a numbered file with no
-    index row, an index row with no backing file, or a wholly missing index. Same drift-dict
-    shape as the pipeline detectors, so items slot straight into the report's `drift` list."""
+    """Drift for the meta indexes (reports/, handoffs/, retros/, reviews/): a numbered file
+    with no index row, an index row with no backing file, a wholly missing index, or a
+    `Last Updated` stamp older than the index's newest dated row. Same drift-dict shape as
+    the pipeline detectors, so items slot straight into the report's `drift` list."""
     root = Path(repo_root)
     drift: list[dict] = []
     for type_ in _META_INDEX:

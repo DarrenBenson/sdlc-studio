@@ -1,6 +1,6 @@
 # Handoff Index
 
-**Last Updated:** 2026-07-13
+**Last Updated:** 2026-10-01
 
 Run-close handoff guides, one per run that stopped short of its goal (budget spent, a unit
 blocked, an operator stop). Each one names what was delivered with its evidence and every
