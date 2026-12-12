@@ -186,6 +186,70 @@ class NestedItemCloseTests(_CloseHelper):
                 self.assertEqual(["", last], [lines[i - 1], lines[i - 2]], lines)
 
 
+class StarLogEdgeTests(_CloseHelper):
+    """A nested item keeps its list's marker, and a thematic break is not an item to continue."""
+
+    def _written(self, lines: list[str]) -> list[str]:
+        return [ln for ln in lines if re.match(r"\s*[-*+]?\s*\*\*Status:\*\*", ln)]
+
+    def _real_lint(self, lines: list[str]) -> None:
+        """Run the real markdownlint over the closed log when it is installed."""
+        found = _markdownlint()
+        if not found:
+            return
+        root = Path(__file__).resolve().parents[5]
+        with tempfile.TemporaryDirectory() as tmp:
+            md = Path(tmp) / "log.md"
+            md.write_text("\n".join(lines) + "\n", encoding="utf-8")
+            done = subprocess.run([found, "-c", str(root / ".markdownlint.json"), str(md)],
+                                  capture_output=True, text=True)
+        self.assertEqual(0, done.returncode, done.stdout + done.stderr)
+
+    def test_a_nested_star_item_keeps_the_star_marker(self) -> None:
+        # (marker, tail, lint with the real markdownlint): four-space and tab indents trip
+        # MD007 and MD010 on their own, so only the two-space shapes go to the real linter.
+        cases = [("*", "    * nested", False), ("*", "  * nested", True),
+                 ("*", "\t* tabbed", False), ("+", "  + nested", True),
+                 ("*", "    - dash nested", False), ("*", "\n  more text", True)]
+        for marker, tail, real in cases:
+            with self.subTest(marker=marker, tail=tail):
+                lines = self._close(f"{marker} first\n{marker} parent\n{tail}")
+                written = self._written(lines)
+                self.assertEqual([f"{marker} **Status:** Closed - x"], written, lines)
+                i = lines.index(written[0])
+                self.assertEqual(["", tail.lstrip("\n")], [lines[i - 1], lines[i - 2]], lines)
+                self.assertEqual([], _lint_problems(lines), lines)
+                if real:
+                    self._real_lint(lines)
+
+    def test_a_paragraph_after_a_star_list_takes_a_dash(self) -> None:
+        lines = self._close("* item\n\nProse.\n\n    code")
+        self.assertEqual([STATUS], self._written(lines), lines)
+
+    def test_a_thematic_break_is_not_a_list_item(self) -> None:
+        for brk in ("* * *", "- - -", "*  *  *", "* * * *", "-\t-\t-"):
+            with self.subTest(brk=brk):
+                lines = self._close(f"Prose.\n\n{brk}")
+                self.assertEqual([STATUS], self._written(lines), lines)
+                i = lines.index(STATUS)
+                self.assertEqual(["", brk], [lines[i - 1], lines[i - 2]], lines)
+                if "\t" not in brk:
+                    self._real_lint(lines)
+
+    def test_a_star_item_opening_with_bold_is_still_an_item(self) -> None:
+        for last in ("* **Added:** 2026-01-01", "- --flag is gone", "* * item"):
+            with self.subTest(last=last):
+                lines = self._close(last)
+                i = next(n for n, ln in enumerate(lines) if "**Status:**" in ln)
+                self.assertEqual([last, f"{last[0]} **Status:** Closed - x"],
+                                 [lines[i - 1], lines[i]], lines)
+
+    def test_a_star_item_before_a_thematic_break_is_not_continued(self) -> None:
+        lines = self._close("* item\n\n* * *")
+        i = lines.index(STATUS)
+        self.assertEqual(["", "* * *"], [lines[i - 1], lines[i - 2]], lines)
+
+
 class RealMarkdownlintTests(unittest.TestCase):
     """The real-linter test resolves markdownlint as the sibling tests do."""
 

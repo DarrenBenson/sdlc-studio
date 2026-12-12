@@ -1755,6 +1755,14 @@ def is_guarded(entry_body: str) -> bool:
     return bool(re.search(r"^\s*-?\s*\*\*Guard:\*\*\s*\S", entry_body or "", re.MULTILINE))
 
 
+_THEMATIC_BREAK_RE = re.compile(r"([-*_])(?:[ \t]*\1){2,}[ \t]*$")
+
+
+def _top_level_item(line: str) -> bool:
+    """True when `line` opens an unordered list item at column zero, not a thematic break."""
+    return bool(re.match(r"[-*+]\s", line)) and not _THEMATIC_BREAK_RE.match(line)
+
+
 def close_entry(entry: dict, reason: str | None) -> bool:
     """Mark an entry closed by appending a Status bullet. Idempotent - returns False if it
     was already closed (so re-running closes nothing new)."""
@@ -1763,12 +1771,15 @@ def close_entry(entry: dict, reason: str | None) -> bool:
     label = f"Closed - {reason}" if reason else "Closed"
     body = (entry["body"] or "").rstrip()
     last = body.splitlines()[-1] if body else ""
-    # The Status bullet stays tight only under a top-level unordered item it can continue, and
-    # takes that item's marker: a dash under a star or plus item fails markdownlint MD004
-    # (and MD032 when tight). After an ordered item, an indented continuation line, a nested
-    # item or a paragraph, a bullet straight underneath fails MD032, so a blank line goes first.
-    tight = re.match(r"[-*+]\s", last)
-    marker = last[0] if tight else "-"
+    # The Status bullet stays tight only under a top-level unordered item it can continue. After
+    # an ordered item, an indented continuation line, a nested item, a thematic break such as
+    # `* * *` or a paragraph, a bullet straight underneath fails markdownlint MD032, so a blank
+    # line goes first. It takes the marker of the nearest top-level unordered item above any
+    # indented or blank lines, since a dash in a star or plus list fails MD004.
+    tight = _top_level_item(last)
+    owner = next((ln for ln in reversed(body.splitlines()) if ln.strip() and not ln[0].isspace()),
+                 "")
+    marker = owner[0] if _top_level_item(owner) else "-"
     bullet = f"{marker} **Status:** {label}"
     entry["body"] = (body + ("\n" if tight else "\n\n") + bullet).strip() if body else bullet
     entry["fields"]["status"] = label
