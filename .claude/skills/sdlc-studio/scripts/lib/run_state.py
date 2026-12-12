@@ -173,6 +173,10 @@ APPORTIONED = "apportioned"
 #: installs. The default is Claude Code's layout: one directory per project (the absolute path
 #: with `/` replaced by `-`), one JSONL file per session.
 TRANSCRIPTS_ENV = "SDLC_STUDIO_TRANSCRIPTS"
+#: The key a Claude reading that gave no figure names why under, with one of three values: no
+#: transcript was found, the transcript found holds no usage record, or it could not be read.
+UNREAD = "unread"
+NO_TRANSCRIPT, NO_USAGE, UNREADABLE = "no-transcript", "no-usage", "unreadable"
 #: The key `agent_transcript_tokens` sets on a reading taken from another project's folder in the
 #: harness's projects store: the subagents directory it was read from.
 ELSEWHERE = "read_elsewhere"
@@ -1284,6 +1288,10 @@ class _MeterError(Exception):
     """Why a transcript gives no reading. Its text is the reason the caller reports."""
 
 
+class _NoUsage(_MeterError):
+    """A transcript that was found and read and holds no usage record at all."""
+
+
 class _NothingYet(_MeterError):
     """A reading up to a time, of a transcript holding no usage record at or before it."""
 
@@ -1562,7 +1570,7 @@ def _aggregate(collected: dict, until=None) -> dict:
             split[c] += parts[c]
     both = {c: sides["main"][c] + sides["subagents"][c] for c in TOKEN_COMPONENTS}
     if not seen or _counted(both) <= 0:
-        raise (_NothingYet if until is not None else _MeterError)(
+        raise (_NothingYet if until is not None else _NoUsage)(
             f"transcript {collected['source'].name} carries no usage records" if until is None
             else f"transcript {collected['source'].name} no longer holds a usage record up to "
                  f"the stamp's time, so the records the stamp read are gone")
@@ -1622,14 +1630,16 @@ def claude_tokens(repo_root: Path | str, transcripts_dir: Path | str | None = No
     env = os.environ if env is None else env
     src, _folder, why = resolve_session(repo_root, transcripts_dir, env)
     if src is None:     # a dangling or self-looping link is skipped, not raised
-        return {"tokens": None, "reason": why}
+        return {"tokens": None, "reason": why, UNREAD: NO_TRANSCRIPT}
     memo_path = _memo_path(repo_root)
     memo = _load_memo(memo_path)
     try:
         collected = _collect(src, memo)
         reading = _aggregate(collected)
+    except _NoUsage as exc:
+        return {"tokens": None, "reason": str(exc), UNREAD: NO_USAGE}
     except _MeterError as exc:
-        return {"tokens": None, "reason": str(exc)}
+        return {"tokens": None, "reason": str(exc), UNREAD: UNREADABLE}
     _save_memo(memo_path, memo, collected["memo"])
     return _reading(reading, src, collected["note"])
 
@@ -2035,11 +2045,31 @@ def unmetered_warning(repo_root: Path | str, state: dict | None) -> str | None:
 
 
 def unmeasured_close_warning(repo_root: Path | str) -> str:
-    """The close's warning that no closing token reading could be taken: that the run's cost
-    reads NOT MEASURED and the variable that names the live session's store. It names no path,
-    so the same close prints the same text whatever store the meter looked in. Never raises."""
-    return ("warning: no closing token reading could be taken (no live session transcript was "
-            "found), so this run's cost reads NOT MEASURED. Set "
+    """The close's warning that no closing token reading could be taken, and why: that the run's
+    cost reads NOT MEASURED, worded by the harness the meter chose and by what the reading said.
+    `TRANSCRIPTS_ENV` is named only where the reading found no transcript to read, which only
+    Claude's reader, whose transcripts sit in a folder, can say; a transcript that holds no usage
+    record, one that cannot be read, and another harness's refusal each say their own reason.
+    Never raises."""
+    head = "warning: no closing token reading could be taken"
+    tail = "so this run's cost reads NOT MEASURED."
+    try:
+        got = session_tokens(repo_root)
+    except Exception as exc:  # noqa: BLE001 - the warning is said whatever the meter raised
+        return f"{head} (the meter could not be read: {type(exc).__name__}), {tail}"
+    harness, unread = got.get(HARNESS), got.get(UNREAD)
+    reason = str(got.get("reason") or "the meter gave no reason")
+    if harness is None:
+        return f"{head} (no harness could be chosen: {reason}), {tail}"
+    if harness != CLAUDE:
+        return f"{head} from the {harness} meter ({reason}), {tail}"
+    if unread == NO_USAGE:
+        return (f"{head}: the live session's transcript was found but holds no usage record "
+                f"({reason}), {tail} A reading can be taken once the session has made a model "
+                f"call.")
+    if unread == UNREADABLE:
+        return f"{head} (the transcript could not be read: {reason}), {tail}"
+    return (f"{head} (no live session transcript was found), {tail} Set "
             f"{TRANSCRIPTS_ENV}=<the folder holding the live session's transcript> on the "
             "sprint.py call that closes the run.")
 

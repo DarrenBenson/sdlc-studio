@@ -1850,5 +1850,67 @@ class UsdHarnessBillingTests(unittest.TestCase):
         self.assertIsNone(run_state.usd(None, table, by_harness={})["usd"])
 
 
+class UnmeasuredCloseWarningTests(unittest.TestCase):
+    """The close's warning that no closing token reading could be taken names `TRANSCRIPTS_ENV`
+    only for a harness that reads transcripts from a folder, and says why the reading was None."""
+
+    def setUp(self) -> None:
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.root = Path(self.tmp.name) / "repo"
+        self.root.mkdir()
+        self.transcripts = Path(self.tmp.name) / "transcripts"
+        self.transcripts.mkdir()
+        env = mock.patch.dict(os.environ, {token_meters.HARNESS_ENV: "claude",
+                                           run_state.TRANSCRIPTS_ENV: str(self.transcripts)})
+        env.start()
+        self.addCleanup(env.stop)
+
+    def _said(self) -> str:
+        return " ".join(run_state.unmeasured_close_warning(self.root).split())
+
+    def _other(self, harness: str, reason: str) -> str:
+        reading = {"tokens": None, token_meters.HARNESS: harness, "reason": reason}
+        with mock.patch.object(run_state, "session_tokens", return_value=reading):
+            return self._said()
+
+    def test_the_variable_is_named_only_for_a_transcript_harness(self) -> None:
+        """AC1. MUTANTS: the variable named whatever the harness; named for a transcript that was
+        found; left out where Claude found no transcript; a harness that could not be chosen
+        told to set it."""
+        self.assertIn(f"{run_state.TRANSCRIPTS_ENV}=", self._said(),
+                      "Claude with no transcript in its folder is told where to point it")
+        for harness in ("cursor", "copilot", "opencode", "codex"):
+            said = self._other(harness, f"the {harness} reader: no run id")
+            self.assertNotIn(run_state.TRANSCRIPTS_ENV, said, harness)
+            self.assertIn(f"the {harness} meter", said)
+            self.assertIn(f"the {harness} reader: no run id", said, "the reason is kept")
+            self.assertIn("NOT MEASURED", said)
+        refused = self._other(None, f"{token_meters.HARNESS_ENV} is not set and 2 stores exist")
+        self.assertNotIn(run_state.TRANSCRIPTS_ENV, refused)
+        self.assertIn("no harness could be chosen", refused)
+        self.assertIn("NOT MEASURED", refused)
+        (self.transcripts / "s.jsonl").write_text('{"type": "user"}\n', encoding="utf-8")
+        self.assertNotIn(run_state.TRANSCRIPTS_ENV, self._said(),
+                         "a transcript was found, so naming the folder cannot fix the reading")
+
+    def test_a_transcript_without_usage_is_worded_as_such(self) -> None:
+        """AC2. MUTANTS: the usage-less transcript worded as a missing one; a transcript that
+        cannot be read worded as one with no usage; the reason dropped."""
+        (self.transcripts / "s.jsonl").write_text('{"type": "user"}\n', encoding="utf-8")
+        said = self._said()
+        self.assertIn("holds no usage record", said)
+        self.assertIn("s.jsonl", said)
+        self.assertNotIn("no live session transcript was found", said)
+        self.assertIn("NOT MEASURED", said)
+        (self.transcripts / "s.jsonl").write_text(
+            '{"message": {"id": "m", "usage": {"input_tokens": "x"}}}\n', encoding="utf-8")
+        bad = self._said()
+        self.assertNotIn("holds no usage record", bad)
+        self.assertNotIn("no live session transcript was found", bad)
+        self.assertIn("could not be read", bad)
+        self.assertIn("malformed usage record", bad)
+
+
 if __name__ == "__main__":
     unittest.main()
