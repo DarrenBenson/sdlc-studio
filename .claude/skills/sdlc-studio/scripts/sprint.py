@@ -13500,7 +13500,11 @@ def _tree_of(root, commit: str):
     A worktree carries no ignored file, so the machine state the close read (the goal review,
     the run state, under `.local`) is copied into the scratch tree, never linked: the page is
     re-derived from the inputs it was filed from, and nothing the re-derivation writes reaches
-    `root`. Lane worktrees and other worktrees under it are left out."""
+    `root`. Lane worktrees and other worktrees under it are left out.
+
+    The re-derivation may import the scratch tree's own copies of these scripts. `sys.path` is
+    restored on exit and every module loaded from the tree is dropped, so none outlives it and
+    a later `import` in this process gets the module it had before."""
     import shutil  # noqa: PLC0415 - local; only this path makes a scratch tree
     import tempfile  # noqa: PLC0415
     if not commit:
@@ -13508,6 +13512,7 @@ def _tree_of(root, commit: str):
         return
     scratch = Path(tempfile.mkdtemp(prefix="sign_close_tree_"))
     tree = scratch / "tree"
+    saved_modules, saved_path = dict(sys.modules), list(sys.path)
 
     def git(*argv: str) -> subprocess.CompletedProcess:
         # No hook of the repository runs for the scratch: it is sign's, not the operator's.
@@ -13536,6 +13541,14 @@ def _tree_of(root, commit: str):
                   f"page is re-derived without it", file=sys.stderr)
         yield tree
     finally:
+        sys.path[:] = saved_path
+        # Only what was loaded from the tree goes: a standard module first imported during the
+        # re-derivation stays, so a caller holding it never meets a second copy.
+        under = (str(tree), str(tree.resolve()))
+        for name, mod in list(sys.modules.items()):
+            if str(getattr(mod, "__file__", "") or "").startswith(under):
+                del sys.modules[name]
+        sys.modules.update(saved_modules)
         # Only the scratch's own registration goes: a bare prune would drop every other
         # worktree whose directory is missing, one `git worktree repair` could reconnect.
         with contextlib.suppress(OSError, subprocess.SubprocessError):

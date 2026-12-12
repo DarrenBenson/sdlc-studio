@@ -7,6 +7,7 @@ page the close filed correctly re-derived differently, which refused the seal.
 # test-census-subject: .claude/skills/sdlc-studio/scripts/sprint.py
 from __future__ import annotations
 
+import importlib
 import shutil
 import sys
 import tempfile
@@ -22,7 +23,9 @@ import sprint  # noqa: E402
 GOAL = b'{"goal": "the sweep", "rounds": []}\n'
 
 
-class SignRederiveLocalStateTests(unittest.TestCase):
+class _CloseFixture(unittest.TestCase):
+    """A repository whose close commit is HEAD, with an ignored `.local` beside it."""
+
     def setUp(self) -> None:
         self.tmp = tempfile.mkdtemp(prefix="sign-local-")
         self.addCleanup(shutil.rmtree, self.tmp, True)
@@ -30,6 +33,7 @@ class SignRederiveLocalStateTests(unittest.TestCase):
         (self.root / "sdlc-studio" / ".local").mkdir(parents=True)
         (self.root / "sdlc-studio" / ".gitignore").write_text(".local/\n", encoding="utf-8")
         (self.root / "sdlc-studio" / "plan.md").write_text("# plan\n", encoding="utf-8")
+        (self.root / "leak_probe_bg1949.py").write_text("WHERE = 'committed'\n", encoding="utf-8")
         self.local = self.root / "sdlc-studio" / ".local"
         (self.local / "goal-review.json").write_bytes(GOAL)
         (self.local / "lane").mkdir()
@@ -39,6 +43,9 @@ class SignRederiveLocalStateTests(unittest.TestCase):
                      "commit", "-qm", "the close"]):
             gitutil.git(cmd, self.root, check=False)
         self.commit = gitutil.git(["rev-parse", "HEAD"], self.root, text=True).stdout.strip()
+
+
+class SignRederiveLocalStateTests(_CloseFixture):
 
     def test_ac1_the_scratch_tree_reads_the_local_state_the_close_read(self) -> None:
         """AC1. MUTANT: _tree_of yielding the bare worktree reads no goal review."""
@@ -62,6 +69,39 @@ class SignRederiveLocalStateTests(unittest.TestCase):
         self.assertEqual(GOAL, (self.local / "goal-review.json").read_bytes())
         self.assertFalse((self.local / "scratch-only.json").exists())
         self.assertEqual(["goal-review.json", "lane"], sorted(p.name for p in self.local.iterdir()))
+
+
+class SignRederiveLeavesNoModulesTests(_CloseFixture):
+    """The re-derivation imports the scratch tree's own scripts; none may outlive the tree."""
+
+    def setUp(self) -> None:
+        super().setUp()
+        saved_path = list(sys.path)
+        self.addCleanup(sys.path.__setitem__, slice(None), saved_path)
+        self.addCleanup(sys.modules.pop, "leak_probe_bg1949", None)
+
+    def test_ac1_no_module_or_path_entry_under_the_scratch_tree_survives(self) -> None:
+        """AC1. MUTANT: _tree_of not restoring sys.modules or sys.path."""
+        sys.modules.pop("leak_probe_bg1949", None)
+        with sprint._tree_of(self.root, self.commit) as tree:
+            where = str(Path(tree).resolve())
+            sys.path.insert(0, where)
+            importlib.import_module("leak_probe_bg1949")
+        self.assertNotIn("leak_probe_bg1949", sys.modules)
+        self.assertFalse([e for e in sys.path if e.startswith(where)])
+        self.assertFalse([m for m, v in list(sys.modules.items())
+                          if str(getattr(v, "__file__", "") or "").startswith(where)])
+
+    def test_ac2_a_module_imported_before_is_the_same_object_after(self) -> None:
+        """AC2. MUTANT: restoring sys.path alone leaves the tree's copy in sys.modules."""
+        sys.path.insert(0, str(self.root))
+        before = importlib.import_module("leak_probe_bg1949")
+        with sprint._tree_of(self.root, self.commit) as tree:
+            sys.path.insert(0, str(Path(tree).resolve()))
+            del sys.modules["leak_probe_bg1949"]
+            inside = importlib.import_module("leak_probe_bg1949")
+            self.assertIsNot(before, inside)
+        self.assertIs(before, sys.modules["leak_probe_bg1949"])
 
 
 if __name__ == "__main__":

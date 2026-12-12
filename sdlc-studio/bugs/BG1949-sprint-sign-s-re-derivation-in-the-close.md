@@ -23,9 +23,9 @@ In one process, enter `sprint._tree_of(root, commit)` for an older commit, run `
 ## Acceptance Criteria
 
 - [ ] **AC1** after `sprint._tree_of` exits, no module in sys.modules has a `__file__` under the scratch tree, and sys.path holds no entry under it
-  - **Verify:** manual covered by a new test in test_sign_rederive_local_state.py
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_sign_rederive_local_state.py::SignRederiveLeavesNoModulesTests::test_ac1_no_module_or_path_entry_under_the_scratch_tree_survives
 - [ ] **AC2** a module imported before `_tree_of` is the same object after it
-  - **Verify:** manual covered by a new test in test_sign_rederive_local_state.py
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_sign_rederive_local_state.py::SignRederiveLeavesNoModulesTests::test_ac2_a_module_imported_before_is_the_same_object_after
 
 ## Impact
 
