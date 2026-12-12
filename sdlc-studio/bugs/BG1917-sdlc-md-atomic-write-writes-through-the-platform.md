@@ -1,6 +1,6 @@
 # BG1917: `sdlc_md.atomic_write` writes through the platform's default newline, so Windows turns CRLF text into CR CR LF
 
-> **Status:** Open
+> **Status:** Fixed
 > **Created:** 2026-12-11
 > **Created-by:** sdlc-studio new
 > **Raised-by:** Darren Benson; human; v1
@@ -24,8 +24,10 @@ Open the temporary file with `newline=""` so the text is written byte for byte, 
 
 - [ ] **AC1** `atomic_write` writes the given text byte for byte on every platform, CRLF included
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_sdlc_md.py::AtomicWriteNewlineTests::test_crlf_text_is_written_unchanged
+  - **Verified:** yes (2026-12-12)
 - [ ] **AC2** Text with no carriage returns is written exactly as before
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_sdlc_md.py::AtomicWriteNewlineTests::test_lf_text_is_written_unchanged
+  - **Verified:** yes (2026-12-12)
 
 ## Impact
 
