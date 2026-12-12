@@ -24,8 +24,10 @@ Give the scratch tree the root's sdlc-studio/.local machine state the close read
 
 - [ ] **AC1** sign re-derives a page from the close commit with the same sdlc-studio/.local inputs the close read, so a goal reviewed only in .local still reads reviewed and the page matches
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_sign_rederive_local_state.py::SignRederiveLocalStateTests::test_ac1_the_scratch_tree_reads_the_local_state_the_close_read
+  - **Verified:** yes (2026-12-12)
 - [ ] **AC2** the scratch tree's .local is a copy: nothing in the root's .local is changed or removed by sign
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_sign_rederive_local_state.py::SignRederiveLocalStateTests::test_ac2_the_scratch_copy_leaves_the_root_local_untouched
+  - **Verified:** yes (2026-12-12)
 
 ## Impact
 
