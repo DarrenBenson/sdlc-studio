@@ -3109,7 +3109,10 @@ def verify_story(
     id keeps a renumbered, unchanged criterion's stamp; with no prior entries nothing is
     restamped. A criterion edited to read exactly like another one is still a changed
     expression: the hash is in the set, but more criteria now hold it than before and this one
-    did not hold it under its own id."""
+    did not hold it under its own id. A criterion that only lost a sharer of its expression is
+    not restamped, since fewer criteria hold that hash than before. Two criteria that swap their
+    expressions are not restamped either, a stated limit: every hash and every holder count is
+    as it was, which reads exactly like two unchanged criteria renumbered."""
     prior_fingerprints = prior_fingerprints or {}
     prior_hashes = set(prior_fingerprints.values())
     text = _read_body(story_path)

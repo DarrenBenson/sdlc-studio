@@ -176,6 +176,50 @@ class RestampTests(_Case):
         self.assertEqual(self.path.read_bytes(), before)
 
 
+    def test_a_criterion_that_only_lost_a_sharer_keeps_its_stamp(self) -> None:
+        # AC2 and AC3 share one expression; AC1 and AC2 are deleted and AC3 becomes AC1. The new
+        # AC1 holds an expression its id did not hold before, but fewer criteria now hold it, so
+        # nothing was borrowed and the stamp stays.
+        text = STORY.format(cmd="test 7 -eq 7", date=OLD_DATE) + (
+            "- [ ] **AC3** the third criterion\n"
+            "  - **Verify:** shell test 2 -eq 2\n"
+            f"  - **Verified:** yes ({OLD_DATE})\n"
+            "  - **Evidence:** the shared command ran green on 2026-08-21\n")
+        self.path.write_text(text, encoding="utf-8")
+        _run(self.root)
+        head, rest = text.split("- [ ] **AC1**")
+        survivor = rest.split("- [ ] **AC3**")[1]
+        self.path.write_text(head + "- [ ] **AC1**" + survivor, encoding="utf-8")
+        self.assertEqual(len([ln for ln in self.lines() if "**Verify:**" in ln]), 1)
+        before = self.path.read_bytes()
+        self.assertEqual(_run(self.root), 0)
+        self.assertEqual(self.path.read_bytes(), before)
+        self.assertEqual(self.stamp(1), f"- **Verified:** yes ({OLD_DATE})")
+        self.assertEqual(len([ln for ln in self.lines() if "**Evidence:**" in ln]), 1)
+
+
+class ExpressionSwapLimitTests(_Case):
+    def test_two_criteria_that_swap_their_expressions_are_not_restamped(self) -> None:
+        # A stated limit: swapping two criteria's expressions leaves every expression and every
+        # holder count as it was, which reads exactly like renumbering two unchanged criteria, so
+        # neither stamp is re-dated and AC1's evidence stays.
+        self.write("true")
+        _run(self.root)
+        text = self.path.read_text(encoding="utf-8")
+        self.assertEqual(text.count("shell true\n"), 1)
+        self.assertEqual(text.count("shell test 2 -eq 2\n"), 1)
+        swapped = (text.replace("shell true\n", "shell SWAP\n")
+                   .replace("shell test 2 -eq 2\n", "shell true\n")
+                   .replace("shell SWAP\n", "shell test 2 -eq 2\n"))
+        self.path.write_text(swapped, encoding="utf-8")
+        before = self.path.read_bytes()
+        self.assertEqual(_run(self.root), 0)
+        self.assertEqual(self.path.read_bytes(), before)
+        self.assertEqual(self.stamp(1), f"- **Verified:** yes ({OLD_DATE})")
+        self.assertEqual(self.stamp(2), f"- **Verified:** yes ({OLD_DATE})")
+        self.assertEqual(len([ln for ln in self.lines() if "**Evidence:**" in ln]), 1)
+
+
 class UnchangedExpressionTests(_Case):
     def test_unchanged_expression_keeps_its_stamp(self) -> None:
         self.write("true")
