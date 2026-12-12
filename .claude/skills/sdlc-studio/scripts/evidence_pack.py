@@ -217,10 +217,19 @@ def _digest_fails(report: dict, sections) -> bool:
 
 
 def _unreadable_place(report: dict) -> str:
-    """Where the fingerprint's figure walk first fails: `section KEY`, then `rows[N]` or
-    `unit_rows[N]` when one row is the cause, or "sections" when the list itself is not one.
-    Found by running the walk itself over one section, then one row, at a time; "" when it
-    fails nowhere it can be narrowed to."""
+    """Where the fingerprint's figure walk first fails, as one of these forms:
+
+    - "sections" when the sections value is not a list;
+    - `section KEY` when the section apart from its rows is the cause, or `section #N` (its
+      place in the list) for a section that is not a mapping or has no `key`;
+    - that name then ` rows` or ` unit_rows` when that field is not a list and the walk
+      cannot read it;
+    - that name then ` rows[N]` or ` unit_rows[N]` when one row is the cause, so a keyless
+      section whose fields apart from its rows read is blamed on the first row the walk fails on;
+    - "" when it fails nowhere it can be narrowed to.
+
+    Found by running the walk itself over one section, then one field, then one row, at a time.
+    """
     sections = report.get("sections")
     if not isinstance(sections, list):
         return "sections"

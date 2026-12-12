@@ -918,5 +918,40 @@ class SeatSpellingTests(unittest.TestCase):
                                         "### US0019"])
 
 
+class UnreadablePlaceTests(unittest.TestCase):
+    """`_unreadable_place` names where the fingerprint's figure walk first fails, one form per
+    branch, called directly so each place is pinned without a signed report around it."""
+
+    def test_each_branch_names_its_place(self) -> None:
+        import evidence_pack
+
+        fig = {"n": {"value": 1}}
+        cases = (
+            ("sections not a list", {"sections": "truncated"}, "sections"),
+            ("section not a mapping", {"sections": [{"key": "a", "figures": fig}, "truncated"]},
+             "section #1"),
+            ("keyed section", {"sections": [{"key": "a", "figures": ["truncated"]}]},
+             "section a"),
+            ("keyless mapping", {"sections": [{"key": "a"}, {"figures": fig}]}, "section #1"),
+            ("keyless section with rows", {"sections": [{"rows": [{}, fig]}]},
+             "section #0 rows[1]"),
+            ("keyless section with figures and rows",
+             {"sections": [{"figures": fig, "rows": [fig]}]}, "section #0"),
+            ("rows not a list", {"sections": [{"key": "a", "rows": "truncated"}]},
+             "section a rows"),
+            ("unit_rows not a list", {"sections": [{"key": "a", "rows": [fig], "unit_rows": 7}]},
+             "section a unit_rows"),
+            ("one row", {"sections": [{"key": "a", "rows": [{}, "truncated", "x"]}]},
+             "section a rows[1]"),
+            ("one unit row", {"sections": [{"key": "a", "rows": [fig], "unit_rows": ["x"]}]},
+             "section a unit_rows[0]"),
+            ("falsy rows", {"sections": [{"key": "a", "rows": {}, "unit_rows": 0}]}, ""),
+            ("nothing fails", {"sections": [{"key": "a", "figures": fig, "rows": [fig]}]}, ""),
+        )
+        for label, report, place in cases:
+            with self.subTest(label):
+                self.assertEqual(evidence_pack._unreadable_place(report), place)
+
+
 if __name__ == "__main__":
     unittest.main()
