@@ -6121,5 +6121,35 @@ class GatePyYamlEveryRouteTests(unittest.TestCase):
                               f"{argv[0]}: the refusal names no install command:\n{err}")
 
 
+
+class ValidateScopeLabelTests(unittest.TestCase):
+    """The validate detail under a caller's named scope says what was judged: the caller's scope
+    alone on a clean tree, and the diff together with it only when there is a diff."""
+
+    _NAMED = {"sdlc-studio/stories/US0001-named.md"}
+
+    def _detail(self, diff):
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            stories = root / "sdlc-studio" / "stories"
+            stories.mkdir(parents=True)
+            (stories / "US0001-named.md").write_text("# US0001: named\n", encoding="utf-8")
+            (stories / "US0002-other.md").write_text("# US0002: other\n", encoding="utf-8")
+            with mock.patch.object(gate, "changed_paths", lambda _r: list(diff)):
+                rep = gate.run_gate(str(root), checks={"validate": gate.DEFAULT_CHECKS["validate"]},
+                                    validate_scope=self._NAMED)
+        return next(c for c in rep["checks"] if c["check"] == "validate")["detail"]
+
+    def test_a_clean_tree_names_only_the_callers_scope(self):
+        detail = self._detail([])
+        self.assertIn("1 outside the scope the caller named not judged here", detail, detail)
+        self.assertNotIn("diff", detail, f"a clean tree's detail mentions a diff: {detail}")
+
+    def test_a_dirty_tree_names_the_diff_and_the_callers_scope(self):
+        detail = self._detail(["README.md"])
+        self.assertIn("1 outside the diff and the scope the caller named not judged here",
+                      detail, detail)
+
+
 if __name__ == "__main__":
     unittest.main()

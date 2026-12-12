@@ -2607,8 +2607,10 @@ def run_gate(root: str = ".", only: list[str] | None = None,
                 diff = changed_paths(r)
                 if diff is None:
                     return _validate(r)
-                return _validate(r, names=sorted(_n | set(diff)),
-                                 scope_label="the diff and the scope the caller named")
+                # A clean tree has no diff, so its label names the caller's scope alone.
+                label = ("the diff and the scope the caller named" if diff
+                         else "the scope the caller named")
+                return _validate(r, names=sorted(_n | set(diff)), scope_label=label)
             registry["validate"] = _validate_named
     # The push boundary judges the pushed range. Swapped by identity against the shipped
     # scoped lane, AFTER the release swap and the close's batch scope, so either of those wins.
