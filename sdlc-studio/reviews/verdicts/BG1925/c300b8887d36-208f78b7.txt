@@ -1,0 +1,6 @@
+UNIT: BG1925
+BRIEF: c300b8887d36-208f78b7
+VERDICT: APPROVE
+ISSUES: [gap] the closing sentence of the no-usage warning (A reading can be taken once the session has made a model call, run_state.py unmeasured_close_warning) is unpinned: replacing it with a stub left both new tests green\; [gap] the except branch that words a meter which itself raised (the meter could not be read, run_state.py unmeasured_close_warning) has no test
+BLOCKING: none
+RULINGS: Claim inventory all TRUE: the docstring and changelog fragment match the code (the variable is named only on the Claude no-transcript path\; no-usage, unreadable, other-harness and no-harness each get their own wording). Both AC Verify commands pass under verify_ac dry-run (2 of 2). Mutants applied and seen red: variable named for every harness\; no-usage branch removed\; unreadable branch removed\; harness-None branch removed\; no-usage worded as unreadable\; no-transcript flagged as no-usage. Only the sentence mutant survived (the gap above). test_run_state.py and test_token_meters.py suites pass.

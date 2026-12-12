@@ -1,0 +1,61 @@
+{
+  "unit": "BG1914",
+  "digest": "37c907c8467b3ebd at d05a2c7e5c51",
+  "report": "sdlc-studio/.local/lane/landed/agent-bg1914/BG1914-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "alias never matched",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/sdlc_md.py",
+      "old": "(i for i, n in enumerate(lowered) if n in aliases), None)",
+      "new": "(i for i, n in enumerate(lowered) if n in ()), None)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sdlc_md.py::RowFromHeaderTests::test_an_aliased_status_column_gets_the_created_status",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "alias match case-sensitive",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/sdlc_md.py",
+      "old": "aliases = {str(a).strip().lower() for a in status_aliases}\n    alias_at",
+      "new": "aliases = {str(a).strip() for a in status_aliases}\n    alias_at",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sdlc_md.py::RowFromHeaderTests::test_an_aliased_status_column_gets_the_created_status",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "alias fills even beside exact Status",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/sdlc_md.py",
+      "old": "alias_at = None if \"status\" in lowered else next(",
+      "new": "alias_at = None if False else next(",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sdlc_md.py::RowFromHeaderTests::test_an_exact_status_header_still_fills",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "exact Status no longer fills",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/sdlc_md.py",
+      "old": "elif hl == \"status\" or i == alias_at:",
+      "new": "elif i == alias_at:",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sdlc_md.py::RowFromHeaderTests::test_an_exact_status_header_still_fills",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "every alias column filled",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/sdlc_md.py",
+      "old": "elif hl == \"status\" or i == alias_at:",
+      "new": "elif hl == \"status\" or hl in aliases:",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sdlc_md.py::RowFromHeaderTests::test_an_exact_status_header_still_fills",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "status filled in every alias column's place (first only dropped)",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/sdlc_md.py",
+      "old": "        (i for i, n in enumerate(lowered) if n in aliases), None)",
+      "new": "        (i for i, n in reversed(list(enumerate(lowered))) if n in aliases), None)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sdlc_md.py::RowFromHeaderTests::test_only_the_first_aliased_column_gets_the_status",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

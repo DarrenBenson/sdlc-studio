@@ -1,0 +1,70 @@
+{
+  "unit": "BG1925",
+  "digest": "f2ea65b2bfd12828 at b00dd506791b",
+  "report": "sdlc-studio/.local/lane/landed/agent-bg1925/BG1925-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "variable named for every harness",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/run_state.py",
+      "old": "    if harness != CLAUDE:\n        return f\"{head} from the {harness} meter ({reason}), {tail}\"",
+      "new": "    if harness != CLAUDE:\n        return f\"{head} from the {harness} meter ({reason}), {tail} Set {TRANSCRIPTS_ENV}=x\"",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_run_state.py::UnmeasuredCloseWarningTests::test_the_variable_is_named_only_for_a_transcript_harness",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "variable dropped where no transcript found",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/run_state.py",
+      "old": "    return (f\"{head} (no live session transcript was found), {tail} Set \"\n            f\"{TRANSCRIPTS_ENV}=<the folder",
+      "new": "    return (f\"{head} (no live session transcript was found), {tail} Set \"\n            f\"X=<the folder",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_run_state.py::UnmeasuredCloseWarningTests::test_the_variable_is_named_only_for_a_transcript_harness",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "unchosen harness falls to the Claude wording",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/run_state.py",
+      "old": "    if harness is None:\n        return f\"{head} (no harness could be chosen: {reason}), {tail}\"\n",
+      "new": "",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_run_state.py::UnmeasuredCloseWarningTests::test_the_variable_is_named_only_for_a_transcript_harness",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "found transcript still told to set the variable",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/run_state.py",
+      "old": "    except _NoUsage as exc:\n        return {\"tokens\": None, \"reason\": str(exc), UNREAD: NO_USAGE}\n",
+      "new": "    except _NoUsage as exc:\n        return {\"tokens\": None, \"reason\": str(exc), UNREAD: NO_TRANSCRIPT}\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_run_state.py::UnmeasuredCloseWarningTests::test_a_transcript_without_usage_is_worded_as_such",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "unreadable transcript worded as no usage",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/run_state.py",
+      "old": "        return {\"tokens\": None, \"reason\": str(exc), UNREAD: UNREADABLE}",
+      "new": "        return {\"tokens\": None, \"reason\": str(exc), UNREAD: NO_USAGE}",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_run_state.py::UnmeasuredCloseWarningTests::test_a_transcript_without_usage_is_worded_as_such",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "usage wording drops its reason",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/run_state.py",
+      "old": "holds no usage record \"\n                f\"({reason}), {tail}",
+      "new": "holds no usage record \"\n                f\"(), {tail}",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_run_state.py::UnmeasuredCloseWarningTests::test_a_transcript_without_usage_is_worded_as_such",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "no-usage error is a plain meter error",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/run_state.py",
+      "old": "(_NothingYet if until is not None else _NoUsage)(",
+      "new": "(_NothingYet if until is not None else _MeterError)(",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_run_state.py::UnmeasuredCloseWarningTests::test_a_transcript_without_usage_is_worded_as_such",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

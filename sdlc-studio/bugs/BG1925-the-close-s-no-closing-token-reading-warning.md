@@ -1,6 +1,6 @@
 # BG1925: The close's "no closing token reading" warning names the Claude transcript variable for every harness whose reading is None
 
-> **Status:** Open
+> **Status:** Fixed
 > **Created:** 2026-12-11
 > **Created-by:** sdlc-studio new
 > **Raised-by:** Darren Benson; human; v1
@@ -24,8 +24,10 @@ Word the warning by the harness that was asked and by the reason the reading was
 
 - [ ] **AC1** The unmeasured-close warning names `SDLC_STUDIO_TRANSCRIPTS` only for a harness that reads transcripts from a folder
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_run_state.py::UnmeasuredCloseWarningTests::test_the_variable_is_named_only_for_a_transcript_harness
+  - **Verified:** yes (2026-12-12)
 - [ ] **AC2** A transcript with no usage record is worded as such, not as a missing transcript
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_run_state.py::UnmeasuredCloseWarningTests::test_a_transcript_without_usage_is_worded_as_such
+  - **Verified:** yes (2026-12-12)
 
 ## Impact
 

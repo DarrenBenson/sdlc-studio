@@ -1,0 +1,79 @@
+{
+  "unit": "BG1915",
+  "digest": "e79dd3c5f8996f87 at 2dcf6c972022",
+  "report": "sdlc-studio/.local/lane/landed/agent-bg1915/BG1915-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "header names no class (selects the whole module)",
+      "file": "tools/tests/test_test_census.py",
+      "old": "# test-selection: sweep WallClockSweepTests 5.0s\n",
+      "new": "# test-selection: sweep 5.0s\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate_selection_reaches_loaders.py::CensusSweepSelectionTests::test_a_changed_test_module_selects_the_wall_clock_census",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "header removed",
+      "file": "tools/tests/test_test_census.py",
+      "old": "# test-selection: sweep WallClockSweepTests 5.0s\n",
+      "new": "",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate_selection_reaches_loaders.py::CensusSweepSelectionTests::test_a_changed_test_module_selects_the_wall_clock_census",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "header records no seconds",
+      "file": "tools/tests/test_test_census.py",
+      "old": "# test-selection: sweep WallClockSweepTests 5.0s\n",
+      "new": "# test-selection: sweep WallClockSweepTests\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate_selection_reaches_loaders.py::CensusSweepSelectionTests::test_the_census_sweep_header_records_its_seconds",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "header records seconds over the budget",
+      "file": "tools/tests/test_test_census.py",
+      "old": "# test-selection: sweep WallClockSweepTests 5.0s\n",
+      "new": "# test-selection: sweep WallClockSweepTests 50.0s\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate_selection_reaches_loaders.py::CensusSweepSelectionTests::test_the_census_sweep_header_records_its_seconds",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "header names a class the module lacks",
+      "file": "tools/tests/test_test_census.py",
+      "old": "# test-selection: sweep WallClockSweepTests 5.0s\n",
+      "new": "# test-selection: sweep WallClockSweepTestz 5.0s\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate_selection_reaches_loaders.py::CensusSweepSelectionTests::test_the_census_sweep_header_records_its_seconds",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "census test reads marked sites as the failures",
+      "file": "tools/tests/test_test_census.py",
+      "old": "found = [site for site, marked in wall_clock_sites(REPO) if not marked]",
+      "new": "found = [site for site, marked in wall_clock_sites(REPO) if marked]",
+      "test": "tools/tests/test_test_census.py::WallClockSweepTests::test_no_unmarked_test_bounds_a_measured_duration_by_a_constant",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "RealRepoTests marked as a sweep",
+      "file": "tools/tests/test_test_census.py",
+      "old": "# test-selection: sweep WallClockSweepTests 5.0s\n",
+      "new": "# test-selection: sweep WallClockSweepTests RealRepoTests 5.0s\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sweep_selection.py::SweepSelectionTests::test_the_repositorys_sweeps_are_marked_and_fit_the_budget",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "whole census module marked as a sweep",
+      "file": "tools/tests/test_test_census.py",
+      "old": "# test-selection: sweep WallClockSweepTests 5.0s\n",
+      "new": "# test-selection: sweep 5.0s\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sweep_selection.py::SweepSelectionTests::test_the_repositorys_sweeps_are_marked_and_fit_the_budget",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

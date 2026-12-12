@@ -6,9 +6,9 @@
 
 | Status | Count |
 | --- | --- |
-| Open | 39 |
+| Open | 38 |
 | In Progress | 0 |
-| Fixed | 1430 |
+| Fixed | 1431 |
 | Verified | 0 |
 | Closed | 88 |
 | Won't Fix | 332 |
@@ -177,7 +177,7 @@
 | [BG1922](BG1922-lessons-revalidate-close-writes-a-dash-status-after.md) | `lessons revalidate --close` writes a dash Status after a star log's nested star item and a tight bullet after a body ending in `* * *` | Open | Low | 2026-12-11 | 2026-12-11 |
 | [BG1923](BG1923-evidence-pack-unreadable-place-has-unpinned-branches-and.md) | `evidence_pack._unreadable_place` has unpinned branches and a docstring that omits the forms it names | Open | Low | 2026-12-11 | 2026-12-11 |
 | [BG1924](BG1924-sprint-report-fingerprint-raises-on-a-section-whose.md) | `sprint_report.fingerprint` raises on a section whose `not_measured` is a string | Open | Low | 2026-12-11 | 2026-12-11 |
-| [BG1925](BG1925-the-close-s-no-closing-token-reading-warning.md) | The close's "no closing token reading" warning names the Claude transcript variable for every harness whose reading is None | Open | Medium | 2026-12-11 | 2026-12-11 |
+| [BG1925](BG1925-the-close-s-no-closing-token-reading-warning.md) | The close's "no closing token reading" warning names the Claude transcript variable for every harness whose reading is None | Fixed | Medium | 2026-12-11 | 2026-12-11 |
 | [BG1926](BG1926-the-handoff-index-carries-a-stale-last-updated.md) | The handoff index carries a stale `Last Updated` stamp and `reconcile` does not judge it | Open | Low | 2026-12-11 | 2026-12-11 |
 | [BG1927](BG1927-the-close-owned-carve-out-in-gate-py.md) | The close-owned carve-out in `gate.py` excuses a key line in a four-space indented code block and reads a triple-backtick inline span as a fence | Open | Low | 2026-12-11 | 2026-12-11 |
 | [BG1928](BG1928-two-mutants-survive-in-critic-round-refusal-the.md) | Two mutants survive in `critic.round_refusal` (the standing set) and `_standing_parallel` (more than one seat against at least one) | Open | Low | 2026-12-11 | 2026-12-11 |

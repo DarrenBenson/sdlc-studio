@@ -1,0 +1,52 @@
+{
+  "unit": "BG1916",
+  "digest": "b48cecda25337210 at d05a2c7e5c51",
+  "report": "sdlc-studio/.local/lane/landed/agent-bg1916/BG1916-mutation-report.json",
+  "mutants": [
+    {
+      "mutant": "definitions written without root",
+      "file": ".claude/skills/sdlc-studio/scripts/init.py",
+      "old": "_write_definition(p, seed_text(st, fields, root))",
+      "new": "_write_definition(p, seed_text(st, fields))",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_init.py::SeedTextRootTests::test_every_seed_path_resolves_a_config_token",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "agents stage instruction files without root",
+      "file": ".claude/skills/sdlc-studio/scripts/init.py",
+      "old": "p.write_text(seed_text(st, fields, root), encoding",
+      "new": "p.write_text(seed_text(st, fields), encoding",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_init.py::SeedTextRootTests::test_every_seed_path_resolves_a_config_token",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "init() agent loop without root",
+      "file": ".claude/skills/sdlc-studio/scripts/init.py",
+      "old": "_write(dst, seed_text(st, fields, root))",
+      "new": "_write(dst, seed_text(st, fields))",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_init.py::SeedTextRootTests::test_every_seed_path_resolves_a_config_token",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "upgrade seed without root",
+      "file": ".claude/skills/sdlc-studio/scripts/project_upgrade.py",
+      "old": "init.seed_text(init.SKILL / seed[\"template\"], fields, root)",
+      "new": "init.seed_text(init.SKILL / seed[\"template\"], fields)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_init.py::SeedTextRootTests::test_the_seeded_root_argument_is_used",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "_seeded drops root",
+      "file": ".claude/skills/sdlc-studio/scripts/init.py",
+      "old": "return seed_text(template, seed_fields(root, date.today().isoformat()), root)",
+      "new": "return seed_text(template, seed_fields(root, date.today().isoformat()))",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_init.py::SeedTextRootTests::test_the_seeded_root_argument_is_used",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}
