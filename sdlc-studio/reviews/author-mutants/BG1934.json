@@ -1,0 +1,43 @@
+{
+  "unit": "BG1934",
+  "digest": "b2a0c2d277c4a544 at 4a38c676962d",
+  "report": "sdlc-studio/.local/lane/landed/agent-bg1934/BG1934-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "drop the null guard",
+      "file": ".claude/skills/sdlc-studio/scripts/init.py",
+      "old": "if found is not None and not isinstance(found, (dict, list)):",
+      "new": "if not isinstance(found, (dict, list)):",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_init.py::ConfigTokenNullTests::test_a_null_figure_is_left_unfilled",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "truthiness guard drops a 0 figure",
+      "file": ".claude/skills/sdlc-studio/scripts/init.py",
+      "old": "if found is not None and not isinstance(found, (dict, list)):",
+      "new": "if found and not isinstance(found, (dict, list)):",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_init.py::ConfigTokenNullTests::test_a_null_figure_is_left_unfilled",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "render a null figure as an empty string",
+      "file": ".claude/skills/sdlc-studio/scripts/init.py",
+      "old": "str(found))",
+      "new": "'' if found is None else str(found))",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_init.py::ConfigTokenNullTests::test_a_null_figure_is_left_unfilled",
+      "result": "survived",
+      "answer": "equivalent: the is-not-None guard on the same line skips a null figure before str(found) runs, so the None branch is unreachable while the guard stands; dropping the guard is mutant 1, killed"
+    },
+    {
+      "mutant": "test: the null figure becomes a number",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_init.py",
+      "old": "coverage:\\n  unit: null\\n  integration: 72\\n  e2e: 0\\n",
+      "new": "coverage:\\n  unit: 61\\n  integration: 72\\n  e2e: 0\\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_init.py::ConfigTokenNullTests::test_a_null_figure_is_left_unfilled",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

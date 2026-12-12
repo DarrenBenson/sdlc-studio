@@ -1,6 +1,6 @@
 # BG1934: The `found is not None` guard in `_resolve_config_tokens` is unpinned, and `reference-config.md` never names `coverage.e2e` as a dotted key
 
-> **Status:** Open
+> **Status:** Fixed
 > **Created:** 2026-12-11
 > **Created-by:** sdlc-studio new
 > **Raised-by:** Darren Benson; human; v1
@@ -24,6 +24,7 @@ Add a null-figure test and name the dotted keys in the coverage table.
 
 - [ ] **AC1** A coverage figure set to null leaves its token unresolved, pinned by a test
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_init.py::ConfigTokenNullTests::test_a_null_figure_is_left_unfilled
+  - **Verified:** yes (2026-12-12)
 - [ ] **AC2** `reference-config.md` names each coverage key in dotted form
   - **Verify:** manual read the Coverage Targets table in reference-config.md and confirm each key is written as `coverage.<name>`
 

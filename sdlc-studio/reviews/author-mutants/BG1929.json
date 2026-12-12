@@ -1,0 +1,70 @@
+{
+  "unit": "BG1929",
+  "digest": "7595e821a69fdf40 at a359748f06eb",
+  "report": "sdlc-studio/.local/lane/landed/agent-bg1929/BG1929-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "drop the break after --",
+      "file": ".claude/skills/sdlc-studio/scripts/verify_ac.py",
+      "old": "            dashed = True\n            break\n",
+      "new": "            dashed = True\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_verify_ac_grep_flags.py::DashTokenTests::test_a_known_flag_after_double_dash_is_a_path",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "never refuse after -e",
+      "file": ".claude/skills/sdlc-studio/scripts/verify_ac.py",
+      "old": "    elif not dashed:\n        flag = next(",
+      "new": "    elif False:\n        flag = next(",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_verify_ac_grep_flags.py::DashTokenTests::test_a_dash_token_after_e_is_not_a_path",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "refuse after -e even past --",
+      "file": ".claude/skills/sdlc-studio/scripts/verify_ac.py",
+      "old": "    elif not dashed:\n        flag = next(",
+      "new": "    elif True:\n        flag = next(",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_verify_ac_grep_flags.py::DashTokenTests::test_a_dash_token_after_e_is_not_a_path",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "refuse only a double-dash token",
+      "file": ".claude/skills/sdlc-studio/scripts/verify_ac.py",
+      "old": "flag = next((t for t in rest if t.startswith(\"-\")), None)",
+      "new": "flag = next((t for t in rest if t.startswith(\"--\")), None)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_verify_ac_grep_flags.py::DashTokenTests::test_a_dash_token_after_e_is_not_a_path",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "check only the first path",
+      "file": ".claude/skills/sdlc-studio/scripts/verify_ac.py",
+      "old": "flag = next((t for t in rest if t.startswith(\"-\")), None)",
+      "new": "flag = next((t for t in rest[:1] if t.startswith(\"-\")), None)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_verify_ac_grep_flags.py::DashTokenTests::test_a_dash_token_after_e_is_not_a_path",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "test expects ignore_case after -- -i",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_verify_ac_grep_flags.py",
+      "old": "verify_ac._grep_operands([\"-e\", \"foo\", \"--\", flag]), ([\"foo\"], [flag], False))",
+      "new": "verify_ac._grep_operands([\"-e\", \"foo\", \"--\", flag]), ([\"foo\"], [flag], True))",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_verify_ac_grep_flags.py::DashTokenTests::test_a_known_flag_after_double_dash_is_a_path",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "test expects -- path dropped",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_verify_ac_grep_flags.py",
+      "old": "([\"foo\"], [\"-x\", \"f.txt\"]))",
+      "new": "([\"foo\"], [\"f.txt\"]))",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_verify_ac_grep_flags.py::DashTokenTests::test_a_dash_token_after_e_is_not_a_path",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

@@ -6,9 +6,9 @@
 
 | Status | Count |
 | --- | --- |
-| Open | 29 |
+| Open | 28 |
 | In Progress | 0 |
-| Fixed | 1440 |
+| Fixed | 1441 |
 | Verified | 0 |
 | Closed | 88 |
 | Won't Fix | 332 |
@@ -186,7 +186,7 @@
 | [BG1931](BG1931-epic-cell-is-derivable-and-spell-epic-deps.md) | `_epic_cell_is_derivable` and `_spell_epic_deps` docstrings over-claim, and the lossy cases have no tests | Open | Low | 2026-12-11 | 2026-12-11 |
 | [BG1932](BG1932-spend-corrections-record-rewrites-the-ledger-without-the.md) | `spend_corrections.record` rewrites the ledger without the allocation lock, and the ledger's edge cases are unpinned | Open | Medium | 2026-12-11 | 2026-12-11 |
 | [BG1933](BG1933-the-stale-transcript-time-in-run-state-resolve.md) | The stale-transcript time in `run_state.resolve_session` is pinned by no test, and `telemetry.py` re-declares the UTC stamp pattern | Open | Low | 2026-12-11 | 2026-12-11 |
-| [BG1934](BG1934-the-found-is-not-none-guard-in-resolve.md) | The `found is not None` guard in `_resolve_config_tokens` is unpinned, and `reference-config.md` never names `coverage.e2e` as a dotted key | Open | Low | 2026-12-11 | 2026-12-11 |
+| [BG1934](BG1934-the-found-is-not-none-guard-in-resolve.md) | The `found is not None` guard in `_resolve_config_tokens` is unpinned, and `reference-config.md` never names `coverage.e2e` as a dotted key | Fixed | Low | 2026-12-11 | 2026-12-11 |
 | [BG1935](BG1935-the-trd-refresh-test-leaves-the-spend-corrections.md) | The TRD refresh test leaves the spend-corrections Writer cell unpinned and carries a 124-character docstring line | Open | Low | 2026-12-11 | 2026-12-11 |
 | [BG1936](BG1936-reference-sprint-md-dollar-cost-paragraph-says-a.md) | `reference-sprint.md` Dollar cost paragraph says a request-billed Copilot run drops the shared id's price, but a unit row follows its own harness | Open | Low | 2026-12-11 | 2026-12-11 |
 | [BG1937](BG1937-the-close-review-anchor-s-earliest-of-three.md) | The close review anchor's "earliest of three stamps" is unpinned once a prose commit exists | Open | Low | 2026-12-11 | 2026-12-11 |

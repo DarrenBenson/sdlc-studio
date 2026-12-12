@@ -1,0 +1,61 @@
+{
+  "unit": "BG1935",
+  "digest": "c3ae1923b3449cd4 at 53128f8ace47",
+  "report": "sdlc-studio/.local/lane/landed/agent-bg1935/BG1935-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "writer-column-swapped-for-purpose",
+      "file": "tools/tests/test_lean_trd_refresh.py",
+      "old": "writer = found[0][header.index(\"Writer\")]",
+      "new": "writer = found[0][header.index(\"Purpose\")]",
+      "test": "tools/tests/test_lean_trd_refresh.py::CommittedRecordsTests::test_the_spend_corrections_writer_cell_is_pinned",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "writer-column-swapped-for-record",
+      "file": "tools/tests/test_lean_trd_refresh.py",
+      "old": "writer = found[0][header.index(\"Writer\")]",
+      "new": "writer = found[0][header.index(\"Record\")]",
+      "test": "tools/tests/test_lean_trd_refresh.py::CommittedRecordsTests::test_the_spend_corrections_writer_cell_is_pinned",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "expected-module-name-changed",
+      "file": "tools/tests/test_lean_trd_refresh.py",
+      "old": "self.assertEqual(\"spend_corrections.py\", module)",
+      "new": "self.assertEqual(\"ledger.py\", module)",
+      "test": "tools/tests/test_lean_trd_refresh.py::CommittedRecordsTests::test_the_spend_corrections_writer_cell_is_pinned",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "row-looked-up-by-another-ledger",
+      "file": "tools/tests/test_lean_trd_refresh.py",
+      "old": "ledger_path = spend_corrections.LEDGER_REL.as_posix()",
+      "new": "ledger_path = decisions.LOG_REL",
+      "test": "tools/tests/test_lean_trd_refresh.py::CommittedRecordsTests::test_the_spend_corrections_writer_cell_is_pinned",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "module-taken-from-another-writer",
+      "file": "tools/tests/test_lean_trd_refresh.py",
+      "old": "module = Path(spend_corrections.__file__).name",
+      "new": "module = Path(ledger.__file__).name",
+      "test": "tools/tests/test_lean_trd_refresh.py::CommittedRecordsTests::test_the_spend_corrections_writer_cell_is_pinned",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "row-count-check-allows-two",
+      "file": "tools/tests/test_lean_trd_refresh.py",
+      "old": "self.assertEqual(1, len(found), f\"{len(found)} rows list {ledger_path}\")",
+      "new": "self.assertEqual(2, len(found), f\"{len(found)} rows list {ledger_path}\")",
+      "test": "tools/tests/test_lean_trd_refresh.py::CommittedRecordsTests::test_the_spend_corrections_writer_cell_is_pinned",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}
