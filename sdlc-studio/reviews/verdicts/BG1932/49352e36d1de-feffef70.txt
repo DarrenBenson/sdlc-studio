@@ -1,0 +1,6 @@
+UNIT: BG1932
+BRIEF: 49352e36d1de-feffef70
+VERDICT: APPROVE
+ISSUES: none
+BLOCKING: none
+RULINGS: Claim inventory: the record docstring (lock held across read and rewrite, a lock not taken refused as CorrectionError with nothing written) is TRUE, and so is the changelog fragment. Every mutant was applied in a detached worktree and its test seen red. Dropping the lock fails test_concurrent_records_both_land. Moving the read outside the lock fails it too. Removing _open_here fails the open-run test for record and show. Dropping the is-open-and wording and the run-id match in _open_here are both killed. Dropping the trailing-newline repair and flipping either superseded order are killed by the edge test. The 8 tests in test_spend_correction.py pass on the unit commit. Worktree removed and nothing touched in the main checkout.
