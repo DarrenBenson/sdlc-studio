@@ -1,0 +1,6 @@
+UNIT: BG1903
+BRIEF: cfa7e14c825c-7213f5ac
+VERDICT: APPROVE
+ISSUES: none
+BLOCKING: none
+RULINGS: Judged commit e45a73ef8 as it stands on main. DocsV65Tests passes in a detached worktree (9 passed, 15 subtests). Mutant removing the personas strip line in the 6.4 fixture turns two tests red (the 6.4 to 6.5 upgrade path and the help pages' refusals), so the fix is pinned. The strip removes the whole personas block, which holds only the standard key in the config template, so the docstring claim of no personas.standard is TRUE. The changelog fragment and commit message claims are TRUE against the diff.

@@ -1,6 +1,6 @@
 # BG1903: `test_lean_docs_v65` is red on main: its 6.4 project fixture now carries personas.standard: block, because BG1671 seeds it from the config template
 
-> **Status:** Open
+> **Status:** Fixed
 > **Created:** 2026-12-11
 > **Created-by:** sdlc-studio new
 > **Raised-by:** sdlc-studio; agent; v1
@@ -24,6 +24,7 @@ Make `_fixture_64` true to its docstring: strip the personas block from the init
 
 - [ ] **AC1** The 6.4 fixture holds no personas.standard, so the 6.4 to 6.5 upgrade path and the help pages' refusals test pass
   - **Verify:** pytest tools/tests/test_lean_docs_v65.py::DocsV65Tests
+  - **Verified:** yes (2026-12-12)
 
 ## Revision History
 
