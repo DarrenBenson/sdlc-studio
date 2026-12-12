@@ -853,6 +853,37 @@ class OneStampReaderTests(unittest.TestCase):
                 self.assertNotIn('"%Y-%m-%dT%H:%M:%SZ"', src.replace('_ISO_Z = "%Y-%m-%dT%H:%M:%SZ"', ""),
                                  f"{name} still carries its own stamp pattern")
 
+    def test_no_module_redeclares_the_stamp_constant(self) -> None:
+        """AC2. The pattern check above exempts a line binding `_ISO_Z` to the pattern, so a
+        module could keep its own copy of the shared constant under that name and pass. This
+        reads every script's syntax tree instead: no name outside `lib/sdlc_md.py` is bound
+        to the pattern's value, and no script binds a name `_ISO_Z` to anything at all, so
+        the one copy is the one in `sdlc_md`."""
+        import ast
+        from pathlib import Path as _P
+        from lib import sdlc_md
+        scripts = _P(__file__).resolve().parents[1]
+        shared = scripts / "lib" / "sdlc_md.py"
+        modules = sorted(p for p in scripts.rglob("*.py")
+                         if "tests" not in p.relative_to(scripts).parts and p != shared)
+        self.assertIn(scripts / "telemetry.py", modules)
+        offences = []
+        for path in modules:
+            rel = path.relative_to(scripts).as_posix()
+            tree = ast.parse(path.read_text(encoding="utf-8"), filename=rel)
+            for node in ast.walk(tree):
+                if isinstance(node, ast.Assign):
+                    targets, value = node.targets, node.value
+                elif isinstance(node, (ast.AnnAssign, ast.NamedExpr)):
+                    targets, value = [node.target], node.value
+                else:
+                    continue
+                names = [t.id for t in targets if isinstance(t, ast.Name)]
+                if "_ISO_Z" in names or (isinstance(value, ast.Constant)
+                                         and value.value == sdlc_md._ISO_Z):
+                    offences.append(f"{rel}:{node.lineno} binds {names}")
+        self.assertEqual(offences, [], "a second copy of sdlc_md._ISO_Z; read the shared one")
+
     def test_each_reader_accepts_an_offset_stamp(self) -> None:
         """The property, through each module's own entry point - a shared helper nothing calls
         would leave every one of them still refusing."""

@@ -30,7 +30,9 @@ import os
 import re
 import sys
 import tempfile
+import time
 import unittest
+from datetime import datetime
 from pathlib import Path
 from unittest import mock
 
@@ -1910,6 +1912,49 @@ class UnmeasuredCloseWarningTests(unittest.TestCase):
         self.assertNotIn("no live session transcript was found", bad)
         self.assertIn("could not be read", bad)
         self.assertIn("malformed usage record", bad)
+
+
+class StaleTranscriptReasonTests(unittest.TestCase):
+    """With no run open and the repository's own folder holding only a transcript written long
+    ago, `resolve_session` reads nothing and says why. The reason names that file and the
+    instant it was last written, as a UTC stamp in the project's one written form, so an
+    operator can tell a frozen file from a missing one."""
+
+    #: The frozen file's modification time: seconds and minutes both non-zero, so a format that
+    #: drops either one cannot match by coincidence.
+    WRITTEN = "2026-07-29T09:07:05Z"
+
+    def setUp(self) -> None:
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.tmp = Path(tmp.name)
+        home = self.tmp / "home"
+        # A zone far from UTC, so a reason formatted in local time differs from the UTC one.
+        env = mock.patch.dict(os.environ, {"HOME": str(home), "TZ": "Asia/Kolkata"})
+        env.start()
+        self.addCleanup(env.stop)
+        if hasattr(time, "tzset"):
+            time.tzset()
+            self.addCleanup(time.tzset)
+        os.environ.pop(run_state.TRANSCRIPTS_ENV, None)
+        self.root = self.tmp / "repo"
+        self.root.mkdir()
+        self.own = home / ".claude" / "projects" / run_state.harness_project_slug(self.root)
+        self.own.mkdir(parents=True)
+        self.frozen = self.own / "old-session.jsonl"
+        self.frozen.write_text('{"type": "user"}\n', encoding="utf-8")
+        then = datetime.strptime(self.WRITTEN, "%Y-%m-%dT%H:%M:%S%z").timestamp()
+        os.utime(self.frozen, (then, then))
+
+    def test_the_reason_names_the_last_written_time(self) -> None:
+        """AC1. MUTANT: format the time with an hour-only pattern, in local time, or drop the
+        clause; each changes the text asserted here."""
+        transcript, folder, reason = run_state.resolve_session(self.root)
+        self.assertIsNone(transcript, "a frozen transcript is never read as the live session")
+        self.assertEqual(folder, self.own)
+        self.assertIn(f"the newest in {self.own} is old-session.jsonl, "
+                      f"last written {self.WRITTEN}, not within the last "
+                      f"{run_state.LIVE_WITHIN_SECONDS // 60} minutes", reason)
 
 
 if __name__ == "__main__":

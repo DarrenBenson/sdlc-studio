@@ -132,7 +132,6 @@ PROJECT_UNKNOWN = "unknown"
 # since the run stopped as measured idle time, which is a different claim from the one the
 # record supports: the gap has no measured length until the run comes back.
 IDLE_GAPS = "idle_gaps"
-_ISO_Z = "%Y-%m-%dT%H:%M:%SZ"
 
 
 def _parse_iso(value) -> "datetime | None":
