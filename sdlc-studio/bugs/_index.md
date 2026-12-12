@@ -6,9 +6,9 @@
 
 | Status | Count |
 | --- | --- |
-| Open | 18 |
+| Open | 17 |
 | In Progress | 0 |
-| Fixed | 1451 |
+| Fixed | 1452 |
 | Verified | 0 |
 | Closed | 88 |
 | Won't Fix | 332 |
@@ -164,7 +164,7 @@
 | [BG1909](BG1909-the-trd-storage-table-does-not-list-the.md) | The TRD storage table does not list the spend-corrections ledger, so main is red on the committed-records check | Fixed | High | 2026-12-11 | 2026-12-11 |
 | [BG1910](BG1910-bg1885-did-not-converge-in-review-round-2.md) | BG1885 did not converge in review: round 2 REJECT findings | Open | Low | 2026-12-11 | 2026-12-11 |
 | [BG1911](BG1911-test-stamp-harness-branches-py-binds-another-module.md) | `test_stamp_harness_branches.py` binds another module's test class, so main is red on the double-run check | Fixed | High | 2026-12-11 | 2026-12-11 |
-| [BG1912](BG1912-a-story-reaches-done-through-blocked-planned-or.md) | A story reaches Done through Blocked, Planned or In Progress without ever being asked the Definition of Ready | Open | Medium | 2026-12-11 | 2026-12-11 |
+| [BG1912](BG1912-a-story-reaches-done-through-blocked-planned-or.md) | A story reaches Done through Blocked, Planned or In Progress without ever being asked the Definition of Ready | Fixed | Medium | 2026-12-11 | 2026-12-11 |
 | [BG1913](BG1913-the-finding-filer-and-triage-noise-find-the.md) | The finding filer and `triage_noise` find the index data header without the project's status aliases, and `artifact.py` keeps a duplicate row appender | Fixed | Low | 2026-12-11 | 2026-12-11 |
 | [BG1914](BG1914-row-from-header-fills-only-an-exact-status.md) | `row_from_header` fills only an exact `status` header, so an aliased State column gets `--` instead of the created status | Fixed | Low | 2026-12-11 | 2026-12-11 |
 | [BG1915](BG1915-the-commit-gate-s-test-selection-does-not.md) | The commit gate's test selection does not choose `tools/tests/test_test_census.py` when a test module changes, so a wall-clock violation lands and main goes red | Fixed | Medium | 2026-12-11 | 2026-12-11 |

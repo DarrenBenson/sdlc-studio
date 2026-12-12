@@ -1,6 +1,6 @@
 # BG1912: A story reaches Done through Blocked, Planned or In Progress without ever being asked the Definition of Ready
 
-> **Status:** Open
+> **Status:** Fixed
 > **Created:** 2026-12-11
 > **Created-by:** sdlc-studio new
 > **Raised-by:** Darren Benson; human; v1
@@ -24,8 +24,10 @@ Ask the Definition of Ready on any move into Ready or Done from a status that ha
 
 - [ ] **AC1** A story moved Draft to Blocked to Ready, Draft to Planned to Done, or Draft to In Progress to Done with no Affects or no Points is refused (or warned under the judgement mode) exactly as Draft to Done is
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_transition.py::NeverReadyRouteTests::test_a_story_cannot_reach_done_through_blocked_planned_or_in_progress_unready
+  - **Verified:** yes (2026-12-12)
 - [ ] **AC2** A story that met the Definition of Ready on its way to Ready is not refused again at Done
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_transition.py::NeverReadyRouteTests::test_a_story_that_met_the_bar_at_ready_is_not_asked_again_at_done
+  - **Verified:** yes (2026-12-12)
 - [ ] **AC3** The `_unready_items` docstring states when the Definition of Ready is asked, with no claim that contradicts the Blocked route
   - **Verify:** manual read the `_unready_items` docstring in transition.py and confirm it states where the Definition of Ready is asked and makes no claim the Blocked route contradicts
 
