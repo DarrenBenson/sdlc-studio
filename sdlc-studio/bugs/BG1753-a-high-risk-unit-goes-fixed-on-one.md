@@ -2,8 +2,8 @@
 
 > **Status:** Open
 > **Severity:** Low
-> **Points:** 3
-> **Affects:** .claude/skills/sdlc-studio/scripts/critic.py, .claude/skills/sdlc-studio/scripts/lib/lanes.py, .claude/skills/sdlc-studio/scripts/tests/test_second_seat.py, .claude/skills/sdlc-studio/scripts/tests/test_critic.py, changelog.d/BG1753.md
+> **Points:** 5
+> **Affects:** .claude/skills/sdlc-studio/scripts/critic.py, .claude/skills/sdlc-studio/scripts/lib/lanes.py, .claude/skills/sdlc-studio/scripts/tests/test_second_seat.py, .claude/skills/sdlc-studio/scripts/tests/test_critic.py, .claude/skills/sdlc-studio/scripts/tests/test_lane_accept_second_seat_brief.py, sdlc-studio/stories/US1358-a-high-risk-unit-s-second-seat-is.md, changelog.d/BG1753.md
 > **Evidence:** run twenty-six, BG1287: the engineering seat's round-two APPROVE moved it to Fixed and the qa seat's round-two record was refused at the cap
 > **Created:** 2026-11-25
 > **Created-by:** sdlc-studio file
@@ -34,9 +34,15 @@ Hold a high-risk unit's round-two APPROVE until both seats have judged the repai
 - [ ] **AC3** A high-risk unit both seats approve at round one, with no REJECT between, still moves to Fixed on the second APPROVE, as today. Fails on: the fix holding a unit no repair touched
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_second_seat.py::RepairRoundTakesBothSeatsTests::test_two_round_one_approves_with_no_repair_still_move_the_unit
 
+- [ ] **AC4** A high-risk unit's repair land briefs every seat that judged the delivery before the REJECT, not only the rejecting seat, so the seat whose APPROVE predates the repair is asked to judge the repaired diff (decision D0711). Fails on: `lane land` writing only the rejecting seat's brief after a repair
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_second_seat.py::RepairRoundTakesBothSeatsTests::test_a_repair_land_briefs_every_seat
+- [ ] **AC5** US1358's AC1 and AC2 are rewritten to D0711 (a repair briefs every seat\; a pre-REJECT APPROVE no longer counts), with a revision row citing D0711 and BG1753, and their Verify lines name the tests that now hold that behaviour. Fails on: US1358 still stating that the rejecting seat's APPROVE moves the unit on the standing APPROVE
+  - **Verify:** manual read US1358's AC1 and AC2 and its revision history against D0711
+
 ## Revision History
 
 | Date | Author | Change |
 | --- | --- | --- |
 | 2026-11-25 | sdlc-studio | Filed |
 | 2026-12-10 | orchestrator | Groomed: criteria with Verify lines |
+| 2026-12-12 | orchestrator | Widened on the operator's ruling D0711: AC4 (a repair briefs every seat) and AC5 (US1358 AC1 and AC2 rewritten to match) |
