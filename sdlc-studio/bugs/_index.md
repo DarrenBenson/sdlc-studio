@@ -6,9 +6,9 @@
 
 | Status | Count |
 | --- | --- |
-| Open | 35 |
+| Open | 34 |
 | In Progress | 0 |
-| Fixed | 1434 |
+| Fixed | 1435 |
 | Verified | 0 |
 | Closed | 88 |
 | Won't Fix | 332 |
@@ -168,7 +168,7 @@
 | [BG1913](BG1913-the-finding-filer-and-triage-noise-find-the.md) | The finding filer and `triage_noise` find the index data header without the project's status aliases, and `artifact.py` keeps a duplicate row appender | Fixed | Low | 2026-12-11 | 2026-12-11 |
 | [BG1914](BG1914-row-from-header-fills-only-an-exact-status.md) | `row_from_header` fills only an exact `status` header, so an aliased State column gets `--` instead of the created status | Fixed | Low | 2026-12-11 | 2026-12-11 |
 | [BG1915](BG1915-the-commit-gate-s-test-selection-does-not.md) | The commit gate's test selection does not choose `tools/tests/test_test_census.py` when a test module changes, so a wall-clock violation lands and main goes red | Fixed | Medium | 2026-12-11 | 2026-12-11 |
-| [BG1916](BG1916-seed-text-is-called-without-the-project-root.md) | `seed_text` is called without the project root by the upgrade seed and the agents stage, and its docstring names the wrong callers | Open | Low | 2026-12-11 | 2026-12-11 |
+| [BG1916](BG1916-seed-text-is-called-without-the-project-root.md) | `seed_text` is called without the project root by the upgrade seed and the agents stage, and its docstring names the wrong callers | Fixed | Low | 2026-12-11 | 2026-12-11 |
 | [BG1917](BG1917-sdlc-md-atomic-write-writes-through-the-platform.md) | `sdlc_md.atomic_write` writes through the platform's default newline, so Windows turns CRLF text into CR CR LF | Open | Low | 2026-12-11 | 2026-12-11 |
 | [BG1918](BG1918-link-refs-container-handling-leaves-tab-after-marker.md) | `link_refs` container handling leaves tab-after-marker forms unpinned and does not repoint a definition after a marker, spaces and a tab | Open | Low | 2026-12-11 | 2026-12-11 |
 | [BG1919](BG1919-the-dollar-cost-and-dollars-per-point-rows.md) | The Dollar cost and Dollars per point rows leave `claude -p` lane-run spend unpriced over stamps that hold their subagents | Open | Medium | 2026-12-11 | 2026-12-11 |

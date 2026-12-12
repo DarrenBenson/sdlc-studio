@@ -1,6 +1,6 @@
 # BG1916: `seed_text` is called without the project root by the upgrade seed and the agents stage, and its docstring names the wrong callers
 
-> **Status:** Open
+> **Status:** Fixed
 > **Created:** 2026-12-11
 > **Created-by:** sdlc-studio new
 > **Raised-by:** Darren Benson; human; v1
@@ -24,8 +24,10 @@ Pass `root` at every call site that has one, or state in the docstring exactly w
 
 - [ ] **AC1** Every `seed_text` call site that has a project root passes it, or the docstring names the paths that do not and why
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_init.py::SeedTextRootTests::test_every_seed_path_resolves_a_config_token
+  - **Verified:** yes (2026-12-12)
 - [ ] **AC2** A test seeds a template carrying a config token through `_seeded` and through the upgrade seed and fails if the token stays unresolved
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_init.py::SeedTextRootTests::test_the_seeded_root_argument_is_used
+  - **Verified:** yes (2026-12-12)
 
 ## Impact
 

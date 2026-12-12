@@ -1,0 +1,6 @@
+UNIT: BG1916
+BRIEF: 6f5f6f1b9062-7cdd655b
+VERDICT: APPROVE
+ISSUES: none
+BLOCKING: none
+RULINGS: Claim inventory: the init.py docstring (every caller with a root passes it\: agents stage, singleton seeds, init(), _seeded, upgrade seed) is TRUE by grep, as all seven seed_text call sites now pass root\; the changelog fragment claims are TRUE\; the commit message is TRUE. Mutants run in a detached worktree and each turned a named test red\: dropping root at stage_agents (both branches), the init() agent loop, the upgrade seed, _seeded and the singleton seeds. The two singleton mutants are killed by the existing SingletonSeedConfigTokenTests rather than the new class, which is acceptable as the docstring claim stays pinned. Dry-run verify_ac gave 2 of 2 pass\; test_init.py gives 68 passed. Worktree removed.

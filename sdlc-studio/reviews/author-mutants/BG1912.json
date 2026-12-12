@@ -1,0 +1,70 @@
+{
+  "unit": "BG1912",
+  "digest": "93b90642ac545d24 at 5e3fec7dc2c1",
+  "report": "sdlc-studio/.local/lane/landed/agent-bg1912/BG1912-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "gate asks only Draft again",
+      "file": ".claude/skills/sdlc-studio/scripts/transition.py",
+      "old": "    if from_canon in _MET_READY:\n",
+      "new": "    if from_canon not in (\"Draft\", \"Proposed\"):\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_transition.py::NeverReadyRouteTests::test_a_story_cannot_reach_done_through_blocked_planned_or_in_progress_unready",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "gate never skips Ready",
+      "file": ".claude/skills/sdlc-studio/scripts/transition.py",
+      "old": "_MET_READY = (\"Ready\",)",
+      "new": "_MET_READY = ()",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_transition.py::NeverReadyRouteTests::test_a_story_that_met_the_bar_at_ready_is_not_asked_again_at_done",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "gate skips In Progress too",
+      "file": ".claude/skills/sdlc-studio/scripts/transition.py",
+      "old": "_MET_READY = (\"Ready\",)",
+      "new": "_MET_READY = (\"Ready\", \"In Progress\")",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_transition.py::NeverReadyRouteTests::test_a_story_cannot_reach_done_through_blocked_planned_or_in_progress_unready",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "gate skips Blocked too",
+      "file": ".claude/skills/sdlc-studio/scripts/transition.py",
+      "old": "_MET_READY = (\"Ready\",)",
+      "new": "_MET_READY = (\"Ready\", \"Blocked\")",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_transition.py::NeverReadyRouteTests::test_a_story_cannot_reach_done_through_blocked_planned_or_in_progress_unready",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "gate skips Planned too",
+      "file": ".claude/skills/sdlc-studio/scripts/transition.py",
+      "old": "_MET_READY = (\"Ready\",)",
+      "new": "_MET_READY = (\"Ready\", \"Planned\")",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_transition.py::NeverReadyRouteTests::test_a_story_cannot_reach_done_through_blocked_planned_or_in_progress_unready",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "gate skips Review too",
+      "file": ".claude/skills/sdlc-studio/scripts/transition.py",
+      "old": "_MET_READY = (\"Ready\",)",
+      "new": "_MET_READY = (\"Ready\", \"Review\")",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_transition.py::NeverReadyRouteTests::test_a_story_cannot_reach_done_through_blocked_planned_or_in_progress_unready",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "gate never refuses",
+      "file": ".claude/skills/sdlc-studio/scripts/transition.py",
+      "old": "    if from_canon in _MET_READY:\n",
+      "new": "    if True:\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_transition.py::NeverReadyRouteTests::test_a_story_cannot_reach_done_through_blocked_planned_or_in_progress_unready",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}
