@@ -1,6 +1,6 @@
 # BG1936: `reference-sprint.md` Dollar cost paragraph says a request-billed Copilot run drops the shared id's price, but a unit row follows its own harness
 
-> **Status:** Open
+> **Status:** Fixed
 > **Created:** 2026-12-11
 > **Created-by:** sdlc-studio new
 > **Raised-by:** Darren Benson; human; v1

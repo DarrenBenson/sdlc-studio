@@ -1,0 +1,70 @@
+{
+  "unit": "BG1917",
+  "digest": "97f08a06579cb8b1 at 6fe285e5f6d8",
+  "report": "sdlc-studio/.local/lane/landed/agent-bg1917/BG1917-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "drop newline argument (the defect)",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/sdlc_md.py",
+      "old": "with os.fdopen(fd, \"w\", encoding=encoding, newline=\"\") as fh:",
+      "new": "with os.fdopen(fd, \"w\", encoding=encoding) as fh:",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sdlc_md.py::AtomicWriteNewlineTests::test_crlf_text_is_written_unchanged",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "newline=None restores platform translation",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/sdlc_md.py",
+      "old": "with os.fdopen(fd, \"w\", encoding=encoding, newline=\"\") as fh:",
+      "new": "with os.fdopen(fd, \"w\", encoding=encoding, newline=None) as fh:",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sdlc_md.py::AtomicWriteNewlineTests::test_crlf_text_is_written_unchanged",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "newline CRLF forces CRLF on LF text",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/sdlc_md.py",
+      "old": "with os.fdopen(fd, \"w\", encoding=encoding, newline=\"\") as fh:",
+      "new": "with os.fdopen(fd, \"w\", encoding=encoding, newline=\"\\r\\n\") as fh:",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sdlc_md.py::AtomicWriteNewlineTests::test_lf_text_is_written_unchanged",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "test: expected bytes normalised to LF",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_sdlc_md.py",
+      "old": "self.assertEqual(path.read_bytes(), text.encode(\"utf-8\"))",
+      "new": "self.assertEqual(path.read_bytes(), text.replace(\"\\r\\n\", \"\\n\").encode(\"utf-8\"))",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sdlc_md.py::AtomicWriteNewlineTests::test_crlf_text_is_written_unchanged",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "test: expected bytes normalised to CRLF",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_sdlc_md.py",
+      "old": "self.assertEqual(path.read_bytes(), text.encode(\"utf-8\"))",
+      "new": "self.assertEqual(path.read_bytes(), text.replace(\"\\n\", \"\\r\\n\").encode(\"utf-8\"))",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sdlc_md.py::AtomicWriteNewlineTests::test_lf_text_is_written_unchanged",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "test: Windows simulation defaults to LF instead of CRLF",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_sdlc_md.py",
+      "old": "kwargs[\"newline\"] = \"\\r\\n\"",
+      "new": "kwargs[\"newline\"] = \"\\n\"",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sdlc_md.py::AtomicWriteNewlineTests::test_crlf_text_is_written_unchanged",
+      "result": "survived",
+      "answer": "Expected survivor: the simulation only acts on an open that names no newline, and the fixed code names one, so its default is never read; the simulation's potency is shown by the drop-newline mutant, which it kills."
+    },
+    {
+      "mutant": "test: simulation skips an explicit newline=None",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_sdlc_md.py",
+      "old": "kwargs.get(\"newline\") is None",
+      "new": "\"newline\" not in kwargs",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sdlc_md.py::AtomicWriteNewlineTests::test_crlf_text_is_written_unchanged",
+      "result": "survived",
+      "answer": "Expected survivor against the fixed code, which passes newline=\"\" so neither form of the guard fires; the newline=None code mutant is the one this guard exists to kill, and it is killed."
+    }
+  ]
+}
