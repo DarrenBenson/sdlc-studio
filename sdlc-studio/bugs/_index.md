@@ -6,9 +6,9 @@
 
 | Status | Count |
 | --- | --- |
-| Open | 30 |
+| Open | 29 |
 | In Progress | 0 |
-| Fixed | 1439 |
+| Fixed | 1440 |
 | Verified | 0 |
 | Closed | 88 |
 | Won't Fix | 332 |
@@ -170,7 +170,7 @@
 | [BG1915](BG1915-the-commit-gate-s-test-selection-does-not.md) | The commit gate's test selection does not choose `tools/tests/test_test_census.py` when a test module changes, so a wall-clock violation lands and main goes red | Fixed | Medium | 2026-12-11 | 2026-12-11 |
 | [BG1916](BG1916-seed-text-is-called-without-the-project-root.md) | `seed_text` is called without the project root by the upgrade seed and the agents stage, and its docstring names the wrong callers | Fixed | Low | 2026-12-11 | 2026-12-11 |
 | [BG1917](BG1917-sdlc-md-atomic-write-writes-through-the-platform.md) | `sdlc_md.atomic_write` writes through the platform's default newline, so Windows turns CRLF text into CR CR LF | Open | Low | 2026-12-11 | 2026-12-11 |
-| [BG1918](BG1918-link-refs-container-handling-leaves-tab-after-marker.md) | `link_refs` container handling leaves tab-after-marker forms unpinned and does not repoint a definition after a marker, spaces and a tab | Open | Low | 2026-12-11 | 2026-12-11 |
+| [BG1918](BG1918-link-refs-container-handling-leaves-tab-after-marker.md) | `link_refs` container handling leaves tab-after-marker forms unpinned and does not repoint a definition after a marker, spaces and a tab | Fixed | Low | 2026-12-11 | 2026-12-11 |
 | [BG1919](BG1919-the-dollar-cost-and-dollars-per-point-rows.md) | The Dollar cost and Dollars per point rows leave `claude -p` lane-run spend unpriced over stamps that hold their subagents | Open | Medium | 2026-12-11 | 2026-12-11 |
 | [BG1920](BG1920-check-links-reads-a-definition-from-the-raw.md) | `check_links` reads a definition from the raw line unpinned and still skips angle-bracket and escaped-quote titled links | Fixed | Low | 2026-12-11 | 2026-12-11 |
 | [BG1921](BG1921-the-lessons-close-tests-over-claim-a-tautological.md) | The lessons close tests over-claim: a tautological assertion, a changelog that overstates the nested-item fix, and a markdownlint test that ignores `MARKDOWNLINT_BIN` | Fixed | Low | 2026-12-11 | 2026-12-11 |

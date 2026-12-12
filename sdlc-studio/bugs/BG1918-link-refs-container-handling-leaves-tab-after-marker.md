@@ -1,6 +1,6 @@
 # BG1918: `link_refs` container handling leaves tab-after-marker forms unpinned and does not repoint a definition after a marker, spaces and a tab
 
-> **Status:** Open
+> **Status:** Fixed
 > **Created:** 2026-12-11
 > **Created-by:** sdlc-studio new
 > **Raised-by:** Darren Benson; human; v1
@@ -24,8 +24,10 @@ Decide the CommonMark reading of each tab form, make `_CONTAINER` match it, and 
 
 - [ ] **AC1** A definition after a marker, one or two spaces and a tab is repointed by a retitle, and a dash-tab-two-spaces line is left alone as code
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_retitle_refs.py::TabContainerDefinitionTests::test_marker_spaces_tab_definition_is_repointed
+  - **Verified:** yes (2026-12-12)
 - [ ] **AC2** A dash-tab-one-space definition is repointed, with a test that fails when the tab branch of `_CONTAINER` is removed
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_retitle_refs.py::TabContainerDefinitionTests::test_dash_tab_forms_are_pinned
+  - **Verified:** yes (2026-12-12)
 
 ## Impact
 
