@@ -2607,14 +2607,16 @@ def is_v3_id(record_id: str) -> bool:
 def atomic_write(path, text: str, encoding: str = "utf-8") -> None:
     """Write `text` to `path` atomically: a same-directory temp file then `os.replace`, so a
     crash mid-write leaves the previous file intact rather than a truncated one, and a reader
-    never sees a half-written index. The temp is cleaned up on any failure."""
+    never sees a half-written index. The temp is cleaned up on any failure. Line endings are
+    written as given: `newline=""` turns off the text layer's newline translation, which would
+    otherwise turn "\\r\\n" into "\\r\\r\\n" on Windows."""
     import os
     import tempfile
     p = Path(path)
     p.parent.mkdir(parents=True, exist_ok=True)
     fd, tmp = tempfile.mkstemp(dir=str(p.parent), prefix=".tmp-", suffix=p.suffix or ".tmp")
     try:
-        with os.fdopen(fd, "w", encoding=encoding) as fh:
+        with os.fdopen(fd, "w", encoding=encoding, newline="") as fh:
             fh.write(text)
         # mkstemp makes the temp 0600; os.replace keeps the temp's mode, so without this every
         # atomic_write would silently flip an index/artefact to owner-only (breaking shared

@@ -1938,5 +1938,48 @@ class EpicDeclaredDepsLinkedCellTests(unittest.TestCase):
         self.assertNotIn("Deps", sdlc_md.derive_epic_row_cells(self.root, "EP0003"))
 
 
+class AtomicWriteNewlineTests(unittest.TestCase):
+    """`atomic_write` writes its text byte for byte. A text-mode file opened with no `newline`
+    argument translates every "\\n" to the platform's line separator on write, which on Windows
+    turns "\\r\\n" into "\\r\\r\\n". Each test runs once on this platform as it is, and once with
+    `os.fdopen` defaulting to the Windows write translation, so a Linux run still catches it."""
+
+    def setUp(self):
+        self.tmp = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, self.tmp)
+
+    @staticmethod
+    def _windows_fdopen():
+        import os
+        real_fdopen = os.fdopen
+
+        def fdopen(fd, mode="r", *args, **kwargs):
+            # A text-mode open whose newline is absent or None gets Windows' "\r\n" write
+            # translation, as it would there.
+            if "b" not in mode and kwargs.get("newline") is None:
+                kwargs["newline"] = "\r\n"
+            return real_fdopen(fd, mode, *args, **kwargs)
+
+        return mock.patch("os.fdopen", fdopen)
+
+    def _assert_written_unchanged(self, text: str) -> None:
+        for label, ctx in (("this platform", contextlib.nullcontext()),
+                           ("Windows translation", self._windows_fdopen())):
+            with self.subTest(platform=label):
+                path = self.tmp / "artefact.md"
+                with ctx:
+                    sdlc_md.atomic_write(path, text)
+                self.assertEqual(path.read_bytes(), text.encode("utf-8"))
+
+    def test_crlf_text_is_written_unchanged(self):
+        self._assert_written_unchanged("# Title\r\n\r\n| a | b |\r\n| --- | --- |\r\nlast\r\n")
+
+    def test_lf_text_is_written_unchanged(self):
+        self._assert_written_unchanged("# Title\n\n| a | b |\n| --- | --- |\nlast\n")
+
+    def test_mixed_and_lone_cr_text_is_written_unchanged(self):
+        self._assert_written_unchanged("one\r\ntwo\nthree\rfour é\n")
+
+
 if __name__ == "__main__":
     unittest.main()
