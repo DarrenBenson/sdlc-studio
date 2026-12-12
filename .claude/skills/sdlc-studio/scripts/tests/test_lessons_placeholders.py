@@ -35,6 +35,18 @@ def _lint(text: str) -> list[str]:
     return lessons.unfilled_placeholders(text, TEMPLATE_TEXT)
 
 
+def _lint_lessons_dir(lessons_dir: Path) -> list[str]:
+    """The shipped-lesson lint over every `LL*.md` file in `lessons_dir`: one problem per line."""
+    bad: list[str] = []
+    for path in sorted(lessons_dir.glob("LL*.md")):
+        text = path.read_text(encoding="utf-8")
+        if _lint(text):
+            bad.append(f"{path.name}: unfilled placeholder")
+        if re.search(r"\*\*Lesson\.\*\*\s*\*\*Lesson\.\*\*", text) or text.count("**Lesson.**") != 1:
+            bad.append(f"{path.name}: **Lesson.** label is not exactly once")
+    return bad
+
+
 def _run(argv: list[str]) -> tuple[int, str, str]:
     out, err = io.StringIO(), io.StringIO()
     with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
@@ -44,16 +56,8 @@ def _run(argv: list[str]) -> tuple[int, str, str]:
 
 class LessonPlaceholderTests(unittest.TestCase):
     def test_no_shipped_lesson_carries_a_placeholder_or_a_doubled_label(self) -> None:
-        files = sorted(LESSONS_DIR.glob("LL*.md"))
-        self.assertTrue(files, "no shipped lessons found")
-        bad: list[str] = []
-        for path in files:
-            text = path.read_text(encoding="utf-8")
-            if _lint(text):
-                bad.append(f"{path.name}: unfilled placeholder")
-            if re.search(r"\*\*Lesson\.\*\*\s*\*\*Lesson\.\*\*", text) or text.count("**Lesson.**") != 1:
-                bad.append(f"{path.name}: **Lesson.** label is not exactly once")
-        self.assertEqual(bad, [])
+        self.assertTrue(sorted(LESSONS_DIR.glob("LL*.md")), "no shipped lessons found")
+        self.assertEqual(_lint_lessons_dir(LESSONS_DIR), [])
 
     def test_add_global_leaves_no_placeholder(self) -> None:
         with tempfile.TemporaryDirectory() as d:
@@ -122,7 +126,10 @@ class QuotedTemplateSyntaxTests(unittest.TestCase):
     def test_add_global_accepts_quoted_template_syntax(self) -> None:
         for body in ("Quote `{{name}}` in the template",
                      "Fenced:\n```\n{{ user.name }}\n```\nand `{{a}}` with `{{config.x}}`",
-                     "Double ``{{`tick`}}`` span"):
+                     "Double ``{{`tick`}}`` span",
+                     "Fenced:\n```\n{{ user.name }}\n\nmore\n```\nend",
+                     "Jinja:\n```jinja\n{% if x %}\n{{ a.b }}\n\n{{ c.d }}\n{% endif %}\n```\nend",
+                     "Long fence:\n````\n```\n{{ x.y }}\n\n```\n````\nend",):
             with self.subTest(body=body):
                 rc, err, ldir = self._add("Quoting templates", body)
                 self.assertEqual(rc, 0, err)
@@ -135,7 +142,12 @@ class QuotedTemplateSyntaxTests(unittest.TestCase):
                      "Unfilled {{name}} outside a span",
                      "Unbalanced `tick then {{name}}",
                      "Span `ok` then {{name}}",
-                     "Mismatched ``{{name}}` ticks"):
+                     "Mismatched ``{{name}}` ticks",
+                     "Unclosed fence:\n```\n{{ user.name }}\n\nmore",
+                     "Short close:\n````\n{{ user.name }}\n```\nend",
+                     "Tilde fence:\n~~~\n{{ user.name }}\n~~~\nend",
+                     "Fence then:\n```\n`ok`\n```\nand {{ user.name }} outside",
+                     "Fence keeps own:\n```\n\n{{the failure or friction that taught it}}\n```\nend"):
             with self.subTest(body=body):
                 rc, err, ldir = self._add("T", body)
                 self.assertEqual(rc, 2)
@@ -164,32 +176,47 @@ class QuotedTemplateSyntaxTests(unittest.TestCase):
 
 
 class WriterAndLintAgreeTests(unittest.TestCase):
-    """The writer and the shipped-lesson lint apply one rule: what `add --global` writes passes the lint."""
+    """What `add --global` writes, the shipped-lesson lint passes, read from the written file.
+
+    Each body goes through the CLI writer into a lessons directory, and the lint scans that
+    directory as it scans the shipped registry, so a lint that drifts from the writer's rule
+    (a bare `{{...}}` search, say) fails here even while no shipped lesson quotes a placeholder.
+    """
 
     ACCEPTED = ("Quote `{{name}}` in the template",
                 "Fenced:\n```\n{{ user.name }}\n```\nend",
+                "Fenced:\n```\n{{ user.name }}\n\nmore\n```\nend",
                 "Double ``{{`tick`}}`` span")
-    REFUSED = ("{{the generalisable rule, one or two sentences}}",
-               "Keep `{{the failure or friction that taught it}}` as is",
-               "Unfilled {{name}} outside a span",
-               "`one\n\n{{x}}\n\ntwo`",
-               "Escaped \\`{{x}}\\` ticks")
+    REFUSED = (("{{the generalisable rule, one or two sentences}}",
+                ["{{the generalisable rule, one or two sentences}}"]),
+               ("Keep `{{the failure or friction that taught it}}` as is",
+                ["{{the failure or friction that taught it}}"]),
+               ("Unfilled {{name}} outside a span", ["{{name}}"]),
+               ("`one\n\n{{x}}\n\ntwo`", ["{{x}}"]),
+               ("Escaped \\`{{x}}\\` ticks", ["{{x}}"]))
 
-    def _render(self, body: str) -> str:
-        return lessons.render_global_lesson(TEMPLATE_TEXT, "LL9999", "T", ["process"], body,
-                                            "demo", "2026-01-01")
+    def _add(self, body: str) -> tuple[int, Path]:
+        return QuotedTemplateSyntaxTests._add(self, "Quoting templates", body)[0::2]
 
     def test_a_lesson_the_writer_accepts_passes_the_lint(self) -> None:
         for body in self.ACCEPTED:
             with self.subTest(body=body):
-                self.assertEqual(lessons.unfilled_placeholders(self._render(body), TEMPLATE_TEXT), [])
-                self.assertEqual(_lint(self._render(body)), [])
+                rc, ldir = self._add(body)
+                self.assertEqual(rc, 0)
+                self.assertEqual(len(list(ldir.glob("LL*.md"))), 1)
+                self.assertEqual(_lint_lessons_dir(ldir), [])
 
     def test_a_lesson_the_writer_refuses_fails_the_lint(self) -> None:
-        for body in self.REFUSED:
+        for body, expected in self.REFUSED:
             with self.subTest(body=body):
-                self.assertTrue(lessons.unfilled_placeholders(self._render(body), TEMPLATE_TEXT))
-                self.assertTrue(_lint(self._render(body)))
+                rc, ldir = self._add(body)
+                self.assertEqual(rc, 2)
+                self.assertEqual(list(ldir.glob("LL*.md")), [])
+                rendered = lessons.render_global_lesson(TEMPLATE_TEXT, "LL0001", "T", ["process"],
+                                                        body, "demo", "2026-01-01")
+                (ldir / "LL0001-t.md").write_text(rendered, encoding="utf-8")
+                self.assertEqual(_lint(rendered), expected)
+                self.assertEqual(_lint_lessons_dir(ldir), ["LL0001-t.md: unfilled placeholder"])
 
 
 class UnfilledPlaceholderRuleTests(unittest.TestCase):
@@ -212,6 +239,11 @@ class UnfilledPlaceholderRuleTests(unittest.TestCase):
 
     def test_an_escaped_backtick_does_not_open_a_code_span(self) -> None:
         self.assertEqual(self._refused("a \\`{{x}}\\` b"), ["{{x}}"])
+
+    def test_a_backtick_fence_holding_a_blank_line_is_one_code_block(self) -> None:
+        self.assertEqual(self._refused("Fenced:\n```\n{{ user.name }}\n\nmore\n```\n"), [])
+        self.assertEqual(self._refused("```py\n{{ a }}\n\n\n{{ b }}\n```"), [])
+        self.assertEqual(self._refused("```\n{{ a }}\n\n```\nthen {{ b }}"), ["{{ b }}"])
 
     def test_a_quoted_placeholder_in_a_one_paragraph_span_still_passes(self) -> None:
         self.assertEqual(self._refused("a `{{x}}` and `two\nlines {{y}}` b"), [])

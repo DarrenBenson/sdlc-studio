@@ -247,8 +247,12 @@ def next_global_id(lessons_dir: Path) -> str:
 PLACEHOLDER_RE = re.compile(r"\{\{.*?\}\}", re.DOTALL)
 _FILLED_PREFIXES = ("id:", "title:", "tags:", "added:", "origin:", "**Lesson.**")
 SECTION_LABEL_RE = re.compile(r"^\*\*[^*]+\*\*$")
+# A backtick fence is matched as a block first, so its body may hold blank lines; only an
+# inline span stops at a blank line. A fence closes on a line of at least as many backticks.
 _CODE_SPAN_RE = re.compile(
-    r"(?<![`\\])(?P<tick>`+)(?!`)(?:(?!\n[ \t]*\n).)+?(?<!`)(?P=tick)(?!`)", re.DOTALL)
+    r"^[ ]{0,3}(?P<fence>`{3,})[^`\n]*\n(?:.*?\n)?[ ]{0,3}(?P=fence)`*[ \t]*$"
+    r"|(?<![`\\])(?P<tick>`+)(?!`)(?:(?!\n[ \t]*\n).)+?(?<!`)(?P=tick)(?!`)",
+    re.DOTALL | re.MULTILINE)
 
 
 def unfilled_placeholders(content: str, template: str) -> list[str]:
@@ -257,8 +261,10 @@ def unfilled_placeholders(content: str, template: str) -> list[str]:
     A placeholder inside a code span, which includes a triple-backtick fence, is a quotation of
     template syntax and passes, unless it is one of the template's own placeholders: those are
     refused wherever they appear. Every placeholder outside a code span is refused, as is one in
-    a tilde fence or an indented code block, which are not read as code here. A span does not
-    cross a blank line and does not open at a backslash-escaped backtick.
+    a tilde fence or an indented code block, which are not read as code here. A triple-backtick
+    fence is read as one block, blank lines included, up to a closing line of at least as many
+    backticks; a fence with no such line is not code. An inline span does not cross a blank
+    line and does not open at a backslash-escaped backtick.
     """
     own = {" ".join(m.split()) for m in PLACEHOLDER_RE.findall(template)}
     found = [m for m in PLACEHOLDER_RE.findall(_CODE_SPAN_RE.sub("", content))]
