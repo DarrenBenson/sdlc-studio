@@ -56,7 +56,7 @@ def _unit(root: Path, uid: str, *, green: bool = True, verdict: str | None = "in
     d = root / "sdlc-studio" / "stories"
     d.mkdir(parents=True, exist_ok=True)
     (d / f"{uid}-x.md").write_text(
-        f"# {uid}: unit\n\n> **Status:** {status}\n> **Points:** 2\n> **Epic:** EP0001\n\n"
+        f"# {uid}: unit\n\n> **Status:** {status}\n> **Points:** 2\n> **Epic:** EP0001\n> **Affects:** src/widget.py\n\n"
         "## Acceptance Criteria\n\n### AC1: works\n- **Verify:** shell true\n",
         encoding="utf-8")
     rp = root / "sdlc-studio" / ".local" / "verify-report.json"

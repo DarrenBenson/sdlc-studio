@@ -463,8 +463,10 @@ def _rfc_override_reason(text: str) -> str:
     return ""
 
 
-#: The story statuses held before anything has asked the Definition of Ready of the story.
-_NEVER_READY = ("Draft", "Proposed")
+#: The one story status whose entry already asked the Definition of Ready of the story. Every
+#: other status can be reached without that question (Draft, Proposed, Blocked, Planned,
+#: In Progress, Review), so a move into Ready or Done from any of them asks it.
+_MET_READY = ("Ready",)
 
 
 def _unready_items(root: Path, text: str) -> tuple[list[str], list[str]]:
@@ -472,10 +474,12 @@ def _unready_items(root: Path, text: str) -> tuple[list[str], list[str]]:
     for, and the ones it misses that the project downgraded to human judgement. Both are []
     when it meets them: a declared `Affects` that is not a typo, and `Points` on the scale.
 
-    Asked of a Draft or Proposed story moving to Ready or straight to Done, and of no other
-    move: a story already Ready is not asked again at Done, because it met them on the way in.
-    The predicates are the grooming gate's
-    own (`sdlc_md.affects_files`, `file_finding.fictional_affects`, `sdlc_md.read_points`), and
+    Asked of a story moving to Ready or to a delivered terminal status from any status except
+    Ready: Draft, Proposed, Blocked, Planned, In Progress and Review can each be reached without
+    the question, so the move out of them asks it. A story moving from Ready is not asked
+    again at Done, because it met the items on the way into Ready. The predicates are the
+    grooming gate's own (`sdlc_md.affects_files`, `file_finding.fictional_affects`,
+    `sdlc_md.read_points`), and
     the project's `definition-of-ready.md` decides which of the two enforce, as it does for the
     plan: a check its Story section carries no `[check:]` tag for is downgraded, and a missed
     item under it is returned in `downgraded` for the caller to report, never dropped. Two of
@@ -504,14 +508,15 @@ def _unready_items(root: Path, text: str) -> tuple[list[str], list[str]]:
 
 def _never_ready_gate(root: Path, text: str, from_canon: str | None,
                       target_canon: str | None = "Done") -> tuple[str | None, str | None]:
-    """(block, warning) for a story leaving Draft or Proposed for Ready or Done, or (None, None).
+    """(block, warning) for a story moving to Ready or Done from any status but Ready, or
+    (None, None).
 
     A recorded `> **Decision-Override:** <reason>` lets the move through and the reason is
     reported back, the same sanctioned skip the RFC accept gate takes. `sprint.breakdown:
     judgement`, the plan's own recorded opt-out, turns the refusal into a warning here too. An
     item the project's `definition-of-ready.md` downgraded is let through and reported, as
     `sprint plan` reports the downgrade, so the file never turns the check off silently."""
-    if from_canon not in _NEVER_READY:
+    if from_canon in _MET_READY:
         return None, None
     items, downgraded = _unready_items(root, text)
     downgrade = (f"Definition of Ready item(s) downgraded to human judgement by "
@@ -526,7 +531,7 @@ def _never_ready_gate(root: Path, text: str, from_canon: str | None,
     else:
         import sprint  # noqa: PLC0415 - heavy; only this path needs the plan's mode reader
         if sprint.breakdown_mode(root) != "judgement":
-            held = ("it is {0}" if target_canon == "Ready" else "it is {0} and was never Ready")
+            held = ("it is {0}" if target_canon == "Ready" else "it is {0} and was not asked at Ready")
             return (f"{held.format(from_canon)}: it misses the Definition of Ready "
                     f"`sprint plan` applies - {listed}. Meet each item, or record "
                     f"`> **Decision-Override:** <reason>` on the story. Override with "

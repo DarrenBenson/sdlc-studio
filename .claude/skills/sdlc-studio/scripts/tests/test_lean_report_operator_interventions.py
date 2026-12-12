@@ -46,7 +46,7 @@ def _story(root: Path, uid: str, override: str = "") -> None:
     d.mkdir(parents=True, exist_ok=True)
     extra = f"> **Forced-override:** {override}\n" if override else ""
     (d / f"{uid}-x.md").write_text(
-        f"# {uid}: x\n\n> **Status:** Review\n> **Points:** 2\n> **Epic:** EP0001\n{extra}\n"
+        f"# {uid}: x\n\n> **Status:** Review\n> **Points:** 2\n> **Affects:** src/widget.py\n> **Epic:** EP0001\n{extra}\n"
         "## Acceptance Criteria\n\n### AC1: works\n- **Verify:** shell true\n", encoding="utf-8")
 
 

@@ -2240,7 +2240,7 @@ class OpenQuestionsGateTests(unittest.TestCase):
         sd = root / "sdlc-studio" / "stories"
         sd.mkdir(parents=True)
         (sd / "US0001-x.md").write_text(
-            f"# US0001: x\n\n> **Status:** {status}\n\n"
+            f"# US0001: x\n\n> **Status:** {status}\n> **Affects:** src/thing.py\n> **Points:** 3\n\n"
             f"## Acceptance Criteria\n\n### AC1\n- **Verify:** manual - checked\n"
             f"  - **Verified:** yes (2026-07-29)\n\n{body}", encoding="utf-8")
         (sd / "_index.md").write_text(
@@ -3550,7 +3550,7 @@ class ClosedOverRejectNamesTheBugTests(unittest.TestCase):
         sd.mkdir(parents=True)
         path = sd / "US0001-x.md"
         path.write_text(
-            "# US0001: s\n\n> **Status:** Review\n\n" + self.PROSE + extra +
+            "# US0001: s\n\n> **Status:** Review\n> **Affects:** src/thing.py\n> **Points:** 3\n\n" + self.PROSE + extra +
             "## Acceptance Criteria\n\n### AC1\n- **Verify:** manual a human looked\n"
             "- **Verified:** yes (2026-01-01)\n", encoding="utf-8")
         (sd / "_index.md").write_text(
@@ -3697,7 +3697,7 @@ class RejectNeedsAnAnswerTests(unittest.TestCase):
         sd.mkdir(parents=True)
         path = sd / "US0001-x.md"
         path.write_text(
-            f"# US0001: s\n\n> **Status:** {status}\n\n"
+            f"# US0001: s\n\n> **Status:** {status}\n> **Affects:** src/thing.py\n> **Points:** 3\n\n"
             "## Acceptance Criteria\n\n### AC1\n- **Verify:** manual a human looked\n"
             "- **Verified:** yes (2026-01-01)\n\n"
             "## Revision History\n\n| Date | Author | Change |\n| --- | --- | --- |\n"
@@ -4359,6 +4359,74 @@ class DraftToDoneReadyTests(unittest.TestCase):
                 self.assertEqual(code, 0, f"{affects!r} was refused: {out}")
                 self.assertEqual(self._status(root), "Done")
                 self.assertNotIn("Definition of Ready", out)
+
+
+class NeverReadyRouteTests(unittest.TestCase):
+    """The Definition of Ready is asked on any move into Ready or Done from a status other than
+    Ready, so a detour through Blocked, Planned or In Progress cannot skip it."""
+
+    def _status(self, root: Path) -> str:
+        return sdlc_md.extract_field(_read(root, "stories", "US0001-x.md"), "Status")
+
+    def _set_status(self, root: Path, status: str) -> None:
+        p = root / "sdlc-studio" / "stories" / "US0001-x.md"
+        p.write_text(re.sub(r"(\*\*Status:\*\* )[^\n]+", rf"\g<1>{status}",
+                            p.read_text(encoding="utf-8"), count=1), encoding="utf-8")
+
+    def test_a_story_cannot_reach_done_through_blocked_planned_or_in_progress_unready(self) -> None:
+        routes = {
+            "Blocked then Ready": ("Blocked", "Ready"),
+            "Planned then Done": ("Planned", "Done"),
+            "In Progress then Done": ("In Progress", "Done"),
+            "Review then Done": ("Review", "Done"),
+        }
+        unmet = {"Affects": {"affects": None}, "Points": {"points": None}}
+        for route, (via, target) in routes.items():
+            for case, kwargs in unmet.items():
+                with self.subTest(route=route, case=case), tempfile.TemporaryDirectory() as d:
+                    root = _ready_story_repo(Path(d), **kwargs)
+                    self._set_status(root, via)
+                    code, out = _cli(root, "set", "--id", "US0001", "--status", target)
+                    self.assertNotEqual(code, 0, f"{route} with {case} unmet was let through: {out}")
+                    self.assertIn("Definition of Ready", out)
+                    self.assertIn(case, out)
+                    self.assertEqual(self._status(root), via, "a refusal wrote the status")
+            with self.subTest(route=route, case="met"), tempfile.TemporaryDirectory() as d:
+                root = _ready_story_repo(Path(d))
+                self._set_status(root, via)
+                code, out = _cli(root, "set", "--id", "US0001", "--status", target)
+                self.assertEqual(code, 0, f"{route} on a ready story was refused: {out}")
+                self.assertEqual(self._status(root), target)
+        with tempfile.TemporaryDirectory() as d:
+            root = _ready_story_repo(Path(d), affects=None, points=None)
+            self._set_status(root, "Blocked")
+            (root / "sdlc-studio" / ".config.yaml").write_text(
+                "sprint:\n  breakdown: judgement\n", encoding="utf-8")
+            code, out = _cli(root, "set", "--id", "US0001", "--status", "Ready")
+            self.assertEqual(code, 0, f"judgement mode refused the Blocked route: {out}")
+            self.assertIn("Definition of Ready", out)
+            self.assertIn("judgement", out)
+        with tempfile.TemporaryDirectory() as d:
+            root = _ready_story_repo(Path(d), affects=None, points=None, override="sized by hand")
+            self._set_status(root, "In Progress")
+            code, out = _cli(root, "set", "--id", "US0001", "--status", "Done")
+            self.assertEqual(code, 0, f"a recorded override was refused: {out}")
+            self.assertIn("sized by hand", out)
+
+    def test_a_story_that_met_the_bar_at_ready_is_not_asked_again_at_done(self) -> None:
+        with tempfile.TemporaryDirectory() as d:
+            root = _ready_story_repo(Path(d))
+            code, out = _cli(root, "set", "--id", "US0001", "--status", "Ready")
+            self.assertEqual(code, 0, out)
+            code, out = _cli(root, "set", "--id", "US0001", "--status", "Done")
+            self.assertEqual(code, 0, f"a story that met the bar at Ready was asked again: {out}")
+            self.assertEqual(self._status(root), "Done")
+            self.assertNotIn("Definition of Ready", out)
+        with tempfile.TemporaryDirectory() as d:
+            root = _ready_story_repo(Path(d), status="Ready", affects=None, points=None)
+            code, out = _cli(root, "set", "--id", "US0001", "--status", "Done")
+            self.assertEqual(code, 0, f"a Ready story was asked for readiness at Done: {out}")
+            self.assertEqual(self._status(root), "Done")
 
 
 class DraftToReadyGateTests(unittest.TestCase):

@@ -55,7 +55,7 @@ def _project(root: Path, status: str = "Review") -> Path:
                                                         encoding="utf-8")
     path = sd / f"{SID}-x.md"
     path.write_text(
-        f"# {SID}: x\n\n> **Status:** {status}\n> **Epic:** EP0001\n\n"
+        f"# {SID}: x\n\n> **Status:** {status}\n> **Epic:** EP0001\n> **Affects:** src/widget.py\n> **Points:** 2\n\n"
         "## Acceptance Criteria\n\n### AC1: it behaves\n- **Given** the unit\n"
         "- **Verify:** manual a human looked\n- **Verified:** yes (2026-09-25)\n",
         encoding="utf-8")

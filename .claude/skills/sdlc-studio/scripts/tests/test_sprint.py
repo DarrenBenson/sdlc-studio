@@ -4919,7 +4919,7 @@ def _close_story(root: Path) -> None:
     d.mkdir(parents=True, exist_ok=True)
     (d / "US0101-widget.md").write_text(
         "# US0101: widget frobnicates\n\n> **Status:** Review\n> **Points:** 5\n"
-        "> **Epic:** EP0001\n\n## Acceptance Criteria\n\n### AC1: works\n"
+        "> **Affects:** src/widget.py\n> **Epic:** EP0001\n\n## Acceptance Criteria\n\n### AC1: works\n"
         "- **Verify:** shell echo ok\n", encoding="utf-8")
 
 
@@ -5276,7 +5276,7 @@ def _signoffable_story(root: Path, verified: bool = True) -> None:
     d.mkdir(parents=True, exist_ok=True)
     (d / "US0101-widget.md").write_text(
         "# US0101: widget frobnicates\n\n> **Status:** Review\n> **Points:** 5\n"
-        "> **Epic:** EP0001\n\n## Acceptance Criteria\n\n### AC1: works\n"
+        "> **Affects:** src/widget.py\n> **Epic:** EP0001\n\n## Acceptance Criteria\n\n### AC1: works\n"
         "- **Verify:** shell true\n", encoding="utf-8")
     rp = root / "sdlc-studio" / ".local" / "verify-report.json"
     rp.parent.mkdir(parents=True, exist_ok=True)
@@ -5319,7 +5319,7 @@ class ApplySignoffTests(unittest.TestCase):
             dd.mkdir(parents=True, exist_ok=True)
             (dd / "US0101-widget.md").write_text(
                 "# US0101: widget frobnicates\n\n> **Status:** Review\n> **Points:** 5\n"
-                "> **Epic:** EP0001\n\n## Acceptance Criteria\n\n### AC1: works\n"
+                "> **Affects:** src/widget.py\n> **Epic:** EP0001\n\n## Acceptance Criteria\n\n### AC1: works\n"
                 "- **Verify:** shell true\n", encoding="utf-8")
             rp = root / "sdlc-studio" / ".local" / "verify-report.json"
             rp.parent.mkdir(parents=True, exist_ok=True)
@@ -5980,9 +5980,10 @@ def _ua_unit(root: Path, uid: str, status: str, depends: str = "") -> None:
     d = root / "sdlc-studio" / ("bugs" if uid.startswith("BG") else "stories")
     d.mkdir(parents=True, exist_ok=True)
     dep = f"> **Depends on:** {depends}\n" if depends else ""
+    affects = "" if uid.startswith("BG") else "> **Affects:** src/widget.py\n"
     (d / f"{uid}-x.md").write_text(
         f"# {uid}: unit\n\n> **Status:** {status}\n> **Priority:** Medium\n> **Points:** 2\n"
-        f"> **Epic:** EP0001\n{dep}\n## Acceptance Criteria\n\n### AC1: works\n"
+        f"{affects}> **Epic:** EP0001\n{dep}\n## Acceptance Criteria\n\n### AC1: works\n"
         "- **Verify:** shell true\n", encoding="utf-8")
     rp = root / "sdlc-studio" / ".local" / "verify-report.json"
     rp.parent.mkdir(parents=True, exist_ok=True)
@@ -7834,7 +7835,8 @@ class ClosePreflightTests(unittest.TestCase):
             # a unit with none is blocked by the done-gate and these tests would be asserting
             # the pre-flight's composition against a fixture that fails for an unrelated reason.
             (sd / f"{u}-x.md").write_text(
-                f"# {u}: x\n\n> **Status:** Done\n> **Points:** 2\n\n"
+                f"# {u}: x\n\n> **Status:** Done\n> **Points:** 2\n"
+                f"> **Affects:** src/widget.py\n\n"
                 f"## Acceptance Criteria\n\n- [ ] it behaves\n",
                 encoding="utf-8")
         _close_state(root, batch=batch)
@@ -18029,7 +18031,7 @@ class PrepareAndSealTests(unittest.TestCase):
         _close_retro(root, batch="US0101")
         (root / "sdlc-studio" / "stories").mkdir(parents=True, exist_ok=True)
         (root / "sdlc-studio" / "stories" / "US0101-a.md").write_text(
-            "# US0101: a\n\n> **Status:** Review\n\n## Acceptance Criteria\n\n"
+            "# US0101: a\n\n> **Status:** Review\n> **Points:** 5\n> **Affects:** src/widget.py\n\n## Acceptance Criteria\n\n"
             "### AC1: it behaves\n\n- **Verify:** shell true\n", encoding="utf-8")
         rp = root / "sdlc-studio" / ".local" / "verify-report.json"
         rp.parent.mkdir(parents=True, exist_ok=True)
@@ -18102,8 +18104,11 @@ class PrepareAndSealTests(unittest.TestCase):
             # rather than by a tail step that runs after it, which is what AC2 forbids.
             # The review anchor is on it because its close-status block records that the run's
             # signature landed. No sign-off record is: the operator signs the run once.
+            # The run's own retro is on it because the story carries `Points` (the Definition
+            # of Ready asks for them), so the move to Done adds the retro's velocity lines.
             allowed = ("run-state.json", "run-archive", "reviews/LATEST.md", "reports/",
-                       "_index.md", "US0101", "VELOCITY.md", "actuals-")
+                       "_index.md", "US0101", "VELOCITY.md", "actuals-",
+                       "retros/RETRO0001-widget-sprint.md")
             stray = [str(p) for p in moved
                      if not any(a in str(p) for a in allowed)]
             self.assertEqual(stray, [], f"SEAL wrote what the signature does not entail: {stray}")
@@ -18495,6 +18500,8 @@ class PrepareRefusesTests(unittest.TestCase):
         slug = f"{uid}-a-unit"
         body = [f"# {uid}: a unit", "", f"> **Status:** {status}", "> **Points:** 3",
                 f"> **Epic:** {epic}"]
+        if uid.startswith("US"):
+            body.append("> **Affects:** src/widget.py")
         if uid.startswith("BG"):
             body.append("> **Verification depth:** functional")
         body += ["", "## Acceptance Criteria", ""]
@@ -18749,7 +18756,7 @@ class SealTests(unittest.TestCase):
         _close_retro(root, batch="US0101")
         (root / "sdlc-studio" / "stories").mkdir(parents=True, exist_ok=True)
         (root / "sdlc-studio" / "stories" / "US0101-a.md").write_text(
-            "# US0101: a\n\n> **Status:** Review\n> **Points:** 5\n> **Epic:** EP0001\n\n"
+            "# US0101: a\n\n> **Status:** Review\n> **Points:** 5\n> **Affects:** src/widget.py\n> **Epic:** EP0001\n\n"
             "## Acceptance Criteria\n\n### AC1: it behaves\n\n- **Verify:** shell true\n",
             encoding="utf-8")
         rp = root / "sdlc-studio" / ".local" / "verify-report.json"
@@ -18798,7 +18805,7 @@ class TheSealIsATransactionTests(unittest.TestCase):
         rep = {"stories": {}}
         for u in units:
             (d_s / f"{u}-a.md").write_text(
-                f"# {u}: a\n\n> **Status:** Review\n> **Points:** 5\n> **Epic:** EP0001\n\n"
+                f"# {u}: a\n\n> **Status:** Review\n> **Points:** 5\n> **Affects:** src/widget.py\n> **Epic:** EP0001\n\n"
                 "## Acceptance Criteria\n\n### AC1: it behaves\n\n- **Verify:** shell true\n",
                 encoding="utf-8")
             rep["stories"][f"{u}-a"] = {"failed": 0, "stale": 0, "failures": [],

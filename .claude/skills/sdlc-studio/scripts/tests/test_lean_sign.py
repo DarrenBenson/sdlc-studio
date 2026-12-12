@@ -308,7 +308,8 @@ class _SignMovesRun:
         for uid, (folder, start, _end) in self.UNITS.items():
             d = root / "sdlc-studio" / folder
             d.mkdir(parents=True, exist_ok=True)
-            head = "> **Severity:** Medium\n" if folder == "bugs" else "> **Epic:** EP0001\n"
+            head = ("> **Severity:** Medium\n" if folder == "bugs"
+                    else "> **Epic:** EP0001\n> **Affects:** src/widget.py\n")
             (d / f"{uid}-x.md").write_text(
                 f"# {uid}: x\n\n> **Status:** {start}\n{head}> **Points:** 3\n\n"
                 "## Acceptance Criteria\n\n- [ ] **AC1** it works\n"

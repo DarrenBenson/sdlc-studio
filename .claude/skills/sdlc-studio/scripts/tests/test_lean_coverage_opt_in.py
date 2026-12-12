@@ -62,7 +62,7 @@ def _project(tmp: str, review_lines: str = "") -> Path:
     (root / TEST).write_text(TEST_BODY, encoding="utf-8")
     (root / "sdlc-studio" / "stories" / f"{SID}-cov.md").write_text(
         f"# {SID}: coverage opt-in fixture\n\n> **Status:** Review\n> **Created:** 2026-09-01\n"
-        f"> **Affects:** {PROD}\n\n## Acceptance Criteria\n\n"
+        f"> **Affects:** {PROD}\n> **Points:** 2\n\n## Acceptance Criteria\n\n"
         f"- **AC1:** Given it, when it, then it.\n  - **Verify:** pytest {TEST}::TestT::test_a\n\n"
         "## Revision History\n\n| Date | Author | Change |\n| --- | --- | --- |\n"
         "| 2026-09-01 | t | Filed |\n", encoding="utf-8")
