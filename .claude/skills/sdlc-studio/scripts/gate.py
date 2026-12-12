@@ -1333,8 +1333,8 @@ def _is_dirty(root: Path, path: Path) -> bool:
 #: a line that is not a list item (`Verified: yes`). A list item whose label is not bold
 #: (`- Status: the column is shown`) is prose, and so is a line that merely mentions a label,
 #: such as a heading `### AC2: Signed-off by legal`. A line carrying a middle-dot inline field
-#: after the key is refused as well (see `_close_owned_key`), and so is any line inside a code
-#: fence (see `_fenced_lines`).
+#: after the key is refused as well (see `_close_owned_key`), and so is any line inside a fenced
+#: or indented code block (see `_fenced_lines`).
 _CLOSE_OWNED_KEY = re.compile(
     r"^(?:[>\s]*)(?:(?:[-*]\s+)\*{2}|\*{0,2})"
     r"(Status|Verified|Verification depth|Signed-off[\w-]*|Critiqued[\w-]*)"
@@ -1362,16 +1362,49 @@ def _close_owned_key(line: str) -> "re.Match[str] | None":
 #: after quote markers and indentation only, as a closing fence cannot carry a list marker.
 _FENCE_OPEN = re.compile(r"^(?:[>\s]|(?:[-*+]|\d+[.)])\s)*(`{3,}|~{3,})")
 _FENCE_CLOSE = re.compile(r"^[>\s]*(`{3,}|~{3,})")
+#: The blockquote markers before a line's content, each with the one space it may carry.
+_QUOTE_PREFIX = re.compile(r"^(?:[ \t]{0,3}>[ ]?)*")
+#: A list item's marker and the spaces or tabs after it; the item's content starts after them.
+_LIST_ITEM = re.compile(r"^(?:[-*+]|\d+[.)])[ \t]+(?=\S)")
+#: A line after which an indented code block may open at once: an ATX heading, which a
+#: paragraph does not continue across.
+_ATX_HEADING = re.compile(r"^#{1,6}(?:\s|$)")
+
+
+def _indent_columns(text: str) -> tuple[int, str]:
+    """The columns of `text`'s leading spaces and tabs (a tab runs to the next multiple of
+    four), and the text after them."""
+    columns = 0
+    for i, ch in enumerate(text):
+        if ch == " ":
+            columns += 1
+        elif ch == "\t":
+            columns += 4 - columns % 4
+        else:
+            return columns, text[i:]
+    return columns, ""
 
 
 def _fenced_lines(text: str) -> set[int]:
-    """The 1-based numbers of the lines of `text` that sit inside a fenced code block,
-    counting the opening and closing fence lines. A fence may open on a list-item line or inside
-    a blockquote (see `_FENCE_OPEN`), so its closing fence may be indented. A fence closes on the
-    same character at least as long as its opener, with no info string; one never closed runs to
-    the end of the text."""
+    """The 1-based numbers of the lines of `text` that sit inside a code block: a fenced one,
+    counting its opening and closing fence lines, or an indented one.
+
+    A fence may open on a list-item line or inside a blockquote (see `_FENCE_OPEN`), so its
+    closing fence may be indented. A backtick fence's opener carries no further backtick on its
+    line, so a line that opens with an inline span such as three backticks, `x` and three
+    backticks again opens no fence. A fence closes on the same character at least as long as
+    its opener, with no info string; one never closed runs to the end of the text.
+
+    An indented code block is a line indented four or more columns past the content column of
+    the list item it sits in (column 0 outside a list), counted after any blockquote markers,
+    that follows a blank line, a heading, a fence or another such line; a line that follows
+    paragraph text continues the paragraph instead. A list stays open across blank lines until
+    a line indented less than its content column follows a blank line."""
     fenced: set[int] = set()
     opener = ""
+    list_column: int | None = None   # content column of the open list item, if any
+    may_open_code = True   # the previous line lets an indented block open; a code line keeps it
+    after_blank = True
     for number, line in enumerate(text.split("\n"), 1):
         if opener:
             fenced.add(number)
@@ -1379,11 +1412,30 @@ def _fenced_lines(text: str) -> set[int]:
             if (m and m.group(1)[0] == opener[0] and len(m.group(1)) >= len(opener)
                     and not line[m.end():].strip()):
                 opener = ""
-        else:
-            m = _FENCE_OPEN.match(line)
-            if m:
-                opener = m.group(1)
-                fenced.add(number)
+                may_open_code, after_blank = True, False
+            continue
+        m = _FENCE_OPEN.match(line)
+        if m and not (m.group(1)[0] == "`" and "`" in line[m.end():]):
+            opener = m.group(1)
+            fenced.add(number)
+            continue
+        columns, content = _indent_columns(line[_QUOTE_PREFIX.match(line).end():])
+        if not content:
+            after_blank = True
+            may_open_code = True
+            continue
+        base = list_column if list_column is not None else 0
+        if columns >= base + 4 and may_open_code:
+            fenced.add(number)
+            after_blank = False
+            continue
+        item = _LIST_ITEM.match(content)
+        if item:
+            list_column = columns + item.end()
+        elif list_column is not None and after_blank and columns < list_column:
+            list_column = None
+        may_open_code = bool(_ATX_HEADING.match(content))
+        after_blank = False
     return fenced
 
 #: The field whose carve-out is DIRECTIONAL. Every other close-owned field above is a stamp

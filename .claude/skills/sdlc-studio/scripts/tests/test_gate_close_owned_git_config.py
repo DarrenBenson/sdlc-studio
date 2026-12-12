@@ -34,6 +34,31 @@ def _load():
 gate = _load()
 
 
+def _repo(d: str, before: str, after: str, config=(), attributes: str = "") -> tuple:
+    """A repo whose story moved from `before` to `after` in a commit after the base commit,
+    with each git `config` pair and the `attributes` file set afterwards; returns the root, the
+    story's path and the base commit."""
+    root = Path(d)
+    (root / "sdlc-studio" / "stories").mkdir(parents=True)
+    gitutil.git(["init", "-q"], cwd=root)
+    gitutil.git(["config", "user.email", "t@example.com"], cwd=root)
+    gitutil.git(["config", "user.name", "t"], cwd=root)
+    story = root / "sdlc-studio" / "stories" / "US0003-z.md"
+    story.write_text(before, encoding="utf-8")
+    gitutil.git(["add", "-A"], cwd=root)
+    gitutil.git(["commit", "-q", "-m", "seed"], cwd=root)
+    base = gitutil.git(["rev-parse", "HEAD"], cwd=root).stdout.strip()
+    story.write_text(after, encoding="utf-8")
+    gitutil.git(["add", "-A"], cwd=root)
+    gitutil.git(["commit", "-q", "-m", "change"], cwd=root)
+    for key, value in config:
+        gitutil.git(["config", key, value], cwd=root)
+    if attributes:
+        (root / ".git" / "info").mkdir(parents=True, exist_ok=True)
+        (root / ".git" / "info" / "attributes").write_text(attributes, encoding="utf-8")
+    return root, story, base
+
+
 class CloseOwnedUnderGitConfigTests(unittest.TestCase):
     def _edited(self, d: str, config: list[tuple[str, str]], attributes: str = "") -> tuple:
         """A repo whose story had its AC rewritten after the base commit, with `config` set."""
@@ -84,27 +109,6 @@ class BinaryAttributeAndControlTests(unittest.TestCase):
     differ", the fourth route to reading no line; and the BG1866 tests asserted only the False
     side, so a carve-out shut under every non-default setting would have passed them."""
 
-    def _repo(self, d: str, before: str, after: str, config, attributes: str = "") -> tuple:
-        root = Path(d)
-        (root / "sdlc-studio" / "stories").mkdir(parents=True)
-        gitutil.git(["init", "-q"], cwd=root)
-        gitutil.git(["config", "user.email", "t@example.com"], cwd=root)
-        gitutil.git(["config", "user.name", "t"], cwd=root)
-        story = root / "sdlc-studio" / "stories" / "US0003-z.md"
-        story.write_text(before, encoding="utf-8")
-        gitutil.git(["add", "-A"], cwd=root)
-        gitutil.git(["commit", "-q", "-m", "seed"], cwd=root)
-        base = gitutil.git(["rev-parse", "HEAD"], cwd=root).stdout.strip()
-        story.write_text(after, encoding="utf-8")
-        gitutil.git(["add", "-A"], cwd=root)
-        gitutil.git(["commit", "-q", "-m", "change"], cwd=root)
-        for key, value in config:
-            gitutil.git(["config", key, value], cwd=root)
-        if attributes:
-            (root / ".git" / "info").mkdir(parents=True, exist_ok=True)
-            (root / ".git" / "info" / "attributes").write_text(attributes, encoding="utf-8")
-        return root, story, base
-
     AC_BEFORE = "# US0003: z\n\n> **Status:** Review\n\n### AC1: old\n"
     AC_AFTER = "# US0003: z\n\n> **Status:** Review\n\n### AC1: REWRITTEN\n"
     STAMP_BEFORE = "# US0003: z\n\n> **Status:** Review\n\nbody\n"
@@ -121,8 +125,8 @@ class BinaryAttributeAndControlTests(unittest.TestCase):
     def test_an_attribute_marking_the_file_binary_still_reads_the_edit(self) -> None:
         for name, (config, attributes) in self.SETTINGS.items():
             with self.subTest(name), tempfile.TemporaryDirectory() as d:
-                root, story, base = self._repo(d, self.AC_BEFORE, self.AC_AFTER, config,
-                                               attributes)
+                root, story, base = _repo(d, self.AC_BEFORE, self.AC_AFTER, config,
+                                          attributes)
                 self.assertFalse(gate._close_owned_change_only(root, story, base),
                                  f"an AC edit is review content under the {name}")
 
@@ -130,8 +134,8 @@ class BinaryAttributeAndControlTests(unittest.TestCase):
         settings = {**self.SETTINGS, "no setting": ([], "")}
         for name, (config, attributes) in settings.items():
             with self.subTest(name), tempfile.TemporaryDirectory() as d:
-                root, story, base = self._repo(d, self.STAMP_BEFORE, self.STAMP_AFTER, config,
-                                               attributes)
+                root, story, base = _repo(d, self.STAMP_BEFORE, self.STAMP_AFTER, config,
+                                          attributes)
                 self.assertTrue(gate._close_owned_change_only(root, story, base),
                                 f"the close's Review-to-Done stamp is excused under {name}")
 
@@ -141,7 +145,7 @@ class HunkLineFilterTests(unittest.TestCase):
     whose content starts `++` or `--` is a change like any other and must be read."""
 
     def _changed(self, d: str, before: str, after: str) -> tuple:
-        return BinaryAttributeAndControlTests._repo(None, d, before, after, [])
+        return _repo(d, before, after)
 
     def test_an_added_line_starting_plus_plus_is_review_content(self) -> None:
         with tempfile.TemporaryDirectory() as d:
@@ -172,8 +176,7 @@ class FieldKeyMatchTests(unittest.TestCase):
     HEAD = "# US0003: z\n\n> **Status:** Review\n\nbody\n"
 
     def _added(self, d: str, line: str, before: str = HEAD, after: str | None = None) -> tuple:
-        return BinaryAttributeAndControlTests._repo(
-            None, d, before, after if after is not None else before + line + "\n", [])
+        return _repo(d, before, after if after is not None else before + line + "\n")
 
     def test_an_added_line_that_only_mentions_a_field_name_is_review_content(self) -> None:
         mentions = [
@@ -232,6 +235,80 @@ class FieldKeyMatchTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d:
             root, story, base = self._added(d, "", before=before, after=after)
             self.assertTrue(gate._close_owned_change_only(root, story, base))
+
+
+def _excused(before: str, after: str) -> bool:
+    """Whether the carve-out excuses a story that moved from `before` to `after`."""
+    with tempfile.TemporaryDirectory() as d:
+        root, story, base = _repo(d, before, after)
+        return gate._close_owned_change_only(root, story, base)
+
+
+HEAD = "# US0003: z\n\n> **Status:** Review\n\nbody\n"
+
+
+class IndentedBlockTests(unittest.TestCase):
+    """A key-shaped line in a four-space indented code block is code, not a metadata field."""
+
+    def test_an_indented_code_block_key_is_not_close_owned(self) -> None:
+        blocks = {
+            "after a blank line": "\n    Verified: {}\n",
+            "bold": "\n    **Verified:** {}\n",
+            "bold list form outside a list": "\n    - **Verified:** {}\n",
+            "quote form": "\n    > **Verified:** {}\n",
+            "a tab": "\n\tVerified: {}\n",
+            "two spaces and a tab": "\n  \tVerified: {}\n",
+            "eight spaces": "\n        Verified: {}\n",
+            "after a heading": "\n## Notes\n    Verified: {}\n",
+            "second line of a block": "\n    code\n    Verified: {}\n",
+            "after a blank inside a block": "\n    code\n\n    Verified: {}\n",
+            "after a closed fence": "\n```\nx\n```\n    Verified: {}\n",
+            "inside a blockquote": "\n>\n>     Verified: {}\n",
+            "four past a list item's content": "\n- item\n\n      Verified: {}\n",
+            "after a list that a paragraph closed": "\n- item\n\npara\n\n    Verified: {}\n",
+        }
+        for name, block in blocks.items():
+            with self.subTest(name):
+                self.assertFalse(_excused(HEAD + block.format("no"), HEAD + block.format("yes")),
+                                 f"a key line in an indented code block ({name}) is code")
+
+    def test_a_key_line_short_of_a_code_indent_is_still_close_owned(self) -> None:
+        stamps = {
+            "three spaces": "\n   Verified: {}\n",
+            "an indented list item": "\n  - **Verified:** {}\n",
+            "a nested list item": "\n- item\n    - **Verified:** {}\n",
+            "a list item's own paragraph": "\n- item\n\n    Verified: {}\n",
+            "a paragraph continuation": "\npara\n    Verified: {}\n",
+            "a quote with one space": "\n> **Verified:** {}\n",
+            "a numbered item's paragraph": "\n10. item\n\n     Verified: {}\n",
+            "an indented item's paragraph": "\n  - item\n\n      Verified: {}\n",
+            "a list paragraph after a lazy line": "\n- item\nlazy\n\n    Verified: {}\n",
+            "a tab in a list item's paragraph": "\n- item\n\n  \tVerified: {}\n",
+        }
+        for name, block in stamps.items():
+            with self.subTest(name):
+                self.assertTrue(_excused(HEAD + block.format("no"), HEAD + block.format("yes")),
+                                f"a key line at {name} is still a field")
+
+
+class FenceParityTests(unittest.TestCase):
+    """A line opening with an inline triple-backtick span opens no fence."""
+
+    def test_an_inline_triple_backtick_span_is_not_a_fence(self) -> None:
+        for span in ("```x``` is inline", "```x```", "- ```x``` in a list item",
+                     "> ```x``` in a quote", "```` a ``` b ````"):
+            with self.subTest(span):
+                before = HEAD + span + "\n\n> **Verified:** no\n"
+                self.assertTrue(_excused(before, before.replace("no\n", "yes\n")),
+                                "a stamp after an inline span is still a field")
+
+    def test_a_real_fence_still_opens(self) -> None:
+        for opener, closer in (("```", "```"), ("```py", "```"), ("~~~ `x`", "~~~"),
+                               ("~~~", "~~~")):
+            with self.subTest(opener):
+                before = HEAD + opener + "\nVerified: no\n" + closer + "\n"
+                self.assertFalse(_excused(before, before.replace("no\n", "yes\n")),
+                                 "a key line inside a fence is code")
 
 
 if __name__ == "__main__":
