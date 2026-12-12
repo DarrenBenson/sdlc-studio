@@ -1,0 +1,6 @@
+UNIT: BG1926
+BRIEF: 80edc7c902da-cb0b2e83
+VERDICT: APPROVE
+ISSUES: none
+BLOCKING: none
+RULINGS: Claims inventory all TRUE: the _META_STAMPED comment, the meta_index_drift docstring (names reports/, handoffs/, retros/, reviews/) and the changelog fragment match the code. verify_ac dry run passes 2 of 2. Mutants applied in a detached worktree, each seen to fail its test, then reverted: dropping handoff from _META_STAMPED failed the AC1 test\, changing the stamp comparison from < to <= failed 3 tests\, reverting the committed handoff index stamp to 2026-07-13 failed the AC2 test\, and removing handoffs/ from the docstring failed the docstring test. No survivors. The worktree is removed.

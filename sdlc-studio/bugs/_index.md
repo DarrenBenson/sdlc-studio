@@ -6,9 +6,9 @@
 
 | Status | Count |
 | --- | --- |
-| Open | 36 |
+| Open | 35 |
 | In Progress | 0 |
-| Fixed | 1433 |
+| Fixed | 1434 |
 | Verified | 0 |
 | Closed | 88 |
 | Won't Fix | 332 |
@@ -178,7 +178,7 @@
 | [BG1923](BG1923-evidence-pack-unreadable-place-has-unpinned-branches-and.md) | `evidence_pack._unreadable_place` has unpinned branches and a docstring that omits the forms it names | Open | Low | 2026-12-11 | 2026-12-11 |
 | [BG1924](BG1924-sprint-report-fingerprint-raises-on-a-section-whose.md) | `sprint_report.fingerprint` raises on a section whose `not_measured` is a string | Open | Low | 2026-12-11 | 2026-12-11 |
 | [BG1925](BG1925-the-close-s-no-closing-token-reading-warning.md) | The close's "no closing token reading" warning names the Claude transcript variable for every harness whose reading is None | Fixed | Medium | 2026-12-11 | 2026-12-11 |
-| [BG1926](BG1926-the-handoff-index-carries-a-stale-last-updated.md) | The handoff index carries a stale `Last Updated` stamp and `reconcile` does not judge it | Open | Low | 2026-12-11 | 2026-12-11 |
+| [BG1926](BG1926-the-handoff-index-carries-a-stale-last-updated.md) | The handoff index carries a stale `Last Updated` stamp and `reconcile` does not judge it | Fixed | Low | 2026-12-11 | 2026-12-11 |
 | [BG1927](BG1927-the-close-owned-carve-out-in-gate-py.md) | The close-owned carve-out in `gate.py` excuses a key line in a four-space indented code block and reads a triple-backtick inline span as a fence | Open | Low | 2026-12-11 | 2026-12-11 |
 | [BG1928](BG1928-two-mutants-survive-in-critic-round-refusal-the.md) | Two mutants survive in `critic.round_refusal` (the standing set) and `_standing_parallel` (more than one seat against at least one) | Open | Low | 2026-12-11 | 2026-12-11 |
 | [BG1929](BG1929-the-grep-verb-s-documented-flag-contract-is.md) | The grep verb's documented flag contract is stale, a dash token after `-e` is read as a path, and dropping the break after `--` survives | Open | Low | 2026-12-11 | 2026-12-11 |

@@ -1,0 +1,196 @@
+{
+  "unit": "BG1753",
+  "digest": "ad87a6d6628d138d at 37440e7626d3",
+  "report": "sdlc-studio/.local/lane/landed/agent-bg1753/BG1753-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "stale-never",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "i < repaired_from",
+      "new": "i < -1",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_second_seat.py::RepairRoundTakesBothSeatsTests::test_one_seats_round_two_approve_after_a_repair_is_held",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "stale-ignored",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "\"STALE\" if verdict == APPROVE and i < repaired_from else verdict",
+      "new": "verdict",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_second_seat.py::RepairRoundTakesBothSeatsTests::test_one_seats_round_two_approve_after_a_repair_is_held",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "stale-ignored-us1358",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "\"STALE\" if verdict == APPROVE and i < repaired_from else verdict",
+      "new": "verdict",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lane_accept_second_seat_brief.py::RepairSeatTests::test_a_repair_moves_the_unit_once_every_seat_briefed_on_it_approves",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "stale-always",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "default=-1)",
+      "new": "default=len(rows))",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_second_seat.py::RepairRoundTakesBothSeatsTests::test_two_round_one_approves_with_no_repair_still_move_the_unit",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "stale-after-all",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "i < repaired_from",
+      "new": "i <= len(rows)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_second_seat.py::RepairRoundTakesBothSeatsTests::test_the_other_seats_round_two_verdict_shares_the_round_and_moves_the_unit",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "stale-drops-seat",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "\"STALE\" if verdict == APPROVE and i < repaired_from else verdict",
+      "new": "\"STALE\" if verdict == APPROVE and i < repaired_from else (\"\" if verdict == REJECT else verdict)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_second_seat.py::RepairRoundTakesBothSeatsTests::test_the_stale_approve_is_read_from_the_ledger_rows_alone",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "reject-resurrected",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "        # a stale APPROVE still replaces that seat's earlier REJECT: it answered it\n",
+      "new": "        if verdict == APPROVE and i < repaired_from:\n            continue\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_second_seat.py::RepairRoundTakesBothSeatsTests::test_the_stale_approve_is_read_from_the_ledger_rows_alone",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "repair-briefs-one-seat",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "return seat, [row for other, row in latest.items() if other != seat and other in cards]",
+      "new": "return seat, []",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_second_seat.py::RepairRoundTakesBothSeatsTests::test_a_repair_land_briefs_every_seat",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "repair-others-approve-only",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "return seat, [row for other, row in latest.items() if other != seat and other in cards]",
+      "new": "return seat, [row for other, row in latest.items() if other != seat and other in cards and str(row.get(\"verdict\") or \"\").upper() == APPROVE]",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_second_seat.py::RepairSeatTests::test_repair_seat_names_the_rejecting_seat_only_when_it_can",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "repair-seatless-other",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "return seat, [row for other, row in latest.items() if other != seat and other in cards]",
+      "new": "return seat, [row for other, row in latest.items() if other != seat]",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_second_seat.py::RepairSeatTests::test_repair_seat_names_the_rejecting_seat_only_when_it_can",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "repair-rejecting-among-others",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "return seat, [row for other, row in latest.items() if other != seat and other in cards]",
+      "new": "return seat, [row for other, row in latest.items() if other in cards]",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_second_seat.py::RepairSeatTests::test_repair_seat_names_the_rejecting_seat_only_when_it_can",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "repair-class-guard",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "    if not _top_class(repo_root, unit):\n        return \"\", []\n    rows = delivery_rounds(repo_root, unit)\n    if not rows or",
+      "new": "    rows = delivery_rounds(repo_root, unit)\n    if not rows or",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_second_seat.py::RepairSeatTests::test_repair_seat_names_the_rejecting_seat_only_when_it_can",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "role-rejecting-sentence",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "if again and rejecting == seat else",
+      "new": "if False else",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_second_seat.py::RepairRoundTakesBothSeatsTests::test_a_repair_land_briefs_every_seat",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "role-again-sentence",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "            if seat in again else",
+      "new": "            if False else",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_second_seat.py::RepairRoundTakesBothSeatsTests::test_a_repair_land_briefs_every_seat",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "role-reject-read-as-approve",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "if again.get(seat) == REJECT else",
+      "new": "if False else",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_second_seat.py::RepairSeatTests::test_a_repair_brief_says_which_verdict_each_seat_gave",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "role-approve-read-as-reject",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "if again.get(seat) == REJECT else",
+      "new": "if True else",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_second_seat.py::RepairRoundTakesBothSeatsTests::test_a_repair_land_briefs_every_seat",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "land-no-other-briefs",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/lanes.py",
+      "old": "    for row in others:\n",
+      "new": "    for row in others[:0]:\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_second_seat.py::RepairRoundTakesBothSeatsTests::test_a_repair_land_briefs_every_seat",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "land-other-brief-over-qa",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/lanes.py",
+      "old": "        again = BRIEFS / REPAIR_BRIEF.format(unit=unit, seat=other)\n",
+      "new": "        again = BRIEFS / f\"{unit}-qa.txt\"\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_second_seat.py::RepairRoundTakesBothSeatsTests::test_a_repair_land_briefs_every_seat",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "land-line-unnamed",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/lanes.py",
+      "old": "f\"briefed again: {other} seat's brief {again}, review tier: \"",
+      "new": "f\"briefed again, review tier: \"",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_second_seat.py::RepairRoundTakesBothSeatsTests::test_a_repair_land_briefs_every_seat",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "land-other-brief-unsaved",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/lanes.py",
+      "old": "        sdlc_md.atomic_write(root_top / again, done.stdout)\n",
+      "new": "",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lane_accept_second_seat_brief.py::RepairSeatTests::test_a_repair_moves_the_unit_once_every_seat_briefed_on_it_approves",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "land-stale-cleanup",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/lanes.py",
+      "old": "        old.unlink(missing_ok=True)  # an earlier repair's, which judged an older diff\n",
+      "new": "        pass\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_second_seat.py::RepairRoundTakesBothSeatsTests::test_a_repair_land_briefs_every_seat",
+      "result": "survived",
+      "answer": "Survives by design, as no verdict can record against a left-over repair brief: lane accept dates a verdict by the brief note its BRIEF line names and refuses one issued before the landing that saved <unit>-qa.txt (test_lane_accept_second_seat_brief.py::LaneAcceptSecondSeatBriefTests::test_a_second_seat_brief_written_before_the_latest_landing_is_refused), so the cleanup only keeps an older repair's file from being handed to a reviewer."
+    }
+  ]
+}

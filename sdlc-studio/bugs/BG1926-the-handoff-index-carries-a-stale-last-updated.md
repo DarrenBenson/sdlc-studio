@@ -1,6 +1,6 @@
 # BG1926: The handoff index carries a stale `Last Updated` stamp and `reconcile` does not judge it
 
-> **Status:** Open
+> **Status:** Fixed
 > **Created:** 2026-12-11
 > **Created-by:** sdlc-studio new
 > **Raised-by:** Darren Benson; human; v1
@@ -24,8 +24,10 @@ Add `handoff` to `_META_STAMPED`, restamp the index from its rows, update the do
 
 - [ ] **AC1** `reconcile` reports a stale-index-stamp for the handoff index when its stamp is older than its newest row, and `apply` restamps it
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_reconcile.py::HandoffIndexStampTests::test_a_stale_handoff_stamp_is_drift_and_apply_restamps_it
+  - **Verified:** yes (2026-12-12)
 - [ ] **AC2** `sdlc-studio/handoffs/_index.md` carries the stamp its rows derive, and the `meta_index_drift` docstring names every index it judges
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_reconcile.py::HandoffIndexStampTests::test_the_committed_handoff_index_is_current
+  - **Verified:** yes (2026-12-12)
 
 ## Impact
 
