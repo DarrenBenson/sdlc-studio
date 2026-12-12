@@ -858,13 +858,13 @@ class ReportUsdTests(meter._Case):
     def test_a_codex_reading_on_a_shared_id_keeps_its_token_price_under_request_billing(
             self) -> None:
         """BG1319 AC3. MUTANT: the token price of a shared id dropped for every harness under
-        request billing. The control: the same session as a Copilot one reads NOT MEASURED
-        (AC1)."""
+        request billing; the run row now carries the Codex lane run at its token rate (BG1919).
+        The control: the same session as a Copilot one reads NOT MEASURED (AC1)."""
         ws = self._shared_id_run("codex")
         page = ws.page()
         tokens = _money(self._luna_usd())
         self.assertEqual(tokens, self._unit(page, "US0102")["eu_usd"]["value"])
-        self.assertEqual([_money(7 * REQUEST_USD)], self._billed(ws, page))
+        self.assertEqual([tokens, _money(7 * REQUEST_USD)], self._billed(ws, page))
 
     def test_the_run_s_dollars_follow_the_harness_that_read_the_run(self) -> None:
         """BG1319 AC1 and AC3, on the run's Dollar cost row, which a one-harness fixture cannot

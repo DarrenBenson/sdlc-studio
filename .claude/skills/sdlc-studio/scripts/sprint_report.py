@@ -4103,6 +4103,20 @@ def _added_delegated(state: dict, run_tokens: dict) -> list[dict]:
         else kept
 
 
+def _priceable(records: list[dict], usd: dict, whole: bool) -> list[dict]:
+    """`records` as the Dollar rows price them. Over a meter whose readings hold the subagents
+    (`whole`) a lane run beside the main thread may come from another harness, and the split the
+    rows price is one: a lane run of a harness the plan bills by request
+    (`prices.bills_by_request`) keeps its token count but loses its split, so it is named
+    unpriced beside the Premium requests row and never priced at a token rate. Any other meter
+    prices the records as they are."""
+    table = usd.get("table")
+    if not whole or table is None:
+        return records
+    return [{k: v for k, v in r.items() if k not in (run_state.BY_MODEL, "components")}
+            if prices.bills_by_request(_record_harness(r), table) else r for r in records]
+
+
 def _meters_named(run_tokens: dict) -> str:
     """Which harness metered the run and what its reader counted, as one clause: each of the
     total's `meters` with its reader's own basis and whether delegated agents' spend is in it.
@@ -4289,8 +4303,9 @@ def _table_note(got: dict) -> str:
 def _run_usd(run_tokens: dict, usd: dict, delegated: dict | None = None) -> dict:
     """`run_state.usd` over the meter's per-model split, with the delegated totals read from an
     agent's transcript folded in when `delegated` (`run_state.delegated_split`) is given, which
-    `_estimates_section` does under `PRICES_RULE` only where the Tokens row adds them over a
-    meter that leaves them out. A meter with no split of its own is priced as it was, so the
+    `_estimates_section` does under `PRICES_RULE` for the totals the Tokens row adds: every
+    total over a meter that leaves them out, the lane runs alone over a meter whose readings
+    hold the subagent transcripts. A meter with no split of its own is priced as it was, so the
     dollars never stand for the agents alone. The models either part read from a session total
     (`run_state.FROM_TOTAL`, else read off that part's own split) keep their lower-bound label
     in the sum, where a booked part names the long-context id beside them."""
@@ -4324,7 +4339,8 @@ def _delegated_reach(delegated: dict) -> str:
         who = "; ".join(f"{' '.join(p for p in (r['unit'], r['agent']) if p) or 'untagged'}: "
                         f"{r['tokens']:,} tokens" for r in gone)
         out.append(f"not priced, and never counted as $0: {len(gone)} supplied delegated "
-                   f"total(s) with no per-model split ({who}), so the dollars leave "
+                   f"total(s) with no token price (no per-model split, or a plan billed by "
+                   f"request) ({who}), so the dollars leave "
                    f"{sum(r['tokens'] for r in gone):,} tokens unpriced")
     return "; ".join(out)
 
@@ -4335,8 +4351,9 @@ def _usd_rows(run_tokens: dict, delivered: list[dict], state_rel: str, usd: dict
     row's tokens in estimated US dollars, each model's own components priced from the table
     (`run_state.usd`), never the priced total at one rate; the same over the delivered points;
     and the premium requests the readings carry, in their own unit, only when they carry any.
-    `delegated` adds the delegated totals the Tokens row adds (`_run_usd`) and names what it
-    leaves unpriced (`_delegated_reach`). The pricing lands on `usd["got"]`, which the page's
+    `delegated` adds the delegated totals the Tokens row adds (`_run_usd`), whether that is
+    every supplied total or, over a meter whose readings hold the subagents, the lane runs
+    alone, and names what it leaves unpriced (`_delegated_reach`). The pricing lands on `usd["got"]`, which the page's
     price rows list (`_prices_section`)."""
     table, error = usd["table"], usd["error"]
     got = _run_usd(run_tokens, usd, delegated)
@@ -4686,12 +4703,17 @@ def _estimates_section(state: dict, state_rel: str, ledger: list[dict], run_toke
     if head and priced_unit_rule:
         rows.append(_priced_point_row(run_tokens, delivered, state_rel))
     # The dollars follow the token rows they price, so the Priced cost row still leads them.
-    # Under `PRICES_RULE` the Dollar cost row prices the delegated totals the Tokens row adds;
-    # over a meter that read the subagent transcripts it adds none, so none is priced twice.
+    # Under `PRICES_RULE` the Dollar cost row prices the delegated totals the Tokens row adds
+    # (`_added_delegated`). Over a meter that read the subagent transcripts those are the lane
+    # runs alone, so an in-session subagent is never priced twice; a lane run's total with no
+    # per-model split is named unpriced with its token count, never priced as $0.
     if head and usd is not None:
-        rows += _usd_rows(run_tokens, delivered, state_rel, usd,
-                          run_state.delegated_split(state, run_state.subagent_readers(run_tokens))
-                          if prices_rule and agents and not whole else None)
+        rows += _usd_rows(
+            run_tokens, delivered, state_rel, usd,
+            run_state.delegated_split({**state, run_state.DELEGATED: _priceable(
+                _added_delegated(state, run_tokens), usd, whole)},
+                run_state.subagent_readers(run_tokens))
+            if prices_rule and agents else None)
     # Under `COST_FORECAST_RULE` the cost rows state the plan's forecasts; a page filed before
     # it keeps each row's literal `not forecast` and `no ratio`.
     if cost_forecast_rule:

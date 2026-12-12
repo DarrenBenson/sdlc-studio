@@ -5415,6 +5415,159 @@ class LaneRunDelegatedTotalTests(ReportOfRecordBase):
         self.assertEqual(self._stated(), (want, want))
 
 
+class LaneRunDollarRowTests(ReportOfRecordBase):
+    """The Dollar cost row prices the lane-run totals the Tokens row adds over stamps that all
+    hold their subagents, or names them unpriced with their token count; the checklist's cost
+    row and the retro's capture each state them in their own clause.
+
+    MUTANTS this must fail on: the Dollar rows left blind to the lane runs whenever the stamps
+    hold the subagents; an in-session subagent's record priced too; a lane total with no split
+    priced as $0 or dropped without its token count; the checklist's lane-run clause or either
+    of the retro's added-totals sentences removed."""
+
+    PRICES = {"input": 4.0, "output": 20.0, "cache_read": 0.4, "cache_write_5m": 5.0,
+              "cache_write_1h": 8.0}
+    #: Typed here, so the expected dollars never come from the code under test.
+    LANE_PARTS = {"input": 1_000_000, "output": 100_000, "cache_read": 0,
+                  "cache_write_5m": 0, "cache_write_1h": 0}
+    LANE_USD = 6.0   # 1,000,000 x $4 + 100,000 x $20, per million
+    UNSPLIT = 250_000
+
+    def setUp(self) -> None:
+        super().setUp()
+        from lib import prices
+        table = self.root / "prices.json"
+        table.write_text(json.dumps({"models": [
+            {"model": FIX_MODEL, **self.PRICES, "effective": "2026-01-01",
+             "source": "typed in the test"}]}), encoding="utf-8")
+        patch = mock.patch.object(prices, "TABLE_PATH", table)
+        patch.start()
+        self.addCleanup(patch.stop)
+
+    def _whole_run(self, *records: dict) -> None:
+        """The fixture run, every stamp holding the subagents, with `records` delegated."""
+        LaneRunDelegatedTotalTests._whole_run(self, *records)
+
+    def _dollars(self) -> tuple[float, float, str]:
+        """The Dollar cost row's figure, the Dollars per point row's, and the cost row's basis."""
+        rep = sr.build_report(self.root, FIX_RETRO)
+        rows = {r["est_measure"]["value"]: r for r in
+                {s["key"]: s for s in rep["sections"]}["estimates"]["rows"]}
+        money = lambda v: float(str(v).lstrip("$").replace(",", ""))  # noqa: E731
+        return (money(rows["Dollar cost"]["est_actual"]["value"]),
+                money(rows["Dollars per point"]["est_actual"]["value"]),
+                rows["Dollar cost"]["est_basis"]["value"])
+
+    def test_the_dollar_row_reaches_the_lane_runs_the_tokens_row_adds(self) -> None:
+        """AC1. A priced lane run adds its own dollars, a lane run with no split is named with
+        its token count and never priced as $0, and an in-session subagent's record, which the
+        Tokens row leaves out, is priced by neither."""
+        from lib import lanes
+        self._whole_run()
+        base, base_per, base_basis = self._dollars()
+        self.assertNotIn("delegated total", base_basis)
+        priced = {"tokens": 1_100_000, "agent": "lane-run-claude",
+                  "provenance": lanes.HARNESS_OUTPUT,
+                  run_state.BY_MODEL: {FIX_MODEL: dict(self.LANE_PARTS)}}
+        self.setUp()
+        self._whole_run(priced)
+        dollars, per, basis = self._dollars()
+        self.assertAlmostEqual(dollars - base, self.LANE_USD, delta=0.006)
+        self.assertAlmostEqual(per, dollars / 103, delta=0.0001)
+        self.assertIn("adds the totals of 1 delegated agent(s) read from their own "
+                      "transcripts", basis)
+        self.assertNotIn("not priced, and never counted as $0: 1 supplied", basis)
+        unsplit = {"tokens": self.UNSPLIT, "agent": "lane-run-claude",
+                   "provenance": lanes.HARNESS_OUTPUT}
+        self.setUp()
+        self._whole_run(unsplit)
+        dollars, _, basis = self._dollars()
+        self.assertAlmostEqual(dollars, base, delta=0.006, msg="priced as $0, not left unpriced")
+        self.assertIn(f"lane-run-claude: {self.UNSPLIT:,} tokens", basis)
+        self.assertIn(f"the dollars leave {self.UNSPLIT:,} tokens unpriced", basis)
+        subagent = {"tokens": 180_000, "agent": "a1",
+                    run_state.BY_MODEL: {FIX_MODEL: dict(self.LANE_PARTS)}}
+        self.setUp()
+        self._whole_run(subagent, unsplit)
+        dollars, _, basis = self._dollars()
+        self.assertAlmostEqual(dollars, base, delta=0.006, msg="a subagent was priced twice")
+        self.assertNotIn("a1", basis)
+        self.assertNotIn("read from their own transcripts", basis)
+
+    def test_a_lane_run_the_plan_bills_by_request_is_never_priced_at_a_token_rate(self) -> None:
+        """AC1, beside a harness the plan bills by request: its lane run keeps its token count
+        but loses its split over stamps that hold the subagents, and every other record, and
+        every record over a meter that leaves the subagents out, is priced as it was."""
+        import dataclasses
+        from lib import prices
+        table = prices.load()
+        split = {FIX_MODEL: dict(self.LANE_PARTS)}
+        copilot = {"tokens": 7, "agent": "lane-run-copilot", run_state.BY_MODEL: split,
+                   "components": dict(self.LANE_PARTS)}
+        claude = {"tokens": 9, "agent": "lane-run-claude", run_state.BY_MODEL: split}
+        for billing, kept in ((prices.REQUEST_BILLING, False), (prices.TOKEN_BILLING, True)):
+            usd = {"table": dataclasses.replace(table, copilot_billing=billing)}
+            got = sr._priceable([copilot, claude], usd, True)
+            self.assertEqual(got[1], claude)
+            self.assertEqual(run_state.BY_MODEL in got[0], kept, billing)
+            self.assertEqual(got[0]["tokens"], 7, "the token count is kept either way")
+        usd = {"table": dataclasses.replace(table, copilot_billing=prices.REQUEST_BILLING)}
+        self.assertEqual(sr._priceable([copilot], usd, False), [copilot])
+
+    def test_the_checklist_and_retro_lane_run_clauses_are_pinned(self) -> None:
+        """AC3. Each clause is read from the figure that states it, and the same run without a
+        lane run does not state it."""
+        import retro
+        from lib import lanes
+        lane = {"tokens": self.UNSPLIT, "agent": "lane-run-claude",
+                "provenance": lanes.HARNESS_OUTPUT}
+        self._whole_run()
+        _, _, plain = sr._ck_cost({"root": self.root, "run": run_state.read(self.root)})
+        self.assertNotIn("lane run", plain)
+        self.setUp()
+        self._whole_run(lane)
+        status, _, detail = sr._ck_cost({"root": self.root, "run": run_state.read(self.root)})
+        self.assertEqual(status, sr.ANSWERED)
+        self.assertIn("so the subagents are already in it plus 1 lane run total(s), each a "
+                      "session no reading holds, as the report's Estimates section states it",
+                      detail)
+
+        claude, other = "/c/s.jsonl", {"harness": "opencode", "source": "oc:1",
+                                       "basis": "opencode usage"}
+        stamps = [{"tokens": 1000, "source": claude, "at": "2026-09-23T00:00:00Z",
+                   "kind": "open", "subagents": True},
+                  {"tokens": 5000, "source": claude, "at": "2026-09-23T01:00:00Z",
+                   "kind": "report", "subagents": True},
+                  {"tokens": 100, "at": "2026-09-23T00:00:00Z", "kind": "open",
+                   "subagents": True, **other},
+                  {"tokens": 700, "at": "2026-09-23T01:00:00Z", "kind": "report",
+                   "subagents": True, **other}]
+
+        def captured(*records: dict) -> dict:
+            held = {"run_id": "RUN-X", "outcome": "running", run_state.TOKEN_STAMPS: stamps,
+                    run_state.DELEGATED: [{"agent": "a", "provenance": run_state.SUPPLIED, **r}
+                                          for r in records],
+                    run_state.TOKEN_BASELINE: {"tokens": 1000, "source": "/c/s.jsonl"}}
+            with (mock.patch.object(retro, "retro_units", return_value=[]),
+                  mock.patch.object(retro, "_run_covers", return_value=True),
+                  mock.patch.object(retro, "harness_tokens", return_value={
+                      "tokens": 5000, "source": "/c/s.jsonl", "basis": "b",
+                      "includes_subagents": True}),
+                  mock.patch.object(run_state, "read", return_value=held)):
+                return retro.run_attributed_tokens(str(self.root), "RETRO0001")
+        got = captured({"tokens": 300, "harness": "opencode"}, {"tokens": 200},
+                       {"tokens": 100, "agent": "lane-run-claude",
+                        "provenance": lanes.HARNESS_OUTPUT})
+        self.assertEqual((got["tokens"], got["delegated_tokens"]), (4400, 400))
+        self.assertIn("It adds 300 SUPPLIED by 1 delegated agent(s) tagged to another harness, "
+                      "whose session this reading does not read", got["basis"])
+        self.assertIn("It adds 100 SUPPLIED by 1 lane run(s), each a session of its own that "
+                      "no reading of the run holds", got["basis"])
+        alone = captured({"tokens": 200})["basis"]
+        self.assertNotIn("tagged to another harness", alone)
+        self.assertNotIn("lane run", alone)
+
+
 class DelegatedSignatureTests(ReportOfRecordBase):
     """US1292: a signature entered under delegation says so in the page's signature block and
     names the decision that authorised it; one the operator entered carries no delegation."""
