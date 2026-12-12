@@ -4818,6 +4818,38 @@ class StatusDecorationCarryTests(unittest.TestCase):
                              "> **Status:** Accepted (partially superseded)")
 
 
+class CarriedDecorationTests(unittest.TestCase):
+    """Which old note `_carried_decoration` carries onto a new status."""
+
+    def _carry(self, current: str, new_status: str = "Open") -> str:
+        return tr._carried_decoration(current, "Fixed", new_status, "Open")
+
+    def test_a_note_with_a_tag_or_date_inside_is_dropped(self) -> None:
+        for current in ("Fixed (released in v2.83.0)", "Fixed (2026-12-10)",
+                        "Fixed (shipped 2026-12-10 in the cut)", "Fixed (in 2.83.0, see notes)",
+                        "Fixed (v2.83.0)", "Fixed (2.83.0)"):
+            with self.subTest(current=current):
+                self.assertEqual(self._carry(current), "")
+
+    def test_the_tag_pattern_and_parenthesis_guard_are_pinned(self) -> None:
+        # The tag pattern: a dotted version, with `v` in either case or none and any suffix,
+        # is a tag; a number with no dot, a dotted id or a bare `v2` is not.
+        for current in ("Fixed (V2.83)", "Fixed (v2.83.0-rc1)", "Fixed (see 10.4)"):
+            with self.subTest(current=current):
+                self.assertEqual(self._carry(current), "")
+        for note in ("(partially superseded)", "(phase 2)", "(superseded by RFC0012)",
+                     "(see v2)", "(build 20261210)", "(AC1.2 open)", "(2026-12)"):
+            with self.subTest(note=note):
+                self.assertEqual(self._carry(f"Fixed {note}"), note)
+        # The parenthesis guard: only a note wrapped in parentheses at both ends is carried.
+        for current in ("Fixed - partially superseded", "Fixed (partially superseded",
+                        "Fixed partially superseded)", "Fixed partially (superseded)"):
+            with self.subTest(current=current):
+                self.assertEqual(self._carry(current), "")
+        # A caller's own note wins over the old one.
+        self.assertEqual(self._carry("Fixed (partially superseded)", "Open (reopened)"), "")
+
+
 if __name__ == "__main__":
     unittest.main()
 

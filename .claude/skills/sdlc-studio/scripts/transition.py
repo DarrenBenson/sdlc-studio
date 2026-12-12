@@ -615,7 +615,8 @@ def _find(repo_root: Path, artifact_id: str):
     return sdlc_md.find_by_id(repo_root, artifact_id) or (None, None)
 
 
-_RELEASE_TAG = re.compile(r"^v?\d+(?:\.\d+)+\S*$", re.I)
+_RELEASE_TAG = re.compile(r"\bv?\d+(?:\.\d+)+", re.I)
+_DATE = re.compile(r"\b\d{4}-\d{2}-\d{2}\b")
 
 
 def _status_note(raw: str | None, canon: str | None) -> str:
@@ -630,14 +631,14 @@ def _carried_decoration(current: str | None, from_canon: str | None,
                         new_status: str, target_canon: str | None) -> str:
     """The parenthesised note on `current` to carry onto `new_status`, or empty.
 
-    Nothing is carried when the caller's value has a note of its own, or when the old note is a
-    release tag such as `(v2.83.0)`."""
+    Nothing is carried when the caller's value has a note of its own, or when the old note holds
+    a release tag such as `v2.83.0` or a date such as `2026-12-10` anywhere inside it."""
     if _status_note(new_status, target_canon):
         return ""
     note = _status_note(current, from_canon)
     if not (note.startswith("(") and note.endswith(")")):
         return ""
-    if _RELEASE_TAG.match(note[1:-1].strip()):
+    if _RELEASE_TAG.search(note) or _DATE.search(note):
         return ""
     return note
 

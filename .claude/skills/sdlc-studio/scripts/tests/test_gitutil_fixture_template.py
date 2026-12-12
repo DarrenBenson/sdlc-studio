@@ -218,7 +218,7 @@ class TemplateAdoptionTests(unittest.TestCase):
                          "a duplicated repository helper is left in test_engagement_floor.py")
         self.assertEqual(124, len(re.findall(r"    def test_", text)))
         trans_text = (HERE / "test_transition.py").read_text(encoding="utf-8")
-        self.assertEqual(220, len(re.findall(r"    def test_", trans_text)))
+        self.assertEqual(222, len(re.findall(r"    def test_", trans_text)))
 
 
 if __name__ == "__main__":
