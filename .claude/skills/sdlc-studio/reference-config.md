@@ -115,9 +115,9 @@ Control test coverage thresholds used in TSD, status dashboard, and test specs.
 
 | Setting | Default | Used In | Notes |
 | --- | --- | --- | --- |
-| `unit` | 90 | TSD, status, test-spec | Core business logic coverage |
-| `integration` | 85 | TSD | API and database interaction coverage |
-| `e2e` | 100 | TSD, e2e-guidelines | Feature file coverage target |
+| `coverage.unit` | 90 | TSD, status, test-spec | Core business logic coverage |
+| `coverage.integration` | 85 | TSD | API and database interaction coverage |
+| `coverage.e2e` | 100 | TSD, e2e-guidelines | Feature file coverage target |
 
 **When to adjust:** lower for brownfield/legacy code (70-80% initially) or prototypes (60%); raise for critical systems (financial/medical may require 95%+).
 

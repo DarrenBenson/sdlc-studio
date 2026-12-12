@@ -588,8 +588,8 @@ def stage_agents(root: Path | str, force: bool = False) -> dict:
 def _resolve_config_tokens(text: str, root: Path | str) -> str:
     """Replace each `{{config.coverage.<name>}}` token with that figure from the merged project
     config's `coverage` section, the only section the shipped TSD template names. A figure the
-    section does not hold, a nested block, or a token outside the section keeps its token,
-    visibly unfilled."""
+    section does not hold, a figure set to null, a nested block, or a token outside the section
+    keeps its token, visibly unfilled."""
     section = config.get(root, "coverage")
     for name, found in (section.items() if isinstance(section, dict) else ()):
         if found is not None and not isinstance(found, (dict, list)):

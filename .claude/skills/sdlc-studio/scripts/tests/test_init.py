@@ -1080,6 +1080,23 @@ class ConfigTokenKeysTests(unittest.TestCase):
                              init._resolve_config_tokens("{{config.coverage.nest}}", root))
 
 
+class ConfigTokenNullTests(unittest.TestCase):
+    """A coverage figure the project sets to null keeps its token, never the text `None`; a
+    figure of 0 is still a figure and fills its token."""
+
+    def test_a_null_figure_is_left_unfilled(self) -> None:
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            (root / "sdlc-studio").mkdir()
+            (root / "sdlc-studio" / ".config.yaml").write_text(
+                "coverage:\n  unit: null\n  integration: 72\n  e2e: 0\n", encoding="utf-8")
+            text = init._resolve_config_tokens(
+                "u {{config.coverage.unit}}% i {{config.coverage.integration}}%"
+                " e {{config.coverage.e2e}}%", root)
+        self.assertEqual("u {{config.coverage.unit}}% i 72% e 0%", text)
+        self.assertNotIn("None", text)
+
+
 class SeedTextRootTests(unittest.TestCase):
     """Every path that seeds a template from a project root resolves a config token in it."""
 
