@@ -1,0 +1,6 @@
+UNIT: BG1943
+BRIEF: a6bb188d2d66-264557f6
+VERDICT: APPROVE
+ISSUES: none
+BLOCKING: none
+RULINGS: Both Verify commands pass (verify_ac dry run: ac=2 pass=2 fail=0). Mutants applied in a detached worktree and seen to fail the named tests: dropping the run_id filter on the asked set fails test_another_runs_record_is_not_asked_here\; drive writing the record with run_id None fails test_drive_records_the_review_effort_it_carried\; drive writing no record fails the same test. Claim inventory: the lanes.py docstring, the _dispatch_effort docstring (reviewer read from this run's own review records) and the changelog fragment are all TRUE against the code. The worktree is removed.

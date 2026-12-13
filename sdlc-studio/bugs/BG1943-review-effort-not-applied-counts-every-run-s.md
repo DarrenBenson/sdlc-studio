@@ -1,6 +1,6 @@
 # BG1943: `review_effort_not_applied` counts every run's review records, not the run's own
 
-> **Status:** Open
+> **Status:** Fixed
 > **Created:** 2026-12-11
 > **Created-by:** sdlc-studio new
 > **Raised-by:** Darren Benson; human; v1
@@ -24,8 +24,10 @@ Read `asked` only from records whose `run_id` is the run's, and cover the drive 
 
 - [ ] **AC1** A stamped review record of another run does not mark a unit as asked in this run
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py::ReviewEffortRunScopeTests::test_another_runs_record_is_not_asked_here
+  - **Verified:** yes (2026-12-13)
 - [ ] **AC2** `sprint drive` writes a review record that the report reads, with a test, and the `_dispatch_effort` docstring covers reviewers
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py::ReviewEffortRunScopeTests::test_drive_records_the_review_effort_it_carried
+  - **Verified:** yes (2026-12-13)
 
 ## Impact
 
