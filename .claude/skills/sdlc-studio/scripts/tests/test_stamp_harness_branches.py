@@ -75,5 +75,24 @@ class StampHarnessBranchTests(unittest.TestCase):
         self.assertEqual(alone, later)
 
 
+class StampHarnessOrderTests(unittest.TestCase):
+    """The single-harness rule holds whichever harness reads first, and a count of 0 reads."""
+
+    def test_two_harnesses_name_none_in_either_order(self) -> None:
+        # The non-Claude stamp first puts copilot at the head of the named list, so only the
+        # one-harness rule, not the Claude check, keeps it from being named.
+        self.assertEqual("", sr._stamp_harness({STAMPS: [dict(COPILOT), dict(CLAUDE)]}))
+        self.assertEqual("", sr._stamp_harness({STAMPS: [dict(CLAUDE), dict(COPILOT)]}))
+        self.assertEqual("", sr._stamp_harness({STAMPS: [dict(COPILOT)], BASELINE: CLAUDE}))
+
+    def test_a_zero_token_stamp_is_a_reading(self) -> None:
+        zero = {"harness": "copilot", "tokens": 0}
+        self.assertEqual("copilot", sr._stamp_harness({STAMPS: [dict(zero)]}))
+        self.assertEqual("copilot", sr._stamp_harness({BASELINE: dict(zero)}))
+        # A zero-count Claude stamp still reads, so it makes the run mixed.
+        self.assertEqual("", sr._stamp_harness(
+            {STAMPS: [dict(COPILOT), {"harness": "claude", "tokens": 0}]}))
+
+
 if __name__ == "__main__":
     unittest.main()
