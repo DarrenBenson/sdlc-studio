@@ -6143,6 +6143,71 @@ class WaiverChecklistPassTests(unittest.TestCase):
         lean.lean_run(self.root)
 
 
+class BuildCallersChecklistTests(unittest.TestCase):
+    """`cmd_build` and the close hand `build_report` the checklist they composed, so each makes
+    one checklist pass where the waivers section's own fallback made two (a bare `checklist`
+    call composes `report`, which builds the checklist once more inside it). The fixture run's
+    `lessons` row is NOT RUN, so a waiver of it turns the row WAIVED and the section lists it."""
+
+    def setUp(self) -> None:
+        import decisions  # noqa: PLC0415 - the decision log's own writer
+        import test_lean_report as lean  # noqa: PLC0415 - the one-page report's fixture run
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.root = Path(self.tmp.name)
+        lean.lean_run(self.root)
+        self.retro = lean.RETRO
+        # Dated before the window, so only the WAIVED row it answers can list it.
+        self.waiver = decisions.record_waiver(
+            self.root, f"{sr.WAIVER_SUBJECT}:lessons", "the store is out of scope",
+            today="2026-01-05", authorised_by="the operator")["id"]
+
+    def _ids(self, report: dict) -> list[str]:
+        section = next(s for s in report["sections"] if s["key"] == "waivers")
+        return [r["waiver_id"]["value"] for r in section["rows"]]
+
+    def _build_args(self):
+        import argparse  # noqa: PLC0415
+        return argparse.Namespace(root=str(self.root), id=self.retro, write=False,
+                                  format="json", run=None)
+
+    def test_cmd_build_makes_one_checklist_pass(self) -> None:
+        """AC1. MUTANT: `cmd_build` passes no `built_checklist`; the composed checklist is
+        built with a bare `checklist` call."""
+        out = io.StringIO()
+        with mock.patch.object(sr, "checklist", wraps=sr.checklist) as passes, \
+                mock.patch.object(sr, "build_report", wraps=sr.build_report) as build, \
+                contextlib.redirect_stdout(out):
+            self.assertEqual(0, sr.cmd_build(self._build_args()))
+        self.assertEqual(1, passes.call_count)
+        self.assertIsNotNone(build.call_args.kwargs.get("built_checklist"))
+        self.assertEqual([self.waiver], self._ids(json.loads(out.getvalue())))
+
+    def test_the_close_makes_one_checklist_pass(self) -> None:
+        """AC1, the close's caller (`sprint._file_the_report`). MUTANT: the close passes no
+        `built_checklist`."""
+        import sprint  # noqa: PLC0415 - PREPARE's report filer
+        with mock.patch.object(sr.run_state, "stamp_tokens"), \
+                mock.patch.object(sr, "fetch_ci_runs", return_value=([], "gh run list - stub")), \
+                mock.patch.object(sr, "checklist", wraps=sr.checklist) as passes, \
+                mock.patch.object(sr, "build_report", wraps=sr.build_report) as build, \
+                contextlib.redirect_stdout(io.StringIO()), \
+                contextlib.redirect_stderr(io.StringIO()):
+            rid, _fp = sprint._file_the_report(self.root, self.retro)  # noqa: SLF001
+        self.assertTrue(rid, "the report was not filed")
+        self.assertEqual(1, passes.call_count)
+        self.assertIsNotNone(build.call_args.kwargs.get("built_checklist"))
+        self.assertEqual([self.waiver], self._ids(sr.read_report(self.root, rid)))
+
+    def test_a_checklist_that_cannot_be_composed_still_builds_the_page(self) -> None:
+        """A `report` that raises leaves the build to the section's own fallback and never fails
+        it. MUTANT: `composed_checklist` lets the exception through."""
+        with mock.patch.object(sr, "report", side_effect=RuntimeError("unreadable")), \
+                contextlib.redirect_stdout(io.StringIO()), \
+                contextlib.redirect_stderr(io.StringIO()):
+            self.assertEqual(0, sr.cmd_build(self._build_args()))
+
+
 class UlidUnitDisplayIdTests(ReportOfRecordBase):
     """A schema v3 unit's id is printed as its file spells it, never as its comparison key."""
 

@@ -12840,8 +12840,9 @@ def _file_the_report(root, retro_id):
             return "", ""
     try:
         now = sdlc_md.now_iso8601() if first_end else None
-        report = sprint_report.build_report(str(root), retro_id, as_of=now,
-                                            window_end=first_end, findings_end=now)
+        report = sprint_report.build_report(
+            str(root), retro_id, as_of=now, window_end=first_end, findings_end=now,
+            built_checklist=sprint_report.composed_checklist(str(root), retro_id))
         # The verdict the close recorded rides in the filed report, so its Markdown twin and
         # its HTML page lead with it; a close that recorded none files none.
         got = (run_state.read(root) or {}).get(sprint_report.CLOSE_READINESS)

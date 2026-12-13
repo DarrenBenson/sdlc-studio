@@ -6371,6 +6371,18 @@ def _forced_overrides_in_window(root: Path | str, units: list[str], window_end: 
     return out
 
 
+def composed_checklist(root: Path | str, retro_id: str) -> dict | None:
+    """The run's checklist as `report` composes it, one pass, for a caller to hand
+    `build_report` as `built_checklist`. A bare `checklist` call composes `report` too, which
+    builds the checklist inside it, so it is two passes. None when it cannot be composed: the
+    waivers section then makes its own pass and falls back to its window, as before."""
+    try:
+        return report(root, retro_id)["checklist"]
+    except Exception as exc:  # noqa: BLE001 - a build must not die on a checklist it cannot read
+        sdlc_md.debug("sprint_report.composed_checklist", exc)
+        return None
+
+
 def _waivers_answering_rows(root: Path | str, retro_id: str | None,
                             built: dict | None = None) -> frozenset[str]:
     """The ids of the waivers behind the run's WAIVED checklist rows, so the section lists each
@@ -7878,8 +7890,10 @@ def cmd_build(args: argparse.Namespace) -> int:
         # it: unnamed, `build_report` reads the live run, which in a clean clone does not exist.
         # The live run, named or not, is built unnamed, so `_ci_runs` still reads the forge for
         # it until the close freezes its CI runs.
-        report = build_report(root, args.id or _retro_for_run(root, state),
-                              run_id=getattr(args, "run", None) if archived else None)
+        retro_id = args.id or _retro_for_run(root, state)
+        report = build_report(root, retro_id,
+                              run_id=getattr(args, "run", None) if archived else None,
+                              built_checklist=composed_checklist(root, retro_id))
     except ReportError as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 2
