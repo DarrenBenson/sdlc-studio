@@ -223,6 +223,17 @@ class FiledIdTests(unittest.TestCase):
         # A decorated open status still reads as open.
         item = "[pre-existing] the gate is slow (BG0905)"
         self.assertEqual(([], [item]), self._split(item))
+        # Under schema v3 a new bug is filed at `inbox`, and a project can declare statuses of
+        # its own: both are open, so an item citing such a bug is filed. A Fixed one still is not.
+        (self.root / "sdlc-studio" / ".config.yaml").write_text(
+            "schema_version: 3\nstatus_vocab:\n  bug:\n    - Gated\n", encoding="utf-8")
+        _file_bug(self.root, "BG0911", status="inbox")
+        _file_bug(self.root, "BG0912", status="Gated")
+        for item in ("[pre-existing] the gate is slow (BG0911)",
+                     "[pre-existing] the gate is slow, filed as BG0912"):
+            self.assertEqual(([], [item]), self._split(item), item)
+        item = "[pre-existing] the gate is slow (BG0888)"
+        self.assertEqual(([item], []), self._split(item))
 
     def test_one_open_filing_among_several_filing_forms_is_enough(self) -> None:
         # Both ids match a filing form: the Fixed one comes first, the open one second, and the

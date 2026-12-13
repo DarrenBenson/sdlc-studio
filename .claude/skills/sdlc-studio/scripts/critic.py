@@ -2690,8 +2690,10 @@ def _is_filed(text: str, repo_root: Path | str | None) -> bool:
     that is on disk and still open: an id that resolves to nothing (`CRC32`), one only mentioned
     in passing, one whose bug or change request is at a terminal status, and one whose file has
     no Status line (or one outside the type's vocabulary) hold nothing. The Status field is
-    reduced with `sdlc_md.canonical_status` first, so a decorated `Fixed (v2.83.0)` or
-    `**Fixed**` reads as Fixed. With no `repo_root` there is nothing to resolve against, so no
+    reduced with `sdlc_md.canonical_status` against the project's own vocabulary
+    (`sdlc_md.status_vocab`, which adds the schema v3 `inbox` lane and any status the project
+    declares), so a decorated `Fixed (v2.83.0)` or `**Fixed**` reads as Fixed and an `inbox` or
+    project-declared status reads as open. With no `repo_root` there is nothing to resolve against, so no
     item is filed."""
     if repo_root is None:
         return False
@@ -2701,7 +2703,7 @@ def _is_filed(text: str, repo_root: Path | str | None) -> bool:
             if not found or found[1] not in ("bug", "cr"):
                 continue
             raw = sdlc_md.extract_field(sdlc_md.read_text_safe(found[0]), "Status")
-            status = sdlc_md.canonical_status(raw, sdlc_md.STATUS_VOCAB[found[1]])
+            status = sdlc_md.canonical_status(raw, sdlc_md.status_vocab(found[1], repo_root))
             if status is not None and status not in sdlc_md.terminal_statuses(found[1]):
                 return True
     return False
