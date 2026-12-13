@@ -19399,5 +19399,84 @@ class LaneRunCopilotBillingTests(unittest.TestCase):
         self.assertEqual(codex["usd"], self._returned("copilot", "tokens")["usd"])
 
 
+class SealUnitsV3SpellingTests(unittest.TestCase):
+    """`_seal_units` prints a schema v3 unit by its file id (`US-01M9C8PM`) in its ruled-out,
+    owes and unreached lines, never the dashless key the batch helpers hand it.
+
+    The batch readers and the review bar are stubbed to return the dashless keys the real ones
+    return (`sdlc_md.norm_id`); `sdlc_md.display_id` is not stubbed, so the dashed spelling can
+    only come from the unit files written here."""
+
+    ABANDONED, OWING, UNREACHED = "US-01M9C8PA", "BG-01M9C8PB", "RFC-01M9C8PC"
+
+    def setUp(self) -> None:
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root = Path(tmp.name)
+        for kind, uid in (("stories", self.ABANDONED), ("bugs", self.OWING),
+                          ("rfcs", self.UNREACHED)):
+            folder = self.root / "sdlc-studio" / kind
+            folder.mkdir(parents=True, exist_ok=True)
+            (folder / f"{uid}-x.md").write_text(
+                f"# {uid}: x\n\n> **Status:** Open\n", encoding="utf-8")
+
+    @staticmethod
+    def _key(uid: str) -> str:
+        return uid.replace("-", "")
+
+    def _seal(self, *, owes: bool) -> tuple[int, str]:
+        """Run the walk with the abandoned unit and either the owing or the unreached unit:
+        `(exit code, stdout + stderr)`."""
+        patches = [
+            unittest.mock.patch.object(sprint, "_batch_abandoned_units", lambda r, b: [
+                (self._key(self.ABANDONED), "Won't Implement")]),
+            unittest.mock.patch.object(sprint, "_batch_story_units", lambda r, b: (
+                [self._key(self.OWING)] if owes else [])),
+            unittest.mock.patch.object(sprint, "seal_bar_unmet", lambda r, u: (
+                ["a qa review"] if owes else [])),
+            unittest.mock.patch.object(sprint, "_carried_rulings", lambda *a: (None, [], None)),
+            unittest.mock.patch.object(sprint, "_filed_retro", lambda *a: None),
+            unittest.mock.patch.object(sprint, "_batch_unfanned_units", lambda r, b: (
+                [] if owes else [(self._key(self.UNREACHED), "rfc", "Open")])),
+        ]
+        out, err = io.StringIO(), io.StringIO()
+        with contextlib.ExitStack() as stack:
+            for p in patches:
+                stack.enter_context(p)
+            stack.enter_context(contextlib.redirect_stdout(out))
+            stack.enter_context(contextlib.redirect_stderr(err))
+            rc = sprint._seal_units(str(self.root), {"batch": ["batch-is-stubbed"]})
+        return rc, out.getvalue() + err.getvalue()
+
+    def _assert_named(self, text: str, line: str, uid: str) -> None:
+        self.assertIn(line, text)
+        self.assertNotIn(self._key(uid), text)
+
+    def test_ruled_out_line_names_the_file_id(self) -> None:
+        _rc, text = self._seal(owes=False)
+        self._assert_named(text, f"sign: {self.ABANDONED} is Won't Implement - ruled out",
+                           self.ABANDONED)
+
+    def test_owes_line_names_the_file_id(self) -> None:
+        rc, text = self._seal(owes=True)
+        self.assertEqual(1, rc, text)
+        self._assert_named(text, f"sign STOPPED at {self.OWING}: it owes: a qa review",
+                           self.OWING)
+
+    def test_unreached_line_names_the_file_id(self) -> None:
+        rc, text = self._seal(owes=False)
+        self.assertEqual(0, rc, text)
+        self._assert_named(text, f"  {self.UNREACHED} (rfc) is Open - transition it",
+                           self.UNREACHED)
+
+    def test_every_seal_line_names_the_file_id(self) -> None:
+        """The three lines together, the criterion's one selector."""
+        for check in (self.test_ruled_out_line_names_the_file_id,
+                      self.test_owes_line_names_the_file_id,
+                      self.test_unreached_line_names_the_file_id):
+            with self.subTest(check.__name__):
+                check()
+
+
 if __name__ == "__main__":
     unittest.main()
