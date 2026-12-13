@@ -6,9 +6,9 @@
 
 | Status | Count |
 | --- | --- |
-| Open | 15 |
+| Open | 14 |
 | In Progress | 0 |
-| Fixed | 1470 |
+| Fixed | 1471 |
 | Verified | 0 |
 | Closed | 88 |
 | Won't Fix | 332 |
@@ -217,7 +217,7 @@
 | [BG1962](BG1962-unpinned-mutants-found-by-the-sweep-s-reviews.md) | Unpinned mutants found by the sweep's reviews | Open | Low | 2026-12-13 | 2026-12-13 |
 | [BG1963](BG1963-order-cwd-and-timing-dependent-tests-fail-in.md) | Order-, cwd- and timing-dependent tests fail in batch, under load or outside the repo root | Open | Medium | 2026-12-13 | 2026-12-13 |
 | [BG1964](BG1964-a-review-round-allowed-past-the-cap-is.md) | A review round allowed past the cap is counted as round one of a new delivery, so the carry at the cap never fires | Open | Medium | 2026-12-13 | 2026-12-13 |
-| [BG1965](BG1965-the-reconcile-drift-preview-test-patches-the-sys.md) | The reconcile drift preview test patches the sys.modules reconcile, not the one sprint.py bound, so it fails in some test orders | Open | Medium | 2026-12-13 | 2026-12-13 |
+| [BG1965](BG1965-the-reconcile-drift-preview-test-patches-the-sys.md) | The reconcile drift preview test patches the sys.modules reconcile, not the one sprint.py bound, so it fails in some test orders | Fixed | Medium | 2026-12-13 | 2026-12-13 |
 
 ## Archived Releases
 

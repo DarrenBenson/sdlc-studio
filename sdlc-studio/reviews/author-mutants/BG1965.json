@@ -1,0 +1,25 @@
+{
+  "unit": "BG1965",
+  "digest": "1ff0ef42001ba281 at fcfafaf03fc5",
+  "report": "sdlc-studio/.local/lane/landed/agent-bg1965/BG1965-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "patch the sys.modules reconcile again",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_close_dry_run_nonblocking.py",
+      "old": "        reconcile = mod.reconcile\n",
+      "new": "        reconcile = lean._live(\"reconcile\")\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_close_dry_run_nonblocking.py::DryRunAgreesWithCloseOnReconcileAndValidateTests::test_the_drift_preview_holds_after_a_reload",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the reload test leaves sys.modules as it is",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_close_dry_run_nonblocking.py",
+      "old": "        with unittest.mock.patch.dict(sys.modules, {\"reconcile\": fresh}):\n            self.test_reconcile_drift_is_previewed_as_carried_not_refused()",
+      "new": "        self.test_reconcile_drift_is_previewed_as_carried_not_refused()",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_close_dry_run_nonblocking.py::DryRunAgreesWithCloseOnReconcileAndValidateTests::test_the_drift_preview_holds_after_a_reload",
+      "result": "survived",
+      "answer": "Expected: this mutant weakens the test, not the code. The module swap is what stands in for a stale reconcile, and with the patch target also reverted the reload test fails (the first mutant), so the swap is what makes the test pin the fix."
+    }
+  ]
+}

@@ -1,0 +1,6 @@
+UNIT: BG1965
+BRIEF: cc15d75cd080-eb89572e
+VERDICT: APPROVE
+ISSUES: none
+BLOCKING: none
+RULINGS: Named suite ran in a detached worktree: 17 passed. The AC1 verify_ac dry run reports pass=1 fail=0. Mutant applied (the sed matched once and the reconcile helper reverted to the sys.modules lookup via lean._live) and test_the_drift_preview_holds_after_a_reload went red on the premise assertion, while the other 16 stayed green, so the new test alone pins the repair. The restore left the worktree clean, and the worktree was removed. The diff touches only the test file and changelog.d/BG1965.md, as declared.

@@ -1,6 +1,6 @@
 # BG1965: The reconcile drift preview test patches the sys.modules reconcile, not the one sprint.py bound, so it fails in some test orders
 
-> **Status:** Open
+> **Status:** Fixed
 > **Severity:** Medium
 > **Points:** 1
 > **Affects:** .claude/skills/sdlc-studio/scripts/tests/test_close_dry_run_nonblocking.py, changelog.d/
@@ -25,6 +25,7 @@ Patch `detect_all` and `derivable_request_drift` on the `reconcile` that the clo
 
 - [ ] **AC1** The reconcile drift preview holds whatever `reconcile` object `sys.modules` holds before it runs
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_close_dry_run_nonblocking.py::DryRunAgreesWithCloseOnReconcileAndValidateTests::test_the_drift_preview_holds_after_a_reload
+  - **Verified:** yes (2026-12-13)
 
 ## Impact
 
