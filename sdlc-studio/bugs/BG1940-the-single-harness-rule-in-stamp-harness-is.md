@@ -1,6 +1,6 @@
 # BG1940: The single-harness rule in `_stamp_harness` is pinned for one order only and the zero-token count is unpinned
 
-> **Status:** Open
+> **Status:** Fixed
 > **Created:** 2026-12-11
 > **Created-by:** sdlc-studio new
 > **Raised-by:** Darren Benson; human; v1
@@ -24,8 +24,10 @@ Add a mixed-harness case in each order and a zero-token reading.
 
 - [ ] **AC1** A run with Claude and a non-Claude stamp in either order names no harness
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_stamp_harness_branches.py::StampHarnessOrderTests::test_two_harnesses_name_none_in_either_order
+  - **Verified:** yes (2026-12-13)
 - [ ] **AC2** A stamp with zero tokens counts as a reading
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_stamp_harness_branches.py::StampHarnessOrderTests::test_a_zero_token_stamp_is_a_reading
+  - **Verified:** yes (2026-12-13)
 
 ## Impact
 

@@ -1,0 +1,6 @@
+UNIT: BG1940
+BRIEF: 2046688dc886-5f979c48
+VERDICT: APPROVE
+ISSUES: none
+BLOCKING: none
+RULINGS: Claims checked by execution. The changelog fragment and the test comments are TRUE: the copilot-first order reaches the one-harness rule and a zero count passes the int filter. Both Verify commands pass (verify_ac dry-run ac=2 pass=2 fail=0). Five mutants of _stamp_harness were applied in a detached worktree and each was killed by the new tests: dropping the len==1 rule (5 failed), taking named[-1] (2 failed), len<=2 (5 failed), tokens truthy filter (zero test failed), tokens>0 filter (zero test failed). Worktree removed.
