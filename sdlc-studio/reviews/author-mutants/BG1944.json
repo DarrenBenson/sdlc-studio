@@ -1,0 +1,70 @@
+{
+  "unit": "BG1944",
+  "digest": "a34a46960a9a4061 at 0185a3eeceae",
+  "report": "sdlc-studio/.local/lane/landed/agent-bg1944/BG1944-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "label always names the diff (the old behaviour)",
+      "file": ".claude/skills/sdlc-studio/scripts/gate.py",
+      "old": "                label = (\"the diff and the scope the caller named\" if diff\n                         else \"the scope the caller named\")",
+      "new": "                label = (\"the diff and the scope the caller named\" if True\n                         else \"the scope the caller named\")",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate.py::ValidateScopeLabelTests::test_a_clean_tree_names_only_the_callers_scope",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "label never names the diff",
+      "file": ".claude/skills/sdlc-studio/scripts/gate.py",
+      "old": "                label = (\"the diff and the scope the caller named\" if diff",
+      "new": "                label = (\"the diff and the scope the caller named\" if False",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate.py::ValidateScopeLabelTests::test_a_dirty_tree_names_the_diff_and_the_callers_scope",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "label condition inverted",
+      "file": ".claude/skills/sdlc-studio/scripts/gate.py",
+      "old": "(\"the diff and the scope the caller named\" if diff",
+      "new": "(\"the diff and the scope the caller named\" if not diff",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate.py::ValidateScopeLabelTests::test_a_clean_tree_names_only_the_callers_scope",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "label dropped, _validate falls back to its pushed-range default",
+      "file": ".claude/skills/sdlc-studio/scripts/gate.py",
+      "old": "names=sorted(_n | set(diff)), scope_label=label)",
+      "new": "names=sorted(_n | set(diff)))",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate.py::ValidateScopeLabelTests::test_a_clean_tree_names_only_the_callers_scope",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "test: clean case passes a non-empty diff, so it never exercises a clean tree",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_gate.py",
+      "old": "        detail = self._detail([])\n",
+      "new": "        detail = self._detail([\"README.md\"])\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate.py::ValidateScopeLabelTests::test_a_clean_tree_names_only_the_callers_scope",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "test: the clean case's positive assertion is loosened to drop the leading count",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_gate.py",
+      "old": "        self.assertIn(\"1 outside the scope the caller named not judged here\", detail, detail)",
+      "new": "        self.assertIn(\"the scope the caller named not judged here\", detail, detail)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate.py::ValidateScopeLabelTests::test_a_clean_tree_names_only_the_callers_scope",
+      "result": "survived",
+      "answer": "Survives by design: the clean case's negative assertion (no 'diff' in the detail) still fails the old wording, and the 'label always names the diff' mutant is killed with this test intact; the two assertions guard the defect independently."
+    },
+    {
+      "mutant": "test: the clean case's negative assertion is dropped",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_gate.py",
+      "old": "        self.assertNotIn(\"diff\", detail, f\"a clean tree's detail mentions a diff: {detail}\")\n",
+      "new": "",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate.py::ValidateScopeLabelTests::test_a_clean_tree_names_only_the_callers_scope",
+      "result": "survived",
+      "answer": "Survives by design: the positive assertion '1 outside the scope the caller named not judged here' is not a substring of the old wording '1 outside the diff and the scope the caller named', so it alone still fails the defect; the two assertions guard it independently."
+    }
+  ]
+}

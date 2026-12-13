@@ -1,0 +1,79 @@
+{
+  "unit": "BG1905",
+  "digest": "a1a2a7b96de43b65 at 4149bdbc4549",
+  "report": "sdlc-studio/.local/lane/landed/agent-bg1905/BG1905-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "drop the fence alternative",
+      "file": ".claude/skills/sdlc-studio/scripts/lessons.py",
+      "old": "    r\"^[ ]{0,3}(?P<fence>`{3,})[^`\\n]*\\n(?:.*?\\n)?[ ]{0,3}(?P=fence)`*[ \\t]*$\"\n    r\"|(?<!",
+      "new": "    r\"(?<!",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lessons_placeholders.py::QuotedTemplateSyntaxTests::test_add_global_accepts_quoted_template_syntax",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "fence closes on any run of three backticks",
+      "file": ".claude/skills/sdlc-studio/scripts/lessons.py",
+      "old": "(?P=fence)`*[ \\t]*$",
+      "new": "`{3,}[ \\t]*$",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lessons_placeholders.py::QuotedTemplateSyntaxTests::test_add_global_refuses_a_template_section_placeholder",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "an unclosed fence runs to the end of the text",
+      "file": ".claude/skills/sdlc-studio/scripts/lessons.py",
+      "old": "[ ]{0,3}(?P=fence)`*[ \\t]*$\"",
+      "new": "(?:[ ]{0,3}(?P=fence)`*[ \\t]*$|.*\\Z)\"",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lessons_placeholders.py::QuotedTemplateSyntaxTests::test_add_global_refuses_a_template_section_placeholder",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "drop MULTILINE so a fence opens only at the start of the text",
+      "file": ".claude/skills/sdlc-studio/scripts/lessons.py",
+      "old": "re.DOTALL | re.MULTILINE)",
+      "new": "re.DOTALL)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lessons_placeholders.py::UnfilledPlaceholderRuleTests::test_a_backtick_fence_holding_a_blank_line_is_one_code_block",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "fence body stops at a blank line like an inline span",
+      "file": ".claude/skills/sdlc-studio/scripts/lessons.py",
+      "old": "\\n(?:.*?\\n)?[ ]{0,3}",
+      "new": "\\n(?:(?:(?!\\n[ \\t]*\\n).)*?\\n)?[ ]{0,3}",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lessons_placeholders.py::UnfilledPlaceholderRuleTests::test_a_backtick_fence_holding_a_blank_line_is_one_code_block",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the lint drifts to a bare placeholder search",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_lessons_placeholders.py",
+      "old": "    return lessons.unfilled_placeholders(text, TEMPLATE_TEXT)\n\n\ndef _lint_lessons_dir",
+      "new": "    return PLACEHOLDER.findall(text)\n\n\ndef _lint_lessons_dir",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lessons_placeholders.py::WriterAndLintAgreeTests::test_a_lesson_the_writer_accepts_passes_the_lint",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the directory lint skips the placeholder check",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_lessons_placeholders.py",
+      "old": "        if _lint(text):\n            bad.append",
+      "new": "        if False:\n            bad.append",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lessons_placeholders.py::WriterAndLintAgreeTests::test_a_lesson_the_writer_refuses_fails_the_lint",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the lint passes everything",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_lessons_placeholders.py",
+      "old": "    return lessons.unfilled_placeholders(text, TEMPLATE_TEXT)\n\n\ndef _lint_lessons_dir",
+      "new": "    return []\n\n\ndef _lint_lessons_dir",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lessons_placeholders.py::WriterAndLintAgreeTests::test_a_lesson_the_writer_refuses_fails_the_lint",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

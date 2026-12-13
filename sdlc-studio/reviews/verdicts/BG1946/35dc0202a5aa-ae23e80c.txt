@@ -1,0 +1,6 @@
+UNIT: BG1946
+BRIEF: 35dc0202a5aa-ae23e80c
+VERDICT: APPROVE
+ISSUES: none
+BLOCKING: none
+RULINGS: Claims inventory: the new docstring sentences in verify_story (lost sharer not restamped\; swapped expressions not restamped as a stated limit) are TRUE against the borrowed and expression_changed logic, and the changelog fragment is TRUE. Mutants applied one at a time in a detached worktree (replaced text occurred once\, pycache purged\, original restored each time): widening the holder-count comparison from greater-than to not-equal turns test_a_criterion_that_only_lost_a_sharer_keeps_its_stamp red (AC1 met)\; greater-or-equal turns the swap-limit test and the renumbered-unchanged test red\; less-than turns the lost-sharer test and the borrowed-expression test red. The unmutated file passes all 16 tests. AC2 is met by the recorded limit with test_two_criteria_that_swap_their_expressions_are_not_restamped. The verify command (dry run) reports both criteria manual with no failures. The Affects bracket guard named in the bug title is outside the two ACs and was not judged.

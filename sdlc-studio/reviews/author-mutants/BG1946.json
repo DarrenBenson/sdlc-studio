@@ -1,0 +1,61 @@
+{
+  "unit": "BG1946",
+  "digest": "4d71428b34f9b0b5 at 16787b5e3634",
+  "report": "sdlc-studio/.local/lane/landed/agent-bg1946/BG1946-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "holder comparison widened to not-equal",
+      "file": ".claude/skills/sdlc-studio/scripts/verify_ac.py",
+      "old": "current_holders[fingerprint] > prior_holders[fingerprint])",
+      "new": "current_holders[fingerprint] != prior_holders[fingerprint])",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_verify_restamp_on_changed_expression.py::RestampTests::test_a_criterion_that_only_lost_a_sharer_keeps_its_stamp",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "holder comparison widened to greater-or-equal",
+      "file": ".claude/skills/sdlc-studio/scripts/verify_ac.py",
+      "old": "current_holders[fingerprint] > prior_holders[fingerprint])",
+      "new": "current_holders[fingerprint] >= prior_holders[fingerprint])",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_verify_restamp_on_changed_expression.py::ExpressionSwapLimitTests::test_two_criteria_that_swap_their_expressions_are_not_restamped",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "holder clause dropped, any id mismatch restamps",
+      "file": ".claude/skills/sdlc-studio/scripts/verify_ac.py",
+      "old": "borrowed = (prior_fingerprints.get(block.ac_id) != fingerprint\n                        and current_holders[fingerprint] > prior_holders[fingerprint])",
+      "new": "borrowed = (prior_fingerprints.get(block.ac_id) != fingerprint)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_verify_restamp_on_changed_expression.py::ExpressionSwapLimitTests::test_two_criteria_that_swap_their_expressions_are_not_restamped",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "holder comparison narrowed to equal",
+      "file": ".claude/skills/sdlc-studio/scripts/verify_ac.py",
+      "old": "current_holders[fingerprint] > prior_holders[fingerprint])",
+      "new": "current_holders[fingerprint] == prior_holders[fingerprint])",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_verify_restamp_on_changed_expression.py::RestampTests::test_an_expression_borrowed_from_another_criterion_is_restamped",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "test: the sharer test keeps the deleted sharer AC2, so the holder count does not fall",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_verify_restamp_on_changed_expression.py",
+      "old": "survivor = rest.split(\"- [ ] **AC3**\")[1]\n        self.path.write_text(head + \"- [ ] **AC1**\" + survivor, encoding=\"utf-8\")",
+      "new": "survivor = rest.split(\"- [ ] **AC2**\")[1].replace(\"- [ ] **AC3**\", \"- [ ] **AC2**\")\n        self.path.write_text(head + \"- [ ] **AC1**\" + survivor, encoding=\"utf-8\")",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_verify_restamp_on_changed_expression.py::RestampTests::test_a_criterion_that_only_lost_a_sharer_keeps_its_stamp",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "test: the swap test claims the swap restamps AC1",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_verify_restamp_on_changed_expression.py",
+      "old": "self.assertEqual(self.stamp(1), f\"- **Verified:** yes ({OLD_DATE})\")\n        self.assertEqual(self.stamp(2), f\"- **Verified:** yes ({OLD_DATE})\")",
+      "new": "self.assertEqual(self.stamp(1), f\"- **Verified:** yes ({verify_ac.sdlc_md.now_date()})\")\n        self.assertEqual(self.stamp(2), f\"- **Verified:** yes ({OLD_DATE})\")",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_verify_restamp_on_changed_expression.py::ExpressionSwapLimitTests::test_two_criteria_that_swap_their_expressions_are_not_restamped",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

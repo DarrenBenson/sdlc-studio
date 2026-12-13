@@ -1,6 +1,6 @@
 # BG1946: `verify_ac` restamp tests leave the holder-count comparison, the Affects bracket guard and an expression swap unpinned
 
-> **Status:** Open
+> **Status:** Fixed
 > **Created:** 2026-12-11
 > **Created-by:** sdlc-studio new
 > **Raised-by:** Darren Benson; human; v1
