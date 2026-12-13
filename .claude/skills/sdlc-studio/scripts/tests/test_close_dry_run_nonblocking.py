@@ -226,7 +226,9 @@ class DryRunAgreesWithCloseOnReconcileAndValidateTests(unittest.TestCase):
 
     def _reconcile(self, dry: bool) -> tuple[int, str, str]:
         mod = lean._live("sprint")
-        reconcile = lean._live("reconcile")
+        # The `reconcile` the close calls is the one `sprint` bound at its import, which is not
+        # `sys.modules`' entry once another test has put a fresh module there (BG1329).
+        reconcile = mod.reconcile
         item = [{"kind": "epic-status-stale", "id": "EP0001", "type": "epics",
                  "fix": "set Status to Done"}]
         with tempfile.TemporaryDirectory() as d, \
@@ -247,6 +249,16 @@ class DryRunAgreesWithCloseOnReconcileAndValidateTests(unittest.TestCase):
                 rc = mod.main(["close", "--retro", "RETRO0001", "--dry-run",
                                "--root", str(root)])
             return rc, out.getvalue(), err.getvalue()
+
+    def test_the_drift_preview_holds_after_a_reload(self) -> None:
+        """An earlier test can leave another `reconcile` in `sys.modules` (the reload BG1329
+        named); a fresh import there stands in for it, so the preview holds in any test order."""
+        import importlib.util  # noqa: PLC0415 - only this test builds a second module
+        spec = importlib.util.find_spec("reconcile")
+        fresh = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(fresh)
+        with unittest.mock.patch.dict(sys.modules, {"reconcile": fresh}):
+            self.test_reconcile_drift_is_previewed_as_carried_not_refused()
 
     def test_reconcile_drift_is_previewed_as_carried_not_refused(self) -> None:
         real_rc, real_out, real_err = self._reconcile(dry=False)
