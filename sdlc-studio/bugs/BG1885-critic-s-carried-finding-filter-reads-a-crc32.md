@@ -1,6 +1,6 @@
 # BG1885: critic's carried-finding filter reads a CRC32, an id named in passing or a Fixed bug as a filing, so an unfiled pre-existing item loses its criterion
 
-> **Status:** Open
+> **Status:** Fixed
 > **Created:** 2026-12-10
 > **Created-by:** sdlc-studio new
 > **Raised-by:** sdlc-studio; agent; v1
@@ -27,10 +27,13 @@ Count an item as filed only when it cites an id that resolves to an open bug or 
 
 - [ ] **AC1** Given a pre-existing item whose text contains CRC32 and no bug id, when `carried_split` runs, then the item is a finding
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_critic_carry.py::FiledIdTests::test_a_crc32_is_not_a_filing
+  - **Verified:** yes (2026-12-13)
 - [ ] **AC2** Given a pre-existing item that names an id in passing or cites a Fixed bug, then the item is a finding
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_critic_carry.py::FiledIdTests::test_an_in_passing_or_fixed_id_is_not_a_filing
+  - **Verified:** yes (2026-12-13)
 - [ ] **AC3** Given a pre-existing item citing an open bug, then it is still set apart as filed
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_critic_carry.py::FiledIdTests::test_an_open_bug_citation_is_a_filing
+  - **Verified:** yes (2026-12-13)
 
 ## Impact
 
