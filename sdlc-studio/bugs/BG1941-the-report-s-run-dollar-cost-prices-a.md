@@ -1,6 +1,6 @@
 # BG1941: The report's run Dollar cost prices a mixed-harness run by one harness's price block, and the BG1888 changelog over-claims
 
-> **Status:** Open
+> **Status:** Fixed
 > **Created:** 2026-12-11
 > **Created-by:** sdlc-studio new
 > **Raised-by:** Darren Benson; human; v1
@@ -24,8 +24,10 @@ Build the per-harness split from the page's own readings and pass it to `run_sta
 
 - [ ] **AC1** The Dollar cost row of a run two harnesses read prices each harness's tokens at its own prices
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py::MixedHarnessDollarTests::test_each_harness_is_priced_at_its_own_rates
+  - **Verified:** yes (2026-12-13)
 - [ ] **AC2** The `by_harness` lower-bound path has a test that fails when a model missing from the split is dropped
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py::MixedHarnessDollarTests::test_the_lower_bound_names_a_model_not_in_the_split
+  - **Verified:** yes (2026-12-13)
 - [ ] **AC3** The BG1888 changelog states only what is wired
   - **Verify:** manual read changelog.d/BG1888.md and confirm it claims no mixed-run pricing the report does not do
 

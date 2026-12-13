@@ -6,9 +6,9 @@
 
 | Status | Count |
 | --- | --- |
-| Open | 3 |
+| Open | 2 |
 | In Progress | 0 |
-| Fixed | 1468 |
+| Fixed | 1469 |
 | Verified | 0 |
 | Closed | 88 |
 | Won't Fix | 332 |
@@ -193,7 +193,7 @@
 | [BG1938](BG1938-test-repo-hygiene-probeisolationtests-snapshots-tests-including-pycache.md) | `test_repo_hygiene` `ProbeIsolationTests` snapshots `tests/` including `__pycache__`, so a concurrent pytest run fails it | Fixed | Low | 2026-12-11 | 2026-12-11 |
 | [BG1939](BG1939-a-reopened-status-carries-a-note-holding-a.md) | A reopened status carries a note holding a release tag beside other words or a date | Fixed | Medium | 2026-12-11 | 2026-12-11 |
 | [BG1940](BG1940-the-single-harness-rule-in-stamp-harness-is.md) | The single-harness rule in `_stamp_harness` is pinned for one order only and the zero-token count is unpinned | Fixed | Low | 2026-12-11 | 2026-12-11 |
-| [BG1941](BG1941-the-report-s-run-dollar-cost-prices-a.md) | The report's run Dollar cost prices a mixed-harness run by one harness's price block, and the BG1888 changelog over-claims | Open | Medium | 2026-12-11 | 2026-12-11 |
+| [BG1941](BG1941-the-report-s-run-dollar-cost-prices-a.md) | The report's run Dollar cost prices a mixed-harness run by one harness's price block, and the BG1888 changelog over-claims | Fixed | Medium | 2026-12-11 | 2026-12-11 |
 | [BG1942](BG1942-the-owes-abandoned-and-unreached-print-sites-in.md) | The owes, abandoned and unreached print sites in `_seal_units` are unpinned and the BG1852 fragment names only three lines | Fixed | Low | 2026-12-11 | 2026-12-11 |
 | [BG1943](BG1943-review-effort-not-applied-counts-every-run-s.md) | `review_effort_not_applied` counts every run's review records, not the run's own | Fixed | Medium | 2026-12-11 | 2026-12-11 |
 | [BG1944](BG1944-the-close-dry-run-s-validate-detail-says.md) | The close dry-run's validate detail says "outside the diff and the scope" on a clean tree | Fixed | Low | 2026-12-11 | 2026-12-11 |
