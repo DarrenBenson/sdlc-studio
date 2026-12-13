@@ -6,9 +6,9 @@
 
 | Status | Count |
 | --- | --- |
-| Open | 14 |
+| Open | 13 |
 | In Progress | 0 |
-| Fixed | 1455 |
+| Fixed | 1456 |
 | Verified | 0 |
 | Closed | 88 |
 | Won't Fix | 332 |
@@ -171,7 +171,7 @@
 | [BG1916](BG1916-seed-text-is-called-without-the-project-root.md) | `seed_text` is called without the project root by the upgrade seed and the agents stage, and its docstring names the wrong callers | Fixed | Low | 2026-12-11 | 2026-12-11 |
 | [BG1917](BG1917-sdlc-md-atomic-write-writes-through-the-platform.md) | `sdlc_md.atomic_write` writes through the platform's default newline, so Windows turns CRLF text into CR CR LF | Fixed | Low | 2026-12-11 | 2026-12-11 |
 | [BG1918](BG1918-link-refs-container-handling-leaves-tab-after-marker.md) | `link_refs` container handling leaves tab-after-marker forms unpinned and does not repoint a definition after a marker, spaces and a tab | Fixed | Low | 2026-12-11 | 2026-12-11 |
-| [BG1919](BG1919-the-dollar-cost-and-dollars-per-point-rows.md) | The Dollar cost and Dollars per point rows leave `claude -p` lane-run spend unpriced over stamps that hold their subagents | Open | Medium | 2026-12-11 | 2026-12-11 |
+| [BG1919](BG1919-the-dollar-cost-and-dollars-per-point-rows.md) | The Dollar cost and Dollars per point rows leave `claude -p` lane-run spend unpriced over stamps that hold their subagents | Fixed | Medium | 2026-12-11 | 2026-12-11 |
 | [BG1920](BG1920-check-links-reads-a-definition-from-the-raw.md) | `check_links` reads a definition from the raw line unpinned and still skips angle-bracket and escaped-quote titled links | Fixed | Low | 2026-12-11 | 2026-12-11 |
 | [BG1921](BG1921-the-lessons-close-tests-over-claim-a-tautological.md) | The lessons close tests over-claim: a tautological assertion, a changelog that overstates the nested-item fix, and a markdownlint test that ignores `MARKDOWNLINT_BIN` | Fixed | Low | 2026-12-11 | 2026-12-11 |
 | [BG1922](BG1922-lessons-revalidate-close-writes-a-dash-status-after.md) | `lessons revalidate --close` writes a dash Status after a star log's nested star item and a tight bullet after a body ending in `* * *` | Fixed | Low | 2026-12-11 | 2026-12-11 |
