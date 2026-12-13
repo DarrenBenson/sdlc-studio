@@ -1,6 +1,6 @@
 # BG1884: lessons add --global refuses any lesson whose own text contains a literal double brace, and nothing documents it
 
-> **Status:** Open
+> **Status:** Fixed
 > **Created:** 2026-12-10
 > **Created-by:** sdlc-studio new
 > **Raised-by:** sdlc-studio; agent; v1
@@ -27,8 +27,10 @@ Refuse only the template's own unfilled section placeholders (the ones `_templat
 
 - [ ] **AC1** Given a lesson body quoting template syntax in a code span, when lessons add --global runs, then the lesson is written
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_lessons_placeholders.py::QuotedTemplateSyntaxTests::test_add_global_accepts_quoted_template_syntax
+  - **Verified:** yes (2026-12-13)
 - [ ] **AC2** Given a lesson carrying one of the template's own unfilled section placeholders, then it is still refused
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_lessons_placeholders.py::QuotedTemplateSyntaxTests::test_add_global_refuses_a_template_section_placeholder
+  - **Verified:** yes (2026-12-13)
 
 ## Impact
 

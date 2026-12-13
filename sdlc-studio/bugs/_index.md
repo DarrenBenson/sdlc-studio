@@ -6,9 +6,9 @@
 
 | Status | Count |
 | --- | --- |
-| Open | 15 |
+| Open | 14 |
 | In Progress | 0 |
-| Fixed | 1469 |
+| Fixed | 1470 |
 | Verified | 0 |
 | Closed | 88 |
 | Won't Fix | 332 |
@@ -136,7 +136,7 @@
 | [BG1881](BG1881-reconcile-s-stale-index-stamp-check-covers-the.md) | reconcile's stale-index-stamp check covers the report index only, though the retro and review indexes carry dated rows too | Fixed | Low | 2026-12-10 | 2026-12-10 |
 | [BG1882](BG1882-meter-codex-reads-a-finished-run-whose-outcome.md) | `meter_codex` reads a finished run whose outcome still says running as open, so a new run inherits its skip set and reports NOT ATTRIBUTABLE | Fixed | Low | 2026-12-10 | 2026-12-10 |
 | [BG1883](BG1883-persona-usage-counts-any-case-insensitive-mention-of.md) | `persona_usage` counts any case-insensitive mention of a role word as a reference, so a single-word persona is never reported unused | Fixed | Low | 2026-12-10 | 2026-12-10 |
-| [BG1884](BG1884-lessons-add-global-refuses-any-lesson-whose-own.md) | lessons add --global refuses any lesson whose own text contains a literal double brace, and nothing documents it | Open | Low | 2026-12-10 | 2026-12-10 |
+| [BG1884](BG1884-lessons-add-global-refuses-any-lesson-whose-own.md) | lessons add --global refuses any lesson whose own text contains a literal double brace, and nothing documents it | Fixed | Low | 2026-12-10 | 2026-12-10 |
 | [BG1885](BG1885-critic-s-carried-finding-filter-reads-a-crc32.md) | critic's carried-finding filter reads a CRC32, an id named in passing or a Fixed bug as a filing, so an unfiled pre-existing item loses its criterion | Fixed | Low | 2026-12-10 | 2026-12-10 |
 | [BG1886](BG1886-a-lane-whose-watchdog-has-died-runs-its.md) | A lane whose watchdog has died runs its CLI into SIGPIPE before exec instead of refusing with a LandError | Fixed | Low | 2026-12-10 | 2026-12-10 |
 | [BG1887](BG1887-the-sprint-report-runs-a-full-live-checklist.md) | The sprint report runs a full live checklist pass on every first derivation and unanchored render, and its waiver bounds are unpinned | Fixed | Low | 2026-12-10 | 2026-12-10 |
