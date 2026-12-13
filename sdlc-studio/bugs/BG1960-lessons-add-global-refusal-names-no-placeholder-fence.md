@@ -11,7 +11,7 @@
 
 ## Summary
 
-Three lessons.py defects from BG1950 and BG1905. (1) The `lessons add --global` refusal does not name the unfilled placeholder in its message; AC1 of BG1950 was met only through the `unfilled_placeholders` list (BG1950 build). (2) A placeholder in a fence info string is exempt (the fence regex at lessons.py ~254 reads `[^`\n]*` as the info string). (3) The unclosed-fence scan is quadratic: 3000 openers took 0.32s (BG1905 build). Distinct from BG1884, which is about quoted template syntax being refused.
+Three lessons.py defects from BG1950 and BG1905. (1) The `lessons add --global` refusal does not name the unfilled placeholder in its message; AC1 of BG1950 was met only through the `unfilled_placeholders` list (BG1950 build). (2) A placeholder in a fence info string is exempt (the fence regex at lessons.py ~254 reads any run of characters other than a backtick or a newline as the info string). (3) The unclosed-fence scan is quadratic: 3000 openers took 0.32s (BG1905 build). Distinct from BG1884, which is about quoted template syntax being refused.
 
 ## Steps to Reproduce
 
