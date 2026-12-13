@@ -1,6 +1,6 @@
 # BG1905: BG1884 did not converge in review: round 2 REJECT findings
 
-> **Status:** Open
+> **Status:** Fixed
 > **Severity:** Low
 > **Points:** 1
 > **Affects:** .claude/skills/sdlc-studio/scripts/lessons.py, .claude/skills/sdlc-studio/scripts/tests/test_lessons_placeholders.py, .claude/skills/sdlc-studio/help/lessons.md, changelog.d/, .claude/skills/sdlc-studio/scripts/tests/test_lessons.py
@@ -29,8 +29,10 @@ Fix each finding above, then deliver BG1884 again in a later run.
   - **Verify:** manual - the independent review of the redelivery re-checks this finding
 - [ ] **AC3** BG1884 AC1 still passes: Given a lesson body quoting template syntax in a code span, when lessons add --global runs, then the lesson is written
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_lessons_placeholders.py::QuotedTemplateSyntaxTests::test_add_global_accepts_quoted_template_syntax
+  - **Verified:** yes (2026-12-13)
 - [ ] **AC4** BG1884 AC2 still passes: Given a lesson carrying one of the template's own unfilled section placeholders, then it is still refused
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_lessons_placeholders.py::QuotedTemplateSyntaxTests::test_add_global_refuses_a_template_section_placeholder
+  - **Verified:** yes (2026-12-13)
 
 ## Revision History
 
