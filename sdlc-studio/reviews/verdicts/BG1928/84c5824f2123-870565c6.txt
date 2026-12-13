@@ -1,0 +1,6 @@
+UNIT: BG1928
+BRIEF: 84c5824f2123-870565c6
+VERDICT: APPROVE
+ISSUES: [gap] the standing-REJECT fresh_admits branch in round_refusal is unpinned: replacing `[last] if last_rejects else standing` with `[last]` (critic.py, the fresh_admits any() in round_refusal) survives both new tests, though the unit's two criteria do not name that branch
+BLOCKING: none
+RULINGS: Claims inventory: the test docstrings and the changelog fragment (changelog.d/BG1928.md) are TRUE against the code and tests, and the diff is tests plus a fragment only, so no behaviour change needs cover. Verify command: both criteria pass (ac=2 pass=2 fail=0). Executed mutants in a detached worktree, each seen red or green by run: dropping `+ standing` from the rejectors-or-standing identity check, killed by the stranger test\; narrowing `(last_rejects or standing)` to `(last_rejects)`, killed by the stranger test\; `len(seats) > 1` to `> 0`, killed by the one-seat test\; `len(seats) > 1` to `> 2`, killed by the one-seat test\; `named = last if last_rejects else standing[-1]` to `named = last`, killed by the stranger test (message names the wrong reviewer)\; the fresh_admits mutant above survived and was exercised alone, so it is reported as the [gap]. Worktree removed.

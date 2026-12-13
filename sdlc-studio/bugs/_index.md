@@ -6,9 +6,9 @@
 
 | Status | Count |
 | --- | --- |
-| Open | 16 |
+| Open | 15 |
 | In Progress | 0 |
-| Fixed | 1453 |
+| Fixed | 1454 |
 | Verified | 0 |
 | Closed | 88 |
 | Won't Fix | 332 |
@@ -180,7 +180,7 @@
 | [BG1925](BG1925-the-close-s-no-closing-token-reading-warning.md) | The close's "no closing token reading" warning names the Claude transcript variable for every harness whose reading is None | Fixed | Medium | 2026-12-11 | 2026-12-11 |
 | [BG1926](BG1926-the-handoff-index-carries-a-stale-last-updated.md) | The handoff index carries a stale `Last Updated` stamp and `reconcile` does not judge it | Fixed | Low | 2026-12-11 | 2026-12-11 |
 | [BG1927](BG1927-the-close-owned-carve-out-in-gate-py.md) | The close-owned carve-out in `gate.py` excuses a key line in a four-space indented code block and reads a triple-backtick inline span as a fence | Open | Low | 2026-12-11 | 2026-12-11 |
-| [BG1928](BG1928-two-mutants-survive-in-critic-round-refusal-the.md) | Two mutants survive in `critic.round_refusal` (the standing set) and `_standing_parallel` (more than one seat against at least one) | Open | Low | 2026-12-11 | 2026-12-11 |
+| [BG1928](BG1928-two-mutants-survive-in-critic-round-refusal-the.md) | Two mutants survive in `critic.round_refusal` (the standing set) and `_standing_parallel` (more than one seat against at least one) | Fixed | Low | 2026-12-11 | 2026-12-11 |
 | [BG1929](BG1929-the-grep-verb-s-documented-flag-contract-is.md) | The grep verb's documented flag contract is stale, a dash token after `-e` is read as a path, and dropping the break after `--` survives | Fixed | Low | 2026-12-11 | 2026-12-11 |
 | [BG1930](BG1930-no-production-caller-passes-built-checklist-to-build.md) | No production caller passes `built_checklist=` to `build_report`, so every build and close pays a second live checklist pass | Open | Low | 2026-12-11 | 2026-12-11 |
 | [BG1931](BG1931-epic-cell-is-derivable-and-spell-epic-deps.md) | `_epic_cell_is_derivable` and `_spell_epic_deps` docstrings over-claim, and the lossy cases have no tests | Fixed | Low | 2026-12-11 | 2026-12-11 |

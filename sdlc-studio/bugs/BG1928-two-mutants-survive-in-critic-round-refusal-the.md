@@ -1,6 +1,6 @@
 # BG1928: Two mutants survive in `critic.round_refusal` (the standing set) and `_standing_parallel` (more than one seat against at least one)
 
-> **Status:** Open
+> **Status:** Fixed
 > **Created:** 2026-12-11
 > **Created-by:** sdlc-studio new
 > **Raised-by:** Darren Benson; human; v1
@@ -24,8 +24,10 @@ Add a test per mutant: a standing unanswered REJECT from another reviewer must r
 
 - [ ] **AC1** A reviewer other than the one whose REJECT stands is refused when the REJECT is in an earlier round of the delivery
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_critic_record_past_the_cap.py::StandingRejectTests::test_a_standing_reject_from_an_earlier_round_refuses_a_stranger
+  - **Verified:** yes (2026-12-13)
 - [ ] **AC2** A round with a REJECT from one seat only is not a standing parallel round
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_critic_record_past_the_cap.py::StandingRejectTests::test_one_seat_is_not_a_parallel_round
+  - **Verified:** yes (2026-12-13)
 
 ## Impact
 
