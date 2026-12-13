@@ -6,14 +6,14 @@
 
 | Status | Count |
 | --- | --- |
-| Open | 14 |
+| Open | 15 |
 | In Progress | 0 |
 | Fixed | 1469 |
 | Verified | 0 |
 | Closed | 88 |
 | Won't Fix | 332 |
 | Superseded | 59 |
-| **Total** | **1962** |
+| **Total** | **1963** |
 
 ## All Bugs
 
@@ -216,6 +216,7 @@
 | [BG1961](BG1961-small-wording-and-paperwork-defects-from-the-sweep.md) | Small wording and paperwork defects from the sweep | Open | Low | 2026-12-13 | 2026-12-13 |
 | [BG1962](BG1962-unpinned-mutants-found-by-the-sweep-s-reviews.md) | Unpinned mutants found by the sweep's reviews | Open | Low | 2026-12-13 | 2026-12-13 |
 | [BG1963](BG1963-order-cwd-and-timing-dependent-tests-fail-in.md) | Order-, cwd- and timing-dependent tests fail in batch, under load or outside the repo root | Open | Medium | 2026-12-13 | 2026-12-13 |
+| [BG1964](BG1964-a-review-round-allowed-past-the-cap-is.md) | A review round allowed past the cap is counted as round one of a new delivery, so the carry at the cap never fires | Open | Medium | 2026-12-13 | 2026-12-13 |
 
 ## Archived Releases
 
