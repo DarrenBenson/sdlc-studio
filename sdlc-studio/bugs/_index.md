@@ -6,14 +6,14 @@
 
 | Status | Count |
 | --- | --- |
-| Open | 2 |
+| Open | 14 |
 | In Progress | 0 |
 | Fixed | 1469 |
 | Verified | 0 |
 | Closed | 88 |
 | Won't Fix | 332 |
 | Superseded | 59 |
-| **Total** | **1950** |
+| **Total** | **1962** |
 
 ## All Bugs
 
@@ -204,6 +204,18 @@
 | [BG1949](BG1949-sprint-sign-s-re-derivation-in-the-close.md) | sprint sign's re-derivation in the close commit's scratch tree leaves that tree's script modules in sys.modules, so the signature write afterwards fails on a removed path and the page is left unsigned | Fixed | Medium | 2026-12-12 | 2026-12-12 |
 | [BG1950](BG1950-an-empty-backtick-fence-pairs-with-the-wrong.md) | An empty backtick fence pairs with the wrong closer in the lesson placeholder rule | Fixed | Medium | 2026-12-13 | 2026-12-13 |
 | [BG1951](BG1951-bg1930-s-close-test-patches-a-sprint-report.md) | BG1930's close test patches a `sprint_report` object the close may not import | Fixed | Medium | 2026-12-13 | 2026-12-13 |
+| [BG1952](BG1952-twin-edits-raises-attributeerror-on-a-bare-string.md) | `_twin_edits` raises AttributeError on a bare-string `not_measured` marker | Open | Medium | 2026-12-13 | 2026-12-13 |
+| [BG1953](BG1953-mixed-harness-pricing-misprices-a-delegated-lane-under.md) | Mixed-harness pricing misprices a delegated lane under `copilot_billing`: requests | Open | Medium | 2026-12-13 | 2026-12-13 |
+| [BG1954](BG1954-artifact-py-new-leaves-steps-and-fix-placeholders.md) | artifact.py new leaves {{steps}} and {{fix}} placeholders in a bug body when they are omitted | Open | Medium | 2026-12-13 | 2026-12-13 |
+| [BG1955](BG1955-lane-land-suite-selection-missed-test-close-cost.md) | Lane land suite selection missed `test_close_cost_regression.py` and `test_lean_no_depth_gate.py` for a transition.py change | Open | Medium | 2026-12-13 | 2026-12-13 |
+| [BG1956](BG1956-transition-py-lets-an-ungated-ready-entry-reach.md) | transition.py lets an ungated Ready entry reach Done without Affects or Points, and accepts Done to Ready unasked | Open | Medium | 2026-12-13 | 2026-12-13 |
+| [BG1957](BG1957-status-aliases-are-not-applied-by-reconcile-find.md) | Status aliases are not applied by `reconcile.find_data_header` or by `row_from_header` callers | Open | Medium | 2026-12-13 | 2026-12-13 |
+| [BG1958](BG1958-money-reporting-delegated-split-docstring-is-untrue-and.md) | Money reporting: `delegated_split` docstring is untrue and reach is hidden when the whole Dollar row is NOT MEASURED | Open | Medium | 2026-12-13 | 2026-12-13 |
+| [BG1959](BG1959-markdown-writers-star-log-status-bullet-after-a.md) | Markdown writers: star-log Status bullet after a paragraph or thematic break, and fence reader ignores container boundaries | Open | Low | 2026-12-13 | 2026-12-13 |
+| [BG1960](BG1960-lessons-add-global-refusal-names-no-placeholder-fence.md) | lessons: add --global refusal names no placeholder, fence info string is exempt, unclosed-fence scan is quadratic | Open | Low | 2026-12-13 | 2026-12-13 |
+| [BG1961](BG1961-small-wording-and-paperwork-defects-from-the-sweep.md) | Small wording and paperwork defects from the sweep | Open | Low | 2026-12-13 | 2026-12-13 |
+| [BG1962](BG1962-unpinned-mutants-found-by-the-sweep-s-reviews.md) | Unpinned mutants found by the sweep's reviews | Open | Low | 2026-12-13 | 2026-12-13 |
+| [BG1963](BG1963-order-cwd-and-timing-dependent-tests-fail-in.md) | Order-, cwd- and timing-dependent tests fail in batch, under load or outside the repo root | Open | Medium | 2026-12-13 | 2026-12-13 |
 
 ## Archived Releases
 
