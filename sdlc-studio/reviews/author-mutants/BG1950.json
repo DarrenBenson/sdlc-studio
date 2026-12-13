@@ -1,0 +1,79 @@
+{
+  "unit": "BG1950",
+  "digest": "4bc3ec65c76114ac at fd4a96993bac",
+  "report": "sdlc-studio/.local/lane/landed/agent-bg1950/BG1950-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "greedy optional fence body (the regression) vs AC1",
+      "file": ".claude/skills/sdlc-studio/scripts/lessons.py",
+      "old": "\\n(?:.*?\\n)??[ ]{0,3}",
+      "new": "\\n(?:.*?\\n)?[ ]{0,3}",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lessons_placeholders.py::EmptyFenceTests::test_an_empty_fence_does_not_exempt_later_prose",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "greedy optional fence body (the regression) vs AC2",
+      "file": ".claude/skills/sdlc-studio/scripts/lessons.py",
+      "old": "\\n(?:.*?\\n)??[ ]{0,3}",
+      "new": "\\n(?:.*?\\n)?[ ]{0,3}",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lessons_placeholders.py::EmptyFenceTests::test_an_empty_fence_keeps_a_later_fence_exempt",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "closer indent uncapped",
+      "file": ".claude/skills/sdlc-studio/scripts/lessons.py",
+      "old": "??[ ]{0,3}(?P=fence)",
+      "new": "??[ ]*(?P=fence)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lessons_placeholders.py::UnfilledPlaceholderRuleTests::test_a_fence_closes_only_on_a_bare_line_of_as_many_backticks_indented_at_most_three",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "closer takes an info string",
+      "file": ".claude/skills/sdlc-studio/scripts/lessons.py",
+      "old": "(?P=fence)`*[ \\t]*$",
+      "new": "(?P=fence)`*[^`\\n]*$",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lessons_placeholders.py::UnfilledPlaceholderRuleTests::test_a_fence_closes_only_on_a_bare_line_of_as_many_backticks_indented_at_most_three",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "closer may not be longer than the opener",
+      "file": ".claude/skills/sdlc-studio/scripts/lessons.py",
+      "old": "(?P=fence)`*[ \\t]*$",
+      "new": "(?P=fence)[ \\t]*$",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lessons_placeholders.py::UnfilledPlaceholderRuleTests::test_a_fence_closes_only_on_a_bare_line_of_as_many_backticks_indented_at_most_three",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "one-backtick fence opener",
+      "file": ".claude/skills/sdlc-studio/scripts/lessons.py",
+      "old": "(?P<fence>`{3,})",
+      "new": "(?P<fence>`{1,})",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lessons_placeholders.py::UnfilledPlaceholderRuleTests::test_a_fence_closes_only_on_a_bare_line_of_as_many_backticks_indented_at_most_three",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "opener indent uncapped",
+      "file": ".claude/skills/sdlc-studio/scripts/lessons.py",
+      "old": "r\"^[ ]{0,3}(?P<fence>",
+      "new": "r\"^[ ]*(?P<fence>",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lessons_placeholders.py::UnfilledPlaceholderRuleTests::test_a_fence_closes_only_on_a_bare_line_of_as_many_backticks_indented_at_most_three",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "test: AC2 body without its empty fence",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_lessons_placeholders.py",
+      "old": "body = \"Empty:\\n```\\n```\\nprose\\n\\n```",
+      "new": "body = \"Empty:\\nprose\\n\\n```",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lessons_placeholders.py::EmptyFenceTests::test_an_empty_fence_keeps_a_later_fence_exempt",
+      "result": "survived",
+      "answer": "Survives by design: without the empty fence the body holds one ordinary closed fence, which both the fixed and the regressed rule exempt; the empty fence is what makes AC2 pin the lazy body, and the code mutant on the body (killed by this test) shows it does."
+    }
+  ]
+}

@@ -1,6 +1,6 @@
 # BG1942: The owes, abandoned and unreached print sites in `_seal_units` are unpinned and the BG1852 fragment names only three lines
 
-> **Status:** Open
+> **Status:** Fixed
 > **Created:** 2026-12-11
 > **Created-by:** sdlc-studio new
 > **Raised-by:** Darren Benson; human; v1
@@ -24,6 +24,7 @@ Pin each print site with a v3 unit and widen the fragment.
 
 - [ ] **AC1** The owes, ruled-out and unreached lines of the seal print a v3 unit by its file id, each with a test
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_sprint.py::SealUnitsV3SpellingTests::test_every_seal_line_names_the_file_id
+  - **Verified:** yes (2026-12-13)
 - [ ] **AC2** The BG1852 changelog fragment names every line fixed
   - **Verify:** manual read changelog.d/BG1852.md and confirm it names every line it fixes
 

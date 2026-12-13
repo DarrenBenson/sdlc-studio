@@ -1,0 +1,6 @@
+UNIT: BG1942
+BRIEF: 3979fe20d1aa-882d7067
+VERDICT: APPROVE
+ISSUES: none
+BLOCKING: none
+RULINGS: AC1 passes (4 tests green in a detached worktree). Mutants applied one at a time, each seen to fail the named selector then restored: ruled-out line reverted to the raw key (fails test_ruled_out_line_names_the_file_id subtest), owes line reverted (fails the owes subtest), not-reached line reverted (fails the unreached subtest). AC2 holds: changelog.d/BG1852.md now names progress, carried, stopped, owes, ruled-out and not-reached lines and the Refs trailer, matching the named() call sites in _seal_units. Claim inventory: the BG1942 fragment and the test docstring are TRUE. The worktree is removed.
