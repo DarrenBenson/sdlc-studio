@@ -40,3 +40,4 @@ An author cannot record a lesson about templating without rewording it, and the 
 | --- | --- | --- |
 | 2026-12-10 | sdlc-studio | Created via `new` (deterministic) |
 | 2026-12-13 | orchestrator | Round-3 REJECT under the operator ruling D0713 (the ledger counts it round 1 of a new delivery, so the ruling was not consumed). Carried as the ruling directs, with no fourth round: its blocking finding, an empty-fence regression from 4149bdbc4, is filed as BG1950 |
+| 2026-12-13 | orchestrator | Round three (D0713) REJECTED; carried out of the sweep run at the review cap. Its blocking finding, the empty-fence regression, is filed and fixed as BG1950; no fourth round without the operator |
