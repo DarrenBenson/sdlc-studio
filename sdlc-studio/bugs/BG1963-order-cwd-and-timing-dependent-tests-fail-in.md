@@ -35,12 +35,9 @@ Find the shared state behind each failure (module reload, wall-clock limit, impo
 - [ ] **AC4** `test_gate.py` passes when run from a directory other than the repo root.
   - **Verify:** manual run python3 -m pytest .claude/skills/sdlc-studio/scripts/tests/test_gate.py from /tmp with an absolute path and confirm all pass
 
-- [ ] **AC5** `DryRunAgreesWithCloseOnReconcileAndValidateTests.test_reconcile_drift_is_previewed_as_carried_not_refused` holds in any test order: it patches `reconcile.detect_all` on the module `lean._live` returns, and the push boundary run of b01672f09 failed it (the real close printed no reconcile known issue), while it passes alone. The test pins the module the close imports for the call.
-  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_close_dry_run_nonblocking.py::DryRunAgreesWithCloseOnReconcileAndValidateTests
-
 ## Revision History
 
 | Date | Author | Change |
 | --- | --- | --- |
 | 2026-12-13 | sdlc-studio | Filed |
-| 2026-12-13 | orchestrator | AC5 added: the reconcile drift preview test failed at the push boundary of b01672f09 and passes alone |
+| 2026-12-13 | orchestrator | AC5 (the reconcile drift preview test) moved to its own bug, BG1965 |
