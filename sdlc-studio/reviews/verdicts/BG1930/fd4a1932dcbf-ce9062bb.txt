@@ -1,0 +1,6 @@
+UNIT: BG1930
+BRIEF: fd4a1932dcbf-ce9062bb
+VERDICT: APPROVE
+ISSUES: [gap] AC2 (the BG1887 fragment states what the callers now do) has a Verify line that runs the close pass test, which never reads changelog.d/BG1887.md\, so the reworded sentence is unpinned and a later edit could revert it with the suite green (changelog.d/BG1887.md:3)
+BLOCKING: none
+RULINGS: Claim inventory: the fragment and docstring claims (one checklist pass for build and close\, a bare checklist call composes report and so makes two passes) are TRUE by execution\; the swallow-on-exception docstring is TRUE. Mutants applied in a detached worktree and each seen to fail its test: cmd_build drops built_checklist (killed by test_cmd_build_makes_one_checklist_pass)\; the close passes None (killed by test_the_close_makes_one_checklist_pass)\; composed_checklist calls bare checklist (killed by both pass-count tests)\; composed_checklist lets the exception through (killed by test_a_checklist_that_cannot_be_composed_still_builds_the_page). The verify_ac dry run reports ac=2 pass=2 fail=0. Worktree removed.
