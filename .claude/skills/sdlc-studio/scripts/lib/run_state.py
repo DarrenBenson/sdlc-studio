@@ -206,6 +206,10 @@ BY_MODEL = "by_model"
 #: (`from_total`), so `usd` labels them a lower bound even where a part booked request by
 #: request names the long-context id beside them.
 FROM_TOTAL = "from_total"
+#: Beside a run total's `BY_MODEL` split, the same split kept apart by the harness whose
+#: sessions read each part, `{harness: {model: components}}`, which `usd(by_harness=...)`
+#: prices each part of by that harness's own prices.
+BY_HARNESS = "by_harness"
 #: The premium requests a harness bills as their own unit (Copilot), carried beside the tokens
 #: and never converted into them.
 PREMIUM_REQUESTS = "premium_requests"
@@ -2189,16 +2193,18 @@ def _priced_delta(spans: list[list[dict]]) -> dict:
 
     `priced` is None, never 0, with `priced_reason`, when a reading lacks its components: a
     stamp written before the meter priced them. It is formed from the stamped components, never
-    from `tokens` times a constant."""
+    from `tokens` times a constant. `BY_HARNESS` holds the same per-model split kept apart by
+    the harness that read each session (`harness_of` its first reading)."""
     comps = _zero()
     by_model: dict[str, dict] = {}
+    by_harness: dict[str, dict] = {}
     totalled: set[str] = set()
     premium = None
     for rows in spans:
         if not all(isinstance(r.get("components"), dict) for r in rows):
             n = sum(1 for s in spans for r in s if not isinstance(r.get("components"), dict))
             return {"priced": None, "components": None, "includes_subagents": False,
-                    BY_MODEL: None, PREMIUM_REQUESTS: None, FROM_TOTAL: None,
+                    BY_MODEL: None, BY_HARNESS: None, PREMIUM_REQUESTS: None, FROM_TOTAL: None,
                     "priced_reason": (f"{n} meter reading(s) were written before the meter "
                                       f"priced each component, so the run's priced cost cannot "
                                       f"be formed from them; its input + output + cache-write "
@@ -2208,14 +2214,21 @@ def _priced_delta(spans: list[list[dict]]) -> dict:
             vals = [int(r["components"].get(c) or 0) for r in rows]
             span[c] = max(0, max(vals) - min(vals))
             comps[c] += span[c]
-        totalled |= _split_delta(rows, span, by_model)
+        one: dict[str, dict] = {}
+        totalled |= _split_delta(rows, span, one)
+        for kept in (by_model, by_harness.setdefault(harness_of(rows[0]), {})):
+            for m, d in one.items():
+                got = kept.setdefault(m, _zero())
+                for c in TOKEN_COMPONENTS:
+                    got[c] += d[c]
         # Over the readings that carry a count: one taken before the field existed, such as
         # a legacy baseline folded beside the open stamp, carries none and is left out.
         asked = [r[PREMIUM_REQUESTS] for r in rows if _count(r.get(PREMIUM_REQUESTS))]
         if len(asked) >= 2:
             premium = (premium or 0) + max(asked) - min(asked)
     return {"priced": price(comps), "components": comps, "priced_reason": None,
-            BY_MODEL: by_model, PREMIUM_REQUESTS: premium, FROM_TOTAL: sorted(totalled),
+            BY_MODEL: by_model, BY_HARNESS: by_harness, PREMIUM_REQUESTS: premium,
+            FROM_TOTAL: sorted(totalled),
             "includes_subagents": bool(spans) and all(
                 bool(max(rows, key=lambda r: r["tokens"]).get("subagents")) for rows in spans)}
 

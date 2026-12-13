@@ -4310,14 +4310,20 @@ def _run_usd(run_tokens: dict, usd: dict, delegated: dict | None = None) -> dict
     hold the subagent transcripts. A meter with no split of its own is priced as it was, so the
     dollars never stand for the agents alone. The models either part read from a session total
     (`run_state.FROM_TOTAL`, else read off that part's own split) keep their lower-bound label
-    in the sum, where a booked part names the long-context id beside them."""
+    in the sum, where a booked part names the long-context id beside them. Under
+    `MIXED_DOLLARS_RULE` (`usd["mixed_dollars_rule"]`) a run whose sessions more than one
+    harness read is priced part by part (`run_state.usd(by_harness=...)`), each harness's part
+    at that harness's own prices, and the delegated totals folded in form one more part, priced
+    by the table as it stands, as a run total no one harness read is priced. A page filed before
+    that mark prices the merged split as it was filed."""
     def totalled(part: dict) -> set[str]:
         kept = part.get(run_state.FROM_TOTAL)
         return set(kept) if isinstance(kept, list) else run_state.from_total(
             part.get(run_state.BY_MODEL))
 
     split, held_total = run_tokens.get(run_state.BY_MODEL), totalled(run_tokens)
-    if delegated and isinstance(split, dict) and split:
+    folds = bool(delegated and isinstance(split, dict) and split)
+    if folds:
         merged = {m: dict(c) for m, c in split.items()}
         for m, comps in delegated[run_state.BY_MODEL].items():
             held = merged.setdefault(m, dict.fromkeys(run_state.TOKEN_COMPONENTS, 0))
@@ -4325,6 +4331,15 @@ def _run_usd(run_tokens: dict, usd: dict, delegated: dict | None = None) -> dict
                 held[c] = int(held.get(c) or 0) + int(comps.get(c) or 0)
         split, held_total = merged, held_total | totalled(delegated)
     table = usd["table"]
+    parts = run_tokens.get(run_state.BY_HARNESS)
+    if usd.get("mixed_dollars_rule") and isinstance(parts, dict) and len(parts) > 1:
+        by_harness = {h: {m: dict(c) for m, c in part.items()} for h, part in parts.items()}
+        if folds:
+            # No harness is named "" (`harness_of`), and `usd` prices that part by the table.
+            by_harness[""] = {m: {c: int((comps or {}).get(c) or 0)
+                                  for c in run_state.TOKEN_COMPONENTS}
+                              for m, comps in delegated[run_state.BY_MODEL].items()}
+        return run_state.usd(None, table, usd["today"], held_total, by_harness=by_harness)
     return run_state.usd(split, prices.for_harness(table, usd.get("harness")) if table is not None
                          else table, usd["today"], held_total)
 
@@ -5807,6 +5822,12 @@ PRICES_STATED = "per-model-prices-and-delegated-dollars"
 #: lane runs left out of the dollars and the reach worded as it was.
 LANE_DOLLARS_RULE = "lane_run_dollars"
 LANE_DOLLARS_STATED = "lane-runs-priced-or-named"
+#: The envelope mark of a page whose Dollar cost row prices a run that more than one harness
+#: read part by part, each harness's part at that harness's own prices (`_run_usd`,
+#: `run_state.usd(by_harness=...)`). A page filed before it re-derives pricing the run's merged
+#: split as it was filed.
+MIXED_DOLLARS_RULE = "mixed_harness_dollars"
+MIXED_DOLLARS_STATED = "each-harness-at-its-own-prices"
 #: Where a price row's figures come from: the shipped table with the project's `pricing` block
 #: laid over it, as the page's own `PRICE_TABLE` carries them from the close.
 PRICES_SOURCE = ("sdlc-studio/.config.yaml, "
@@ -5881,6 +5902,7 @@ def build_report(root, retro_id: str, as_of: str | None = None,
                  usd_rule: bool = True, table_rule: bool = True,
                  filed_prices: dict | None = None, premium_usd_rule: bool = True,
                  harness_billing_rule: bool = True, lane_dollars_rule: bool = True,
+                 mixed_dollars_rule: bool = True,
                  prices_rule: bool = True, stamp_rule: bool = True,
                  evidence_schema: str | None = None,
                  cost_forecast_rule: bool = True, effort_rule: bool = True,
@@ -6039,6 +6061,7 @@ def build_report(root, retro_id: str, as_of: str | None = None,
                "premium_rule": premium_usd_rule, "billing": billing,
                "harness_billing_rule": harness_billing_rule,
                "lane_dollars_rule": lane_dollars_rule,
+               "mixed_dollars_rule": mixed_dollars_rule and harness_billing_rule,
                "harness": _run_harness(state, tokens) if harness_billing_rule else None}
     ledger = _unit_ledger(root, state, state_rel, readings["points"],
                           (state.get("started_at"), _iso(end)), discharge_rule,
@@ -6133,6 +6156,8 @@ def build_report(root, retro_id: str, as_of: str | None = None,
               **({PRICES_RULE: PRICES_STATED} if prices_rule and usd_rule else {}),
               **({LANE_DOLLARS_RULE: LANE_DOLLARS_STATED}
                  if lane_dollars_rule and prices_rule and usd_rule else {}),
+              **({MIXED_DOLLARS_RULE: MIXED_DOLLARS_STATED}
+                 if mixed_dollars_rule and harness_billing_rule and usd_rule else {}),
               **({COST_FORECAST_RULE: COST_FORECAST_STATED} if cost_forecast_rule else {}),
               **({EFFORT_RULE: EFFORT_STATED} if effort_rule else {})}
     _refuse_sourceless(report, root)
@@ -7520,6 +7545,8 @@ def revalidate(root, report_id: str, record: dict | None = None) -> dict:
                          harness_billing_rule=basis.get(HARNESS_BILLING_RULE) == HARNESS_BILLED,
                          prices_rule=basis.get(PRICES_RULE) == PRICES_STATED,
                          lane_dollars_rule=basis.get(LANE_DOLLARS_RULE) == LANE_DOLLARS_STATED,
+                         mixed_dollars_rule=basis.get(MIXED_DOLLARS_RULE)
+                         == MIXED_DOLLARS_STATED,
                          stamp_rule=bool(basis.get(run_state.EVIDENCE_SCHEMA)),
                          evidence_schema=basis.get(run_state.EVIDENCE_SCHEMA),
                          cost_forecast_rule=basis.get(COST_FORECAST_RULE)

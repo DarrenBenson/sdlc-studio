@@ -6767,5 +6767,145 @@ class FingerprintShapeTests(unittest.TestCase):
         self.assertEqual(sr.fingerprint(rep), "a0f64315c96af11d")
 
 
+class MixedHarnessDollarTests(unittest.TestCase):
+    """The Dollar cost row of a run two harnesses read prices each harness's part at that
+    harness's own prices, and `run_state.usd`'s per-harness lower-bound check reads each part's
+    own split.
+
+    MUTANTS this must fail on: the run total priced through one harness's view of the table
+    (a request-billed Copilot part then priced at a token rate); the per-harness split dropped
+    from the run total; the lower-bound check reading `by_model`, or no split, in place of each
+    part's own."""
+
+    MODEL = "gpt-6-luna"
+    #: Typed here, so the expected dollars never come from the code under test.
+    PARTS = {"input": 1_000_000, "output": 100_000, "cache_read": 0,
+             "cache_write_5m": 0, "cache_write_1h": 0}
+    PART_USD = 0.15   # 1,000,000 x $0.10 + 100,000 x $0.50, per million
+
+    def _session(self, harness: str, model: str = MODEL) -> list[dict]:
+        zero = dict.fromkeys(self.PARTS, 0)
+        return [{"tokens": 0, "components": dict(zero), run_state.BY_MODEL: {model: dict(zero)},
+                 "harness": harness, "model": model},
+                {"tokens": 1_100_000, "components": dict(self.PARTS),
+                 run_state.BY_MODEL: {model: dict(self.PARTS)}, "harness": harness,
+                 "model": model}]
+
+    def _dollars(self, sessions: list[list[dict]], rule: bool = True,
+                 harness: str | None = None, delegated: dict | None = None) -> tuple[float, str]:
+        import dataclasses
+        from lib import prices
+        table = dataclasses.replace(prices.load(), copilot_billing=prices.REQUEST_BILLING)
+        usd = {"table": table, "error": None, "today": None, "harness_billing_rule": True,
+               "mixed_dollars_rule": rule, "harness": harness, "lane_dollars_rule": True}
+        rows = sr._usd_rows(run_state._priced_delta(sessions), [], "state.json", usd, delegated)
+        row = rows[0]
+        self.assertEqual("Dollar cost", row["est_measure"]["value"])
+        return (float(str(row["est_actual"]["value"]).lstrip("$").replace(",", "")),
+                row["est_basis"]["value"])
+
+    def test_each_harness_is_priced_at_its_own_rates(self) -> None:
+        """AC1. A Copilot part on a plan billed by request carries no token price while a Codex
+        part on the same model id does, so the row is the Codex part alone, and the Copilot part
+        is named unpriced, never summed in at the Codex rate; a page filed before
+        `MIXED_DOLLARS_RULE` replays as it was filed."""
+        dollars, basis = self._dollars([self._session("copilot"), self._session("codex")])
+        self.assertAlmostEqual(dollars, self.PART_USD, delta=0.0001, msg=basis)
+        self.assertIn("covers 50.0% of the priced tokens", basis)
+        self.assertIn(f"not priced, and never counted as $0: {self.MODEL} (50.0%", basis)
+        alone, _ = self._dollars([self._session("codex"), self._session("codex")], harness="codex")
+        self.assertAlmostEqual(alone, 2 * self.PART_USD, delta=0.0001)
+        filed, _ = self._dollars([self._session("copilot"), self._session("codex")], rule=False)
+        self.assertAlmostEqual(filed, 2 * self.PART_USD, delta=0.0001)
+        agents = {run_state.BY_MODEL: {self.MODEL: dict(self.PARTS)}, "read": 1, "unpriced": []}
+        added, basis = self._dollars([self._session("copilot"), self._session("codex")],
+                                     delegated=agents)
+        self.assertAlmostEqual(added, 2 * self.PART_USD, delta=0.0001, msg=basis)
+        self.assertIn("adds the totals of 1 delegated agent(s)", basis)
+        split = run_state._priced_delta([self._session("copilot"), self._session("codex")])
+        self.assertEqual({"copilot": {self.MODEL: self.PARTS}, "codex": {self.MODEL: self.PARTS}},
+                         split[run_state.BY_HARNESS])
+
+    def test_the_lower_bound_names_a_model_not_in_the_split(self) -> None:
+        """AC2. Under `by_harness` a model whose long-context id its own part's split does not
+        name was priced from a total, so the figure is a lower bound; a part that names the id
+        was booked request by request and carries none, whatever `by_model` holds."""
+        from lib import prices
+        table, model = prices.load(), "claude-haiku-5-5"
+        long_id = model + prices.LONG_CONTEXT_ID
+        booked = {model: dict(self.PARTS), long_id: dict(self.PARTS)}
+        bare = {model: dict(self.PARTS)}
+        got = run_state.usd(None, table, by_harness={"claude": bare})
+        self.assertIsNotNone(got["lower_bound"], got)
+        self.assertIn(model, got["lower_bound"])
+        got = run_state.usd(booked, table, by_harness={"claude": bare})
+        self.assertIsNotNone(got["lower_bound"], "read off by_model, not the part's own split")
+        got = run_state.usd(None, table, by_harness={"claude": booked})
+        self.assertIsNone(got["lower_bound"], got)
+        got = run_state.usd(None, table, by_harness={"claude": booked, "codex": bare})
+        self.assertIsNotNone(got["lower_bound"], "a part's model dropped from the check")
+
+
+class MixedHarnessDollarMarkTests(ReportOfRecordBase):
+    """`MIXED_DOLLARS_RULE` gates the part-by-part pricing of a run two harnesses read: a page
+    filed with the mark re-derives VALID, a page filed before it replays the merged split as it
+    was filed, and a marked page with the mark stripped re-derives INVALIDATED.
+
+    MUTANTS this must fail on: the mark left off a new page; the mark read as always set on
+    re-derivation, so a page filed without it reads INVALIDATED; the part-by-part pricing applied
+    without the mark."""
+
+    MODEL = "gpt-6-luna"
+
+    def setUp(self) -> None:
+        super().setUp()
+        fixture_run(self.root)
+        p = self.root / "sdlc-studio" / ".local" / "run-state.json"
+        state = json.loads(p.read_text(encoding="utf-8"))
+        stamps = []
+        for harness, source in (("copilot", "/t/s1.jsonl"), ("codex", "/t/s2.jsonl")):
+            for s, n in zip(state["session_token_stamps"],
+                            (FIX_OPEN_READING, FIX_REPORT_READING)):
+                comps = {"input": n, "output": 0, "cache_write_5m": 0, "cache_write_1h": 0,
+                         "cache_read": n}
+                stamps.append({**s, "source": source, "harness": harness, "model": self.MODEL,
+                               run_state.METER: run_state.METER_BASIS, "priced": 2 * n,
+                               "components": comps,
+                               run_state.BY_MODEL: {self.MODEL: dict(comps)}})
+        state["session_token_stamps"] = stamps
+        p.write_text(json.dumps(state), encoding="utf-8")
+        (self.root / "sdlc-studio" / ".config.yaml").write_text(
+            "pricing:\n  copilot_billing: requests\n", encoding="utf-8")
+
+    @staticmethod
+    def _dollar_row(page: dict) -> dict:
+        return next(r for r in {s["key"]: s for s in page["sections"]}["estimates"]["rows"]
+                    if r["est_measure"]["value"] == "Dollar cost")
+
+    def _filed_valid(self, page: dict) -> dict:
+        """File `page` and re-derive it, as a signed page is checked."""
+        return sr.revalidate(self.root, sr.file_report(self.root, page))
+
+    def test_a_page_filed_before_the_mark_replays_the_merged_split(self) -> None:
+        money = lambda page: float(str(  # noqa: E731
+            self._dollar_row(page)["est_actual"]["value"]).lstrip("$").replace(",", ""))
+        new = sr.build_report(self.root, FIX_RETRO)
+        self.assertEqual(sr.MIXED_DOLLARS_STATED, new[sr.MIXED_DOLLARS_RULE])
+        check = self._filed_valid(new)
+        self.assertTrue(check["valid"], check["changes"])
+        old = sr.build_report(self.root, FIX_RETRO, mixed_dollars_rule=False)
+        self.assertNotIn(sr.MIXED_DOLLARS_RULE, old)
+        self.assertAlmostEqual(money(old), 2 * money(new), delta=0.02,
+                               msg="the Copilot part is priced only on the old page")
+        self.assertIn("not priced, and never counted as $0",
+                      self._dollar_row(new)["est_basis"]["value"])
+        check = self._filed_valid(old)
+        self.assertTrue(check["valid"], check["changes"])
+        dropped = {k: v for k, v in new.items()
+                   if k not in (sr.MIXED_DOLLARS_RULE, "fingerprint")}
+        self.assertFalse(self._filed_valid(dropped)["valid"],
+                         "without its mark the page re-derives on the merged split")
+
+
 if __name__ == "__main__":
     unittest.main()

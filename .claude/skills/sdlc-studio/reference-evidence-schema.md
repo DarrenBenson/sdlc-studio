@@ -88,10 +88,9 @@ tree, so a parser meets both.
 
 ### Report envelope keys
 
-The top-level keys of a schema-2 page. **Presence** is `always`; `rule mark`, a key every page
-filed since its rule took effect carries, so a page without it was filed before the rule and is
-re-derived without it; or `conditional`, with the condition in the meaning. A **Value** in a
-code span is the only value the key takes.
+The top-level keys of a schema-2 page. **Presence** is `always`; `rule mark`, a key every page filed since its rule
+took effect carries, so a page without it was filed before the rule and is re-derived without it; or `conditional`,
+with the condition in the meaning. A **Value** in a code span is the only value the key takes.
 
 | Key | Presence | Value | Meaning |
 | --- | --- | --- | --- |
@@ -126,6 +125,7 @@ code span is the only value the key takes.
 | `unit_id_spelling` | rule mark | `as-the-file-spells-it` | A unit's id is written as its file spells it, not re-padded or re-cased. |
 | `harness_wording` | rule mark | `per-metering-harness` | The token and cost rows word the metering harness by what each run's meter reports. |
 | `harness_billing` | rule mark | `priced-by-reading-harness` | A page carrying it prices each delegated reading by the harness that read it, so a request-billed plan's Copilot reading prices no model's tokens. A page without it is replayed on the billing basis it was filed on. |
+| `mixed_harness_dollars` | rule mark | `each-harness-at-its-own-prices` | The Dollar cost row prices a run that more than one harness read part by part, each harness's part at that harness's own prices, and any delegated totals it adds as one more part. A page without it is replayed pricing the run's merged split as it was filed. |
 | `dispatch_effort` | rule mark | `per-role-from-plan` | The cost section states the effort each unit's builder and reviewer were dispatched at; a builder a headless lane ran with no effort flag under a stamp other than `inherit` is stated as configured and not applied. |
 | `fingerprint` | always | a hex digest | The digest of the page's figure set, which a signature is over. |
 
