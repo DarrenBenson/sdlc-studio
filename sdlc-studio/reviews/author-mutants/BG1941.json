@@ -1,0 +1,115 @@
+{
+  "unit": "BG1941",
+  "digest": "e32d49bcc93d76ee at 50c0885d2dfc",
+  "report": "sdlc-studio/.local/lane/landed/agent-bg1941/BG1941-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "the run total priced through one harness's view of the table (by_harness never passed)",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
+      "old": "    if usd.get(\"mixed_dollars_rule\") and isinstance(parts, dict) and len(parts) > 1:",
+      "new": "    if False and usd.get(\"mixed_dollars_rule\") and isinstance(parts, dict) and len(parts) > 1:",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py::MixedHarnessDollarTests::test_each_harness_is_priced_at_its_own_rates",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the mixed-harness mark ignored, so a page filed before it re-derives differently",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
+      "old": "    if usd.get(\"mixed_dollars_rule\") and isinstance(parts, dict) and len(parts) > 1:",
+      "new": "    if isinstance(parts, dict) and len(parts) > 1:",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py::MixedHarnessDollarTests::test_each_harness_is_priced_at_its_own_rates",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the delegated part dropped from a mixed run's dollars",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
+      "old": "        if folds:\n            # No harness",
+      "new": "        if False:\n            # No harness",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py::MixedHarnessDollarTests::test_each_harness_is_priced_at_its_own_rates",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the per-harness split dropped from the run total",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/run_state.py",
+      "old": "            BY_MODEL: by_model, BY_HARNESS: by_harness, PREMIUM_REQUESTS: premium,",
+      "new": "            BY_MODEL: by_model, BY_HARNESS: {}, PREMIUM_REQUESTS: premium,",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py::MixedHarnessDollarTests::test_each_harness_is_priced_at_its_own_rates",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "every session filed under one harness",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/run_state.py",
+      "old": "        for kept in (by_model, by_harness.setdefault(harness_of(rows[0]), {})):",
+      "new": "        for kept in (by_model, by_harness.setdefault(CLAUDE, {})):",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py::MixedHarnessDollarTests::test_each_harness_is_priced_at_its_own_rates",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the lower-bound check reads by_model in place of the part's own split",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/run_state.py",
+      "old": "                                    or m + prices.LONG_CONTEXT_ID not in split):",
+      "new": "                                    or m + prices.LONG_CONTEXT_ID not in (by_model or {})):",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py::MixedHarnessDollarTests::test_the_lower_bound_names_a_model_not_in_the_split",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the lower-bound check reads by_model, falling back to the part's split",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/run_state.py",
+      "old": "                                    or m + prices.LONG_CONTEXT_ID not in split):",
+      "new": "                                    or m + prices.LONG_CONTEXT_ID not in (by_model or split)):",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py::MixedHarnessDollarTests::test_the_lower_bound_names_a_model_not_in_the_split",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a model missing from the split dropped from the lower bound",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/run_state.py",
+      "old": "                                    or m + prices.LONG_CONTEXT_ID not in split):",
+      "new": "                                    or False):",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py::MixedHarnessDollarTests::test_the_lower_bound_names_a_model_not_in_the_split",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "test side: AC1 no longer checks the Copilot part is left out of the figure",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py",
+      "old": "        self.assertAlmostEqual(dollars, self.PART_USD, delta=0.0001, msg=basis)\n",
+      "new": "        pass\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py::MixedHarnessDollarTests::test_each_harness_is_priced_at_its_own_rates",
+      "result": "survived",
+      "answer": "equivalent by construction: with the figure assertion gone, the test's next two assertions, that the row covers 50.0% of the priced tokens and names the Copilot part's 50.0% unpriced, still fail on any pricing that sums the Copilot part in, so the dropped assertion is redundant, not unpinned"
+    },
+    {
+      "mutant": "the mark left off a new page",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
+      "old": "              **({MIXED_DOLLARS_RULE: MIXED_DOLLARS_STATED}\n                 if mixed_dollars_rule and harness_billing_rule and usd_rule else {}),",
+      "new": "              **({MIXED_DOLLARS_RULE: MIXED_DOLLARS_STATED}\n                 if False else {}),",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py::MixedHarnessDollarMarkTests::test_a_page_filed_before_the_mark_replays_the_merged_split",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the mark read as always set on re-derivation",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
+      "old": "                         mixed_dollars_rule=basis.get(MIXED_DOLLARS_RULE)\n                         == MIXED_DOLLARS_STATED,",
+      "new": "                         mixed_dollars_rule=True,",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py::MixedHarnessDollarMarkTests::test_a_page_filed_before_the_mark_replays_the_merged_split",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the part-by-part pricing applied without the mark (usd key always true)",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
+      "old": "               \"mixed_dollars_rule\": mixed_dollars_rule and harness_billing_rule,",
+      "new": "               \"mixed_dollars_rule\": True,",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py::MixedHarnessDollarMarkTests::test_a_page_filed_before_the_mark_replays_the_merged_split",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

@@ -1,0 +1,6 @@
+UNIT: BG1951
+BRIEF: 4a9b05086846-1bfa634c
+VERDICT: APPROVE
+ISSUES: none
+BLOCKING: none
+RULINGS: AC1 verified in a detached worktree at main: the BuildCallersChecklistTests class passes (4 passed), and the named test passes. Mutant applied once (assert count 1, pycache purged) replacing the sys.modules pin with a bare patch.dict: the named test went red, so the repair is pinned. The change touches only test_sprint_report.py and changelog.d/BG1951.md, as declared. Worktree removed.

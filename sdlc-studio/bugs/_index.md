@@ -6,9 +6,9 @@
 
 | Status | Count |
 | --- | --- |
-| Open | 4 |
+| Open | 3 |
 | In Progress | 0 |
-| Fixed | 1467 |
+| Fixed | 1468 |
 | Verified | 0 |
 | Closed | 88 |
 | Won't Fix | 332 |
@@ -203,7 +203,7 @@
 | [BG1948](BG1948-sprint-sign-re-derives-a-page-in-a.md) | sprint sign re-derives a page in a scratch worktree of the close commit that has no sdlc-studio/.local, so a goal reviewed only in .local reads unreviewed and a stale waiver refuses the seal | Fixed | High | 2026-12-12 | 2026-12-12 |
 | [BG1949](BG1949-sprint-sign-s-re-derivation-in-the-close.md) | sprint sign's re-derivation in the close commit's scratch tree leaves that tree's script modules in sys.modules, so the signature write afterwards fails on a removed path and the page is left unsigned | Fixed | Medium | 2026-12-12 | 2026-12-12 |
 | [BG1950](BG1950-an-empty-backtick-fence-pairs-with-the-wrong.md) | An empty backtick fence pairs with the wrong closer in the lesson placeholder rule | Fixed | Medium | 2026-12-13 | 2026-12-13 |
-| [BG1951](BG1951-bg1930-s-close-test-patches-a-sprint-report.md) | BG1930's close test patches a `sprint_report` object the close may not import | Open | Medium | 2026-12-13 | 2026-12-13 |
+| [BG1951](BG1951-bg1930-s-close-test-patches-a-sprint-report.md) | BG1930's close test patches a `sprint_report` object the close may not import | Fixed | Medium | 2026-12-13 | 2026-12-13 |
 
 ## Archived Releases
 

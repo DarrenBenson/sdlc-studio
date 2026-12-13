@@ -1,6 +1,6 @@
 # BG1951: BG1930's close test patches a `sprint_report` object the close may not import
 
-> **Status:** Open
+> **Status:** Fixed
 > **Created:** 2026-12-13
 > **Created-by:** sdlc-studio new
 > **Raised-by:** sdlc-studio; agent; v1
@@ -14,16 +14,17 @@
 
 ## Steps to Reproduce
 
-{{steps}}
+Run a commit gate whose selection puts a test that leaves another `sprint_report` in `sys.modules` on the same worker before `BuildCallersChecklistTests.test_the_close_makes_one_checklist_pass`, or drop the `sprint_report` entry from `sys.modules` before the close runs: the test fails `1 != 0`.
 
 ## Proposed Fix
 
-{{fix}}
+Pin `sys.modules["sprint_report"]` to the test file's `sr` for the close call, and add a test that drops the entry first to stand in for the reload.
 
 ## Acceptance Criteria
 
 - [ ] **AC1** The close test counts the close's checklist passes whatever `sprint_report` object `sys.modules` holds before it runs.
   - **Verify:** pytest -x .claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py::BuildCallersChecklistTests::test_the_close_counts_its_passes_after_a_reload
+  - **Verified:** yes (2026-12-13)
 
 ## Revision History
 
