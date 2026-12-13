@@ -6,9 +6,9 @@
 
 | Status | Count |
 | --- | --- |
-| Open | 13 |
+| Open | 12 |
 | In Progress | 0 |
-| Fixed | 1457 |
+| Fixed | 1458 |
 | Verified | 0 |
 | Closed | 88 |
 | Won't Fix | 332 |
@@ -189,7 +189,7 @@
 | [BG1934](BG1934-the-found-is-not-none-guard-in-resolve.md) | The `found is not None` guard in `_resolve_config_tokens` is unpinned, and `reference-config.md` never names `coverage.e2e` as a dotted key | Fixed | Low | 2026-12-11 | 2026-12-11 |
 | [BG1935](BG1935-the-trd-refresh-test-leaves-the-spend-corrections.md) | The TRD refresh test leaves the spend-corrections Writer cell unpinned and carries a 124-character docstring line | Fixed | Low | 2026-12-11 | 2026-12-11 |
 | [BG1936](BG1936-reference-sprint-md-dollar-cost-paragraph-says-a.md) | `reference-sprint.md` Dollar cost paragraph says a request-billed Copilot run drops the shared id's price, but a unit row follows its own harness | Fixed | Low | 2026-12-11 | 2026-12-11 |
-| [BG1937](BG1937-the-close-review-anchor-s-earliest-of-three.md) | The close review anchor's "earliest of three stamps" is unpinned once a prose commit exists | Open | Low | 2026-12-11 | 2026-12-11 |
+| [BG1937](BG1937-the-close-review-anchor-s-earliest-of-three.md) | The close review anchor's "earliest of three stamps" is unpinned once a prose commit exists | Fixed | Low | 2026-12-11 | 2026-12-11 |
 | [BG1938](BG1938-test-repo-hygiene-probeisolationtests-snapshots-tests-including-pycache.md) | `test_repo_hygiene` `ProbeIsolationTests` snapshots `tests/` including `__pycache__`, so a concurrent pytest run fails it | Fixed | Low | 2026-12-11 | 2026-12-11 |
 | [BG1939](BG1939-a-reopened-status-carries-a-note-holding-a.md) | A reopened status carries a note holding a release tag beside other words or a date | Fixed | Medium | 2026-12-11 | 2026-12-11 |
 | [BG1940](BG1940-the-single-harness-rule-in-stamp-harness-is.md) | The single-harness rule in `_stamp_harness` is pinned for one order only and the zero-token count is unpinned | Open | Low | 2026-12-11 | 2026-12-11 |

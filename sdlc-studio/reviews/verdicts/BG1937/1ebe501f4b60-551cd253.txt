@@ -1,0 +1,6 @@
+UNIT: BG1937
+BRIEF: 1ebe501f4b60-551cd253
+VERDICT: APPROVE
+ISSUES: none
+BLOCKING: none
+RULINGS: Claims inventory (changelog fragment, test docstring, fixture comments) all TRUE against sprint.py close_review_currency. AC1 Verify passes (verify_ac dry-run ac=1 pass=1). Mutants applied in a detached worktree, each seen red\, restored\, tree clean: prose-only dating (2 failed), commit-only dating (2 failed), mtime-only dating (2 failed), max instead of min (3 failed), dropping the prose stamp (1 failed), dropping the mtime stamp (1 failed), dropping the commit stamp (1 failed). Each stamp is pinned as the earliest by a fixture that asserts the stamps themselves before judging currency. Worktree removed.

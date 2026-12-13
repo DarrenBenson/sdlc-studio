@@ -1,6 +1,6 @@
 # BG1937: The close review anchor's "earliest of three stamps" is unpinned once a prose commit exists
 
-> **Status:** Open
+> **Status:** Fixed
 > **Created:** 2026-12-11
 > **Created-by:** sdlc-studio new
 > **Raised-by:** Darren Benson; human; v1
@@ -24,6 +24,7 @@ Add cases where the last commit and the mtime are each the earliest.
 
 - [ ] **AC1** A test where the working-tree mtime is the earliest stamp and one where the last commit is the earliest each fail under a prose-only dating mutant
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_sprint.py::CloseReviewAnchorDatingTests::test_each_of_the_three_stamps_can_be_the_earliest
+  - **Verified:** yes (2026-12-13)
 
 ## Impact
 
