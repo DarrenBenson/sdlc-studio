@@ -4,7 +4,7 @@
 > **Created:** 2026-12-11
 > **Created-by:** sdlc-studio new
 > **Raised-by:** Darren Benson; human; v1
-> **Affects:** .claude/skills/sdlc-studio/scripts/sprint_report.py, .claude/skills/sdlc-studio/scripts/lib/run_state.py, .claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py, changelog.d/
+> **Affects:** .claude/skills/sdlc-studio/scripts/sprint_report.py, .claude/skills/sdlc-studio/scripts/lib/run_state.py, .claude/skills/sdlc-studio/reference-evidence-schema.md, .claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py, changelog.d/
 > **Severity:** Medium
 > **Points:** 2
 
@@ -38,3 +38,4 @@ A signed page's dollar figure is wrong for a mixed run.
 | Date | Author | Change |
 | --- | --- | --- |
 | 2026-12-11 | Darren Benson | Created via `new` (deterministic) |
+| 2026-12-13 | orchestrator | Affects widened to reference-evidence-schema.md, so the mixed-harness pricing change carries its own envelope rule mark and a filed page re-derives unchanged (D0318/D0320, as BG1919 round one ruled) |
