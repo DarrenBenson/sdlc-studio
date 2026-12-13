@@ -248,6 +248,40 @@ class UnfilledPlaceholderRuleTests(unittest.TestCase):
     def test_a_quoted_placeholder_in_a_one_paragraph_span_still_passes(self) -> None:
         self.assertEqual(self._refused("a `{{x}}` and `two\nlines {{y}}` b"), [])
 
+    def test_a_fence_closes_only_on_a_bare_line_of_as_many_backticks_indented_at_most_three(self) -> None:
+        # Each body holds a blank line, so no inline span can stand in for the fence.
+        for body in ("```\n\n{{ x }}\n``````\nend", "```\n\n{{ x }}\n   ```\nend",
+                     "   ```\n\n{{ x }}\n```\nend"):
+            with self.subTest(body=body):
+                self.assertEqual(self._refused(body), [])
+        for body in ("```\n\n{{ x }}\n    ```\nend", "```\n\n{{ x }}\n```py\nend",
+                     "    ```\n\n{{ x }}\n```\nend", "`\n\n{{ x }}\n`",
+                     "``\n\n{{ x }}\n``"):
+            with self.subTest(body=body):
+                self.assertEqual(self._refused(body), ["{{ x }}"])
+
+
+class EmptyFenceTests(unittest.TestCase):
+    """An empty backtick fence closes on its own closing line, not on the next fence line."""
+
+    def _add(self, body: str) -> tuple[int, str, Path]:
+        return QuotedTemplateSyntaxTests._add(self, "Empty fences", body)
+
+    def test_an_empty_fence_does_not_exempt_later_prose(self) -> None:
+        body = "Empty:\n```\n```\n{{ a.b }} in prose\n```\nmore\n```\nend"
+        rc, err, ldir = self._add(body)
+        self.assertEqual(rc, 2, err)
+        self.assertIn("quote template syntax inside a code span", err)
+        self.assertEqual(list(ldir.glob("LL*.md")), [])
+        self.assertEqual(_lint(body), ["{{ a.b }}"])
+
+    def test_an_empty_fence_keeps_a_later_fence_exempt(self) -> None:
+        body = "Empty:\n```\n```\nprose\n\n```\ncode {{ c.d }}\n```\nend"
+        rc, err, ldir = self._add(body)
+        self.assertEqual(rc, 0, err)
+        self.assertIn(body, next(ldir.glob("LL*.md")).read_text(encoding="utf-8"))
+        self.assertEqual(_lint(body), [])
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -248,9 +248,10 @@ PLACEHOLDER_RE = re.compile(r"\{\{.*?\}\}", re.DOTALL)
 _FILLED_PREFIXES = ("id:", "title:", "tags:", "added:", "origin:", "**Lesson.**")
 SECTION_LABEL_RE = re.compile(r"^\*\*[^*]+\*\*$")
 # A backtick fence is matched as a block first, so its body may hold blank lines; only an
-# inline span stops at a blank line. A fence closes on a line of at least as many backticks.
+# inline span stops at a blank line. A fence closes on the first line of at least as many
+# backticks, so an empty fence closes on the line straight after its opener.
 _CODE_SPAN_RE = re.compile(
-    r"^[ ]{0,3}(?P<fence>`{3,})[^`\n]*\n(?:.*?\n)?[ ]{0,3}(?P=fence)`*[ \t]*$"
+    r"^[ ]{0,3}(?P<fence>`{3,})[^`\n]*\n(?:.*?\n)??[ ]{0,3}(?P=fence)`*[ \t]*$"
     r"|(?<![`\\])(?P<tick>`+)(?!`)(?:(?!\n[ \t]*\n).)+?(?<!`)(?P=tick)(?!`)",
     re.DOTALL | re.MULTILINE)
 
