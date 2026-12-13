@@ -1,0 +1,6 @@
+UNIT: BG1944
+BRIEF: d7273a09c5ef-ec3729a9
+VERDICT: APPROVE
+ISSUES: [gap] test_gate.py adds three blank lines before ValidateScopeLabelTests where two are the file's norm (cosmetic\, a formatter pass would tidy it)
+BLOCKING: none
+RULINGS: Claims inventory: the changelog fragment ("names only the scope the caller named\, mentions the diff only when the working tree has one") is TRUE (gate.py:2610-2613 label is chosen on the truthiness of the diff list\, and a None diff still falls through to the whole-workspace validate untouched). The code comment is TRUE. Executed in a detached worktree: both ValidateScopeLabelTests pass\, and the AC1 verify_ac dry-run reports pass=1 fail=0. Mutants applied and seen to fail: always-long label fails the clean-tree test (test_gate.py:6145)\; always-short label fails the dirty-tree test (test_gate.py:6150). Together the two tests pin both branches of the conditional\, so a reverted or inverted repair cannot stay green. The clean-tree test asserts the exact phrase plus the absence of "diff" anywhere in the detail\, so another stray diff mention would also fail it. Worktree removed.

@@ -1,0 +1,6 @@
+UNIT: BG1944
+BRIEF: 32eb93d77423-c78a3ae0
+VERDICT: APPROVE
+ISSUES: none
+BLOCKING: none
+RULINGS: Claims checked by execution in a detached worktree. The code comment (clean tree has no diff, so the label names the caller's scope alone) is TRUE (gate.py:2610-2613), and the changelog fragment is TRUE. AC1 test passes ("verify_ac run --id BG1944 --dry-run" reports pass=1 fail=0). Mutant 1 (label always the diff form) killed by the AC1 test. Mutant 2 (condition inverted) killed by both tests, so the dirty-tree wording is pinned too. The diff-is-None branch is untouched and still falls to the unscoped validate.

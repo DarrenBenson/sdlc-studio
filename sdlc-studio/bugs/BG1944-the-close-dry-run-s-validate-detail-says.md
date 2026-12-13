@@ -1,6 +1,6 @@
 # BG1944: The close dry-run's validate detail says "outside the diff and the scope" on a clean tree
 
-> **Status:** Open
+> **Status:** Fixed
 > **Created:** 2026-12-11
 > **Created-by:** sdlc-studio new
 > **Raised-by:** Darren Benson; human; v1
@@ -24,6 +24,7 @@ Word the detail for an empty diff as the scope the caller named only.
 
 - [ ] **AC1** On a clean tree the validate detail names the caller's scope without mentioning a diff
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_gate.py::ValidateScopeLabelTests::test_a_clean_tree_names_only_the_callers_scope
+  - **Verified:** yes (2026-12-13)
 
 ## Impact
 

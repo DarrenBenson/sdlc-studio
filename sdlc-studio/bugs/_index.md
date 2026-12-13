@@ -6,9 +6,9 @@
 
 | Status | Count |
 | --- | --- |
-| Open | 15 |
+| Open | 14 |
 | In Progress | 0 |
-| Fixed | 1454 |
+| Fixed | 1455 |
 | Verified | 0 |
 | Closed | 88 |
 | Won't Fix | 332 |
@@ -196,7 +196,7 @@
 | [BG1941](BG1941-the-report-s-run-dollar-cost-prices-a.md) | The report's run Dollar cost prices a mixed-harness run by one harness's price block, and the BG1888 changelog over-claims | Open | Medium | 2026-12-11 | 2026-12-11 |
 | [BG1942](BG1942-the-owes-abandoned-and-unreached-print-sites-in.md) | The owes, abandoned and unreached print sites in `_seal_units` are unpinned and the BG1852 fragment names only three lines | Open | Low | 2026-12-11 | 2026-12-11 |
 | [BG1943](BG1943-review-effort-not-applied-counts-every-run-s.md) | `review_effort_not_applied` counts every run's review records, not the run's own | Open | Medium | 2026-12-11 | 2026-12-11 |
-| [BG1944](BG1944-the-close-dry-run-s-validate-detail-says.md) | The close dry-run's validate detail says "outside the diff and the scope" on a clean tree | Open | Low | 2026-12-11 | 2026-12-11 |
+| [BG1944](BG1944-the-close-dry-run-s-validate-detail-says.md) | The close dry-run's validate detail says "outside the diff and the scope" on a clean tree | Fixed | Low | 2026-12-11 | 2026-12-11 |
 | [BG1945](BG1945-close-dry-run-previews-stop-for-every-failing.md) | close --dry-run previews STOP for every failing chain step the real close carries to the report | Open | Medium | 2026-12-11 | 2026-12-11 |
 | [BG1946](BG1946-verify-ac-restamp-tests-leave-the-holder-count.md) | `verify_ac` restamp tests leave the holder-count comparison, the Affects bracket guard and an expression swap unpinned | Fixed | Low | 2026-12-11 | 2026-12-11 |
 | [BG1947](BG1947-test-solution-review-record-expects-config-get-s.md) | `test_solution_review_record` expects config.get's once-per-process warning, so it fails when an earlier test in its process already printed it | Fixed | High | 2026-12-11 | 2026-12-11 |
