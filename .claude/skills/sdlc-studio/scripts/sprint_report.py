@@ -5022,8 +5022,10 @@ def _dispatch_effort(root: Path, state: dict, state_rel: str, replay: dict | Non
     """The effort each unit's builder and reviewer were dispatched at, one cost figure per role,
     from the plan the run record names by its digest (`run_state.PLAN_DIGEST`), never from
     `routing.effort` at report time: the setting can change after the plan. A unit a headless
-    lane built under a stamp other than `inherit` is stated as configured and not applied where
-    its command carried no effort flag (`_builder_effort`). Cited to the run record alone, since
+    lane built, or `sprint drive` reviewed headless in this run, under a stamp other than
+    `inherit` is stated as configured and not applied for that role where its command carried
+    no effort flag (`_builder_effort`, from the lane records for the builder and this run's own
+    review records for the reviewer). Cited to the run record alone, since
     the plan sits under `.local/`, which no other clone holds. NOT MEASURED when the record
     names no plan, the plan on disk is not the one it names, or no row carries a stamp. A filed
     page's figures are replayed (`_page_readings`, and `revalidate` for an unsigned page): the

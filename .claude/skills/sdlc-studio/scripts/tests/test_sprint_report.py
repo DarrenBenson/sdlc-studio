@@ -6586,5 +6586,76 @@ class SignerNeverInRecordTests(unittest.TestCase):
         self.assertNotIn("Maya Okafor", json.dumps(sealed))
 
 
+class ReviewEffortRunScopeTests(unittest.TestCase):
+    """The reviewer effort the report states as not applied is read from this run's own
+    `sprint drive` review records, never from another run's."""
+    RUN = "RUN-01REVIEWSCOPE"
+    UNIT = "US0001"
+
+    def setUp(self) -> None:
+        from lib import lanes  # noqa: PLC0415 - the review records' writer and reader
+        self.lanes = lanes
+        self._tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self._tmp.cleanup)
+        self.root = Path(self._tmp.name)
+        (self.root / "sdlc-studio" / ".local").mkdir(parents=True)
+        (self.root / "sdlc-studio" / ".local" / "run-state.json").write_text(
+            json.dumps({"run_id": self.RUN}), encoding="utf-8")
+
+    def plan(self, reviewer: str) -> dict:
+        """Write a plan stamping the unit's reviewer at `reviewer`; the run record naming it."""
+        path = self.root / sr.EFFORT_PLAN_REL
+        path.write_text(json.dumps({"batch": [
+            {"id": self.UNIT, "effort": {"builder": "low", "reviewer": reviewer}}]}),
+            encoding="utf-8")
+        return {"run_id": self.RUN, run_state.PLAN_DIGEST: run_state.content_digest(path)}
+
+    def reviewer_figure(self, state: dict) -> str:
+        return str(sr._dispatch_effort(self.root, state, "run-state.json", None)  # noqa: SLF001
+                   ["effort_reviewer"]["value"])
+
+    def test_another_runs_record_is_not_asked_here(self) -> None:
+        """MUTANT: the `asked` set read from every run's review records, so another run's
+        stamped review marks the unit as asked in this one."""
+        self.lanes.record_review(self.root, self.UNIT, "claude", "medium", None,
+                                 "RUN-01OTHERRUN")
+        self.lanes.record_review(self.root, self.UNIT, "claude", "inherit", None, self.RUN)
+        self.assertEqual({}, self.lanes.review_effort_not_applied(self.root, self.RUN))
+        state = self.plan("inherit")
+        self.assertEqual("inherit (1 unit)", self.reviewer_figure(state))
+        # the control: this run's own stamped review with no flag is still counted
+        self.lanes.record_review(self.root, self.UNIT, "codex", "medium", None, self.RUN)
+        self.assertEqual({self.UNIT: ["claude", "codex"]},
+                         self.lanes.review_effort_not_applied(self.root, self.RUN))
+
+    def test_drive_records_the_review_effort_it_carried(self) -> None:
+        """MUTANTS: `sprint drive`'s review writes no record; the record names no run; the
+        report's reviewer figure read from the lane records instead of the review records."""
+        from lib import drive  # noqa: PLC0415 - the review step under test
+        state = self.plan("high")
+        verdict = self.root / "verdict.txt"
+
+        def run(cmd, **_kw):
+            verdict.write_text("VERDICT: APPROVE\n", encoding="utf-8")
+            return subprocess.CompletedProcess(cmd, 0, "", "")
+        wave = drive._Wave(self.root, "claude", None, None, [self.UNIT])  # noqa: SLF001
+        with mock.patch.dict(self.lanes.HEADLESS_EFFORT_FLAGS, {}, clear=True), \
+                mock.patch.object(drive.shutil, "which", return_value="/bin/claude"), \
+                mock.patch.object(self.lanes, "_run_in_group", side_effect=run):
+            drive._review(wave, self.UNIT,  # noqa: SLF001
+                          {"brief": "the brief", "verdict": verdict})
+        records = list((self.root / self.lanes.REVIEW_RECORDS / self.UNIT).glob("*.json"))
+        self.assertEqual(1, len(records), records)
+        rec = json.loads(records[0].read_text(encoding="utf-8"))
+        self.assertEqual((self.RUN, "high", None),
+                         (rec["run_id"], rec["effort_stamped"], rec["effort"]))
+        figure = self.reviewer_figure(state)
+        self.assertIn("high configured and not applied (1 unit)", figure)
+        self.assertIn("reviewed headless by `sprint drive` (claude)", figure)
+        builder = sr._dispatch_effort(self.root, state, "run-state.json", None)  # noqa: SLF001
+        self.assertEqual("low (1 unit)", builder["effort_builder"]["value"],
+                         "a review record is never read as the builder's")
+
+
 if __name__ == "__main__":
     unittest.main()

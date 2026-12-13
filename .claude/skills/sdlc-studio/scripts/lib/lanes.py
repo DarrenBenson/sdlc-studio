@@ -2917,14 +2917,17 @@ def review_effort_not_applied(root: Path | str, run_id: str | None) -> dict[str,
     """Each unit `sprint drive` reviewed in `run_id` under a stamp other than `inherit` whose
     review command carried no effort flag, with the harnesses that ran it, as
     `effort_not_applied` reads the lane records. A review stamped `inherit`, or not stamped,
-    asked for nothing to carry and is not counted."""
+    asked for nothing to carry and is not counted, and so is another run's review, whatever it
+    was stamped: only a record whose `run_id` is `run_id` marks its unit as asked."""
     asked = set()
     for path in (Path(root) / REVIEW_RECORDS).glob("*/*.json"):
         try:
             rec = json.loads(path.read_text(encoding="utf-8"))
         except (OSError, UnicodeDecodeError, ValueError):
             continue
-        stamp = rec.get("effort_stamped") if isinstance(rec, dict) else None
+        if not isinstance(rec, dict) or rec.get("run_id") != run_id:
+            continue
+        stamp = rec.get("effort_stamped")
         if stamp and stamp != EFFORT_INHERIT:
             asked.add(sdlc_md.norm_id(str(rec.get("unit") or path.parent.name)))
     return {u: h for u, h in effort_not_applied(root, run_id, REVIEW_RECORDS).items()
