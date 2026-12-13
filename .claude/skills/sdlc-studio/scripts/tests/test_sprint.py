@@ -10673,6 +10673,84 @@ class CloseSelfInvalidationTests(unittest.TestCase):
         self.assertEqual(currency["own_stale"], [])
 
 
+class CloseReviewAnchorDatingTests(unittest.TestCase):
+    """The close dates the review anchor from the EARLIEST of three stamps: the anchor's last
+    commit time, its last prose commit time and its working-tree mtime. Each stamp is made the
+    earliest in turn, with US0001 committed between it and the other two, so a close that dates
+    the anchor from any one stamp alone misses US0001 in at least one case."""
+
+    _DAY = {"early": "2026-01-01T09:00:00+00:00", "story": "2026-01-02T09:00:00+00:00",
+            "late": "2026-01-03T09:00:00+00:00"}
+
+    def _repo(self, earliest: str) -> Path:
+        """A repo whose anchor's `earliest` stamp ('commit', 'prose' or 'mtime') is 2026-01-01,
+        the other two 2026-01-03 or later, US0001 committed on 2026-01-02 and US0003 on
+        2025-12-01."""
+        from datetime import datetime, timezone
+        d = Path(tempfile.mkdtemp(prefix="anchor_dating_"))
+        self.addCleanup(shutil.rmtree, d, ignore_errors=True)
+        for sub in (".local", "reviews", "stories"):
+            (d / "sdlc-studio" / sub).mkdir(parents=True)
+        anchor = d / "sdlc-studio" / "reviews" / "LATEST.md"
+        stories = d / "sdlc-studio" / "stories"
+        _run(d, "init", "-q")
+
+        def commit(when: str, msg: str) -> None:
+            env = {**gitutil.git_env(), "GIT_AUTHOR_DATE": when, "GIT_COMMITTER_DATE": when}
+            _run(d, "add", "-A")
+            subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@example.test",
+                            "-c", "commit.gpgsign=false", "commit", "-q", "-m", msg],
+                           cwd=str(d), env=env, check=True, capture_output=True)
+
+        (stories / "US0003-old.md").write_text("# US0003: o\n\n> **Status:** Done\n",
+                                               encoding="utf-8")
+        commit("2025-12-01T09:00:00+00:00", "US0003 long before the review")
+        anchor.write_text("# Reviews - LATEST (anchor)\n\nreview prose\n", encoding="utf-8")
+        commit(self._DAY["early" if earliest == "prose" else "late"], "the review")
+        (stories / "US0001-x.md").write_text("# US0001: s\n\n> **Status:** Done\n",
+                                             encoding="utf-8")
+        commit(self._DAY["story"], "US0001 between the earliest stamp and the others")
+        if earliest in ("commit", "prose"):
+            # a stamp of the close-status block alone: the anchor's last commit, not its prose
+            anchor.write_text(anchor.read_text(encoding="utf-8") + "\n<!-- close-status:begin "
+                              "-->\nsigned\n<!-- close-status:end -->\n", encoding="utf-8")
+            commit(self._DAY["early" if earliest == "commit" else "late"], "sign stamp")
+        (d / "sdlc-studio" / ".local" / "run-state.json").write_text(json.dumps({
+            "run_id": "RUN-DATING", "batch": ["US0001"], "outcome": "running",
+            "started_at": "2026-01-02T08:00:00Z",
+            "close_output": ["sdlc-studio/reviews/LATEST.md"]}), encoding="utf-8")
+        if earliest == "mtime":
+            when = datetime.fromisoformat(self._DAY["early"]).timestamp()
+            os.utime(anchor, (when, when))
+        else:
+            os.utime(anchor, None)   # now: later than every commit above
+        return d
+
+    def test_each_of_the_three_stamps_can_be_the_earliest(self) -> None:
+        import gate
+        import review_prep
+        sprint = _load()
+        for earliest in ("commit", "prose", "mtime"):
+            with self.subTest(earliest=earliest):
+                root = self._repo(earliest)
+                anchor = root / "sdlc-studio" / "reviews" / "LATEST.md"
+                stamps = {
+                    "commit": review_prep._modified_iso(anchor, root)[0][:10],
+                    "prose": gate._anchor_prose_commit(root, anchor)[1][:10],
+                    "mtime": time.strftime("%Y-%m-%d", time.gmtime(anchor.stat().st_mtime))}
+                self.assertEqual(
+                    sorted(k for k, v in stamps.items() if v == "2026-01-01"), [earliest],
+                    f"fixture: only the {earliest} stamp is the earliest, got {stamps}")
+                state = json.loads((root / "sdlc-studio" / ".local" / "run-state.json")
+                                   .read_text(encoding="utf-8"))
+                currency = sprint.close_review_currency(root, state)
+                self.assertIn("US0001", currency["stale"],
+                              f"US0001 is newer than the {earliest} stamp, the earliest")
+                self.assertNotIn("US0003", currency["stale"],
+                                 "US0003 is older than every stamp")
+                self.assertFalse(currency["self_caused"])
+
+
 class CloseRecordsNoSuiteVerdictTests(unittest.TestCase):
     """US0553 is REVERTED, and this is the guard that it stays reverted.
 
