@@ -1,0 +1,61 @@
+{
+  "unit": "BG1942",
+  "digest": "77d33b42ebd6557c at 3bdcb21b1c79",
+  "report": "sdlc-studio/.local/lane/landed/agent-bg1942/BG1942-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "ruled-out line prints the bare key",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "print(f\"sign: {named(uid)} is {status} - ruled out",
+      "new": "print(f\"sign: {uid} is {status} - ruled out",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint.py::SealUnitsV3SpellingTests::test_ruled_out_line_names_the_file_id",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "owes line prints the bare key",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "print(f\"sign STOPPED at {named(unit)}: it owes:",
+      "new": "print(f\"sign STOPPED at {unit}: it owes:",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint.py::SealUnitsV3SpellingTests::test_owes_line_names_the_file_id",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "unreached line prints the bare key",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "print(f\"  {named(uid)} ({kind}) is {status}",
+      "new": "print(f\"  {uid} ({kind}) is {status}",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint.py::SealUnitsV3SpellingTests::test_unreached_line_names_the_file_id",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "unreached line mutant caught by the criterion's selector",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "print(f\"  {named(uid)} ({kind}) is {status}",
+      "new": "print(f\"  {uid} ({kind}) is {status}",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint.py::SealUnitsV3SpellingTests::test_every_seal_line_names_the_file_id",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "named returns the key for every line",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "        return sdlc_md.display_id(root, unit)\n\n    for uid, status in _batch_abandoned_units",
+      "new": "        return unit\n\n    for uid, status in _batch_abandoned_units",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint.py::SealUnitsV3SpellingTests::test_every_seal_line_names_the_file_id",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "test fixture files carry the dashless key, so the dashed spelling has no source",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_sprint.py",
+      "old": "(folder / f\"{uid}-x.md\").write_text(\n                f\"# {uid}: x\\n\\n> **Status:** Open\\n\"",
+      "new": "(folder / f\"{uid.replace('-', '')}-x.md\").write_text(\n                f\"# {uid}: x\\n\\n> **Status:** Open\\n\"",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint.py::SealUnitsV3SpellingTests::test_every_seal_line_names_the_file_id",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

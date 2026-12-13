@@ -1,6 +1,6 @@
 # BG1924: `sprint_report.fingerprint` raises on a section whose `not_measured` is a string
 
-> **Status:** Open
+> **Status:** Fixed
 > **Created:** 2026-12-11
 > **Created-by:** sdlc-studio new
 > **Raised-by:** Darren Benson; human; v1
@@ -24,8 +24,10 @@ Treat a non-mapping `not_measured` as a figure with that value (or refuse it wit
 
 - [ ] **AC1** `fingerprint` over a report with a string `not_measured` returns a digest or refuses with a message naming the section, never an AttributeError
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py::FingerprintShapeTests::test_a_string_not_measured_is_read_or_refused_by_name
+  - **Verified:** yes (2026-12-13)
 - [ ] **AC2** A report with a mapping `not_measured` fingerprints exactly as before
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py::FingerprintShapeTests::test_a_mapping_not_measured_is_unchanged
+  - **Verified:** yes (2026-12-13)
 
 ## Impact
 

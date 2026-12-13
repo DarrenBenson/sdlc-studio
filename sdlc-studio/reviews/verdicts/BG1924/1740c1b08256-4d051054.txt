@@ -1,0 +1,6 @@
+UNIT: BG1924
+BRIEF: 1740c1b08256-4d051054
+VERDICT: APPROVE
+ISSUES: [pre-existing] a string not_measured marker still raises AttributeError in _twin_edits (sprint_report.py:7746 calls holder.get on a figure that is a bare str, reproduced by execution in a detached worktree), a sibling of the fixed digest_entries path and outside this unit's two ACs\, worth a follow-up bug; [gap] the changelog fragment and docstring say the marker is read as a figure with that value, which is true only of the fingerprint path (digest_entries)\, while revalidate edit attribution and render paths are not covered by the test
+BLOCKING: none
+RULINGS: Claim inventory: docstring on digest_entries TRUE\; changelog sentence TRUE for fingerprint\, narrower than the wording implies. Both Verify commands pass in a detached worktree (verify_ac dry-run ac=2 pass=2). Mutant A (revert to f.get("value") on every figure) applied once and killed by the string test with AttributeError. Mutant B (non-mapping marker becomes None) applied once and killed by the string test (assertNotEqual on a changed string). Mapping test pins entries and the literal digest a0f64315c96af11d. Worktree removed.
