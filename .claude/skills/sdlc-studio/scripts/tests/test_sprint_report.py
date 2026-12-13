@@ -6186,8 +6186,21 @@ class BuildCallersChecklistTests(unittest.TestCase):
     def test_the_close_makes_one_checklist_pass(self) -> None:
         """AC1, the close's caller (`sprint._file_the_report`). MUTANT: the close passes no
         `built_checklist`."""
+        self._close_makes_one_pass()
+
+    def test_the_close_counts_its_passes_after_a_reload(self) -> None:
+        """An earlier test can leave another `sprint_report` in `sys.modules` (the reload BG1329
+        named); dropping the entry stands in for it, so the count holds in any test order."""
+        with mock.patch.dict(sys.modules):
+            sys.modules.pop("sprint_report", None)
+            self._close_makes_one_pass()
+
+    def _close_makes_one_pass(self) -> None:
+        """The close imports `sprint_report` when it is called, so the wraps below reach it only
+        if `sys.modules` holds this file's `sr` for the call."""
         import sprint  # noqa: PLC0415 - PREPARE's report filer
-        with mock.patch.object(sr.run_state, "stamp_tokens"), \
+        with mock.patch.dict(sys.modules, {"sprint_report": sr}), \
+                mock.patch.object(sr.run_state, "stamp_tokens"), \
                 mock.patch.object(sr, "fetch_ci_runs", return_value=([], "gh run list - stub")), \
                 mock.patch.object(sr, "checklist", wraps=sr.checklist) as passes, \
                 mock.patch.object(sr, "build_report", wraps=sr.build_report) as build, \
