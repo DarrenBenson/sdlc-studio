@@ -4109,13 +4109,14 @@
       "at": "2026-12-13T16:42:45Z",
       "outstanding": 0,
       "stages": []
+    },
+    {
+      "at": "2026-12-13T16:58:29Z",
+      "outstanding": 0,
+      "stages": []
     }
   ],
   "close_known_issues": [
-    {
-      "source": "checklist",
-      "detail": "tick-verification: Ticked criteria the tree supports - 1 ticked criterion/criteria unsupported"
-    },
     {
       "source": "unpriced",
       "detail": "BG1947: its cost is NOT MEASURED - no agent returned for it was priced from its own transcript; price one with `sprint.py lane return --units BG1947 --agent A`"
@@ -4328,18 +4329,11 @@
   ],
   "close_not_measured": [],
   "close_readiness": {
-    "ready": false,
-    "items": [
-      {
-        "id": "tick-verification",
-        "state": "not-run"
-      }
-    ],
-    "ids": [
-      "tick-verification"
-    ],
-    "count": 1,
-    "line": "NOT READY TO SIGN: 1 item(s): tick-verification"
+    "ready": true,
+    "items": [],
+    "ids": [],
+    "count": 0,
+    "line": "READY TO SIGN"
   },
   "goal_content_review": [
     {
@@ -4366,10 +4360,10 @@
           "BG1964"
         ]
       },
-      "recorded_at": "2026-12-13T16:45:21Z"
+      "recorded_at": "2026-12-13T17:00:53Z"
     }
   ],
-  "close_tree": "d11fe067383e7c72ecda279583b7e0e57fd18f14",
+  "close_tree": "a311d3a3e1ecafe0f18c6ac98f5935b4fb7f837c",
   "retro": "RETRO0172",
   "report_gate_clear": [
     "BG1753",
@@ -4413,7 +4407,7 @@
     "BG1946",
     "BG1947"
   ],
-  "verified_sha": "b582607a78ab071defe77281ed6876da4f141c03",
+  "verified_sha": "4322e0dabbe3e112d9debaf55205e5b26fb6bb41",
   "ci_runs": {
     "source": "gh run list",
     "runs": [
@@ -4660,7 +4654,7 @@
     "skipped": 0
   },
   "report": "RPT0058",
-  "report_fingerprint": "a851befdd5bb785e",
+  "report_fingerprint": "ce862a46bcccb981",
   "report_window_end": "2026-12-13T16:52:38Z",
   "evidence_schema": "1.4"
 }

@@ -2,7 +2,7 @@
 
 > **Date:** 2026-12-13
 > **Run:** RUN-01M9N1TC
-> **Batch:** BG1947, BG1753, BG1885, BG1910, BG1928, BG1905, BG1922, BG1943, BG1903, BG1912, BG1913, BG1914, BG1915, BG1916, BG1917, BG1918, BG1919, BG1920, BG1921, BG1923, BG1924, BG1925, BG1926, BG1927, BG1929, BG1930, BG1931, BG1932, BG1933, BG1934, BG1935, BG1936, BG1937, BG1938, BG1939, BG1940, BG1941, BG1942, BG1944, BG1946, BG1884
+> **Batch:** BG1947, BG1753, BG1885, BG1910, BG1928, BG1905, BG1922, BG1943, BG1912, BG1913, BG1914, BG1915, BG1916, BG1917, BG1918, BG1919, BG1920, BG1921, BG1923, BG1924, BG1925, BG1926, BG1927, BG1929, BG1930, BG1931, BG1932, BG1933, BG1934, BG1935, BG1936, BG1937, BG1938, BG1939, BG1940, BG1941, BG1942, BG1944, BG1946, BG1884
 
 ## Keep
 
@@ -55,7 +55,6 @@
 | BG1905 | 1 | 205,376 | - | **UNMEASURED** (no telemetry token record) | - | - | - | - |
 | BG1922 | 1 | 205,376 | - | **UNMEASURED** (no telemetry token record) | - | - | - | - |
 | BG1943 | 1 | 205,376 | - | **UNMEASURED** (no telemetry token record) | - | - | - | - |
-| BG1903 | 1 | 205,376 | - | **UNMEASURED** (no telemetry token record) | - | - | - | - |
 | BG1912 | 2 | 410,752 | - | **UNMEASURED** (no telemetry token record) | - | - | - | - |
 | BG1913 | 2 | 410,752 | - | **UNMEASURED** (no telemetry token record) | - | - | - | - |
 | BG1914 | 1 | 205,376 | - | **UNMEASURED** (no telemetry token record) | - | - | - | - |
@@ -90,17 +89,11 @@
 | BG1884 | 1 | 205,376 | - | **UNMEASURED** (no telemetry token record) | - | - | - | - |
 | **Batch (rated units only)** | **0** | **0** | **0** | - | **-** | | **-** | - |
 
-**0 of 41 unit(s) measured; 41 of 41 forecast at plan time.**
+**0 of 40 unit(s) measured; 40 of 40 forecast at plan time.**
 
-**Priced cost: 56,438,383 priced input-equivalent tokens**, 1,045,155 per point over 54 delivered points. Read once per message from the main thread and every subagent transcript. Estimated US dollars: $135.65, $2.51 per point, covering 100.0% of the priced tokens; price table effective 2026-11-30. Each component is its count times its weight.
+**Priced cost: not stated.** the token actual already recorded was reused, not re-captured, so no component was read again; the row keeps the Priced/pt it was recorded with
 
-- input: 5,684 x1
-- output: 1,410,579 x5
-- cache write 5m: 9,704,241 x1.25
-- cache write 1h: 1,467,510 x2
-- cache read: 343,144,831 x0.1
-
-**Sprint tokens/point: 233,111** (12,588,014 tokens over 54 delivered points, harness-tracked). The token count is deterministic (supply it with `accuracy --tokens N`) - not UNMEASURED. A descriptive velocity, never a target.
+**Sprint tokens/point: 237,510** (12,588,014 tokens over 53 delivered points, harness-tracked). The token count is deterministic (supply it with `accuracy --tokens N`) - not UNMEASURED. A descriptive velocity, never a target.
 
 **Velocity (points/elapsed-hour): UNMEASURED.** No run-state elapsed for this sprint (an interactive sprint's wall-clock would count operator-away gaps as sprint time). Supply a real elapsed with `accuracy --elapsed-hours H` to record it - descriptive, never a target.
 
@@ -108,12 +101,12 @@
 
 Review passes - read from the verdict ledger:
 
-  code review: 53 pass(es) over 41 unit(s), 8 rejected
+  code review: 52 pass(es) over 40 unit(s), 8 rejected
 
 Second review seats on 3 high-class unit(s) - read from the verdict ledger:
 
   second seat engineering: caught 2 of 3 unit(s) after the first seat approved: BG1927, BG1944
-Unmeasured: BG1947, BG1753, BG1885, BG1910, BG1928, BG1905, BG1922, BG1943, BG1903, BG1912, BG1913, BG1914, BG1915, BG1916, BG1917, BG1918, BG1919, BG1920, BG1921, BG1923, BG1924, BG1925, BG1926, BG1927, BG1929, BG1930, BG1931, BG1932, BG1933, BG1934, BG1935, BG1936, BG1937, BG1938, BG1939, BG1940, BG1941, BG1942, BG1944, BG1946, BG1884. They are excluded from the batch ratio - an unmeasured unit is not evidence that the estimate was right.
+Unmeasured: BG1947, BG1753, BG1885, BG1910, BG1928, BG1905, BG1922, BG1943, BG1912, BG1913, BG1914, BG1915, BG1916, BG1917, BG1918, BG1919, BG1920, BG1921, BG1923, BG1924, BG1925, BG1926, BG1927, BG1929, BG1930, BG1931, BG1932, BG1933, BG1934, BG1935, BG1936, BG1937, BG1938, BG1939, BG1940, BG1941, BG1942, BG1944, BG1946, BG1884. They are excluded from the batch ratio - an unmeasured unit is not evidence that the estimate was right.
 No unit in this batch is rated, so this sprint says nothing about the estimator's accuracy.
 
 Forecast by `TOKENS_PER_POINT=205376`, recorded at plan time. OUT-OF-SAMPLE: forecast by the constants in force, on a sprint they were not fitted to. This is the only kind of row that tells you anything.
@@ -130,5 +123,5 @@ engineering has adverse evidence (bug:BG1959) and no learning listed.
 
 qa has adverse evidence (bug:BG1948, bug:BG1950, bug:BG1951, bug:BG1952, bug:BG1953, bug:BG1954, bug:BG1955, bug:BG1956, bug:BG1957, bug:BG1958, bug:BG1959, bug:BG1960, bug:BG1964) and no learning listed.
 
-0 of 53 verdict rows name no seat.
+0 of 52 verdict rows name no seat.
 <!-- persona-learnings:end -->

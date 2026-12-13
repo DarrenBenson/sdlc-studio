@@ -1,8 +1,6 @@
 # Sprint Report: RUN-01M9N1TC
 
-NOT READY TO SIGN: 1 item(s): tick-verification
-
-Answer each, or waive it on the record: `decisions.py waive --subject rule:sprint-checklist:<item> --rationale '<why>' --authorised-by '<the operator>'`.
+READY TO SIGN
 
 ## Goal
 
@@ -11,7 +9,7 @@ Every bug open at the sweep's plan is fixed and independently reviewed, leaving 
 **Verdict: Judged partial** - 40 of the 42 plan-time bugs are Fixed on an independent APPROVE (BG1884 after a fourth round under D0717, BG1903 dropped as fixed before the run under D0716); BG1945 is carried to CR0786 under D0715, and the only other open bugs are the run's own new findings BG1952 to BG1964
 
 > **Run:** 2026-12-12T11:50:12Z to 2026-12-13T16:52:38Z (29.0h)
-> **Verified on:** b582607a78ab071defe77281ed6876da4f141c03   **Fingerprint:** a851befdd5bb785e
+> **Verified on:** 4322e0dabbe3e112d9debaf55205e5b26fb6bb41   **Fingerprint:** ce862a46bcccb981
 
 ## Estimates
 
@@ -141,7 +139,7 @@ size, plan and added together: 53.
 
 ## Known issues handed over
 
-13 open finding(s) raised in the run, 38 close gap(s), 0 carried unit(s)
+13 open finding(s) raised in the run, 37 close gap(s), 0 carried unit(s)
 
 | Issue | Priority | Detail |
 | --- | --- | --- |
@@ -158,7 +156,6 @@ size, plan and added together: 53.
 | BG1960 | Low | lessons: add --global refusal names no placeholder, fence info string is exempt, unclosed-fence scan is quadratic - deferred, ruled by Claude (orchestrator) |
 | BG1961 | Low | Small wording and paperwork defects from the sweep - deferred, ruled by Claude (orchestrator) |
 | BG1962 | Low | Unpinned mutants found by the sweep's reviews - deferred, ruled by Claude (orchestrator) |
-| checklist | close gap | tick-verification: Ticked criteria the tree supports - 1 ticked criterion/criteria unsupported |
 | unpriced | close gap | BG1947: its cost is NOT MEASURED - no agent returned for it was priced from its own transcript; price one with `sprint.py lane return --units BG1947 --agent A` |
 | unpriced | close gap | BG1885: its cost is NOT MEASURED - no agent returned for it was priced from its own transcript; price one with `sprint.py lane return --units BG1885 --agent A` |
 | unpriced | close gap | BG1910: its cost is NOT MEASURED - no agent returned for it was priced from its own transcript; price one with `sprint.py lane return --units BG1910 --agent A` |
@@ -294,7 +291,7 @@ wrote no cache reads not available, never 0.
 | Key | This run | Mapping | Elite band | Derived from |
 | --- | --- | --- | --- | --- |
 | Deployment frequency | 2 | a push to main IS the deployment in this trunk-based repository: there is no separate deploy step, and CI on that commit is what decides whether the change stood up | on demand | forge runs 49091825520/48988318015 - 2 push-triggered run(s) on main in the run window |
-| Lead time for changes | 28h 36m | the span from the run's first commit on main to its last - per-commit lead time is not derived, because the work is committed locally and pushed in batches | under a day | git history - first to last of 104 commit(s) |
+| Lead time for changes | 28h 59m | the span from the run's first commit on main to its last - per-commit lead time is not derived, because the work is committed locally and pushed in batches | under a day | git history - first to last of 105 commit(s) |
 | Change failure rate | 0% | a push to main IS the deployment in this trunk-based repository: there is no separate deploy step, and CI on that commit is what decides whether the change stood up; the rate is the share of push-triggered CI runs on main that concluded failure or timed out - a cancelled or skipped run is not a failed deployment | 0-15% | forge runs 49091825520/48988318015 - 2 deployment(s); 0 failed on none |
 | Time to restore | no restore needed | per red streak on main, in creation order, the span from its first failure's conclusion to the conclusion of the first push-triggered run created after it that concluded success, floored at zero; the median over the window's restored streaks, or not restored while the window's last streak is still red | under an hour | forge runs 49091825520/48988318015 - no push-triggered run on main concluded failure |
 

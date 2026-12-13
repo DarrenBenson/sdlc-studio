@@ -4,7 +4,7 @@
   "report_id": "RPT0058",
   "run_id": "RUN-01M9N1TC",
   "retro_id": "RETRO0172",
-  "generated_at": "2026-12-13T16:52:38Z",
+  "generated_at": "2026-12-13T17:06:57Z",
   "window_end": "2026-12-13T16:52:38Z",
   "signature": null,
   "sections": [
@@ -49,7 +49,7 @@
         },
         "verified_sha": {
           "key": "verified_sha",
-          "value": "b582607a78ab071defe77281ed6876da4f141c03",
+          "value": "4322e0dabbe3e112d9debaf55205e5b26fb6bb41",
           "source": "sdlc-studio/reports/runs/RUN-01M9N1TC.json"
         }
       },
@@ -3065,7 +3065,7 @@
       "figures": {
         "findings_scan": {
           "key": "findings_scan",
-          "value": "13 open finding(s) raised in the run, 38 close gap(s), 0 carried unit(s)",
+          "value": "13 open finding(s) raised in the run, 37 close gap(s), 0 carried unit(s)",
           "source": "sdlc-studio/reports/runs/RUN-01M9N1TC.json"
         }
       },
@@ -3289,23 +3289,6 @@
             "key": "issue_detail",
             "value": "Unpinned mutants found by the sweep's reviews - deferred, ruled by Claude (orchestrator)",
             "source": "sdlc-studio/bugs/BG1962-unpinned-mutants-found-by-the-sweep-s-reviews.md"
-          }
-        },
-        {
-          "issue_id": {
-            "key": "issue_id",
-            "value": "checklist",
-            "source": "sdlc-studio/reports/runs/RUN-01M9N1TC.json"
-          },
-          "issue_priority": {
-            "key": "issue_priority",
-            "value": "close gap",
-            "source": "sdlc-studio/reports/runs/RUN-01M9N1TC.json"
-          },
-          "issue_detail": {
-            "key": "issue_detail",
-            "value": "tick-verification: Ticked criteria the tree supports - 1 ticked criterion/criteria unsupported",
-            "source": "sdlc-studio/reports/runs/RUN-01M9N1TC.json"
           }
         },
         {
@@ -5015,7 +4998,7 @@
           },
           "dora_value": {
             "key": "dora_value",
-            "value": "28h 36m",
+            "value": "28h 59m",
             "source": "git log"
           },
           "dora_mapping": {
@@ -5030,7 +5013,7 @@
           },
           "dora_source": {
             "key": "dora_source",
-            "value": "git history - first to last of 104 commit(s)",
+            "value": "git history - first to last of 105 commit(s)",
             "source": "git log"
           }
         },
@@ -6814,6 +6797,7 @@
       "not_measured": null
     }
   ],
+  "findings_window_end": "2026-12-13T17:06:57Z",
   "record_paths": "portable",
   "token_ratio": "every-delivered-unit-delegated",
   "restore_pairing": "next-success-after-failure",
@@ -7278,19 +7262,12 @@
   "mixed_harness_dollars": "each-harness-at-its-own-prices",
   "cost_forecast": "forecast-actual-ratio",
   "dispatch_effort": "per-role-from-plan",
-  "fingerprint": "a851befdd5bb785e",
+  "fingerprint": "ce862a46bcccb981",
   "readiness": {
-    "ready": false,
-    "items": [
-      {
-        "id": "tick-verification",
-        "state": "not-run"
-      }
-    ],
-    "ids": [
-      "tick-verification"
-    ],
-    "count": 1,
-    "line": "NOT READY TO SIGN: 1 item(s): tick-verification"
+    "ready": true,
+    "items": [],
+    "ids": [],
+    "count": 0,
+    "line": "READY TO SIGN"
   }
 }
