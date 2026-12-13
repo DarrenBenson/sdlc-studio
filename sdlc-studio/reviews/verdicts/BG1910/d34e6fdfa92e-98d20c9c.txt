@@ -1,0 +1,6 @@
+UNIT: BG1910
+BRIEF: d34e6fdfa92e-98d20c9c
+VERDICT: APPROVE
+ISSUES: none
+BLOCKING: none
+RULINGS: The round 2 REJECT finding (_is_filed reducing Status with the static STATUS_VOCAB) is CLOSED: critic.py:2706 now calls sdlc_md.status_vocab(found[1], repo_root), and the docstring claim that it adds the schema v3 inbox lane and project-declared statuses is TRUE. test_critic_carry.py passes 11 of 11 on main. AC2, AC3 and AC4 Verify commands each pass alone. The v3 and extra-status case is now pinned: reverting that one line to the static vocabulary in a detached worktree made test_an_open_bug_citation_is_a_filing fail (1 failed, 10 passed), so the mutant was applied and killed. The worktree is removed and the main checkout was untouched.

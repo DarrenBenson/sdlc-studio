@@ -1,6 +1,6 @@
 # BG1910: BG1885 did not converge in review: round 2 REJECT findings
 
-> **Status:** Open
+> **Status:** Fixed
 > **Severity:** Low
 > **Points:** 2
 > **Affects:** .claude/skills/sdlc-studio/scripts/critic.py, .claude/skills/sdlc-studio/scripts/tests/test_critic_carry.py, changelog.d/, .claude/skills/sdlc-studio/scripts/tests/test_critic.py
@@ -27,10 +27,13 @@ Fix each finding above, then deliver BG1885 again in a later run.
   - **Verify:** manual - the independent review of the redelivery re-checks this finding
 - [ ] **AC2** BG1885 AC1 still passes: Given a pre-existing item whose text contains CRC32 and no bug id, when `carried_split` runs, then the item is a finding
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_critic_carry.py::FiledIdTests::test_a_crc32_is_not_a_filing
+  - **Verified:** yes (2026-12-13)
 - [ ] **AC3** BG1885 AC2 still passes: Given a pre-existing item that names an id in passing or cites a Fixed bug, then the item is a finding
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_critic_carry.py::FiledIdTests::test_an_in_passing_or_fixed_id_is_not_a_filing
+  - **Verified:** yes (2026-12-13)
 - [ ] **AC4** BG1885 AC3 still passes: Given a pre-existing item citing an open bug, then it is still set apart as filed
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_critic_carry.py::FiledIdTests::test_an_open_bug_citation_is_a_filing
+  - **Verified:** yes (2026-12-13)
 
 ## Revision History
 

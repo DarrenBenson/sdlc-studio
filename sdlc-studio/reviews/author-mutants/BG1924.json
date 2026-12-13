@@ -1,0 +1,61 @@
+{
+  "unit": "BG1924",
+  "digest": "c6f424012f38c790 at 2ee38bcbf897",
+  "report": "sdlc-studio/.local/lane/landed/agent-bg1924/BG1924-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "revert the fix: call .get on every figure",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
+      "old": "f.get(\"value\") if isinstance(f, dict) else f)",
+      "new": "f.get(\"value\"))",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py::FingerprintShapeTests::test_a_string_not_measured_is_read_or_refused_by_name",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "drop a non-mapping figure's value from the digest",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
+      "old": "f.get(\"value\") if isinstance(f, dict) else f)",
+      "new": "f.get(\"value\") if isinstance(f, dict) else None)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py::FingerprintShapeTests::test_a_string_not_measured_is_read_or_refused_by_name",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "digest a non-mapping figure as a constant",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
+      "old": "f.get(\"value\") if isinstance(f, dict) else f)",
+      "new": "f.get(\"value\") if isinstance(f, dict) else \"x\")",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py::FingerprintShapeTests::test_a_string_not_measured_is_read_or_refused_by_name",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "digest a mapping whole instead of its value",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
+      "old": "f.get(\"value\") if isinstance(f, dict) else f)",
+      "new": "f if isinstance(f, dict) else f)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py::FingerprintShapeTests::test_a_mapping_not_measured_is_unchanged",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "leave the not_measured marker out of leaf_figures",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
+      "old": "            yield sec[\"key\"], \"not_measured\", nm\n",
+      "new": "            pass\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py::FingerprintShapeTests::test_a_string_not_measured_is_read_or_refused_by_name",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "test: drop the digest_entries presence assertion",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py",
+      "old": "        self.assertIn((\"cost\", \"not_measured\", \"no ledger was found\"), sr.digest_entries(rep))\n",
+      "new": "",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py::FingerprintShapeTests::test_a_string_not_measured_is_read_or_refused_by_name",
+      "result": "survived",
+      "answer": "survives by design: the two assertNotEqual checks beside it still kill a dropped or constant marker (mutants 2 and 3 are killed by them alone once this line is gone); the presence check documents the value read"
+    }
+  ]
+}
