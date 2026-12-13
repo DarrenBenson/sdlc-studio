@@ -4,7 +4,7 @@
 > **Created:** 2026-12-11
 > **Created-by:** sdlc-studio new
 > **Raised-by:** Darren Benson; human; v1
-> **Affects:** .claude/skills/sdlc-studio/scripts/lib/lanes.py, .claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py, changelog.d/
+> **Affects:** .claude/skills/sdlc-studio/scripts/lib/lanes.py, .claude/skills/sdlc-studio/scripts/sprint_report.py, .claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py, changelog.d/
 > **Severity:** Medium
 > **Points:** 1
 
@@ -36,3 +36,4 @@ A signed page can state a review effort that was never asked of this run.
 | Date | Author | Change |
 | --- | --- | --- |
 | 2026-12-11 | Darren Benson | Created via `new` (deterministic) |
+| 2026-12-13 | orchestrator | Affects widened to sprint_report.py, whose `_dispatch_effort` docstring AC2 asks to cover the reviewer (builder found it outside Affects) |
