@@ -6657,5 +6657,37 @@ class ReviewEffortRunScopeTests(unittest.TestCase):
                          "a review record is never read as the builder's")
 
 
+class FingerprintShapeTests(unittest.TestCase):
+    """A section's `not_measured` marker is normally a figure mapping, but a hand-edited or
+    older report can carry it as a bare string. The fingerprint reads either shape."""
+
+    @staticmethod
+    def _report(not_measured) -> dict:
+        return {"sections": [
+            {"key": "cost", "title": "Tokens", "rows": [], "not_measured": not_measured,
+             "figures": {"units": sr.fig("units", 3, "plan.md")}},
+            {"key": "dora", "title": "DORA", "figures": {}, "rows": [], "not_measured": None}]}
+
+    def test_a_string_not_measured_is_read_or_refused_by_name(self) -> None:
+        """MUTANT: call `.get("value")` on every figure, or drop a non-mapping marker from the
+        digest. The first raises AttributeError; the second lets the reason change unseen."""
+        rep = self._report("no ledger was found")
+        digest = sr.fingerprint(rep)
+        self.assertRegex(digest, r"^[0-9a-f]{16}$")
+        self.assertIn(("cost", "not_measured", "no ledger was found"), sr.digest_entries(rep))
+        self.assertNotEqual(sr.fingerprint(self._report("the ledger was unreadable")), digest,
+                            "a changed string marker left the fingerprint unchanged")
+        self.assertNotEqual(sr.fingerprint(self._report(None)), digest,
+                            "a string marker was left out of the digest")
+
+    def test_a_mapping_not_measured_is_unchanged(self) -> None:
+        """The digest below was computed before the string shape was read, so a mapping marker
+        fingerprints exactly as it did. MUTANT: digest the mapping whole instead of its value."""
+        rep = self._report(sr.unmeasured("cost", "ledger.jsonl", "no ledger"))
+        self.assertEqual(sr.digest_entries(rep),
+                         [("cost", "not_measured", sr.NOT_MEASURED), ("cost", "units", 3)])
+        self.assertEqual(sr.fingerprint(rep), "a0f64315c96af11d")
+
+
 if __name__ == "__main__":
     unittest.main()

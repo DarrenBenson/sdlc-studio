@@ -3074,9 +3074,11 @@ def leaf_figures(report: dict):
 def digest_entries(report: dict) -> list[tuple[str, str, object]]:
     """Every `(section, key, value)` the fingerprint is over, in order: the figures
     `in_the_digest`, then, on a page under `TABLE_RULE`, its price table as the one entry of
-    the `envelope`. One list, so what revalidation compares and what is signed are one set."""
-    out = [(section, key, f.get("value")) for section, key, f in leaf_figures(report)
-           if in_the_digest(section, key)]
+    the `envelope`. One list, so what revalidation compares and what is signed are one set.
+    A figure that is not a mapping, such as a `not_measured` marker held as a bare string,
+    is its own value."""
+    out = [(section, key, f.get("value") if isinstance(f, dict) else f)
+           for section, key, f in leaf_figures(report) if in_the_digest(section, key)]
     if report.get(TABLE_RULE) == TABLE_REPLAYED:
         out.append(("envelope", PRICE_TABLE, report.get(PRICE_TABLE)))
     return out
