@@ -1,0 +1,6 @@
+UNIT: BG1950
+BRIEF: 3f2c16cef53c-7bbd2dd4
+VERDICT: APPROVE
+ISSUES: [gap] AC1 says the write is refused naming the placeholder, but the lessons add stderr line (lessons.py:620) only gives the hint and never the placeholder text\, so the placeholder is named only through the _lint assertion in test_an_empty_fence_does_not_exempt_later_prose (test_lessons_placeholders.py:~275) and the CLI output itself is unchanged and not pinned for it
+BLOCKING: none
+RULINGS: Claim inventory: the lessons.py comment (an empty fence closes on the line straight after its opener) TRUE\, the changelog fragment changelog.d/BG1950.md TRUE\, the commit message boundary list TRUE (each case is a subtest in test_a_fence_closes_only_on_a_bare_line_of_as_many_backticks_indented_at_most_three). Executed in a detached worktree: 19 tests pass\, verify_ac dry run ac=2 pass=2 fail=0. Mutants each applied (one-line diff seen\, pycache purged) and each killed: greedy body restored (both new EmptyFence tests fail)\, body made mandatory (both fail)\, closer indent widened to any spaces (subtest four-space closer fails)\, trailing backticks after the closer dropped (subtest longer closer fails). The fix is regression cover pinned for both shapes. Worktree removed\, main checkout untouched.

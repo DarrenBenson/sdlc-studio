@@ -6,9 +6,9 @@
 
 | Status | Count |
 | --- | --- |
-| Open | 5 |
+| Open | 4 |
 | In Progress | 0 |
-| Fixed | 1465 |
+| Fixed | 1466 |
 | Verified | 0 |
 | Closed | 88 |
 | Won't Fix | 332 |
@@ -202,7 +202,7 @@
 | [BG1947](BG1947-test-solution-review-record-expects-config-get-s.md) | `test_solution_review_record` expects config.get's once-per-process warning, so it fails when an earlier test in its process already printed it | Fixed | High | 2026-12-11 | 2026-12-11 |
 | [BG1948](BG1948-sprint-sign-re-derives-a-page-in-a.md) | sprint sign re-derives a page in a scratch worktree of the close commit that has no sdlc-studio/.local, so a goal reviewed only in .local reads unreviewed and a stale waiver refuses the seal | Fixed | High | 2026-12-12 | 2026-12-12 |
 | [BG1949](BG1949-sprint-sign-s-re-derivation-in-the-close.md) | sprint sign's re-derivation in the close commit's scratch tree leaves that tree's script modules in sys.modules, so the signature write afterwards fails on a removed path and the page is left unsigned | Fixed | Medium | 2026-12-12 | 2026-12-12 |
-| [BG1950](BG1950-an-empty-backtick-fence-pairs-with-the-wrong.md) | An empty backtick fence pairs with the wrong closer in the lesson placeholder rule | Open | Medium | 2026-12-13 | 2026-12-13 |
+| [BG1950](BG1950-an-empty-backtick-fence-pairs-with-the-wrong.md) | An empty backtick fence pairs with the wrong closer in the lesson placeholder rule | Fixed | Medium | 2026-12-13 | 2026-12-13 |
 
 ## Archived Releases
 

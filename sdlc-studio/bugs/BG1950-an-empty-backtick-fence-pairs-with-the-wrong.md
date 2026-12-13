@@ -1,6 +1,6 @@
 # BG1950: An empty backtick fence pairs with the wrong closer in the lesson placeholder rule
 
-> **Status:** Open
+> **Status:** Fixed
 > **Created:** 2026-12-13
 > **Created-by:** sdlc-studio new
 > **Raised-by:** sdlc-studio; agent; v1
@@ -24,8 +24,10 @@ Make the fence body optional lazy, `(?:.*?\n)??`, so an empty fence closes on it
 
 - [ ] **AC1** Given an empty backtick fence followed by prose holding a bare placeholder and then a second fence, when lessons add --global writes it, then it is refused naming the placeholder
   - **Verify:** pytest -x .claude/skills/sdlc-studio/scripts/tests/test_lessons_placeholders.py::EmptyFenceTests::test_an_empty_fence_does_not_exempt_later_prose
+  - **Verified:** yes (2026-12-13)
 - [ ] **AC2** Given an empty backtick fence followed by prose and then a closed fence holding a placeholder, when lessons add --global writes it, then it is accepted
   - **Verify:** pytest -x .claude/skills/sdlc-studio/scripts/tests/test_lessons_placeholders.py::EmptyFenceTests::test_an_empty_fence_keeps_a_later_fence_exempt
+  - **Verified:** yes (2026-12-13)
 
 ## Impact
 

@@ -1,0 +1,79 @@
+{
+  "unit": "BG1930",
+  "digest": "06b13ce59ab9ee5d at e292a429acf7",
+  "report": "sdlc-studio/.local/lane/landed/agent-bg1930/BG1930-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "cmd_build passes no built_checklist",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
+      "old": "                              built_checklist=composed_checklist(root, retro_id))",
+      "new": "                              )",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py::BuildCallersChecklistTests::test_cmd_build_makes_one_checklist_pass",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the close passes no built_checklist",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "            built_checklist=sprint_report.composed_checklist(str(root), retro_id))",
+      "new": "            )",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py::BuildCallersChecklistTests::test_the_close_makes_one_checklist_pass",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "composed_checklist makes a bare checklist call",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
+      "old": "        return report(root, retro_id)[\"checklist\"]",
+      "new": "        return checklist(root, retro_id)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py::BuildCallersChecklistTests::test_cmd_build_makes_one_checklist_pass",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "composed_checklist always returns None",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
+      "old": "        return report(root, retro_id)[\"checklist\"]",
+      "new": "        return None",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py::BuildCallersChecklistTests::test_the_close_makes_one_checklist_pass",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "composed_checklist lets the exception through",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
+      "old": "    except Exception as exc:  # noqa: BLE001 - a build must not die on a checklist it cannot read",
+      "new": "    except ImportError as exc:  # noqa: BLE001 - a build must not die on a checklist it cannot read",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py::BuildCallersChecklistTests::test_a_checklist_that_cannot_be_composed_still_builds_the_page",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "test: cmd_build expects two passes",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py",
+      "old": "            self.assertEqual(0, sr.cmd_build(self._build_args()))\n        self.assertEqual(1, passes.call_count)",
+      "new": "            self.assertEqual(0, sr.cmd_build(self._build_args()))\n        self.assertEqual(2, passes.call_count)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py::BuildCallersChecklistTests::test_cmd_build_makes_one_checklist_pass",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "test: the close expects no waiver listed",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py",
+      "old": "        self.assertEqual([self.waiver], self._ids(sr.read_report(self.root, rid)))",
+      "new": "        self.assertEqual([], self._ids(sr.read_report(self.root, rid)))",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py::BuildCallersChecklistTests::test_the_close_makes_one_checklist_pass",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "test: cmd_build expects no waiver listed",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py",
+      "old": "        self.assertEqual([self.waiver], self._ids(json.loads(out.getvalue())))",
+      "new": "        self.assertEqual([], self._ids(json.loads(out.getvalue())))",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py::BuildCallersChecklistTests::test_cmd_build_makes_one_checklist_pass",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}
