@@ -36,3 +36,4 @@ A maintainer previewing a close is told it will stop when it will not, so the pr
 | Date | Author | Change |
 | --- | --- | --- |
 | 2026-12-11 | Darren Benson | Created via `new` (deterministic) |
+| 2026-12-13 | orchestrator | Carried out of the sweep run unfixed on the operator's ruling D0715; the preview-versus-close behaviour is decided as CR0786, and this bug closes against that decision |
