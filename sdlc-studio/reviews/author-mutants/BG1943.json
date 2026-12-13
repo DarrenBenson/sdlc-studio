@@ -1,0 +1,52 @@
+{
+  "unit": "BG1943",
+  "digest": "7c3f17e11431957d at 948a181e03a5",
+  "report": "sdlc-studio/.local/lane/landed/agent-bg1943/BG1943-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "asked read from every run's review records (the run_id filter dropped)",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/lanes.py",
+      "old": "if not isinstance(rec, dict) or rec.get(\"run_id\") != run_id:\n            continue\n        stamp = rec.get(\"effort_stamped\")",
+      "new": "if not isinstance(rec, dict):\n            continue\n        stamp = rec.get(\"effort_stamped\")",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py::ReviewEffortRunScopeTests::test_another_runs_record_is_not_asked_here",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the inherit exemption dropped from asked",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/lanes.py",
+      "old": "        if stamp and stamp != EFFORT_INHERIT:\n            asked.add(",
+      "new": "        if stamp:\n            asked.add(",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py::ReviewEffortRunScopeTests::test_another_runs_record_is_not_asked_here",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "asked ignored: every not-applied review counted",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/lanes.py",
+      "old": "REVIEW_RECORDS).items()\n            if u in asked}",
+      "new": "REVIEW_RECORDS).items()}",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py::ReviewEffortRunScopeTests::test_another_runs_record_is_not_asked_here",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "test fixture: the other run's record written under this run's id",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py",
+      "old": "\"medium\", None,\n                                 \"RUN-01OTHERRUN\")",
+      "new": "\"medium\", None,\n                                 self.RUN)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py::ReviewEffortRunScopeTests::test_another_runs_record_is_not_asked_here",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "test: the plan stamps the reviewer medium instead of high",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py",
+      "old": "state = self.plan(\"high\")",
+      "new": "state = self.plan(\"medium\")",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py::ReviewEffortRunScopeTests::test_drive_records_the_review_effort_it_carried",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

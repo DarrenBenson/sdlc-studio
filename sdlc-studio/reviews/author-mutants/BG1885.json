@@ -1,73 +1,28 @@
 {
   "unit": "BG1885",
-  "digest": "f7803a9ac46dc62c at 904b5ceba7cf",
+  "digest": "9301db245d3a1443 at 7af7df93593e",
   "report": "sdlc-studio/.local/lane/landed/agent-bg1885/BG1885-mutation-edits.json",
   "mutants": [
     {
-      "mutant": "raw status, no canonical reduction",
+      "mutant": "M1 static vocabulary restored",
       "file": ".claude/skills/sdlc-studio/scripts/critic.py",
-      "old": "            status = sdlc_md.canonical_status(raw, sdlc_md.STATUS_VOCAB[found[1]])\n            if status is not None and status not in sdlc_md.terminal_statuses(found[1]):\n                return True\n",
-      "new": "            status = (raw or \"\").strip()\n            if status not in sdlc_md.terminal_statuses(found[1]):\n                return True\n",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_critic_carry.py::FiledIdTests::test_an_in_passing_or_fixed_id_is_not_a_filing",
+      "old": "sdlc_md.canonical_status(raw, sdlc_md.status_vocab(found[1], repo_root))",
+      "new": "sdlc_md.canonical_status(raw, sdlc_md.STATUS_VOCAB[found[1]])",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_critic_carry.py::FiledIdTests::test_an_open_bug_citation_is_a_filing",
       "result": "killed",
       "answer": ""
     },
     {
-      "mutant": "a missing status reads as open",
+      "mutant": "M2 repo_root not passed to status_vocab",
       "file": ".claude/skills/sdlc-studio/scripts/critic.py",
-      "old": "if status is not None and status not in",
-      "new": "if status not in",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_critic_carry.py::FiledIdTests::test_an_in_passing_or_fixed_id_is_not_a_filing",
+      "old": "sdlc_md.status_vocab(found[1], repo_root))",
+      "new": "sdlc_md.status_vocab(found[1]))",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_critic_carry.py::FiledIdTests::test_an_open_bug_citation_is_a_filing",
       "result": "killed",
       "answer": ""
     },
     {
-      "mutant": "first filing-form match decides",
-      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
-      "old": "            status = sdlc_md.canonical_status(raw, sdlc_md.STATUS_VOCAB[found[1]])\n            if status is not None and status not in sdlc_md.terminal_statuses(found[1]):\n                return True\n",
-      "new": "            status = sdlc_md.canonical_status(raw, sdlc_md.STATUS_VOCAB[found[1]])\n            return status is not None and status not in sdlc_md.terminal_statuses(found[1])\n",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_critic_carry.py::FiledIdTests::test_one_open_filing_among_several_filing_forms_is_enough",
-      "result": "killed",
-      "answer": ""
-    },
-    {
-      "mutant": "change request judged by the bug terminal set",
-      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
-      "old": "terminal_statuses(found[1])",
-      "new": "terminal_statuses(\"bug\")",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_critic_carry.py::FiledIdTests::test_a_change_request_filing_follows_its_own_terminal_set",
-      "result": "killed",
-      "answer": ""
-    },
-    {
-      "mutant": "held verb dropped",
-      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
-      "old": "(?:filed|tracked|held|logged)",
-      "new": "(?:filed|tracked|logged)",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_critic_carry.py::FiledIdTests::test_every_filing_verb_sets_an_open_bug_apart",
-      "result": "killed",
-      "answer": ""
-    },
-    {
-      "mutant": "logged verb dropped",
-      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
-      "old": "(?:filed|tracked|held|logged)",
-      "new": "(?:filed|tracked|held)",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_critic_carry.py::FiledIdTests::test_every_filing_verb_sets_an_open_bug_apart",
-      "result": "killed",
-      "answer": ""
-    },
-    {
-      "mutant": "tracked verb dropped",
-      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
-      "old": "(?:filed|tracked|held|logged)",
-      "new": "(?:filed|held|logged)",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_critic_carry.py::FiledIdTests::test_every_filing_verb_sets_an_open_bug_apart",
-      "result": "killed",
-      "answer": ""
-    },
-    {
-      "mutant": "a Fixed bug filed",
+      "mutant": "M3 terminal check dropped",
       "file": ".claude/skills/sdlc-studio/scripts/critic.py",
       "old": "if status is not None and status not in sdlc_md.terminal_statuses(found[1]):",
       "new": "if status is not None:",
@@ -76,29 +31,47 @@
       "answer": ""
     },
     {
-      "mutant": "an open bug not filed",
+      "mutant": "M4 unrecognised status counted as open",
       "file": ".claude/skills/sdlc-studio/scripts/critic.py",
       "old": "if status is not None and status not in sdlc_md.terminal_statuses(found[1]):",
-      "new": "if False:",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_critic_carry.py::FiledIdTests::test_an_open_bug_citation_is_a_filing",
+      "new": "if status not in sdlc_md.terminal_statuses(found[1]):",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_critic_carry.py::FiledIdTests::test_an_in_passing_or_fixed_id_is_not_a_filing",
       "result": "killed",
       "answer": ""
     },
     {
-      "mutant": "any id resolving to a bug or cr, no existence check",
+      "mutant": "M5 no disk resolve, any filing form files",
       "file": ".claude/skills/sdlc-studio/scripts/critic.py",
-      "old": "if not found or found[1] not in (\"bug\", \"cr\"):",
-      "new": "if found and found[1] not in (\"bug\", \"cr\"):",
+      "old": "            if not found or found[1] not in (\"bug\", \"cr\"):\n                continue",
+      "new": "            if not found or found[1] not in (\"bug\", \"cr\"):\n                return True",
       "test": ".claude/skills/sdlc-studio/scripts/tests/test_critic_carry.py::FiledIdTests::test_a_crc32_is_not_a_filing",
       "result": "killed",
       "answer": ""
     },
     {
-      "mutant": "no root files an id-bearing item",
+      "mutant": "M6 raw status compared without reduction",
       "file": ".claude/skills/sdlc-studio/scripts/critic.py",
-      "old": "    if repo_root is None:\n        return False\n    for form",
-      "new": "    for form",
+      "old": "status = sdlc_md.canonical_status(raw, sdlc_md.status_vocab(found[1], repo_root))",
+      "new": "status = raw",
       "test": ".claude/skills/sdlc-studio/scripts/tests/test_critic_carry.py::FiledIdTests::test_an_in_passing_or_fixed_id_is_not_a_filing",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "T1 test config drops schema_version 3",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_critic_carry.py",
+      "old": "\"schema_version: 3\\nstatus_vocab:",
+      "new": "\"status_vocab:",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_critic_carry.py::FiledIdTests::test_an_open_bug_citation_is_a_filing",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "T2 test config drops the Gated extension",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_critic_carry.py",
+      "old": "status_vocab:\\n  bug:\\n    - Gated\\n\"",
+      "new": "schema_extra: 1\\n\"",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_critic_carry.py::FiledIdTests::test_an_open_bug_citation_is_a_filing",
       "result": "killed",
       "answer": ""
     }
