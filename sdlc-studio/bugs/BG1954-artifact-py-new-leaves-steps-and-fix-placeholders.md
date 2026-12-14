@@ -1,6 +1,6 @@
 # BG1954: artifact.py new leaves {{steps}} and {{fix}} placeholders in a bug body when they are omitted
 
-> **Status:** Open
+> **Status:** Fixed
 > **Severity:** Medium
 > **Points:** 1
 > **Affects:** .claude/skills/sdlc-studio/scripts/artifact.py,.claude/skills/sdlc-studio/scripts/tests/test_artifact.py,changelog.d/,.claude/skills/sdlc-studio/scripts/tests/test_bug_escape_fields.py,.claude/skills/sdlc-studio/scripts/tests/test_confinement.py,.claude/skills/sdlc-studio/scripts/tests/test_lean_no_depth_gate.py,.claude/skills/sdlc-studio/scripts/tests/test_lean_retro_v3_ids.py,.claude/skills/sdlc-studio/scripts/tests/test_lean_verdict_finding_escape.py,.claude/skills/sdlc-studio/help/bug.md,.claude/skills/sdlc-studio/SKILL.md
@@ -27,8 +27,10 @@ Make `artifact.py new --type bug` refuse a missing steps or fix, naming the fiel
 
 - [ ] **AC1** artifact.py new --type bug without steps or fix is refused, naming both fields, and writes nothing.
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_artifact.py::BugOmittedStepsFixTests::test_new_bug_without_steps_or_fix_is_refused
+  - **Verified:** yes (2026-12-14)
 - [ ] **AC2** The same omission is refused on --dry-run.
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_artifact.py::BugOmittedStepsFixTests::test_dry_run_refuses_the_same_omission
+  - **Verified:** yes (2026-12-14)
 
 ## Revision History
 
