@@ -14,6 +14,7 @@ Operator request (14/12/2026 08:20 UK): fix bugs without constantly re-raising t
 Proposed change:
 
 1. Tighten each fix. Before building, a bug names every code path and entry point the defect reaches (for example `new` and `batch`, every transition out of a status) and its criteria cover all of them. Each criterion is pinned by a test or a recorded mutant kill. Docstrings, help pages and changelog fragments claim only what the code now does.
+   A bug's criteria assert the invariant its Impact states, not only the instances the filer saw. BG1969 round 1 shows why: its criteria and test named the `{{steps}}` and `{{fix}}` tokens while its Impact said bulk-minted bugs fail validate, so a third placeholder, `{{symptom}}`, passed every criterion and the review rejected the unit; the criterion should have read "validate reports no placeholder on any minted bug".
 2. Cap scope against gold plating. An older defect a reviewer finds beside a unit is filed to the backlog by severity and neither joins nor blocks the current unit or sweep. Only Medium or higher blocks a release.
 3. Stop rule. A sweep closes once its own units pass review. New Low follow-ups wait for the next planned sweep rather than starting one at once; Medium and higher follow-ups go to the next run.
 4. Measure. Each finding records its origin on filing (regression, gap in a recent fix, or pre-existing, with the unit or rough date) so the trend is visible; bug files carry no origin field today.
@@ -36,3 +37,4 @@ _None yet: add them here, or on the stories `refine` decomposes this into._
 | Date | Author | Change |
 | --- | --- | --- |
 | 2026-12-14 | sdlc-studio | Created via `new` (deterministic) |
+| 2026-12-14 | Claude (orchestrator) | Item 1 adds: a bug's criteria assert the invariant its Impact states (BG1969 round 1), at the operator's request |

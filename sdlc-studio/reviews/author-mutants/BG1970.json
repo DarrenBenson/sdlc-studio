@@ -1,0 +1,88 @@
+{
+  "unit": "BG1970",
+  "digest": "129381e5402c6070 at 236f4e1a16dc",
+  "report": "sdlc-studio/.local/lane/landed/agent-bg1970/BG1970-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "an item's heading no longer lets code open",
+      "file": ".claude/skills/sdlc-studio/scripts/gate.py",
+      "old": "            content = rest\n",
+      "new": "            pass\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate.py::FencedLinesContainerTests::test_an_item_opening_with_a_heading_or_comment_lets_code_open",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "an item's comment no longer opens a comment",
+      "file": ".claude/skills/sdlc-studio/scripts/gate.py",
+      "old": "            if rest.startswith(\"<!--\"):   # the item opens with an HTML comment",
+      "new": "            if False:   # the item opens with an HTML comment",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate.py::FencedLinesContainerTests::test_an_item_opening_with_a_heading_or_comment_lets_code_open",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a line missing a quote marker stays in the fence",
+      "file": ".claude/skills/sdlc-studio/scripts/gate.py",
+      "old": "            if m is None:\n                return False, False, kept, False\n",
+      "new": "            if m is None:\n                break\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate.py::FencedLinesContainerTests::test_a_fence_closes_only_in_its_own_container",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a line left of the item's content stays in the fence",
+      "file": ".claude/skills/sdlc-studio/scripts/gate.py",
+      "old": "        if columns < width:\n            return False, False, kept, True\n",
+      "new": "        if False:\n            return False, False, kept, True\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate.py::FencedLinesContainerTests::test_a_same_container_close_still_ends_the_fence",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a container-ending line stays fenced",
+      "file": ".claude/skills/sdlc-studio/scripts/gate.py",
+      "old": "            if inside:\n                fenced.add(number)",
+      "new": "            if True:\n                fenced.add(number)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate.py::FencedLinesContainerTests::test_a_same_container_close_still_ends_the_fence",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a closer may carry quote markers again",
+      "file": ".claude/skills/sdlc-studio/scripts/gate.py",
+      "old": "_FENCE_CLOSE = re.compile(r\"(`{3,}|~{3,})[ \\t]*$\")",
+      "new": "_FENCE_CLOSE = re.compile(r\"[>\\s]*(`{3,}|~{3,})[ \\t]*$\")",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate.py::FencedLinesContainerTests::test_a_quoted_fence_line_does_not_close_a_top_level_fence",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the fence's containers are not walked, so a quoted closer never closes",
+      "file": ".claude/skills/sdlc-studio/scripts/gate.py",
+      "old": "    for width in containers:\n",
+      "new": "    for width in containers[:0]:\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate.py::FencedLinesContainerTests::test_a_same_container_close_still_ends_the_fence",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a same-container closer does not close",
+      "file": ".claude/skills/sdlc-studio/scripts/gate.py",
+      "old": "                if closes:   # the closing fence is a code line\n                    opener = \"\"",
+      "new": "                if closes:   # the closing fence is a code line\n                    pass",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate.py::FencedLinesContainerTests::test_a_same_container_close_still_ends_the_fence",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a closer indented four columns still closes",
+      "file": ".claude/skills/sdlc-studio/scripts/gate.py",
+      "old": "m and columns < 4 and",
+      "new": "m and columns < 99 and",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate.py::FencedLinesContainerTests::test_a_fence_closes_only_in_its_own_container",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}
