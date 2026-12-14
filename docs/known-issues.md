@@ -52,8 +52,9 @@ buy honestly.
 | `BG1976` | Low | A status alias that matches another recognised column name fills that column with the wrong value and drops the status |
 | `BG1977` | Low | Paperwork left stale by the sweep: PRD annex row, EP0387 link title, BG0646 AC1 wording, BG1930 AC2 stamp, and two unpinned annex and changelog paths |
 | `BG1978` | Low | Two transition tests are looser than the behaviour they guard: the sealed-run reopen check and the Ready-to-Done downgraded-miss claim |
+| `BG1980` | Low | critic.py record and self-check record accept the git user as a unit's Author, so a unit built outside a lane is attributed to the operator and the... |
 
-9 findings: 0 Medium, 9 Low.
+10 findings: 0 Medium, 10 Low.
 
 ## Not carried
 
