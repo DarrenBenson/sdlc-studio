@@ -1827,6 +1827,11 @@
       "at": "2026-12-14T08:17:13Z",
       "outstanding": 0,
       "stages": []
+    },
+    {
+      "at": "2026-12-14T08:33:38Z",
+      "outstanding": 0,
+      "stages": []
     }
   ],
   "close_known_issues": [
@@ -1893,13 +1898,8 @@
   ],
   "close_goal_judgement": {
     "panel": "achieved over 1 clause(s), 3 seat(s), no seat matched the author; achieved: Every follow-up the first sweep's reviews filed is fixed and independently reviewed, leaving only this sweep's new findings",
-    "defects": "4 BLOCKING, 8 leavable",
+    "defects": "3 BLOCKING, 9 leavable",
     "blocking": [
-      {
-        "id": "BG1945",
-        "basis": "priority",
-        "why": "priority medium - a release cannot carry it, whatever the clause reasoning says"
-      },
       {
         "id": "BG1969",
         "basis": "priority",
@@ -1953,10 +1953,10 @@
           "BG1978"
         ]
       },
-      "recorded_at": "2026-12-14T08:19:15Z"
+      "recorded_at": "2026-12-14T08:35:00Z"
     }
   ],
-  "close_tree": "84cdfbf903340ea7ce2bb3ac8c675bc64efebf74",
+  "close_tree": "4328710bd3cdee37a6dbd871581f3559db15ec72",
   "retro": "RETRO0173",
   "report_gate_clear": [
     "BG1952",
@@ -1975,7 +1975,7 @@
     "BG1966",
     "BG1967"
   ],
-  "verified_sha": "28c3497735137e6e412d04a0beb1d810b24d8ef3",
+  "verified_sha": "eb28fae493728f4f6d5b3659ec7c905e679d128c",
   "ci_runs": {
     "source": "gh run list",
     "runs": [
@@ -2098,7 +2098,7 @@
     "skipped": 0
   },
   "report": "RPT0059",
-  "report_fingerprint": "78b9df5f3ebf209f",
+  "report_fingerprint": "54215323b59218e7",
   "report_window_end": "2026-12-14T08:11:42Z",
   "evidence_schema": "1.5"
 }

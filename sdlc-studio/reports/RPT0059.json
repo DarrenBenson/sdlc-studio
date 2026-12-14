@@ -4,7 +4,7 @@
   "report_id": "RPT0059",
   "run_id": "RUN-01M9RZ6R",
   "retro_id": "RETRO0173",
-  "generated_at": "2026-12-14T08:25:00Z",
+  "generated_at": "2026-12-14T08:39:57Z",
   "window_end": "2026-12-14T08:11:42Z",
   "signature": null,
   "sections": [
@@ -49,7 +49,7 @@
         },
         "verified_sha": {
           "key": "verified_sha",
-          "value": "28c3497735137e6e412d04a0beb1d810b24d8ef3",
+          "value": "eb28fae493728f4f6d5b3659ec7c905e679d128c",
           "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
         }
       },
@@ -1845,23 +1845,6 @@
         {
           "judged_item": {
             "key": "judged_item",
-            "value": "BG1945",
-            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
-          },
-          "judged_ruling": {
-            "key": "judged_ruling",
-            "value": "would block a release",
-            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
-          },
-          "judged_detail": {
-            "key": "judged_detail",
-            "value": "priority medium - a release cannot carry it, whatever the clause reasoning says",
-            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
-          }
-        },
-        {
-          "judged_item": {
-            "key": "judged_item",
             "value": "BG1969",
             "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
           },
@@ -1923,7 +1906,7 @@
           },
           "judged_detail": {
             "key": "judged_detail",
-            "value": "4 BLOCKING, 8 leavable",
+            "value": "3 BLOCKING, 9 leavable",
             "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
           }
         },
@@ -2771,7 +2754,7 @@
           },
           "dora_value": {
             "key": "dora_value",
-            "value": "7h 17m",
+            "value": "7h 36m",
             "source": "git log"
           },
           "dora_mapping": {
@@ -2786,7 +2769,7 @@
           },
           "dora_source": {
             "key": "dora_source",
-            "value": "git history - first to last of 49 commit(s)",
+            "value": "git history - first to last of 51 commit(s)",
             "source": "git log"
           }
         },
@@ -4624,7 +4607,7 @@
       "not_measured": null
     }
   ],
-  "findings_window_end": "2026-12-14T08:25:00Z",
+  "findings_window_end": "2026-12-14T08:39:57Z",
   "record_paths": "portable",
   "token_ratio": "every-delivered-unit-delegated",
   "restore_pairing": "next-success-after-failure",
@@ -5090,7 +5073,7 @@
   "unmeasured_dollar_reach": "unpriced-delegated-named-when-not-measured",
   "cost_forecast": "forecast-actual-ratio",
   "dispatch_effort": "per-role-from-plan",
-  "fingerprint": "78b9df5f3ebf209f",
+  "fingerprint": "54215323b59218e7",
   "readiness": {
     "ready": true,
     "items": [],
