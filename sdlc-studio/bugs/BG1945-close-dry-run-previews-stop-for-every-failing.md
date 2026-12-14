@@ -5,7 +5,7 @@
 > **Created-by:** sdlc-studio new
 > **Raised-by:** Darren Benson; human; v1
 > **Affects:** .claude/skills/sdlc-studio/scripts/sprint.py, .claude/skills/sdlc-studio/scripts/tests/test_close_dry_run_nonblocking.py, changelog.d/
-> **Severity:** Medium
+> **Severity:** Low
 > **Points:** 2
 
 ## Summary
@@ -37,3 +37,4 @@ A maintainer previewing a close is told it will stop when it will not, so the pr
 | --- | --- | --- |
 | 2026-12-11 | Darren Benson | Created via `new` (deterministic) |
 | 2026-12-13 | orchestrator | Carried out of the sweep run unfixed on the operator's ruling D0715; the preview-versus-close behaviour is decided as CR0786, and this bug closes against that decision |
+| 2026-12-14 | Darren Benson | Severity re-rated Medium to Low under D0722: dry-run preview only, fails safe by over-warning; CR0786 stays open |

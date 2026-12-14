@@ -1,12 +1,12 @@
 # Change Request Index
 
-**Last Updated:** 2026-12-13
+**Last Updated:** 2026-12-14
 
 ## Summary
 
 | Status | Count |
 | --- | --- |
-| Proposed | 10 |
+| Proposed | 11 |
 | Approved | 0 |
 | In Progress | 64 |
 | Complete | 583 |
@@ -14,7 +14,7 @@
 | Deferred | 16 |
 | Superseded | 76 |
 | Blocked | 0 |
-| **Total** | **786** |
+| **Total** | **787** |
 
 ## All Changes
 
@@ -122,6 +122,7 @@
 | [CR-0784](CR0784-prevent-or-retire-lesson-lc-051-a-spec.md) | Prevent or retire lesson LC-051 (a spec claim pins its own row) | Proposed | Medium | Improvement | 2026-12-10 | -- |
 | [CR-0785](CR0785-record-a-corrected-spend-against-a-sealed-run.md) | Record a corrected spend against a sealed run without touching its signed report | Proposed | Medium | Feature | 2026-12-11 | -- |
 | [CR-0786](CR0786-decide-how-close-dry-run-previews-what-the.md) | Decide how close --dry-run previews what the real close carries to the report | Proposed | Medium | behaviour | 2026-12-13 | -- |
+| [CR-0787](CR0787-scope-each-bug-fix-to-the-whole-defect.md) | Scope each bug fix to the whole defect and stop sweeps re-raising their own follow-ups | Proposed | Medium | Feature | 2026-12-14 | -- |
 
 ## Archived Releases
 
