@@ -6,9 +6,9 @@
 
 | Status | Count |
 | --- | --- |
-| Open | 10 |
+| Open | 9 |
 | In Progress | 0 |
-| Fixed | 1489 |
+| Fixed | 1490 |
 | Verified | 0 |
 | Closed | 88 |
 | Won't Fix | 332 |
@@ -231,7 +231,7 @@
 | [BG1976](BG1976-a-status-alias-that-matches-another-recognised-column.md) | A status alias that matches another recognised column name fills that column with the wrong value and drops the status | Open | Low | 2026-12-14 | 2026-12-14 |
 | [BG1977](BG1977-paperwork-left-stale-by-the-sweep-prd-annex.md) | Paperwork left stale by the sweep: PRD annex row, EP0387 link title, BG0646 AC1 wording, BG1930 AC2 stamp, and two unpinned annex and changelog paths | Open | Low | 2026-12-14 | 2026-12-14 |
 | [BG1978](BG1978-two-transition-tests-are-looser-than-the-behaviour.md) | Two transition tests are looser than the behaviour they guard: the sealed-run reopen check and the Ready-to-Done downgraded-miss claim | Open | Low | 2026-12-14 | 2026-12-14 |
-| [BG1979](BG1979-bg1969-did-not-converge-in-review-round-2.md) | BG1969 did not converge in review: round 2 REJECT findings | Open | Low | 2026-12-14 | 2026-12-14 |
+| [BG1979](BG1979-bg1969-did-not-converge-in-review-round-2.md) | BG1969 did not converge in review: round 2 REJECT findings | Fixed | Low | 2026-12-14 | 2026-12-14 |
 
 ## Archived Releases
 

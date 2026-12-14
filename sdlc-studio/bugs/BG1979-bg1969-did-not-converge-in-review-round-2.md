@@ -1,6 +1,6 @@
 # BG1979: BG1969 did not converge in review: round 2 REJECT findings
 
-> **Status:** Open
+> **Status:** Fixed
 > **Severity:** Low
 > **Points:** 2
 > **Affects:** .claude/skills/sdlc-studio/scripts/artifact.py, .claude/skills/sdlc-studio/scripts/triage.py, .claude/skills/sdlc-studio/templates/agent-instructions.md, .claude/skills/sdlc-studio/scripts/tests/test_artifact.py, .claude/skills/sdlc-studio/scripts/tests/test_issue_triage.py, changelog.d/, .claude/skills/sdlc-studio/scripts/tests/test_lean_verdict_finding_escape.py, .claude/skills/sdlc-studio/scripts/tests/test_confinement.py, .claude/skills/sdlc-studio/scripts/tests/test_lean_retro_v3_ids.py, .claude/skills/sdlc-studio/scripts/tests/test_lean_no_depth_gate.py, .claude/skills/sdlc-studio/scripts/tests/test_sdlc_md.py
@@ -39,3 +39,4 @@ Fix each finding above, then deliver BG1969 again in a later run.
 | Date | Author | Change |
 | --- | --- | --- |
 | 2026-12-14 | sdlc-studio | Filed |
+| 2026-12-14 | sdlc-studio | Answered by BG1969's round-3 review (D0723): the QA seat that rejected round 2 approved 763ba1ad2, closing this carry's one finding (SKILL.md and help/bug.md now pass `--summary`, pinned by `BugBodyFieldsTests::test_every_shipped_bug_example_passes_summary_steps_and_fix`). AC2 to AC5 are BG1969's own criteria, which pass. Moved to Fixed with BG1969. |
