@@ -6874,6 +6874,83 @@ class MixedHarnessDollarTests(unittest.TestCase):
         self.assertIsNotNone(got["lower_bound"], "a part's model dropped from the check")
 
 
+class ReachWhenDollarNotMeasuredTests(ReportOfRecordBase):
+    """A Dollar cost row that is NOT MEASURED still names the supplied delegated totals it leaves
+    unpriced, so a lane run of a harness the plan bills by request is never hidden behind a row
+    that prices nothing; `UNMEASURED_REACH_RULE` gates the clause on a filed page.
+
+    MUTANTS this must fail on: the reach clause dropped whenever the row is NOT MEASURED; the
+    `adds the totals` clause kept on a row that prices nothing; the mark ignored, so a page
+    filed before it gains the clause; the mark left off a new page, or not read back on
+    re-derivation."""
+
+    MODEL = "gpt-6-luna"
+    #: Typed here, so the expected text never comes from the code under test.
+    PARTS = {"input": 1_000_000, "output": 100_000, "cache_read": 0,
+             "cache_write_5m": 0, "cache_write_1h": 0}
+    LANE_TOKENS = 7_000
+
+    def _basis(self, rule: bool = True) -> dict:
+        """The Dollar cost row of a run Copilot alone read, on a plan billed by request, beside a
+        Copilot lane run and a Claude lane run that carries its split."""
+        import dataclasses
+        from lib import lanes, prices
+        table = dataclasses.replace(prices.load(), copilot_billing=prices.REQUEST_BILLING)
+        zero = dict.fromkeys(self.PARTS, 0)
+        session = [{"tokens": 0, "components": dict(zero),
+                    run_state.BY_MODEL: {self.MODEL: dict(zero)}, "harness": "copilot",
+                    "model": self.MODEL},
+                   {"tokens": 1_100_000, "components": dict(self.PARTS),
+                    run_state.BY_MODEL: {self.MODEL: dict(self.PARTS)}, "harness": "copilot",
+                    "model": self.MODEL}]
+        usd = {"table": table, "error": None, "today": None, "harness_billing_rule": True,
+               "mixed_dollars_rule": True, "harness": "copilot", "lane_dollars_rule": True,
+               "unmeasured_reach_rule": rule}
+        split = {self.MODEL: dict(self.PARTS)}
+        records = [{"tokens": self.LANE_TOKENS, "agent": "lane-run-copilot",
+                    "provenance": lanes.HARNESS_OUTPUT, run_state.BY_MODEL: split},
+                   {"tokens": 9_000, "agent": "lane-run-claude",
+                    "provenance": lanes.HARNESS_OUTPUT, run_state.BY_MODEL: split}]
+        held = {run_state.DELEGATED: sr._priceable(records, usd, True)}
+        delegated = run_state.delegated_split(held)
+        row = sr._usd_rows(run_state._priced_delta([session]), [], "state.json", usd,
+                           delegated)[0]
+        self.assertEqual("Dollar cost", row["est_measure"]["value"])
+        return row
+
+    def test_request_billed_copilot_lane_run_names_its_reach(self) -> None:
+        """AC2. The row prices nothing, so it is NOT MEASURED, and its basis names the Copilot
+        lane run with its token count as unpriced, never as $0; it claims to add no dollars."""
+        row = self._basis()
+        self.assertEqual(sr.NOT_MEASURED, row["est_actual"]["value"], row)
+        basis = row["est_basis"]["value"]
+        self.assertIn(f"lane-run-copilot: {self.LANE_TOKENS:,} tokens", basis)
+        self.assertIn(f"the dollars leave {self.LANE_TOKENS:,} tokens unpriced", basis)
+        self.assertIn("never counted as $0: 1 supplied delegated total(s)", basis)
+        self.assertNotIn("adds the totals", basis, "a row that prices nothing adds no dollars")
+
+    def test_a_page_filed_before_the_mark_names_no_reach_there(self) -> None:
+        """A page filed before `UNMEASURED_REACH_RULE` keeps a NOT MEASURED row's basis bare; a
+        new page carries the mark, and a re-derivation reads it back."""
+        self.assertNotIn("lane-run-copilot", self._basis(rule=False)["est_basis"]["value"])
+        fixture_run(self.root)
+        new = sr.build_report(self.root, FIX_RETRO)
+        self.assertEqual(sr.UNMEASURED_REACH_STATED, new[sr.UNMEASURED_REACH_RULE])
+        with mock.patch.object(sr, "_estimates_section",
+                               wraps=sr._estimates_section) as section:
+            old = sr.build_report(self.root, FIX_RETRO, unmeasured_reach_rule=False)
+        self.assertNotIn(sr.UNMEASURED_REACH_RULE, old)
+        self.assertIs(False, section.call_args.kwargs["usd"]["unmeasured_reach_rule"],
+                      "the Dollar rows were not handed the page's rule")
+        dropped = {k: v for k, v in new.items()
+                   if k not in (sr.UNMEASURED_REACH_RULE, "fingerprint")}
+        for page, want in ((new, True), (dropped, False)):
+            path = sr.file_report(self.root, page)
+            with mock.patch.object(sr, "build_report", wraps=sr.build_report) as built:
+                sr.revalidate(self.root, path)
+            self.assertEqual(want, built.call_args.kwargs["unmeasured_reach_rule"])
+
+
 class MixedHarnessDollarMarkTests(ReportOfRecordBase):
     """`MIXED_DOLLARS_RULE` gates the part-by-part pricing of a run two harnesses read: a page
     filed with the mark re-derives VALID, a page filed before it replays the merged split as it

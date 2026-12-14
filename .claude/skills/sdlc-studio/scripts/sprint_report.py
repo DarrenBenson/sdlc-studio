@@ -4365,13 +4365,14 @@ def _run_usd(run_tokens: dict, usd: dict, delegated: dict | None = None) -> dict
                          else table, usd["today"], held_total)
 
 
-def _delegated_reach(delegated: dict, lane_rule: bool = True) -> str:
+def _delegated_reach(delegated: dict, lane_rule: bool = True, measured: bool = True) -> str:
     """What the Dollar cost row adds of the delegated totals the Tokens row adds, and the
     supplied totals it leaves unpriced, each named with its token count, as one clause. Under
     `lane_rule` (`LANE_DOLLARS_RULE`) an unpriced total is one with no token price, a missing
-    per-model split or a plan billed by request; a page filed before it says no split."""
+    per-model split or a plan billed by request; a page filed before it says no split. A row
+    that is not `measured` adds no dollars, so the clause names the unpriced totals alone."""
     out = []
-    if delegated["read"]:
+    if delegated["read"] and measured:
         out.append(f"adds the totals of {delegated['read']} delegated agent(s) read from their "
                    f"own transcripts, each model at its own prices")
     gone = delegated["unpriced"]
@@ -4395,8 +4396,10 @@ def _usd_rows(run_tokens: dict, delivered: list[dict], state_rel: str, usd: dict
     and the premium requests the readings carry, in their own unit, only when they carry any.
     `delegated` adds the delegated totals the Tokens row adds (`_run_usd`), whether that is
     every supplied total or, over a meter whose readings hold the subagents, the lane runs
-    alone, and names what it leaves unpriced (`_delegated_reach`). The pricing lands on
-    `usd["got"]`, which the page's price rows list (`_prices_section`)."""
+    alone, and names what it leaves unpriced (`_delegated_reach`), a row that is NOT MEASURED
+    included under `UNMEASURED_REACH_RULE` (`usd["unmeasured_reach_rule"]`); a page filed before
+    it names none there. The pricing lands on `usd["got"]`, which the page's price rows list
+    (`_prices_section`)."""
     table, error = usd["table"], usd["error"]
     got = _run_usd(run_tokens, usd, delegated)
     points = sum(u["points"] for u in delivered if _num(u["points"]))
@@ -4404,8 +4407,8 @@ def _usd_rows(run_tokens: dict, delivered: list[dict], state_rel: str, usd: dict
            got["reason"] if got["usd"] is None else None)
     usd["got"], usd["why"] = got, why
     note = "" if error else f"; {_table_note(got)}"
-    reach = (_delegated_reach(delegated, usd.get("lane_dollars_rule", True))
-             if delegated and why is None else "")
+    reach = (_delegated_reach(delegated, usd.get("lane_dollars_rule", True), why is None)
+             if delegated and (why is None or usd.get("unmeasured_reach_rule", True)) else "")
 
     def row(measure: str, actual: dict, basis: str) -> dict:
         return {"est_measure": fig("est_measure", measure, state_rel),
@@ -5851,6 +5854,12 @@ LANE_DOLLARS_STATED = "lane-runs-priced-or-named"
 #: split as it was filed.
 MIXED_DOLLARS_RULE = "mixed_harness_dollars"
 MIXED_DOLLARS_STATED = "each-harness-at-its-own-prices"
+#: The envelope mark of a page whose Dollar cost row, when it is NOT MEASURED, still names the
+#: supplied delegated totals it leaves unpriced with their token count (`_delegated_reach`), so
+#: a lane run of a request-billed harness is named beside a row that prices nothing. A page
+#: filed before it re-derives with no reach clause on a row that is NOT MEASURED.
+UNMEASURED_REACH_RULE = "unmeasured_dollar_reach"
+UNMEASURED_REACH_STATED = "unpriced-delegated-named-when-not-measured"
 #: Where a price row's figures come from: the shipped table with the project's `pricing` block
 #: laid over it, as the page's own `PRICE_TABLE` carries them from the close.
 PRICES_SOURCE = ("sdlc-studio/.config.yaml, "
@@ -5925,7 +5934,7 @@ def build_report(root, retro_id: str, as_of: str | None = None,
                  usd_rule: bool = True, table_rule: bool = True,
                  filed_prices: dict | None = None, premium_usd_rule: bool = True,
                  harness_billing_rule: bool = True, lane_dollars_rule: bool = True,
-                 mixed_dollars_rule: bool = True,
+                 mixed_dollars_rule: bool = True, unmeasured_reach_rule: bool = True,
                  prices_rule: bool = True, stamp_rule: bool = True,
                  evidence_schema: str | None = None,
                  cost_forecast_rule: bool = True, effort_rule: bool = True,
@@ -6084,6 +6093,7 @@ def build_report(root, retro_id: str, as_of: str | None = None,
                "premium_rule": premium_usd_rule, "billing": billing,
                "harness_billing_rule": harness_billing_rule,
                "lane_dollars_rule": lane_dollars_rule,
+               "unmeasured_reach_rule": unmeasured_reach_rule,
                "mixed_dollars_rule": mixed_dollars_rule and harness_billing_rule,
                "harness": _run_harness(state, tokens) if harness_billing_rule else None}
     ledger = _unit_ledger(root, state, state_rel, readings["points"],
@@ -6181,6 +6191,8 @@ def build_report(root, retro_id: str, as_of: str | None = None,
                  if lane_dollars_rule and prices_rule and usd_rule else {}),
               **({MIXED_DOLLARS_RULE: MIXED_DOLLARS_STATED}
                  if mixed_dollars_rule and harness_billing_rule and usd_rule else {}),
+              **({UNMEASURED_REACH_RULE: UNMEASURED_REACH_STATED}
+                 if unmeasured_reach_rule and prices_rule and usd_rule else {}),
               **({COST_FORECAST_RULE: COST_FORECAST_STATED} if cost_forecast_rule else {}),
               **({EFFORT_RULE: EFFORT_STATED} if effort_rule else {})}
     _refuse_sourceless(report, root)
@@ -7573,6 +7585,8 @@ def revalidate(root, report_id: str, record: dict | None = None) -> dict:
                          lane_dollars_rule=basis.get(LANE_DOLLARS_RULE) == LANE_DOLLARS_STATED,
                          mixed_dollars_rule=basis.get(MIXED_DOLLARS_RULE)
                          == MIXED_DOLLARS_STATED,
+                         unmeasured_reach_rule=basis.get(UNMEASURED_REACH_RULE)
+                         == UNMEASURED_REACH_STATED,
                          stamp_rule=bool(basis.get(run_state.EVIDENCE_SCHEMA)),
                          evidence_schema=basis.get(run_state.EVIDENCE_SCHEMA),
                          cost_forecast_rule=basis.get(COST_FORECAST_RULE)

@@ -3384,8 +3384,10 @@ def delegated_split(state: dict, read_by=()) -> dict:
     which no price covers; `read` counts the records booked either way. A supplied total with
     neither is listed in `unpriced` as `{"tokens", "agent", "unit"}`, never priced at a guessed
     rate or as $0. The caller folds `BY_MODEL` into the meter's split it hands `usd`, and only
-    where the Tokens row adds these totals: over a meter that read the subagent transcripts
-    they are in it already."""
+    where the Tokens row adds these totals. A meter that read the subagent transcripts already
+    holds an in-session subagent's totals, so those are not added over it. A lane run's totals
+    (`retro.is_lane_run`) are in no meter, since no reading holds a session the lane started
+    apart from the run, so they are added over every meter, that one included."""
     split: dict[str, dict] = {}
     totalled: set[str] = set()
     read, unpriced = 0, []
