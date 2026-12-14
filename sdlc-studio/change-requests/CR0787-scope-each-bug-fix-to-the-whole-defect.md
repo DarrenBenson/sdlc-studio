@@ -18,6 +18,7 @@ Proposed change:
 2. Cap scope against gold plating. An older defect a reviewer finds beside a unit is filed to the backlog by severity and neither joins nor blocks the current unit or sweep. Only Medium or higher blocks a release.
 3. Stop rule. A sweep closes once its own units pass review. New Low follow-ups wait for the next planned sweep rather than starting one at once; Medium and higher follow-ups go to the next run.
 4. Measure. Each finding records its origin on filing (regression, gap in a recent fix, or pre-existing, with the unit or rough date) so the trend is visible; bug files carry no origin field today.
+5. Shipped examples run. Every example command in SKILL.md, help/*.md and the shipped templates is extracted and run against the real tool in a scratch workspace (with `--dry-run` where the command offers one), and the check fails when one is refused or errors; an allow-list names examples that are deliberately illustrative or need an external service. It extends `command_audit.py`, whose `--check-tools` already proves each documented script's `--help` runs and whose `argparse_dests` already reads each script's flags, rather than adding a second checker. BG1969 round 2 is the case: making a bug's summary required left SKILL.md and help/bug.md teaching a command the tool refused, and only a reviewer found it.
 
 Requirements it interacts with (engagement floor):
 
@@ -38,3 +39,4 @@ _None yet: add them here, or on the stories `refine` decomposes this into._
 | --- | --- | --- |
 | 2026-12-14 | sdlc-studio | Created via `new` (deterministic) |
 | 2026-12-14 | Claude (orchestrator) | Item 1 adds: a bug's criteria assert the invariant its Impact states (BG1969 round 1), at the operator's request |
+| 2026-12-14 | Claude (orchestrator) | Item 5 adds: every shipped example command runs against the real tool, extending `command_audit.py` (BG1969 round 2), at the operator's request |
