@@ -1,6 +1,6 @@
 # EP0408: v6.6.2: ship the two bug sweeps and the release-bar fixes to every project
 
-> **Status:** Draft
+> **Status:** Done
 > **Created:** 2026-12-14
 > **Created-by:** sdlc-studio new
 > **Raised-by:** sdlc-studio; agent; v1

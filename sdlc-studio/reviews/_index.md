@@ -1,6 +1,6 @@
 # Review Index
 
-**Last Updated:** 2026-12-09
+**Last Updated:** 2026-12-14
 
 Repository and artefact reviews, one per review pass (a unified review, an
 adversarial audit, or a periodic repository review). The report holds the
@@ -41,3 +41,4 @@ The volatile project-state pointer lives in `LATEST.md` (not a numbered review).
 | [RV-0028](RV0028-unified-review-before-the-second-6-2-run.md) | Unified review before the second 6.2 run: PRD, TRD, TSD and personas against v6.1.0 plus 6.2 on main | 2026-10-19 |
 | [RV-0029](RV0029-five-leg-review-before-v6-6-1-prd.md) | Five-leg review before v6.6.1: PRD, TRD, TSD, Persona and CODE against main at 7a7809e0e | 2026-12-09 |
 | [RV-0030](RV0030-five-leg-review-before-the-v6-6-1.md) | Five-leg review before the v6.6.1 tag | 2026-12-09 |
+| [RV-0031](RV0031-five-leg-review-before-the-v6-6-2.md) | Five-leg review before the v6.6.2 tag | 2026-12-14 |
