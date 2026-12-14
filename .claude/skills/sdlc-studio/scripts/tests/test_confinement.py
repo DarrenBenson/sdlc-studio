@@ -694,6 +694,10 @@ SCRATCH, UNTRACKED, NEW, OUTSIDE = "scratch", "untracked", "new", "outside"
 #: tracked workspace file a script rewrites whole, is rewritten through `sdlc_md.atomic_write`,
 #: so no site writing one is here except as OUTSIDE.
 SHARED_WRITE_ALLOWLIST: dict[str, tuple[str, str]] = {
+    "command_audit.py::_scratch_env::stub": (SCRATCH, "a harness stub in the example run's "
+                                                     "temporary scratch directory"),
+    "command_audit.py::_seed_scratch::message": (SCRATCH, "the example commit message in the "
+                                                         "seeded scratch project"),
     "critic.py::_replay_author_mutants::edits": (SCRATCH, "the edits file in a mkdtemp directory"),
     "critic.py::_set_aside::Path(scratch) / name": (SCRATCH, "a merge side in a TemporaryDirectory"),
     "file_finding.py::grooming_gaps::preview": (SCRATCH, "a preview in a TemporaryDirectory"),
