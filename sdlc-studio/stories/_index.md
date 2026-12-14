@@ -1,6 +1,6 @@
 # Story Index
 
-**Last Updated:** 2026-12-11
+**Last Updated:** 2026-12-14
 
 ## Summary
 
@@ -8,7 +8,7 @@
 | --- | --- |
 | Proposed | 0 |
 | Draft | 174 |
-| Ready | 0 |
+| Ready | 7 |
 | Planned | 0 |
 | In Progress | 0 |
 | Review | 0 |
@@ -17,7 +17,7 @@
 | Deferred | 0 |
 | Superseded | 97 |
 | Blocked | 0 |
-| **Total** | **1438** |
+| **Total** | **1445** |
 
 ## All Stories
 
@@ -226,6 +226,13 @@
 | [US1436](US1436-the-operator-signs-a-run-by-naming-only.md) | The operator signs a run by naming only who signs, from one skill command | Done | EP0406 | 2026-12-08 | 2026-12-08 |
 | [US1437](US1437-cut-v6-6-1.md) | Cut v6.6.1 | Done | EP0407 | 2026-12-09 | 2026-12-09 |
 | [US1438](US1438-record-and-show-a-corrected-spend-for-a.md) | Record and show a corrected spend for a sealed run without touching its signed report | Done | EP0394 | 2026-12-11 | 2026-12-11 |
+| [US1439](US1439-a-filed-bug-names-its-reach-and-an.md) | A filed bug names its reach and an invariant criterion drawn from its Impact | Ready | EP0408 | 2026-12-14 | 2026-12-14 |
+| [US1440](US1440-validate-reports-an-open-bug-whose-reach-or.md) | Validate reports an open bug whose reach or invariant criterion is missing or a placeholder | Ready | EP0408 | 2026-12-14 | 2026-12-14 |
+| [US1441](US1441-every-filed-finding-records-its-origin-and-the.md) | Every filed finding records its origin and the run report counts them by origin | Ready | EP0408 | 2026-12-14 | 2026-12-14 |
+| [US1442](US1442-builder-and-reviewer-briefs-carry-the-bug-s.md) | Builder and reviewer briefs carry the bug's reach, and a finding outside it is filed, not blocking | Ready | EP0408 | 2026-12-14 | 2026-12-14 |
+| [US1443](US1443-a-run-s-close-hands-low-follow-ups.md) | A run's close hands Low follow-ups to the backlog and plans only Medium and higher next | Ready | EP0408 | 2026-12-14 | 2026-12-14 |
+| [US1444](US1444-command-audit-runs-every-shipped-command-example-in.md) | `command_audit` runs every shipped command example in a scratch project and reports each that fails | Ready | EP0408 | 2026-12-14 | 2026-12-14 |
+| [US1445](US1445-the-bug-review-and-sprint-docs-describe-reach.md) | The bug, review and sprint docs describe reach, origin and the stop rule | Ready | EP0408 | 2026-12-14 | 2026-12-14 |
 
 ## Archived Releases
 
