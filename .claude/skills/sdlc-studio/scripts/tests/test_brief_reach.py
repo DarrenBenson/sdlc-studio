@@ -1,0 +1,182 @@
+"""A bug's builder and review briefs carry its reach, and a finding outside the reach never
+blocks the unit.
+
+The builder brief is driven through `sprint.py lane brief` and each seat's review brief through
+`critic.py brief`, in-process against a throwaway project holding a bug with a `## Reach`
+section and one without. The invariant reuses `test_lane_accept`'s fixture: a REJECT whose
+only finding is `[pre-existing]` is recorded through `sprint.py lane accept` and through
+`critic.py record`, and the bug moves to Fixed by either route; a `[new]` finding on the same
+verdict holds it by both.
+"""
+# test-census-subject: .claude/skills/sdlc-studio/scripts/critic.py
+from __future__ import annotations
+
+import contextlib
+import io
+import os
+import subprocess
+import sys
+import tempfile
+import unittest
+import unittest.mock
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import loader  # noqa: E402
+from test_lane_accept import (AcceptFixture, BUG, SCRIPTS, _status, _write)  # noqa: E402
+
+critic = loader.load_script("critic")
+sprint = loader.load_script("sprint")
+from lib import run_state  # noqa: E402
+
+REACHED, UNREACHED = "BG0201", "BG0202"
+PATHS = ("src/app.py::load - the file loader", "src/cli.py::main - the `load` command",
+         "src/api.py::post_load - the HTTP upload route")
+SEATS = ("engineering", "product", "qa")
+
+
+def _bug(root: Path, uid: str, reach: str) -> None:
+    _write(root, f"sdlc-studio/bugs/{uid}-reach.md",
+           f"# {uid}: the loader drops a field\n\n> **Status:** Open\n> **Severity:** Medium\n"
+           f"> **Points:** 2\n> **Affects:** src/app.py, tests/test_app.py, "
+           f"changelog.d/{uid}.md\n\n## Summary\n\nx\n\n{reach}"
+           "## Acceptance Criteria\n\n### AC1: (invariant) no path drops the field\n\n"
+           "- **Verify:** file src/app.py\n")
+
+
+def _project(d: str) -> Path:
+    root = Path(d) / "repo"
+    _write(root, "src/app.py", "x = 1\n")
+    _bug(root, REACHED, "## Reach\n\n" + "".join(f"- {p}\n" for p in PATHS) + "\n")
+    _bug(root, UNREACHED, "")
+    run_state.open_run(root, batch=[REACHED, UNREACHED], goal="g")
+    return root
+
+
+def _run(main, argv: list[str]) -> str:
+    out, err = io.StringIO(), io.StringIO()
+    with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+        rc = main(argv)
+    if rc != 0:
+        raise AssertionError(f"{argv} refused ({rc}): {err.getvalue()}")
+    return out.getvalue()
+
+
+class _BriefFixture:
+    def setUp(self) -> None:
+        self._tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self._tmp.cleanup)
+        transcripts = Path(self._tmp.name) / "transcripts"
+        transcripts.mkdir()
+        env = unittest.mock.patch.dict(os.environ,
+                                       {run_state.TRANSCRIPTS_ENV: str(transcripts)})
+        env.start()
+        self.addCleanup(env.stop)
+        self.root = _project(self._tmp.name)
+
+
+class BuilderBriefReachTests(_BriefFixture, unittest.TestCase):
+    def test_the_lane_brief_quotes_the_reach_and_scopes_every_path(self) -> None:
+        """AC1. MUTANTS: the reach left out of the brief; one listed path dropped; the reach
+        read for a story as well; the no-reach line printed for a bug that names one."""
+        reached = _run(sprint.main, ["lane", "brief", "--units", REACHED,
+                                     "--root", str(self.root)])
+        for path in PATHS:
+            self.assertIn(f"  - {path}\n", reached, f"the brief omits the listed path {path}")
+        self.assertIn("quoted verbatim from the bug", reached)
+        self.assertIn("The fix and its tests must cover every path listed above", reached)
+        self.assertNotIn("names no reach", reached)
+        bare = _run(sprint.main, ["lane", "brief", "--units", UNREACHED,
+                                  "--root", str(self.root)])
+        self.assertIn("this bug names no reach", bare)
+        self.assertIn("Name every code path and entry point the defect reaches in your "
+                      "hand-back", bare)
+        self.assertNotIn("must cover every path listed above", bare)
+        for path in PATHS:
+            self.assertNotIn(path, bare)
+        # a story is not a bug: its brief says nothing of reach
+        self.assertEqual([], critic.builder_reach_lines("story", "## Reach\n\n- a.py\n"))
+
+
+class ReviewBriefReachTests(_BriefFixture, unittest.TestCase):
+    def test_every_seat_brief_quotes_the_reach_and_the_outside_rule(self) -> None:
+        """AC2. MUTANTS: the reach block left out of the review brief; the outside rule
+        dropped; the `[new]` rule for an uncovered listed path dropped."""
+        for seat in SEATS:
+            with self.subTest(seat=seat):
+                out = _run(critic.main, ["brief", "--unit", REACHED, "--seat", seat,
+                                         "--root", str(self.root)])
+                self.assertIn("--- REACH ---", out)
+                for path in PATHS:
+                    self.assertIn(f"- {path}\n", out, f"{seat} brief omits {path}")
+                self.assertIn("A path in the Reach the fix or its tests do not cover is a "
+                              "`[new]` finding on this unit, or `[gap]`", out)
+                self.assertIn("An older defect on a path outside the Reach is "
+                              "`[pre-existing]`: file it with its origin; it does not block "
+                              "this unit.", out)
+        bare = _run(critic.main, ["brief", "--unit", UNREACHED, "--seat", "qa",
+                                  "--root", str(self.root)])
+        self.assertIn("This bug names no reach", bare)
+
+
+PRE_ONLY = ("VERDICT: REJECT\nISSUES: [pre-existing] BG0900 the loader's cache is slow on a "
+            "path outside the reach\nBLOCKING: none\n")
+WITH_NEW = ("VERDICT: REJECT\nISSUES: [pre-existing] BG0900 the loader's cache is slow on a "
+            "path outside the reach; [new] the upload route still drops the field\n"
+            "BLOCKING: [new] the upload route still drops the field\n")
+
+
+class OutsideReachTests(AcceptFixture, unittest.TestCase):
+    def _record(self, verdict: str) -> subprocess.CompletedProcess:
+        path = _write(self.root, f"verdicts/{BUG}-direct.txt", verdict)
+        return subprocess.run(
+            [sys.executable, str(SCRIPTS / "critic.py"), "record", "--unit", BUG,
+             "--from-verdict", str(path), "--reviewer", "qa-seat", "--author", "bug-builder",
+             "--brief", self.fp[BUG], "--tier", "full", "--root", str(self.root)],
+            capture_output=True, text=True, timeout=300, check=False)
+
+    def _set_fixed(self) -> subprocess.CompletedProcess:
+        return subprocess.run(
+            [sys.executable, str(SCRIPTS / "transition.py"), "set", "--id", BUG, "--status",
+             "Fixed", "--root", str(self.root)],
+            capture_output=True, text=True, timeout=300, check=False)
+
+    def test_a_pre_existing_finding_blocks_by_neither_route_and_a_new_one_does(self) -> None:
+        """AC3. MUTANTS: coverage_state reading every REJECT as unreviewed; only_pre_existing
+        true of a verdict with a [new] finding beside the pre-existing one; lane accept
+        returning the REJECT's status without finishing the unit."""
+        with self.subTest(route="critic.py record"):
+            self._by_record()
+        self.tearDown()
+        self.setUp()
+        with self.subTest(route="sprint.py lane accept"):
+            self._by_lane_accept()
+
+    def _by_lane_accept(self) -> None:
+        rc, out, err = self._accept(BUG, WITH_NEW, "--author", "bug-builder")
+        self.assertEqual(1, rc, out + err)
+        self.assertEqual("In Progress", _status(self.root, BUG))
+        self.assertEqual(critic.COVERAGE_UNREVIEWED, critic.coverage_state(self.root, BUG))
+        self.assertNotIn("to file:", out)
+        rc, out, err = self._accept(BUG, PRE_ONLY, "--author", "bug-builder")
+        self.assertEqual(0, rc, out + err)
+        self.assertEqual("Fixed", _status(self.root, BUG))
+        self.assertIn("to file: [pre-existing] BG0900 the loader's cache is slow", out)
+        self.assertEqual(critic.COVERAGE_APPROVED, critic.coverage_state(self.root, BUG))
+
+    def _by_record(self) -> None:
+        done = self._record(WITH_NEW)
+        self.assertEqual(0, done.returncode, done.stderr)
+        self.assertEqual(critic.COVERAGE_UNREVIEWED, critic.coverage_state(self.root, BUG))
+        self.assertNotEqual(0, self._set_fixed().returncode, "a [new] finding did not hold it")
+        self.assertEqual("In Progress", _status(self.root, BUG))
+        done = self._record(PRE_ONLY)
+        self.assertEqual(0, done.returncode, done.stderr)
+        self.assertEqual(critic.COVERAGE_APPROVED, critic.coverage_state(self.root, BUG))
+        moved = self._set_fixed()
+        self.assertEqual(0, moved.returncode, moved.stderr + moved.stdout)
+        self.assertEqual("Fixed", _status(self.root, BUG))
+
+
+if __name__ == "__main__":
+    unittest.main()

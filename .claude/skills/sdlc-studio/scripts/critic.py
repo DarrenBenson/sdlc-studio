@@ -2953,6 +2953,14 @@ def blocking_findings(issues: str) -> list[dict]:
             if f["origin"] in (ORIGIN_REGRESSION, ORIGIN_NEW) and f.get("kind") != KIND_GAP]
 
 
+def only_pre_existing(issues: str) -> bool:
+    """True when `issues` holds at least one finding and every one is tagged `[pre-existing]`:
+    a REJECT of that shape found nothing this unit's diff broke, so it covers the unit. An
+    untagged finding, or none at all, never qualifies."""
+    parsed = parse_findings(issues or "")
+    return bool(parsed) and all(f["origin"] == ORIGIN_PRE_EXISTING for f in parsed)
+
+
 #: The tool's own label on a finding the reviewer's BLOCKING section named.
 _BLOCKING_LABEL = re.compile(r"^\s*BLOCKING\s*:", re.IGNORECASE)
 
@@ -3174,16 +3182,21 @@ COVERAGE_UNREVIEWED = "unreviewed"  # nobody looked, or looked and the answer is
 
 
 def coverage_state(repo_root: Path | str, unit: str, phase: str = "delivery") -> str:
-    """Which of the two states this unit's review is in: `approved` by an independent APPROVE
-    (or a frozen batch review covering a unit with no verdict of its own), else `unreviewed`. A
-    standing REJECT reads `unreviewed` whatever else is recorded beside it."""
+    """Which of the two states this unit's review is in: `approved` by an independent APPROVE,
+    or an independent REJECT whose findings are all `[pre-existing]` (or a frozen batch review
+    covering a unit with no verdict of its own), else `unreviewed`. Any other standing REJECT
+    reads `unreviewed` whatever else is recorded beside it."""
     row = verdict_for(repo_root, unit, phase)
     # ONE authority, shared with `conformance.critiqued_unmet`. Answering this through
     # `sprint_covers_independently` alone gave two answers to one question: that predicate
     # refuses the PRE_GATE sentinel while `critiqued_unmet` honours it, so 75-odd grandfathered
     # APPROVEs in this repo's own ledger started reading as REJECTED - a regression introduced
     # by the very row that exists to make coverage honest.
-    per_unit_ok = (bool(row) and str(row.get("verdict") or "").upper() == APPROVE
+    # A REJECT whose findings are all `[pre-existing]` covers the unit as an APPROVE does: a
+    # finding outside what this unit's diff touched is filed, never held against the unit.
+    said = str((row or {}).get("verdict") or "").upper()
+    per_unit_ok = (bool(row) and (said == APPROVE
+                                  or (said == REJECT and only_pre_existing(row.get("issues", ""))))
                    and (is_independent(row) or is_pre_gate(row)))
     if per_unit_ok:
         return COVERAGE_APPROVED
@@ -3236,10 +3249,7 @@ def sprint_covers_independently(repo_root: Path | str, unit: str, review: dict |
         # harmless - it counts as neither blocking nor pre-existing here, and `record` refuses
         # it upstream. The safe reading of "no findings at all on a REJECT" is that the
         # reviewer rejected for a reason they did not itemise, so that still does not cover.
-        parsed = parse_findings(review.get("issues", ""))
-        if not parsed or blocking_findings(review.get("issues", "")):
-            return False
-        if any(f["origin"] != ORIGIN_PRE_EXISTING for f in parsed):
+        if not only_pre_existing(review.get("issues", "")):
             return False
     # Through the ONE authority. This predicate used to test only non-empty-and-distinct, so it
     # accepted the PRE_GATE sentinel that `is_independent` refuses; `sprint.review_coverage`
@@ -4843,6 +4853,51 @@ def first_review_seat(repo_root: Path | str, unit: str) -> str:
     return sprint.FIRST_REVIEW_SEAT
 
 
+def bug_reach(text: str) -> str | None:
+    """The bug's `## Reach` section as written, blank lines trimmed at each end, or None when it
+    names no reach: no section, an empty one, or one still holding a placeholder. Read through
+    `validate`'s own parser, so the brief and the bug check agree on what a reach is."""
+    import validate  # noqa: PLC0415 - deferred sibling; the one reader of the Reach section
+    body = validate._reach_body(text)
+    if body is None or any(rule == "bug-reach" for rule, _ in validate.bug_reach_gaps(text)):
+        return None
+    return body.strip("\n").rstrip()
+
+
+def builder_reach_lines(type_: str, text: str) -> list[str]:
+    """What a bug's builder brief says of its reach: the Reach quoted verbatim and every path in
+    it put in scope, or, with none named, the demand that the hand-back name each path. Empty
+    for a unit that is not a bug."""
+    if type_ != "bug":
+        return []
+    reach = bug_reach(text)
+    if reach is None:
+        return ["Reach: this bug names no reach (no filled `## Reach` section). Name every code "
+                "path and entry point the defect reaches in your hand-back, and fix and test "
+                "each one, not only the path the report shows."]
+    return ["Reach - every code path and entry point the defect reaches, quoted verbatim from "
+            "the bug:", *(f"  {ln}" for ln in reach.splitlines()),
+            "The fix and its tests must cover every path listed above, not only the one the "
+            "report shows; a path left uncovered is a finding on this unit."]
+
+
+def _reach_block(type_: str, text: str) -> str:
+    """The review brief's reach section for a bug: its Reach quoted, then the rule a seat judges
+    by - a listed path the fix does not cover is a finding on this unit, and an older defect on
+    a path outside the Reach is filed and does not block. Empty for a unit that is not a bug."""
+    if type_ != "bug":
+        return ""
+    reach = bug_reach(text)
+    quoted = (f"Reach, quoted verbatim from the bug:\n{reach}" if reach is not None else
+              "This bug names no reach (no filled `## Reach` section): judge it against every "
+              "path the defect reaches that you can find, and name each one.")
+    return (f"--- REACH ---\n{quoted}\n"
+            "Judge the unit against its reach. A path in the Reach the fix or its tests do not "
+            "cover is a `[new]` finding on this unit, or `[gap]` for a missing test. An older "
+            "defect on a path outside the Reach is `[pre-existing]`: file it with its origin; it "
+            "does not block this unit.\n\n")
+
+
 def _risk_class_block(root: Path, text: str, unit: str, seat: str) -> str:
     """The brief's risk-class section: empty below the top class, else the class and whether
     this seat is the first or the second of the unit's two independent seats, or, on a repair,
@@ -5549,7 +5604,7 @@ def _brief(repo_root: Path | str, unit: str, seat: str, tier: str,
         history = (f"--- FILE HISTORY ---\n"
                    f"{reconcile.file_history_section(root, unit_id, affects)}\n")
     # A top-class unit takes two independent seats; the brief says which one this is.
-    risk = _risk_class_block(root, text, unit_id, seat)
+    risk = _risk_class_block(root, text, unit_id, seat) + _reach_block(_type, text)
     # Composed in two halves around the diff, so the checks read the brief without it.
     before = f"""You are the {seat} review seat. Read and adopt the charter at
 {card} (the review render). You did NOT author this diff; your job is

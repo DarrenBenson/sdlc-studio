@@ -3237,7 +3237,8 @@ def _lane_ac_blocks(text: str) -> list[dict]:
 def lane_contract(repo_root: Path | str, unit_id: str) -> dict:
     """What a lane is contracted to deliver for one unit, or why it must not start.
 
-    Returns `{id, path, ok, refusal, criteria}`. `ok` is False - and `refusal` names the unit
+    Returns `{id, path, ok, refusal, criteria}`, and the artefact's `type` and `text` when `ok`
+    is True. `ok` is False - and `refusal` names the unit
     and what is missing - when the unit cannot be read, carries no acceptance-criteria section,
     or carries a grooming placeholder instead of authored criteria. A placeholder is refused for
     the same reason as an absence: it is an absent contract wearing the shape of one, and a lane
@@ -3281,7 +3282,7 @@ def lane_contract(repo_root: Path | str, unit_id: str) -> dict:
                            f"the executable shape before dispatching a lane; a contract the "
                            f"runner cannot parse is not a contract."}
     return {"id": uid, "path": str(path), "ok": True, "refusal": "",
-            "criteria": blocks, "text": text}
+            "criteria": blocks, "text": text, "type": hit[1]}
 
 
 def lane_dispatch(repo_root: Path | str, unit_ids: list[str],
@@ -3384,6 +3385,9 @@ def lane_dispatch(repo_root: Path | str, unit_ids: list[str],
                  "seams": [s for s in seams if contract["id"] in s["units"]],
                  "lessons": injected,
                  "affects": sdlc_md.affects_files(contract["text"]),
+                 # a bug's reach, quoted from the bug by critic's reader, so the builder and the
+                 # review seat are briefed on the same paths
+                 "reach": critic.builder_reach_lines(contract["type"], contract["text"]),
                  "self_check": _hand_in_self_check(
                      critic.author_self_check(root, contract["id"]), contract["id"]),
                  "points": sdlc_md.read_points(contract["text"]),
@@ -3661,9 +3665,8 @@ def _lane_agent_choice(root: Path | str, unit: str) -> dict:
 
 def lane_brief_text(brief: dict) -> str:
     """One lane's brief as the text handed to whoever (or whatever) picks the unit up: the
-    criteria it is held to, its Affects, the base to build on and the fast-forward that reaches
-    it, the seat card to adopt, the history of the files it
-    touches, the proof its unit owes, the standing obligations, the lessons injected at build,
+    criteria it is held to, its Affects, a bug's reach, the base to build on and the
+    fast-forward that reaches it, the seat card to adopt, the history of the files it touches, the proof its unit owes, the standing obligations, the lessons injected at build,
     the author self-check, and the commands that run its criteria, hand its work in and stage it,
     within its call budget. Composed purely from the brief record, so the same dispatch renders
     identically."""
@@ -3685,6 +3688,7 @@ def lane_brief_text(brief: dict) -> str:
     else:
         lines.append("Affects: NONE DECLARED - declare the files this unit changes before "
                      "building it.")
+    lines.extend(brief.get("reach") or [])
     if base := brief.get("base"):
         where = (f"{base['branch']} at {base['commit']}" if base["branch"]
                  else f"commit {base['commit']}")
@@ -7968,6 +7972,44 @@ def _batch_unfanned_units(root, batch) -> list[tuple[str, str, str]]:
 _SIGNOFF_TERMINAL = {"story": "Done", "bug": "Fixed"}
 
 
+def _accept_outside_reach(root, unit: str, verdict, rc: int, timeout: int,
+                          passthrough: list[str]) -> int:
+    """Finish a unit whose recorded REJECT holds only `[pre-existing]` findings, as an APPROVE
+    is finished: a finding outside the unit's reach is filed, never held against it. `rc` is
+    `lanes.accept`'s status, returned as it is unless that REJECT was recorded and now covers
+    the unit (`critic.coverage_state`) with no second seat owed; then each finding is listed
+    for filing, the criteria are run, and the unit is moved and its lane returned."""
+    import critic  # noqa: PLC0415 - deferred sibling, as elsewhere in this module
+    from lib import lanes  # noqa: PLC0415 - the accept's own verify, move and return
+    if rc != 1 or not verdict:
+        return rc
+    try:
+        said, issues = critic.parse_verdict_block(
+            Path(verdict).read_text(encoding="utf-8"), strict=False)
+    except (OSError, UnicodeDecodeError, ValueError):
+        return rc
+    hit = sdlc_md.find_by_id(Path(root), unit)
+    target = _SIGNOFF_TERMINAL.get(hit[1]) if hit else None
+    if (said.upper() != critic.REJECT or not critic.only_pre_existing(issues) or not target
+            or critic.coverage_state(root, unit) != critic.COVERAGE_APPROVED
+            or critic.second_seat_owed(root, unit)):
+        return rc
+    shown = sdlc_md.display_id(root, unit)
+    print(f"{shown}: its REJECT holds only [pre-existing] findings, which do not block, so it "
+          f"covers the unit. File each with its origin:")
+    for finding in critic.parse_findings(issues):
+        print(f"  to file: [pre-existing] {finding['text']}")
+    ran = lanes._script(Path(root).resolve(), "verify_ac.py", "run", "--id", shown,
+                        "--timeout", str(timeout))
+    if ran.returncode:
+        print(f"{shown}: NOT moved to {target}: `verify_ac.py run` exited {ran.returncode}, so "
+              f"a criterion is not green", file=sys.stderr)
+        return 1
+    rnd = str(critic.review_rounds(root, unit) or "UNKNOWN")
+    return lanes._move_and_return(Path(root).resolve(), shown, target, rnd, timeout,
+                                  passthrough)
+
+
 def _abandoned_status(root, hit) -> str:
     """The unit's status when it already sits at an ABANDONMENT terminal (Won't Implement,
     Superseded, Won't Fix - reached by a ruling, not by building it), else `""`.
@@ -11681,11 +11723,12 @@ def cmd_lane(args: argparse.Namespace) -> int:
         if refusal:
             print(refusal, file=sys.stderr)
             return 2
-        return lanes.accept(args.root, unit,
-                            getattr(args, "verdict", None), reviewer,
-                            _SIGNOFF_TERMINAL, author=author,
-                            timeout=args.timeout or LANE_VERIFY_TIMEOUT,
-                            passthrough=passthrough)
+        timeout = args.timeout or LANE_VERIFY_TIMEOUT
+        rc = lanes.accept(args.root, unit, getattr(args, "verdict", None), reviewer,
+                          _SIGNOFF_TERMINAL, author=author, timeout=timeout,
+                          passthrough=passthrough)
+        return _accept_outside_reach(args.root, unit, getattr(args, "verdict", None), rc,
+                                     timeout, passthrough)
     root = Path(args.root)
     units = _lane_unit_ids(args)
     if not units:
