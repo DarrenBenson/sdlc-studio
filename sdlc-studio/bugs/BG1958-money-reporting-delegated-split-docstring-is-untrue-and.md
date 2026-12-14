@@ -1,6 +1,6 @@
 # BG1958: Money reporting: `delegated_split` docstring is untrue and reach is hidden when the whole Dollar row is NOT MEASURED
 
-> **Status:** Open
+> **Status:** Fixed
 > **Severity:** Medium
 > **Points:** 2
 > **Affects:** .claude/skills/sdlc-studio/scripts/lib/run_state.py,.claude/skills/sdlc-studio/scripts/sprint_report.py,.claude/skills/sdlc-studio/scripts/tests/test_run_state.py,.claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py,changelog.d/
@@ -29,6 +29,7 @@ Correct the docstring to say when lane totals are and are not in the meter, and 
   - **Verify:** manual read lib/run_state.py delegated_split docstring and confirm it separates subagent-reading meters from lane runs
 - [ ] **AC2** A request-billed Copilot lane run names its reach when the whole Dollar row is NOT MEASURED.
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py::ReachWhenDollarNotMeasuredTests::test_request_billed_copilot_lane_run_names_its_reach
+  - **Verified:** yes (2026-12-14)
 
 ## Revision History
 

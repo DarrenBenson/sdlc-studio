@@ -1,0 +1,6 @@
+UNIT: BG1958
+BRIEF: 46058001e02b-2db2faf8
+VERDICT: APPROVE
+ISSUES: none
+BLOCKING: none
+RULINGS: AC1 docstring (run_state.py delegated_split) separates a subagent-reading meter from lane runs and its claims hold. AC2 test passes and verify_ac dry-run reports pass=1 manual=1 fail=0. Six mutants run in a detached worktree were all killed by ReachWhenDollarNotMeasuredTests: reach dropped when NOT MEASURED\, adds-totals clause kept on an unmeasured row\, mark ignored in _usd_rows\, mark left off a new page\, mark not read back in revalidate\, rule not handed to usd in build_report. Full test_sprint_report.py plus test_run_state.py: 400 passed. The new unmeasured_dollar_reach mark has no catalogue row yet (BG1961); no filed page or test here fails without it. Worktree removed.

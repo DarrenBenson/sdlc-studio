@@ -1,0 +1,70 @@
+{
+  "unit": "BG1966",
+  "digest": "05c6327c032de492 at 4a0dbe66131b",
+  "report": "sdlc-studio/.local/lane/landed/agent-bg1966/BG1966-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "Ready to Done never held",
+      "file": ".claude/skills/sdlc-studio/scripts/transition.py",
+      "old": "    if from_canon in _MET_READY and not items:\n",
+      "new": "    if from_canon in _MET_READY:\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_transition.py::UngatedReadyTests::test_judgement_mode_warns_on_ready_to_done",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "judgement mode ignored",
+      "file": ".claude/skills/sdlc-studio/scripts/transition.py",
+      "old": "        if sprint.breakdown_mode(root) != \"judgement\":\n",
+      "new": "        if True:\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_transition.py::UngatedReadyTests::test_judgement_mode_warns_on_ready_to_done",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "judgement warning dropped",
+      "file": ".claude/skills/sdlc-studio/scripts/transition.py",
+      "old": "    return None, \"; \".join(w for w in (warn, downgrade) if w)\n",
+      "new": "    return None, downgrade\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_transition.py::UngatedReadyTests::test_judgement_mode_warns_on_ready_to_done",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "judgement warning omits the missed items",
+      "file": ".claude/skills/sdlc-studio/scripts/transition.py",
+      "old": "        warn = (f\"Definition of Ready not met ({listed}) - reported, not refused, under \"\n",
+      "new": "        warn = (f\"Definition of Ready not met - reported, not refused, under \"\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_transition.py::UngatedReadyTests::test_judgement_mode_warns_on_ready_to_done",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "Ready to Done asked only of a story that met nothing",
+      "file": ".claude/skills/sdlc-studio/scripts/transition.py",
+      "old": "    if from_canon in _MET_READY and (from_canon == \"Done\" or target_canon == \"Ready\"):\n",
+      "new": "    if from_canon in _MET_READY and (from_canon == \"Done\" or target_canon == \"Ready\" or sdlc_md.read_points(text) is not None):\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_transition.py::UngatedReadyTests::test_judgement_mode_warns_on_ready_to_done",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "test keeps Affects after the gated entry",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_transition.py",
+      "old": "            story.write_text(text.replace(\"> **Affects:** src/thing.py\\n\", \"\"), encoding=\"utf-8\")\n",
+      "new": "            story.write_text(text, encoding=\"utf-8\")\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_transition.py::UngatedReadyTests::test_judgement_mode_warns_on_ready_to_done",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "method count pin left at the old count",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_gitutil_fixture_template.py",
+      "old": "self.assertEqual(226, len(re.findall(r\"    def test_\", trans_text)))",
+      "new": "self.assertEqual(225, len(re.findall(r\"    def test_\", trans_text)))",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gitutil_fixture_template.py::TemplateAdoptionTests::test_transition_and_engagement_floor_setups_copy_the_template",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}
