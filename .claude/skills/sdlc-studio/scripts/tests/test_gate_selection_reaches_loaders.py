@@ -190,6 +190,53 @@ class SelectionReachesLoadersTests(unittest.TestCase):
                 self.assertIn(f"{SKILL_TESTS}/{module}", got)
 
 
+class TransitionSelectionTests(unittest.TestCase):
+    """A module that drives a script only through another script, or through a subprocess whose
+    script it names in a variable, states what it reaches in a `# test-selection: reaches`
+    header, and a change to that script selects it."""
+
+    def test_transition_change_selects_close_cost_regression(self) -> None:
+        """AC1. `sprint sign` moves the module's Review stories to Done through artifact.close,
+        which calls transition.py, a script the module neither imports nor loads. Mutant: drop the header from the module, or stop
+        reading it."""
+        self.assertIn(f"{SKILL_TESTS}/test_close_cost_regression.py",
+                      _selected(REPO, f"{SKILL}/transition.py"))
+
+    def test_transition_change_selects_lean_no_depth_gate(self) -> None:
+        """AC2. The module runs transition.py as a subprocess named in a variable. Mutant: drop
+        the header from the module, or stop reading it."""
+        self.assertIn(f"{SKILL_TESTS}/test_lean_no_depth_gate.py",
+                      _selected(REPO, f"{SKILL}/transition.py"))
+
+    def test_the_reaches_header_is_read_from_the_head_with_every_path(self) -> None:
+        """Every `reaches` marker in a module's head selects it for each path it names, a
+        second marker included, beside the census subject it also states; a marker past the
+        head, or a path no header names, selects nothing. Mutants: read only the first path;
+        only the first marker; the whole file; drop the census subject a module also states."""
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            pad = "x = 1\n" * 45
+            _tree(root, {
+                f"{SKILL}/alpha.py": "", f"{SKILL}/beta.py": "", f"{SKILL}/gamma.py": "",
+                f"{SKILL}/deep.py": "",
+                f"{SKILL_TESTS}/test_driver.py": _declaring(
+                    f"{SKILL}/alpha.py",
+                    f"# test-selection: reaches {SKILL}/beta.py docs/page.md\n"
+                    f"# test-selection: reaches {SKILL}/gamma.py\n"),
+                f"{SKILL_TESTS}/test_far.py": (
+                    f"import unittest\n{pad}# test-selection: reaches {SKILL}/deep.py\n"),
+            })
+            driver = f"{SKILL_TESTS}/test_driver.py"
+            for changed in (f"{SKILL}/alpha.py", f"{SKILL}/beta.py", "docs/page.md",
+                            f"{SKILL}/gamma.py"):
+                with self.subTest(changed=changed):
+                    self.assertEqual({driver}, _selected(root, changed))
+            self.assertEqual(set(), _selected(root, f"{SKILL}/deep.py"),
+                             "a marker past the head reaches nothing")
+            self.assertEqual(set(), _selected(root, "docs/other.md"),
+                             "a path no header names reaches nothing")
+
+
 CENSUS = f"{TOOLS_TESTS}/test_test_census.py"
 
 

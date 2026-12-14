@@ -4,6 +4,10 @@ Every test drives the shipped entry points (`transition.py`, `artifact.py`, `ver
 subprocesses against a throwaway workspace. Nothing reads this repository's own config, ledgers
 or `.local` state, except the one scan AC3 names over the shipped scripts.
 """
+# `_run` takes the script's name in a variable, so no load names these three.
+# test-selection: reaches .claude/skills/sdlc-studio/scripts/transition.py
+# test-selection: reaches .claude/skills/sdlc-studio/scripts/artifact.py
+# test-selection: reaches .claude/skills/sdlc-studio/scripts/verify_ac.py
 from __future__ import annotations
 
 import subprocess

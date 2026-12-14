@@ -124,12 +124,15 @@ How a commit's selection is made, and why it is safe to keep it narrow:
   `x.sh`) selects `test_x.py`; a module that imports `x` or loads it by name (`load_script("x")`
   included) is selected for it, and so is a module that imports a fixture test module which does
   (one level, no further; the fixture's imports and loads are inherited, not its name or census
-  subject); and a module whose `test-census-subject` header names a changed path is selected for
-  it. A change to a widely imported helper selects its importers, not the whole suite. A change
+  subject); a module whose `test-census-subject` header names a changed path is selected for
+  it; and so is a module whose `test-selection: reaches <path> ...` header, in its first 40
+  lines, names one, every such marker counted, for a module that drives a script only through
+  another script or a subprocess named in a variable. A change to a widely imported helper
+  selects its importers, not the whole suite. A change
   none of these reach runs **no** unit suite per commit, and says so: a library no test module
   imports, loads, is named for or declares, which tests drive only through another script, and a
   file that is not `.py` or `.sh` (a doc, template, artefact, hook or `pytest.ini`) that no
-  module declares as its census subject.
+  module declares as its census subject or names in a `reaches` header.
 - **The push is the backstop.** Whatever the selection misses, the full suite at the push
   boundary catches. A boundary never selects and never reuses a verdict.
 - **An unchanged tree reuses the last green verdict.** Every tracked file is hashed by content,

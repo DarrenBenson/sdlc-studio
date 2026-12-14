@@ -635,7 +635,10 @@ the Node one from `package.json`.
    when one is set (`tools/remote-gate.sh staged`), and on this machine when none is set,
    `SDLC_GATE_LOCAL=1` is set, or the host gives no verdict. The commit's time is
    reported against an advisory 90-second budget, not refused, and a docs or artefact commit runs
-   only the modules whose `test-census-subject` names a file it stages, beside the sweeps. A
+   only the modules whose `test-census-subject`, or `test-selection: reaches` header in their
+   first 40 lines, names a file it stages, beside the sweeps. The `reaches` header names, one
+   path or more per marker and every marker counted, a script a module drives only through
+   another script or a subprocess named in a variable, which no import, load or name ties it to. A
    module, or a class of one, marked `# test-selection: sweep` in its first 40 lines joins every
    commit's selection, a docs-only one included, because a sweep reads the whole repository
    rather than one script, and a test holds the marked set to a 30-second budget in the seconds
@@ -864,7 +867,8 @@ file name matches (even where a unit's Affects names the file beside another scr
 unit whose Affects names the file beside exactly one script, then the sibling module the
 text mentions most. A per-behaviour module that does not import its subject should carry the
 marker, since its name matches nothing and a count of mentions is the
-weakest of the four routes.
+weakest of the four routes. A `test-selection: reaches` header plays no part in this
+attribution: only `gate.py`'s test selection reads it.
 
 The two markers in `pytest.ini` shape a pytest run: a `serial_only` test runs in a serial
 phase after the parallel one, and a `boundary_only` test is left out of a commit's selected run

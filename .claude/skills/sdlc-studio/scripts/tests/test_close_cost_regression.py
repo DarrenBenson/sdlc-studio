@@ -14,6 +14,9 @@ Run from the repo root:
     pytest .claude/skills/sdlc-studio/scripts/tests/test_close_cost_regression.py
 """
 # test-census-subject: .claude/skills/sdlc-studio/scripts/sprint.py
+# `sprint sign` moves the Review stories to Done through artifact.close, which calls
+# transition.py; no import or load in this module names it.
+# test-selection: reaches .claude/skills/sdlc-studio/scripts/transition.py
 from __future__ import annotations
 
 import contextlib

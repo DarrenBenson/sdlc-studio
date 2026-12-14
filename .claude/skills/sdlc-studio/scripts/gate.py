@@ -2849,9 +2849,10 @@ def record_suite_verdict(root: str = ".", *, run: str, status: str = "green",
 
 # --- test selection ---
 # What a commit runs: the test modules its change reaches, read from the test sources alone.
-# Four routes, each a fact a test module states about itself - the changed test module, the
+# Five routes, each a fact a test module states about itself - the changed test module, the
 # `x.py` -> `test_x.py` naming convention the TSD states, the modules that import or load `x` by
-# name, and the modules whose `test-census-subject` header names the changed file. Script edges
+# name, the modules whose `test-census-subject` header names the changed file, and the modules
+# whose `test-selection: reaches` header names it. Script edges
 # are DIRECT: a hub such as `sdlc_md` is imported by nearly every script, so following a
 # script's dependents transitively selects most of the suite on every commit. Between test
 # modules, one that imports a fixture test module inherits what that module imports or loads,
@@ -2921,6 +2922,14 @@ _CENSUS_HEAD_LINES = 40
 _SWEEP = re.compile(r"^#[ \t]*test-selection:[ \t]*sweep\b([^\n]*)$", re.M)
 _SWEEP_SECONDS = re.compile(r"(\d+(?:\.\d+)?)s")
 
+#: The header a test module names the further files it drives with: `# test-selection: reaches
+#: <path> [<path> ...]`, each path repo-relative. It is for a module that drives a file only
+#: through another script, or through a subprocess whose script it names in a variable, so no
+#: import, load, name or census subject ties the two. Read from the same head as the census
+#: subject, every marker line there counted, and a change to any path one names selects the
+#: module as its census subject would.
+_REACHES = re.compile(r"^#[ \t]*test-selection:[ \t]*reaches\b([^\n]*)$", re.M)
+
 #: What the marked sweeps may cost a commit together, in their recorded seconds. Every commit
 #: pays it, a docs-only one included, so a sweep too dear for it waits for the push gate.
 SWEEP_BUDGET_SECONDS = 30
@@ -2946,7 +2955,8 @@ def _imported_names(text: str) -> set[str]:
 def _selection_indexes(root: str) -> tuple[dict, dict, list]:
     """`(reach, census, sweeps)` from ONE read of the test sources: `reach` is `{module stem:
     {test modules that import or load it, or import a fixture test module that does}}`, `census`
-    is `{repo-relative path: {test modules whose test-census-subject names it}}`, and `sweeps` is
+    is `{repo-relative path: {test modules whose test-census-subject or test-selection: reaches
+    header names it}}`, and `sweeps` is
     one `{"module", "selectors", "seconds"}` per sweep marker, `seconds` None when the marker
     records no time.
 
@@ -2979,6 +2989,10 @@ def _selection_indexes(root: str) -> tuple[dict, dict, list]:
                     census.setdefault(m.group(1), set()).add(rel)
             if "test-selection" in text:
                 sweeps.extend(_sweep_markers_in(rel, text))
+                head = "\n".join(text.splitlines()[:_CENSUS_HEAD_LINES])
+                for m in _REACHES.finditer(head):
+                    for path in m.group(1).split():
+                        census.setdefault(path, set()).add(rel)
     out: dict = {}
     for rel, names in reach.items():
         inherited: set[str] = set()
@@ -3047,7 +3061,8 @@ def select_tests(root: str = ".", changed: "list[str] | None" = None) -> dict:
     `resolved` False means nothing is known about the change - no suites to select from, or a
     changed-file probe that could not answer - and the caller runs everything. Resolved with no
     selectors is an answer: no changed file is a test module, and no test module imports, loads,
-    is named for or declares as its census subject a changed file, and no module is a sweep, so
+    is named for or declares as its census subject or `test-selection: reaches` header a changed
+    file, and no module is a sweep, so
     the commit runs no unit suite and the push's full run is the check. Every sweep (a module or
     class marked `# test-selection: sweep`) joins the selectors whatever the change reaches, a
     class as its `path::Class` node id unless its module already runs whole.
@@ -3091,19 +3106,19 @@ def select_tests(root: str = ".", changed: "list[str] | None" = None) -> dict:
     if reached:
         result["reason"] = (f"{reached} of {len(modules)} test module(s) selected for "
                             f"the {len(paths)} changed file(s): each is one of them, or imports, "
-                            f"loads, is named for or declares as its census subject one of them "
-                            f"(an import or load counts through one fixture test module too)"
+                            f"loads, is named for or declares as its census subject or reaches "
+                            f"one of them (an import or load counts through one fixture test module too)"
                             f"{sweep_note}; {result['excluded']} excluded, and the full suite "
                             f"runs at push")
     elif swept:
         result["reason"] = (f"no test module imports, loads, is named for or declares as its "
-                            f"census subject a changed file, so only the {len(swept)} sweep(s) "
+                            f"census subject or reaches a changed file, so only the {len(swept)} sweep(s) "
                             f"every commit runs are selected, marked `# test-selection: sweep`: "
                             f"{', '.join(swept)}; {result['excluded']} excluded, and the full "
                             f"suite runs at push")
     else:
         result["reason"] = ("no test module imports, loads, is named for or declares as its "
-                            "census subject a changed file (an import or load counts through "
+                            "census subject or reaches a changed file (an import or load counts through "
                             "one fixture test module too), so no unit suite runs here. "
                             "Selection does not follow a script into the code it imports: a "
                             "library tests drive only through another script waits for the "
