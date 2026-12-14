@@ -1,6 +1,6 @@
 {
   "unit": "BG1964",
-  "digest": "8d80f5ae5e7005a6 at 207c54275983",
+  "digest": "40d2358380721b74 at c3c4aa189a46",
   "report": "sdlc-studio/.local/lane/landed/agent-bg1964/BG1964-mutation-edits.json",
   "mutants": [
     {
@@ -80,9 +80,9 @@
       "file": ".claude/skills/sdlc-studio/scripts/critic.py",
       "old": "            number = max(number, int(recorded))",
       "new": "            number = int(recorded)",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_critic_carry.py::RulingRoundCarryTests::test_a_ruled_round_reject_can_be_carried",
-      "result": "survived",
-      "answer": "Equivalent on every reachable row: a ruling record's round is written as the row's own round, either the round in the delivery it extends (`_ruled_extension`) or the run's own count after the write, so it is never below the number the run's base gives that row; max() only guards a hand-edited record."
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_critic_carry.py::RulingRoundCarryTests::test_a_ruling_record_numbers_only_a_run_delivery_and_only_later",
+      "result": "killed",
+      "answer": ""
     },
     {
       "mutant": "M10 every in-run row lifted, ruled or not",
@@ -114,9 +114,81 @@
     {
       "mutant": "T3 the AC test's earlier delivery stops below the cap",
       "file": ".claude/skills/sdlc-studio/scripts/tests/test_critic_carry.py",
-      "old": "    def _at_cap_then_run(self, d: str, before: int = 2) -> Path:",
-      "new": "    def _at_cap_then_run(self, d: str, before: int = 1) -> Path:",
+      "old": "    def _at_cap_then_run(self, d: str, before: int = 2, cap: int | None = None) -> Path:",
+      "new": "    def _at_cap_then_run(self, d: str, before: int = 1, cap: int | None = None) -> Path:",
       "test": ".claude/skills/sdlc-studio/scripts/tests/test_critic_carry.py::RulingRoundCarryTests::test_a_ruled_round_reject_can_be_carried",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "M11 a ruling extends the earlier delivery after the run has reviewed the unit, below the run's cap",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "    if delivery_rounds(repo_root, unit):\n        return 0\n",
+      "new": "",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_critic_carry.py::RulingRoundCarryTests::test_a_ruling_on_a_round_below_the_run_cap_is_not_spent",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "M12 a ruling extends the earlier delivery after the run has reviewed the unit, past the run's cap",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "    if delivery_rounds(repo_root, unit):\n        return 0\n",
+      "new": "",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_critic_carry.py::RulingRoundCarryTests::test_a_ruled_round_past_the_run_cap_keeps_the_run_numbering",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "M13 the run-delivery check reads the earlier delivery instead of the run's own",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "    if delivery_rounds(repo_root, unit):\n        return 0\n",
+      "new": "    if delivery_rounds(repo_root, unit, {}):\n        return 0\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_critic_carry.py::RulingRoundCarryTests::test_a_ruled_round_reject_can_be_carried",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "M14 the ruled guard dropped, so a delivery outside a run takes a record's round",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "        if ruled and recorded.isdigit():",
+      "new": "        if recorded.isdigit():",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_critic_carry.py::RulingRoundCarryTests::test_a_ruling_record_numbers_only_a_run_delivery_and_only_later",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "M15 the earlier of the two rounds taken instead of the later",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "            number = max(number, int(recorded))",
+      "new": "            number = min(number, int(recorded))",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_critic_carry.py::RulingRoundCarryTests::test_a_ruling_record_numbers_only_a_run_delivery_and_only_later",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "T4 the below-cap test rules its first in-run round as well",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_critic_carry.py",
+      "old": "            root = self._at_cap_then_run(d, before=3, cap=3)\n            self.assertEqual(0, self._ruled_reject(root, ruling=None)[0])\n",
+      "new": "            root = self._at_cap_then_run(d, before=3, cap=3)\n            self.assertEqual(0, self._ruled_reject(root)[0])\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_critic_carry.py::RulingRoundCarryTests::test_a_ruling_on_a_round_below_the_run_cap_is_not_spent",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "T5 the past-cap test leaves the carried unit out of the batch",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_critic_carry.py",
+      "old": "            run_state.write(root, {**state, \"batch\": [*state[\"batch\"], UNIT]})\n",
+      "new": "",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_critic_carry.py::RulingRoundCarryTests::test_a_ruled_round_past_the_run_cap_keeps_the_run_numbering",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "T6 the numbering test expects the record's round to win even when earlier",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_critic_carry.py",
+      "old": "(rows(\"\", \"\", \"2\"), True, [1, 2, 3])",
+      "new": "(rows(\"\", \"\", \"2\"), True, [1, 2, 2])",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_critic_carry.py::RulingRoundCarryTests::test_a_ruling_record_numbers_only_a_run_delivery_and_only_later",
       "result": "killed",
       "answer": ""
     }

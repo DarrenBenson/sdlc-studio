@@ -1,0 +1,133 @@
+{
+  "unit": "BG1957",
+  "digest": "bb3177346a13511a at eb4ad33e67c8",
+  "report": "sdlc-studio/.local/lane/landed/agent-bg1957/BG1957-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "meta header without aliases",
+      "file": ".claude/skills/sdlc-studio/scripts/reconcile.py",
+      "old": "find_data_header(lines, aliases) if missing",
+      "new": "find_data_header(lines) if missing",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_reconcile.py::StatusAliasRowTests::test_reconcile_fills_an_aliased_status_column",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "apply_type row without aliases",
+      "file": ".claude/skills/sdlc-studio/scripts/reconcile.py",
+      "old": "cells_from_file,\n                                      status_aliases=aliases)",
+      "new": "cells_from_file)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_reconcile.py::StatusAliasRowTests::test_reconcile_fills_an_aliased_status_column",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "meta row without aliases",
+      "file": ".claude/skills/sdlc-studio/scripts/reconcile.py",
+      "old": "{\"date\": date_s}, status_aliases=aliases)",
+      "new": "{\"date\": date_s})",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sdlc_md.py::StatusAliasRowTests::test_every_row_from_header_caller_passes_aliases",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "epic view row without aliases",
+      "file": ".claude/skills/sdlc-studio/scripts/reconcile.py",
+      "old": "\"--\"},\n            status_aliases=aliases)",
+      "new": "\"--\"})",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sdlc_md.py::StatusAliasRowTests::test_every_row_from_header_caller_passes_aliases",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "artifact new row without aliases",
+      "file": ".claude/skills/sdlc-studio/scripts/artifact.py",
+      "old": "if type_ == \"epic\" else None,\n                                          status_aliases=conventions.status_aliases(root))",
+      "new": "if type_ == \"epic\" else None)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_artifact.py::AliasedStatusColumnIndexTests::test_new_and_batch_fill_the_aliased_status_cell",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "artifact batch row without aliases",
+      "file": ".claude/skills/sdlc-studio/scripts/artifact.py",
+      "old": "if type_ == \"epic\" else None,\n                    status_aliases=conventions.status_aliases(root))",
+      "new": "if type_ == \"epic\" else None)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_artifact.py::AliasedStatusColumnIndexTests::test_new_and_batch_fill_the_aliased_status_cell",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "artifact meta row without aliases",
+      "file": ".claude/skills/sdlc-studio/scripts/artifact.py",
+      "old": "{\"date\": today, **f},\n                                              status_aliases=conventions.status_aliases(root))",
+      "new": "{\"date\": today, **f})",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sdlc_md.py::StatusAliasRowTests::test_every_row_from_header_caller_passes_aliases",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "filer row without aliases",
+      "file": ".claude/skills/sdlc-studio/scripts/file_finding.py",
+      "old": "create_status, fields,\n                                          status_aliases=conventions.status_aliases(root))",
+      "new": "create_status, fields)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_file_finding.py::AliasedStatusColumnIndexTests::test_the_filer_appends_to_the_table_an_alias_names",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "consolidation CR row without aliases",
+      "file": ".claude/skills/sdlc-studio/scripts/triage_noise.py",
+      "old": "create_status, rowf,\n                                          status_aliases=conventions.status_aliases(root))",
+      "new": "create_status, rowf)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_file_finding.py::AliasedStatusColumnIndexTests::test_the_filer_appends_to_the_table_an_alias_names",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "aliased column falls to the status branch only by name",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/sdlc_md.py",
+      "old": "elif hl == \"status\" or i == alias_at:",
+      "new": "elif hl == \"status\":",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_artifact.py::AliasedStatusColumnIndexTests::test_new_and_batch_fill_the_aliased_status_cell",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "scan reads one caller file only (test mutant)",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_sdlc_md.py",
+      "old": "sorted(p for p in SCRIPTS_DIR.rglob(\"*.py\") if \"tests\" not in p.parts)",
+      "new": "sorted(SCRIPTS_DIR.glob(\"artifact.py\"))",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sdlc_md.py::StatusAliasRowTests::test_every_row_from_header_caller_passes_aliases",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "scan accepts a header call with one argument (test mutant)",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_sdlc_md.py",
+      "old": "self.assertEqual(2, len(node.args) + len(node.keywords), where)",
+      "new": "self.assertLessEqual(1, len(node.args) + len(node.keywords), where)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sdlc_md.py::StatusAliasRowTests::test_every_row_from_header_caller_passes_aliases",
+      "result": "survived",
+      "answer": "Expected on correct code: every find_data_header call now passes two arguments, so a weaker assertion still passes; the strict form is the one that failed at base, and the mutant 'meta header without aliases' shows the AC1 behaviour test catches a dropped argument."
+    },
+    {
+      "mutant": "reconcile test stops checking the status cell (test mutant)",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_reconcile.py",
+      "old": "self.assertEqual([\"--\", \"Proposed\"], sdlc_md.table_cells(row)[2:])",
+      "new": "self.assertTrue(row)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_reconcile.py::StatusAliasRowTests::test_reconcile_fills_an_aliased_status_column",
+      "result": "survived",
+      "answer": "Expected on correct code: removing the State-cell assertion weakens the pin but the code under it is right; the strict assertion is killed by the 'apply_type row without aliases' code mutant, which proves it is load-bearing."
+    },
+    {
+      "mutant": "filer test stops checking the status cell (test mutant)",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_file_finding.py",
+      "old": "self.assertEqual(status, sdlc_md.table_cells(row)[2], row)",
+      "new": "self.assertTrue(row)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_file_finding.py::AliasedStatusColumnIndexTests::test_the_filer_appends_to_the_table_an_alias_names",
+      "result": "survived",
+      "answer": "Expected on correct code: removing the State-cell assertion weakens the pin but the code under it is right; the strict assertion kills the 'filer row without aliases' and 'consolidation CR row without aliases' code mutants, which proves it is load-bearing."
+    }
+  ]
+}

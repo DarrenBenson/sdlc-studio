@@ -1,6 +1,6 @@
 # BG1957: Status aliases are not applied by `reconcile.find_data_header` or by `row_from_header` callers
 
-> **Status:** Open
+> **Status:** Fixed
 > **Severity:** Medium
 > **Points:** 2
 > **Affects:** .claude/skills/sdlc-studio/scripts/reconcile.py,.claude/skills/sdlc-studio/scripts/artifact.py,.claude/skills/sdlc-studio/scripts/file_finding.py,.claude/skills/sdlc-studio/scripts/triage_noise.py,.claude/skills/sdlc-studio/scripts/lib/sdlc_md.py,.claude/skills/sdlc-studio/scripts/tests/test_reconcile.py,.claude/skills/sdlc-studio/scripts/tests/test_sdlc_md.py,changelog.d/, .claude/skills/sdlc-studio/scripts/tests/test_artifact.py, .claude/skills/sdlc-studio/scripts/tests/test_file_finding.py, .claude/skills/sdlc-studio/scripts/tests/test_triage_noise.py
@@ -27,8 +27,10 @@ Pass `conventions.status_aliases(root)` to every `find_data_header` and `row_fro
 
 - [ ] **AC1** reconcile adds a missing row with the aliased status column filled.
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_reconcile.py::StatusAliasRowTests::test_reconcile_fills_an_aliased_status_column
+  - **Verified:** yes (2026-12-14)
 - [ ] **AC2** artifact.py, `file_finding.py` and `triage_noise.py` fill an aliased status column.
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_sdlc_md.py::StatusAliasRowTests::test_every_row_from_header_caller_passes_aliases
+  - **Verified:** yes (2026-12-14)
 
 ## Revision History
 
