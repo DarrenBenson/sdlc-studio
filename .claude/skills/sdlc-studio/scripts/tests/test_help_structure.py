@@ -531,6 +531,22 @@ def _documents_flag(text: str, flag: str) -> bool:
     return re.search(rf"{re.escape(flag)}(?![a-z0-9-])", text) is not None
 
 
+def _appetite_record_fields() -> set[str]:
+    """The dict keys `appetite_record` writes, read from `lib/run_state.py` on disk.
+
+    Parsed from the file rather than taken from an imported module, because a module another
+    test left in `sys.modules` (a stand-in `lib`, or a wrapped `appetite_record`) is not the
+    shipped function, and `inspect.getsource` over it fails only in a batch run.
+    """
+    import ast                                      # noqa: PLC0415
+    src = (_SCRIPTS / "lib" / "run_state.py").read_text(encoding="utf-8")
+    nodes = [n for n in ast.walk(ast.parse(src))
+             if isinstance(n, ast.FunctionDef) and n.name == "appetite_record"]
+    if len(nodes) != 1:
+        raise AssertionError(f"expected one appetite_record in lib/run_state.py, found {len(nodes)}")
+    return set(re.findall(r'"([a-z_]+)":', ast.get_source_segment(src, nodes[0])))
+
+
 class SprintSurfaceTests(unittest.TestCase):
     """US0468: the sprint help page is bound to the shipped surface, not written beside it.
 
@@ -625,11 +641,7 @@ class SprintSurfaceTests(unittest.TestCase):
 
     def test_appetite_and_rolling_sections_name_every_recorded_field_and_flag(self):
         """MUTANT: rename a field in `appetite_record` and leave the page alone."""
-        import inspect
-        sys.path.insert(0, str(_SCRIPTS))
-        from lib import run_state                   # noqa: PLC0415
-        src = inspect.getsource(run_state.appetite_record)
-        fields = set(re.findall(r'"([a-z_]+)":', src))
+        fields = _appetite_record_fields()
         self.assertTrue(fields, "no appetite fields were derived")
         page = self._page()
         for field in sorted(fields):
@@ -673,6 +685,40 @@ class SprintSurfaceTests(unittest.TestCase):
         self.assertTrue(_undocumented("# sprint\n\nnothing here documents a command.\n"),
                         "a page with no commands reports full coverage")
         self.assertTrue(_sprint_verbs(), "the derived verb set is empty, so nothing is checked")
+
+
+class AppetiteFieldsOrderIndependenceTests(unittest.TestCase):
+    """The appetite test derives its fields from `lib/run_state.py` on disk, so another module
+    that left a stand-in `lib` or `lib.run_state` in `sys.modules`, or a wrapped
+    `appetite_record`, cannot turn it red in a batch run while it passes alone."""
+
+    def _run_appetite_test(self) -> unittest.TestResult:
+        result = unittest.TestResult()
+        SprintSurfaceTests(
+            "test_appetite_and_rolling_sections_name_every_recorded_field_and_flag").run(result)
+        return result
+
+    def test_a_stand_in_lib_package_left_in_sys_modules_does_not_redden_it(self) -> None:
+        import types                                # noqa: PLC0415
+        stand_in = types.ModuleType("lib")
+        stand_in.__path__ = []
+        stand_in.run_state = types.ModuleType("lib.run_state")
+        with mock.patch.dict(sys.modules, {"lib": stand_in, "lib.run_state": stand_in.run_state}):
+            result = self._run_appetite_test()
+        self.assertEqual([], [r for _, r in result.failures + result.errors])
+        self.assertEqual(1, result.testsRun)
+
+    def test_a_wrapped_appetite_record_does_not_redden_it(self) -> None:
+        sys.path.insert(0, str(_SCRIPTS))
+        from lib import run_state                   # noqa: PLC0415
+        with mock.patch.object(run_state, "appetite_record", mock.Mock(return_value={})):
+            result = self._run_appetite_test()
+        self.assertEqual([], [r for _, r in result.failures + result.errors])
+
+    def test_the_fields_are_the_dict_keys_appetite_record_writes(self) -> None:
+        fields = _appetite_record_fields()
+        self.assertEqual({"units", "minutes", "standing_units", "standing_minutes",
+                          "over_appetite"}, fields)
 
 
 

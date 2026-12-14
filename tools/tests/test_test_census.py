@@ -675,6 +675,17 @@ class CliTests(unittest.TestCase):
             self.assertIn("test_hook_is_executable", text)
 
 
+def _collect_env(environ) -> dict:
+    """The caller's environment for a collect-only run, with `MARKDOWNLINT_BIN` set to a
+    placeholder when the caller sets none. `test_lint_corpus_attribution.py` looks the linter up
+    at import, and collection runs no test, so the placeholder is never executed; a linter the
+    caller names is kept."""
+    env = dict(environ)
+    if not env.get("MARKDOWNLINT_BIN"):
+        env["MARKDOWNLINT_BIN"] = "markdownlint-not-run-by-collection"
+    return env
+
+
 class ImportabilityTests(unittest.TestCase):
 
     def test_a_conftest_puts_this_directory_on_the_path(self) -> None:
@@ -701,11 +712,39 @@ class ImportabilityTests(unittest.TestCase):
         """
         result = subprocess.run(
             [sys.executable, "-B", "-m", "pytest", "--collect-only", "-q", str(TESTS_DIR)],
-            cwd=REPO, capture_output=True, text=True, timeout=300)
+            cwd=REPO, capture_output=True, text=True, timeout=300, env=_collect_env(os.environ))
         self.assertEqual(
             0, result.returncode,
             f"a module under tools/tests does not import under pytest:\n"
             f"{result.stdout[-2000:]}\n{result.stderr[-2000:]}")
+
+
+class CollectionNeedsNoDevToolTests(unittest.TestCase):
+    """The collect-only guard asks whether every module's imports resolve, not whether the dev
+    tools are installed: a fresh clone without `npm install` has no markdownlint, and a module
+    that looks the linter up at import would otherwise fail the guard there and pass it here."""
+
+    def test_the_collection_env_names_a_linter_when_the_caller_names_none(self) -> None:
+        env = _collect_env({"PATH": "/nonexistent"})
+        self.assertTrue(env.get("MARKDOWNLINT_BIN"))
+        self.assertEqual("/nonexistent", env["PATH"])
+
+    def test_a_linter_the_caller_names_is_kept(self) -> None:
+        self.assertEqual("/opt/ml", _collect_env({"MARKDOWNLINT_BIN": "/opt/ml"})["MARKDOWNLINT_BIN"])
+
+    def test_the_lookup_a_module_makes_at_import_resolves_with_no_linter_installed(self) -> None:
+        from unittest import mock                                       # noqa: PLC0415
+        spec = importlib.util.spec_from_file_location(
+            "lint_corpus_collect_probe", REPO / "tools" / "lint_corpus.py")
+        lint_corpus = importlib.util.module_from_spec(spec)
+        with mock.patch.dict(sys.modules, {spec.name: lint_corpus}):
+            spec.loader.exec_module(lint_corpus)
+        with tempfile.TemporaryDirectory() as bare:
+            with mock.patch.dict(os.environ, {"PATH": bare}, clear=True):
+                with self.assertRaises(lint_corpus.LinterUnavailable):
+                    lint_corpus.find_linter(Path(bare))
+            with mock.patch.dict(os.environ, _collect_env({"PATH": bare}), clear=True):
+                self.assertTrue(lint_corpus.find_linter(Path(bare)))
 
 
 

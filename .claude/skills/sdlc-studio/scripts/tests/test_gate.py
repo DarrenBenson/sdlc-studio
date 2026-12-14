@@ -3889,7 +3889,7 @@ class SurfaceCompletenessTests(unittest.TestCase):
     tests went red. The surface is now every TRACKED file."""
 
     def test_a_tracked_file_no_suite_measurably_reads_is_still_in_the_surface(self):
-        files = gate.surface_files(".")
+        files = gate.surface_files(str(REPO))
         self.assertIn(".claude/skills/sdlc-studio/SKILL.md", files,
                       "SKILL.md is tracked and a shipped test asserts over it; a digest that "
                       "omits it can mask a change the suite catches")
@@ -3897,7 +3897,7 @@ class SurfaceCompletenessTests(unittest.TestCase):
             self.assertIn(tracked, files)
 
     def test_no_volatile_directory_is_in_the_surface(self):
-        self.assertFalse([f for f in gate.surface_files(".") if f.startswith(".git/")],
+        self.assertFalse([f for f in gate.surface_files(str(REPO)) if f.startswith(".git/")],
                          "a digest over churning git objects differs every commit, so the skip "
                          "it exists to enable can never fire")
 
@@ -3908,7 +3908,7 @@ class BoundaryNeverReusesTests(unittest.TestCase):
 
     def test_commit_is_selective_and_boundary_is_full(self):
         for boundary in gate.BOUNDARIES:
-            d = gate.suite_decision(".", boundary=boundary)
+            d = gate.suite_decision(str(REPO), boundary=boundary)
             self.assertTrue(d["run"], f"boundary {boundary} must always run")
             self.assertEqual(d["mode"], "full", f"boundary {boundary} must run in FULL")
 
@@ -3918,7 +3918,7 @@ class UnattributableSelectionTests(unittest.TestCase):
     nothing" excluded the very module a change reddened."""
 
     def test_selection_comes_from_the_import_graph(self):
-        r = gate.select_tests(".", [".claude/skills/sdlc-studio/scripts/command_audit.py"])
+        r = gate.select_tests(str(REPO), [".claude/skills/sdlc-studio/scripts/command_audit.py"])
         self.assertTrue(r["resolved"])
         self.assertTrue(any("test_command_audit" in s for s in r["selectors"]),
                         "a change must select the test module named after it")
@@ -3996,7 +3996,7 @@ class BoundaryPolicyTests(unittest.TestCase):
             gate.resolve_boundary(argparse.Namespace(boundary="tuesday"))
 
     def test_the_hook_consumes_the_selection_rather_than_only_naming_it(self):
-        hook = Path(".githooks/commit-msg").read_text(encoding="utf-8")
+        hook = (REPO / ".githooks" / "commit-msg").read_text(encoding="utf-8")
         self.assertIn("suite-selector=", hook,
                       "commit-msg is where the suites run; a selection it never reads is inert")
         self.assertIn("--record-suite-verdict", hook,
@@ -4007,7 +4007,7 @@ class TestSelectionTests(unittest.TestCase):
     """Selection must never claim resolved over a set that misses a real dependent."""
 
     def test_selection_comes_from_the_import_graph(self):
-        r = gate.select_tests(".", [".claude/skills/sdlc-studio/scripts/command_audit.py"])
+        r = gate.select_tests(str(REPO), [".claude/skills/sdlc-studio/scripts/command_audit.py"])
         self.assertTrue(r["resolved"])
         self.assertTrue(any("test_command_audit" in s for s in r["selectors"]))
 
@@ -4027,7 +4027,7 @@ class TestSelectionTests(unittest.TestCase):
                     self.assertEqual(dec["mode"], "full")
 
     def test_a_selected_run_reports_what_it_excluded(self):
-        r = gate.select_tests(".", [".claude/skills/sdlc-studio/scripts/next_id.py"])
+        r = gate.select_tests(str(REPO), [".claude/skills/sdlc-studio/scripts/next_id.py"])
         self.assertTrue(r["resolved"])
         self.assertGreater(r["excluded"], 0)
         self.assertIn("excluded", r["reason"])
@@ -4035,6 +4035,36 @@ class TestSelectionTests(unittest.TestCase):
     def test_an_unresolvable_change_runs_everything(self):
         r = gate.select_tests(".", None)
         self.assertFalse(r["resolved"], "an unanswerable probe must widen, never narrow")
+
+
+class RepoReadingTestsAreCwdIndependentTests(unittest.TestCase):
+    """The tests that read this repository's own tree anchor it on `REPO`, so running the
+    module by absolute path from another directory finds the same files, hook and import graph
+    as running it from the root."""
+
+    _REPO_READERS = (
+        (SurfaceCompletenessTests, "test_a_tracked_file_no_suite_measurably_reads_is_still_in_the_surface"),
+        (SurfaceCompletenessTests, "test_no_volatile_directory_is_in_the_surface"),
+        (BoundaryNeverReusesTests, "test_commit_is_selective_and_boundary_is_full"),
+        (UnattributableSelectionTests, "test_selection_comes_from_the_import_graph"),
+        (BoundaryPolicyTests, "test_the_hook_consumes_the_selection_rather_than_only_naming_it"),
+        (TestSelectionTests, "test_selection_comes_from_the_import_graph"),
+        (TestSelectionTests, "test_a_selected_run_reports_what_it_excluded"),
+    )
+
+    def test_each_repo_reading_test_passes_from_a_directory_outside_the_repo(self) -> None:
+        with tempfile.TemporaryDirectory() as elsewhere:
+            here = os.getcwd()
+            os.chdir(elsewhere)
+            try:
+                for cls, name in self._REPO_READERS:
+                    result = unittest.TestResult()
+                    cls(name).run(result)
+                    with self.subTest(test=f"{cls.__name__}.{name}"):
+                        self.assertEqual(1, result.testsRun)
+                        self.assertEqual([], [r for _, r in result.failures + result.errors])
+            finally:
+                os.chdir(here)
 
 
 class CloseCarveOutIsTypeGeneralTests(unittest.TestCase):

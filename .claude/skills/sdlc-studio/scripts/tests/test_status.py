@@ -1242,12 +1242,45 @@ def _corpus_shaped_fixture(root: Path, *, epics: int = 190, discovery: int = 45,
         "sprint_goal": "fixture", "base_ref": "0" * 40}), encoding="utf-8")
 
 
+class _CorpusOpenCounter:
+    """Counts the files opened under one directory while the `with` is open, through the
+    interpreter's `open` audit event, which every open raises whichever API makes it. An audit
+    hook cannot be removed, so one hook is installed per process and reads the active counter."""
+
+    _active: "_CorpusOpenCounter | None" = None
+    _installed = False
+
+    def __init__(self, base: Path) -> None:
+        self.prefix = str(base) + os.sep
+        self.count = 0
+
+    @classmethod
+    def _hook(cls, event: str, args: tuple) -> None:
+        counter = cls._active
+        if counter is not None and event == "open" and isinstance(args[0], str) \
+                and args[0].startswith(counter.prefix):
+            counter.count += 1
+
+    def __enter__(self) -> "_CorpusOpenCounter":
+        if not _CorpusOpenCounter._installed:
+            sys.addaudithook(_CorpusOpenCounter._hook)
+            _CorpusOpenCounter._installed = True
+        self.count = 0
+        _CorpusOpenCounter._active = self
+        return self
+
+    def __exit__(self, *exc) -> None:
+        _CorpusOpenCounter._active = None
+
+
+
 class GatherPerformanceTests(unittest.TestCase):
     """BG0646. MUTANTS (AC1): print the `Run:` headline only after the full gather returns; keep
     `children_of` walking the corpus on every call; print the advisories before the headline;
     print the headline without flushing; keep deriving the run line's remaining count through
-    `handoff.build`. The bounds are the consumer's: a piped `status` shows its first line inside
-    3 s and exits inside 15 s on a corpus this repository's shape."""
+    `handoff.build`. The headline is bounded by the work done before it, counted in file opens,
+    not by a clock: it costs the run read and nothing more. The one wall-clock bound is the
+    consumer's: a piped `status` exits inside 15 s on a corpus this repository's shape."""
 
     def _fixture(self) -> Path:
         d = Path(tempfile.mkdtemp(prefix="status_perf_")); self.addCleanup(shutil.rmtree, d, True)
@@ -1265,16 +1298,40 @@ class GatherPerformanceTests(unittest.TestCase):
         proc = subprocess.Popen([sys.executable, "-B", str(SCRIPT_PATH), "--root", str(root)],
                                 stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
         first = proc.stdout.readline()
-        t_first = time.monotonic() - t0
         out, err = proc.communicate(timeout=120)
         t_exit = time.monotonic() - t0
         self.assertEqual(0, proc.returncode, err)
         self.assertTrue(first.startswith("Run:"), f"the first line through the pipe is not the run line: {first!r}")
         self.assertIn("RUN-FIXTURE", first); self.assertIn("remaining=4)", first)
-        self.assertLess(t_first, 3.0, f"the headline reached the pipe after {t_first:.1f}s")
         self.assertLess(t_exit, 15.0, f"the command took {t_exit:.1f}s over a corpus this repository's shape")
         lines = (first + out).splitlines()
         self.assertTrue(lines[0].startswith("Run:") and lines[1].startswith("Requirements:"), lines[:3])
+
+    def test_the_work_before_the_headline_is_the_run_read_and_nothing_more(self) -> None:
+        # work done, not elapsed seconds: the corpus files opened before the `Run:` line is
+        # flushed are exactly those the run read opens alone, and fewer than the whole command
+        root = self._fixture()
+        counter = _CorpusOpenCounter(root / "sdlc-studio")
+        with counter:
+            line = status.render_run_line(status.open_run(root))
+        run_read = counter.count
+        self.assertGreater(run_read, 0, "the run read opened no corpus file, so the count measures nothing")
+        seen = {}
+
+        class _Out(io.StringIO):
+            def flush(self_inner):
+                if "opens" not in seen and self_inner.getvalue().startswith("Run:"):
+                    seen["opens"] = counter.count
+                super().flush()
+
+        out = _Out()
+        with counter, contextlib.redirect_stdout(out):
+            rc = status.main(["--root", str(root)])
+        self.assertEqual(0, rc)
+        self.assertEqual(line, out.getvalue().splitlines()[0])
+        self.assertEqual(run_read, seen.get("opens"),
+                         "the headline was flushed after more corpus work than the run read")
+        self.assertLess(seen["opens"], counter.count, "the census did no work after the headline")
 
     def test_the_headline_is_in_the_buffer_and_flushed_before_gather_is_entered(self) -> None:
         # the structural pin: a cached gather finishes inside any clock, so the ORDER is asserted
