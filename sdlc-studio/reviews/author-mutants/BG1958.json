@@ -1,0 +1,97 @@
+{
+  "unit": "BG1958",
+  "digest": "9aabe843000f09d7 at 55749db87f4c",
+  "report": "sdlc-studio/.local/lane/landed/agent-bg1958/BG1958-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "reach dropped whenever the Dollar row is NOT MEASURED",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
+      "old": "if delegated and (why is None or usd.get(\"unmeasured_reach_rule\", True)) else \"\")",
+      "new": "if delegated and why is None else \"\")",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py::ReachWhenDollarNotMeasuredTests::test_request_billed_copilot_lane_run_names_its_reach",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the adds-the-totals clause kept on a row that prices nothing",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
+      "old": "if delegated[\"read\"] and measured:",
+      "new": "if delegated[\"read\"]:",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py::ReachWhenDollarNotMeasuredTests::test_request_billed_copilot_lane_run_names_its_reach",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the mark ignored, so a page filed before it gains the clause",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
+      "old": "(why is None or usd.get(\"unmeasured_reach_rule\", True))",
+      "new": "(why is None or True)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py::ReachWhenDollarNotMeasuredTests::test_a_page_filed_before_the_mark_names_no_reach_there",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the mark set on a page built without the rule",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
+      "old": "if unmeasured_reach_rule and prices_rule and usd_rule else {}),",
+      "new": "if prices_rule and usd_rule else {}),",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py::ReachWhenDollarNotMeasuredTests::test_a_page_filed_before_the_mark_names_no_reach_there",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "re-derivation reads the mark as always set",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
+      "old": "unmeasured_reach_rule=basis.get(UNMEASURED_REACH_RULE)",
+      "new": "unmeasured_reach_rule=True or basis.get(UNMEASURED_REACH_RULE)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py::ReachWhenDollarNotMeasuredTests::test_a_page_filed_before_the_mark_names_no_reach_there",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "build_report hands the usd dict the rule as always set",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
+      "old": "\"unmeasured_reach_rule\": unmeasured_reach_rule,",
+      "new": "\"unmeasured_reach_rule\": True,",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py::ReachWhenDollarNotMeasuredTests::test_a_page_filed_before_the_mark_names_no_reach_there",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "test fixture: the plan billed by token, so the row is measured",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py",
+      "old": "table = dataclasses.replace(prices.load(), copilot_billing=prices.REQUEST_BILLING)\n        zero = dict.fromkeys(self.PARTS, 0)\n        session",
+      "new": "table = dataclasses.replace(prices.load(), copilot_billing=prices.TOKEN_BILLING)\n        zero = dict.fromkeys(self.PARTS, 0)\n        session",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py::ReachWhenDollarNotMeasuredTests::test_request_billed_copilot_lane_run_names_its_reach",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "test fixture: the Copilot lane run renamed to a Claude one, so nothing is stripped",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py",
+      "old": "records = [{\"tokens\": self.LANE_TOKENS, \"agent\": \"lane-run-copilot\",",
+      "new": "records = [{\"tokens\": self.LANE_TOKENS, \"agent\": \"lane-run-claude\",",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py::ReachWhenDollarNotMeasuredTests::test_request_billed_copilot_lane_run_names_its_reach",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "delegated_split counts no record as read",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/run_state.py",
+      "old": "        read += 1\n        totalled |= from_total(got)",
+      "new": "        read += 0\n        totalled |= from_total(got)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py::LaneRunDollarRowTests::test_the_dollar_row_reaches_the_lane_runs_the_tokens_row_adds",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "delegated_split reads every record, ignoring read_by",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/run_state.py",
+      "old": "    for r in delegated_records(state, read_by):\n        got = r.get(BY_MODEL)",
+      "new": "    for r in delegated_records(state):\n        got = r.get(BY_MODEL)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_run_state.py::DelegatedHarnessTests::test_the_dollar_row_leaves_a_tagged_record_out_of_what_it_names_unpriced",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}
