@@ -626,6 +626,7 @@ _REACH_HEADING_RE = re.compile(r"^##\s+Reach\s*$", re.I | re.M)
 _HTML_COMMENT_RE = re.compile(r"<!--.*?-->", re.S)
 _ISO_DATE_RE = re.compile(r"^\s*(\d{4}-\d{2}-\d{2})")
 _INVARIANT_LABEL_RE = re.compile(r"\(invariant\)", re.I)
+_LIST_ORDINAL_RE = re.compile(r"^\s*\d+[.)](?=\s|$)")
 _BULLET_LABEL_RE = re.compile(r"^\s*[-*]\s+(?:\[[ xX]\]\s+)?\*\*(AC\d+[a-z]?[^*]*)\*\*")
 
 
@@ -636,13 +637,29 @@ def _under_reach_rule(text: str) -> bool:
 
 
 def _reach_body(text: str) -> str | None:
-    """The `## Reach` section's body with HTML comments removed, or None with no section."""
+    """The `## Reach` section's body with HTML comments removed, or None with no section. The
+    section ends at the next level-1 or level-2 heading, so a `###` group inside it stays in."""
     m = _REACH_HEADING_RE.search(text)
     if not m:
         return None
     body = text[m.end():]
-    nxt = re.search(r"^#{1,6}\s", body, re.M)
+    nxt = re.search(r"^#{1,2}\s", body, re.M)
     return _HTML_COMMENT_RE.sub("", body[:nxt.start()] if nxt else body)
+
+
+#: A criterion heading `AC_HEADING_RE` does not read, such as `### AC1 (invariant) {{rule}}`,
+#: so a labelled heading with a slot after its tag is judged as labelled, not as missing.
+_LOOSE_AC_HEADING_RE = re.compile(r"^#{3,6}\s+AC\d+[a-z]?\b:?")
+
+
+def _is_criterion(line: str) -> bool:
+    return bool(sdlc_md.extract_ac_id(line) or _LOOSE_AC_HEADING_RE.match(line))
+
+
+def _criterion_head(line: str) -> str:
+    """The statement text on a criterion's own line, after its id and marker."""
+    m = _LOOSE_AC_HEADING_RE.match(line)
+    return line[m.end():] if m else _ac_value(line)
 
 
 def _first_criterion(text: str) -> tuple[str, list[str]] | None:
@@ -650,10 +667,10 @@ def _first_criterion(text: str) -> tuple[str, list[str]] | None:
     up to the next criterion, or None when the section holds no criterion."""
     lines = _criteria_section(text).splitlines()
     for i, line in enumerate(lines):
-        if sdlc_md.extract_ac_id(line):
+        if _is_criterion(line):
             rest = []
             for nxt in lines[i + 1:]:
-                if sdlc_md.extract_ac_id(nxt):
+                if _is_criterion(nxt):
                     break
                 rest.append(nxt)
             return line, rest
@@ -663,19 +680,27 @@ def _first_criterion(text: str) -> tuple[str, list[str]] | None:
 def bug_reach_gaps(text: str) -> list[tuple[str, str]]:
     """(rule, message) for each part of the reach-and-invariant shape the bug lacks: a `## Reach`
     section listing real paths, and a first criterion labelled `(invariant)` whose statement is
-    real text. A `{{...}}` slot anywhere in either counts as unfilled."""
+    real text. A `{{...}}` slot anywhere in either counts as unfilled, and a Reach with no
+    line of real text outside its sub-headings (only bare bullet or list markers) counts as
+    empty."""
     gaps: list[tuple[str, str]] = []
     reach = _reach_body(text)
     if reach is None:
         gaps.append(("bug-reach", "bug has no `## Reach` section - list each code path and "
                      "entry point the defect reaches, one per line"))
-    elif not reach.strip():
-        gaps.append(("bug-reach", "bug's `## Reach` section is empty - list each code path and "
-                     "entry point the defect reaches, one per line"))
     elif _PLACEHOLDER.search(reach):
         gaps.append(("bug-reach", "bug's `## Reach` section still holds a `{{...}}` placeholder "
                      "- replace it with the code paths and entry points the defect reaches"))
+    elif all(_unfilled(_body_value(_LIST_ORDINAL_RE.sub("", line))) for line in reach.splitlines()
+             if not re.match(r"^\s*#", line)):
+        gaps.append(("bug-reach", "bug's `## Reach` section is empty - list each code path and "
+                     "entry point the defect reaches, one per line"))
 
+    if not re.search(r"^\s*#{1,6}\s+acceptance criteria\b", text, re.I | re.M):
+        gaps.append(("bug-invariant", "bug has no `## Acceptance Criteria` section - add one "
+                     "whose first criterion is labelled `(invariant)` and states the rule the "
+                     "bug's Impact states, worded to hold over every path in the reach"))
+        return gaps
     first = _first_criterion(text)
     m = _BULLET_LABEL_RE.match(first[0]) if first else None
     label = m.group(1) if m else (first[0] if first else "")
@@ -685,7 +710,7 @@ def bug_reach_gaps(text: str) -> list[tuple[str, str]]:
                      "worded to hold over every path in the reach"))
         return gaps
     line, rest = first
-    head = _INVARIANT_LABEL_RE.sub("", _ac_value(line))
+    head = _INVARIANT_LABEL_RE.sub("", _criterion_head(line))
     body = [_ac_value(r) for r in rest if not sdlc_md.VERIFY_RE.match(r)]
     statement = _HTML_COMMENT_RE.sub("", " ".join([head, *body]))
     if _PLACEHOLDER.search(statement) or _unfilled(statement):

@@ -14,6 +14,7 @@ import shutil
 import sys
 import tempfile
 import unittest
+import unittest.mock
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))  # tests/ dir, for the sibling helper
@@ -136,6 +137,55 @@ class BugReachValidateTests(unittest.TestCase):
     def test_this_repo_validates_clean_under_the_rule(self):
         self.assertTrue((REPO_ROOT / "sdlc-studio" / "bugs").is_dir(), REPO_ROOT)
         self.assertEqual(rule_hits(check(REPO_ROOT)), {})
+
+
+class BugReachShapeTests(unittest.TestCase):
+    """The shapes the round-1 review probed: each pins one reading of the section or the label."""
+
+    def gaps(self, **kw) -> list[tuple[str, str]]:
+        return validate.bug_reach_gaps(bug("BG0020", **kw)[1])
+
+    def test_a_reach_of_empty_bullets_is_empty(self):
+        for reach in ("## Reach\n\n- \n- \n", "## Reach\n\n-\n*\n", "## Reach\n\n1. \n2.\n",
+                      "## Reach\n\n### Paths\n\n- \n"):
+            with self.subTest(reach=reach):
+                self.assertEqual(self.gaps(reach=reach), [("bug-reach", unittest.mock.ANY)])
+                self.assertIn("is empty", self.gaps(reach=reach)[0][1])
+
+    def test_a_sub_heading_inside_reach_keeps_its_paths(self):
+        reach = "## Reach\n\n### Paths\n\n- scripts/a.py:load\n\n### Entry points\n\n- `a` CLI\n"
+        self.assertEqual(self.gaps(reach=reach), [])
+        # A level-2 heading still ends the section, so the paths after it do not count.
+        ended = "## Reach\n\n## Notes\n\n- scripts/a.py:load\n"
+        self.assertEqual([g[0] for g in self.gaps(reach=ended)], ["bug-reach"])
+
+    def test_a_heading_invariant_with_only_a_verify_line_is_empty(self):
+        heading = "### AC1 (invariant)\n\n- **Verify:** pytest tests/test_a.py\n" + SECOND
+        found = self.gaps(criteria=heading)
+        self.assertEqual([g[0] for g in found], ["bug-invariant"])
+        self.assertIn("empty or still holds", found[0][1])
+        # A heading the strict reader misses, with only a dash after its tag, states nothing:
+        # its `### AC1` id is not statement text.
+        dash = "### AC1 (invariant) -\n\n- **Verify:** pytest tests/test_a.py\n" + SECOND
+        self.assertIn("empty or still holds", self.gaps(criteria=dash)[0][1])
+
+    def test_the_label_is_case_insensitive(self):
+        upper = INVARIANT.replace("(invariant)", "(Invariant)") + SECOND
+        self.assertEqual(self.gaps(criteria=upper), [])
+
+    def test_a_missing_criteria_section_is_named(self):
+        text = bug("BG0020")[1].split("## Acceptance Criteria")[0]
+        found = validate.bug_reach_gaps(text)
+        self.assertEqual([g[0] for g in found], ["bug-invariant"])
+        self.assertIn("no `## Acceptance Criteria` section", found[0][1])
+
+    def test_a_labelled_placeholder_heading_is_called_a_placeholder(self):
+        found = self.gaps(criteria="### AC1 (invariant) {{the rule}}\n\n" + SECOND)
+        self.assertEqual([g[0] for g in found], ["bug-invariant"])
+        self.assertIn("placeholder", found[0][1])
+        self.assertNotIn("not labelled", found[0][1])
+        # Positive control: the same loose heading with real text passes.
+        self.assertEqual(self.gaps(criteria="### AC1 (invariant) rows are kept\n\n" + SECOND), [])
 
 
 if __name__ == "__main__":
