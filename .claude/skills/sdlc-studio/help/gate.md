@@ -127,8 +127,9 @@ How a commit's selection is made, and why it is safe to keep it narrow:
   subject); a module whose `test-census-subject` header names a changed path is selected for
   it; and so is a module whose `test-selection: reaches <path> ...` header, in its first 40
   lines, names one, every such marker counted, for a module that drives a script only through
-  another script or a subprocess named in a variable. A change to a widely imported helper
-  selects its importers, not the whole suite. A change
+  another script or a helper of its own (a `_run("x.py", ...)`) that is not a loader pattern the
+  selector reads. A change to a widely imported helper selects its importers, not the whole
+  suite. A change
   none of these reach runs **no** unit suite per commit, and says so: a library no test module
   imports, loads, is named for or declares, which tests drive only through another script, and a
   file that is not `.py` or `.sh` (a doc, template, artefact, hook or `pytest.ini`) that no

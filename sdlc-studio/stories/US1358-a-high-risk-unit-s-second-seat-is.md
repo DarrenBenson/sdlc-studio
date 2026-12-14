@@ -1,4 +1,4 @@
-# US1358: A high-risk unit's second seat is owed at round one only, so a repair is re-reviewed by the seat whose REJECT stands
+# US1358: A high-risk unit's repair is re-reviewed by every seat, since an approval given before a REJECT no longer counts
 
 > **Status:** Done
 > **Risk-class:** elevated

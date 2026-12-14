@@ -1396,13 +1396,13 @@ def _unanswered_rejects(rows: list[dict], repo_root: Path | str | None = None) -
         if not str(r.get("verdict") or "").upper().startswith(REJECT):
             continue
         fp, who = _brief_key(r), _id(r.get("reviewer", ""))
-        if any(str(l.get("verdict") or "").upper().startswith(APPROVE)
-               and ((who and _id(l.get("reviewer", "")) == who)
+        if any(str(later.get("verdict") or "").upper().startswith(APPROVE)
+               and ((who and _id(later.get("reviewer", "")) == who)
                     or (repo_root is not None
-                        and fresh_admits(repo_root, r, l.get("reviewer", ""), l.get("author", "")))
-                    or (fp and _brief_key(l) == fp
-                        and str(l.get("date") or "") < ROUND_RULE_SHIPPED))
-               for l in rows[i + 1:]):
+                        and fresh_admits(repo_root, r, later.get("reviewer", ""), later.get("author", "")))
+                    or (fp and _brief_key(later) == fp
+                        and str(later.get("date") or "") < ROUND_RULE_SHIPPED))
+               for later in rows[i + 1:]):
             continue
         out.append(r)
     return out

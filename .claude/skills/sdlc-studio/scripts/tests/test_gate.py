@@ -6236,6 +6236,16 @@ class ValidateScopeLabelTests(unittest.TestCase):
         self.assertIn("1 outside the scope the caller named not judged here", detail, detail)
         self.assertNotIn("diff", detail, f"a clean tree's detail mentions a diff: {detail}")
 
+    def test_named_scope_on_a_clean_tree_does_not_say_changed(self):
+        """A clean tree changed nothing, so the artefact the caller named is judged as named,
+        not counted as a changed one."""
+        detail = self._detail([])
+        self.assertNotIn("changed", detail, f"a clean tree's detail claims a change: {detail}")
+        self.assertIn("over 1 artefact(s) in the scope the caller named;", detail, detail)
+        dirty = self._detail(["README.md"])
+        self.assertIn("over 1 artefact(s) in the diff and the scope the caller named;",
+                      dirty, dirty)
+
     def test_a_dirty_tree_names_the_diff_and_the_callers_scope(self):
         detail = self._detail(["README.md"])
         self.assertIn("1 outside the diff and the scope the caller named not judged here",

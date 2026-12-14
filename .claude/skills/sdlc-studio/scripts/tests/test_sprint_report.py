@@ -6195,6 +6195,23 @@ class BuildCallersChecklistTests(unittest.TestCase):
             sys.modules.pop("sprint_report", None)
             self._close_makes_one_pass()
 
+    def test_the_bg1887_fragment_states_what_the_callers_do(self) -> None:
+        """The BG1887 changelog entry says both callers compose the checklist once and pass it
+        in, and both do. The fragment is read while it stands; once a release folds it, the
+        CHANGELOG entry ending `(BG1887).` is read instead."""
+        repo = Path(__file__).resolve().parents[5]
+        fragment = repo / "changelog.d" / "BG1887.md"
+        if fragment.is_file():
+            text = fragment.read_text(encoding="utf-8")
+        else:
+            text = next(line for line in (repo / "CHANGELOG.md").read_text(
+                encoding="utf-8").splitlines() if line.rstrip().endswith("(BG1887)."))
+        said = " ".join(text.split())
+        self.assertIn("`sprint_report build` and the close now compose that checklist once and "
+                      "pass it in", said, "the entry no longer states what the callers do")
+        self.test_cmd_build_makes_one_checklist_pass()
+        self._close_makes_one_pass()
+
     def _close_makes_one_pass(self) -> None:
         """The close imports `sprint_report` when it is called, so the wraps below reach it only
         if `sys.modules` holds this file's `sr` for the call."""

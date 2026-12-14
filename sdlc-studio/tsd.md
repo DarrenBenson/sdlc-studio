@@ -638,7 +638,8 @@ the Node one from `package.json`.
    only the modules whose `test-census-subject`, or `test-selection: reaches` header in their
    first 40 lines, names a file it stages, beside the sweeps. The `reaches` header names, one
    path or more per marker and every marker counted, a script a module drives only through
-   another script or a subprocess named in a variable, which no import, load or name ties it to. A
+   another script or a helper of its own (a `_run("x.py", ...)`) that is not a loader pattern the
+   selector reads, which no import, load or name ties it to. A
    module, or a class of one, marked `# test-selection: sweep` in its first 40 lines joins every
    commit's selection, a docs-only one included, because a sweep reads the whole repository
    rather than one script, and a test holds the marked set to a 30-second budget in the seconds

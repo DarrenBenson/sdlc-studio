@@ -65,7 +65,8 @@ ALLOWLIST = {
     # ledgers. Each is a contract table a conformance test reads by heading, so splitting
     # the page would split the contract; held at its measured size, guide included.
     # +18 for the Review yield section's catalogue rows and its re-derivation clause (US1359).
-    "reference-evidence-schema.md": 766,
+    # +1 for the unmeasured_dollar_reach rule-mark row (BG1958, catalogued by BG1961).
+    "reference-evidence-schema.md": 767,
     "reference-epic.md": 1102,
     "reference-story.md": 1091,
     "reference-code.md": 974,
