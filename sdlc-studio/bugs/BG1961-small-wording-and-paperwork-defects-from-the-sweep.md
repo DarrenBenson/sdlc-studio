@@ -3,7 +3,7 @@
 > **Status:** Open
 > **Severity:** Low
 > **Points:** 2
-> **Affects:** .claude/skills/sdlc-studio/scripts/gate.py,.claude/skills/sdlc-studio/scripts/critic.py,.claude/skills/sdlc-studio/scripts/tests/test_gate.py,.claude/skills/sdlc-studio/reference-evidence-schema.md,sdlc-studio/bugs/BG1930-no-production-caller-passes-built-checklist-to-build.md,changelog.d/, .claude/skills/sdlc-studio/scripts/tests/test_critic.py
+> **Affects:** .claude/skills/sdlc-studio/scripts/gate.py,.claude/skills/sdlc-studio/scripts/critic.py,.claude/skills/sdlc-studio/scripts/tests/test_gate.py,.claude/skills/sdlc-studio/reference-evidence-schema.md,sdlc-studio/bugs/BG1930-no-production-caller-passes-built-checklist-to-build.md,changelog.d/, .claude/skills/sdlc-studio/scripts/tests/test_critic.py,.claude/skills/sdlc-studio/scripts/tests/test_lean_no_depth_gate.py,.claude/skills/sdlc-studio/help/gate.md,sdlc-studio/tsd.md
 > **Created:** 2026-12-13
 > **Created-by:** sdlc-studio file
 > **Raised-by:** sdlc-studio; agent; v1
@@ -38,9 +38,13 @@ Reword the validate detail for a named scope, retitle US1358, re-rule BG1930 AC2
 - [ ] **AC5** US1358's title agrees with D0711.
   - **Verify:** manual read US1358's title against D0711 and confirm they agree
 
+- [ ] **AC6** The `reaches` header's stated reason is true: test_lean_no_depth_gate.py, gate.py's `_REACHES` comment, help/gate.md and tsd.md say the module was missed because `_run(` is not a loader pattern the selector reads, not that the script name is held in a variable (BG1955 engineering review).
+  - **Verify:** manual read the four passages against gate.py's `_LOADER_NAME` patterns and test_lean_no_depth_gate.py's `_run` call sites
+
 ## Revision History
 
 | Date | Author | Change |
 | --- | --- | --- |
 | 2026-12-13 | sdlc-studio | Filed |
 | 2026-12-14 | orchestrator | AC3 and AC4 reworded to D0721 and D0719; US1358 title split out as AC5 |
+| 2026-12-14 | orchestrator | AC6 added from BG1955's engineering review; Affects widened to the four passages |
