@@ -1,0 +1,6 @@
+UNIT: BG1955
+BRIEF: ca8e61163226-fbcf6173
+VERDICT: APPROVE
+ISSUES: [gap] the head-length boundary of the new reaches read is unpinned (gate.py:2992 slices the first 40 lines, and a mutant reading 41 lines survives the whole test module because the padding case in test_the_reaches_header_is_read_from_the_head_with_every_path uses 45 filler lines, so a marker on line 41 is never probed)
+BLOCKING: none
+RULINGS: Both ACs verified by execution in a detached worktree (verify_ac dry-run for BG1955 gave ac=2 pass=2 fail=0\; the reaches-loaders module gave 9 passed). Mutants applied and seen to fail the named tests: first path only (1 failed), first marker only (1 failed), whole file instead of head (1 failed), reading dropped (3 failed, AC1 and AC2 among them), header dropped from test_close_cost_regression.py (1 failed), transition header dropped from test_lean_no_depth_gate.py (1 failed). Only the head plus one line mutant survived, reported above as a gap. Claim inventory: the help page, TSD paragraph, gate.py comments and changelog fragment all TRUE against the code (first 40 lines, every marker counted, repo-relative paths, no effect on the TSD attribution route). Both real headers sit inside the first 40 lines.
