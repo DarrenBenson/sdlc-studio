@@ -6,9 +6,9 @@
 
 | Status | Count |
 | --- | --- |
-| Open | 11 |
+| Open | 10 |
 | In Progress | 0 |
-| Fixed | 1488 |
+| Fixed | 1489 |
 | Verified | 0 |
 | Closed | 88 |
 | Won't Fix | 332 |
@@ -221,7 +221,7 @@
 | [BG1966](BG1966-bg1956-s-comments-docstrings-and-changelog-claim-a.md) | BG1956's comments, docstrings and changelog claim a gated/ungated Ready distinction the code cannot draw | Fixed | Low | 2026-12-14 | 2026-12-14 |
 | [BG1967](BG1967-transition-py-reopens-a-done-story-through-draft.md) | transition.py reopens a Done story through Draft, Planned, In Progress or Review without --force | Fixed | Medium | 2026-12-14 | 2026-12-14 |
 | [BG1968](BG1968-bg1962-follow-ups-a-round-refusal-mutant-survives.md) | BG1962 follow-ups: a `round_refusal` mutant survives, seven triple blank lines were added, and AC18 and Affects name the wrong places | Open | Low | 2026-12-14 | 2026-12-14 |
-| [BG1969](BG1969-bugs-minted-by-artifact-py-batch-and-by.md) | Bugs minted by artifact.py batch and by triage still carry the {{steps}} and {{fix}} placeholders, and the shipped agent template teaches the refused form | Open | Medium | 2026-12-14 | 2026-12-14 |
+| [BG1969](BG1969-bugs-minted-by-artifact-py-batch-and-by.md) | Bugs minted by artifact.py batch and by triage still carry the {{steps}} and {{fix}} placeholders, and the shipped agent template teaches the refused form | Fixed | Medium | 2026-12-14 | 2026-12-14 |
 | [BG1970](BG1970-the-review-currency-carve-out-excuses-a-close.md) | The review-currency carve-out excuses a close-owned key that CommonMark reads as code after a list item's heading line or after a fence opened in another container | Fixed | Medium | 2026-12-14 | 2026-12-14 |
 | [BG1971](BG1971-the-carve-out-s-code-reader-still-over.md) | The carve-out's code reader still over-reads indented heading and break lines, its lazy-continuation guard is unpinned, and the BG1927 fragment over-claims | Open | Low | 2026-12-14 | 2026-12-14 |
 | [BG1972](BG1972-the-test-selection-head-s-40-line-boundary.md) | The test-selection head's 40-line boundary is unpinned and three test-selection comments overstate or run long | Open | Low | 2026-12-14 | 2026-12-14 |
