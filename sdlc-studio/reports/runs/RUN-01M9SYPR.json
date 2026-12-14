@@ -774,7 +774,7 @@
           "BG1978"
         ]
       },
-      "recorded_at": "2026-12-14T14:19:56Z"
+      "recorded_at": "2026-12-14T14:30:45Z"
     }
   ],
   "lanes_in_flight": [],
@@ -847,6 +847,11 @@
       "stages": [
         "checklist"
       ]
+    },
+    {
+      "at": "2026-12-14T14:29:46Z",
+      "outstanding": 0,
+      "stages": []
     }
   ],
   "close_known_issues": [
@@ -875,10 +880,6 @@
       "remainder_clamped": true
     },
     {
-      "source": "checklist",
-      "detail": "known-issues: Known issues carried, each with its stop-ship ruling - 1 unruled, 1 malformed row(s)"
-    },
-    {
       "source": "unpriced",
       "detail": "BG1973: its cost is NOT MEASURED - no agent returned for it was priced from its own transcript; price one with `sprint.py lane return --units BG1973 --agent A`"
     },
@@ -896,7 +897,7 @@
     }
   ],
   "close_goal_judgement": {
-    "panel": "UNANSWERED over 1 clause(s), 3 seat(s), no seat matched the author; UNANSWERED (3 seat(s) silent): The last three open Medium bugs are fixed and independently reviewed, so v6.6.2 tags with no waiver",
+    "panel": "partial over 1 clause(s), 3 seat(s), no seat matched the author; partial: The last three open Medium bugs are fixed and independently reviewed, so v6.6.2 tags with no waiver",
     "defects": "0 BLOCKING, 9 leavable",
     "blocking": [],
     "caller_check": "4 unit(s) of 4 ship a mechanism with no named caller"
@@ -907,25 +908,13 @@
   ],
   "close_not_measured": [],
   "close_readiness": {
-    "ready": false,
-    "items": [
-      {
-        "id": "goal-judged",
-        "state": "not-run"
-      },
-      {
-        "id": "known-issues",
-        "state": "unanswered"
-      }
-    ],
-    "ids": [
-      "goal-judged",
-      "known-issues"
-    ],
-    "count": 2,
-    "line": "NOT READY TO SIGN: 2 item(s): goal-judged, known-issues"
+    "ready": true,
+    "items": [],
+    "ids": [],
+    "count": 0,
+    "line": "READY TO SIGN"
   },
-  "close_tree": "8ddae9ded019697b465b6cc4bd49251d20577656",
+  "close_tree": "bba4ec93d2995359497b6f9698f58a24a32f9aeb",
   "retro": "RETRO0174",
   "report_gate_clear": [
     "BG1969",
@@ -933,7 +922,7 @@
     "BG1973",
     "US1439"
   ],
-  "verified_sha": "96382ebb2ebc2ac942ed58709f12c6fc83691ff8",
+  "verified_sha": "ec77f02cc944fbb628ecfc73803e76c72e902feb",
   "ci_runs": {
     "source": "gh run list",
     "runs": []
@@ -992,7 +981,7 @@
     "skipped": 0
   },
   "report": "RPT0060",
-  "report_fingerprint": "0bd38ff1d6f3c205",
+  "report_fingerprint": "096db57b2e68d50d",
   "report_window_end": "2026-12-14T14:17:14Z",
   "evidence_schema": "1.5"
 }

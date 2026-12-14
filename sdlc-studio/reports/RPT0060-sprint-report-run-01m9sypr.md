@@ -1,8 +1,6 @@
 # Sprint Report: RUN-01M9SYPR
 
-NOT READY TO SIGN: 2 item(s): goal-judged, known-issues
-
-Answer each, or waive it on the record: `decisions.py waive --subject rule:sprint-checklist:<item> --rationale '<why>' --authorised-by '<the operator>'`.
+READY TO SIGN
 
 ## Goal
 
@@ -11,7 +9,7 @@ The last three open Medium bugs are fixed and independently reviewed, so v6.6.2 
 **Verdict: Judged partial** - The three Medium bugs are Fixed on independent APPROVE and the release bar holds with no waiver (9 open, all Low); the v6.6.2 tag itself follows this close, after push, CI and gate.py --release
 
 > **Run:** 2026-12-14T09:27:47Z to 2026-12-14T14:17:14Z (4.8h)
-> **Verified on:** 96382ebb2ebc2ac942ed58709f12c6fc83691ff8   **Fingerprint:** 0bd38ff1d6f3c205
+> **Verified on:** ec77f02cc944fbb628ecfc73803e76c72e902feb   **Fingerprint:** 096db57b2e68d50d
 
 ## Estimates
 
@@ -67,13 +65,12 @@ size, plan and added together: 8.
 
 ## Known issues handed over
 
-1 open finding(s) raised in the run, 6 close gap(s), 0 carried unit(s)
+1 open finding(s) raised in the run, 5 close gap(s), 0 carried unit(s)
 
 | Issue | Priority | Detail |
 | --- | --- | --- |
-| CR0788 | Medium | Prevent or retire lesson LC-061 (a reviewer's in-scope pre-existing shape becomes a bug at once) |
+| CR0788 | Medium | Prevent or retire lesson LC-061 (a reviewer's in-scope pre-existing shape becomes a bug at once) - deferred, ruled by Claude (orchestrator) |
 | cost | close gap | RETRO0174: 2,619,737 priced input-equivalent tokens per gate-cleared point (20,957,899 over 8 point(s)) is 2.14 x the baseline 1,226,056 per point, the median of the 5 most recent priced runs (RETRO0162, RETRO0165, RETRO0166, RETRO0172, RETRO0173), over 1.5 x. Per unit (priced span): BG1973 3,017,854; BG1970 13,259,050; US1439 9,102,295; BG1969 14,000,603; unattributed remainder 0, clamped from -18,421,903: the unit spans overlap, so their costs sum past the run's total. The retro names the cause under `## Cost` |
-| checklist | close gap | known-issues: Known issues carried, each with its stop-ship ruling - 1 unruled, 1 malformed row(s) |
 | unpriced | close gap | BG1973: its cost is NOT MEASURED - no agent returned for it was priced from its own transcript; price one with `sprint.py lane return --units BG1973 --agent A` |
 | unpriced | close gap | BG1969: its cost is NOT MEASURED - no agent returned for it was priced from its own transcript; price one with `sprint.py lane return --units BG1969 --agent A` |
 | unpriced | close gap | BG1970: its cost is NOT MEASURED - no agent returned for it was priced from its own transcript; price one with `sprint.py lane return --units BG1970 --agent A` |
@@ -97,7 +94,7 @@ close refuses on none of them; they are here for the signer to weigh.
 
 | Item | Ruling | Detail |
 | --- | --- | --- |
-| sprint goal | goal panel | UNANSWERED over 1 clause(s), 3 seat(s), no seat matched the author; UNANSWERED (3 seat(s) silent): The last three open Medium bugs are fixed and independently reviewed, so v6.6.2 tags with no waiver |
+| sprint goal | goal panel | partial over 1 clause(s), 3 seat(s), no seat matched the author; partial: The last three open Medium bugs are fixed and independently reviewed, so v6.6.2 tags with no waiver |
 | open defects | defects vs goal | 0 BLOCKING, 9 leavable |
 | batch | caller-check | 4 unit(s) of 4 ship a mechanism with no named caller |
 
@@ -164,8 +161,8 @@ wrote no cache reads not available, never 0.
 
 | Key | This run | Mapping | Elite band | Derived from |
 | --- | --- | --- | --- | --- |
-| Deployment frequency | 18 | a push to main IS the deployment in this trunk-based repository: there is no separate deploy step, and CI on that commit is what decides whether the change stood up; with no forge run data a deployment is counted as a commit on main inside the run window | on demand | git history - 18 commit(s) on main inside the run window |
-| Lead time for changes | 4h 20m | the span from the run's first commit on main to its last - per-commit lead time is not derived, because the work is committed locally and pushed in batches | under a day | git history - first to last of 18 commit(s) |
+| Deployment frequency | 19 | a push to main IS the deployment in this trunk-based repository: there is no separate deploy step, and CI on that commit is what decides whether the change stood up; with no forge run data a deployment is counted as a commit on main inside the run window | on demand | git history - 19 commit(s) on main inside the run window |
+| Lead time for changes | 4h 42m | the span from the run's first commit on main to its last - per-commit lead time is not derived, because the work is committed locally and pushed in batches | under a day | git history - first to last of 19 commit(s) |
 | Change failure rate | NOT MEASURED - no forge run data | a push to main IS the deployment in this trunk-based repository: there is no separate deploy step, and CI on that commit is what decides whether the change stood up; the rate is the share of push-triggered CI runs on main that concluded failure or timed out - a cancelled or skipped run is not a failed deployment | 0-15% | no push-triggered CI run is readable for this run window |
 | Time to restore | NOT MEASURED - no forge run data | per red streak on main, in creation order, the span from its first failure's conclusion to the conclusion of the first push-triggered run created after it that concluded success, floored at zero; the median over the window's restored streaks, or not restored while the window's last streak is still red | under an hour | no push-triggered CI run is readable for this run window |
 

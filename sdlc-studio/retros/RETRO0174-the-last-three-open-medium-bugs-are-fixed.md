@@ -29,7 +29,7 @@
 
 | id | ruling | ruled by | date |
 | --- | --- | --- | --- |
-| LC-061 | deferred - its graduation CR0788 is raised for the next run's grooming | Claude (orchestrator) | 2026-12-14 |
+| CR0788 | deferred | Claude (orchestrator) | 2026-12-14 |
 
 ## Estimate vs actual
 

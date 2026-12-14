@@ -4,7 +4,7 @@
   "report_id": "RPT0060",
   "run_id": "RUN-01M9SYPR",
   "retro_id": "RETRO0174",
-  "generated_at": "2026-12-14T14:25:13Z",
+  "generated_at": "2026-12-14T14:36:57Z",
   "window_end": "2026-12-14T14:17:14Z",
   "signature": null,
   "sections": [
@@ -49,7 +49,7 @@
         },
         "verified_sha": {
           "key": "verified_sha",
-          "value": "96382ebb2ebc2ac942ed58709f12c6fc83691ff8",
+          "value": "ec77f02cc944fbb628ecfc73803e76c72e902feb",
           "source": "sdlc-studio/reports/runs/RUN-01M9SYPR.json"
         }
       },
@@ -621,7 +621,7 @@
       "figures": {
         "findings_scan": {
           "key": "findings_scan",
-          "value": "1 open finding(s) raised in the run, 6 close gap(s), 0 carried unit(s)",
+          "value": "1 open finding(s) raised in the run, 5 close gap(s), 0 carried unit(s)",
           "source": "sdlc-studio/reports/runs/RUN-01M9SYPR.json"
         }
       },
@@ -639,7 +639,7 @@
           },
           "issue_detail": {
             "key": "issue_detail",
-            "value": "Prevent or retire lesson LC-061 (a reviewer's in-scope pre-existing shape becomes a bug at once)",
+            "value": "Prevent or retire lesson LC-061 (a reviewer's in-scope pre-existing shape becomes a bug at once) - deferred, ruled by Claude (orchestrator)",
             "source": "sdlc-studio/change-requests/CR0788-prevent-or-retire-lesson-lc-061-a-reviewer.md"
           }
         },
@@ -657,23 +657,6 @@
           "issue_detail": {
             "key": "issue_detail",
             "value": "RETRO0174: 2,619,737 priced input-equivalent tokens per gate-cleared point (20,957,899 over 8 point(s)) is 2.14 x the baseline 1,226,056 per point, the median of the 5 most recent priced runs (RETRO0162, RETRO0165, RETRO0166, RETRO0172, RETRO0173), over 1.5 x. Per unit (priced span): BG1973 3,017,854; BG1970 13,259,050; US1439 9,102,295; BG1969 14,000,603; unattributed remainder 0, clamped from -18,421,903: the unit spans overlap, so their costs sum past the run's total. The retro names the cause under `## Cost`",
-            "source": "sdlc-studio/reports/runs/RUN-01M9SYPR.json"
-          }
-        },
-        {
-          "issue_id": {
-            "key": "issue_id",
-            "value": "checklist",
-            "source": "sdlc-studio/reports/runs/RUN-01M9SYPR.json"
-          },
-          "issue_priority": {
-            "key": "issue_priority",
-            "value": "close gap",
-            "source": "sdlc-studio/reports/runs/RUN-01M9SYPR.json"
-          },
-          "issue_detail": {
-            "key": "issue_detail",
-            "value": "known-issues: Known issues carried, each with its stop-ship ruling - 1 unruled, 1 malformed row(s)",
             "source": "sdlc-studio/reports/runs/RUN-01M9SYPR.json"
           }
         },
@@ -789,7 +772,7 @@
           },
           "judged_detail": {
             "key": "judged_detail",
-            "value": "UNANSWERED over 1 clause(s), 3 seat(s), no seat matched the author; UNANSWERED (3 seat(s) silent): The last three open Medium bugs are fixed and independently reviewed, so v6.6.2 tags with no waiver",
+            "value": "partial over 1 clause(s), 3 seat(s), no seat matched the author; partial: The last three open Medium bugs are fixed and independently reviewed, so v6.6.2 tags with no waiver",
             "source": "sdlc-studio/reports/runs/RUN-01M9SYPR.json"
           }
         },
@@ -1580,7 +1563,7 @@
           },
           "dora_value": {
             "key": "dora_value",
-            "value": 18,
+            "value": 19,
             "source": "git log"
           },
           "dora_mapping": {
@@ -1595,7 +1578,7 @@
           },
           "dora_source": {
             "key": "dora_source",
-            "value": "git history - 18 commit(s) on main inside the run window",
+            "value": "git history - 19 commit(s) on main inside the run window",
             "source": "git log"
           }
         },
@@ -1607,7 +1590,7 @@
           },
           "dora_value": {
             "key": "dora_value",
-            "value": "4h 20m",
+            "value": "4h 42m",
             "source": "git log"
           },
           "dora_mapping": {
@@ -1622,7 +1605,7 @@
           },
           "dora_source": {
             "key": "dora_source",
-            "value": "git history - first to last of 18 commit(s)",
+            "value": "git history - first to last of 19 commit(s)",
             "source": "git log"
           }
         },
@@ -3489,7 +3472,7 @@
       "not_measured": null
     }
   ],
-  "findings_window_end": "2026-12-14T14:25:13Z",
+  "findings_window_end": "2026-12-14T14:36:57Z",
   "record_paths": "portable",
   "token_ratio": "every-delivered-unit-delegated",
   "restore_pairing": "next-success-after-failure",
@@ -3955,24 +3938,12 @@
   "unmeasured_dollar_reach": "unpriced-delegated-named-when-not-measured",
   "cost_forecast": "forecast-actual-ratio",
   "dispatch_effort": "per-role-from-plan",
-  "fingerprint": "0bd38ff1d6f3c205",
+  "fingerprint": "096db57b2e68d50d",
   "readiness": {
-    "ready": false,
-    "items": [
-      {
-        "id": "goal-judged",
-        "state": "not-run"
-      },
-      {
-        "id": "known-issues",
-        "state": "unanswered"
-      }
-    ],
-    "ids": [
-      "goal-judged",
-      "known-issues"
-    ],
-    "count": 2,
-    "line": "NOT READY TO SIGN: 2 item(s): goal-judged, known-issues"
+    "ready": true,
+    "items": [],
+    "ids": [],
+    "count": 0,
+    "line": "READY TO SIGN"
   }
 }
