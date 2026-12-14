@@ -1836,12 +1836,12 @@ def close_entry(entry: dict, reason: str | None) -> bool:
     # The Status bullet stays tight only under a top-level unordered item it can continue. After
     # an ordered item, an indented continuation line, a nested item, a thematic break such as
     # `* * *` or a paragraph, a bullet straight underneath fails markdownlint MD032, so a blank
-    # line goes first. It takes the marker of the nearest top-level unordered item above any
-    # indented or blank lines, since a dash in a star or plus list fails MD004.
+    # line goes first. It takes the marker of the nearest top-level unordered item above it,
+    # past any paragraph, thematic break, ordered item, indented or blank line, since a dash in
+    # a star or plus list fails MD004; a body with no such item takes a dash.
     tight = _top_level_item(last)
-    owner = next((ln for ln in reversed(body.splitlines()) if ln.strip() and not ln[0].isspace()),
-                 "")
-    marker = owner[0] if _top_level_item(owner) else "-"
+    owner = next((ln for ln in reversed(body.splitlines()) if _top_level_item(ln)), "-")
+    marker = owner[0]
     bullet = f"{marker} **Status:** {label}"
     entry["body"] = (body + ("\n" if tight else "\n\n") + bullet).strip() if body else bullet
     entry["fields"]["status"] = label

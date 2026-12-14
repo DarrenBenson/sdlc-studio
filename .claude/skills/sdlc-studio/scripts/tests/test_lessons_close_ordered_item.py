@@ -222,9 +222,9 @@ class StarLogEdgeTests(_CloseHelper):
                 if real:
                     self._real_lint(lines)
 
-    def test_a_paragraph_after_a_star_list_takes_a_dash(self) -> None:
+    def test_a_paragraph_after_a_star_list_keeps_the_star(self) -> None:
         lines = self._close("* item\n\nProse.\n\n    code")
-        self.assertEqual([STATUS], self._written(lines), lines)
+        self.assertEqual(["* **Status:** Closed - x"], self._written(lines), lines)
 
     def test_a_thematic_break_is_not_a_list_item(self) -> None:
         for brk in ("* * *", "- - -", "*  *  *", "* * * *", "-\t-\t-"):
@@ -246,8 +246,43 @@ class StarLogEdgeTests(_CloseHelper):
 
     def test_a_star_item_before_a_thematic_break_is_not_continued(self) -> None:
         lines = self._close("* item\n\n* * *")
-        i = lines.index(STATUS)
+        i = lines.index("* **Status:** Closed - x")
         self.assertEqual(["", "* * *"], [lines[i - 1], lines[i - 2]], lines)
+
+
+class StarLogMarkerTests(_CloseHelper):
+    """The Status bullet takes the log's own list marker however the body ends."""
+
+    def test_star_log_after_paragraph_or_break_gets_a_star_bullet(self) -> None:
+        cases = {
+            "a paragraph": "* first\n* item\n\nProse.",
+            "a thematic break": "* first\n* item\n\n---",
+            "a starred break": "* item\n\n* * *",
+            "a paragraph then a break": "+ item\n\nProse.\n\n___",
+            "an ordered item after a paragraph": "* item\n\nProse.\n\n1. step",
+        }
+        for name, body in cases.items():
+            with self.subTest(name):
+                lines = self._close(body)
+                marker = body[0]
+                written = [ln for ln in lines if "**Status:**" in ln]
+                self.assertEqual([f"{marker} **Status:** Closed - x"], written, lines)
+                i = lines.index(written[0])
+                self.assertEqual(["", body.splitlines()[-1]], [lines[i - 1], lines[i - 2]],
+                                 lines)
+                self.assertEqual([], _lint_problems(lines), lines)
+                StarLogEdgeTests._real_lint(self, lines)
+
+    def test_a_log_with_no_unordered_item_still_takes_a_dash(self) -> None:
+        for body in ("Prose.", "Prose.\n\n* * *", "1. step\n\nProse.", "Prose.\n\n    * code"):
+            with self.subTest(body=body):
+                lines = self._close(body)
+                self.assertEqual([STATUS], [ln for ln in lines if "**Status:**" in ln], lines)
+
+    def test_the_nearest_item_above_sets_the_marker(self) -> None:
+        lines = self._close("- first\n\nProse.\n\n* second\n\nMore prose.")
+        self.assertEqual(["* **Status:** Closed - x"],
+                         [ln for ln in lines if "**Status:**" in ln], lines)
 
 
 class RealMarkdownlintTests(unittest.TestCase):

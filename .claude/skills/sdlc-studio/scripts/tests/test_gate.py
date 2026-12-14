@@ -3741,6 +3741,45 @@ class CloseOwnedKeyTests(unittest.TestCase):
             self.HEAD, self.HEAD.replace("Review", "Done") + "### AC1: new\n"))
 
 
+class FenceContainerBoundaryTests(unittest.TestCase):
+    """The code-block reader ends a list where a blockquote opens to its left, and lets an
+    indented code block open on the first line of a new blockquote."""
+
+    HEAD = CloseOwnedKeyTests.HEAD
+
+    def _excused(self, block: str) -> bool:
+        return CloseOwnedKeyTests._changed(self, self.HEAD + block.format("no"),
+                                           self.HEAD + block.format("yes"))
+
+    def test_list_then_bare_quote_line_then_indented_key_is_not_excused(self) -> None:
+        self.assertFalse(self._excused("- item\n>\n    Verified: {}\n"))
+        self.assertFalse(self._excused("1. item\n>\n     Verified: {}\n"))
+
+    def test_a_quote_opening_after_a_paragraph_or_list_holds_code(self) -> None:
+        for name, block in {
+            "after a paragraph": "para\n>     Verified: {}\n",
+            "after a list item": "- item\n>     Verified: {}\n",
+            "a nested quote after a quoted paragraph": "> para\n> >     Verified: {}\n",
+            "a quote inside a list item": "- item\n  >     Verified: {}\n",
+            "the item's code after an empty quote in it": "- item\n  >\n      Verified: {}\n",
+        }.items():
+            with self.subTest(name):
+                self.assertFalse(self._excused(block), name)
+
+    def test_lazy_and_list_continuations_are_still_fields(self) -> None:
+        for name, block in {
+            "a lazy line after a quoted paragraph": "- item\n> q\n    Verified: {}\n",
+            "a quoted list item's paragraph": "> - item\n>\n>     Verified: {}\n",
+            "a lazy line after a quote in a list item": "- item\n  > q\n      Verified: {}\n",
+            "a quoted paragraph's continuation": "para\n> q\n>     Verified: {}\n",
+            "a list paragraph after a lazy line": "- item\nlazy\n\n    Verified: {}\n",
+            "a list paragraph after a quote at the content column":
+                "- item\n  > q\n\n    Verified: {}\n",
+        }.items():
+            with self.subTest(name):
+                self.assertTrue(self._excused(block), name)
+
+
 class GateBudgetTests(unittest.TestCase):
     """US0496: the gate reports its OWN cost against a budget, per run.
 

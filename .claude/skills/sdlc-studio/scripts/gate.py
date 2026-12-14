@@ -1405,14 +1405,19 @@ def _fenced_lines(text: str) -> set[int]:
     It opens only on the first line of the text or after a blank line, an ATX heading, a
     thematic break or setext underline (`_BREAK_LINE`), any line of an HTML comment (from a
     line opening `<!--` to the line holding `-->`), a closing fence or another indented code
-    line; after any other line it continues that line's paragraph instead.
+    line; after any other line it continues that line's paragraph instead. A line that opens
+    a blockquote (it carries more quote markers than the last line read outside a fenced block)
+    also lets a block open inside that quote. Inside a blockquote opened within the open list item, the indent is
+    counted from the quote's content, not from the item's content column.
 
     A list item's line opens a list at its content column, inside as many blockquote markers as
     it carries. The list ends on a blank line with fewer quote markers than that. It also ends
     on a non-blank line that is not a list item and sits left of the content column or inside
     fewer quote markers, when that line follows a blank line or an indented code line, or is
     itself an ATX heading, a fence opener, a thematic break or setext underline, or a line
-    opening `<!--`."""
+    opening `<!--`. A line opening a blockquote (more quote markers than the list item) whose
+    first marker sits left of the content column also ends the list, as a blockquote may
+    interrupt the item's paragraph; it ends it even when nothing follows the marker."""
     fenced: set[int] = set()
     opener = ""
     in_comment = False
@@ -1421,6 +1426,7 @@ def _fenced_lines(text: str) -> set[int]:
     may_open_code = True   # the previous line lets an indented block open; a code line keeps it
     after_blank = False
     after_code = False
+    previous_depth = 0     # the quote markers of the last line read outside a fenced block
     for number, line in enumerate(text.split("\n"), 1):
         if opener:
             fenced.add(number)
@@ -1432,6 +1438,13 @@ def _fenced_lines(text: str) -> set[int]:
             continue
         prefix = _QUOTE_PREFIX.match(line).end()
         depth = line[:prefix].count(">")
+        opens_quote = depth > previous_depth
+        previous_depth = depth
+        if (list_column is not None and depth > list_depth
+                and _indent_columns(line)[0] < list_column):
+            list_column = None
+        if opens_quote:
+            may_open_code = True
         columns, content = _indent_columns(line[prefix:])
         if not content:
             after_blank = may_open_code = True
@@ -1452,7 +1465,7 @@ def _fenced_lines(text: str) -> set[int]:
                 and (after_blank or after_code or fence or rule or comment
                      or _ATX_HEADING.match(content))):
             list_column = None
-        base = list_column if list_column is not None else 0
+        base = list_column if list_column is not None and depth <= list_depth else 0
         if columns >= base + 4 and may_open_code:
             fenced.add(number)
             after_blank, after_code = False, True
