@@ -1363,7 +1363,7 @@ def _close_owned_key(line: str) -> "re.Match[str] | None":
 
 #: A fence opens after any run of blockquote markers, indentation and list markers (a dash,
 #: star or plus, or a number with `.` or `)`), each list marker followed by a space. It closes
-#: only in its own container (see `_fence_holds`), as a closing fence cannot carry a list marker.
+#: only in its own container (see `_container_holds`), as a closing fence cannot carry a list marker.
 _FENCE_OPEN = re.compile(r"^(?:[>\s]|(?:[-*+]|\d+[.)])\s)*(`{3,}|~{3,})")
 #: A closing fence: the fence characters and nothing after them but spaces or tabs.
 _FENCE_CLOSE = re.compile(r"(`{3,}|~{3,})[ \t]*$")
@@ -1422,14 +1422,14 @@ def _column(line: str, end: int) -> int:
     return column
 
 
-def _fence_container(line: str, fence: "re.Match[str]", base: int) -> list[int]:
-    """The containers the fence `fence` opens on `line` sits in, outermost first: 0 for a
-    blockquote marker, and for a list item the columns its content sits past the container
-    holding it. A fence line that holds no list marker after its last quote marker sits in the
-    open list item when `base` (that item's content column, counted after the quote markers)
-    is not 0."""
+def _block_container(line: str, end: int, base: int) -> list[int]:
+    """The containers a fence or HTML comment opening at `line[end:]` sits in, outermost first:
+    0 for a blockquote marker, and for a list item the columns its content sits past the
+    container holding it. A line that holds no list marker after its last quote marker sits in
+    the open list item when `base` (that item's content column, counted after the quote
+    markers) is not 0; the caller passes 0 for a line that opens a list item itself."""
     containers: list[int] = []
-    i, start, end = 0, 0, fence.start(1)
+    i, start = 0, 0
     while True:
         j = i
         while j < end and line[j] in " \t":
@@ -1451,36 +1451,41 @@ def _fence_container(line: str, fence: "re.Match[str]", base: int) -> list[int]:
     return containers
 
 
-def _fence_holds(line: str, containers: list[int], opener: str) -> tuple[bool, bool, int, bool]:
-    """Whether `line` stays inside the fence `opener` opened in `containers` (see
-    `_fence_container`), whether it closes that fence, and, when it ends the fence, how many of
-    the containers' quote markers it kept and whether a list item is the container it left.
+def _container_holds(line: str, containers: list[int]) -> tuple[bool, int, bool, int]:
+    """Whether `line` stays inside `containers` (see `_block_container`), how many of their
+    quote markers it kept, whether a list item is the container it left, and where its text
+    past the containers starts.
 
     The line stays inside when it carries each container's blockquote marker and, unless it is
     blank from there on, the indent of each list item's content; otherwise it ends that
-    container, and the fence with it. It closes the fence when, inside every container and
-    indented less than four columns, it holds only a run of the opener's character at least as
-    long as the opener, so a fence line inside a further blockquote is content of the fence."""
+    container, and any fence or HTML comment opened in it."""
     i = kept = 0
     for width in containers:
         if width == 0:
             m = _QUOTE_MARKER.match(line, i)
             if m is None:
-                return False, False, kept, False
+                return False, kept, False, i
             i, kept = m.end(), kept + 1
             continue
         columns, content = _quoted_indent(line, i)
         if not content:
-            return True, False, kept, False
+            return True, kept, False, i
         if columns < width:
-            return False, False, kept, True
+            return False, kept, True, i
         start = _column(line, i)
         while _column(line, i) - start < width:
             i += 1
+    return True, kept, False, i
+
+
+def _fence_closes(line: str, i: int, opener: str) -> bool:
+    """Whether `line[i:]`, the text past a fence's containers, closes the fence `opener`:
+    indented less than four columns, it holds only a run of the opener's character at least as
+    long as the opener, so a fence line inside a further blockquote is content of the fence."""
     columns, content = _quoted_indent(line, i)
     m = _FENCE_CLOSE.match(content)
-    return True, bool(content and m and columns < 4 and m.group(1)[0] == opener[0]
-                      and len(m.group(1)) >= len(opener)), kept, False
+    return bool(content and m and columns < 4 and m.group(1)[0] == opener[0]
+                and len(m.group(1)) >= len(opener))
 
 
 def _fenced_lines(text: str) -> set[int]:
@@ -1492,7 +1497,7 @@ def _fenced_lines(text: str) -> set[int]:
     closing fence may be indented. A backtick fence's opener carries no further backtick on its
     line, so a line that opens with an inline span such as three backticks, `x` and three
     backticks again opens no fence. A fence closes on the same character at least as long as
-    its opener, with no info string, in the opener's own container (`_fence_holds`): a fence
+    its opener, with no info string, in the opener's own container (`_container_holds`): a fence
     line inside more quote markers is fence content. A line outside that container (fewer quote
     markers, or left of the list item's content column) ends the fence, and is then read afresh
     as a line on which an indented code block may open; a fence never closed or ended runs to
@@ -1503,8 +1508,9 @@ def _fenced_lines(text: str) -> set[int]:
     It opens only on the first line of the text or after a blank line, an ATX heading, a
     thematic break or setext underline (`_BREAK_LINE`), any line of an HTML comment (from a
     line opening `<!--`, or a list item's line whose content opens `<!--`, to the line holding
-    `-->`), a list item's line whose content is an ATX heading, a closing fence or another
-    indented code line; after any other line it continues that line's paragraph instead. A line that opens
+    `-->`, or to the line before one that ends the blockquote or list item the comment opened
+    in, as a fence ends, or before a blank line when it opened in a list item), a list item's line whose content is an ATX heading, a closing fence or
+    another indented code line; after any other line it continues that line's paragraph instead. A line that opens
     a blockquote also lets a block open inside that quote: it carries more quote markers than
     the blockquote left open by the lines above it, which include any quote opened after a list
     item's marker on the item's own line. A line with fewer markers than that open quote, read
@@ -1518,15 +1524,14 @@ def _fenced_lines(text: str) -> set[int]:
 
     A list item's line, indented less than four columns past the content column of the list
     item it sits in (the open one, or, for a line left of that one's content column, the
-    nearest item it is nested in; column 0 when none is open, or when the line sits in more
-    quote markers than that item), opens a list at its content column, inside as many
+    nearest item it is nested in; column 0 when none is open, or when the line sits in more or
+    fewer quote markers than that item), opens a list at its content column, inside as many
     blockquote markers as it carries, and a fence on that line opens inside that item.
     A list-looking line indented further is code or paragraph text, not an item. The list ends
     on a blank line with fewer quote markers than that. It also ends on a non-blank line that is
     not a list item and sits left of the content column or inside fewer quote markers, when that
-    line follows a blank line or a code line (a closing fence counts), or is itself an ATX
-    heading, a fence opener, a thematic break or setext underline, or a line opening `<!--`,
-    and on a line inside fewer quote markers that follows a line other than paragraph text.
+    line follows a line after which an indented code block may open (above), or is itself an
+    ATX heading, a fence opener, a thematic break or setext underline, or a line opening `<!--`.
     A list item nested in another hands back to that item when it ends on a line at or right
     of that item's content column. A line with more quote markers than the list item also ends
     the list when the first of those extra markers sits left of the content column, its indent
@@ -1536,31 +1541,44 @@ def _fenced_lines(text: str) -> set[int]:
     closes with it."""
     fenced: set[int] = set()
     opener = ""
-    fence_in: list[int] = []         # the containers of the open fence (`_fence_container`)
+    block_in: list[int] = []   # the containers of the open fence or comment (`_block_container`)
     in_comment = False
     list_column: int | None = None   # content column of the open list item, if any
     list_depth = 0                   # the blockquote markers that list item sits in
     outer: list[int] = []            # content columns of the items the open one is nested in
     may_open_code = True   # the previous line lets an indented block open; a code line keeps it
-    after_blank = False
-    after_code = False
     quote_depth = 0        # the blockquote markers the lines read so far leave open
     for number, line in enumerate(text.split("\n"), 1):
-        if opener:
-            inside, closes, kept, left_item = _fence_holds(line, fence_in, opener)
-            if inside:
+        if opener or in_comment:
+            inside, kept, left_item, i = _container_holds(line, block_in)
+            if inside and opener:
                 fenced.add(number)
-                if closes:   # the closing fence is a code line
+                if _fence_closes(line, i, opener):   # the closing fence is a code line
                     opener = ""
-                    may_open_code, after_blank, after_code = True, False, True
+                    may_open_code = True
                 continue
-            opener = ""   # the line ends the fence's container, and is read afresh below
-            may_open_code, after_blank, after_code = True, False, False
+            # a comment holds a non-blank line, and a blank one unless it opened in a list item
+            if inside and (line[i:].strip() or not any(block_in)):
+                quote_depth = line[:_QUOTE_PREFIX.match(line).end()].count(">")
+                in_comment = "-->" not in line[i:]
+                may_open_code = True
+                continue
+            opener, in_comment = "", False   # the line ends the block's container: read afresh
+            may_open_code = True
             if list_column is not None and (list_depth > kept
                                             or (left_item and list_depth == kept)):
-                list_column = None   # the list item that held the fence ended with it
+                list_column = None   # the list item that held the block ended with it
         prefix = _QUOTE_PREFIX.match(line).end()
         depth = line[:prefix].count(">")
+        in_item = list_column is not None and depth > list_depth
+        kept = list_depth if in_item else 0
+        if depth > kept:   # a first new `>` four columns past its container is not a marker
+            inner = 0
+            for _ in range(kept):
+                inner = _QUOTE_MARKER.match(line, inner).end()
+            gap = _column(line, line.index(">", inner)) - _column(line, inner)
+            if gap >= (list_column if in_item else 0) + 4:
+                prefix, depth = inner, kept
         if list_column is not None and depth > list_depth:
             inner = 0
             for _ in range(list_depth):
@@ -1574,20 +1592,15 @@ def _fenced_lines(text: str) -> set[int]:
         columns, content = _quoted_indent(line, prefix)
         if not content:
             quote_depth = depth
-            after_blank = may_open_code = True
+            may_open_code = True
             if list_column is not None and depth < list_depth:
                 list_column = None
-            continue
-        if in_comment:
-            quote_depth = depth
-            in_comment = "-->" not in content
-            may_open_code, after_blank, after_code = True, False, False
             continue
         m = _FENCE_OPEN.match(line)
         fence = m if m and not (m.group(1)[0] == "`" and "`" in line[m.end():]) else None
         rule = _BREAK_LINE.match(content)
         held = 0   # the content column of the list item the line sits in, if any
-        if list_column is not None and depth <= list_depth:
+        if list_column is not None and depth == list_depth:
             held = list_column if columns >= list_column else max(
                 (c for c in outer if c <= columns), default=0)
         shallow = columns < held + 4
@@ -1597,29 +1610,28 @@ def _fenced_lines(text: str) -> set[int]:
                 and not (item or fence or rule or comment or _ATX_HEADING.match(content))):
             quote_depth = depth
         if (list_column is not None and item is None
-                and (columns < list_column or depth < list_depth)
-                and (after_blank or after_code or fence or rule or comment
-                     or _ATX_HEADING.match(content) or (depth < list_depth and not in_paragraph))):
+                and (depth < list_depth or depth == list_depth and columns < list_column)
+                and (not in_paragraph or fence or rule or comment
+                     or _ATX_HEADING.match(content))):
             while outer and depth == list_depth and columns < outer[-1]:
                 outer.pop()
             list_column = outer.pop() if outer and depth == list_depth else None
         base = list_column if list_column is not None and depth <= list_depth else 0
         if columns >= base + 4 and may_open_code:
             fenced.add(number)
-            after_blank, after_code = False, True
             continue
-        after_blank = after_code = False
         if item:   # a fence on the item's line is the item's first content
             nested = list_column is not None and depth == list_depth and columns >= list_column
             outer = [*outer, list_column] if nested else []
             list_column, list_depth = columns + item.end(), depth
         if fence:
             opener = fence.group(1)
-            fence_in = _fence_container(line, fence, base)
+            block_in = _block_container(line, fence.start(1), 0 if item else base)
             fenced.add(number)
             continue
         if comment:
             in_comment = "-->" not in content[4:]
+            block_in = _block_container(line, len(line) - len(content), base)
             may_open_code = True
             continue
         if item and not fence:
@@ -1627,6 +1639,7 @@ def _fenced_lines(text: str) -> set[int]:
             quote_depth = depth + rest[:_QUOTE_PREFIX.match(rest).end()].count(">")
             if rest.startswith("<!--"):   # the item opens with an HTML comment
                 in_comment = "-->" not in rest[4:]
+                block_in = _block_container(line, len(line) - len(rest), 0)
                 may_open_code = True
                 continue
             content = rest

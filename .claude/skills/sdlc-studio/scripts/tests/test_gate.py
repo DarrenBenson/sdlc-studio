@@ -6327,6 +6327,38 @@ class FencedLinesContainerTests(unittest.TestCase):
                 self.assertNotIn(key, gate._fenced_lines(block.format("yes")), repr(block))
                 self.assertTrue(self._excused(block), f"a prose key was not excused: {block!r}")
 
+    def test_a_block_ends_with_the_container_it_opened_in(self) -> None:
+        # Each key line is code in CommonMark: an HTML comment or a fence ends with the list
+        # item or blockquote it opened in, a line after a non-paragraph block is not a lazy
+        # continuation, and a fence on an item's own line sits in that item, not the one before.
+        for block, key in (
+                ("- <!-- c\n```\nVerified: {}\n```\n", 3),
+                ("- <!-- c\n\n```\nVerified: {}\n```\n", 4),
+                ("- <!-- c\n\n      Verified: {}\n  -->\n", 3),
+                ("1. <!-- note\n2. item\n\n       Verified: {}\n", 4),
+                ("- <!-- c\n# h\n    Verified: {}\n", 3),
+                ("> <!-- c\n\n    Verified: {}\n", 3),
+                ("- a\n- > ```\n  > Verified: {}\n  > ```\n", 3),
+                ("> - a\n>   - <!-- c -->\n> x\n>\n>      Verified: {}\n", 5),
+                ("> 1. ```\n>    ```\n    - Verified: {}\n", 3),
+                ("- ```\n  x\ny\n\n    Verified: {}\n", 5),
+                ("- a\n  ```\n  x\n```\nVerified: {}\n", 5),
+                ("- ```\n  ```\nx\n\n    Verified: {}\n", 5),
+                ("2) ## h\n   > key\n  >     Verified: {}\n", 3),
+                ("\n   2) ~~~\n\t> Verified: {}\n", 3)):
+            with self.subTest(block):
+                self._assert_code(block, key)
+        # Controls: a comment or fence still holds the lines inside its own container.
+        for block, key in (("- <!-- c\n  ```\n  Verified: {}\n  -->\n", 3),
+                           ("> <!-- c\n>\n>     Verified: {}\n> -->\n", 3)):
+            with self.subTest(control=block):
+                self.assertNotIn(key, gate._fenced_lines(block.format("yes")), repr(block))
+        self.assertEqual({2, 3, 4}, gate._fenced_lines("- a\n  ```\n  Verified: yes\n  ```\n"))
+        # a first `>` four columns in is indented code, not a blockquote marker, and the carve-out
+        # does not excuse a key there (after a blank line: after paragraph text it is a lazy line)
+        self.assertEqual({1, 2}, gate._fenced_lines("\t> x\n\t> Verified: yes\n"))
+        self._assert_code("\n\t> x\n\t> Verified: {}\n", 3)
+
 
 if __name__ == "__main__":
     unittest.main()
