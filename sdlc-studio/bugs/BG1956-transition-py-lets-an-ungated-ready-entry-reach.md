@@ -3,7 +3,7 @@
 > **Status:** Open
 > **Severity:** Medium
 > **Points:** 2
-> **Affects:** .claude/skills/sdlc-studio/scripts/transition.py,.claude/skills/sdlc-studio/scripts/tests/test_transition.py,changelog.d/
+> **Affects:** .claude/skills/sdlc-studio/scripts/transition.py,.claude/skills/sdlc-studio/scripts/tests/test_transition.py,changelog.d/,.claude/skills/sdlc-studio/scripts/tests/test_gitutil_fixture_template.py
 > **Created:** 2026-12-13
 > **Created-by:** sdlc-studio file
 > **Raised-by:** sdlc-studio; agent; v1
@@ -36,3 +36,4 @@ Check Affects and Points on the way to Done for a unit that entered at Ready ung
 | --- | --- | --- |
 | 2026-12-13 | sdlc-studio | Filed |
 | 2026-12-14 | orchestrator | AC1 and AC2 worded to D0718: `--force` is the reopen ask; BG1912's met-at-Ready rule stands |
+| 2026-12-14 | orchestrator | Affects widened to test_gitutil_fixture_template.py, which pins the count of test_transition.py test methods |
