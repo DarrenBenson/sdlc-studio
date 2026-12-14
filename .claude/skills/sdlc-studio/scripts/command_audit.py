@@ -28,6 +28,7 @@ import ast
 import importlib.util
 import itertools
 import json
+import os
 import re
 import subprocess
 import sys
@@ -980,6 +981,8 @@ def _already_filed(root: str) -> set:
 
 
 def cmd_run(args: argparse.Namespace) -> int:
+    if getattr(args, "mode", None) == "examples":
+        return cmd_examples(args)
     if getattr(args, "coverage", False):
         result = verb_coverage(args.root)
         findings = coverage_findings(args.root)
@@ -1143,8 +1146,279 @@ def coverage_findings(root: str = ".") -> list[dict]:
                                f"as an invocable form")})
     return out
 
+# ---------------------------------------------------------------- shipped examples
+
+#: The pages whose fenced shell examples are run: the router, the help pages and the templates.
+EXAMPLE_GLOBS = ("SKILL.md", "help/*.md", "templates/**/*.md")
+#: Fence languages read as shell. A fence with another language (yaml, text) is not an example.
+SHELL_LANGS = frozenset({"bash", "sh", "shell", "console", "zsh"})
+#: The marker, on the line before a fence, that exempts every example in it from running.
+NO_RUN_RE = re.compile(r"<!--\s*example:\s*no-run\s*\((?P<reason>[^)]*)\)\s*-->")
+_FENCE_RE = re.compile(r"^\s*(?P<fence>```+|~~~+)\s*(?P<lang>[\w-]*)")
+#: Every written prefix of a skill script: `<skill>/`, `$CLAUDE_SKILL_DIR/`,
+#: `${CLAUDE_SKILL_DIR:-...}/`, `.claude/skills/sdlc-studio/` or none (`scripts/x.py`).
+_SKILL_PREFIX_RE = re.compile(
+    r"^(?:<skill>/|\$CLAUDE_SKILL_DIR/|\$\{CLAUDE_SKILL_DIR[^}]*\}/|"
+    r"(?:\./)?\.claude/skills/sdlc-studio/)?scripts/(?P<script>[A-Za-z0-9_]+\.py)$")
+#: Shell operators that end the invocation: what follows them is not the tool's argv.
+_STOP_TOKENS = frozenset({"||", "&&", "|", ";", "{", ">", ">>", "2>", "2>&1", "&"})
+#: The fixed substitution table: `<id>` and `<unit>` take the id of the story seeded in the
+#: scratch project, `$1` (a hook's message file) a seeded message file, and any other `<name>`
+#: its inner text, so `<why>` reads `why`.
+EXAMPLE_ID_PLACEHOLDERS = ("<id>", "<unit>")
+EXAMPLE_TIMEOUT = 20.0
+_USAGE_RE = re.compile(r"^usage: ", re.M)
+_REQUIRED_RE = re.compile(r"\b(?:is|are) required\b|\brequired (?:field|flag|argument)s?\b|"
+                          r"\bmissing required\b", re.I)
+
+
+def _example_pages(skill: Path) -> list[Path]:
+    seen: list[Path] = []
+    for pattern in EXAMPLE_GLOBS:
+        for path in sorted(skill.glob(pattern)):
+            if path.is_file() and path not in seen:
+                seen.append(path)
+    return seen
+
+
+def extract_examples(skill: Path) -> list[dict]:
+    """Every skill-script invocation in a shell fence: `{file, line, command, no_run}`.
+
+    A backslash continuation is joined to its line. `no_run` is the reason from a marker on the
+    line before the fence, or None.
+    """
+    out: list[dict] = []
+    for page in _example_pages(skill):
+        lines = page.read_text(encoding="utf-8", errors="replace").splitlines()
+        fence = None
+        lang = ""
+        marker = None
+        i = 0
+        while i < len(lines):
+            line = lines[i]
+            m = _FENCE_RE.match(line)
+            if m and fence is None:
+                fence, lang = m.group("fence"), m.group("lang").lower()
+                prev = lines[i - 1] if i else ""
+                mm = NO_RUN_RE.search(prev)
+                marker = mm.group("reason").strip() if mm else None
+                i += 1
+                continue
+            if fence is not None and line.strip().startswith(fence[:3]) and \
+                    line.strip().strip(fence[0]) == "":
+                fence = None
+                i += 1
+                continue
+            if fence is None or lang not in SHELL_LANGS:
+                i += 1
+                continue
+            start = i
+            logical = line
+            while logical.rstrip().endswith("\\") and i + 1 < len(lines):
+                i += 1
+                logical = logical.rstrip()[:-1] + " " + lines[i].strip()
+            i += 1
+            argv = _example_argv(logical)
+            if argv is None:
+                continue
+            out.append({"file": page.relative_to(skill).as_posix(), "line": start + 1,
+                        "command": logical.strip(), "argv": argv, "no_run": marker})
+    return out
+
+
+def _example_argv(command: str) -> list[str] | None:
+    """The invocation's argv with its skill prefix kept as written, or None when the line does
+    not invoke a skill script with `python3`."""
+    import shlex  # noqa: PLC0415
+    lexer = shlex.shlex(command, posix=False)
+    lexer.whitespace_split = True
+    lexer.commenters = "#"
+    try:
+        raw = list(lexer)
+        tokens = [shlex.split(t)[0] if t not in ('""', "''") else "" for t in raw]
+    except (ValueError, IndexError):
+        return None
+    if len(tokens) < 2 or tokens[0] != "python3" or not _SKILL_PREFIX_RE.match(tokens[1]):
+        return None
+    argv: list[str] = []
+    optional = 0
+    # Judged on the RAW token, so a quoted value that opens with `[` or reads `...` is kept.
+    for tok, word in zip(raw, tokens):
+        if tok in _STOP_TOKENS:
+            break
+        # `[<test> ...]` is synopsis notation for an optional repeat, not an argument.
+        if tok.startswith("[") or optional:
+            optional += tok.count("[") - tok.count("]")
+            continue
+        argv.append(word)
+    return argv
+
+
+def _substitute(argv: list[str], skill: Path, message: Path, story: str) -> list[str]:
+    script = _SKILL_PREFIX_RE.match(argv[1]).group("script")
+    out = [sys.executable, str(skill / "scripts" / script)]
+    for tok in argv[2:]:
+        tok = tok.replace("$1", str(message))
+        for key in EXAMPLE_ID_PLACEHOLDERS:
+            tok = tok.replace(key, story)
+        out.append(re.sub(r"<([^<>]+)>", lambda m: m.group(1), tok))
+    return out
+
+
+def _scratch_env(scratch: Path) -> dict:
+    """The child environment: git's per-checkout variables dropped (the one definition, in
+    `lib/lanes.py`), HOME and every harness store fenced into the scratch directory, and each
+    harness CLI shadowed by a stub that exits 1, so no example can start an agent."""
+    from lib import lanes  # noqa: PLC0415 - the scrub list lives there, imported not copied
+    env = lanes._child_env()  # noqa: SLF001
+    home = scratch / "home"
+    stubs = scratch / "bin"
+    stubs.mkdir(parents=True, exist_ok=True)
+    home.mkdir(exist_ok=True)
+    for binary in lanes.BINARIES.values():
+        stub = stubs / binary
+        stub.write_text("#!/bin/sh\necho 'harness disabled in an example run' >&2\nexit 1\n",
+                        encoding="utf-8")
+        stub.chmod(0o755)
+    env.update({"HOME": str(home), "XDG_DATA_HOME": str(home / ".local" / "share"),
+                "XDG_CONFIG_HOME": str(home / ".config"),
+                "CLAUDE_CONFIG_DIR": str(home / ".claude"), "CODEX_HOME": str(home / ".codex"),
+                "COPILOT_HOME": str(home / ".copilot"), "OPENCODE_DB": str(home / "opencode.db"),
+                "PATH": f"{stubs}{os.pathsep}{env.get('PATH', '')}",
+                "CLAUDE_SKILL_DIR": "", "PYTHONDONTWRITEBYTECODE": "1"})
+    return env
+
+
+def _seed_scratch(project: Path, env: dict) -> tuple[Path, str]:
+    """`init.py run`, one epic and one story, and a message file for `$1`. Returns the message
+    file and the seeded story's id, which `<id>` and `<unit>` take."""
+    own = Path(__file__).resolve().parent
+
+    def step(*args: str) -> str:
+        return subprocess.run([sys.executable, *args], cwd=project, env=env,
+                              capture_output=True, text=True, timeout=60, check=True,
+                              stdin=subprocess.DEVNULL).stdout
+
+    step(str(own / "init.py"), "--root", str(project), "run")
+    epic = json.loads(step(str(own / "artifact.py"), "new", "--type", "epic", "--title",
+                           "Example epic", "--root", str(project), "--format", "json"))["id"]
+    story = json.loads(step(str(own / "artifact.py"), "new", "--type", "story", "--title",
+                            "Example story", "--epic", epic, "--root", str(project),
+                            "--format", "json"))["id"]
+    message = project / "example-message.txt"
+    message.write_text(f"{story}: an example commit subject\n", encoding="utf-8")
+    return message, story
+
+
+def _judge(proc_rc: int | None, output: str) -> str | None:
+    """Why an example failed, or None. A refusal that is not a usage error, a traceback or a
+    missing required field or flag (a story the scratch project lacks) is not the example's
+    fault, so it passes."""
+    if proc_rc is None:
+        return f"timed out after {EXAMPLE_TIMEOUT:g}s"
+    if "Traceback (most recent call last)" in output:
+        return "traceback"
+    if "can't open file" in output:
+        return "no such script"
+    if proc_rc == 2 and _USAGE_RE.search(output):
+        return "usage error: " + output.strip().splitlines()[-1][:200]
+    if proc_rc != 0 and _REQUIRED_RE.search(output):
+        hit = next(ln for ln in output.splitlines() if _REQUIRED_RE.search(ln))
+        return "refusal naming a required field or flag: " + hit.strip()[:200]
+    return None
+
+
+def _run_one(ex: dict, skill: Path, seed: Path, message: Path, story: str, env: dict) -> None:
+    """Run one example in its own copy of the seeded project, so no example sees another's
+    writes and no verdict depends on the order the examples ran in."""
+    import shutil  # noqa: PLC0415
+    project = seed.parent / f"run-{ex['index']}"
+    shutil.copytree(seed, project, symlinks=True)
+    argv = [a.replace(str(seed), str(project))
+            for a in _substitute(ex.pop("argv"), skill, message, story)]
+    try:
+        proc = subprocess.run(argv, cwd=project, env=env, capture_output=True, text=True,
+                              stdin=subprocess.DEVNULL, timeout=EXAMPLE_TIMEOUT, check=False)
+        why = _judge(proc.returncode, proc.stdout + proc.stderr)
+    except subprocess.TimeoutExpired:
+        why = _judge(None, "")
+    ex.update(status="fail" if why else "pass", reason=why or "")
+
+
+def run_examples(root: str = ".", workers: int | None = None) -> dict:
+    """Run every shipped example against a scratch project made by `init.py`.
+
+    The project is seeded once; each example runs in its own copy of it, under a short
+    timeout, several at a time. Returns `{applicable, examples: [{file, line, command, status,
+    reason}], summary}`, the examples in page order.
+    """
+    import tempfile  # noqa: PLC0415
+    from concurrent.futures import ThreadPoolExecutor  # noqa: PLC0415
+    skill = _skill_dir(root).resolve()
+    if not (skill / "SKILL.md").is_file():
+        return {"applicable": False, "examples": [], "summary": {}}
+    examples = extract_examples(skill)
+    with tempfile.TemporaryDirectory(prefix="sdlc-examples-") as tmp:
+        scratch = Path(tmp)
+        seed = scratch / "projects" / "seed"
+        seed.mkdir(parents=True)
+        env = _scratch_env(scratch)
+        message, story = _seed_scratch(seed, env)
+        runnable = []
+        for index, ex in enumerate(examples):
+            ex["index"] = index
+            reason = ex.pop("no_run")
+            if reason is not None:
+                ex.pop("argv")
+                ex.update(status="skip", reason=reason)
+            else:
+                runnable.append(ex)
+        with ThreadPoolExecutor(max_workers=workers or min(8, os.cpu_count() or 2)) as pool:
+            for future in [pool.submit(_run_one, ex, skill, seed, message, story, env)
+                           for ex in runnable]:
+                future.result()
+    for ex in examples:
+        ex.pop("index")
+    summary = {s: sum(1 for e in examples if e["status"] == s) for s in ("pass", "fail", "skip")}
+    summary["ran"] = summary["pass"] + summary["fail"]
+    return {"applicable": True, "examples": examples, "summary": summary}
+
+
+def render_examples(result: dict) -> str:
+    s = result["summary"]
+    lines = [f"examples: {s['ran']} ran, {s['pass']} passed, {s['fail']} failed, "
+             f"{s['skip']} skipped"]
+    for ex in result["examples"]:
+        if ex["status"] == "fail":
+            lines.append(f"  FAIL {ex['file']}:{ex['line']}: {ex['reason']}\n"
+                         f"       {ex['command']}")
+    for ex in result["examples"]:
+        if ex["status"] == "skip":
+            lines.append(f"  SKIP {ex['file']}:{ex['line']}: {ex['reason'] or '(no reason)'}")
+    return "\n".join(lines) + "\n"
+
+
+def cmd_examples(args: argparse.Namespace) -> int:
+    result = run_examples(args.root)
+    if not result["applicable"]:
+        print("command_audit: not a skill repo (no SKILL.md) - no examples to run.")
+        return 0
+    if args.format == "json":
+        print(json.dumps(result, indent=2))
+    else:
+        print(render_examples(result), end="")
+    # A gate: a failing example, or a skip with no reason, is a shipped defect.
+    bad = result["summary"]["fail"] or any(
+        e["status"] == "skip" and not e["reason"] for e in result["examples"])
+    return 1 if bad else 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(prog="command_audit", description=__doc__)
+    p.add_argument("mode", nargs="?", choices=("examples",), default=None,
+                   help="examples: run every shipped script example from SKILL.md, help/ and "
+                        "templates/ in a scratch project made by init.py, report each that "
+                        "fails with its file and line, and exit non-zero when one does")
     p.add_argument("--root", default=".", help="repo root")
     p.add_argument("--check-tools", action="store_true",
                    help="run each backing script's --help (slower; detects a broken tool)")

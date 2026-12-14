@@ -182,6 +182,24 @@ pack (`templates/audit-profiles/repo.md`).
 Narrow a run with `--scope prd,trd,...`. Run on demand, never in CI, and always log what a
 cap dropped so partial coverage is not read as complete.
 
+## Shipped command examples
+
+The skill's own examples are audited too. This runs every fenced shell example in `SKILL.md`,
+`help/` and `templates/` that invokes a skill script, each in a copy of a scratch project made
+by `init.py`, and names each that fails with its file and line:
+
+<!-- example: no-run (runs this check itself, so running it here would recurse) -->
+```bash
+python3 "$CLAUDE_SKILL_DIR/scripts/command_audit.py" examples --root .   # exit 1 on a failure
+```
+
+An example fails on a usage error, a traceback, a script that does not exist, or a refusal
+naming a required field or flag. Placeholders take fixed values: `<skill>` the skill, `<id>`
+and `<unit>` a story seeded in the scratch project, `$1` a message file, and any other
+`<name>` its inner text. Fix an example that fails; mark one that needs a real project's
+history with `<!-- example: no-run (<reason>) -->` on the line before its fence, and it is
+reported as skipped with that reason. A mark with no reason fails the run.
+
 ## See Also
 
 - `reference-audit.md` - the full methodology (pipeline, lens profiles, refute panel, filing)
