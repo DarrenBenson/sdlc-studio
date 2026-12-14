@@ -183,3 +183,4 @@ lessons are promoted to the skill tier via `lessons add --global`. Template:
 | [RETRO-0171](RETRO0171-every-open-bug-is-fixed-so-the-backlog.md) | Every open bug is fixed, so the backlog holds only what Run B's own reviews newly find | 2026-12-11 | -- | -- |
 | [RETRO-0172](RETRO0172-every-bug-open-at-the-sweep-s-plan.md) | Every bug open at the sweep's plan is fixed and independently reviewed, leaving only the sweep's own new findings | 2026-12-13 | -- | -- |
 | [RETRO-0173](RETRO0173-every-follow-up-the-first-sweep-s-reviews.md) | Every follow-up the first sweep's reviews filed is fixed and independently reviewed, leaving only this sweep's new findings | 2026-12-14 | -- | -- |
+| [RETRO-0174](RETRO0174-the-last-three-open-medium-bugs-are-fixed.md) | The last three open Medium bugs are fixed and independently reviewed, so v6.6.2 tags with no waiver | 2026-12-14 | -- | -- |
