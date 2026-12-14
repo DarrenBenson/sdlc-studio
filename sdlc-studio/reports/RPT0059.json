@@ -1,0 +1,5107 @@
+{
+  "schema": 2,
+  "evidence_schema": "1.5",
+  "report_id": "RPT0059",
+  "run_id": "RUN-01M9RZ6R",
+  "retro_id": "RETRO0173",
+  "generated_at": "2026-12-14T08:11:42Z",
+  "window_end": "2026-12-14T08:11:42Z",
+  "signature": null,
+  "sections": [
+    {
+      "key": "goal",
+      "title": "Goal",
+      "figures": {
+        "sprint_goal": {
+          "key": "sprint_goal",
+          "value": "Every follow-up the first sweep's reviews filed is fixed and independently reviewed, leaving only this sweep's new findings",
+          "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+        },
+        "goal_verdict": {
+          "key": "goal_verdict",
+          "value": "Judged achieved",
+          "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+        },
+        "goal_verdict_note": {
+          "key": "goal_verdict_note",
+          "value": "All 13 first-sweep follow-ups (BG1952 to BG1964) plus BG1966 and BG1967 are Fixed on independent review, two seats on each high-risk unit; only this sweep's own findings BG1968 to BG1978 stay open, filed and ruled deferred",
+          "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+        },
+        "run_id": {
+          "key": "run_id",
+          "value": "RUN-01M9RZ6R",
+          "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+        },
+        "started_at": {
+          "key": "started_at",
+          "value": "2026-12-14T00:35:10Z",
+          "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+        },
+        "ended_at": {
+          "key": "ended_at",
+          "value": "2026-12-14T08:11:42Z",
+          "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+        },
+        "duration_hours": {
+          "key": "duration_hours",
+          "value": "7.6h",
+          "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+        },
+        "verified_sha": {
+          "key": "verified_sha",
+          "value": "0153703aeab9132d484e67a41e80a14d482b8361",
+          "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+        }
+      },
+      "rows": [],
+      "not_measured": null
+    },
+    {
+      "key": "estimates",
+      "title": "Estimates",
+      "figures": {},
+      "rows": [
+        {
+          "est_measure": {
+            "key": "est_measure",
+            "value": "Points",
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+          },
+          "est_forecast": {
+            "key": "est_forecast",
+            "value": 31,
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+          },
+          "est_actual": {
+            "key": "est_actual",
+            "value": 31,
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+          },
+          "est_ratio": {
+            "key": "est_ratio",
+            "value": "1.0x",
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+          },
+          "est_basis": {
+            "key": "est_basis",
+            "value": "15 of 15 delivered unit(s)",
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+          }
+        },
+        {
+          "est_measure": {
+            "key": "est_measure",
+            "value": "Minutes",
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+          },
+          "est_forecast": {
+            "key": "est_forecast",
+            "value": 1049.7,
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+          },
+          "est_actual": {
+            "key": "est_actual",
+            "value": 1069.4,
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+          },
+          "est_ratio": {
+            "key": "est_ratio",
+            "value": "1.02x",
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+          },
+          "est_basis": {
+            "key": "est_basis",
+            "value": "measured active minutes (spans or agent minutes) against their forecast, over the 15 of 15 unit(s) planned or added and not dropped that carry both",
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+          }
+        },
+        {
+          "est_measure": {
+            "key": "est_measure",
+            "value": "Wall-clock span",
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+          },
+          "est_forecast": {
+            "key": "est_forecast",
+            "value": 306.9,
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+          },
+          "est_actual": {
+            "key": "est_actual",
+            "value": 456.5,
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+          },
+          "est_ratio": {
+            "key": "est_ratio",
+            "value": "1.49x",
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+          },
+          "est_basis": {
+            "key": "est_basis",
+            "value": "the run's minutes, start to end, so waiting counts; never compared with the Minutes row's active work; forecast: the plan's points over points per elapsed hour (measured: median points per elapsed hour of RPT0054, RPT0055, RPT0056, RPT0057, RPT0058), never the active-minutes forecast, which the Minutes row compares; forecasts are descriptive: each is the plan's points times a rate measured from earlier runs, and no ratio refuses or warns",
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+          }
+        },
+        {
+          "est_measure": {
+            "key": "est_measure",
+            "value": "Priced cost",
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+          },
+          "est_forecast": {
+            "key": "est_forecast",
+            "value": 45225435,
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+          },
+          "est_actual": {
+            "key": "est_actual",
+            "value": 37371092,
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+          },
+          "est_ratio": {
+            "key": "est_ratio",
+            "value": "0.83x",
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+          },
+          "est_basis": {
+            "key": "est_basis",
+            "value": "priced input-equivalent tokens, the run's headline cost, each component times its weight: input + output + cache write 6,890,938 (input 3,980 x1, output 1,122,705 x5, cache write 5m 5,131,776 x1.25, cache write 1h 632,477 x2, cache read 240,739,132 x0.1); the sum is the Tokens row; read from the main thread and every subagent transcript, once per message; forecast: the plan's points times its priced per point rate (measured: median priced per point of RETRO0161, RETRO0162, RETRO0165, RETRO0166, RETRO0172)",
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+          }
+        },
+        {
+          "est_measure": {
+            "key": "est_measure",
+            "value": "Tokens",
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+          },
+          "est_forecast": {
+            "key": "est_forecast",
+            "value": 6366656,
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+          },
+          "est_actual": {
+            "key": "est_actual",
+            "value": 6890938,
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+          },
+          "est_ratio": {
+            "key": "est_ratio",
+            "value": "1.08x",
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+          },
+          "est_basis": {
+            "key": "est_basis",
+            "value": "the whole run: forecast over 15 of 15 unit(s) planned or added and not dropped; actual is the run meter, which reads the main thread and every subagent transcript, so the subagents are already in the reading",
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+          }
+        },
+        {
+          "est_measure": {
+            "key": "est_measure",
+            "value": "Priced per point",
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+          },
+          "est_forecast": {
+            "key": "est_forecast",
+            "value": 1458885,
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+          },
+          "est_actual": {
+            "key": "est_actual",
+            "value": 1205519,
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+          },
+          "est_ratio": {
+            "key": "est_ratio",
+            "value": "0.83x",
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+          },
+          "est_basis": {
+            "key": "est_basis",
+            "value": "the Priced cost row over the 31 point(s) of the 15 delivered unit(s), in priced input-equivalent tokens per point; forecast: the plan's points times its priced per point rate (measured: median priced per point of RETRO0161, RETRO0162, RETRO0165, RETRO0166, RETRO0172)",
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+          }
+        },
+        {
+          "est_measure": {
+            "key": "est_measure",
+            "value": "Dollar cost",
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+          },
+          "est_forecast": {
+            "key": "est_forecast",
+            "value": "$180.90",
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+          },
+          "est_actual": {
+            "key": "est_actual",
+            "value": "$98.39",
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+          },
+          "est_ratio": {
+            "key": "est_ratio",
+            "value": "0.54x",
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+          },
+          "est_basis": {
+            "key": "est_basis",
+            "value": "estimated US dollars: each model's own components in the Priced cost row times that model's list prices; price table effective 2026-11-30; covers 100.0% of the priced tokens; forecast: the plan's priced forecast at claude-opus-5-5's input price per million, price table effective 2026-11-30",
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+          }
+        },
+        {
+          "est_measure": {
+            "key": "est_measure",
+            "value": "Dollars per point",
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+          },
+          "est_forecast": {
+            "key": "est_forecast",
+            "value": "$5.84",
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+          },
+          "est_actual": {
+            "key": "est_actual",
+            "value": "$3.17",
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+          },
+          "est_ratio": {
+            "key": "est_ratio",
+            "value": "0.54x",
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+          },
+          "est_basis": {
+            "key": "est_basis",
+            "value": "the Dollar cost row over the 31 point(s) of the 15 delivered unit(s); price table effective 2026-11-30; forecast: the plan's priced forecast at claude-opus-5-5's input price per million, price table effective 2026-11-30",
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+          }
+        }
+      ],
+      "not_measured": null,
+      "unit_rows": [
+        {
+          "unit_id": {
+            "key": "unit_id",
+            "value": "BG1952",
+            "source": "sdlc-studio/bugs/BG1952-twin-edits-raises-attributeerror-on-a-bare-string.md"
+          },
+          "eu_forecast_minutes": {
+            "key": "eu_forecast_minutes",
+            "value": 33.9,
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+          },
+          "eu_minutes": {
+            "key": "eu_minutes",
+            "value": 33.9,
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+          },
+          "eu_forecast_tokens": {
+            "key": "eu_forecast_tokens",
+            "value": 205376,
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+          },
+          "eu_tokens": {
+            "key": "eu_tokens",
+            "value": 1268971,
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+          },
+          "eu_priced": {
+            "key": "eu_priced",
+            "value": "NOT MEASURED",
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json",
+            "reason": "no agent returned for it was priced from its own transcript - price one with `sprint.py lane return --units BG1952 --agent A`"
+          },
+          "eu_usd": {
+            "key": "eu_usd",
+            "value": "NOT MEASURED",
+            "source": "sdlc-studio/bugs/BG1952-twin-edits-raises-attributeerror-on-a-bare-string.md",
+            "reason": "no agent returned for it was priced from its own transcript"
+          }
+        },
+        {
+          "unit_id": {
+            "key": "unit_id",
+            "value": "BG1954",
+            "source": "sdlc-studio/bugs/BG1954-artifact-py-new-leaves-steps-and-fix-placeholders.md"
+          },
+          "eu_forecast_minutes": {
+            "key": "eu_forecast_minutes",
+            "value": 33.9,
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+          },
+          "eu_minutes": {
+            "key": "eu_minutes",
+            "value": 80.9,
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+          },
+          "eu_forecast_tokens": {
+            "key": "eu_forecast_tokens",
+            "value": 205376,
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+          },
+          "eu_tokens": {
+            "key": "eu_tokens",
+            "value": 2682479,
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+          },
+          "eu_priced": {
+            "key": "eu_priced",
+            "value": "NOT MEASURED",
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json",
+            "reason": "no agent returned for it was priced from its own transcript - price one with `sprint.py lane return --units BG1954 --agent A`"
+          },
+          "eu_usd": {
+            "key": "eu_usd",
+            "value": "NOT MEASURED",
+            "source": "sdlc-studio/bugs/BG1954-artifact-py-new-leaves-steps-and-fix-placeholders.md",
+            "reason": "no agent returned for it was priced from its own transcript"
+          }
+        },
+        {
+          "unit_id": {
+            "key": "unit_id",
+            "value": "BG1955",
+            "source": "sdlc-studio/bugs/BG1955-lane-land-suite-selection-missed-test-close-cost.md"
+          },
+          "eu_forecast_minutes": {
+            "key": "eu_forecast_minutes",
+            "value": 101.6,
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+          },
+          "eu_minutes": {
+            "key": "eu_minutes",
+            "value": 94.9,
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+          },
+          "eu_forecast_tokens": {
+            "key": "eu_forecast_tokens",
+            "value": 616128,
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+          },
+          "eu_tokens": {
+            "key": "eu_tokens",
+            "value": 3195284,
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+          },
+          "eu_priced": {
+            "key": "eu_priced",
+            "value": "NOT MEASURED",
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json",
+            "reason": "no agent returned for it was priced from its own transcript - price one with `sprint.py lane return --units BG1955 --agent A`"
+          },
+          "eu_usd": {
+            "key": "eu_usd",
+            "value": "NOT MEASURED",
+            "source": "sdlc-studio/bugs/BG1955-lane-land-suite-selection-missed-test-close-cost.md",
+            "reason": "no agent returned for it was priced from its own transcript"
+          }
+        },
+        {
+          "unit_id": {
+            "key": "unit_id",
+            "value": "BG1956",
+            "source": "sdlc-studio/bugs/BG1956-transition-py-lets-an-ungated-ready-entry-reach.md"
+          },
+          "eu_forecast_minutes": {
+            "key": "eu_forecast_minutes",
+            "value": 67.7,
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+          },
+          "eu_minutes": {
+            "key": "eu_minutes",
+            "value": 74.9,
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+          },
+          "eu_forecast_tokens": {
+            "key": "eu_forecast_tokens",
+            "value": 410752,
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+          },
+          "eu_tokens": {
+            "key": "eu_tokens",
+            "value": 2163046,
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+          },
+          "eu_priced": {
+            "key": "eu_priced",
+            "value": "NOT MEASURED",
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json",
+            "reason": "no agent returned for it was priced from its own transcript - price one with `sprint.py lane return --units BG1956 --agent A`"
+          },
+          "eu_usd": {
+            "key": "eu_usd",
+            "value": "NOT MEASURED",
+            "source": "sdlc-studio/bugs/BG1956-transition-py-lets-an-ungated-ready-entry-reach.md",
+            "reason": "no agent returned for it was priced from its own transcript"
+          }
+        },
+        {
+          "unit_id": {
+            "key": "unit_id",
+            "value": "BG1960",
+            "source": "sdlc-studio/bugs/BG1960-lessons-add-global-refusal-names-no-placeholder-fence.md"
+          },
+          "eu_forecast_minutes": {
+            "key": "eu_forecast_minutes",
+            "value": 67.7,
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+          },
+          "eu_minutes": {
+            "key": "eu_minutes",
+            "value": 49.0,
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+          },
+          "eu_forecast_tokens": {
+            "key": "eu_forecast_tokens",
+            "value": 410752,
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+          },
+          "eu_tokens": {
+            "key": "eu_tokens",
+            "value": 1584818,
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+          },
+          "eu_priced": {
+            "key": "eu_priced",
+            "value": "NOT MEASURED",
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json",
+            "reason": "no agent returned for it was priced from its own transcript - price one with `sprint.py lane return --units BG1960 --agent A`"
+          },
+          "eu_usd": {
+            "key": "eu_usd",
+            "value": "NOT MEASURED",
+            "source": "sdlc-studio/bugs/BG1960-lessons-add-global-refusal-names-no-placeholder-fence.md",
+            "reason": "no agent returned for it was priced from its own transcript"
+          }
+        },
+        {
+          "unit_id": {
+            "key": "unit_id",
+            "value": "BG1964",
+            "source": "sdlc-studio/bugs/BG1964-a-review-round-allowed-past-the-cap-is.md"
+          },
+          "eu_forecast_minutes": {
+            "key": "eu_forecast_minutes",
+            "value": 67.7,
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+          },
+          "eu_minutes": {
+            "key": "eu_minutes",
+            "value": 124.1,
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+          },
+          "eu_forecast_tokens": {
+            "key": "eu_forecast_tokens",
+            "value": 410752,
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+          },
+          "eu_tokens": {
+            "key": "eu_tokens",
+            "value": 3613242,
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+          },
+          "eu_priced": {
+            "key": "eu_priced",
+            "value": "NOT MEASURED",
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json",
+            "reason": "no agent returned for it was priced from its own transcript - price one with `sprint.py lane return --units BG1964 --agent A`"
+          },
+          "eu_usd": {
+            "key": "eu_usd",
+            "value": "NOT MEASURED",
+            "source": "sdlc-studio/bugs/BG1964-a-review-round-allowed-past-the-cap-is.md",
+            "reason": "no agent returned for it was priced from its own transcript"
+          }
+        },
+        {
+          "unit_id": {
+            "key": "unit_id",
+            "value": "BG1953",
+            "source": "sdlc-studio/bugs/BG1953-mixed-harness-pricing-misprices-a-delegated-lane-under.md"
+          },
+          "eu_forecast_minutes": {
+            "key": "eu_forecast_minutes",
+            "value": 101.6,
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+          },
+          "eu_minutes": {
+            "key": "eu_minutes",
+            "value": 42.6,
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+          },
+          "eu_forecast_tokens": {
+            "key": "eu_forecast_tokens",
+            "value": 616128,
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+          },
+          "eu_tokens": {
+            "key": "eu_tokens",
+            "value": 1449644,
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+          },
+          "eu_priced": {
+            "key": "eu_priced",
+            "value": "NOT MEASURED",
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json",
+            "reason": "no agent returned for it was priced from its own transcript - price one with `sprint.py lane return --units BG1953 --agent A`"
+          },
+          "eu_usd": {
+            "key": "eu_usd",
+            "value": "NOT MEASURED",
+            "source": "sdlc-studio/bugs/BG1953-mixed-harness-pricing-misprices-a-delegated-lane-under.md",
+            "reason": "no agent returned for it was priced from its own transcript"
+          }
+        },
+        {
+          "unit_id": {
+            "key": "unit_id",
+            "value": "BG1957",
+            "source": "sdlc-studio/bugs/BG1957-status-aliases-are-not-applied-by-reconcile-find.md"
+          },
+          "eu_forecast_minutes": {
+            "key": "eu_forecast_minutes",
+            "value": 67.7,
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+          },
+          "eu_minutes": {
+            "key": "eu_minutes",
+            "value": 43.6,
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+          },
+          "eu_forecast_tokens": {
+            "key": "eu_forecast_tokens",
+            "value": 410752,
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+          },
+          "eu_tokens": {
+            "key": "eu_tokens",
+            "value": 1366678,
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+          },
+          "eu_priced": {
+            "key": "eu_priced",
+            "value": "NOT MEASURED",
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json",
+            "reason": "no agent returned for it was priced from its own transcript - price one with `sprint.py lane return --units BG1957 --agent A`"
+          },
+          "eu_usd": {
+            "key": "eu_usd",
+            "value": "NOT MEASURED",
+            "source": "sdlc-studio/bugs/BG1957-status-aliases-are-not-applied-by-reconcile-find.md",
+            "reason": "no agent returned for it was priced from its own transcript"
+          }
+        },
+        {
+          "unit_id": {
+            "key": "unit_id",
+            "value": "BG1959",
+            "source": "sdlc-studio/bugs/BG1959-markdown-writers-star-log-status-bullet-after-a.md"
+          },
+          "eu_forecast_minutes": {
+            "key": "eu_forecast_minutes",
+            "value": 67.7,
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+          },
+          "eu_minutes": {
+            "key": "eu_minutes",
+            "value": 134.6,
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+          },
+          "eu_forecast_tokens": {
+            "key": "eu_forecast_tokens",
+            "value": 410752,
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+          },
+          "eu_tokens": {
+            "key": "eu_tokens",
+            "value": 3311220,
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+          },
+          "eu_priced": {
+            "key": "eu_priced",
+            "value": "NOT MEASURED",
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json",
+            "reason": "no agent returned for it was priced from its own transcript - price one with `sprint.py lane return --units BG1959 --agent A`"
+          },
+          "eu_usd": {
+            "key": "eu_usd",
+            "value": "NOT MEASURED",
+            "source": "sdlc-studio/bugs/BG1959-markdown-writers-star-log-status-bullet-after-a.md",
+            "reason": "no agent returned for it was priced from its own transcript"
+          }
+        },
+        {
+          "unit_id": {
+            "key": "unit_id",
+            "value": "BG1961",
+            "source": "sdlc-studio/bugs/BG1961-small-wording-and-paperwork-defects-from-the-sweep.md"
+          },
+          "eu_forecast_minutes": {
+            "key": "eu_forecast_minutes",
+            "value": 67.7,
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+          },
+          "eu_minutes": {
+            "key": "eu_minutes",
+            "value": 167.0,
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+          },
+          "eu_forecast_tokens": {
+            "key": "eu_forecast_tokens",
+            "value": 410752,
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+          },
+          "eu_tokens": {
+            "key": "eu_tokens",
+            "value": 2275073,
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+          },
+          "eu_priced": {
+            "key": "eu_priced",
+            "value": "NOT MEASURED",
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json",
+            "reason": "no agent returned for it was priced from its own transcript - price one with `sprint.py lane return --units BG1961 --agent A`"
+          },
+          "eu_usd": {
+            "key": "eu_usd",
+            "value": "NOT MEASURED",
+            "source": "sdlc-studio/bugs/BG1961-small-wording-and-paperwork-defects-from-the-sweep.md",
+            "reason": "no agent returned for it was priced from its own transcript"
+          }
+        },
+        {
+          "unit_id": {
+            "key": "unit_id",
+            "value": "BG1963",
+            "source": "sdlc-studio/bugs/BG1963-order-cwd-and-timing-dependent-tests-fail-in.md"
+          },
+          "eu_forecast_minutes": {
+            "key": "eu_forecast_minutes",
+            "value": 101.6,
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+          },
+          "eu_minutes": {
+            "key": "eu_minutes",
+            "value": 58.2,
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+          },
+          "eu_forecast_tokens": {
+            "key": "eu_forecast_tokens",
+            "value": 616128,
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+          },
+          "eu_tokens": {
+            "key": "eu_tokens",
+            "value": 1595991,
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+          },
+          "eu_priced": {
+            "key": "eu_priced",
+            "value": "NOT MEASURED",
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json",
+            "reason": "no agent returned for it was priced from its own transcript - price one with `sprint.py lane return --units BG1963 --agent A`"
+          },
+          "eu_usd": {
+            "key": "eu_usd",
+            "value": "NOT MEASURED",
+            "source": "sdlc-studio/bugs/BG1963-order-cwd-and-timing-dependent-tests-fail-in.md",
+            "reason": "no agent returned for it was priced from its own transcript"
+          }
+        },
+        {
+          "unit_id": {
+            "key": "unit_id",
+            "value": "BG1958",
+            "source": "sdlc-studio/bugs/BG1958-money-reporting-delegated-split-docstring-is-untrue-and.md"
+          },
+          "eu_forecast_minutes": {
+            "key": "eu_forecast_minutes",
+            "value": 67.7,
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+          },
+          "eu_minutes": {
+            "key": "eu_minutes",
+            "value": 55.0,
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+          },
+          "eu_forecast_tokens": {
+            "key": "eu_forecast_tokens",
+            "value": 410752,
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+          },
+          "eu_tokens": {
+            "key": "eu_tokens",
+            "value": 870647,
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+          },
+          "eu_priced": {
+            "key": "eu_priced",
+            "value": "NOT MEASURED",
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json",
+            "reason": "no agent returned for it was priced from its own transcript - price one with `sprint.py lane return --units BG1958 --agent A`"
+          },
+          "eu_usd": {
+            "key": "eu_usd",
+            "value": "NOT MEASURED",
+            "source": "sdlc-studio/bugs/BG1958-money-reporting-delegated-split-docstring-is-untrue-and.md",
+            "reason": "no agent returned for it was priced from its own transcript"
+          }
+        },
+        {
+          "unit_id": {
+            "key": "unit_id",
+            "value": "BG1962",
+            "source": "sdlc-studio/bugs/BG1962-unpinned-mutants-found-by-the-sweep-s-reviews.md"
+          },
+          "eu_forecast_minutes": {
+            "key": "eu_forecast_minutes",
+            "value": 101.6,
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+          },
+          "eu_minutes": {
+            "key": "eu_minutes",
+            "value": 43.1,
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+          },
+          "eu_forecast_tokens": {
+            "key": "eu_forecast_tokens",
+            "value": 616128,
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+          },
+          "eu_tokens": {
+            "key": "eu_tokens",
+            "value": 923731,
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+          },
+          "eu_priced": {
+            "key": "eu_priced",
+            "value": "NOT MEASURED",
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json",
+            "reason": "no agent returned for it was priced from its own transcript - price one with `sprint.py lane return --units BG1962 --agent A`"
+          },
+          "eu_usd": {
+            "key": "eu_usd",
+            "value": "NOT MEASURED",
+            "source": "sdlc-studio/bugs/BG1962-unpinned-mutants-found-by-the-sweep-s-reviews.md",
+            "reason": "no agent returned for it was priced from its own transcript"
+          }
+        },
+        {
+          "unit_id": {
+            "key": "unit_id",
+            "value": "BG1966",
+            "source": "sdlc-studio/bugs/BG1966-bg1956-s-comments-docstrings-and-changelog-claim-a.md"
+          },
+          "eu_forecast_minutes": {
+            "key": "eu_forecast_minutes",
+            "value": 33.9,
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+          },
+          "eu_minutes": {
+            "key": "eu_minutes",
+            "value": 19.3,
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+          },
+          "eu_forecast_tokens": {
+            "key": "eu_forecast_tokens",
+            "value": 205376,
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+          },
+          "eu_tokens": {
+            "key": "eu_tokens",
+            "value": 654542,
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+          },
+          "eu_priced": {
+            "key": "eu_priced",
+            "value": "NOT MEASURED",
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json",
+            "reason": "no agent returned for it was priced from its own transcript - price one with `sprint.py lane return --units BG1966 --agent A`"
+          },
+          "eu_usd": {
+            "key": "eu_usd",
+            "value": "NOT MEASURED",
+            "source": "sdlc-studio/bugs/BG1966-bg1956-s-comments-docstrings-and-changelog-claim-a.md",
+            "reason": "no agent returned for it was priced from its own transcript"
+          }
+        },
+        {
+          "unit_id": {
+            "key": "unit_id",
+            "value": "BG1967",
+            "source": "sdlc-studio/bugs/BG1967-transition-py-reopens-a-done-story-through-draft.md"
+          },
+          "eu_forecast_minutes": {
+            "key": "eu_forecast_minutes",
+            "value": 67.7,
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+          },
+          "eu_minutes": {
+            "key": "eu_minutes",
+            "value": 48.3,
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+          },
+          "eu_forecast_tokens": {
+            "key": "eu_forecast_tokens",
+            "value": 410752,
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+          },
+          "eu_tokens": {
+            "key": "eu_tokens",
+            "value": 861815,
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+          },
+          "eu_priced": {
+            "key": "eu_priced",
+            "value": "NOT MEASURED",
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json",
+            "reason": "no agent returned for it was priced from its own transcript - price one with `sprint.py lane return --units BG1967 --agent A`"
+          },
+          "eu_usd": {
+            "key": "eu_usd",
+            "value": "NOT MEASURED",
+            "source": "sdlc-studio/bugs/BG1967-transition-py-reopens-a-done-story-through-draft.md",
+            "reason": "no agent returned for it was priced from its own transcript"
+          }
+        }
+      ]
+    },
+    {
+      "key": "delivered",
+      "title": "Delivered to plan",
+      "figures": {
+        "planned_units": {
+          "key": "planned_units",
+          "value": 13,
+          "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+        },
+        "planned_points": {
+          "key": "planned_points",
+          "value": 28,
+          "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+        },
+        "plan_delivered_units": {
+          "key": "plan_delivered_units",
+          "value": 13,
+          "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+        },
+        "plan_delivered_points": {
+          "key": "plan_delivered_points",
+          "value": 28,
+          "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+        },
+        "added_delivered_units": {
+          "key": "added_delivered_units",
+          "value": 2,
+          "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+        },
+        "added_points": {
+          "key": "added_points",
+          "value": 3,
+          "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+        },
+        "dropped_units": {
+          "key": "dropped_units",
+          "value": 0,
+          "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+        },
+        "dropped_points": {
+          "key": "dropped_points",
+          "value": 0,
+          "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+        },
+        "carried_units": {
+          "key": "carried_units",
+          "value": 0,
+          "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+        },
+        "carried_points": {
+          "key": "carried_points",
+          "value": 0,
+          "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+        },
+        "added_units": {
+          "key": "added_units",
+          "value": 2,
+          "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+        },
+        "points_delivered": {
+          "key": "points_delivered",
+          "value": 31,
+          "source": "sdlc-studio/bugs/BG1952-twin-edits-raises-attributeerror-on-a-bare-string.md, sdlc-studio/bugs/BG1954-artifact-py-new-leaves-steps-and-fix-placeholders.md, sdlc-studio/bugs/BG1955-lane-land-suite-selection-missed-test-close-cost.md, sdlc-studio/bugs/BG1956-transition-py-lets-an-ungated-ready-entry-reach.md, sdlc-studio/bugs/BG1960-lessons-add-global-refusal-names-no-placeholder-fence.md, sdlc-studio/bugs/BG1964-a-review-round-allowed-past-the-cap-is.md, sdlc-studio/bugs/BG1953-mixed-harness-pricing-misprices-a-delegated-lane-under.md, sdlc-studio/bugs/BG1957-status-aliases-are-not-applied-by-reconcile-find.md, sdlc-studio/bugs/BG1959-markdown-writers-star-log-status-bullet-after-a.md, sdlc-studio/bugs/BG1961-small-wording-and-paperwork-defects-from-the-sweep.md, sdlc-studio/bugs/BG1963-order-cwd-and-timing-dependent-tests-fail-in.md, sdlc-studio/bugs/BG1958-money-reporting-delegated-split-docstring-is-untrue-and.md, sdlc-studio/bugs/BG1962-unpinned-mutants-found-by-the-sweep-s-reviews.md, sdlc-studio/bugs/BG1966-bg1956-s-comments-docstrings-and-changelog-claim-a.md, sdlc-studio/bugs/BG1967-transition-py-reopens-a-done-story-through-draft.md"
+        }
+      },
+      "rows": [
+        {
+          "unit_id": {
+            "key": "unit_id",
+            "value": "BG1952",
+            "source": "sdlc-studio/bugs/BG1952-twin-edits-raises-attributeerror-on-a-bare-string.md"
+          },
+          "unit_planned_points": {
+            "key": "unit_planned_points",
+            "value": 1,
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+          },
+          "unit_points": {
+            "key": "unit_points",
+            "value": 1,
+            "source": "sdlc-studio/bugs/BG1952-twin-edits-raises-attributeerror-on-a-bare-string.md"
+          },
+          "unit_outcome": {
+            "key": "unit_outcome",
+            "value": "delivered",
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+          },
+          "unit_rounds": {
+            "key": "unit_rounds",
+            "value": 1,
+            "source": "sdlc-studio/reviews/critic-verdicts.md"
+          }
+        },
+        {
+          "unit_id": {
+            "key": "unit_id",
+            "value": "BG1954",
+            "source": "sdlc-studio/bugs/BG1954-artifact-py-new-leaves-steps-and-fix-placeholders.md"
+          },
+          "unit_planned_points": {
+            "key": "unit_planned_points",
+            "value": 1,
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+          },
+          "unit_points": {
+            "key": "unit_points",
+            "value": 1,
+            "source": "sdlc-studio/bugs/BG1954-artifact-py-new-leaves-steps-and-fix-placeholders.md"
+          },
+          "unit_outcome": {
+            "key": "unit_outcome",
+            "value": "delivered",
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+          },
+          "unit_rounds": {
+            "key": "unit_rounds",
+            "value": 1,
+            "source": "sdlc-studio/reviews/critic-verdicts.md"
+          }
+        },
+        {
+          "unit_id": {
+            "key": "unit_id",
+            "value": "BG1955",
+            "source": "sdlc-studio/bugs/BG1955-lane-land-suite-selection-missed-test-close-cost.md"
+          },
+          "unit_planned_points": {
+            "key": "unit_planned_points",
+            "value": 3,
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+          },
+          "unit_points": {
+            "key": "unit_points",
+            "value": 3,
+            "source": "sdlc-studio/bugs/BG1955-lane-land-suite-selection-missed-test-close-cost.md"
+          },
+          "unit_outcome": {
+            "key": "unit_outcome",
+            "value": "delivered",
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+          },
+          "unit_rounds": {
+            "key": "unit_rounds",
+            "value": 2,
+            "source": "sdlc-studio/reviews/critic-verdicts.md"
+          }
+        },
+        {
+          "unit_id": {
+            "key": "unit_id",
+            "value": "BG1956",
+            "source": "sdlc-studio/bugs/BG1956-transition-py-lets-an-ungated-ready-entry-reach.md"
+          },
+          "unit_planned_points": {
+            "key": "unit_planned_points",
+            "value": 2,
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+          },
+          "unit_points": {
+            "key": "unit_points",
+            "value": 2,
+            "source": "sdlc-studio/bugs/BG1956-transition-py-lets-an-ungated-ready-entry-reach.md"
+          },
+          "unit_outcome": {
+            "key": "unit_outcome",
+            "value": "delivered",
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+          },
+          "unit_rounds": {
+            "key": "unit_rounds",
+            "value": 2,
+            "source": "sdlc-studio/reviews/critic-verdicts.md"
+          }
+        },
+        {
+          "unit_id": {
+            "key": "unit_id",
+            "value": "BG1960",
+            "source": "sdlc-studio/bugs/BG1960-lessons-add-global-refusal-names-no-placeholder-fence.md"
+          },
+          "unit_planned_points": {
+            "key": "unit_planned_points",
+            "value": 2,
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+          },
+          "unit_points": {
+            "key": "unit_points",
+            "value": 2,
+            "source": "sdlc-studio/bugs/BG1960-lessons-add-global-refusal-names-no-placeholder-fence.md"
+          },
+          "unit_outcome": {
+            "key": "unit_outcome",
+            "value": "delivered",
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+          },
+          "unit_rounds": {
+            "key": "unit_rounds",
+            "value": 2,
+            "source": "sdlc-studio/reviews/critic-verdicts.md"
+          }
+        },
+        {
+          "unit_id": {
+            "key": "unit_id",
+            "value": "BG1964",
+            "source": "sdlc-studio/bugs/BG1964-a-review-round-allowed-past-the-cap-is.md"
+          },
+          "unit_planned_points": {
+            "key": "unit_planned_points",
+            "value": 2,
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+          },
+          "unit_points": {
+            "key": "unit_points",
+            "value": 2,
+            "source": "sdlc-studio/bugs/BG1964-a-review-round-allowed-past-the-cap-is.md"
+          },
+          "unit_outcome": {
+            "key": "unit_outcome",
+            "value": "delivered",
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+          },
+          "unit_rounds": {
+            "key": "unit_rounds",
+            "value": 2,
+            "source": "sdlc-studio/reviews/critic-verdicts.md"
+          }
+        },
+        {
+          "unit_id": {
+            "key": "unit_id",
+            "value": "BG1953",
+            "source": "sdlc-studio/bugs/BG1953-mixed-harness-pricing-misprices-a-delegated-lane-under.md"
+          },
+          "unit_planned_points": {
+            "key": "unit_planned_points",
+            "value": 3,
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+          },
+          "unit_points": {
+            "key": "unit_points",
+            "value": 3,
+            "source": "sdlc-studio/bugs/BG1953-mixed-harness-pricing-misprices-a-delegated-lane-under.md"
+          },
+          "unit_outcome": {
+            "key": "unit_outcome",
+            "value": "delivered",
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+          },
+          "unit_rounds": {
+            "key": "unit_rounds",
+            "value": 1,
+            "source": "sdlc-studio/reviews/critic-verdicts.md"
+          }
+        },
+        {
+          "unit_id": {
+            "key": "unit_id",
+            "value": "BG1957",
+            "source": "sdlc-studio/bugs/BG1957-status-aliases-are-not-applied-by-reconcile-find.md"
+          },
+          "unit_planned_points": {
+            "key": "unit_planned_points",
+            "value": 2,
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+          },
+          "unit_points": {
+            "key": "unit_points",
+            "value": 2,
+            "source": "sdlc-studio/bugs/BG1957-status-aliases-are-not-applied-by-reconcile-find.md"
+          },
+          "unit_outcome": {
+            "key": "unit_outcome",
+            "value": "delivered",
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+          },
+          "unit_rounds": {
+            "key": "unit_rounds",
+            "value": 1,
+            "source": "sdlc-studio/reviews/critic-verdicts.md"
+          }
+        },
+        {
+          "unit_id": {
+            "key": "unit_id",
+            "value": "BG1959",
+            "source": "sdlc-studio/bugs/BG1959-markdown-writers-star-log-status-bullet-after-a.md"
+          },
+          "unit_planned_points": {
+            "key": "unit_planned_points",
+            "value": 2,
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+          },
+          "unit_points": {
+            "key": "unit_points",
+            "value": 2,
+            "source": "sdlc-studio/bugs/BG1959-markdown-writers-star-log-status-bullet-after-a.md"
+          },
+          "unit_outcome": {
+            "key": "unit_outcome",
+            "value": "delivered",
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+          },
+          "unit_rounds": {
+            "key": "unit_rounds",
+            "value": 3,
+            "source": "sdlc-studio/reviews/critic-verdicts.md"
+          }
+        },
+        {
+          "unit_id": {
+            "key": "unit_id",
+            "value": "BG1961",
+            "source": "sdlc-studio/bugs/BG1961-small-wording-and-paperwork-defects-from-the-sweep.md"
+          },
+          "unit_planned_points": {
+            "key": "unit_planned_points",
+            "value": 2,
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+          },
+          "unit_points": {
+            "key": "unit_points",
+            "value": 2,
+            "source": "sdlc-studio/bugs/BG1961-small-wording-and-paperwork-defects-from-the-sweep.md"
+          },
+          "unit_outcome": {
+            "key": "unit_outcome",
+            "value": "delivered",
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+          },
+          "unit_rounds": {
+            "key": "unit_rounds",
+            "value": 2,
+            "source": "sdlc-studio/reviews/critic-verdicts.md"
+          }
+        },
+        {
+          "unit_id": {
+            "key": "unit_id",
+            "value": "BG1963",
+            "source": "sdlc-studio/bugs/BG1963-order-cwd-and-timing-dependent-tests-fail-in.md"
+          },
+          "unit_planned_points": {
+            "key": "unit_planned_points",
+            "value": 3,
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+          },
+          "unit_points": {
+            "key": "unit_points",
+            "value": 3,
+            "source": "sdlc-studio/bugs/BG1963-order-cwd-and-timing-dependent-tests-fail-in.md"
+          },
+          "unit_outcome": {
+            "key": "unit_outcome",
+            "value": "delivered",
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+          },
+          "unit_rounds": {
+            "key": "unit_rounds",
+            "value": 1,
+            "source": "sdlc-studio/reviews/critic-verdicts.md"
+          }
+        },
+        {
+          "unit_id": {
+            "key": "unit_id",
+            "value": "BG1958",
+            "source": "sdlc-studio/bugs/BG1958-money-reporting-delegated-split-docstring-is-untrue-and.md"
+          },
+          "unit_planned_points": {
+            "key": "unit_planned_points",
+            "value": 2,
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+          },
+          "unit_points": {
+            "key": "unit_points",
+            "value": 2,
+            "source": "sdlc-studio/bugs/BG1958-money-reporting-delegated-split-docstring-is-untrue-and.md"
+          },
+          "unit_outcome": {
+            "key": "unit_outcome",
+            "value": "delivered",
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+          },
+          "unit_rounds": {
+            "key": "unit_rounds",
+            "value": 1,
+            "source": "sdlc-studio/reviews/critic-verdicts.md"
+          }
+        },
+        {
+          "unit_id": {
+            "key": "unit_id",
+            "value": "BG1962",
+            "source": "sdlc-studio/bugs/BG1962-unpinned-mutants-found-by-the-sweep-s-reviews.md"
+          },
+          "unit_planned_points": {
+            "key": "unit_planned_points",
+            "value": 3,
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+          },
+          "unit_points": {
+            "key": "unit_points",
+            "value": 3,
+            "source": "sdlc-studio/bugs/BG1962-unpinned-mutants-found-by-the-sweep-s-reviews.md"
+          },
+          "unit_outcome": {
+            "key": "unit_outcome",
+            "value": "delivered",
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+          },
+          "unit_rounds": {
+            "key": "unit_rounds",
+            "value": 1,
+            "source": "sdlc-studio/reviews/critic-verdicts.md"
+          }
+        },
+        {
+          "unit_id": {
+            "key": "unit_id",
+            "value": "BG1966",
+            "source": "sdlc-studio/bugs/BG1966-bg1956-s-comments-docstrings-and-changelog-claim-a.md"
+          },
+          "unit_planned_points": {
+            "key": "unit_planned_points",
+            "value": 1,
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+          },
+          "unit_points": {
+            "key": "unit_points",
+            "value": 1,
+            "source": "sdlc-studio/bugs/BG1966-bg1956-s-comments-docstrings-and-changelog-claim-a.md"
+          },
+          "unit_outcome": {
+            "key": "unit_outcome",
+            "value": "added - found in-run by BG1956's two review seats; fixed in this run; delivered",
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+          },
+          "unit_rounds": {
+            "key": "unit_rounds",
+            "value": 1,
+            "source": "sdlc-studio/reviews/critic-verdicts.md"
+          }
+        },
+        {
+          "unit_id": {
+            "key": "unit_id",
+            "value": "BG1967",
+            "source": "sdlc-studio/bugs/BG1967-transition-py-reopens-a-done-story-through-draft.md"
+          },
+          "unit_planned_points": {
+            "key": "unit_planned_points",
+            "value": 2,
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+          },
+          "unit_points": {
+            "key": "unit_points",
+            "value": 2,
+            "source": "sdlc-studio/bugs/BG1967-transition-py-reopens-a-done-story-through-draft.md"
+          },
+          "unit_outcome": {
+            "key": "unit_outcome",
+            "value": "added - found in-run by BG1956's two review seats; fixed in this run; delivered",
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+          },
+          "unit_rounds": {
+            "key": "unit_rounds",
+            "value": 1,
+            "source": "sdlc-studio/reviews/critic-verdicts.md"
+          }
+        }
+      ],
+      "not_measured": null
+    },
+    {
+      "key": "known_issues",
+      "title": "Known issues handed over",
+      "figures": {
+        "findings_scan": {
+          "key": "findings_scan",
+          "value": "11 open finding(s) raised in the run, 15 close gap(s), 0 carried unit(s)",
+          "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+        }
+      },
+      "rows": [
+        {
+          "issue_id": {
+            "key": "issue_id",
+            "value": "BG1969",
+            "source": "sdlc-studio/bugs/BG1969-bugs-minted-by-artifact-py-batch-and-by.md"
+          },
+          "issue_priority": {
+            "key": "issue_priority",
+            "value": "Medium",
+            "source": "sdlc-studio/bugs/BG1969-bugs-minted-by-artifact-py-batch-and-by.md"
+          },
+          "issue_detail": {
+            "key": "issue_detail",
+            "value": "Bugs minted by artifact.py batch and by triage still carry the {{steps}} and {{fix}} placeholders, and the shipped agent template teaches the refused form - deferred, ruled by Claude (orchestrator)",
+            "source": "sdlc-studio/bugs/BG1969-bugs-minted-by-artifact-py-batch-and-by.md"
+          }
+        },
+        {
+          "issue_id": {
+            "key": "issue_id",
+            "value": "BG1970",
+            "source": "sdlc-studio/bugs/BG1970-the-review-currency-carve-out-excuses-a-close.md"
+          },
+          "issue_priority": {
+            "key": "issue_priority",
+            "value": "Medium",
+            "source": "sdlc-studio/bugs/BG1970-the-review-currency-carve-out-excuses-a-close.md"
+          },
+          "issue_detail": {
+            "key": "issue_detail",
+            "value": "The review-currency carve-out excuses a close-owned key that CommonMark reads as code after a list item's heading line or after a fence opened in another container - deferred, ruled by Claude (orchestrator)",
+            "source": "sdlc-studio/bugs/BG1970-the-review-currency-carve-out-excuses-a-close.md"
+          }
+        },
+        {
+          "issue_id": {
+            "key": "issue_id",
+            "value": "BG1973",
+            "source": "sdlc-studio/bugs/BG1973-the-ctrl-c-lane-land-test-s-timer.md"
+          },
+          "issue_priority": {
+            "key": "issue_priority",
+            "value": "Medium",
+            "source": "sdlc-studio/bugs/BG1973-the-ctrl-c-lane-land-test-s-timer.md"
+          },
+          "issue_detail": {
+            "key": "issue_detail",
+            "value": "The Ctrl-C lane-land test's timer can SIGINT the test process up to 30 seconds later, failing whatever test runs next - deferred, ruled by Claude (orchestrator)",
+            "source": "sdlc-studio/bugs/BG1973-the-ctrl-c-lane-land-test-s-timer.md"
+          }
+        },
+        {
+          "issue_id": {
+            "key": "issue_id",
+            "value": "BG1968",
+            "source": "sdlc-studio/bugs/BG1968-bg1962-follow-ups-a-round-refusal-mutant-survives.md"
+          },
+          "issue_priority": {
+            "key": "issue_priority",
+            "value": "Low",
+            "source": "sdlc-studio/bugs/BG1968-bg1962-follow-ups-a-round-refusal-mutant-survives.md"
+          },
+          "issue_detail": {
+            "key": "issue_detail",
+            "value": "BG1962 follow-ups: a `round_refusal` mutant survives, seven triple blank lines were added, and AC18 and Affects name the wrong places - deferred, ruled by Claude (orchestrator)",
+            "source": "sdlc-studio/bugs/BG1968-bg1962-follow-ups-a-round-refusal-mutant-survives.md"
+          }
+        },
+        {
+          "issue_id": {
+            "key": "issue_id",
+            "value": "BG1971",
+            "source": "sdlc-studio/bugs/BG1971-the-carve-out-s-code-reader-still-over.md"
+          },
+          "issue_priority": {
+            "key": "issue_priority",
+            "value": "Low",
+            "source": "sdlc-studio/bugs/BG1971-the-carve-out-s-code-reader-still-over.md"
+          },
+          "issue_detail": {
+            "key": "issue_detail",
+            "value": "The carve-out's code reader still over-reads indented heading and break lines, its lazy-continuation guard is unpinned, and the BG1927 fragment over-claims - deferred, ruled by Claude (orchestrator)",
+            "source": "sdlc-studio/bugs/BG1971-the-carve-out-s-code-reader-still-over.md"
+          }
+        },
+        {
+          "issue_id": {
+            "key": "issue_id",
+            "value": "BG1972",
+            "source": "sdlc-studio/bugs/BG1972-the-test-selection-head-s-40-line-boundary.md"
+          },
+          "issue_priority": {
+            "key": "issue_priority",
+            "value": "Low",
+            "source": "sdlc-studio/bugs/BG1972-the-test-selection-head-s-40-line-boundary.md"
+          },
+          "issue_detail": {
+            "key": "issue_detail",
+            "value": "The test-selection head's 40-line boundary is unpinned and three test-selection comments overstate or run long - deferred, ruled by Claude (orchestrator)",
+            "source": "sdlc-studio/bugs/BG1972-the-test-selection-head-s-40-line-boundary.md"
+          }
+        },
+        {
+          "issue_id": {
+            "key": "issue_id",
+            "value": "BG1974",
+            "source": "sdlc-studio/bugs/BG1974-lessons-close-takes-its-status-marker-from-a.md"
+          },
+          "issue_priority": {
+            "key": "issue_priority",
+            "value": "Low",
+            "source": "sdlc-studio/bugs/BG1974-lessons-close-takes-its-status-marker-from-a.md"
+          },
+          "issue_detail": {
+            "key": "issue_detail",
+            "value": "lessons close takes its Status marker from a line inside a raw HTML block, and skips a four-space-indented <!-- as a comment - deferred, ruled by Claude (orchestrator)",
+            "source": "sdlc-studio/bugs/BG1974-lessons-close-takes-its-status-marker-from-a.md"
+          }
+        },
+        {
+          "issue_id": {
+            "key": "issue_id",
+            "value": "BG1975",
+            "source": "sdlc-studio/bugs/BG1975-the-lessons-fence-opener-s-no-backtick-info.md"
+          },
+          "issue_priority": {
+            "key": "issue_priority",
+            "value": "Low",
+            "source": "sdlc-studio/bugs/BG1975-the-lessons-fence-opener-s-no-backtick-info.md"
+          },
+          "issue_detail": {
+            "key": "issue_detail",
+            "value": "The lessons fence opener's no-backtick info string is unpinned, so widening it to any text survives - deferred, ruled by Claude (orchestrator)",
+            "source": "sdlc-studio/bugs/BG1975-the-lessons-fence-opener-s-no-backtick-info.md"
+          }
+        },
+        {
+          "issue_id": {
+            "key": "issue_id",
+            "value": "BG1976",
+            "source": "sdlc-studio/bugs/BG1976-a-status-alias-that-matches-another-recognised-column.md"
+          },
+          "issue_priority": {
+            "key": "issue_priority",
+            "value": "Low",
+            "source": "sdlc-studio/bugs/BG1976-a-status-alias-that-matches-another-recognised-column.md"
+          },
+          "issue_detail": {
+            "key": "issue_detail",
+            "value": "A status alias that matches another recognised column name fills that column with the wrong value and drops the status - deferred, ruled by Claude (orchestrator)",
+            "source": "sdlc-studio/bugs/BG1976-a-status-alias-that-matches-another-recognised-column.md"
+          }
+        },
+        {
+          "issue_id": {
+            "key": "issue_id",
+            "value": "BG1977",
+            "source": "sdlc-studio/bugs/BG1977-paperwork-left-stale-by-the-sweep-prd-annex.md"
+          },
+          "issue_priority": {
+            "key": "issue_priority",
+            "value": "Low",
+            "source": "sdlc-studio/bugs/BG1977-paperwork-left-stale-by-the-sweep-prd-annex.md"
+          },
+          "issue_detail": {
+            "key": "issue_detail",
+            "value": "Paperwork left stale by the sweep: PRD annex row, EP0387 link title, BG0646 AC1 wording, BG1930 AC2 stamp, and two unpinned annex and changelog paths - deferred, ruled by Claude (orchestrator)",
+            "source": "sdlc-studio/bugs/BG1977-paperwork-left-stale-by-the-sweep-prd-annex.md"
+          }
+        },
+        {
+          "issue_id": {
+            "key": "issue_id",
+            "value": "BG1978",
+            "source": "sdlc-studio/bugs/BG1978-two-transition-tests-are-looser-than-the-behaviour.md"
+          },
+          "issue_priority": {
+            "key": "issue_priority",
+            "value": "Low",
+            "source": "sdlc-studio/bugs/BG1978-two-transition-tests-are-looser-than-the-behaviour.md"
+          },
+          "issue_detail": {
+            "key": "issue_detail",
+            "value": "Two transition tests are looser than the behaviour they guard: the sealed-run reopen check and the Ready-to-Done downgraded-miss claim - deferred, ruled by Claude (orchestrator)",
+            "source": "sdlc-studio/bugs/BG1978-two-transition-tests-are-looser-than-the-behaviour.md"
+          }
+        },
+        {
+          "issue_id": {
+            "key": "issue_id",
+            "value": "unpriced",
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+          },
+          "issue_priority": {
+            "key": "issue_priority",
+            "value": "close gap",
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+          },
+          "issue_detail": {
+            "key": "issue_detail",
+            "value": "BG1952: its cost is NOT MEASURED - no agent returned for it was priced from its own transcript; price one with `sprint.py lane return --units BG1952 --agent A`",
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+          }
+        },
+        {
+          "issue_id": {
+            "key": "issue_id",
+            "value": "unpriced",
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+          },
+          "issue_priority": {
+            "key": "issue_priority",
+            "value": "close gap",
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+          },
+          "issue_detail": {
+            "key": "issue_detail",
+            "value": "BG1954: its cost is NOT MEASURED - no agent returned for it was priced from its own transcript; price one with `sprint.py lane return --units BG1954 --agent A`",
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+          }
+        },
+        {
+          "issue_id": {
+            "key": "issue_id",
+            "value": "unpriced",
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+          },
+          "issue_priority": {
+            "key": "issue_priority",
+            "value": "close gap",
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+          },
+          "issue_detail": {
+            "key": "issue_detail",
+            "value": "BG1955: its cost is NOT MEASURED - no agent returned for it was priced from its own transcript; price one with `sprint.py lane return --units BG1955 --agent A`",
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+          }
+        },
+        {
+          "issue_id": {
+            "key": "issue_id",
+            "value": "unpriced",
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+          },
+          "issue_priority": {
+            "key": "issue_priority",
+            "value": "close gap",
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+          },
+          "issue_detail": {
+            "key": "issue_detail",
+            "value": "BG1956: its cost is NOT MEASURED - no agent returned for it was priced from its own transcript; price one with `sprint.py lane return --units BG1956 --agent A`",
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+          }
+        },
+        {
+          "issue_id": {
+            "key": "issue_id",
+            "value": "unpriced",
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+          },
+          "issue_priority": {
+            "key": "issue_priority",
+            "value": "close gap",
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+          },
+          "issue_detail": {
+            "key": "issue_detail",
+            "value": "BG1960: its cost is NOT MEASURED - no agent returned for it was priced from its own transcript; price one with `sprint.py lane return --units BG1960 --agent A`",
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+          }
+        },
+        {
+          "issue_id": {
+            "key": "issue_id",
+            "value": "unpriced",
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+          },
+          "issue_priority": {
+            "key": "issue_priority",
+            "value": "close gap",
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+          },
+          "issue_detail": {
+            "key": "issue_detail",
+            "value": "BG1964: its cost is NOT MEASURED - no agent returned for it was priced from its own transcript; price one with `sprint.py lane return --units BG1964 --agent A`",
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+          }
+        },
+        {
+          "issue_id": {
+            "key": "issue_id",
+            "value": "unpriced",
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+          },
+          "issue_priority": {
+            "key": "issue_priority",
+            "value": "close gap",
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+          },
+          "issue_detail": {
+            "key": "issue_detail",
+            "value": "BG1953: its cost is NOT MEASURED - no agent returned for it was priced from its own transcript; price one with `sprint.py lane return --units BG1953 --agent A`",
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+          }
+        },
+        {
+          "issue_id": {
+            "key": "issue_id",
+            "value": "unpriced",
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+          },
+          "issue_priority": {
+            "key": "issue_priority",
+            "value": "close gap",
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+          },
+          "issue_detail": {
+            "key": "issue_detail",
+            "value": "BG1957: its cost is NOT MEASURED - no agent returned for it was priced from its own transcript; price one with `sprint.py lane return --units BG1957 --agent A`",
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+          }
+        },
+        {
+          "issue_id": {
+            "key": "issue_id",
+            "value": "unpriced",
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+          },
+          "issue_priority": {
+            "key": "issue_priority",
+            "value": "close gap",
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+          },
+          "issue_detail": {
+            "key": "issue_detail",
+            "value": "BG1959: its cost is NOT MEASURED - no agent returned for it was priced from its own transcript; price one with `sprint.py lane return --units BG1959 --agent A`",
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+          }
+        },
+        {
+          "issue_id": {
+            "key": "issue_id",
+            "value": "unpriced",
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+          },
+          "issue_priority": {
+            "key": "issue_priority",
+            "value": "close gap",
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+          },
+          "issue_detail": {
+            "key": "issue_detail",
+            "value": "BG1961: its cost is NOT MEASURED - no agent returned for it was priced from its own transcript; price one with `sprint.py lane return --units BG1961 --agent A`",
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+          }
+        },
+        {
+          "issue_id": {
+            "key": "issue_id",
+            "value": "unpriced",
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+          },
+          "issue_priority": {
+            "key": "issue_priority",
+            "value": "close gap",
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+          },
+          "issue_detail": {
+            "key": "issue_detail",
+            "value": "BG1963: its cost is NOT MEASURED - no agent returned for it was priced from its own transcript; price one with `sprint.py lane return --units BG1963 --agent A`",
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+          }
+        },
+        {
+          "issue_id": {
+            "key": "issue_id",
+            "value": "unpriced",
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+          },
+          "issue_priority": {
+            "key": "issue_priority",
+            "value": "close gap",
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+          },
+          "issue_detail": {
+            "key": "issue_detail",
+            "value": "BG1958: its cost is NOT MEASURED - no agent returned for it was priced from its own transcript; price one with `sprint.py lane return --units BG1958 --agent A`",
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+          }
+        },
+        {
+          "issue_id": {
+            "key": "issue_id",
+            "value": "unpriced",
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+          },
+          "issue_priority": {
+            "key": "issue_priority",
+            "value": "close gap",
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+          },
+          "issue_detail": {
+            "key": "issue_detail",
+            "value": "BG1962: its cost is NOT MEASURED - no agent returned for it was priced from its own transcript; price one with `sprint.py lane return --units BG1962 --agent A`",
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+          }
+        },
+        {
+          "issue_id": {
+            "key": "issue_id",
+            "value": "unpriced",
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+          },
+          "issue_priority": {
+            "key": "issue_priority",
+            "value": "close gap",
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+          },
+          "issue_detail": {
+            "key": "issue_detail",
+            "value": "BG1966: its cost is NOT MEASURED - no agent returned for it was priced from its own transcript; price one with `sprint.py lane return --units BG1966 --agent A`",
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+          }
+        },
+        {
+          "issue_id": {
+            "key": "issue_id",
+            "value": "unpriced",
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+          },
+          "issue_priority": {
+            "key": "issue_priority",
+            "value": "close gap",
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+          },
+          "issue_detail": {
+            "key": "issue_detail",
+            "value": "BG1967: its cost is NOT MEASURED - no agent returned for it was priced from its own transcript; price one with `sprint.py lane return --units BG1967 --agent A`",
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+          }
+        }
+      ],
+      "not_measured": null
+    },
+    {
+      "key": "signoff",
+      "title": "Sign-off",
+      "figures": {
+        "principal": {
+          "key": "principal",
+          "value": "not yet signed",
+          "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+        },
+        "signed_at": {
+          "key": "signed_at",
+          "value": "not yet signed",
+          "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+        },
+        "signed_fingerprint": {
+          "key": "signed_fingerprint",
+          "value": "not yet signed",
+          "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+        }
+      },
+      "rows": [],
+      "not_measured": null
+    },
+    {
+      "key": "goal_judgement",
+      "title": "Goal judgement",
+      "figures": {},
+      "rows": [
+        {
+          "judged_item": {
+            "key": "judged_item",
+            "value": "sprint goal",
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+          },
+          "judged_ruling": {
+            "key": "judged_ruling",
+            "value": "goal panel",
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+          },
+          "judged_detail": {
+            "key": "judged_detail",
+            "value": "UNANSWERED over 1 clause(s), 3 seat(s), no seat matched the author; UNANSWERED (3 seat(s) silent): Every follow-up the first sweep's reviews filed is fixed and independently reviewed, leaving only this sweep's new findings",
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+          }
+        },
+        {
+          "judged_item": {
+            "key": "judged_item",
+            "value": "BG1945",
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+          },
+          "judged_ruling": {
+            "key": "judged_ruling",
+            "value": "would block a release",
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+          },
+          "judged_detail": {
+            "key": "judged_detail",
+            "value": "priority medium - a release cannot carry it, whatever the clause reasoning says",
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+          }
+        },
+        {
+          "judged_item": {
+            "key": "judged_item",
+            "value": "BG1969",
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+          },
+          "judged_ruling": {
+            "key": "judged_ruling",
+            "value": "would block a release",
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+          },
+          "judged_detail": {
+            "key": "judged_detail",
+            "value": "priority medium - a release cannot carry it, whatever the clause reasoning says",
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+          }
+        },
+        {
+          "judged_item": {
+            "key": "judged_item",
+            "value": "BG1970",
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+          },
+          "judged_ruling": {
+            "key": "judged_ruling",
+            "value": "would block a release",
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+          },
+          "judged_detail": {
+            "key": "judged_detail",
+            "value": "priority medium - a release cannot carry it, whatever the clause reasoning says",
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+          }
+        },
+        {
+          "judged_item": {
+            "key": "judged_item",
+            "value": "BG1973",
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+          },
+          "judged_ruling": {
+            "key": "judged_ruling",
+            "value": "would block a release",
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+          },
+          "judged_detail": {
+            "key": "judged_detail",
+            "value": "priority medium - a release cannot carry it, whatever the clause reasoning says",
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+          }
+        },
+        {
+          "judged_item": {
+            "key": "judged_item",
+            "value": "open defects",
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+          },
+          "judged_ruling": {
+            "key": "judged_ruling",
+            "value": "defects vs goal",
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+          },
+          "judged_detail": {
+            "key": "judged_detail",
+            "value": "4 BLOCKING, 8 leavable",
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+          }
+        },
+        {
+          "judged_item": {
+            "key": "judged_item",
+            "value": "batch",
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+          },
+          "judged_ruling": {
+            "key": "judged_ruling",
+            "value": "caller-check",
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+          },
+          "judged_detail": {
+            "key": "judged_detail",
+            "value": "15 unit(s) of 15 ship a mechanism with no named caller",
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+          }
+        }
+      ],
+      "not_measured": null
+    },
+    {
+      "key": "cost",
+      "title": "Tokens by model",
+      "figures": {
+        "tokens_delegated": {
+          "key": "tokens_delegated",
+          "value": "NOT MEASURED",
+          "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json",
+          "reason": "no delegated agent supplied a total, which is not the same fact as no work having been delegated"
+        },
+        "effort_builder": {
+          "key": "effort_builder",
+          "value": "inherit (13 units)",
+          "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+        },
+        "effort_reviewer": {
+          "key": "effort_reviewer",
+          "value": "inherit (13 units)",
+          "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+        },
+        "tokens_total": {
+          "key": "tokens_total",
+          "value": 6890938,
+          "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+        },
+        "token_coverage": {
+          "key": "token_coverage",
+          "value": "1 session(s)",
+          "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+        },
+        "token_shape": {
+          "key": "token_shape",
+          "value": "read from stamps, with the opening reading taken from the legacy session_token_baseline this run predates the open stamp",
+          "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+        }
+      },
+      "rows": [
+        {
+          "model_name": {
+            "key": "model_name",
+            "value": "mixed",
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+          },
+          "model_tokens": {
+            "key": "model_tokens",
+            "value": 6890938,
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+          }
+        }
+      ],
+      "not_measured": null
+    },
+    {
+      "key": "cost_prices",
+      "title": "Prices",
+      "figures": {},
+      "rows": [
+        {
+          "price_model": {
+            "key": "price_model",
+            "value": "claude-opus-5-5",
+            "source": "sdlc-studio/.config.yaml, .claude/skills/sdlc-studio/templates/model-prices.json"
+          },
+          "price_input": {
+            "key": "price_input",
+            "value": "$4.00",
+            "source": "sdlc-studio/.config.yaml, .claude/skills/sdlc-studio/templates/model-prices.json"
+          },
+          "price_output": {
+            "key": "price_output",
+            "value": "$20.00",
+            "source": "sdlc-studio/.config.yaml, .claude/skills/sdlc-studio/templates/model-prices.json"
+          },
+          "price_cache_write_5m": {
+            "key": "price_cache_write_5m",
+            "value": "$5.00",
+            "source": "sdlc-studio/.config.yaml, .claude/skills/sdlc-studio/templates/model-prices.json"
+          },
+          "price_cache_write_1h": {
+            "key": "price_cache_write_1h",
+            "value": "$8.00",
+            "source": "sdlc-studio/.config.yaml, .claude/skills/sdlc-studio/templates/model-prices.json"
+          },
+          "price_cache_read": {
+            "key": "price_cache_read",
+            "value": "$0.20",
+            "source": "sdlc-studio/.config.yaml, .claude/skills/sdlc-studio/templates/model-prices.json"
+          },
+          "price_effective": {
+            "key": "price_effective",
+            "value": "2026-11-06",
+            "source": "sdlc-studio/.config.yaml, .claude/skills/sdlc-studio/templates/model-prices.json"
+          },
+          "price_source": {
+            "key": "price_source",
+            "value": "https://platform.claude.com/docs/en/about-claude/pricing (Model pricing table, read 2026-11-06)",
+            "source": "sdlc-studio/.config.yaml, .claude/skills/sdlc-studio/templates/model-prices.json"
+          },
+          "price_usd": {
+            "key": "price_usd",
+            "value": "$95.45",
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json, sdlc-studio/.config.yaml, .claude/skills/sdlc-studio/templates/model-prices.json"
+          }
+        },
+        {
+          "price_model": {
+            "key": "price_model",
+            "value": "claude-sonnet-5-5",
+            "source": "sdlc-studio/.config.yaml, .claude/skills/sdlc-studio/templates/model-prices.json"
+          },
+          "price_input": {
+            "key": "price_input",
+            "value": "$2.00",
+            "source": "sdlc-studio/.config.yaml, .claude/skills/sdlc-studio/templates/model-prices.json"
+          },
+          "price_output": {
+            "key": "price_output",
+            "value": "$10.00",
+            "source": "sdlc-studio/.config.yaml, .claude/skills/sdlc-studio/templates/model-prices.json"
+          },
+          "price_cache_write_5m": {
+            "key": "price_cache_write_5m",
+            "value": "$2.50",
+            "source": "sdlc-studio/.config.yaml, .claude/skills/sdlc-studio/templates/model-prices.json"
+          },
+          "price_cache_write_1h": {
+            "key": "price_cache_write_1h",
+            "value": "$4.00",
+            "source": "sdlc-studio/.config.yaml, .claude/skills/sdlc-studio/templates/model-prices.json"
+          },
+          "price_cache_read": {
+            "key": "price_cache_read",
+            "value": "$0.10",
+            "source": "sdlc-studio/.config.yaml, .claude/skills/sdlc-studio/templates/model-prices.json"
+          },
+          "price_effective": {
+            "key": "price_effective",
+            "value": "2026-11-06",
+            "source": "sdlc-studio/.config.yaml, .claude/skills/sdlc-studio/templates/model-prices.json"
+          },
+          "price_source": {
+            "key": "price_source",
+            "value": "https://platform.claude.com/docs/en/about-claude/pricing (Model pricing table, read 2026-11-06)",
+            "source": "sdlc-studio/.config.yaml, .claude/skills/sdlc-studio/templates/model-prices.json"
+          },
+          "price_usd": {
+            "key": "price_usd",
+            "value": "$2.94",
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json, sdlc-studio/.config.yaml, .claude/skills/sdlc-studio/templates/model-prices.json"
+          }
+        }
+      ],
+      "not_measured": null
+    },
+    {
+      "key": "cost_roles",
+      "title": "Cost by role",
+      "figures": {
+        "roles_session": {
+          "key": "roles_session",
+          "value": "98eadee4-e2a4-402b-bf0e-afd12f29274a, 475 subagent transcript(s)",
+          "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+        },
+        "roles_total": {
+          "key": "roles_total",
+          "value": "agents 45, calls 1,835, priced 37,304,019; $98.25 in dollars, no unpriced model's tokens excluded",
+          "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+        },
+        "roles_models": {
+          "key": "roles_models",
+          "value": "orchestrator on claude-opus-5-5: 91,891,032 tokens, $25.81; other on claude-opus-5-5: 148,144,290 tokens, $69.50; other on claude-sonnet-5-5: 6,968,211 tokens, $2.94",
+          "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+        }
+      },
+      "rows": [
+        {
+          "role_name": {
+            "key": "role_name",
+            "value": "orchestrator",
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+          },
+          "role_agents": {
+            "key": "role_agents",
+            "value": "1",
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+          },
+          "role_calls": {
+            "key": "role_calls",
+            "value": "378",
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+          },
+          "role_priced": {
+            "key": "role_priced",
+            "value": "11,007,993",
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+          },
+          "role_share": {
+            "key": "role_share",
+            "value": "29.5%",
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+          },
+          "role_cache_read": {
+            "key": "role_cache_read",
+            "value": "82.8%",
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+          },
+          "role_cache_write": {
+            "key": "role_cache_write",
+            "value": "11.5%",
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+          },
+          "role_output": {
+            "key": "role_output",
+            "value": "5.7%",
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+          },
+          "role_first_context": {
+            "key": "role_first_context",
+            "value": "143,902",
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+          },
+          "role_avg_context": {
+            "key": "role_avg_context",
+            "value": "242,764",
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+          }
+        },
+        {
+          "role_name": {
+            "key": "role_name",
+            "value": "builder",
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+          },
+          "role_agents": {
+            "key": "role_agents",
+            "value": "0",
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+          },
+          "role_calls": {
+            "key": "role_calls",
+            "value": "0",
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+          },
+          "role_priced": {
+            "key": "role_priced",
+            "value": "0",
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+          },
+          "role_share": {
+            "key": "role_share",
+            "value": "0.0%",
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+          },
+          "role_cache_read": {
+            "key": "role_cache_read",
+            "value": "not available",
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+          },
+          "role_cache_write": {
+            "key": "role_cache_write",
+            "value": "not available",
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+          },
+          "role_output": {
+            "key": "role_output",
+            "value": "not available",
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+          },
+          "role_first_context": {
+            "key": "role_first_context",
+            "value": "not available",
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+          },
+          "role_avg_context": {
+            "key": "role_avg_context",
+            "value": "not available",
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+          }
+        },
+        {
+          "role_name": {
+            "key": "role_name",
+            "value": "reviewer",
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+          },
+          "role_agents": {
+            "key": "role_agents",
+            "value": "0",
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+          },
+          "role_calls": {
+            "key": "role_calls",
+            "value": "0",
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+          },
+          "role_priced": {
+            "key": "role_priced",
+            "value": "0",
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+          },
+          "role_share": {
+            "key": "role_share",
+            "value": "0.0%",
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+          },
+          "role_cache_read": {
+            "key": "role_cache_read",
+            "value": "not available",
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+          },
+          "role_cache_write": {
+            "key": "role_cache_write",
+            "value": "not available",
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+          },
+          "role_output": {
+            "key": "role_output",
+            "value": "not available",
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+          },
+          "role_first_context": {
+            "key": "role_first_context",
+            "value": "not available",
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+          },
+          "role_avg_context": {
+            "key": "role_avg_context",
+            "value": "not available",
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+          }
+        },
+        {
+          "role_name": {
+            "key": "role_name",
+            "value": "repair",
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+          },
+          "role_agents": {
+            "key": "role_agents",
+            "value": "0",
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+          },
+          "role_calls": {
+            "key": "role_calls",
+            "value": "0",
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+          },
+          "role_priced": {
+            "key": "role_priced",
+            "value": "0",
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+          },
+          "role_share": {
+            "key": "role_share",
+            "value": "0.0%",
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+          },
+          "role_cache_read": {
+            "key": "role_cache_read",
+            "value": "not available",
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+          },
+          "role_cache_write": {
+            "key": "role_cache_write",
+            "value": "not available",
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+          },
+          "role_output": {
+            "key": "role_output",
+            "value": "not available",
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+          },
+          "role_first_context": {
+            "key": "role_first_context",
+            "value": "not available",
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+          },
+          "role_avg_context": {
+            "key": "role_avg_context",
+            "value": "not available",
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+          }
+        },
+        {
+          "role_name": {
+            "key": "role_name",
+            "value": "other",
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+          },
+          "role_agents": {
+            "key": "role_agents",
+            "value": "44",
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+          },
+          "role_calls": {
+            "key": "role_calls",
+            "value": "1,457",
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+          },
+          "role_priced": {
+            "key": "role_priced",
+            "value": "26,296,026",
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+          },
+          "role_share": {
+            "key": "role_share",
+            "value": "70.5%",
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+          },
+          "role_cache_read": {
+            "key": "role_cache_read",
+            "value": "56.7%",
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+          },
+          "role_cache_write": {
+            "key": "role_cache_write",
+            "value": "24.4%",
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+          },
+          "role_output": {
+            "key": "role_output",
+            "value": "18.9%",
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+          },
+          "role_first_context": {
+            "key": "role_first_context",
+            "value": "53,554",
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+          },
+          "role_avg_context": {
+            "key": "role_avg_context",
+            "value": "105,777",
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+          }
+        }
+      ],
+      "not_measured": null
+    },
+    {
+      "key": "cache_read_trend",
+      "title": "Cache-read trend",
+      "figures": {
+        "trend_basis": {
+          "key": "trend_basis",
+          "value": "the 5 most recent pages signed before this page was generated that state the role's share, the run's own pages left out",
+          "source": "sdlc-studio/reports"
+        }
+      },
+      "rows": [
+        {
+          "trend_role": {
+            "key": "trend_role",
+            "value": "orchestrator",
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+          },
+          "trend_share": {
+            "key": "trend_share",
+            "value": "82.8%",
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+          },
+          "trend_mean": {
+            "key": "trend_mean",
+            "value": "76.7%",
+            "source": "sdlc-studio/reports/RPT0050.json, sdlc-studio/reports/RPT0051.json, sdlc-studio/reports/RPT0052.json, sdlc-studio/reports/RPT0057.json, sdlc-studio/reports/RPT0058.json"
+          },
+          "trend_change": {
+            "key": "trend_change",
+            "value": "+6.1 points",
+            "source": "sdlc-studio/reports/RPT0050.json, sdlc-studio/reports/RPT0051.json, sdlc-studio/reports/RPT0052.json, sdlc-studio/reports/RPT0057.json, sdlc-studio/reports/RPT0058.json"
+          },
+          "trend_runs": {
+            "key": "trend_runs",
+            "value": 5,
+            "source": "sdlc-studio/reports/RPT0050.json, sdlc-studio/reports/RPT0051.json, sdlc-studio/reports/RPT0052.json, sdlc-studio/reports/RPT0057.json, sdlc-studio/reports/RPT0058.json"
+          },
+          "trend_pages": {
+            "key": "trend_pages",
+            "value": "RPT0050, RPT0051, RPT0052, RPT0057, RPT0058",
+            "source": "sdlc-studio/reports/RPT0050.json, sdlc-studio/reports/RPT0051.json, sdlc-studio/reports/RPT0052.json, sdlc-studio/reports/RPT0057.json, sdlc-studio/reports/RPT0058.json"
+          }
+        },
+        {
+          "trend_role": {
+            "key": "trend_role",
+            "value": "builder",
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+          },
+          "trend_share": {
+            "key": "trend_share",
+            "value": "not available",
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+          },
+          "trend_mean": {
+            "key": "trend_mean",
+            "value": "50.6%",
+            "source": "sdlc-studio/reports/RPT0050.json, sdlc-studio/reports/RPT0051.json, sdlc-studio/reports/RPT0052.json, sdlc-studio/reports/RPT0057.json, sdlc-studio/reports/RPT0058.json"
+          },
+          "trend_change": {
+            "key": "trend_change",
+            "value": "not available - this run's closing reading states no cache-read share for this role",
+            "source": "sdlc-studio/reports/RPT0050.json, sdlc-studio/reports/RPT0051.json, sdlc-studio/reports/RPT0052.json, sdlc-studio/reports/RPT0057.json, sdlc-studio/reports/RPT0058.json"
+          },
+          "trend_runs": {
+            "key": "trend_runs",
+            "value": 5,
+            "source": "sdlc-studio/reports/RPT0050.json, sdlc-studio/reports/RPT0051.json, sdlc-studio/reports/RPT0052.json, sdlc-studio/reports/RPT0057.json, sdlc-studio/reports/RPT0058.json"
+          },
+          "trend_pages": {
+            "key": "trend_pages",
+            "value": "RPT0050, RPT0051, RPT0052, RPT0057, RPT0058",
+            "source": "sdlc-studio/reports/RPT0050.json, sdlc-studio/reports/RPT0051.json, sdlc-studio/reports/RPT0052.json, sdlc-studio/reports/RPT0057.json, sdlc-studio/reports/RPT0058.json"
+          }
+        },
+        {
+          "trend_role": {
+            "key": "trend_role",
+            "value": "reviewer",
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+          },
+          "trend_share": {
+            "key": "trend_share",
+            "value": "not available",
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+          },
+          "trend_mean": {
+            "key": "trend_mean",
+            "value": "41.0%",
+            "source": "sdlc-studio/reports/RPT0047.json, sdlc-studio/reports/RPT0049.json, sdlc-studio/reports/RPT0050.json, sdlc-studio/reports/RPT0051.json, sdlc-studio/reports/RPT0052.json"
+          },
+          "trend_change": {
+            "key": "trend_change",
+            "value": "not available - this run's closing reading states no cache-read share for this role",
+            "source": "sdlc-studio/reports/RPT0047.json, sdlc-studio/reports/RPT0049.json, sdlc-studio/reports/RPT0050.json, sdlc-studio/reports/RPT0051.json, sdlc-studio/reports/RPT0052.json"
+          },
+          "trend_runs": {
+            "key": "trend_runs",
+            "value": 5,
+            "source": "sdlc-studio/reports/RPT0047.json, sdlc-studio/reports/RPT0049.json, sdlc-studio/reports/RPT0050.json, sdlc-studio/reports/RPT0051.json, sdlc-studio/reports/RPT0052.json"
+          },
+          "trend_pages": {
+            "key": "trend_pages",
+            "value": "RPT0047, RPT0049, RPT0050, RPT0051, RPT0052",
+            "source": "sdlc-studio/reports/RPT0047.json, sdlc-studio/reports/RPT0049.json, sdlc-studio/reports/RPT0050.json, sdlc-studio/reports/RPT0051.json, sdlc-studio/reports/RPT0052.json"
+          }
+        },
+        {
+          "trend_role": {
+            "key": "trend_role",
+            "value": "repair",
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+          },
+          "trend_share": {
+            "key": "trend_share",
+            "value": "not available",
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+          },
+          "trend_mean": {
+            "key": "trend_mean",
+            "value": "49.2%",
+            "source": "sdlc-studio/reports/RPT0045.json, sdlc-studio/reports/RPT0047.json, sdlc-studio/reports/RPT0048.json, sdlc-studio/reports/RPT0050.json, sdlc-studio/reports/RPT0052.json"
+          },
+          "trend_change": {
+            "key": "trend_change",
+            "value": "not available - this run's closing reading states no cache-read share for this role",
+            "source": "sdlc-studio/reports/RPT0045.json, sdlc-studio/reports/RPT0047.json, sdlc-studio/reports/RPT0048.json, sdlc-studio/reports/RPT0050.json, sdlc-studio/reports/RPT0052.json"
+          },
+          "trend_runs": {
+            "key": "trend_runs",
+            "value": 5,
+            "source": "sdlc-studio/reports/RPT0045.json, sdlc-studio/reports/RPT0047.json, sdlc-studio/reports/RPT0048.json, sdlc-studio/reports/RPT0050.json, sdlc-studio/reports/RPT0052.json"
+          },
+          "trend_pages": {
+            "key": "trend_pages",
+            "value": "RPT0045, RPT0047, RPT0048, RPT0050, RPT0052",
+            "source": "sdlc-studio/reports/RPT0045.json, sdlc-studio/reports/RPT0047.json, sdlc-studio/reports/RPT0048.json, sdlc-studio/reports/RPT0050.json, sdlc-studio/reports/RPT0052.json"
+          }
+        },
+        {
+          "trend_role": {
+            "key": "trend_role",
+            "value": "other",
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+          },
+          "trend_share": {
+            "key": "trend_share",
+            "value": "56.7%",
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+          },
+          "trend_mean": {
+            "key": "trend_mean",
+            "value": "48.4%",
+            "source": "sdlc-studio/reports/RPT0047.json, sdlc-studio/reports/RPT0048.json, sdlc-studio/reports/RPT0052.json, sdlc-studio/reports/RPT0057.json, sdlc-studio/reports/RPT0058.json"
+          },
+          "trend_change": {
+            "key": "trend_change",
+            "value": "+8.3 points",
+            "source": "sdlc-studio/reports/RPT0047.json, sdlc-studio/reports/RPT0048.json, sdlc-studio/reports/RPT0052.json, sdlc-studio/reports/RPT0057.json, sdlc-studio/reports/RPT0058.json"
+          },
+          "trend_runs": {
+            "key": "trend_runs",
+            "value": 5,
+            "source": "sdlc-studio/reports/RPT0047.json, sdlc-studio/reports/RPT0048.json, sdlc-studio/reports/RPT0052.json, sdlc-studio/reports/RPT0057.json, sdlc-studio/reports/RPT0058.json"
+          },
+          "trend_pages": {
+            "key": "trend_pages",
+            "value": "RPT0047, RPT0048, RPT0052, RPT0057, RPT0058",
+            "source": "sdlc-studio/reports/RPT0047.json, sdlc-studio/reports/RPT0048.json, sdlc-studio/reports/RPT0052.json, sdlc-studio/reports/RPT0057.json, sdlc-studio/reports/RPT0058.json"
+          }
+        }
+      ],
+      "not_measured": null
+    },
+    {
+      "key": "cost_cache_writes",
+      "title": "Cache writes by role",
+      "figures": {
+        "writes_basis": {
+          "key": "writes_basis",
+          "value": "growth is a call's cache write within its kind's lifetime of the call before it in its transcript (300 seconds for cache_write_5m, 3,600 seconds for cache_write_1h), and a re-write follows a longer gap and counts the call's whole write, so it overstates by one turn",
+          "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+        }
+      },
+      "rows": [
+        {
+          "writes_role": {
+            "key": "writes_role",
+            "value": "orchestrator",
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+          },
+          "writes_growth": {
+            "key": "writes_growth",
+            "value": "473,604",
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+          },
+          "writes_rewrite_5m": {
+            "key": "writes_rewrite_5m",
+            "value": "0",
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+          },
+          "writes_rewrite_1h": {
+            "key": "writes_rewrite_1h",
+            "value": "157,699",
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+          },
+          "writes_rewrite_share": {
+            "key": "writes_rewrite_share",
+            "value": "25.0%",
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+          }
+        },
+        {
+          "writes_role": {
+            "key": "writes_role",
+            "value": "builder",
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+          },
+          "writes_growth": {
+            "key": "writes_growth",
+            "value": "0",
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+          },
+          "writes_rewrite_5m": {
+            "key": "writes_rewrite_5m",
+            "value": "0",
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+          },
+          "writes_rewrite_1h": {
+            "key": "writes_rewrite_1h",
+            "value": "0",
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+          },
+          "writes_rewrite_share": {
+            "key": "writes_rewrite_share",
+            "value": "not available - this role wrote no cache",
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+          }
+        },
+        {
+          "writes_role": {
+            "key": "writes_role",
+            "value": "reviewer",
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+          },
+          "writes_growth": {
+            "key": "writes_growth",
+            "value": "0",
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+          },
+          "writes_rewrite_5m": {
+            "key": "writes_rewrite_5m",
+            "value": "0",
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+          },
+          "writes_rewrite_1h": {
+            "key": "writes_rewrite_1h",
+            "value": "0",
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+          },
+          "writes_rewrite_share": {
+            "key": "writes_rewrite_share",
+            "value": "not available - this role wrote no cache",
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+          }
+        },
+        {
+          "writes_role": {
+            "key": "writes_role",
+            "value": "repair",
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+          },
+          "writes_growth": {
+            "key": "writes_growth",
+            "value": "0",
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+          },
+          "writes_rewrite_5m": {
+            "key": "writes_rewrite_5m",
+            "value": "0",
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+          },
+          "writes_rewrite_1h": {
+            "key": "writes_rewrite_1h",
+            "value": "0",
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+          },
+          "writes_rewrite_share": {
+            "key": "writes_rewrite_share",
+            "value": "not available - this role wrote no cache",
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+          }
+        },
+        {
+          "writes_role": {
+            "key": "writes_role",
+            "value": "other",
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+          },
+          "writes_growth": {
+            "key": "writes_growth",
+            "value": "4,368,476",
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+          },
+          "writes_rewrite_5m": {
+            "key": "writes_rewrite_5m",
+            "value": "763,300",
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+          },
+          "writes_rewrite_1h": {
+            "key": "writes_rewrite_1h",
+            "value": "0",
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+          },
+          "writes_rewrite_share": {
+            "key": "writes_rewrite_share",
+            "value": "14.9%",
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+          }
+        }
+      ],
+      "not_measured": null
+    },
+    {
+      "key": "agent_starts",
+      "title": "Agent starts",
+      "figures": {
+        "agent_resumes": {
+          "key": "agent_resumes",
+          "value": 2,
+          "source": "sdlc-studio/.local/agents.jsonl"
+        },
+        "agent_fresh_starts": {
+          "key": "agent_fresh_starts",
+          "value": 0,
+          "source": "sdlc-studio/.local/agents.jsonl"
+        },
+        "agent_starts_basis": {
+          "key": "agent_starts_basis",
+          "value": "a resume is an agent resumed within its role's cache lifetime, or one whose finish time was not recorded; a fresh start is an agent briefed from a handover past it",
+          "source": "sdlc-studio/.local/agents.jsonl"
+        }
+      },
+      "rows": [],
+      "not_measured": null
+    },
+    {
+      "key": "dora",
+      "title": "DORA",
+      "figures": {},
+      "rows": [
+        {
+          "dora_key": {
+            "key": "dora_key",
+            "value": "Deployment frequency",
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json, gh run list"
+          },
+          "dora_value": {
+            "key": "dora_value",
+            "value": 1,
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json, gh run list"
+          },
+          "dora_mapping": {
+            "key": "dora_mapping",
+            "value": "a push to main IS the deployment in this trunk-based repository: there is no separate deploy step, and CI on that commit is what decides whether the change stood up",
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json, gh run list"
+          },
+          "dora_band": {
+            "key": "dora_band",
+            "value": "on demand",
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json, gh run list"
+          },
+          "dora_source": {
+            "key": "dora_source",
+            "value": "forge runs 49238200398 - 1 push-triggered run(s) on main in the run window",
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json, gh run list"
+          }
+        },
+        {
+          "dora_key": {
+            "key": "dora_key",
+            "value": "Lead time for changes",
+            "source": "git log"
+          },
+          "dora_value": {
+            "key": "dora_value",
+            "value": "6h 28m",
+            "source": "git log"
+          },
+          "dora_mapping": {
+            "key": "dora_mapping",
+            "value": "the span from the run's first commit on main to its last - per-commit lead time is not derived, because the work is committed locally and pushed in batches",
+            "source": "git log"
+          },
+          "dora_band": {
+            "key": "dora_band",
+            "value": "under a day",
+            "source": "git log"
+          },
+          "dora_source": {
+            "key": "dora_source",
+            "value": "git history - first to last of 48 commit(s)",
+            "source": "git log"
+          }
+        },
+        {
+          "dora_key": {
+            "key": "dora_key",
+            "value": "Change failure rate",
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json, gh run list"
+          },
+          "dora_value": {
+            "key": "dora_value",
+            "value": "0%",
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json, gh run list"
+          },
+          "dora_mapping": {
+            "key": "dora_mapping",
+            "value": "a push to main IS the deployment in this trunk-based repository: there is no separate deploy step, and CI on that commit is what decides whether the change stood up; the rate is the share of push-triggered CI runs on main that concluded failure or timed out - a cancelled or skipped run is not a failed deployment",
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json, gh run list"
+          },
+          "dora_band": {
+            "key": "dora_band",
+            "value": "0-15%",
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json, gh run list"
+          },
+          "dora_source": {
+            "key": "dora_source",
+            "value": "forge runs 49238200398 - 1 deployment(s); 0 failed on none",
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json, gh run list"
+          }
+        },
+        {
+          "dora_key": {
+            "key": "dora_key",
+            "value": "Time to restore",
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json, gh run list"
+          },
+          "dora_value": {
+            "key": "dora_value",
+            "value": "no restore needed",
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json, gh run list"
+          },
+          "dora_mapping": {
+            "key": "dora_mapping",
+            "value": "per red streak on main, in creation order, the span from its first failure's conclusion to the conclusion of the first push-triggered run created after it that concluded success, floored at zero; the median over the window's restored streaks, or not restored while the window's last streak is still red",
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json, gh run list"
+          },
+          "dora_band": {
+            "key": "dora_band",
+            "value": "under an hour",
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json, gh run list"
+          },
+          "dora_source": {
+            "key": "dora_source",
+            "value": "forge runs 49238200398 - no push-triggered run on main concluded failure",
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json, gh run list"
+          }
+        }
+      ],
+      "not_measured": null
+    },
+    {
+      "key": "release_cfr",
+      "title": "Release change failure rate",
+      "figures": {},
+      "rows": [],
+      "not_measured": {
+        "key": "release_cfr",
+        "value": "NOT MEASURED",
+        "source": "sdlc-studio/reports/releases.jsonl",
+        "reason": "no incident recorded: an incident is an issue whose `## Root Cause` section is written, triaged into the escaped bugs it caused; window 2026-09-16 to 2026-12-14 (both days included), 14-day settling period"
+      }
+    },
+    {
+      "key": "calibration",
+      "title": "Calibration",
+      "figures": {
+        "cal_tokens_per_point": {
+          "key": "cal_tokens_per_point",
+          "value": 205376,
+          "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+        },
+        "cal_tokens_source": {
+          "key": "cal_tokens_source",
+          "value": "velocity-record",
+          "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+        },
+        "cal_minutes_per_point": {
+          "key": "cal_minutes_per_point",
+          "value": 33.85,
+          "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+        },
+        "cal_minutes_source": {
+          "key": "cal_minutes_source",
+          "value": "measured on the newest rows, which name no single model: 5 row(s) newer than RETRO0162 outrank the rows up to it: median of RETRO0163, RETRO0164, RETRO0167, RETRO0169, RETRO0170",
+          "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+        }
+      },
+      "rows": [],
+      "not_measured": null
+    },
+    {
+      "key": "solution_review",
+      "title": "Solution review",
+      "figures": {},
+      "rows": [],
+      "not_measured": {
+        "key": "solution_review",
+        "value": "NOT MEASURED",
+        "source": "sdlc-studio/reviews/solution-reviews.md",
+        "reason": "no unit in the run took a solution review"
+      }
+    },
+    {
+      "key": "review_yield",
+      "title": "Review yield",
+      "figures": {
+        "yield_ledger": {
+          "key": "yield_ledger",
+          "value": "sdlc-studio/reviews/critic-verdicts.md",
+          "source": "sdlc-studio/reviews/critic-verdicts.md"
+        },
+        "yield_units": {
+          "key": "yield_units",
+          "value": 15,
+          "source": "sdlc-studio/reviews/critic-verdicts.md"
+        },
+        "yield_rounds_per_unit": {
+          "key": "yield_rounds_per_unit",
+          "value": "1.47",
+          "source": "sdlc-studio/reviews/critic-verdicts.md"
+        },
+        "yield_rejections": {
+          "key": "yield_rejections",
+          "value": 2,
+          "source": "sdlc-studio/reviews/critic-verdicts.md"
+        },
+        "yield_rejections_regression": {
+          "key": "yield_rejections_regression",
+          "value": 2,
+          "source": "sdlc-studio/reviews/critic-verdicts.md"
+        },
+        "yield_rejections_new": {
+          "key": "yield_rejections_new",
+          "value": 0,
+          "source": "sdlc-studio/reviews/critic-verdicts.md"
+        },
+        "yield_rejections_gap": {
+          "key": "yield_rejections_gap",
+          "value": 2,
+          "source": "sdlc-studio/reviews/critic-verdicts.md"
+        },
+        "yield_regressions_caught": {
+          "key": "yield_regressions_caught",
+          "value": 2,
+          "source": "sdlc-studio/reviews/critic-verdicts.md"
+        },
+        "yield_regressions_per_hundred": {
+          "key": "yield_regressions_per_hundred",
+          "value": "13.3",
+          "source": "sdlc-studio/reviews/critic-verdicts.md"
+        },
+        "yield_cost_basis": {
+          "key": "yield_cost_basis",
+          "value": "the 5 most recent runs signed before this page was generated whose latest such page states a dollars per point, the run's own pages left out",
+          "source": "sdlc-studio/reports"
+        }
+      },
+      "rows": [
+        {
+          "yield_run": {
+            "key": "yield_run",
+            "value": "RUN-01M8XZ1C",
+            "source": "sdlc-studio/reports/RPT0050.json"
+          },
+          "yield_report": {
+            "key": "yield_report",
+            "value": "RPT0050",
+            "source": "sdlc-studio/reports/RPT0050.json"
+          },
+          "yield_signed": {
+            "key": "yield_signed",
+            "value": "2026-12-05",
+            "source": "sdlc-studio/reports/RPT0050.json"
+          },
+          "yield_usd_per_point": {
+            "key": "yield_usd_per_point",
+            "value": "$4.98",
+            "source": "sdlc-studio/reports/RPT0050.json"
+          },
+          "yield_qualifiers": {
+            "key": "yield_qualifiers",
+            "value": "price table effective 2026-11-30",
+            "source": "sdlc-studio/reports/RPT0050.json"
+          },
+          "yield_source": {
+            "key": "yield_source",
+            "value": "sdlc-studio/reports/RPT0050.json",
+            "source": "sdlc-studio/reports/RPT0050.json"
+          }
+        },
+        {
+          "yield_run": {
+            "key": "yield_run",
+            "value": "RUN-01M93MJX",
+            "source": "sdlc-studio/reports/RPT0051.json"
+          },
+          "yield_report": {
+            "key": "yield_report",
+            "value": "RPT0051",
+            "source": "sdlc-studio/reports/RPT0051.json"
+          },
+          "yield_signed": {
+            "key": "yield_signed",
+            "value": "2026-12-05",
+            "source": "sdlc-studio/reports/RPT0051.json"
+          },
+          "yield_usd_per_point": {
+            "key": "yield_usd_per_point",
+            "value": "$3.58",
+            "source": "sdlc-studio/reports/RPT0051.json"
+          },
+          "yield_qualifiers": {
+            "key": "yield_qualifiers",
+            "value": "price table effective 2026-11-30",
+            "source": "sdlc-studio/reports/RPT0051.json"
+          },
+          "yield_source": {
+            "key": "yield_source",
+            "value": "sdlc-studio/reports/RPT0051.json",
+            "source": "sdlc-studio/reports/RPT0051.json"
+          }
+        },
+        {
+          "yield_run": {
+            "key": "yield_run",
+            "value": "RUN-01M96Y8T",
+            "source": "sdlc-studio/reports/RPT0052.json"
+          },
+          "yield_report": {
+            "key": "yield_report",
+            "value": "RPT0052",
+            "source": "sdlc-studio/reports/RPT0052.json"
+          },
+          "yield_signed": {
+            "key": "yield_signed",
+            "value": "2026-12-08",
+            "source": "sdlc-studio/reports/RPT0052.json"
+          },
+          "yield_usd_per_point": {
+            "key": "yield_usd_per_point",
+            "value": "$2.77",
+            "source": "sdlc-studio/reports/RPT0052.json"
+          },
+          "yield_qualifiers": {
+            "key": "yield_qualifiers",
+            "value": "price table effective 2026-11-30",
+            "source": "sdlc-studio/reports/RPT0052.json"
+          },
+          "yield_source": {
+            "key": "yield_source",
+            "value": "sdlc-studio/reports/RPT0052.json",
+            "source": "sdlc-studio/reports/RPT0052.json"
+          }
+        },
+        {
+          "yield_run": {
+            "key": "yield_run",
+            "value": "RUN-01M9J4FZ",
+            "source": "sdlc-studio/reports/RPT0057.json"
+          },
+          "yield_report": {
+            "key": "yield_report",
+            "value": "RPT0057",
+            "source": "sdlc-studio/reports/RPT0057.json"
+          },
+          "yield_signed": {
+            "key": "yield_signed",
+            "value": "2026-12-12",
+            "source": "sdlc-studio/reports/RPT0057.json"
+          },
+          "yield_usd_per_point": {
+            "key": "yield_usd_per_point",
+            "value": "$2.16",
+            "source": "sdlc-studio/reports/RPT0057.json"
+          },
+          "yield_qualifiers": {
+            "key": "yield_qualifiers",
+            "value": "price table effective 2026-11-30",
+            "source": "sdlc-studio/reports/RPT0057.json"
+          },
+          "yield_source": {
+            "key": "yield_source",
+            "value": "sdlc-studio/reports/RPT0057.json",
+            "source": "sdlc-studio/reports/RPT0057.json"
+          }
+        },
+        {
+          "yield_run": {
+            "key": "yield_run",
+            "value": "RUN-01M9N1TC",
+            "source": "sdlc-studio/reports/RPT0058.json"
+          },
+          "yield_report": {
+            "key": "yield_report",
+            "value": "RPT0058",
+            "source": "sdlc-studio/reports/RPT0058.json"
+          },
+          "yield_signed": {
+            "key": "yield_signed",
+            "value": "2026-12-13",
+            "source": "sdlc-studio/reports/RPT0058.json"
+          },
+          "yield_usd_per_point": {
+            "key": "yield_usd_per_point",
+            "value": "$2.56",
+            "source": "sdlc-studio/reports/RPT0058.json"
+          },
+          "yield_qualifiers": {
+            "key": "yield_qualifiers",
+            "value": "price table effective 2026-11-30",
+            "source": "sdlc-studio/reports/RPT0058.json"
+          },
+          "yield_source": {
+            "key": "yield_source",
+            "value": "sdlc-studio/reports/RPT0058.json",
+            "source": "sdlc-studio/reports/RPT0058.json"
+          }
+        },
+        {
+          "yield_run": {
+            "key": "yield_run",
+            "value": "this run",
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+          },
+          "yield_report": {
+            "key": "yield_report",
+            "value": "this page",
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+          },
+          "yield_signed": {
+            "key": "yield_signed",
+            "value": "not signed",
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+          },
+          "yield_usd_per_point": {
+            "key": "yield_usd_per_point",
+            "value": "$3.17",
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+          },
+          "yield_qualifiers": {
+            "key": "yield_qualifiers",
+            "value": "price table effective 2026-11-30",
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+          },
+          "yield_source": {
+            "key": "yield_source",
+            "value": "this page's Estimates",
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+          }
+        }
+      ],
+      "not_measured": null
+    },
+    {
+      "key": "rulings",
+      "title": "Rulings",
+      "figures": {
+        "persona_rulings": {
+          "key": "persona_rulings",
+          "value": 0,
+          "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+        },
+        "cited_rulings": {
+          "key": "cited_rulings",
+          "value": 0,
+          "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+        },
+        "operator_rulings": {
+          "key": "operator_rulings",
+          "value": 0,
+          "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
+        }
+      },
+      "rows": [],
+      "not_measured": null
+    },
+    {
+      "key": "waivers",
+      "title": "Waivers in force",
+      "figures": {
+        "waivers_note": {
+          "key": "waivers_note",
+          "value": "no gate stood down for this seal - the log was read and carries no accepted waiver dated inside this report's window",
+          "source": "sdlc-studio/decisions.md"
+        },
+        "waivers_count": {
+          "key": "waivers_count",
+          "value": 0,
+          "source": "sdlc-studio/decisions.md"
+        }
+      },
+      "rows": [],
+      "not_measured": null
+    },
+    {
+      "key": "lane_yield",
+      "title": "Lane yield",
+      "figures": {
+        "lane_yield_note": {
+          "key": "lane_yield_note",
+          "value": "4 refusal(s) in this run. A refusal is a candidate catch when the next commit changed code or a test from what was refused, paperwork when it changed only artefacts, baselines, indexes or docs, and pending until a commit follows it. The tally is the closing clone's refusal log as the close read it.",
+          "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json, git log"
+        }
+      },
+      "rows": [
+        {
+          "yield_lane": {
+            "key": "yield_lane",
+            "value": "gate",
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json, git log"
+          },
+          "yield_refusals": {
+            "key": "yield_refusals",
+            "value": 0,
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json, git log"
+          },
+          "yield_catches": {
+            "key": "yield_catches",
+            "value": 0,
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json, git log"
+          },
+          "yield_paperwork": {
+            "key": "yield_paperwork",
+            "value": 0,
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json, git log"
+          },
+          "yield_verdict": {
+            "key": "yield_verdict",
+            "value": "2 candidate catch(es) over 3 runs",
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json, git log"
+          }
+        },
+        {
+          "yield_lane": {
+            "key": "yield_lane",
+            "value": "links",
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json, git log"
+          },
+          "yield_refusals": {
+            "key": "yield_refusals",
+            "value": 0,
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json, git log"
+          },
+          "yield_catches": {
+            "key": "yield_catches",
+            "value": 0,
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json, git log"
+          },
+          "yield_paperwork": {
+            "key": "yield_paperwork",
+            "value": 0,
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json, git log"
+          },
+          "yield_verdict": {
+            "key": "yield_verdict",
+            "value": "3 candidate catch(es) over 3 runs",
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json, git log"
+          }
+        },
+        {
+          "yield_lane": {
+            "key": "yield_lane",
+            "value": "markdown",
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json, git log"
+          },
+          "yield_refusals": {
+            "key": "yield_refusals",
+            "value": 3,
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json, git log"
+          },
+          "yield_catches": {
+            "key": "yield_catches",
+            "value": 0,
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json, git log"
+          },
+          "yield_paperwork": {
+            "key": "yield_paperwork",
+            "value": 3,
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json, git log"
+          },
+          "yield_verdict": {
+            "key": "yield_verdict",
+            "value": "1 candidate catch(es) over 3 runs",
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json, git log"
+          }
+        },
+        {
+          "yield_lane": {
+            "key": "yield_lane",
+            "value": "message-refs",
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json, git log"
+          },
+          "yield_refusals": {
+            "key": "yield_refusals",
+            "value": 1,
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json, git log"
+          },
+          "yield_catches": {
+            "key": "yield_catches",
+            "value": 0,
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json, git log"
+          },
+          "yield_paperwork": {
+            "key": "yield_paperwork",
+            "value": 1,
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json, git log"
+          },
+          "yield_verdict": {
+            "key": "yield_verdict",
+            "value": "delete candidate: 4 refusal(s) over 3 runs and no candidate catch",
+            "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json, git log"
+          }
+        }
+      ],
+      "not_measured": null
+    },
+    {
+      "key": "lessons",
+      "title": "Lessons",
+      "figures": {
+        "lessons_note": {
+          "key": "lessons_note",
+          "value": "48 lesson class(es) in force at this close.",
+          "source": "sdlc-studio/lessons.jsonl"
+        }
+      },
+      "rows": [
+        {
+          "lesson_id": {
+            "key": "lesson_id",
+            "value": "LC-001",
+            "source": "sdlc-studio/lessons.jsonl"
+          },
+          "lesson_class": {
+            "key": "lesson_class",
+            "value": "mutant never applied",
+            "source": "sdlc-studio/lessons.jsonl"
+          },
+          "lesson_state": {
+            "key": "lesson_state",
+            "value": "graduating (CR0751)",
+            "source": "sdlc-studio/lessons.jsonl"
+          },
+          "lesson_hits_run": {
+            "key": "lesson_hits_run",
+            "value": 0,
+            "source": "sdlc-studio/lessons.jsonl"
+          },
+          "lesson_hits_total": {
+            "key": "lesson_hits_total",
+            "value": 4,
+            "source": "sdlc-studio/lessons.jsonl"
+          }
+        },
+        {
+          "lesson_id": {
+            "key": "lesson_id",
+            "value": "LC-019",
+            "source": "sdlc-studio/lessons.jsonl"
+          },
+          "lesson_class": {
+            "key": "lesson_class",
+            "value": "a push-gate guard the per-commit run skips",
+            "source": "sdlc-studio/lessons.jsonl"
+          },
+          "lesson_state": {
+            "key": "lesson_state",
+            "value": "graduating (CR0713)",
+            "source": "sdlc-studio/lessons.jsonl"
+          },
+          "lesson_hits_run": {
+            "key": "lesson_hits_run",
+            "value": 0,
+            "source": "sdlc-studio/lessons.jsonl"
+          },
+          "lesson_hits_total": {
+            "key": "lesson_hits_total",
+            "value": 3,
+            "source": "sdlc-studio/lessons.jsonl"
+          }
+        },
+        {
+          "lesson_id": {
+            "key": "lesson_id",
+            "value": "LC-020",
+            "source": "sdlc-studio/lessons.jsonl"
+          },
+          "lesson_class": {
+            "key": "lesson_class",
+            "value": "git and harness state a test leaks",
+            "source": "sdlc-studio/lessons.jsonl"
+          },
+          "lesson_state": {
+            "key": "lesson_state",
+            "value": "active",
+            "source": "sdlc-studio/lessons.jsonl"
+          },
+          "lesson_hits_run": {
+            "key": "lesson_hits_run",
+            "value": 0,
+            "source": "sdlc-studio/lessons.jsonl"
+          },
+          "lesson_hits_total": {
+            "key": "lesson_hits_total",
+            "value": 0,
+            "source": "sdlc-studio/lessons.jsonl"
+          }
+        },
+        {
+          "lesson_id": {
+            "key": "lesson_id",
+            "value": "LC-021",
+            "source": "sdlc-studio/lessons.jsonl"
+          },
+          "lesson_class": {
+            "key": "lesson_class",
+            "value": "lane paperwork the landing refuses",
+            "source": "sdlc-studio/lessons.jsonl"
+          },
+          "lesson_state": {
+            "key": "lesson_state",
+            "value": "graduating (CR0740)",
+            "source": "sdlc-studio/lessons.jsonl"
+          },
+          "lesson_hits_run": {
+            "key": "lesson_hits_run",
+            "value": 0,
+            "source": "sdlc-studio/lessons.jsonl"
+          },
+          "lesson_hits_total": {
+            "key": "lesson_hits_total",
+            "value": 3,
+            "source": "sdlc-studio/lessons.jsonl"
+          }
+        },
+        {
+          "lesson_id": {
+            "key": "lesson_id",
+            "value": "LC-022",
+            "source": "sdlc-studio/lessons.jsonl"
+          },
+          "lesson_class": {
+            "key": "lesson_class",
+            "value": "hand-in outside the lane folder",
+            "source": "sdlc-studio/lessons.jsonl"
+          },
+          "lesson_state": {
+            "key": "lesson_state",
+            "value": "active",
+            "source": "sdlc-studio/lessons.jsonl"
+          },
+          "lesson_hits_run": {
+            "key": "lesson_hits_run",
+            "value": 0,
+            "source": "sdlc-studio/lessons.jsonl"
+          },
+          "lesson_hits_total": {
+            "key": "lesson_hits_total",
+            "value": 0,
+            "source": "sdlc-studio/lessons.jsonl"
+          }
+        },
+        {
+          "lesson_id": {
+            "key": "lesson_id",
+            "value": "LC-023",
+            "source": "sdlc-studio/lessons.jsonl"
+          },
+          "lesson_class": {
+            "key": "lesson_class",
+            "value": "census missed by a narrow commit",
+            "source": "sdlc-studio/lessons.jsonl"
+          },
+          "lesson_state": {
+            "key": "lesson_state",
+            "value": "active",
+            "source": "sdlc-studio/lessons.jsonl"
+          },
+          "lesson_hits_run": {
+            "key": "lesson_hits_run",
+            "value": 0,
+            "source": "sdlc-studio/lessons.jsonl"
+          },
+          "lesson_hits_total": {
+            "key": "lesson_hits_total",
+            "value": 0,
+            "source": "sdlc-studio/lessons.jsonl"
+          }
+        },
+        {
+          "lesson_id": {
+            "key": "lesson_id",
+            "value": "LC-024",
+            "source": "sdlc-studio/lessons.jsonl"
+          },
+          "lesson_class": {
+            "key": "lesson_class",
+            "value": "second seat past the joint cap",
+            "source": "sdlc-studio/lessons.jsonl"
+          },
+          "lesson_state": {
+            "key": "lesson_state",
+            "value": "active",
+            "source": "sdlc-studio/lessons.jsonl"
+          },
+          "lesson_hits_run": {
+            "key": "lesson_hits_run",
+            "value": 0,
+            "source": "sdlc-studio/lessons.jsonl"
+          },
+          "lesson_hits_total": {
+            "key": "lesson_hits_total",
+            "value": 0,
+            "source": "sdlc-studio/lessons.jsonl"
+          }
+        },
+        {
+          "lesson_id": {
+            "key": "lesson_id",
+            "value": "LC-025",
+            "source": "sdlc-studio/lessons.jsonl"
+          },
+          "lesson_class": {
+            "key": "lesson_class",
+            "value": "mutant test outside Affects",
+            "source": "sdlc-studio/lessons.jsonl"
+          },
+          "lesson_state": {
+            "key": "lesson_state",
+            "value": "active",
+            "source": "sdlc-studio/lessons.jsonl"
+          },
+          "lesson_hits_run": {
+            "key": "lesson_hits_run",
+            "value": 0,
+            "source": "sdlc-studio/lessons.jsonl"
+          },
+          "lesson_hits_total": {
+            "key": "lesson_hits_total",
+            "value": 0,
+            "source": "sdlc-studio/lessons.jsonl"
+          }
+        },
+        {
+          "lesson_id": {
+            "key": "lesson_id",
+            "value": "LC-026",
+            "source": "sdlc-studio/lessons.jsonl"
+          },
+          "lesson_class": {
+            "key": "lesson_class",
+            "value": "a builder samples the modules it edits",
+            "source": "sdlc-studio/lessons.jsonl"
+          },
+          "lesson_state": {
+            "key": "lesson_state",
+            "value": "active",
+            "source": "sdlc-studio/lessons.jsonl"
+          },
+          "lesson_hits_run": {
+            "key": "lesson_hits_run",
+            "value": 0,
+            "source": "sdlc-studio/lessons.jsonl"
+          },
+          "lesson_hits_total": {
+            "key": "lesson_hits_total",
+            "value": 0,
+            "source": "sdlc-studio/lessons.jsonl"
+          }
+        },
+        {
+          "lesson_id": {
+            "key": "lesson_id",
+            "value": "LC-027",
+            "source": "sdlc-studio/lessons.jsonl"
+          },
+          "lesson_class": {
+            "key": "lesson_class",
+            "value": "a self-check recorded out of band",
+            "source": "sdlc-studio/lessons.jsonl"
+          },
+          "lesson_state": {
+            "key": "lesson_state",
+            "value": "active",
+            "source": "sdlc-studio/lessons.jsonl"
+          },
+          "lesson_hits_run": {
+            "key": "lesson_hits_run",
+            "value": 0,
+            "source": "sdlc-studio/lessons.jsonl"
+          },
+          "lesson_hits_total": {
+            "key": "lesson_hits_total",
+            "value": 0,
+            "source": "sdlc-studio/lessons.jsonl"
+          }
+        },
+        {
+          "lesson_id": {
+            "key": "lesson_id",
+            "value": "LC-028",
+            "source": "sdlc-studio/lessons.jsonl"
+          },
+          "lesson_class": {
+            "key": "lesson_class",
+            "value": "a criterion's premise is probed before it is written",
+            "source": "sdlc-studio/lessons.jsonl"
+          },
+          "lesson_state": {
+            "key": "lesson_state",
+            "value": "active",
+            "source": "sdlc-studio/lessons.jsonl"
+          },
+          "lesson_hits_run": {
+            "key": "lesson_hits_run",
+            "value": 0,
+            "source": "sdlc-studio/lessons.jsonl"
+          },
+          "lesson_hits_total": {
+            "key": "lesson_hits_total",
+            "value": 0,
+            "source": "sdlc-studio/lessons.jsonl"
+          }
+        },
+        {
+          "lesson_id": {
+            "key": "lesson_id",
+            "value": "LC-029",
+            "source": "sdlc-studio/lessons.jsonl"
+          },
+          "lesson_class": {
+            "key": "lesson_class",
+            "value": "a docs-only repair still mutates its unit's declared tests",
+            "source": "sdlc-studio/lessons.jsonl"
+          },
+          "lesson_state": {
+            "key": "lesson_state",
+            "value": "active",
+            "source": "sdlc-studio/lessons.jsonl"
+          },
+          "lesson_hits_run": {
+            "key": "lesson_hits_run",
+            "value": 0,
+            "source": "sdlc-studio/lessons.jsonl"
+          },
+          "lesson_hits_total": {
+            "key": "lesson_hits_total",
+            "value": 0,
+            "source": "sdlc-studio/lessons.jsonl"
+          }
+        },
+        {
+          "lesson_id": {
+            "key": "lesson_id",
+            "value": "LC-030",
+            "source": "sdlc-studio/lessons.jsonl"
+          },
+          "lesson_class": {
+            "key": "lesson_class",
+            "value": "a high-risk carry round briefs both seats at once",
+            "source": "sdlc-studio/lessons.jsonl"
+          },
+          "lesson_state": {
+            "key": "lesson_state",
+            "value": "active",
+            "source": "sdlc-studio/lessons.jsonl"
+          },
+          "lesson_hits_run": {
+            "key": "lesson_hits_run",
+            "value": 0,
+            "source": "sdlc-studio/lessons.jsonl"
+          },
+          "lesson_hits_total": {
+            "key": "lesson_hits_total",
+            "value": 0,
+            "source": "sdlc-studio/lessons.jsonl"
+          }
+        },
+        {
+          "lesson_id": {
+            "key": "lesson_id",
+            "value": "LC-031",
+            "source": "sdlc-studio/lessons.jsonl"
+          },
+          "lesson_class": {
+            "key": "lesson_class",
+            "value": "the paperwork commit stages every file a recorded row cites",
+            "source": "sdlc-studio/lessons.jsonl"
+          },
+          "lesson_state": {
+            "key": "lesson_state",
+            "value": "active",
+            "source": "sdlc-studio/lessons.jsonl"
+          },
+          "lesson_hits_run": {
+            "key": "lesson_hits_run",
+            "value": 0,
+            "source": "sdlc-studio/lessons.jsonl"
+          },
+          "lesson_hits_total": {
+            "key": "lesson_hits_total",
+            "value": 0,
+            "source": "sdlc-studio/lessons.jsonl"
+          }
+        },
+        {
+          "lesson_id": {
+            "key": "lesson_id",
+            "value": "LC-032",
+            "source": "sdlc-studio/lessons.jsonl"
+          },
+          "lesson_class": {
+            "key": "lesson_class",
+            "value": "a builder adding a timing test runs the census before hand-in",
+            "source": "sdlc-studio/lessons.jsonl"
+          },
+          "lesson_state": {
+            "key": "lesson_state",
+            "value": "active",
+            "source": "sdlc-studio/lessons.jsonl"
+          },
+          "lesson_hits_run": {
+            "key": "lesson_hits_run",
+            "value": 0,
+            "source": "sdlc-studio/lessons.jsonl"
+          },
+          "lesson_hits_total": {
+            "key": "lesson_hits_total",
+            "value": 0,
+            "source": "sdlc-studio/lessons.jsonl"
+          }
+        },
+        {
+          "lesson_id": {
+            "key": "lesson_id",
+            "value": "LC-033",
+            "source": "sdlc-studio/lessons.jsonl"
+          },
+          "lesson_class": {
+            "key": "lesson_class",
+            "value": "a bug groomed for a lane names its fragment",
+            "source": "sdlc-studio/lessons.jsonl"
+          },
+          "lesson_state": {
+            "key": "lesson_state",
+            "value": "active",
+            "source": "sdlc-studio/lessons.jsonl"
+          },
+          "lesson_hits_run": {
+            "key": "lesson_hits_run",
+            "value": 0,
+            "source": "sdlc-studio/lessons.jsonl"
+          },
+          "lesson_hits_total": {
+            "key": "lesson_hits_total",
+            "value": 1,
+            "source": "sdlc-studio/lessons.jsonl"
+          }
+        },
+        {
+          "lesson_id": {
+            "key": "lesson_id",
+            "value": "LC-034",
+            "source": "sdlc-studio/lessons.jsonl"
+          },
+          "lesson_class": {
+            "key": "lesson_class",
+            "value": "the page moves with the corpus",
+            "source": "sdlc-studio/lessons.jsonl"
+          },
+          "lesson_state": {
+            "key": "lesson_state",
+            "value": "active",
+            "source": "sdlc-studio/lessons.jsonl"
+          },
+          "lesson_hits_run": {
+            "key": "lesson_hits_run",
+            "value": 0,
+            "source": "sdlc-studio/lessons.jsonl"
+          },
+          "lesson_hits_total": {
+            "key": "lesson_hits_total",
+            "value": 0,
+            "source": "sdlc-studio/lessons.jsonl"
+          }
+        },
+        {
+          "lesson_id": {
+            "key": "lesson_id",
+            "value": "LC-035",
+            "source": "sdlc-studio/lessons.jsonl"
+          },
+          "lesson_class": {
+            "key": "lesson_class",
+            "value": "two seats' parallel REJECTs",
+            "source": "sdlc-studio/lessons.jsonl"
+          },
+          "lesson_state": {
+            "key": "lesson_state",
+            "value": "active",
+            "source": "sdlc-studio/lessons.jsonl"
+          },
+          "lesson_hits_run": {
+            "key": "lesson_hits_run",
+            "value": 0,
+            "source": "sdlc-studio/lessons.jsonl"
+          },
+          "lesson_hits_total": {
+            "key": "lesson_hits_total",
+            "value": 0,
+            "source": "sdlc-studio/lessons.jsonl"
+          }
+        },
+        {
+          "lesson_id": {
+            "key": "lesson_id",
+            "value": "LC-036",
+            "source": "sdlc-studio/lessons.jsonl"
+          },
+          "lesson_class": {
+            "key": "lesson_class",
+            "value": "rehearse through the gate host",
+            "source": "sdlc-studio/lessons.jsonl"
+          },
+          "lesson_state": {
+            "key": "lesson_state",
+            "value": "active",
+            "source": "sdlc-studio/lessons.jsonl"
+          },
+          "lesson_hits_run": {
+            "key": "lesson_hits_run",
+            "value": 0,
+            "source": "sdlc-studio/lessons.jsonl"
+          },
+          "lesson_hits_total": {
+            "key": "lesson_hits_total",
+            "value": 0,
+            "source": "sdlc-studio/lessons.jsonl"
+          }
+        },
+        {
+          "lesson_id": {
+            "key": "lesson_id",
+            "value": "LC-037",
+            "source": "sdlc-studio/lessons.jsonl"
+          },
+          "lesson_class": {
+            "key": "lesson_class",
+            "value": "the cut carries its exemption",
+            "source": "sdlc-studio/lessons.jsonl"
+          },
+          "lesson_state": {
+            "key": "lesson_state",
+            "value": "active",
+            "source": "sdlc-studio/lessons.jsonl"
+          },
+          "lesson_hits_run": {
+            "key": "lesson_hits_run",
+            "value": 0,
+            "source": "sdlc-studio/lessons.jsonl"
+          },
+          "lesson_hits_total": {
+            "key": "lesson_hits_total",
+            "value": 0,
+            "source": "sdlc-studio/lessons.jsonl"
+          }
+        },
+        {
+          "lesson_id": {
+            "key": "lesson_id",
+            "value": "LC-038",
+            "source": "sdlc-studio/lessons.jsonl"
+          },
+          "lesson_class": {
+            "key": "lesson_class",
+            "value": "Verify lines before the brief",
+            "source": "sdlc-studio/lessons.jsonl"
+          },
+          "lesson_state": {
+            "key": "lesson_state",
+            "value": "active",
+            "source": "sdlc-studio/lessons.jsonl"
+          },
+          "lesson_hits_run": {
+            "key": "lesson_hits_run",
+            "value": 0,
+            "source": "sdlc-studio/lessons.jsonl"
+          },
+          "lesson_hits_total": {
+            "key": "lesson_hits_total",
+            "value": 0,
+            "source": "sdlc-studio/lessons.jsonl"
+          }
+        },
+        {
+          "lesson_id": {
+            "key": "lesson_id",
+            "value": "LC-039",
+            "source": "sdlc-studio/lessons.jsonl"
+          },
+          "lesson_class": {
+            "key": "lesson_class",
+            "value": "rehearse the commit's own selection",
+            "source": "sdlc-studio/lessons.jsonl"
+          },
+          "lesson_state": {
+            "key": "lesson_state",
+            "value": "active",
+            "source": "sdlc-studio/lessons.jsonl"
+          },
+          "lesson_hits_run": {
+            "key": "lesson_hits_run",
+            "value": 0,
+            "source": "sdlc-studio/lessons.jsonl"
+          },
+          "lesson_hits_total": {
+            "key": "lesson_hits_total",
+            "value": 0,
+            "source": "sdlc-studio/lessons.jsonl"
+          }
+        },
+        {
+          "lesson_id": {
+            "key": "lesson_id",
+            "value": "LC-040",
+            "source": "sdlc-studio/lessons.jsonl"
+          },
+          "lesson_class": {
+            "key": "lesson_class",
+            "value": "commit a REJECT row before its light re-review",
+            "source": "sdlc-studio/lessons.jsonl"
+          },
+          "lesson_state": {
+            "key": "lesson_state",
+            "value": "active",
+            "source": "sdlc-studio/lessons.jsonl"
+          },
+          "lesson_hits_run": {
+            "key": "lesson_hits_run",
+            "value": 0,
+            "source": "sdlc-studio/lessons.jsonl"
+          },
+          "lesson_hits_total": {
+            "key": "lesson_hits_total",
+            "value": 0,
+            "source": "sdlc-studio/lessons.jsonl"
+          }
+        },
+        {
+          "lesson_id": {
+            "key": "lesson_id",
+            "value": "LC-041",
+            "source": "sdlc-studio/lessons.jsonl"
+          },
+          "lesson_class": {
+            "key": "lesson_class",
+            "value": "accept every Medium before the cut writes its notes",
+            "source": "sdlc-studio/lessons.jsonl"
+          },
+          "lesson_state": {
+            "key": "lesson_state",
+            "value": "active",
+            "source": "sdlc-studio/lessons.jsonl"
+          },
+          "lesson_hits_run": {
+            "key": "lesson_hits_run",
+            "value": 0,
+            "source": "sdlc-studio/lessons.jsonl"
+          },
+          "lesson_hits_total": {
+            "key": "lesson_hits_total",
+            "value": 0,
+            "source": "sdlc-studio/lessons.jsonl"
+          }
+        },
+        {
+          "lesson_id": {
+            "key": "lesson_id",
+            "value": "LC-042",
+            "source": "sdlc-studio/lessons.jsonl"
+          },
+          "lesson_class": {
+            "key": "lesson_class",
+            "value": "re-read the red run before the push",
+            "source": "sdlc-studio/lessons.jsonl"
+          },
+          "lesson_state": {
+            "key": "lesson_state",
+            "value": "active",
+            "source": "sdlc-studio/lessons.jsonl"
+          },
+          "lesson_hits_run": {
+            "key": "lesson_hits_run",
+            "value": 0,
+            "source": "sdlc-studio/lessons.jsonl"
+          },
+          "lesson_hits_total": {
+            "key": "lesson_hits_total",
+            "value": 0,
+            "source": "sdlc-studio/lessons.jsonl"
+          }
+        },
+        {
+          "lesson_id": {
+            "key": "lesson_id",
+            "value": "LC-043",
+            "source": "sdlc-studio/lessons.jsonl"
+          },
+          "lesson_class": {
+            "key": "lesson_class",
+            "value": "carry frictions as one change request",
+            "source": "sdlc-studio/lessons.jsonl"
+          },
+          "lesson_state": {
+            "key": "lesson_state",
+            "value": "active",
+            "source": "sdlc-studio/lessons.jsonl"
+          },
+          "lesson_hits_run": {
+            "key": "lesson_hits_run",
+            "value": 0,
+            "source": "sdlc-studio/lessons.jsonl"
+          },
+          "lesson_hits_total": {
+            "key": "lesson_hits_total",
+            "value": 0,
+            "source": "sdlc-studio/lessons.jsonl"
+          }
+        },
+        {
+          "lesson_id": {
+            "key": "lesson_id",
+            "value": "LC-044",
+            "source": "sdlc-studio/lessons.jsonl"
+          },
+          "lesson_class": {
+            "key": "lesson_class",
+            "value": "price a handed-over run per session",
+            "source": "sdlc-studio/lessons.jsonl"
+          },
+          "lesson_state": {
+            "key": "lesson_state",
+            "value": "active",
+            "source": "sdlc-studio/lessons.jsonl"
+          },
+          "lesson_hits_run": {
+            "key": "lesson_hits_run",
+            "value": 0,
+            "source": "sdlc-studio/lessons.jsonl"
+          },
+          "lesson_hits_total": {
+            "key": "lesson_hits_total",
+            "value": 0,
+            "source": "sdlc-studio/lessons.jsonl"
+          }
+        },
+        {
+          "lesson_id": {
+            "key": "lesson_id",
+            "value": "LC-045",
+            "source": "sdlc-studio/lessons.jsonl"
+          },
+          "lesson_class": {
+            "key": "lesson_class",
+            "value": "search by claim before scoping a notes fix",
+            "source": "sdlc-studio/lessons.jsonl"
+          },
+          "lesson_state": {
+            "key": "lesson_state",
+            "value": "active",
+            "source": "sdlc-studio/lessons.jsonl"
+          },
+          "lesson_hits_run": {
+            "key": "lesson_hits_run",
+            "value": 0,
+            "source": "sdlc-studio/lessons.jsonl"
+          },
+          "lesson_hits_total": {
+            "key": "lesson_hits_total",
+            "value": 0,
+            "source": "sdlc-studio/lessons.jsonl"
+          }
+        },
+        {
+          "lesson_id": {
+            "key": "lesson_id",
+            "value": "LC-046",
+            "source": "sdlc-studio/lessons.jsonl"
+          },
+          "lesson_class": {
+            "key": "lesson_class",
+            "value": "judge the bar after the move",
+            "source": "sdlc-studio/lessons.jsonl"
+          },
+          "lesson_state": {
+            "key": "lesson_state",
+            "value": "active",
+            "source": "sdlc-studio/lessons.jsonl"
+          },
+          "lesson_hits_run": {
+            "key": "lesson_hits_run",
+            "value": 0,
+            "source": "sdlc-studio/lessons.jsonl"
+          },
+          "lesson_hits_total": {
+            "key": "lesson_hits_total",
+            "value": 0,
+            "source": "sdlc-studio/lessons.jsonl"
+          }
+        },
+        {
+          "lesson_id": {
+            "key": "lesson_id",
+            "value": "LC-047",
+            "source": "sdlc-studio/lessons.jsonl"
+          },
+          "lesson_class": {
+            "key": "lesson_class",
+            "value": "price a long run by its sessions",
+            "source": "sdlc-studio/lessons.jsonl"
+          },
+          "lesson_state": {
+            "key": "lesson_state",
+            "value": "active",
+            "source": "sdlc-studio/lessons.jsonl"
+          },
+          "lesson_hits_run": {
+            "key": "lesson_hits_run",
+            "value": 0,
+            "source": "sdlc-studio/lessons.jsonl"
+          },
+          "lesson_hits_total": {
+            "key": "lesson_hits_total",
+            "value": 0,
+            "source": "sdlc-studio/lessons.jsonl"
+          }
+        },
+        {
+          "lesson_id": {
+            "key": "lesson_id",
+            "value": "LC-048",
+            "source": "sdlc-studio/lessons.jsonl"
+          },
+          "lesson_class": {
+            "key": "lesson_class",
+            "value": "count a derived record against its source",
+            "source": "sdlc-studio/lessons.jsonl"
+          },
+          "lesson_state": {
+            "key": "lesson_state",
+            "value": "active",
+            "source": "sdlc-studio/lessons.jsonl"
+          },
+          "lesson_hits_run": {
+            "key": "lesson_hits_run",
+            "value": 0,
+            "source": "sdlc-studio/lessons.jsonl"
+          },
+          "lesson_hits_total": {
+            "key": "lesson_hits_total",
+            "value": 0,
+            "source": "sdlc-studio/lessons.jsonl"
+          }
+        },
+        {
+          "lesson_id": {
+            "key": "lesson_id",
+            "value": "LC-049",
+            "source": "sdlc-studio/lessons.jsonl"
+          },
+          "lesson_class": {
+            "key": "lesson_class",
+            "value": "check the hand-in shape before the prewarm",
+            "source": "sdlc-studio/lessons.jsonl"
+          },
+          "lesson_state": {
+            "key": "lesson_state",
+            "value": "active",
+            "source": "sdlc-studio/lessons.jsonl"
+          },
+          "lesson_hits_run": {
+            "key": "lesson_hits_run",
+            "value": 0,
+            "source": "sdlc-studio/lessons.jsonl"
+          },
+          "lesson_hits_total": {
+            "key": "lesson_hits_total",
+            "value": 0,
+            "source": "sdlc-studio/lessons.jsonl"
+          }
+        },
+        {
+          "lesson_id": {
+            "key": "lesson_id",
+            "value": "LC-050",
+            "source": "sdlc-studio/lessons.jsonl"
+          },
+          "lesson_class": {
+            "key": "lesson_class",
+            "value": "a whole-goal seat answer needs a ruling",
+            "source": "sdlc-studio/lessons.jsonl"
+          },
+          "lesson_state": {
+            "key": "lesson_state",
+            "value": "active",
+            "source": "sdlc-studio/lessons.jsonl"
+          },
+          "lesson_hits_run": {
+            "key": "lesson_hits_run",
+            "value": 0,
+            "source": "sdlc-studio/lessons.jsonl"
+          },
+          "lesson_hits_total": {
+            "key": "lesson_hits_total",
+            "value": 0,
+            "source": "sdlc-studio/lessons.jsonl"
+          }
+        },
+        {
+          "lesson_id": {
+            "key": "lesson_id",
+            "value": "LC-051",
+            "source": "sdlc-studio/lessons.jsonl"
+          },
+          "lesson_class": {
+            "key": "lesson_class",
+            "value": "a spec claim pins its own row",
+            "source": "sdlc-studio/lessons.jsonl"
+          },
+          "lesson_state": {
+            "key": "lesson_state",
+            "value": "graduating (CR0784)",
+            "source": "sdlc-studio/lessons.jsonl"
+          },
+          "lesson_hits_run": {
+            "key": "lesson_hits_run",
+            "value": 0,
+            "source": "sdlc-studio/lessons.jsonl"
+          },
+          "lesson_hits_total": {
+            "key": "lesson_hits_total",
+            "value": 2,
+            "source": "sdlc-studio/lessons.jsonl"
+          }
+        },
+        {
+          "lesson_id": {
+            "key": "lesson_id",
+            "value": "LC-052",
+            "source": "sdlc-studio/lessons.jsonl"
+          },
+          "lesson_class": {
+            "key": "lesson_class",
+            "value": "a diff parser reads hunk structure",
+            "source": "sdlc-studio/lessons.jsonl"
+          },
+          "lesson_state": {
+            "key": "lesson_state",
+            "value": "active",
+            "source": "sdlc-studio/lessons.jsonl"
+          },
+          "lesson_hits_run": {
+            "key": "lesson_hits_run",
+            "value": 0,
+            "source": "sdlc-studio/lessons.jsonl"
+          },
+          "lesson_hits_total": {
+            "key": "lesson_hits_total",
+            "value": 0,
+            "source": "sdlc-studio/lessons.jsonl"
+          }
+        },
+        {
+          "lesson_id": {
+            "key": "lesson_id",
+            "value": "LC-053",
+            "source": "sdlc-studio/lessons.jsonl"
+          },
+          "lesson_class": {
+            "key": "lesson_class",
+            "value": "measure a timing diagnosis on a clean and a dirty tree",
+            "source": "sdlc-studio/lessons.jsonl"
+          },
+          "lesson_state": {
+            "key": "lesson_state",
+            "value": "active",
+            "source": "sdlc-studio/lessons.jsonl"
+          },
+          "lesson_hits_run": {
+            "key": "lesson_hits_run",
+            "value": 0,
+            "source": "sdlc-studio/lessons.jsonl"
+          },
+          "lesson_hits_total": {
+            "key": "lesson_hits_total",
+            "value": 0,
+            "source": "sdlc-studio/lessons.jsonl"
+          }
+        },
+        {
+          "lesson_id": {
+            "key": "lesson_id",
+            "value": "LC-054",
+            "source": "sdlc-studio/lessons.jsonl"
+          },
+          "lesson_class": {
+            "key": "lesson_class",
+            "value": "a reviewer judges in its own worktree",
+            "source": "sdlc-studio/lessons.jsonl"
+          },
+          "lesson_state": {
+            "key": "lesson_state",
+            "value": "active",
+            "source": "sdlc-studio/lessons.jsonl"
+          },
+          "lesson_hits_run": {
+            "key": "lesson_hits_run",
+            "value": 0,
+            "source": "sdlc-studio/lessons.jsonl"
+          },
+          "lesson_hits_total": {
+            "key": "lesson_hits_total",
+            "value": 0,
+            "source": "sdlc-studio/lessons.jsonl"
+          }
+        },
+        {
+          "lesson_id": {
+            "key": "lesson_id",
+            "value": "LC-055",
+            "source": "sdlc-studio/lessons.jsonl"
+          },
+          "lesson_class": {
+            "key": "lesson_class",
+            "value": "brief every reviewer on tracked-file rules",
+            "source": "sdlc-studio/lessons.jsonl"
+          },
+          "lesson_state": {
+            "key": "lesson_state",
+            "value": "active",
+            "source": "sdlc-studio/lessons.jsonl"
+          },
+          "lesson_hits_run": {
+            "key": "lesson_hits_run",
+            "value": 0,
+            "source": "sdlc-studio/lessons.jsonl"
+          },
+          "lesson_hits_total": {
+            "key": "lesson_hits_total",
+            "value": 0,
+            "source": "sdlc-studio/lessons.jsonl"
+          }
+        },
+        {
+          "lesson_id": {
+            "key": "lesson_id",
+            "value": "LC-056",
+            "source": "sdlc-studio/lessons.jsonl"
+          },
+          "lesson_class": {
+            "key": "lesson_class",
+            "value": "widen a fallback only where the header has no owner",
+            "source": "sdlc-studio/lessons.jsonl"
+          },
+          "lesson_state": {
+            "key": "lesson_state",
+            "value": "active",
+            "source": "sdlc-studio/lessons.jsonl"
+          },
+          "lesson_hits_run": {
+            "key": "lesson_hits_run",
+            "value": 0,
+            "source": "sdlc-studio/lessons.jsonl"
+          },
+          "lesson_hits_total": {
+            "key": "lesson_hits_total",
+            "value": 0,
+            "source": "sdlc-studio/lessons.jsonl"
+          }
+        },
+        {
+          "lesson_id": {
+            "key": "lesson_id",
+            "value": "LC-057",
+            "source": "sdlc-studio/lessons.jsonl"
+          },
+          "lesson_class": {
+            "key": "lesson_class",
+            "value": "select the hygiene and census tests whenever a test module changes",
+            "source": "sdlc-studio/lessons.jsonl"
+          },
+          "lesson_state": {
+            "key": "lesson_state",
+            "value": "active",
+            "source": "sdlc-studio/lessons.jsonl"
+          },
+          "lesson_hits_run": {
+            "key": "lesson_hits_run",
+            "value": 0,
+            "source": "sdlc-studio/lessons.jsonl"
+          },
+          "lesson_hits_total": {
+            "key": "lesson_hits_total",
+            "value": 0,
+            "source": "sdlc-studio/lessons.jsonl"
+          }
+        },
+        {
+          "lesson_id": {
+            "key": "lesson_id",
+            "value": "LC-058",
+            "source": "sdlc-studio/lessons.jsonl"
+          },
+          "lesson_class": {
+            "key": "lesson_class",
+            "value": "re-rule the story a bug fix contradicts in the same unit",
+            "source": "sdlc-studio/lessons.jsonl"
+          },
+          "lesson_state": {
+            "key": "lesson_state",
+            "value": "active",
+            "source": "sdlc-studio/lessons.jsonl"
+          },
+          "lesson_hits_run": {
+            "key": "lesson_hits_run",
+            "value": 0,
+            "source": "sdlc-studio/lessons.jsonl"
+          },
+          "lesson_hits_total": {
+            "key": "lesson_hits_total",
+            "value": 0,
+            "source": "sdlc-studio/lessons.jsonl"
+          }
+        },
+        {
+          "lesson_id": {
+            "key": "lesson_id",
+            "value": "LC-059",
+            "source": "sdlc-studio/lessons.jsonl"
+          },
+          "lesson_class": {
+            "key": "lesson_class",
+            "value": "run out-of-Affects mutants by hand and record them apart",
+            "source": "sdlc-studio/lessons.jsonl"
+          },
+          "lesson_state": {
+            "key": "lesson_state",
+            "value": "active",
+            "source": "sdlc-studio/lessons.jsonl"
+          },
+          "lesson_hits_run": {
+            "key": "lesson_hits_run",
+            "value": 0,
+            "source": "sdlc-studio/lessons.jsonl"
+          },
+          "lesson_hits_total": {
+            "key": "lesson_hits_total",
+            "value": 0,
+            "source": "sdlc-studio/lessons.jsonl"
+          }
+        },
+        {
+          "lesson_id": {
+            "key": "lesson_id",
+            "value": "LC-060",
+            "source": "sdlc-studio/lessons.jsonl"
+          },
+          "lesson_class": {
+            "key": "lesson_class",
+            "value": "pin sys.modules for any test that wraps a module a call-time import reads",
+            "source": "sdlc-studio/lessons.jsonl"
+          },
+          "lesson_state": {
+            "key": "lesson_state",
+            "value": "active",
+            "source": "sdlc-studio/lessons.jsonl"
+          },
+          "lesson_hits_run": {
+            "key": "lesson_hits_run",
+            "value": 0,
+            "source": "sdlc-studio/lessons.jsonl"
+          },
+          "lesson_hits_total": {
+            "key": "lesson_hits_total",
+            "value": 0,
+            "source": "sdlc-studio/lessons.jsonl"
+          }
+        },
+        {
+          "lesson_id": {
+            "key": "lesson_id",
+            "value": "LC-061",
+            "source": "sdlc-studio/lessons.jsonl"
+          },
+          "lesson_class": {
+            "key": "lesson_class",
+            "value": "a reviewer's in-scope pre-existing shape becomes a bug at once",
+            "source": "sdlc-studio/lessons.jsonl"
+          },
+          "lesson_state": {
+            "key": "lesson_state",
+            "value": "active",
+            "source": "sdlc-studio/lessons.jsonl"
+          },
+          "lesson_hits_run": {
+            "key": "lesson_hits_run",
+            "value": 1,
+            "source": "sdlc-studio/lessons.jsonl"
+          },
+          "lesson_hits_total": {
+            "key": "lesson_hits_total",
+            "value": 1,
+            "source": "sdlc-studio/lessons.jsonl"
+          }
+        },
+        {
+          "lesson_id": {
+            "key": "lesson_id",
+            "value": "LC-062",
+            "source": "sdlc-studio/lessons.jsonl"
+          },
+          "lesson_class": {
+            "key": "lesson_class",
+            "value": "a bug whose fix contradicts a shipped story goes to the operator at plan time",
+            "source": "sdlc-studio/lessons.jsonl"
+          },
+          "lesson_state": {
+            "key": "lesson_state",
+            "value": "active",
+            "source": "sdlc-studio/lessons.jsonl"
+          },
+          "lesson_hits_run": {
+            "key": "lesson_hits_run",
+            "value": 0,
+            "source": "sdlc-studio/lessons.jsonl"
+          },
+          "lesson_hits_total": {
+            "key": "lesson_hits_total",
+            "value": 0,
+            "source": "sdlc-studio/lessons.jsonl"
+          }
+        },
+        {
+          "lesson_id": {
+            "key": "lesson_id",
+            "value": "LC-063",
+            "source": "sdlc-studio/lessons.jsonl"
+          },
+          "lesson_class": {
+            "key": "lesson_class",
+            "value": "a version bump names every statement of the version first",
+            "source": "sdlc-studio/lessons.jsonl"
+          },
+          "lesson_state": {
+            "key": "lesson_state",
+            "value": "active",
+            "source": "sdlc-studio/lessons.jsonl"
+          },
+          "lesson_hits_run": {
+            "key": "lesson_hits_run",
+            "value": 0,
+            "source": "sdlc-studio/lessons.jsonl"
+          },
+          "lesson_hits_total": {
+            "key": "lesson_hits_total",
+            "value": 0,
+            "source": "sdlc-studio/lessons.jsonl"
+          }
+        },
+        {
+          "lesson_id": {
+            "key": "lesson_id",
+            "value": "LC-064",
+            "source": "sdlc-studio/lessons.jsonl"
+          },
+          "lesson_class": {
+            "key": "lesson_class",
+            "value": "a unit that changes a parser is reviewed against a reference parser",
+            "source": "sdlc-studio/lessons.jsonl"
+          },
+          "lesson_state": {
+            "key": "lesson_state",
+            "value": "active",
+            "source": "sdlc-studio/lessons.jsonl"
+          },
+          "lesson_hits_run": {
+            "key": "lesson_hits_run",
+            "value": 0,
+            "source": "sdlc-studio/lessons.jsonl"
+          },
+          "lesson_hits_total": {
+            "key": "lesson_hits_total",
+            "value": 0,
+            "source": "sdlc-studio/lessons.jsonl"
+          }
+        },
+        {
+          "lesson_id": {
+            "key": "lesson_id",
+            "value": "LC-065",
+            "source": "sdlc-studio/lessons.jsonl"
+          },
+          "lesson_class": {
+            "key": "lesson_class",
+            "value": "a background queue that can fail wakes the orchestrator",
+            "source": "sdlc-studio/lessons.jsonl"
+          },
+          "lesson_state": {
+            "key": "lesson_state",
+            "value": "active",
+            "source": "sdlc-studio/lessons.jsonl"
+          },
+          "lesson_hits_run": {
+            "key": "lesson_hits_run",
+            "value": 0,
+            "source": "sdlc-studio/lessons.jsonl"
+          },
+          "lesson_hits_total": {
+            "key": "lesson_hits_total",
+            "value": 0,
+            "source": "sdlc-studio/lessons.jsonl"
+          }
+        }
+      ],
+      "not_measured": null
+    }
+  ],
+  "record_paths": "portable",
+  "token_ratio": "every-delivered-unit-delegated",
+  "restore_pairing": "next-success-after-failure",
+  "discharged_carry": "delivered",
+  "findings_scan": "delivered-batch-units-excluded",
+  "minutes_ratio": "measured-unit-minutes",
+  "delegated_tokens": "counted-over-a-zero-meter",
+  "agent_minutes": "any-agent-supplied",
+  "unit_id_spelling": "as-the-file-spells-it",
+  "harness_wording": "per-metering-harness",
+  "dora_failures": "failure-or-timed-out-only",
+  "token_headline": "priced-input-equivalent",
+  "priced_units": "unit-priced-and-per-point",
+  "usd_cost": "per-model-dollars-and-roles",
+  "price_table": {
+    "stale_after_days": 90,
+    "models": {
+      "claude-fable-5": {
+        "input": 10.0,
+        "output": 50.0,
+        "cache_read": 1.0,
+        "cache_write_5m": 12.5,
+        "cache_write_1h": 20.0,
+        "effective": "2026-11-06",
+        "source": "https://platform.claude.com/docs/en/about-claude/pricing (Model pricing table, read 2026-11-06)"
+      },
+      "claude-fable-5-1": {
+        "input": 10.0,
+        "output": 50.0,
+        "cache_read": 0.25,
+        "cache_write_5m": 12.5,
+        "cache_write_1h": 20.0,
+        "effective": "2026-11-06",
+        "source": "https://platform.claude.com/docs/en/about-claude/pricing (Model pricing table, read 2026-11-06)"
+      },
+      "claude-fable-5-2": {
+        "input": 8.0,
+        "output": 40.0,
+        "cache_read": 0.2,
+        "cache_write_5m": 10.0,
+        "cache_write_1h": 16.0,
+        "effective": "2026-11-30",
+        "source": "https://platform.claude.com/docs/en/about-claude/pricing (Model pricing table, read 2026-11-30)"
+      },
+      "claude-haiku-4-5": {
+        "input": 1.0,
+        "output": 5.0,
+        "cache_read": 0.1,
+        "cache_write_5m": 1.25,
+        "cache_write_1h": 2.0,
+        "effective": "2026-11-06",
+        "source": "https://platform.claude.com/docs/en/about-claude/pricing (Model pricing table, read 2026-11-06)"
+      },
+      "claude-haiku-4.5": {
+        "input": 1.0,
+        "output": 5.0,
+        "cache_read": 0.1,
+        "cache_write_5m": 1.25,
+        "cache_write_1h": 1.25,
+        "effective": "2026-11-09",
+        "source": "https://docs.github.com/en/copilot/reference/copilot-billing/models-and-pricing (How model pricing works: 1 AI credit = $0.01 USD; Pricing tables, per 1 million tokens; read 2026-11-09)"
+      },
+      "claude-haiku-5-5": {
+        "input": 0.1,
+        "output": 0.5,
+        "cache_read": 0.01,
+        "cache_write_5m": 0.125,
+        "cache_write_1h": 0.2,
+        "effective": "2026-11-06",
+        "source": "https://platform.claude.com/docs/en/about-claude/pricing (Model pricing table, read 2026-11-06)"
+      },
+      "claude-haiku-5-5@long-context": {
+        "input": 0.5,
+        "output": 2.5,
+        "cache_read": 0.05,
+        "cache_write_5m": 0.625,
+        "cache_write_1h": 1.0,
+        "effective": "2026-11-30",
+        "source": "https://platform.claude.com/docs/en/about-claude/pricing (Model pricing table and Long context pricing, Claude Haiku 5.5 for prompts over 100,000 tokens, read 2026-11-30)",
+        "from_prompt_tokens": 100001
+      },
+      "claude-haiku-5.5": {
+        "input": 0.1,
+        "output": 0.5,
+        "cache_read": 0.01,
+        "cache_write_5m": 0.125,
+        "cache_write_1h": 0.125,
+        "effective": "2026-11-09",
+        "source": "https://docs.github.com/en/copilot/reference/copilot-billing/models-and-pricing (How model pricing works: 1 AI credit = $0.01 USD; Pricing tables, per 1 million tokens; read 2026-11-09)"
+      },
+      "claude-mythos-5-1": {
+        "input": 10.0,
+        "output": 50.0,
+        "cache_read": 0.25,
+        "cache_write_5m": 12.5,
+        "cache_write_1h": 20.0,
+        "effective": "2026-11-06",
+        "source": "https://platform.claude.com/docs/en/about-claude/pricing (Model pricing table, read 2026-11-06)"
+      },
+      "claude-mythos-5-2": {
+        "input": 8.0,
+        "output": 40.0,
+        "cache_read": 0.2,
+        "cache_write_5m": 10.0,
+        "cache_write_1h": 16.0,
+        "effective": "2026-11-30",
+        "source": "https://platform.claude.com/docs/en/about-claude/pricing (Model pricing table, Additional models, read 2026-11-30)"
+      },
+      "claude-opus-4-6": {
+        "input": 5.0,
+        "output": 25.0,
+        "cache_read": 0.5,
+        "cache_write_5m": 6.25,
+        "cache_write_1h": 10.0,
+        "effective": "2026-11-06",
+        "source": "https://platform.claude.com/docs/en/about-claude/pricing (Model pricing table, read 2026-11-06)"
+      },
+      "claude-opus-4-7": {
+        "input": 5.0,
+        "output": 25.0,
+        "cache_read": 0.5,
+        "cache_write_5m": 6.25,
+        "cache_write_1h": 10.0,
+        "effective": "2026-11-06",
+        "source": "https://platform.claude.com/docs/en/about-claude/pricing (Model pricing table, read 2026-11-06)"
+      },
+      "claude-opus-4-8": {
+        "input": 5.0,
+        "output": 25.0,
+        "cache_read": 0.5,
+        "cache_write_5m": 6.25,
+        "cache_write_1h": 10.0,
+        "effective": "2026-11-06",
+        "source": "https://platform.claude.com/docs/en/about-claude/pricing (Model pricing table, read 2026-11-06)"
+      },
+      "claude-opus-5": {
+        "input": 5.0,
+        "output": 25.0,
+        "cache_read": 0.5,
+        "cache_write_5m": 6.25,
+        "cache_write_1h": 10.0,
+        "effective": "2026-11-06",
+        "source": "https://platform.claude.com/docs/en/about-claude/pricing (Model pricing table, read 2026-11-06)"
+      },
+      "claude-opus-5-5": {
+        "input": 4.0,
+        "output": 20.0,
+        "cache_read": 0.2,
+        "cache_write_5m": 5.0,
+        "cache_write_1h": 8.0,
+        "effective": "2026-11-06",
+        "source": "https://platform.claude.com/docs/en/about-claude/pricing (Model pricing table, read 2026-11-06)"
+      },
+      "claude-opus-5.5": {
+        "input": 4.0,
+        "output": 20.0,
+        "cache_read": 0.2,
+        "cache_write_5m": 5.0,
+        "cache_write_1h": 5.0,
+        "effective": "2026-11-09",
+        "source": "https://docs.github.com/en/copilot/reference/copilot-billing/models-and-pricing (How model pricing works: 1 AI credit = $0.01 USD; Pricing tables, per 1 million tokens; read 2026-11-09)"
+      },
+      "claude-sonnet-4-6": {
+        "input": 3.0,
+        "output": 15.0,
+        "cache_read": 0.3,
+        "cache_write_5m": 3.75,
+        "cache_write_1h": 6.0,
+        "effective": "2026-11-06",
+        "source": "https://platform.claude.com/docs/en/about-claude/pricing (Model pricing table, read 2026-11-06)"
+      },
+      "claude-sonnet-4.6": {
+        "input": 3.0,
+        "output": 15.0,
+        "cache_read": 0.3,
+        "cache_write_5m": 3.75,
+        "cache_write_1h": 3.75,
+        "effective": "2026-11-09",
+        "source": "https://docs.github.com/en/copilot/reference/copilot-billing/models-and-pricing (How model pricing works: 1 AI credit = $0.01 USD; Pricing tables, per 1 million tokens; read 2026-11-09)"
+      },
+      "claude-sonnet-5": {
+        "input": 2.0,
+        "output": 10.0,
+        "cache_read": 0.2,
+        "cache_write_5m": 2.5,
+        "cache_write_1h": 4.0,
+        "effective": "2026-11-06",
+        "source": "https://platform.claude.com/docs/en/about-claude/pricing (Model pricing table, read 2026-11-06)"
+      },
+      "claude-sonnet-5-5": {
+        "input": 2.0,
+        "output": 10.0,
+        "cache_read": 0.1,
+        "cache_write_5m": 2.5,
+        "cache_write_1h": 4.0,
+        "effective": "2026-11-06",
+        "source": "https://platform.claude.com/docs/en/about-claude/pricing (Model pricing table, read 2026-11-06)"
+      },
+      "claude-sonnet-5.5": {
+        "input": 2.0,
+        "output": 10.0,
+        "cache_read": 0.1,
+        "cache_write_5m": 2.5,
+        "cache_write_1h": 2.5,
+        "effective": "2026-11-09",
+        "source": "https://docs.github.com/en/copilot/reference/copilot-billing/models-and-pricing (How model pricing works: 1 AI credit = $0.01 USD; Pricing tables, per 1 million tokens; read 2026-11-09)"
+      },
+      "composer-2.5": {
+        "input": 0.5,
+        "output": 2.5,
+        "cache_read": 0.2,
+        "cache_write_5m": 0.5,
+        "cache_write_1h": 0.5,
+        "effective": "2026-11-09",
+        "source": "https://cursor.com/docs/models-and-pricing (Cursor models table, Composer 2.5, standard speed, where https://cursor.com/docs/models redirects, read 2026-11-09)"
+      },
+      "gemini-3.8-flash": {
+        "input": 0.75,
+        "output": 3.75,
+        "cache_read": 0.075,
+        "cache_write_5m": 0.75,
+        "cache_write_1h": 0.75,
+        "effective": "2026-11-09",
+        "source": "https://docs.github.com/en/copilot/reference/copilot-billing/models-and-pricing (How model pricing works: 1 AI credit = $0.01 USD; Pricing tables, per 1 million tokens; read 2026-11-09)"
+      },
+      "gpt-5.3-codex": {
+        "input": 1.75,
+        "output": 14.0,
+        "cache_read": 0.175,
+        "cache_write_5m": 1.75,
+        "cache_write_1h": 1.75,
+        "effective": "2026-11-06",
+        "source": "https://developers.openai.com/api/docs/pricing (Specialized models, Codex, Standard, read 2026-11-06)"
+      },
+      "gpt-5.6-luna": {
+        "input": 0.2,
+        "output": 1.2,
+        "cache_read": 0.02,
+        "cache_write_5m": 0.25,
+        "cache_write_1h": 0.25,
+        "effective": "2026-11-09",
+        "source": "https://docs.github.com/en/copilot/reference/copilot-billing/models-and-pricing (How model pricing works: 1 AI credit = $0.01 USD; Pricing tables, per 1 million tokens; read 2026-11-09)"
+      },
+      "gpt-6-astra": {
+        "input": 10.0,
+        "output": 50.0,
+        "cache_read": 1.0,
+        "cache_write_5m": 12.5,
+        "cache_write_1h": 25.0,
+        "effective": "2026-11-06",
+        "source": "https://developers.openai.com/api/docs/pricing (Flagship models, Standard, Short context length, read 2026-11-06)"
+      },
+      "gpt-6-luna": {
+        "input": 0.1,
+        "output": 0.5,
+        "cache_read": 0.01,
+        "cache_write_5m": 0.125,
+        "cache_write_1h": 0.25,
+        "effective": "2026-11-06",
+        "source": "https://developers.openai.com/api/docs/pricing (Flagship models, Standard, Short context length, read 2026-11-06)"
+      },
+      "gpt-6.1-sol": {
+        "input": 2.0,
+        "output": 10.0,
+        "cache_read": 0.1,
+        "cache_write_5m": 2.5,
+        "cache_write_1h": 5.0,
+        "effective": "2026-11-06",
+        "source": "https://developers.openai.com/api/docs/pricing (Flagship models, Standard, Short context length, read 2026-11-06)"
+      },
+      "gpt-6.1-terra": {
+        "input": 1.0,
+        "output": 5.0,
+        "cache_read": 0.05,
+        "cache_write_5m": 1.25,
+        "cache_write_1h": 2.5,
+        "effective": "2026-11-06",
+        "source": "https://developers.openai.com/api/docs/pricing (Flagship models, Standard, Short context length, read 2026-11-06)"
+      },
+      "grok-4.5": {
+        "input": 2.0,
+        "output": 6.0,
+        "cache_read": 0.3,
+        "cache_write_5m": 2.0,
+        "cache_write_1h": 2.0,
+        "effective": "2026-11-09",
+        "source": "https://docs.x.ai/developers/pricing (Text API, grok-4.5, Short context, read 2026-11-09)"
+      },
+      "grok-4.5@long-context": {
+        "input": 4.0,
+        "output": 12.0,
+        "cache_read": 0.6,
+        "cache_write_5m": 4.0,
+        "cache_write_1h": 4.0,
+        "effective": "2026-11-12",
+        "source": "https://docs.x.ai/developers/pricing (Text API, grok-4.5, Long context, read 2026-11-12)",
+        "from_prompt_tokens": 200000
+      },
+      "grok-4.6": {
+        "input": 2.0,
+        "output": 6.0,
+        "cache_read": 0.5,
+        "cache_write_5m": 2.0,
+        "cache_write_1h": 2.0,
+        "effective": "2026-11-09",
+        "source": "https://docs.x.ai/developers/pricing (Text API, grok-4.6, Short context, read 2026-11-09)"
+      },
+      "grok-4.6@long-context": {
+        "input": 4.0,
+        "output": 12.0,
+        "cache_read": 1.0,
+        "cache_write_5m": 4.0,
+        "cache_write_1h": 4.0,
+        "effective": "2026-11-12",
+        "source": "https://docs.x.ai/developers/pricing (Text API, grok-4.6, Long context, read 2026-11-12)",
+        "from_prompt_tokens": 200000
+      },
+      "grok-4.7": {
+        "input": 2.0,
+        "output": 6.0,
+        "cache_read": 0.5,
+        "cache_write_5m": 2.0,
+        "cache_write_1h": 2.0,
+        "effective": "2026-11-09",
+        "source": "https://docs.x.ai/developers/pricing (Text API, grok-4.7, Short context, read 2026-11-09)"
+      },
+      "grok-4.7@long-context": {
+        "input": 4.0,
+        "output": 12.0,
+        "cache_read": 1.0,
+        "cache_write_5m": 4.0,
+        "cache_write_1h": 4.0,
+        "effective": "2026-11-12",
+        "source": "https://docs.x.ai/developers/pricing (Text API, grok-4.7, Long context, read 2026-11-12)",
+        "from_prompt_tokens": 200000
+      },
+      "opencode/deepseek-v4.1-flash-free": {
+        "input": 0.0,
+        "output": 0.0,
+        "cache_read": 0.0,
+        "cache_write_5m": 0.0,
+        "cache_write_1h": 0.0,
+        "effective": "2026-11-06",
+        "source": "https://opencode.ai/docs/console/models/ (Pricing table, where https://opencode.ai/docs/zen/ redirects, read 2026-11-06)"
+      },
+      "xai/grok-4.20-0309-non-reasoning": {
+        "input": 1.25,
+        "output": 2.5,
+        "cache_read": 0.2,
+        "cache_write_5m": 1.25,
+        "cache_write_1h": 1.25,
+        "effective": "2026-11-09",
+        "source": "https://docs.x.ai/developers/pricing (Text API, grok-4.20-0309-non-reasoning, Short context, read 2026-11-09)"
+      },
+      "xai/grok-4.20-0309-reasoning": {
+        "input": 1.25,
+        "output": 2.5,
+        "cache_read": 0.2,
+        "cache_write_5m": 1.25,
+        "cache_write_1h": 1.25,
+        "effective": "2026-11-09",
+        "source": "https://docs.x.ai/developers/pricing (Text API, grok-4.20-0309-reasoning, Short context, read 2026-11-09)"
+      },
+      "xai/grok-4.20-multi-agent-0309": {
+        "input": 1.25,
+        "output": 2.5,
+        "cache_read": 0.2,
+        "cache_write_5m": 1.25,
+        "cache_write_1h": 1.25,
+        "effective": "2026-11-09",
+        "source": "https://docs.x.ai/developers/pricing (Text API, grok-4.20-multi-agent-0309, Short context, read 2026-11-09)"
+      },
+      "xai/grok-4.3": {
+        "input": 1.25,
+        "output": 2.5,
+        "cache_read": 0.2,
+        "cache_write_5m": 1.25,
+        "cache_write_1h": 1.25,
+        "effective": "2026-11-09",
+        "source": "https://docs.x.ai/developers/pricing (Text API, grok-4.3, Short context, read 2026-11-09)"
+      },
+      "xai/grok-4.5": {
+        "input": 2.0,
+        "output": 6.0,
+        "cache_read": 0.3,
+        "cache_write_5m": 2.0,
+        "cache_write_1h": 2.0,
+        "effective": "2026-11-09",
+        "source": "https://docs.x.ai/developers/pricing (Text API, grok-4.5, Short context, read 2026-11-09)"
+      },
+      "xai/grok-4.5@long-context": {
+        "input": 4.0,
+        "output": 12.0,
+        "cache_read": 0.6,
+        "cache_write_5m": 4.0,
+        "cache_write_1h": 4.0,
+        "effective": "2026-11-12",
+        "source": "https://docs.x.ai/developers/pricing (Text API, grok-4.5, Long context, read 2026-11-12)",
+        "from_prompt_tokens": 200000
+      },
+      "xai/grok-4.6": {
+        "input": 2.0,
+        "output": 6.0,
+        "cache_read": 0.5,
+        "cache_write_5m": 2.0,
+        "cache_write_1h": 2.0,
+        "effective": "2026-11-09",
+        "source": "https://docs.x.ai/developers/pricing (Text API, grok-4.6, Short context, read 2026-11-09)"
+      },
+      "xai/grok-4.6@long-context": {
+        "input": 4.0,
+        "output": 12.0,
+        "cache_read": 1.0,
+        "cache_write_5m": 4.0,
+        "cache_write_1h": 4.0,
+        "effective": "2026-11-12",
+        "source": "https://docs.x.ai/developers/pricing (Text API, grok-4.6, Long context, read 2026-11-12)",
+        "from_prompt_tokens": 200000
+      },
+      "xai/grok-4.7": {
+        "input": 2.0,
+        "output": 6.0,
+        "cache_read": 0.5,
+        "cache_write_5m": 2.0,
+        "cache_write_1h": 2.0,
+        "effective": "2026-11-09",
+        "source": "https://docs.x.ai/developers/pricing (Text API, grok-4.7, Short context, read 2026-11-09)"
+      },
+      "xai/grok-4.7@long-context": {
+        "input": 4.0,
+        "output": 12.0,
+        "cache_read": 1.0,
+        "cache_write_5m": 4.0,
+        "cache_write_1h": 4.0,
+        "effective": "2026-11-12",
+        "source": "https://docs.x.ai/developers/pricing (Text API, grok-4.7, Long context, read 2026-11-12)",
+        "from_prompt_tokens": 200000
+      },
+      "xai/grok-build-0.1": {
+        "input": 1.0,
+        "output": 2.0,
+        "cache_read": 0.2,
+        "cache_write_5m": 1.0,
+        "cache_write_1h": 1.0,
+        "effective": "2026-11-09",
+        "source": "https://docs.x.ai/developers/pricing (Text API, grok-build-0.1, Short context, read 2026-11-09)"
+      }
+    },
+    "premium_request": {
+      "usd": 0.04,
+      "effective": "2026-11-06",
+      "source": "https://docs.github.com/en/copilot/reference/copilot-billing/request-based-billing-legacy/copilot-requests (Copilot requests (legacy): additional premium requests at $0.04/request, read 2026-11-06)"
+    },
+    "copilot_billing": "tokens",
+    "billed_by_request": []
+  },
+  "price_table_rule": "replayed-and-digested",
+  "premium_usd": "per-request-dollars",
+  "harness_billing": "priced-by-reading-harness",
+  "usd_prices": "per-model-prices-and-delegated-dollars",
+  "lane_run_dollars": "lane-runs-priced-or-named",
+  "mixed_harness_dollars": "each-harness-at-its-own-prices",
+  "unmeasured_dollar_reach": "unpriced-delegated-named-when-not-measured",
+  "cost_forecast": "forecast-actual-ratio",
+  "dispatch_effort": "per-role-from-plan",
+  "fingerprint": "68cafa79440f0786",
+  "readiness": {
+    "ready": false,
+    "items": [
+      {
+        "id": "goal-judged",
+        "state": "not-run"
+      }
+    ],
+    "ids": [
+      "goal-judged"
+    ],
+    "count": 1,
+    "line": "NOT READY TO SIGN: 1 item(s): goal-judged"
+  }
+}
