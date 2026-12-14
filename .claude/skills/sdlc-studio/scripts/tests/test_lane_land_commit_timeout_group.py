@@ -183,6 +183,40 @@ class _Clock:
             raise AssertionError(f"the wait ran past {self.limit} s on the test's clock")
 
 
+class _CtrlCTimer:
+    """Presses Ctrl-C (SIGINT to this process, through `kill`) once `started()` holds, polling
+    it for at most `deadline` seconds. It presses nothing if the wait runs out or `stop()` comes
+    first, and `stop()` takes the same lock as the press, so no SIGINT follows a stop."""
+
+    def __init__(self, started, deadline: float = 30, kill=os.kill) -> None:
+        self.started, self.deadline, self._kill = started, deadline, kill
+        self._stopped, self._lock = threading.Event(), threading.Lock()
+        self.thread = threading.Thread(target=self._run, daemon=True)
+
+    def start(self) -> _CtrlCTimer:
+        self.thread.start()
+        return self
+
+    def _run(self) -> None:
+        end = time.monotonic() + self.deadline
+        while not self._stopped.is_set() and time.monotonic() < end:
+            if self.started():
+                with self._lock:
+                    if not self._stopped.is_set():
+                        self._kill(os.getpid(), signal.SIGINT)
+                return
+            self._stopped.wait(0.01)
+
+    def stop(self) -> None:
+        """End the wait, then join the thread for no less than its own deadline; a thread
+        still alive after that fails the case rather than outliving it."""
+        with self._lock:
+            self._stopped.set()
+        self.thread.join(self.deadline)
+        if self.thread.is_alive():
+            raise AssertionError("the Ctrl-C timer outlived its test")
+
+
 class LandCommitTimeoutKillsHooksTests(base._LaneFixture):
 
     def setUp(self) -> None:
@@ -236,20 +270,56 @@ class LandCommitTimeoutKillsHooksTests(base._LaneFixture):
         """MUTANT: only a timeout ends the group (`except subprocess.TimeoutExpired` in
         `_bounded`), so a Ctrl-C leaves the child running, out of reach in its own session."""
         script = f'sleep 300 & echo $! > "{self.dir}/child.pid"; wait'
-        timer = threading.Thread(target=self._interrupt_once_started, daemon=True)
-        timer.start()
-        with self.assertRaises(KeyboardInterrupt):
-            base.lanes._bounded(["sh", "-c", script], 120, stdout=subprocess.PIPE,
-                                stderr=subprocess.STDOUT)
-        timer.join(10)
+        timer = _CtrlCTimer((self.dir / "child.pid").exists).start()
+        try:
+            with self.assertRaises(KeyboardInterrupt):
+                base.lanes._bounded(["sh", "-c", script], 120, stdout=subprocess.PIPE,
+                                    stderr=subprocess.STDOUT)
+        finally:
+            timer.stop()
         self.assertFalse(_outlives(self._pid("child.pid")), "the child outlived the Ctrl-C")
 
-    def _interrupt_once_started(self) -> None:
-        """Press Ctrl-C (SIGINT to this process) once the command's child has started."""
-        deadline = time.monotonic() + 30
-        while not (self.dir / "child.pid").exists() and time.monotonic() < deadline:
-            time.sleep(0.01)
-        os.kill(os.getpid(), signal.SIGINT)
+    def test_the_ctrl_c_timer_never_fires_after_its_test_ends(self) -> None:
+        """MUTANT: the timer presses Ctrl-C once its wait ends whether or not the child
+        started, ignores its stop, or is joined for less than its own deadline (the old
+        `timer.join(10)` against a 30 s wait), so its SIGINT lands in a later test."""
+        pressed: list[int] = []
+
+        def record(pid: int, sig: int) -> None:  # stands in for os.kill: never a real SIGINT
+            pressed.append(sig)
+
+        # a child that never starts: the wait runs out and nothing is pressed
+        expired = _CtrlCTimer(lambda: False, deadline=0.2, kill=record).start()
+        expired.thread.join(5)
+        self.assertFalse(expired.thread.is_alive(), "the timer outlived its own deadline")
+        self.assertEqual([], pressed, "the timer pressed Ctrl-C for a child that never started")
+        # a stop ends a 30 s wait long before its deadline
+        lingering = _CtrlCTimer(lambda: False, deadline=30, kill=record).start()
+        lingering._stopped.set()
+        lingering.thread.join(5)
+        self.assertFalse(lingering.thread.is_alive(), "the timer's wait ignored its stop")
+        # the test ends first: the stop ends the wait and nothing is pressed after it
+        started = threading.Event()
+        waiting = _CtrlCTimer(started.is_set, deadline=30, kill=record).start()
+        joins: list[float | None] = []
+        join = waiting.thread.join
+        waiting.thread.join = lambda timeout=None: (joins.append(timeout), join(timeout))[1]
+        waiting.stop()  # fails the case if the thread outlives its join
+        self.assertFalse(waiting.thread.is_alive(), "the timer outlived its test's stop")
+        started.set()
+        time.sleep(0.05)
+        self.assertEqual([], pressed, "the timer pressed Ctrl-C after its test had ended")
+        self.assertEqual(1, len(joins), "the stop did not join the timer")
+        self.assertGreaterEqual(joins[0], waiting.deadline,
+                                "the stop joins the timer for less than its own deadline")
+        # a stop that lands between the poll seeing the child and the press: nothing is pressed
+        racing = _CtrlCTimer(lambda: racing._stopped.set() or True, deadline=30, kill=record)
+        racing.start().thread.join(5)
+        self.assertEqual([], pressed, "the timer pressed Ctrl-C after a stop it raced")
+        # positive control: a child that starts before the stop is pressed exactly once
+        fired = _CtrlCTimer(lambda: True, deadline=30, kill=record).start()
+        fired.thread.join(5)
+        self.assertEqual([signal.SIGINT], pressed)
 
     def test_a_land_stopped_while_the_hook_runs_leaves_neither_running(self) -> None:
         """MUTANT: `_bounded` runs the commit with no watchdog: none is handed the hook's group,
