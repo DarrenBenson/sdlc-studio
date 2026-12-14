@@ -6,9 +6,9 @@
 
 | Status | Count |
 | --- | --- |
-| Open | 2 |
+| Open | 1 |
 | In Progress | 0 |
-| Fixed | 1485 |
+| Fixed | 1486 |
 | Verified | 0 |
 | Closed | 88 |
 | Won't Fix | 332 |
@@ -214,7 +214,7 @@
 | [BG1959](BG1959-markdown-writers-star-log-status-bullet-after-a.md) | Markdown writers: star-log Status bullet after a paragraph or thematic break, and fence reader ignores container boundaries | Fixed | Low | 2026-12-13 | 2026-12-13 |
 | [BG1960](BG1960-lessons-add-global-refusal-names-no-placeholder-fence.md) | lessons: add --global refusal names no placeholder, fence info string is exempt, unclosed-fence scan is quadratic | Fixed | Low | 2026-12-13 | 2026-12-13 |
 | [BG1961](BG1961-small-wording-and-paperwork-defects-from-the-sweep.md) | Small wording and paperwork defects from the sweep | Fixed | Low | 2026-12-13 | 2026-12-13 |
-| [BG1962](BG1962-unpinned-mutants-found-by-the-sweep-s-reviews.md) | Unpinned mutants found by the sweep's reviews | Open | Low | 2026-12-13 | 2026-12-13 |
+| [BG1962](BG1962-unpinned-mutants-found-by-the-sweep-s-reviews.md) | Unpinned mutants found by the sweep's reviews | Fixed | Low | 2026-12-13 | 2026-12-13 |
 | [BG1963](BG1963-order-cwd-and-timing-dependent-tests-fail-in.md) | Order-, cwd- and timing-dependent tests fail in batch, under load or outside the repo root | Fixed | Medium | 2026-12-13 | 2026-12-13 |
 | [BG1964](BG1964-a-review-round-allowed-past-the-cap-is.md) | A review round allowed past the cap is counted as round one of a new delivery, so the carry at the cap never fires | Fixed | Medium | 2026-12-13 | 2026-12-13 |
 | [BG1965](BG1965-the-reconcile-drift-preview-test-patches-the-sys.md) | The reconcile drift preview test patches the sys.modules reconcile, not the one sprint.py bound, so it fails in some test orders | Fixed | Medium | 2026-12-13 | 2026-12-13 |

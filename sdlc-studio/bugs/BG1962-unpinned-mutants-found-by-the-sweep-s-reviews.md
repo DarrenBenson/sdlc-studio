@@ -1,6 +1,6 @@
 # BG1962: Unpinned mutants found by the sweep's reviews
 
-> **Status:** Open
+> **Status:** Fixed
 > **Severity:** Low
 > **Points:** 3
 > **Affects:** .claude/skills/sdlc-studio/scripts/tests/test_artifact.py,.claude/skills/sdlc-studio/scripts/tests/test_critic_record_past_the_cap.py,.claude/skills/sdlc-studio/scripts/tests/test_engagement_floor.py,.claude/skills/sdlc-studio/scripts/tests/test_evidence_pack_build.py,.claude/skills/sdlc-studio/scripts/tests/test_gate.py,.claude/skills/sdlc-studio/scripts/tests/test_lessons_close_ordered_item.py,.claude/skills/sdlc-studio/scripts/tests/test_lessons_placeholders.py,.claude/skills/sdlc-studio/scripts/tests/test_reconcile.py,.claude/skills/sdlc-studio/scripts/tests/test_retitle_reference_links.py,.claude/skills/sdlc-studio/scripts/tests/test_run_state.py,.claude/skills/sdlc-studio/scripts/tests/test_sdlc_md.py,.claude/skills/sdlc-studio/scripts/tests/test_second_seat.py,.claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py,.claude/skills/sdlc-studio/scripts/tests/test_transition.py,.claude/skills/sdlc-studio/scripts/tests/test_verify_ac_grep_flags.py,tools/tests/test_test_census.py,changelog.d/,sdlc-studio/bugs/BG1918-link-refs-container-handling-leaves-tab-after-marker.md,.claude/skills/sdlc-studio/reference-verify.md,.claude/skills/sdlc-studio/scripts/verify_ac.py
@@ -60,6 +60,7 @@ Add the missing assertion or test per criterion so the named mutant is killed; k
 
 - [ ] **AC18** BG1884 round four: the greedy fence-body mutant (`(?:.*\n)??` for `(?:.*?\n)??` in `_CODE_SPAN_RE`, lessons.py ~254) is killed: a body with a bare placeholder between two closed fences is pinned as refused.
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_lessons_placeholders.py::EmptyFenceTests::test_a_placeholder_between_two_closed_fences_is_refused
+  - **Verified:** yes (2026-12-14)
 
 ## Revision History
 
