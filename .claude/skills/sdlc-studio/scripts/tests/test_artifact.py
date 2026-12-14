@@ -4248,8 +4248,9 @@ class BugOmittedStepsFixTests(unittest.TestCase):
 
 class BugBodyFieldsTests(unittest.TestCase):
     """Every path that mints a bug carries its summary, steps and fix: `batch` refuses an item
-    without them as `new` does, the shipped agent template teaches a command the tool accepts, and the
-    refusal is held to bugs alone."""
+    without them as `new` does, the shipped agent template teaches a command the tool accepts, every
+    shipped `artifact.py new --type bug` example passes all three, and the refusal is held to bugs
+    alone."""
 
     ITEM = {"title": "a defect", "severity": "High", "summary": "s", **GROOM,
             "steps": "run it", "fix": "mend it"}
@@ -4358,6 +4359,35 @@ class BugBodyFieldsTests(unittest.TestCase):
                 said = [f for f in validate.validate_file(path, "bug", repo)
                         if f.get("rule") == "placeholder"]
                 self.assertEqual(said, [], said)
+
+    def test_every_shipped_bug_example_passes_summary_steps_and_fix(self) -> None:
+        import shlex
+        skill = self.TEMPLATE.parents[1]
+        docs = [skill / "SKILL.md", *sorted((skill / "help").glob("*.md")),
+                *sorted((skill / "templates").glob("*.md")), *sorted(skill.glob("reference-*.md"))]
+        fence = re.compile(r"^\s*```[^\n]*\n(.*?)^\s*```", re.M | re.S)
+        found: dict[str, list[str]] = {}
+        for doc in docs:
+            text = doc.read_text(encoding="utf-8")
+            # A fenced block's logical lines, backslash continuations joined; then the inline
+            # code spans of the text outside every fence.
+            commands = [ln for block in fence.findall(text)
+                        for ln in re.sub(r"\\\n", " ", block).splitlines()]
+            commands += re.findall(r"`([^`]+)`", fence.sub("", text))
+            for cmd in commands:
+                if re.search(r"artifact\.py\s+new\s+--type\s+bug\b", cmd):
+                    found.setdefault(doc.relative_to(skill).as_posix(), []).append(cmd)
+        self.assertLessEqual({"SKILL.md", "help/bug.md", "templates/agent-instructions.md"},
+                             set(found), found)
+        for name, cmds in found.items():
+            for cmd in cmds:
+                argv = shlex.split(" ".join(cmd.split()), comments=True)
+                args = artifact.build_parser().parse_args(argv[argv.index("new"):])
+                if args.fields_file:
+                    continue
+                for field in ("summary", "steps", "fix"):
+                    self.assertTrue(str(getattr(args, field) or "").strip(),
+                                    f"{name}'s bug example omits --{field}: {cmd}")
 
     def test_a_non_bug_new_without_steps_or_fix_is_accepted(self) -> None:
         with tempfile.TemporaryDirectory() as d:

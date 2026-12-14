@@ -70,7 +70,7 @@ any of them is an error. For a mechanical task, reach for the script first
 
 | Doing... | Run |
 | --- | --- |
-| Create an artifact (bug/CR/story/epic/RFC) | `scripts/artifact.py new --type bug --title "..." --steps "..." --fix "..." --affects "a.py, b.py" --points 3` |
+| Create an artifact (bug/CR/story/epic/RFC) | `scripts/artifact.py new --type bug --title "..." --summary "..." --steps "..." --fix "..." --affects "a.py, b.py" --points 3` |
 | File a finding as a Bug/CR/RFC | `scripts/file_finding.py file --type bug --title "..." --summary "..." --affects "a.py" --points 3` |
 | Detect, then fix, index/status drift | `scripts/reconcile.py detect` then `apply` |
 | Diagnose structure or status-vocab errors | `scripts/validate.py check` |
