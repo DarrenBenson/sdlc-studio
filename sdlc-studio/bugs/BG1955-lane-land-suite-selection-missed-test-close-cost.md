@@ -1,6 +1,6 @@
 # BG1955: Lane land suite selection missed `test_close_cost_regression.py` and `test_lean_no_depth_gate.py` for a transition.py change
 
-> **Status:** Open
+> **Status:** Fixed
 > **Severity:** Medium
 > **Points:** 3
 > **Affects:** .claude/skills/sdlc-studio/scripts/gate.py,.claude/skills/sdlc-studio/scripts/tests/test_gate_selection_reaches_loaders.py,.claude/skills/sdlc-studio/scripts/tests/test_close_cost_regression.py,.claude/skills/sdlc-studio/scripts/tests/test_lean_no_depth_gate.py,changelog.d/, .claude/skills/sdlc-studio/scripts/tests/test_gate.py,.claude/skills/sdlc-studio/help/gate.md,sdlc-studio/tsd.md
@@ -27,8 +27,10 @@ Extend the selection so a change to `transition.py` selects every test that driv
 
 - [ ] **AC1** A transition.py change selects `test_close_cost_regression.py`.
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_gate_selection_reaches_loaders.py::TransitionSelectionTests::test_transition_change_selects_close_cost_regression
+  - **Verified:** yes (2026-12-14)
 - [ ] **AC2** A transition.py change selects `test_lean_no_depth_gate.py`.
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_gate_selection_reaches_loaders.py::TransitionSelectionTests::test_transition_change_selects_lean_no_depth_gate
+  - **Verified:** yes (2026-12-14)
 
 ## Revision History
 
