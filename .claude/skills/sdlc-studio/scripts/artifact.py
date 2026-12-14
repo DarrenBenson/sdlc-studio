@@ -1812,6 +1812,18 @@ def cmd_batch(args: argparse.Namespace) -> int:
     if not isinstance(items, list):
         print("error: --spec must be a JSON list of items", file=sys.stderr)
         return 1
+    # The bug check `new` makes, made here for every item before `new_batch` reserves an id, on
+    # the dry run too: a bug item without its steps or fix is written with the `{{steps}}` /
+    # `{{fix}}` placeholders validate reports. One refused item refuses the whole batch.
+    for i, it in enumerate(items, 1):
+        missing = [k for k in BUG_BODY_FIELDS if args.type == "bug" and isinstance(it, dict)
+                   and not str(it.get(k) or "").strip()]
+        if missing:
+            print(f"refused: batch item {i} ({str(it.get('title') or '')!r}): a bug needs its "
+                  "steps to reproduce and its proposed fix (`steps` and `fix` in the item), else "
+                  "its body keeps placeholders validate reports; nothing was written. "
+                  f"Missing: {', '.join(missing)}", file=sys.stderr)
+            return 2
     try:
         r = new_batch(args.root, args.type, items, template=args.template, dry_run=args.dry_run)
     except conventions.ConventionsError as exc:

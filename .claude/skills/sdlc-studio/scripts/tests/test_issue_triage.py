@@ -19,6 +19,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 _SCRIPTS = Path(__file__).resolve().parent.parent
 
@@ -365,6 +366,53 @@ class RefineShowDecomposedTests(unittest.TestCase):
             _new_issue(root)
             with self.assertRaises(ValueError):
                 refine.refinable(root, "IS0001", allow_decomposed=True)
+
+
+class TriageBugBodyTests(unittest.TestCase):
+    """A bug triage mints, or previews on a dry run, carries steps and a fix that validate reads
+    as content, never the `{{steps}}` / `{{fix}}` placeholders."""
+
+    BUGS = [("Null total throws", 3, "High", "src/a.py"), ("Retry storm", 5, "Medium", "src/b.py")]
+
+    def _assert_clean(self, root: Path, path: Path) -> None:
+        body = path.read_text(encoding="utf-8")
+        for token in ("{{steps}}", "{{fix}}"):
+            self.assertNotIn(token, body)
+            said = [f for f in validate.validate_file(path, "bug", root) if token in str(f)]
+            self.assertEqual(said, [], said)
+
+    def test_a_decomposed_bug_carries_no_steps_or_fix_placeholder(self) -> None:
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            _enforce(root)
+            _touch_affects(root, "src/a.py", "src/b.py")
+            iid = _new_issue(root)
+            res = triage.triage(root, iid, self.BUGS)
+            self.assertEqual(len(res["bugs"]), 2)
+            for bid in res["bugs"]:
+                bpath, _ = sdlc_md.find_by_id(root, bid)
+                self._assert_clean(root, bpath)
+
+        # The dry run previews each bug through a dry-run mint: mint what it previewed for real,
+        # in a fresh project, and the body it would have written is as clean.
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            _enforce(root)
+            _touch_affects(root, "src/a.py", "src/b.py")
+            iid = _new_issue(root)
+            with mock.patch.object(triage.artifact, "new", wraps=triage.artifact.new) as spy:
+                res = triage.triage(root, iid, self.BUGS, dry_run=True)
+            self.assertTrue(res["dry_run"])
+            previews = [c for c in spy.call_args_list if c.kwargs.get("dry_run")]
+            self.assertEqual(len(previews), len(self.BUGS))
+            for call in previews:
+                _, type_, title, fields = call.args
+                with tempfile.TemporaryDirectory() as d2:
+                    fresh = Path(d2)
+                    _enforce(fresh)
+                    _touch_affects(fresh, "src/a.py", "src/b.py")
+                    made = artifact.new(fresh, type_, title, dict(fields), consolidate=False)
+                    self._assert_clean(fresh, Path(made["path"]))
 
 
 if __name__ == "__main__":

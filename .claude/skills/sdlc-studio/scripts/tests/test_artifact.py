@@ -4208,6 +4208,109 @@ class BugOmittedStepsFixTests(unittest.TestCase):
             self.assertIn("would create", out)
 
 
+class BugBodyFieldsTests(unittest.TestCase):
+    """Every path that mints a bug carries its steps and fix: `batch` refuses an item without
+    them as `new` does, the shipped agent template teaches a command the tool accepts, and the
+    refusal is held to bugs alone."""
+
+    ITEM = {"title": "a defect", "severity": "High", "summary": "s", **GROOM,
+            "steps": "run it", "fix": "mend it"}
+    TEMPLATE = Path(__file__).resolve().parents[2] / "templates" / "agent-instructions.md"
+    _repo = BugOmittedStepsFixTests._repo
+    _bugs = BugOmittedStepsFixTests._bugs
+
+    def _batch(self, repo: Path, items: list, *extra: str) -> tuple[int, str, str]:
+        spec = repo / "spec.json"
+        spec.write_text(json.dumps(items), encoding="utf-8")
+        out, err = io.StringIO(), io.StringIO()
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+            rc = artifact.main(["batch", "--type", "bug", "--spec", str(spec), *extra,
+                                "--root", str(repo)])
+        return rc, out.getvalue(), err.getvalue()
+
+    def test_batch_refuses_a_bug_item_without_steps_or_fix(self) -> None:
+        good = dict(self.ITEM, title="a sound defect")
+        cases = (({k: v for k, v in self.ITEM.items() if k != "steps"}, "steps"),
+                 ({k: v for k, v in self.ITEM.items() if k != "fix"}, "fix"),
+                 (dict(self.ITEM, steps="  \n "), "steps"),
+                 (dict(self.ITEM, fix="\t"), "fix"),
+                 ({k: v for k, v in self.ITEM.items() if k not in ("steps", "fix")},
+                  "steps, fix"))
+        for bad, named in cases:
+            for extra in ((), ("--dry-run",)):
+                with self.subTest(named=named, extra=extra), tempfile.TemporaryDirectory() as d:
+                    repo = self._repo(d)
+                    before = self._bugs(repo)
+                    index = (repo / "sdlc-studio" / "bugs" / "_index.md").read_text(
+                        encoding="utf-8")
+                    # the bad item is the second, so a refusal after item 1 is reserved shows
+                    rc, out, err = self._batch(repo, [good, bad], *extra)
+                    self.assertEqual(rc, 2, out + err)
+                    self.assertIn("batch item 2 ('a defect')", err)
+                    self.assertEqual(re.search(r"Missing: (.*)$", err, re.MULTILINE)
+                                     .group(1).strip(), named)
+                    self.assertNotIn("created", out)
+                    self.assertEqual(self._bugs(repo), before)
+                    self.assertEqual((repo / "sdlc-studio" / "bugs" / "_index.md")
+                                     .read_text(encoding="utf-8"), index)
+                    # no id was reserved: the next sound batch still takes the first id
+                    rc, out, err = self._batch(repo, [good])
+                    self.assertEqual(rc, 0, out + err)
+                    self.assertIn("BG0001", out)
+
+    def test_batch_with_steps_and_fix_writes_no_placeholder(self) -> None:
+        with tempfile.TemporaryDirectory() as d:
+            repo = self._repo(d)
+            rc, out, err = self._batch(repo, [self.ITEM])
+            self.assertEqual(rc, 0, out + err)
+            body = next((repo / "sdlc-studio" / "bugs").glob("BG*.md")).read_text(encoding="utf-8")
+            self.assertNotIn("{{steps}}", body)
+            self.assertNotIn("{{fix}}", body)
+
+    def test_a_non_bug_batch_without_steps_or_fix_is_accepted(self) -> None:
+        with tempfile.TemporaryDirectory() as d:
+            repo = Path(d)
+            _index(repo, "story", "| ID | Title | Status | Epic | Created | Updated |")
+            _epic(repo)
+            spec = repo / "spec.json"
+            spec.write_text(json.dumps([{"title": "a story", "epic": "EP0001"}]),
+                            encoding="utf-8")
+            out, err = io.StringIO(), io.StringIO()
+            with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+                rc = artifact.main(["batch", "--type", "story", "--spec", str(spec),
+                                    "--root", str(repo)])
+            self.assertEqual(rc, 0, out.getvalue() + err.getvalue())
+            self.assertNotIn("refused", err.getvalue())
+
+    def test_the_agent_template_shows_steps_and_fix_for_a_bug(self) -> None:
+        import shlex
+        text = self.TEMPLATE.read_text(encoding="utf-8")
+        spans = [s for s in re.findall(r"`([^`]+)`", text)
+                 if re.search(r"artifact\.py\s+new\s+--type\s+bug\b", s)]
+        self.assertTrue(spans, "the template shows no `artifact.py new --type bug` example")
+        for span in spans:
+            argv = shlex.split(" ".join(span.split()))
+            args = artifact.build_parser().parse_args(argv[argv.index("new"):])
+            self.assertEqual(args.type, "bug")
+            if args.fields_file:
+                continue
+            for field in ("steps", "fix"):
+                self.assertTrue(str(getattr(args, field) or "").strip(),
+                                f"the template's bug example omits --{field}: {span}")
+
+    def test_a_non_bug_new_without_steps_or_fix_is_accepted(self) -> None:
+        with tempfile.TemporaryDirectory() as d:
+            repo = Path(d)
+            _index(repo, "story", "| ID | Title | Status | Epic | Created | Updated |")
+            _epic(repo)
+            out, err = io.StringIO(), io.StringIO()
+            with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+                rc = artifact.main(["new", "--type", "story", "--title", "a story",
+                                    "--epic", "EP0001", "--root", str(repo)])
+            self.assertEqual(rc, 0, out.getvalue() + err.getvalue())
+            self.assertNotIn("refused", err.getvalue())
+            self.assertTrue(list((repo / "sdlc-studio" / "stories").glob("US*.md")))
+
 
 class MetaDryRunAliasedIndexTests(unittest.TestCase):
     """`meta_new`'s dry run predicts an index row for a meta index whose status column is the
