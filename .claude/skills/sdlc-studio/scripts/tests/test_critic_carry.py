@@ -295,5 +295,98 @@ class OwnTheFragmentTests(unittest.TestCase):
             self.assertEqual(f"> **Affects:** src/a.py, {entry}, src/b.py", self._swap(entry), entry)
 
 
+DECISIONS = """# Decisions
+
+| ID | Decision | Rationale | Status | Supersedes | Date |
+| --- | --- | --- | --- | --- | --- |
+| D0001 | US0001 gets one review round past the cap. | The operator asked for it. | accepted | -- | 2026-12-13 |
+| D0002 | US0002 gets one review round past the cap. | Another unit. | accepted | -- | 2026-12-13 |
+"""
+
+
+class RulingRoundCarryTests(unittest.TestCase):
+    """A round an operator ruling allows past the cap extends the delivery it follows, even when
+    the open run holding the unit first reviews it there, so its REJECT stands at the cap."""
+
+    def setUp(self) -> None:
+        self._env = os.environ.get(run_state.TRANSCRIPTS_ENV)
+        os.environ[run_state.TRANSCRIPTS_ENV] = "/nonexistent-transcripts-for-tests"
+
+    def tearDown(self) -> None:
+        if self._env is None:
+            os.environ.pop(run_state.TRANSCRIPTS_ENV, None)
+        else:
+            os.environ[run_state.TRANSCRIPTS_ENV] = self._env
+
+    def _ruled_reject(self, root: Path, ruling: str | None = "D0001") -> tuple[int, str]:
+        argv = ["record", "--unit", UNIT, "--verdict", "REJECT", "--reviewer", "rev-a",
+                "--author", "builder", "--issues", BLOCKING, "--root", str(root)]
+        buf = io.StringIO()
+        with contextlib.redirect_stdout(buf), contextlib.redirect_stderr(buf):
+            rc = critic.main(argv + (["--ruling", ruling] if ruling else []))
+        return rc, buf.getvalue()
+
+    def _at_cap_then_run(self, d: str, before: int = 2) -> Path:
+        """`before` REJECTs recorded before any run (2 is the cap, with nothing to carry to),
+        then a run opened holding the unit, so its own base starts after them."""
+        root = _workspace(d)
+        (root / "sdlc-studio" / "decisions.md").write_text(DECISIONS, encoding="utf-8")
+        for _ in range(before):
+            self.assertEqual(0, _reject(root, "[new] the parser drops a row")[0])
+        run_state.open_run(root, batch=[UNIT, "US0002"], goal="g")
+        return root
+
+    def test_a_ruled_round_reject_can_be_carried(self) -> None:
+        """AC1. MUTANTS: HEAD, which counts the ruled round as round 1 of the run's delivery and
+        records no ruling; the ruling recorded but the row still numbered from the run's base."""
+        import sprint  # noqa: PLC0415 - the close's own predicate
+        with tempfile.TemporaryDirectory() as d:
+            root = self._at_cap_then_run(d)
+            rc, out = self._ruled_reject(root)
+            self.assertEqual(0, rc, out)
+            rulings = critic.read_round_rulings(root)
+            self.assertEqual([(UNIT, "3", "D0001")],
+                             [(r["unit"], r["round"], r["ruling"]) for r in rulings], out)
+            rounds = critic.delivery_rounds(root, UNIT)
+            self.assertEqual(3, critic.rounds_spent(rounds), rounds)
+            state = run_state.read(root)
+            self.assertNotIn(UNIT, state["batch"], out)
+            drop = [c for c in state["batch_changes"] if c.get("action") == "drop"
+                    and sdlc_md.norm_id(str(c.get("id"))) == UNIT]
+            self.assertEqual(1, len(drop), state["batch_changes"])
+            bug = critic.carried_to(root, UNIT, drop[0]["reason"], state)
+            self.assertTrue(bug, drop[0])
+            held = [h for h in sprint.unanswered_units(root, state)["unanswered"]
+                    if h["unit"] == UNIT]
+            self.assertFalse(any(sprint.WHY_REJECT in h["why"] for h in held), held)
+            for h in held:
+                self.assertEqual([bug], h["filed"], held)
+
+    def test_a_ruling_extends_no_delivery_below_its_cap_or_when_refused(self) -> None:
+        """The ruling extends the earlier delivery only past that delivery's cap, and only when
+        `ruling_refusal` accepts it. MUTANTS: the earlier cap read with `<`, so one earlier round
+        is extended; the refusal check dropped, so a decision about another unit is recorded."""
+        for before, ruling in ((1, "D0001"), (2, "D0002")):
+            with self.subTest(before=before, ruling=ruling), tempfile.TemporaryDirectory() as d:
+                root = self._at_cap_then_run(d, before)
+                rc, out = self._ruled_reject(root, ruling)
+                self.assertEqual(0, rc, out)
+                self.assertEqual([], critic.read_round_rulings(root), out)
+                self.assertEqual(1, critic.rounds_spent(critic.delivery_rounds(root, UNIT)))
+                self.assertIn(UNIT, run_state.read(root)["batch"])
+
+    def test_a_round_without_a_ruling_still_starts_the_run_at_round_one(self) -> None:
+        """A carried unit redelivered in a later run starts again at round 1 when no ruling
+        extends its earlier delivery. MUTANT: every in-run round counted against the earlier
+        delivery, ruled or not."""
+        with tempfile.TemporaryDirectory() as d:
+            root = self._at_cap_then_run(d)
+            rc, out = self._ruled_reject(root, ruling=None)
+            self.assertEqual(0, rc, out)
+            self.assertEqual(1, critic.rounds_spent(critic.delivery_rounds(root, UNIT)))
+            self.assertEqual([], critic.read_round_rulings(root))
+            self.assertIn(UNIT, run_state.read(root)["batch"])
+
+
 if __name__ == "__main__":
     unittest.main()

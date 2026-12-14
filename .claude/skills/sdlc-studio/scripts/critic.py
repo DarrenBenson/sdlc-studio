@@ -549,6 +549,8 @@ def _write_verdict(repo_root, unit, verdict, reviewer, author, issues, phase, br
     with _ledger_lock(path):
         past_cap = (phase == "delivery" and bool(ruling)
                     and next_round(repo_root, unit, reviewer) > review_ceiling(repo_root))
+        extends = (phase == "delivery" and bool(ruling) and not past_cap
+                   and _ruled_extension(repo_root, unit, reviewer, ruling))
         if phase == "delivery" and (why := round_refusal(repo_root, unit, reviewer, verdict,
                                                          ruling, author, brief)):
             raise ValueError(why)
@@ -563,8 +565,8 @@ def _write_verdict(repo_root, unit, verdict, reviewer, author, issues, phase, br
         _write_verdict_row(path, row)
         if joined:
             mark_parallel(repo_root, unit)
-        if past_cap:
-            _append_ruling(path, unit, ruling, reviewer)
+        if past_cap or extends:
+            _append_ruling(path, unit, ruling, reviewer, extends or None)
         elif ruling:
             print(f"note: {sdlc_md.norm_id(unit)} was below the review cap, so ruling "
                   f"{str(ruling).strip().upper()} was not needed and is not recorded",
@@ -624,15 +626,29 @@ def _self_review(repo_root, unit, source, read_from) -> dict | None:
                                           argv=sys.argv, since=since)
 
 
-def _append_ruling(path: Path, unit: str, ruling: str, reviewer: str) -> None:
+def _ruled_extension(repo_root: Path | str, unit: str, reviewer: str, ruling: str) -> int:
+    """The round a ruled verdict on `unit` takes in the delivery it extends, or 0 when it extends
+    none. An open run's delivery starts at the run's base, so a unit at the cap before the run
+    reaches it below the cap there; a ruling still authorises a round past that earlier cap, and
+    the round counts on from it, read as outside any run (every row since the last closing
+    APPROVE). 0 below that cap too, or when `ruling_refusal` refuses the ruling."""
+    earlier = next_round(repo_root, unit, reviewer, delivery_rounds(repo_root, unit, {}))
+    if earlier <= review_ceiling(repo_root) or ruling_refusal(repo_root, unit, ruling):
+        return 0
+    return earlier
+
+
+def _append_ruling(path: Path, unit: str, ruling: str, reviewer: str,
+                   round_: int | None = None) -> None:
     """Record, below the table, the ruling that authorised the round just written: the row by
-    its identity, and the delivery round it was. Called under the ledger lock, after the row."""
+    its identity, and the delivery round it was, `round_` when given (`_ruled_extension`).
+    Called under the ledger lock, after the row."""
     root = path.parents[2]
     uid = sdlc_md.norm_id(unit)
     rows = read_verdicts(root)
     record = _RULING_PREFIX + " ".join(
         f"{key}={_ruling_value(value)}" for key, value in zip(_RULING_KEYS, (
-            uid, _row_keys(rows)[-1], rounds_spent(delivery_rounds(root, uid)),
+            uid, _row_keys(rows)[-1], round_ or rounds_spent(delivery_rounds(root, uid)),
             str(ruling).strip().upper(), reviewer or "-", sdlc_md.now_date())))
     text = path.read_text(encoding="utf-8")
     # The section alone decides the note: a verdict row's issues may quote the phrase.
@@ -857,11 +873,12 @@ def _parse_verdicts(repo_root: Path | str, phase: str) -> list[dict]:
             row.setdefault("source", "")
     rows = _number_rounds(_annotate_superseded(out, read_supersessions(repo_root, phase)))
     if phase == "delivery":
-        rulings = {r["row"]: r["ruling"] for r in read_round_rulings(repo_root) if r["row"]}
+        rulings = {r["row"]: r for r in read_round_rulings(repo_root) if r["row"]}
         if rulings:
             for row, key in zip(rows, _row_keys(rows)):
                 if key in rulings:
-                    row["ruling"] = rulings[key]
+                    row["ruling"] = rulings[key]["ruling"]
+                    row["ruled_round"] = rulings[key]["round"]
     return rows
 
 
@@ -1154,6 +1171,7 @@ def delivery_rounds(repo_root: Path | str, unit: str, state: dict | None = None)
     if given or run_state.batch_holds(state, uid):
         base = (state.get(run_state.REVIEW_BASE) or {}).get(uid)
         rows = [r for r in rows[base:] if not is_superseded(r)] if isinstance(base, int) else []
+        return _numbered_rounds(repo_root, rows, ruled=True)
     else:
         rows = [r for r in rows if not is_superseded(r)]
         # An APPROVE closes nothing when the next row takes its round (a parallel round's
@@ -1167,11 +1185,13 @@ def delivery_rounds(repo_root: Path | str, unit: str, state: dict | None = None)
     return _numbered_rounds(repo_root, rows)
 
 
-def _numbered_rounds(repo_root: Path | str, rows: list[dict]) -> list[dict]:
+def _numbered_rounds(repo_root: Path | str, rows: list[dict], ruled: bool = False) -> list[dict]:
     """`rows` oldest first, each with its `round` from 1: a row takes the previous row's round
     when it is a held APPROVE's second seat (`_shares_round`), a REJECT written in parallel
     with the REJECT before it (`mark_parallel`), or a rejecting seat's verdict on the repair of
-    a parallel round (`_owed_parallel`)."""
+    a parallel round (`_owed_parallel`). With `ruled` (an open run's delivery, which starts at
+    the run's base), a row a ruling authorised takes the round its ruling record names when that
+    is later, since it extends the delivery before the base, and the rows after it count on."""
     out: list[dict] = []
     for row in rows:
         prev = out[-1] if out else None
@@ -1179,7 +1199,11 @@ def _numbered_rounds(repo_root: Path | str, rows: list[dict]) -> list[dict]:
                   or bool(row.get("parallel") and prev
                           and str(prev.get("verdict") or "").upper() == REJECT)
                   or _owed_parallel(repo_root, out, row.get("reviewer") or ""))
-        out.append({**row, "round": prev["round"] if shares else (prev["round"] + 1 if prev else 1)})
+        number = prev["round"] if shares else (prev["round"] + 1 if prev else 1)
+        recorded = str(row.get("ruled_round") or "")
+        if ruled and recorded.isdigit():
+            number = max(number, int(recorded))
+        out.append({**row, "round": number})
     return out
 
 
