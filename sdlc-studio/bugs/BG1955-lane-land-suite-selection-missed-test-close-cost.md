@@ -3,7 +3,7 @@
 > **Status:** Open
 > **Severity:** Medium
 > **Points:** 3
-> **Affects:** .claude/skills/sdlc-studio/scripts/gate.py,.claude/skills/sdlc-studio/scripts/tests/test_gate_selection_reaches_loaders.py,.claude/skills/sdlc-studio/scripts/tests/test_close_cost_regression.py,.claude/skills/sdlc-studio/scripts/tests/test_lean_no_depth_gate.py,changelog.d/, .claude/skills/sdlc-studio/scripts/tests/test_gate.py
+> **Affects:** .claude/skills/sdlc-studio/scripts/gate.py,.claude/skills/sdlc-studio/scripts/tests/test_gate_selection_reaches_loaders.py,.claude/skills/sdlc-studio/scripts/tests/test_close_cost_regression.py,.claude/skills/sdlc-studio/scripts/tests/test_lean_no_depth_gate.py,changelog.d/, .claude/skills/sdlc-studio/scripts/tests/test_gate.py,.claude/skills/sdlc-studio/help/gate.md,sdlc-studio/tsd.md
 > **Created:** 2026-12-13
 > **Created-by:** sdlc-studio file
 > **Raised-by:** sdlc-studio; agent; v1
@@ -35,3 +35,4 @@ Extend the selection so a change to `transition.py` selects every test that driv
 | Date | Author | Change |
 | --- | --- | --- |
 | 2026-12-13 | sdlc-studio | Filed |
+| 2026-12-14 | orchestrator | Affects widened to help/gate.md and tsd.md, which list the selection routes the fix adds to |
