@@ -36,6 +36,7 @@ import file_finding  # noqa: E402
 import gate  # noqa: E402
 import lessons  # noqa: E402
 import triage  # noqa: E402
+import validate  # noqa: E402
 from lib import run_state, sdlc_md  # noqa: E402
 
 PLACEHOLDER = re.compile(r"\{\{.*?\}\}")
@@ -101,6 +102,7 @@ class _Base(unittest.TestCase):
                                    reach: list[str] | None = None,
                                    invariant: str | None = None) -> None:
         text = path.read_text(encoding="utf-8")
+        self.assertEqual([], validate.bug_reach_gaps(text), f"{writer}: validate flags it")
         got, label, inv = _reach_and_invariant(text)
         self.assertTrue(got, f"{writer}: no `## Reach` section, or an empty one:\n{text}")
         self.assertFalse([p for p in got if PLACEHOLDER.search(p) or not p.strip()],
@@ -176,6 +178,10 @@ class BugReachFilingTests(_Base):
         for n, (rel, cmd) in enumerate(examples):
             with self.subTest(rel=rel, cmd=cmd), tempfile.TemporaryDirectory() as d:
                 root = _project(d)
+                # The invariant is run as written: an example teaching `--invariant "..."`
+                # teaches a value validate reports as empty, so it is refused, not filled in.
+                self.assertNotRegex(cmd, r'--invariant "[^"]*\.\.\.', f"{rel} teaches a "
+                                    "placeholder invariant")
                 argv = shlex.split(cmd.replace('"..."', f'"words for example {n}"')
                                    .replace('"1. ..."', '"1. a step"'))
                 for tok in argv:
@@ -328,6 +334,10 @@ class EveryBugWriterTests(_Base):
             self.assertEqual(1, len(carried), out)
             self.assert_reach_and_invariant(carried[0], "critic.py record (carry)",
                                             reach=["src/collide.py"])
+            # The carry's own invariant, not one `derive_reach` stood in for it.
+            self.assertRegex(_reach_and_invariant(carried[0].read_text("utf-8"))[2],
+                             r"^Every finding the round \d+ REJECT of US0001 raised is closed "
+                             r"on every path listed under Reach")
             seen = set(_bugs(root))
             # 7. `gate.py`'s red-run filer, 8. `command_audit.py --file`, 9. `lessons.py`'s
             # accepted proposal: library writers with no filer, so both are derived.
@@ -364,6 +374,146 @@ class DeriveReachTests(unittest.TestCase):
         self.assertTrue(rule({"summary": "Rows vanish. Then more."}).endswith("Rows vanish."))
         self.assertTrue(rule({}).endswith(": the title"))
         self.assertEqual("as given", d("t", {"invariant": "as given"})["invariant"])
+
+    def test_a_title_with_no_real_text_is_never_quoted(self) -> None:
+        """Each candidate passes the real-text test or is skipped: a title's `{{...}}` slots are
+        removed, punctuation alone is passed over, and with no real text left a filing command
+        (`strict`) is refused naming the field while any other writer stands in a fixed
+        sentence. MUTANT: quote the raw title; MUTANT: drop the `real_text` check."""
+        d = file_finding.derive_reach
+        self.assertEqual(["parser"], d("{{x}} parser", {})["reach"])
+        self.assertTrue(d("{{x}} parser", {"summary": "-"})["invariant"].endswith(": parser"))
+        for title in ("{{x}}", "-", "..."):
+            got = d(title, {"summary": "-"})
+            self.assertEqual([file_finding.DERIVED_REACH_FALLBACK], got["reach"], title)
+            self.assertTrue(got["invariant"].endswith(f": {file_finding.DERIVED_RULE_FALLBACK}"))
+            doc = (file_finding.reach_section(got) + "## Acceptance Criteria\n\n"
+                   + file_finding.invariant_row(got) + "\n")
+            self.assertEqual([], validate.bug_reach_gaps(doc), title)
+        for field, fields in (("reach", {"summary": "Rows vanish."}),
+                              ("invariant", {"summary": "-", "reach": ["a.py"]})):
+            with self.assertRaisesRegex(ValueError, f"`{field}` cannot be derived"):
+                d("{{x}}", fields, strict=True)
+        self.assertEqual(["a.py"], d("{{x}}", {"affects": "a.py", "summary": "S."},
+                                     strict=True)["reach"])
+
+    def test_triage_never_quotes_an_unfilled_title(self) -> None:
+        """Triage has no filer to ask: an Issue with no Report or Observed text quotes the bug's
+        title without its slots, else a fixed sentence, and validate accepts what it writes."""
+        for title, tail in (("{{x}} crates vanish", "crates vanish"),
+                            ("{{x}}", file_finding.DERIVED_RULE_FALLBACK)):
+            got = triage.bug_reach("IS0001", "", title, None)
+            self.assertTrue(got["invariant"].endswith(f": {tail}"), got)
+            self.assertEqual([f"The entry point IS0001 reports: {tail}"], got["reach"])
+            doc = (file_finding.reach_section(got) + "## Acceptance Criteria\n\n"
+                   + file_finding.invariant_row(got) + "\n")
+            self.assertEqual([], validate.bug_reach_gaps(doc), title)
+
+
+class RealTextTests(_Base):
+    """One real-text test, validate's own, decides a reach entry and an invariant for every
+    writer: a supplied value that fails it is refused naming the field before any id is
+    reserved, and a derived one never fails it."""
+
+    def _judgement(self, root: Path) -> None:
+        (root / "sdlc-studio" / ".config.yaml").write_text(
+            "review:\n  require_brief_provenance: false\nsprint:\n  breakdown: judgement\n",
+            encoding="utf-8")
+
+    def _refused(self, root: Path, module, argv: list[str], field: str, why: str) -> None:
+        before = set(_bugs(root))
+        rc, out = _run(module, [*argv, "--root", str(root)])
+        self.assertNotEqual(0, rc, f"{why}: accepted\n{out}")
+        self.assertIn(f"`{field}`", out, why)
+        self.assertEqual(before, set(_bugs(root)), f"{why}: a bug was written")
+        self.assertFalse((root / "sdlc-studio" / "bugs" / "_index.md").exists()
+                         and "BG0001" in (root / "sdlc-studio" / "bugs" / "_index.md")
+                         .read_text("utf-8"), f"{why}: an id was reserved")
+
+    def test_a_supplied_value_that_is_not_real_text_is_refused(self) -> None:
+        """`{{...}}`, a bare list marker, and dots or punctuation alone, supplied as the reach or
+        the invariant through flags, a fields file, `artifact.py new` and `batch`. MUTANT: drop
+        the refusal in `missing_reach`; MUTANT: test only the placeholder."""
+        with tempfile.TemporaryDirectory() as d:
+            root = _project(d)
+            for field, value in (("reach", "{{path}}"), ("reach", "-"), ("reach", "- "),
+                                 ("invariant", "{{rule}}"), ("invariant", "...")):
+                why = f"{field}={value!r}"
+                given = {"reach": REACH, "invariant": INVARIANT, field: value}
+                flags = [*[a for p in ([given["reach"]] if isinstance(given["reach"], str)
+                                       else given["reach"]) for a in ("--reach", p)],
+                         "--invariant", given["invariant"]]
+                self._refused(root, file_finding, ["file", "--type", "bug", "--title",
+                                                   "quokka ladder", *BUG_FLAGS, *flags],
+                              field, f"file_finding flags {why}")
+                self._refused(root, artifact, ["new", "--type", "bug", "--title",
+                                               "violin ferry", *BUG_FLAGS, *flags],
+                              field, f"artifact new {why}")
+                doc = {"type": "bug", "title": "marble orchard", "severity": "High",
+                       "summary": "A body falls.", "steps": "1. Push.", "fix": "Close it.",
+                       "affects": "src/floor.py", "points": 2, **given}
+                (root / "f.json").write_text(json.dumps(doc), encoding="utf-8")
+                self._refused(root, file_finding, ["file", "--fields-file", str(root / "f.json")],
+                              field, f"fields file {why}")
+                del doc["type"]
+                (root / "b.json").write_text(json.dumps([doc]), encoding="utf-8")
+                self._refused(root, artifact, ["batch", "--type", "bug", "--spec",
+                                               str(root / "b.json")], field, f"batch {why}")
+
+    def test_a_filer_command_with_nothing_real_to_derive_from_is_refused(self) -> None:
+        """No Affects, no reach, a title that is a slot and a summary of punctuation: each filing
+        command refuses naming the field rather than quoting the slot."""
+        with tempfile.TemporaryDirectory() as d:
+            root = _project(d)
+            self._judgement(root)
+            flags = ["--severity", "Medium", "--summary", "-", "--steps", "1. Drop it.",
+                     "--fix", "Close it.", "--points", "1"]
+            self._refused(root, file_finding, ["file", "--type", "bug", "--title", "{{x}}",
+                                               *flags], "reach", "file_finding file")
+            self._refused(root, artifact, ["new", "--type", "bug", "--title", "{{x}}", *flags],
+                          "reach", "artifact new")
+            (root / "b.json").write_text(json.dumps([{
+                "title": "{{x}}", "severity": "Medium", "summary": "-", "steps": "1. x",
+                "fix": "y", "points": 1, "reach": ["src/floor.py"]}]), encoding="utf-8")
+            self._refused(root, artifact, ["batch", "--type", "bug", "--spec",
+                                           str(root / "b.json")], "invariant", "batch")
+
+    def test_a_writer_with_no_filer_stands_in_a_fixed_sentence(self) -> None:
+        """The library writers (the carry, the red-run, coverage and lesson filers) and
+        `artifact.new` called directly: a title with no real text derives the fixed sentences,
+        and validate's `bug_reach_gaps` passes the written bug."""
+        with tempfile.TemporaryDirectory() as d:
+            root = _project(d)
+            self._judgement(root)
+            fields = {"severity": "Medium", "summary": "-", "steps": "1. x", "fix": "y",
+                      "points": "1"}
+            res = file_finding.file_finding(str(root), "bug", "{{x}}", dict(fields))
+            artifact.new(str(root), "bug", "-", dict(fields))
+            for path in _bugs(root):
+                text = path.read_text(encoding="utf-8")
+                self.assertEqual([], validate.bug_reach_gaps(text), f"{path.name}:\n{text}")
+                self.assertIn(file_finding.DERIVED_REACH_FALLBACK, text, path.name)
+            self.assertEqual(2, len(_bugs(root)), res)
+
+    def test_the_carry_with_no_affects_names_the_unit_as_its_reach(self) -> None:
+        """The carry's own reach when its unit declares no Affects: the unit as delivered for
+        review, not a title `derive_reach` would stand in. MUTANT: rename the carry's `reach`
+        key."""
+        with tempfile.TemporaryDirectory() as d:
+            root = _project(d)
+            self._judgement(root)
+            story = root / "sdlc-studio" / "stories" / "US0001-a-unit.md"
+            story.write_text(story.read_text("utf-8").replace(
+                "> **Affects:** src/collide.py\n", ""), encoding="utf-8")
+            run_state.open_run(root, batch=["US0001"], goal="g")
+            for issues in ("[new] the parser drops a row", "[new] it still drops the last row"):
+                rc, out = _run(critic, ["record", "--unit", "US0001", "--verdict", "REJECT",
+                                        "--reviewer", "rev-a", "--author", "builder",
+                                        "--issues", issues, "--root", str(root)])
+                self.assertEqual(0, rc, out)
+            self.assertEqual(1, len(_bugs(root)), out)
+            self.assert_reach_and_invariant(_bugs(root)[0], "carry with no Affects",
+                                            reach=["US0001, as delivered for review"])
 
 
 if __name__ == "__main__":

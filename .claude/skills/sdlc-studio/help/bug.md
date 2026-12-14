@@ -30,7 +30,7 @@ python3 <skill>/scripts/artifact.py new --type bug --title "Player falls through
   --invariant "No moving body passes through solid geometry on any path" \
   --affects "src/physics/collide.py, src/world/floor.py" --points 3   # steps + fix are required
 python3 <skill>/scripts/file_finding.py file --type bug --title "..." --severity High --summary "..." \
-  --steps "1. ..." --fix "..." --reach "src/physics/collide.py" --invariant "..." \
+  --steps "1. ..." --fix "..." --reach "src/physics/collide.py" --invariant "No body falls through the floor on any path" \
   --affects "src/physics/collide.py" --points 3   # repro + fix + grooming
 ```
 
@@ -51,7 +51,8 @@ criterion, `AC1 (invariant)`, ahead of any `--ac`. Leave either out and both cre
 `artifact.py batch` derive it from the bug's Affects and summary and warn, naming the field:
 confirm or replace it before the bug is built, since only you know every path. A writer with no filer to ask
 (`triage`, the review carry, the red-run filer) derives both from its source, never a
-placeholder.
+placeholder. A value that is not real text (a `{{...}}` slot, a bare list marker, dots or
+punctuation alone) is refused naming the field, as is a missing one with nothing real to derive.
 
 `file_finding.py file` also refuses a finding that shares every declared `Affects` path with an
 artefact of its type and scores at or above the duplicate bar: it exits 1 and writes nothing,

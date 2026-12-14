@@ -1006,10 +1006,10 @@ REACH_FIELDS: tuple[str, ...] = ("reach", "invariant")
 INVARIANT_LABEL = "(invariant)"
 
 
-def reach_paths(value) -> list[str]:
-    """The paths a `reach` value names: a list as given, or a string read one path per line.
-    A leading list marker on a line (`- `, `* `) is dropped, blank lines are skipped. Raises
-    ValueError on any other type, so a reach is never coerced into text nobody wrote."""
+def _reach_items(value) -> list[str]:
+    """The lines a `reach` value holds, as written: a list as given, or a string read one line per
+    item, blank ones skipped. Raises ValueError on any other type, so a reach is never coerced
+    into text nobody wrote."""
     if value is None:
         return []
     if isinstance(value, str):
@@ -1018,41 +1018,105 @@ def reach_paths(value) -> list[str]:
         items = list(value)
     else:
         raise ValueError(f"`reach` is {type(value).__name__}, not a path or a list of paths")
-    out = []
     for item in items:
         if not isinstance(item, str):
             raise ValueError(f"`reach` holds a {type(item).__name__}, not a path")
+    return [item for item in items if item.strip()]
+
+
+def reach_paths(value) -> list[str]:
+    """The paths a `reach` value names: a list as given, or a string read one path per line.
+    A leading list marker on a line (`- `, `* `) is dropped, blank lines are skipped. Raises
+    ValueError on any other type, so a reach is never coerced into text nobody wrote."""
+    out = []
+    for item in _reach_items(value):
         text = re.sub(r"^\s*[-*+]\s+", "", item).strip()
         if text:
             out.append(text)
     return out
 
 
+#: The half of a bug a real-text test is not judging, so `validate.bug_reach_gaps` reads the
+#: other half alone.
+_STUB_REACH = "## Reach\n\n- the path under test\n\n"
+_STUB_CRITERIA = "## Acceptance Criteria\n\n"
+_STUB_INVARIANT = f"- [ ] **AC1 {INVARIANT_LABEL}** the rule under test holds\n"
+
+
+def real_text(field: str, value: str) -> bool:
+    """Whether one `reach` entry or one `invariant` is real text, decided by validate's own rule
+    (`validate.bug_reach_gaps`, which reads a value through `_unfilled`): the value is written as
+    the filer would write it and the check run on the result, so the writer and validate cannot
+    disagree. Not real: a `{{...}}` placeholder, empty text, a bare list marker, or dots and
+    punctuation alone."""
+    import validate  # noqa: PLC0415 - call time: validate imports this module at load
+    if field == "reach":
+        doc = reach_section({"reach": [value]}) + _STUB_CRITERIA + _STUB_INVARIANT
+    else:
+        doc = _STUB_REACH + _STUB_CRITERIA + invariant_row({"invariant": value})
+    return not any(rule == f"bug-{field}" for rule, _ in validate.bug_reach_gaps(doc))
+
+
 def missing_reach(fields: dict) -> list[str]:
-    """The reach fields a bug's author left empty: `reach` with no path in it, or `invariant`
-    with no text (a `{{...}}` placeholder counts as no text)."""
+    """The reach fields a bug's author left out (absent or None), to be derived. A field that IS
+    supplied but is not real text (`real_text`: a placeholder, empty text, a bare list marker,
+    punctuation alone) is refused with a ValueError naming the field, never written or derived
+    over, so a filer is told before any id is reserved."""
     missing = []
-    if not reach_paths(fields.get("reach")):
-        missing.append("reach")
-    inv = re.sub(r"\{\{.*?\}\}", "", prose_value(fields, "invariant")).strip()
-    if not inv:
-        missing.append("invariant")
+    for key in REACH_FIELDS:
+        value = fields.get(key)
+        if value is None:
+            missing.append(key)
+            continue
+        items = _reach_items(value) if key == "reach" else [str(value)]
+        bad = [i for i in items if not real_text(key, i)] or ([] if items else [str(value)])
+        if bad:
+            raise ValueError(f"`{key}` {bad[0]!r} is not real text (a placeholder, empty text, a "
+                             f"bare list marker or punctuation alone) - {REACH_REFUSAL}")
     return missing
 
 
-def derive_reach(title: str, fields: dict) -> dict:
+#: The reach and the rule `derive_reach` stands in when even the finding's title is not real text
+#: and the writer has no filer to ask: fixed sentences, so the bug is still real text throughout.
+DERIVED_REACH_FALLBACK = ("The entry point this bug reports (its finding named no path: confirm "
+                          "every path it reaches before the bug is built)")
+DERIVED_RULE_FALLBACK = "the behaviour this bug reports"
+
+
+def unslotted(value) -> str:
+    """`value` as one line with every `{{...}}` slot removed: the part of a title a derived reach
+    or rule may quote, since a slot left in would be read by validate as unfilled."""
+    return " ".join(re.sub(r"\{\{.*?\}\}", " ", str(value or "")).split())
+
+
+def derive_reach(title: str, fields: dict, strict: bool = False) -> dict:
     """`fields` with any missing reach or invariant derived from the finding itself, for a writer
     with no filer to ask (a library caller: the review carry, the red-run filer, the coverage and
     lesson filers). The reach is the finding's declared `Affects`, else its title; the invariant is
     its `impact`, else the first sentence of its summary, else its title, worded as a rule over
-    every path in the reach. Real text either way, never a placeholder. Supplied values win."""
+    every path in the reach. Each candidate must pass `real_text` (a title has its `{{...}}`
+    slots removed first); when none does, a filing command (`strict`) is refused naming the field,
+    and any other writer stands in a fixed real sentence. Supplied values win, and a supplied one
+    that is not real text is refused (`missing_reach`)."""
     out = dict(fields)
-    if not reach_paths(out.get("reach")):
+    missing = missing_reach(out)
+    name = unslotted(title)
+
+    def _pick(field: str, candidates: list[str], fallback: str) -> str:
+        for c in candidates:
+            if c and real_text(field, c):
+                return c
+        if strict:
+            raise ValueError(f"`{field}` cannot be derived: the finding has no real text to "
+                             f"derive it from - {REACH_REFUSAL}")
+        return fallback
+
+    if "reach" in missing:
         declared = declared_affects(prose_value(out, "affects"))
-        out["reach"] = declared or [title]
-    if "invariant" in missing_reach(out):
-        rule = (evidence_gist(out.get("impact")) or evidence_gist(out.get("summary"))
-                or str(title).strip())
+        out["reach"] = declared or [_pick("reach", [name], DERIVED_REACH_FALLBACK)]
+    if "invariant" in missing:
+        rule = _pick("invariant", [evidence_gist(out.get("impact")),
+                                   evidence_gist(out.get("summary")), name], DERIVED_RULE_FALLBACK)
         out["invariant"] = (f"On every path listed under Reach, the defect this bug reports "
                             f"no longer occurs: {rule}")
     return out
@@ -2977,9 +3041,12 @@ def cmd_file(args: argparse.Namespace) -> int:
               "--fields-file document", file=sys.stderr)
         return 1
     try:
-        # A malformed reach is refused here, before an id is reserved; a missing one is
-        # derived by `file_finding` and the filer is warned once the bug is written.
+        # A malformed reach, or a reach or invariant that is not real text, is refused here,
+        # before an id is reserved, as is a missing one with no real text to derive it from; a
+        # missing one is derived by `file_finding` and the filer is warned once it is written.
         gaps = missing_reach(fields) if type_ == "bug" else []
+        if gaps:
+            derive_reach(title, fields, strict=True)
         result = file_finding(args.root, type_, title, fields, dry_run=args.dry_run,
                               refuse_duplicates=True)
     except EscapeRefused as exc:

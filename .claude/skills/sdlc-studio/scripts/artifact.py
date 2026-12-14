@@ -1771,13 +1771,16 @@ def cmd_new(args: argparse.Namespace) -> int:
               "or the --fields-file document), else its body keeps placeholders validate "
               f"reports; nothing was written. Missing: {', '.join(missing)}", file=sys.stderr)
         return 2
-    # ... and its reach and invariant: a malformed reach is refused; a missing one is derived
+    # ... and its reach and invariant: a malformed reach, a supplied one that is not real text,
+    # or a missing one with no real text to derive it from is refused; a missing one is derived
     # by `new` and the filer is warned once it is written, since only the filer knows every
     # path it reaches.
     gaps: list[str] = []
     if args.type == "bug":
         try:
             gaps = file_finding.missing_reach(f)
+            if gaps:
+                file_finding.derive_reach(title, _affects_text(dict(f)), strict=True)
         except ValueError as exc:
             print(f"refused: {exc}", file=sys.stderr)
             return 2
@@ -1849,6 +1852,9 @@ def cmd_batch(args: argparse.Namespace) -> int:
             try:
                 gaps.append((f"item {i} ({label or 'untitled'}): ",
                              file_finding.missing_reach(it if isinstance(it, dict) else {})))
+                if gaps[-1][1] and isinstance(it, dict):
+                    file_finding.derive_reach(str(label or ""), _affects_text(dict(it)),
+                                              strict=True)
             except ValueError as exc:
                 print(f"refused: item {i}: {exc}", file=sys.stderr)
                 return 2

@@ -103,13 +103,15 @@ def bug_reach(iid: str, itext: str, title: str, affects: str | None) -> dict:
     to ask, so both are derived from the Issue: the reach is the bug's declared Affects, else the
     entry point the Issue's Observed section names; the invariant is the Issue's Report (its
     Impact as raised) stated as a rule over every path in the reach. Real text, never a
-    placeholder: an Issue with no Report or Observed text falls back to the bug's own title."""
+    placeholder: an Issue with no Report or Observed text falls back to the bug's own title with
+    its `{{...}}` slots removed, and a title with nothing left to a fixed sentence."""
     import file_finding  # noqa: PLC0415 - the one reader of a declared Affects and a gist
     observed = file_finding.evidence_gist(_section(itext, "Observed"))
     report = file_finding.evidence_gist(_section(itext, "Report"))
     paths = file_finding.declared_affects(affects or "")
-    reach = paths or [f"The entry point {iid} reports: {observed or report or title}"]
-    rule = report or observed or title
+    name = file_finding.unslotted(title) or file_finding.DERIVED_RULE_FALLBACK
+    reach = paths or [f"The entry point {iid} reports: {observed or report or name}"]
+    rule = report or observed or name
     return {"reach": reach,
             "invariant": (f"On every path listed under Reach, the behaviour {iid} reports no "
                           f"longer occurs: {rule}")}
