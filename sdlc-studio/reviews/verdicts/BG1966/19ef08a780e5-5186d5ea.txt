@@ -1,0 +1,6 @@
+UNIT: BG1966
+BRIEF: 19ef08a780e5-5186d5ea
+VERDICT: APPROVE
+ISSUES: [gap] test_judgement_mode_warns_on_ready_to_done never exercises a downgraded (untagged) item, so replacing the no-enforced-item return of the downgrade text with None survives (transition.py:535-536, test_transition.py:4541)\; the claim that a downgraded miss rides only beside an enforced miss is unpinned; [gap] the line rewriting verify-report.json with its own contents is a no-op (test_transition.py:4552)
+BLOCKING: none
+RULINGS: Claim inventory: every comment, docstring and both changelog claims checked against transition.py:519-556 and TRUE (Ready to Done with all enforced items met returns (None, None) with nothing reported, a miss is held whatever the route into Ready, judgement mode warns and proceeds, a re-set of Ready and any move from Done return early). AC1 test passes at head and fails under three applied mutants (hold made unconditional from Ready, judgement check removed, warning text changed). The related UngatedReady, DoneGate and DraftToDoneReady classes (28 tests) and test_gitutil_fixture_template (13, count 226 matches) pass. AC2 read manually and holds.

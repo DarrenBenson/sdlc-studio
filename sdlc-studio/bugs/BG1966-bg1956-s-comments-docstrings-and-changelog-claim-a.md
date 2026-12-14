@@ -1,6 +1,6 @@
 # BG1966: BG1956's comments, docstrings and changelog claim a gated/ungated Ready distinction the code cannot draw
 
-> **Status:** Open
+> **Status:** Fixed
 > **Severity:** Low
 > **Points:** 1
 > **Affects:** .claude/skills/sdlc-studio/scripts/transition.py, .claude/skills/sdlc-studio/scripts/tests/test_transition.py, .claude/skills/sdlc-studio/scripts/tests/test_gitutil_fixture_template.py, changelog.d/
@@ -25,6 +25,7 @@ Reword the comments, docstrings and fragment to what the code does (any Ready st
 
 - [ ] **AC1** Ready to Done under sprint.breakdown judgement warns and proceeds
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_transition.py::UngatedReadyTests::test_judgement_mode_warns_on_ready_to_done
+  - **Verified:** yes (2026-12-14)
 - [ ] **AC2** The comments, docstrings and changelog fragment describe the hold as applying to any Ready story missing an enforced item
   - **Verify:** manual read transition.py's `_never_ready_gate`, `_unready_items` and the reopen-gate comments and changelog.d against the code
 
