@@ -6,14 +6,14 @@
 
 | Status | Count |
 | --- | --- |
-| Open | 12 |
+| Open | 13 |
 | In Progress | 0 |
 | Fixed | 1487 |
 | Verified | 0 |
 | Closed | 88 |
 | Won't Fix | 332 |
 | Superseded | 59 |
-| **Total** | **1978** |
+| **Total** | **1979** |
 
 ## All Bugs
 
@@ -232,6 +232,7 @@
 | [BG1977](BG1977-paperwork-left-stale-by-the-sweep-prd-annex.md) | Paperwork left stale by the sweep: PRD annex row, EP0387 link title, BG0646 AC1 wording, BG1930 AC2 stamp, and two unpinned annex and changelog paths | Open | Low | 2026-12-14 | 2026-12-14 |
 | [BG1978](BG1978-two-transition-tests-are-looser-than-the-behaviour.md) | Two transition tests are looser than the behaviour they guard: the sealed-run reopen check and the Ready-to-Done downgraded-miss claim | Open | Low | 2026-12-14 | 2026-12-14 |
 | [BG1979](BG1979-the-prd-s-environment-variables-table-has-no.md) | The PRD's Environment Variables table has no row for PATH, which `command_audit` examples now extends, so the PRD refresh test is red | Fixed | Medium | 2026-12-14 | 2026-12-14 |
+| [BG1980](BG1980-the-examples-runner-writes-its-harness-stubs-at.md) | The examples runner writes its harness stubs at a site the shared-write sweep does not list | Open | Medium | 2026-12-14 | 2026-12-14 |
 
 ## Archived Releases
 

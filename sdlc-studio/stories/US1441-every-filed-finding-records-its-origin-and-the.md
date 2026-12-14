@@ -6,7 +6,7 @@
 > **Created:** 2026-12-14
 > **Created-by:** sdlc-studio new
 > **Raised-by:** sdlc-studio; agent; v1
-> **Affects:** .claude/skills/sdlc-studio/scripts/file_finding.py, .claude/skills/sdlc-studio/templates/core/bug.md, .claude/skills/sdlc-studio/scripts/validate.py, .claude/skills/sdlc-studio/scripts/sprint_report.py, .claude/skills/sdlc-studio/scripts/tests/test_file_finding.py, .claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py, changelog.d/US1441.md, .claude/skills/sdlc-studio/scripts/tests/test_finding_origin.py, .claude/skills/sdlc-studio/scripts/critic.py, .claude/skills/sdlc-studio/scripts/artifact.py, .claude/skills/sdlc-studio/scripts/triage.py
+> **Affects:** .claude/skills/sdlc-studio/scripts/file_finding.py, .claude/skills/sdlc-studio/templates/core/bug.md, .claude/skills/sdlc-studio/scripts/validate.py, .claude/skills/sdlc-studio/scripts/sprint_report.py, .claude/skills/sdlc-studio/scripts/tests/test_file_finding.py, .claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py, changelog.d/US1441.md, .claude/skills/sdlc-studio/scripts/tests/test_finding_origin.py, .claude/skills/sdlc-studio/scripts/critic.py, .claude/skills/sdlc-studio/scripts/artifact.py, .claude/skills/sdlc-studio/scripts/triage.py, .claude/skills/sdlc-studio/scripts/tests/test_bug_reach.py, .claude/skills/sdlc-studio/scripts/tests/test_validate_bug_reach.py
 > **Epic:** EP0408
 > **Points:** 3
 > **Persona:** Abena Osei
@@ -19,11 +19,11 @@
 
 ## Acceptance Criteria
 
-### AC1: A filed bug records its origin, and an unknown or missing origin is refused
+### AC1: A filed bug records its origin; an unknown origin is refused and a missing one is derived and marked
 
 - **Given** `file_finding.py file --type bug` by flags and by fields file, and `templates/core/bug.md`
 - **When** a bug is filed with `--origin regression|gap|pre-existing` and a source (the unit id it came from, or a rough date for pre-existing)
-- **Then** the bug carries `> **Origin:** <value> (<source>)`; a filing with no origin or a value outside the three is refused before any id is reserved, naming the allowed values
+- **Then** the bug carries `> **Origin:** <value> (<source>)`; a value outside the three, or a value with no source, is refused before any id is reserved, naming the allowed values; a filing that names no origin is written with a derived origin marked as derived (`derived: its filer named no origin`) and a warning on stderr, as a missing reach is, so existing callers keep working and the derived value is never counted as a recorded origin
 - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_finding_origin.py::FilingOriginTests::test_a_bug_records_its_origin_and_an_unknown_one_is_refused
 
 ### AC2: Invariant: Every path that writes a bug writes a valid origin
