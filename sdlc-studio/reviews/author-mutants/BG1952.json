@@ -1,0 +1,52 @@
+{
+  "unit": "BG1952",
+  "digest": "f1736f6c4ca07f65 at add1bc8743db",
+  "report": "sdlc-studio/.local/lane/landed/agent-bg1952/BG1952-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "render reads a bare marker as a mapping again",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
+      "old": "        if isinstance(nm, dict):\n            scope[f\"{sec['key']}_reason\"]",
+      "new": "        if nm is not None:\n            scope[f\"{sec['key']}_reason\"]",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py::TwinEditsBareMarkerTests::test_a_bare_string_not_measured_marker_does_not_raise",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a bare marker renders as an empty reason",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
+      "old": "            scope[f\"{sec['key']}_reason\"] = str(nm)",
+      "new": "            scope[f\"{sec['key']}_reason\"] = \"\"",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py::TwinEditsBareMarkerTests::test_a_bare_string_not_measured_marker_does_not_raise",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "probe every leaf as a mapping",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
+      "old": "    probes = ([(f\"{s}.{k}\", f, \"value\") if isinstance(f, dict)\n               else (f\"{s}.{k}\", sections[s], k)",
+      "new": "    probes = ([(f\"{s}.{k}\", f, \"value\") if True\n               else (f\"{s}.{k}\", sections[s], k)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py::TwinEditsBareMarkerTests::test_a_bare_string_not_measured_marker_does_not_raise",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "skip a bare marker in the probes",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
+      "old": "               else (f\"{s}.{k}\", sections[s], k) for s, k, f in leaf_figures(stored)]",
+      "new": "               else (f\"{s}.{k}\", {}, k) for s, k, f in leaf_figures(stored)]",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py::TwinEditsBareMarkerTests::test_a_bare_string_not_measured_marker_does_not_raise",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "test: drop the attribution assertion",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py",
+      "old": "        self.assertEqual([\"rulings.not_measured\"], [e[\"figure\"] for e in edits])",
+      "new": "        self.assertIsInstance(edits, list)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py::TwinEditsBareMarkerTests::test_a_bare_string_not_measured_marker_does_not_raise",
+      "result": "survived",
+      "answer": "A test mutant: weakening the attribution assertion lets the 'skip a bare marker in the probes' code mutant survive, which is why the test pins the figure name; the weakened test still fails on the two AttributeError mutants."
+    }
+  ]
+}

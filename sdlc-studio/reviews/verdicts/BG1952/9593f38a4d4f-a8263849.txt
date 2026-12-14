@@ -1,0 +1,6 @@
+UNIT: BG1952
+BRIEF: 9593f38a4d4f-a8263849
+VERDICT: APPROVE
+ISSUES: none
+BLOCKING: none
+RULINGS: Claim inventory: the changelog fragment and both code comments are TRUE (a bare-string marker renders as the section's reason and is probed through its section). AC1 Verify passes (verify_ac dry-run ac=1 pass=1) and the full test_sprint_report.py passes (311 passed) in a detached worktree. Mutants applied and seen to fail the named test: probes skip the bare marker (red)\, probes treat it as a mapping (red)\, render_context reverted to call .get on the marker (red, AttributeError). A fourth mutant that sent mapping markers through the str branch survived\, but that branch is not what the test targets and the mapping path is covered by existing report tests. Worktree removed.

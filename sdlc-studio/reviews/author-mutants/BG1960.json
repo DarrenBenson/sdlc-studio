@@ -1,0 +1,70 @@
+{
+  "unit": "BG1960",
+  "digest": "3b312b43b5a5a86a at 31dbb3883ae4",
+  "report": "sdlc-studio/.local/lane/landed/agent-bg1960/BG1960-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "refusal names nothing",
+      "file": ".claude/skills/sdlc-studio/scripts/lessons.py",
+      "old": "\"(\" + hint + \"): \" + \", \".join(refused)",
+      "new": "\"(\" + hint + \")\"",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lessons_placeholders.py::RefusalNamesPlaceholderTests::test_refusal_message_names_the_placeholder",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "refusal names only the first placeholder",
+      "file": ".claude/skills/sdlc-studio/scripts/lessons.py",
+      "old": "\", \".join(refused)",
+      "new": "refused[0]",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lessons_placeholders.py::RefusalNamesPlaceholderTests::test_refusal_message_names_the_placeholder",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "info string dropped from prose again",
+      "file": ".claude/skills/sdlc-studio/scripts/lessons.py",
+      "old": "kept += [content[pos:start], info]",
+      "new": "kept += [content[pos:start]]",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lessons_placeholders.py::RefusalNamesPlaceholderTests::test_placeholder_in_fence_info_string_is_refused",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "template placeholder in info string counted twice",
+      "file": ".claude/skills/sdlc-studio/scripts/lessons.py",
+      "old": "for _, _, _, code in _code_spans(content):\n        found.extend(m for m in PLACEHOLDER_RE.findall(code) if",
+      "new": "for _, _, info, code in _code_spans(content):\n        found.extend(m for m in PLACEHOLDER_RE.findall(info + code) if",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lessons_placeholders.py::RefusalNamesPlaceholderTests::test_placeholder_in_fence_info_string_is_refused",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "closer found by a forward scan per opener",
+      "file": ".claude/skills/sdlc-studio/scripts/lessons.py",
+      "old": "if opener and longest_below[row + 1] >= len(opener.group(1)):",
+      "new": "if opener and any(c >= len(opener.group(1)) for c in closer[row + 1:]):",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lessons_placeholders.py::RefusalNamesPlaceholderTests::test_unclosed_fence_scan_is_linear",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "opener line counted as its own closer",
+      "file": ".claude/skills/sdlc-studio/scripts/lessons.py",
+      "old": "longest_below[row + 1] >= len",
+      "new": "longest_below[row] >= len",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lessons_placeholders.py::QuotedTemplateSyntaxTests::test_add_global_refuses_a_template_section_placeholder",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "fence closes on any closing line",
+      "file": ".claude/skills/sdlc-studio/scripts/lessons.py",
+      "old": "while closer[close] < width:",
+      "new": "while closer[close] < 3:",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lessons_placeholders.py::RefusalNamesPlaceholderTests::test_a_fence_runs_past_a_shorter_closing_line",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

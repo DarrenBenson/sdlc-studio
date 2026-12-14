@@ -6,9 +6,9 @@
 
 | Status | Count |
 | --- | --- |
-| Open | 14 |
+| Open | 13 |
 | In Progress | 0 |
-| Fixed | 1471 |
+| Fixed | 1472 |
 | Verified | 0 |
 | Closed | 88 |
 | Won't Fix | 332 |
@@ -204,7 +204,7 @@
 | [BG1949](BG1949-sprint-sign-s-re-derivation-in-the-close.md) | sprint sign's re-derivation in the close commit's scratch tree leaves that tree's script modules in sys.modules, so the signature write afterwards fails on a removed path and the page is left unsigned | Fixed | Medium | 2026-12-12 | 2026-12-12 |
 | [BG1950](BG1950-an-empty-backtick-fence-pairs-with-the-wrong.md) | An empty backtick fence pairs with the wrong closer in the lesson placeholder rule | Fixed | Medium | 2026-12-13 | 2026-12-13 |
 | [BG1951](BG1951-bg1930-s-close-test-patches-a-sprint-report.md) | BG1930's close test patches a `sprint_report` object the close may not import | Fixed | Medium | 2026-12-13 | 2026-12-13 |
-| [BG1952](BG1952-twin-edits-raises-attributeerror-on-a-bare-string.md) | `_twin_edits` raises AttributeError on a bare-string `not_measured` marker | Open | Medium | 2026-12-13 | 2026-12-13 |
+| [BG1952](BG1952-twin-edits-raises-attributeerror-on-a-bare-string.md) | `_twin_edits` raises AttributeError on a bare-string `not_measured` marker | Fixed | Medium | 2026-12-13 | 2026-12-13 |
 | [BG1953](BG1953-mixed-harness-pricing-misprices-a-delegated-lane-under.md) | Mixed-harness pricing misprices a delegated lane under `copilot_billing`: requests | Open | Medium | 2026-12-13 | 2026-12-13 |
 | [BG1954](BG1954-artifact-py-new-leaves-steps-and-fix-placeholders.md) | artifact.py new leaves {{steps}} and {{fix}} placeholders in a bug body when they are omitted | Open | Medium | 2026-12-13 | 2026-12-13 |
 | [BG1955](BG1955-lane-land-suite-selection-missed-test-close-cost.md) | Lane land suite selection missed `test_close_cost_regression.py` and `test_lean_no_depth_gate.py` for a transition.py change | Open | Medium | 2026-12-13 | 2026-12-13 |

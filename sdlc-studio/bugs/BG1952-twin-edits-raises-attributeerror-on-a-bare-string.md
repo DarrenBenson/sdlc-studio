@@ -1,6 +1,6 @@
 # BG1952: `_twin_edits` raises AttributeError on a bare-string `not_measured` marker
 
-> **Status:** Open
+> **Status:** Fixed
 > **Severity:** Medium
 > **Points:** 1
 > **Affects:** .claude/skills/sdlc-studio/scripts/sprint_report.py,.claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py,changelog.d/
@@ -27,6 +27,7 @@ Guard the `not_measured` read in `_twin_edits` with an isinstance check for a ma
 
 - [ ] **AC1** A stored report whose `not_measured` marker is a bare string is read without raising.
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py::TwinEditsBareMarkerTests::test_a_bare_string_not_measured_marker_does_not_raise
+  - **Verified:** yes (2026-12-14)
 
 ## Revision History
 
