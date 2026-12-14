@@ -6,7 +6,7 @@
 
 | Status | Count |
 | --- | --- |
-| Proposed | 13 |
+| Proposed | 14 |
 | Approved | 0 |
 | In Progress | 64 |
 | Complete | 583 |
@@ -14,7 +14,7 @@
 | Deferred | 16 |
 | Superseded | 76 |
 | Blocked | 0 |
-| **Total** | **789** |
+| **Total** | **790** |
 
 ## All Changes
 
@@ -125,6 +125,7 @@
 | [CR-0787](CR0787-scope-each-bug-fix-to-the-whole-defect.md) | Scope each bug fix to the whole defect and stop sweeps re-raising their own follow-ups | Proposed | Medium | Feature | 2026-12-14 | -- |
 | [CR-0788](CR0788-prevent-or-retire-lesson-lc-061-a-reviewer.md) | Prevent or retire lesson LC-061 (a reviewer's in-scope pre-existing shape becomes a bug at once) | Proposed | Medium | Improvement | 2026-12-14 | -- |
 | [CR-0789](CR0789-spike-a-shared-test-workspace-builder-judged-by.md) | Spike: a shared test-workspace builder, judged by replaying five fixed bugs before and after | Proposed | Medium | Improvement | 2026-12-14 | -- |
+| [CR-0790](CR0790-leaner-orchestration-capped-hand-backs-a-blast-radius.md) | Leaner orchestration: capped hand-backs, a blast-radius note and sprint goal in every brief, and a QUESTION outcome for builders | Proposed | Medium | Improvement | 2026-12-14 | -- |
 
 ## Archived Releases
 
