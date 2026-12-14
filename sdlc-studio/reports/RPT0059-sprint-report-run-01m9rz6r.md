@@ -1,8 +1,6 @@
 # Sprint Report: RUN-01M9RZ6R
 
-NOT READY TO SIGN: 1 item(s): goal-judged
-
-Answer each, or waive it on the record: `decisions.py waive --subject rule:sprint-checklist:<item> --rationale '<why>' --authorised-by '<the operator>'`.
+READY TO SIGN
 
 ## Goal
 
@@ -11,7 +9,7 @@ Every follow-up the first sweep's reviews filed is fixed and independently revie
 **Verdict: Judged achieved** - All 13 first-sweep follow-ups (BG1952 to BG1964) plus BG1966 and BG1967 are Fixed on independent review, two seats on each high-risk unit; only this sweep's own findings BG1968 to BG1978 stay open, filed and ruled deferred
 
 > **Run:** 2026-12-14T00:35:10Z to 2026-12-14T08:11:42Z (7.6h)
-> **Verified on:** 0153703aeab9132d484e67a41e80a14d482b8361   **Fingerprint:** 68cafa79440f0786
+> **Verified on:** 28c3497735137e6e412d04a0beb1d810b24d8ef3   **Fingerprint:** 78b9df5f3ebf209f
 
 ## Estimates
 
@@ -138,7 +136,7 @@ close refuses on none of them; they are here for the signer to weigh.
 
 | Item | Ruling | Detail |
 | --- | --- | --- |
-| sprint goal | goal panel | UNANSWERED over 1 clause(s), 3 seat(s), no seat matched the author; UNANSWERED (3 seat(s) silent): Every follow-up the first sweep's reviews filed is fixed and independently reviewed, leaving only this sweep's new findings |
+| sprint goal | goal panel | achieved over 1 clause(s), 3 seat(s), no seat matched the author; achieved: Every follow-up the first sweep's reviews filed is fixed and independently reviewed, leaving only this sweep's new findings |
 | BG1945 | would block a release | priority medium - a release cannot carry it, whatever the clause reasoning says |
 | BG1969 | would block a release | priority medium - a release cannot carry it, whatever the clause reasoning says |
 | BG1970 | would block a release | priority medium - a release cannot carry it, whatever the clause reasoning says |
@@ -211,7 +209,7 @@ wrote no cache reads not available, never 0.
 | Key | This run | Mapping | Elite band | Derived from |
 | --- | --- | --- | --- | --- |
 | Deployment frequency | 1 | a push to main IS the deployment in this trunk-based repository: there is no separate deploy step, and CI on that commit is what decides whether the change stood up | on demand | forge runs 49238200398 - 1 push-triggered run(s) on main in the run window |
-| Lead time for changes | 6h 28m | the span from the run's first commit on main to its last - per-commit lead time is not derived, because the work is committed locally and pushed in batches | under a day | git history - first to last of 48 commit(s) |
+| Lead time for changes | 7h 17m | the span from the run's first commit on main to its last - per-commit lead time is not derived, because the work is committed locally and pushed in batches | under a day | git history - first to last of 49 commit(s) |
 | Change failure rate | 0% | a push to main IS the deployment in this trunk-based repository: there is no separate deploy step, and CI on that commit is what decides whether the change stood up; the rate is the share of push-triggered CI runs on main that concluded failure or timed out - a cancelled or skipped run is not a failed deployment | 0-15% | forge runs 49238200398 - 1 deployment(s); 0 failed on none |
 | Time to restore | no restore needed | per red streak on main, in creation order, the span from its first failure's conclusion to the conclusion of the first push-triggered run created after it that concluded success, floored at zero; the median over the window's restored streaks, or not restored while the window's last streak is still red | under an hour | forge runs 49238200398 - no push-triggered run on main concluded failure |
 

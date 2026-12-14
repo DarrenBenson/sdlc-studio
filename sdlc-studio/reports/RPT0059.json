@@ -4,7 +4,7 @@
   "report_id": "RPT0059",
   "run_id": "RUN-01M9RZ6R",
   "retro_id": "RETRO0173",
-  "generated_at": "2026-12-14T08:11:42Z",
+  "generated_at": "2026-12-14T08:25:00Z",
   "window_end": "2026-12-14T08:11:42Z",
   "signature": null,
   "sections": [
@@ -49,7 +49,7 @@
         },
         "verified_sha": {
           "key": "verified_sha",
-          "value": "0153703aeab9132d484e67a41e80a14d482b8361",
+          "value": "28c3497735137e6e412d04a0beb1d810b24d8ef3",
           "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
         }
       },
@@ -1838,7 +1838,7 @@
           },
           "judged_detail": {
             "key": "judged_detail",
-            "value": "UNANSWERED over 1 clause(s), 3 seat(s), no seat matched the author; UNANSWERED (3 seat(s) silent): Every follow-up the first sweep's reviews filed is fixed and independently reviewed, leaving only this sweep's new findings",
+            "value": "achieved over 1 clause(s), 3 seat(s), no seat matched the author; achieved: Every follow-up the first sweep's reviews filed is fixed and independently reviewed, leaving only this sweep's new findings",
             "source": "sdlc-studio/reports/runs/RUN-01M9RZ6R.json"
           }
         },
@@ -2771,7 +2771,7 @@
           },
           "dora_value": {
             "key": "dora_value",
-            "value": "6h 28m",
+            "value": "7h 17m",
             "source": "git log"
           },
           "dora_mapping": {
@@ -2786,7 +2786,7 @@
           },
           "dora_source": {
             "key": "dora_source",
-            "value": "git history - first to last of 48 commit(s)",
+            "value": "git history - first to last of 49 commit(s)",
             "source": "git log"
           }
         },
@@ -4624,6 +4624,7 @@
       "not_measured": null
     }
   ],
+  "findings_window_end": "2026-12-14T08:25:00Z",
   "record_paths": "portable",
   "token_ratio": "every-delivered-unit-delegated",
   "restore_pairing": "next-success-after-failure",
@@ -5089,19 +5090,12 @@
   "unmeasured_dollar_reach": "unpriced-delegated-named-when-not-measured",
   "cost_forecast": "forecast-actual-ratio",
   "dispatch_effort": "per-role-from-plan",
-  "fingerprint": "68cafa79440f0786",
+  "fingerprint": "78b9df5f3ebf209f",
   "readiness": {
-    "ready": false,
-    "items": [
-      {
-        "id": "goal-judged",
-        "state": "not-run"
-      }
-    ],
-    "ids": [
-      "goal-judged"
-    ],
-    "count": 1,
-    "line": "NOT READY TO SIGN: 1 item(s): goal-judged"
+    "ready": true,
+    "items": [],
+    "ids": [],
+    "count": 0,
+    "line": "READY TO SIGN"
   }
 }
