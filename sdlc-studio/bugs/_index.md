@@ -7,8 +7,8 @@
 | Status | Count |
 | --- | --- |
 | Open | 10 |
-| In Progress | 1 |
-| Fixed | 1490 |
+| In Progress | 0 |
+| Fixed | 1491 |
 | Verified | 0 |
 | Closed | 88 |
 | Won't Fix | 332 |
@@ -233,7 +233,7 @@
 | [BG1978](BG1978-two-transition-tests-are-looser-than-the-behaviour.md) | Two transition tests are looser than the behaviour they guard: the sealed-run reopen check and the Ready-to-Done downgraded-miss claim | Open | Low | 2026-12-14 | 2026-12-14 |
 | [BG1979](BG1979-bg1969-did-not-converge-in-review-round-2.md) | BG1969 did not converge in review: round 2 REJECT findings | Fixed | Low | 2026-12-14 | 2026-12-14 |
 | [BG1980](BG1980-critic-py-record-and-self-check-record-accept.md) | critic.py record and self-check record accept the git user as a unit's Author, so a unit built outside a lane is attributed to the operator and the refusal only surfaces at sign or evidence-pack time | Open | Low | 2026-12-14 | 2026-12-14 |
-| [BG1981](BG1981-us1427-ac5-s-verify-pins-a-standing-test.md) | US1427 AC5's Verify pins a standing test-count ceiling of 432 on four modules, so any later test added there reddens the release gate though the AC only describes the prune commit | In Progress | Low | 2026-12-14 | 2026-12-14 |
+| [BG1981](BG1981-us1427-ac5-s-verify-pins-a-standing-test.md) | US1427 AC5's Verify pins a standing test-count ceiling of 432 on four modules, so any later test added there reddens the release gate though the AC only describes the prune commit | Fixed | Low | 2026-12-14 | 2026-12-14 |
 
 ## Archived Releases
 

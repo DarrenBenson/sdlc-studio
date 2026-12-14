@@ -1,6 +1,6 @@
 # BG1981: US1427 AC5's Verify pins a standing test-count ceiling of 432 on four modules, so any later test added there reddens the release gate though the AC only describes the prune commit
 
-> **Status:** In Progress
+> **Status:** Fixed
 > **Severity:** Low
 > **Points:** 1
 > **Affects:** sdlc-studio/stories/US1427-prune-the-exact-duplicate-tests-the-double-run.md
