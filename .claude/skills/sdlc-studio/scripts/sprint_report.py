@@ -4105,6 +4105,17 @@ def _added_delegated(state: dict, run_tokens: dict) -> list[dict]:
         else kept
 
 
+def _delegated_parts(state: dict, read_by=()) -> dict[str, dict]:
+    """The per-model split `run_state.delegated_split` forms over `state`'s delegated records,
+    kept apart by the harness each record was taken from (`_record_harness`), with
+    "" for a record that names none: `{harness: split}`, as `_run_usd` prices them."""
+    groups: dict[str, list[dict]] = {}
+    for r in run_state.delegated_records(state, read_by):
+        groups.setdefault(_record_harness(r) or "", []).append(r)
+    return {h: run_state.delegated_split({run_state.DELEGATED: recs})[run_state.BY_MODEL]
+            for h, recs in groups.items()}
+
+
 def _priceable(records: list[dict], usd: dict, whole: bool) -> list[dict]:
     """`records` as the Dollar rows price them. Over a meter whose readings hold the subagents
     (`whole`) a lane run beside the main thread may come from another harness, and the split the
@@ -4314,8 +4325,12 @@ def _run_usd(run_tokens: dict, usd: dict, delegated: dict | None = None) -> dict
     `MIXED_DOLLARS_RULE` (`usd["mixed_dollars_rule"]`) a run whose sessions more than one
     harness read is priced part by part (`run_state.usd(by_harness=...)`), each harness's part
     at that harness's own prices, and the delegated totals folded in form one more part, priced
-    by the table as it stands, as a run total no one harness read is priced. A page filed before
-    that mark prices the merged split as it was filed."""
+    by the table as it stands, as a run total no one harness read is priced. Where `delegated`
+    carries its split kept apart by harness (`run_state.BY_HARNESS`, `_delegated_parts`), each
+    harness's delegated totals join that harness's part, and only the totals that name no
+    harness form the table-priced part; that split also counts toward the harnesses, so a
+    session of one harness beside a lane run of another is priced part by part. A page filed
+    before that mark prices the merged split as it was filed."""
     def totalled(part: dict) -> set[str]:
         kept = part.get(run_state.FROM_TOTAL)
         return set(kept) if isinstance(kept, list) else run_state.from_total(
@@ -4332,13 +4347,19 @@ def _run_usd(run_tokens: dict, usd: dict, delegated: dict | None = None) -> dict
         split, held_total = merged, held_total | totalled(delegated)
     table = usd["table"]
     parts = run_tokens.get(run_state.BY_HARNESS)
-    if usd.get("mixed_dollars_rule") and isinstance(parts, dict) and len(parts) > 1:
+    lanes = delegated.get(run_state.BY_HARNESS) if folds else None
+    lanes = {h: s for h, s in lanes.items() if s} if isinstance(lanes, dict) else None
+    named = {*(parts or {}), *(lanes or {})} if isinstance(parts, dict) else set()
+    if usd.get("mixed_dollars_rule") and isinstance(parts, dict) and parts and len(named) > 1:
         by_harness = {h: {m: dict(c) for m, c in part.items()} for h, part in parts.items()}
-        if folds:
-            # No harness is named "" (`harness_of`), and `usd` prices that part by the table.
-            by_harness[""] = {m: {c: int((comps or {}).get(c) or 0)
-                                  for c in run_state.TOKEN_COMPONENTS}
-                              for m, comps in delegated[run_state.BY_MODEL].items()}
+        # No harness is named "" (`harness_of`), and `usd` prices that part by the table.
+        for h, split in (lanes if lanes is not None else
+                         {"": delegated[run_state.BY_MODEL]} if folds else {}).items():
+            held = by_harness.setdefault(h, {})
+            for m, comps in split.items():
+                got = held.setdefault(m, dict.fromkeys(run_state.TOKEN_COMPONENTS, 0))
+                for c in run_state.TOKEN_COMPONENTS:
+                    got[c] = int(got.get(c) or 0) + int((comps or {}).get(c) or 0)
         return run_state.usd(None, table, usd["today"], held_total, by_harness=by_harness)
     return run_state.usd(split, prices.for_harness(table, usd.get("harness")) if table is not None
                          else table, usd["today"], held_total)
@@ -4733,12 +4754,14 @@ def _estimates_section(state: dict, state_rel: str, ledger: list[dict], run_toke
     # with its token count, never priced as $0.
     if head and usd is not None:
         lane_rule = usd.get("lane_dollars_rule", True)
+        held = ({**state, run_state.DELEGATED: _priceable(
+                    _added_delegated(state, run_tokens), usd, whole)}
+                if lane_rule else state)
+        readers = run_state.subagent_readers(run_tokens)
         rows += _usd_rows(
             run_tokens, delivered, state_rel, usd,
-            run_state.delegated_split(
-                {**state, run_state.DELEGATED: _priceable(
-                    _added_delegated(state, run_tokens), usd, whole)}
-                if lane_rule else state, run_state.subagent_readers(run_tokens))
+            {**run_state.delegated_split(held, readers),
+             run_state.BY_HARNESS: _delegated_parts(held, readers)}
             if prices_rule and agents and (lane_rule or not whole) else None)
     # Under `COST_FORECAST_RULE` the cost rows state the plan's forecasts; a page filed before
     # it keeps each row's literal `not forecast` and `no ratio`.

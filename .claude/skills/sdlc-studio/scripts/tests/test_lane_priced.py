@@ -371,5 +371,66 @@ class LanePricedTests(meter._Case):
         self.assertNotIn(str(projects / self.OTHER), stray["reason"])
 
 
+class MixedHarnessDelegatedTests(unittest.TestCase):
+    """A Copilot lane run delegated inside a run two harnesses' sessions read, on a plan kept on
+    request-based billing (`pricing.copilot_billing: requests`): the lane's tokens join the
+    Copilot part, which carries no token price, never the part the raw table prices.
+
+    MUTANTS this must fail on: the delegated totals priced as one table-priced part whatever
+    harness each record names; a lane record's harness read as no harness; the per-harness
+    delegated split summed into the wrong part."""
+
+    MODEL = "gpt-6-luna"
+    #: Typed here, so the expected dollars never come from the code under test.
+    PARTS = {"input": 1_000_000, "output": 100_000, "cache_read": 0,
+             "cache_write_5m": 0, "cache_write_1h": 0}
+    PART_USD = 0.15   # 1,000,000 x $0.10 + 100,000 x $0.50, per million
+
+    def _dollar(self, lanes: list[tuple[str, str]]) -> tuple[float, str]:
+        import dataclasses  # noqa: PLC0415
+        sr, rs = meter._live("sprint_report"), meter._live("lib.run_state")
+        prices = meter._live("lib.prices")
+        zero = dict.fromkeys(self.PARTS, 0)
+        sessions = [[{"tokens": 0, "components": dict(zero),
+                      rs.BY_MODEL: {self.MODEL: dict(zero)}, "harness": h, "model": self.MODEL},
+                     {"tokens": 1_100_000, "components": dict(self.PARTS),
+                      rs.BY_MODEL: {self.MODEL: dict(self.PARTS)}, "harness": h,
+                      "model": self.MODEL}] for h in ("claude", "codex")]
+        run = rs._priced_delta(sessions)  # noqa: SLF001
+        run["tokens"] = 2_200_000
+        state = {rs.DELEGATED: [{"tokens": 1_100_000, "agent": agent, "unit": "BG0001",
+                                 "provenance": rs.READ_FROM_TRANSCRIPT, "priced": 1,
+                                 "components": dict(self.PARTS),
+                                 rs.BY_MODEL: {self.MODEL: dict(self.PARTS)},
+                                 **({"harness": tag} if tag else {})}
+                                for agent, tag in lanes]}
+        table = dataclasses.replace(prices.load(), copilot_billing=prices.REQUEST_BILLING)
+        usd = {"table": table, "error": None, "today": None, "premium_rule": True,
+               "billing": prices.REQUEST_BILLING, "harness_billing_rule": True,
+               "mixed_dollars_rule": True, "lane_dollars_rule": True,
+               "harness": sr._run_harness(state, run)}  # noqa: SLF001
+        sec = sr._estimates_section(state, "state.json", [], run, None, usd=usd)  # noqa: SLF001
+        row = next(r for r in sec["rows"] if r["est_measure"]["value"] == "Dollar cost")
+        return (float(str(row["est_actual"]["value"]).lstrip("$").replace(",", "")),
+                row["est_basis"]["value"])
+
+    def test_delegated_copilot_lane_uses_request_basis(self) -> None:
+        """AC2. The Claude and Codex sessions are priced and the Copilot lane is named unpriced,
+        whether its harness is read from its agent name or from its tag; an untagged delegated
+        total is still priced by the table as it stands, and a Codex lane's split is summed into
+        the Codex session's part, never put in its place."""
+        for lanes in ([("lane-run-copilot", "")], [("b7", "copilot")]):
+            got, basis = self._dollar(lanes)
+            self.assertAlmostEqual(2 * self.PART_USD, got, delta=0.0001, msg=basis)
+            self.assertIn(f"not priced, and never counted as $0: {self.MODEL} (33.3%", basis)
+        got, basis = self._dollar([("b7", "")])
+        self.assertAlmostEqual(3 * self.PART_USD, got, delta=0.0001, msg=basis)
+        got, basis = self._dollar([("lane-run-copilot", ""), ("b8", "")])
+        self.assertAlmostEqual(3 * self.PART_USD, got, delta=0.0001, msg=basis)
+        self.assertIn("(25.0%", basis)
+        got, basis = self._dollar([("lane-run-codex", "")])
+        self.assertAlmostEqual(3 * self.PART_USD, got, delta=0.0001, msg=basis)
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -408,5 +408,73 @@ class PricingSnapshotTests(meter._Case):
         self.assertEqual([], check["edited"], "INVALIDATED, not an edited page")
 
 
+class MixedHarnessDelegatedTests(unittest.TestCase):
+    """A Copilot session beside a Codex lane run, on a plan kept on request-based billing
+    (`pricing.copilot_billing: requests`): the run's sessions name one harness, so only the lane
+    run's harness makes it a mixed run, and the Copilot tokens must still carry no token price.
+
+    MUTANTS this must fail on: the run's harness counted from its sessions alone (one part, so
+    the whole split priced through the raw table); the lane run's split left out of the
+    per-harness parts the Dollar cost row prices; the delegated split's harness parts dropped
+    at the call that hands them to the row."""
+
+    MODEL = "gpt-6-luna"
+    #: Typed here, so the expected dollars never come from the code under test.
+    PARTS = {"input": 1_000_000, "output": 100_000, "cache_read": 0,
+             "cache_write_5m": 0, "cache_write_1h": 0}
+    PART_USD = 0.15   # 1,000,000 x $0.10 + 100,000 x $0.50, per million
+
+    def _rows(self, session: str, lane: str, rule: bool = True) -> dict:
+        import dataclasses  # noqa: PLC0415
+        sr, rs = meter._live("sprint_report"), meter._live("lib.run_state")
+        prices = meter._live("lib.prices")
+        zero = dict.fromkeys(self.PARTS, 0)
+        readings = [{"tokens": 0, "components": dict(zero), rs.BY_MODEL: {self.MODEL: dict(zero)},
+                     "harness": session, "model": self.MODEL, rs.PREMIUM_REQUESTS: 3},
+                    {"tokens": 1_100_000, "components": dict(self.PARTS),
+                     rs.BY_MODEL: {self.MODEL: dict(self.PARTS)}, "harness": session,
+                     "model": self.MODEL, rs.PREMIUM_REQUESTS: 10}]
+        run = rs._priced_delta([readings])  # noqa: SLF001
+        run["tokens"] = 1_100_000
+        state = {rs.DELEGATED: [{"tokens": 1_100_000, "agent": f"lane-run-{lane}",
+                                 "unit": "BG0001", "provenance": rs.READ_FROM_TRANSCRIPT,
+                                 "priced": 1, "components": dict(self.PARTS),
+                                 rs.BY_MODEL: {self.MODEL: dict(self.PARTS)}}]}
+        table = dataclasses.replace(prices.load(), copilot_billing=prices.REQUEST_BILLING)
+        usd = {"table": table, "error": None, "today": None, "premium_rule": True,
+               "billing": prices.REQUEST_BILLING, "harness_billing_rule": True,
+               "mixed_dollars_rule": rule, "lane_dollars_rule": True,
+               "harness": sr._run_harness(state, run)}  # noqa: SLF001
+        sec = sr._estimates_section(state, "state.json", [], run, None, usd=usd)  # noqa: SLF001
+        return {r["est_measure"]["value"]: r for r in sec["rows"]}
+
+    @staticmethod
+    def _money(row: dict) -> float:
+        return float(str(row["est_actual"]["value"]).lstrip("$").replace(",", ""))
+
+    def test_copilot_session_with_codex_lane_prices_requests(self) -> None:
+        """AC1. The Dollar cost row is the Codex lane alone and names the Copilot tokens
+        unpriced, never summed in at a token rate; the Premium requests row prices the seven
+        requests per request. Swapping the harnesses moves no dollar, and a page filed before
+        `MIXED_DOLLARS_RULE` replays the merged split as it was filed."""
+        rows = self._rows("copilot", "codex")
+        dollar = rows["Dollar cost"]
+        basis = dollar["est_basis"]["value"]
+        self.assertAlmostEqual(self.PART_USD, self._money(dollar), delta=0.0001, msg=basis)
+        self.assertIn(f"not priced, and never counted as $0: {self.MODEL} (50.0%", basis)
+        self.assertIn("adds the totals of 1 delegated agent(s)", basis)
+        self.assertEqual(7, rows["Premium requests"]["est_actual"]["value"])
+        self.assertIn("per request", rows["Premium requests"]["est_basis"]["value"])
+        swapped = self._rows("codex", "copilot")["Dollar cost"]
+        self.assertAlmostEqual(self.PART_USD, self._money(swapped), delta=0.0001,
+                               msg=swapped["est_basis"]["value"])
+        same = self._rows("codex", "codex")["Dollar cost"]
+        self.assertAlmostEqual(2 * self.PART_USD, self._money(same), delta=0.0001,
+                               msg="one harness throughout prices every token")
+        filed = self._rows("copilot", "codex", rule=False)["Dollar cost"]
+        self.assertAlmostEqual(2 * self.PART_USD, self._money(filed), delta=0.0001,
+                               msg=filed["est_basis"]["value"])
+
+
 if __name__ == "__main__":
     unittest.main()
