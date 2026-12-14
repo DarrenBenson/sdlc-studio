@@ -6,14 +6,14 @@
 
 | Status | Count |
 | --- | --- |
-| Open | 1 |
+| Open | 12 |
 | In Progress | 0 |
 | Fixed | 1486 |
 | Verified | 0 |
 | Closed | 88 |
 | Won't Fix | 332 |
 | Superseded | 59 |
-| **Total** | **1966** |
+| **Total** | **1977** |
 
 ## All Bugs
 
@@ -220,6 +220,17 @@
 | [BG1965](BG1965-the-reconcile-drift-preview-test-patches-the-sys.md) | The reconcile drift preview test patches the sys.modules reconcile, not the one sprint.py bound, so it fails in some test orders | Fixed | Medium | 2026-12-13 | 2026-12-13 |
 | [BG1966](BG1966-bg1956-s-comments-docstrings-and-changelog-claim-a.md) | BG1956's comments, docstrings and changelog claim a gated/ungated Ready distinction the code cannot draw | Fixed | Low | 2026-12-14 | 2026-12-14 |
 | [BG1967](BG1967-transition-py-reopens-a-done-story-through-draft.md) | transition.py reopens a Done story through Draft, Planned, In Progress or Review without --force | Fixed | Medium | 2026-12-14 | 2026-12-14 |
+| [BG1968](BG1968-bg1962-follow-ups-a-round-refusal-mutant-survives.md) | BG1962 follow-ups: a `round_refusal` mutant survives, seven triple blank lines were added, and AC18 and Affects name the wrong places | Open | Low | 2026-12-14 | 2026-12-14 |
+| [BG1969](BG1969-bugs-minted-by-artifact-py-batch-and-by.md) | Bugs minted by artifact.py batch and by triage still carry the {{steps}} and {{fix}} placeholders, and the shipped agent template teaches the refused form | Open | Medium | 2026-12-14 | 2026-12-14 |
+| [BG1970](BG1970-the-review-currency-carve-out-excuses-a-close.md) | The review-currency carve-out excuses a close-owned key that CommonMark reads as code after a list item's heading line or after a fence opened in another container | Open | Medium | 2026-12-14 | 2026-12-14 |
+| [BG1971](BG1971-the-carve-out-s-code-reader-still-over.md) | The carve-out's code reader still over-reads indented heading and break lines, its lazy-continuation guard is unpinned, and the BG1927 fragment over-claims | Open | Low | 2026-12-14 | 2026-12-14 |
+| [BG1972](BG1972-the-test-selection-head-s-40-line-boundary.md) | The test-selection head's 40-line boundary is unpinned and three test-selection comments overstate or run long | Open | Low | 2026-12-14 | 2026-12-14 |
+| [BG1973](BG1973-the-ctrl-c-lane-land-test-s-timer.md) | The Ctrl-C lane-land test's timer can SIGINT the test process up to 30 seconds later, failing whatever test runs next | Open | Medium | 2026-12-14 | 2026-12-14 |
+| [BG1974](BG1974-lessons-close-takes-its-status-marker-from-a.md) | lessons close takes its Status marker from a line inside a raw HTML block, and skips a four-space-indented <!-- as a comment | Open | Low | 2026-12-14 | 2026-12-14 |
+| [BG1975](BG1975-the-lessons-fence-opener-s-no-backtick-info.md) | The lessons fence opener's no-backtick info string is unpinned, so widening it to any text survives | Open | Low | 2026-12-14 | 2026-12-14 |
+| [BG1976](BG1976-a-status-alias-that-matches-another-recognised-column.md) | A status alias that matches another recognised column name fills that column with the wrong value and drops the status | Open | Low | 2026-12-14 | 2026-12-14 |
+| [BG1977](BG1977-paperwork-left-stale-by-the-sweep-prd-annex.md) | Paperwork left stale by the sweep: PRD annex row, EP0387 link title, BG0646 AC1 wording, BG1930 AC2 stamp, and two unpinned annex and changelog paths | Open | Low | 2026-12-14 | 2026-12-14 |
+| [BG1978](BG1978-two-transition-tests-are-looser-than-the-behaviour.md) | Two transition tests are looser than the behaviour they guard: the sealed-run reopen check and the Ready-to-Done downgraded-miss claim | Open | Low | 2026-12-14 | 2026-12-14 |
 
 ## Archived Releases
 
