@@ -26,9 +26,11 @@ SDLC Studio is model-invoked - say it in plain language:
 ```bash
 python3 <skill>/scripts/artifact.py new --type bug --title "Player falls through floor" \
   --steps "1. ..." --fix "..." \
+  --reach "src/physics/collide.py" --reach "src/world/floor.py" \
+  --invariant "No moving body passes through solid geometry on any path" \
   --affects "src/physics/collide.py, src/world/floor.py" --points 3   # steps + fix are required
-python3 <skill>/scripts/file_finding.py file --type bug --title "..." --summary "..." --severity High \
-  --steps "1. ..." --fix "..." \
+python3 <skill>/scripts/file_finding.py file --type bug --title "..." --severity High --summary "..." \
+  --steps "1. ..." --fix "..." --reach "src/physics/collide.py" --invariant "..." \
   --affects "src/physics/collide.py" --points 3   # repro + fix + grooming
 ```
 
@@ -40,6 +42,16 @@ be sized, and the planner cannot see that two units touch the same file. You kno
 files are involved when you file; nobody knows it better at plan time. A project that has
 recorded `sprint.breakdown: judgement` gets a warning here instead of a refusal, exactly as
 its plan reports instead of blocking.
+
+Every bug also names its **reach** and its **invariant**. `--reach` (repeatable, or a `reach`
+list in `--fields-file`) lists each code path and entry point the defect reaches, not only the
+one you reproduced, and lands as a `## Reach` section. `--invariant` is the rule the bug's
+Impact states, worded to hold over every path in the reach; it is written as the first
+criterion, `AC1 (invariant)`, ahead of any `--ac`. Leave either out and both creators and
+`artifact.py batch` derive it from the bug's Affects and summary and warn, naming the field:
+confirm or replace it before the bug is built, since only you know every path. A writer with no filer to ask
+(`triage`, the review carry, the red-run filer) derives both from its source, never a
+placeholder.
 
 `file_finding.py file` also refuses a finding that shares every declared `Affects` path with an
 artefact of its type and scores at or above the duplicate bar: it exits 1 and writes nothing,

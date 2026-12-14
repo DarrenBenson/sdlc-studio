@@ -1413,7 +1413,8 @@ class ShellHazardReportTests(unittest.TestCase):
         with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(err):
             ff.main(["file", "--type", "bug", "--title", "a defect", "--severity", "High",
                      "--summary", "s", "--steps", steps, "--fix", "y",
-                     "--affects", "src/thing.py", "--points", "3", "--root", str(root)])
+                     "--affects", "src/thing.py", "--points", "3", "--root", str(root),
+                     "--reach", "src/thing.py", "--invariant", "the thing holds on every path"])
         return err.getvalue()
 
     def test_an_unbalanced_backtick_is_reported_naming_the_field(self) -> None:
@@ -1478,7 +1479,8 @@ class ShellHazardReportTests(unittest.TestCase):
             spec.write_text(json.dumps({
                 "title": "a defect", "severity": "High", "summary": "s",
                 "steps": "capture $(git rev-parse HEAD) and a stray ` too",
-                "fix": "y", **GROOM}), encoding="utf-8")
+                "fix": "y", "reach": ["src/thing.py"], "invariant": "the thing holds",
+                **GROOM}), encoding="utf-8")
             err = io.StringIO()
             with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(err):
                 rc = ff.main(["file", "--type", "bug", "--fields-file", str(spec),
@@ -1905,9 +1907,13 @@ class FiledCriteriaTests(unittest.TestCase):
             self.assertIn(ff.THIN_EVIDENCE_MARK, body)
             self.assertIn("steps", body)
             # ... and NOT a scaffold: no placeholder, and no checkbox nobody derived - a
-            # checkbox here would satisfy the engagement floor on a finding that planned nothing
+            # checkbox here would satisfy the engagement floor on a finding that planned nothing.
+            # The one criterion is the bug's invariant, derived from its summary because a bug
+            # always carries one; the thin evidence derives nothing after it.
             self.assertNotIn("{{", body)
-            self.assertEqual(sdlc_md.count_acs(body), 0, body)
+            self.assertEqual(sdlc_md.count_acs(body), 1, body)
+            self.assertIn("**AC1 (invariant)**", body)
+            self.assertNotIn("**AC2**", body)
 
     def test_an_authored_criterion_is_never_overwritten(self) -> None:
         # A CR arrives with its own acceptance criteria; the derivation must not displace them.
@@ -2130,7 +2136,8 @@ class CompanionTestFootprintTests(unittest.TestCase):
                 ff.main(["file", "--type", "bug", "--title", "a defect", "--severity", "High",
                          "--summary", "s", "--steps", "r", "--fix", "f",
                          "--affects", "scripts/thing.py, scripts/tests/test_thing.py",
-                         "--points", "3", "--root", str(root)])
+                         "--points", "3", "--root", str(root),
+                         "--reach", "scripts/thing.py", "--invariant", "the thing holds"])
             self.assertEqual(err.getvalue(), "")
 
 
@@ -3330,8 +3337,9 @@ class NotYetWrittenSelectorTests(unittest.TestCase):
             self.assertIn(f"- **Verify:** {resembles}\n", body, "the selector was not written byte-exact")
             run = self._run(root, uid)
             self.assertNotEqual(0, run.returncode, run.stdout + run.stderr)
-            self.assertIn("FAIL AC1", run.stdout, run.stdout + run.stderr)
+            # AC1 is the bug's invariant, so the authored criteria are AC2 and AC3.
             self.assertIn("FAIL AC2", run.stdout, run.stdout + run.stderr)
+            self.assertIn("FAIL AC3", run.stdout, run.stdout + run.stderr)
             self.assertTrue((root / "sdlc-studio" / ".local" / "verify-report.json").exists(),
                             "the run wrote its report somewhere other than the fixture root")
         # The OTHER writer shares the seam (`artifact.py` calls `check_verify_selectors`): the
@@ -4361,9 +4369,10 @@ class VerifierAuthoringTests(unittest.TestCase):
             self.assertEqual(0, r.returncode, r.stdout + r.stderr)
             both = r.stdout + r.stderr
             self.assertIn("--verify", both, f"the flag that fixes it is not named:\n{both}")
-            self.assertIn("AC1", both, f"the criterion carrying no verifier is not named:\n{both}")
+            # Named as the file numbers it: AC1 is the bug's invariant, so the authored one is AC2.
+            self.assertIn("(AC2)", both, f"the criterion carrying no verifier is not named:\n{both}")
             # ...and the finding IS minted: capture is not blocked.
-            self.assertIn("**AC1**", self._written(root), "the finding was not written")
+            self.assertIn("**AC2**", self._written(root), "the finding was not written")
 
     def test_a_verified_criterion_reports_nothing(self) -> None:
         """The control for the row above. A warning printed unconditionally satisfies it."""
@@ -4390,7 +4399,8 @@ class VerifierAuthoringTests(unittest.TestCase):
                 "--steps", "run the close twice and read the recorded attempt series",
                 "--fix", "take the convergence count from held_blockers rather than every row")
             self.assertEqual(0, r.returncode, r.stdout + r.stderr)
-            self.assertIn("**AC1**", self._written(root),
+            # AC1 is the bug's invariant; the derived criteria number after it.
+            self.assertIn("**AC2**", self._written(root),
                           "the ordinary no---ac path stopped deriving criteria")
 
 

@@ -3073,7 +3073,8 @@ class SuppliedContentLandsTests(unittest.TestCase):
                                     ["path"])
                 counts.append(sdlc_md.count_acs(path.read_text()))
         self.assertEqual(counts[0], counts[1])
-        self.assertEqual(counts[0], len(self.CRITERIA))
+        # ... each the authored criteria after the bug's invariant, AC1 on both paths.
+        self.assertEqual(counts[0], len(self.CRITERIA) + 1)
 
     def test_a_field_the_scaffold_lacks_is_LANDED_rather_than_refused(self) -> None:
         """The contract improved under review. Refusing a caller's whole artefact because the
@@ -3843,8 +3844,9 @@ class BugCriteriaTests(unittest.TestCase):
         """Mutant: the pre-fix render (`- [ ] <text>`, Verify dropped), or the Verify written
         under an unnamed bullet - both leave `plan` refusing the bug as `no-verifier`."""
         import json
+        inv = "the filed bug holds on every path"
         common = {"severity": "Low", "summary": "s", "steps": "s", "fix": "f", "points": 1,
-                  "affects": "src/a.py"}
+                  "affects": "src/a.py", "reach": ["src/a.py"], "invariant": inv}
         for route in ("new", "batch"):
             with self.subTest(route=route), tempfile.TemporaryDirectory() as d:
                 repo = self._repo(d)
@@ -3853,6 +3855,7 @@ class BugCriteriaTests(unittest.TestCase):
                     argv = ["new", "--type", "bug", "--title", "a filed bug",
                             "--severity", "Low", "--summary", "s", "--steps", "s", "--fix", "f",
                             "--points", "1", "--affects", "src/a.py",
+                            "--reach", "src/a.py", "--invariant", inv,
                             "--ac", self.AC, "--verify", self.VERIFY, "--root", str(repo)]
                 else:
                     spec = repo / "spec.json"
@@ -3863,8 +3866,9 @@ class BugCriteriaTests(unittest.TestCase):
                 with contextlib.redirect_stdout(io.StringIO()), quiet.diagnostics():
                     self.assertEqual(0, artifact.main(argv))
                 path = next((repo / "sdlc-studio" / "bugs").glob("BG*.md"))
-                self.assertEqual([f"- [ ] **AC1** {self.AC}", f"  - **Verify:** {self.VERIFY}"],
-                                 self._criteria(path))
+                # The invariant is AC1, so the authored criterion and its Verify are AC2.
+                self.assertEqual([f"- [ ] **AC1 (invariant)** {inv}", f"- [ ] **AC2** {self.AC}",
+                                  f"  - **Verify:** {self.VERIFY}"], self._criteria(path))
                 status = sdlc_md.extract_field(path.read_text(encoding="utf-8"), "Status")
                 rc, said = self._plan(repo, status)
                 self.assertNotIn("none carries an executable `Verify:`", said)

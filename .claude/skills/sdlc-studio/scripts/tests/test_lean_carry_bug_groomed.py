@@ -105,7 +105,12 @@ class CarryBugGroomedTests(unittest.TestCase):
                 self.assertEqual(1, len(owned), f"the unit's {criterion!r} is not carried:\n{text}")
                 self.assertEqual(selector, owned[0].verifier,
                                  f"{criterion!r} lost its Verify line:\n{text}")
-            self.assertEqual(len(FINDINGS) + len(CRITERIA), len(blocks), text)
+            # ... and one more, first: the bug's invariant (AC1), the rule over its whole reach,
+            # which names no finding and no unit criterion of its own.
+            self.assertEqual(len(FINDINGS) + len(CRITERIA) + 1, len(blocks), text)
+            self.assertEqual("AC1", blocks[0].ac_id, text)
+            self.assertIn("every path listed under Reach", blocks[0].title, text)
+            self.assertFalse(any(f in blocks[0].title for f in FINDINGS), text)
             self.assertEqual("3", sdlc_md.extract_field(text, "Points"))
             self.assertEqual("src/unit.py", sdlc_md.extract_field(text, "Affects"))
             # The reader `sprint plan` refuses on, through its own command.

@@ -58,8 +58,8 @@ per interaction before any code. Opt out with `engagement_floor: judgement` in
    operator pause, or a destructive action; for a second opinion, `/sdlc-studio consult team`.
 3. **Use the deterministic tooling; never hand-roll what it wires.**
    - Create artifacts with `python3 <skill>/scripts/artifact.py new --type bug --title "..."
-     --affects "a.py, b.py" --points 3` (`batch` for many). A bug names its files and size;
-     a CR is a request, and the epic `refine` writes from it is sized.
+     --steps "..." --fix "..." --reach "a.py" --invariant "..." --affects "a.py" --points 3`
+     (`batch` for many). A bug names its files, size and reach.
    - **Never hand-allocate ids or hand-author `_index.md`**: the index is derived.
    - Pass prose as a document, never a shell argument: `--fields-file FIELDS.json` (`-` reads stdin).
    - **A story reaches Done only when its executable ACs pass**: `transition -> Done` is

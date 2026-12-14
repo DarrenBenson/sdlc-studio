@@ -438,8 +438,10 @@ def _criteria_body(type_: str, f: dict) -> str:
         return _story_acs(f)
     acs = _list(f, "acs")
     if type_ == "bug":
+        inv = {"invariant": f.get("invariant")}
         return file_finding.criteria_block(
-            "bug", {"acs": acs, "verify": _verifiers_of(f)}) + "\n" if acs else ""
+            "bug", {"acs": acs, "verify": _verifiers_of(f), **inv}) + "\n" \
+            if acs or file_finding.invariant_row(inv) else ""
     return file_finding.checklist_block(acs, _verifiers_of(f)) + "\n" if acs else ""
 
 
@@ -637,6 +639,8 @@ def _render(type_: str, disp: str, title: str, today: str, f: dict) -> str:
         ac_body = f"\n## Acceptance Criteria\n\n{acs}" if acs else ""
         return (head + f"> **Severity:** {normalise_severity(f.get('severity') or 'Medium')}\n" + _sizing_line("bug", f) +
                 "\n## Summary\n\n" + _text(f, "summary", "{{symptom}}") +
+                ("\n\n" + file_finding.reach_section(f).rstrip("\n")
+                 if file_finding.reach_section(f) else "") +
                 "\n\n## Steps to Reproduce\n\n" + _text(f, "steps", "{{steps}}") +
                 "\n\n## Proposed Fix\n\n" + _text(f, "fix", "{{fix}}") + "\n" +
                 ("\n" + file_finding.root_cause_section(f).rstrip("\n") + "\n"
@@ -680,7 +684,7 @@ class ContentDropped(Exception):
 #: nobody thought about is covered on the day it is written.
 #: The user-story fields are landed by the story renderers, not `_land_supplied`, so on any other
 #: type this check is what refuses them rather than dropping them.
-_MUST_LAND = ("summary", "steps", "fix", "impact", "acs", "options", "recommendation",
+_MUST_LAND = ("summary", "steps", "fix", "impact", "acs", "options", "recommendation", "reach",
               *(key for _label, key in _USER_STORY_LINES))
 
 
@@ -751,7 +755,7 @@ def _fill_acs(body: str, type_: str, f: dict) -> str:
     that rule exists to prevent; an enumeration is a lower bound and forgets what nobody
     thought of, so the shape is now derived and the storage is unconditional."""
     acs = _list(f, "acs")
-    if not acs:
+    if not acs and not (type_ == "bug" and f.get("invariant")):
         return body
     filled = _criteria_body(type_, f)
     m = _AC_HEAD_RE.search(body)
@@ -792,6 +796,7 @@ _CONTENT_SECTIONS: tuple[tuple[str, tuple[str, ...]], ...] = (
     ("fix", ("Proposed Fix", "Fix")),
     ("options", ("Design Options", "Options")),
     ("recommendation", ("Recommendation",)),
+    ("reach", ("Reach",)),
 )
 #: Every field `_refuse_dropped_content` guards, with the section each lands under. It EXTENDS
 #: `_CONTENT_SECTIONS` with `acs` and `impact`, which have their own fillers on the graft path
@@ -811,6 +816,9 @@ def _rendered(key: str, f: dict) -> str:
     """One field's content as the markdown its section takes: a bullet list for the list
     fields, markdown-safed prose otherwise (`file_finding._field_safe`, which writes a Steps to
     Reproduce value as its author gave it). Empty when the caller supplied nothing."""
+    if key == "reach":
+        paths = file_finding.reach_paths(f.get("reach"))
+        return "".join(f"- {file_finding._prose_safe(p)}\n" for p in paths)
     if key in ("options", "acs"):
         items = _list(f, key)
         return "".join(f"- **{o}**\n" for o in items) if items else ""
@@ -1190,6 +1198,10 @@ def new(repo_root: Path | str, type_: str, title: str, fields: dict | None = Non
         raise ValueError(f"unknown type {type_!r} (expected one of {', '.join(SPEC)})")
     root = Path(repo_root)
     f = _affects_text(dict(fields or {}))
+    if type_ == "bug":
+        # A bug always names its reach and its invariant: either missing is derived from the
+        # finding, never a placeholder (the command warns the filer when it is).
+        f = file_finding.derive_reach(title, f)
     # Parent link (spawning under an RFC/CR): validate BEFORE minting, wire both
     # directions after - the same contract as file_finding's --parent.
     _parent = (f.pop("parent", "") or "").strip()
@@ -1411,6 +1423,8 @@ def new_batch(repo_root: Path | str, type_: str, items: list[dict],
     for i, it in enumerate(items, 1):
         try:  # an injected line in item N aborts the batch here, before any id is reserved
             it.update(_affects_text(it))  # a list of paths becomes the path line; a non-path refused
+            if type_ == "bug":  # a bug names its reach and invariant, derived if absent
+                it.update(file_finding.derive_reach(str(it.get("title") or ""), it))
             # ... as does a key nobody reads, on the terms `--fields-file` refuses one: a
             # misspelt key otherwise mints an artefact with that field silently missing.
             unknown = sorted(k for k in it if k not in BATCH_ITEM_KEYS)
@@ -1715,7 +1729,9 @@ def cmd_new(args: argparse.Namespace) -> int:
                            "parent": getattr(args, "parent", None),
                            "escaped": getattr(args, "escaped", False),
                            "shipped_in": getattr(args, "shipped_in", None),
-                           "escaped_via": getattr(args, "escaped_via", None)}.items() if v}
+                           "escaped_via": getattr(args, "escaped_via", None),
+                           "reach": getattr(args, "reach", None),
+                           "invariant": getattr(args, "invariant", None)}.items() if v}
     if args.title:
         f["title"] = args.title
     # The values that DID cross a shell, and only those - reported from the ONE helper the filer
@@ -1755,6 +1771,16 @@ def cmd_new(args: argparse.Namespace) -> int:
               "or the --fields-file document), else its body keeps placeholders validate "
               f"reports; nothing was written. Missing: {', '.join(missing)}", file=sys.stderr)
         return 2
+    # ... and its reach and invariant: a malformed reach is refused; a missing one is derived
+    # by `new` and the filer is warned once it is written, since only the filer knows every
+    # path it reaches.
+    gaps: list[str] = []
+    if args.type == "bug":
+        try:
+            gaps = file_finding.missing_reach(f)
+        except ValueError as exc:
+            print(f"refused: {exc}", file=sys.stderr)
+            return 2
     try:
         if args.type in META:
             r = meta_new(args.root, args.type, title, f, dry_run=args.dry_run)
@@ -1770,6 +1796,7 @@ def cmd_new(args: argparse.Namespace) -> int:
     except conventions.ConventionsError as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 2
+    file_finding.warn_derived_reach(gaps)
     for note in r.get("ac_warnings", []):
         print(f"warning: {note}", file=sys.stderr)
     for c in r.get("duplicate_warnings", []):
@@ -1812,11 +1839,26 @@ def cmd_batch(args: argparse.Namespace) -> int:
     if not isinstance(items, list):
         print("error: --spec must be a JSON list of items", file=sys.stderr)
         return 1
+    # A bug item names its reach and invariant: a malformed reach is refused before any id is
+    # reserved; a missing one is derived by `new_batch` and the filer is warned, naming the
+    # item, once the batch is written.
+    gaps: list[tuple[str, list[str]]] = []
+    if args.type == "bug":
+        for i, it in enumerate(items, 1):
+            label = it.get("title") if isinstance(it, dict) else None
+            try:
+                gaps.append((f"item {i} ({label or 'untitled'}): ",
+                             file_finding.missing_reach(it if isinstance(it, dict) else {})))
+            except ValueError as exc:
+                print(f"refused: item {i}: {exc}", file=sys.stderr)
+                return 2
     try:
         r = new_batch(args.root, args.type, items, template=args.template, dry_run=args.dry_run)
     except conventions.ConventionsError as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 2
+    for where, missing in gaps:
+        file_finding.warn_derived_reach(missing, where)
     if args.format == "json":
         print(json.dumps(r, indent=2))
         return 0
@@ -1945,6 +1987,13 @@ def build_parser() -> argparse.ArgumentParser:
     n.add_argument("--summary", help="the Summary/Overview section")
     n.add_argument("--steps", help="bug: steps to reproduce (the evidence a bug must carry), written as given: fence a command so markdown renders it as code")
     n.add_argument("--fix", help="bug: proposed fix")
+    n.add_argument("--reach", action="append", metavar="PATH",
+                   help="bug: a code path or entry point the defect reaches (repeatable; "
+                        "every path, not only the one reproduced; derived with a warning when "
+                        "omitted)")
+    n.add_argument("--invariant",
+                   help="bug: the rule the bug's Impact states over every path in the reach; "
+                        "written as the bug's first criterion, AC1 (invariant)")
     n.add_argument("--impact", help="cr: who this affects and what breaks")
     # No argparse `choices`: a bare "invalid choice" teaches nothing, and the reason the scale
     # has no 7 is the whole lesson. `sdlc_md.check_points` - shared with the finding filer - is

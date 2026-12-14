@@ -98,6 +98,23 @@ def _section(text: str, heading: str) -> str:
     return "\n".join(out).strip()
 
 
+def bug_reach(iid: str, itext: str, title: str, affects: str | None) -> dict:
+    """The reach and invariant of a bug triaged out of Issue `iid`. Triage has no filer
+    to ask, so both are derived from the Issue: the reach is the bug's declared Affects, else the
+    entry point the Issue's Observed section names; the invariant is the Issue's Report (its
+    Impact as raised) stated as a rule over every path in the reach. Real text, never a
+    placeholder: an Issue with no Report or Observed text falls back to the bug's own title."""
+    import file_finding  # noqa: PLC0415 - the one reader of a declared Affects and a gist
+    observed = file_finding.evidence_gist(_section(itext, "Observed"))
+    report = file_finding.evidence_gist(_section(itext, "Report"))
+    paths = file_finding.declared_affects(affects or "")
+    reach = paths or [f"The entry point {iid} reports: {observed or report or title}"]
+    rule = report or observed or title
+    return {"reach": reach,
+            "invariant": (f"On every path listed under Reach, the behaviour {iid} reports no "
+                          f"longer occurs: {rule}")}
+
+
 def _decompose(root: Path, iid: str, ipath: Path,
                bugs: list[tuple[str, int, str, str | None]]) -> list[str]:
     """Mint the bugs and wire each under ONE rollback guard, then set the Issue's
@@ -106,8 +123,10 @@ def _decompose(root: Path, iid: str, ipath: Path,
     minted: list[Path] = []
     try:
         bug_ids: list[str] = []
+        itext = ipath.read_text(encoding="utf-8")
         for title, points, severity, affects in bugs:
-            fields = {"points": points, "severity": severity}
+            fields = {"points": points, "severity": severity,
+                      **bug_reach(iid, itext, title, affects)}
             if affects:
                 fields["affects"] = affects
             # consolidate=False: a triaged bug is a deliberate decomposition unit, not agent
@@ -165,8 +184,10 @@ def triage(repo_root: Path | str, issue_id: str,
     # written and is not unwound. The dry-run runs the same grooming/field guards and writes
     # nothing, so a bad breakdown fails loud and empty here, before anything is minted (refine's
     # up-front-validation discipline, applied to the check that runs per-artefact rather than once).
+    itext = ipath.read_text(encoding="utf-8")
     for title, points, severity, affects in bugs:
-        bf = {"points": points, "severity": severity}
+        bf = {"points": points, "severity": severity,
+              **bug_reach(issue_id, itext, title, affects)}
         if affects:
             bf["affects"] = affects
         # consolidate=False so the preflight faithfully mirrors the real mint (see _decompose):

@@ -2672,9 +2672,17 @@ def carry_at_cap(repo_root: Path | str, unit: str, row: dict) -> str | None:
     disp = sdlc_md.display_id(repo_root, unit)
     acs, verify = carried_criteria(disp, text, row, repo_root)
     severity, rule = carry_severity(repo_root)
+    # The reach is the carried unit's own footprint and the invariant the REJECT's findings held
+    # closed over all of it: the carry has no filer to ask, so both come from the unit.
+    unit_affects = sdlc_md.extract_field(text, "Affects") or ""
+    reach = file_finding.declared_affects(unit_affects) or [f"{disp}, as delivered for review"]
     res = file_finding.file_finding(repo_root, "bug", f"{disp} did not converge in review: "
                                     f"round {row.get('round')} REJECT findings", {
-        "affects": sdlc_md.extract_field(text, "Affects") or "",
+        "reach": reach,
+        "invariant": (f"Every finding the round {row.get('round')} REJECT of {disp} raised is "
+                      f"closed on every path listed under Reach, not only where the reviewer "
+                      f"saw it; each finding is its own criterion below"),
+        "affects": unit_affects,
         "points": sdlc_md.extract_field(text, "Points") or "",
         "acs": acs,
         "verify": verify,

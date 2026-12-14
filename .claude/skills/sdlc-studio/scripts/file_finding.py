@@ -990,6 +990,100 @@ def thin_evidence_note(type_: str, fields: dict) -> str:
             f"not a criterion to tick.")
 
 
+#: The remedy a refusal or a warning for a missing reach or invariant names.
+REACH_REFUSAL = ("name every code path and entry point the defect reaches (--reach, repeatable, "
+                 "or a `reach` list in the --fields-file document) and the rule its Impact "
+                 "states over all of them (--invariant)")
+
+
+#: The two fields that state a bug's whole defect rather than the example its filer saw: the
+#: REACH (every code path and entry point the defect reaches, one per line) and the INVARIANT
+#: (the rule the bug's Impact states, worded to hold over every path in the reach). A bug fixed at
+#: the one path its filer reproduced leaves the rest of its reach broken, so the invariant is the
+#: bug's first criterion and the reach is a section of its own.
+REACH_FIELDS: tuple[str, ...] = ("reach", "invariant")
+#: The label the invariant criterion carries, inside the bold marker `sdlc_md.AC_BULLET_RE` reads.
+INVARIANT_LABEL = "(invariant)"
+
+
+def reach_paths(value) -> list[str]:
+    """The paths a `reach` value names: a list as given, or a string read one path per line.
+    A leading list marker on a line (`- `, `* `) is dropped, blank lines are skipped. Raises
+    ValueError on any other type, so a reach is never coerced into text nobody wrote."""
+    if value is None:
+        return []
+    if isinstance(value, str):
+        items = value.splitlines()
+    elif isinstance(value, (list, tuple)):
+        items = list(value)
+    else:
+        raise ValueError(f"`reach` is {type(value).__name__}, not a path or a list of paths")
+    out = []
+    for item in items:
+        if not isinstance(item, str):
+            raise ValueError(f"`reach` holds a {type(item).__name__}, not a path")
+        text = re.sub(r"^\s*[-*+]\s+", "", item).strip()
+        if text:
+            out.append(text)
+    return out
+
+
+def missing_reach(fields: dict) -> list[str]:
+    """The reach fields a bug's author left empty: `reach` with no path in it, or `invariant`
+    with no text (a `{{...}}` placeholder counts as no text)."""
+    missing = []
+    if not reach_paths(fields.get("reach")):
+        missing.append("reach")
+    inv = re.sub(r"\{\{.*?\}\}", "", prose_value(fields, "invariant")).strip()
+    if not inv:
+        missing.append("invariant")
+    return missing
+
+
+def derive_reach(title: str, fields: dict) -> dict:
+    """`fields` with any missing reach or invariant derived from the finding itself, for a writer
+    with no filer to ask (a library caller: the review carry, the red-run filer, the coverage and
+    lesson filers). The reach is the finding's declared `Affects`, else its title; the invariant is
+    its `impact`, else the first sentence of its summary, else its title, worded as a rule over
+    every path in the reach. Real text either way, never a placeholder. Supplied values win."""
+    out = dict(fields)
+    if not reach_paths(out.get("reach")):
+        declared = declared_affects(prose_value(out, "affects"))
+        out["reach"] = declared or [title]
+    if "invariant" in missing_reach(out):
+        rule = (evidence_gist(out.get("impact")) or evidence_gist(out.get("summary"))
+                or str(title).strip())
+        out["invariant"] = (f"On every path listed under Reach, the defect this bug reports "
+                            f"no longer occurs: {rule}")
+    return out
+
+
+def warn_derived_reach(gaps: list[str], where: str = "") -> None:
+    """Warn, on stderr, that a filer left a bug's reach or invariant out (`gaps`, from
+    `missing_reach`) and `derive_reach` stood one in from the finding. The warning names each
+    derived field and tells the filer to confirm it before the bug is built. The filing commands
+    call it after the bug is written, so a refusal is never preceded by it."""
+    if gaps:
+        print(f"warning: {where}bug missing {', '.join(gaps)}, derived from its Affects and "
+              f"summary instead; confirm the derived {' and '.join(gaps)} before the bug is "
+              f"built, or {REACH_REFUSAL}", file=sys.stderr)
+
+
+def reach_section(fields: dict) -> str:
+    """A bug's `## Reach` section: one bullet per path, prose-safed (`_prose_safe`, so a path
+    cannot forge a metadata line). Empty when no reach."""
+    paths = reach_paths(fields.get("reach"))
+    if not paths:
+        return ""
+    return "## Reach\n\n" + "\n".join(f"- {_prose_safe(p)}" for p in paths) + "\n\n"
+
+
+def invariant_row(fields: dict) -> str:
+    """The invariant criterion, `- [ ] **AC1 (invariant)** <rule>`, or `""` when there is none."""
+    inv = " ".join(prose_value(fields, "invariant").split())
+    return f"- [ ] **AC1 {INVARIANT_LABEL}** {_prose_safe(inv)}" if inv else ""
+
+
 def criteria_block(type_: str, fields: dict) -> str:
     """The body of a filed finding's `## Acceptance Criteria` section: the AUTHORED criteria,
     else derived checkboxes, else the stated absence. The one renderer both halves share.
@@ -1006,6 +1100,11 @@ def criteria_block(type_: str, fields: dict) -> str:
     authored = [re.sub(r"^\s*-\s*\[[ xX]\]\s*", "", str(a)).strip()
                 for a in supplied]
     authored = [a for a in authored if a]
+    # A bug's invariant is its FIRST criterion, so the rule the fix must restore over its whole
+    # reach is read before the examples the filer saw; every other criterion numbers after it.
+    inv = invariant_row(fields) if type_ == "bug" else ""
+    first = 2 if inv else 1
+    lead = [inv] if inv else []
     # THE `ACn` MARKER, because `sdlc_md.AC_BULLET_RE` requires it and a bare `- [ ] <prose>`
     # bullet is invisible to `verify_ac`. The writer and the parser disagreed for 400 bugs and
     # nothing detected it, because the failure mode was exit 0 - 311 of 534 bug files printed a
@@ -1021,17 +1120,17 @@ def criteria_block(type_: str, fields: dict) -> str:
         verifiers = fields.get("verify") or []
         if isinstance(verifiers, str):
             verifiers = [verifiers]
-        rows = []
-        for n, a in enumerate(authored, 1):
-            rows.append(f"- [ ] **AC{n}** {a}")
-            sel = str(verifiers[n - 1]).strip() if n - 1 < len(verifiers) else ""
+        rows = list(lead)
+        for i, a in enumerate(authored):
+            rows.append(f"- [ ] **AC{i + first}** {a}")
+            sel = str(verifiers[i]).strip() if i < len(verifiers) else ""
             if sel:
                 rows.append(f"  - **Verify:** {sel}")
         return "\n".join(rows)
     derived = derived_criteria(type_, fields)
     if derived:
-        return "\n".join(f"- [ ] **AC{n}** {c}" for n, c in enumerate(derived, 1))
-    return thin_evidence_note(type_, fields)
+        return "\n".join(lead + [f"- [ ] **AC{n}** {c}" for n, c in enumerate(derived, first)])
+    return "\n\n".join(lead + [thin_evidence_note(type_, fields)])
 
 
 #: A list item at column 0: a criterion, which may hold child items beneath it.
@@ -1096,6 +1195,8 @@ COMMON_FIELDS_FILE_KEYS: tuple[str, ...] = (
     # refused it as unknown and there was no route to an executable criterion through the filer
     # at all.
     "verify",
+    # A bug's reach (a path list, or one path per line) and its invariant rule.
+    "reach", "invariant",
 )
 #: The filer's own extra keys. `evidence` is deliberately NOT in the common set: it is the finding
 #: filer's record of WHERE a defect was observed, and a key the general creator would accept and
@@ -1485,7 +1586,7 @@ def checklist_block(acs: list, verifiers: list) -> str:
     return "\n".join(rows)
 
 
-def report_unverifiable_criteria(fields: dict) -> str:
+def report_unverifiable_criteria(fields: dict, type_: str = "") -> str:
     """The warning for an AUTHORED criterion carrying no verifier, or `""`. Never raises.
 
     A criterion nobody can execute is worse than a missing one: it reads as specified to a
@@ -1508,8 +1609,11 @@ def report_unverifiable_criteria(fields: dict) -> str:
     verifiers = fields.get("verify") or []
     if isinstance(verifiers, str):
         verifiers = [verifiers]
-    missing = [n for n, _ in enumerate(authored, 1)
-               if n - 1 >= len(verifiers) or not str(verifiers[n - 1]).strip()]
+    # Named as the filed body numbers them: a bug's invariant is AC1, so its authored ones
+    # start at AC2 (`criteria_block`).
+    first = 2 if type_ == "bug" and invariant_row(fields) else 1
+    missing = [i + first for i, _ in enumerate(authored)
+               if i >= len(verifiers) or not str(verifiers[i]).strip()]
     if missing:
         return (
             f"warning: {len(missing)} authored criterion/criteria carry no verifier "
@@ -1551,7 +1655,7 @@ def _refuse_scalar_for_list(where, data: dict) -> None:
 #: three list-valued keys have their own refusal above. Everything else a writer declares is
 #: prose, and the direction is fail-safe on purpose: a key nobody classified is CHECKED, so a
 #: prose field somebody forgets to name here is never silently exempted.
-FIELDS_FILE_TYPED_KEYS: tuple[str, ...] = ("points", "acs", "verify", "options")
+FIELDS_FILE_TYPED_KEYS: tuple[str, ...] = ("points", "acs", "verify", "options", "reach")
 #: The free-text half of the filer's own key set - what `cmd_file` holds to the rule.
 FIELDS_FILE_PROSE_KEYS: tuple[str, ...] = tuple(k for k in FIELDS_FILE_KEYS
                                                if k not in FIELDS_FILE_TYPED_KEYS)
@@ -2378,6 +2482,7 @@ def _render_sections(type_: str, disp_id: str, title: str, today: str, f: dict,
                 f"{_distinct_from_line(f)}"
                 f"> **Created:** {today}\n{_stamp(f)}\n"
                 f"## Summary\n\n{f['summary']}\n\n"
+                f"{reach_section(f)}"
                 f"## Steps to Reproduce\n\n{f['steps']}\n\n"
                 f"## Proposed Fix\n\n{f['fix']}\n\n{root_cause_section(f)}"
                 # Derived from the evidence above, so the lane that picks this up has a contract
@@ -2558,7 +2663,11 @@ def file_finding(repo_root: Path | str, type_: str, title: str, fields: dict,
     `distinct_from` field is resolved either way and recorded as the `Distinct-from` line.
 
     `counted=False` files outside the triage session cap: neither refused by it nor counted
-    against it. For a record of a review outcome (a carry at the review cap), not a new finding."""
+    against it. For a record of a review outcome (a carry at the review cap), not a new finding.
+
+    A bug always carries a `## Reach` section and an `(invariant)` first criterion: a missing
+    one is derived from the finding (`derive_reach`), and the filing command warns that it was.
+    A reach of the wrong type is refused before an id is reserved."""
     if type_ not in TYPES:
         raise ValueError(f"unknown type {type_!r} (expected bug|cr|rfc)")
     spec = TYPES[type_]
@@ -2566,6 +2675,9 @@ def file_finding(repo_root: Path | str, type_: str, title: str, fields: dict,
     if missing:
         raise ValueError(f"{type_} finding missing required field(s): {', '.join(missing)} "
                          "- the filer refuses to write a hollow artifact")
+    if type_ == "bug":
+        reach_paths(fields.get("reach"))          # a reach of the wrong type is refused, not coerced
+        fields = derive_reach(title, fields)
     # A criterion object is read as its text and verifier before anything is allocated.
     fields = criteria_objects(fields)
     # Refuse a field that would break out of its metadata line, index cell or bullet before
@@ -2617,7 +2729,7 @@ def file_finding(repo_root: Path | str, type_: str, title: str, fields: dict,
     # BEFORE the id is minted, alongside the grooming check that already guards this point.
     # REPORTED here, REFUSED at `sprint plan`: filing captures a finding, planning commits to
     # one, and refusing at the filer breaks capture across every consuming project's scripts.
-    _unverifiable = report_unverifiable_criteria(fields)
+    _unverifiable = report_unverifiable_criteria(fields, type_)
     if _unverifiable:
         print(_unverifiable, file=sys.stderr)
     check_groomed(root, type_, _render(type_, "PREVIEW", title, today, fields))
@@ -2816,7 +2928,9 @@ def cmd_file(args: argparse.Namespace) -> int:
              "escaped": getattr(args, "escaped", None) or None,
              "shipped_in": getattr(args, "shipped_in", None),
              "escaped_via": getattr(args, "escaped_via", None),
-             "distinct_from": getattr(args, "distinct_from", None)}
+             "distinct_from": getattr(args, "distinct_from", None),
+             "reach": getattr(args, "reach", None),
+             "invariant": getattr(args, "invariant", None)}
     flags = {k: v for k, v in flags.items() if v is not None}
     if args.ac:
         flags["acs"] = args.ac
@@ -2863,6 +2977,9 @@ def cmd_file(args: argparse.Namespace) -> int:
               "--fields-file document", file=sys.stderr)
         return 1
     try:
+        # A malformed reach is refused here, before an id is reserved; a missing one is
+        # derived by `file_finding` and the filer is warned once the bug is written.
+        gaps = missing_reach(fields) if type_ == "bug" else []
         result = file_finding(args.root, type_, title, fields, dry_run=args.dry_run,
                               refuse_duplicates=True)
     except EscapeRefused as exc:
@@ -2873,6 +2990,7 @@ def cmd_file(args: argparse.Namespace) -> int:
         # (exit 1: the same code the top-level guard has always given refusals)
         print(f"file refused: {exc}", file=sys.stderr)
         return 1
+    warn_derived_reach(gaps)
     verb = "would file" if result.get("dry_run") else "filed"
     if args.format == "json":
         print(json.dumps(result, indent=2))
@@ -2946,6 +3064,13 @@ def build_parser() -> argparse.ArgumentParser:
     f.add_argument("--ctype", help="cr type (Improvement/Feature/Bug)")
     f.add_argument("--steps", help="bug steps to reproduce, written as given: fence a command so markdown renders it as code")
     f.add_argument("--fix", help="bug proposed fix")
+    f.add_argument("--reach", action="append", metavar="PATH",
+                   help="bug: a code path or entry point the defect reaches (repeatable; "
+                        "every path, not only the one reproduced; derived with a warning when "
+                        "omitted)")
+    f.add_argument("--invariant",
+                   help="bug: the rule the bug's Impact states, worded to hold over every path "
+                        "in the reach; written as the bug's first criterion, AC1 (invariant)")
     f.add_argument("--impact", help="cr: who this affects and what breaks")
     # Deliberately NOT an argparse `choices` list: argparse would exit 2 with a bare "invalid
     # choice", and the whole point of refusing a 7 is to explain WHY the scale has no 7. The

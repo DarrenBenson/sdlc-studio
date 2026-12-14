@@ -119,7 +119,8 @@ class FindingWriterKeepsInputTests(unittest.TestCase):
                 {"id": "AC1", "text": "Given x then y", "verify": f"{SEL}::test_b"}]})
             self.assertEqual(0, r.returncode, r.stderr)
             text = Path(json.loads(r.stdout)["path"]).read_text(encoding="utf-8")
-        self.assertIn(f"- [ ] **AC1** Given x then y\n  - **Verify:** {SEL}::test_b\n", text)
+        # AC1 is the bug's invariant, so the authored criterion is filed as AC2.
+        self.assertIn(f"- [ ] **AC2** Given x then y\n  - **Verify:** {SEL}::test_b\n", text)
         self.assertNotIn("{'id'", text)
 
     def test_an_extended_test_name_files_as_new(self) -> None:

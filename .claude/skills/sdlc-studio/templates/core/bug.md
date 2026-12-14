@@ -30,6 +30,15 @@ collapses beyond it, so a bigger number is a triage failure, not a harder estima
 
 {{summary}}
 
+## Reach
+
+<!--
+Every code path and entry point the defect reaches, one per line - not only the one the filer
+reproduced. A fix that restores one path leaves the rest of the reach broken.
+-->
+
+- {{reach_path}}
+
 ## Affected Area
 
 - **Epic:** [EP{{epic_id}}: {{epic_title}}](../epics/EP{{epic_id}}-{{epic_slug}}.md)
@@ -84,6 +93,10 @@ collapses beyond it, so a bigger number is a triage failure, not a harder estima
 | TC{{test_id}} | {{test_description}} | {{test_file}} |
 
 ---
+
+## Acceptance Criteria
+
+- [ ] **AC1 (invariant)** {{invariant - the rule the Impact states, worded to hold over every path in the Reach}}
 
 ## Verification
 
