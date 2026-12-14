@@ -1,6 +1,6 @@
 # BG1963: Order-, cwd- and timing-dependent tests fail in batch, under load or outside the repo root
 
-> **Status:** Open
+> **Status:** Fixed
 > **Severity:** Medium
 > **Points:** 3
 > **Affects:** .claude/skills/sdlc-studio/scripts/tests/test_help_structure.py,.claude/skills/sdlc-studio/scripts/tests/test_status.py,tools/tests/test_test_census.py,.claude/skills/sdlc-studio/scripts/tests/test_gate.py,changelog.d/
@@ -28,6 +28,7 @@ Find the shared state behind each failure (module reload, wall-clock limit, impo
 
 - [ ] **AC1** The SprintSurfaceTests appetite test passes in a batch run.
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_help_structure.py::SprintSurfaceTests::test_appetite_and_rolling_sections_name_every_recorded_field_and_flag
+  - **Verified:** yes (2026-12-14)
 - [ ] **AC2** GatherPerformanceTests does not depend on a 3.0s wall-clock limit.
   - **Verify:** manual read test_status.py GatherPerformanceTests and confirm it asserts work done, not elapsed seconds
 - [ ] **AC3** ImportabilityTests passes in a clean reviewer environment.

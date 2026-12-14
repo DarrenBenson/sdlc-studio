@@ -1,0 +1,70 @@
+{
+  "unit": "BG1963",
+  "digest": "a96e2836c400c3e2 at e51f563b9edf",
+  "report": "sdlc-studio/.local/lane/landed/agent-bg1963/BG1963-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "appetite test derives its fields from the imported module again",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_help_structure.py",
+      "old": "        fields = _appetite_record_fields()\n        self.assertTrue(fields,",
+      "new": "        import inspect\n        sys.path.insert(0, str(_SCRIPTS))\n        from lib import run_state\n        fields = set(re.findall(r'\"([a-z_]+)\":', inspect.getsource(run_state.appetite_record)))\n        self.assertTrue(fields,",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_help_structure.py::AppetiteFieldsOrderIndependenceTests",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the helper parses a different function",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_help_structure.py",
+      "old": "n.name == \"appetite_record\"]",
+      "new": "n.name == \"spend_record\"]",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_help_structure.py::AppetiteFieldsOrderIndependenceTests::test_the_fields_are_the_dict_keys_appetite_record_writes",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the headline is recorded only once the census has printed",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_status.py",
+      "old": "if \"opens\" not in seen and self_inner.getvalue().startswith(\"Run:\"):",
+      "new": "if \"opens\" not in seen and \"Requirements:\" in self_inner.getvalue():",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_status.py::GatherPerformanceTests::test_the_work_before_the_headline_is_the_run_read_and_nothing_more",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the open counter watches the wrong directory",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_status.py",
+      "old": "counter = _CorpusOpenCounter(root / \"sdlc-studio\")",
+      "new": "counter = _CorpusOpenCounter(root / \"elsewhere\")",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_status.py::GatherPerformanceTests::test_the_work_before_the_headline_is_the_run_read_and_nothing_more",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the collect env names no linter",
+      "file": "tools/tests/test_test_census.py",
+      "old": "        env[\"MARKDOWNLINT_BIN\"] = \"markdownlint-not-run-by-collection\"\n",
+      "new": "        pass\n",
+      "test": "tools/tests/test_test_census.py::CollectionNeedsNoDevToolTests",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the collect env drops a linter the caller names",
+      "file": "tools/tests/test_test_census.py",
+      "old": "    if not env.get(\"MARKDOWNLINT_BIN\"):",
+      "new": "    if True:",
+      "test": "tools/tests/test_test_census.py::CollectionNeedsNoDevToolTests::test_a_linter_the_caller_names_is_kept",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the collect-only guard runs without the collection env",
+      "file": "tools/tests/test_test_census.py",
+      "old": ", env=_collect_env(os.environ))",
+      "new": ")",
+      "test": "tools/tests/test_test_census.py::ImportabilityTests::test_every_module_here_imports_under_pytest",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}
