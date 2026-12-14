@@ -8,11 +8,11 @@
 | --- | --- |
 | Proposed | 0 |
 | Draft | 174 |
-| Ready | 6 |
+| Ready | 5 |
 | Planned | 0 |
 | In Progress | 0 |
 | Review | 0 |
-| Done | 1053 |
+| Done | 1054 |
 | Won't Implement | 115 |
 | Deferred | 0 |
 | Superseded | 97 |
@@ -227,7 +227,7 @@
 | [US1437](US1437-cut-v6-6-1.md) | Cut v6.6.1 | Done | EP0407 | 2026-12-09 | 2026-12-09 |
 | [US1438](US1438-record-and-show-a-corrected-spend-for-a.md) | Record and show a corrected spend for a sealed run without touching its signed report | Done | EP0394 | 2026-12-11 | 2026-12-11 |
 | [US1439](US1439-a-filed-bug-names-its-reach-and-an.md) | A filed bug names its reach and an invariant criterion drawn from its Impact | Ready | EP0408 | 2026-12-14 | 2026-12-14 |
-| [US1440](US1440-validate-reports-an-open-bug-whose-reach-or.md) | Validate reports an open bug whose reach or invariant criterion is missing or a placeholder | Ready | EP0408 | 2026-12-14 | 2026-12-14 |
+| [US1440](US1440-validate-reports-an-open-bug-whose-reach-or.md) | Validate reports an open bug whose reach or invariant criterion is missing or a placeholder | Done | EP0408 | 2026-12-14 | 2026-12-14 |
 | [US1441](US1441-every-filed-finding-records-its-origin-and-the.md) | Every filed finding records its origin and the run report counts them by origin | Ready | EP0408 | 2026-12-14 | 2026-12-14 |
 | [US1442](US1442-builder-and-reviewer-briefs-carry-the-bug-s.md) | Builder and reviewer briefs carry the bug's reach, and a finding outside it is filed, not blocking | Ready | EP0408 | 2026-12-14 | 2026-12-14 |
 | [US1443](US1443-a-run-s-close-hands-low-follow-ups.md) | A run's close hands Low follow-ups to the backlog and plans only Medium and higher next | Ready | EP0408 | 2026-12-14 | 2026-12-14 |
