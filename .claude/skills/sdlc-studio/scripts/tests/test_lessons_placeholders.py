@@ -11,11 +11,23 @@ import io
 import re
 import sys
 import tempfile
+import time
 import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))  # tests/ dir, for the shared gitutil helper
 import gitutil  # noqa: E402
+
+try:
+    import pytest
+    #: A bound on a wall-clock duration measures the machine's load beside the parallel pass, so
+    #: it runs in the serial phase at push and is left out of a commit's pytest run.
+    serial = pytest.mark.serial_only
+    boundary = pytest.mark.boundary_only
+except ImportError:     # the unittest runner deselects nothing, so there is no marker to set
+    def serial(test):
+        return test
+    boundary = serial
 
 SKILL_DIR = Path(__file__).resolve().parent.parent.parent
 LESSONS_DIR = SKILL_DIR / "lessons"
@@ -281,6 +293,64 @@ class EmptyFenceTests(unittest.TestCase):
         self.assertEqual(rc, 0, err)
         self.assertIn(body, next(ldir.glob("LL*.md")).read_text(encoding="utf-8"))
         self.assertEqual(_lint(body), [])
+
+
+class RefusalNamesPlaceholderTests(unittest.TestCase):
+    """The refusal names what it refuses, a fence's info string is prose, and the scan is linear."""
+
+    def _add(self, body: str) -> tuple[int, str, Path]:
+        return QuotedTemplateSyntaxTests._add(self, "Named refusals", body)
+
+    def test_refusal_message_names_the_placeholder(self) -> None:
+        for body, named in (("Unfilled {{name}} and {{ other.x }} here", ["{{name}}", "{{ other.x }}"]),
+                            ("Keep `{{the failure or friction that taught it}}` as is",
+                             ["{{the failure or friction that taught it}}"])):
+            with self.subTest(body=body):
+                rc, err, ldir = self._add(body)
+                self.assertEqual(rc, 2, err)
+                self.assertEqual(list(ldir.glob("LL*.md")), [])
+                self.assertTrue(err.rstrip().endswith(": " + ", ".join(named)), err)
+
+    def test_placeholder_in_fence_info_string_is_refused(self) -> None:
+        body = "Fenced:\n```{{ lang }}\n{{ user.name }}\n```\nend"
+        rc, err, ldir = self._add(body)
+        self.assertEqual(rc, 2, err)
+        self.assertIn("quote template syntax inside a code span", err)
+        self.assertIn("{{ lang }}", err)
+        self.assertNotIn("{{ user.name }}", err)
+        self.assertEqual(list(ldir.glob("LL*.md")), [])
+        self.assertEqual(_lint(body), ["{{ lang }}"])
+        # A template placeholder in the info string is named once, not once as prose and once
+        # as code; a plain info string still exempts the body.
+        self.assertEqual(_lint("```{{step}}\nx\n```"), ["{{step}}"])
+        self.assertEqual(_lint("```py {{ a }} b\n{{ c }}\n```"), ["{{ a }}"])
+        self.assertEqual(_lint("```py\n{{ c }}\n```"), [])
+
+    def test_a_fence_runs_past_a_shorter_closing_line(self) -> None:
+        self.assertEqual(_lint("````\n{{ a }}\n```\n{{ b }}\n````\nend {{ c }}"), ["{{ c }}"])
+
+    @serial
+    @boundary
+    def test_unclosed_fence_scan_is_linear(self) -> None:
+        """The fence scan used to retry every unclosed opener to the end of the text, so the
+        time grew with the square of the openers; one pass doubles at most with them. Each
+        shape ends in prose holding a placeholder, so a scan that exempts everything after an
+        unclosed opener fails too."""
+        def best(content: str) -> float:
+            spent = []
+            for _ in range(3):
+                t = time.perf_counter()
+                self.assertEqual(_lint(content), ["{{ tail }}"])
+                spent.append(time.perf_counter() - t)
+            return min(spent)
+
+        for shape in ("```py\n\n", "```py\n"):
+            with self.subTest(shape=shape):
+                small = best(shape * 3000 + "then {{ tail }}")
+                self.assertLess(small, 0.25, f"3,000 openers took {small:.2f}s")
+                large = best(shape * 6000 + "then {{ tail }}")
+                self.assertLess(large, 3 * small + 0.01,
+                                f"6,000 openers took {large:.3f}s against {small:.3f}s for 3,000")
 
 
 if __name__ == "__main__":

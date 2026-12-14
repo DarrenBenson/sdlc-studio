@@ -247,13 +247,69 @@ def next_global_id(lessons_dir: Path) -> str:
 PLACEHOLDER_RE = re.compile(r"\{\{.*?\}\}", re.DOTALL)
 _FILLED_PREFIXES = ("id:", "title:", "tags:", "added:", "origin:", "**Lesson.**")
 SECTION_LABEL_RE = re.compile(r"^\*\*[^*]+\*\*$")
-# A backtick fence is matched as a block first, so its body may hold blank lines; only an
-# inline span stops at a blank line. A fence closes on the first line of at least as many
+# A backtick fence is read as a block first, so its body may hold blank lines; only an inline
+# span stops at a blank line. A fence closes on the first later line of at least as many
 # backticks, so an empty fence closes on the line straight after its opener.
-_CODE_SPAN_RE = re.compile(
-    r"^[ ]{0,3}(?P<fence>`{3,})[^`\n]*\n(?:.*?\n)??[ ]{0,3}(?P=fence)`*[ \t]*$"
-    r"|(?<![`\\])(?P<tick>`+)(?!`)(?:(?!\n[ \t]*\n).)+?(?<!`)(?P=tick)(?!`)",
-    re.DOTALL | re.MULTILINE)
+_FENCE_OPEN_RE = re.compile(r"[ ]{0,3}(`{3,})([^`\n]*)\n")
+_FENCE_CLOSE_RE = re.compile(r"[ ]{0,3}(`{3,})[ \t]*")
+_INLINE_SPAN_RE = re.compile(
+    r"(?<![`\\])(?P<tick>`+)(?!`)(?:(?!\n[ \t]*\n).)+?(?<!`)(?P=tick)(?!`)", re.DOTALL)
+
+
+def _code_spans(content: str) -> list[tuple[int, int, str, str]]:
+    """The code spans of `content`, left to right, each as (start, end, info, code).
+
+    A span is a backtick fence or an inline span, whichever opens first; at the same offset the
+    fence wins. `info` is a fence's info string, which is prose rather than code, and is empty
+    for an inline span; `code` is the text the span quotes. A fence whose opener has no closing
+    line is found in constant time from the longest closing line below it, so the scan is
+    linear in the number of lines however many fences are left unclosed.
+    """
+    lines = content.split("\n")
+    starts, offset = [], 0
+    for line in lines:
+        starts.append(offset)
+        offset += len(line) + 1
+    closer = [len(m.group(1)) if (m := _FENCE_CLOSE_RE.fullmatch(line)) else 0 for line in lines]
+    longest_below = [0] * (len(lines) + 1)
+    for i in range(len(lines) - 1, -1, -1):
+        longest_below[i] = max(closer[i], longest_below[i + 1])
+    spans: list[tuple[int, int, str, str]] = []
+    pos, row = 0, 0
+    inline = _INLINE_SPAN_RE.search(content)
+    while True:
+        while row < len(lines) and starts[row] < pos:
+            row += 1
+        fence = None
+        while row < len(lines) and not (inline and starts[row] > inline.start()):
+            opener = _FENCE_OPEN_RE.match(content, starts[row])
+            if opener and longest_below[row + 1] >= len(opener.group(1)):
+                fence = opener
+                break
+            row += 1
+        if fence:
+            width, close = len(fence.group(1)), row + 1
+            while closer[close] < width:
+                close += 1
+            end = starts[close] + len(lines[close])
+            spans.append((starts[row], end, fence.group(2), content[fence.end():starts[close]]))
+        elif inline:
+            end = inline.end()
+            spans.append((inline.start(), end, "", inline.group(0)))
+        else:
+            return spans
+        pos = end
+        if inline and inline.start() < end:
+            inline = _INLINE_SPAN_RE.search(content, end)
+
+
+def _outside_code(content: str) -> str:
+    """`content` less every code span, keeping each fence's info string, which is not code."""
+    kept, pos = [], 0
+    for start, end, info, _ in _code_spans(content):
+        kept += [content[pos:start], info]
+        pos = end
+    return "".join(kept) + content[pos:]
 
 
 def unfilled_placeholders(content: str, template: str) -> list[str]:
@@ -262,16 +318,15 @@ def unfilled_placeholders(content: str, template: str) -> list[str]:
     A placeholder inside a code span, which includes a triple-backtick fence, is a quotation of
     template syntax and passes, unless it is one of the template's own placeholders: those are
     refused wherever they appear. Every placeholder outside a code span is refused, as is one in
-    a tilde fence or an indented code block, which are not read as code here. A triple-backtick
-    fence is read as one block, blank lines included, up to a closing line of at least as many
-    backticks; a fence with no such line is not code. An inline span does not cross a blank
-    line and does not open at a backslash-escaped backtick.
+    a fence's info string, in a tilde fence or in an indented code block, which are not read as
+    code here. A triple-backtick fence is read as one block, blank lines included, up to a
+    closing line of at least as many backticks; a fence with no such line is not code. An
+    inline span does not cross a blank line and does not open at a backslash-escaped backtick.
     """
     own = {" ".join(m.split()) for m in PLACEHOLDER_RE.findall(template)}
-    found = [m for m in PLACEHOLDER_RE.findall(_CODE_SPAN_RE.sub("", content))]
-    for span in _CODE_SPAN_RE.finditer(content):
-        found.extend(m for m in PLACEHOLDER_RE.findall(span.group(0))
-                     if " ".join(m.split()) in own)
+    found = PLACEHOLDER_RE.findall(_outside_code(content))
+    for _, _, _, code in _code_spans(content):
+        found.extend(m for m in PLACEHOLDER_RE.findall(code) if " ".join(m.split()) in own)
     return found
 
 
@@ -613,12 +668,12 @@ def cmd_add(args: argparse.Namespace) -> int:
         )
         refused = unfilled_placeholders(content, template_text)
         if refused:
-            outside = PLACEHOLDER_RE.findall(_CODE_SPAN_RE.sub("", content))
+            outside = PLACEHOLDER_RE.findall(_outside_code(content))
             hint = ("quote template syntax inside a code span" if outside else
                     "a placeholder the lesson template itself carries is refused even inside "
                     "a code span")
             print("error: refusing to write a lesson carrying an unfilled {{...}} placeholder "
-                  "(" + hint + ")", file=sys.stderr)
+                  "(" + hint + "): " + ", ".join(refused), file=sys.stderr)
             return 2
         sdlc_md.atomic_write(dest, content)
         append_index_row(index_path, id_, filename, args.title, tags)
