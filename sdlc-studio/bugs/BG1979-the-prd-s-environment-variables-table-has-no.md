@@ -1,6 +1,6 @@
 # BG1979: The PRD's Environment Variables table has no row for PATH, which `command_audit` examples now extends, so the PRD refresh test is red
 
-> **Status:** Open
+> **Status:** Fixed
 > **Severity:** Medium
 > **Points:** 1
 > **Affects:** sdlc-studio/prd.md, changelog.d/BG1979.md
@@ -26,6 +26,7 @@ Add a PATH row to the PRD's Environment Variables table beside the PYTHONPATH ro
 
 - [ ] **AC1** Given the PRD at the branch tip, when `tools/tests/test_lean_prd_refresh.py` runs, then all its tests pass and the table names PATH with how `command_audit` examples uses it
   - **Verify:** pytest tools/tests/test_lean_prd_refresh.py::PrdEnvironmentVariablesTests
+  - **Verified:** yes (2026-12-14)
 
 ## Impact
 

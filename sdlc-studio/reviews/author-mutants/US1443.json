@@ -1,0 +1,214 @@
+{
+  "unit": "US1443",
+  "digest": "bd826b6e239a8c52 at 2181fcbd0a66",
+  "report": "sdlc-studio/.local/lane/landed/agent-acbf3c1c2faa2aa70/US1443-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "is_low never true",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
+      "old": "return bool(text) and _priority_rank(text) == _priority_rank(\"Low\")",
+      "new": "return False",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_close_stop_rule.py::HandoverSplitTests::test_the_report_separates_next_run_items_from_low_backlog_items",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "Low rows kept in rank order before the carried unit",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
+      "old": "            + [row for _rank, row in ranked if not low(row)]",
+      "new": "            + [row for _rank, row in ranked]",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_close_stop_rule.py::HandoverSplitTests::test_the_report_separates_next_run_items_from_low_backlog_items",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "every row named next run",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
+      "old": "row[\"issue_handover\"] = fig(\"issue_handover\", HANDOVER_BACKLOG, state_rel)",
+      "new": "row[\"issue_handover\"] = fig(\"issue_handover\", HANDOVER_NEXT_RUN, state_rel)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_close_stop_rule.py::HandoverSplitTests::test_the_report_separates_next_run_items_from_low_backlog_items",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "page context reads no handover",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
+      "old": "if (r.get(\"issue_handover\") == HANDOVER_BACKLOG) is where]",
+      "new": "if where is False]",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_close_stop_rule.py::HandoverSplitTests::test_the_report_separates_next_run_items_from_low_backlog_items",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "rule applied to a page filed without it",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
+      "old": "return handover_rule and is_low(",
+      "new": "return is_low(",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_close_stop_rule.py::HandoverSplitTests::test_the_report_separates_next_run_items_from_low_backlog_items",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "scan line counts nothing",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
+      "old": "left in the backlog \"\n             f\"for the next planned sweep\" if handover_rule else \"\")",
+      "new": "left in the backlog \"\n             f\"for the next planned sweep\" if False else \"\")",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_close_stop_rule.py::HandoverSplitTests::test_the_report_separates_next_run_items_from_low_backlog_items",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "mark dropped from the envelope",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
+      "old": "**({HANDOVER_RULE: HANDOVER_LOW_TO_BACKLOG} if handover_rule else {}),",
+      "new": "",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_close_stop_rule.py::HandoverSplitTests::test_a_new_page_carries_the_rule_mark_and_its_rederivation_keeps_it",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "re-derivation reads no mark",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
+      "old": "handover_rule=basis.get(HANDOVER_RULE) == HANDOVER_LOW_TO_BACKLOG,",
+      "new": "",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_close_stop_rule.py::HandoverSplitTests::test_a_new_page_carries_the_rule_mark_and_its_rederivation_keeps_it",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "include-low ignored in the reader",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "    if include_low:\n        return ids",
+      "new": "    if False:\n        return ids",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_close_stop_rule.py::WorklistStopRuleTests::test_the_default_plan_leaves_low_items_and_include_low_takes_them",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "no Low filter in the plan",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "    low = [uid for uid in ids if _is_low(root, uid)]",
+      "new": "    low = []",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_close_stop_rule.py::WorklistStopRuleTests::test_the_default_plan_leaves_low_items_and_include_low_takes_them",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "left line dropped",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "print(f\"--worklist {rid}: left {wait}\", file=sys.stderr)",
+      "new": "pass",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_close_stop_rule.py::WorklistStopRuleTests::test_the_default_plan_leaves_low_items_and_include_low_takes_them",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "only-Low refusal dropped",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "    if not planned:\n        raise ValueError",
+      "new": "    if False:\n        raise ValueError",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_close_stop_rule.py::WorklistStopRuleTests::test_the_default_plan_leaves_low_items_and_include_low_takes_them",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "notice reads no severity",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "        low = [uid for uid in open_ids if _is_low(root, uid)]",
+      "new": "        low = []",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_close_stop_rule.py::WorklistStopRuleTests::test_the_default_plan_leaves_low_items_and_include_low_takes_them",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "plan command drops include-low",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "                          include_low=getattr(args, \"include_low\", False),",
+      "new": "                          include_low=False,",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_close_stop_rule.py::WorklistStopRuleTests::test_the_default_plan_leaves_low_items_and_include_low_takes_them",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "severity read from nothing",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "return sprint_report.is_low(sdlc_md.extract_field(text, \"Severity\")",
+      "new": "return sprint_report.is_low(\"\"",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_close_stop_rule.py::WorklistStopRuleTests::test_the_default_plan_leaves_low_items_and_include_low_takes_them",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "page flag never set",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
+      "old": "flags[\"handover_rule\"] = report.get(HANDOVER_RULE) == HANDOVER_LOW_TO_BACKLOG",
+      "new": "flags[\"handover_rule\"] = False",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_close_stop_rule.py::HandoverPageTests::test_both_templates_draw_the_next_run_and_the_low_backlog_under_their_own_headings",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "page flag always set",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
+      "old": "flags[\"handover_rule\"] = report.get(HANDOVER_RULE) == HANDOVER_LOW_TO_BACKLOG",
+      "new": "flags[\"handover_rule\"] = True",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_close_stop_rule.py::HandoverPageTests::test_a_page_filed_before_the_rule_keeps_its_one_table",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "markdown backlog block repeats the next run's list",
+      "file": ".claude/skills/sdlc-studio/templates/core/sprint-report.md",
+      "old": "<!-- repeat: issues_backlog -->",
+      "new": "<!-- repeat: issues_next_run -->",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_close_stop_rule.py::HandoverPageTests::test_both_templates_draw_the_next_run_and_the_low_backlog_under_their_own_headings",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "html backlog block repeats the next run's list",
+      "file": ".claude/skills/sdlc-studio/templates/reports/sprint-report.html",
+      "old": "<!-- repeat: issues_backlog -->",
+      "new": "<!-- repeat: issues_next_run -->",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_close_stop_rule.py::HandoverPageTests::test_both_templates_draw_the_next_run_and_the_low_backlog_under_their_own_headings",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "markdown old-page table drawn under the rule too",
+      "file": ".claude/skills/sdlc-studio/templates/core/sprint-report.md",
+      "old": "<!-- unless: handover_rule -->",
+      "new": "<!-- unless: never_set -->",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_close_stop_rule.py::HandoverPageTests::test_both_templates_draw_the_next_run_and_the_low_backlog_under_their_own_headings",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "html old-page table drawn under the rule too",
+      "file": ".claude/skills/sdlc-studio/templates/reports/sprint-report.html",
+      "old": "<!-- unless: handover_rule -->",
+      "new": "<!-- unless: never_set -->",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_close_stop_rule.py::HandoverPageTests::test_both_templates_draw_the_next_run_and_the_low_backlog_under_their_own_headings",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "markdown backlog heading dropped",
+      "file": ".claude/skills/sdlc-studio/templates/core/sprint-report.md",
+      "old": "### Low, left in the backlog for the next planned sweep",
+      "new": "",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_close_stop_rule.py::HandoverPageTests::test_both_templates_draw_the_next_run_and_the_low_backlog_under_their_own_headings",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "html next-run heading dropped",
+      "file": ".claude/skills/sdlc-studio/templates/reports/sprint-report.html",
+      "old": "  <h3>For the next run</h3>\n",
+      "new": "",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_close_stop_rule.py::HandoverPageTests::test_both_templates_draw_the_next_run_and_the_low_backlog_under_their_own_headings",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

@@ -1,0 +1,6 @@
+UNIT: BG1979
+BRIEF: 20d50476b4e1-84a8fb20
+VERDICT: APPROVE
+ISSUES: [gap] AC1's second clause, that the row says how `command_audit.py examples` uses PATH, is pinned by no test: `test_every_variable_the_scripts_read_has_a_row` checks only that a PATH row exists (mutant deleting the row killed, 3 failed), so a reworded or emptied description stays green (sdlc-studio/prd.md:698, tools/tests/test_lean_prd_refresh.py:2239) [LC-051]; [gap] the row and the fragment say the stub directory goes first "for each example's child", but `_scratch_env` builds one environment per run and the seeding steps (`init.py run`, `artifact.py new`) run under the same PATH too, so the sentence understates its reach slightly (command_audit.py:1287, command_audit.py:1365-1366, sdlc-studio/prd.md:698, changelog.d/BG1979.md:3)
+BLOCKING: none
+RULINGS: PATH row is truthful on the substance: command_audit.py:1287 sets PATH to the stub directory, os.pathsep, then the inherited PATH, so it is extended, never replaced, with the stubs first, and no other shipped script reads PATH from the environment. tools/tests/test_lean_prd_refresh.py ran 31 passed in a detached worktree at 12b59ed5f\; verify_ac run --id BG1979 --dry-run reported ac=1 pass=1 fail=0. The commit touches only the two declared paths.

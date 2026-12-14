@@ -1,0 +1,169 @@
+{
+  "unit": "US1439",
+  "digest": "a397382cb481e538 at b4e9824e403c",
+  "report": "sdlc-studio/.local/lane/landed/agent-a24a3a1cf2ecb9d32/US1439-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "M1 filer render drops the Reach section",
+      "file": ".claude/skills/sdlc-studio/scripts/file_finding.py",
+      "old": "                f\"{reach_section(f)}\"\n",
+      "new": "",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_bug_reach.py::BugReachFilingTests::test_a_filed_bug_carries_its_reach_and_invariant_criterion",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "M2 authored criteria number from 1",
+      "file": ".claude/skills/sdlc-studio/scripts/file_finding.py",
+      "old": "first = 2 if inv else 1",
+      "new": "first = 1",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_bug_reach.py::BugReachFilingTests::test_a_filed_bug_carries_its_reach_and_invariant_criterion",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "M3 filer CLI drops its derive warning",
+      "file": ".claude/skills/sdlc-studio/scripts/file_finding.py",
+      "old": "    warn_derived_reach(gaps)\n    verb = \"would file\"",
+      "new": "    verb = \"would file\"",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_bug_reach.py::EveryBugWriterTests::test_no_writer_produces_a_bug_without_reach_and_invariant",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "M4 library derive writes no reach",
+      "file": ".claude/skills/sdlc-studio/scripts/file_finding.py",
+      "old": "out[\"reach\"] = declared or [title]",
+      "new": "out[\"reach\"] = []",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_bug_reach.py::EveryBugWriterTests::test_no_writer_produces_a_bug_without_reach_and_invariant",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "M5 artifact.new skips the derive",
+      "file": ".claude/skills/sdlc-studio/scripts/artifact.py",
+      "old": "        f = file_finding.derive_reach(title, f)\n",
+      "new": "        pass\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_bug_reach.py::EveryBugWriterTests::test_no_writer_produces_a_bug_without_reach_and_invariant",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "M6 batch drops its derive warning",
+      "file": ".claude/skills/sdlc-studio/scripts/artifact.py",
+      "old": "        file_finding.warn_derived_reach(missing, where)\n",
+      "new": "        pass\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_bug_reach.py::EveryBugWriterTests::test_no_writer_produces_a_bug_without_reach_and_invariant",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "M7 artifact new drops its derive warning",
+      "file": ".claude/skills/sdlc-studio/scripts/artifact.py",
+      "old": "    file_finding.warn_derived_reach(gaps)\n    for note in r.get(\"ac_warnings\"",
+      "new": "    for note in r.get(\"ac_warnings\"",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_bug_reach.py::EveryBugWriterTests::test_no_writer_produces_a_bug_without_reach_and_invariant",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "M8 triage passes no Issue-derived reach",
+      "file": ".claude/skills/sdlc-studio/scripts/triage.py",
+      "old": "            fields = {\"points\": points, \"severity\": severity,\n                      **bug_reach(iid, itext, title, affects)}",
+      "new": "            fields = {\"points\": points, \"severity\": severity}",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_bug_reach.py::EveryBugWriterTests::test_no_writer_produces_a_bug_without_reach_and_invariant",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "M9 lean bug render drops the Reach section",
+      "file": ".claude/skills/sdlc-studio/scripts/artifact.py",
+      "old": "(\"\\n\\n\" + file_finding.reach_section(f).rstrip(\"\\n\")\n                 if file_finding.reach_section(f) else \"\")",
+      "new": "\"\"",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_bug_reach.py::BugReachFilingTests::test_a_filed_bug_carries_its_reach_and_invariant_criterion",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "M10 invariant not written as the first criterion",
+      "file": ".claude/skills/sdlc-studio/scripts/file_finding.py",
+      "old": "return f\"- [ ] **AC1 {INVARIANT_LABEL}** {_prose_safe(inv)}\" if inv else \"\"",
+      "new": "return \"\"",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_bug_reach.py::BugReachFilingTests::test_a_filed_bug_carries_its_reach_and_invariant_criterion",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "M11 carry reach ignores the unit's own Affects",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "reach = file_finding.declared_affects(unit_affects) or [f\"{disp}, as delivered for review\"]",
+      "new": "reach = [f\"{disp}, as delivered for review\"]",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_bug_reach.py::EveryBugWriterTests::test_no_writer_produces_a_bug_without_reach_and_invariant",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "M12 help example drops its reach",
+      "file": ".claude/skills/sdlc-studio/help/bug.md",
+      "old": "--fix \"...\" --reach \"src/physics/collide.py\" --invariant \"...\"",
+      "new": "--fix \"...\" --invariant \"...\"",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_bug_reach.py::BugReachFilingTests::test_shipped_bug_filing_examples_are_accepted",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "M13 SKILL.md example drops its invariant",
+      "file": ".claude/skills/sdlc-studio/SKILL.md",
+      "old": "--reach \"a.py\" --invariant \"...\" --affects \"a.py\" --points 3`",
+      "new": "--reach \"a.py\" --affects \"a.py\" --points 3`",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_bug_reach.py::BugReachFilingTests::test_shipped_bug_filing_examples_are_accepted",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "M14 invariant row markdown-safed only, so a summary can forge a metadata field",
+      "file": ".claude/skills/sdlc-studio/scripts/file_finding.py",
+      "old": "return f\"- [ ] **AC1 {INVARIANT_LABEL}** {_prose_safe(inv)}\" if inv else \"\"",
+      "new": "return f\"- [ ] **AC1 {INVARIANT_LABEL}** {_md_safe(inv)}\" if inv else \"\"",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_file_finding.py::ProseMetadataLineTests::test_inline_middot_metadata_run_neutralised",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "M15 unverified-criterion warning numbers a bug's authored criteria from AC1",
+      "file": ".claude/skills/sdlc-studio/scripts/file_finding.py",
+      "old": "first = 2 if type_ == \"bug\" and invariant_row(fields) else 1",
+      "new": "first = 1",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_file_finding.py::VerifierAuthoringTests::test_a_criterion_with_no_verifier_is_reported",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "M16 the warning no longer tells the filer to confirm the derived field",
+      "file": ".claude/skills/sdlc-studio/scripts/file_finding.py",
+      "old": "summary instead; confirm the derived {' and '.join(gaps)} before the bug is ",
+      "new": "summary instead; the derived {' and '.join(gaps)} stands until the bug is ",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_bug_reach.py::EveryBugWriterTests::test_no_writer_produces_a_bug_without_reach_and_invariant",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "M17 the warning precedes a refusal, so a refused filing no longer opens on its reason",
+      "file": ".claude/skills/sdlc-studio/scripts/file_finding.py",
+      "old": "        gaps = missing_reach(fields) if type_ == \"bug\" else []\n",
+      "new": "        gaps = missing_reach(fields) if type_ == \"bug\" else []\n        warn_derived_reach(gaps); gaps = []\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_file_finding.py::DuplicateRefusalTests::test_distinct_from_naming_another_or_no_artefact_still_refuses",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "M18 derive_reach ignores the impact for the invariant",
+      "file": ".claude/skills/sdlc-studio/scripts/file_finding.py",
+      "old": "rule = (evidence_gist(out.get(\"impact\")) or evidence_gist(out.get(\"summary\"))",
+      "new": "rule = (evidence_gist(out.get(\"summary\"))",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_bug_reach.py::DeriveReachTests::test_each_source_of_a_derived_reach_and_invariant_in_order",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}
