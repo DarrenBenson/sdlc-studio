@@ -4909,6 +4909,22 @@ def _priority_rank(priority: str) -> int:
                 len(critic.PRIORITY_TIERS))
 
 
+#: Where a Known issues row is handed over to, under `HANDOVER_RULE`: the next run takes every
+#: row above Low (a close gap and a carried unit included), and a Low finding waits in the
+#: backlog for the next planned sweep, so a run's close does not hand its own tail to the next
+#: run (`is_low`).
+HANDOVER_NEXT_RUN = "next run"
+HANDOVER_BACKLOG = "backlog, next planned sweep"
+
+
+def is_low(priority: str) -> bool:
+    """Whether `priority` (a bug's Severity, or a record's Priority) reads at the Low tier, P3
+    included, as `_priority_rank` ranks it. A blank or unrecognised value is not Low: an item
+    whose severity cannot be read is handed to the next run rather than left behind."""
+    text = str(priority or "").strip()
+    return bool(text) and _priority_rank(text) == _priority_rank("Low")
+
+
 def _retro_rulings(root: Path, retro_id: str | None) -> dict:
     """`{finding id: (ruling, who ruled)}` from the run's retro's `## Known issues carried`
     table, through `retro.carried_issues` - the one reader, which resolves a lesson class to its
@@ -4942,7 +4958,7 @@ def _finding_row(root: Path, uid: str,
 def _known_issues_section(root: Path, state: dict, state_rel: str, ledger: list[dict],
                           start: str | None, end: str | None,
                           on_page: dict | None = None, rulings: dict | None = None,
-                          batch_rule: bool = True) -> dict:
+                          batch_rule: bool = True, handover_rule: bool = False) -> dict:
     """STOP-SHIP rulings the close recorded, first and marked, so the signer cannot miss one;
     then open findings raised inside the run's window, most severe first, each naming the
     ruling the retro gave it and who ruled (`rulings`, `_retro_rulings`); then the other gaps
@@ -4951,7 +4967,12 @@ def _known_issues_section(root: Path, state: dict, state_rel: str, ledger: list[
     Re-deriving a filed page, its own reading is replayed (`_page_readings`): the findings it
     lists that were raised in the window, each as the page read it - its ruling included - so
     closing, re-grading or reopening one later, or editing the retro, does not move the page,
-    and a page filed before rulings were named keeps the rows it was signed with."""
+    and a page filed before rulings were named keeps the rows it was signed with.
+
+    Under `handover_rule` (`HANDOVER_RULE`) each row names where it is handed over to
+    (`issue_handover`): every row above Low goes to the next run and is listed first, and each
+    Low finding follows, left in the backlog for the next planned sweep. The scan line counts
+    both. A page filed before the rule keeps its rows and order as signed."""
     raised, still_open = _open_findings(root, {"started_at": start, "ended_at": end,
                                                "run_id": state.get("run_id")},
                                         at_the_close=True)
@@ -4987,7 +5008,10 @@ def _known_issues_section(root: Path, state: dict, state_rel: str, ledger: list[
                                       str(gap.get("detail") or "no detail recorded"),
                                       state_rel)}, bool(gap.get("stop_ship")))
                 for gap in gaps or [] if isinstance(gap, dict)]
-    rows = ([row for row, stop in gap_rows if stop] + [row for _rank, row in ranked]
+    def low(row: dict) -> bool:
+        return handover_rule and is_low(str((row.get("issue_priority") or {}).get("value") or ""))
+    rows = ([row for row, stop in gap_rows if stop]
+            + [row for _rank, row in ranked if not low(row)]
             + [row for row, stop in gap_rows if not stop])
     carried = [u for u in ledger if not u["dropped"] and not u["delivered"]]
     for u in carried:
@@ -4996,13 +5020,22 @@ def _known_issues_section(root: Path, state: dict, state_rel: str, ledger: list[
                      "issue_detail": fig("issue_detail",
                                          f"{'added' if u['added'] else 'planned'} and not "
                                          f"delivered by this run", state_rel)})
+    backlog = [row for _rank, row in ranked if low(row)]
+    if handover_rule:
+        for row in rows:
+            row["issue_handover"] = fig("issue_handover", HANDOVER_NEXT_RUN, state_rel)
+        for row in backlog:
+            row["issue_handover"] = fig("issue_handover", HANDOVER_BACKLOG, state_rel)
+    split = (f"; {len(rows)} handed to the next run, {len(backlog)} Low left in the backlog "
+             f"for the next planned sweep" if handover_rule else "")
+    rows += backlog
     scan = (unmeasured("findings_scan", state_rel,
                        "the run records no start time, so no finding can be placed in it")
             if still_open is None else
             fig("findings_scan", f"{len(ranked)} open finding(s) raised in the run, "
                                  + (f"{len(gaps)} close gap(s)" if isinstance(gaps, list)
                                     else "close gaps not recorded")
-                                 + f", {len(carried)} carried unit(s)", state_rel))
+                                 + f", {len(carried)} carried unit(s)" + split, state_rel))
     return _section("known_issues", "Known issues handed over", {"findings_scan": scan}, rows)
 
 
@@ -5785,6 +5818,12 @@ DISCHARGE_DELIVERED = "delivered"
 FINDINGS_RULE = "findings_scan"
 FINDINGS_BATCH_EXCLUDED = "delivered-batch-units-excluded"
 
+#: The envelope mark of a page whose Known issues rows name where each is handed over to, the
+#: next run or the backlog for a Low finding, and list the Low ones last (`_known_issues_section`).
+#: A page filed before it re-derives as signed.
+HANDOVER_RULE = "handover_split"
+HANDOVER_LOW_TO_BACKLOG = "low-to-backlog"
+
 #: The envelope mark of a page whose Minutes ratio compares the units' measured minutes with
 #: their forecast and states the wall-clock span on its own line (`_estimates_section`).
 #: A page filed before it re-derives as signed.
@@ -5928,6 +5967,7 @@ def build_report(root, retro_id: str, as_of: str | None = None,
                  record: dict | None = None, ratio_rule: bool = True,
                  restore_rule: bool = True, discharge_rule: bool = True,
                  findings_rule: bool = True, minutes_rule: bool = True,
+                 handover_rule: bool = True,
                  delegated_rule: bool = True, agent_minutes_rule: bool = True,
                  cancelled_rule: bool = True, findings_end: str | None = None,
                  priced_rule: bool = True, priced_unit_rule: bool = True,
@@ -6116,7 +6156,8 @@ def build_report(root, retro_id: str, as_of: str | None = None,
         _delivered_section(root, state_rel, ledger),
         _known_issues_section(root, state, state_rel, ledger,
                               state.get("started_at"), _iso(f_end), readings["findings"],
-                              rulings=_retro_rulings(root, retro_id), batch_rule=findings_rule),
+                              rulings=_retro_rulings(root, retro_id), batch_rule=findings_rule,
+                              handover_rule=handover_rule),
         _signoff_section(state_rel),
         _goal_judgement_section(root, state, state_rel),
         _cost_section(metered, state_rel, tokens,
@@ -6171,6 +6212,7 @@ def build_report(root, retro_id: str, as_of: str | None = None,
               **({RESTORE_RULE: RESTORE_NEXT_SUCCESS} if restore_rule else {}),
               **({DISCHARGE_RULE: DISCHARGE_DELIVERED} if discharge_rule else {}),
               **({FINDINGS_RULE: FINDINGS_BATCH_EXCLUDED} if findings_rule else {}),
+              **({HANDOVER_RULE: HANDOVER_LOW_TO_BACKLOG} if handover_rule else {}),
               **({MINUTES_RULE: MINUTES_MEASURED} if minutes_rule else {}),
               **({DELEGATED_RULE: DELEGATED_OVER_ZERO_METER} if delegated_rule else {}),
               **({AGENT_MINUTES_RULE: AGENT_MINUTES_ANY} if agent_minutes_rule else {}),
@@ -6981,9 +7023,19 @@ def render_context(report: dict, revalidation: dict | None = None,
         for field, name in (("rows", _ROW_LISTS.get(sec["key"], sec["key"])),
                             ("unit_rows", f"{sec['key']}_units")):
             rows[name] = [{k: _cell(f) for k, f in row.items()} for row in sec.get(field) or []]
+        if sec["key"] == "known_issues":
+            # The two handovers apart, for a page that draws each under its own heading: a row
+            # filed before `HANDOVER_RULE` names none and is the next run's, as it was planned.
+            for name, where in (("issues_next_run", False), ("issues_backlog", True)):
+                rows[name] = [r for r in rows["issues"]
+                              if (r.get("issue_handover") == HANDOVER_BACKLOG) is where]
+                flags[f"known_issues_{name.removeprefix('issues_')}_rows"] = bool(rows[name])
     # The Estimates prose follows the page's own minutes rule: a page filed before it keeps the
     # span wording it was signed with, a page under it says the actual sums the units' minutes.
     flags["minutes_measured_rule"] = report.get(MINUTES_RULE) == MINUTES_MEASURED
+    # The Known issues table splits into the next run's and the Low backlog's under the page's
+    # own mark: a page filed before it keeps the one table it was signed with.
+    flags["handover_rule"] = report.get(HANDOVER_RULE) == HANDOVER_LOW_TO_BACKLOG
     # The unit table's Priced column follows the page's own mark: a page filed before it keeps
     # the five columns it was signed with.
     flags["priced_unit_rule"] = report.get(PRICED_UNIT_RULE) == PRICED_PER_POINT
@@ -7569,6 +7621,7 @@ def revalidate(root, report_id: str, record: dict | None = None) -> dict:
                          restore_rule=basis.get(RESTORE_RULE) == RESTORE_NEXT_SUCCESS,
                          discharge_rule=basis.get(DISCHARGE_RULE) == DISCHARGE_DELIVERED,
                          findings_rule=basis.get(FINDINGS_RULE) == FINDINGS_BATCH_EXCLUDED,
+                         handover_rule=basis.get(HANDOVER_RULE) == HANDOVER_LOW_TO_BACKLOG,
                          minutes_rule=basis.get(MINUTES_RULE) == MINUTES_MEASURED,
                          delegated_rule=basis.get(DELEGATED_RULE) == DELEGATED_OVER_ZERO_METER,
                          agent_minutes_rule=basis.get(AGENT_MINUTES_RULE) == AGENT_MINUTES_ANY,

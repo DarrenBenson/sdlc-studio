@@ -1451,12 +1451,14 @@ def _unit(kind: str, path: Path, text: str, st: str, deps: dict[str, set]) -> di
     return {"id": rid, "type": kind, "status": st, "priority": pri, "path": str(path)}
 
 
-def _worklist_units(root: Path, worklist: str) -> tuple[list[dict], dict[str, set]]:
+def _worklist_units(root: Path, worklist: str,
+                    include_low: bool = False) -> tuple[list[dict], dict[str, set]]:
     """The documented tranche-file batch source: one unit id per line (markdown
     bullets and `#` comment/heading lines are tolerated). Every id must resolve to
-    an artifact on disk - a silent skip would ship a smaller tranche than approved."""
+    an artifact on disk - a silent skip would ship a smaller tranche than approved.
+    A signed report's id plans what it handed over, its Low items only with `include_low`."""
     if REPORT_ID_RE.fullmatch(str(worklist).strip().upper()) and not Path(worklist).is_file():
-        lines = report_worklist_ids(root, str(worklist))
+        lines = report_worklist_ids(root, str(worklist), include_low=include_low)
     else:
         lines = Path(worklist).read_text(encoding="utf-8").splitlines()
     wanted: list[str] = []
@@ -4674,7 +4676,8 @@ def build_plan(repo_root: Path | str, kind: str | None = None, status: str | Non
                epics: set[str] | None = None, queries: list[tuple[str, str]] | None = None,
                worklist: str | None = None, appetite_minutes: float | None = None,
                appetite_units: int | None = None, goal: str = "done",
-               test_reach: bool = False, appetite_spend: int | None = None) -> dict:
+               test_reach: bool = False, appetite_spend: int | None = None,
+               include_low: bool = False) -> dict:
     """The triage plan: the ordered batch, a count, and (for ordered modes) the dependency
     WAVES - the parallelisable levels operators otherwise hand-derive. The batch source is
     a single kind+status, composed `queries`, or a `worklist` file (ids one per line).
@@ -4685,7 +4688,7 @@ def build_plan(repo_root: Path | str, kind: str | None = None, status: str | Non
     list: the boundary's regenerated plan and the seat brief never read it."""
     root = Path(repo_root)
     if worklist is not None:
-        batch, deps = _worklist_units(root, worklist)
+        batch, deps = _worklist_units(root, worklist, include_low)
         batch = _order_batch(root, batch, deps, order, skip_personas)
         queries = [("worklist", worklist)]
     else:
@@ -4814,19 +4817,47 @@ def _still_open(root: Path, ids: list[str]) -> list[str]:
     return out
 
 
-def report_worklist_ids(repo_root: Path | str, report_id: str) -> list[str]:
+def _is_low(root: Path, uid: str) -> bool:
+    """Whether `uid`'s own Severity field (its Priority where it has none) reads Low today, as
+    the report ranks it (`sprint_report.is_low`). Read from the artefact rather than the signed
+    page, so a finding re-graded since the close is planned at its current severity."""
+    import sprint_report  # noqa: PLC0415 - deferred sibling, as everywhere else in this module
+    hit = sdlc_md.find_by_id(root, uid)
+    text = (sdlc_md.read_text_safe(Path(hit[0])) or "") if hit else ""
+    return sprint_report.is_low(sdlc_md.extract_field(text, "Severity")
+                                or sdlc_md.extract_field(text, "Priority") or "")
+
+
+def report_worklist_ids(repo_root: Path | str, report_id: str,
+                        include_low: bool = False) -> list[str]:
     """`--worklist RPT<n>`: the still-open ids that signed report handed over. Refused when the
     report is not the last signed one, or hands over nothing still open - a batch quietly
-    smaller than the page it was planned from is the failure `--worklist` refuses elsewhere."""
-    last = last_signed_report(repo_root)
+    smaller than the page it was planned from is the failure `--worklist` refuses elsewhere.
+
+    A Low item waits for the next planned sweep: left out unless `include_low`, and named on
+    stderr when left. A report handing over only Low items plans nothing by default, refused
+    with that reason, so a run's close never queues its own Low tail as the next run."""
+    root = Path(repo_root)
+    last = last_signed_report(root)
     rid = report_id.strip().upper()
     if not last or last["id"] != rid:
         raise ValueError(f"--worklist {rid}: not the last signed report"
                          + (f" ({last['id']} is)" if last else " (no report is signed)"))
-    ids = _still_open(Path(repo_root), last["ids"])
+    ids = _still_open(root, last["ids"])
     if not ids:
         raise ValueError(f"--worklist {rid}: it hands over nothing still open")
-    return ids
+    if include_low:
+        return ids
+    low = [uid for uid in ids if _is_low(root, uid)]
+    planned = [uid for uid in ids if uid not in low]
+    wait = (f"{len(low)} Low item(s) wait for the next planned sweep: {', '.join(low)} "
+            f"(--include-low plans them now)")
+    if not planned:
+        raise ValueError(f"--worklist {rid}: it hands over nothing still open at Medium or "
+                         f"higher - {wait}")
+    if low:
+        print(f"--worklist {rid}: left {wait}", file=sys.stderr)
+    return planned
 
 
 def last_run_notice(repo_root: Path | str) -> list[str]:
@@ -4848,13 +4879,19 @@ def last_run_notice(repo_root: Path | str) -> list[str]:
         lines.append(f"last run: {state.get('run_id')} ended over {len(waived)} unit(s) {how}: "
                      f"{', '.join(waived)} - no report was filed, so they are named here")
     if report:
-        still = _still_open(root, report["ids"])
-        closed = len(report["ids"]) - len(still)
+        open_ids = _still_open(root, report["ids"])
+        closed = len(report["ids"]) - len(open_ids)
         since = f" ({closed} since closed or not on disk)" if closed else ""
+        # A Low item is named apart: `--worklist` leaves it for the next planned sweep.
+        low = [uid for uid in open_ids if _is_low(root, uid)]
+        still = [uid for uid in open_ids if uid not in low]
         lines.append(f"last run: {report['id']} (signed, {report['run_id']}) handed over "
                      + (f"{len(still)} open item(s): {', '.join(still)}{since} - plan them with "
                         f"--worklist {report['id']}" if still else
-                        f"nothing still open{since}"))
+                        f"nothing still open at Medium or higher{since}" if low else
+                        f"nothing still open{since}")
+                     + (f"; {len(low)} Low item(s) wait for the next planned sweep: "
+                        f"{', '.join(low)} (--include-low plans them)" if low else ""))
     return lines
 
 
@@ -6252,7 +6289,8 @@ def cmd_breakdown(args: argparse.Namespace) -> int:
     root = Path(args.root)
     skip = getattr(args, "skip_personas", False)
     try:
-        batch = (_worklist_units(root, worklist)[0] if worklist
+        batch = (_worklist_units(root, worklist, getattr(args, "include_low", False))[0]
+                 if worklist
                  else select_batches(root, queries, order="priority", skip_personas=skip))
     except ValueError as exc:
         print(f"cannot read the batch: {exc}", file=sys.stderr)
@@ -14080,6 +14118,7 @@ def cmd_plan(args: argparse.Namespace) -> int:
         data = build_plan(args.root, order=args.order, goal=getattr(args, 'goal', None) or 'done',
                           skip_personas=getattr(args, "skip_personas", False), epics=epics,
                           queries=queries or None, worklist=worklist,
+                          include_low=getattr(args, "include_low", False),
                           appetite_minutes=getattr(args, "appetite_minutes", None),
                           appetite_units=getattr(args, "appetite_units", None),
                           appetite_spend=getattr(args, "appetite_spend", None),
@@ -16041,6 +16080,9 @@ def build_parser() -> argparse.ArgumentParser:
                         "the last signed report's id (RPTxxxx) to plan the open items it "
                         "handed over; a complete batch source, not combinable with status "
                         "queries")
+    p.add_argument("--include-low", action="store_true", dest="include_low",
+                   help="with --worklist RPTxxxx, plan the Low items the report handed over "
+                        "too; by default they wait in the backlog for the next planned sweep")
     p.add_argument("--prd", metavar="PATH", help="Greenfield authoring: bootstrap from a PRD")
     p.add_argument("--export-lanes", dest="export_lanes", metavar="DIR",
                    help="write the report-only lane partition as one worklist per lane into DIR "

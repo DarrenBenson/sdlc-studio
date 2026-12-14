@@ -108,11 +108,35 @@ size, plan and added together: {{points_delivered}}.
 
 {{findings_scan}}
 
+<!-- unless: handover_rule -->
 <!-- when: known_issues_rows -->
 | Issue | Priority | Detail |
 | --- | --- | --- |
 <!-- repeat: issues -->
 | {{issue_id}} | {{issue_priority}} | {{issue_detail}} |
+<!-- end -->
+<!-- end -->
+<!-- end -->
+
+<!-- when: handover_rule -->
+<!-- when: known_issues_next_run_rows -->
+### For the next run
+
+| Issue | Priority | Detail |
+| --- | --- | --- |
+<!-- repeat: issues_next_run -->
+| {{issue_id}} | {{issue_priority}} | {{issue_detail}} |
+<!-- end -->
+<!-- end -->
+
+<!-- when: known_issues_backlog_rows -->
+### Low, left in the backlog for the next planned sweep
+
+| Issue | Priority | Detail |
+| --- | --- | --- |
+<!-- repeat: issues_backlog -->
+| {{issue_id}} | {{issue_priority}} | {{issue_detail}} |
+<!-- end -->
 <!-- end -->
 <!-- end -->
 <!-- unless: known_issues_rows -->

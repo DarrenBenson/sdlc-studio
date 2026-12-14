@@ -169,6 +169,7 @@ footer { border-top:1px solid var(--line); padding-top:18px; color:var(--muted);
 <section>
   <h2>Known issues handed over</h2>
   <p>{{findings_scan}}</p>
+<!-- unless: handover_rule -->
 <!-- when: known_issues_rows -->
   <div class="scroll"><table>
     <thead><tr><th scope="col">Issue</th><th scope="col">Priority</th><th scope="col">Detail</th></tr></thead>
@@ -178,6 +179,31 @@ footer { border-top:1px solid var(--line); padding-top:18px; color:var(--muted);
 <!-- end -->
     </tbody>
   </table></div>
+<!-- end -->
+<!-- end -->
+<!-- when: handover_rule -->
+<!-- when: known_issues_next_run_rows -->
+  <h3>For the next run</h3>
+  <div class="scroll"><table>
+    <thead><tr><th scope="col">Issue</th><th scope="col">Priority</th><th scope="col">Detail</th></tr></thead>
+    <tbody>
+<!-- repeat: issues_next_run -->
+      <tr><th scope="row"><span class="uid">{{issue_id}}</span></th><td><span class="pill">{{issue_priority}}</span></td><td>{{issue_detail}}</td></tr>
+<!-- end -->
+    </tbody>
+  </table></div>
+<!-- end -->
+<!-- when: known_issues_backlog_rows -->
+  <h3>Low, left in the backlog for the next planned sweep</h3>
+  <div class="scroll"><table>
+    <thead><tr><th scope="col">Issue</th><th scope="col">Priority</th><th scope="col">Detail</th></tr></thead>
+    <tbody>
+<!-- repeat: issues_backlog -->
+      <tr><th scope="row"><span class="uid">{{issue_id}}</span></th><td><span class="pill">{{issue_priority}}</span></td><td>{{issue_detail}}</td></tr>
+<!-- end -->
+    </tbody>
+  </table></div>
+<!-- end -->
 <!-- end -->
 <!-- unless: known_issues_rows -->
   <p class="lede">No open finding, close gap or carried unit is recorded.</p>
