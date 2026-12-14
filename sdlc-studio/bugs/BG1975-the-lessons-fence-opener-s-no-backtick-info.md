@@ -15,7 +15,7 @@
 
 ## Steps to Reproduce
 
-1. In .claude/skills/sdlc-studio/scripts/lessons.py change `_FENCE_OPEN_RE`'s info group `([^`\n]*)` to `(.*)`.
+1. In .claude/skills/sdlc-studio/scripts/lessons.py change `_FENCE_OPEN_RE`'s info group, the character class that excludes a backtick and a newline, to `(.*)`.
 2. Run every .claude/skills/sdlc-studio/scripts/tests/test_lessons*.py and test_lean_lesson*.py module.
 3. All pass: the mutant survives.
 
