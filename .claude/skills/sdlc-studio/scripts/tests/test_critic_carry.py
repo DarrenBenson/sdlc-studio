@@ -326,11 +326,15 @@ class RulingRoundCarryTests(unittest.TestCase):
             rc = critic.main(argv + (["--ruling", ruling] if ruling else []))
         return rc, buf.getvalue()
 
-    def _at_cap_then_run(self, d: str, before: int = 2) -> Path:
-        """`before` REJECTs recorded before any run (2 is the cap, with nothing to carry to),
-        then a run opened holding the unit, so its own base starts after them."""
+    def _at_cap_then_run(self, d: str, before: int = 2, cap: int | None = None) -> Path:
+        """`before` REJECTs recorded before any run (2 is the default cap, with nothing to carry
+        to), then a run opened holding the unit, so its own base starts after them. `cap` sets
+        `review.max_rounds`."""
         root = _workspace(d)
         (root / "sdlc-studio" / "decisions.md").write_text(DECISIONS, encoding="utf-8")
+        if cap is not None:
+            (root / "sdlc-studio" / ".config.yaml").write_text(
+                f"review:\n  max_rounds: {cap}\n", encoding="utf-8")
         for _ in range(before):
             self.assertEqual(0, _reject(root, "[new] the parser drops a row")[0])
         run_state.open_run(root, batch=[UNIT, "US0002"], goal="g")
@@ -386,6 +390,52 @@ class RulingRoundCarryTests(unittest.TestCase):
             self.assertEqual(1, critic.rounds_spent(critic.delivery_rounds(root, UNIT)))
             self.assertEqual([], critic.read_round_rulings(root))
             self.assertIn(UNIT, run_state.read(root)["batch"])
+
+    def test_a_ruling_on_a_round_below_the_run_cap_is_not_spent(self) -> None:
+        """Once the open run has reviewed the unit, a ruled round below the cap counts on from the
+        run's own rows: no ruling record, no carry. MUTANT: the extension taken whatever the
+        run's own delivery holds, which numbers the round from the earlier delivery (5)."""
+        with tempfile.TemporaryDirectory() as d:
+            root = self._at_cap_then_run(d, before=3, cap=3)
+            self.assertEqual(0, self._ruled_reject(root, ruling=None)[0])
+            rc, out = self._ruled_reject(root)
+            self.assertEqual(0, rc, out)
+            self.assertIn("was not needed and is not recorded", out)
+            self.assertEqual([], critic.read_round_rulings(root), out)
+            self.assertEqual(2, critic.rounds_spent(critic.delivery_rounds(root, UNIT)))
+            self.assertIn(UNIT, run_state.read(root)["batch"])
+
+    def test_a_ruled_round_past_the_run_cap_keeps_the_run_numbering(self) -> None:
+        """A ruled round past the run's own cap, whose earlier delivery is past the cap too, takes
+        the run's next round, not the earlier delivery's. MUTANT: the extension taken whatever
+        the run's own delivery holds, which records round 5."""
+        with tempfile.TemporaryDirectory() as d:
+            root = self._at_cap_then_run(d)
+            for _ in range(2):
+                self.assertEqual(0, self._ruled_reject(root, ruling=None)[0])
+            state = run_state.read(root)
+            run_state.write(root, {**state, "batch": [*state["batch"], UNIT]})
+            rc, out = self._ruled_reject(root)
+            self.assertEqual(0, rc, out)
+            self.assertEqual([(UNIT, "3")], [(r["unit"], r["round"])
+                                             for r in critic.read_round_rulings(root)], out)
+
+    def test_a_ruling_record_numbers_only_a_run_delivery_and_only_later(self) -> None:
+        """`_numbered_rounds` takes a row's ruled round only for an open run's delivery, and only
+        when it is later than the row's own count. MUTANTS: the `ruled` guard dropped, so a
+        delivery outside a run takes the record's round; `max` dropped, so an earlier record
+        pulls the row back."""
+        def rows(*ruled_rounds: str) -> list[dict]:
+            return [{"unit": UNIT, "verdict": "REJECT", "reviewer": "rev-a", "ruled_round": r}
+                    for r in ruled_rounds]
+        with tempfile.TemporaryDirectory() as d:
+            root = _workspace(d)
+            for given, ruled, want in ((rows("4"), False, [1]), (rows("4"), True, [4]),
+                                       (rows("", "", "2"), True, [1, 2, 3]),
+                                       (rows("4", ""), True, [4, 5])):
+                with self.subTest(given=given, ruled=ruled):
+                    got = critic._numbered_rounds(root, given, ruled=ruled)
+                    self.assertEqual(want, [r["round"] for r in got])
 
 
 if __name__ == "__main__":

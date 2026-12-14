@@ -549,7 +549,7 @@ def _write_verdict(repo_root, unit, verdict, reviewer, author, issues, phase, br
     with _ledger_lock(path):
         past_cap = (phase == "delivery" and bool(ruling)
                     and next_round(repo_root, unit, reviewer) > review_ceiling(repo_root))
-        extends = (phase == "delivery" and bool(ruling) and not past_cap
+        extends = (phase == "delivery" and bool(ruling)
                    and _ruled_extension(repo_root, unit, reviewer, ruling))
         if phase == "delivery" and (why := round_refusal(repo_root, unit, reviewer, verdict,
                                                          ruling, author, brief)):
@@ -629,9 +629,13 @@ def _self_review(repo_root, unit, source, read_from) -> dict | None:
 def _ruled_extension(repo_root: Path | str, unit: str, reviewer: str, ruling: str) -> int:
     """The round a ruled verdict on `unit` takes in the delivery it extends, or 0 when it extends
     none. An open run's delivery starts at the run's base, so a unit at the cap before the run
-    reaches it below the cap there; a ruling still authorises a round past that earlier cap, and
-    the round counts on from it, read as outside any run (every row since the last closing
-    APPROVE). 0 below that cap too, or when `ruling_refusal` refuses the ruling."""
+    reaches it below the cap there; a ruling on the run's first review of the unit still
+    authorises a round past that earlier cap, and the round counts on from it, read as outside
+    any run (every row since the last closing APPROVE). 0 once the current delivery holds a row,
+    which covers every round past its own cap, below the earlier cap too, or when
+    `ruling_refusal` refuses the ruling."""
+    if delivery_rounds(repo_root, unit):
+        return 0
     earlier = next_round(repo_root, unit, reviewer, delivery_rounds(repo_root, unit, {}))
     if earlier <= review_ceiling(repo_root) or ruling_refusal(repo_root, unit, ruling):
         return 0
