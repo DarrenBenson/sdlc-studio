@@ -54,8 +54,9 @@ def _tick_criteria(repo, rid) -> None:
 
 GROOM = {"affects": "src/thing.py", "points": 3, "acs": ["the defect no longer reproduces"]}
 GROOM_CLI = ["--affects", "src/thing.py", "--points", "3"]
-# A bug created at the command carries its steps and fix, or the command refuses it.
-BUG_BODY_CLI = ["--steps", "run the probe", "--fix", "mend the probe"]
+# A bug created at the command carries its summary, steps and fix, or the command refuses it.
+BUG_BODY_CLI = ["--summary", "the probe fails", "--steps", "run the probe",
+                "--fix", "mend the probe"]
 # A CR/RFC/epic is a REQUEST: it carries a T-shirt Size (S/M/L/XL), never delivery Points (BG0148).
 GROOM_REQUEST = {"affects": "src/thing.py", "size": "M"}
 GROOM_REQUEST_CLI = ["--affects", "src/thing.py", "--size", "M"]
@@ -4189,6 +4190,43 @@ class BugOmittedStepsFixTests(unittest.TestCase):
                 self.assertEqual(named_list.strip(), named)
                 self.assertNotIn(absent, named_list)
 
+    def test_new_bug_without_a_summary_is_refused(self) -> None:
+        base = [a for a in self.BASE if a not in ("--summary", "s")]
+        self.assertEqual(len(base), len(self.BASE) - 2)
+        for extra, named in ((("--steps", "run it", "--fix", "mend it"), "summary"),
+                             (("--summary", " \n ", "--steps", "run it", "--fix", "mend it"),
+                              "summary"),
+                             ((), "summary, steps, fix")):
+            for dry in ((), ("--dry-run",)):
+                with self.subTest(extra=extra, dry=dry), tempfile.TemporaryDirectory() as d:
+                    repo = self._repo(d)
+                    before = self._bugs(repo)
+                    index = (repo / "sdlc-studio" / "bugs" / "_index.md").read_text(
+                        encoding="utf-8")
+                    out, err = io.StringIO(), io.StringIO()
+                    with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+                        rc = artifact.main([*base, *extra, *dry, "--root", str(repo)])
+                    out, err = out.getvalue(), err.getvalue()
+                    self.assertEqual(rc, 2, out + err)
+                    self.assertRegex(err, r"^refused: a bug needs its summary")
+                    self.assertEqual(re.search(r"Missing: (.*)$", err, re.MULTILINE)
+                                     .group(1).strip(), named)
+                    self.assertNotIn("create", out)
+                    self.assertEqual(self._bugs(repo), before)
+                    self.assertEqual((repo / "sdlc-studio" / "bugs" / "_index.md")
+                                     .read_text(encoding="utf-8"), index)
+
+    def test_a_bug_new_accepts_validates_with_no_placeholder_finding(self) -> None:
+        with tempfile.TemporaryDirectory() as d:
+            repo = self._repo(d)
+            rc, out, err = self._run(repo, "--steps", "run it", "--fix", "mend it")
+            self.assertEqual(rc, 0, out + err)
+            path = next((repo / "sdlc-studio" / "bugs").glob("BG*.md"))
+            self.assertNotIn("{{", path.read_text(encoding="utf-8"))
+            said = [f for f in validate.validate_file(path, "bug", repo)
+                    if f.get("rule") == "placeholder"]
+            self.assertEqual(said, [], said)
+
     def test_a_bug_with_both_is_created_without_placeholders(self) -> None:
         with tempfile.TemporaryDirectory() as d:
             repo = self._repo(d)
@@ -4209,8 +4247,8 @@ class BugOmittedStepsFixTests(unittest.TestCase):
 
 
 class BugBodyFieldsTests(unittest.TestCase):
-    """Every path that mints a bug carries its steps and fix: `batch` refuses an item without
-    them as `new` does, the shipped agent template teaches a command the tool accepts, and the
+    """Every path that mints a bug carries its summary, steps and fix: `batch` refuses an item
+    without them as `new` does, the shipped agent template teaches a command the tool accepts, and the
     refusal is held to bugs alone."""
 
     ITEM = {"title": "a defect", "severity": "High", "summary": "s", **GROOM,
@@ -4232,10 +4270,14 @@ class BugBodyFieldsTests(unittest.TestCase):
         good = dict(self.ITEM, title="a sound defect")
         cases = (({k: v for k, v in self.ITEM.items() if k != "steps"}, "steps"),
                  ({k: v for k, v in self.ITEM.items() if k != "fix"}, "fix"),
+                 ({k: v for k, v in self.ITEM.items() if k != "summary"}, "summary"),
                  (dict(self.ITEM, steps="  \n "), "steps"),
                  (dict(self.ITEM, fix="\t"), "fix"),
+                 (dict(self.ITEM, summary=" "), "summary"),
                  ({k: v for k, v in self.ITEM.items() if k not in ("steps", "fix")},
-                  "steps, fix"))
+                  "steps, fix"),
+                 ({k: v for k, v in self.ITEM.items() if k not in ("summary", "steps", "fix")},
+                  "summary, steps, fix"))
         for bad, named in cases:
             for extra in ((), ("--dry-run",)):
                 with self.subTest(named=named, extra=extra), tempfile.TemporaryDirectory() as d:
@@ -4263,9 +4305,11 @@ class BugBodyFieldsTests(unittest.TestCase):
             repo = self._repo(d)
             rc, out, err = self._batch(repo, [self.ITEM])
             self.assertEqual(rc, 0, out + err)
-            body = next((repo / "sdlc-studio" / "bugs").glob("BG*.md")).read_text(encoding="utf-8")
-            self.assertNotIn("{{steps}}", body)
-            self.assertNotIn("{{fix}}", body)
+            path = next((repo / "sdlc-studio" / "bugs").glob("BG*.md"))
+            self.assertNotIn("{{", path.read_text(encoding="utf-8"))
+            said = [f for f in validate.validate_file(path, "bug", repo)
+                    if f.get("rule") == "placeholder"]
+            self.assertEqual(said, [], said)
 
     def test_a_non_bug_batch_without_steps_or_fix_is_accepted(self) -> None:
         with tempfile.TemporaryDirectory() as d:
@@ -4294,9 +4338,26 @@ class BugBodyFieldsTests(unittest.TestCase):
             self.assertEqual(args.type, "bug")
             if args.fields_file:
                 continue
-            for field in ("steps", "fix"):
+            for field in ("summary", "steps", "fix"):
                 self.assertTrue(str(getattr(args, field) or "").strip(),
                                 f"the template's bug example omits --{field}: {span}")
+            # The taught command, its "..." filled in, is accepted and writes a bug whose body
+            # holds no placeholder validate reports.
+            with tempfile.TemporaryDirectory() as d:
+                repo = self._repo(d)
+                for i, a in enumerate(argv[argv.index("--affects") + 1].split(",")):
+                    (repo / a.strip()).write_text("x\n", encoding="utf-8")
+                filled = [f"text {i}" if a == "..." else a
+                          for i, a in enumerate(argv[argv.index("new"):])]
+                out, err = io.StringIO(), io.StringIO()
+                with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+                    rc = artifact.main([*filled, "--root", str(repo)])
+                self.assertEqual(rc, 0, out.getvalue() + err.getvalue())
+                path = next((repo / "sdlc-studio" / "bugs").glob("BG*.md"))
+                self.assertNotIn("{{", path.read_text(encoding="utf-8"))
+                said = [f for f in validate.validate_file(path, "bug", repo)
+                        if f.get("rule") == "placeholder"]
+                self.assertEqual(said, [], said)
 
     def test_a_non_bug_new_without_steps_or_fix_is_accepted(self) -> None:
         with tempfile.TemporaryDirectory() as d:

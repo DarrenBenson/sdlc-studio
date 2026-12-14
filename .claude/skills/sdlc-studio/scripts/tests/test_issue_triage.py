@@ -369,17 +369,21 @@ class RefineShowDecomposedTests(unittest.TestCase):
 
 
 class TriageBugBodyTests(unittest.TestCase):
-    """A bug triage mints, or previews on a dry run, carries steps and a fix that validate reads
-    as content, never the `{{steps}}` / `{{fix}}` placeholders."""
+    """A bug triage mints, or previews on a dry run, carries a summary, steps and a fix that
+    validate reads as content: its body holds no template placeholder validate reports."""
 
     BUGS = [("Null total throws", 3, "High", "src/a.py"), ("Retry storm", 5, "Medium", "src/b.py")]
 
     def _assert_clean(self, root: Path, path: Path) -> None:
         body = path.read_text(encoding="utf-8")
-        for token in ("{{steps}}", "{{fix}}"):
-            self.assertNotIn(token, body)
-            said = [f for f in validate.validate_file(path, "bug", root) if token in str(f)]
-            self.assertEqual(said, [], said)
+        self.assertNotIn("{{", body)
+        said = [f for f in validate.validate_file(path, "bug", root)
+                if f.get("rule") == "placeholder" or "{{" in str(f)]
+        self.assertEqual(said, [], said)
+        # each scaffold line points back at the Issue it was triaged from
+        for heading in ("Summary", "Steps to Reproduce", "Proposed Fix"):
+            section = body.split(f"## {heading}\n", 1)[1].split("\n## ", 1)[0]
+            self.assertRegex(section, r"\bIS\d{4}\b", heading)
 
     def test_a_decomposed_bug_carries_no_steps_or_fix_placeholder(self) -> None:
         with tempfile.TemporaryDirectory() as d:

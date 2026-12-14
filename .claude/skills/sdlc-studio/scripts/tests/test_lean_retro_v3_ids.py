@@ -62,7 +62,8 @@ class RetroV3IdTests(unittest.TestCase):
             self.assertGreaterEqual(sdlc_md.schema_version(root), 3)
             bug = _CREATED.search(_ok(root, "artifact.py", "new", "--type", "bug",
                                       "--title", "A widget leaks", "--affects", "src/widget.py",
-                                      "--points", "1", "--steps", "s", "--fix", "f")).group(1)
+                                      "--points", "1", "--summary", "m",
+                                      "--steps", "s", "--fix", "f")).group(1)
             cr = _CREATED.search(_ok(root, "artifact.py", "new", "--type", "cr",
                                      "--title", "Widgets should not leak", "--affects",
                                      "src/widget.py", "--points", "1")).group(1)

@@ -152,7 +152,7 @@ class DepthGateGoneTests(unittest.TestCase):
                 with self.subTest(template=tier):
                     r = _run("artifact.py", "new", "--type", "bug", "--title", f"a {tier} bug",
                              "--template", tier, "--affects", "src/x.py", "--points", "2",
-                             "--steps", "s", "--fix", "f", root=root)
+                             "--summary", "m", "--steps", "s", "--fix", "f", root=root)
                     self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
             made = sorted((root / "sdlc-studio" / "bugs").glob("BG*.md"))
             self.assertEqual(len(made), 3)

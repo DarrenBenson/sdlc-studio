@@ -99,12 +99,14 @@ def _section(text: str, heading: str) -> str:
 
 
 def _bug_fields(iid: str, points: int, severity: str, affects: str | None) -> dict:
-    """The fields triage mints a bug with. A triaged bug is not reproduced yet, so its steps and
-    fix are scaffold lines pointing back at the Issue's report: real sentences validate reads as
-    content, where an omitted field would leave the `{{steps}}` / `{{fix}}` placeholders it
-    reports as unresolved. The dry-run preflight and the mint share this, so a preview previews
-    the body the mint writes."""
+    """The fields triage mints a bug with. A triaged bug is not reproduced yet, so its summary,
+    steps and fix are scaffold lines pointing back at the Issue's report: real sentences validate
+    reads as content, where an omitted field would leave the `{{symptom}}`, `{{steps}}` or
+    `{{fix}}` placeholder it reports as unresolved. The dry-run preflight and the mint share
+    this, so a preview previews the body the mint writes."""
     fields = {"points": points, "severity": severity,
+              "summary": f"Triaged from {iid}: the symptom is in its report; replace this line "
+                         "with the bug's own summary.",
               "steps": f"Not yet reproduced: start from the report in {iid}, then replace this "
                        "line with the exact steps.",
               "fix": f"Not yet proposed: write it once the defect {iid} reports is reproduced."}
@@ -278,10 +280,9 @@ def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(prog="triage", description=__doc__)
     sub = p.add_subparsers(dest="cmd", required=True)
     a = sub.add_parser("apply", help="Decompose an Issue into bugs, links wired",
-                       description="Decompose an Issue into bugs, links wired. Each bug is "
-                                   "minted with a scaffold steps line and fix line pointing at "
-                                   "the Issue's report, not a placeholder; replace both once "
-                                   "the bug is reproduced.")
+                       description="Decompose an Issue into bugs, links wired. Each bug's "
+                                   "summary, steps and fix are minted as scaffold lines that "
+                                   "name the Issue; replace them once the bug is reproduced.")
     a.add_argument("--issue", required=True, help="the Issue to triage")
     a.add_argument("--bug", action="append", metavar="TITLE|POINTS[|SEVERITY[|AFFECTS]]",
                    help="a bug in the triage: 'title|points', '|severity', '|severity|affects'. "
