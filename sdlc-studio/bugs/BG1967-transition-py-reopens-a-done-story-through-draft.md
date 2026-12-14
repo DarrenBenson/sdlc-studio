@@ -3,7 +3,7 @@
 > **Status:** Open
 > **Severity:** Medium
 > **Points:** 2
-> **Affects:** .claude/skills/sdlc-studio/scripts/transition.py, .claude/skills/sdlc-studio/scripts/tests/test_transition_reopen.py, changelog.d/, .claude/skills/sdlc-studio/scripts/tests/test_transition.py
+> **Affects:** .claude/skills/sdlc-studio/scripts/transition.py, .claude/skills/sdlc-studio/scripts/tests/test_transition_reopen.py, changelog.d/, .claude/skills/sdlc-studio/scripts/tests/test_transition.py,.claude/skills/sdlc-studio/scripts/tests/test_sprint.py
 > **Created:** 2026-12-14
 > **Created-by:** sdlc-studio file
 > **Raised-by:** sdlc-studio; agent; v1
@@ -35,3 +35,4 @@ A shipped story can be reopened by an ordinary transition, which D0718 rules out
 | Date | Author | Change |
 | --- | --- | --- |
 | 2026-12-14 | sdlc-studio | Filed |
+| 2026-12-14 | orchestrator | Affects widened to test_sprint.py, whose run-reopen test asserted that a reopen lifts every refusal; under D0718 it asserts that the seal refusal is lifted |
