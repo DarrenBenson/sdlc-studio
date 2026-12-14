@@ -194,7 +194,8 @@ class TransitionTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d:
             root = _repo(Path(d))
             tr.transition(root, "US0001", "Done", force=True)  # gate bypassed: cascade test
-            tr.transition(root, "US0001", "In Progress")
+            # Leaving Done is a reopen, which only --force asks for (D0718).
+            tr.transition(root, "US0001", "In Progress", force=True)
             self.assertIn("- [ ] [US0001: s]", _read(root, "epics", "EP0001-e.md"))
             self.assertIn("> **Status:** In Progress", _read(root, "stories", "US0001-x.md"))
             self.assertEqual(rc.detect_type("story", root)["drift"], [])
@@ -4921,7 +4922,9 @@ class StatusDecorationCarryTests(unittest.TestCase):
                 path.write_text(path.read_text(encoding="utf-8")
                                 .replace("**Status:** Ready", f"**Status:** {tag}"),
                                 encoding="utf-8")
-                code, out = _cli(root, "set", "--id", "US0001", "--status", "In Progress")
+                # Leaving Done is a reopen, which only --force asks for (D0718).
+                code, out = _cli(root, "set", "--id", "US0001", "--status", "In Progress",
+                                 "--force")
                 self.assertEqual(code, 0, out)
                 self.assertEqual(self._status_line(root, "stories", "US0001-x.md"),
                                  "> **Status:** In Progress")

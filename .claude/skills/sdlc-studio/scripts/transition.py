@@ -1248,10 +1248,14 @@ def _pre_write_gates(root, artifact_id, new_status, type_, path, text,
             blocks.append(block)
         if warn:
             gate_warn = f"{gate_warn}; {warn}" if gate_warn else warn
-    # Done -> Ready reopens a delivered story, and `--force` is the only ask that does it.
-    if type_ == "story" and not force and from_canon == "Done" and target_canon == "Ready":
-        blocks.append(f"{artifact_id} is Done: moving it back to Ready would reopen it, which "
-                      f"only an explicit ask does. Override with --force")
+    # Done -> any status that is not terminal reopens a delivered story, and `--force` is the
+    # only ask that does it (D0718). Every such target is asked, not Ready alone, or Done ->
+    # Draft -> Ready would reopen a groomed story unasked. A re-set of Done and a move to
+    # another terminal status are not reopens and are not asked.
+    if (type_ == "story" and not force and from_canon == "Done"
+            and not sdlc_md.is_terminal_status(type_, target_canon or "")):
+        blocks.append(f"{artifact_id} is Done: moving it back to {target_canon} would reopen "
+                      f"it, which only an explicit ask does. Override with --force")
     # The tier gate fires on any entry to an implementation status, dry-run included (an
     # honest preflight surfaces the refusal a real run would hit) and force included (the
     # remedy is promotion, not a waiver). Epics are gated too: an epic's planning template

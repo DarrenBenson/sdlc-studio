@@ -19033,9 +19033,13 @@ class TheSealIsATransactionTests(unittest.TestCase):
             # ...and the criterion's last clause, which nothing asserted: the write AC3 refused
             # now succeeds. A re-open that records the break but does not actually lift it
             # would satisfy every assertion above.
+            # US0101 is Done, so moving it on still needs --force (D0718); what the re-open
+            # lifts is the seal, so no requirement left names the sealed run.
             import transition as _t  # noqa: PLC0415
-            self.assertEqual([], _t.requirements(root, "US0101", "In Progress"),
-                             "the re-open recorded the break but did not lift the refusal")
+            reqs = _t.requirements(root, "US0101", "In Progress")
+            self.assertFalse([r for r in reqs if run_id in r or "SEALED" in r],
+                             f"the re-open recorded the break but did not lift the refusal: "
+                             f"{reqs}")
             # ...and a run that was never sealed refuses, naming that. Its page id is dropped:
             # a run whose page is filed and unsigned reopens (BG0937).
             with tempfile.TemporaryDirectory() as d2:
