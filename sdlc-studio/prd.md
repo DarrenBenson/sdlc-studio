@@ -897,6 +897,7 @@ none.
 | 2026-12-09 | 6.6.1 | Release cut (US1437): the Version field, the Coverage note and the Feature Inventory baseline read v6.6.1 as cut, plus the 6.7 work on `main` |
 | 2026-12-09 | 6.6.1 | Release cut repair (US1437): the sprint close and sign passages say the run is closed again after an item is answered or waived, as the sign reads only the recorded verdict, and the Release evidence pack row names the refusal of a malformed signed report (BG1572) |
 | 2026-12-11 | 6.6.1 | Evidence annex version (BG1900): the Evidence annex and committed run record row cites the annex at version 1.4, which catalogues the report mark `harness_billing` |
+| 2026-12-14 | 6.6.2 | Evidence annex version (BG1961, D0721): the Evidence annex and committed run record row cites the annex at version 1.5, which catalogues the report mark `unmeasured_dollar_reach` and states that a delegated total naming a harness is priced in that harness's part |
 
 ---
 
