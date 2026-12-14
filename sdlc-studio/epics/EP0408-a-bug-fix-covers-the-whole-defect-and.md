@@ -14,7 +14,7 @@ Decomposed from CR0787. Delivers the work CR0787 requested.
 
 ## Story Breakdown
 
-- [ ] [US1439: A filed bug names its reach and an invariant criterion drawn from its Impact](../stories/US1439-a-filed-bug-names-its-reach-and-an.md)
+- [x] [US1439: A filed bug names its reach and an invariant criterion drawn from its Impact](../stories/US1439-a-filed-bug-names-its-reach-and-an.md)
 - [x] [US1440: Validate reports an open bug whose reach or invariant criterion is missing or a placeholder](../stories/US1440-validate-reports-an-open-bug-whose-reach-or.md)
 - [ ] [US1441: Every filed finding records its origin and the run report counts them by origin](../stories/US1441-every-filed-finding-records-its-origin-and-the.md)
 - [ ] [US1442: Builder and reviewer briefs carry the bug's reach, and a finding outside it is filed, not blocking](../stories/US1442-builder-and-reviewer-briefs-carry-the-bug-s.md)
