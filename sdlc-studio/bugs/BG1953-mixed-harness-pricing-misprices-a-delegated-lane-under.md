@@ -1,6 +1,6 @@
 # BG1953: Mixed-harness pricing misprices a delegated lane under `copilot_billing`: requests
 
-> **Status:** Open
+> **Status:** Fixed
 > **Severity:** Medium
 > **Points:** 3
 > **Affects:** .claude/skills/sdlc-studio/scripts/sprint_report.py,.claude/skills/sdlc-studio/scripts/lib/prices.py,.claude/skills/sdlc-studio/scripts/tests/test_report_pricing_snapshot.py,.claude/skills/sdlc-studio/scripts/tests/test_lane_priced.py,changelog.d/, .claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py, .claude/skills/sdlc-studio/scripts/tests/test_prices.py
@@ -28,8 +28,10 @@ Resolve the harness of each lane and session when more than one is present, and 
 
 - [ ] **AC1** A Copilot session plus a Codex lane under `copilot_billing`: requests prices the Copilot requests per request, not per token.
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_report_pricing_snapshot.py::MixedHarnessDelegatedTests::test_copilot_session_with_codex_lane_prices_requests
+  - **Verified:** yes (2026-12-14)
 - [ ] **AC2** A delegated Copilot lane in a two-harness run is priced on the request basis, not by the raw table.
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_lane_priced.py::MixedHarnessDelegatedTests::test_delegated_copilot_lane_uses_request_basis
+  - **Verified:** yes (2026-12-14)
 
 ## Revision History
 
