@@ -24,7 +24,7 @@ Make the timer cancellable: use a `threading.Event` the test sets in a `finally`
 
 ## Acceptance Criteria
 
-- [ ] **AC1** Given the Ctrl-C test whose child never starts within the test's wait, when the test ends, then the timer thread has stopped without sending SIGINT, so no later test in the process receives one
+- [ ] **AC1** Given the Ctrl-C test's timer, driven deterministically (an injected short deadline or a child that never starts, no real 30 second wait), when the test ends, then the timer thread has stopped without sending SIGINT, and the existing Ctrl-C test joins its timer for no less than the timer's own deadline, so no later test in the process receives one
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_lane_land_commit_timeout_group.py::LandCommitTimeoutKillsHooksTests::test_the_ctrl_c_timer_never_fires_after_its_test_ends
 
 ## Impact
@@ -36,3 +36,4 @@ A random, hard-to-attribute red on whichever test follows, which wastes gate run
 | Date | Author | Change |
 | --- | --- | --- |
 | 2026-12-14 | sdlc-studio | Filed |
+| 2026-12-14 | Claude (orchestrator) | Acceptance criteria tightened at plan from the opening goal panel: each fix covers every path the defect reaches (BG1969 dry runs and whitespace; BG1970 the converse container close, ordered items, comment openers and same-container controls; BG1973 a deterministic timer and the join bound) |

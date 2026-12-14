@@ -25,10 +25,14 @@ Treat a list item's line as letting an indented block open when the item's conte
 
 ## Acceptance Criteria
 
-- [ ] **AC1** Given a list item whose first line is an ATX heading or a one-line HTML comment followed by a line indented four columns past the item's content, when `_fenced_lines` reads it, then that line is code and a close-owned key there is not excused
+- [ ] **AC1** Given a bullet or ordered list item (`- # h`, `1. # h`) whose first line is an ATX heading, or an item whose first line is a one-line HTML comment, followed by a line indented four columns past the item's content, when `_fenced_lines` reads it, then that line is code and a close-owned key there is not excused
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_gate.py::FencedLinesContainerTests::test_an_item_opening_with_a_heading_or_comment_lets_code_open
-- [ ] **AC2** Given a fence opened inside a blockquote and a fence line outside that quote, when `_fenced_lines` reads it, then the outer line does not close the quoted fence and a key line after it is read as CommonMark reads it
+- [ ] **AC2** Given a fence opened inside a blockquote and a fence line outside that quote, when `_fenced_lines` reads it, then the outer line does not close the quoted fence, and a close-owned key line after it is code and is not excused
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_gate.py::FencedLinesContainerTests::test_a_fence_closes_only_in_its_own_container
+- [ ] **AC3** Given a top-level fence and a fence line inside a blockquote (for example a fence, then a quoted fence line, then `key: x`), when `_fenced_lines` reads it, then the quoted line does not close the top-level fence and the key line is code, not excused
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_gate.py::FencedLinesContainerTests::test_a_quoted_fence_line_does_not_close_a_top_level_fence
+- [ ] **AC4** Given a fence closed by a fence line in its own container, at top level and inside one blockquote, when `_fenced_lines` reads it, then the key line after the close is prose and stays excused, so the fix does not widen what is read as code
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_gate.py::FencedLinesContainerTests::test_a_same_container_close_still_ends_the_fence
 
 ## Impact
 
@@ -39,3 +43,4 @@ The carve-out exists to stop a close-owned key hidden in code from passing as pr
 | Date | Author | Change |
 | --- | --- | --- |
 | 2026-12-14 | sdlc-studio | Filed |
+| 2026-12-14 | Claude (orchestrator) | Acceptance criteria tightened at plan from the opening goal panel: each fix covers every path the defect reaches (BG1969 dry runs and whitespace; BG1970 the converse container close, ordered items, comment openers and same-container controls; BG1973 a deterministic timer and the join bound) |
