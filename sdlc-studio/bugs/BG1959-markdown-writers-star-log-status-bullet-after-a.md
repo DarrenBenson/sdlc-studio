@@ -1,6 +1,6 @@
 # BG1959: Markdown writers: star-log Status bullet after a paragraph or thematic break, and fence reader ignores container boundaries
 
-> **Status:** Open
+> **Status:** Fixed
 > **Severity:** Low
 > **Points:** 2
 > **Affects:** .claude/skills/sdlc-studio/scripts/lessons.py,.claude/skills/sdlc-studio/scripts/lib/sdlc_md.py,.claude/skills/sdlc-studio/scripts/gate.py,.claude/skills/sdlc-studio/scripts/tests/test_lessons_close_ordered_item.py,.claude/skills/sdlc-studio/scripts/tests/test_gate.py,changelog.d/, .claude/skills/sdlc-studio/scripts/tests/test_lessons.py, .claude/skills/sdlc-studio/scripts/tests/test_sdlc_md.py
@@ -26,8 +26,10 @@ Choose the bullet marker from the log's own list style even after a paragraph or
 
 - [ ] **AC1** A star log ending in a paragraph or thematic break gets a star Status bullet.
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_lessons_close_ordered_item.py::StarLogMarkerTests::test_star_log_after_paragraph_or_break_gets_a_star_bullet
+  - **Verified:** yes (2026-12-14)
 - [ ] **AC2** The fence reader and the BG1927 fragment agree on container boundaries.
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_gate.py::FenceContainerBoundaryTests::test_list_then_bare_quote_line_then_indented_key_is_not_excused
+  - **Verified:** yes (2026-12-14)
 
 ## Revision History
 
