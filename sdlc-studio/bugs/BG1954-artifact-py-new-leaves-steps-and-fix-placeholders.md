@@ -3,7 +3,7 @@
 > **Status:** Open
 > **Severity:** Medium
 > **Points:** 1
-> **Affects:** .claude/skills/sdlc-studio/scripts/artifact.py,.claude/skills/sdlc-studio/scripts/tests/test_artifact.py,changelog.d/
+> **Affects:** .claude/skills/sdlc-studio/scripts/artifact.py,.claude/skills/sdlc-studio/scripts/tests/test_artifact.py,changelog.d/,.claude/skills/sdlc-studio/scripts/tests/test_bug_escape_fields.py,.claude/skills/sdlc-studio/scripts/tests/test_confinement.py,.claude/skills/sdlc-studio/scripts/tests/test_lean_no_depth_gate.py,.claude/skills/sdlc-studio/scripts/tests/test_lean_retro_v3_ids.py,.claude/skills/sdlc-studio/scripts/tests/test_lean_verdict_finding_escape.py,.claude/skills/sdlc-studio/help/bug.md,.claude/skills/sdlc-studio/SKILL.md
 > **Created:** 2026-12-13
 > **Created-by:** sdlc-studio file
 > **Raised-by:** sdlc-studio; agent; v1
@@ -35,3 +35,4 @@ Make `artifact.py new --type bug` refuse a missing steps or fix, naming the fiel
 | Date | Author | Change |
 | --- | --- | --- |
 | 2026-12-13 | sdlc-studio | Filed |
+| 2026-12-14 | orchestrator | Affects widened to the five test modules whose fixtures file a bug without steps or fix, and the two doc recipes that show it |
