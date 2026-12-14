@@ -1,6 +1,6 @@
 # BG1960: lessons: add --global refusal names no placeholder, fence info string is exempt, unclosed-fence scan is quadratic
 
-> **Status:** Open
+> **Status:** Fixed
 > **Severity:** Low
 > **Points:** 2
 > **Affects:** .claude/skills/sdlc-studio/scripts/lessons.py,.claude/skills/sdlc-studio/scripts/tests/test_lessons_placeholders.py,changelog.d/, .claude/skills/sdlc-studio/scripts/tests/test_lessons.py
@@ -27,10 +27,13 @@ Name each placeholder in the refusal, stop exempting the info string, and scan u
 
 - [ ] **AC1** The add --global refusal names each unfilled placeholder in its message.
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_lessons_placeholders.py::RefusalNamesPlaceholderTests::test_refusal_message_names_the_placeholder
+  - **Verified:** yes (2026-12-14)
 - [ ] **AC2** A placeholder in a fence info string is refused.
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_lessons_placeholders.py::RefusalNamesPlaceholderTests::test_placeholder_in_fence_info_string_is_refused
+  - **Verified:** yes (2026-12-14)
 - [ ] **AC3** Three thousand unclosed fence openers scan in linear time.
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_lessons_placeholders.py::RefusalNamesPlaceholderTests::test_unclosed_fence_scan_is_linear
+  - **Verified:** yes (2026-12-14)
 
 ## Revision History
 

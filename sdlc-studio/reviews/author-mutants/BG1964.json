@@ -1,0 +1,124 @@
+{
+  "unit": "BG1964",
+  "digest": "8d80f5ae5e7005a6 at 207c54275983",
+  "report": "sdlc-studio/.local/lane/landed/agent-bg1964/BG1964-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "M1 ruled round never lifts the row's number",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "        if ruled and recorded.isdigit():",
+      "new": "        if False and recorded.isdigit():",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_critic_carry.py::RulingRoundCarryTests::test_a_ruled_round_reject_can_be_carried",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "M2 no extension recorded (HEAD's behaviour)",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "                   and _ruled_extension(repo_root, unit, reviewer, ruling))",
+      "new": "                   and False)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_critic_carry.py::RulingRoundCarryTests::test_a_ruled_round_reject_can_be_carried",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "M3 the run's delivery numbered without the ruled rounds",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "        return _numbered_rounds(repo_root, rows, ruled=True)",
+      "new": "        return _numbered_rounds(repo_root, rows, ruled=False)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_critic_carry.py::RulingRoundCarryTests::test_a_ruled_round_reject_can_be_carried",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "M4 the earlier delivery read through the run's base",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "    earlier = next_round(repo_root, unit, reviewer, delivery_rounds(repo_root, unit, {}))",
+      "new": "    earlier = next_round(repo_root, unit, reviewer, delivery_rounds(repo_root, unit))",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_critic_carry.py::RulingRoundCarryTests::test_a_ruled_round_reject_can_be_carried",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "M5 earlier cap read with <",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "    if earlier <= review_ceiling(repo_root) or ruling_refusal(repo_root, unit, ruling):",
+      "new": "    if earlier < review_ceiling(repo_root) or ruling_refusal(repo_root, unit, ruling):",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_critic_carry.py::RulingRoundCarryTests::test_a_ruling_extends_no_delivery_below_its_cap_or_when_refused",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "M6 ruling refusal not checked on an extension",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "    if earlier <= review_ceiling(repo_root) or ruling_refusal(repo_root, unit, ruling):",
+      "new": "    if earlier <= review_ceiling(repo_root):",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_critic_carry.py::RulingRoundCarryTests::test_a_ruling_extends_no_delivery_below_its_cap_or_when_refused",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "M7 the record's round left to the run's own count",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "            _append_ruling(path, unit, ruling, reviewer, extends or None)",
+      "new": "            _append_ruling(path, unit, ruling, reviewer)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_critic_carry.py::RulingRoundCarryTests::test_a_ruled_round_reject_can_be_carried",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "M8 the record's round not attached to its row",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "                    row[\"ruled_round\"] = rulings[key][\"round\"]\n",
+      "new": "",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_critic_carry.py::RulingRoundCarryTests::test_a_ruled_round_reject_can_be_carried",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "M9 the recorded round replaces the computed one instead of the later of the two",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "            number = max(number, int(recorded))",
+      "new": "            number = int(recorded)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_critic_carry.py::RulingRoundCarryTests::test_a_ruled_round_reject_can_be_carried",
+      "result": "survived",
+      "answer": "Equivalent on every reachable row: a ruling record's round is written as the row's own round, either the round in the delivery it extends (`_ruled_extension`) or the run's own count after the write, so it is never below the number the run's base gives that row; max() only guards a hand-edited record."
+    },
+    {
+      "mutant": "M10 every in-run row lifted, ruled or not",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "        if ruled and recorded.isdigit():",
+      "new": "        if ruled:\n            recorded = str(row.get('ruled_round') or 99)\n        if ruled and recorded.isdigit():",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_critic_carry.py::RulingRoundCarryTests::test_a_round_without_a_ruling_still_starts_the_run_at_round_one",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "T1 the AC test records its round without the ruling",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_critic_carry.py",
+      "old": "            root = self._at_cap_then_run(d)\n            rc, out = self._ruled_reject(root)\n",
+      "new": "            root = self._at_cap_then_run(d)\n            rc, out = self._ruled_reject(root, ruling=None)\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_critic_carry.py::RulingRoundCarryTests::test_a_ruled_round_reject_can_be_carried",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "T2 the refusal case names the unit's own ruling",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_critic_carry.py",
+      "old": "((1, \"D0001\"), (2, \"D0002\"))",
+      "new": "((1, \"D0001\"), (2, \"D0001\"))",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_critic_carry.py::RulingRoundCarryTests::test_a_ruling_extends_no_delivery_below_its_cap_or_when_refused",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "T3 the AC test's earlier delivery stops below the cap",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_critic_carry.py",
+      "old": "    def _at_cap_then_run(self, d: str, before: int = 2) -> Path:",
+      "new": "    def _at_cap_then_run(self, d: str, before: int = 1) -> Path:",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_critic_carry.py::RulingRoundCarryTests::test_a_ruled_round_reject_can_be_carried",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

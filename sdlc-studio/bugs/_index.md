@@ -6,9 +6,9 @@
 
 | Status | Count |
 | --- | --- |
-| Open | 13 |
+| Open | 12 |
 | In Progress | 0 |
-| Fixed | 1472 |
+| Fixed | 1473 |
 | Verified | 0 |
 | Closed | 88 |
 | Won't Fix | 332 |
@@ -212,7 +212,7 @@
 | [BG1957](BG1957-status-aliases-are-not-applied-by-reconcile-find.md) | Status aliases are not applied by `reconcile.find_data_header` or by `row_from_header` callers | Open | Medium | 2026-12-13 | 2026-12-13 |
 | [BG1958](BG1958-money-reporting-delegated-split-docstring-is-untrue-and.md) | Money reporting: `delegated_split` docstring is untrue and reach is hidden when the whole Dollar row is NOT MEASURED | Open | Medium | 2026-12-13 | 2026-12-13 |
 | [BG1959](BG1959-markdown-writers-star-log-status-bullet-after-a.md) | Markdown writers: star-log Status bullet after a paragraph or thematic break, and fence reader ignores container boundaries | Open | Low | 2026-12-13 | 2026-12-13 |
-| [BG1960](BG1960-lessons-add-global-refusal-names-no-placeholder-fence.md) | lessons: add --global refusal names no placeholder, fence info string is exempt, unclosed-fence scan is quadratic | Open | Low | 2026-12-13 | 2026-12-13 |
+| [BG1960](BG1960-lessons-add-global-refusal-names-no-placeholder-fence.md) | lessons: add --global refusal names no placeholder, fence info string is exempt, unclosed-fence scan is quadratic | Fixed | Low | 2026-12-13 | 2026-12-13 |
 | [BG1961](BG1961-small-wording-and-paperwork-defects-from-the-sweep.md) | Small wording and paperwork defects from the sweep | Open | Low | 2026-12-13 | 2026-12-13 |
 | [BG1962](BG1962-unpinned-mutants-found-by-the-sweep-s-reviews.md) | Unpinned mutants found by the sweep's reviews | Open | Low | 2026-12-13 | 2026-12-13 |
 | [BG1963](BG1963-order-cwd-and-timing-dependent-tests-fail-in.md) | Order-, cwd- and timing-dependent tests fail in batch, under load or outside the repo root | Open | Medium | 2026-12-13 | 2026-12-13 |

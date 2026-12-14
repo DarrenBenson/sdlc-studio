@@ -1,0 +1,79 @@
+{
+  "unit": "BG1956",
+  "digest": "6921e1b4e19d16f8 at d170e68fc411",
+  "report": "sdlc-studio/.local/lane/landed/agent-bg1956/BG1956-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "restore the old exemption: a Ready story is never asked at Done",
+      "file": ".claude/skills/sdlc-studio/scripts/transition.py",
+      "old": "    if from_canon in _MET_READY and not items:\n",
+      "new": "    if from_canon in _MET_READY:\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_transition.py::UngatedReadyTests::test_ungated_ready_entry_needs_affects_and_points_for_done",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a downgraded item is reported again at Done from Ready",
+      "file": ".claude/skills/sdlc-studio/scripts/transition.py",
+      "old": "    if from_canon in _MET_READY and not items:\n",
+      "new": "    if from_canon in _MET_READY and not (items or downgraded):\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_transition.py::UngatedReadyTests::test_ungated_ready_entry_needs_affects_and_points_for_done",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a re-set of Ready is asked",
+      "file": ".claude/skills/sdlc-studio/scripts/transition.py",
+      "old": "(from_canon == \"Done\" or target_canon == \"Ready\")",
+      "new": "from_canon == \"Done\"",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_transition.py::UngatedReadyTests::test_ungated_ready_entry_needs_affects_and_points_for_done",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a re-set of Done is asked",
+      "file": ".claude/skills/sdlc-studio/scripts/transition.py",
+      "old": "(from_canon == \"Done\" or target_canon == \"Ready\")",
+      "new": "target_canon == \"Ready\"",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_transition.py::UngatedReadyTests::test_done_to_ready_needs_an_explicit_ask",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "drop the reopen gate",
+      "file": ".claude/skills/sdlc-studio/scripts/transition.py",
+      "old": "not force and from_canon == \"Done\" and target_canon == \"Ready\"",
+      "new": "False and from_canon == \"Done\" and target_canon == \"Ready\"",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_transition.py::UngatedReadyTests::test_done_to_ready_needs_an_explicit_ask",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the reopen gate ignores --force",
+      "file": ".claude/skills/sdlc-studio/scripts/transition.py",
+      "old": "not force and from_canon == \"Done\" and target_canon == \"Ready\"",
+      "new": "from_canon == \"Done\" and target_canon == \"Ready\"",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_transition.py::UngatedReadyTests::test_done_to_ready_needs_an_explicit_ask",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "test: the ungated fixture is groomed",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_transition.py",
+      "old": "                root = _ready_story_repo(Path(d), status=\"Ready\", **kwargs)\n",
+      "new": "                root = _ready_story_repo(Path(d), status=\"Ready\")\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_transition.py::UngatedReadyTests::test_ungated_ready_entry_needs_affects_and_points_for_done",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "test: the reopen is asked without --force",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_transition.py",
+      "old": "                code, out = _cli(root, \"set\", \"--id\", \"US0001\", \"--status\", \"Ready\", \"--force\")\n                self.assertEqual(code, 0, f\"--force did not reopen",
+      "new": "                code, out = _cli(root, \"set\", \"--id\", \"US0001\", \"--status\", \"Ready\")\n                self.assertEqual(code, 0, f\"--force did not reopen",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_transition.py::UngatedReadyTests::test_done_to_ready_needs_an_explicit_ask",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}
