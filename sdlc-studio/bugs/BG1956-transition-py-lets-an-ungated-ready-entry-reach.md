@@ -25,9 +25,9 @@ Check Affects and Points on the way to Done for a unit that entered at Ready ung
 
 ## Acceptance Criteria
 
-- [ ] **AC1** A story that entered Ready ungated is refused at Done while it lacks Affects or Points.
+- [ ] **AC1** A story that entered Ready ungated is refused at Done while it lacks Affects or Points; a story that met the Definition of Ready at Ready is not asked again at Done (BG1912, D0718).
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_transition.py::UngatedReadyTests::test_ungated_ready_entry_needs_affects_and_points_for_done
-- [ ] **AC2** Done to Ready is refused unless asked for.
+- [ ] **AC2** Done to Ready is refused without `--force`, and `--force` reopens it (D0718).
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_transition.py::UngatedReadyTests::test_done_to_ready_needs_an_explicit_ask
 
 ## Revision History
@@ -35,3 +35,4 @@ Check Affects and Points on the way to Done for a unit that entered at Ready ung
 | Date | Author | Change |
 | --- | --- | --- |
 | 2026-12-13 | sdlc-studio | Filed |
+| 2026-12-14 | orchestrator | AC1 and AC2 worded to D0718: `--force` is the reopen ask; BG1912's met-at-Ready rule stands |

@@ -58,8 +58,12 @@ Add the missing assertion or test per criterion so the named mutant is killed; k
 - [ ] **AC17** BG1924: fragment and docstring wording is narrowed to the fingerprint path or the code widened to match.
   - **Verify:** manual mutation.py run kills the BG1924 mutant named in this criterion
 
+- [ ] **AC18** BG1884 round four: the greedy fence-body mutant (`(?:.*\n)??` for `(?:.*?\n)??` in `_CODE_SPAN_RE`, lessons.py ~254) is killed: a body with a bare placeholder between two closed fences is pinned as refused.
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_lessons_placeholders.py::EmptyFenceTests::test_a_placeholder_between_two_closed_fences_is_refused
+
 ## Revision History
 
 | Date | Author | Change |
 | --- | --- | --- |
 | 2026-12-13 | sdlc-studio | Filed |
+| 2026-12-14 | orchestrator | AC18 added: the greedy fence-body mutant BG1884's round-four review found surviving |

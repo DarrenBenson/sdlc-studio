@@ -31,13 +31,16 @@ Reword the validate detail for a named scope, retitle US1358, re-rule BG1930 AC2
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_gate.py::ValidateScopeLabelTests::test_named_scope_on_a_clean_tree_does_not_say_changed
 - [ ] **AC2** critic.py passes ruff E741.
   - **Verify:** manual run ruff check --select E741 on critic.py and confirm it is clean
-- [ ] **AC3** The annex version decision for `mixed_harness_dollars` is recorded.
-  - **Verify:** manual check reference-evidence-schema.md annex version against the mark catalogue and confirm a decision is written down
-- [ ] **AC4** US1358's title agrees with D0711 and BG1930 AC2 is a manual Verify.
-  - **Verify:** manual read US1358 and BG1930 AC2 and confirm the title and the Verify line agree with their sources
+- [ ] **AC3** The evidence annex version is 1.5 for the `mixed_harness_dollars` mark (D0721).
+  - **Verify:** grep -q 'Annex version 1.5.' .claude/skills/sdlc-studio/reference-evidence-schema.md
+- [ ] **AC4** BG1930 AC2's Verify runs a test that reads the BG1887 changelog fragment (D0719).
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py::BuildCallersChecklistTests::test_the_bg1887_fragment_states_what_the_callers_do
+- [ ] **AC5** US1358's title agrees with D0711.
+  - **Verify:** manual read US1358's title against D0711 and confirm they agree
 
 ## Revision History
 
 | Date | Author | Change |
 | --- | --- | --- |
 | 2026-12-13 | sdlc-studio | Filed |
+| 2026-12-14 | orchestrator | AC3 and AC4 reworded to D0721 and D0719; US1358 title split out as AC5 |
