@@ -1,6 +1,6 @@
 {
   "unit": "US1440",
-  "digest": "cf4723e273e315e5 at 39ad003043ff",
+  "digest": "3e530512aafa9343 at 1cda3bcf13ae",
   "report": "sdlc-studio/.local/lane/landed/agent-a55a9c9f494d41e27/US1440-mutation-edits.json",
   "mutants": [
     {
@@ -33,8 +33,8 @@
     {
       "mutant": "rule-off",
       "file": ".claude/skills/sdlc-studio/scripts/validate.py",
-      "old": "        for rule, message in bug_reach_gaps(text):\n            add(SEVERITY_ERROR, rule, message)",
-      "new": "        for rule, message in bug_reach_gaps(text)[:0]:\n            add(SEVERITY_ERROR, rule, message)",
+      "old": "        for rule, message in bug_reach_gaps(text):\n",
+      "new": "        for rule, message in bug_reach_gaps(text)[:0]:\n",
       "test": ".claude/skills/sdlc-studio/scripts/tests/test_validate_bug_reach.py::BugReachValidateTests::test_each_incomplete_open_bug_is_reported_and_the_complete_one_is_not",
       "result": "killed",
       "answer": ""
@@ -44,15 +44,6 @@
       "file": ".claude/skills/sdlc-studio/scripts/validate.py",
       "old": "            add(SEVERITY_ERROR, rule, message)",
       "new": "            add(SEVERITY_WARNING, rule, message)",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_validate_bug_reach.py::BugReachValidateTests::test_each_incomplete_open_bug_is_reported_and_the_complete_one_is_not",
-      "result": "killed",
-      "answer": ""
-    },
-    {
-      "mutant": "empty-reach-unjudged",
-      "file": ".claude/skills/sdlc-studio/scripts/validate.py",
-      "old": "    elif not reach.strip():",
-      "new": "    elif False:",
       "test": ".claude/skills/sdlc-studio/scripts/tests/test_validate_bug_reach.py::BugReachValidateTests::test_each_incomplete_open_bug_is_reported_and_the_complete_one_is_not",
       "result": "killed",
       "answer": ""
@@ -76,6 +67,60 @@
       "answer": ""
     },
     {
+      "mutant": "empty-reach-unjudged",
+      "file": ".claude/skills/sdlc-studio/scripts/validate.py",
+      "old": "    elif all(_unfilled(_body_value(_LIST_ORDINAL_RE.sub(\"\", line))) for line in reach.splitlines()\n",
+      "new": "    elif False and all(_unfilled(_body_value(_LIST_ORDINAL_RE.sub(\"\", line))) for line in reach.splitlines()\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_validate_bug_reach.py::BugReachValidateTests::test_each_incomplete_open_bug_is_reported_and_the_complete_one_is_not",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "empty-bullets-read-as-real",
+      "file": ".claude/skills/sdlc-studio/scripts/validate.py",
+      "old": "    elif all(_unfilled(_body_value(_LIST_ORDINAL_RE.sub(\"\", line))) for line in reach.splitlines()\n",
+      "new": "    elif all(_unfilled(line) for line in reach.splitlines()\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_validate_bug_reach.py::BugReachShapeTests::test_a_reach_of_empty_bullets_is_empty",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "ordinals-read-as-real",
+      "file": ".claude/skills/sdlc-studio/scripts/validate.py",
+      "old": "_unfilled(_body_value(_LIST_ORDINAL_RE.sub(\"\", line)))",
+      "new": "_unfilled(_body_value(line))",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_validate_bug_reach.py::BugReachShapeTests::test_a_reach_of_empty_bullets_is_empty",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "subheading-read-as-content",
+      "file": ".claude/skills/sdlc-studio/scripts/validate.py",
+      "old": "             if not re.match(r\"^\\s*#\", line)):",
+      "new": "             if True):",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_validate_bug_reach.py::BugReachShapeTests::test_a_reach_of_empty_bullets_is_empty",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "subheading-ends-reach",
+      "file": ".claude/skills/sdlc-studio/scripts/validate.py",
+      "old": "    nxt = re.search(r\"^#{1,2}\\s\", body, re.M)",
+      "new": "    nxt = re.search(r\"^#{1,6}\\s\", body, re.M)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_validate_bug_reach.py::BugReachShapeTests::test_a_sub_heading_inside_reach_keeps_its_paths",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "reach-runs-past-level-two",
+      "file": ".claude/skills/sdlc-studio/scripts/validate.py",
+      "old": "    nxt = re.search(r\"^#{1,2}\\s\", body, re.M)",
+      "new": "    nxt = re.search(r\"^#{1}\\s\", body, re.M)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_validate_bug_reach.py::BugReachShapeTests::test_a_sub_heading_inside_reach_keeps_its_paths",
+      "result": "killed",
+      "answer": ""
+    },
+    {
       "mutant": "invariant-label-unchecked",
       "file": ".claude/skills/sdlc-studio/scripts/validate.py",
       "old": "    if not first or not _INVARIANT_LABEL_RE.search(label):",
@@ -85,11 +130,56 @@
       "answer": ""
     },
     {
+      "mutant": "label-case-sensitive",
+      "file": ".claude/skills/sdlc-studio/scripts/validate.py",
+      "old": "_INVARIANT_LABEL_RE = re.compile(r\"\\(invariant\\)\", re.I)",
+      "new": "_INVARIANT_LABEL_RE = re.compile(r\"\\(invariant\\)\")",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_validate_bug_reach.py::BugReachShapeTests::test_the_label_is_case_insensitive",
+      "result": "killed",
+      "answer": ""
+    },
+    {
       "mutant": "label-is-whole-line",
       "file": ".claude/skills/sdlc-studio/scripts/validate.py",
       "old": "    label = m.group(1) if m else (first[0] if first else \"\")",
       "new": "    label = first[0] if first else \"\"",
       "test": ".claude/skills/sdlc-studio/scripts/tests/test_validate_bug_reach.py::BugReachValidateTests::test_an_invariant_heading_and_an_empty_bullet_are_judged",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "heading-label-kept-in-statement",
+      "file": ".claude/skills/sdlc-studio/scripts/validate.py",
+      "old": "    head = _INVARIANT_LABEL_RE.sub(\"\", _criterion_head(line))",
+      "new": "    head = _criterion_head(line)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_validate_bug_reach.py::BugReachShapeTests::test_a_heading_invariant_with_only_a_verify_line_is_empty",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "missing-section-unnamed",
+      "file": ".claude/skills/sdlc-studio/scripts/validate.py",
+      "old": "    if not re.search(r\"^\\s*#{1,6}\\s+acceptance criteria\\b\", text, re.I | re.M):",
+      "new": "    if False:",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_validate_bug_reach.py::BugReachShapeTests::test_a_missing_criteria_section_is_named",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "loose-heading-unread",
+      "file": ".claude/skills/sdlc-studio/scripts/validate.py",
+      "old": "    return bool(sdlc_md.extract_ac_id(line) or _LOOSE_AC_HEADING_RE.match(line))",
+      "new": "    return bool(sdlc_md.extract_ac_id(line))",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_validate_bug_reach.py::BugReachShapeTests::test_a_labelled_placeholder_heading_is_called_a_placeholder",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "loose-head-whole-line",
+      "file": ".claude/skills/sdlc-studio/scripts/validate.py",
+      "old": "    return line[m.end():] if m else _ac_value(line)",
+      "new": "    return _ac_value(line)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_validate_bug_reach.py::BugReachShapeTests::test_a_heading_invariant_with_only_a_verify_line_is_empty",
       "result": "killed",
       "answer": ""
     },
@@ -123,7 +213,7 @@
     {
       "mutant": "block-runs-past-next-criterion",
       "file": ".claude/skills/sdlc-studio/scripts/validate.py",
-      "old": "                if sdlc_md.extract_ac_id(nxt):\n                    break\n",
+      "old": "                if _is_criterion(nxt):\n                    break\n",
       "new": "                if False:\n                    break\n",
       "test": ".claude/skills/sdlc-studio/scripts/tests/test_validate_bug_reach.py::BugReachValidateTests::test_an_invariant_heading_and_an_empty_bullet_are_judged",
       "result": "killed",
