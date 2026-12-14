@@ -96,11 +96,26 @@ class CloseAfterOrderedItemTests(_CloseHelper):
 
 
 def _lint_problems(lines: list[str]) -> list[str]:
-    """A stand-in for markdownlint MD004 (consistent) and MD032 over plain top-level lists."""
+    """A stand-in for markdownlint MD004 (consistent) and MD032 over plain top-level lists. It
+    passes over a backtick or tilde fence and an HTML comment, which hold no list items."""
     problems: list[str] = []
     first = ""
     prev = ""
+    fence = ""
+    in_comment = False
     for n, line in enumerate(lines, 1):
+        if fence:
+            fence = "" if re.match(rf"{re.escape(fence)}{fence[0]}*\s*$", line) else fence
+            continue
+        if in_comment or line.startswith("<!--"):
+            in_comment = "-->" not in line
+            prev = line
+            continue
+        opener = re.match(r"(`{3,}|~{3,})", line)
+        if opener:
+            fence = opener.group(1)
+            prev = line
+            continue
         m = re.match(r"([-*+])\s", line)
         if m:
             first = first or m.group(1)
@@ -193,7 +208,9 @@ class StarLogEdgeTests(_CloseHelper):
         return [ln for ln in lines if re.match(r"\s*[-*+]?\s*\*\*Status:\*\*", ln)]
 
     def _real_lint(self, lines: list[str]) -> None:
-        """Run the real markdownlint over the closed log when it is installed."""
+        """Run the real markdownlint over the closed log when it is installed. Every caller
+        asserts `_lint_problems` first, which reads fences and comments, so the MD004 and MD032
+        check runs either way; a skip here would leave a criterion's Verify line partly run."""
         found = _markdownlint()
         if not found:
             return
@@ -260,6 +277,8 @@ class StarLogMarkerTests(_CloseHelper):
             "a starred break": "* item\n\n* * *",
             "a paragraph then a break": "+ item\n\nProse.\n\n___",
             "an ordered item after a paragraph": "* item\n\nProse.\n\n1. step",
+            "a fence holding a dash line": "* a\n\n```text\n- b\n```\n\nProse.",
+            "a comment holding a dash line": "* a\n\n<!--\n- b\n-->\n\nProse.",
         }
         for name, body in cases.items():
             with self.subTest(name):
@@ -283,6 +302,42 @@ class StarLogMarkerTests(_CloseHelper):
         lines = self._close("- first\n\nProse.\n\n* second\n\nMore prose.")
         self.assertEqual(["* **Status:** Closed - x"],
                          [ln for ln in lines if "**Status:**" in ln], lines)
+
+
+class FencedBodyMarkerTests(_CloseHelper):
+    """A list-looking line inside a fence or an HTML comment is not an item: it neither sets
+    the Status bullet's marker nor keeps the bullet tight."""
+
+    def test_a_fenced_or_commented_line_does_not_set_the_marker(self) -> None:
+        cases = {
+            "a backtick fence holding a plus line": "- item\n\n```text\n+ y\n```\n\nProse.",
+            "a tilde fence holding a star line": "- item\n\n~~~text\n* y\n~~~\n\nProse.",
+            "a comment holding a star line": "- item\n\n<!--\n* x\n-->",
+            "a one-line comment holding a star": "- item\n\n<!-- * x -->\n\nProse.",
+            "a tilde line inside a backtick fence": "- item\n\n```text\n~~~\n+ y\n```",
+            "a shorter closer inside a longer fence": "- item\n\n````text\n```\n* y\n````",
+            "a closer with an info string": "- item\n\n```text\n```md\n* y\n```",
+        }
+        for name, body in cases.items():
+            with self.subTest(name):
+                lines = self._close(body)
+                self.assertEqual([STATUS], [ln for ln in lines if ln.startswith(
+                    ("- **Status:**", "* **Status:**", "+ **Status:**"))], lines)
+                i = lines.index(STATUS)
+                self.assertEqual(["", body.splitlines()[-1]], [lines[i - 1], lines[i - 2]],
+                                 lines)
+                self.assertEqual([], _lint_problems(lines), lines)
+                StarLogEdgeTests._real_lint(self, lines)
+
+    def test_an_inline_span_opens_no_fence(self) -> None:
+        lines = self._close("```x``` inline\n\n* b\n\nProse.")
+        self.assertEqual(["* **Status:** Closed - x"],
+                         [ln for ln in lines if "**Status:**" in ln], lines)
+
+    def test_the_in_house_check_reads_fences_and_comments(self) -> None:
+        self.assertEqual([], _lint_problems(["- a", "", "```", "+ b", "```"]))
+        self.assertEqual([], _lint_problems(["- a", "", "<!--", "* b", "-->"]))
+        self.assertTrue(_lint_problems(["- a", "", "+ b"]))
 
 
 class RealMarkdownlintTests(unittest.TestCase):

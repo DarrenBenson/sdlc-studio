@@ -3754,6 +3754,15 @@ class FenceContainerBoundaryTests(unittest.TestCase):
     def test_list_then_bare_quote_line_then_indented_key_is_not_excused(self) -> None:
         self.assertFalse(self._excused("- item\n>\n    Verified: {}\n"))
         self.assertFalse(self._excused("1. item\n>\n     Verified: {}\n"))
+        # A column-zero quote after an item that held its own quote ends the item, quote and
+        # all, so the new quote's first line opens a code block, as in CommonMark.
+        self.assertFalse(self._excused("- item\n  > q\n>     Verified: {}\n"))
+        self.assertFalse(self._excused("1. item\n   > q\n>     Verified: {}\n"))
+        self.assertFalse(self._excused("> - item\n>   > q\n> >     Verified: {}\n"))
+        # A quote opening after a paragraph lets code open, and a quote inside the item counts
+        # its indent from its own content, not from the item's content column.
+        self.assertFalse(self._excused("para\n>     Verified: {}\n"))
+        self.assertFalse(self._excused("- item\n  >     Verified: {}\n"))
 
     def test_a_quote_opening_after_a_paragraph_or_list_holds_code(self) -> None:
         for name, block in {
@@ -3775,6 +3784,19 @@ class FenceContainerBoundaryTests(unittest.TestCase):
             "a list paragraph after a lazy line": "- item\nlazy\n\n    Verified: {}\n",
             "a list paragraph after a quote at the content column":
                 "- item\n  > q\n\n    Verified: {}\n",
+            "a quoted line after a lazy line": "> q\npara\n>     Verified: {}\n",
+            "a quoted line after an indented lazy line": "> q\n    para\n>     Verified: {}\n",
+            "a tab-indented quoted line after a lazy line": "> q\npara\n>\t\tVerified: {}\n",
+            "a nested quote at a quoted item's content column":
+                "> - item\n>   > q\n>\n>     Verified: {}\n",
+            "a quote opened on the item's own line": "- > q\n  >     Verified: {}\n",
+            "a tab after the marker of a quote's first line": "para\n>\tVerified: {}\n",
+            "a tab after the space of a quote's first line": "para\n> \tVerified: {}\n",
+            "a tab then a space after the marker": "para\n>\t Verified: {}\n",
+            "a quote after a lazy indented item-like line":
+                "> q\n    - item\n>     Verified: {}\n",
+            "a quote after a list's indented item-like line":
+                "> - para\n      1. item\n>   >     x\n  >     Verified: {}\n",
         }.items():
             with self.subTest(name):
                 self.assertTrue(self._excused(block), name)

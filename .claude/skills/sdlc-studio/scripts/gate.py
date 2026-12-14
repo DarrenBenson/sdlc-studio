@@ -1364,6 +1364,7 @@ _FENCE_OPEN = re.compile(r"^(?:[>\s]|(?:[-*+]|\d+[.)])\s)*(`{3,}|~{3,})")
 _FENCE_CLOSE = re.compile(r"^[>\s]*(`{3,}|~{3,})")
 #: The blockquote markers before a line's content, each with the one space it may carry.
 _QUOTE_PREFIX = re.compile(r"^(?:[ \t]{0,3}>[ ]?)*")
+_QUOTE_MARKER = re.compile(r"[ \t]{0,3}>[ ]?")
 #: A list item's marker and the spaces or tabs after it; the item's content starts after them.
 _LIST_ITEM = re.compile(r"^(?:[-*+]|\d+[.)])[ \t]+(?=\S)")
 #: An ATX heading: an indented code block may open on the line after it, and at a column short
@@ -1389,6 +1390,23 @@ def _indent_columns(text: str) -> tuple[int, str]:
     return columns, ""
 
 
+def _quoted_indent(line: str, start: int) -> tuple[int, str]:
+    """The indent columns and the text after them of `line[start:]`, `start` being the end of
+    some quote markers. Tab stops count from the start of the line, and a tab straight after a
+    `>` gives one column to that marker, as its optional space does."""
+    column = 0
+    for ch in line[:start]:
+        column += 4 - column % 4 if ch == "\t" else 1
+    begin, i = column, start
+    while i < len(line) and line[i] in " \t":
+        column += 4 - column % 4 if line[i] == "\t" else 1
+        i += 1
+    columns = column - begin
+    if line[start - 1:start] == ">" and line[start:start + 1] == "\t":
+        columns -= 1
+    return columns, line[i:]
+
+
 def _fenced_lines(text: str) -> set[int]:
     """The 1-based numbers of the lines of `text` this reads as inside a code block: a fenced
     one, counting its opening and closing fence lines, or an indented one. It approximates
@@ -1406,18 +1424,29 @@ def _fenced_lines(text: str) -> set[int]:
     thematic break or setext underline (`_BREAK_LINE`), any line of an HTML comment (from a
     line opening `<!--` to the line holding `-->`), a closing fence or another indented code
     line; after any other line it continues that line's paragraph instead. A line that opens
-    a blockquote (it carries more quote markers than the last line read outside a fenced block)
-    also lets a block open inside that quote. Inside a blockquote opened within the open list item, the indent is
-    counted from the quote's content, not from the item's content column.
+    a blockquote also lets a block open inside that quote: it carries more quote markers than
+    the blockquote left open by the lines above it, which include any quote opened after a list
+    item's marker on the item's own line. A line with fewer markers than that open quote, read
+    after a line that lets no block open, is a lazy continuation of that line's paragraph and
+    leaves the quote open, unless it is a list item (as below), a fence opener, a thematic
+    break or setext underline, an ATX heading or a line opening `<!--`; a blank line or a line
+    inside an HTML comment leaves only its own markers open. Inside a blockquote
+    with more markers than the open list item, the indent is counted from the quote's content,
+    not from the item's content column. Columns count tab stops from the start of the line,
+    and a tab straight after a `>` gives that marker one column, as its optional space does.
 
-    A list item's line opens a list at its content column, inside as many blockquote markers as
-    it carries. The list ends on a blank line with fewer quote markers than that. It also ends
+    A list item's line, indented less than four columns past the open list item's content
+    column (column 0 when none is open, or when the line sits in more quote markers than that
+    item), opens a list at its content column, inside as many blockquote markers as it carries.
+    A list-looking line indented further is code or paragraph text, not an item. The list ends on a blank line with fewer quote markers than that. It also ends
     on a non-blank line that is not a list item and sits left of the content column or inside
     fewer quote markers, when that line follows a blank line or an indented code line, or is
     itself an ATX heading, a fence opener, a thematic break or setext underline, or a line
-    opening `<!--`. A line opening a blockquote (more quote markers than the list item) whose
-    first marker sits left of the content column also ends the list, as a blockquote may
-    interrupt the item's paragraph; it ends it even when nothing follows the marker."""
+    opening `<!--`. A line with more quote markers than the list item also ends the list when
+    the first of those extra markers sits left of the content column, its indent counted after
+    the list item's own quote markers, as a blockquote may interrupt the item's paragraph; it
+    ends it even when nothing follows the marker, and any blockquote opened inside the item
+    closes with it."""
     fenced: set[int] = set()
     opener = ""
     in_comment = False
@@ -1426,7 +1455,7 @@ def _fenced_lines(text: str) -> set[int]:
     may_open_code = True   # the previous line lets an indented block open; a code line keeps it
     after_blank = False
     after_code = False
-    previous_depth = 0     # the quote markers of the last line read outside a fenced block
+    quote_depth = 0        # the blockquote markers the lines read so far leave open
     for number, line in enumerate(text.split("\n"), 1):
         if opener:
             fenced.add(number)
@@ -1438,28 +1467,38 @@ def _fenced_lines(text: str) -> set[int]:
             continue
         prefix = _QUOTE_PREFIX.match(line).end()
         depth = line[:prefix].count(">")
-        opens_quote = depth > previous_depth
-        previous_depth = depth
-        if (list_column is not None and depth > list_depth
-                and _indent_columns(line)[0] < list_column):
-            list_column = None
-        if opens_quote:
+        if list_column is not None and depth > list_depth:
+            inner = 0
+            for _ in range(list_depth):
+                inner = _QUOTE_MARKER.match(line, inner).end()
+            if _quoted_indent(line, inner)[0] < list_column:
+                list_column = None
+                quote_depth = min(quote_depth, list_depth)
+        in_paragraph = not may_open_code
+        if depth > quote_depth:
             may_open_code = True
-        columns, content = _indent_columns(line[prefix:])
+        columns, content = _quoted_indent(line, prefix)
         if not content:
+            quote_depth = depth
             after_blank = may_open_code = True
             if list_column is not None and depth < list_depth:
                 list_column = None
             continue
         if in_comment:
+            quote_depth = depth
             in_comment = "-->" not in content
             may_open_code, after_blank, after_code = True, False, False
             continue
         m = _FENCE_OPEN.match(line)
         fence = m if m and not (m.group(1)[0] == "`" and "`" in line[m.end():]) else None
         rule = _BREAK_LINE.match(content)
-        item = None if rule else _LIST_ITEM.match(content)
+        shallow = columns < (list_column if list_column is not None and depth <= list_depth
+                             else 0) + 4
+        item = _LIST_ITEM.match(content) if shallow and not rule else None
         comment = content.startswith("<!--")
+        if not (depth < quote_depth and in_paragraph
+                and not (item or fence or rule or comment or _ATX_HEADING.match(content))):
+            quote_depth = depth
         if (list_column is not None and item is None
                 and (columns < list_column or depth < list_depth)
                 and (after_blank or after_code or fence or rule or comment
@@ -1481,6 +1520,8 @@ def _fenced_lines(text: str) -> set[int]:
             continue
         if item:
             list_column, list_depth = columns + item.end(), depth
+            rest = content[item.end():]   # a quote opened on the item's own line stays open
+            quote_depth = depth + rest[:_QUOTE_PREFIX.match(rest).end()].count(">")
         may_open_code = bool(rule or _ATX_HEADING.match(content))
     return fenced
 

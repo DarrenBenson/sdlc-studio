@@ -1825,6 +1825,35 @@ def _top_level_item(line: str) -> bool:
     return bool(re.match(r"[-*+]\s", line)) and not _THEMATIC_BREAK_RE.match(line)
 
 
+_BLOCK_FENCE_RE = re.compile(r"[ ]{0,3}(`{3,}|~{3,})")
+
+
+def _unfenced_lines(body: str) -> list[str]:
+    """The lines of `body` outside a backtick or tilde fence and outside an HTML comment, in
+    order. A fence runs from its opening line to a closing line of the same character at least
+    as long, or to the end of the body; a comment runs from a line opening `<!--` to the line
+    holding `-->`. The fence and comment lines themselves are left out too."""
+    kept: list[str] = []
+    fence = ""
+    in_comment = False
+    for line in body.splitlines():
+        if fence:
+            close = _BLOCK_FENCE_RE.match(line)
+            if (close and close.group(1)[0] == fence[0] and len(close.group(1)) >= len(fence)
+                    and not line[close.end():].strip()):
+                fence = ""
+            continue
+        if in_comment or line.lstrip(" ").startswith("<!--"):
+            in_comment = "-->" not in (line if in_comment else line.split("<!--", 1)[1])
+            continue
+        opener = _BLOCK_FENCE_RE.match(line)
+        if opener and not (opener.group(1)[0] == "`" and "`" in line[opener.end():]):
+            fence = opener.group(1)
+            continue
+        kept.append(line)
+    return kept
+
+
 def close_entry(entry: dict, reason: str | None) -> bool:
     """Mark an entry closed by appending a Status bullet. Idempotent - returns False if it
     was already closed (so re-running closes nothing new)."""
@@ -1837,10 +1866,10 @@ def close_entry(entry: dict, reason: str | None) -> bool:
     # an ordered item, an indented continuation line, a nested item, a thematic break such as
     # `* * *` or a paragraph, a bullet straight underneath fails markdownlint MD032, so a blank
     # line goes first. It takes the marker of the nearest top-level unordered item above it,
-    # past any paragraph, thematic break, ordered item, indented or blank line, since a dash in
-    # a star or plus list fails MD004; a body with no such item takes a dash.
+    # since a dash in a star or plus list fails MD004; a body with no such item takes a dash.
+    # A line inside a fence or an HTML comment is not an item, so it sets no marker.
     tight = _top_level_item(last)
-    owner = next((ln for ln in reversed(body.splitlines()) if _top_level_item(ln)), "-")
+    owner = next((ln for ln in reversed(_unfenced_lines(body)) if _top_level_item(ln)), "-")
     marker = owner[0]
     bullet = f"{marker} **Status:** {label}"
     entry["body"] = (body + ("\n" if tight else "\n\n") + bullet).strip() if body else bullet
