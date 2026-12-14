@@ -2,3 +2,4 @@
 {"version": "6.5.1", "date": "2026-12-01", "previous": "v6.5.0", "reports": ["RPT0047"]}
 {"version": "6.6.0", "date": "2026-12-03", "previous": "v6.5.1", "reports": ["RPT0048"]}
 {"version": "6.6.1", "date": "2026-12-09", "previous": "v6.6.0", "reports": ["RPT0049", "RPT0050", "RPT0051", "RPT0052", "RPT0053"]}
+{"version": "6.6.2", "date": "2026-12-14", "previous": "v6.6.1", "reports": ["RPT0054", "RPT0055", "RPT0056", "RPT0057", "RPT0058", "RPT0059"]}

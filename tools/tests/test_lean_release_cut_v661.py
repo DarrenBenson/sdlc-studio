@@ -302,9 +302,12 @@ class ReleaseCutTests(unittest.TestCase):
                               "v6.6.1", spec_problems({rel: stale}))
                 self.assertEqual([f"{rel} has no revision row naming US1437"],
                                  spec_problems({rel: text.replace("US1437", "US0000")}))
+        # The baseline as it reads now, so a later cut's bump does not leave this mutant unapplied.
         prd = SPECS[0]
-        self.assertIn(f"{prd}'s inventory Baseline reads [('6.6.0', '6.7')]", spec_problems(
-            {prd: pages[prd].replace("Baseline: v6.6.1", "Baseline: v6.6.0")}))
+        base = v65.BASELINE_LINE.search(pages[prd])
+        self.assertIn(f"{prd}'s inventory Baseline reads [('6.6.0', '{base.group(2)}')]",
+                      spec_problems({prd: pages[prd].replace(
+                          base.group(0), base.group(0).replace(f"v{base.group(1)}", "v6.6.0"))}))
 
 
 if __name__ == "__main__":

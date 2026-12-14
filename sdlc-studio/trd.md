@@ -1,9 +1,9 @@
 # Technical Requirements Document
 
 **Project:** SDLC Studio
-**Version:** 6.6.1
+**Version:** 6.6.2
 **Status:** Draft
-**Last Updated:** 2026-12-09
+**Last Updated:** 2026-12-14
 **PRD Reference:** [PRD](./prd.md)
 
 > Generated in **Generate mode** by reverse-engineering the skill's own source.
@@ -34,7 +34,7 @@ shared library, the data architecture (markdown artifacts plus JSON state, and t
 two id eras), the gate architecture, soft runtime dependencies, tool-neutral
 portability, and the architectural decisions (ADRs).
 
-Coverage: v6.6.1 as cut, plus the 6.7 work on `main` since. The document version
+Coverage: v6.6.2 as cut, plus the 6.7 work on `main` since. The document version
 tracks the product version; it is not itself a release artefact.
 
 Not covered: the per-command process flows (these live in the `reference-*.md`
@@ -1791,6 +1791,7 @@ touches the component. The constraints below span components.
 | 2026-12-09 | 6.6.1 | US1437: the release cut. The Version field reads 6.6.1 and the Coverage line v6.6.1 as cut, plus the 6.7 work on `main`; 6.6.1 adds no ADR, since its runs changed behaviour inside the existing design |
 | 2026-12-09 | 6.6.1 | US1437 repair: ADR-012's Built so far states the persona remedy as `persona_review.remedy` gives it since BG1670, BG1861 and BG1865: the fix and `check --card` for a rule-held card, then the brief step or the lift-one way out when a FAIL row holds it too |
 | 2026-12-11 | 6.6.1 | BG1909: §6's committed records table lists the spend-corrections ledger and its writer |
+| 2026-12-14 | 6.6.2 | US1439: the release cut. The Version field reads 6.6.2 and the Coverage line v6.6.2 as cut, plus the 6.7 work on `main`; 6.6.2 adds no ADR, since its runs fixed defects inside the existing design |
 
 ---
 

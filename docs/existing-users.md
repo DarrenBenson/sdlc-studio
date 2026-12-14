@@ -49,6 +49,26 @@ pre-release as equal to its final release, so it never offers you the final. Lat
 a pre-release below its final, so this happens once. Then run `migrate --apply` again: it restamps
 `sdlc-studio/.version` with the version you now run.
 
+### From 6.6.1 to 6.6.2
+
+A project on 6.6.1 reinstalls, runs `migrate` (the dry run, which writes nothing) and then
+`migrate --apply`, which restamps `sdlc-studio/.version`. The rest of this list is what 6.6.2
+changes for a project's stories, bugs and run costs
+([the 6.6.2 release notes](release-notes-v6.6.2.md)).
+
+1. **A story is asked the Definition of Ready on every path to Ready or Done.** A Ready story
+   missing `Affects` or `Points` is refused at Done however it reached Ready, unless a recorded
+   override or `sprint.breakdown: judgement` lets it through. Fill in the field before the move.
+2. **Reopening a Done story takes `--force`.** A move from Done to any status that is not
+   terminal is refused without it, and the reopen is recorded in the story's `Forced-override`
+   field.
+3. **Filing a bug takes `--summary`, `--steps` and `--fix`.** `artifact.py new --type bug` and
+   `batch --type bug` refuse a bug without them and write nothing, so a filing script or agent
+   instruction that passed only a title needs the three.
+4. **A run's cost may read NOT MEASURED where it read zero.** The meter reads the live session's
+   transcript; when the only one it finds is a finished session it records no stamp and warns,
+   naming `SDLC_STUDIO_TRANSCRIPTS`. Point that variable at the live session's transcript folder.
+
 ### From 6.6.0 to 6.6.1
 
 A project on 6.6.0 reinstalls, runs `migrate` (the dry run, which writes nothing) and then
