@@ -1,28 +1,73 @@
 {
   "unit": "BG1969",
-  "digest": "663c10d17fbce251 at 39cee5a6a4e0",
+  "digest": "0ec3b3a241c69e36 at 0d75775540e7",
   "report": "sdlc-studio/.local/lane/landed/agent-bg1969/BG1969-mutation-edits.json",
   "mutants": [
     {
-      "mutant": "new: drop the bug-only condition from the steps/fix refusal",
+      "mutant": "summary dropped from the required bug fields",
       "file": ".claude/skills/sdlc-studio/scripts/artifact.py",
-      "old": "if args.type == \"bug\" and not str(f.get(k) or \"\").strip()]",
-      "new": "if not str(f.get(k) or \"\").strip()]",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_artifact.py::BugBodyFieldsTests::test_a_non_bug_new_without_steps_or_fix_is_accepted",
-      "result": "killed",
-      "answer": ""
-    },
-    {
-      "mutant": "batch: never refuse a bug item",
-      "file": ".claude/skills/sdlc-studio/scripts/artifact.py",
-      "old": "                  f\"Missing: {', '.join(missing)}\", file=sys.stderr)\n            return 2\n    try:\n        r = new_batch(",
-      "new": "                  f\"Missing: {', '.join(missing)}\", file=sys.stderr)\n            pass\n    try:\n        r = new_batch(",
+      "old": "BUG_BODY_FIELDS: tuple[str, ...] = (\"summary\", \"steps\", \"fix\")",
+      "new": "BUG_BODY_FIELDS: tuple[str, ...] = (\"steps\", \"fix\")",
       "test": ".claude/skills/sdlc-studio/scripts/tests/test_artifact.py::BugBodyFieldsTests::test_batch_refuses_a_bug_item_without_steps_or_fix",
       "result": "killed",
       "answer": ""
     },
     {
-      "mutant": "batch: whitespace-only steps or fix counts as present",
+      "mutant": "summary dropped from the required bug fields, seen at new",
+      "file": ".claude/skills/sdlc-studio/scripts/artifact.py",
+      "old": "BUG_BODY_FIELDS: tuple[str, ...] = (\"summary\", \"steps\", \"fix\")",
+      "new": "BUG_BODY_FIELDS: tuple[str, ...] = (\"steps\", \"fix\")",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_artifact.py::BugOmittedStepsFixTests::test_new_bug_without_a_summary_is_refused",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "new check stops stripping, so a blank summary passes",
+      "file": ".claude/skills/sdlc-studio/scripts/artifact.py",
+      "old": "if args.type == \"bug\" and not str(f.get(k) or \"\").strip()]",
+      "new": "if args.type == \"bug\" and not str(f.get(k) or \"\")]",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_artifact.py::BugOmittedStepsFixTests::test_new_bug_without_a_summary_is_refused",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "new refusal message no longer names summary",
+      "file": ".claude/skills/sdlc-studio/scripts/artifact.py",
+      "old": "print(\"refused: a bug needs its summary, its steps to reproduce",
+      "new": "print(\"refused: a bug needs its steps to reproduce",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_artifact.py::BugOmittedStepsFixTests::test_new_bug_without_a_summary_is_refused",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "triage mints no summary",
+      "file": ".claude/skills/sdlc-studio/scripts/triage.py",
+      "old": "              \"summary\": f\"Triaged from {iid}: the symptom is in its report; replace this line \"\n                         \"with the bug's own summary.\",\n",
+      "new": "",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_issue_triage.py::TriageBugBodyTests::test_a_decomposed_bug_carries_no_steps_or_fix_placeholder",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "triage summary stops naming the Issue",
+      "file": ".claude/skills/sdlc-studio/scripts/triage.py",
+      "old": "\"summary\": f\"Triaged from {iid}: the symptom",
+      "new": "\"summary\": f\"Triaged: the symptom",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_issue_triage.py::TriageBugBodyTests::test_a_decomposed_bug_carries_no_steps_or_fix_placeholder",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "template bug example drops --summary",
+      "file": ".claude/skills/sdlc-studio/templates/agent-instructions.md",
+      "old": "--points 3 --summary \"...\" --steps",
+      "new": "--points 3 --steps",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_artifact.py::BugBodyFieldsTests::test_the_agent_template_shows_steps_and_fix_for_a_bug",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "batch check stops stripping, so a blank summary passes",
       "file": ".claude/skills/sdlc-studio/scripts/artifact.py",
       "old": "and not str(it.get(k) or \"\").strip()]",
       "new": "and not str(it.get(k) or \"\")]",
@@ -31,65 +76,11 @@
       "answer": ""
     },
     {
-      "mutant": "batch: refuse every type, not only bugs",
+      "mutant": "bug type guard dropped at new",
       "file": ".claude/skills/sdlc-studio/scripts/artifact.py",
-      "old": "missing = [k for k in BUG_BODY_FIELDS if args.type == \"bug\" and isinstance(it, dict)",
-      "new": "missing = [k for k in BUG_BODY_FIELDS if isinstance(it, dict)",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_artifact.py::BugBodyFieldsTests::test_a_non_bug_batch_without_steps_or_fix_is_accepted",
-      "result": "killed",
-      "answer": ""
-    },
-    {
-      "mutant": "batch: refusal omits the item number",
-      "file": ".claude/skills/sdlc-studio/scripts/artifact.py",
-      "old": "print(f\"refused: batch item {i} (",
-      "new": "print(f\"refused: batch item (",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_artifact.py::BugBodyFieldsTests::test_batch_refuses_a_bug_item_without_steps_or_fix",
-      "result": "killed",
-      "answer": ""
-    },
-    {
-      "mutant": "triage: mint with no steps",
-      "file": ".claude/skills/sdlc-studio/scripts/triage.py",
-      "old": "\"steps\": f\"Not yet reproduced:",
-      "new": "\"steps\": \"\" and f\"Not yet reproduced:",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_issue_triage.py::TriageBugBodyTests::test_a_decomposed_bug_carries_no_steps_or_fix_placeholder",
-      "result": "killed",
-      "answer": ""
-    },
-    {
-      "mutant": "triage: mint with no fix",
-      "file": ".claude/skills/sdlc-studio/scripts/triage.py",
-      "old": "\"fix\": f\"Not yet proposed:",
-      "new": "\"fix\": \"\" and f\"Not yet proposed:",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_issue_triage.py::TriageBugBodyTests::test_a_decomposed_bug_carries_no_steps_or_fix_placeholder",
-      "result": "killed",
-      "answer": ""
-    },
-    {
-      "mutant": "triage: dry-run preflight previews the old fields",
-      "file": ".claude/skills/sdlc-studio/scripts/triage.py",
-      "old": "        bf = _bug_fields(iid, points, severity, affects)\n",
-      "new": "        bf = {\"points\": points, \"severity\": severity, **({\"affects\": affects} if affects else {})}\n",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_issue_triage.py::TriageBugBodyTests::test_a_decomposed_bug_carries_no_steps_or_fix_placeholder",
-      "result": "killed",
-      "answer": ""
-    },
-    {
-      "mutant": "template: the bug example drops --steps and --fix",
-      "file": ".claude/skills/sdlc-studio/templates/agent-instructions.md",
-      "old": "--points 3 --steps \"...\" --fix \"...\"`",
-      "new": "--points 3`",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_artifact.py::BugBodyFieldsTests::test_the_agent_template_shows_steps_and_fix_for_a_bug",
-      "result": "killed",
-      "answer": ""
-    },
-    {
-      "mutant": "template: the bug example drops --fix only",
-      "file": ".claude/skills/sdlc-studio/templates/agent-instructions.md",
-      "old": "--steps \"...\" --fix \"...\"`",
-      "new": "--steps \"...\"`",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_artifact.py::BugBodyFieldsTests::test_the_agent_template_shows_steps_and_fix_for_a_bug",
+      "old": "if args.type == \"bug\" and not str(f.get(k) or \"\").strip()]",
+      "new": "if not str(f.get(k) or \"\").strip()]",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_artifact.py::BugBodyFieldsTests::test_a_non_bug_new_without_steps_or_fix_is_accepted",
       "result": "killed",
       "answer": ""
     }
