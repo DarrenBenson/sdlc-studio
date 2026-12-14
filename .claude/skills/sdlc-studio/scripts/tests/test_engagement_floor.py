@@ -647,6 +647,7 @@ class FootprintAgreementMutantTests(unittest.TestCase):
         "a.py, b.py; c.py": ["a.py", "b.py; c.py"],
         "a.py (note; more), b.py": ["a.py", "b.py"],
         "x/a.py; x/b.py": ["x/a.py; x/b.py"],
+        "a.py (note, more), b.py": ["a.py", "b.py"],
     }
 
     @staticmethod
@@ -2165,6 +2166,7 @@ class IdGrammarCoversV3AndFiveDigitTests(unittest.TestCase):
             u = units[self.ULID_A]
             self.assertTrue(u["violation"], "the v3 unit's pending files were never counted")
             self.assertGreaterEqual(u["source_files"], 3)
+
 
 
 if __name__ == "__main__":

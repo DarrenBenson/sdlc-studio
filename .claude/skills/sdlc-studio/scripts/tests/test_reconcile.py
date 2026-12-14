@@ -6623,5 +6623,16 @@ class StatusAliasRowTests(unittest.TestCase):
             self.assertEqual(4, len(sdlc_md.table_cells(row)))
 
 
+
+class SameDepSetStrictSubsetTests(unittest.TestCase):
+    """A held cell that names only part of the expected set, or more than it, is not the same
+    set, so `apply` does not read it as a spelling difference."""
+
+    def test_a_strict_subset_or_superset_is_not_the_same_set(self) -> None:
+        self.assertFalse(reconcile._same_dep_set("EP0001", "EP0001, EP0002"))
+        self.assertFalse(reconcile._same_dep_set("EP0001, EP0002", "EP0001"))
+        self.assertTrue(reconcile._same_dep_set("ep0002, EP0001", "EP0001, EP0002"))
+
+
 if __name__ == "__main__":
     unittest.main()

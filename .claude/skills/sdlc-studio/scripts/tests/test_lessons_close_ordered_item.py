@@ -368,5 +368,21 @@ class RealMarkdownlintTests(unittest.TestCase):
                 self.assertEqual(str(on_path), _markdownlint())
 
 
+
+class ThematicBreakEdgeTests(_CloseHelper):
+    """A thematic break takes three markers, may end in spaces or a tab, and is never an item."""
+
+    def test_the_break_pattern_is_pinned(self) -> None:
+        for line, item in (("* *", True), ("* * *", False), ("* * * ", False), ("- - -\t", False),
+                           ("***", False), ("* a", True), ("- -", True)):
+            with self.subTest(line=line):
+                self.assertEqual(lessons._top_level_item(line), item)
+
+    def test_a_break_after_a_star_list_takes_the_star_marker_after_a_blank(self) -> None:
+        lines = self._close("* first\n* * *")
+        i = lines.index("* **Status:** Closed - x")
+        self.assertEqual(["", "* * *", "* first"], [lines[i - 1], lines[i - 2], lines[i - 3]], lines)
+
+
 if __name__ == "__main__":
     unittest.main()

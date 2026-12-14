@@ -294,6 +294,27 @@ class EmptyFenceTests(unittest.TestCase):
         self.assertIn(body, next(ldir.glob("LL*.md")).read_text(encoding="utf-8"))
         self.assertEqual(_lint(body), [])
 
+    def test_a_placeholder_between_two_closed_fences_is_refused(self) -> None:
+        body = "Fenced:\n```\na\n```\n{{ x.y }} in prose\n```\nb\n```\nend"
+        rc, err, ldir = self._add(body)
+        self.assertEqual(rc, 2, err)
+        self.assertIn("quote template syntax inside a code span", err)
+        self.assertEqual(list(ldir.glob("LL*.md")), [])
+        self.assertEqual(_lint(body), ["{{ x.y }}"])
+
+
+class FenceCloserTrailingSpaceTests(unittest.TestCase):
+    """A closing fence line may end in spaces and tabs and still closes its fence."""
+
+    def _add(self, body: str) -> tuple[int, str, Path]:
+        return QuotedTemplateSyntaxTests._add(self, "Closer trailing space", body)
+
+    def test_a_closer_with_trailing_space_and_tab_closes_the_fence(self) -> None:
+        body = "Fenced:\n```\n\n{{ a.b }}\n``` \t\nend"
+        rc, err, ldir = self._add(body)
+        self.assertEqual(rc, 0, err)
+        self.assertEqual(_lint(body), [])
+
 
 class RefusalNamesPlaceholderTests(unittest.TestCase):
     """The refusal names what it refuses, a fence's info string is prose, and the scan is linear."""

@@ -6212,7 +6212,6 @@ class GatePyYamlEveryRouteTests(unittest.TestCase):
                               f"{argv[0]}: the refusal names no install command:\n{err}")
 
 
-
 class ValidateScopeLabelTests(unittest.TestCase):
     """The validate detail under a caller's named scope says what was judged: the caller's scope
     alone on a clean tree, and the diff together with it only when there is a diff."""
@@ -6250,6 +6249,22 @@ class ValidateScopeLabelTests(unittest.TestCase):
         detail = self._detail(["README.md"])
         self.assertIn("1 outside the diff and the scope the caller named not judged here",
                       detail, detail)
+
+
+
+class NonBlankListCloseConditionTests(unittest.TestCase):
+    """A non-blank line that is not a list item ends the open list when it is a fence opener or
+    opens an HTML comment and sits left of the content column, or when it sits inside fewer
+    quote markers whatever its indent; a four-column line after it is then code at column 0."""
+
+    def test_each_closing_condition_frees_a_later_code_line(self) -> None:
+        for label, text, want in (
+                ("fence", "- a\n```\nx\n```\n    code", {2, 3, 4, 5}),
+                ("comment", "- a\n<!-- c -->\n    code", {3}),
+                ("fewer quote markers", "> - a\n      <!-- c -->\n    code", {3}),
+                ("a continuation keeps it open", "- a\n  b\n    code", set())):
+            with self.subTest(label):
+                self.assertEqual(gate._fenced_lines(text), want)
 
 
 if __name__ == "__main__":

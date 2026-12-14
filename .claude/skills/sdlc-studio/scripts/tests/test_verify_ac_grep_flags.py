@@ -246,5 +246,17 @@ class DashTokenTests(unittest.TestCase):
         self.assertEqual(miss.kind, "grep")
 
 
+class BareDashAfterETests(unittest.TestCase):
+    """A bare `-`, which grep reads as standard input, is a dash token like any other: after
+    `-e` it is refused unless `--` precedes it."""
+
+    def test_a_bare_dash_after_e_is_refused_and_after_double_dash_is_a_path(self) -> None:
+        with self.assertRaises(ValueError) as cm:
+            verify_ac._grep_operands(["-e", "foo", "-"])
+        self.assertIn("'-' after -e", str(cm.exception))
+        self.assertEqual(verify_ac._grep_operands(["-e", "foo", "--", "-"]),
+                         (["foo"], ["-"], False))
+
+
 if __name__ == "__main__":
     unittest.main()

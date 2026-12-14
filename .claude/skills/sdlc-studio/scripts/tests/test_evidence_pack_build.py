@@ -952,6 +952,14 @@ class UnreadablePlaceTests(unittest.TestCase):
             with self.subTest(label):
                 self.assertEqual(evidence_pack._unreadable_place(report), place)
 
+    def test_a_falsy_key_still_names_the_section_by_its_key(self) -> None:
+        import evidence_pack
+
+        for key in ("", 0):
+            with self.subTest(key=key):
+                report = {"sections": [{"key": key, "figures": ["truncated"]}]}
+                self.assertEqual(evidence_pack._unreadable_place(report), f"section {key}")
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -11,10 +11,13 @@ from __future__ import annotations
 import contextlib
 import io
 import os
+import subprocess
 import sys
 import tempfile
+import types
 import unittest
 from pathlib import Path
+from unittest import mock
 
 SCRIPTS = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(SCRIPTS))
@@ -716,8 +719,9 @@ class RepairRoundTakesBothSeatsTests(seatbrief.RepairFixture, unittest.TestCase)
         self.assertNotIn("not briefed again", landed.stdout)
 
     def test_one_seats_round_two_approve_after_a_repair_is_held(self) -> None:
-        """AC1. MUTANTS: a seat's latest APPROVE counted from before the last REJECT (the old
-        reading); the cut-off taken at the first REJECT, not the last."""
+        """AC1. MUTANT: a seat's latest APPROVE counted from before the last REJECT (the old
+        reading). The cut-off taken at the first REJECT, not the last, is pinned by
+        `test_the_stale_approve_is_read_from_the_ledger_rows_alone`, which has two REJECTs."""
         self._repaired()
         rc, out, err = self._product_round_two_approve()
         self.assertEqual(rc, 1, out + err)
@@ -765,7 +769,8 @@ class RepairRoundTakesBothSeatsTests(seatbrief.RepairFixture, unittest.TestCase)
 
     def test_the_stale_approve_is_read_from_the_ledger_rows_alone(self) -> None:
         """MUTANTS: the cut-off ignoring a REJECT written in parallel; an APPROVE after the last
-        REJECT dropped; a seat's earlier APPROVE kept when its latest row is a REJECT."""
+        REJECT dropped; a seat's earlier APPROVE kept when its latest row is a REJECT; the
+        cut-off taken at the first REJECT, not the last."""
         with tempfile.TemporaryDirectory() as d:
             root = _root(d)
             unit = _story(root, 1, "high")
@@ -781,7 +786,10 @@ class RepairRoundTakesBothSeatsTests(seatbrief.RepairFixture, unittest.TestCase)
                      "the engineering seat's REJECT stands"),
                     ("a stale APPROVE answered its seat's REJECT",
                      [(eng, "REJECT"), (eng, "APPROVE"), (qa, "REJECT")],
-                     "the qa seat's REJECT stands")):
+                     "the qa seat's REJECT stands"),
+                    ("a later REJECT makes an earlier repair's APPROVE stale",
+                     [(eng, "REJECT"), (eng, "APPROVE"), (qa, "REJECT"), (qa, "APPROVE")],
+                     "only the qa seat has approved")):
                 with self.subTest(name):
                     (root / critic.SEAT_HOLDS_REL).unlink(missing_ok=True)
                     for n in range(1, len(rows) + 1):  # as `lane accept` holds each owed APPROVE
@@ -790,6 +798,107 @@ class RepairRoundTakesBothSeatsTests(seatbrief.RepairFixture, unittest.TestCase)
                         if rows[n - 1][1] == "APPROVE" and critic.second_seat_owed(root, unit):
                             critic.hold_for_second_seat(root, unit)
                     self.assertEqual(critic.second_seat_owed(root, unit), want)
+
+
+class RepairBriefFilesTests(unittest.TestCase):
+    """The repair briefs `lanes._record_and_brief` keeps and removes, with `critic.py` and the
+    seat reading stubbed, so each path is reached on its own."""
+
+    UNIT = "US0101"
+
+    def _run(self, briefs: dict, others: list[dict]) -> tuple[Path, bool, str]:
+        """Record and brief `UNIT` in a fresh root holding a stale repair brief per seat;
+        `briefs` maps a seat to its `critic.py brief` answer (a CompletedProcess, or an
+        exception to raise)."""
+        d = tempfile.TemporaryDirectory()
+        self.addCleanup(d.cleanup)
+        root, keep = Path(d.name) / "root", Path(d.name) / "keep"
+        keep.mkdir()
+        for name in lanes.hand_in_names(self.UNIT):
+            (keep / name).write_text("[]", encoding="utf-8")
+        (root / lanes.BRIEFS).mkdir(parents=True)
+        for seat in ("qa", "engineering"):
+            (root / lanes.BRIEFS / lanes.REPAIR_BRIEF.format(unit=self.UNIT, seat=seat)
+             ).write_text("stale\n", encoding="utf-8")
+
+        def fake(_root: Path, *args: str) -> subprocess.CompletedProcess:
+            if args[0] != "brief":
+                return subprocess.CompletedProcess(args, 0, "", "")
+            said = briefs[args[args.index("--seat") + 1]]
+            if isinstance(said, Exception):
+                raise said
+            return said
+
+        stub = types.SimpleNamespace(repair_seat=lambda _r, _u: ("product", others),
+                                     verdict_seat=lambda _r, who: who.split("-")[0])
+        with mock.patch.dict(sys.modules, {"critic": stub}), \
+                mock.patch.object(lanes, "_critic", fake), \
+                mock.patch.object(lanes, "_reviewer_line", lambda _r, _u: None):
+            ok, line = lanes._record_and_brief(root, keep, self.UNIT, "dev")
+        return root, ok, line
+
+    def _saved(self, root: Path) -> list[str]:
+        return sorted(p.name for p in (root / lanes.BRIEFS).glob(
+            lanes.REPAIR_BRIEF.format(unit=self.UNIT, seat="*")))
+
+    def test_an_earlier_repairs_briefs_are_removed(self) -> None:
+        """MUTANTS: the landing keeping an earlier repair's brief (lanes.py, the loop over
+        `REPAIR_BRIEF` after the qa brief is saved); `_unbrief` keeping one."""
+        good = subprocess.CompletedProcess([], 0, "brief\n", "")
+        root, ok, line = self._run({"product": good}, [])
+        self.assertTrue(ok, line)
+        self.assertEqual([], self._saved(root))
+        for seat in ("qa", "engineering"):
+            (root / lanes.BRIEFS / lanes.REPAIR_BRIEF.format(unit=self.UNIT, seat=seat)
+             ).write_text("stale\n", encoding="utf-8")
+        lanes._unbrief(root, self.UNIT, "why")
+        self.assertEqual([], self._saved(root))
+        self.assertFalse((root / lanes.BRIEFS / f"{self.UNIT}-qa.txt").exists())
+
+    def test_the_other_seats_brief_failing_leaves_the_unit_unbriefed_for_it(self) -> None:
+        """MUTANTS: the other seat's refused, empty or stopped brief taken as written, its
+        refusal reason or the command to write it by hand dropped from the line."""
+        good = subprocess.CompletedProcess([], 0, "brief\n", "")
+        others = [{"reviewer": "qa-seat", "round": 1, "verdict": "APPROVE"}]
+        for name, said, want in (
+                ("refused", subprocess.CompletedProcess([], 1, "x\n", "no card\n"),
+                 "; qa seat's brief REFUSED - no card"),
+                ("empty", subprocess.CompletedProcess([], 0, " \n", "empty\n"),
+                 "; qa seat's brief REFUSED - empty"),
+                ("stopped", subprocess.TimeoutExpired(["critic.py"], 7),
+                 "; qa seat's brief NOT WRITTEN - `critic.py brief` was stopped at 7s; write it "
+                 "with `critic.py brief --unit US0101 --seat qa` and save it at "
+                 "sdlc-studio/.local/briefs/US0101-qa-seat.txt")):
+            with self.subTest(name):
+                root, ok, line = self._run({"product": good, "qa": said}, others)
+                self.assertFalse(ok)
+                self.assertTrue(line.startswith(f"{self.UNIT}: self-check recorded; product "
+                                                f"seat's brief "), line)
+                self.assertTrue(line.endswith(want), line)
+                self.assertEqual([], self._saved(root), "no repair brief written")
+
+
+class StandingRejectFreshReviewerTests(unittest.TestCase):
+    """`critic.round_refusal`: while a REJECT stands under a later row that is not one, the
+    lane's log admits a fresh reviewer for that standing REJECT, not for the last row."""
+
+    def test_a_fresh_reviewer_answers_a_reject_standing_under_another_seats_approve(self) -> None:
+        """BG1928. MUTANT: the admission read against the last row alone (`[last]` for
+        `[last] if last_rejects else standing`). The control: with no fresh line in the lane's
+        log the same reviewer is refused, named against the standing REJECT."""
+        with tempfile.TemporaryDirectory() as d:
+            root = _capped_root(d, max_rounds=5)
+            unit = _story(root, 1, None)
+            qa, eng, fresh = "agent-q (qa)", "agent-e (engineering)", "agent-r (qa)"
+            _ledger(root, (unit, "REJECT", qa, "[new] a defect"), (unit, "APPROVE", eng, ""))
+            # an open run, its batch not holding the unit, so the rows count outside a run
+            run_state.open_run(root, batch=["US0999"], goal="g")
+            refused = critic.round_refusal(root, unit, fresh, "APPROVE", author="builder")
+            self.assertIn(f"must be recorded by {qa}, not {fresh}", refused or "")
+            lanes.record_agent(root, unit, "reviewer", "fresh", round=2, reject_reviewer=qa,
+                               reject_date="2026-11-15")
+            self.assertIsNone(critic.round_refusal(root, unit, fresh, "APPROVE",
+                                                   author="builder"))
 
 
 if __name__ == "__main__":

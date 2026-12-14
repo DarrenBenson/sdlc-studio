@@ -4988,6 +4988,11 @@ class CarriedDecorationTests(unittest.TestCase):
                         "Fixed (v2.83.0)", "Fixed (2.83.0)"):
             with self.subTest(current=current):
                 self.assertEqual(self._carry(current), "")
+        # A date run into a longer number on either side is not a date, so the note is carried.
+        for note in ("(build 12026-12-10)", "(ref 2026-12-101)"):
+            with self.subTest(note=note):
+                self.assertEqual(self._carry(f"Fixed {note}"), note)
+        self.assertEqual(self._carry("Fixed (on 2026-12-10, late)"), "")
 
     def test_the_tag_pattern_and_parenthesis_guard_are_pinned(self) -> None:
         # The tag pattern: a dotted version, with `v` in either case or none and any suffix,

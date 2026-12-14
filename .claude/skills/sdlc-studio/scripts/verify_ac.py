@@ -1019,8 +1019,8 @@ def _still_authoring(artefact_id: str, raw_status: str | None) -> bool:
 #: path (`grep -Ran notes.md`); followed by a pattern and a path (`grep -n PAT f`) it is an
 #: unknown flag and is refused, since taking it as the pattern would let the line pass on the
 #: flag's own text. Once `-e` has named the pattern, a dash token among the paths is refused
-#: unless `--` precedes it (`grep -e foo -- -x`). `-E` is the engine's own default, `-q`, `-r` and `-R` are what the verb
-#: already runs, and `-i` is passed on to the engine.
+#: unless `--` precedes it (`grep -e foo -- -x`). `-E` is the engine's own default, `-q`, `-r`
+#: and `-R` are what the verb already runs, and `-i` is passed on to the engine.
 _GREP_NOOP_FLAGS = frozenset({"-E", "-q", "-r", "-R"})
 _GREP_SHELL_OPERATORS = frozenset({"&&", "||", ";", "|", "&", ">", ">>", "<", "2>", "2>&1"})
 #: A path token carrying one of these characters is refused too: `f;` or `f&&` is a path with an

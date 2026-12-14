@@ -221,5 +221,14 @@ class DefinitionShapeTests(unittest.TestCase):
         self.assertEqual((fenced, 0), self._rewrite(fenced))
 
 
+class BlockquoteTabRefDefTests(unittest.TestCase):
+    """A tab straight after `>` gives the marker one column and the rest of the tab's width to
+    the content, so the definition's indent is counted from one column past the marker."""
+
+    def test_a_tab_after_the_marker_counts_one_column_to_the_marker(self) -> None:
+        self.assertIsNotNone(link_refs._ref_def(">\t [a]: /x.md"))
+        self.assertIsNone(link_refs._ref_def(">\t  [a]: /x.md"), "indented code")
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -1957,5 +1957,28 @@ class StaleTranscriptReasonTests(unittest.TestCase):
                       f"{run_state.LIVE_WITHIN_SECONDS // 60} minutes", reason)
 
 
+
+class UnmeasuredCloseWarningSentenceTests(unittest.TestCase):
+    """The warning's closing sentences and the branch for a meter that raised are worded whole."""
+
+    setUp = UnmeasuredCloseWarningTests.setUp
+    _said = UnmeasuredCloseWarningTests._said
+
+    def test_the_variable_sentence_closes_the_warning(self) -> None:
+        said = self._said()
+        self.assertTrue(said.endswith(
+            f"Set {run_state.TRANSCRIPTS_ENV}=<the folder holding the live session's transcript> "
+            "on the sprint.py call that closes the run."), said)
+        (self.transcripts / "s.jsonl").write_text('{"type": "user"}\n', encoding="utf-8")
+        self.assertTrue(self._said().endswith(
+            "A reading can be taken once the session has made a model call."), self._said())
+
+    def test_a_meter_that_raises_is_named_by_its_exception(self) -> None:
+        with mock.patch.object(run_state, "session_tokens", side_effect=KeyError("x")):
+            said = self._said()
+        self.assertEqual(said, "warning: no closing token reading could be taken (the meter could "
+                               "not be read: KeyError), so this run's cost reads NOT MEASURED.")
+
+
 if __name__ == "__main__":
     unittest.main()

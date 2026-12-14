@@ -2010,5 +2010,16 @@ class StatusAliasRowTests(unittest.TestCase):
         self.assertEqual(4, len(callers), callers)
 
 
+
+class RowFromHeaderWholeAliasTests(unittest.TestCase):
+    """The alias match is whole: a header that holds the alias, or that the alias holds, is not
+    the status column even when it comes first."""
+
+    def test_a_containing_or_contained_header_before_the_alias_is_passed_over(self):
+        row = sdlc_md.row_from_header(["ID", "Stat", "State note", "State"], "[BG-1](x.md)", "t",
+                                      "Open", {}, status_aliases=["state"])
+        self.assertEqual(sdlc_md.table_cells(row), ["[BG-1](x.md)", "--", "--", "Open"])
+
+
 if __name__ == "__main__":
     unittest.main()

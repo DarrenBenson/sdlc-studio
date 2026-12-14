@@ -118,8 +118,9 @@ or install ripgrep so every host uses the same engine. Leading flags `-E`, `-q`,
 operand (`grep -- -x f`). Any other leading dash token is the pattern when one path follows it
 (`grep -Ran f`), and is refused as an unread flag when two or more operands follow (`grep -n P
 f`). Once `-e` names the pattern, a dash token among the paths is refused unless `--` comes
-before it (`grep -e foo -- -x`). A path token that is or contains a shell operator (`&&`, `||`,
-`;`, `|`, `&`, `<`, `>`, as in `f;`) is refused: one `grep` per `Verify:` line.
+before it (`grep -e foo -- -x`); that includes a bare `-` (standard input), which is refused
+after `-e` and read as a path after `--`. A path token that is or contains a shell operator
+(`&&`, `||`, `;`, `|`, `&`, `<`, `>`, as in `f;`) is refused: one `grep` per `Verify:` line.
 
 The `http` form builds a pipeline equivalent to:
 

@@ -1842,5 +1842,24 @@ class WallClockSweepTests(unittest.TestCase):
                          "assertion:\n" + "\n".join(found))
 
 
+class WallClockSweepBodyTests(unittest.TestCase):
+    """The sweep refuses each unmarked site its reader returns and names it, and passes a
+    marked one."""
+
+    def test_the_sweep_fails_on_an_unmarked_site_and_names_only_that_one(self) -> None:
+        here = globals()
+        real = here["wall_clock_sites"]
+        here["wall_clock_sites"] = lambda repo: [("tests/test_a.py:7", False),
+                                                 ("tests/test_b.py:9", True)]
+        name = "test_no_unmarked_test_bounds_a_measured_duration_by_a_constant"
+        try:
+            with self.assertRaises(AssertionError) as caught:
+                getattr(WallClockSweepTests(name), name)()
+        finally:
+            here["wall_clock_sites"] = real
+        self.assertIn("tests/test_a.py:7", str(caught.exception))
+        self.assertNotIn("tests/test_b.py:9", str(caught.exception))
+
+
 if __name__ == "__main__":
     unittest.main()

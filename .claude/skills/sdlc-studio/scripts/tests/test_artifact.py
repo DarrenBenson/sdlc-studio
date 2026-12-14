@@ -4208,6 +4208,25 @@ class BugOmittedStepsFixTests(unittest.TestCase):
             self.assertIn("would create", out)
 
 
+
+class MetaDryRunAliasedIndexTests(unittest.TestCase):
+    """`meta_new`'s dry run predicts an index row for a meta index whose status column is the
+    project's alias, as the real create files one, and writes nothing."""
+
+    def test_the_dry_run_predicts_a_row_for_an_aliased_index(self) -> None:
+        try:
+            import yaml  # noqa: F401
+        except ImportError:
+            self.skipTest("PyYAML absent")
+        with tempfile.TemporaryDirectory() as d:
+            root, idx = AliasedStatusColumnIndexTests._root(self, d, "retros", "Date")
+            before = idx.read_text(encoding="utf-8")
+            res = artifact.meta_new(root, "retro", "an aliased retro", dry_run=True)
+            self.assertTrue(res["dry_run"])
+            self.assertTrue(res["indexed"], res)
+            self.assertEqual(idx.read_text(encoding="utf-8"), before)
+
+
 if __name__ == "__main__":
     unittest.main()
 
