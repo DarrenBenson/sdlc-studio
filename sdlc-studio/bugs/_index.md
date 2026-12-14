@@ -6,9 +6,9 @@
 
 | Status | Count |
 | --- | --- |
-| Open | 12 |
+| Open | 11 |
 | In Progress | 0 |
-| Fixed | 1486 |
+| Fixed | 1487 |
 | Verified | 0 |
 | Closed | 88 |
 | Won't Fix | 332 |
@@ -225,7 +225,7 @@
 | [BG1970](BG1970-the-review-currency-carve-out-excuses-a-close.md) | The review-currency carve-out excuses a close-owned key that CommonMark reads as code after a list item's heading line or after a fence opened in another container | Open | Medium | 2026-12-14 | 2026-12-14 |
 | [BG1971](BG1971-the-carve-out-s-code-reader-still-over.md) | The carve-out's code reader still over-reads indented heading and break lines, its lazy-continuation guard is unpinned, and the BG1927 fragment over-claims | Open | Low | 2026-12-14 | 2026-12-14 |
 | [BG1972](BG1972-the-test-selection-head-s-40-line-boundary.md) | The test-selection head's 40-line boundary is unpinned and three test-selection comments overstate or run long | Open | Low | 2026-12-14 | 2026-12-14 |
-| [BG1973](BG1973-the-ctrl-c-lane-land-test-s-timer.md) | The Ctrl-C lane-land test's timer can SIGINT the test process up to 30 seconds later, failing whatever test runs next | Open | Medium | 2026-12-14 | 2026-12-14 |
+| [BG1973](BG1973-the-ctrl-c-lane-land-test-s-timer.md) | The Ctrl-C lane-land test's timer can SIGINT the test process up to 30 seconds later, failing whatever test runs next | Fixed | Medium | 2026-12-14 | 2026-12-14 |
 | [BG1974](BG1974-lessons-close-takes-its-status-marker-from-a.md) | lessons close takes its Status marker from a line inside a raw HTML block, and skips a four-space-indented <!-- as a comment | Open | Low | 2026-12-14 | 2026-12-14 |
 | [BG1975](BG1975-the-lessons-fence-opener-s-no-backtick-info.md) | The lessons fence opener's no-backtick info string is unpinned, so widening it to any text survives | Open | Low | 2026-12-14 | 2026-12-14 |
 | [BG1976](BG1976-a-status-alias-that-matches-another-recognised-column.md) | A status alias that matches another recognised column name fills that column with the wrong value and drops the status | Open | Low | 2026-12-14 | 2026-12-14 |

@@ -1,0 +1,6 @@
+UNIT: BG1973
+BRIEF: d9f54542438b-003c0406
+VERDICT: APPROVE
+ISSUES: [gap] the AC1 clause "the existing Ctrl-C test joins its timer for no less than the timer's own deadline" is pinned only on the `_CtrlCTimer.stop` helper, not on the existing test's use of it: replacing `timer.stop()` with `timer.thread.join(10)` in `test_a_ctrl_c_during_the_commit_stops_its_group_and_propagates` (test_lane_land_commit_timeout_group.py:279) leaves the AC1 Verify test green, so a later edit could revert the call site with the suite still passing
+BLOCKING: none
+RULINGS: Verify run in a detached worktree at main 6ffa854ea: verify_ac.py run --id BG1973 --dry-run gives ac=1 pass=1 fail=0, and the whole file passes (13 passed, 4 subtests). Four mutants of `_CtrlCTimer`, each applied once with __pycache__ purged, all turned the AC1 test red: no stop check under the press lock, `stop()` joining for 10 s instead of the deadline, a press when the wait runs out, and a poll loop that ignores the stop. The diff touches only the declared Affects file, and the timer is deterministic (an injected `kill` and short deadline, no real 30 s wait). The worktree has been removed.

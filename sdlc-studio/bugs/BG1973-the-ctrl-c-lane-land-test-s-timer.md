@@ -1,6 +1,6 @@
 # BG1973: The Ctrl-C lane-land test's timer can SIGINT the test process up to 30 seconds later, failing whatever test runs next
 
-> **Status:** Open
+> **Status:** Fixed
 > **Severity:** Medium
 > **Points:** 1
 > **Affects:** .claude/skills/sdlc-studio/scripts/tests/test_lane_land_commit_timeout_group.py
@@ -26,6 +26,7 @@ Make the timer cancellable: use a `threading.Event` the test sets in a `finally`
 
 - [ ] **AC1** Given the Ctrl-C test's timer, driven deterministically (an injected short deadline or a child that never starts, no real 30 second wait), when the test ends, then the timer thread has stopped without sending SIGINT, and the existing Ctrl-C test joins its timer for no less than the timer's own deadline, so no later test in the process receives one
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_lane_land_commit_timeout_group.py::LandCommitTimeoutKillsHooksTests::test_the_ctrl_c_timer_never_fires_after_its_test_ends
+  - **Verified:** yes (2026-12-14)
 
 ## Impact
 
