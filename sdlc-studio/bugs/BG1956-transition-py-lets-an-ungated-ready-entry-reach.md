@@ -1,6 +1,6 @@
 # BG1956: transition.py lets an ungated Ready entry reach Done without Affects or Points, and accepts Done to Ready unasked
 
-> **Status:** Open
+> **Status:** Fixed
 > **Severity:** Medium
 > **Points:** 2
 > **Affects:** .claude/skills/sdlc-studio/scripts/transition.py,.claude/skills/sdlc-studio/scripts/tests/test_transition.py,changelog.d/,.claude/skills/sdlc-studio/scripts/tests/test_gitutil_fixture_template.py
@@ -27,8 +27,10 @@ Check Affects and Points on the way to Done for a unit that entered at Ready ung
 
 - [ ] **AC1** A story that entered Ready ungated is refused at Done while it lacks Affects or Points; a story that met the Definition of Ready at Ready is not asked again at Done (BG1912, D0718).
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_transition.py::UngatedReadyTests::test_ungated_ready_entry_needs_affects_and_points_for_done
+  - **Verified:** yes (2026-12-14)
 - [ ] **AC2** Done to Ready is refused without `--force`, and `--force` reopens it (D0718).
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_transition.py::UngatedReadyTests::test_done_to_ready_needs_an_explicit_ask
+  - **Verified:** yes (2026-12-14)
 
 ## Revision History
 

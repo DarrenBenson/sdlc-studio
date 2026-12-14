@@ -1,0 +1,97 @@
+{
+  "unit": "BG1953",
+  "digest": "593b74acbc6b9f30 at 3c4e0c4c4690",
+  "report": "sdlc-studio/.local/lane/landed/agent-bg1953/BG1953-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "harness parts dropped at the call that hands the delegated split to the row",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
+      "old": "            {**run_state.delegated_split(held, readers),\n             run_state.BY_HARNESS: _delegated_parts(held, readers)}\n",
+      "new": "            run_state.delegated_split(held, readers)\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_report_pricing_snapshot.py::MixedHarnessDelegatedTests::test_copilot_session_with_codex_lane_prices_requests",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the run's harnesses counted from its sessions alone",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
+      "old": "    named = {*(parts or {}), *(lanes or {})} if isinstance(parts, dict) else set()\n",
+      "new": "    named = {*(parts or {})} if isinstance(parts, dict) else set()\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_report_pricing_snapshot.py::MixedHarnessDelegatedTests::test_copilot_session_with_codex_lane_prices_requests",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "mixed only when the sessions name two harnesses",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
+      "old": "isinstance(parts, dict) and parts and len(named) > 1:\n",
+      "new": "isinstance(parts, dict) and parts and len(parts) > 1:\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_report_pricing_snapshot.py::MixedHarnessDelegatedTests::test_copilot_session_with_codex_lane_prices_requests",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "part-by-part pricing applied without the mark",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
+      "old": "    if usd.get(\"mixed_dollars_rule\") and isinstance(parts, dict) and parts and len(named) > 1:\n",
+      "new": "    if isinstance(parts, dict) and parts and len(named) > 1:\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_report_pricing_snapshot.py::MixedHarnessDelegatedTests::test_copilot_session_with_codex_lane_prices_requests",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "every delegated split put in the table-priced part",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
+      "old": "            held = by_harness.setdefault(h, {})\n",
+      "new": "            held = by_harness.setdefault(\"\", {})\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lane_priced.py::MixedHarnessDelegatedTests::test_delegated_copilot_lane_uses_request_basis",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a record's harness read as none",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
+      "old": "        groups.setdefault(_record_harness(r) or \"\", []).append(r)\n",
+      "new": "        groups.setdefault(\"\", []).append(r)\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lane_priced.py::MixedHarnessDelegatedTests::test_delegated_copilot_lane_uses_request_basis",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "an untagged record read as a Copilot one",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
+      "old": "        groups.setdefault(_record_harness(r) or \"\", []).append(r)\n",
+      "new": "        groups.setdefault(_record_harness(r) or \"copilot\", []).append(r)\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lane_priced.py::MixedHarnessDelegatedTests::test_delegated_copilot_lane_uses_request_basis",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a lane's split replaces its harness's session part instead of adding to it",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
+      "old": "                    got[c] = int(got.get(c) or 0) + int((comps or {}).get(c) or 0)\n",
+      "new": "                    got[c] = int((comps or {}).get(c) or 0)\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lane_priced.py::MixedHarnessDelegatedTests::test_delegated_copilot_lane_uses_request_basis",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "test: AC1 fixture on token billing, so the Copilot part is priced",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_report_pricing_snapshot.py",
+      "old": "        table = dataclasses.replace(prices.load(), copilot_billing=prices.REQUEST_BILLING)\n        usd = {\"table\": table, \"error\": None, \"today\": None, \"premium_rule\": True,\n               \"billing\": prices.REQUEST_BILLING, \"harness_billing_rule\": True,\n               \"mixed_dollars_rule\": rule,",
+      "new": "        table = dataclasses.replace(prices.load(), copilot_billing=prices.TOKEN_BILLING)\n        usd = {\"table\": table, \"error\": None, \"today\": None, \"premium_rule\": True,\n               \"billing\": prices.REQUEST_BILLING, \"harness_billing_rule\": True,\n               \"mixed_dollars_rule\": rule,",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_report_pricing_snapshot.py::MixedHarnessDelegatedTests::test_copilot_session_with_codex_lane_prices_requests",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "test: AC2's lane named a Codex lane run, so nothing is request-billed",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_lane_priced.py",
+      "old": "        for lanes in ([(\"lane-run-copilot\", \"\")], [(\"b7\", \"copilot\")]):\n",
+      "new": "        for lanes in ([(\"lane-run-codex\", \"\")], [(\"b7\", \"copilot\")]):\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lane_priced.py::MixedHarnessDelegatedTests::test_delegated_copilot_lane_uses_request_basis",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

@@ -6,9 +6,9 @@
 
 | Status | Count |
 | --- | --- |
-| Open | 12 |
+| Open | 11 |
 | In Progress | 0 |
-| Fixed | 1473 |
+| Fixed | 1474 |
 | Verified | 0 |
 | Closed | 88 |
 | Won't Fix | 332 |
@@ -208,7 +208,7 @@
 | [BG1953](BG1953-mixed-harness-pricing-misprices-a-delegated-lane-under.md) | Mixed-harness pricing misprices a delegated lane under `copilot_billing`: requests | Open | Medium | 2026-12-13 | 2026-12-13 |
 | [BG1954](BG1954-artifact-py-new-leaves-steps-and-fix-placeholders.md) | artifact.py new leaves {{steps}} and {{fix}} placeholders in a bug body when they are omitted | Open | Medium | 2026-12-13 | 2026-12-13 |
 | [BG1955](BG1955-lane-land-suite-selection-missed-test-close-cost.md) | Lane land suite selection missed `test_close_cost_regression.py` and `test_lean_no_depth_gate.py` for a transition.py change | Open | Medium | 2026-12-13 | 2026-12-13 |
-| [BG1956](BG1956-transition-py-lets-an-ungated-ready-entry-reach.md) | transition.py lets an ungated Ready entry reach Done without Affects or Points, and accepts Done to Ready unasked | Open | Medium | 2026-12-13 | 2026-12-13 |
+| [BG1956](BG1956-transition-py-lets-an-ungated-ready-entry-reach.md) | transition.py lets an ungated Ready entry reach Done without Affects or Points, and accepts Done to Ready unasked | Fixed | Medium | 2026-12-13 | 2026-12-13 |
 | [BG1957](BG1957-status-aliases-are-not-applied-by-reconcile-find.md) | Status aliases are not applied by `reconcile.find_data_header` or by `row_from_header` callers | Open | Medium | 2026-12-13 | 2026-12-13 |
 | [BG1958](BG1958-money-reporting-delegated-split-docstring-is-untrue-and.md) | Money reporting: `delegated_split` docstring is untrue and reach is hidden when the whole Dollar row is NOT MEASURED | Open | Medium | 2026-12-13 | 2026-12-13 |
 | [BG1959](BG1959-markdown-writers-star-log-status-bullet-after-a.md) | Markdown writers: star-log Status bullet after a paragraph or thematic break, and fence reader ignores container boundaries | Open | Low | 2026-12-13 | 2026-12-13 |
