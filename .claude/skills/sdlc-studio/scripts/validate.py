@@ -388,6 +388,14 @@ def validate_file(path: Path, type_: str, repo_root: Path | None = None,
             + (" [recorded in the criteria baseline as known debt]" if known else ""),
             baseline_key=key)
 
+    # A bug fix covers the whole defect: an open bug names every path the defect
+    # reaches and opens its criteria with the invariant the fix restores. Open work only, and
+    # only bugs created on or after the rule's start date, so the backlog filed before the rule
+    # and every finished record stay out of it.
+    if type_ == "bug" and not _terminal and _under_reach_rule(text):
+        for rule, message in bug_reach_gaps(text):
+            add(SEVERITY_ERROR, rule, message)
+
     # A REQUEST's acceptance criterion is prose. A command-shaped `Verify:` written into it is
     # executed by nothing, so it is assurance with no proof behind it: a wrong command is a
     # permanent false red, and a loose one (a grep that matches unrelated prose) is a false green
@@ -608,6 +616,82 @@ def _section_has_content(text: str, *names: str) -> bool:
         if body.strip() and not _unfilled(body):
             return True
     return False
+
+
+#: The first `Created` date the reach-and-invariant rule applies to. Later than
+#: every bug filed before the rule shipped, so the existing backlog is not reported; a bug with no
+#: readable `Created` date cannot be placed after it and is left outside the rule.
+BUG_REACH_RULE_START = "2026-12-15"
+_REACH_HEADING_RE = re.compile(r"^##\s+Reach\s*$", re.I | re.M)
+_HTML_COMMENT_RE = re.compile(r"<!--.*?-->", re.S)
+_ISO_DATE_RE = re.compile(r"^\s*(\d{4}-\d{2}-\d{2})")
+_INVARIANT_LABEL_RE = re.compile(r"\(invariant\)", re.I)
+_BULLET_LABEL_RE = re.compile(r"^\s*[-*]\s+(?:\[[ xX]\]\s+)?\*\*(AC\d+[a-z]?[^*]*)\*\*")
+
+
+def _under_reach_rule(text: str) -> bool:
+    """True when the bug's `Created` date is on or after `BUG_REACH_RULE_START`."""
+    m = _ISO_DATE_RE.match(sdlc_md.extract_field(text, "Created") or "")
+    return bool(m) and m.group(1) >= BUG_REACH_RULE_START
+
+
+def _reach_body(text: str) -> str | None:
+    """The `## Reach` section's body with HTML comments removed, or None with no section."""
+    m = _REACH_HEADING_RE.search(text)
+    if not m:
+        return None
+    body = text[m.end():]
+    nxt = re.search(r"^#{1,6}\s", body, re.M)
+    return _HTML_COMMENT_RE.sub("", body[:nxt.start()] if nxt else body)
+
+
+def _first_criterion(text: str) -> tuple[str, list[str]] | None:
+    """The first criterion line of the `## Acceptance Criteria` section and the lines under it
+    up to the next criterion, or None when the section holds no criterion."""
+    lines = _criteria_section(text).splitlines()
+    for i, line in enumerate(lines):
+        if sdlc_md.extract_ac_id(line):
+            rest = []
+            for nxt in lines[i + 1:]:
+                if sdlc_md.extract_ac_id(nxt):
+                    break
+                rest.append(nxt)
+            return line, rest
+    return None
+
+
+def bug_reach_gaps(text: str) -> list[tuple[str, str]]:
+    """(rule, message) for each part of the reach-and-invariant shape the bug lacks: a `## Reach`
+    section listing real paths, and a first criterion labelled `(invariant)` whose statement is
+    real text. A `{{...}}` slot anywhere in either counts as unfilled."""
+    gaps: list[tuple[str, str]] = []
+    reach = _reach_body(text)
+    if reach is None:
+        gaps.append(("bug-reach", "bug has no `## Reach` section - list each code path and "
+                     "entry point the defect reaches, one per line"))
+    elif not reach.strip():
+        gaps.append(("bug-reach", "bug's `## Reach` section is empty - list each code path and "
+                     "entry point the defect reaches, one per line"))
+    elif _PLACEHOLDER.search(reach):
+        gaps.append(("bug-reach", "bug's `## Reach` section still holds a `{{...}}` placeholder "
+                     "- replace it with the code paths and entry points the defect reaches"))
+
+    first = _first_criterion(text)
+    m = _BULLET_LABEL_RE.match(first[0]) if first else None
+    label = m.group(1) if m else (first[0] if first else "")
+    if not first or not _INVARIANT_LABEL_RE.search(label):
+        gaps.append(("bug-invariant", "bug's first acceptance criterion is not labelled "
+                     "`(invariant)` - open the criteria with the rule the bug's Impact states, "
+                     "worded to hold over every path in the reach"))
+        return gaps
+    line, rest = first
+    head = _INVARIANT_LABEL_RE.sub("", _ac_value(line))
+    body = [_ac_value(r) for r in rest if not sdlc_md.VERIFY_RE.match(r)]
+    statement = _HTML_COMMENT_RE.sub("", " ".join([head, *body]))
+    if _PLACEHOLDER.search(statement) or _unfilled(statement):
+        gaps.append(("bug-invariant", "bug's `(invariant)` criterion is empty or still holds a "
+                     "`{{...}}` placeholder - state the rule the fix restores"))
+    return gaps
 
 
 def _bug_has_evidence(text: str) -> bool:
