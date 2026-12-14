@@ -6,7 +6,7 @@
 > **Created:** 2026-12-14
 > **Created-by:** sdlc-studio new
 > **Raised-by:** sdlc-studio; agent; v1
-> **Affects:** .claude/skills/sdlc-studio/scripts/command_audit.py, .claude/skills/sdlc-studio/scripts/tests/test_command_audit.py, .claude/skills/sdlc-studio/SKILL.md, .claude/skills/sdlc-studio/help/, .claude/skills/sdlc-studio/templates/, changelog.d/US1444.md, .claude/skills/sdlc-studio/scripts/tests/test_command_examples.py
+> **Affects:** .claude/skills/sdlc-studio/scripts/command_audit.py, .claude/skills/sdlc-studio/scripts/tests/test_command_audit.py, .claude/skills/sdlc-studio/SKILL.md, .claude/skills/sdlc-studio/help/, .claude/skills/sdlc-studio/templates/, changelog.d/US1444.md, .claude/skills/sdlc-studio/scripts/tests/test_command_examples.py, .claude/skills/sdlc-studio/reference-scripts-surface.md
 > **Epic:** EP0408
 > **Points:** 5
 > **Persona:** Abena Osei
