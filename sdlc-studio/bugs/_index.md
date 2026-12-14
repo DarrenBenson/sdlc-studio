@@ -6,14 +6,14 @@
 
 | Status | Count |
 | --- | --- |
-| Open | 10 |
+| Open | 30 |
 | In Progress | 0 |
 | Fixed | 1491 |
 | Verified | 0 |
 | Closed | 88 |
 | Won't Fix | 332 |
 | Superseded | 59 |
-| **Total** | **1980** |
+| **Total** | **2000** |
 
 ## All Bugs
 
@@ -234,6 +234,26 @@
 | [BG1979](BG1979-bg1969-did-not-converge-in-review-round-2.md) | BG1969 did not converge in review: round 2 REJECT findings | Fixed | Low | 2026-12-14 | 2026-12-14 |
 | [BG1980](BG1980-critic-py-record-and-self-check-record-accept.md) | critic.py record and self-check record accept the git user as a unit's Author, so a unit built outside a lane is attributed to the operator and the refusal only surfaces at sign or evidence-pack time | Open | Low | 2026-12-14 | 2026-12-14 |
 | [BG1981](BG1981-us1427-ac5-s-verify-pins-a-standing-test.md) | US1427 AC5's Verify pins a standing test-count ceiling of 432 on four modules, so any later test added there reddens the release gate though the AC only describes the prune commit | Fixed | Low | 2026-12-14 | 2026-12-14 |
+| [BG1982](BG1982-the-prd-has-no-requirement-for-the-definition.md) | The PRD has no requirement for the Definition of Ready at transition, the forced Done reopen or the spend-correction ledger, and its transcripts default is stale | Open | Low | 2026-12-14 | 2026-12-14 |
+| [BG1983](BG1983-four-changelog-6-6-2-entries-name-no.md) | Four CHANGELOG 6.6.2 entries name no unit id, so two of them cannot be traced to a bug | Open | Low | 2026-12-14 | 2026-12-14 |
+| [BG1984](BG1984-the-6-6-2-notes-and-changelog-say.md) | The 6.6.2 notes and CHANGELOG say the meter finds the live transcript wherever the harness filed it, which is broader than the search | Open | Low | 2026-12-14 | 2026-12-14 |
+| [BG1985](BG1985-the-trd-s-adr-016-cost-model-and.md) | The TRD's ADR-016, cost model and 6.6.2 revision row predate the delta's two-seat repair, lane-run totals and new ledger | Open | Low | 2026-12-14 | 2026-12-14 |
+| [BG1986](BG1986-the-v6-6-1-and-v6-6-2.md) | The v6.6.1 and v6.6.2 cut modules hard-code the 6.7 Coverage tail and will fail at the 6.7.0 cut | Open | Low | 2026-12-14 | 2026-12-14 |
+| [BG1987](BG1987-three-test-modules-are-never-selected-by-a.md) | Three test modules are never selected by a change to their subject and one is credited to the wrong script | Open | Low | 2026-12-14 | 2026-12-14 |
+| [BG1988](BG1988-four-6-6-2-commits-changed-tsd-prose.md) | Four 6.6.2 commits changed TSD prose with no revision row | Open | Low | 2026-12-14 | 2026-12-14 |
+| [BG1989](BG1989-the-carve-out-may-still-excuse-a-key.md) | The carve-out may still excuse a key in one deeply nested quote and fence shape recorded in BG1970's APPROVE | Open | Low | 2026-12-14 | 2026-12-14 |
+| [BG1990](BG1990-a-test-gate-comment-says-an-item-comment.md) | A `test_gate` comment says an item comment ended by a blank line is CommonMark, where only markdown-it reads it so | Open | Low | 2026-12-14 | 2026-12-14 |
+| [BG1991](BG1991-review-prep-counts-a-persona-unused-when-its.md) | `review_prep` counts a persona unused when its display name wraps across a line or holds doubled spaces | Open | Low | 2026-12-14 | 2026-12-14 |
+| [BG1992](BG1992-us1362-and-us1438-still-cast-abena-osei-in.md) | US1362 and US1438 still cast Abena Osei in roles her card does not give her, and BG1977 item 1 is already met | Open | Low | 2026-12-14 | 2026-12-14 |
+| [BG1993](BG1993-a-triaged-bug-can-reach-fixed-with-its.md) | A triaged bug can reach Fixed with its triage scaffold lines unreplaced | Open | Low | 2026-12-14 | 2026-12-14 |
+| [BG1994](BG1994-an-eval-fixture-still-teaches-the-bug-command.md) | An eval fixture still teaches the bug command without summary, steps or fix, and the doc test that pins them scans only top-level docs | Open | Low | 2026-12-14 | 2026-12-14 |
+| [BG1995](BG1995-a-second-force-override-leaves-the-first-message.md) | A second --force override leaves the first message's tail in the Forced-override field | Open | Low | 2026-12-14 | 2026-12-14 |
+| [BG1996](BG1996-us1439-ac1-checks-six-of-the-138-folded.md) | US1439 AC1 checks six of the 138 folded fragments | Open | Low | 2026-12-14 | 2026-12-14 |
+| [BG1997](BG1997-us1427-ac5-s-stamps-staged-clause-is-pinned.md) | US1427 AC5's stamps-staged clause is pinned by no Verify | Open | Low | 2026-12-14 | 2026-12-14 |
+| [BG1998](BG1998-the-release-gate-s-per-verifier-ceiling-is.md) | The release gate's per-verifier ceiling is not measured on the gate host, so a slow criterion reads red | Open | Low | 2026-12-14 | 2026-12-14 |
+| [BG1999](BG1999-the-trd-s-local-state-table-omits-four.md) | The TRD's .local state table omits four files shipped code writes, and no test checks writer to row | Open | Low | 2026-12-14 | 2026-12-14 |
+| [BG2000](BG2000-the-carve-out-s-code-reader-over-reads.md) | The carve-out's code reader over-reads a numbered heading item after a paragraph and a line after a nested item's fence | Open | Low | 2026-12-14 | 2026-12-14 |
+| [BG2001](BG2001-the-ctrl-c-lane-land-test-s-timer.md) | The Ctrl-C lane-land test's timer.stop() call site is unpinned | Open | Low | 2026-12-14 | 2026-12-14 |
 
 ## Archived Releases
 
