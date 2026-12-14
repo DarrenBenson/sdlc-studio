@@ -1,0 +1,115 @@
+{
+  "unit": "BG1967",
+  "digest": "944c8c901b93da4e at e30e57227098",
+  "report": "sdlc-studio/.local/lane/landed/agent-bg1967/BG1967-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "revert to the Ready-only refusal",
+      "file": ".claude/skills/sdlc-studio/scripts/transition.py",
+      "old": "            and not sdlc_md.is_terminal_status(type_, target_canon or \"\")):\n        blocks.append(f\"{artifact_id} is Done: moving it back",
+      "new": "            and target_canon == \"Ready\"):\n        blocks.append(f\"{artifact_id} is Done: moving it back",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_transition_reopen.py::ReopenFromDoneTests::test_every_move_out_of_done_needs_force",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "exempt Deferred from the refusal",
+      "file": ".claude/skills/sdlc-studio/scripts/transition.py",
+      "old": "            and not sdlc_md.is_terminal_status(type_, target_canon or \"\")):\n        blocks.append(f\"{artifact_id} is Done: moving it back",
+      "new": "            and not sdlc_md.is_terminal_status(type_, target_canon or \"\") and target_canon != \"Deferred\"):\n        blocks.append(f\"{artifact_id} is Done: moving it back",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_transition_reopen.py::ReopenFromDoneTests::test_every_move_out_of_done_needs_force",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "refuse every target but Done, terminal ones included",
+      "file": ".claude/skills/sdlc-studio/scripts/transition.py",
+      "old": "            and not sdlc_md.is_terminal_status(type_, target_canon or \"\")):\n        blocks.append(f\"{artifact_id} is Done: moving it back",
+      "new": "            and target_canon != \"Done\"):\n        blocks.append(f\"{artifact_id} is Done: moving it back",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_transition_reopen.py::ReopenFromDoneTests::test_a_re_set_of_done_and_a_terminal_move_are_not_reopens",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "refuse a re-set of Done too",
+      "file": ".claude/skills/sdlc-studio/scripts/transition.py",
+      "old": "            and not sdlc_md.is_terminal_status(type_, target_canon or \"\")):\n        blocks.append(f\"{artifact_id} is Done: moving it back",
+      "new": "            ):\n        blocks.append(f\"{artifact_id} is Done: moving it back",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_transition_reopen.py::ReopenFromDoneTests::test_a_re_set_of_done_and_a_terminal_move_are_not_reopens",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "ask the move out of Review as well",
+      "file": ".claude/skills/sdlc-studio/scripts/transition.py",
+      "old": "if (type_ == \"story\" and not force and from_canon == \"Done\"",
+      "new": "if (type_ == \"story\" and not force and from_canon in (\"Done\", \"Review\")",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_transition_reopen.py::ReopenFromDoneTests::test_a_move_out_of_another_status_is_not_asked",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "let --force be refused too",
+      "file": ".claude/skills/sdlc-studio/scripts/transition.py",
+      "old": "if (type_ == \"story\" and not force and from_canon == \"Done\"",
+      "new": "if (type_ == \"story\" and from_canon == \"Done\"",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_transition_reopen.py::ReopenFromDoneTests::test_every_move_out_of_done_needs_force",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "refusal does not name the reopen",
+      "file": ".claude/skills/sdlc-studio/scripts/transition.py",
+      "old": "would reopen \"\n",
+      "new": "would change \"\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_transition_reopen.py::ReopenFromDoneTests::test_every_move_out_of_done_needs_force",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "test list drops Deferred",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_transition_reopen.py",
+      "old": "\"Blocked\",\n                \"Deferred\")",
+      "new": "\"Blocked\",)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_transition_reopen.py::ReopenFromDoneTests::test_the_list_covers_every_non_terminal_story_status",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "fixture starts at Review, not Done",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_transition_reopen.py",
+      "old": "def _story_repo(root: Path, status: str = \"Done\")",
+      "new": "def _story_repo(root: Path, status: str = \"Review\")",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_transition_reopen.py::ReopenFromDoneTests::test_every_move_out_of_done_needs_force",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "epic untick test drops its --force",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_transition.py",
+      "old": "tr.transition(root, \"US0001\", \"In Progress\", force=True)",
+      "new": "tr.transition(root, \"US0001\", \"In Progress\")",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_transition.py::TransitionTests::test_reopen_unticks_epic",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "release-tag carry test drops its --force",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_transition.py",
+      "old": "\"In Progress\",\n                                 \"--force\")",
+      "new": "\"In Progress\")",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_transition.py::StatusDecorationCarryTests::test_release_tag_is_not_carried_onto_a_reopened_status",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a reopened run stays sealed",
+      "file": ".claude/skills/sdlc-studio/scripts/transition.py",
+      "old": "    if not isinstance(state, dict) or state.get(\"outcome\") not in closed:\n        return None\n    signature",
+      "new": "    if not isinstance(state, dict):\n        return None\n    signature",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint.py::TheSealIsATransactionTests::test_reopen_is_recorded_and_keeps_the_signature_it_breaks",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

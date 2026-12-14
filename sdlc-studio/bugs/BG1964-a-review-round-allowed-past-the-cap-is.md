@@ -1,6 +1,6 @@
 # BG1964: A review round allowed past the cap is counted as round one of a new delivery, so the carry at the cap never fires
 
-> **Status:** Open
+> **Status:** Fixed
 > **Severity:** Medium
 > **Points:** 2
 > **Affects:** .claude/skills/sdlc-studio/scripts/critic.py, .claude/skills/sdlc-studio/scripts/tests/test_critic_carry.py, changelog.d/, .claude/skills/sdlc-studio/scripts/tests/test_critic.py
@@ -25,6 +25,7 @@ Count a round recorded under a round ruling against the delivery it extends, so 
 
 - [ ] **AC1** A REJECT recorded in a round a ruling allowed past the cap stands at the cap, so the unit can be carried naming the bug that holds its findings, and the close counts it answered
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_critic_carry.py::RulingRoundCarryTests::test_a_ruled_round_reject_can_be_carried
+  - **Verified:** yes (2026-12-14)
 
 ## Impact
 
