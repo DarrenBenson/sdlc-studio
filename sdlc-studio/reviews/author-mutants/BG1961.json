@@ -1,0 +1,79 @@
+{
+  "unit": "BG1961",
+  "digest": "7e60eef1a6a1bef2 at 14ab51c2e362",
+  "report": "sdlc-studio/.local/lane/landed/agent-bg1961/BG1961-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "named scope worded as changed again",
+      "file": ".claude/skills/sdlc-studio/scripts/gate.py",
+      "old": "judged_as = (f\"artefact(s) in {scope_label}\" if named_by_caller",
+      "new": "judged_as = (f\"artefact(s) in {scope_label}\" if False",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate.py::ValidateScopeLabelTests::test_named_scope_on_a_clean_tree_does_not_say_changed",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the named-scope lane stops marking its names as the caller's",
+      "file": ".claude/skills/sdlc-studio/scripts/gate.py",
+      "old": "scope_label=label,\n                                 named_by_caller=True)",
+      "new": "scope_label=label,\n                                 named_by_caller=False)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate.py::ValidateScopeLabelTests::test_named_scope_on_a_clean_tree_does_not_say_changed",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the push range loses its changed wording",
+      "file": ".claude/skills/sdlc-studio/scripts/gate.py",
+      "old": "else \"changed artefact(s)\")",
+      "new": "else \"artefact(s)\")",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate.py::PushBoundaryScopeTests::test_the_diff_lanes_judge_the_pushed_range",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the renamed generator reads no later row",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "for later in rows[i + 1:]):",
+      "new": "for later in rows[i + 1:i + 1]):",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_critic.py::LedgerRollupTests",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the new test drops its no-changed assertion",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_gate.py",
+      "old": "self.assertNotIn(\"changed\", detail, f\"a clean tree's detail claims a change: {detail}\")",
+      "new": "self.assertNotIn(\"changed!\", detail, f\"a clean tree's detail claims a change: {detail}\")",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate.py::ValidateScopeLabelTests::test_named_scope_on_a_clean_tree_does_not_say_changed",
+      "result": "survived",
+      "answer": "Equivalent on the fixed code by construction: the mutant only weakens the test, and the same test's assertIn of 'over 1 artefact(s) in the scope the caller named;' still fails on the old wording, as mutant 1 (named scope worded as changed again) shows."
+    },
+    {
+      "mutant": "sprint_report build stops passing its composed checklist",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
+      "old": "built_checklist=composed_checklist(root, retro_id))",
+      "new": "built_checklist=None)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py::BuildCallersChecklistTests::test_the_bg1887_fragment_states_what_the_callers_do",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the AC4 test asserts a phrase the fragment does not hold",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py",
+      "old": "self.assertIn(\"`sprint_report build` and the close now compose that checklist once and \"",
+      "new": "self.assertIn(\"`sprint_report build` and the close now compose that checklist twice and \"",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py::BuildCallersChecklistTests::test_the_bg1887_fragment_states_what_the_callers_do",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the AC4 test stops driving the close",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py",
+      "old": "        self.test_cmd_build_makes_one_checklist_pass()\n        self._close_makes_one_pass()\n",
+      "new": "        self.test_cmd_build_makes_one_checklist_pass()\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py::BuildCallersChecklistTests::test_the_bg1887_fragment_states_what_the_callers_do",
+      "result": "survived",
+      "answer": "Survives by design against this selector: the close's single pass is still pinned by test_the_close_makes_one_checklist_pass and test_the_close_counts_its_passes_after_a_reload in the same class, and the sprint.py call site lies outside this unit's Affects."
+    }
+  ]
+}

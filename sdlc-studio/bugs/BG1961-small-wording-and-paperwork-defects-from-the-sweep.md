@@ -1,6 +1,6 @@
 # BG1961: Small wording and paperwork defects from the sweep
 
-> **Status:** Open
+> **Status:** Fixed
 > **Severity:** Low
 > **Points:** 2
 > **Affects:** .claude/skills/sdlc-studio/scripts/gate.py,.claude/skills/sdlc-studio/scripts/critic.py,.claude/skills/sdlc-studio/scripts/tests/test_gate.py,.claude/skills/sdlc-studio/reference-evidence-schema.md,sdlc-studio/bugs/BG1930-no-production-caller-passes-built-checklist-to-build.md,changelog.d/, .claude/skills/sdlc-studio/scripts/tests/test_critic.py,.claude/skills/sdlc-studio/scripts/tests/test_lean_no_depth_gate.py,.claude/skills/sdlc-studio/help/gate.md,sdlc-studio/tsd.md,.claude/skills/sdlc-studio/scripts/sprint_report.py,sdlc-studio/trd.md,.claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py,sdlc-studio/stories/US1358-a-high-risk-unit-s-second-seat-is.md,tools/check_budgets.py,sdlc-studio/prd.md,.claude/skills/sdlc-studio/scripts/tests/test_sprint_report_review_yield.py
@@ -29,12 +29,15 @@ Reword the validate detail for a named scope, retitle US1358, re-rule BG1930 AC2
 
 - [ ] **AC1** Validate over a named scope on a clean tree does not claim changed artefacts.
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_gate.py::ValidateScopeLabelTests::test_named_scope_on_a_clean_tree_does_not_say_changed
+  - **Verified:** yes (2026-12-14)
 - [ ] **AC2** critic.py passes ruff E741.
   - **Verify:** manual run ruff check --select E741 on critic.py and confirm it is clean
 - [ ] **AC3** The evidence annex version is 1.5 for the `mixed_harness_dollars` mark (D0721).
   - **Verify:** grep -q 'Annex version 1.5.' .claude/skills/sdlc-studio/reference-evidence-schema.md
+  - **Verified:** yes (2026-12-14)
 - [ ] **AC4** BG1930 AC2's Verify runs a test that reads the BG1887 changelog fragment (D0719).
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py::BuildCallersChecklistTests::test_the_bg1887_fragment_states_what_the_callers_do
+  - **Verified:** yes (2026-12-14)
 - [ ] **AC5** US1358's title agrees with D0711.
   - **Verify:** manual read US1358's title against D0711 and confirm they agree
 
