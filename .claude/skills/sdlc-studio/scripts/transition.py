@@ -463,13 +463,15 @@ def _rfc_override_reason(text: str) -> str:
     return ""
 
 
-#: The story statuses from which a move into Ready or Done is not put the Definition of Ready
-#: while the story meets it: Ready, whose gated entry asked the question, and Done, which a
-#: re-set of Done leaves and which `--force` alone moves back to Ready. A story filed, hand-edited
-#: or forced into Ready never answered it, so the move from Ready to Done is still held, as any
-#: other move is, while an enforced item is missing. Every other status (Draft, Proposed, Blocked, Planned, In Progress,
-#: Review, and the abandonment terminals) can be reached without that question, so a move into
-#: Ready or Done from any of them asks it.
+#: The story statuses the Definition of Ready gate treats apart. From Done neither move is put
+#: the question: a re-set of Done is not asked, and a move from Done to Ready, like any move from
+#: Done to a status that is not terminal, is a reopen the Done gate refuses unless `--force` asks
+#: for it. From Ready a re-set of Ready is not asked, and the move to Done reports nothing while
+#: the story meets every enforced item and is held, as a move from any other status is, while
+#: one is missing, whatever way the story reached Ready.
+#: Every other status (Draft, Proposed, Blocked, Planned, In Progress, Review, and the
+#: abandonment terminals) can be reached without that question, so a move into Ready or Done
+#: from any of them asks it.
 _MET_READY = ("Ready", "Done")
 
 
@@ -481,16 +483,16 @@ def _unready_items(root: Path, text: str) -> tuple[list[str], list[str]]:
     Asked of a story moving to Ready or to a delivered terminal status from any status except
     Ready and Done: Draft, Proposed, Blocked, Planned, In Progress, Review and the abandonment
     terminals can each be reached without the question, so the move out of them asks it. The
-    direct move from Ready to Done reports nothing for a story that meets the enforced items,
-    because it met them on its gated way into Ready, and is held for one that misses them,
-    because a story filed, hand-edited or forced into Ready never answered; a story that leaves
-    Ready for In Progress or Review is asked again at Done. A re-set of Done is not asked, and
-    the move from Done back to Ready is the reopen `--force` alone asks for. The predicates are the
+    direct move from Ready to Done asks it too, and is held for any story that misses an
+    enforced item, however it reached Ready; a story that leaves Ready for In Progress or Review
+    is asked again at Done. A re-set of Ready or of Done is not asked, and a move from Done to
+    Ready is a reopen `--force` alone asks for. The predicates are the
     grooming gate's own (`sdlc_md.affects_files`, `file_finding.fictional_affects`,
     `sdlc_md.read_points`), and
     the project's `definition-of-ready.md` decides which of the two enforce, as it does for the
     plan: a check its Story section carries no `[check:]` tag for is downgraded, and a missed
-    item under it is returned in `downgraded` for the caller to report, never dropped. Two of
+    item under it is returned in `downgraded`, never in `enforced`; the caller decides whether
+    to report it, and the move from Ready to Done reports it only beside an enforced miss. Two of
     the plan's checks are left out on purpose: the criteria check, because the Done gate
     already EXECUTES the criteria, and the split ceiling, because once a unit is built the
     answer to "too big" can no longer be "split it"."""
@@ -516,8 +518,8 @@ def _unready_items(root: Path, text: str) -> tuple[list[str], list[str]]:
 
 def _never_ready_gate(root: Path, text: str, from_canon: str | None,
                       target_canon: str | None = "Done") -> tuple[str | None, str | None]:
-    """(block, warning) for a story moving to Ready or Done from any status but Ready and Done,
-    or (None, None).
+    """(block, warning) for a story moving to Ready or Done; always (None, None) for a re-set
+    of Ready, a move from Done, and a move from Ready to Done that misses no enforced item.
 
     A recorded `> **Decision-Override:** <reason>` lets the move through and the reason is
     reported back, the same sanctioned skip the RFC accept gate takes. `sprint.breakdown:
@@ -525,8 +527,9 @@ def _never_ready_gate(root: Path, text: str, from_canon: str | None,
     item the project's `definition-of-ready.md` downgraded is let through and reported, as
     `sprint plan` reports the downgrade, so the file never turns the check off silently.
 
-    From Ready to Done the story is not asked again when it meets every enforced item, so
-    nothing is reported; one that misses an item never answered at Ready and is held as above."""
+    From Ready to Done a story that meets every enforced item is let through and nothing is
+    reported, a downgraded miss included; one that misses an enforced item is held as above,
+    however it reached Ready, since the gate reads the story as it stands."""
     if from_canon in _MET_READY and (from_canon == "Done" or target_canon == "Ready"):
         return None, None
     items, downgraded = _unready_items(root, text)
@@ -1233,9 +1236,9 @@ def _pre_write_gates(root, artifact_id, new_status, type_, path, text,
                 verify_warn = f"AC-verify advisory (quality.done_requires_verified=false): {block}"
                 gate_warn = f"{gate_warn}; {verify_warn}" if gate_warn else verify_warn
     # THE DEFINITION OF READY, at the way into Ready and at the way into Done from any status
-    # but Ready and Done; the direct Ready -> Done move is held only while an enforced item
-    # is missing (an entry filed, hand-edited or forced into Ready never answered), and a re-set
-    # of Done is not asked, so Ready -> In Progress -> Review -> Done is asked again at Done.
+    # but Ready and Done; the direct Ready -> Done move is held while any enforced item is
+    # missing, however the story reached Ready, and a re-set of Done is not asked, so
+    # Ready -> In Progress -> Review -> Done is asked again at Done.
     # `sprint plan` refuses an ungroomed story, but a story closed outside a sprint never met that gate: Draft -> Done went
     # through on green criteria alone, and Draft -> Ready -> Done walked past it by asking
     # nothing at Ready. Only Ready and a DELIVERED terminal are asked; Won't Implement,

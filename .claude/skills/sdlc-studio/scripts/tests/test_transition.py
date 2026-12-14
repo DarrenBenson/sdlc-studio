@@ -250,7 +250,7 @@ class DoneGateTests(unittest.TestCase):
     def _story(self, root: Path, body: str) -> None:
         sd = root / "sdlc-studio" / "stories"
         sd.mkdir(parents=True, exist_ok=True)
-        # Groomed, so the Definition of Ready an ungated Ready entry owes at Done is met.
+        # Groomed, so the Definition of Ready a Ready story owes at Done is met.
         body = body.replace("> **Status:** Ready\n", "> **Status:** Ready\n> **Affects:** src/x.py\n> **Points:** 1\n", 1)
         (sd / "US0001-x.md").write_text(body, encoding="utf-8")
         (sd / "_index.md").write_text(
@@ -4212,8 +4212,8 @@ class DraftToDoneReadyTests(unittest.TestCase):
                 self.assertEqual(code, 0, f"a ready story was refused: {out}")
                 self.assertEqual(self._status(root), "Done")
                 self.assertNotIn("Definition of Ready", out)
-        # Scope: a groomed Ready story is not asked again here (UngatedReadyTests holds the
-        # ungated one).
+        # Scope: a groomed Ready story is not asked again here (UngatedReadyTests holds one
+        # that misses an item).
         with tempfile.TemporaryDirectory() as d:
             root = _ready_story_repo(Path(d), status="Ready")
             code, out = _cli(root, "set", "--id", "US0001", "--status", "Done")
@@ -4477,10 +4477,10 @@ class NeverReadyRouteTests(unittest.TestCase):
 
 
 class UngatedReadyTests(unittest.TestCase):
-    """A story filed, hand-edited or forced into Ready never answered the Definition of Ready,
-    so the direct move from Ready to Done asks for the items it misses; a story that met them on
-    its gated way into Ready is not asked again. Done to Ready is a reopen, which only `--force`
-    asks for. Every fixture carries a GREEN verify report, so a refusal is one of these gates."""
+    """The direct move from Ready to Done is held while the story misses an enforced Definition
+    of Ready item, however it reached Ready; a story that meets them is let through and nothing
+    is reported. Done to Ready is a reopen, which only `--force` asks for. Every fixture carries a
+    GREEN verify report, so a refusal is one of these gates."""
 
     def _status(self, root: Path) -> str:
         return sdlc_md.extract_field(_read(root, "stories", "US0001-x.md"), "Status")
@@ -4537,6 +4537,33 @@ class UngatedReadyTests(unittest.TestCase):
             root = _ready_story_repo(Path(d), status="Ready", affects=None, points=None)
             code, out = _cli(root, "set", "--id", "US0001", "--status", "Ready")
             self.assertEqual(code, 0, f"a re-set of Ready was refused: {out}")
+
+    def test_judgement_mode_warns_on_ready_to_done(self) -> None:
+        with tempfile.TemporaryDirectory() as d:
+            # Met at its gated entry, then lost `Affects`: held at Done all the same, since the
+            # hold reads the story as it stands, not how it reached Ready.
+            root = _ready_story_repo(Path(d))
+            code, out = _cli(root, "set", "--id", "US0001", "--status", "Ready")
+            self.assertEqual(code, 0, out)
+            story = root / "sdlc-studio" / "stories" / "US0001-x.md"
+            text = story.read_text(encoding="utf-8")
+            story.write_text(text.replace("> **Affects:** src/thing.py\n", ""), encoding="utf-8")
+            rp = root / "sdlc-studio" / ".local" / "verify-report.json"
+            rp.write_text(rp.read_text(encoding="utf-8"), encoding="utf-8")
+            code, out = _cli(root, "set", "--id", "US0001", "--status", "Done")
+            self.assertNotEqual(code, 0, f"a gated Ready story that lost Affects closed: {out}")
+            self.assertIn("no `Affects`", out)
+            self.assertEqual(self._status(root), "Ready")
+            # Under the plan's recorded opt-out the same move warns, names the item, and proceeds.
+            (root / "sdlc-studio" / ".config.yaml").write_text(
+                "sprint:\n  breakdown: judgement\n", encoding="utf-8")
+            code, out = _cli(root, "set", "--id", "US0001", "--status", "Done")
+            self.assertEqual(code, 0, f"judgement mode refused Ready to Done: {out}")
+            self.assertEqual(self._status(root), "Done")
+            self.assertIn("warning:", out)
+            self.assertIn("sprint.breakdown: judgement", out)
+            self.assertIn("no `Affects`", out)
+            self.assertNotIn("no `Points`", out, "a met item was reported as missed")
 
     def test_done_to_ready_needs_an_explicit_ask(self) -> None:
         for case, kwargs in {"met": {}, "unmet": {"affects": None, "points": None}}.items():
