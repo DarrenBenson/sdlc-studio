@@ -6,14 +6,14 @@
 
 | Status | Count |
 | --- | --- |
-| Open | 9 |
+| Open | 10 |
 | In Progress | 0 |
 | Fixed | 1490 |
 | Verified | 0 |
 | Closed | 88 |
 | Won't Fix | 332 |
 | Superseded | 59 |
-| **Total** | **1978** |
+| **Total** | **1979** |
 
 ## All Bugs
 
@@ -232,6 +232,7 @@
 | [BG1977](BG1977-paperwork-left-stale-by-the-sweep-prd-annex.md) | Paperwork left stale by the sweep: PRD annex row, EP0387 link title, BG0646 AC1 wording, BG1930 AC2 stamp, and two unpinned annex and changelog paths | Open | Low | 2026-12-14 | 2026-12-14 |
 | [BG1978](BG1978-two-transition-tests-are-looser-than-the-behaviour.md) | Two transition tests are looser than the behaviour they guard: the sealed-run reopen check and the Ready-to-Done downgraded-miss claim | Open | Low | 2026-12-14 | 2026-12-14 |
 | [BG1979](BG1979-bg1969-did-not-converge-in-review-round-2.md) | BG1969 did not converge in review: round 2 REJECT findings | Fixed | Low | 2026-12-14 | 2026-12-14 |
+| [BG1980](BG1980-critic-py-record-and-self-check-record-accept.md) | critic.py record and self-check record accept the git user as a unit's Author, so a unit built outside a lane is attributed to the operator and the refusal only surfaces at sign or evidence-pack time | Open | Low | 2026-12-14 | 2026-12-14 |
 
 ## Archived Releases
 
