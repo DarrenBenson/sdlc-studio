@@ -463,10 +463,13 @@ def _rfc_override_reason(text: str) -> str:
     return ""
 
 
-#: The story statuses a move into Ready or Done is not asked from: Ready, whose gated entry asked
-#: the question, and Done, which only a re-set of Done leaves. Every other status (Draft,
-#: Proposed, Blocked, Planned, In Progress, Review, and the abandonment terminals) can be
-#: reached without that question, so a move into Ready or Done from any of them asks it.
+#: The story statuses from which a move into Ready or Done is not put the Definition of Ready
+#: while the story meets it: Ready, whose gated entry asked the question, and Done, which a
+#: re-set of Done leaves and which `--force` alone moves back to Ready. A story filed, hand-edited
+#: or forced into Ready never answered it, so the move from Ready to Done is still held, as any
+#: other move is, while an enforced item is missing. Every other status (Draft, Proposed, Blocked, Planned, In Progress,
+#: Review, and the abandonment terminals) can be reached without that question, so a move into
+#: Ready or Done from any of them asks it.
 _MET_READY = ("Ready", "Done")
 
 
@@ -477,10 +480,12 @@ def _unready_items(root: Path, text: str) -> tuple[list[str], list[str]]:
 
     Asked of a story moving to Ready or to a delivered terminal status from any status except
     Ready and Done: Draft, Proposed, Blocked, Planned, In Progress, Review and the abandonment
-    terminals can each be reached without the question, so the move out of them asks it. Only
-    the direct move from Ready to Done is exempt, because the story met the items on the way
-    into Ready; a story that leaves Ready for In Progress or Review is asked again at Done. A
-    re-set of Done is not asked. The predicates are the
+    terminals can each be reached without the question, so the move out of them asks it. The
+    direct move from Ready to Done reports nothing for a story that meets the enforced items,
+    because it met them on its gated way into Ready, and is held for one that misses them,
+    because a story filed, hand-edited or forced into Ready never answered; a story that leaves
+    Ready for In Progress or Review is asked again at Done. A re-set of Done is not asked, and
+    the move from Done back to Ready is the reopen `--force` alone asks for. The predicates are the
     grooming gate's own (`sdlc_md.affects_files`, `file_finding.fictional_affects`,
     `sdlc_md.read_points`), and
     the project's `definition-of-ready.md` decides which of the two enforce, as it does for the
@@ -518,10 +523,15 @@ def _never_ready_gate(root: Path, text: str, from_canon: str | None,
     reported back, the same sanctioned skip the RFC accept gate takes. `sprint.breakdown:
     judgement`, the plan's own recorded opt-out, turns the refusal into a warning here too. An
     item the project's `definition-of-ready.md` downgraded is let through and reported, as
-    `sprint plan` reports the downgrade, so the file never turns the check off silently."""
-    if from_canon in _MET_READY:
+    `sprint plan` reports the downgrade, so the file never turns the check off silently.
+
+    From Ready to Done the story is not asked again when it meets every enforced item, so
+    nothing is reported; one that misses an item never answered at Ready and is held as above."""
+    if from_canon in _MET_READY and (from_canon == "Done" or target_canon == "Ready"):
         return None, None
     items, downgraded = _unready_items(root, text)
+    if from_canon in _MET_READY and not items:
+        return None, None
     downgrade = (f"Definition of Ready item(s) downgraded to human judgement by "
                  f"definition-of-ready.md (no `[check:]` tag), so not refused: "
                  f"{'; '.join(downgraded)}" if downgraded else None)
@@ -1223,8 +1233,9 @@ def _pre_write_gates(root, artifact_id, new_status, type_, path, text,
                 verify_warn = f"AC-verify advisory (quality.done_requires_verified=false): {block}"
                 gate_warn = f"{gate_warn}; {verify_warn}" if gate_warn else verify_warn
     # THE DEFINITION OF READY, at the way into Ready and at the way into Done from any status
-    # but Ready and Done: only the direct Ready -> Done move (and a re-set of Done) is exempt,
-    # so Ready -> In Progress -> Review -> Done is asked again at Done.
+    # but Ready and Done; the direct Ready -> Done move is held only while an enforced item
+    # is missing (an entry filed, hand-edited or forced into Ready never answered), and a re-set
+    # of Done is not asked, so Ready -> In Progress -> Review -> Done is asked again at Done.
     # `sprint plan` refuses an ungroomed story, but a story closed outside a sprint never met that gate: Draft -> Done went
     # through on green criteria alone, and Draft -> Ready -> Done walked past it by asking
     # nothing at Ready. Only Ready and a DELIVERED terminal are asked; Won't Implement,
@@ -1237,6 +1248,10 @@ def _pre_write_gates(root, artifact_id, new_status, type_, path, text,
             blocks.append(block)
         if warn:
             gate_warn = f"{gate_warn}; {warn}" if gate_warn else warn
+    # Done -> Ready reopens a delivered story, and `--force` is the only ask that does it.
+    if type_ == "story" and not force and from_canon == "Done" and target_canon == "Ready":
+        blocks.append(f"{artifact_id} is Done: moving it back to Ready would reopen it, which "
+                      f"only an explicit ask does. Override with --force")
     # The tier gate fires on any entry to an implementation status, dry-run included (an
     # honest preflight surfaces the refusal a real run would hit) and force included (the
     # remedy is promotion, not a waiver). Epics are gated too: an epic's planning template

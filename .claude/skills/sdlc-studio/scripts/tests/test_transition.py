@@ -249,6 +249,8 @@ class DoneGateTests(unittest.TestCase):
     def _story(self, root: Path, body: str) -> None:
         sd = root / "sdlc-studio" / "stories"
         sd.mkdir(parents=True, exist_ok=True)
+        # Groomed, so the Definition of Ready an ungated Ready entry owes at Done is met.
+        body = body.replace("> **Status:** Ready\n", "> **Status:** Ready\n> **Affects:** src/x.py\n> **Points:** 1\n", 1)
         (sd / "US0001-x.md").write_text(body, encoding="utf-8")
         (sd / "_index.md").write_text(
             "# Stories\n\n## Summary\n\n| Status | Count |\n| --- | --- |\n| Ready | 1 |\n"
@@ -755,7 +757,7 @@ class HonestSyncTests(unittest.TestCase):
             sd = root / "sdlc-studio" / "stories"
             sd.mkdir(parents=True)
             (sd / "US0001-x.md").write_text(
-                "# US0001: s\n\n> **Status:** Ready\n\n\n## Acceptance Criteria\n\n- [x] the unit behaves\n", encoding="utf-8")
+                "# US0001: s\n\n> **Status:** Ready\n> **Affects:** src/x.py\n> **Points:** 1\n\n\n## Acceptance Criteria\n\n- [x] the unit behaves\n", encoding="utf-8")
             (sd / "_index.md").write_text(
                 "# Stories\n\n## Summary\n\n| Status | Count |\n| --- | --- |\n| Ready | 1 |\n"
                 "| Done | 0 |\n\n## All\n\n| ID | Title | Status |\n| --- | --- | --- |\n",
@@ -782,7 +784,7 @@ class HonestSyncTests(unittest.TestCase):
             root = Path(d)
             sd = root / "sdlc-studio" / "stories"
             sd.mkdir(parents=True)
-            (sd / "US0001-x.md").write_text("# US0001: s\n\n> **Status:** Ready\n\n\n## Acceptance Criteria\n\n- [x] the unit behaves\n", encoding="utf-8")
+            (sd / "US0001-x.md").write_text("# US0001: s\n\n> **Status:** Ready\n> **Affects:** src/x.py\n> **Points:** 1\n\n\n## Acceptance Criteria\n\n- [x] the unit behaves\n", encoding="utf-8")
             (sd / "_index.md").write_text(
                 "# Stories\n\n## Summary\n\n| Status | Count |\n| --- | --- |\n| Ready | 1 |\n\n"
                 "## All\n\n| ID | Title | Status |\n| --- | --- | --- |\n"
@@ -1508,7 +1510,7 @@ class AcFingerprintFreshnessTests(unittest.TestCase):
     correct green was rejected as "edited after it was last verified", forcing a re-run that
     could only ever produce the same result."""
 
-    STORY = ("# US0001: s\n\n> **Status:** Ready\n\n## Acceptance Criteria\n\n"
+    STORY = ("# US0001: s\n\n> **Status:** Ready\n> **Affects:** src/x.py\n> **Points:** 1\n\n## Acceptance Criteria\n\n"
              "### AC1: it works\n- **Verify:** shell true\n")
 
     def _root(self, d, body=None):
@@ -1898,7 +1900,7 @@ class UnspecifiedAcDoneGateTests(unittest.TestCase):
         sd = root / "sdlc-studio" / "stories"
         sd.mkdir(parents=True, exist_ok=True)
         p = sd / "US0001-x.md"
-        p.write_text("# US0001: s\n\n> **Status:** Ready\n\n## Acceptance Criteria\n\n" + acs,
+        p.write_text("# US0001: s\n\n> **Status:** Ready\n> **Affects:** src/x.py\n> **Points:** 1\n\n## Acceptance Criteria\n\n" + acs,
                      encoding="utf-8")
         (sd / "_index.md").write_text(
             "# Stories\n\n## All\n\n| ID | Title | Status |\n| --- | --- | --- |\n"
@@ -2014,7 +2016,8 @@ class ForcedOverrideRecordTests(unittest.TestCase):
         # same dishonesty in the opposite direction.
         with tempfile.TemporaryDirectory() as d:
             root = Path(d)
-            p = self._story(root, "# US0001: s\n\n> **Status:** Ready\n\n## Acceptance Criteria\n\n"
+            p = self._story(root, "# US0001: s\n\n> **Status:** Ready\n> **Affects:** src/x.py\n> **Points:** 1\n\n"
+                                  "## Acceptance Criteria\n\n"
                                   "### AC1\n- **Verify:** manual eyeball\n"
                                   "- **Verified:** yes (2026-07-27)\n")
             res = _quiet(tr.transition, root, "US0001", "Done", force=True)
@@ -4208,11 +4211,13 @@ class DraftToDoneReadyTests(unittest.TestCase):
                 self.assertEqual(code, 0, f"a ready story was refused: {out}")
                 self.assertEqual(self._status(root), "Done")
                 self.assertNotIn("Definition of Ready", out)
-        # Scope: a story that already passed through Ready is not asked again here.
+        # Scope: a groomed Ready story is not asked again here (UngatedReadyTests holds the
+        # ungated one).
         with tempfile.TemporaryDirectory() as d:
-            root = _ready_story_repo(Path(d), status="Ready", affects=None, points=None)
+            root = _ready_story_repo(Path(d), status="Ready")
             code, out = _cli(root, "set", "--id", "US0001", "--status", "Done")
             self.assertEqual(code, 0, f"a Ready story was asked for readiness again: {out}")
+            self.assertNotIn("Definition of Ready", out)
             self.assertEqual(self._status(root), "Done")
 
     def test_requirements_names_the_unmet_ready_item(self) -> None:
@@ -4463,10 +4468,93 @@ class NeverReadyRouteTests(unittest.TestCase):
             self.assertEqual(self._status(root), "Done")
             self.assertNotIn("Definition of Ready", out)
         with tempfile.TemporaryDirectory() as d:
-            root = _ready_story_repo(Path(d), status="Ready", affects=None, points=None)
+            root = _ready_story_repo(Path(d), status="Ready")
             code, out = _cli(root, "set", "--id", "US0001", "--status", "Done")
             self.assertEqual(code, 0, f"a Ready story was asked for readiness at Done: {out}")
+            self.assertNotIn("Definition of Ready", out)
             self.assertEqual(self._status(root), "Done")
+
+
+class UngatedReadyTests(unittest.TestCase):
+    """A story filed, hand-edited or forced into Ready never answered the Definition of Ready,
+    so the direct move from Ready to Done asks for the items it misses; a story that met them on
+    its gated way into Ready is not asked again. Done to Ready is a reopen, which only `--force`
+    asks for. Every fixture carries a GREEN verify report, so a refusal is one of these gates."""
+
+    def _status(self, root: Path) -> str:
+        return sdlc_md.extract_field(_read(root, "stories", "US0001-x.md"), "Status")
+
+    def test_ungated_ready_entry_needs_affects_and_points_for_done(self) -> None:
+        unmet = {"Affects": {"affects": None}, "Points": {"points": None}}
+        for case, kwargs in unmet.items():
+            with self.subTest(case=case), tempfile.TemporaryDirectory() as d:
+                root = _ready_story_repo(Path(d), status="Ready", **kwargs)
+                code, out = _cli(root, "set", "--id", "US0001", "--status", "Done")
+                self.assertNotEqual(code, 0, f"an ungated Ready story without {case} closed: {out}")
+                self.assertIn("Definition of Ready", out)
+                self.assertIn(f"no `{case}`", out)
+                self.assertIn("it is Ready", out)
+                self.assertEqual(self._status(root), "Ready", "a refusal wrote the status")
+        with tempfile.TemporaryDirectory() as d:
+            # Forced into Ready: the force waived the question, so Done still asks it.
+            root = _ready_story_repo(Path(d), affects=None, points=None)
+            code, out = _cli(root, "set", "--id", "US0001", "--status", "Ready", "--force")
+            self.assertEqual(code, 0, out)
+            code, out = _cli(root, "set", "--id", "US0001", "--status", "Done")
+            self.assertNotEqual(code, 0, f"a story forced into Ready closed unasked: {out}")
+            self.assertIn("no `Affects`", out)
+            self.assertIn("no `Points`", out)
+            self.assertEqual(self._status(root), "Ready")
+        with tempfile.TemporaryDirectory() as d:
+            # Met at its gated entry: not asked again, and nothing about readiness is reported.
+            root = _ready_story_repo(Path(d))
+            code, out = _cli(root, "set", "--id", "US0001", "--status", "Ready")
+            self.assertEqual(code, 0, out)
+            code, out = _cli(root, "set", "--id", "US0001", "--status", "Done")
+            self.assertEqual(code, 0, f"a story that met the bar at Ready was refused: {out}")
+            self.assertNotIn("Definition of Ready", out)
+            self.assertEqual(self._status(root), "Done")
+        with tempfile.TemporaryDirectory() as d:
+            # An item the project downgraded to human judgement is neither refused nor reported
+            # again at Done once the enforced items are met.
+            root = _ready_story_repo(Path(d), status="Ready", affects=None)
+            (root / "sdlc-studio" / "definition-of-ready.md").write_text(
+                "# Definition of Ready\n\n## Story\n\n- [ ] groomed [check: grooming.points]\n",
+                encoding="utf-8")
+            code, out = _cli(root, "set", "--id", "US0001", "--status", "Done")
+            self.assertEqual(code, 0, f"a downgraded item refused Done from Ready: {out}")
+            self.assertNotIn("Definition of Ready", out, "a met story was asked again at Done")
+        with tempfile.TemporaryDirectory() as d:
+            # The ungated story's sanctioned ways past the refusal still apply at Done.
+            root = _ready_story_repo(Path(d), status="Ready", affects=None, points=None,
+                                     override="sized by hand")
+            code, out = _cli(root, "set", "--id", "US0001", "--status", "Done")
+            self.assertEqual(code, 0, f"a recorded override was refused at Done: {out}")
+            self.assertIn("sized by hand", out)
+        with tempfile.TemporaryDirectory() as d:
+            # A re-set of Ready on the ungated story is not a move into Ready, as before.
+            root = _ready_story_repo(Path(d), status="Ready", affects=None, points=None)
+            code, out = _cli(root, "set", "--id", "US0001", "--status", "Ready")
+            self.assertEqual(code, 0, f"a re-set of Ready was refused: {out}")
+
+    def test_done_to_ready_needs_an_explicit_ask(self) -> None:
+        for case, kwargs in {"met": {}, "unmet": {"affects": None, "points": None}}.items():
+            with self.subTest(case=case), tempfile.TemporaryDirectory() as d:
+                root = _ready_story_repo(Path(d), status="Done", **kwargs)
+                code, out = _cli(root, "set", "--id", "US0001", "--status", "Ready")
+                self.assertNotEqual(code, 0, f"Done to Ready reopened unasked: {out}")
+                self.assertIn("reopen", out)
+                self.assertIn("--force", out)
+                self.assertEqual(self._status(root), "Done", "a refusal wrote the status")
+                code, out = _cli(root, "set", "--id", "US0001", "--status", "Ready", "--force")
+                self.assertEqual(code, 0, f"--force did not reopen the Done story: {out}")
+                self.assertEqual(self._status(root), "Ready")
+                self.assertIn("Forced-override", _read(root, "stories", "US0001-x.md"))
+        with tempfile.TemporaryDirectory() as d:
+            # A re-set of Done is still not a reopen and is not asked.
+            root = _ready_story_repo(Path(d), status="Done", affects=None, points=None)
+            code, out = _cli(root, "set", "--id", "US0001", "--status", "Done")
+            self.assertEqual(code, 0, f"re-setting Done was refused: {out}")
 
 
 class DraftToReadyGateTests(unittest.TestCase):
