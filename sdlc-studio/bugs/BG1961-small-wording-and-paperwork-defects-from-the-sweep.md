@@ -3,7 +3,7 @@
 > **Status:** Open
 > **Severity:** Low
 > **Points:** 2
-> **Affects:** .claude/skills/sdlc-studio/scripts/gate.py,.claude/skills/sdlc-studio/scripts/critic.py,.claude/skills/sdlc-studio/scripts/tests/test_gate.py,.claude/skills/sdlc-studio/reference-evidence-schema.md,sdlc-studio/bugs/BG1930-no-production-caller-passes-built-checklist-to-build.md,changelog.d/, .claude/skills/sdlc-studio/scripts/tests/test_critic.py,.claude/skills/sdlc-studio/scripts/tests/test_lean_no_depth_gate.py,.claude/skills/sdlc-studio/help/gate.md,sdlc-studio/tsd.md,.claude/skills/sdlc-studio/scripts/sprint_report.py,sdlc-studio/trd.md,.claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py,sdlc-studio/stories/US1358-a-high-risk-unit-s-second-seat-is.md,tools/check_budgets.py
+> **Affects:** .claude/skills/sdlc-studio/scripts/gate.py,.claude/skills/sdlc-studio/scripts/critic.py,.claude/skills/sdlc-studio/scripts/tests/test_gate.py,.claude/skills/sdlc-studio/reference-evidence-schema.md,sdlc-studio/bugs/BG1930-no-production-caller-passes-built-checklist-to-build.md,changelog.d/, .claude/skills/sdlc-studio/scripts/tests/test_critic.py,.claude/skills/sdlc-studio/scripts/tests/test_lean_no_depth_gate.py,.claude/skills/sdlc-studio/help/gate.md,sdlc-studio/tsd.md,.claude/skills/sdlc-studio/scripts/sprint_report.py,sdlc-studio/trd.md,.claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py,sdlc-studio/stories/US1358-a-high-risk-unit-s-second-seat-is.md,tools/check_budgets.py,sdlc-studio/prd.md
 > **Created:** 2026-12-13
 > **Created-by:** sdlc-studio file
 > **Raised-by:** sdlc-studio; agent; v1
