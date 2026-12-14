@@ -4818,14 +4818,13 @@ def _still_open(root: Path, ids: list[str]) -> list[str]:
 
 
 def _is_low(root: Path, uid: str) -> bool:
-    """Whether `uid`'s own Severity field (its Priority where it has none) reads Low today, as
-    the report ranks it (`sprint_report.is_low`). Read from the artefact rather than the signed
-    page, so a finding re-graded since the close is planned at its current severity."""
+    """Whether `uid`'s own Severity field (its Priority where it has none) reads Low today, or
+    below it, through the report's own reader (`sprint_report.own_priority`, `is_low`), so a
+    carried unit and a finding are ranked here as the signed page ranks them. Read from the
+    artefact rather than the signed page, so a finding re-graded since the close is planned at
+    its current severity."""
     import sprint_report  # noqa: PLC0415 - deferred sibling, as everywhere else in this module
-    hit = sdlc_md.find_by_id(root, uid)
-    text = (sdlc_md.read_text_safe(Path(hit[0])) or "") if hit else ""
-    return sprint_report.is_low(sdlc_md.extract_field(text, "Severity")
-                                or sdlc_md.extract_field(text, "Priority") or "")
+    return sprint_report.is_low(sprint_report.own_priority(root, uid))
 
 
 def report_worklist_ids(repo_root: Path | str, report_id: str,
@@ -4851,7 +4850,7 @@ def report_worklist_ids(repo_root: Path | str, report_id: str,
     low = [uid for uid in ids if _is_low(root, uid)]
     planned = [uid for uid in ids if uid not in low]
     wait = (f"{len(low)} Low item(s) wait for the next planned sweep: {', '.join(low)} "
-            f"(--include-low plans them now)")
+            f"(`sprint plan --include-low` plans them now)")
     if not planned:
         raise ValueError(f"--worklist {rid}: it hands over nothing still open at Medium or "
                          f"higher - {wait}")

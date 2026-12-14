@@ -3016,7 +3016,7 @@ def _page_readings(page: dict | None) -> dict:
     page no commit holds signed) every map is None and every source is read.
     """
     if page is None:
-        return {"points": None, "findings": None, "waivers": None, "roles": None,
+        return {"points": None, "findings": None, "carried": None, "waivers": None, "roles": None,
                 "cache_writes": None, "price_table": None, "effort": None, "release_cfr": None}
     rows = {s.get("key"): s.get("rows") or [] for s in page.get("sections") or []}
 
@@ -3030,9 +3030,15 @@ def _page_readings(page: dict | None) -> dict:
             # Keyed by the comparison key: a page prints an id in its file's spelling, and a
             # page signed before that printed the key itself; both must replay.
             findings.setdefault(sdlc_md.norm_id(str(val(row, "issue_id") or "")), row)
+    # Where the page handed each carried unit, read once from its own Priority when the page was
+    # built: a unit re-graded after the close does not move the signed page.
+    carried = {sdlc_md.norm_id(str(val(row, "issue_id") or "")): val(row, "issue_handover")
+               for row in rows.get("known_issues", [])
+               if val(row, "issue_priority") == "carried unit" and "issue_handover" in row}
     return {"points": {sdlc_md.norm_id(str(val(r, "unit_id") or "")): val(r, "unit_points")
                        for r in rows.get("delivered", []) if "unit_points" in r},
             "findings": findings,
+            "carried": carried,
             "waivers": {val(r, "waiver_id"): r for r in rows.get("waivers", [])},
             # The spend by role reads a transcript that grows after the run, and the prices
             # move when the table is revised: both are the page's, replayed.
@@ -4910,19 +4916,40 @@ def _priority_rank(priority: str) -> int:
 
 
 #: Where a Known issues row is handed over to, under `HANDOVER_RULE`: the next run takes every
-#: row above Low (a close gap and a carried unit included), and a Low finding waits in the
-#: backlog for the next planned sweep, so a run's close does not hand its own tail to the next
-#: run (`is_low`).
+#: row above Low (a close gap included, a carried unit by its own Priority), and a Low item waits
+#: in the backlog for the next planned sweep, so a run's close does not hand its own tail to the
+#: next run (`is_low`).
 HANDOVER_NEXT_RUN = "next run"
 HANDOVER_BACKLOG = "backlog, next planned sweep"
 
 
+#: A priority ranked below P3 (`P4`, `sev5`): below Low, so it waits with the Low items.
+_BELOW_P3 = re.compile(r"^(?:p|sev)-?[4-9]$")
+
+
 def is_low(priority: str) -> bool:
-    """Whether `priority` (a bug's Severity, or a record's Priority) reads at the Low tier, P3
-    included, as `_priority_rank` ranks it. A blank or unrecognised value is not Low: an item
-    whose severity cannot be read is handed to the next run rather than left behind."""
+    """Whether `priority` (a bug's Severity, or a record's Priority) reads at the Low tier or
+    below it: Low and P3 as `_priority_rank` ranks them, and P4 or lower. A blank or unrecognised
+    value is not Low: an item whose severity cannot be read is handed to the next run rather than
+    left behind."""
     text = str(priority or "").strip()
-    return bool(text) and _priority_rank(text) == _priority_rank("Low")
+    return bool(text) and (_priority_rank(text) == _priority_rank("Low")
+                           or bool(_BELOW_P3.match(_normalised_priority(text))))
+
+
+def _normalised_priority(priority: str) -> str:
+    import critic  # noqa: PLC0415 - deferred sibling, as elsewhere in this module
+    return critic._normalise_priority(priority)
+
+
+def own_priority(root: Path, uid: str) -> str:
+    """`uid`'s own Severity field, its Priority where it has none, read from its artefact; ""
+    when it has neither or no file. The one reading both the page's handover of a carried unit
+    and the planner's Low filter take, so the two cannot rank an item differently."""
+    found = sdlc_md.find_by_id(root, uid)
+    text = (sdlc_md.read_text_safe(Path(found[0])) or "") if found else ""
+    return (sdlc_md.extract_field(text, "Severity")
+            or sdlc_md.extract_field(text, "Priority") or "").strip()
 
 
 def _retro_rulings(root: Path, retro_id: str | None) -> dict:
@@ -4958,7 +4985,8 @@ def _finding_row(root: Path, uid: str,
 def _known_issues_section(root: Path, state: dict, state_rel: str, ledger: list[dict],
                           start: str | None, end: str | None,
                           on_page: dict | None = None, rulings: dict | None = None,
-                          batch_rule: bool = True, handover_rule: bool = False) -> dict:
+                          batch_rule: bool = True, handover_rule: bool = False,
+                          carried_on_page: dict | None = None) -> dict:
     """STOP-SHIP rulings the close recorded, first and marked, so the signer cannot miss one;
     then open findings raised inside the run's window, most severe first, each naming the
     ruling the retro gave it and who ruled (`rulings`, `_retro_rulings`); then the other gaps
@@ -4971,7 +4999,8 @@ def _known_issues_section(root: Path, state: dict, state_rel: str, ledger: list[
 
     Under `handover_rule` (`HANDOVER_RULE`) each row names where it is handed over to
     (`issue_handover`): every row above Low goes to the next run and is listed first, and each
-    Low finding follows, left in the backlog for the next planned sweep. The scan line counts
+    Low finding, then each carried unit whose own Priority is Low, follows, left in the backlog
+    for the next planned sweep. The scan line counts
     both. A page filed before the rule keeps its rows and order as signed."""
     raised, still_open = _open_findings(root, {"started_at": start, "ended_at": end,
                                                "run_id": state.get("run_id")},
@@ -5014,13 +5043,23 @@ def _known_issues_section(root: Path, state: dict, state_rel: str, ledger: list[
             + [row for _rank, row in ranked if not low(row)]
             + [row for row, stop in gap_rows if not stop])
     carried = [u for u in ledger if not u["dropped"] and not u["delivered"]]
+    # A carried unit is ranked by its own Priority, as the planner reads it (`own_priority`),
+    # so a Low carried unit waits in the backlog on the page and in the plan alike. Re-deriving a
+    # filed page replays where it handed the unit (`carried_on_page`), as findings are replayed.
+    carried_low = []
+
+    def carried_is_low(uid: str) -> bool:
+        filed = (carried_on_page or {}).get(sdlc_md.norm_id(uid))
+        return (filed == HANDOVER_BACKLOG if filed is not None
+                else is_low(own_priority(root, uid)))
     for u in carried:
-        rows.append({"issue_id": fig("issue_id", sdlc_md.display_id(root, u["id"]), u["rel"]),
-                     "issue_priority": fig("issue_priority", "carried unit", state_rel),
-                     "issue_detail": fig("issue_detail",
-                                         f"{'added' if u['added'] else 'planned'} and not "
-                                         f"delivered by this run", state_rel)})
-    backlog = [row for _rank, row in ranked if low(row)]
+        row = {"issue_id": fig("issue_id", sdlc_md.display_id(root, u["id"]), u["rel"]),
+               "issue_priority": fig("issue_priority", "carried unit", state_rel),
+               "issue_detail": fig("issue_detail",
+                                   f"{'added' if u['added'] else 'planned'} and not "
+                                   f"delivered by this run", state_rel)}
+        (carried_low if handover_rule and carried_is_low(u["id"]) else rows).append(row)
+    backlog = [row for _rank, row in ranked if low(row)] + carried_low
     if handover_rule:
         for row in rows:
             row["issue_handover"] = fig("issue_handover", HANDOVER_NEXT_RUN, state_rel)
@@ -6157,6 +6196,7 @@ def build_report(root, retro_id: str, as_of: str | None = None,
         _known_issues_section(root, state, state_rel, ledger,
                               state.get("started_at"), _iso(f_end), readings["findings"],
                               rulings=_retro_rulings(root, retro_id), batch_rule=findings_rule,
+                              carried_on_page=readings["carried"],
                               handover_rule=handover_rule),
         _signoff_section(state_rel),
         _goal_judgement_section(root, state, state_rel),

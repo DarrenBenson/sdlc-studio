@@ -1,8 +1,8 @@
 """A run's close hands its Low follow-ups to the backlog and plans only Medium and higher next.
 
 The signed report's Known issues handed over section names where each row goes: the next run
-takes every row above Low, a close gap and a carried unit included, and a Low finding waits in
-the backlog for the next planned sweep. `sprint plan --worklist RPT<n>` plans the next run's
+takes every row above Low, a close gap included, and a Low finding, or a P4 below it, waits in
+the backlog for the next planned sweep; a carried unit goes by its own Priority. `sprint plan --worklist RPT<n>` plans the next run's
 items and names the Low ones it left; `--include-low` takes them too. The release bar is not
 moved: an open Low still ships, an open Medium still does not.
 
@@ -129,16 +129,92 @@ class HandoverSplitTests(unittest.TestCase):
             self.assertEqual(5, len(lists["issues_next_run"]))
             self.assertFalse(flags["known_issues_backlog_rows"])
 
-    def test_a_new_page_carries_the_rule_mark_and_its_rederivation_keeps_it(self) -> None:
-        """MUTANT: drop the mark from the envelope, or its read on re-derivation - a signed page
-        under the rule re-derives without it, so its rows lose `issue_handover`."""
-        self.assertEqual("handover_split", sprint_report.HANDOVER_RULE)
-        source = (_SCRIPTS / "sprint_report.py").read_text(encoding="utf-8")
-        self.assertIn("**({HANDOVER_RULE: HANDOVER_LOW_TO_BACKLOG} if handover_rule else {})",
-                      source)
-        self.assertIn("handover_rule=basis.get(HANDOVER_RULE) == HANDOVER_LOW_TO_BACKLOG",
-                      source)
+    def test_a_page_re_derives_under_the_rule_its_own_mark_names(self) -> None:
+        """MUTANT: re-derivation reads no mark, or reads it whatever the page holds - a signed
+        page under the rule re-derives without the split, or an older page gains it."""
+        class Built(Exception):
+            pass
+        seen: list[bool] = []
 
+        def build(*_a, **kw):
+            seen.append(kw["handover_rule"])
+            raise Built
+        for page, want in (({sprint_report.HANDOVER_RULE: sprint_report.HANDOVER_LOW_TO_BACKLOG},
+                            True), ({}, False)):
+            stored = {"schema": sprint_report.SCHEMA, "run_id": "RUN-A", "retro_id": "R", **page}
+            with mock.patch.object(sprint_report, "read_report", return_value=stored), \
+                    mock.patch.object(sprint_report, "_git", return_value="false"), \
+                    mock.patch.object(sprint_report, "_signed_page",
+                                      return_value=(None, None, [])), \
+                    mock.patch.object(sprint_report, "_run_state_for", return_value=({}, "s")), \
+                    mock.patch.object(sprint_report, "_legacy_window_end", return_value=None), \
+                    mock.patch.object(sprint_report, "build_report", side_effect=build):
+                with self.assertRaises(Built):
+                    sprint_report.revalidate(Path("."), "RPT0001")
+            self.assertEqual(want, seen[-1], page)
+
+    def test_a_priority_below_low_waits_with_the_low_items(self) -> None:
+        """MUTANT: `is_low` true only at the Low tier - a P4 finding is handed to the next run.
+        A blank or unread value is not Low: it is handed over rather than left behind."""
+        for word in ("Low", "P3", "P4", "sev-4", "P5"):
+            self.assertTrue(sprint_report.is_low(word), word)
+        for word in ("Medium", "P2", "High", "", "unrated"):
+            self.assertFalse(sprint_report.is_low(word), word)
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            for bid, sev in (("BG0001", "Low"), ("BG0002", "Medium"), ("BG0003", "P4")):
+                _bug(root, bid, sev)
+            with mock.patch.dict(sys.modules, {"sprint_report": sprint_report}), \
+                    mock.patch.object(sprint_report, "_open_findings",
+                                      return_value=(["BG0001", "BG0002", "BG0003"],) * 2):
+                sec = sprint_report._known_issues_section(
+                    root, {"run_id": "RUN-A", "batch": []}, "state.json", [],
+                    "2026-10-01T00:00:00Z", "2026-10-02T00:00:00Z", handover_rule=True)
+            where = {r["issue_id"]["value"]: r["issue_handover"]["value"] for r in sec["rows"]}
+            self.assertEqual(sprint_report.HANDOVER_BACKLOG, where["BG0003"])
+            _report(root, "RPT0001", ["BG0001", "BG0002", "BG0003"])
+            plain = _plan(root, "--worklist", "RPT0001")
+            self.assertEqual(0, plain.returncode, plain.stdout + plain.stderr)
+            self.assertIn("batch: 1 unit(s)", plain.stdout, plain.stdout)
+            self.assertNotIn("BG0003", plain.stdout, "a P4 item was in the default batch")
+
+    def test_the_page_and_the_plan_agree_on_a_carried_unit(self) -> None:
+        """MUTANTS: (1) a carried unit handed to the next run whatever its own Priority - the
+        page lists a Low carried unit the plan leaves, so the batch is smaller than the signed
+        page; (2) its Priority unread - both sides read it as not Low; (3) the carried split
+        applied to a page filed without the rule - its carried units change order."""
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            _bug(root, "BG0002", "Medium")
+            for uid, pri in (("US0008", "High"), ("US0009", "Low")):
+                _w(root, f"src/{uid.lower()}.py", "x = 1\n")
+                _w(root, f"sdlc-studio/stories/{uid}-x.md",
+                   f"# {uid}: a carried unit\n\n> **Status:** Ready\n> **Priority:** {pri}\n"
+                   f"> **Points:** 1\n> **Affects:** src/{uid.lower()}.py\n\n"
+                   f"## Acceptance Criteria\n\n### AC1: it works\n\n- **Verify:** shell true\n")
+            ledger = [{"id": u, "rel": "sdlc-studio/stories", "dropped": False,
+                       "delivered": False, "added": False} for u in ("US0009", "US0008")]
+
+            def section(rule: bool) -> dict:
+                with mock.patch.dict(sys.modules, {"sprint_report": sprint_report}), \
+                        mock.patch.object(sprint_report, "_open_findings",
+                                          return_value=(["BG0002"], ["BG0002"])):
+                    return sprint_report._known_issues_section(
+                        root, {"run_id": "RUN-A", "batch": []}, "state.json", ledger,
+                        "2026-10-01T00:00:00Z", "2026-10-02T00:00:00Z", handover_rule=rule)
+            # A page filed before the rule keeps its carried units in ledger order.
+            self.assertEqual(["BG0002", "US0009", "US0008"], _ids(section(False)["rows"]))
+            sec = section(True)
+            _scope, lists, _flags = sprint_report.render_context({"sections": [sec]})
+            self.assertEqual(["BG0002", "US0008"], _ids(lists["issues_next_run"]))
+            self.assertEqual(["US0009"], _ids(lists["issues_backlog"]))
+            _report(root, "RPT0001", _ids(sec["rows"]))
+            plain = _plan(root, "--worklist", "RPT0001")
+            self.assertEqual(0, plain.returncode, plain.stdout + plain.stderr)
+            self.assertIn("batch: 2 unit(s)", plain.stdout, plain.stdout)
+            self.assertNotIn("US0009", plain.stdout, "the plan took the page's backlog item")
+            self.assertIn("left 1 Low item(s) wait for the next planned sweep: US0009 "
+                          "(`sprint plan --include-low` plans them now)", plain.stderr)
 
 def _slice(name: str, start: str, stop: str) -> str:
     """The Known issues part of a shipped page template, so it renders without the figures the

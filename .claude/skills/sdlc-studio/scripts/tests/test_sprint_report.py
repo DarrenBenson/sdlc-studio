@@ -7029,5 +7029,65 @@ class MixedHarnessDollarMarkTests(ReportOfRecordBase):
                          "without its mark the page re-derives on the merged split")
 
 
+class HandoverThroughBuildReportTests(ReportOfRecordBase):
+    """A report built through `build_report` hands Medium and higher to the next run and Low,
+    a carried unit at Low Priority included, to the backlog; its re-derivation keeps the split."""
+
+    def test_a_built_report_splits_the_handover_and_re_derives_valid(self) -> None:
+        """MUTANTS: (1) `build_report` passes no handover rule - no row names where it goes;
+        (2) the envelope drops the mark - the page carries no rule; (3) re-derivation reads no
+        mark - the rows lose their handover and the signed page reads moved; (4) a carried unit
+        handed over whatever its Priority - the Low carried unit goes to the next run; (5) the
+        carried handover re-read from the tree - a unit re-graded after signing moves the page."""
+        root = self.root
+        fixture_run(root)
+        bugs = root / "sdlc-studio" / "bugs"
+        for bid, sev in (("BG0301", "Low"), ("BG0302", "Medium"), ("BG0303", "P4")):
+            (bugs / f"{bid}-a-finding.md").write_text(
+                f"# {bid}: a finding\n\n> **Status:** Open\n> **Severity:** {sev}\n"
+                f"> **Raised-in-batch:** {FIX_RUN} 2026-09-15T08:00:00Z\n", encoding="utf-8")
+        for uid, pri in (("US0101", "Low"), ("US0102", "High")):
+            unit = root / "sdlc-studio" / "stories" / f"{uid}-a-fixture-unit.md"
+            unit.write_text(unit.read_text(encoding="utf-8").replace(
+                "> **Status:** Done", f"> **Status:** In Progress\n> **Priority:** {pri}"),
+                encoding="utf-8")
+        for cmd in (["init", "-q", "."], ["config", "user.email", "t@example.com"],
+                    ["config", "user.name", "t"], ["add", "-A"],
+                    ["-c", "commit.gpgsign=false", "commit", "-qm", "the run"]):
+            gitutil.git(cmd, root, check=False)
+
+        rep = sr.build_report(root, FIX_RETRO)
+        self.assertEqual(sr.HANDOVER_LOW_TO_BACKLOG, rep.get(sr.HANDOVER_RULE))
+        sec = next(s for s in rep["sections"] if s["key"] == "known_issues")
+        where = {r["issue_id"]["value"]: r["issue_handover"]["value"] for r in sec["rows"]}
+        self.assertEqual({"BG0302": sr.HANDOVER_NEXT_RUN, "US0102": sr.HANDOVER_NEXT_RUN,
+                          "BG0301": sr.HANDOVER_BACKLOG, "BG0303": sr.HANDOVER_BACKLOG,
+                          "US0101": sr.HANDOVER_BACKLOG}, where)
+
+        rid = sr.file_report(root, rep)
+        v = sr.revalidate(root, rid)
+        self.assertTrue(v["valid"], f"the split page re-derived as moved: {v.get('moved')}")
+        stored = sr.read_report(root, rid)
+        self.assertEqual(sr.HANDOVER_LOW_TO_BACKLOG, stored.get(sr.HANDOVER_RULE))
+
+        # Signed, then both carried units re-graded: the page replays where it handed each.
+        stored["signature"] = {"principal": "the operator", "signed_at": "2026-09-16T09:00:00Z",
+                               "fingerprint": stored["fingerprint"]}
+        sr.write_report(root, stored)
+        st = root / "sdlc-studio" / ".local" / "run-state.json"
+        state = json.loads(st.read_text(encoding="utf-8"))
+        state["signature"] = {"report": rid, "fingerprint": stored["fingerprint"],
+                              "principal": "the operator"}
+        st.write_text(json.dumps(state), encoding="utf-8")
+        for cmd in (["add", "-A"], ["-c", "commit.gpgsign=false", "commit", "-qm", "sign"]):
+            gitutil.git(cmd, root, check=False)
+        for uid, was, now in (("US0101", "Low", "High"), ("US0102", "High", "Low")):
+            unit = root / "sdlc-studio" / "stories" / f"{uid}-a-fixture-unit.md"
+            unit.write_text(unit.read_text(encoding="utf-8").replace(
+                f"> **Priority:** {was}", f"> **Priority:** {now}"), encoding="utf-8")
+        v = sr.revalidate(root, rid)
+        self.assertTrue(v["valid"], f"a re-graded carried unit moved the signed page: {v}")
+
+
 if __name__ == "__main__":
     unittest.main()
