@@ -54,6 +54,8 @@ def _tick_criteria(repo, rid) -> None:
 
 GROOM = {"affects": "src/thing.py", "points": 3, "acs": ["the defect no longer reproduces"]}
 GROOM_CLI = ["--affects", "src/thing.py", "--points", "3"]
+# A bug created at the command carries its steps and fix, or the command refuses it.
+BUG_BODY_CLI = ["--steps", "run the probe", "--fix", "mend the probe"]
 # A CR/RFC/epic is a REQUEST: it carries a T-shirt Size (S/M/L/XL), never delivery Points (BG0148).
 GROOM_REQUEST = {"affects": "src/thing.py", "size": "M"}
 GROOM_REQUEST_CLI = ["--affects", "src/thing.py", "--size", "M"]
@@ -1379,7 +1381,7 @@ class ConsolidationCliTests(unittest.TestCase):
             buf = io.StringIO()
             with redirect_stdout(buf):
                 rc = artifact.main(["new", "--type", "bug", "--title", "low probe",
-                                    "--severity", "Low", *GROOM_CLI,
+                                    "--severity", "Low", *GROOM_CLI, *BUG_BODY_CLI,
                                     "--root", str(repo), "--dry-run"])
             self.assertEqual(rc, 0, buf.getvalue())
             self.assertIn("consolidate", buf.getvalue())
@@ -1391,7 +1393,8 @@ class ConsolidationCliTests(unittest.TestCase):
                 buf = io.StringIO()
                 with redirect_stdout(buf):
                     rc = artifact.main(["new", "--type", "bug", "--title", f"low probe {i}",
-                                        "--severity", "Low", *GROOM_CLI, "--root", str(repo)])
+                                        "--severity", "Low", *GROOM_CLI, *BUG_BODY_CLI,
+                                        "--root", str(repo)])
                 self.assertEqual(rc, 0, buf.getvalue())
                 self.assertIn("consolidated into CR", buf.getvalue())
                 self.assertIn(expect_created, buf.getvalue())
@@ -2653,7 +2656,7 @@ class DuplicateStrictTests(unittest.TestCase):
                 rc = artifact.main(["new", "--type", "bug", "--title",
                                     DuplicateCheckTests.REFILING, "--severity", "High",
                                     "--points", "2", "--affects", "src/thing.py",
-                                    "--strict", "--root", str(repo)])
+                                    *BUG_BODY_CLI, "--strict", "--root", str(repo)])
             self.assertEqual(rc, 2)
             self.assertIn("BG0269", err.getvalue())
 
@@ -3696,7 +3699,7 @@ class SeverityVocabularyTests(unittest.TestCase):
         # ever reaches the severity guard, and the accept half of this suite then asserts
         # nothing - which is exactly how it passed against a guard refusing every severity.
         return ["new", "--root", str(root), "--type", "bug", "--title", "t",
-                "--severity", severity, "--affects", "a.py", "--points", "2"]
+                "--severity", severity, "--affects", "a.py", "--points", "2", *BUG_BODY_CLI]
 
     def _root(self, d):
         root = Path(d)
@@ -4111,6 +4114,80 @@ class AliasedStatusColumnIndexTests(unittest.TestCase):
             res = artifact.meta_new(root, "retro", "an aliased retro")
             self.assertTrue(res["indexed"])
             self._assert_in_active(idx, res["id"])
+
+
+class BugOmittedStepsFixTests(unittest.TestCase):
+    """`artifact.py new --type bug` refuses a bug whose steps or fix is absent, as the finding
+    filer does, instead of writing the `{{steps}}` and `{{fix}}` placeholders validate reports."""
+
+    BASE = ["new", "--type", "bug", "--title", "a defect", "--severity", "High",
+            "--summary", "s", *GROOM_CLI, "--ac", "the defect no longer reproduces",
+            "--verify", "manual check it"]
+
+    def _repo(self, d: str) -> Path:
+        repo = Path(d)
+        _index(repo, "bug", "| ID | Title | Status | Severity | Created | Updated |")
+        return repo
+
+    def _run(self, repo: Path, *extra: str) -> tuple[int, str, str]:
+        out, err = io.StringIO(), io.StringIO()
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+            rc = artifact.main([*self.BASE, *extra, "--root", str(repo)])
+        return rc, out.getvalue(), err.getvalue()
+
+    def _bugs(self, repo: Path) -> list[str]:
+        return sorted(p.name for p in (repo / "sdlc-studio" / "bugs").iterdir())
+
+    def test_new_bug_without_steps_or_fix_is_refused(self) -> None:
+        with tempfile.TemporaryDirectory() as d:
+            repo = self._repo(d)
+            before = self._bugs(repo)
+            index = (repo / "sdlc-studio" / "bugs" / "_index.md").read_text(encoding="utf-8")
+            rc, out, err = self._run(repo)
+            self.assertEqual(rc, 2, out + err)
+            self.assertRegex(err, r"refused: .*Missing: steps, fix$")
+            self.assertNotIn("created", out)
+            self.assertEqual(self._bugs(repo), before)
+            self.assertEqual((repo / "sdlc-studio" / "bugs" / "_index.md")
+                             .read_text(encoding="utf-8"), index)
+
+    def test_dry_run_refuses_the_same_omission(self) -> None:
+        with tempfile.TemporaryDirectory() as d:
+            repo = self._repo(d)
+            rc, out, err = self._run(repo, "--dry-run")
+            self.assertEqual(rc, 2, out + err)
+            self.assertRegex(err, r"refused: .*Missing: steps, fix$")
+            self.assertNotIn("would create", out)
+
+    def test_each_omission_is_named_alone_and_blank_counts_as_omitted(self) -> None:
+        for extra, named, absent in ((("--steps", "run it"), "fix", "steps"),
+                                     (("--fix", "mend it"), "steps", "fix"),
+                                     (("--steps", "run it", "--fix", "  "), "fix", "steps")):
+            with self.subTest(extra=extra), tempfile.TemporaryDirectory() as d:
+                repo = self._repo(d)
+                rc, out, err = self._run(repo, *extra, "--dry-run")
+                self.assertEqual(rc, 2, out + err)
+                named_list = re.search(r"Missing: (.*)$", err, re.MULTILINE).group(1)
+                self.assertEqual(named_list.strip(), named)
+                self.assertNotIn(absent, named_list)
+
+    def test_a_bug_with_both_is_created_without_placeholders(self) -> None:
+        with tempfile.TemporaryDirectory() as d:
+            repo = self._repo(d)
+            rc, out, err = self._run(repo, "--steps", "run it", "--fix", "mend it")
+            self.assertEqual(rc, 0, out + err)
+            body = next((repo / "sdlc-studio" / "bugs").glob("BG*.md")).read_text(encoding="utf-8")
+            self.assertNotIn("{{steps}}", body)
+            self.assertNotIn("{{fix}}", body)
+
+    def test_a_fields_file_supplying_both_is_accepted(self) -> None:
+        with tempfile.TemporaryDirectory() as d:
+            repo = self._repo(d)
+            spec = repo / "fields.json"
+            spec.write_text(json.dumps({"steps": "run it", "fix": "mend it"}), encoding="utf-8")
+            rc, out, err = self._run(repo, "--fields-file", str(spec), "--dry-run")
+            self.assertEqual(rc, 0, out + err)
+            self.assertIn("would create", out)
 
 
 if __name__ == "__main__":

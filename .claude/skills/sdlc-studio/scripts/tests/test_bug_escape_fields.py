@@ -62,6 +62,7 @@ def _new_bug(root: Path, *extra: str) -> tuple[int, str, str]:
     return _cli(artifact.main, ["new", "--type", "bug", "--title", "the total is wrong",
                                 "--severity", "Medium", "--affects", "a.py", "--points", "2",
                                 "--summary", "the total is wrong", "--ac", "the total is right",
+                                "--steps", "add two numbers", "--fix", "carry the one",
                                 "--format", "json", "--root", str(root), *extra])
 
 

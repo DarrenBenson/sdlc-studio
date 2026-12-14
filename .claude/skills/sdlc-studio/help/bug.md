@@ -25,7 +25,8 @@ SDLC Studio is model-invoked - say it in plain language:
 
 ```bash
 python3 <skill>/scripts/artifact.py new --type bug --title "Player falls through floor" \
-  --affects "src/physics/collide.py, src/world/floor.py" --points 3
+  --steps "1. ..." --fix "..." \
+  --affects "src/physics/collide.py, src/world/floor.py" --points 3   # steps + fix are required
 python3 <skill>/scripts/file_finding.py file --type bug --title "..." --summary "..." \
   --steps "1. ..." --fix "..." \
   --affects "src/physics/collide.py" --points 3   # repro + fix + grooming

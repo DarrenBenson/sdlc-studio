@@ -56,7 +56,7 @@ def _recorded_reject(root: Path, issues: str) -> str:
     bug = _ID.search(_ok(
         root, "artifact.py", "new", "--type", "bug", "--title", "a widget defect",
         "--severity", "low", "--points", "1", "--affects", "src/widget.py",
-        "--ac", "the widget holds", "--verify", "shell test -f src/widget.py")).group(1)
+        "--steps", "s", "--fix", "f", "--ac", "the widget holds", "--verify", "shell test -f src/widget.py")).group(1)
     _ok(root, "critic.py", "brief", "--unit", bug, "--seat", "qa")
     _ok(root, "critic.py", "record", "--unit", bug, "--verdict", "REJECT",
         "--reviewer", "qa seat", "--author", "engineering seat", "--issues", issues)

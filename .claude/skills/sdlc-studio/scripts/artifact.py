@@ -1690,6 +1690,8 @@ FIELDS_FILE_KEYS: tuple[str, ...] = (*file_finding.COMMON_FIELDS_FILE_KEYS,
 #: The keys a `batch` spec item may carry: the `--fields-file` document's, plus the
 #: orchestrator's `tranche` the renderer writes.
 BATCH_ITEM_KEYS: tuple[str, ...] = (*FIELDS_FILE_KEYS, "tranche")
+#: The bug body sections `new --type bug` refuses to leave as placeholders.
+BUG_BODY_FIELDS: tuple[str, ...] = ("steps", "fix")
 
 
 def cmd_new(args: argparse.Namespace) -> int:
@@ -1738,6 +1740,17 @@ def cmd_new(args: argparse.Namespace) -> int:
     if not title:
         print("error: no title - pass --title, or a \"title\" key in the --fields-file document",
               file=sys.stderr)
+        return 2
+    # A bug written without its steps or fix carries the `{{steps}}` / `{{fix}}` placeholders,
+    # which validate reports as unresolved. Refuse the omission here, on the dry run too, naming
+    # each missing field as the finding filer does. Checked at the command, not in `new`,
+    # because `triage` mints bugs through `new` that carry neither yet.
+    missing = [k for k in BUG_BODY_FIELDS
+               if args.type == "bug" and not str(f.get(k) or "").strip()]
+    if missing:
+        print("refused: a bug needs its steps to reproduce and its proposed fix (--steps, --fix, "
+              "or the --fields-file document), else its body keeps placeholders validate "
+              f"reports; nothing was written. Missing: {', '.join(missing)}", file=sys.stderr)
         return 2
     try:
         if args.type in META:

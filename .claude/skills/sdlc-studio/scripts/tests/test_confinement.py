@@ -254,7 +254,7 @@ _PROVISIONAL_SEAT = (
 WRITER_CASES: dict[str, WriterCase] = {
     "artifact.py": WriterCase(
         argv=("new", "--type", "bug", "--title", "probe bug", "--severity", "Low",
-              "--points", "1", "--affects", "scripts/x.py"),
+              "--points", "1", "--affects", "scripts/x.py", "--steps", "s", "--fix", "f"),
         targets=frozenset({"sdlc-studio/bugs/BG0001-probe-bug.md", "sdlc-studio/bugs/_index.md"}),
     ),
     "file_finding.py": WriterCase(
