@@ -6767,6 +6767,34 @@ class FingerprintShapeTests(unittest.TestCase):
         self.assertEqual(sr.fingerprint(rep), "a0f64315c96af11d")
 
 
+class TwinEditsBareMarkerTests(unittest.TestCase):
+    """The twin check renders and probes a stored report, so a `not_measured` marker held as a
+    bare string must render and probe like a mapping marker instead of raising."""
+
+    REASON = "the run records no rulings"
+
+    def test_a_bare_string_not_measured_marker_does_not_raise(self) -> None:
+        """MUTANTS: call `.get` on the marker when rendering, or probe it as a mapping. Each
+        raises AttributeError. Skip the marker in the probes and its edit is named by no figure."""
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            fixture_run(root)
+            stored = sr.build_report(root, FIX_RETRO)
+        rulings = next(sec for sec in stored["sections"] if sec["key"] == "rulings")
+        self.assertEqual(self.REASON, rulings["not_measured"]["reason"])
+        rulings["not_measured"] = self.REASON
+        template = sr.template_path(sr.MD_TEMPLATE).read_text(encoding="utf-8")
+        have = sr._lines(sr.render_markdown(stored, template))  # noqa: SLF001
+        self.assertTrue(any(self.REASON in line for line in have),
+                        "the bare marker's text is not rendered as the section's reason")
+        self.assertEqual([], sr._twin_edits(stored, have, template))  # noqa: SLF001
+        edited = [line.replace(self.REASON, "the run records two rulings") for line in have]
+        self.assertNotEqual(have, edited)
+        edits = sr._twin_edits(stored, edited, template)  # noqa: SLF001
+        self.assertEqual(["rulings.not_measured"], [e["figure"] for e in edits])
+        self.assertEqual(self.REASON, rulings["not_measured"], "the probe left the marker changed")
+
+
 class MixedHarnessDollarTests(unittest.TestCase):
     """The Dollar cost row of a run two harnesses read prices each harness's part at that
     harness's own prices, and `run_state.usd`'s per-harness lower-bound check reads each part's

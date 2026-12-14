@@ -6931,8 +6931,11 @@ def render_context(report: dict, revalidation: dict | None = None,
         # A section a page was filed without renders nothing, so a later section is additive.
         flags[f"{sec['key']}_present"] = True
         flags[f"{sec['key']}_measured"] = nm is None
-        if nm is not None:
+        if isinstance(nm, dict):
             scope[f"{sec['key']}_reason"] = f"{nm.get('reason')} (consulted {nm.get('source')})"
+        elif nm is not None:
+            # A hand-edited or older report can hold the marker as a bare string: its reason.
+            scope[f"{sec['key']}_reason"] = str(nm)
         for key, f in (sec.get("figures") or {}).items():
             scope[key] = _cell(f)
         flags[f"{sec['key']}_rows"] = bool(sec.get("rows"))
@@ -7782,7 +7785,10 @@ def _twin_edits(stored: dict, have: list[str], template: str) -> list[dict]:
     if not blocks:
         return []
     sig = stored.get("signature") if isinstance(stored.get("signature"), dict) else {}
-    probes = ([(f"{s}.{k}", f, "value") for s, k, f in leaf_figures(stored)]
+    # A marker held as a bare string has no field to probe, so its section holds it instead.
+    sections = {sec.get("key"): sec for sec in stored.get("sections") or []}
+    probes = ([(f"{s}.{k}", f, "value") if isinstance(f, dict)
+               else (f"{s}.{k}", sections[s], k) for s, k, f in leaf_figures(stored)]
               + [("fingerprint", stored, "fingerprint")]
               + [(f"signature.{k}", sig, k) for k in ("principal", "signed_at", "fingerprint")
                  if k in sig])
