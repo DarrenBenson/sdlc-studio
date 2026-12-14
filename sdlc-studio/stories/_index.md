@@ -8,11 +8,11 @@
 | --- | --- |
 | Proposed | 0 |
 | Draft | 174 |
-| Ready | 1 |
+| Ready | 0 |
 | Planned | 0 |
 | In Progress | 0 |
 | Review | 0 |
-| Done | 1052 |
+| Done | 1053 |
 | Won't Implement | 115 |
 | Deferred | 0 |
 | Superseded | 97 |
@@ -226,7 +226,7 @@
 | [US1436](US1436-the-operator-signs-a-run-by-naming-only.md) | The operator signs a run by naming only who signs, from one skill command | Done | EP0406 | 2026-12-08 | 2026-12-08 |
 | [US1437](US1437-cut-v6-6-1.md) | Cut v6.6.1 | Done | EP0407 | 2026-12-09 | 2026-12-09 |
 | [US1438](US1438-record-and-show-a-corrected-spend-for-a.md) | Record and show a corrected spend for a sealed run without touching its signed report | Done | EP0394 | 2026-12-11 | 2026-12-11 |
-| [US1439](US1439-cut-v6-6-2.md) | Cut v6.6.2 | Ready | EP0408 | 2026-12-14 | 2026-12-14 |
+| [US1439](US1439-cut-v6-6-2.md) | Cut v6.6.2 | Done | EP0408 | 2026-12-14 | 2026-12-14 |
 
 ## Archived Releases
 

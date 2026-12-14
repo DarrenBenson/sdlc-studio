@@ -11,7 +11,7 @@ The v6.6.2 patch release: the runs signed since v6.6.1 (the two bug sweeps among
 
 ## Story Breakdown
 
-- [ ] [US1439: Cut v6.6.2](../stories/US1439-cut-v6-6-2.md)
+- [x] [US1439: Cut v6.6.2](../stories/US1439-cut-v6-6-2.md)
 
 ## Revision History
 
