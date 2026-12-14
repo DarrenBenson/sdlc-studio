@@ -918,7 +918,8 @@ def apply_meta(repo_root: Path | str, dry_run: bool = False) -> dict:
         lines = index_path.read_text(encoding="utf-8").splitlines()
         rows = set(_meta_index_row_ids("\n".join(lines), prefix))
         missing = [(norm, disp) for norm, disp in sorted(census.items()) if norm not in rows]
-        hdr = sdlc_md.find_data_header(lines) if missing else None
+        aliases = conventions.status_aliases(root)
+        hdr = sdlc_md.find_data_header(lines, aliases) if missing else None
         if missing and hdr is None:
             result["missing_unapplied"].extend(disp for _n, disp in missing)
             continue
@@ -931,7 +932,7 @@ def apply_meta(repo_root: Path | str, dry_run: bool = False) -> dict:
                 continue
             title, date_s = _meta_row_fields(matches[0])
             row = sdlc_md.row_from_header(hdr[1], f"[{disp}]({matches[0].name})", title,
-                                          "--", {"date": date_s})
+                                          "--", {"date": date_s}, status_aliases=aliases)
             pos = hdr[0] + 2  # past header + separator
             while pos < len(lines) and lines[pos].strip().startswith("|"):
                 pos += 1
@@ -3302,9 +3303,6 @@ def _insert_missing_data_rows(lines: list, hdr: tuple, to_append: list,
     alias for it (a `--` there would be drift apply itself planted and could
     never repair). Returns the appended norm ids."""
     filenames = _census_filenames(type_, root)
-    low = [c.lower() for c in hdr[1]]
-    status_i = next((i for i, c in enumerate(low)
-                     if c == "status" or c in aliases), None)
     dashed = _table_display_style(lines, hdr, type_)
     j = hdr[0] + 1
     while j < len(lines) and lines[j].strip().startswith("|"):
@@ -3331,11 +3329,8 @@ def _insert_missing_data_rows(lines: list, hdr: tuple, to_append: list,
         else:
             shown = _display_id(type_, norm) if dashed else norm
         link = f"[{shown}]({fname})" if fname else shown
-        row = sdlc_md.row_from_header(hdr[1], link, title, fstatus, cells_from_file)
-        if status_i is not None and "status" not in low:
-            cells = _table_cells(row)  # aliased column: place the status positionally
-            cells[status_i] = fstatus
-            row = _join_row(cells)
+        row = sdlc_md.row_from_header(hdr[1], link, title, fstatus, cells_from_file,
+                                      status_aliases=aliases)
         lines.insert(j + k, row)
         appended.append(norm)
     return appended
@@ -3608,6 +3603,7 @@ def project_epic_view(repo_root: Path | str, type_: str = "story",
         return {}
     by_epic: dict[str, list[str]] = {}
     written: list[str] = []
+    aliases = conventions.status_aliases(root)
     for path in sorted(sdlc_md.artifact_files("story", root)):
         rec = sdlc_md.extract_record_id(path.stem)
         if not rec:
@@ -3621,7 +3617,8 @@ def project_epic_view(repo_root: Path | str, type_: str = "story",
         epic = sdlc_md.norm_id(em.group(0)) if em else "No epic"
         row = sdlc_md.row_from_header(
             _EPIC_VIEW_HEADER, f"[{rec}]({path.name})", title, fv.get("status") or "--",
-            {"points": fv.get("points") or "--"}, derived={"Owner": fv.get("owner") or "--"})
+            {"points": fv.get("points") or "--"}, derived={"Owner": fv.get("owner") or "--"},
+            status_aliases=aliases)
         by_epic.setdefault(epic, []).append(row)
         if row not in body:                 # only a row the view did not already hold
             written.append(rec)

@@ -318,7 +318,8 @@ def _new_consolidation_cr(root, theme: str, title: str, detail: str, today: str,
             link = f"[{disp}]({file_id}-{slug}.md)"
             rowf = {"date": today, "priority": "Low", "ctype": "Improvement",
                     "author": author_name}
-            row = sdlc_md.row_from_header(hdr[1], link, cr_title, create_status, rowf)
+            row = sdlc_md.row_from_header(hdr[1], link, cr_title, create_status, rowf,
+                                          status_aliases=conventions.status_aliases(root))
             file_finding.append_index_row(root, "cr", row)
     record_creation(root)             # a minted artefact counts against the session budget
     return path

@@ -2787,7 +2787,8 @@ def _file_finding_locked(root: Path, type_: str, spec: dict, title: str, fields:
                                          conventions.status_aliases(root))
         if hdr:
             link = f"[{disp_id}]({file_id}-{slug}.md)"
-            row = sdlc_md.row_from_header(hdr[1], link, title, create_status, fields)
+            row = sdlc_md.row_from_header(hdr[1], link, title, create_status, fields,
+                                          status_aliases=conventions.status_aliases(root))
             indexed = append_index_row(root, type_, row)
     return {"id": disp_id, "file_id": file_id, "path": str(path), "indexed": indexed}
 

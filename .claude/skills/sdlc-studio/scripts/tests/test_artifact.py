@@ -4115,6 +4115,24 @@ class AliasedStatusColumnIndexTests(unittest.TestCase):
             self.assertTrue(res["indexed"])
             self._assert_in_active(idx, res["id"])
 
+    def test_new_and_batch_fill_the_aliased_status_cell(self) -> None:
+        """The State column the alias names holds the created status, not a dash."""
+        try:
+            import yaml  # noqa: F401
+        except ImportError:
+            self.skipTest("PyYAML absent")
+        with tempfile.TemporaryDirectory() as d:
+            root, idx = self._root(d, "workflows", "Phase")
+            one = artifact.new(root, "workflow", "single flow")
+            two = artifact.new_batch(root, "workflow", [{"title": "batch flow"}])["created"][0]
+            lines = idx.read_text(encoding="utf-8").splitlines()
+            for made in (one, two):
+                status = sdlc_md.extract_field(
+                    Path(made["path"]).read_text(encoding="utf-8"), "Status")
+                self.assertTrue(status)
+                row = next(ln for ln in lines if made["id"] in ln)
+                self.assertEqual(status, sdlc_md.table_cells(row)[2], row)
+
 
 class BugOmittedStepsFixTests(unittest.TestCase):
     """`artifact.py new --type bug` refuses a bug whose steps or fix is absent, as the finding

@@ -1156,7 +1156,8 @@ def meta_new(repo_root: Path | str, type_: str, title: str, fields: dict | None 
             hdr = sdlc_md.find_data_header(lines, conventions.status_aliases(root))
             if hdr is not None:
                 row = sdlc_md.row_from_header(hdr[1], f"[{disp}]({file_id}-{slug}.md)", title,
-                                              "--", {"date": today, **f})
+                                              "--", {"date": today, **f},
+                                              status_aliases=conventions.status_aliases(root))
                 # bound the scan to the DATA table itself: stop at the first
                 # non-table line so a later link-first table never attracts the row
                 pos = hdr[0] + 2  # past header + separator
@@ -1359,7 +1360,8 @@ def new(repo_root: Path | str, type_: str, title: str, fields: dict | None = Non
             row = sdlc_md.row_from_header(header, f"[{disp}]({file_id}-{slug}.md)", title,
                                           f["_status"], f,
                                           derived=sdlc_md.derive_epic_row_cells(root, disp)
-                                          if type_ == "epic" else None)
+                                          if type_ == "epic" else None,
+                                          status_aliases=conventions.status_aliases(root))
             indexed = file_finding.append_index_row(root, type_, row)
         linked = _wire_story_to_epic(root, f["epic"], disp, title, file_id, slug) \
             if (type_ == "story" and f.get("epic")) else None
@@ -1528,7 +1530,8 @@ def new_batch(repo_root: Path | str, type_: str, items: list[dict],
                 row = sdlc_md.row_from_header(
                     header, link, title, create_status, f,
                     derived=sdlc_md.derive_epic_row_cells(root, p["disp"])
-                    if type_ == "epic" else None)
+                    if type_ == "epic" else None,
+                    status_aliases=conventions.status_aliases(root))
                 file_finding.append_index_row(root, type_, row)
             if type_ == "story":
                 _wire_story_to_epic(root, it["epic"], p["disp"], title, p["file_id"], p["slug"])

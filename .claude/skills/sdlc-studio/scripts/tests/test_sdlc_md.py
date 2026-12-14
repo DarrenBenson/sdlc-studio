@@ -1650,7 +1650,8 @@ class CreatorResolverAgreementTests(unittest.TestCase):
             fields = root / "charter-fields.json"
             fields.write_text('{"goal": "g", "scope": "s"}', encoding="utf-8")
             extra = {
-                "bug": ["--points", "2", "--affects", "a.py", "--severity", "Medium"],
+                "bug": ["--points", "2", "--affects", "a.py", "--severity", "Medium",
+                        "--steps", "s", "--fix", "f"],
                 "cr": ["--points", "2", "--affects", "a.py"],
                 "charter": ["--fields-file", str(fields)],
             }
@@ -1979,6 +1980,34 @@ class AtomicWriteNewlineTests(unittest.TestCase):
 
     def test_mixed_and_lone_cr_text_is_written_unchanged(self):
         self._assert_written_unchanged("one\r\ntwo\nthree\rfour é\n")
+
+
+class StatusAliasRowTests(unittest.TestCase):
+    """Every caller that locates an index header or builds a row from it hands over the
+    project's status aliases, so an aliased status column is found and filled, not dashed."""
+
+    def test_every_row_from_header_caller_passes_aliases(self) -> None:
+        import ast
+        seen = {"row_from_header": 0, "find_data_header": 0}
+        callers = set()
+        for path in sorted(p for p in SCRIPTS_DIR.rglob("*.py") if "tests" not in p.parts):
+            tree = ast.parse(path.read_text(encoding="utf-8"))
+            name = path.relative_to(SCRIPTS_DIR).as_posix()
+            for node in ast.walk(tree):
+                if not (isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute)
+                        and node.func.attr in seen):
+                    continue
+                seen[node.func.attr] += 1
+                callers.add(name)
+                where = f"{name}:{node.lineno} {node.func.attr}"
+                if node.func.attr == "row_from_header":
+                    self.assertIn("status_aliases", {k.arg for k in node.keywords}, where)
+                else:
+                    self.assertEqual(2, len(node.args) + len(node.keywords), where)
+        # The scan found the calls it judges: artifact (3 rows, 3 headers), file_finding (1, 2),
+        # triage_noise (1, 1) and reconcile (3, 1).
+        self.assertEqual({"row_from_header": 8, "find_data_header": 7}, seen)
+        self.assertEqual(4, len(callers), callers)
 
 
 if __name__ == "__main__":

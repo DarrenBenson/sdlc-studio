@@ -4477,6 +4477,14 @@ class AliasedStatusColumnIndexTests(unittest.TestCase):
         self.assertLess(text.index(row), text.index("## Archive"), "the row fell to the Archive")
         self.assertEqual(4, len(sdlc_md.table_cells(row)))  # the Active table's width, not 3
 
+    def _assert_state(self, idx: Path, needle: str, path: Path) -> None:
+        """The aliased State cell holds the filed artefact's own status, not a dash."""
+        status = sdlc_md.extract_field(path.read_text(encoding="utf-8"), "Status")
+        self.assertTrue(status)
+        row = next(ln for ln in idx.read_text(encoding="utf-8").splitlines()
+                   if needle in ln and ln.startswith("| ["))
+        self.assertEqual(status, sdlc_md.table_cells(row)[2], row)
+
     def test_the_filer_appends_to_the_table_an_alias_names(self) -> None:
         try:
             import yaml  # noqa: F401
@@ -4492,12 +4500,15 @@ class AliasedStatusColumnIndexTests(unittest.TestCase):
             res = ff.file_finding(root, "bug", "a defect", dict(BUG))
             self.assertTrue(res["indexed"])
             self._assert_in_active(idx, res["id"])
+            self._assert_state(idx, res["id"], Path(res["path"]))
         with tempfile.TemporaryDirectory() as d:  # the consolidation CR reads it in triage_noise
             root, idx = self._aliased(d, "cr", "change-requests", "Priority")
             res = triage_noise.consolidate_low_finding(
                 root, "bug", "a nit", {**BUG, "severity": "Low"}, "2026-12-12")
             self.assertTrue(res.get("consolidated_into"))
             self._assert_in_active(idx, "CR")
+            cr = next((root / "sdlc-studio" / "change-requests").glob("CR*.md"))
+            self._assert_state(idx, "CR", cr)
 
 
 if __name__ == "__main__":

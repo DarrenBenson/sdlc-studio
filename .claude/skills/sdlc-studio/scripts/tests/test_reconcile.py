@@ -6581,5 +6581,47 @@ class EpicDepsCellTests(unittest.TestCase):
         self.assertEqual("EP-0009, EP0010, EP1UUUUUUU, EP-01ZZZZZZ", spelled["Deps"])
 
 
+class StatusAliasRowTests(unittest.TestCase):
+    """A row `reconcile` adds goes to the table the project's status alias names, and the
+    status lands in that aliased column rather than a dash."""
+
+    def test_reconcile_fills_an_aliased_status_column(self) -> None:
+        try:
+            import yaml  # noqa: F401
+        except ImportError:
+            self.skipTest("PyYAML absent")
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            (root / "sdlc-studio").mkdir()
+            (root / "sdlc-studio" / ".config.yaml").write_text(
+                "conventions:\n  status_column: [State]\n", encoding="utf-8")
+            crs = root / "sdlc-studio" / "change-requests"
+            crs.mkdir()
+            (crs / "CR0001-t.md").write_text(
+                "# CR-0001: t\n\n> **Status:** Proposed\n", encoding="utf-8")
+            (crs / "_index.md").write_text(
+                "# I\n\n| ID | Title | Owner | State |\n| --- | --- | --- | --- |\n",
+                encoding="utf-8")
+            self.assertEqual(reconcile.apply_type("cr", root)["appended"], ["CR0001"])
+            row = next(ln for ln in (crs / "_index.md").read_text(encoding="utf-8").splitlines()
+                       if "CR0001" in ln)
+            self.assertEqual(["--", "Proposed"], sdlc_md.table_cells(row)[2:])
+            # A meta index with an aliased Active table before a status-less Completed one: the
+            # missing row goes to the aliased table, as `artifact new` files it.
+            rv = root / "sdlc-studio" / "reviews"
+            rv.mkdir()
+            (rv / "RV0001-a.md").write_text("# RV0001: a\n\n**Date:** 2026-12-01\n",
+                                            encoding="utf-8")
+            (rv / "_index.md").write_text(
+                "# Reviews\n\n## Active\n\n| ID | Title | State | Date |\n"
+                "| --- | --- | --- | --- |\n\n## Completed\n\n| ID | Title | Closed |\n"
+                "| --- | --- | --- |\n", encoding="utf-8")
+            self.assertEqual(reconcile.apply_meta(root)["appended"], ["RV-0001"])
+            text = (rv / "_index.md").read_text(encoding="utf-8")
+            row = next(ln for ln in text.splitlines() if "RV-0001" in ln)
+            self.assertLess(text.index(row), text.index("## Completed"))
+            self.assertEqual(4, len(sdlc_md.table_cells(row)))
+
+
 if __name__ == "__main__":
     unittest.main()
