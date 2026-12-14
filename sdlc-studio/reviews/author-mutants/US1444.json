@@ -1,0 +1,124 @@
+{
+  "unit": "US1444",
+  "digest": "f92c324735e53d69 at 8876de97735c",
+  "report": "sdlc-studio/.local/lane/landed/agent-aafaebe496e0a26d2/US1444-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "traceback-not-judged",
+      "file": ".claude/skills/sdlc-studio/scripts/command_audit.py",
+      "old": "    if \"Traceback (most recent call last)\" in output:\n        return \"traceback\"\n",
+      "new": "",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_command_examples.py::ExampleRunTests::test_a_broken_example_is_reported_and_a_marked_one_is_skipped_with_its_reason",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "usage-error-not-judged",
+      "file": ".claude/skills/sdlc-studio/scripts/command_audit.py",
+      "old": "    if proc_rc == 2 and _USAGE_RE.search(output):",
+      "new": "    if proc_rc == 3 and _USAGE_RE.search(output):",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_command_examples.py::ExampleRunTests::test_a_broken_example_is_reported_and_a_marked_one_is_skipped_with_its_reason",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "missing-script-not-judged",
+      "file": ".claude/skills/sdlc-studio/scripts/command_audit.py",
+      "old": "    if \"can't open file\" in output:",
+      "new": "    if \"cannot open file\" in output:",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_command_examples.py::ExampleRunTests::test_a_broken_example_is_reported_and_a_marked_one_is_skipped_with_its_reason",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "required-refusal-not-judged",
+      "file": ".claude/skills/sdlc-studio/scripts/command_audit.py",
+      "old": "    if proc_rc != 0 and _REQUIRED_RE.search(output):",
+      "new": "    if False and _REQUIRED_RE.search(output):",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_command_examples.py::ExampleRunTests::test_a_broken_example_is_reported_and_a_marked_one_is_skipped_with_its_reason",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "marker-ignored",
+      "file": ".claude/skills/sdlc-studio/scripts/command_audit.py",
+      "old": "                marker = mm.group(\"reason\").strip() if mm else None",
+      "new": "                marker = None",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_command_examples.py::ExampleRunTests::test_a_broken_example_is_reported_and_a_marked_one_is_skipped_with_its_reason",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "yaml-read-as-shell",
+      "file": ".claude/skills/sdlc-studio/scripts/command_audit.py",
+      "old": "SHELL_LANGS = frozenset({\"bash\", \"sh\", \"shell\", \"console\", \"zsh\"})",
+      "new": "SHELL_LANGS = frozenset({\"bash\", \"sh\", \"shell\", \"console\", \"zsh\", \"yaml\"})",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_command_examples.py::ExampleRunTests::test_a_broken_example_is_reported_and_a_marked_one_is_skipped_with_its_reason",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "or-operator-kept-in-argv",
+      "file": ".claude/skills/sdlc-studio/scripts/command_audit.py",
+      "old": "_STOP_TOKENS = frozenset({\"||\", ",
+      "new": "_STOP_TOKENS = frozenset({",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_command_examples.py::ExampleRunTests::test_a_broken_example_is_reported_and_a_marked_one_is_skipped_with_its_reason",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "exit-always-zero",
+      "file": ".claude/skills/sdlc-studio/scripts/command_audit.py",
+      "old": "    return 1 if bad else 0\n",
+      "new": "    return 0\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_command_examples.py::ExampleRunTests::test_the_exit_code_reflects_a_broken_example",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "reasonless-skip-passes",
+      "file": ".claude/skills/sdlc-studio/scripts/command_audit.py",
+      "old": "    bad = result[\"summary\"][\"fail\"] or any(\n        e[\"status\"] == \"skip\" and not e[\"reason\"] for e in result[\"examples\"])",
+      "new": "    bad = result[\"summary\"][\"fail\"]",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_command_examples.py::ExampleRunTests::test_a_skip_with_no_reason_fails_the_gate",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "id-placeholder-not-seeded",
+      "file": ".claude/skills/sdlc-studio/scripts/command_audit.py",
+      "old": "EXAMPLE_ID_PLACEHOLDERS = (\"<id>\", \"<unit>\")",
+      "new": "EXAMPLE_ID_PLACEHOLDERS = (\"<unit>\",)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_command_examples.py::ExampleExtractionTests::test_the_placeholder_table_is_fixed",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "bug-example-loses-severity",
+      "file": ".claude/skills/sdlc-studio/help/bug.md",
+      "old": "--summary \"...\" --severity High \\",
+      "new": "--summary \"...\" \\",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_command_examples.py::ExampleRunTests::test_every_shipped_example_runs_or_is_marked",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "test-fixture-broken-example-made-good",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_command_examples.py",
+      "old": "python3 <skill>/scripts/fake.py go --name x --bogus\n",
+      "new": "python3 <skill>/scripts/fake.py go --name x\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_command_examples.py::ExampleRunTests::test_a_broken_example_is_reported_and_a_marked_one_is_skipped_with_its_reason",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "test-fixture-broken-page-dropped-from-exit-test",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_command_examples.py",
+      "old": "            _skill(Path(bad), {\"good.md\": _GOOD_PAGE, \"broken.md\": _BROKEN_PAGE})",
+      "new": "            _skill(Path(bad), {\"good.md\": _GOOD_PAGE})",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_command_examples.py::ExampleRunTests::test_the_exit_code_reflects_a_broken_example",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

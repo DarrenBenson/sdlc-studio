@@ -1,0 +1,160 @@
+{
+  "unit": "US1440",
+  "digest": "cf4723e273e315e5 at 39ad003043ff",
+  "report": "sdlc-studio/.local/lane/landed/agent-a55a9c9f494d41e27/US1440-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "start-date-exclusive",
+      "file": ".claude/skills/sdlc-studio/scripts/validate.py",
+      "old": "m.group(1) >= BUG_REACH_RULE_START",
+      "new": "m.group(1) > BUG_REACH_RULE_START",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_validate_bug_reach.py::BugReachValidateTests::test_legacy_and_terminal_bugs_are_not_flagged",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "terminal-judged",
+      "file": ".claude/skills/sdlc-studio/scripts/validate.py",
+      "old": "type_ == \"bug\" and not _terminal and _under_reach_rule(text)",
+      "new": "type_ == \"bug\" and _under_reach_rule(text)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_validate_bug_reach.py::BugReachValidateTests::test_legacy_and_terminal_bugs_are_not_flagged",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "date-rule-dropped",
+      "file": ".claude/skills/sdlc-studio/scripts/validate.py",
+      "old": "type_ == \"bug\" and not _terminal and _under_reach_rule(text)",
+      "new": "type_ == \"bug\" and not _terminal",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_validate_bug_reach.py::BugReachValidateTests::test_legacy_and_terminal_bugs_are_not_flagged",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "rule-off",
+      "file": ".claude/skills/sdlc-studio/scripts/validate.py",
+      "old": "        for rule, message in bug_reach_gaps(text):\n            add(SEVERITY_ERROR, rule, message)",
+      "new": "        for rule, message in bug_reach_gaps(text)[:0]:\n            add(SEVERITY_ERROR, rule, message)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_validate_bug_reach.py::BugReachValidateTests::test_each_incomplete_open_bug_is_reported_and_the_complete_one_is_not",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "severity-warning",
+      "file": ".claude/skills/sdlc-studio/scripts/validate.py",
+      "old": "            add(SEVERITY_ERROR, rule, message)",
+      "new": "            add(SEVERITY_WARNING, rule, message)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_validate_bug_reach.py::BugReachValidateTests::test_each_incomplete_open_bug_is_reported_and_the_complete_one_is_not",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "empty-reach-unjudged",
+      "file": ".claude/skills/sdlc-studio/scripts/validate.py",
+      "old": "    elif not reach.strip():",
+      "new": "    elif False:",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_validate_bug_reach.py::BugReachValidateTests::test_each_incomplete_open_bug_is_reported_and_the_complete_one_is_not",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "reach-comments-kept",
+      "file": ".claude/skills/sdlc-studio/scripts/validate.py",
+      "old": "    return _HTML_COMMENT_RE.sub(\"\", body[:nxt.start()] if nxt else body)",
+      "new": "    return body[:nxt.start()] if nxt else body",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_validate_bug_reach.py::BugReachValidateTests::test_each_incomplete_open_bug_is_reported_and_the_complete_one_is_not",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "reach-placeholder-unjudged",
+      "file": ".claude/skills/sdlc-studio/scripts/validate.py",
+      "old": "    elif _PLACEHOLDER.search(reach):",
+      "new": "    elif False:",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_validate_bug_reach.py::BugReachValidateTests::test_each_incomplete_open_bug_is_reported_and_the_complete_one_is_not",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "invariant-label-unchecked",
+      "file": ".claude/skills/sdlc-studio/scripts/validate.py",
+      "old": "    if not first or not _INVARIANT_LABEL_RE.search(label):",
+      "new": "    if not first:",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_validate_bug_reach.py::BugReachValidateTests::test_each_incomplete_open_bug_is_reported_and_the_complete_one_is_not",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "label-is-whole-line",
+      "file": ".claude/skills/sdlc-studio/scripts/validate.py",
+      "old": "    label = m.group(1) if m else (first[0] if first else \"\")",
+      "new": "    label = first[0] if first else \"\"",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_validate_bug_reach.py::BugReachValidateTests::test_an_invariant_heading_and_an_empty_bullet_are_judged",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "partial-slot-missed",
+      "file": ".claude/skills/sdlc-studio/scripts/validate.py",
+      "old": "    if _PLACEHOLDER.search(statement) or _unfilled(statement):",
+      "new": "    if _unfilled(statement):",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_validate_bug_reach.py::BugReachValidateTests::test_an_invariant_heading_and_an_empty_bullet_are_judged",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "empty-statement-missed",
+      "file": ".claude/skills/sdlc-studio/scripts/validate.py",
+      "old": "    if _PLACEHOLDER.search(statement) or _unfilled(statement):",
+      "new": "    if _PLACEHOLDER.search(statement):",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_validate_bug_reach.py::BugReachValidateTests::test_an_invariant_heading_and_an_empty_bullet_are_judged",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "verify-line-read-as-statement",
+      "file": ".claude/skills/sdlc-studio/scripts/validate.py",
+      "old": "    body = [_ac_value(r) for r in rest if not sdlc_md.VERIFY_RE.match(r)]",
+      "new": "    body = [_ac_value(r) for r in rest]",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_validate_bug_reach.py::BugReachValidateTests::test_an_invariant_heading_and_an_empty_bullet_are_judged",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "block-runs-past-next-criterion",
+      "file": ".claude/skills/sdlc-studio/scripts/validate.py",
+      "old": "                if sdlc_md.extract_ac_id(nxt):\n                    break\n",
+      "new": "                if False:\n                    break\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_validate_bug_reach.py::BugReachValidateTests::test_an_invariant_heading_and_an_empty_bullet_are_judged",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "start-constant-early",
+      "file": ".claude/skills/sdlc-studio/scripts/validate.py",
+      "old": "BUG_REACH_RULE_START = \"2026-12-15\"",
+      "new": "BUG_REACH_RULE_START = \"2020-01-01\"",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_validate_bug_reach.py::BugReachValidateTests::test_this_repo_validates_clean_under_the_rule",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "test-complete-out-of-rule",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_validate_bug_reach.py",
+      "old": "bug(\"BG0006\", created=validate.BUG_REACH_RULE_START)",
+      "new": "bug(\"BG0006\", created=BEFORE)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_validate_bug_reach.py::BugReachValidateTests::test_each_incomplete_open_bug_is_reported_and_the_complete_one_is_not",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "test-legacy-control-dropped",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_validate_bug_reach.py",
+      "old": "                            criteria=SECOND)])\n        self.assertEqual(sorted(v[\"rule\"]",
+      "new": "                            criteria=SECOND, status=\"Fixed\")])\n        self.assertEqual(sorted(v[\"rule\"]",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_validate_bug_reach.py::BugReachValidateTests::test_legacy_and_terminal_bugs_are_not_flagged",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

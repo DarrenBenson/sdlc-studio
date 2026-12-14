@@ -1,6 +1,6 @@
 # US1444: `command_audit` runs every shipped command example in a scratch project and reports each that fails
 
-> **Status:** Ready
+> **Status:** Done
 > **Risk-class:** elevated
 > **Delivers:** CR0787
 > **Created:** 2026-12-14
@@ -25,6 +25,7 @@
 - **When** `command_audit.py examples` runs
 - **Then** it creates a scratch project with `init.py`, runs each example there with a fixed substitution for placeholders (`<skill>`, `...`, `<id>`-style ids seeded into the scratch project), and reports each that fails with its file and line; an example fails when the tool exits with a usage error, a traceback, or a refusal naming a required field or flag the example omits. An example that cannot run without real project history carries a `<!-- example: no-run (<reason>) -->` marker on the line before its fence and is reported as skipped with the reason, never silently
 - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_command_examples.py::ExampleRunTests::test_a_broken_example_is_reported_and_a_marked_one_is_skipped_with_its_reason
+- **Verified:** yes (2026-12-14)
 
 ### AC2: Invariant: Every shipped example runs or is marked with a reason
 
@@ -32,6 +33,7 @@
 - **When** `command_audit.py examples` runs over it
 - **Then** it reports no failing example and every skip carries a reason; examples it found broken are corrected in this story, not marked
 - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_command_examples.py::ExampleRunTests::test_every_shipped_example_runs_or_is_marked
+- **Verified:** yes (2026-12-14)
 
 ### AC3: The check fails the gate it runs in
 
@@ -39,6 +41,7 @@
 - **When** `command_audit.py examples` runs
 - **Then** it exits non-zero, and exits 0 on a tree with none
 - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_command_examples.py::ExampleRunTests::test_the_exit_code_reflects_a_broken_example
+- **Verified:** yes (2026-12-14)
 
 ## Revision History
 
