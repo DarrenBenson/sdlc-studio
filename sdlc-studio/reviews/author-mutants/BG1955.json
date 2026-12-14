@@ -1,0 +1,97 @@
+{
+  "unit": "BG1955",
+  "digest": "1b30e35ba571425a at f7059cd55973",
+  "report": "sdlc-studio/.local/lane/landed/agent-bg1955/BG1955-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "gate stops reading the reaches header (AC1)",
+      "file": ".claude/skills/sdlc-studio/scripts/gate.py",
+      "old": "for path in m.group(1).split():",
+      "new": "for path in m.group(1).split()[:0]:",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate_selection_reaches_loaders.py::TransitionSelectionTests::test_transition_change_selects_close_cost_regression",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "gate stops reading the reaches header (AC2)",
+      "file": ".claude/skills/sdlc-studio/scripts/gate.py",
+      "old": "for path in m.group(1).split():",
+      "new": "for path in m.group(1).split()[:0]:",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate_selection_reaches_loaders.py::TransitionSelectionTests::test_transition_change_selects_lean_no_depth_gate",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "gate reads only the first path of a marker",
+      "file": ".claude/skills/sdlc-studio/scripts/gate.py",
+      "old": "for path in m.group(1).split():",
+      "new": "for path in m.group(1).split()[:1]:",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate_selection_reaches_loaders.py::TransitionSelectionTests::test_the_reaches_header_is_read_from_the_head_with_every_path",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "gate reads only the first reaches marker",
+      "file": ".claude/skills/sdlc-studio/scripts/gate.py",
+      "old": "for m in _REACHES.finditer(head):",
+      "new": "for m in list(_REACHES.finditer(head))[:1]:",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate_selection_reaches_loaders.py::TransitionSelectionTests::test_the_reaches_header_is_read_from_the_head_with_every_path",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "gate reads the reaches marker from the whole file",
+      "file": ".claude/skills/sdlc-studio/scripts/gate.py",
+      "old": "for m in _REACHES.finditer(head):",
+      "new": "for m in _REACHES.finditer(text):",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate_selection_reaches_loaders.py::TransitionSelectionTests::test_the_reaches_header_is_read_from_the_head_with_every_path",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the reaches grammar keyword misspelt",
+      "file": ".claude/skills/sdlc-studio/scripts/gate.py",
+      "old": "test-selection:[ \\t]*reaches\\b",
+      "new": "test-selection:[ \\t]*reach\\b",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate_selection_reaches_loaders.py::TransitionSelectionTests::test_transition_change_selects_lean_no_depth_gate",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "close cost module drops its reaches header",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_close_cost_regression.py",
+      "old": "# test-selection: reaches .claude/skills/sdlc-studio/scripts/transition.py\n",
+      "new": "",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate_selection_reaches_loaders.py::TransitionSelectionTests::test_transition_change_selects_close_cost_regression",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "no-depth-gate module drops its transition reaches line",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_lean_no_depth_gate.py",
+      "old": "# test-selection: reaches .claude/skills/sdlc-studio/scripts/transition.py\n",
+      "new": "",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate_selection_reaches_loaders.py::TransitionSelectionTests::test_transition_change_selects_lean_no_depth_gate",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "head fixture loses its second marker",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_gate_selection_reaches_loaders.py",
+      "old": "                    f\"# test-selection: reaches {SKILL}/gamma.py\\n\"),",
+      "new": "                    \"\"),",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate_selection_reaches_loaders.py::TransitionSelectionTests::test_the_reaches_header_is_read_from_the_head_with_every_path",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "head fixture puts the far marker inside the head",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_gate_selection_reaches_loaders.py",
+      "old": "pad = \"x = 1\\n\" * 45",
+      "new": "pad = \"x = 1\\n\" * 5",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate_selection_reaches_loaders.py::TransitionSelectionTests::test_the_reaches_header_is_read_from_the_head_with_every_path",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

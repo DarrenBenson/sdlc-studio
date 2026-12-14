@@ -1,0 +1,124 @@
+{
+  "unit": "BG1954",
+  "digest": "4ed97063a63bdaa3 at 002f47b35b1a",
+  "report": "sdlc-studio/.local/lane/landed/agent-bg1954/BG1954-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "refusal never fires",
+      "file": ".claude/skills/sdlc-studio/scripts/artifact.py",
+      "old": "    if missing:\n        print(\"refused: a bug needs",
+      "new": "    if False and missing:\n        print(\"refused: a bug needs",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_artifact.py::BugOmittedStepsFixTests::test_new_bug_without_steps_or_fix_is_refused",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "refusal never fires (dry run)",
+      "file": ".claude/skills/sdlc-studio/scripts/artifact.py",
+      "old": "    if missing:\n        print(\"refused: a bug needs",
+      "new": "    if False and missing:\n        print(\"refused: a bug needs",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_artifact.py::BugOmittedStepsFixTests::test_dry_run_refuses_the_same_omission",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "guard keyed to the wrong type",
+      "file": ".claude/skills/sdlc-studio/scripts/artifact.py",
+      "old": "if args.type == \"bug\" and not str(",
+      "new": "if args.type == \"cr\" and not str(",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_artifact.py::BugOmittedStepsFixTests::test_new_bug_without_steps_or_fix_is_refused",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "blank value counted as supplied",
+      "file": ".claude/skills/sdlc-studio/scripts/artifact.py",
+      "old": "and not str(f.get(k) or \"\").strip()]",
+      "new": "and not f.get(k)]",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_artifact.py::BugOmittedStepsFixTests::test_each_omission_is_named_alone_and_blank_counts_as_omitted",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "fix dropped from the required pair",
+      "file": ".claude/skills/sdlc-studio/scripts/artifact.py",
+      "old": "BUG_BODY_FIELDS: tuple[str, ...] = (\"steps\", \"fix\")",
+      "new": "BUG_BODY_FIELDS: tuple[str, ...] = (\"steps\",)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_artifact.py::BugOmittedStepsFixTests::test_new_bug_without_steps_or_fix_is_refused",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "refusal printed but creation continues",
+      "file": ".claude/skills/sdlc-studio/scripts/artifact.py",
+      "old": "Missing: {', '.join(missing)}\", file=sys.stderr)\n        return 2",
+      "new": "Missing: {', '.join(missing)}\", file=sys.stderr)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_artifact.py::BugOmittedStepsFixTests::test_new_bug_without_steps_or_fix_is_refused",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "every field named, not the missing ones",
+      "file": ".claude/skills/sdlc-studio/scripts/artifact.py",
+      "old": "Missing: {', '.join(missing)}\"",
+      "new": "Missing: {', '.join(BUG_BODY_FIELDS)}\"",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_artifact.py::BugOmittedStepsFixTests::test_each_omission_is_named_alone_and_blank_counts_as_omitted",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "guard refuses even when both are given",
+      "file": ".claude/skills/sdlc-studio/scripts/artifact.py",
+      "old": "missing = [k for k in BUG_BODY_FIELDS\n               if args.type == \"bug\" and not str(f.get(k) or \"\").strip()]",
+      "new": "missing = [k for k in BUG_BODY_FIELDS\n               if args.type == \"bug\"]",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_artifact.py::BugOmittedStepsFixTests::test_a_bug_with_both_is_created_without_placeholders",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "guard ignores the fields-file document",
+      "file": ".claude/skills/sdlc-studio/scripts/artifact.py",
+      "old": "if args.type == \"bug\" and not str(f.get(k) or \"\").strip()]",
+      "new": "if args.type == \"bug\" and not str(getattr(args, k, None) or \"\").strip()]",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_artifact.py::BugOmittedStepsFixTests::test_a_fields_file_supplying_both_is_accepted",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "test: AC1 supplies both fields",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_artifact.py",
+      "old": "            rc, out, err = self._run(repo)\n            self.assertEqual(rc, 2, out + err)",
+      "new": "            rc, out, err = self._run(repo, \"--steps\", \"x\", \"--fix\", \"y\")\n            self.assertEqual(rc, 2, out + err)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_artifact.py::BugOmittedStepsFixTests::test_new_bug_without_steps_or_fix_is_refused",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "test: AC2 supplies both fields",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_artifact.py",
+      "old": "rc, out, err = self._run(repo, \"--dry-run\")",
+      "new": "rc, out, err = self._run(repo, \"--dry-run\", \"--steps\", \"x\", \"--fix\", \"y\")",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_artifact.py::BugOmittedStepsFixTests::test_dry_run_refuses_the_same_omission",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "test: positive control omits fix",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_artifact.py",
+      "old": "rc, out, err = self._run(repo, \"--steps\", \"run it\", \"--fix\", \"mend it\")",
+      "new": "rc, out, err = self._run(repo, \"--steps\", \"run it\")",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_artifact.py::BugOmittedStepsFixTests::test_a_bug_with_both_is_created_without_placeholders",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "test: fields file omits fix",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_artifact.py",
+      "old": "json.dumps({\"steps\": \"run it\", \"fix\": \"mend it\"})",
+      "new": "json.dumps({\"steps\": \"run it\"})",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_artifact.py::BugOmittedStepsFixTests::test_a_fields_file_supplying_both_is_accepted",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}
