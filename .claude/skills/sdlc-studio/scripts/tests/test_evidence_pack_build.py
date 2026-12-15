@@ -697,38 +697,92 @@ class SealedSignatureTests(unittest.TestCase):
                 root, sealed, "RPT0001", shown(root, sealed, "sdlc-studio/reports/RPT0001.json"))
             self.assertEqual(("", "Dana Reviewer"), (why, held["principal"]))
 
-    def resign(self, root: Path, signed_at: str, reopen: str | None = None,
+    def resign(self, root: Path, signed_at: str | None, reopen=None,
                message: str = "signed again") -> str:
         """Commit RPT0001 signed again at `signed_at` on both its report and its run record,
         first appending to the record's `reopened` list an entry naming `reopen` when one is
-        given, as `sprint reopen` records it; the new commit."""
+        given, as `sprint reopen` records it (a `reopen` that is not text is appended as it
+        is); the new commit. With `signed_at` None the signature is left alone, as a re-close
+        filed before `sprint sign` carries the pre-reopen signature forward."""
         def record_change(rec: dict) -> None:
             if reopen is not None:
-                rec["reopened"] = [*rec.get("reopened", []), {
+                entry = reopen if not isinstance(reopen, str) else {
                     "at": "2026-11-15T09:00:00Z", "run_id": run_of("RPT0001"),
-                    "from_outcome": "goal-reached", "report": reopen, "reason": "a late fix"}]
-            rec["signature"]["signed_at"] = signed_at
+                    "from_outcome": "goal-reached", "report": reopen, "reason": "a late fix"}
+                rec["reopened"] = [*rec.get("reopened", []), entry]
+            if signed_at is not None:
+                rec["signature"]["signed_at"] = signed_at
 
         edit_json(root, run_record_rel("RPT0001"), record_change)
-        edit_json(root, "sdlc-studio/reports/RPT0001.json",
-                  lambda data: data["signature"].update(signed_at=signed_at))
+        if signed_at is not None:
+            edit_json(root, "sdlc-studio/reports/RPT0001.json",
+                      lambda data: data["signature"].update(signed_at=signed_at))
         gitutil.git(["commit", "-qam", message], root)
         return head(root)
 
+    def accepts(self, root: Path, day: str) -> None:
+        """The pack over RPT0001 builds and names Dana Reviewer as signing on `day`."""
+        proc = run_pack(root, "RPT0001")
+        self.assertEqual(0, proc.returncode, proc.stderr)
+        pack = (root / PACK_REL).read_text(encoding="utf-8")
+        self.assertTrue(accountable(pack, "US0001")[0].startswith(
+            f"- Accountable: Dana Reviewer, who signed its report on {day}"), pack)
+        (root / PACK_REL).unlink()
+
     def test_a_report_signed_again_after_a_recorded_reopen_builds(self) -> None:
         """The run record records a reopen naming RPT0001 (in any case, spaces aside) and signs it
-        again in the same commit: that commit is the seal, so the pack builds and names the
-        new date."""
-        for named in ("RPT0001", " rpt0001 "):
-            with self.subTest(named=named), tempfile.TemporaryDirectory() as d:
+        again, in the same commit or in a later one after a commit that records the reopen with
+        the pre-reopen signature carried forward: the first signature made after the reopen is
+        the seal, so the pack builds and names the new date. A reopen recorded with no signature
+        made after it leaves the report with no seal, and the pack is refused."""
+        for named, split in (("RPT0001", False), (" rpt0001 ", False), ("RPT0001", True)):
+            with self.subTest(named=named, split=split), tempfile.TemporaryDirectory() as d:
                 root = Path(d)
                 project(root)
-                self.resign(root, "2026-11-20T09:00:00Z", reopen=named)
-                proc = run_pack(root, "RPT0001")
-                self.assertEqual(0, proc.returncode, proc.stderr)
-                pack = (root / PACK_REL).read_text(encoding="utf-8")
-                self.assertTrue(accountable(pack, "US0001")[0].startswith(
-                    "- Accountable: Dana Reviewer, who signed its report on 2026-11-20"), pack)
+                if split:
+                    self.resign(root, None, reopen=named, message="re-closed, not yet signed")
+                    proc = run_pack(root, "RPT0001")
+                    self.assertNotEqual(0, proc.returncode, proc.stdout)
+                    self.assertIn("could be read as signing RPT0001 after its last recorded "
+                                  "reopen", proc.stderr)
+                    self.resign(root, "2026-11-20T09:00:00Z")
+                else:
+                    self.resign(root, "2026-11-20T09:00:00Z", reopen=named)
+                self.accepts(root, "2026-11-20")
+
+    def test_the_seal_follows_the_last_of_two_recorded_reopens(self) -> None:
+        """Two reopens naming RPT0001, each recorded before its own re-signing: the second
+        re-signing builds, and a later rewrite is refused naming the second re-signing as the
+        seal, not the first."""
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            project(root)
+            self.resign(root, None, reopen="RPT0001", message="first reopen")
+            self.resign(root, "2026-11-20T09:00:00Z")
+            self.accepts(root, "2026-11-20")
+            self.resign(root, None, reopen="RPT0001", message="second reopen")
+            second = self.resign(root, "2026-11-22T09:00:00Z")
+            self.accepts(root, "2026-11-22")
+            self.resign(root, "2026-11-25T09:00:00Z", message="re-dated after the second seal")
+            proc = run_pack(root, "RPT0001")
+            self.assertNotEqual(0, proc.returncode, proc.stdout)
+            self.assertIn(f"sealed at {second[:12]}", proc.stderr)
+
+    def test_a_reopen_entry_that_is_not_a_mapping_names_no_report(self) -> None:
+        """A `reopened` entry that is text naming RPT0001, not a mapping, records no reopen of
+        it: the re-signing beside it is refused against the first seal, with no traceback. A
+        mapping entry added after it then counts, and the re-signing with it builds."""
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            project(root)
+            first = head(root)
+            self.resign(root, "2026-11-20T09:00:00Z", reopen=["RPT0001"])
+            proc = run_pack(root, "RPT0001")
+            self.assertNotEqual(0, proc.returncode, proc.stdout)
+            self.assertNotIn("Traceback", proc.stderr)
+            self.assertIn(f"sealed at {first[:12]}", proc.stderr)
+            self.resign(root, "2026-11-22T09:00:00Z", reopen="RPT0001")
+            self.accepts(root, "2026-11-22")
 
     def test_a_rewrite_after_the_post_reopen_seal_refuses_the_pack(self) -> None:
         """A re-signing with no recorded reopen is refused against the first seal. After a

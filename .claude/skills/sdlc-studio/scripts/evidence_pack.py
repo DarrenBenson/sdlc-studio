@@ -189,26 +189,34 @@ def _reopens(record, rid: str) -> int:
 
 
 def _seal(root: Path, sha: str, rel: str, rid: str) -> tuple[str | None, dict | None]:
-    """`(commit, signature)`: the first commit in the history of run record `rel` reachable from
-    `sha` whose record holds a signature of report `rid` and records as many reopens naming
-    `rid` (`_reopens`) as the record at `sha` does, and that signature. With no reopen of `rid`
-    recorded at `sha`, that is the first commit whose record signs `rid`; after a recorded
-    reopen it is the first commit signing `rid` that carries that reopen, so the run's signature
-    after its last reopen is the seal. A commit whose record cannot be read, holds no signature,
-    signs another report or records another count of reopens naming `rid` is passed over;
-    `(None, None)` when no commit qualifies or git cannot read the history."""
+    """`(commit, signature)`: the seal of report `rid` in the history of run record `rel`
+    reachable from `sha`, and the signature it holds. Let n be the count of reopens naming `rid`
+    (`_reopens`) the record at `sha` records, and the signature before the reopen be the one the
+    last readable record recording fewer than n such reopens held (none when no record did).
+    The seal is the first commit whose record records exactly n such reopens and holds a
+    signature of `rid` that differs from the signature before the reopen. With no reopen of
+    `rid` recorded at `sha` (n is 0) that is the first commit whose record signs `rid`; after a
+    recorded reopen it is the first signature made after the last one, so a record that carries
+    the pre-reopen signature forward (a re-close filed before `sprint sign`) is not the seal. A
+    commit whose record cannot be read, holds no signature, signs another report, records
+    another count or holds the signature before the reopen is passed over; `(None, None)` when no
+    commit qualifies or git cannot read the history."""
     try:
         want = _reopens(json.loads(_show(root, sha, rel) or ""), rid)
     except ValueError:
         want = 0
+    before = None
     for commit in (_git(root, "log", "--reverse", "--format=%H", sha, "--", rel) or "").split():
         try:
             record = json.loads(_show(root, commit, rel) or "")
         except ValueError:
             continue
         sig = record.get("signature") if isinstance(record, dict) else None
-        if (isinstance(sig, dict) and str(sig.get("report") or "").strip().upper() == rid
-                and _reopens(record, rid) == want):
+        count = _reopens(record, rid)
+        if count < want:
+            before = sig
+        elif (count == want and isinstance(sig, dict) and sig != before
+              and str(sig.get("report") or "").strip().upper() == rid):
             return commit, sig
     return None, None
 
@@ -276,13 +284,16 @@ def _unreadable_place(report: dict) -> str:
 
 def _verified_signature(root: Path, sha: str, rid: str, report: dict) -> tuple[dict, str]:
     """`(signature, "")`: the signature the report's run record holds at `sha`, when it is the
-    signature sealed (`_seal`: the first commit whose record signs the report with the count of
-    recorded reopens naming it that the record at `sha` holds), the report's figures
+    signature sealed (`_seal`: the first signature of the report made after the last reopen
+    naming it that the record at `sha` records, or the first signature of it when none is
+    recorded), the report's figures
     still re-derive the fingerprint it signed and the report's own signature agrees with it on
     principal, date, fingerprint, report and delegation; `({}, why)` otherwise. A signature only
     the report carries is unsigned in the run record, however its `signed_at` reads. A
     signature rewritten after its seal is refused, whether no reopen of the report is recorded
-    or it was rewritten after the commit that signed the report following its last reopen."""
+    or it was rewritten after the first signature made after its last reopen; a record that
+    records a reopen of the report and holds no signature made after it has no seal and is
+    refused."""
     if bad := _unreadable_field(report.get("signature")):
         return {}, bad
     run_id = str(report.get("run_id") or "").strip()
@@ -305,8 +316,9 @@ def _verified_signature(root: Path, sha: str, rid: str, report: dict) -> tuple[d
         return {}, f"its run record {rel} signs {signs or 'no report'}, not {rid}"
     seal, sealed = _seal(root, sha, rel, rid)
     if seal is None:
+        after = " after its last recorded reopen" if _reopens(record, rid) else ""
         return {}, (f"no commit in the history of its run record {rel} could be read as signing "
-                    f"{rid}, so the signature it holds cannot be checked against its seal")
+                    f"{rid}{after}, so the signature it holds cannot be checked against its seal")
     if sealed != held:
         changed = ", ".join(sorted(k for k in {*sealed, *held} if sealed.get(k) != held.get(k)))
         return {}, (f"its run record {rel} holds a signature that differs on {changed} from "
