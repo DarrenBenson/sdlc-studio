@@ -6,9 +6,9 @@
 
 | Status | Count |
 | --- | --- |
-| Open | 51 |
+| Open | 50 |
 | In Progress | 0 |
-| Fixed | 1500 |
+| Fixed | 1501 |
 | Verified | 0 |
 | Closed | 88 |
 | Won't Fix | 334 |
@@ -273,7 +273,7 @@
 | [BG2018](BG2018-the-trd-has-no-word-on-the-bug.md) | The TRD has no word on the bug's Reach, invariant and Origin, their validate rules, or the stop rule's report-to-plan handover | Open | Low | 2026-12-15 | 2026-12-15 |
 | [BG2019](BG2019-adr-016-does-not-record-reach-scoped-review.md) | ADR-016 does not record Reach-scoped review or the all-pre-existing REJECT that passes its seat | Fixed | Low | 2026-12-15 | 2026-12-15 |
 | [BG2020](BG2020-tests-that-read-shipped-pages-are-not-selected.md) | Tests that read shipped pages are not selected when those pages change | Won't Fix | Low | 2026-12-15 | 2026-12-15 |
-| [BG2021](BG2021-the-tsd-records-none-of-cr0787-s-test.md) | The TSD records none of CR0787's test-level rules and its Medium SLA no longer matches the stop rule | Open | Low | 2026-12-15 | 2026-12-15 |
+| [BG2021](BG2021-the-tsd-records-none-of-cr0787-s-test.md) | The TSD records none of CR0787's test-level rules and its Medium SLA no longer matches the stop rule | Fixed | Low | 2026-12-15 | 2026-12-15 |
 | [BG2022](BG2022-the-signed-run-report-and-its-evidence-annex.md) | The signed run report and its evidence annex carry no count of filed bugs by origin | Open | Low | 2026-12-15 | 2026-12-15 |
 | [BG2023](BG2023-the-signed-report-shows-a-unit-passed-on.md) | The signed report shows a unit passed on an all-pre-existing REJECT as delivered with no note | Open | Low | 2026-12-15 | 2026-12-15 |
 | [BG2024](BG2024-sprint-batch-add-records-no-reason-so-the.md) | sprint batch add records no reason, so the signed report reads added - no reason recorded | Open | Low | 2026-12-15 | 2026-12-15 |
