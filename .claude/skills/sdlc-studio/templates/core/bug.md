@@ -16,6 +16,7 @@ Related: help/bug.md, reference-bug.md
 > **Assignee:** {{assignee}}
 > **Created:** {{created_date}}
 > **Affects:** {{source files this fix touches, comma-separated}}
+> **Origin:** {{regression|gap|pre-existing}} ({{the unit it came from, or a rough date for pre-existing}})
 
 <!--
 Points are a RELATIVE size on the modified Fibonacci scale (1, 2, 3, 5, 8, 13, 20) - not "how

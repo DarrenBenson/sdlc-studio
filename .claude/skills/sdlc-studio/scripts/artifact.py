@@ -574,6 +574,9 @@ def _render(type_: str, disp: str, title: str, today: str, f: dict) -> str:
     # writer the finding filer uses, so the two creation paths cannot disagree about what the
     # field looks like. Accepted for every type; DEMANDED of a bug (`check_groomed`).
     head += file_finding._affects_line(f)
+    # A bug's origin, by the filer's own writer (empty for any other type, which records none).
+    if type_ == "bug":
+        head += file_finding.origin_line(f)
     # An escaped bug's release and unit, by the filer's own writer (empty for any other).
     head += file_finding.escape_lines(f)
     # The Author cell names the same authorship of record stamped above - never a literal, and
@@ -1202,6 +1205,8 @@ def new(repo_root: Path | str, type_: str, title: str, fields: dict | None = Non
         # A bug always names its reach and its invariant: either missing is derived from the
         # finding, never a placeholder (the command warns the filer when it is).
         f = file_finding.derive_reach(title, f)
+        # ... and where the defect came from: an unknown origin is refused, a missing one derived.
+        f = file_finding.resolve_origin(f, title)
     # Parent link (spawning under an RFC/CR): validate BEFORE minting, wire both
     # directions after - the same contract as file_finding's --parent.
     _parent = (f.pop("parent", "") or "").strip()
@@ -1425,6 +1430,8 @@ def new_batch(repo_root: Path | str, type_: str, items: list[dict],
             it.update(_affects_text(it))  # a list of paths becomes the path line; a non-path refused
             if type_ == "bug":  # a bug names its reach and invariant, derived if absent
                 it.update(file_finding.derive_reach(str(it.get("title") or ""), it))
+                it.update(file_finding.resolve_origin(it, str(it.get("title") or "")))
+                it.pop("origin_source", None)
             # ... as does a key nobody reads, on the terms `--fields-file` refuses one: a
             # misspelt key otherwise mints an artefact with that field silently missing.
             unknown = sorted(k for k in it if k not in BATCH_ITEM_KEYS)
@@ -1731,7 +1738,9 @@ def cmd_new(args: argparse.Namespace) -> int:
                            "shipped_in": getattr(args, "shipped_in", None),
                            "escaped_via": getattr(args, "escaped_via", None),
                            "reach": getattr(args, "reach", None),
-                           "invariant": getattr(args, "invariant", None)}.items() if v}
+                           "invariant": getattr(args, "invariant", None),
+                           "origin": getattr(args, "origin", None),
+                           "origin_source": getattr(args, "origin_source", None)}.items() if v}
     if args.title:
         f["title"] = args.title
     # The values that DID cross a shell, and only those - reported from the ONE helper the filer
@@ -1776,11 +1785,16 @@ def cmd_new(args: argparse.Namespace) -> int:
     # by `new` and the filer is warned once it is written, since only the filer knows every
     # path it reaches.
     gaps: list[str] = []
+    origin_derived = False
     if args.type == "bug":
         try:
             gaps = file_finding.missing_reach(f)
             if gaps:
                 file_finding.derive_reach(title, _affects_text(dict(f)), strict=True)
+            # An origin outside the vocabulary is refused here, before an id is reserved; a
+            # missing one is derived by `new` and the filer is warned once it is written.
+            file_finding.resolve_origin(dict(f), title)
+            origin_derived = not file_finding.prose_value(f, "origin")
         except ValueError as exc:
             print(f"refused: {exc}", file=sys.stderr)
             return 2
@@ -1800,6 +1814,8 @@ def cmd_new(args: argparse.Namespace) -> int:
         print(f"error: {exc}", file=sys.stderr)
         return 2
     file_finding.warn_derived_reach(gaps)
+    if origin_derived:
+        file_finding.warn_derived_origin()
     for note in r.get("ac_warnings", []):
         print(f"warning: {note}", file=sys.stderr)
     for c in r.get("duplicate_warnings", []):
@@ -2000,6 +2016,11 @@ def build_parser() -> argparse.ArgumentParser:
     n.add_argument("--invariant",
                    help="bug: the rule the bug's Impact states over every path in the reach; "
                         "written as the bug's first criterion, AC1 (invariant)")
+    n.add_argument("--origin",
+                   help="bug: where the defect came from - regression, gap or pre-existing; "
+                        "anything else is refused, and an omitted one is derived with a warning")
+    n.add_argument("--origin-source", dest="origin_source",
+                   help="bug: the unit the defect came from, or a rough date for pre-existing")
     n.add_argument("--impact", help="cr: who this affects and what breaks")
     # No argparse `choices`: a bare "invalid choice" teaches nothing, and the reason the scale
     # has no 7 is the whole lesson. `sdlc_md.check_points` - shared with the finding filer - is

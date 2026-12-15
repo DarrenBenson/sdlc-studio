@@ -392,8 +392,10 @@ def validate_file(path: Path, type_: str, repo_root: Path | None = None,
     # reaches and opens its criteria with the invariant the fix restores. Open work only, and
     # only bugs created on or after the rule's start date, so the backlog filed before the rule
     # and every finished record stay out of it.
+    # The same population records where the defect came from, so a run can count its findings
+    # by origin.
     if type_ == "bug" and not _terminal and _under_reach_rule(text):
-        for rule, message in bug_reach_gaps(text):
+        for rule, message in bug_reach_gaps(text) + bug_origin_gaps(text):
             add(SEVERITY_ERROR, rule, message)
 
     # A REQUEST's acceptance criterion is prose. A command-shaped `Verify:` written into it is
@@ -675,6 +677,35 @@ def _first_criterion(text: str) -> tuple[str, list[str]] | None:
                 rest.append(nxt)
             return line, rest
     return None
+
+
+#: Where a bug's defect came from: a `regression` the delivering unit introduced into working
+#: code, a `gap` a unit left uncovered, or a `pre-existing` defect already true of the tree.
+BUG_ORIGINS: tuple[str, ...] = ("regression", "gap", "pre-existing")
+#: The words a derived origin's source carries: a writer with no origin to go on records one so
+#: the bug validates, and a report counting origins reads it as unrecorded.
+DERIVED_ORIGIN_MARK = "derived: its filer named no origin"
+
+
+def bug_origin(text: str) -> str | None:
+    """The origin a bug's `Origin` line records, lower-cased (the word before its source), or
+    None with no line or an empty one."""
+    value = (sdlc_md.extract_field(text, "Origin") or "").strip()
+    return value.split("(", 1)[0].strip().lower() or None
+
+
+def bug_origin_gaps(text: str) -> list[tuple[str, str]]:
+    """("bug-origin", message) when the bug has no `Origin` line, or one whose value is outside
+    `BUG_ORIGINS`."""
+    origin = bug_origin(text)
+    allowed = "|".join(BUG_ORIGINS)
+    if origin is None:
+        return [("bug-origin", f"bug has no `Origin` line - record `> **Origin:** {allowed} "
+                 "(<the unit it came from, or a rough date>)`")]
+    if origin not in BUG_ORIGINS:
+        return [("bug-origin", f"bug's Origin {origin!r} is outside the vocabulary - record "
+                 f"one of {allowed}")]
+    return []
 
 
 def bug_reach_gaps(text: str) -> list[tuple[str, str]]:

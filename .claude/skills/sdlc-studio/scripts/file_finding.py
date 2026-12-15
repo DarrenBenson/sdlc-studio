@@ -1133,6 +1133,81 @@ def warn_derived_reach(gaps: list[str], where: str = "") -> None:
               f"built, or {REACH_REFUSAL}", file=sys.stderr)
 
 
+#: The remedy a refusal for a missing or unknown origin names.
+ORIGIN_REFUSAL = ("name where the defect came from: --origin regression|gap|pre-existing with "
+                  "--origin-source naming the unit it came from (or, for pre-existing, a rough "
+                  "date), or `origin` and `origin_source` keys in the --fields-file document")
+#: A critic finding tag and the origin it records: a defect the unit introduced into working
+#: code is a regression, a new defect or an uncovered case is a gap, and one already true of the
+#: tree before the unit is pre-existing. Read in this order, so the gravest tag present wins.
+ORIGIN_BY_TAG: tuple[tuple[str, str], ...] = (
+    ("[regression]", "regression"), ("[new]", "gap"), ("[gap]", "gap"),
+    ("[pre-existing]", "pre-existing"))
+_ORIGIN_VALUE_RE = re.compile(r"^\s*([A-Za-z-]+)\s*(?:\((.*)\))?\s*$", re.S)
+
+
+def _origins() -> tuple[str, ...]:
+    import validate  # noqa: PLC0415 - validate owns the vocabulary its check reads
+    return validate.BUG_ORIGINS
+
+
+def origin_from_tags(*texts) -> str | None:
+    """The origin a finding's critic tags record (`ORIGIN_BY_TAG`), the gravest present in any of
+    `texts`, or None when none carries a tag."""
+    joined = " ".join(str(t or "") for t in texts).lower()
+    return next((origin for tag, origin in ORIGIN_BY_TAG if tag in joined), None)
+
+
+def resolve_origin(fields: dict, title: str = "", strict: bool = False) -> dict:
+    """`fields` with its origin written as one `origin` value, `<origin> (<source>)`, and any
+    `origin_source` folded into it. The value is one of the three origins (`validate.BUG_ORIGINS`)
+    and the source is the unit it came from or a rough date. A supplied origin outside the three,
+    or one with no source, is refused with a ValueError naming the allowed values. A missing one
+    is refused under `strict`; otherwise it is derived: from a critic tag in the title or summary
+    (`origin_from_tags`), else pre-existing, dated with the filing date, its source carrying
+    `validate.DERIVED_ORIGIN_MARK` so a report counts it as unrecorded."""
+    out = dict(fields)
+    source = " ".join(prose_value(out, "origin_source").split())
+    out.pop("origin_source", None)
+    raw = " ".join(prose_value(out, "origin").split())
+    allowed = "|".join(_origins())
+    if not raw:
+        if strict:
+            raise ValueError(f"a bug records its origin ({allowed}) - {ORIGIN_REFUSAL}")
+        when = str(out.get("date") or date.today().isoformat())
+        derived = origin_from_tags(title, out.get("summary"))
+        out["origin"] = f"{derived or 'pre-existing'} ({source or when}, {_derived_mark()})"
+        return out
+    m = _ORIGIN_VALUE_RE.match(raw)
+    value = (m.group(1).lower() if m else raw)
+    if not m or value not in _origins():
+        raise ValueError(f"origin {raw!r} is not one of {allowed} - {ORIGIN_REFUSAL}")
+    source = source or " ".join((m.group(2) or "").split())
+    if not source:
+        raise ValueError(f"origin {value!r} names no source - {ORIGIN_REFUSAL}")
+    out["origin"] = f"{value} ({source})"
+    return out
+
+
+def _derived_mark() -> str:
+    import validate  # noqa: PLC0415 - validate owns the vocabulary its check reads
+    return validate.DERIVED_ORIGIN_MARK
+
+
+def warn_derived_origin(where: str = "") -> None:
+    """Warn, on stderr, that a filer named no origin and one was derived and marked derived. The
+    filing commands call it after the bug is written, so a refusal is never preceded by it."""
+    print(f"warning: {where}bug named no origin, so one was derived from a review tag in its "
+          f"title or summary, else recorded as pre-existing, and marked derived (a run report "
+          f"counts it as unrecorded); confirm it, or {ORIGIN_REFUSAL}", file=sys.stderr)
+
+
+def origin_line(fields: dict) -> str:
+    """The `Origin` metadata line, `> **Origin:** <origin> (<source>)`, or `""` when none."""
+    value = " ".join(prose_value(fields, "origin").split())
+    return f"> **Origin:** {value}\n" if value else ""
+
+
 def reach_section(fields: dict) -> str:
     """A bug's `## Reach` section: one bullet per path, prose-safed (`_prose_safe`, so a path
     cannot forge a metadata line). Empty when no reach."""
@@ -1261,6 +1336,8 @@ COMMON_FIELDS_FILE_KEYS: tuple[str, ...] = (
     "verify",
     # A bug's reach (a path list, or one path per line) and its invariant rule.
     "reach", "invariant",
+    # A bug's origin (regression, gap or pre-existing) and its source: a unit id or a date.
+    "origin", "origin_source",
 )
 #: The filer's own extra keys. `evidence` is deliberately NOT in the common set: it is the finding
 #: filer's record of WHERE a defect was observed, and a key the general creator would accept and
@@ -2542,7 +2619,7 @@ def _render_sections(type_: str, disp_id: str, title: str, today: str, f: dict,
         points = f"> **Points:** {f['points']}\n" if f.get("points") is not None else ""
         return (f"# {disp_id}: {title}\n\n"
                 f"> **Status:** {status or 'Open'}\n"f"> **Severity:** {normalise_severity(f['severity'])}\n"
-                f"{points}{_affects_line(f)}{escape_lines(f)}{_evidence_line(f)}{_mutation_link_lines(f)}{_audit_attribution_lines(f)}{_detector_for_lens_line(f)}"
+                f"{points}{_affects_line(f)}{origin_line(f)}{escape_lines(f)}{_evidence_line(f)}{_mutation_link_lines(f)}{_audit_attribution_lines(f)}{_detector_for_lens_line(f)}"
                 f"{_distinct_from_line(f)}"
                 f"> **Created:** {today}\n{_stamp(f)}\n"
                 f"## Summary\n\n{f['summary']}\n\n"
@@ -2742,6 +2819,7 @@ def file_finding(repo_root: Path | str, type_: str, title: str, fields: dict,
     if type_ == "bug":
         reach_paths(fields.get("reach"))          # a reach of the wrong type is refused, not coerced
         fields = derive_reach(title, fields)
+        fields = resolve_origin(fields, title)   # refused if unknown, derived if absent
     # A criterion object is read as its text and verifier before anything is allocated.
     fields = criteria_objects(fields)
     # Refuse a field that would break out of its metadata line, index cell or bullet before
@@ -2994,7 +3072,9 @@ def cmd_file(args: argparse.Namespace) -> int:
              "escaped_via": getattr(args, "escaped_via", None),
              "distinct_from": getattr(args, "distinct_from", None),
              "reach": getattr(args, "reach", None),
-             "invariant": getattr(args, "invariant", None)}
+             "invariant": getattr(args, "invariant", None),
+             "origin": getattr(args, "origin", None),
+             "origin_source": getattr(args, "origin_source", None)}
     flags = {k: v for k, v in flags.items() if v is not None}
     if args.ac:
         flags["acs"] = args.ac
@@ -3047,6 +3127,11 @@ def cmd_file(args: argparse.Namespace) -> int:
         gaps = missing_reach(fields) if type_ == "bug" else []
         if gaps:
             derive_reach(title, fields, strict=True)
+        # An unknown origin, or one with no source, is refused here; a missing one is derived
+        # by `file_finding` and the filer is warned once it is written, as for the reach.
+        origin_derived = type_ == "bug" and not prose_value(fields, "origin")
+        if type_ == "bug":
+            resolve_origin(dict(fields), title)
         result = file_finding(args.root, type_, title, fields, dry_run=args.dry_run,
                               refuse_duplicates=True)
     except EscapeRefused as exc:
@@ -3058,6 +3143,8 @@ def cmd_file(args: argparse.Namespace) -> int:
         print(f"file refused: {exc}", file=sys.stderr)
         return 1
     warn_derived_reach(gaps)
+    if origin_derived:
+        warn_derived_origin()
     verb = "would file" if result.get("dry_run") else "filed"
     if args.format == "json":
         print(json.dumps(result, indent=2))
@@ -3138,6 +3225,11 @@ def build_parser() -> argparse.ArgumentParser:
     f.add_argument("--invariant",
                    help="bug: the rule the bug's Impact states, worded to hold over every path "
                         "in the reach; written as the bug's first criterion, AC1 (invariant)")
+    f.add_argument("--origin",
+                   help="bug: where the defect came from - regression, gap or pre-existing; "
+                        "anything else is refused, and an omitted one is derived with a warning")
+    f.add_argument("--origin-source", dest="origin_source",
+                   help="bug: the unit the defect came from, or a rough date for pre-existing")
     f.add_argument("--impact", help="cr: who this affects and what breaks")
     # Deliberately NOT an argparse `choices` list: argparse would exit 2 with a bare "invalid
     # choice", and the whole point of refusing a 7 is to explain WHY the scale has no 7. The

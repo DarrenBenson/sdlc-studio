@@ -1414,7 +1414,8 @@ class ShellHazardReportTests(unittest.TestCase):
             ff.main(["file", "--type", "bug", "--title", "a defect", "--severity", "High",
                      "--summary", "s", "--steps", steps, "--fix", "y",
                      "--affects", "src/thing.py", "--points", "3", "--root", str(root),
-                     "--reach", "src/thing.py", "--invariant", "the thing holds on every path"])
+                     "--reach", "src/thing.py", "--invariant", "the thing holds on every path",
+                     "--origin", "gap", "--origin-source", "US0001"])
         return err.getvalue()
 
     def test_an_unbalanced_backtick_is_reported_naming_the_field(self) -> None:
@@ -1480,7 +1481,7 @@ class ShellHazardReportTests(unittest.TestCase):
                 "title": "a defect", "severity": "High", "summary": "s",
                 "steps": "capture $(git rev-parse HEAD) and a stray ` too",
                 "fix": "y", "reach": ["src/thing.py"], "invariant": "the thing holds",
-                **GROOM}), encoding="utf-8")
+                "origin": "gap (US0001)", **GROOM}), encoding="utf-8")
             err = io.StringIO()
             with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(err):
                 rc = ff.main(["file", "--type", "bug", "--fields-file", str(spec),
@@ -2137,7 +2138,8 @@ class CompanionTestFootprintTests(unittest.TestCase):
                          "--summary", "s", "--steps", "r", "--fix", "f",
                          "--affects", "scripts/thing.py, scripts/tests/test_thing.py",
                          "--points", "3", "--root", str(root),
-                         "--reach", "scripts/thing.py", "--invariant", "the thing holds"])
+                         "--reach", "scripts/thing.py", "--invariant", "the thing holds",
+                         "--origin", "gap", "--origin-source", "US0001"])
             self.assertEqual(err.getvalue(), "")
 
 

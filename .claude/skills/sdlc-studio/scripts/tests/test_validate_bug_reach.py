@@ -40,7 +40,8 @@ def bug(bid: str, *, status: str = "Open", created: str = AFTER, reach: str | No
         criteria: str = INVARIANT + SECOND) -> tuple[str, str]:
     """A bug file (name, text) that is otherwise clean, with the reach and criteria given."""
     text = (f"# {bid}: Rows are dropped on load\n\n"
-            f"> **Status:** {status}\n> **Severity:** Medium\n> **Created:** {created}\n\n"
+            f"> **Status:** {status}\n> **Severity:** Medium\n> **Created:** {created}\n"
+            "> **Origin:** regression (US0001)\n\n"
             "## Summary\n\nRows are dropped on load, see scripts/a.py:12.\n\n"
             + (reach + "\n" if reach is not None else "")
             + "## Acceptance Criteria\n\n" + criteria)

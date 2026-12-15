@@ -22,6 +22,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import sys
 from datetime import date
 from pathlib import Path
@@ -117,6 +118,15 @@ def bug_reach(iid: str, itext: str, title: str, affects: str | None) -> dict:
                           f"longer occurs: {rule}")}
 
 
+def bug_origin(itext: str) -> str:
+    """The origin of a bug triaged out of an Issue: pre-existing, dated with the Issue's own
+    `Created` (else `Date`) day, since the defect was already true of the tree when it was
+    reported. An Issue with no readable date is sourced to the triage day instead."""
+    raw = sdlc_md.extract_field(itext, "Created") or sdlc_md.extract_field(itext, "Date") or ""
+    m = re.match(r"\s*(\d{4}-\d{2}-\d{2})", raw)
+    return f"pre-existing ({m.group(1) if m else date.today().isoformat()})"
+
+
 def _decompose(root: Path, iid: str, ipath: Path,
                bugs: list[tuple[str, int, str, str | None]]) -> list[str]:
     """Mint the bugs and wire each under ONE rollback guard, then set the Issue's
@@ -128,7 +138,8 @@ def _decompose(root: Path, iid: str, ipath: Path,
         itext = ipath.read_text(encoding="utf-8")
         for title, points, severity, affects in bugs:
             fields = {"points": points, "severity": severity,
-                      **bug_reach(iid, itext, title, affects)}
+                      **bug_reach(iid, itext, title, affects),
+                      "origin": bug_origin(itext)}
             if affects:
                 fields["affects"] = affects
             # consolidate=False: a triaged bug is a deliberate decomposition unit, not agent
@@ -189,7 +200,8 @@ def triage(repo_root: Path | str, issue_id: str,
     itext = ipath.read_text(encoding="utf-8")
     for title, points, severity, affects in bugs:
         bf = {"points": points, "severity": severity,
-              **bug_reach(issue_id, itext, title, affects)}
+              **bug_reach(issue_id, itext, title, affects),
+              "origin": bug_origin(itext)}
         if affects:
             bf["affects"] = affects
         # consolidate=False so the preflight faithfully mirrors the real mint (see _decompose):

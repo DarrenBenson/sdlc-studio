@@ -2692,6 +2692,10 @@ def carry_at_cap(repo_root: Path | str, unit: str, row: dict) -> str | None:
                     f"reviewed again. {rule} The findings still open: {issues}"),
         "steps": f"1. Read the round {row.get('round')} REJECT of {disp} in the verdict ledger.",
         "fix": f"Fix each finding above, then deliver {disp} again in a later run.",
+        # Where the carried findings came from, read from their own tags: a [regression] is a
+        # regression, a [new] or [gap] a gap, and a carry holding only [pre-existing] ones is
+        # pre-existing. Sourced to the carried unit, since its review raised them.
+        "origin": f"{carried_origin(open_items, pre_existing)} ({disp})",
     }, counted=False)  # a review outcome, not a new finding: outside the triage session cap
     bug = res["id"]
     _own_the_fragment(res.get("path"), disp, bug)
@@ -2743,6 +2747,17 @@ def _is_filed(text: str, repo_root: Path | str | None) -> bool:
             if status is not None and status not in sdlc_md.terminal_statuses(found[1]):
                 return True
     return False
+
+
+def carried_origin(findings: list[str], pre_existing: list[str]) -> str:
+    """The origin a carried bug records, read from its findings' own tags (`carried_split`): the
+    gravest tag among the open findings (a `[regression]` is a regression, a `[new]` or `[gap]` a
+    gap), a gap when none of them is tagged, and pre-existing only when the carry holds no open
+    finding and only `[pre-existing]` ones."""
+    import file_finding  # noqa: PLC0415 - needed only when a unit is carried
+    if findings:
+        return file_finding.origin_from_tags(*findings) or "gap"
+    return "pre-existing" if pre_existing else "gap"
 
 
 def carried_split(row: dict, repo_root: Path | str | None = None

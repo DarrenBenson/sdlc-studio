@@ -120,7 +120,9 @@ class _Base(unittest.TestCase):
 
 BUG_FLAGS = ["--severity", "Medium", "--summary", "A body falls through the floor tile.",
              "--steps", "1. Drop a crate on the seam.", "--fix", "Close the seam gap.",
-             "--affects", "src/collide.py, src/floor.py", "--points", "3"]
+             "--affects", "src/collide.py, src/floor.py", "--points", "3",
+             # Each filing names its origin, so the only warnings left are the reach's own.
+             "--origin", "gap", "--origin-source", "US0001"]
 REACH_FLAGS = ["--reach", REACH[0], "--reach", REACH[1], "--invariant", INVARIANT]
 
 
@@ -252,7 +254,8 @@ class EveryBugWriterTests(_Base):
             self._derived_without(root, file_finding, ff_argv, "file_finding.py file (flags)")
             doc = {"type": "bug", "title": "filer by document", "severity": "High",
                    "summary": "A body falls through the wall tile.", "steps": "1. Push.",
-                   "fix": "Close it.", "affects": "src/floor.py", "points": 2}
+                   "fix": "Close it.", "affects": "src/floor.py", "points": 2,
+                   "origin": "gap (US0001)"}
             (root / "f.json").write_text(json.dumps({**doc, "reach": REACH,
                                                      "invariant": INVARIANT}), encoding="utf-8")
             ok(file_finding, ["file", "--fields-file", str(root / "f.json"), "--root", r],
@@ -283,7 +286,8 @@ class EveryBugWriterTests(_Base):
             self._derived_without(root, artifact, new_argv, "artifact.py new")
             # 4. `artifact.py batch --type bug`.
             item = {"title": "creator batch", "severity": "Medium", "summary": "s s s s",
-                    "steps": "1. x", "fix": "y", "affects": "src/collide.py", "points": 1}
+                    "steps": "1. x", "fix": "y", "affects": "src/collide.py", "points": 1,
+                    "origin": "gap (US0001)"}
             (root / "b.json").write_text(json.dumps([{**item, "reach": REACH,
                                                       "invariant": INVARIANT}]), encoding="utf-8")
             ok(artifact, ["batch", "--type", "bug", "--spec", str(root / "b.json"), "--root", r],

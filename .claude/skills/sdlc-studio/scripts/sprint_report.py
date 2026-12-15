@@ -2721,9 +2721,37 @@ def operator_summary(root: Path, retro_id: str, rep: dict | None = None) -> dict
         # an operator can act on; a list of ids is.
         "carried": list(still_open or []),
         "filed": list(filed or []),
+        "filed_by_origin": findings_by_origin(root, filed or []),
         "cost": cost,
         "reversal_candidates": reversal,
     }
+
+
+#: The origins a run's filed bugs are counted under, in the order the page prints them; a bug
+#: with no Origin line, one outside the vocabulary or one a writer derived counts as
+#: `unrecorded`.
+UNRECORDED_ORIGIN = "unrecorded"
+
+
+def findings_by_origin(root: Path | str, ids: list[str]) -> dict[str, int]:
+    """The bugs among `ids` (the findings a run filed, `_open_findings`) counted by the origin
+    their `Origin` line records: regression, gap and pre-existing, and `unrecorded` for a bug
+    with none (a legacy one), with a value outside the vocabulary, or with one derived because
+    its filer named none (`validate.DERIVED_ORIGIN_MARK`), so a filing that named nothing does
+    not skew the trend. Change requests record no
+    origin and are not counted. Every key is present, so a nought reads as nought."""
+    import validate  # noqa: PLC0415 - validate owns the vocabulary and the Origin reader
+    counts = {origin: 0 for origin in (*validate.BUG_ORIGINS, UNRECORDED_ORIGIN)}
+    for uid in ids:
+        if not sdlc_md.norm_id(uid).startswith("BG"):
+            continue
+        found = sdlc_md.find_by_id(Path(root), uid)
+        text = sdlc_md.read_text_safe(found[0]) if found else ""
+        origin = validate.bug_origin(text)
+        if validate.DERIVED_ORIGIN_MARK in (sdlc_md.extract_field(text, "Origin") or ""):
+            origin = None
+        counts[origin if origin in validate.BUG_ORIGINS else UNRECORDED_ORIGIN] += 1
+    return counts
 
 
 def _sprint_cost_line(rep: dict) -> dict:
@@ -2770,6 +2798,10 @@ def render_operator_summary(s: dict) -> str:
     # the operator could not see it, which is the state `critic brief --tier` was in for a whole
     # sprint. Found by an independent seat reading the renderer against the help text.
     lines.append(f"Filed this run: " + (", ".join(s.get("filed") or []) or "none"))
+    # The run's filed bugs by where each defect came from, so the trend reads run over run.
+    if s.get("filed_by_origin"):
+        lines.append("Filed bugs by origin: " + ", ".join(
+            f"{origin} {n}" for origin, n in s["filed_by_origin"].items()))
     # DERIVED from the cost line's own keys, so a component added to `_sprint_cost_line`
     # reaches the page. A seat proved the completeness claim true of the dict and false of the
     # page: the derivation asserted over `.keys()` while the renderer hand-enumerated four field
