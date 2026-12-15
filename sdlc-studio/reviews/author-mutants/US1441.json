@@ -1,0 +1,160 @@
+{
+  "unit": "US1441",
+  "digest": "072e60dc0bab9abb at dc9082a04a81",
+  "report": "sdlc-studio/.local/lane/landed/agent-a9cb3533afaaa43d3/US1441-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "the filing command drops the derived-origin warning",
+      "file": ".claude/skills/sdlc-studio/scripts/file_finding.py",
+      "old": "    if origin_derived:\n        warn_derived_origin()\n    verb = \"would file\"",
+      "new": "    verb = \"would file\"",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_finding_origin.py::FilingOriginTests::test_a_bug_records_its_origin_and_an_unknown_one_is_refused",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a derived origin counts as recorded",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
+      "old": "        if validate.DERIVED_ORIGIN_MARK in (sdlc_md.extract_field(text, \"Origin\") or \"\"):\n            origin = None\n",
+      "new": "",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_finding_origin.py::ReportOriginTests::test_the_report_counts_findings_raised_in_the_run_by_origin",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a derived origin carries no derived mark",
+      "file": ".claude/skills/sdlc-studio/scripts/file_finding.py",
+      "old": "({source or when}, {_derived_mark()})",
+      "new": "({source or when})",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_finding_origin.py::FilingOriginTests::test_a_bug_records_its_origin_and_an_unknown_one_is_refused",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "bug renderer drops the Origin line",
+      "file": ".claude/skills/sdlc-studio/scripts/file_finding.py",
+      "old": "{_affects_line(f)}{origin_line(f)}{escape_lines(f)}",
+      "new": "{_affects_line(f)}{escape_lines(f)}",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_finding_origin.py::FilingOriginTests::test_a_bug_records_its_origin_and_an_unknown_one_is_refused",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "an origin with no source is accepted",
+      "file": ".claude/skills/sdlc-studio/scripts/file_finding.py",
+      "old": "        raise ValueError(f\"origin {value!r} names no source - {ORIGIN_REFUSAL}\")",
+      "new": "        pass",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_finding_origin.py::FilingOriginTests::test_a_bug_records_its_origin_and_an_unknown_one_is_refused",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "an origin outside the three is accepted",
+      "file": ".claude/skills/sdlc-studio/scripts/file_finding.py",
+      "old": "    if not m or value not in _origins():",
+      "new": "    if not m:",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_finding_origin.py::FilingOriginTests::test_a_bug_records_its_origin_and_an_unknown_one_is_refused",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the funnel skips the origin step",
+      "file": ".claude/skills/sdlc-studio/scripts/file_finding.py",
+      "old": "        fields = resolve_origin(fields, title)   # refused if unknown, derived if absent",
+      "new": "        pass",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_finding_origin.py::EveryWriterOriginTests::test_every_bug_writer_records_a_valid_origin_and_validate_checks_it",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a regression tag maps to gap",
+      "file": ".claude/skills/sdlc-studio/scripts/file_finding.py",
+      "old": "(\"[regression]\", \"regression\")",
+      "new": "(\"[regression]\", \"gap\")",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_finding_origin.py::EveryWriterOriginTests::test_every_bug_writer_records_a_valid_origin_and_validate_checks_it",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "artifact new writes no Origin line",
+      "file": ".claude/skills/sdlc-studio/scripts/artifact.py",
+      "old": "        head += file_finding.origin_line(f)",
+      "new": "        pass",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_finding_origin.py::EveryWriterOriginTests::test_every_bug_writer_records_a_valid_origin_and_validate_checks_it",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the carry with only pre-existing findings records gap",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "    return \"pre-existing\" if pre_existing else \"gap\"",
+      "new": "    return \"gap\"",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_finding_origin.py::EveryWriterOriginTests::test_every_bug_writer_records_a_valid_origin_and_validate_checks_it",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "triage ignores the Issue date",
+      "file": ".claude/skills/sdlc-studio/scripts/triage.py",
+      "old": "return f\"pre-existing ({m.group(1) if m else date.today().isoformat()})\"",
+      "new": "return f\"pre-existing ({date.today().isoformat()})\"",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_finding_origin.py::EveryWriterOriginTests::test_every_bug_writer_records_a_valid_origin_and_validate_checks_it",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "validate drops the Origin check",
+      "file": ".claude/skills/sdlc-studio/scripts/validate.py",
+      "old": "bug_reach_gaps(text) + bug_origin_gaps(text)",
+      "new": "bug_reach_gaps(text)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_finding_origin.py::EveryWriterOriginTests::test_every_bug_writer_records_a_valid_origin_and_validate_checks_it",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "validate accepts an origin outside the vocabulary",
+      "file": ".claude/skills/sdlc-studio/scripts/validate.py",
+      "old": "    if origin not in BUG_ORIGINS:\n        return [(\"bug-origin\"",
+      "new": "    if False:\n        return [(\"bug-origin\"",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_finding_origin.py::EveryWriterOriginTests::test_every_bug_writer_records_a_valid_origin_and_validate_checks_it",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a legacy or unknown origin counts under its own word",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
+      "old": "        counts[origin if origin in validate.BUG_ORIGINS else UNRECORDED_ORIGIN] += 1",
+      "new": "        counts[origin or UNRECORDED_ORIGIN] = counts.get(origin or UNRECORDED_ORIGIN, 0) + 1",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_finding_origin.py::ReportOriginTests::test_the_report_counts_findings_raised_in_the_run_by_origin",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the summary page drops the origin line",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
+      "old": "    if s.get(\"filed_by_origin\"):",
+      "new": "    if False:",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_finding_origin.py::ReportOriginTests::test_the_report_counts_findings_raised_in_the_run_by_origin",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the summary leaves the counts out",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
+      "old": "        \"filed_by_origin\": findings_by_origin(root, filed or []),\n",
+      "new": "",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_finding_origin.py::ReportOriginTests::test_the_report_counts_findings_raised_in_the_run_by_origin",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "test fixture dated before the rule, so the validate check judges nothing",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_finding_origin.py",
+      "old": "def bug(bid: str, origin: str | None, created: str = \"2026-12-20\",",
+      "new": "def bug(bid: str, origin: str | None, created: str = \"2026-12-01\",",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_finding_origin.py::EveryWriterOriginTests::test_every_bug_writer_records_a_valid_origin_and_validate_checks_it",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

@@ -1,0 +1,70 @@
+{
+  "unit": "US1442",
+  "digest": "b500fd809dc15014 at d265a243a340",
+  "report": "sdlc-studio/.local/lane/landed/agent-a2f1250aa33c907fc/US1442-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "coverage_state reads a carried unit's all-pre-existing REJECT as approved (carry check dropped)",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "                                      and not _carried_or_unreadable(repo_root, unit)))",
+      "new": "                                      ))",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_brief_reach.py::CarriedAtCapTests::test_a_carried_bug_moves_by_neither_route_and_below_the_cap_it_moves",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the carry check true of every unit, so no all-pre-existing REJECT covers",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "        return carried_by(repo_root, unit) is not None",
+      "new": "        return True",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_brief_reach.py::CarriedAtCapTests::test_a_carried_bug_moves_by_neither_route_and_below_the_cap_it_moves",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "lane accept's outside-reach route moves the bug whatever verify_ac returned",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "    if ran.returncode:\n        print(f\"{shown}: NOT moved to {target}",
+      "new": "    if False and ran.returncode:\n        print(f\"{shown}: NOT moved to {target}",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_brief_reach.py::OutsideReachTests::test_lane_accept_holds_an_outside_reach_bug_whose_criterion_is_red",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "bug_reach quotes a Reach still holding a placeholder",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "    if body is None or any(rule == \"bug-reach\" for rule, _ in validate.bug_reach_gaps(text)):",
+      "new": "    if body is None:",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_brief_reach.py::PlaceholderReachTests::test_a_reach_holding_a_placeholder_reads_as_no_reach",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the review brief's reach block written for a story too",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "    if type_ != \"bug\":\n        return \"\"\n    reach = bug_reach(text)\n    quoted",
+      "new": "    reach = bug_reach(text)\n    quoted",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_brief_reach.py::ReviewBriefReachTests::test_a_story_review_brief_carries_no_reach_block",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "only_pre_existing true of a verdict with a [new] finding beside a pre-existing one",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "    return bool(parsed) and all(f[\"origin\"] == ORIGIN_PRE_EXISTING for f in parsed)",
+      "new": "    return bool(parsed) and any(f[\"origin\"] == ORIGIN_PRE_EXISTING for f in parsed)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_brief_reach.py::OutsideReachTests::test_a_pre_existing_finding_blocks_by_neither_route_and_a_new_one_does",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "test: the cap test runs only its below-cap controls",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_brief_reach.py",
+      "old": "        for cap, carried in ((1, True), (2, False)):",
+      "new": "        for cap, carried in ((2, False),):",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_brief_reach.py::CarriedAtCapTests::test_a_carried_bug_moves_by_neither_route_and_below_the_cap_it_moves",
+      "result": "survived",
+      "answer": "A test-side mutant that removes the at-cap case: it survives by construction, since only the at-cap case pins the carry; the first mutant shows that case goes red without the fix."
+    }
+  ]
+}

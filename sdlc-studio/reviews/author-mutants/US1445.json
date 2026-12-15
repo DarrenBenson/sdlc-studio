@@ -1,0 +1,70 @@
+{
+  "unit": "US1445",
+  "digest": "08c750ce06e9d5aa at c62db14d269d",
+  "report": "sdlc-studio/.local/lane/landed/agent-a2ab79333a06b911e/US1445-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "review page drops the outside-the-Reach rule",
+      "file": ".claude/skills/sdlc-studio/reference-review.md",
+      "old": "an older defect on a path outside the Reach is filed as",
+      "new": "an older defect beside the unit is filed as",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_cr0787_docs.py::Cr0787DocsTests::test_the_review_and_sprint_pages_state_the_reach_and_stop_rules",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "doctrine judges a bug unit against its Affects",
+      "file": ".claude/skills/sdlc-studio/reference-doctrine.md",
+      "old": "A bug unit is judged against its Reach",
+      "new": "A bug unit is judged against its Affects",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_cr0787_docs.py::Cr0787DocsTests::test_the_review_and_sprint_pages_state_the_reach_and_stop_rules",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "sprint help says include-low plans nothing",
+      "file": ".claude/skills/sdlc-studio/help/sprint.md",
+      "old": "`--include-low` plans them too",
+      "new": "`--include-low` plans nothing",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_cr0787_docs.py::Cr0787DocsTests::test_the_review_and_sprint_pages_state_the_reach_and_stop_rules",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "sprint help raises the release bar to High",
+      "file": ".claude/skills/sdlc-studio/help/sprint.md",
+      "old": "Only an open Medium or higher bug blocks a release",
+      "new": "Only an open High or higher bug blocks a release",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_cr0787_docs.py::Cr0787DocsTests::test_the_review_and_sprint_pages_state_the_reach_and_stop_rules",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "sprint help sends a Low item to the next run",
+      "file": ".claude/skills/sdlc-studio/help/sprint.md",
+      "old": "Low item waits in the backlog for the next planned sweep",
+      "new": "Low item joins the next run at once",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_cr0787_docs.py::Cr0787DocsTests::test_the_review_and_sprint_pages_state_the_reach_and_stop_rules",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "sprint example drops the include-low flag",
+      "file": ".claude/skills/sdlc-studio/help/sprint.md",
+      "old": "plan --worklist RPT0007 --include-low",
+      "new": "plan --worklist RPT0007",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_cr0787_docs.py::Cr0787DocsTests::test_the_review_and_sprint_pages_state_the_reach_and_stop_rules",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "test reads a High floor the page does not state",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_cr0787_docs.py",
+      "old": "takes only the Medium and \"",
+      "new": "takes only the High and \"",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_cr0787_docs.py::Cr0787DocsTests::test_the_review_and_sprint_pages_state_the_reach_and_stop_rules",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

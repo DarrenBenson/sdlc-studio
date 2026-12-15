@@ -1,0 +1,34 @@
+{
+  "unit": "BG1980",
+  "digest": "10616684ecfd2be9 at 09f1f4dbffc6",
+  "report": "sdlc-studio/.local/lane/landed/agent-a8adfe2acfb73ba2a/BG1980-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "drop the stub entry",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_confinement.py",
+      "old": "    \"command_audit.py::_scratch_env::stub\": (SCRATCH, \"a harness stub in the example run's \"\n                                                     \"temporary scratch directory\"),\n",
+      "new": "",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_confinement.py::SharedFileWriteSweepTests::test_no_tracked_workspace_file_is_rewritten_with_write_text",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "drop the message entry",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_confinement.py",
+      "old": "    \"command_audit.py::_seed_scratch::message\": (SCRATCH, \"the example commit message in the \"\n                                                         \"seeded scratch project\"),\n",
+      "new": "",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_confinement.py::SharedFileWriteSweepTests::test_no_tracked_workspace_file_is_rewritten_with_write_text",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "stub entry gets an unknown kind",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_confinement.py",
+      "old": "    \"command_audit.py::_scratch_env::stub\": (SCRATCH, ",
+      "new": "    \"command_audit.py::_scratch_env::stub\": (\"bogus\", ",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_confinement.py::SharedFileWriteSweepTests::test_no_tracked_workspace_file_is_rewritten_with_write_text",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

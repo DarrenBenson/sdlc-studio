@@ -1,6 +1,6 @@
 # US1445: The bug, review and sprint docs describe reach, origin and the stop rule
 
-> **Status:** Ready
+> **Status:** Done
 > **Risk-class:** elevated
 > **Delivers:** CR0787
 > **Created:** 2026-12-14
@@ -25,6 +25,7 @@
 - **When** a filer reads how to file a bug
 - **Then** both say a bug names every code path and entry point its defect reaches, carries an invariant criterion worded from its Impact that holds over all of them, and records its origin (regression, gap or pre-existing, with its source); each shows a filing example with those fields that the tool accepts
 - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_cr0787_docs.py::Cr0787DocsTests::test_the_bug_pages_teach_reach_invariant_and_origin
+- **Verified:** yes (2026-12-15)
 
 ### AC2: The review and sprint pages state the reach rule and the stop rule
 
@@ -32,6 +33,7 @@
 - **When** a reviewer or operator reads them
 - **Then** the review page says a reviewer judges a bug unit against its Reach and an older defect outside it is filed as pre-existing and does not block; the sprint help says a close leaves Low follow-ups to the backlog for the next planned sweep, `plan --worklist RPT<n>` takes only Medium and higher unless `--include-low` is given, and only Medium or higher blocks a release
 - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_cr0787_docs.py::Cr0787DocsTests::test_the_review_and_sprint_pages_state_the_reach_and_stop_rules
+- **Verified:** yes (2026-12-15)
 
 ## Revision History
 

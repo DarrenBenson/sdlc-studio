@@ -1,6 +1,6 @@
 # US1441: Every filed finding records its origin and the run report counts them by origin
 
-> **Status:** Ready
+> **Status:** Done
 > **Risk-class:** elevated
 > **Delivers:** CR0787
 > **Created:** 2026-12-14
@@ -25,6 +25,7 @@
 - **When** a bug is filed with `--origin regression|gap|pre-existing` and a source (the unit id it came from, or a rough date for pre-existing)
 - **Then** the bug carries `> **Origin:** <value> (<source>)`; a value outside the three, or a value with no source, is refused before any id is reserved, naming the allowed values; a filing that names no origin is written with a derived origin marked as derived (`derived: its filer named no origin`) and a warning on stderr, as a missing reach is, so existing callers keep working and the derived value is never counted as a recorded origin
 - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_finding_origin.py::FilingOriginTests::test_a_bug_records_its_origin_and_an_unknown_one_is_refused
+- **Verified:** yes (2026-12-15)
 
 ### AC2: Invariant: Every path that writes a bug writes a valid origin
 
@@ -32,6 +33,7 @@
 - **When** each writes a bug in a throwaway project
 - **Then** each bug carries an Origin from the three values: a writer with no filer to ask derives it (critic's carry maps a `[regression]` finding to regression, `[new]` and `[gap]` to gap, `[pre-existing]` to pre-existing; triage records pre-existing with the Issue's date), and `validate.py check` reports an Open bug under US1440's rule whose Origin is missing or outside the vocabulary. Fails on: any writer producing a bug with no Origin line, or validate passing one
 - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_finding_origin.py::EveryWriterOriginTests::test_every_bug_writer_records_a_valid_origin_and_validate_checks_it
+- **Verified:** yes (2026-12-15)
 
 ### AC3: The run report counts the run's findings by origin
 
@@ -39,6 +41,7 @@
 - **When** `sprint_report.py` builds the report
 - **Then** the report shows the count of findings raised in the run by origin (regression, gap, pre-existing, and unrecorded for any without one), so the trend can be read run over run
 - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_finding_origin.py::ReportOriginTests::test_the_report_counts_findings_raised_in_the_run_by_origin
+- **Verified:** yes (2026-12-15)
 
 ## Revision History
 
