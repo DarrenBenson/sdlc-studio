@@ -1,0 +1,6 @@
+UNIT: BG2017
+BRIEF: 20d83a7411bc-84925592
+VERDICT: APPROVE
+ISSUES: none
+BLOCKING: none
+RULINGS: Verify run in a detached worktree at main (b6a2b2756): AC1 pass, AC2 manual, rc 0. Mutant LC-001 style: the new sentence in help/sprint.md (line 149) reworded once, AC1 went red, restored, worktree removed. AC2 read: the stop-rule paragraph (help/sprint.md:146-151) now says a top-risk-class bug passed by an all-pre-existing REJECT waits for its second seat, and `lane accept` holds it until that seat's APPROVE moves it once its criteria pass. This matches the code: `_accept_outside_reach` (scripts/sprint.py:7975-8025) checks `critic.second_seat_owed`, calls `critic.hold_for_second_seat`, prints that a second seat is owed and returns 1 without moving the unit. Only two shipped pages describe the route (help/sprint.md, reference-review.md:414); the latter covers the condition by "covers the unit as an APPROVE does" read with the second-seat hold at reference-review.md:503, so AC1's invariant holds. The changelog fragment changelog.d/BG2017.md matches the house shape (section marker, one Fixed sentence, unit id). The diff touches only the declared Affects.

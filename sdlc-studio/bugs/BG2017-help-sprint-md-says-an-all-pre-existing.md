@@ -1,6 +1,6 @@
 # BG2017: help/sprint.md says an all-pre-existing REJECT moves the unit, omitting the second seat a top-risk-class bug still waits for
 
-> **Status:** Open
+> **Status:** Fixed
 > **Severity:** Low
 > **Points:** 1
 > **Affects:** .claude/skills/sdlc-studio/help/sprint.md, changelog.d/
@@ -32,6 +32,7 @@ Add a clause to the paragraph: a top-risk-class bug also waits for its second se
 
 - [ ] **AC1 (invariant)** Every shipped page that describes the all-pre-existing REJECT route states the second-seat condition for a top-risk-class bug
   - **Verify:** shell grep -q 'A top-risk-class bug still waits for its second seat' .claude/skills/sdlc-studio/help/sprint.md && grep -q 'a REJECT whose findings are all pre-existing covers the unit as an APPROVE does' .claude/skills/sdlc-studio/reference-review.md
+  - **Verified:** yes (2026-12-15)
 - [ ] **AC2** help/sprint.md says a top-risk-class bug passed by an all-pre-existing REJECT still waits for its second seat
   - **Verify:** manual read the stop-rule paragraph in .claude/skills/sdlc-studio/help/sprint.md
 
