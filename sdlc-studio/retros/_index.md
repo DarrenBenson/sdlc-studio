@@ -186,3 +186,4 @@ lessons are promoted to the skill tier via `lessons add --global`. Template:
 | [RETRO-0174](RETRO0174-the-last-three-open-medium-bugs-are-fixed.md) | The last three open Medium bugs are fixed and independently reviewed, so v6.6.2 tags with no waiver | 2026-12-14 | -- | -- |
 | [RETRO-0175](RETRO0175-run-01m9t50k-a-bug-fix-covers-the-whole.md) | RUN-01M9T50K: a bug fix covers the whole defect | 2026-12-15 | -- | -- |
 | [RETRO-0176](RETRO0176-run-01m9wqjz-v6-6-3-is-cut-with.md) | RUN-01M9WQJZ: v6.6.3 is cut with every known issue named | 2026-12-15 | -- | -- |
+| [RETRO-0177](RETRO0177-run-01m9wxy2-a-reopened-and-re-signed-run.md) | RUN-01M9WXY2: a reopened and re-signed run ships in the evidence pack | 2026-12-15 | -- | -- |
