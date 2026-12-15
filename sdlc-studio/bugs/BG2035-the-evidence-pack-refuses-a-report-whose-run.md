@@ -34,10 +34,11 @@ Read the seal as the first commit that signs the report after the run record's l
 ## Acceptance Criteria
 
 - [ ] **AC1 (invariant)** A report's seal is the first signature after the run's last recorded reopen of it, and any other rewrite of a sealed signature is refused
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_evidence_pack_build.py::SealedSignatureTests
 - [ ] **AC2** `release_cut.py` evidence-pack accepts a report whose run record records a reopen naming it and signs it again after that reopen
-  - **Verify:** manual test_evidence_pack_build.py::test_a_report_signed_again_after_a_recorded_reopen_builds (a test the fix adds)
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_evidence_pack_build.py::SealedSignatureTests::test_a_report_signed_again_after_a_recorded_reopen_builds
 - [ ] **AC3** A signature rewritten with no recorded reopen, or rewritten again after the post-reopen seal, is still refused
-  - **Verify:** manual test_evidence_pack_build.py::test_a_rewrite_after_the_post_reopen_seal_refuses_the_pack (a test the fix adds)
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_evidence_pack_build.py::SealedSignatureTests::test_a_rewrite_after_the_post_reopen_seal_refuses_the_pack
 
 ## Impact
 

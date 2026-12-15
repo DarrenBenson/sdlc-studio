@@ -697,6 +697,88 @@ class SealedSignatureTests(unittest.TestCase):
                 root, sealed, "RPT0001", shown(root, sealed, "sdlc-studio/reports/RPT0001.json"))
             self.assertEqual(("", "Dana Reviewer"), (why, held["principal"]))
 
+    def resign(self, root: Path, signed_at: str, reopen: str | None = None,
+               message: str = "signed again") -> str:
+        """Commit RPT0001 signed again at `signed_at` on both its report and its run record,
+        first appending to the record's `reopened` list an entry naming `reopen` when one is
+        given, as `sprint reopen` records it; the new commit."""
+        def record_change(rec: dict) -> None:
+            if reopen is not None:
+                rec["reopened"] = [*rec.get("reopened", []), {
+                    "at": "2026-11-15T09:00:00Z", "run_id": run_of("RPT0001"),
+                    "from_outcome": "goal-reached", "report": reopen, "reason": "a late fix"}]
+            rec["signature"]["signed_at"] = signed_at
+
+        edit_json(root, run_record_rel("RPT0001"), record_change)
+        edit_json(root, "sdlc-studio/reports/RPT0001.json",
+                  lambda data: data["signature"].update(signed_at=signed_at))
+        gitutil.git(["commit", "-qam", message], root)
+        return head(root)
+
+    def test_a_report_signed_again_after_a_recorded_reopen_builds(self) -> None:
+        """The run record records a reopen naming RPT0001 (in any case, spaces aside) and signs it
+        again in the same commit: that commit is the seal, so the pack builds and names the
+        new date."""
+        for named in ("RPT0001", " rpt0001 "):
+            with self.subTest(named=named), tempfile.TemporaryDirectory() as d:
+                root = Path(d)
+                project(root)
+                self.resign(root, "2026-11-20T09:00:00Z", reopen=named)
+                proc = run_pack(root, "RPT0001")
+                self.assertEqual(0, proc.returncode, proc.stderr)
+                pack = (root / PACK_REL).read_text(encoding="utf-8")
+                self.assertTrue(accountable(pack, "US0001")[0].startswith(
+                    "- Accountable: Dana Reviewer, who signed its report on 2026-11-20"), pack)
+
+    def test_a_rewrite_after_the_post_reopen_seal_refuses_the_pack(self) -> None:
+        """A re-signing with no recorded reopen is refused against the first seal. After a
+        recorded reopen and its re-signing, a later re-dating with no further reopen is refused
+        naming the post-reopen seal, and so is one that deletes the reopen entry again, against
+        the first seal."""
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            project(root)
+            first = head(root)
+            self.resign(root, "2026-11-18T09:00:00Z", message="re-dated with no reopen")
+            proc = run_pack(root, "RPT0001")
+            self.assertNotEqual(0, proc.returncode, proc.stdout)
+            self.assertIn(f"sealed at {first[:12]}", proc.stderr)
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            project(root)
+            first = head(root)
+            resealed = self.resign(root, "2026-11-20T09:00:00Z", reopen="RPT0001")
+            self.assertEqual(0, run_pack(root, "RPT0001").returncode)
+            (root / PACK_REL).unlink()
+            self.resign(root, "2026-11-25T09:00:00Z", message="re-dated after the re-seal")
+            before = snapshot(root)
+            proc = run_pack(root, "RPT0001")
+            self.assertNotEqual(0, proc.returncode, proc.stdout)
+            self.assertEqual(before, snapshot(root), "a refusal writes no pack")
+            self.assertIn(f"sealed at {resealed[:12]}, the first commit whose run record "
+                          "signed RPT0001 after its last recorded reopen:", proc.stderr)
+            self.assertIn("differs on signed_at from the one sealed", proc.stderr)
+            edit_json(root, run_record_rel("RPT0001"), lambda rec: rec.pop("reopened"))
+            gitutil.git(["commit", "-qam", "the reopen entry deleted"], root)
+            proc = run_pack(root, "RPT0001")
+            self.assertNotEqual(0, proc.returncode, proc.stdout)
+            self.assertIn(f"sealed at {first[:12]}", proc.stderr)
+
+    def test_a_reopen_naming_another_report_does_not_move_this_reports_seal(self) -> None:
+        """The run record records a reopen naming RPT0002, not RPT0001, and RPT0001 is signed
+        again in the same commit: RPT0001's seal stays the first commit that signed it, so the
+        re-signing is refused naming that commit."""
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            project(root)
+            first = head(root)
+            self.resign(root, "2026-11-20T09:00:00Z", reopen="RPT0002")
+            proc = run_pack(root, "RPT0001")
+            self.assertNotEqual(0, proc.returncode, proc.stdout)
+            self.assertIn(f"sealed at {first[:12]}, the first commit whose run record "
+                          "signed RPT0001: the signature", proc.stderr)
+            self.assertIn("differs on signed_at from the one sealed", proc.stderr)
+
 class CommittedOnlyTests(unittest.TestCase):
     def test_working_tree_edits_do_not_change_the_pack(self) -> None:
         with tempfile.TemporaryDirectory() as d:
