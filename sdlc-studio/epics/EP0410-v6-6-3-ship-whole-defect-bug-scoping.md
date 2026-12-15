@@ -11,7 +11,7 @@ The v6.6.3 patch release: CR0787's run RUN-01M9T50K (each bug fix covers the who
 
 ## Story Breakdown
 
-- [ ] [US1447: Cut v6.6.3](../stories/US1447-cut-v6-6-3.md)
+- [x] [US1447: Cut v6.6.3](../stories/US1447-cut-v6-6-3.md)
 
 ## Revision History
 

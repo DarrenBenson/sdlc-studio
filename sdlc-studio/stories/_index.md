@@ -8,11 +8,11 @@
 | --- | --- |
 | Proposed | 0 |
 | Draft | 174 |
-| Ready | 1 |
+| Ready | 0 |
 | Planned | 0 |
 | In Progress | 0 |
 | Review | 0 |
-| Done | 1060 |
+| Done | 1061 |
 | Won't Implement | 115 |
 | Deferred | 0 |
 | Superseded | 97 |
@@ -234,7 +234,7 @@
 | [US1443](US1443-a-run-s-close-hands-low-follow-ups.md) | A run's close hands Low follow-ups to the backlog and plans only Medium and higher next | Done | EP0409 | 2026-12-14 | 2026-12-14 |
 | [US1444](US1444-command-audit-runs-every-shipped-command-example-in.md) | `command_audit` runs every shipped command example in a scratch project and reports each that fails | Done | EP0409 | 2026-12-14 | 2026-12-14 |
 | [US1445](US1445-the-bug-review-and-sprint-docs-describe-reach.md) | The bug, review and sprint docs describe reach, origin and the stop rule | Done | EP0409 | 2026-12-14 | 2026-12-14 |
-| [US1447](US1447-cut-v6-6-3.md) | Cut v6.6.3 | Ready | EP0410 | 2026-12-15 | 2026-12-15 |
+| [US1447](US1447-cut-v6-6-3.md) | Cut v6.6.3 | Done | EP0410 | 2026-12-15 | 2026-12-15 |
 
 ## Archived Releases
 
