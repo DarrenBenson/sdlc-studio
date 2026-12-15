@@ -1,6 +1,6 @@
 # EP0410: v6.6.3: ship whole-defect bug scoping (CR0787) to every project
 
-> **Status:** Draft
+> **Status:** Done
 > **Created:** 2026-12-15
 > **Created-by:** sdlc-studio new
 > **Raised-by:** sdlc-studio; agent; v1
