@@ -10,9 +10,9 @@
 | Ready | 0 |
 | Approved | 0 |
 | In Progress | 5 |
-| Done | 301 |
+| Done | 302 |
 | Superseded | 39 |
-| **Total** | **408** |
+| **Total** | **409** |
 
 > History: these epics were extracted in Generate mode as **Ready** (spec
 > reverse-engineered from the shipped implementation), then transitioned to **Done**
@@ -104,6 +104,7 @@
 | [EP0405](EP0405-an-unanswered-goal-panel-counts-against-sign-off.md) | An unanswered goal panel counts against sign-off readiness | Done | 1 | -- | 2026-12-07 | 2026-12-07 |
 | [EP0406](EP0406-the-operator-signs-a-run-with-one-command.md) | The operator signs a run with one command | Done | 1 | -- | 2026-12-08 | 2026-12-08 |
 | [EP0407](EP0407-v6-6-1-ship-the-sign-readiness-and.md) | v6.6.1: ship the sign readiness and CI fixes to every project | Done | 1 | -- | 2026-12-09 | 2026-12-09 |
+| [EP0408](EP0408-v6-6-2-ship-the-two-bug-sweeps.md) | v6.6.2: ship the two bug sweeps and the release-bar fixes to every project | Done | 1 | -- | 2026-12-14 | 2026-12-14 |
 | [EP0409](EP0409-a-bug-fix-covers-the-whole-defect-and.md) | A bug fix covers the whole defect and a sweep stops re-raising its own follow-ups | Done | 7 | -- | 2026-12-14 | 2026-12-14 |
 
 ## Archived Releases

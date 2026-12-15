@@ -1,0 +1,79 @@
+{
+  "unit": "US1439",
+  "digest": "77c99380bcf376fb at aa52af68546e",
+  "report": "sdlc-studio/.local/lane/landed/agent-us1439/US1439-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "floor-at-661",
+      "file": "tools/tests/test_lean_release_cut_v662.py",
+      "old": "FLOOR = (6, 6, 2)",
+      "new": "FLOOR = (6, 6, 1)",
+      "test": "tools/tests/test_lean_release_cut_v662.py::ReleaseCutTests::test_every_version_home_and_the_section_name_662",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "pending-unread",
+      "file": "tools/tests/test_lean_release_cut_v662.py",
+      "old": "        if unit in pending:",
+      "new": "        if unit in set():",
+      "test": "tools/tests/test_lean_release_cut_v662.py::ReleaseCutTests::test_every_version_home_and_the_section_name_662",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "record-count-unchecked",
+      "file": "tools/tests/test_lean_release_cut_v662.py",
+      "old": "if len(cut) != 1:",
+      "new": "if len(cut) > 2:",
+      "test": "tools/tests/test_lean_release_cut_v662.py::ReleaseCutTests::test_every_version_home_and_the_section_name_662",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "story-row-unchecked",
+      "file": "tools/tests/test_lean_release_cut_v662.py",
+      "old": "r\"^\\|[^\\n]*\\bUS1439\\b\"",
+      "new": "r\"^\"",
+      "test": "tools/tests/test_lean_release_cut_v662.py::ReleaseCutTests::test_the_specs_read_662",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "upgrade-order-unchecked",
+      "file": "tools/tests/test_lean_release_cut_v662.py",
+      "old": "froms[at + 1:at + 2] == [\"From 6.6.0 to 6.6.1\"]",
+      "new": "froms[at + 1:at + 2] != [\"x\"]",
+      "test": "tools/tests/test_lean_release_cut_v662.py::ReleaseCutTests::test_the_notes_and_pins_name_662",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "disclosure-agreement-unchecked",
+      "file": "tools/tests/test_lean_release_cut_v662.py",
+      "old": "if len(listed) != 1 or counted != listed:",
+      "new": "if len(listed) != 1:",
+      "test": "tools/tests/test_lean_release_cut_v662.py::ReleaseCutTests::test_the_notes_and_pins_name_662",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "lead-unchecked",
+      "file": "tools/tests/test_lean_release_cut_v662.py",
+      "old": "if _flat(LEAD) not in _flat(notes.split(\"\\n## \", 1)[0]):",
+      "new": "if _flat(LEAD) not in _flat(notes):",
+      "test": "tools/tests/test_lean_release_cut_v662.py::ReleaseCutTests::test_the_notes_and_pins_name_662",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "v661-baseline-mutant-at-current",
+      "file": "tools/tests/test_lean_release_cut_v661.py",
+      "old": "base.group(0).replace(f\"v{base.group(1)}\", \"v6.6.0\")",
+      "new": "base.group(0).replace(f\"v{base.group(1)}\", f\"v{base.group(1)}\")",
+      "test": "tools/tests/test_lean_release_cut_v661.py::ReleaseCutTests::test_the_specs_read_661",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

@@ -3614,10 +3614,12 @@ class CloseOwnedKeyTests(unittest.TestCase):
         self.assertFalse(self._changed(
             self.HEAD + "```\n```md\nVerified: no\n```\n",
             self.HEAD + "```\n```md\nVerified: yes\n```\n"))
-        # a fence opened on a list-item line, bare or inside a quote, with its indented closer
+        # a fence opened on a list-item line, bare or inside a quote, with its indented closer;
+        # the lines after it sit at the item's content column, inside any quote it opened in
         for opener in ("- ```", "* ```", "+ ```", "1. ```", "2) ```", "> - ```", "  - ```"):
             with self.subTest(opener=opener):
-                body = "{}\n  Verified: {}\n  ```\n"
+                inside = re.sub(r"[^>]", " ", opener[:-3])
+                body = "{}\n" + inside + "Verified: {}\n" + inside + "```\n"
                 self.assertFalse(self._changed(self.HEAD + body.format(opener, "no"),
                                                self.HEAD + body.format(opener, "yes")))
                 # the indented closer closes it: a genuine stamp after is a field again
@@ -6265,6 +6267,97 @@ class NonBlankListCloseConditionTests(unittest.TestCase):
                 ("a continuation keeps it open", "- a\n  b\n    code", set())):
             with self.subTest(label):
                 self.assertEqual(gate._fenced_lines(text), want)
+
+
+class FencedLinesContainerTests(unittest.TestCase):
+    """A list item whose first line is an ATX heading or an HTML comment lets an indented code
+    block open on the next line, and a fence closes only on a fence line in its own container:
+    a fence line in another container is content, or ends the container and is read afresh."""
+
+    HEAD = CloseOwnedKeyTests.HEAD
+    KEY = HEAD.count("\n") + 1   # the block's first line number once appended to HEAD
+
+    def _excused(self, block: str) -> bool:
+        return CloseOwnedKeyTests._changed(self, self.HEAD + block.format("no"),
+                                           self.HEAD + block.format("yes"))
+
+    def _assert_code(self, block: str, key_line: int) -> None:
+        self.assertIn(key_line, gate._fenced_lines(block.format("yes")), repr(block))
+        self.assertFalse(self._excused(block), f"a key CommonMark reads as code was excused: "
+                                               f"{block!r}")
+
+    def test_an_item_opening_with_a_heading_or_comment_lets_code_open(self) -> None:
+        for block in ("- # h\n      Verified: {}\n", "1. # h\n       Verified: {}\n",
+                      "* ## h\n      Verified: {}\n", "- <!-- c -->\n      Verified: {}\n",
+                      "1. <!-- c -->\n       Verified: {}\n",
+                      "- <!-- c\n  d -->\n      Verified: {}\n"):
+            with self.subTest(block):
+                self._assert_code(block, block.count("\n"))
+        # Controls: an item opening with paragraph text, or a line short of four columns past
+        # the content, holds no code.
+        for block in ("- h\n      Verified: {}\n", "- # h\n     Verified: {}\n",
+                      "1. # h\n      Verified: {}\n"):
+            with self.subTest(control=block):
+                self.assertEqual(set(), gate._fenced_lines(block.format("yes")), repr(block))
+                self.assertTrue(self._excused(block), repr(block))
+
+    def test_a_fence_closes_only_in_its_own_container(self) -> None:
+        # the last shape: a fence line four columns past its container is content, not a close
+        for block in ("> ```\n> a\n```\nVerified: {}\n", "> ~~~\n~~~\nVerified: {}\n",
+                      "> > ```\n> ```\n> Verified: {}\n", "- ```\n  a\n```\nVerified: {}\n",
+                      "> - ```\n>   a\n> ```\n> Verified: {}\n",
+                      "```\n    ```\nVerified: {}\n"):
+            with self.subTest(block):
+                self._assert_code(block, block.count("\n"))
+
+    def test_a_quoted_fence_line_does_not_close_a_top_level_fence(self) -> None:
+        for block in ("```\n> ```\nVerified: {}\n", "~~~\n> ~~~\nVerified: {}\n",
+                      "> ```\n> > ```\n> Verified: {}\n", "- ```\n  > ```\n  Verified: {}\n"):
+            with self.subTest(block):
+                self._assert_code(block, block.count("\n"))
+
+    def test_a_same_container_close_still_ends_the_fence(self) -> None:
+        # the last two shapes: a line outside the fence's blockquote or list item ends the
+        # fence unclosed, so the key after it is prose, as CommonMark reads it
+        for block in ("```\na\n```\nVerified: {}\n", "> ```\n> a\n> ```\n> Verified: {}\n",
+                      "> ```\n>   ```\n> Verified: {}\n", "- ```\n  a\n  ```\n  Verified: {}\n",
+                      "> ```\n> a\nVerified: {}\n", "- ```\n  a\nVerified: {}\n"):
+            with self.subTest(block):
+                key = block.count("\n")
+                self.assertNotIn(key, gate._fenced_lines(block.format("yes")), repr(block))
+                self.assertTrue(self._excused(block), f"a prose key was not excused: {block!r}")
+
+    def test_a_block_ends_with_the_container_it_opened_in(self) -> None:
+        # Each key line is code in CommonMark: an HTML comment or a fence ends with the list
+        # item or blockquote it opened in, a line after a non-paragraph block is not a lazy
+        # continuation, and a fence on an item's own line sits in that item, not the one before.
+        for block, key in (
+                ("- <!-- c\n```\nVerified: {}\n```\n", 3),
+                ("- <!-- c\n\n```\nVerified: {}\n```\n", 4),
+                ("- <!-- c\n\n      Verified: {}\n  -->\n", 3),
+                ("1. <!-- note\n2. item\n\n       Verified: {}\n", 4),
+                ("- <!-- c\n# h\n    Verified: {}\n", 3),
+                ("> <!-- c\n\n    Verified: {}\n", 3),
+                ("- a\n- > ```\n  > Verified: {}\n  > ```\n", 3),
+                ("> - a\n>   - <!-- c -->\n> x\n>\n>      Verified: {}\n", 5),
+                ("> 1. ```\n>    ```\n    - Verified: {}\n", 3),
+                ("- ```\n  x\ny\n\n    Verified: {}\n", 5),
+                ("- a\n  ```\n  x\n```\nVerified: {}\n", 5),
+                ("- ```\n  ```\nx\n\n    Verified: {}\n", 5),
+                ("2) ## h\n   > key\n  >     Verified: {}\n", 3),
+                ("\n   2) ~~~\n\t> Verified: {}\n", 3)):
+            with self.subTest(block):
+                self._assert_code(block, key)
+        # Controls: a comment or fence still holds the lines inside its own container.
+        for block, key in (("- <!-- c\n  ```\n  Verified: {}\n  -->\n", 3),
+                           ("> <!-- c\n>\n>     Verified: {}\n> -->\n", 3)):
+            with self.subTest(control=block):
+                self.assertNotIn(key, gate._fenced_lines(block.format("yes")), repr(block))
+        self.assertEqual({2, 3, 4}, gate._fenced_lines("- a\n  ```\n  Verified: yes\n  ```\n"))
+        # a first `>` four columns in is indented code, not a blockquote marker, and the carve-out
+        # does not excuse a key there (after a blank line: after paragraph text it is a lazy line)
+        self.assertEqual({1, 2}, gate._fenced_lines("\t> x\n\t> Verified: yes\n"))
+        self._assert_code("\n\t> x\n\t> Verified: {}\n", 3)
 
 
 if __name__ == "__main__":

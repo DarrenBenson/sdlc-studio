@@ -1,8 +1,8 @@
 # Product Requirements Document
 
 **Project:** SDLC Studio
-**Version:** 6.6.1
-**Last Updated:** 2026-12-09
+**Version:** 6.6.2
+**Last Updated:** 2026-12-14
 **Status:** Generated (brownfield extraction; epics/stories validated and closed out 2026-07-09, commit 841471e)
 
 > Generated in **Generate mode** by reverse-engineering the skill's own source.
@@ -11,7 +11,7 @@
 > tests validate the spec against the implementation. Confidence markers and
 > status values are defined at the foot of this document.
 >
-> **Coverage:** v6.6.1 as cut, plus the 6.7 work on `main` since. The v6 line
+> **Coverage:** v6.6.2 as cut, plus the 6.7 work on `main` since. The v6 line
 > covers the refusal gates (the breakdown gate, the executable-criteria gate on
 > Done, the vacuous-verifier refusal), one independent review per unit and one
 > signature per run (`sprint sign`), the cost work that made the gate cheap enough
@@ -221,7 +221,7 @@ importing it.
 
 ## 3. Feature Inventory
 
-Baseline: v6.6.1 as cut, plus the 6.7 work on `main` (the skill is in production
+Baseline: v6.6.2 as cut, plus the 6.7 work on `main` (the skill is in production
 use); each row's Status column gives its feature's state. Confidence **[HIGH]**
 unless noted – extracted directly from source. The Epic column maps each feature to
 its owning epic (see `sdlc-studio/epics/`); a few rows delivered before the
@@ -899,7 +899,8 @@ none.
 | 2026-12-09 | 6.6.1 | Release cut repair (US1437): the sprint close and sign passages say the run is closed again after an item is answered or waived, as the sign reads only the recorded verdict, and the Release evidence pack row names the refusal of a malformed signed report (BG1572) |
 | 2026-12-11 | 6.6.1 | Evidence annex version (BG1900): the Evidence annex and committed run record row cites the annex at version 1.4, which catalogues the report mark `harness_billing` |
 | 2026-12-14 | 6.6.2 | Evidence annex version (BG1961, D0721): the Evidence annex and committed run record row cites the annex at version 1.5, which catalogues the report mark `unmeasured_dollar_reach` and states that a delegated total naming a harness is priced in that harness's part |
-| 2026-12-14 | 6.6.2 | Environment Variables row for PATH (BG2002): the table names PATH, which `command_audit.py examples` extends, never replaces, with a directory of stub harness CLIs for each example's child |
+| 2026-12-14 | 6.6.2 | Release cut (US1439): the Version field, the Coverage note and the Feature Inventory baseline read v6.6.2 as cut, plus the 6.7 work on `main` |
+| 2026-12-14 | 6.6.2 | Environment Variables row for PATH (BG2002, filed as BG1979 and renumbered by 218cafdd): the table names PATH, which `command_audit.py examples` extends, never replaces, with a directory of stub harness CLIs for each example's child |
 
 ---
 

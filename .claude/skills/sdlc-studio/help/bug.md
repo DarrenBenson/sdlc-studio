@@ -25,11 +25,11 @@ SDLC Studio is model-invoked - say it in plain language:
 
 ```bash
 python3 <skill>/scripts/artifact.py new --type bug --title "Player falls through floor" \
-  --steps "1. ..." --fix "..." \
+  --summary "..." --steps "1. ..." --fix "..." \
   --reach "src/physics/collide.py" --reach "src/world/floor.py" \
   --invariant "No moving body passes through solid geometry on any path" \
   --origin regression --origin-source "US0042" \
-  --affects "src/physics/collide.py, src/world/floor.py" --points 3   # steps + fix are required
+  --affects "src/physics/collide.py, src/world/floor.py" --points 3   # summary + steps + fix are required
 python3 <skill>/scripts/file_finding.py file --type bug --title "..." --severity High --summary "..." \
   --steps "1. ..." --fix "..." --reach "src/physics/collide.py" --invariant "No body falls through the floor on any path" \
   --origin pre-existing --origin-source "2026-03" \

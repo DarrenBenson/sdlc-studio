@@ -1,0 +1,70 @@
+{
+  "unit": "BG1973",
+  "digest": "ce02dca317837a59 at 6ffa854ea7ef",
+  "report": "sdlc-studio/.local/lane/landed/agent-bg1973/BG1973-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "press-without-child",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_lane_land_commit_timeout_group.py",
+      "old": "            if self.started():\n",
+      "new": "            if True:\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lane_land_commit_timeout_group.py::LandCommitTimeoutKillsHooksTests::test_the_ctrl_c_timer_never_fires_after_its_test_ends",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "ignore-stop",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_lane_land_commit_timeout_group.py",
+      "old": "        while not self._stopped.is_set() and time.monotonic() < end:\n",
+      "new": "        while time.monotonic() < end:\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lane_land_commit_timeout_group.py::LandCommitTimeoutKillsHooksTests::test_the_ctrl_c_timer_never_fires_after_its_test_ends",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "short-join",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_lane_land_commit_timeout_group.py",
+      "old": "        self.thread.join(self.deadline)\n",
+      "new": "        self.thread.join(10)\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lane_land_commit_timeout_group.py::LandCommitTimeoutKillsHooksTests::test_the_ctrl_c_timer_never_fires_after_its_test_ends",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "no-recheck-under-lock",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_lane_land_commit_timeout_group.py",
+      "old": "                    if not self._stopped.is_set():\n",
+      "new": "                    if True:\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lane_land_commit_timeout_group.py::LandCommitTimeoutKillsHooksTests::test_the_ctrl_c_timer_never_fires_after_its_test_ends",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "press-after-wait-ends",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_lane_land_commit_timeout_group.py",
+      "old": "                return\n            self._stopped.wait(0.01)\n",
+      "new": "                return\n            self._stopped.wait(0.01)\n        self._kill(os.getpid(), signal.SIGINT)\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lane_land_commit_timeout_group.py::LandCommitTimeoutKillsHooksTests::test_the_ctrl_c_timer_never_fires_after_its_test_ends",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "stop-without-lock",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_lane_land_commit_timeout_group.py",
+      "old": "        with self._lock:\n            self._stopped.set()\n",
+      "new": "        if True:\n            self._stopped.set()\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lane_land_commit_timeout_group.py::LandCommitTimeoutKillsHooksTests::test_the_ctrl_c_timer_never_fires_after_its_test_ends",
+      "result": "survived",
+      "answer": "Equivalent under any schedule a test can force: the lock only orders a stop against a press already past its re-check, and the press's own re-check (pinned by no-recheck-under-lock) is what keeps a SIGINT from following a stop; forcing the interleaving would need a hook inside the lock."
+    },
+    {
+      "mutant": "no-alive-check",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_lane_land_commit_timeout_group.py",
+      "old": "        if self.thread.is_alive():\n            raise",
+      "new": "        if False:\n            raise",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lane_land_commit_timeout_group.py::LandCommitTimeoutKillsHooksTests::test_the_ctrl_c_timer_never_fires_after_its_test_ends",
+      "result": "survived",
+      "answer": "Reachable only when a thread outlives a join of its own full deadline after its stop; with the stop ending the wait within one 10 ms poll, no deterministic case reaches it without blocking the thread inside started(), which the timer never does in this module."
+    }
+  ]
+}

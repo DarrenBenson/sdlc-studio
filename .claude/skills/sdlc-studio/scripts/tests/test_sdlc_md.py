@@ -1651,7 +1651,7 @@ class CreatorResolverAgreementTests(unittest.TestCase):
             fields.write_text('{"goal": "g", "scope": "s"}', encoding="utf-8")
             extra = {
                 "bug": ["--points", "2", "--affects", "a.py", "--severity", "Medium",
-                        "--steps", "s", "--fix", "f"],
+                        "--summary", "m", "--steps", "s", "--fix", "f"],
                 "cr": ["--points", "2", "--affects", "a.py"],
                 "charter": ["--fields-file", str(fields)],
             }

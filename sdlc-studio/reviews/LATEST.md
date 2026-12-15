@@ -2,6 +2,7 @@
 
 <!-- close-status:begin -->
 > **RUN-01M9T50K closed goal-reached.** 10 unit(s) in the batch. **The run is SIGNED** - nothing is owed on this run.
+> **RUN-01M9SYPR closed partial.** 4 unit(s) in the batch. **The run is SIGNED** - nothing is owed on this run.
 > Stamped by `sprint close` - edit the prose below, not this block.
 <!-- close-status:end -->
 

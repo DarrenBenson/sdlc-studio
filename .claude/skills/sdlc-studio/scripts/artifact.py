@@ -1714,8 +1714,8 @@ FIELDS_FILE_KEYS: tuple[str, ...] = (*file_finding.COMMON_FIELDS_FILE_KEYS,
 #: The keys a `batch` spec item may carry: the `--fields-file` document's, plus the
 #: orchestrator's `tranche` the renderer writes.
 BATCH_ITEM_KEYS: tuple[str, ...] = (*FIELDS_FILE_KEYS, "tranche")
-#: The bug body sections `new --type bug` refuses to leave as placeholders.
-BUG_BODY_FIELDS: tuple[str, ...] = ("steps", "fix")
+#: The bug body sections `new --type bug` and `batch --type bug` refuse to leave as placeholders.
+BUG_BODY_FIELDS: tuple[str, ...] = ("summary", "steps", "fix")
 
 
 def cmd_new(args: argparse.Namespace) -> int:
@@ -1769,16 +1769,17 @@ def cmd_new(args: argparse.Namespace) -> int:
         print("error: no title - pass --title, or a \"title\" key in the --fields-file document",
               file=sys.stderr)
         return 2
-    # A bug written without its steps or fix carries the `{{steps}}` / `{{fix}}` placeholders,
-    # which validate reports as unresolved. Refuse the omission here, on the dry run too, naming
-    # each missing field as the finding filer does. Checked at the command, not in `new`,
-    # because `triage` mints bugs through `new` that carry neither yet.
+    # A bug written without its summary, steps or fix carries the `{{symptom}}`, `{{steps}}` or
+    # `{{fix}}` placeholder, which validate reports as unresolved. Refuse the omission here, on
+    # the dry run too, naming each missing field. Checked at the command, not in `new`, which
+    # `triage` calls directly with scaffold lines of its own.
     missing = [k for k in BUG_BODY_FIELDS
                if args.type == "bug" and not str(f.get(k) or "").strip()]
     if missing:
-        print("refused: a bug needs its steps to reproduce and its proposed fix (--steps, --fix, "
-              "or the --fields-file document), else its body keeps placeholders validate "
-              f"reports; nothing was written. Missing: {', '.join(missing)}", file=sys.stderr)
+        print("refused: a bug needs its summary, its steps to reproduce and its proposed fix "
+              "(--summary, --steps, --fix, or the --fields-file document), else its body keeps "
+              "placeholders validate reports; nothing was written. "
+              f"Missing: {', '.join(missing)}", file=sys.stderr)
         return 2
     # ... and its reach and invariant: a malformed reach, a supplied one that is not real text,
     # or a missing one with no real text to derive it from is refused; a missing one is derived
@@ -1858,6 +1859,20 @@ def cmd_batch(args: argparse.Namespace) -> int:
     if not isinstance(items, list):
         print("error: --spec must be a JSON list of items", file=sys.stderr)
         return 1
+    # The bug check `new` makes, made here for every item before `new_batch` reserves an id, on
+    # the dry run too: a bug item without its summary, steps or fix is written with the
+    # `{{symptom}}`, `{{steps}}` or `{{fix}}` placeholder validate reports. One refused item
+    # refuses the whole batch.
+    for i, it in enumerate(items, 1):
+        missing = [k for k in BUG_BODY_FIELDS if args.type == "bug" and isinstance(it, dict)
+                   and not str(it.get(k) or "").strip()]
+        if missing:
+            print(f"refused: batch item {i} ({str(it.get('title') or '')!r}): a bug needs its "
+                  "summary, its steps to reproduce and its proposed fix (`summary`, `steps` and "
+                  "`fix` in the item), else its body keeps placeholders validate reports; "
+                  "nothing was written. "
+                  f"Missing: {', '.join(missing)}", file=sys.stderr)
+            return 2
     # A bug item names its reach and invariant: a malformed reach is refused before any id is
     # reserved; a missing one is derived by `new_batch` and the filer is warned, naming the
     # item, once the batch is written.

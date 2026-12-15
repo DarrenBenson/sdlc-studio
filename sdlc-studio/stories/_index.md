@@ -12,12 +12,12 @@
 | Planned | 0 |
 | In Progress | 0 |
 | Review | 0 |
-| Done | 1059 |
+| Done | 1060 |
 | Won't Implement | 115 |
 | Deferred | 0 |
 | Superseded | 97 |
 | Blocked | 0 |
-| **Total** | **1445** |
+| **Total** | **1446** |
 
 ## All Stories
 
@@ -226,6 +226,7 @@
 | [US1436](US1436-the-operator-signs-a-run-by-naming-only.md) | The operator signs a run by naming only who signs, from one skill command | Done | EP0406 | 2026-12-08 | 2026-12-08 |
 | [US1437](US1437-cut-v6-6-1.md) | Cut v6.6.1 | Done | EP0407 | 2026-12-09 | 2026-12-09 |
 | [US1438](US1438-record-and-show-a-corrected-spend-for-a.md) | Record and show a corrected spend for a sealed run without touching its signed report | Done | EP0394 | 2026-12-11 | 2026-12-11 |
+| [US1439](US1439-cut-v6-6-2.md) | Cut v6.6.2 | Done | EP0408 | 2026-12-14 | 2026-12-14 |
 | [US1446](US1446-a-filed-bug-names-its-reach-and-an.md) | A filed bug names its reach and an invariant criterion drawn from its Impact | Done | EP0409 | 2026-12-14 | 2026-12-14 |
 | [US1440](US1440-validate-reports-an-open-bug-whose-reach-or.md) | Validate reports an open bug whose reach or invariant criterion is missing or a placeholder | Done | EP0409 | 2026-12-14 | 2026-12-14 |
 | [US1441](US1441-every-filed-finding-records-its-origin-and-the.md) | Every filed finding records its origin and the run report counts them by origin | Done | EP0409 | 2026-12-14 | 2026-12-14 |

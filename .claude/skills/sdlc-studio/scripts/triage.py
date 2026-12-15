@@ -127,6 +127,23 @@ def bug_origin(itext: str) -> str:
     return f"pre-existing ({m.group(1) if m else date.today().isoformat()})"
 
 
+def _bug_fields(iid: str, points: int, severity: str, affects: str | None) -> dict:
+    """The fields triage mints a bug with. A triaged bug is not reproduced yet, so its summary,
+    steps and fix are scaffold lines pointing back at the Issue's report: real sentences validate
+    reads as content, where an omitted field would leave the `{{symptom}}`, `{{steps}}` or
+    `{{fix}}` placeholder it reports as unresolved. The dry-run preflight and the mint share
+    this, so a preview previews the body the mint writes."""
+    fields = {"points": points, "severity": severity,
+              "summary": f"Triaged from {iid}: the symptom is in its report; replace this line "
+                         "with the bug's own summary.",
+              "steps": f"Not yet reproduced: start from the report in {iid}, then replace this "
+                       "line with the exact steps.",
+              "fix": f"Not yet proposed: write it once the defect {iid} reports is reproduced."}
+    if affects:
+        fields["affects"] = affects
+    return fields
+
+
 def _decompose(root: Path, iid: str, ipath: Path,
                bugs: list[tuple[str, int, str, str | None]]) -> list[str]:
     """Mint the bugs and wire each under ONE rollback guard, then set the Issue's
@@ -137,11 +154,9 @@ def _decompose(root: Path, iid: str, ipath: Path,
         bug_ids: list[str] = []
         itext = ipath.read_text(encoding="utf-8")
         for title, points, severity, affects in bugs:
-            fields = {"points": points, "severity": severity,
+            fields = {**_bug_fields(iid, points, severity, affects),
                       **bug_reach(iid, itext, title, affects),
                       "origin": bug_origin(itext)}
-            if affects:
-                fields["affects"] = affects
             # consolidate=False: a triaged bug is a deliberate decomposition unit, not agent
             # finding-noise, so it mints an individual bug regardless of severity. Without this a
             # Low-severity bug would be folded into a consolidation CR on a v3 project, and the
@@ -198,17 +213,15 @@ def triage(repo_root: Path | str, issue_id: str,
     # nothing, so a bad breakdown fails loud and empty here, before anything is minted (refine's
     # up-front-validation discipline, applied to the check that runs per-artefact rather than once).
     itext = ipath.read_text(encoding="utf-8")
+    iid = sdlc_md.extract_record_id(ipath.stem) or issue_id
     for title, points, severity, affects in bugs:
-        bf = {"points": points, "severity": severity,
-              **bug_reach(issue_id, itext, title, affects),
+        bf = {**_bug_fields(iid, points, severity, affects),
+              **bug_reach(iid, itext, title, affects),
               "origin": bug_origin(itext)}
-        if affects:
-            bf["affects"] = affects
         # consolidate=False so the preflight faithfully mirrors the real mint (see _decompose):
         # otherwise a Low-severity bug's dry-run would report a consolidation, diverging from the
         # individual bug the real mint now produces.
         artifact.new(root, "bug", title, bf, dry_run=True, consolidate=False)
-    iid = sdlc_md.extract_record_id(ipath.stem) or issue_id
     total = sum(p for _, p, _, _ in bugs)
     open_questions = [q for q in (questions or []) if q.strip()]
     # Resolve the Three-Amigos panel UP FRONT (read-only), QA-LED: a triage is where "is this
@@ -301,7 +314,10 @@ def cmd_apply(args: argparse.Namespace) -> int:
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(prog="triage", description=__doc__)
     sub = p.add_subparsers(dest="cmd", required=True)
-    a = sub.add_parser("apply", help="Decompose an Issue into bugs, links wired")
+    a = sub.add_parser("apply", help="Decompose an Issue into bugs, links wired",
+                       description="Decompose an Issue into bugs, links wired. Each bug's "
+                                   "summary, steps and fix are minted as scaffold lines that "
+                                   "name the Issue; replace them once the bug is reproduced.")
     a.add_argument("--issue", required=True, help="the Issue to triage")
     a.add_argument("--bug", action="append", metavar="TITLE|POINTS[|SEVERITY[|AFFECTS]]",
                    help="a bug in the triage: 'title|points', '|severity', '|severity|affects'. "

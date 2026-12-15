@@ -11,6 +11,10 @@
 {"id": "BG1963", "tokens": 616128, "points": 3, "estimator": "unattributed", "size_gate": "compulsory", "constants": {"TOKENS_PER_POINT": 205376}, "planned_at": "2026-12-14T00:34:21Z", "project": "sdlc-studio"}
 {"id": "BG1958", "tokens": 410752, "points": 2, "estimator": "unattributed", "size_gate": "compulsory", "constants": {"TOKENS_PER_POINT": 205376}, "planned_at": "2026-12-14T00:34:21Z", "project": "sdlc-studio"}
 {"id": "BG1962", "tokens": 616128, "points": 3, "estimator": "unattributed", "size_gate": "compulsory", "constants": {"TOKENS_PER_POINT": 205376}, "planned_at": "2026-12-14T00:34:21Z", "project": "sdlc-studio"}
+{"id": "BG1973", "tokens": 205376, "points": 1, "estimator": "unattributed", "size_gate": "compulsory", "constants": {"TOKENS_PER_POINT": 205376}, "planned_at": "2026-12-14T09:27:20Z", "project": "sdlc-studio"}
+{"id": "BG1969", "tokens": 410752, "points": 2, "estimator": "unattributed", "size_gate": "compulsory", "constants": {"TOKENS_PER_POINT": 205376}, "planned_at": "2026-12-14T09:27:20Z", "project": "sdlc-studio"}
+{"id": "BG1970", "tokens": 410752, "points": 2, "estimator": "unattributed", "size_gate": "compulsory", "constants": {"TOKENS_PER_POINT": 205376}, "planned_at": "2026-12-14T09:27:20Z", "project": "sdlc-studio"}
+{"id": "US1439", "tokens": 616128, "points": 3, "estimator": "unattributed", "size_gate": "compulsory", "constants": {"TOKENS_PER_POINT": 205376}, "planned_at": "2026-12-14T09:27:20Z", "project": "sdlc-studio"}
 {"id": "US1446", "tokens": 616128, "points": 3, "estimator": "unattributed", "size_gate": "compulsory", "constants": {"TOKENS_PER_POINT": 205376}, "planned_at": "2026-12-14T11:45:12Z", "project": "sdlc-studio"}
 {"id": "US1440", "tokens": 410752, "points": 2, "estimator": "unattributed", "size_gate": "compulsory", "constants": {"TOKENS_PER_POINT": 205376}, "planned_at": "2026-12-14T11:45:12Z", "project": "sdlc-studio"}
 {"id": "US1441", "tokens": 616128, "points": 3, "estimator": "unattributed", "size_gate": "compulsory", "constants": {"TOKENS_PER_POINT": 205376}, "planned_at": "2026-12-14T11:45:12Z", "project": "sdlc-studio"}

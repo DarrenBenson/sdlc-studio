@@ -4,7 +4,7 @@ description: "The antidote to vibe coding: a full software engineering team. Cre
 license: MIT
 compatibility: "Requires Python 3.10+ for bundled scripts; gh CLI (authenticated) for GitHub sync commands. Needs no particular harness: --agentic runs its waves in parallel where the harness has sub-agents with worktree isolation, and the same stories one at a time in dependency order elsewhere."
 metadata:
-  version: "6.6.1"
+  version: "6.6.2"
   openclaw: { "emoji": "📋", "requires": { "bins": ["python3"] } }
 allowed-tools: Read, Glob, Grep, Write, Edit, Bash, Agent
 ---
@@ -70,7 +70,7 @@ any of them is an error. For a mechanical task, reach for the script first
 
 | Doing... | Run |
 | --- | --- |
-| Create an artifact (bug/CR/story/epic/RFC) | `scripts/artifact.py new --type bug --title "..." --steps "..." --fix "..." --reach "a.py" --reach "b.py" --invariant "Every path keeps the rule" --affects "a.py, b.py" --points 3` |
+| Create an artifact (bug/CR/story/epic/RFC) | `scripts/artifact.py new --type bug --title "..." --summary "..." --steps "..." --fix "..." --reach "a.py" --reach "b.py" --invariant "Every path keeps the rule" --affects "a.py, b.py" --points 3` |
 | File a finding as a Bug/CR/RFC | `scripts/file_finding.py file --type bug --title "..." --severity High --summary "..." --steps "..." --fix "..." --reach "a.py" --invariant "Every path keeps the rule" --affects "a.py" --points 3` |
 | Detect, then fix, index/status drift | `scripts/reconcile.py detect` then `apply` |
 | Diagnose structure or status-vocab errors | `scripts/validate.py check` |

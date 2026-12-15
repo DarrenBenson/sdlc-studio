@@ -1,0 +1,79 @@
+{
+  "unit": "BG1969",
+  "digest": "7f9f3bf4bc44abd7 at 763ba1ad244f",
+  "report": "sdlc-studio/.local/lane/landed/agent-bg1969/BG1969-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "SKILL.md bug example drops --summary",
+      "file": ".claude/skills/sdlc-studio/SKILL.md",
+      "old": "--title \"...\" --summary \"...\" --steps \"...\" --fix \"...\" --affects \"a.py, b.py\"",
+      "new": "--title \"...\" --steps \"...\" --fix \"...\" --affects \"a.py, b.py\"",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_artifact.py::BugBodyFieldsTests::test_every_shipped_bug_example_passes_summary_steps_and_fix",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "help/bug.md bug example drops --summary",
+      "file": ".claude/skills/sdlc-studio/help/bug.md",
+      "old": "  --summary \"...\" --steps \"1. ...\" --fix \"...\" \\\n  --affects \"src/physics/collide.py, src/world/floor.py\"",
+      "new": "  --steps \"1. ...\" --fix \"...\" \\\n  --affects \"src/physics/collide.py, src/world/floor.py\"",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_artifact.py::BugBodyFieldsTests::test_every_shipped_bug_example_passes_summary_steps_and_fix",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "help/bug.md bug example drops --fix",
+      "file": ".claude/skills/sdlc-studio/help/bug.md",
+      "old": "  --summary \"...\" --steps \"1. ...\" --fix \"...\" \\\n  --affects \"src/physics/collide.py, src/world/floor.py\"",
+      "new": "  --summary \"...\" --steps \"1. ...\" \\\n  --affects \"src/physics/collide.py, src/world/floor.py\"",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_artifact.py::BugBodyFieldsTests::test_every_shipped_bug_example_passes_summary_steps_and_fix",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "agent template bug example drops --summary",
+      "file": ".claude/skills/sdlc-studio/templates/agent-instructions.md",
+      "old": "--points 3 --summary \"...\" --steps \"...\" --fix \"...\"`",
+      "new": "--points 3 --steps \"...\" --fix \"...\"`",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_artifact.py::BugBodyFieldsTests::test_every_shipped_bug_example_passes_summary_steps_and_fix",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "test stops reading fenced blocks",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_artifact.py",
+      "old": "            commands = [ln for block in fence.findall(text)\n",
+      "new": "            commands = [ln for block in []\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_artifact.py::BugBodyFieldsTests::test_every_shipped_bug_example_passes_summary_steps_and_fix",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "test stops joining backslash continuations",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_artifact.py",
+      "old": "for ln in re.sub(r\"\\\\\\n\", \" \", block).splitlines()]",
+      "new": "for ln in block.splitlines()]",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_artifact.py::BugBodyFieldsTests::test_every_shipped_bug_example_passes_summary_steps_and_fix",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "test no longer requires the three known docs",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_artifact.py",
+      "old": "        self.assertLessEqual({\"SKILL.md\", \"help/bug.md\", \"templates/agent-instructions.md\"},\n                             set(found), found)\n",
+      "new": "",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_artifact.py::BugBodyFieldsTests::test_every_shipped_bug_example_passes_summary_steps_and_fix",
+      "result": "survived",
+      "answer": "Equivalent at this tree: every shipped doc is fixed, so dropping the guard changes no outcome; the guard is what kills the 'stops reading fenced blocks' mutant, which would otherwise pass by finding no help/bug.md example."
+    },
+    {
+      "mutant": "BUG_BODY_FIELDS drops summary",
+      "file": ".claude/skills/sdlc-studio/scripts/artifact.py",
+      "old": "BUG_BODY_FIELDS: tuple[str, ...] = (\"summary\", \"steps\", \"fix\")",
+      "new": "BUG_BODY_FIELDS: tuple[str, ...] = (\"steps\", \"fix\")",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_artifact.py::BugBodyFieldsTests::test_batch_refuses_a_bug_item_without_steps_or_fix",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}
