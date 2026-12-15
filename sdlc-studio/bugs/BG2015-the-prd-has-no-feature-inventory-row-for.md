@@ -33,6 +33,7 @@ Add one Feature Inventory row for whole-defect bug filing and its three validate
 ## Acceptance Criteria
 
 - [ ] **AC1 (invariant)** Every user-facing capability CR0787 shipped has a PRD Feature Inventory statement that matches what the tools do
+  - **Verify:** shell grep '^| Whole-defect bug filing |' sdlc-studio/prd.md | grep 'bug-origin' | grep 'adopt_after' | grep 'all pre-existing covers the unit' | grep -q 'counts a run.s filed bugs by origin' && grep '^| Command-surface audit |' sdlc-studio/prd.md | grep -q 'command_audit.py examples' && grep '^| Handoff guide |' sdlc-studio/prd.md | grep -q 'include-low'
 - [ ] **AC2** The Feature Inventory has a row naming --reach, --invariant and --origin on the bug creators and the bug-reach, bug-invariant and bug-origin validate errors
   - **Verify:** manual read sdlc-studio/prd.md section 3: one row covers the three fields, their writers and the three validate errors with the shape rule and adopt_after exemption
 - [ ] **AC3** The Command-surface audit row names `command_audit.py` examples
