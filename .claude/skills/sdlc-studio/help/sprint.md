@@ -131,6 +131,23 @@ the lesson store links to that class. An unruled graduation CR names its class. 
 cannot be missed: the report lists every STOP-SHIP known issue first, marked, and `sprint sign`
 prints each one before it seals.
 
+**The stop rule.** A sweep closes once its own units pass review; it does not chase the
+follow-ups its reviews file. The signed report's Known issues are split: a Medium or higher item
+is handed to the next run, and a Low item waits in the backlog for the next planned sweep, so a
+close never queues its own Low tail as the next run. `sprint plan --worklist RPT<n>` takes only
+the Medium and higher items that report handed over, names the Low ones it left on stderr, and
+refuses a report that hands over only Low items; `--include-low` plans them too:
+
+```bash
+python3 <skill>/scripts/sprint.py plan --worklist RPT0007 --include-low
+```
+
+Only an open Medium or higher bug blocks a release; a Low one is carried, not a release blocker.
+An older defect a reviewer finds beside a bug unit, outside its Reach, is filed as pre-existing
+and joins neither the unit nor the sweep. `sprint lane accept` takes a REJECT whose findings
+are all pre-existing as covering the unit, lists each one to file with its origin, and moves the
+unit once its criteria pass.
+
 `sprint close` runs once and finishes. An unanswered item, an uncovered unit, a failing gate lane or
 a report hold is recorded in run state `close_known_issues`, one row each, and handed over on the
 report; the close carries it and sign refuses it. `close --dry-run` previews an outstanding

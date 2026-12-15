@@ -28,9 +28,11 @@ python3 <skill>/scripts/artifact.py new --type bug --title "Player falls through
   --steps "1. ..." --fix "..." \
   --reach "src/physics/collide.py" --reach "src/world/floor.py" \
   --invariant "No moving body passes through solid geometry on any path" \
+  --origin regression --origin-source "US0042" \
   --affects "src/physics/collide.py, src/world/floor.py" --points 3   # steps + fix are required
 python3 <skill>/scripts/file_finding.py file --type bug --title "..." --severity High --summary "..." \
   --steps "1. ..." --fix "..." --reach "src/physics/collide.py" --invariant "No body falls through the floor on any path" \
+  --origin pre-existing --origin-source "2026-03" \
   --affects "src/physics/collide.py" --points 3   # repro + fix + grooming
 ```
 
@@ -44,7 +46,7 @@ recorded `sprint.breakdown: judgement` gets a warning here instead of a refusal,
 its plan reports instead of blocking.
 
 Every bug also names its **reach** and its **invariant**. `--reach` (repeatable, or a `reach`
-list in `--fields-file`) lists each code path and entry point the defect reaches, not only the
+list in `--fields-file`) lists every code path and entry point the defect reaches, not only the
 one you reproduced, and lands as a `## Reach` section. `--invariant` is the rule the bug's
 Impact states, worded to hold over every path in the reach; it is written as the first
 criterion, `AC1 (invariant)`, ahead of any `--ac`. Leave either out and both creators and
@@ -53,6 +55,15 @@ confirm or replace it before the bug is built, since only you know every path. A
 (`triage`, the review carry, the red-run filer) derives both from its source, never a
 placeholder. A value that is not real text (a `{{...}}` slot, a bare list marker, dots or
 punctuation alone) is refused naming the field, as is a missing one with nothing real to derive.
+
+Every bug also records its **origin**: where the defect came from. `--origin` is one of
+`regression` (a delivered unit broke what worked), `gap` (a recent fix was drawn too narrowly
+and missed part of its own defect) or `pre-existing` (already true of the tree before the work
+that found it), and `--origin-source` names the unit it came from or, for pre-existing, a rough
+date. The bug carries it as an `Origin` line. Any other origin, or one with no source, is
+refused. Leave it out and the creators derive one (from a review tag in the finding, else
+pre-existing dated with the filing date), mark it as derived and warn; the run report counts a
+derived origin as unrecorded, so confirm or replace it.
 
 `file_finding.py file` also refuses a finding that shares every declared `Affects` path with an
 artefact of its type and scores at or above the duplicate bar: it exits 1 and writes nothing,

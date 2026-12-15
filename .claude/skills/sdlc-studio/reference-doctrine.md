@@ -190,7 +190,10 @@ rules, the agents/services) live in that project's agent-instructions file
     **Only regression and new may hold the gate.** A pre-existing finding is reported with
     its classification and its artefact id, and does not block. Anything already recorded
     in an open Bug or CR is pre-existing by definition, so cite the id rather than
-    rediscovering it.
+    rediscovering it. A bug unit is judged against its Reach: a path the Reach lists and the
+    fix leaves uncovered is the unit's own finding, and an older defect on a path outside the
+    Reach is filed as pre-existing, with its origin, to the backlog by severity. It neither
+    joins nor blocks the unit or its sweep; only Medium or higher blocks a release.
 
     Without the bound, a review of a five-point unit becomes an audit of the repository,
     and the gate stops being passable by any correct increment. That is not strictness; it

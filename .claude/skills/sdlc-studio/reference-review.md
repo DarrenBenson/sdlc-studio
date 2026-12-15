@@ -411,7 +411,7 @@ sprint loop ([step 3](reference-sprint.md#the-loop)) is a different pass: a fres
 did not write the diff, tries to break it. That brief is assembled by `scripts/critic.py brief`
 so it never depends on whoever wrote it happening to remember what works. Two things it carries are standing instructions, because both were
 improvised mid-sprint - in RUN-01KY3MFX and the reviews before it - rather than drawn from
-anything shipped.
+anything shipped. **A bug unit is judged against its Reach**, which its brief quotes verbatim: a listed path the fix or its tests leave uncovered is a finding on the unit, and an older defect on a path outside the Reach is filed as `[pre-existing]` with its origin and does not block the unit; a REJECT whose findings are all pre-existing covers the unit as an APPROVE does.
 
 ### The claim inventory runs first
 
