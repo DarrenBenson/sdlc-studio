@@ -1,0 +1,88 @@
+{
+  "unit": "BG1987",
+  "digest": "8eae7bf2dbc1772f at 49fd3cbec8ef",
+  "report": "sdlc-studio/.local/lane/landed/agent-a2470481cf9504082/BG1987-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "only_pre_existing without bool(parsed) and",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "return bool(parsed) and all(f[\"origin\"] == ORIGIN_PRE_EXISTING for f in parsed)",
+      "new": "return all(f[\"origin\"] == ORIGIN_PRE_EXISTING for f in parsed)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_brief_reach.py::PlaceholderReachTests::test_an_empty_reject_never_counts_as_only_pre_existing",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "_carried_or_unreadable unreadable branch returns False",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "    except run_state.RunStateError:\n        return True\n\n\ndef coverage_state(",
+      "new": "    except run_state.RunStateError:\n        return False\n\n\ndef coverage_state(",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_brief_reach.py::CarriedAtCapTests::test_an_unreadable_run_record_holds_the_unit",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "second_seat_owed reads a passed REJECT as standing",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "verdict = APPROVE if passed[i] else str(row.get(\"verdict\") or \"\").upper()",
+      "new": "verdict = str(row.get(\"verdict\") or \"\").upper()",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_brief_reach.py::TopClassOutsideReachTests",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "seat_passed never passes a REJECT",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "return (said == REJECT and only_pre_existing((row or {}).get(\"issues\", \"\"))",
+      "new": "return (False and only_pre_existing((row or {}).get(\"issues\", \"\"))",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_brief_reach.py::TopClassOutsideReachTests",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "seat_passed passes every REJECT",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "return (said == REJECT and only_pre_existing((row or {}).get(\"issues\", \"\"))",
+      "new": "return (said == REJECT and True",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_brief_reach.py::TopClassOutsideReachTests",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "round_refusal binds the second seat to the qa reviewer",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "return not (top and seat != verdict_seat(",
+      "new": "return not (False and seat != verdict_seat(",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_brief_reach.py::TopClassOutsideReachTests",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a held passed REJECT shares no round",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "or (said == REJECT and only_pre_existing(prev.get(\"issues\", \"\"))))",
+      "new": "or False)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_brief_reach.py::TopClassOutsideReachTests",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "lane accept moves the bug with the second seat owed",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "    owed = critic.second_seat_owed(root, unit)\n    if owed:\n        # A top-risk-class unit takes two independent seats: hold this REJECT",
+      "new": "    owed = critic.second_seat_owed(root, unit)\n    if False:\n        # A top-risk-class unit takes two independent seats: hold this REJECT",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_brief_reach.py::TopClassOutsideReachTests",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "lane accept holds without saying why",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "        print(f\"{shown}: NOT moved to {target}: its risk class is high, so it takes two \"",
+      "new": "        print(f\"{shown}: NOT moved to {target}: \"",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_brief_reach.py::TopClassOutsideReachTests",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

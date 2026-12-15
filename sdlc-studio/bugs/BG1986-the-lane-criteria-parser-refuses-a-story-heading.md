@@ -1,0 +1,40 @@
+# BG1986: The lane criteria parser refuses a story heading of the form AC1 (invariant)
+
+> **Status:** Open
+> **Severity:** Low
+> **Points:** 1
+> **Affects:** .claude/skills/sdlc-studio/scripts/sprint.py, .claude/skills/sdlc-studio/scripts/tests/test_lane_brief_hand_back_checks.py, .claude/skills/sdlc-studio/scripts/tests/test_sprint.py
+> **Origin:** gap (US1439)
+> **Created:** 2026-12-15
+> **Created-by:** sdlc-studio file
+> **Raised-by:** sdlc-studio; agent; v1
+> **Raised-in-batch:** RUN-01M9T50K - raised during the run, 2026-12-15T01:06:14Z
+
+## Summary
+
+sprint.py lane brief reads only '### ACn: Title', so a story criterion headed '### AC1 (invariant): ...' is not parsed as a criterion and has to be written as '### AC1: Invariant: ...'.
+
+## Reach
+
+- the lane's story criterion heading parser
+
+## Steps to Reproduce
+
+Head a story criterion '### AC1 (invariant): x' and run sprint.py lane brief
+
+## Proposed Fix
+
+Accept a parenthesised label between the number and the colon
+
+## Acceptance Criteria
+
+- [ ] **AC1 (invariant)** Every criterion heading the story template allows is parsed as a criterion
+- [ ] **AC2** The behaviour described is corrected: sprint.py lane brief reads only '### ACn: Title', so a story criterion headed '### AC1 (invariant): ...' is not parsed as a criterion and has to be written as...
+- [ ] **AC3** Following the recorded steps no longer reproduces the defect: Head a story criterion '### AC1 (invariant): x' and run sprint.py lane brief
+- [ ] **AC4** The proposed fix lands, pinned by a test: Accept a parenthesised label between the number and the colon
+
+## Revision History
+
+| Date | Author | Change |
+| --- | --- | --- |
+| 2026-12-15 | sdlc-studio | Filed |

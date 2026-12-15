@@ -1,19 +1,19 @@
 # Bug Index
 
-**Last Updated:** 2026-12-14
+**Last Updated:** 2026-12-15
 
 ## Summary
 
 | Status | Count |
 | --- | --- |
-| Open | 12 |
+| Open | 19 |
 | In Progress | 0 |
 | Fixed | 1488 |
 | Verified | 0 |
 | Closed | 88 |
 | Won't Fix | 332 |
 | Superseded | 59 |
-| **Total** | **1979** |
+| **Total** | **1986** |
 
 ## All Bugs
 
@@ -233,6 +233,13 @@
 | [BG1978](BG1978-two-transition-tests-are-looser-than-the-behaviour.md) | Two transition tests are looser than the behaviour they guard: the sealed-run reopen check and the Ready-to-Done downgraded-miss claim | Open | Low | 2026-12-14 | 2026-12-14 |
 | [BG1979](BG1979-the-prd-s-environment-variables-table-has-no.md) | The PRD's Environment Variables table has no row for PATH, which `command_audit` examples now extends, so the PRD refresh test is red | Fixed | Medium | 2026-12-14 | 2026-12-14 |
 | [BG1980](BG1980-the-examples-runner-writes-its-harness-stubs-at.md) | The examples runner writes its harness stubs at a site the shared-write sweep does not list | Fixed | Medium | 2026-12-14 | 2026-12-14 |
+| [BG1981](BG1981-artifact-batch-derives-a-bug-s-origin-without.md) | artifact batch derives a bug's origin without the warning the other filers print | Open | Low | 2026-12-15 | 2026-12-15 |
+| [BG1982](BG1982-the-origin-tests-carry-a-stale-docstring-an.md) | The origin tests carry a stale docstring, an unpinned tag derivation and a dead strict branch | Open | Low | 2026-12-15 | 2026-12-15 |
+| [BG1983](BG1983-lane-land-cannot-see-another-clone-s-gate.md) | lane land cannot see another clone's gate-host run and its 1800s commit cap has no override | Open | Low | 2026-12-15 | 2026-12-15 |
+| [BG1984](BG1984-the-shipped-examples-test-costs-about-53-seconds.md) | The shipped-examples test costs about 53 seconds on every commit that selects it | Open | Low | 2026-12-15 | 2026-12-15 |
+| [BG1985](BG1985-a-reach-heading-inside-a-code-fence-still.md) | A Reach heading inside a code fence still counts as the bug's Reach | Open | Low | 2026-12-15 | 2026-12-15 |
+| [BG1986](BG1986-the-lane-criteria-parser-refuses-a-story-heading.md) | The lane criteria parser refuses a story heading of the form AC1 (invariant) | Open | Low | 2026-12-15 | 2026-12-15 |
+| [BG1987](BG1987-us1442-did-not-converge-in-review-round-3.md) | US1442 did not converge in review: round 3 REJECT findings | Open | Low | 2026-12-15 | 2026-12-15 |
 
 ## Archived Releases
 
