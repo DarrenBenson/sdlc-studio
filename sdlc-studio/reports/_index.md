@@ -70,4 +70,4 @@ than edited when a figure moves.
 | [RPT0059](RPT0059-sprint-report-run-01m9rz6r.md) | RUN-01M9RZ6R | 2026-12-14T08:39:57Z | 54215323b59218e7 | Darren Benson |
 | [RPT0060](RPT0060-sprint-report-run-01m9sypr.md) | RUN-01M9SYPR | 2026-12-14T14:36:57Z | 096db57b2e68d50d | Darren Benson |
 | [RPT0061](RPT0061-sprint-report-run-01m9t50k.md) | RUN-01M9T50K | 2026-12-15T10:41:45Z | 921859cd7ef3152a | Darren Benson |
-| [RPT0062](RPT0062-sprint-report-run-01m9wqjz.md) | RUN-01M9WQJZ | 2026-12-15T13:02:09Z | 19ac3c0fe367cab2 | unsigned |
+| [RPT0062](RPT0062-sprint-report-run-01m9wqjz.md) | RUN-01M9WQJZ | 2026-12-15T13:02:09Z | 19ac3c0fe367cab2 | Darren Benson |
