@@ -1,10 +1,10 @@
-# BG1986: The lane criteria parser refuses a story heading of the form AC1 (invariant)
+# BG2009: The lane criteria parser refuses a story heading of the form AC1 (invariant)
 
 > **Status:** Open
 > **Severity:** Low
 > **Points:** 1
 > **Affects:** .claude/skills/sdlc-studio/scripts/sprint.py, .claude/skills/sdlc-studio/scripts/tests/test_lane_brief_hand_back_checks.py, .claude/skills/sdlc-studio/scripts/tests/test_sprint.py
-> **Origin:** gap (US1439)
+> **Origin:** gap (US1446)
 > **Created:** 2026-12-15
 > **Created-by:** sdlc-studio file
 > **Raised-by:** sdlc-studio; agent; v1

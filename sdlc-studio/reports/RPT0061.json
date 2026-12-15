@@ -1,15 +1,15 @@
 {
   "schema": 2,
   "evidence_schema": "1.5",
-  "report_id": "RPT0060",
+  "report_id": "RPT0061",
   "run_id": "RUN-01M9T50K",
-  "retro_id": "RETRO0174",
+  "retro_id": "RETRO0175",
   "generated_at": "2026-12-15T04:17:27Z",
   "window_end": "2026-12-15T04:17:27Z",
   "signature": {
     "principal": "Darren Benson",
     "signed_at": "2026-12-15T04:19:22Z",
-    "report": "RPT0060",
+    "report": "RPT0061",
     "fingerprint": "53384b54e38c56e4"
   },
   "sections": [
@@ -29,7 +29,7 @@
         },
         "goal_verdict_note": {
           "key": "goal_verdict_note",
-          "value": "All six CR0787 items shipped and reviewed: bug reach and invariant at filing with validate rules (US1439, US1440), an origin on every finding (US1441), briefs carry the reach and an outside-reach older defect cannot block (US1442), the close stop rule with Low to the backlog (US1443), shipped examples run (US1444), docs (US1445). Two regressions the run caused (BG1979, BG1980) were fixed inside it.",
+          "value": "All six CR0787 items shipped and reviewed: bug reach and invariant at filing with validate rules (US1446, US1440), an origin on every finding (US1441), briefs carry the reach and an outside-reach older defect cannot block (US1442), the close stop rule with Low to the backlog (US1443), shipped examples run (US1444), docs (US1445). Two regressions the run caused (BG2002, BG2003) were fixed inside it.",
           "source": "sdlc-studio/reports/runs/RUN-01M9T50K.json"
         },
         "run_id": {
@@ -288,8 +288,8 @@
         {
           "unit_id": {
             "key": "unit_id",
-            "value": "US1439",
-            "source": "sdlc-studio/stories/US1439-a-filed-bug-names-its-reach-and-an.md"
+            "value": "US1446",
+            "source": "sdlc-studio/stories/US1446-a-filed-bug-names-its-reach-and-an.md"
           },
           "eu_forecast_minutes": {
             "key": "eu_forecast_minutes",
@@ -322,7 +322,7 @@
           "eu_usd": {
             "key": "eu_usd",
             "value": "$6.01",
-            "source": "sdlc-studio/stories/US1439-a-filed-bug-names-its-reach-and-an.md",
+            "source": "sdlc-studio/stories/US1446-a-filed-bug-names-its-reach-and-an.md",
             "label": "estimated"
           }
         },
@@ -575,8 +575,8 @@
         {
           "unit_id": {
             "key": "unit_id",
-            "value": "BG1979",
-            "source": "sdlc-studio/bugs/BG1979-the-prd-s-environment-variables-table-has-no.md"
+            "value": "BG2002",
+            "source": "sdlc-studio/bugs/BG2002-the-prd-s-environment-variables-table-has-no.md"
           },
           "eu_forecast_minutes": {
             "key": "eu_forecast_minutes",
@@ -609,15 +609,15 @@
           "eu_usd": {
             "key": "eu_usd",
             "value": "$0.8678",
-            "source": "sdlc-studio/bugs/BG1979-the-prd-s-environment-variables-table-has-no.md",
+            "source": "sdlc-studio/bugs/BG2002-the-prd-s-environment-variables-table-has-no.md",
             "label": "estimated"
           }
         },
         {
           "unit_id": {
             "key": "unit_id",
-            "value": "BG1980",
-            "source": "sdlc-studio/bugs/BG1980-the-examples-runner-writes-its-harness-stubs-at.md"
+            "value": "BG2003",
+            "source": "sdlc-studio/bugs/BG2003-the-examples-runner-writes-its-harness-stubs-at.md"
           },
           "eu_forecast_minutes": {
             "key": "eu_forecast_minutes",
@@ -650,15 +650,15 @@
           "eu_usd": {
             "key": "eu_usd",
             "value": "$1.06",
-            "source": "sdlc-studio/bugs/BG1980-the-examples-runner-writes-its-harness-stubs-at.md",
+            "source": "sdlc-studio/bugs/BG2003-the-examples-runner-writes-its-harness-stubs-at.md",
             "label": "estimated"
           }
         },
         {
           "unit_id": {
             "key": "unit_id",
-            "value": "BG1987",
-            "source": "sdlc-studio/bugs/BG1987-us1442-did-not-converge-in-review-round-3.md"
+            "value": "BG2010",
+            "source": "sdlc-studio/bugs/BG2010-us1442-did-not-converge-in-review-round-3.md"
           },
           "eu_forecast_minutes": {
             "key": "eu_forecast_minutes",
@@ -691,7 +691,7 @@
           "eu_usd": {
             "key": "eu_usd",
             "value": "$5.84",
-            "source": "sdlc-studio/bugs/BG1987-us1442-did-not-converge-in-review-round-3.md",
+            "source": "sdlc-studio/bugs/BG2010-us1442-did-not-converge-in-review-round-3.md",
             "label": "estimated"
           }
         }
@@ -759,15 +759,15 @@
         "points_delivered": {
           "key": "points_delivered",
           "value": 24,
-          "source": "sdlc-studio/stories/US1439-a-filed-bug-names-its-reach-and-an.md, sdlc-studio/stories/US1440-validate-reports-an-open-bug-whose-reach-or.md, sdlc-studio/stories/US1441-every-filed-finding-records-its-origin-and-the.md, sdlc-studio/stories/US1442-builder-and-reviewer-briefs-carry-the-bug-s.md, sdlc-studio/stories/US1443-a-run-s-close-hands-low-follow-ups.md, sdlc-studio/stories/US1444-command-audit-runs-every-shipped-command-example-in.md, sdlc-studio/stories/US1445-the-bug-review-and-sprint-docs-describe-reach.md, sdlc-studio/bugs/BG1979-the-prd-s-environment-variables-table-has-no.md, sdlc-studio/bugs/BG1980-the-examples-runner-writes-its-harness-stubs-at.md, sdlc-studio/bugs/BG1987-us1442-did-not-converge-in-review-round-3.md"
+          "source": "sdlc-studio/stories/US1446-a-filed-bug-names-its-reach-and-an.md, sdlc-studio/stories/US1440-validate-reports-an-open-bug-whose-reach-or.md, sdlc-studio/stories/US1441-every-filed-finding-records-its-origin-and-the.md, sdlc-studio/stories/US1442-builder-and-reviewer-briefs-carry-the-bug-s.md, sdlc-studio/stories/US1443-a-run-s-close-hands-low-follow-ups.md, sdlc-studio/stories/US1444-command-audit-runs-every-shipped-command-example-in.md, sdlc-studio/stories/US1445-the-bug-review-and-sprint-docs-describe-reach.md, sdlc-studio/bugs/BG2002-the-prd-s-environment-variables-table-has-no.md, sdlc-studio/bugs/BG2003-the-examples-runner-writes-its-harness-stubs-at.md, sdlc-studio/bugs/BG2010-us1442-did-not-converge-in-review-round-3.md"
         }
       },
       "rows": [
         {
           "unit_id": {
             "key": "unit_id",
-            "value": "US1439",
-            "source": "sdlc-studio/stories/US1439-a-filed-bug-names-its-reach-and-an.md"
+            "value": "US1446",
+            "source": "sdlc-studio/stories/US1446-a-filed-bug-names-its-reach-and-an.md"
           },
           "unit_planned_points": {
             "key": "unit_planned_points",
@@ -777,7 +777,7 @@
           "unit_points": {
             "key": "unit_points",
             "value": 3,
-            "source": "sdlc-studio/stories/US1439-a-filed-bug-names-its-reach-and-an.md"
+            "source": "sdlc-studio/stories/US1446-a-filed-bug-names-its-reach-and-an.md"
           },
           "unit_outcome": {
             "key": "unit_outcome",
@@ -955,8 +955,8 @@
         {
           "unit_id": {
             "key": "unit_id",
-            "value": "BG1979",
-            "source": "sdlc-studio/bugs/BG1979-the-prd-s-environment-variables-table-has-no.md"
+            "value": "BG2002",
+            "source": "sdlc-studio/bugs/BG2002-the-prd-s-environment-variables-table-has-no.md"
           },
           "unit_planned_points": {
             "key": "unit_planned_points",
@@ -966,7 +966,7 @@
           "unit_points": {
             "key": "unit_points",
             "value": 1,
-            "source": "sdlc-studio/bugs/BG1979-the-prd-s-environment-variables-table-has-no.md"
+            "source": "sdlc-studio/bugs/BG2002-the-prd-s-environment-variables-table-has-no.md"
           },
           "unit_outcome": {
             "key": "unit_outcome",
@@ -982,8 +982,8 @@
         {
           "unit_id": {
             "key": "unit_id",
-            "value": "BG1980",
-            "source": "sdlc-studio/bugs/BG1980-the-examples-runner-writes-its-harness-stubs-at.md"
+            "value": "BG2003",
+            "source": "sdlc-studio/bugs/BG2003-the-examples-runner-writes-its-harness-stubs-at.md"
           },
           "unit_planned_points": {
             "key": "unit_planned_points",
@@ -993,7 +993,7 @@
           "unit_points": {
             "key": "unit_points",
             "value": 1,
-            "source": "sdlc-studio/bugs/BG1980-the-examples-runner-writes-its-harness-stubs-at.md"
+            "source": "sdlc-studio/bugs/BG2003-the-examples-runner-writes-its-harness-stubs-at.md"
           },
           "unit_outcome": {
             "key": "unit_outcome",
@@ -1009,8 +1009,8 @@
         {
           "unit_id": {
             "key": "unit_id",
-            "value": "BG1987",
-            "source": "sdlc-studio/bugs/BG1987-us1442-did-not-converge-in-review-round-3.md"
+            "value": "BG2010",
+            "source": "sdlc-studio/bugs/BG2010-us1442-did-not-converge-in-review-round-3.md"
           },
           "unit_planned_points": {
             "key": "unit_planned_points",
@@ -1020,7 +1020,7 @@
           "unit_points": {
             "key": "unit_points",
             "value": 3,
-            "source": "sdlc-studio/bugs/BG1987-us1442-did-not-converge-in-review-round-3.md"
+            "source": "sdlc-studio/bugs/BG2010-us1442-did-not-converge-in-review-round-3.md"
           },
           "unit_outcome": {
             "key": "unit_outcome",
@@ -1050,18 +1050,18 @@
         {
           "issue_id": {
             "key": "issue_id",
-            "value": "BG1981",
-            "source": "sdlc-studio/bugs/BG1981-artifact-batch-derives-a-bug-s-origin-without.md"
+            "value": "BG2004",
+            "source": "sdlc-studio/bugs/BG2004-artifact-batch-derives-a-bug-s-origin-without.md"
           },
           "issue_priority": {
             "key": "issue_priority",
             "value": "Low",
-            "source": "sdlc-studio/bugs/BG1981-artifact-batch-derives-a-bug-s-origin-without.md"
+            "source": "sdlc-studio/bugs/BG2004-artifact-batch-derives-a-bug-s-origin-without.md"
           },
           "issue_detail": {
             "key": "issue_detail",
             "value": "artifact batch derives a bug's origin without the warning the other filers print - deferred, ruled by Claude (orchestrator)",
-            "source": "sdlc-studio/bugs/BG1981-artifact-batch-derives-a-bug-s-origin-without.md"
+            "source": "sdlc-studio/bugs/BG2004-artifact-batch-derives-a-bug-s-origin-without.md"
           },
           "issue_handover": {
             "key": "issue_handover",
@@ -1072,18 +1072,18 @@
         {
           "issue_id": {
             "key": "issue_id",
-            "value": "BG1982",
-            "source": "sdlc-studio/bugs/BG1982-the-origin-tests-carry-a-stale-docstring-an.md"
+            "value": "BG2005",
+            "source": "sdlc-studio/bugs/BG2005-the-origin-tests-carry-a-stale-docstring-an.md"
           },
           "issue_priority": {
             "key": "issue_priority",
             "value": "Low",
-            "source": "sdlc-studio/bugs/BG1982-the-origin-tests-carry-a-stale-docstring-an.md"
+            "source": "sdlc-studio/bugs/BG2005-the-origin-tests-carry-a-stale-docstring-an.md"
           },
           "issue_detail": {
             "key": "issue_detail",
             "value": "The origin tests carry a stale docstring, an unpinned tag derivation and a dead strict branch - deferred, ruled by Claude (orchestrator)",
-            "source": "sdlc-studio/bugs/BG1982-the-origin-tests-carry-a-stale-docstring-an.md"
+            "source": "sdlc-studio/bugs/BG2005-the-origin-tests-carry-a-stale-docstring-an.md"
           },
           "issue_handover": {
             "key": "issue_handover",
@@ -1094,18 +1094,18 @@
         {
           "issue_id": {
             "key": "issue_id",
-            "value": "BG1983",
-            "source": "sdlc-studio/bugs/BG1983-lane-land-cannot-see-another-clone-s-gate.md"
+            "value": "BG2006",
+            "source": "sdlc-studio/bugs/BG2006-lane-land-cannot-see-another-clone-s-gate.md"
           },
           "issue_priority": {
             "key": "issue_priority",
             "value": "Low",
-            "source": "sdlc-studio/bugs/BG1983-lane-land-cannot-see-another-clone-s-gate.md"
+            "source": "sdlc-studio/bugs/BG2006-lane-land-cannot-see-another-clone-s-gate.md"
           },
           "issue_detail": {
             "key": "issue_detail",
             "value": "lane land cannot see another clone's gate-host run and its 1800s commit cap has no override - deferred, ruled by Claude (orchestrator)",
-            "source": "sdlc-studio/bugs/BG1983-lane-land-cannot-see-another-clone-s-gate.md"
+            "source": "sdlc-studio/bugs/BG2006-lane-land-cannot-see-another-clone-s-gate.md"
           },
           "issue_handover": {
             "key": "issue_handover",
@@ -1116,18 +1116,18 @@
         {
           "issue_id": {
             "key": "issue_id",
-            "value": "BG1984",
-            "source": "sdlc-studio/bugs/BG1984-the-shipped-examples-test-costs-about-53-seconds.md"
+            "value": "BG2007",
+            "source": "sdlc-studio/bugs/BG2007-the-shipped-examples-test-costs-about-53-seconds.md"
           },
           "issue_priority": {
             "key": "issue_priority",
             "value": "Low",
-            "source": "sdlc-studio/bugs/BG1984-the-shipped-examples-test-costs-about-53-seconds.md"
+            "source": "sdlc-studio/bugs/BG2007-the-shipped-examples-test-costs-about-53-seconds.md"
           },
           "issue_detail": {
             "key": "issue_detail",
             "value": "The shipped-examples test costs about 53 seconds on every commit that selects it - deferred, ruled by Claude (orchestrator)",
-            "source": "sdlc-studio/bugs/BG1984-the-shipped-examples-test-costs-about-53-seconds.md"
+            "source": "sdlc-studio/bugs/BG2007-the-shipped-examples-test-costs-about-53-seconds.md"
           },
           "issue_handover": {
             "key": "issue_handover",
@@ -1138,18 +1138,18 @@
         {
           "issue_id": {
             "key": "issue_id",
-            "value": "BG1985",
-            "source": "sdlc-studio/bugs/BG1985-a-reach-heading-inside-a-code-fence-still.md"
+            "value": "BG2008",
+            "source": "sdlc-studio/bugs/BG2008-a-reach-heading-inside-a-code-fence-still.md"
           },
           "issue_priority": {
             "key": "issue_priority",
             "value": "Low",
-            "source": "sdlc-studio/bugs/BG1985-a-reach-heading-inside-a-code-fence-still.md"
+            "source": "sdlc-studio/bugs/BG2008-a-reach-heading-inside-a-code-fence-still.md"
           },
           "issue_detail": {
             "key": "issue_detail",
             "value": "A Reach heading inside a code fence still counts as the bug's Reach - deferred, ruled by Claude (orchestrator)",
-            "source": "sdlc-studio/bugs/BG1985-a-reach-heading-inside-a-code-fence-still.md"
+            "source": "sdlc-studio/bugs/BG2008-a-reach-heading-inside-a-code-fence-still.md"
           },
           "issue_handover": {
             "key": "issue_handover",
@@ -1160,18 +1160,18 @@
         {
           "issue_id": {
             "key": "issue_id",
-            "value": "BG1986",
-            "source": "sdlc-studio/bugs/BG1986-the-lane-criteria-parser-refuses-a-story-heading.md"
+            "value": "BG2009",
+            "source": "sdlc-studio/bugs/BG2009-the-lane-criteria-parser-refuses-a-story-heading.md"
           },
           "issue_priority": {
             "key": "issue_priority",
             "value": "Low",
-            "source": "sdlc-studio/bugs/BG1986-the-lane-criteria-parser-refuses-a-story-heading.md"
+            "source": "sdlc-studio/bugs/BG2009-the-lane-criteria-parser-refuses-a-story-heading.md"
           },
           "issue_detail": {
             "key": "issue_detail",
             "value": "The lane criteria parser refuses a story heading of the form AC1 (invariant) - deferred, ruled by Claude (orchestrator)",
-            "source": "sdlc-studio/bugs/BG1986-the-lane-criteria-parser-refuses-a-story-heading.md"
+            "source": "sdlc-studio/bugs/BG2009-the-lane-criteria-parser-refuses-a-story-heading.md"
           },
           "issue_handover": {
             "key": "issue_handover",

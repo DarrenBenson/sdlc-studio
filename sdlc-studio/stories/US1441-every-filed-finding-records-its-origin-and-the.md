@@ -7,7 +7,7 @@
 > **Created-by:** sdlc-studio new
 > **Raised-by:** sdlc-studio; agent; v1
 > **Affects:** .claude/skills/sdlc-studio/scripts/file_finding.py, .claude/skills/sdlc-studio/templates/core/bug.md, .claude/skills/sdlc-studio/scripts/validate.py, .claude/skills/sdlc-studio/scripts/sprint_report.py, .claude/skills/sdlc-studio/scripts/tests/test_file_finding.py, .claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py, changelog.d/US1441.md, .claude/skills/sdlc-studio/scripts/tests/test_finding_origin.py, .claude/skills/sdlc-studio/scripts/critic.py, .claude/skills/sdlc-studio/scripts/artifact.py, .claude/skills/sdlc-studio/scripts/triage.py, .claude/skills/sdlc-studio/scripts/tests/test_bug_reach.py, .claude/skills/sdlc-studio/scripts/tests/test_validate_bug_reach.py
-> **Epic:** EP0408
+> **Epic:** EP0409
 > **Points:** 3
 > **Persona:** Abena Osei
 
@@ -29,7 +29,7 @@
 
 ### AC2: Invariant: Every path that writes a bug writes a valid origin
 
-- **Given** every bug writer US1439's AC2 lists (artifact new and batch, file_finding by flags and fields file, triage, critic's carry, and any other the builder finds)
+- **Given** every bug writer US1446's AC2 lists (artifact new and batch, file_finding by flags and fields file, triage, critic's carry, and any other the builder finds)
 - **When** each writes a bug in a throwaway project
 - **Then** each bug carries an Origin from the three values: a writer with no filer to ask derives it (critic's carry maps a `[regression]` finding to regression, `[new]` and `[gap]` to gap, `[pre-existing]` to pre-existing; triage records pre-existing with the Issue's date), and `validate.py check` reports an Open bug under US1440's rule whose Origin is missing or outside the vocabulary. Fails on: any writer producing a bug with no Origin line, or validate passing one
 - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_finding_origin.py::EveryWriterOriginTests::test_every_bug_writer_records_a_valid_origin_and_validate_checks_it

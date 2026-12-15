@@ -7,7 +7,7 @@
 > **Created-by:** sdlc-studio new
 > **Raised-by:** sdlc-studio; agent; v1
 > **Affects:** .claude/skills/sdlc-studio/scripts/validate.py, .claude/skills/sdlc-studio/scripts/tests/test_validate.py, changelog.d/US1440.md, .claude/skills/sdlc-studio/scripts/tests/test_validate_bug_reach.py
-> **Epic:** EP0408
+> **Epic:** EP0409
 > **Points:** 2
 > **Persona:** Abena Osei
 

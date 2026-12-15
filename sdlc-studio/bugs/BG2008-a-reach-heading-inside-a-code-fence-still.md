@@ -1,4 +1,4 @@
-# BG1985: A Reach heading inside a code fence still counts as the bug's Reach
+# BG2008: A Reach heading inside a code fence still counts as the bug's Reach
 
 > **Status:** Open
 > **Severity:** Low

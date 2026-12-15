@@ -1,4 +1,4 @@
-# BG1981: artifact batch derives a bug's origin without the warning the other filers print
+# BG2004: artifact batch derives a bug's origin without the warning the other filers print
 
 > **Status:** Open
 > **Severity:** Low

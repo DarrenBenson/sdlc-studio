@@ -7,7 +7,7 @@
 > **Created-by:** sdlc-studio new
 > **Raised-by:** sdlc-studio; agent; v1
 > **Affects:** .claude/skills/sdlc-studio/reference-bug.md, .claude/skills/sdlc-studio/help/bug.md, .claude/skills/sdlc-studio/reference-review.md, .claude/skills/sdlc-studio/help/sprint.md, .claude/skills/sdlc-studio/reference-doctrine.md, changelog.d/US1445.md, .claude/skills/sdlc-studio/scripts/tests/test_cr0787_docs.py
-> **Epic:** EP0408
+> **Epic:** EP0409
 > **Points:** 1
 > **Persona:** Abena Osei
 

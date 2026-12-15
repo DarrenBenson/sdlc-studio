@@ -1,9 +1,9 @@
-# BG1987: US1442 did not converge in review: round 3 REJECT findings
+# BG2010: US1442 did not converge in review: round 3 REJECT findings
 
 > **Status:** Fixed
 > **Severity:** Low
 > **Points:** 3
-> **Affects:** .claude/skills/sdlc-studio/scripts/sprint.py, .claude/skills/sdlc-studio/scripts/critic.py, .claude/skills/sdlc-studio/scripts/transition.py, .claude/skills/sdlc-studio/scripts/tests/test_brief_reach.py, .claude/skills/sdlc-studio/scripts/tests/test_critic.py, changelog.d/BG1987.md
+> **Affects:** .claude/skills/sdlc-studio/scripts/sprint.py, .claude/skills/sdlc-studio/scripts/critic.py, .claude/skills/sdlc-studio/scripts/transition.py, .claude/skills/sdlc-studio/scripts/tests/test_brief_reach.py, .claude/skills/sdlc-studio/scripts/tests/test_critic.py, changelog.d/BG2010.md
 > **Origin:** gap (US1442)
 > **Created:** 2026-12-15
 > **Created-by:** sdlc-studio file
@@ -30,7 +30,7 @@ US1442 was rejected at round 3, the review cap, by Claude reviewer (qa), so it w
 
 ## Proposed Fix
 
-Fix the three findings above in this run, under D0725 (one round past the cap, scoped to them). For AC2: let a qa REJECT holding only `[pre-existing]` findings count as the qa seat having passed, so the owed second seat can record its verdict and `lane accept` moves the bug once that seat approves, with a test running both routes for a top-risk-class bug. The record route's missing criteria check in `transition.py` is older (BG0864, Won't Fix under D0291) and out of scope.
+Fix the three findings above in this run, under D0727 (one round past the cap, scoped to them). For AC2: let a qa REJECT holding only `[pre-existing]` findings count as the qa seat having passed, so the owed second seat can record its verdict and `lane accept` moves the bug once that seat approves, with a test running both routes for a top-risk-class bug. The record route's missing criteria check in `transition.py` is older (BG0864, Won't Fix under D0291) and out of scope.
 
 ## Acceptance Criteria
 
@@ -61,4 +61,4 @@ Fix the three findings above in this run, under D0725 (one round past the cap, s
 | Date | Author | Change |
 | --- | --- | --- |
 | 2026-12-15 | sdlc-studio | Filed |
-| 2026-12-15 | Claude (orchestrator) | Groomed under D0725: the two [pre-existing] findings left out (the transition criteria gap is BG0864, ruled Won't Fix in D0291; the coverage-module failures are environmental), Affects completed, Verify lines named |
+| 2026-12-15 | Claude (orchestrator) | Groomed under D0727: the two [pre-existing] findings left out (the transition criteria gap is BG0864, ruled Won't Fix in D0291; the coverage-module failures are environmental), Affects completed, Verify lines named |

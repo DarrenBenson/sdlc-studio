@@ -7,7 +7,7 @@
 > **Created-by:** sdlc-studio new
 > **Raised-by:** sdlc-studio; agent; v1
 > **Affects:** .claude/skills/sdlc-studio/scripts/sprint.py, .claude/skills/sdlc-studio/scripts/sprint_report.py, .claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py, changelog.d/US1443.md, .claude/skills/sdlc-studio/scripts/tests/test_close_stop_rule.py, .claude/skills/sdlc-studio/templates/core/sprint-report.md, .claude/skills/sdlc-studio/templates/reports/sprint-report.html
-> **Epic:** EP0408
+> **Epic:** EP0409
 > **Points:** 2
 > **Persona:** Abena Osei
 

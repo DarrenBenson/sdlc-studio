@@ -1,9 +1,9 @@
-# BG1979: The PRD's Environment Variables table has no row for PATH, which `command_audit` examples now extends, so the PRD refresh test is red
+# BG2002: The PRD's Environment Variables table has no row for PATH, which `command_audit` examples now extends, so the PRD refresh test is red
 
 > **Status:** Fixed
 > **Severity:** Medium
 > **Points:** 1
-> **Affects:** sdlc-studio/prd.md, changelog.d/BG1979.md
+> **Affects:** sdlc-studio/prd.md, changelog.d/BG2002.md
 > **Created:** 2026-12-14
 > **Created-by:** sdlc-studio file
 > **Raised-by:** sdlc-studio; agent; v1

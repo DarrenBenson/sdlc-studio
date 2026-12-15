@@ -1,21 +1,21 @@
-# RETRO-0174: RUN-01M9T50K: a bug fix covers the whole defect
+# RETRO-0175: RUN-01M9T50K: a bug fix covers the whole defect
 
 > **Date:** 2026-12-15
 > **Run:** RUN-01M9T50K
-> **Batch:** US1439, US1440, US1441, US1442, US1443, US1444, US1445, BG1979, BG1980, BG1987
+> **Batch:** US1446, US1440, US1441, US1442, US1443, US1444, US1445, BG2002, BG2003, BG2010
 
 ## Keep
 
-- Filing a regression the moment a land is refused, and fixing it through its own lane inside the run. BG1979 (the PRD's PATH row) and BG1980 (the example runner's scratch writes) were both caused by US1444, both found by another unit's commit gate, and both landed and reviewed before the close, so no unit was waived past a red test.
+- Filing a regression the moment a land is refused, and fixing it through its own lane inside the run. BG2002 (the PRD's PATH row) and BG2003 (the example runner's scratch writes) were both caused by US1444, both found by another unit's commit gate, and both landed and reviewed before the close, so no unit was waived past a red test.
 - Asking the reviewer to judge the edge case the builder flagged as untested. US1442's reviewer probed the review cap by both routes, at the head and at its parent, and found a carried bug being moved to Fixed. The repair keyed on the carry, and the round-two probe confirmed both routes now hold it.
-- Re-ruling a criterion on the record when the build showed the first wording broke existing callers. D0724 moved a missing origin to derive-and-warn, the same rule US1439 uses for reach, and the story's AC1 and Affects were amended before the land, so the reviewer judged the story as it stood.
+- Re-ruling a criterion on the record when the build showed the first wording broke existing callers. D0726 moved a missing origin to derive-and-warn, the same rule US1446 uses for reach, and the story's AC1 and Affects were amended before the land, so the reviewer judged the story as it stood.
 
-- Asking a persona seat for a ruling overnight instead of stopping for the operator. When US1442's full-depth review found a deadlock past the cap, the product seat ruled to fix it in this run (D0725); BG1987 carried the finding, took one repair round and closed with an independent APPROVE.
+- Asking a persona seat for a ruling overnight instead of stopping for the operator. When US1442's full-depth review found a deadlock past the cap, the product seat ruled to fix it in this run (D0727); BG2010 carried the finding, took one repair round and closed with an independent APPROVE.
 
 ## Stop
 
-- Starting a land on a second machine while another clone holds the gate host. US1442 was stopped at the 1800s commit cap four times, because its 350-module selection fell back to a local run of about 40 minutes. The lane's busy marker only sees its own clone (now BG1983).
-- Letting builders check out a detached HEAD. BG1980's and US1445's worktrees could not be landed until a branch was cut in each.
+- Starting a land on a second machine while another clone holds the gate host. US1442 was stopped at the 1800s commit cap four times, because its 350-module selection fell back to a local run of about 40 minutes. The lane's busy marker only sees its own clone (now BG2006).
+- Letting builders check out a detached HEAD. BG2003's and US1445's worktrees could not be landed until a branch was cut in each.
 
 ## Try
 
@@ -26,12 +26,12 @@
 
 | id | ruling | ruled by | date |
 | --- | --- | --- | --- |
-| BG1981 | deferred | Claude (orchestrator) | 2026-12-15 |
-| BG1982 | deferred | Claude (orchestrator) | 2026-12-15 |
-| BG1983 | deferred | Claude (orchestrator) | 2026-12-15 |
-| BG1984 | deferred | Claude (orchestrator) | 2026-12-15 |
-| BG1985 | deferred | Claude (orchestrator) | 2026-12-15 |
-| BG1986 | deferred | Claude (orchestrator) | 2026-12-15 |
+| BG2004 | deferred | Claude (orchestrator) | 2026-12-15 |
+| BG2005 | deferred | Claude (orchestrator) | 2026-12-15 |
+| BG2006 | deferred | Claude (orchestrator) | 2026-12-15 |
+| BG2007 | deferred | Claude (orchestrator) | 2026-12-15 |
+| BG2008 | deferred | Claude (orchestrator) | 2026-12-15 |
+| BG2009 | deferred | Claude (orchestrator) | 2026-12-15 |
 
 ## Estimate vs actual
 
@@ -39,16 +39,16 @@
 
 | Unit | Points | Estimate (plan-time) | Actual | Ratio (est/actual) | Tokens/pt | Size | Wall | Model |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| US1439 | 3 | 616,128 | - | **UNMEASURED** (no telemetry token record) | - | - | - | - |
+| US1446 | 3 | 616,128 | - | **UNMEASURED** (no telemetry token record) | - | - | - | - |
 | US1440 | 2 | 410,752 | - | **UNMEASURED** (no telemetry token record) | - | - | - | - |
 | US1441 | 3 | 616,128 | - | **UNMEASURED** (no telemetry token record) | - | - | - | - |
 | US1442 | 3 | 616,128 | - | **UNMEASURED** (no telemetry token record) | - | - | - | - |
 | US1443 | 2 | 410,752 | - | **UNMEASURED** (no telemetry token record) | - | - | - | - |
 | US1444 | 5 | 1,026,880 | - | **UNMEASURED** (no telemetry token record) | - | - | - | - |
 | US1445 | 1 | 205,376 | - | **UNMEASURED** (no telemetry token record) | - | - | - | - |
-| BG1979 | - | - | - | **UNFORECAST** (no plan-time forecast recorded; no telemetry token record) | - | - | - | - |
-| BG1980 | - | - | - | **UNFORECAST** (no plan-time forecast recorded; no telemetry token record) | - | - | - | - |
-| BG1987 | - | - | - | **UNFORECAST** (no plan-time forecast recorded; no telemetry token record) | - | - | - | - |
+| BG2002 | - | - | - | **UNFORECAST** (no plan-time forecast recorded; no telemetry token record) | - | - | - | - |
+| BG2003 | - | - | - | **UNFORECAST** (no plan-time forecast recorded; no telemetry token record) | - | - | - | - |
+| BG2010 | - | - | - | **UNFORECAST** (no plan-time forecast recorded; no telemetry token record) | - | - | - | - |
 | **Batch (rated units only)** | **0** | **0** | **0** | - | **-** | | **36292s** | - |
 
 **0 of 10 unit(s) measured; 7 of 10 forecast at plan time.**
@@ -70,8 +70,8 @@
 Review passes - read from the verdict ledger:
 
   code review: 17 pass(es) over 10 unit(s), 6 rejected
-Unmeasured: US1439, US1440, US1441, US1442, US1443, US1444, US1445. They are excluded from the batch ratio - an unmeasured unit is not evidence that the estimate was right.
-Unforecast: BG1979, BG1980, BG1987. No plan-time forecast was recorded for them, so they are excluded too. The estimate is NOT re-derived from today's constants: a number computed at judgement time, by the model being judged, is not a prediction.
+Unmeasured: US1446, US1440, US1441, US1442, US1443, US1444, US1445. They are excluded from the batch ratio - an unmeasured unit is not evidence that the estimate was right.
+Unforecast: BG2002, BG2003, BG2010. No plan-time forecast was recorded for them, so they are excluded too. The estimate is NOT re-derived from today's constants: a number computed at judgement time, by the model being judged, is not a prediction.
 No unit in this batch is rated, so this sprint says nothing about the estimator's accuracy.
 
 Forecast by `TOKENS_PER_POINT=205376`, recorded at plan time. OUT-OF-SAMPLE: forecast by the constants in force, on a sprint they were not fitted to. This is the only kind of row that tells you anything.
@@ -84,7 +84,7 @@ Ratio is estimate / actual: above 1 the plan over-forecast, below 1 it under-for
 <!-- persona-learnings:begin (generated by sprint close) -->
 No approved learning awaits listing for RUN-01M9T50K.
 
-qa has adverse evidence (round:US1442r3, bug:BG1981, bug:BG1982, bug:BG1984, bug:BG1985) and no learning listed.
+qa has adverse evidence (round:US1442r3, bug:BG2004, bug:BG2005, bug:BG2007, bug:BG2008) and no learning listed.
 
 0 of 17 verdict rows name no seat.
 <!-- persona-learnings:end -->

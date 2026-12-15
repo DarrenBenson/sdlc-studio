@@ -1,9 +1,9 @@
-# BG1980: The examples runner writes its harness stubs at a site the shared-write sweep does not list
+# BG2003: The examples runner writes its harness stubs at a site the shared-write sweep does not list
 
 > **Status:** Fixed
 > **Severity:** Medium
 > **Points:** 1
-> **Affects:** .claude/skills/sdlc-studio/scripts/tests/test_confinement.py, changelog.d/BG1980.md
+> **Affects:** .claude/skills/sdlc-studio/scripts/tests/test_confinement.py, changelog.d/BG2003.md
 > **Created:** 2026-12-14
 > **Created-by:** sdlc-studio file
 > **Raised-by:** sdlc-studio; agent; v1

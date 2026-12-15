@@ -7,7 +7,7 @@
 > **Created-by:** sdlc-studio new
 > **Raised-by:** sdlc-studio; agent; v1
 > **Affects:** .claude/skills/sdlc-studio/scripts/sprint.py, .claude/skills/sdlc-studio/scripts/critic.py, .claude/skills/sdlc-studio/scripts/tests/test_critic.py, .claude/skills/sdlc-studio/scripts/tests/test_lane_brief_hand_back_checks.py, changelog.d/US1442.md, .claude/skills/sdlc-studio/scripts/tests/test_brief_reach.py, .claude/skills/sdlc-studio/scripts/transition.py
-> **Epic:** EP0408
+> **Epic:** EP0409
 > **Points:** 3
 > **Persona:** Abena Osei
 

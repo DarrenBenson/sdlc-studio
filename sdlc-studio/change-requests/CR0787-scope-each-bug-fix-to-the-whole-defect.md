@@ -1,7 +1,7 @@
 # CR-0787: Scope each bug fix to the whole defect and stop sweeps re-raising their own follow-ups
 
 > **Status:** Complete
-> **Decomposed-into:** EP0408
+> **Decomposed-into:** EP0409
 > **Created:** 2026-12-14
 > **Created-by:** sdlc-studio new
 > **Raised-by:** sdlc-studio; agent; v1

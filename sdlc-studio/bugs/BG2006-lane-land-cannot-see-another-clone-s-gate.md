@@ -1,4 +1,4 @@
-# BG1983: lane land cannot see another clone's gate-host run and its 1800s commit cap has no override
+# BG2006: lane land cannot see another clone's gate-host run and its 1800s commit cap has no override
 
 > **Status:** Open
 > **Severity:** Low

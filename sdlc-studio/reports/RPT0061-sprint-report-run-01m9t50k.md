@@ -6,7 +6,7 @@ READY TO SIGN
 
 CR0787: a bug fix covers the whole defect it names, and a sweep stops re-raising its own Low follow-ups
 
-**Verdict: Judged achieved** - All six CR0787 items shipped and reviewed: bug reach and invariant at filing with validate rules (US1439, US1440), an origin on every finding (US1441), briefs carry the reach and an outside-reach older defect cannot block (US1442), the close stop rule with Low to the backlog (US1443), shipped examples run (US1444), docs (US1445). Two regressions the run caused (BG1979, BG1980) were fixed inside it.
+**Verdict: Judged achieved** - All six CR0787 items shipped and reviewed: bug reach and invariant at filing with validate rules (US1446, US1440), an origin on every finding (US1441), briefs carry the reach and an outside-reach older defect cannot block (US1442), the close stop rule with Low to the backlog (US1443), shipped examples run (US1444), docs (US1445). Two regressions the run caused (BG2002, BG2003) were fixed inside it.
 
 > **Run:** 2026-12-14T11:46:00Z to 2026-12-15T04:17:27Z (16.5h)
 > **Verified on:** 2e6b64d881426a1887a6e93207fe221b59195348   **Fingerprint:** 53384b54e38c56e4
@@ -36,16 +36,16 @@ spans of units open at the same time overlap, so that sum can exceed the wall-cl
 
 | Unit | Dollars | Forecast minutes | Minutes | Forecast tokens | Tokens | Priced |
 | --- | --- | --- | --- | --- | --- | --- |
-| US1439 | $6.01 estimated | 101.6 | 59.3 agent minutes | 616,128 | 536,235 agent tokens | 2,081,261 priced |
+| US1446 | $6.01 estimated | 101.6 | 59.3 agent minutes | 616,128 | 536,235 agent tokens | 2,081,261 priced |
 | US1440 | $5.43 estimated | 67.7 | 110.8 agent minutes | 410,752 | 635,343 agent tokens | 1,765,803 priced |
 | US1441 | $9.27 estimated | 101.6 | 62.0 agent minutes | 616,128 | 508,670 agent tokens | 3,680,381 priced |
 | US1442 | $6.95 estimated | 101.6 | 67.7 agent minutes | 616,128 | 490,184 agent tokens | 2,582,151 priced |
 | US1443 | $6.73 estimated | 67.7 | 154.3 agent minutes | 410,752 | 670,262 agent tokens | 2,285,060 priced |
 | US1444 | $5.87 estimated | 169.2 | 63.0 agent minutes | 1,026,880 | 474,232 agent tokens | 2,131,296 priced |
 | US1445 | $2.42 estimated | 33.9 | 8.5 agent minutes | 205,376 | 175,606 agent tokens | 873,811 priced |
-| BG1979 | $0.8678 estimated | 33.9 | 5.9 agent minutes | 205,376 | 73,453 agent tokens | 309,157 priced |
-| BG1980 | $1.06 estimated | 33.9 | 13.2 agent minutes | 205,376 | 108,096 agent tokens | 352,587 priced |
-| BG1987 | $5.84 estimated | 101.6 | 60.3 agent minutes | 616,128 | 482,430 agent tokens | 2,087,294 priced |
+| BG2002 | $0.8678 estimated | 33.9 | 5.9 agent minutes | 205,376 | 73,453 agent tokens | 309,157 priced |
+| BG2003 | $1.06 estimated | 33.9 | 13.2 agent minutes | 205,376 | 108,096 agent tokens | 352,587 priced |
+| BG2010 | $5.84 estimated | 101.6 | 60.3 agent minutes | 616,128 | 482,430 agent tokens | 2,087,294 priced |
 
 ## Delivered to plan
 
@@ -64,16 +64,16 @@ size, plan and added together: 24.
 
 | Unit | Planned points | Points | Outcome | Review rounds |
 | --- | --- | --- | --- | --- |
-| US1439 | 3 | 3 | delivered | 2 |
+| US1446 | 3 | 3 | delivered | 2 |
 | US1440 | 2 | 2 | delivered | 2 |
 | US1441 | 3 | 3 | delivered | 1 |
 | US1442 | 3 | 3 | delivered | 4 |
 | US1443 | 2 | 2 | delivered | 2 |
 | US1444 | 5 | 5 | delivered | 1 |
 | US1445 | 1 | 1 | delivered | 1 |
-| BG1979 | 1 | 1 | added - Regression from US1444 that reddens the commit gate on the run's branch; it blocked US1443's landing; delivered | 1 |
-| BG1980 | 1 | 1 | added - no reason recorded; delivered | 1 |
-| BG1987 | 3 | 3 | added - no reason recorded; delivered | 2 |
+| BG2002 | 1 | 1 | added - Regression from US1444 that reddens the commit gate on the run's branch; it blocked US1443's landing; delivered | 1 |
+| BG2003 | 1 | 1 | added - no reason recorded; delivered | 1 |
+| BG2010 | 3 | 3 | added - no reason recorded; delivered | 2 |
 
 ## Known issues handed over
 
@@ -83,12 +83,12 @@ size, plan and added together: 24.
 
 | Issue | Priority | Detail |
 | --- | --- | --- |
-| BG1981 | Low | artifact batch derives a bug's origin without the warning the other filers print - deferred, ruled by Claude (orchestrator) |
-| BG1982 | Low | The origin tests carry a stale docstring, an unpinned tag derivation and a dead strict branch - deferred, ruled by Claude (orchestrator) |
-| BG1983 | Low | lane land cannot see another clone's gate-host run and its 1800s commit cap has no override - deferred, ruled by Claude (orchestrator) |
-| BG1984 | Low | The shipped-examples test costs about 53 seconds on every commit that selects it - deferred, ruled by Claude (orchestrator) |
-| BG1985 | Low | A Reach heading inside a code fence still counts as the bug's Reach - deferred, ruled by Claude (orchestrator) |
-| BG1986 | Low | The lane criteria parser refuses a story heading of the form AC1 (invariant) - deferred, ruled by Claude (orchestrator) |
+| BG2004 | Low | artifact batch derives a bug's origin without the warning the other filers print - deferred, ruled by Claude (orchestrator) |
+| BG2005 | Low | The origin tests carry a stale docstring, an unpinned tag derivation and a dead strict branch - deferred, ruled by Claude (orchestrator) |
+| BG2006 | Low | lane land cannot see another clone's gate-host run and its 1800s commit cap has no override - deferred, ruled by Claude (orchestrator) |
+| BG2007 | Low | The shipped-examples test costs about 53 seconds on every commit that selects it - deferred, ruled by Claude (orchestrator) |
+| BG2008 | Low | A Reach heading inside a code fence still counts as the bug's Reach - deferred, ruled by Claude (orchestrator) |
+| BG2009 | Low | The lane criteria parser refuses a story heading of the form AC1 (invariant) - deferred, ruled by Claude (orchestrator) |
 
 ## Sign-off
 

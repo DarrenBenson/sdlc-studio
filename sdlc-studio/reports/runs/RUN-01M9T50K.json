@@ -6,15 +6,15 @@
   "outcome": "goal-reached",
   "goal": null,
   "batch": [
-    "US1439",
+    "US1446",
     "US1440",
     "US1441",
     "US1443",
     "US1444",
     "US1445",
-    "BG1979",
-    "BG1980",
-    "BG1987",
+    "BG2002",
+    "BG2003",
+    "BG2010",
     "US1442"
   ],
   "plan": null,
@@ -1074,7 +1074,7 @@
       "note": "sprint lane return (landed)",
       "provenance": "transcript",
       "recorded_at": "2026-12-14T14:38:00Z",
-      "unit": "BG1979",
+      "unit": "BG2002",
       "minutes": 5.88415,
       "priced": 309157,
       "components": {
@@ -1128,7 +1128,7 @@
       "note": "sprint lane return (landed)",
       "provenance": "transcript",
       "recorded_at": "2026-12-14T16:50:20Z",
-      "unit": "US1439",
+      "unit": "US1446",
       "minutes": 59.28916666666667,
       "priced": 2081261,
       "components": {
@@ -1182,7 +1182,7 @@
       "note": "sprint lane return (landed)",
       "provenance": "transcript",
       "recorded_at": "2026-12-14T23:33:35Z",
-      "unit": "BG1980",
+      "unit": "BG2003",
       "minutes": 13.216466666666667,
       "priced": 352587,
       "components": {
@@ -1290,7 +1290,7 @@
       "note": "sprint lane return (landed)",
       "provenance": "transcript",
       "recorded_at": "2026-12-15T01:53:44Z",
-      "unit": "BG1987",
+      "unit": "BG2010",
       "minutes": 20.916283333333336,
       "priced": 1087391,
       "components": {
@@ -1317,7 +1317,7 @@
       "note": "sprint lane return (landed)",
       "provenance": "transcript",
       "recorded_at": "2026-12-15T03:22:55Z",
-      "unit": "BG1987",
+      "unit": "BG2010",
       "minutes": 39.417,
       "priced": 999903,
       "components": {
@@ -1343,44 +1343,44 @@
   "batch_changes": [
     {
       "action": "add",
-      "id": "BG1979",
+      "id": "BG2002",
       "at": "2026-12-14T14:28:32Z",
       "reason": "Regression from US1444 that reddens the commit gate on the run's branch; it blocked US1443's landing"
     },
     {
       "action": "add",
-      "id": "BG1980",
+      "id": "BG2003",
       "at": "2026-12-14T17:51:49Z"
     },
     {
       "action": "drop",
       "id": "US1442",
-      "reason": "carried at the review cap: BG1987",
+      "reason": "carried at the review cap: BG2010",
       "at": "2026-12-15T01:12:38Z",
       "review_base": "20c972df6d96"
     },
     {
       "action": "add",
-      "id": "BG1987",
+      "id": "BG2010",
       "at": "2026-12-15T01:13:18Z"
     },
     {
       "action": "add",
       "id": "US1442",
       "at": "2026-12-15T02:02:20Z",
-      "reason": "discharged carried at the review cap: BG1987, ruling D0725"
+      "reason": "discharged carried at the review cap: BG2010, ruling D0727"
     }
   ],
   "rulings": [
     {
-      "id": "D0724",
+      "id": "D0726",
       "by": "persona",
       "seat": null,
       "subject": null,
       "kind": "ruling"
     },
     {
-      "id": "D0725",
+      "id": "D0727",
       "by": "persona",
       "seat": null,
       "subject": null,
@@ -1440,7 +1440,7 @@
   },
   "plan_snapshot": {
     "units": {
-      "US1439": {
+      "US1446": {
         "planned_points": 3,
         "forecast_tokens": 616128,
         "forecast_minutes": 101.6,
@@ -1503,7 +1503,7 @@
         "forecast_span_minutes": 10.7,
         "added": false
       },
-      "BG1979": {
+      "BG2002": {
         "planned_points": 1,
         "forecast_tokens": 205376,
         "forecast_minutes": 33.9,
@@ -1512,7 +1512,7 @@
         "forecast_span_minutes": 10.7,
         "added": true
       },
-      "BG1980": {
+      "BG2003": {
         "planned_points": 1,
         "forecast_tokens": 205376,
         "forecast_minutes": 33.9,
@@ -1521,7 +1521,7 @@
         "forecast_span_minutes": 10.7,
         "added": true
       },
-      "BG1987": {
+      "BG2010": {
         "planned_points": 3,
         "forecast_tokens": 616128,
         "forecast_minutes": 101.6,
@@ -1574,25 +1574,25 @@
   "token_forecast": 3902144,
   "lanes_in_flight": [
     {
-      "unit": "BG1987",
+      "unit": "BG2010",
       "started_at": "2026-12-15T02:14:47Z",
       "seat": "engineering"
     }
   ],
   "lane_seats": {
-    "US1439": "engineering",
+    "US1446": "engineering",
     "US1444": "engineering",
     "US1440": "engineering",
     "US1443": "engineering",
-    "BG1979": "engineering",
+    "BG2002": "engineering",
     "US1442": "engineering",
     "US1441": "engineering",
-    "BG1980": "engineering",
+    "BG2003": "engineering",
     "US1445": "engineering",
-    "BG1987": "engineering"
+    "BG2010": "engineering"
   },
   "unit_actuals": {
-    "US1439": {
+    "US1446": {
       "minutes": 311.63,
       "tokens": 5452220,
       "started_at": "2026-12-14T11:46:20Z",
@@ -1628,7 +1628,7 @@
       "start_source": "sha256:4c67f377b72c",
       "start_meter": "once-per-message, main thread and subagent transcripts, priced components"
     },
-    "BG1979": {
+    "BG2002": {
       "minutes": 65.02,
       "tokens": 377447,
       "started_at": "2026-12-14T14:30:24Z",
@@ -1655,7 +1655,7 @@
       "start_source": "sha256:4c67f377b72c",
       "start_meter": "once-per-message, main thread and subagent transcripts, priced components"
     },
-    "BG1980": {
+    "BG2003": {
       "minutes": 338.85,
       "tokens": 847099,
       "started_at": "2026-12-14T17:58:32Z",
@@ -1673,7 +1673,7 @@
       "start_source": "sha256:4c67f377b72c",
       "start_meter": "once-per-message, main thread and subagent transcripts, priced components"
     },
-    "BG1987": {
+    "BG2010": {
       "minutes": 0.0,
       "tokens": 0,
       "started_at": "2026-12-15T01:14:36Z",
@@ -1686,18 +1686,18 @@
   "review_base": {
     "US1440": 0,
     "US1444": 0,
-    "BG1979": 0,
+    "BG2002": 0,
     "US1443": 0,
-    "US1439": 0,
-    "BG1980": 0,
+    "US1446": 0,
+    "BG2003": 0,
     "US1442": 0,
     "US1445": 0,
     "US1441": 0,
-    "BG1987": 0
+    "BG2010": 0
   },
   "sprint_goal_verdict": {
     "verdict": "achieved",
-    "note": "All six CR0787 items shipped and reviewed: bug reach and invariant at filing with validate rules (US1439, US1440), an origin on every finding (US1441), briefs carry the reach and an outside-reach older defect cannot block (US1442), the close stop rule with Low to the backlog (US1443), shipped examples run (US1444), docs (US1445). Two regressions the run caused (BG1979, BG1980) were fixed inside it."
+    "note": "All six CR0787 items shipped and reviewed: bug reach and invariant at filing with validate rules (US1446, US1440), an origin on every finding (US1441), briefs carry the reach and an outside-reach older defect cannot block (US1442), the close stop rule with Low to the backlog (US1443), shipped examples run (US1444), docs (US1445). Two regressions the run caused (BG2002, BG2003) were fixed inside it."
   },
   "close_attempts": [
     {
@@ -1731,7 +1731,7 @@
   },
   "persona_learnings_listed": [],
   "close_output": [
-    "sdlc-studio/retros/RETRO0174-run-01m9t50k-a-bug-fix-covers-the-whole.md"
+    "sdlc-studio/retros/RETRO0175-run-01m9t50k-a-bug-fix-covers-the-whole.md"
   ],
   "close_not_measured": [],
   "close_readiness": {
@@ -1742,12 +1742,12 @@
     "line": "READY TO SIGN"
   },
   "close_tree": "5c375dfad6ebac72c486dd18b073684868b418c9",
-  "retro": "RETRO0174",
+  "retro": "RETRO0175",
   "report_gate_clear": [
-    "BG1979",
-    "BG1980",
-    "BG1987",
-    "US1439",
+    "BG2002",
+    "BG2003",
+    "BG2010",
+    "US1446",
     "US1440",
     "US1441",
     "US1442",
@@ -1832,7 +1832,7 @@
     ]
   },
   "review_rows": {
-    "US1439": [
+    "US1446": [
       "3b43cce24990ee3b",
       "9a0076dbbfe3ad5c"
     ],
@@ -1859,29 +1859,29 @@
     "US1445": [
       "1c19fc8d77c552ca"
     ],
-    "BG1979": [
+    "BG2002": [
       "9d40b43348b93733"
     ],
-    "BG1980": [
+    "BG2003": [
       "45b1e62e678e98c4"
     ],
-    "BG1987": [
+    "BG2010": [
       "44428765cf60f6e0",
       "e437dc4ffcfc1d17"
     ]
   },
   "report_discharged": [],
   "solution_review_rows": {
-    "US1439": [],
+    "US1446": [],
     "US1440": [],
     "US1441": [],
     "US1442": [],
     "US1443": [],
     "US1444": [],
     "US1445": [],
-    "BG1979": [],
-    "BG1980": [],
-    "BG1987": []
+    "BG2002": [],
+    "BG2003": [],
+    "BG2010": []
   },
   "lane_yield": {
     "rows": [
@@ -1903,15 +1903,15 @@
     "in_run": 4,
     "skipped": 0
   },
-  "report": "RPT0060",
+  "report": "RPT0061",
   "report_fingerprint": "53384b54e38c56e4",
   "report_window_end": "2026-12-15T04:17:27Z",
   "unanswered": [],
-  "unanswered_rulings_from": "RETRO0174",
+  "unanswered_rulings_from": "RETRO0175",
   "signature": {
     "principal": "Darren Benson",
     "signed_at": "2026-12-15T04:19:22Z",
-    "report": "RPT0060",
+    "report": "RPT0061",
     "fingerprint": "53384b54e38c56e4"
   },
   "evidence_schema": "1.5"

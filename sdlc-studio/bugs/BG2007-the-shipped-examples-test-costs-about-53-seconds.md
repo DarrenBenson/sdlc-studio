@@ -1,4 +1,4 @@
-# BG1984: The shipped-examples test costs about 53 seconds on every commit that selects it
+# BG2007: The shipped-examples test costs about 53 seconds on every commit that selects it
 
 > **Status:** Open
 > **Severity:** Low
