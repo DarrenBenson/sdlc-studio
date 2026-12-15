@@ -1,0 +1,6 @@
+UNIT: BG2019
+BRIEF: 43df49dd6a76-1f5ba889
+VERDICT: APPROVE
+ISSUES: [gap] AC1's first phrase, `moves a unit whose APPROVE`, was already in ADR-016 at the base ref c682e1c86 (sdlc-studio/trd.md:1575), so it pins the existing gap-route sentence rather than anything this diff adds\; the other four phrases are new and do pin the added paragraph (sdlc-studio/trd.md:1567-1574)
+BLOCKING: none
+RULINGS: verify_ac.py run --id BG2019 --dry-run reports pass=1 manual=1 fail=0. AC2 checked by reading: the new paragraph at sdlc-studio/trd.md:1567-1574 names the Reach-scoped review (the brief quotes the bug's Reach, an uncovered listed path is [new] or [gap], an older defect off it is [pre-existing] and never blocks) and the all-pre-existing REJECT route under D0725 (CR0787). Each code claim was checked against the scripts: critic.seat_passed (critic.py:1128) passes such a REJECT only on a unit never carried at the cap; sprint lane accept lists findings for filing and holds a top-risk-class unit for its second seat (sprint.py:7977-8014, critic.second_seat_owed); critic.coverage_state reads the same REJECT as approved (critic.py:3269-3274), which is what transition.py's gate reads, so the transition.py set claim holds. The unit's commit a441d3fb9 touches only trd.md (ADR-016 plus one revision-history row) and the bug file, within the Reach.
