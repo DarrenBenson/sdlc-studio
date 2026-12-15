@@ -11,9 +11,9 @@
 | Fixed | 1497 |
 | Verified | 0 |
 | Closed | 88 |
-| Won't Fix | 332 |
+| Won't Fix | 334 |
 | Superseded | 59 |
-| **Total** | **2030** |
+| **Total** | **2032** |
 
 ## All Bugs
 
@@ -268,11 +268,11 @@
 | [BG2013](BG2013-the-bug-reach-rule-starts-on-a-calendar.md) | The bug reach rule starts on a calendar date and ignores `adopt_after` | Fixed | Medium | 2026-12-15 | 2026-12-15 |
 | [BG2014](BG2014-the-filers-reach-and-origin-warnings-print-during.md) | The filers' reach and origin warnings print during passing tests | Fixed | Medium | 2026-12-15 | 2026-12-15 |
 | [BG2015](BG2015-the-prd-has-no-feature-inventory-row-for.md) | The PRD has no Feature Inventory row for whole-defect bug filing and understates the worklist plan | Open | Low | 2026-12-15 | 2026-12-15 |
-| [BG2016](BG2016-twelve-of-the-thirteen-changelog-d-fragments-name.md) | Twelve of the thirteen changelog.d fragments name no unit id | Open | Low | 2026-12-15 | 2026-12-15 |
+| [BG2016](BG2016-twelve-of-the-thirteen-changelog-d-fragments-name.md) | Twelve of the thirteen changelog.d fragments name no unit id | Won't Fix | Low | 2026-12-15 | 2026-12-15 |
 | [BG2017](BG2017-help-sprint-md-says-an-all-pre-existing.md) | help/sprint.md says an all-pre-existing REJECT moves the unit, omitting the second seat a top-risk-class bug still waits for | Open | Low | 2026-12-15 | 2026-12-15 |
 | [BG2018](BG2018-the-trd-has-no-word-on-the-bug.md) | The TRD has no word on the bug's Reach, invariant and Origin, their validate rules, or the stop rule's report-to-plan handover | Open | Low | 2026-12-15 | 2026-12-15 |
 | [BG2019](BG2019-adr-016-does-not-record-reach-scoped-review.md) | ADR-016 does not record Reach-scoped review or the all-pre-existing REJECT that passes its seat | Open | Low | 2026-12-15 | 2026-12-15 |
-| [BG2020](BG2020-tests-that-read-shipped-pages-are-not-selected.md) | Tests that read shipped pages are not selected when those pages change | Open | Low | 2026-12-15 | 2026-12-15 |
+| [BG2020](BG2020-tests-that-read-shipped-pages-are-not-selected.md) | Tests that read shipped pages are not selected when those pages change | Won't Fix | Low | 2026-12-15 | 2026-12-15 |
 | [BG2021](BG2021-the-tsd-records-none-of-cr0787-s-test.md) | The TSD records none of CR0787's test-level rules and its Medium SLA no longer matches the stop rule | Open | Low | 2026-12-15 | 2026-12-15 |
 | [BG2022](BG2022-the-signed-run-report-and-its-evidence-annex.md) | The signed run report and its evidence annex carry no count of filed bugs by origin | Open | Low | 2026-12-15 | 2026-12-15 |
 | [BG2023](BG2023-the-signed-report-shows-a-unit-passed-on.md) | The signed report shows a unit passed on an all-pre-existing REJECT as delivered with no note | Open | Low | 2026-12-15 | 2026-12-15 |
@@ -284,6 +284,8 @@
 | [BG2029](BG2029-a-multi-line-reach-list-item-lands-raw.md) | A multi-line reach list item lands raw in the body and can forge a heading | Open | Low | 2026-12-15 | 2026-12-15 |
 | [BG2030](BG2030-breakdown-and-goal-review-brief-re-derive-a.md) | breakdown and goal-review brief re-derive a worklist without --include-low, and the brief tracebacks on an all-Low report | Open | Low | 2026-12-15 | 2026-12-15 |
 | [BG2031](BG2031-the-outside-reach-accept-route-runs-on-any.md) | The outside-reach accept route runs on any lanes.accept failure, so a CarryFailed cap REJECT can move the unit | Open | Low | 2026-12-15 | 2026-12-15 |
+| [BG2032](BG2032-a-bug-edited-to-drop-its-reach-heading.md) | A bug edited to drop its Reach heading and invariant label escapes all three bug rules with no record | Open | Low | 2026-12-15 | 2026-12-15 |
+| [BG2033](BG2033-the-test-noise-budget-has-one-line-of.md) | The test-noise budget has one line of margin and no zero entries for CR0787's new modules | Open | Low | 2026-12-15 | 2026-12-15 |
 
 ## Archived Releases
 

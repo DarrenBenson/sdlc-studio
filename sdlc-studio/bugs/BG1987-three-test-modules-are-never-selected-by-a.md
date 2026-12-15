@@ -14,6 +14,8 @@
 
 Commit-time selection misses three modules. `test_lessons_close_ordered_item.py` and `test_lessons_placeholders.py` load `lessons.py` under the spec names `lessons_close_ordered` and `lessons_placeholders_subject`, which `gate._LOADER_NAME` does not map to lessons.py, so `gate.select_tests(".", [".claude/skills/sdlc-studio/scripts/lessons.py"])` selects 40 modules and neither of them; the BG1860, BG1890, BG1011 and BG1884 tests then run only at push. `test_report_waivers_in_force_used.py` (BG1008) imports only `decisions` and the `test_lean_report` fixture, so a `sprint_report.py` change does not select it. `test_spend_correction.py` is selected correctly but `test_census.attribute` credits it to ledger.py by `reference`, because it says "ledger" 28 times meaning the spend ledger.
 
+Widened 2026-12-15 (from BG2020): test_command_examples declares 17 test-census-subject lines but gate.py reads only the first, and test_cr0787_docs and test_bug_reach's shipped-examples test read skill pages without being selected when those pages change; the fix covers these too.
+
 ## Steps to Reproduce
 
 1. `python3 -c "import gate; print(gate.select_tests('.', ['.claude/skills/sdlc-studio/scripts/lessons.py']))"` from the scripts folder: neither lessons module is listed.
@@ -42,3 +44,4 @@ A lessons.py or `sprint_report.py` commit skips tests that pin its own fixes unt
 | Date | Author | Change |
 | --- | --- | --- |
 | 2026-12-14 | sdlc-studio | Filed |
+| 2026-12-15 | sdlc-studio | Widened to the 6.6.3 census gaps; BG2020 closed as its duplicate |

@@ -1,6 +1,6 @@
 # BG2016: Twelve of the thirteen changelog.d fragments name no unit id
 
-> **Status:** Open
+> **Status:** Won't Fix
 > **Severity:** Low
 > **Points:** 1
 > **Affects:** changelog.d/BG2002.md, changelog.d/BG2003.md, changelog.d/BG2010.md, changelog.d/BG2012.md, changelog.d/BG2013.md, changelog.d/BG2014.md, changelog.d/US1440.md, changelog.d/US1441.md, changelog.d/US1443.md, changelog.d/US1444.md, changelog.d/US1445.md, changelog.d/US1446.md
@@ -41,8 +41,13 @@ Append the unit id to each of the twelve fragments before the cut. Optionally st
 
 A reader of the 6.6.3 changelog cannot trace twelve shipped changes to the unit that records them.
 
+## Notes
+
+Closed as a duplicate of BG1983, which is widened to carry these twelve fragments and stays open (reference-bug.md, Duplicate Handling).
+
 ## Revision History
 
 | Date | Author | Change |
 | --- | --- | --- |
 | 2026-12-15 | sdlc-studio | Filed |
+| 2026-12-15 | sdlc-studio | Won't Fix: duplicate of BG1983, which carries it |

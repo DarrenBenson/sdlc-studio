@@ -1,6 +1,6 @@
 # BG2020: Tests that read shipped pages are not selected when those pages change
 
-> **Status:** Open
+> **Status:** Won't Fix
 > **Severity:** Low
 > **Points:** 1
 > **Affects:** .claude/skills/sdlc-studio/scripts/tests/test_command_examples.py, .claude/skills/sdlc-studio/scripts/tests/test_cr0787_docs.py, .claude/skills/sdlc-studio/scripts/tests/test_bug_reach.py
@@ -43,8 +43,13 @@ Replace the extra census subject lines in `test_command_examples.py` with one te
 
 A commit that breaks a shipped example or a CR0787 doc claim passes its commit gate and fails only at push.
 
+## Notes
+
+Closed as a duplicate of BG1987, which is widened to carry these census gaps and stays open (reference-bug.md, Duplicate Handling).
+
 ## Revision History
 
 | Date | Author | Change |
 | --- | --- | --- |
 | 2026-12-15 | sdlc-studio | Filed |
+| 2026-12-15 | sdlc-studio | Won't Fix: duplicate of BG1987, which carries it |

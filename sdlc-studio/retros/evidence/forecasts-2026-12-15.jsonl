@@ -1,1 +1,7 @@
 {"id": "BG2012", "tokens": 410752, "points": 2, "estimator": "unattributed", "size_gate": "compulsory", "constants": {"TOKENS_PER_POINT": 205376}, "planned_at": "2026-12-15T06:05:29Z", "project": "sdlc-studio"}
+{"id": "US1447", "tokens": 616128, "points": 3, "estimator": "unattributed", "size_gate": "compulsory", "constants": {"TOKENS_PER_POINT": 205376}, "planned_at": "2026-12-15T11:33:03Z", "project": "sdlc-studio"}
+{"id": "BG2015", "tokens": 205376, "points": 1, "estimator": "unattributed", "size_gate": "compulsory", "constants": {"TOKENS_PER_POINT": 205376}, "planned_at": "2026-12-15T11:33:03Z", "project": "sdlc-studio"}
+{"id": "BG2017", "tokens": 205376, "points": 1, "estimator": "unattributed", "size_gate": "compulsory", "constants": {"TOKENS_PER_POINT": 205376}, "planned_at": "2026-12-15T11:33:03Z", "project": "sdlc-studio"}
+{"id": "BG2018", "tokens": 205376, "points": 1, "estimator": "unattributed", "size_gate": "compulsory", "constants": {"TOKENS_PER_POINT": 205376}, "planned_at": "2026-12-15T11:33:03Z", "project": "sdlc-studio"}
+{"id": "BG2019", "tokens": 205376, "points": 1, "estimator": "unattributed", "size_gate": "compulsory", "constants": {"TOKENS_PER_POINT": 205376}, "planned_at": "2026-12-15T11:33:03Z", "project": "sdlc-studio"}
+{"id": "BG2021", "tokens": 205376, "points": 1, "estimator": "unattributed", "size_gate": "compulsory", "constants": {"TOKENS_PER_POINT": 205376}, "planned_at": "2026-12-15T11:33:03Z", "project": "sdlc-studio"}
