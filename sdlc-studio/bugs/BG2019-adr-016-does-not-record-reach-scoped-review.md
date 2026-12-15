@@ -31,6 +31,7 @@ Add a sentence to ADR-016 naming the Reach scoping and the all-pre-existing REJE
 ## Acceptance Criteria
 
 - [ ] **AC1 (invariant)** ADR-016 names every route by which a review verdict lets a unit move
+  - **Verify:** shell python3 -c "import sys; t=open('sdlc-studio/trd.md').read(); a=t[t.index('### ADR-016:'):t.index('### ADR-017:')]; sys.exit(not all(p in a for p in ['moves a unit whose APPROVE', 'Under D0725 (CR0787) a bug unit is reviewed against its Reach', 'passes its seat as an APPROVE does', 'moves a bug to Fixed the same way', 'holds either verdict until its second seat approves too']))"
 - [ ] **AC2** ADR-016 names the Reach-scoped review and the all-pre-existing REJECT route under D0725
   - **Verify:** manual read ADR-016 in sdlc-studio/trd.md
 

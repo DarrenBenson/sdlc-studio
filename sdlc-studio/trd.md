@@ -1564,6 +1564,14 @@ the commit the REJECT's brief was cut at, at the light tier unless a finding of 
 `[regression]`, and only the seat whose REJECT stands is briefed. The sprint report gains a
 review-yield section: rounds per unit, rejections by kind, regressions caught per 100 units and
 dollars per point beside the last five signed runs.
+Under D0725 (CR0787) a bug unit is reviewed against its Reach: each seat's brief quotes the
+bug's `## Reach` section, a listed path the fix or its tests leave uncovered is a `[new]` or
+`[gap]` finding, and an older defect on a path outside it is `[pre-existing]`, filed with its
+origin and never blocking. A REJECT whose findings are all `[pre-existing]`, on a unit never
+carried at the review cap, passes its seat as an APPROVE does (`critic.seat_passed`): `sprint
+lane accept` lists each finding for filing and moves the unit once its criteria pass, and
+`critic.py record` followed by `transition.py set` moves a bug to Fixed the same way. On a
+top-risk-class unit `sprint lane accept` holds either verdict until its second seat approves too.
 
 **Consequences:**
 
@@ -1792,6 +1800,7 @@ touches the component. The constraints below span components.
 | 2026-12-09 | 6.6.1 | US1437 repair: ADR-012's Built so far states the persona remedy as `persona_review.remedy` gives it since BG1670, BG1861 and BG1865: the fix and `check --card` for a rule-held card, then the brief step or the lift-one way out when a FAIL row holds it too |
 | 2026-12-11 | 6.6.1 | BG1909: §6's committed records table lists the spend-corrections ledger and its writer |
 | 2026-12-14 | 6.6.2 | US1439: the release cut. The Version field reads 6.6.2 and the Coverage line v6.6.2 as cut, plus the 6.7 work on `main`; 6.6.2 adds no ADR, since its runs fixed defects inside the existing design |
+| 2026-12-15 | 6.6.3 | BG2019: ADR-016's Decision records the Reach-scoped review of a bug unit and the REJECT holding only `[pre-existing]` findings that passes its seat as an APPROVE does, under D0725 (CR0787), with each route by which a verdict lets a unit move |
 
 ---
 
