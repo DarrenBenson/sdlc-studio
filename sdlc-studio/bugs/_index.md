@@ -6,9 +6,9 @@
 
 | Status | Count |
 | --- | --- |
-| Open | 54 |
+| Open | 53 |
 | In Progress | 0 |
-| Fixed | 1497 |
+| Fixed | 1498 |
 | Verified | 0 |
 | Closed | 88 |
 | Won't Fix | 334 |
@@ -267,7 +267,7 @@
 | [BG2012](BG2012-the-run-report-s-low-handover-section-breaks.md) | The run report's Low handover section breaks the evidence annex and two report tests | Fixed | Medium | 2026-12-15 | 2026-12-15 |
 | [BG2013](BG2013-the-bug-reach-rule-starts-on-a-calendar.md) | The bug reach rule starts on a calendar date and ignores `adopt_after` | Fixed | Medium | 2026-12-15 | 2026-12-15 |
 | [BG2014](BG2014-the-filers-reach-and-origin-warnings-print-during.md) | The filers' reach and origin warnings print during passing tests | Fixed | Medium | 2026-12-15 | 2026-12-15 |
-| [BG2015](BG2015-the-prd-has-no-feature-inventory-row-for.md) | The PRD has no Feature Inventory row for whole-defect bug filing and understates the worklist plan | Open | Low | 2026-12-15 | 2026-12-15 |
+| [BG2015](BG2015-the-prd-has-no-feature-inventory-row-for.md) | The PRD has no Feature Inventory row for whole-defect bug filing and understates the worklist plan | Fixed | Low | 2026-12-15 | 2026-12-15 |
 | [BG2016](BG2016-twelve-of-the-thirteen-changelog-d-fragments-name.md) | Twelve of the thirteen changelog.d fragments name no unit id | Won't Fix | Low | 2026-12-15 | 2026-12-15 |
 | [BG2017](BG2017-help-sprint-md-says-an-all-pre-existing.md) | help/sprint.md says an all-pre-existing REJECT moves the unit, omitting the second seat a top-risk-class bug still waits for | Open | Low | 2026-12-15 | 2026-12-15 |
 | [BG2018](BG2018-the-trd-has-no-word-on-the-bug.md) | The TRD has no word on the bug's Reach, invariant and Origin, their validate rules, or the stop rule's report-to-plan handover | Open | Low | 2026-12-15 | 2026-12-15 |
