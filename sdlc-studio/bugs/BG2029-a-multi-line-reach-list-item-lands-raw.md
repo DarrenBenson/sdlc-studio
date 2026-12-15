@@ -3,7 +3,7 @@
 > **Status:** Open
 > **Severity:** Low
 > **Points:** 1
-> **Affects:** .claude/skills/sdlc-studio/scripts/file_finding.py, .claude/skills/sdlc-studio/scripts/tests/test_bug_reach.py, changelog.d/, .claude/skills/sdlc-studio/scripts/tests/test_file_finding.py
+> **Affects:** .claude/skills/sdlc-studio/scripts/file_finding.py, .claude/skills/sdlc-studio/scripts/tests/test_bug_reach.py, changelog.d/BG2029.md, .claude/skills/sdlc-studio/scripts/tests/test_file_finding.py
 > **Origin:** gap (US1446)
 > **Evidence:** RV0032 CODE-2; distinct from BG2011 (which pins metadata-line prose-safing) but adjacent to it
 > **Created:** 2026-12-15

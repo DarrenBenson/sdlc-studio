@@ -29,6 +29,7 @@ Print the derived-origin warning per item in `cmd_batch`, as it does for a deriv
 ## Acceptance Criteria
 
 - [ ] **AC1 (invariant)** Every command that writes a bug with a derived origin warns on stderr once the bug is written
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_artifact.py::test_batch_warns_on_a_derived_bug_origin
 - [ ] **AC2** The behaviour described is corrected: artifact.py batch --type bug writes a derived origin for an item that names none but prints no warning, while `file_finding` and artifact new do, and the...
 - [ ] **AC3** Following the recorded steps no longer reproduces the defect: Run artifact.py batch --type bug with an item that has no origin and read stderr
 - [ ] **AC4** The proposed fix lands, pinned by a test: Print the derived-origin warning per item in `cmd_batch`, as it does for a derived reach
@@ -38,3 +39,4 @@ Print the derived-origin warning per item in `cmd_batch`, as it does for a deriv
 | Date | Author | Change |
 | --- | --- | --- |
 | 2026-12-15 | sdlc-studio | Filed |
+| 2026-12-15 | Claude | Groomed for D0732's run 1: AC1 carries an executable Verify line naming a module-level test the fix adds |

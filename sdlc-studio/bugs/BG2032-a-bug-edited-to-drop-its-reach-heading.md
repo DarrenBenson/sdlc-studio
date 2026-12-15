@@ -3,7 +3,7 @@
 > **Status:** Open
 > **Severity:** Low
 > **Points:** 1
-> **Affects:** .claude/skills/sdlc-studio/scripts/validate.py, .claude/skills/sdlc-studio/scripts/tests/test_validate_bug_reach.py, changelog.d/, .claude/skills/sdlc-studio/scripts/tests/test_validate.py
+> **Affects:** .claude/skills/sdlc-studio/scripts/validate.py, .claude/skills/sdlc-studio/scripts/tests/test_validate_bug_reach.py, changelog.d/BG2032.md, .claude/skills/sdlc-studio/scripts/tests/test_validate.py
 > **Origin:** gap (BG2013)
 > **Evidence:** RV0032 DELTA-1 (delta review of BG2013, validate.py `written_under_reach_rule` and `_under_reach_rule`)
 > **Created:** 2026-12-15

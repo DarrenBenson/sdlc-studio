@@ -3,7 +3,7 @@
 > **Status:** Open
 > **Severity:** Low
 > **Points:** 1
-> **Affects:** .claude/skills/sdlc-studio/scripts/gate.py, tools/remote-gate.sh, tools/tests/test_lint_workflow_coverage.py, changelog.d/, .claude/skills/sdlc-studio/scripts/tests/test_gate.py
+> **Affects:** .claude/skills/sdlc-studio/scripts/gate.py, tools/remote-gate.sh, tools/tests/test_lint_workflow_coverage.py, changelog.d/BG1998.md, .claude/skills/sdlc-studio/scripts/tests/test_gate.py
 > **Evidence:** v6.6.2 run, release gate
 > **Created:** 2026-12-14
 > **Created-by:** sdlc-studio file

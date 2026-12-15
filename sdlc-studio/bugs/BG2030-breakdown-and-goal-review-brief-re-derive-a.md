@@ -3,7 +3,7 @@
 > **Status:** Open
 > **Severity:** Low
 > **Points:** 2
-> **Affects:** .claude/skills/sdlc-studio/scripts/sprint.py, .claude/skills/sdlc-studio/scripts/refine.py, .claude/skills/sdlc-studio/scripts/tests/test_close_stop_rule.py, changelog.d/, .claude/skills/sdlc-studio/scripts/tests/test_sprint.py, .claude/skills/sdlc-studio/scripts/tests/test_refine.py
+> **Affects:** .claude/skills/sdlc-studio/scripts/sprint.py, .claude/skills/sdlc-studio/scripts/refine.py, .claude/skills/sdlc-studio/scripts/tests/test_close_stop_rule.py, changelog.d/BG2030.md, .claude/skills/sdlc-studio/scripts/tests/test_sprint.py, .claude/skills/sdlc-studio/scripts/tests/test_refine.py
 > **Origin:** gap (US1443)
 > **Evidence:** RV0032 CODE-3 (sprint.py and refine.py unchanged since 7b6f98cf1; the traceback for a not-last-signed report predates the delta)
 > **Created:** 2026-12-15

@@ -3,7 +3,7 @@
 > **Status:** Open
 > **Severity:** Low
 > **Points:** 1
-> **Affects:** .claude/skills/sdlc-studio/scripts/refine.py, .claude/skills/sdlc-studio/scripts/tests/test_refine.py, changelog.d/
+> **Affects:** .claude/skills/sdlc-studio/scripts/refine.py, .claude/skills/sdlc-studio/scripts/tests/test_refine.py, changelog.d/BG2027.md
 > **Origin:** pre-existing (before v6.6.2)
 > **Evidence:** RV0032 PERSONA-6 (pre-existing; not reported by RV0031 or earlier)
 > **Created:** 2026-12-15

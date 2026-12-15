@@ -3,7 +3,7 @@
 > **Status:** Open
 > **Severity:** Low
 > **Points:** 1
-> **Affects:** .claude/skills/sdlc-studio/scripts/sprint.py, .claude/skills/sdlc-studio/scripts/tests/test_batch_add_affects_wording.py, changelog.d/, .claude/skills/sdlc-studio/scripts/tests/test_sprint.py
+> **Affects:** .claude/skills/sdlc-studio/scripts/sprint.py, .claude/skills/sdlc-studio/scripts/tests/test_batch_add_affects_wording.py, changelog.d/BG2024.md, .claude/skills/sdlc-studio/scripts/tests/test_sprint.py
 > **Origin:** pre-existing (before v6.6.2)
 > **Evidence:** RV0032 PERSONA-4 (re-checked at 97b10571f: two rows became five after BG2012 to BG2014 were added)
 > **Created:** 2026-12-15

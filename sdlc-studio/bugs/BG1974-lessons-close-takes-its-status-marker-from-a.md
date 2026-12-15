@@ -3,7 +3,7 @@
 > **Status:** Open
 > **Severity:** Low
 > **Points:** 2
-> **Affects:** .claude/skills/sdlc-studio/scripts/lessons.py, .claude/skills/sdlc-studio/scripts/tests/test_lessons_close_ordered_item.py, changelog.d/, .claude/skills/sdlc-studio/scripts/tests/test_lessons.py
+> **Affects:** .claude/skills/sdlc-studio/scripts/lessons.py, .claude/skills/sdlc-studio/scripts/tests/test_lessons_close_ordered_item.py, changelog.d/BG1974.md, .claude/skills/sdlc-studio/scripts/tests/test_lessons.py
 > **Created:** 2026-12-14
 > **Created-by:** sdlc-studio file
 > **Raised-by:** sdlc-studio; agent; v1

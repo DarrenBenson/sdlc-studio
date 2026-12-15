@@ -3,7 +3,7 @@
 > **Status:** Open
 > **Severity:** Low
 > **Points:** 2
-> **Affects:** .claude/skills/sdlc-studio/scripts/triage.py, .claude/skills/sdlc-studio/scripts/validate.py, .claude/skills/sdlc-studio/scripts/tests/test_triage_scaffold.py, changelog.d/, .claude/skills/sdlc-studio/scripts/tests/test_validate.py
+> **Affects:** .claude/skills/sdlc-studio/scripts/triage.py, .claude/skills/sdlc-studio/scripts/validate.py, .claude/skills/sdlc-studio/scripts/tests/test_triage_scaffold.py, changelog.d/BG1993.md, .claude/skills/sdlc-studio/scripts/tests/test_validate.py
 > **Evidence:** RV0031 CODE-2
 > **Created:** 2026-12-14
 > **Created-by:** sdlc-studio file

@@ -3,7 +3,7 @@
 > **Status:** Open
 > **Severity:** Low
 > **Points:** 1
-> **Affects:** .claude/skills/sdlc-studio/scripts/transition.py, .claude/skills/sdlc-studio/scripts/tests/test_transition_reopen.py, changelog.d/, .claude/skills/sdlc-studio/scripts/tests/test_transition.py
+> **Affects:** .claude/skills/sdlc-studio/scripts/transition.py, .claude/skills/sdlc-studio/scripts/tests/test_transition_reopen.py, changelog.d/BG1995.md, .claude/skills/sdlc-studio/scripts/tests/test_transition.py
 > **Evidence:** v6.6.2 run, US1439 review
 > **Created:** 2026-12-14
 > **Created-by:** sdlc-studio file

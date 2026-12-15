@@ -3,7 +3,7 @@
 > **Status:** Open
 > **Severity:** Low
 > **Points:** 1
-> **Affects:** .claude/skills/sdlc-studio/scripts/sprint.py, .claude/skills/sdlc-studio/scripts/tests/test_brief_reach.py, changelog.d/, .claude/skills/sdlc-studio/scripts/tests/test_sprint.py
+> **Affects:** .claude/skills/sdlc-studio/scripts/sprint.py, .claude/skills/sdlc-studio/scripts/tests/test_brief_reach.py, changelog.d/BG2031.md, .claude/skills/sdlc-studio/scripts/tests/test_sprint.py
 > **Origin:** regression (US1442)
 > **Evidence:** RV0032 CODE-4 (code read, not run; sprint.py unchanged since 7b6f98cf1)
 > **Created:** 2026-12-15

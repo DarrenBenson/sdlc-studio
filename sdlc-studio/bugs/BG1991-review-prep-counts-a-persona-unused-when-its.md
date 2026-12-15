@@ -3,7 +3,7 @@
 > **Status:** Open
 > **Severity:** Low
 > **Points:** 1
-> **Affects:** .claude/skills/sdlc-studio/scripts/review_prep.py, .claude/skills/sdlc-studio/scripts/tests/test_review_prep_persona_usage.py, changelog.d/, .claude/skills/sdlc-studio/scripts/tests/test_review_prep.py
+> **Affects:** .claude/skills/sdlc-studio/scripts/review_prep.py, .claude/skills/sdlc-studio/scripts/tests/test_review_prep_persona_usage.py, changelog.d/BG1991.md, .claude/skills/sdlc-studio/scripts/tests/test_review_prep.py
 > **Evidence:** RV0031 PERSONA-2
 > **Created:** 2026-12-14
 > **Created-by:** sdlc-studio file

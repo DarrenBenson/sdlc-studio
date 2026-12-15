@@ -3,7 +3,7 @@
 > **Status:** Open
 > **Severity:** Low
 > **Points:** 2
-> **Affects:** .claude/skills/sdlc-studio/scripts/command_audit.py, .claude/skills/sdlc-studio/help/audit.md, .claude/skills/sdlc-studio/scripts/tests/test_command_examples.py, changelog.d/, .claude/skills/sdlc-studio/scripts/tests/test_command_audit.py
+> **Affects:** .claude/skills/sdlc-studio/scripts/command_audit.py, .claude/skills/sdlc-studio/help/audit.md, .claude/skills/sdlc-studio/scripts/tests/test_command_examples.py, changelog.d/BG2025.md, .claude/skills/sdlc-studio/scripts/tests/test_command_audit.py
 > **Origin:** gap (US1444)
 > **Evidence:** RV0032 PERSONA-5 (US1444 [gap]s; the cost gap is BG2007 and the census-list gap is in the selection finding)
 > **Created:** 2026-12-15

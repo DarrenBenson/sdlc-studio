@@ -29,6 +29,7 @@ Skip fenced lines when finding section headings
 ## Acceptance Criteria
 
 - [ ] **AC1 (invariant)** A heading inside a code fence never opens or closes a bug section
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_validate_bug_reach.py::test_a_reach_heading_inside_a_code_fence_is_not_a_section
 - [ ] **AC2** The behaviour described is corrected: validate's `bug_reach_gaps` reads a '## Reach' line inside a fenced code block as the section heading.
 - [ ] **AC3** Following the recorded steps no longer reproduces the defect: Put a fenced block holding '## Reach' and a bullet in a bug with no real Reach, then run validate
 - [ ] **AC4** The proposed fix lands, pinned by a test: Skip fenced lines when finding section headings
@@ -38,3 +39,4 @@ Skip fenced lines when finding section headings
 | Date | Author | Change |
 | --- | --- | --- |
 | 2026-12-15 | sdlc-studio | Filed |
+| 2026-12-15 | Claude | Groomed for D0732's run 1: AC1 carries an executable Verify line naming a module-level test the fix adds |

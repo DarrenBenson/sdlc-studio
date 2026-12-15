@@ -29,6 +29,7 @@ Mark the whole-tree example run for the push boundary and keep a cheap per-commi
 ## Acceptance Criteria
 
 - [ ] **AC1 (invariant)** The examples check runs at the push boundary or within the per-commit budget
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_command_examples.py::test_whole_tree_example_run_is_kept_off_the_commit_gate
 - [ ] **AC2** The behaviour described is corrected: `test_command_examples.py` runs all 107 examples on each commit that selects it, adding about 53s to the commit gate.
 - [ ] **AC3** Following the recorded steps no longer reproduces the defect: Commit a change that selects `test_command_examples.py` and time the hook
 - [ ] **AC4** The proposed fix lands, pinned by a test: Mark the whole-tree example run for the push boundary and keep a cheap per-commit check
@@ -38,3 +39,4 @@ Mark the whole-tree example run for the push boundary and keep a cheap per-commi
 | Date | Author | Change |
 | --- | --- | --- |
 | 2026-12-15 | sdlc-studio | Filed |
+| 2026-12-15 | Claude | Groomed for D0732's run 1: AC1 carries an executable Verify line naming a module-level test the fix adds |

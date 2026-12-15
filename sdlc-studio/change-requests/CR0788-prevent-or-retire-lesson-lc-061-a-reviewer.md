@@ -1,6 +1,7 @@
 # CR-0788: Prevent or retire lesson LC-061 (a reviewer's in-scope pre-existing shape becomes a bug at once)
 
-> **Status:** Proposed
+> **Status:** In Progress
+> **Decomposed-into:** EP0411
 > **Priority:** Medium
 > **Type:** Improvement
 > **Size:** M

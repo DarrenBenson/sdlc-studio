@@ -8,7 +8,7 @@
 | --- | --- |
 | Proposed | 0 |
 | Draft | 174 |
-| Ready | 0 |
+| Ready | 1 |
 | Planned | 0 |
 | In Progress | 0 |
 | Review | 0 |
@@ -17,7 +17,7 @@
 | Deferred | 0 |
 | Superseded | 97 |
 | Blocked | 0 |
-| **Total** | **1447** |
+| **Total** | **1448** |
 
 ## All Stories
 
@@ -235,6 +235,7 @@
 | [US1444](US1444-command-audit-runs-every-shipped-command-example-in.md) | `command_audit` runs every shipped command example in a scratch project and reports each that fails | Done | EP0409 | 2026-12-14 | 2026-12-14 |
 | [US1445](US1445-the-bug-review-and-sprint-docs-describe-reach.md) | The bug, review and sprint docs describe reach, origin and the stop rule | Done | EP0409 | 2026-12-14 | 2026-12-14 |
 | [US1447](US1447-cut-v6-6-3.md) | Cut v6.6.3 | Done | EP0410 | 2026-12-15 | 2026-12-15 |
+| [US1448](US1448-fix-lc-061-s-recorded-paths-or-retire.md) | Fix LC-061's recorded paths or retire the lesson | Ready | EP0411 | 2026-12-15 | 2026-12-15 |
 
 ## Archived Releases
 
