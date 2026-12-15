@@ -146,7 +146,9 @@ Only an open Medium or higher bug blocks a release; a Low one is carried, not a 
 An older defect a reviewer finds beside a bug unit, outside its Reach, is filed as pre-existing
 and joins neither the unit nor the sweep. `sprint lane accept` takes a REJECT whose findings
 are all pre-existing as covering the unit, lists each one to file with its origin, and moves the
-unit once its criteria pass.
+unit once its criteria pass. A top-risk-class bug still waits for its second seat: `lane accept`
+holds it, saying a second seat is owed, until that seat's APPROVE, accepted there, moves it once
+its criteria pass.
 
 `sprint close` runs once and finishes. An unanswered item, an uncovered unit, a failing gate lane or
 a report hold is recorded in run state `close_known_issues`, one row each, and handed over on the
