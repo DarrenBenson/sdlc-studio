@@ -1,18 +1,18 @@
 # Epic Index
 
-**Last Updated:** 2026-12-14
+**Last Updated:** 2026-12-15
 
 ## Summary
 
 | Status | Count |
 | --- | --- |
-| Draft | 63 |
+| Draft | 64 |
 | Ready | 0 |
 | Approved | 0 |
 | In Progress | 5 |
 | Done | 302 |
 | Superseded | 39 |
-| **Total** | **409** |
+| **Total** | **410** |
 
 > History: these epics were extracted in Generate mode as **Ready** (spec
 > reverse-engineered from the shipped implementation), then transitioned to **Done**
@@ -106,6 +106,7 @@
 | [EP0407](EP0407-v6-6-1-ship-the-sign-readiness-and.md) | v6.6.1: ship the sign readiness and CI fixes to every project | Done | 1 | -- | 2026-12-09 | 2026-12-09 |
 | [EP0408](EP0408-v6-6-2-ship-the-two-bug-sweeps.md) | v6.6.2: ship the two bug sweeps and the release-bar fixes to every project | Done | 1 | -- | 2026-12-14 | 2026-12-14 |
 | [EP0409](EP0409-a-bug-fix-covers-the-whole-defect-and.md) | A bug fix covers the whole defect and a sweep stops re-raising its own follow-ups | Done | 7 | -- | 2026-12-14 | 2026-12-14 |
+| [EP0410](EP0410-v6-6-3-ship-whole-defect-bug-scoping.md) | v6.6.3: ship whole-defect bug scoping (CR0787) to every project | Draft | 1 | -- | 2026-12-15 | 2026-12-15 |
 
 ## Archived Releases
 
