@@ -15,7 +15,7 @@ ran in, so the table cannot show it; CR0743 adds that record.
 ## The runs
 
 <!-- BEGIN GENERATED -->
-The newest report this page covers is RPT0061, signed at 2026-12-15T10:44:46Z.
+The newest report this page covers is RPT0063, signed at 2026-12-15T14:04:04Z.
 
 Each column reads one field of the report its row names:
 
@@ -30,6 +30,8 @@ Each column reads one field of the report its row names:
 
 | Run | Report | Goal verdict | Verdict note | Dollars per point | Model | Hours to signature | Signed by |
 | --- | --- | --- | --- | --- | --- | --- | --- |
+| RUN-01M9WXY2 | RPT0063 | Judged achieved | - | $4.05 | claude-opus-5-5 | 0.0 | Darren Benson (entered under delegation, authorised by decision D0731) |
+| RUN-01M9WQJZ | RPT0062 | Judged partial | All seven units delivered on independent APPROVE and v6.6.3 is cut with 49 open findings, all Low, disclosed; the goal is met only when the tag is published, which follows the close | $1.99 | claude-opus-5-5 | 0.1 | Darren Benson (entered under delegation, authorised by decision D0730) |
 | RUN-01M9T50K | RPT0061 | Judged achieved | - | $4.50 | claude-opus-5-5, claude-sonnet-5-5 | 0.1 | Darren Benson (entered under delegation, authorised by decision D0729) |
 | RUN-01M9SYPR | RPT0060 | Judged partial | The three Medium bugs are Fixed on independent APPROVE and the release bar holds with no waiver (9 open, all Low); the v6.6.2 tag itself follows this close, after push, CI and gate.py --release | $7.06 | claude-opus-5-5 | 0.0 | Darren Benson |
 | RUN-01M9RZ6R | RPT0059 | Judged achieved | - | $3.17 | claude-opus-5-5, claude-sonnet-5-5 | 0.1 | Darren Benson |
