@@ -281,8 +281,13 @@ class EveryWriterOriginTests(_Base):
             prop = {"type": "bug", "id": "LC-999", "lesson_title": "a lesson", "count": 2,
                     "title": "Lesson LC-999 repeated", "evidence": "Seen twice in the run.",
                     "units": ["US0001"]}
-            file_finding.file_finding(r, "bug", prop["title"], lessons._proposal_fields(
-                prop, "src/collide.py", None, 2))
+            # The lesson filer's Affects names src/collide.py without its test, so the filer
+            # notes the understated footprint; captured and asserted, never printed (BG2014).
+            err = io.StringIO()
+            with contextlib.redirect_stderr(err):
+                file_finding.file_finding(r, "bug", prop["title"], lessons._proposal_fields(
+                    prop, "src/collide.py", None, 2))
+            self.assertIn("the footprint was understated", err.getvalue())
             for path in self.new_bugs(root, before, 3, "library writers"):
                 self.assertRegex(_origin(path) or "", r"^pre-existing \(\d{4}-\d{2}-\d{2}, "
                                  r"derived", path.name)
@@ -301,14 +306,18 @@ class EveryWriterOriginTests(_Base):
                 "every path in the reach no row is dropped\n  - **Verify:** pytest "
                 "tests/test_a.py::T::test_rows\n")
 
+        #: The earlier writer's shape: no Reach heading and no invariant label.
+        legacy = ("\n## Summary\n\nRows are dropped on load, see scripts/a.py:12.\n\n"
+                  "## Acceptance Criteria\n\n- [ ] **AC1** no row is dropped\n")
+
         def bug(bid: str, origin: str | None, created: str = "2026-12-20",
-                status: str = "Open") -> tuple[str, str]:
+                status: str = "Open", shape: str = body) -> tuple[str, str]:
             line = f"> **Origin:** {origin}\n" if origin is not None else ""
             return (f"{bid}-rows.md", f"# {bid}: Rows are dropped\n\n> **Status:** {status}\n"
-                    f"> **Severity:** Medium\n> **Created:** {created}\n{line}{body}")
+                    f"> **Severity:** Medium\n> **Created:** {created}\n{line}{shape}")
         files = [bug("BG0001", None), bug("BG0002", "blame (US0001)"), bug("BG0003", ""),
                  bug("BG0004", "regression (US0001)"), bug("BG0005", "pre-existing (2026-10)"),
-                 bug("BG0006", None, created="2026-12-01"),
+                 bug("BG0006", None, shape=legacy),
                  bug("BG0007", None, status="Fixed")]
         with tempfile.TemporaryDirectory() as d:
             bugs = Path(d) / "sdlc-studio" / "bugs"

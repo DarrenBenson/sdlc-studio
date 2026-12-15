@@ -50,6 +50,14 @@ sdlc_md = ff.sdlc_md
 # bug renderer reads `points`, the CR renderer reads `size`, and neither writes the other's field.
 GROOM = {"affects": "src/thing.py", "points": 3, "size": "M"}
 BUG = {"severity": "high", "summary": "s", "steps": "r", "fix": "f", **GROOM}
+# A bug that names its reach, invariant and origin itself, so the filer derives none of them and
+# prints no warning in a test the warning is not about (BG2014): as a fields-file document, and
+# as the flags that say the same.
+NAMED = {"reach": ["src/thing.py"], "invariant": "The thing holds on every path listed under Reach",
+         "origin": "gap (US0001)"}
+NAMED_CLI = ["--reach", "src/thing.py", "--invariant",
+             "The thing holds on every path listed under Reach",
+             "--origin", "gap", "--origin-source", "US0001"]
 
 # BG0144: the grooming gate now REFUSES a bug/CR whose declared `Affects` paths ALL fail to
 # resolve on disk. Every groomed fixture below declares a path from this superset, so the shared
@@ -794,7 +802,7 @@ class BugSizeTests(unittest.TestCase):
             _seed_index(root, "bug")
             rc = ff.main(["file", "--type", "bug", "--title", "a defect", "--severity", "High",
                           "--summary", "s", "--steps", "x", "--fix", "y", "--points", "3",
-                          "--affects", "src/thing.py", "--root", str(root)])
+                          "--affects", "src/thing.py", *NAMED_CLI, "--root", str(root)])
             self.assertEqual(rc, 0)
             filed = next((root / "sdlc-studio" / "bugs").glob("BG0001-*.md"))
             self.assertEqual(
@@ -1210,7 +1218,8 @@ class MutationRunAttributionTests(unittest.TestCase):
             rid = _seed_run(root)
             argv = ["file", "--type", "bug", "--title", "a survivor nobody kills",
                     "--severity", "High", "--summary", "s", "--steps", "x", "--fix", "y",
-                    "--affects", "src/thing.py", "--points", "3", "--root", str(root)]
+                    "--affects", "src/thing.py", "--points", "3", *NAMED_CLI,
+                    "--root", str(root)]
             with contextlib.redirect_stdout(io.StringIO()):
                 rc = ff.main([*argv, "--mutation-run", rid])
             self.assertEqual(rc, 0)
@@ -1277,7 +1286,7 @@ class JsonInputFidelityTests(unittest.TestCase):
         p.write_text(json.dumps({
             "title": "filing executes the steps it is given",
             "severity": "High", "summary": "the filer runs its own reproduction",
-            "steps": payload, "fix": "read the fields from a file", **GROOM,
+            "steps": payload, "fix": "read the fields from a file", **GROOM, **NAMED,
         }), encoding="utf-8")
         return p
 
@@ -1309,7 +1318,7 @@ class JsonInputFidelityTests(unittest.TestCase):
             spec = root / "finding.json"
             spec.write_text(json.dumps({
                 "title": "a title carrying `$(id)` verbatim", "severity": "High",
-                "summary": "s", "steps": "x", "fix": "y", **GROOM}), encoding="utf-8")
+                "summary": "s", "steps": "x", "fix": "y", **GROOM, **NAMED}), encoding="utf-8")
             with contextlib.redirect_stdout(io.StringIO()):
                 rc = ff.main(["file", "--type", "bug", "--fields-file", str(spec),
                               "--root", str(root)])
@@ -1362,7 +1371,8 @@ class JsonInputNoSideEffectTests(unittest.TestCase):
             spec = root / "finding.json"
             spec.write_text(json.dumps({
                 "title": "a bug about destructive commands", "severity": "High",
-                "summary": "s", "steps": payload, "fix": "f", **GROOM}), encoding="utf-8")
+                "summary": "s", "steps": payload, "fix": "f", **GROOM, **NAMED}),
+                encoding="utf-8")
             before = _git_state(root)
             with contextlib.redirect_stdout(io.StringIO()):
                 rc = ff.main(["file", "--type", "bug", "--fields-file", str(spec),
@@ -1391,7 +1401,8 @@ class JsonInputNoSideEffectTests(unittest.TestCase):
             spec = root / "finding.json"
             spec.write_text(json.dumps({
                 "title": "a bug about destructive commands", "severity": "High",
-                "summary": "s", "steps": payload, "fix": "f", **GROOM}), encoding="utf-8")
+                "summary": "s", "steps": payload, "fix": "f", **GROOM, **NAMED}),
+                encoding="utf-8")
             with unittest.mock.patch.object(sp, "run", _rec_run), \
                     unittest.mock.patch.object(sp, "Popen", _rec_popen), \
                     contextlib.redirect_stdout(io.StringIO()):

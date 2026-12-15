@@ -84,7 +84,7 @@ class BugReachValidateTests(unittest.TestCase):
             # Open, since an In Progress slot also draws the generic placeholder error.
             bug("BG0005",
                 criteria="- [ ] **AC1 (invariant)** {{the rule the Impact states}}\n" + SECOND),
-            bug("BG0006", created=validate.BUG_REACH_RULE_START),
+            bug("BG0006"),
         ]
         self.assertTrue(validate._under_reach_rule(files[5][1]))  # the complete one is judged
         root = project(files)
@@ -124,13 +124,16 @@ class BugReachValidateTests(unittest.TestCase):
         self.assertTrue(all(v["rule"] == "bug-invariant" for vs in hits.values() for v in vs))
 
     def test_legacy_and_terminal_bugs_are_not_flagged(self):
+        # A bug with neither a Reach heading nor an invariant label is the earlier writer's
+        # shape, outside the rule whatever its Created date.
         root = project([bug("BG0010", created=BEFORE, reach=None, criteria=SECOND),
                         bug("BG0011", status="Fixed", reach=None, criteria=SECOND),
                         bug("BG0012", status="Closed", reach=None, criteria=SECOND),
-                        bug("BG0013", created="2026-12-14", reach=None, criteria=SECOND)])
+                        bug("BG0013", created=AFTER, reach=None, criteria=SECOND)])
         self.assertEqual(rule_hits(check(root)), {})
-        # Positive control: the same legacy bug, dated on the start date, is reported.
-        root = project([bug("BG0014", created=validate.BUG_REACH_RULE_START, reach=None,
+        # Positive control: the same legacy bug with an empty Reach heading is in the new
+        # writer's shape, so it is judged, even dated before the rule shipped.
+        root = project([bug("BG0014", created=BEFORE, reach="## Reach\n\n- \n",
                             criteria=SECOND)])
         self.assertEqual(sorted(v["rule"] for v in rule_hits(check(root))["BG0014"]),
                          ["bug-invariant", "bug-reach"])

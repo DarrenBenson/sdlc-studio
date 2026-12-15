@@ -15,6 +15,7 @@ this repository's own workspace.
 from __future__ import annotations
 
 import contextlib
+import datetime
 import io
 import json
 import os
@@ -103,6 +104,8 @@ class _Base(unittest.TestCase):
                                    invariant: str | None = None) -> None:
         text = path.read_text(encoding="utf-8")
         self.assertEqual([], validate.bug_reach_gaps(text), f"{writer}: validate flags it")
+        self.assertTrue(validate.written_under_reach_rule(text),
+                        f"{writer}: the bug does not carry the reach rule's marker")
         got, label, inv = _reach_and_invariant(text)
         self.assertTrue(got, f"{writer}: no `## Reach` section, or an empty one:\n{text}")
         self.assertFalse([p for p in got if PLACEHOLDER.search(p) or not p.strip()],
@@ -354,8 +357,13 @@ class EveryBugWriterTests(_Base):
             prop = {"type": "bug", "id": "LC-999", "lesson_title": "a lesson", "count": 2,
                     "title": "Lesson LC-999 repeated", "evidence": "Seen twice in the run.",
                     "units": ["US0001"]}
-            file_finding.file_finding(r, "bug", prop["title"], lessons._proposal_fields(
-                prop, "src/collide.py", None, 2))
+            # The lesson filer's Affects names src/collide.py without its test, so the filer
+            # notes the understated footprint; captured and asserted, never printed (BG2014).
+            err = io.StringIO()
+            with contextlib.redirect_stderr(err):
+                file_finding.file_finding(r, "bug", prop["title"], lessons._proposal_fields(
+                    prop, "src/collide.py", None, 2))
+            self.assertIn("the footprint was understated", err.getvalue())
             library = [p for p in _bugs(root) if p not in seen]
             self.assertEqual(3, len(library), [p.name for p in library])
             for path in library:
@@ -491,8 +499,14 @@ class RealTextTests(_Base):
             self._judgement(root)
             fields = {"severity": "Medium", "summary": "-", "steps": "1. x", "fix": "y",
                       "points": "1"}
-            res = file_finding.file_finding(str(root), "bug", "{{x}}", dict(fields))
-            artifact.new(str(root), "bug", "-", dict(fields))
+            # No Affects under `breakdown: judgement`: each writer warns the bug is ungroomed;
+            # captured and asserted, never printed (BG2014).
+            err = io.StringIO()
+            with contextlib.redirect_stderr(err):
+                res = file_finding.file_finding(str(root), "bug", "{{x}}", dict(fields))
+                artifact.new(str(root), "bug", "-", dict(fields))
+            self.assertEqual(2, err.getvalue().count("this bug is ungroomed (no Affects)"),
+                             err.getvalue())
             for path in _bugs(root):
                 text = path.read_text(encoding="utf-8")
                 self.assertEqual([], validate.bug_reach_gaps(text), f"{path.name}:\n{text}")
@@ -518,6 +532,104 @@ class RealTextTests(_Base):
             self.assertEqual(1, len(_bugs(root)), out)
             self.assert_reach_and_invariant(_bugs(root)[0], "carry with no Affects",
                                             reach=["US0001, as delivered for review"])
+
+
+#: A complete bug as the writer before the reach rule filed it: no `## Reach`, no `(invariant)`
+#: criterion and no `Origin`, created on the day the project upgraded.
+OLD_SHAPE = ("# {bid}: A body falls through the floor tile\n\n> **Status:** Open\n"
+             "> **Severity:** Medium\n> **Points:** 3\n> **Affects:** src/collide.py\n"
+             "> **Created:** {today}\n> **Created-by:** sdlc-studio file\n\n"
+             "## Summary\n\nA body falls through the floor tile, see src/collide.py:1.\n\n"
+             "## Steps to Reproduce\n\n1. Drop a crate on the seam.\n\n"
+             "## Proposed Fix\n\nClose the seam gap.\n\n## Acceptance Criteria\n\n"
+             "- [ ] **AC1** a crate dropped on the seam comes to rest on the tile\n"
+             "  - **Verify:** pytest tests/test_collide.py\n")
+#: The same bug from the rule's writer: a Reach, an invariant first criterion and an origin.
+NEW_SHAPE = OLD_SHAPE.replace(
+    "> **Created-by:**", "> **Origin:** gap (US0001)\n> **Created-by:**").replace(
+    "## Steps to Reproduce", "## Reach\n\n- src/collide.py\n- src/floor.py\n\n"
+    "## Steps to Reproduce").replace(
+    "- [ ] **AC1** a crate", f"- [ ] **AC1 (invariant)** {INVARIANT}\n- [ ] **AC2** a crate")
+REACH_RULES = {"bug-reach", "bug-invariant", "bug-origin"}
+
+
+class ReachRuleScopeTests(unittest.TestCase):
+    """Which bugs the reach rule judges: those in the shape its writers produce, never by
+    Created date, and none at or before the project's `conformance.adopt_after` cutoff."""
+
+    def _root(self, d: str, bugs: dict[str, str], adopt_after: str | None = None) -> Path:
+        root = _project(d)
+        if adopt_after is not None:
+            cfg = root / "sdlc-studio" / ".config.yaml"
+            cfg.write_text(cfg.read_text("utf-8")
+                           + f"conformance:\n  adopt_after: {adopt_after}\n", encoding="utf-8")
+        folder = root / "sdlc-studio" / "bugs"
+        folder.mkdir()
+        for bid, text in bugs.items():
+            (folder / f"{bid}-floor.md").write_text(
+                text.format(bid=bid, today=datetime.date.today().isoformat()), encoding="utf-8")
+        return root
+
+    def _hits(self, root: Path) -> dict[str, list[str]]:
+        rc, out = _run(validate, ["check", "--root", str(root), "--type", "bug",
+                                  "--format", "json"])
+        hits: dict[str, list[str]] = {}
+        for v in json.loads(out)["violations"]:
+            if v["rule"] in REACH_RULES:
+                hits.setdefault(Path(v["file"]).name.split("-")[0], []).append(v["rule"])
+        return {k: sorted(v) for k, v in hits.items()}
+
+    def test_an_old_shape_bug_created_today_validates_clean(self) -> None:
+        """AC1, AC3. The earlier writer's complete bug, created today, draws no reach,
+        invariant or origin error, and the gate's validate lane passes over it; the new
+        writer's bug beside it is judged. MUTANT: judge every bug (`return True`)."""
+        with tempfile.TemporaryDirectory() as d:
+            root = self._root(d, {"BG0001": OLD_SHAPE, "BG0002": NEW_SHAPE})
+            self.assertEqual({}, self._hits(root))
+            self.assertFalse(validate.written_under_reach_rule(
+                OLD_SHAPE.format(bid="BG0001", today=datetime.date.today().isoformat())))
+            self.assertIn("0 validation error(s)", gate._validate(str(root))["detail"])
+
+    def test_a_new_writer_bug_missing_its_invariant_is_reported(self) -> None:
+        """AC1. A bug carrying the Reach heading but whose first criterion lost its label is
+        still judged, and so is one that kept its invariant but lost its Reach, so each half
+        of the marker is enough. MUTANT: drop either half of `written_under_reach_rule`."""
+        no_invariant = NEW_SHAPE.replace("**AC1 (invariant)**", "**AC1**")
+        no_reach = NEW_SHAPE.replace("## Reach\n\n- src/collide.py\n- src/floor.py\n\n", "")
+        no_origin = NEW_SHAPE.replace("> **Origin:** gap (US0001)\n", "")
+        with tempfile.TemporaryDirectory() as d:
+            root = self._root(d, {"BG0003": no_invariant, "BG0004": no_reach,
+                                  "BG0005": no_origin})
+            self.assertEqual({"BG0003": ["bug-invariant"], "BG0004": ["bug-reach"],
+                              "BG0005": ["bug-origin"]}, self._hits(root))
+
+    def test_a_bug_at_or_before_adopt_after_is_exempt_even_in_the_new_shape(self) -> None:
+        """AC1, AC3, AC4. `conformance.adopt_after` exempts a bug at or before it through
+        `cutoff_exempts`, even a new-shape bug that is malformed, and judges the one after it.
+        MUTANT: ignore the cutoff; MUTANT: exempt only before it (`<`)."""
+        broken = NEW_SHAPE.replace("**AC1 (invariant)**", "**AC1**").replace(
+            "> **Origin:** gap (US0001)\n", "")
+        with tempfile.TemporaryDirectory() as d:
+            bugs = {"BG0006": broken, "BG0007": broken, "BG0008": broken}
+            root = self._root(d, bugs)
+            self.assertEqual(["BG0006", "BG0007", "BG0008"], sorted(self._hits(root)))
+            root = self._root(tempfile.mkdtemp(dir=d), bugs, adopt_after="BG0007")
+            self.assertEqual({"BG0008": ["bug-invariant", "bug-origin"]}, self._hits(root))
+            self.assertIn("2 validation error(s)", gate._validate(str(root))["detail"])
+
+    def test_the_rule_reads_no_created_date(self) -> None:
+        """AC2. A new-shape bug dated long before the rule is judged, and an old-shape one
+        dated after it is not: the Created date decides nothing."""
+        broken = NEW_SHAPE.replace("**AC1 (invariant)**", "**AC1**")
+        with tempfile.TemporaryDirectory() as d:
+            root = self._root(d, {
+                "BG0009": broken.replace("{today}", "2020-01-01"),
+                "BG0010": OLD_SHAPE.replace("{today}", "2099-01-01")})
+            self.assertEqual({"BG0009": ["bug-invariant"]}, self._hits(root))
+        self.assertFalse(hasattr(validate, "BUG_REACH_RULE_START"))
+        # With no project to read a cutoff from, the marker alone decides.
+        self.assertTrue(validate._under_reach_rule(NEW_SHAPE))
+        self.assertFalse(validate._under_reach_rule(OLD_SHAPE))
 
 
 if __name__ == "__main__":

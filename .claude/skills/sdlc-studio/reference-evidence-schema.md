@@ -8,15 +8,15 @@
 | Versioning | 48-65 |
 | Reading the tables | 66-72 |
 | Report of record | 73-78 |
-| &nbsp;&nbsp;Report schemas | 79-88 |
-| &nbsp;&nbsp;Report envelope keys | 89-132 |
+| &nbsp;&nbsp;Report schemas | 79-87 |
+| &nbsp;&nbsp;Report envelope keys | 88-132 |
 | &nbsp;&nbsp;Report section shape | 133-145 |
 | &nbsp;&nbsp;Report figure shape | 146-157 |
 | &nbsp;&nbsp;Report sections | 158-195 |
 | &nbsp;&nbsp;Report figure keys | 196-249 |
-| &nbsp;&nbsp;Report row keys | 250-357 |
-| &nbsp;&nbsp;Report source grammar | 358-398 |
-| &nbsp;&nbsp;Report fingerprint | 399-490 |
+| &nbsp;&nbsp;Report row keys | 250-358 |
+| &nbsp;&nbsp;Report source grammar | 359-399 |
+| &nbsp;&nbsp;Report fingerprint | 400-490 |
 | &nbsp;&nbsp;Report schema 1 | 491-531 |
 | Run record | 532-546 |
 | &nbsp;&nbsp;Run record states | 547-554 |
@@ -41,7 +41,7 @@
 
 The published shape of the evidence a run leaves behind, versioned apart from the skill so a parser can tell what an upgrade moved.
 
-> **Annex version 1.5.** The artefact format is contracted in
+> **Annex version 1.6.** The artefact format is contracted in
 > [reference-schema.md](reference-schema.md); this annex contracts the evidence records that
 > page leaves out. Each record type has its own heading below.
 
@@ -78,8 +78,7 @@ renderings of it, and are not contracted: their wording and layout may change in
 
 ### Report schemas
 
-The envelope's `schema` key says which shape a page has. Pages under every schema stay in the
-tree, so a parser meets both.
+The envelope's `schema` key says which shape a page has. Pages under every schema stay in the tree, so a parser meets both.
 
 | Schema | Written by | Re-derivable | Check answers |
 | --- | --- | --- | --- |
@@ -127,6 +126,7 @@ with the condition in the meaning. A **Value** in a code span is the only value 
 | `harness_billing` | rule mark | `priced-by-reading-harness` | A page carrying it prices each delegated reading by the harness that read it, so a request-billed plan's Copilot reading prices no model's tokens. A page without it is replayed on the billing basis it was filed on. |
 | `mixed_harness_dollars` | rule mark | `each-harness-at-its-own-prices` | The Dollar cost row prices a run that more than one harness read part by part, each harness's part at that harness's own prices. A delegated total that names a harness joins that harness's part, and only the delegated totals that name no harness form one more part, priced by the table as it stands. A page without it is replayed pricing the run's merged split as it was filed. |
 | `unmeasured_dollar_reach` | rule mark | `unpriced-delegated-named-when-not-measured` | A Dollar cost row that is NOT MEASURED still names the supplied delegated totals it leaves unpriced, with their token count. A page without it is replayed with no reach clause on a row that is NOT MEASURED. |
+| `handover_split` | rule mark | `low-to-backlog` | Known issues hands each Low item to the backlog for the next planned sweep, in its own section listed last; every other row goes to the next run. A page without it keeps its rows and order as signed. |
 | `dispatch_effort` | rule mark | `per-role-from-plan` | The cost section states the effort each unit's builder and reviewer were dispatched at; a builder a headless lane ran with no effort flag under a stamp other than `inherit` is stated as configured and not applied. |
 | `fingerprint` | always | a hex digest | The digest of the page's figure set, which a signature is over. |
 
@@ -273,6 +273,7 @@ The keys of each row, by the list the row sits in (**In**).
 | `known_issues` | `rows` | `issue_id` | The finding, unit or close gap. |
 | `known_issues` | `rows` | `issue_priority` | Its priority, or the kind of item it is. |
 | `known_issues` | `rows` | `issue_detail` | What it is. |
+| `known_issues` | `rows` | `issue_handover` | Where it is handed over to: `next run`, or `backlog, next planned sweep` for a Low item. On a page carrying `handover_split` only. |
 | `goal_judgement` | `rows` | `judged_item` | What was judged: the sprint goal, an open defect, the open defects together, or the batch. |
 | `goal_judgement` | `rows` | `judged_ruling` | The check, `goal panel`, `defects vs goal` or `caller-check`, or a blocking defect's basis, `blocks the goal claim` or `would block a release`. |
 | `goal_judgement` | `rows` | `judged_detail` | What the close found, or why it could not judge it. |
@@ -469,9 +470,8 @@ if __name__ == "__main__":
 
 #### Report figures outside the digest
 
-The run's own lifecycle, set by closing and sealing rather than derived from the work: in the
-digest, sealing the run would move the fingerprint the page had just recorded. A check compares them with the run
-record instead.
+The run's own lifecycle, set by closing and sealing rather than derived from the work: in the digest,
+sealing the run would move the fingerprint the page had just recorded. A check compares them with the run record instead.
 
 | Section | Figure | Why |
 | --- | --- | --- |

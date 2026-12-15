@@ -390,11 +390,12 @@ def validate_file(path: Path, type_: str, repo_root: Path | None = None,
 
     # A bug fix covers the whole defect: an open bug names every path the defect
     # reaches and opens its criteria with the invariant the fix restores. Open work only, and
-    # only bugs created on or after the rule's start date, so the backlog filed before the rule
-    # and every finished record stay out of it.
+    # only bugs in the shape the rule's writers produce (`_under_reach_rule`), so a backlog
+    # filed before the rule, any bug at or before `conformance.adopt_after`, and every
+    # finished record stay out of it.
     # The same population records where the defect came from, so a run can count its findings
     # by origin.
-    if type_ == "bug" and not _terminal and _under_reach_rule(text):
+    if type_ == "bug" and not _terminal and _under_reach_rule(text, rec, repo_root):
         for rule, message in bug_reach_gaps(text) + bug_origin_gaps(text):
             add(SEVERITY_ERROR, rule, message)
 
@@ -620,22 +621,43 @@ def _section_has_content(text: str, *names: str) -> bool:
     return False
 
 
-#: The first `Created` date the reach-and-invariant rule applies to. Later than
-#: every bug filed before the rule shipped, so the existing backlog is not reported; a bug with no
-#: readable `Created` date cannot be placed after it and is left outside the rule.
-BUG_REACH_RULE_START = "2026-12-15"
 _REACH_HEADING_RE = re.compile(r"^##\s+Reach\s*$", re.I | re.M)
 _HTML_COMMENT_RE = re.compile(r"<!--.*?-->", re.S)
-_ISO_DATE_RE = re.compile(r"^\s*(\d{4}-\d{2}-\d{2})")
 _INVARIANT_LABEL_RE = re.compile(r"\(invariant\)", re.I)
 _LIST_ORDINAL_RE = re.compile(r"^\s*\d+[.)](?=\s|$)")
 _BULLET_LABEL_RE = re.compile(r"^\s*[-*]\s+(?:\[[ xX]\]\s+)?\*\*(AC\d+[a-z]?[^*]*)\*\*")
 
 
-def _under_reach_rule(text: str) -> bool:
-    """True when the bug's `Created` date is on or after `BUG_REACH_RULE_START`."""
-    m = _ISO_DATE_RE.match(sdlc_md.extract_field(text, "Created") or "")
-    return bool(m) and m.group(1) >= BUG_REACH_RULE_START
+def written_under_reach_rule(text: str) -> bool:
+    """True when the bug carries the shape only the reach rule's writers produce: a `## Reach`
+    heading, or a criterion labelled `(invariant)` in its `## Acceptance Criteria` section.
+    Every bug writer (`file_finding.py file`, `artifact.py new` and `batch`, triage, the review
+    carry) and the bug template write both; a writer from before the rule wrote neither. Either
+    one is enough, so a new bug that lost its Reach is still judged on its invariant and the
+    other way round, and only a bug with neither is read as written before the rule."""
+    if _REACH_HEADING_RE.search(text):
+        return True
+    for line in _criteria_section(text).splitlines():
+        if _is_criterion(line):
+            m = _BULLET_LABEL_RE.match(line)
+            if _INVARIANT_LABEL_RE.search(m.group(1) if m else line):
+                return True
+    return False
+
+
+def _under_reach_rule(text: str, rec: str | None = None,
+                      repo_root: Path | None = None) -> bool:
+    """True when the reach, invariant and origin rules judge this bug: it was written under the
+    rule (`written_under_reach_rule`) and its id is not at or before the project's
+    `conformance.adopt_after` cutoff (`adopt_after_cutoff`, `sdlc_md.cutoff_exempts`, the
+    path conformance uses). The bug's `Created` date plays no part: a bug filed after an
+    upgrade by the earlier writer is outside the rule, and the cutoff exempts any bug, even
+    one in the new shape, so a project has one remedy for a backlog it cannot yet repair."""
+    if not written_under_reach_rule(text):
+        return False
+    if repo_root is None or rec is None:
+        return True
+    return not sdlc_md.cutoff_exempts(rec, adopt_after_cutoff(repo_root))
 
 
 def _reach_body(text: str) -> str | None:

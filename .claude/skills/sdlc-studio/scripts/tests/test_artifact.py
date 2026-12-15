@@ -54,6 +54,11 @@ def _tick_criteria(repo, rid) -> None:
 
 GROOM = {"affects": "src/thing.py", "points": 3, "acs": ["the defect no longer reproduces"]}
 GROOM_CLI = ["--affects", "src/thing.py", "--points", "3"]
+# A bug that names its reach, invariant and origin itself, so the filer derives none of them and
+# prints no warning in a test the warning is not about (BG2014).
+BUG_NAMED_CLI = ["--reach", "src/thing.py", "--invariant",
+                 "The probe passes on every path listed under Reach",
+                 "--origin", "pre-existing", "--origin-source", "2026-10"]
 # A bug created at the command carries its summary, steps and fix, or the command refuses it.
 BUG_BODY_CLI = ["--summary", "the probe fails", "--steps", "run the probe",
                 "--fix", "mend the probe"]
@@ -1383,7 +1388,7 @@ class ConsolidationCliTests(unittest.TestCase):
             with redirect_stdout(buf):
                 rc = artifact.main(["new", "--type", "bug", "--title", "low probe",
                                     "--severity", "Low", *GROOM_CLI, *BUG_BODY_CLI,
-                                    "--root", str(repo), "--dry-run"])
+                                    *BUG_NAMED_CLI, "--root", str(repo), "--dry-run"])
             self.assertEqual(rc, 0, buf.getvalue())
             self.assertIn("consolidate", buf.getvalue())
 
@@ -1395,7 +1400,7 @@ class ConsolidationCliTests(unittest.TestCase):
                 with redirect_stdout(buf):
                     rc = artifact.main(["new", "--type", "bug", "--title", f"low probe {i}",
                                         "--severity", "Low", *GROOM_CLI, *BUG_BODY_CLI,
-                                        "--root", str(repo)])
+                                        *BUG_NAMED_CLI, "--root", str(repo)])
                 self.assertEqual(rc, 0, buf.getvalue())
                 self.assertIn("consolidated into CR", buf.getvalue())
                 self.assertIn(expect_created, buf.getvalue())
@@ -1942,7 +1947,11 @@ class ArtifactJsonInputTests(unittest.TestCase):
             "title": "creating executes the steps it is given",
             "severity": "High", "summary": f"see the steps: {payload}",
             "steps": payload, "fix": "read the fields from a file",
-            "affects": "src/thing.py", "points": 3}), encoding="utf-8")
+            "affects": "src/thing.py", "points": 3,
+            # Named, so the filer derives nothing and prints no warning here (BG2014).
+            "reach": ["src/thing.py"],
+            "invariant": "No step is executed on any path listed under Reach",
+            "origin": "pre-existing (2026-10)"}), encoding="utf-8")
         return p
 
     def _created(self, repo: Path) -> Path:

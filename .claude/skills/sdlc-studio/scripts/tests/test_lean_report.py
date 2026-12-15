@@ -279,12 +279,18 @@ class OnePageTests(unittest.TestCase):
 
     def test_known_issues_list_findings_gaps_and_carried_units(self) -> None:
         """AC4. MUTANT: list every open finding on disk - BG0904, raised before the run, is
-        then handed over as this run's, and the fixed BG0903 as still open."""
+        then handed over as this run's, and the fixed BG0903 as still open. Under the stop
+        rule (`HANDOVER_RULE`) the Low BG0902 is left in the backlog and listed last, after
+        the close gap and the carried unit the next run takes (BG2012)."""
         rep = self._build()
-        rows = [(r["issue_id"]["value"], r["issue_priority"]["value"])
-                for r in _sections(rep)["known_issues"]["rows"]]
-        self.assertEqual([("BG0901", "High"), ("CR0901", "Medium"), ("BG0902", "Low"),
-                          ("installed-copy", "close gap"), ("US0005", "carried unit")], rows)
+        self.assertEqual(sr.HANDOVER_LOW_TO_BACKLOG, rep[sr.HANDOVER_RULE])
+        known = _sections(rep)["known_issues"]["rows"]
+        rows = [(r["issue_id"]["value"], r["issue_priority"]["value"]) for r in known]
+        self.assertEqual([("BG0901", "High"), ("CR0901", "Medium"),
+                          ("installed-copy", "close gap"), ("US0005", "carried unit"),
+                          ("BG0902", "Low")], rows)
+        self.assertEqual([sr.HANDOVER_NEXT_RUN] * 4 + [sr.HANDOVER_BACKLOG],
+                         [r["issue_handover"]["value"] for r in known])
         md = _md_section(sr.render_markdown(rep), "Known issues handed over")
         self.assertIn("the installed copy was not refreshed", md)
         self.assertIn("the finding BG0901", md)
@@ -502,7 +508,8 @@ class NeverZeroTests(unittest.TestCase):
 class KnownIssuesPriorityTests(unittest.TestCase):
     def test_cr_priorities_rank_beside_bug_severities(self) -> None:
         """MUTANT: rank only the severity words - a P0 change request sorts after every Low
-        bug, at the bottom of the hand-over."""
+        bug, at the bottom of the hand-over. The Low tier (Low, P3) follows the close gap and
+        the carried unit, in rank then id order, under the stop rule (BG2012)."""
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             lean_run(root)
@@ -511,8 +518,8 @@ class KnownIssuesPriorityTests(unittest.TestCase):
                          raised="2026-09-20T13:00:00Z")
             rows = [r["issue_id"]["value"] for r in
                     _sections(sr.build_report(root, RETRO))["known_issues"]["rows"]]
-            self.assertEqual(["CR0902", "BG0901", "CR0904", "CR0901", "BG0902", "CR0903"],
-                             rows[:6])
+            self.assertEqual(["CR0902", "BG0901", "CR0904", "CR0901", "installed-copy",
+                              "US0005", "BG0902", "CR0903"], rows)
 
 
 class LegacyReportRenderTests(unittest.TestCase):
