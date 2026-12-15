@@ -1,6 +1,6 @@
 # BG2035: The evidence pack refuses a report whose run was reopened and signed again
 
-> **Status:** Open
+> **Status:** Fixed
 > **Severity:** Medium
 > **Points:** 2
 > **Affects:** .claude/skills/sdlc-studio/scripts/evidence_pack.py, .claude/skills/sdlc-studio/scripts/tests/test_evidence_pack_build.py, CHANGELOG.md
@@ -35,10 +35,13 @@ Read the seal as the first commit that signs the report after the run record's l
 
 - [ ] **AC1 (invariant)** A report's seal is the first signature after the run's last recorded reopen of it, and any other rewrite of a sealed signature is refused
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_evidence_pack_build.py::SealedSignatureTests
+  - **Verified:** yes (2026-12-15)
 - [ ] **AC2** `release_cut.py` evidence-pack accepts a report whose run record records a reopen naming it and signs it again after that reopen
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_evidence_pack_build.py::SealedSignatureTests::test_a_report_signed_again_after_a_recorded_reopen_builds
+  - **Verified:** yes (2026-12-15)
 - [ ] **AC3** A signature rewritten with no recorded reopen, or rewritten again after the post-reopen seal, is still refused
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_evidence_pack_build.py::SealedSignatureTests::test_a_rewrite_after_the_post_reopen_seal_refuses_the_pack
+  - **Verified:** yes (2026-12-15)
 
 ## Impact
 

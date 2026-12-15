@@ -1,0 +1,133 @@
+{
+  "unit": "BG2035",
+  "digest": "3037bab5a8bccb14 at 660e5e80ab9d",
+  "report": "sdlc-studio/.local/lane/landed/agent-bg2035/BG2035-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "the seal ignores the signature before the reopen",
+      "file": ".claude/skills/sdlc-studio/scripts/evidence_pack.py",
+      "old": "sig != before\n",
+      "new": "True\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_evidence_pack_build.py::SealedSignatureTests::test_a_report_signed_again_after_a_recorded_reopen_builds",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the signature before the reopen is never recorded",
+      "file": ".claude/skills/sdlc-studio/scripts/evidence_pack.py",
+      "old": "            before = sig\n",
+      "new": "            pass\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_evidence_pack_build.py::SealedSignatureTests::test_a_report_signed_again_after_a_recorded_reopen_builds",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the seal ignores the reopen count",
+      "file": ".claude/skills/sdlc-studio/scripts/evidence_pack.py",
+      "old": "count == want and isinstance(sig, dict)",
+      "new": "isinstance(sig, dict)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_evidence_pack_build.py::SealedSignatureTests::test_a_report_signed_again_after_a_recorded_reopen_builds",
+      "result": "survived",
+      "answer": "not killed: dropping count == want lets a record recording more reopens of the report than the built revision be the seal, which can only happen when such a record precedes the first one recording exactly as many, so a history that records two reopens in one commit and then deletes one; no test builds that history and the rule the docstring states is exactly n"
+    },
+    {
+      "mutant": "the count at the built revision is always 0",
+      "file": ".claude/skills/sdlc-studio/scripts/evidence_pack.py",
+      "old": "want = _reopens(json.loads(_show(root, sha, rel) or \"\"), rid)",
+      "new": "want = 0",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_evidence_pack_build.py::SealedSignatureTests::test_a_report_signed_again_after_a_recorded_reopen_builds",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the reopen count read as a bool",
+      "file": ".claude/skills/sdlc-studio/scripts/evidence_pack.py",
+      "old": "    return sum(1 for e in entries\n",
+      "new": "    return any(1 for e in entries\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_evidence_pack_build.py::SealedSignatureTests::test_the_seal_follows_the_last_of_two_recorded_reopens",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a non-mapping entry is read as a mapping",
+      "file": ".claude/skills/sdlc-studio/scripts/evidence_pack.py",
+      "old": "isinstance(e, dict) and str(e.get(\"report\") or \"\").strip().upper() == rid)",
+      "new": "str(e.get(\"report\") or \"\").strip().upper() == rid)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_evidence_pack_build.py::SealedSignatureTests::test_a_reopen_entry_that_is_not_a_mapping_names_no_report",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "reopen entry compared without upper-casing",
+      "file": ".claude/skills/sdlc-studio/scripts/evidence_pack.py",
+      "old": "isinstance(e, dict) and str(e.get(\"report\") or \"\").strip().upper() == rid)",
+      "new": "isinstance(e, dict) and str(e.get(\"report\") or \"\").strip() == rid)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_evidence_pack_build.py::SealedSignatureTests::test_a_report_signed_again_after_a_recorded_reopen_builds",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "reopen entry compared without stripping",
+      "file": ".claude/skills/sdlc-studio/scripts/evidence_pack.py",
+      "old": "isinstance(e, dict) and str(e.get(\"report\") or \"\").strip().upper() == rid)",
+      "new": "isinstance(e, dict) and str(e.get(\"report\") or \"\").upper() == rid)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_evidence_pack_build.py::SealedSignatureTests::test_a_report_signed_again_after_a_recorded_reopen_builds",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "every reopen entry counts, whatever report it names",
+      "file": ".claude/skills/sdlc-studio/scripts/evidence_pack.py",
+      "old": "isinstance(e, dict) and str(e.get(\"report\") or \"\").strip().upper() == rid)",
+      "new": "isinstance(e, dict))",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_evidence_pack_build.py::SealedSignatureTests::test_a_reopen_naming_another_report_does_not_move_this_reports_seal",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the no-seal refusal drops the after-reopen wording",
+      "file": ".claude/skills/sdlc-studio/scripts/evidence_pack.py",
+      "old": "after = \" after its last recorded reopen\" if _reopens(record, rid) else \"\"",
+      "new": "after = \"\"",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_evidence_pack_build.py::SealedSignatureTests::test_a_report_signed_again_after_a_recorded_reopen_builds",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the rewrite refusal drops the after-reopen wording",
+      "file": ".claude/skills/sdlc-studio/scripts/evidence_pack.py",
+      "old": "' after its last recorded reopen' if _reopens(record, rid) else ''",
+      "new": "''",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_evidence_pack_build.py::SealedSignatureTests::test_a_rewrite_after_the_post_reopen_seal_refuses_the_pack",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the rewrite refusal always says after-reopen",
+      "file": ".claude/skills/sdlc-studio/scripts/evidence_pack.py",
+      "old": "' after its last recorded reopen' if _reopens(record, rid) else ''",
+      "new": "' after its last recorded reopen'",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_evidence_pack_build.py::SealedSignatureTests::test_a_reopen_naming_another_report_does_not_move_this_reports_seal",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "test: the split shape re-signs in the reopen commit",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_evidence_pack_build.py",
+      "old": "self.resign(root, None, reopen=named, message=\"re-closed, not yet signed\")",
+      "new": "self.resign(root, \"2026-11-20T09:00:00Z\", reopen=named, message=\"re-closed, not yet signed\")",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_evidence_pack_build.py::SealedSignatureTests::test_a_report_signed_again_after_a_recorded_reopen_builds",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "test: the second reopen is not recorded",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_evidence_pack_build.py",
+      "old": "self.resign(root, None, reopen=\"RPT0001\", message=\"second reopen\")",
+      "new": "self.resign(root, None, message=\"second reopen\")",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_evidence_pack_build.py::SealedSignatureTests::test_the_seal_follows_the_last_of_two_recorded_reopens",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}
