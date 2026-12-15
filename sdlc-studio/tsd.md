@@ -252,7 +252,7 @@ a sprint, the map below records what each tier is responsible for.
 | Parsing core | `lib/sdlc_md.py`, `lib/conventions.py` | Id normalisation across both eras (sequential and ULID, dashed and undashed, mixed case), `extract_field`, `canonical_status` longest-prefix reduction, AC heading and bullet parsing, fenced-block awareness (an example `Verify:` line in a code block is never executed), JSON helpers that never raise, `atomic_write`, `allocation_lock`. |
 | Creators | `artifact.py`, `file_finding.py` | Collision-free id + index row + epic wiring by construction; refusal of a line break in any field written into a metadata line or table cell (the class that let a `--title` forge a `Status` line and an `--ac` inject a sibling `Verify:` line); refusal of a command-shaped `Verify:` in a CR or bug AC; a refused create writes nothing and burns no id. |
 | Verification | `verify_ac.py`, `mutation.py`, `transition.py` | Per-AC pass/fail/manual/unspecified; in-place `Verified:` rewrite; the Done gate; the Fixed gate, which refuses a bug whose recorded `verify_ac` run is red or that nothing speaks for; killed / survived / error / unviable verdicts and the per-run series row `mutation.py yield` reads. |
-| Drift and census | `reconcile.py`, `status.py`, `validate.py`, `conformance.py` | Disk-census drift kinds and their remediation hints (a check must expose the kinds it can emit, pinned to the real emission sites, so a new kind without a hint fails the build); the four-pillar census; structure and status-vocabulary validation; seat validation. |
+| Drift and census | `reconcile.py`, `status.py`, `validate.py`, `conformance.py` | Disk-census drift kinds and their remediation hints (a check must expose the kinds it can emit, pinned to the real emission sites, so a new kind without a hint fails the build); the four-pillar census; structure and status-vocabulary validation; seat validation; the bug-shape rule, under which an open bug carrying a `## Reach` heading or an `(invariant)` criterion and not at or before `conformance.adopt_after` reports a missing or unfilled Reach, invariant first criterion or Origin as a `bug-reach`, `bug-invariant` or `bug-origin` error (`test_validate_bug_reach.py`, `test_bug_reach.py`, `test_finding_origin.py`). |
 | Gates | `gate.py`, `engagement_floor.py`, `retro.py`, `lessons.py` | Lane verdicts and the bound-lane refusals; the floor's file-count and declaration recognisers (one recogniser, so they cannot disagree); retro content validation and finding disposition; lessons ranking, staleness by recomputed digest rather than a stamp. |
 | Planning | `sprint.py`, `loop_guard.py`, `telemetry.py` | WSJF order, dependency waves, shared-file clusters, the breakdown refusal, appetite resolution at plan time and read-back by the breaker, the forecast band. |
 | Integrations | `github_sync.py`, `repo_map.py`, `plan.py` | `pull`/`push`/`cascade`/`state` with `gh` mocked; the AST indexer; plan-file archive without delete or overwrite. |
@@ -279,6 +279,18 @@ as a plain Python or bash command, so a machine without Node still runs all the 
 
 `lint:fix` (`markdownlint --fix`) is available for auto-fixable markdown issues but
 is not part of the gate.
+
+Two further static checks run outside `npm run lint`. The bug-shape rule in `validate.py check`
+reports an open bug in the shape the current bug writers produce (a `## Reach` heading or an
+`(invariant)` criterion), not exempt at or before `conformance.adopt_after`, that lacks a filled
+Reach, a first criterion labelled `(invariant)` or an Origin of `regression`, `gap` or
+`pre-existing`, as a `bug-reach`, `bug-invariant` or `bug-origin` error, which the gate's
+validate lane counts. The shipped-examples audit, `command_audit.py examples`, runs every fenced
+shell example in `SKILL.md`, `help/` and `templates/` that invokes a skill script, each in a
+scratch project made by `init.py`, names each that fails with its file and line, and exits 1 when
+one fails or a `<!-- example: no-run (<reason>) -->` mark gives no reason;
+`test_command_examples.py` runs it over the shipped pages, so the full suite at push fails on a
+broken example.
 
 > **Known gap:** `check_links.py` link-checks the skill subtree (anchored references)
 > and the repo-root docs (file existence). The `sdlc-studio/` artifact corpus (this
@@ -756,9 +768,9 @@ workflow, so this project files its own defects through the pipeline it ships.
 | Severity | Definition | SLA |
 | --- | --- | --- |
 | Critical | Release gate broken: a script test fails, `npm run lint` cannot pass, or a blocking `gate.py` lane fails; a script writes outside its tested boundary; a gate reports a success it did not achieve | Block the release; fix before tag |
-| High | A helper returns wrong JSON or drift verdict; a checker misses a real violation; a guard is applied inconsistently across its call sites | Next release |
-| Medium | Style or doc drift a checker does not yet catch; a flagged markdown-behaviour gap; a surviving mutant on a live surface | Backlog, prioritise |
-| Low | Cosmetic, wording, or non-blocking allowlist tidy-up | Backlog |
+| High | A helper returns wrong JSON or drift verdict; a checker misses a real violation; a guard is applied inconsistently across its call sites | Next run; an open one blocks the release |
+| Medium | Style or doc drift a checker does not yet catch; a flagged markdown-behaviour gap; a surviving mutant on a live surface | Next run; an open one blocks the release |
+| Low | Cosmetic, wording, or non-blocking allowlist tidy-up | Backlog, for the next planned sweep; does not block the release |
 
 ### A fix stands on its criteria
 
@@ -916,6 +928,7 @@ one is set (see Pipeline Stages), whose `full-suite` lane runs both suites once,
 | 2026-12-09 | BG1848 | The runner rows say CI runs the skill suite under `pytest` in six CI shards, each measured for coverage and combined once, with `python3 -m unittest` still run by `npm run test:skill`, the weekly job and the commit hook's no-pytest or no-selection path, and the sign refusal row names the not-ready refusal; this row also records the earlier unrecorded changes by US1263, US1423, US1424 and US1425 |
 | 2026-12-09 | US1437 | The release cut: the header's Version moves to 6.6.1 and its Coverage baseline to v6.6.1, with the 6.7 work on `main` beside it |
 | 2026-12-14 | US1439 | The release cut: the header's Version moves to 6.6.2 and its Coverage baseline to v6.6.2, with the 6.7 work on `main` beside it |
+| 2026-12-15 | BG2021 | The unit tier map and the static checks name the bug-shape validate rule (`bug-reach`, `bug-invariant`, `bug-origin`) and the `command_audit.py examples` audit; the Severity Definitions follow the stop rule: High and Medium go to the next run and block the release, Low waits in the backlog for the next planned sweep |
 
 ---
 

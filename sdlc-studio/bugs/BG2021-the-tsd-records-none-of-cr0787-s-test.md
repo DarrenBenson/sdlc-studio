@@ -33,6 +33,7 @@ Add the bug-shape validate rule and the shipped-examples audit to the TSD's stat
 ## Acceptance Criteria
 
 - [ ] **AC1 (invariant)** Every test-level rule the gate enforces is described in the TSD, and its severity SLAs match the stop rule
+  - **Verify:** shell grep -q '^| Medium | .*| Next run; an open one blocks the release |$' sdlc-studio/tsd.md && grep -q '^| High | .*| Next run; an open one blocks the release |$' sdlc-studio/tsd.md && grep -q '^| Low | .*| Backlog, for the next planned sweep; does not block the release |$' sdlc-studio/tsd.md && grep -q '^Two further static checks run outside .npm run lint.\. The bug-shape rule' sdlc-studio/tsd.md && grep '^| Drift and census |' sdlc-studio/tsd.md | grep -q 'bug-origin' && grep -q '^| 2026-12-15 | BG2021 |' sdlc-studio/tsd.md
 - [ ] **AC2** The TSD names the bug-shape validate rule and the `command_audit.py` examples audit, with a revision row
   - **Verify:** manual read sdlc-studio/tsd.md static checks and revision table
 - [ ] **AC3** The Medium SLA says Medium items go to the next run
