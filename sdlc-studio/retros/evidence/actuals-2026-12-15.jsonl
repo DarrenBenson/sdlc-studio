@@ -4,3 +4,6 @@
 {"id": "EP0409", "type": "epic", "project": "sdlc-studio"}
 {"id": "CR0787", "type": "cr", "project": "sdlc-studio"}
 {"id": "BG2010", "type": "bug", "project": "sdlc-studio"}
+{"id": "BG2012", "type": "bug", "project": "sdlc-studio"}
+{"id": "BG2013", "type": "bug", "project": "sdlc-studio"}
+{"id": "BG2014", "type": "bug", "project": "sdlc-studio"}

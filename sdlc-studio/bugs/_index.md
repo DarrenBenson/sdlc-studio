@@ -8,12 +8,12 @@
 | --- | --- |
 | Open | 37 |
 | In Progress | 0 |
-| Fixed | 1494 |
+| Fixed | 1497 |
 | Verified | 0 |
 | Closed | 88 |
 | Won't Fix | 332 |
 | Superseded | 59 |
-| **Total** | **2010** |
+| **Total** | **2013** |
 
 ## All Bugs
 
@@ -264,6 +264,9 @@
 | [BG2009](BG2009-the-lane-criteria-parser-refuses-a-story-heading.md) | The lane criteria parser refuses a story heading of the form AC1 (invariant) | Open | Low | 2026-12-15 | 2026-12-15 |
 | [BG2010](BG2010-us1442-did-not-converge-in-review-round-3.md) | US1442 did not converge in review: round 3 REJECT findings | Fixed | Low | 2026-12-15 | 2026-12-15 |
 | [BG2011](BG2011-reach-and-invariant-filing-has-six-unpinned-or.md) | Reach and invariant filing has six unpinned or overstated edges | Open | Low | 2026-12-15 | 2026-12-15 |
+| [BG2012](BG2012-the-run-report-s-low-handover-section-breaks.md) | The run report's Low handover section breaks the evidence annex and two report tests | Fixed | Medium | 2026-12-15 | 2026-12-15 |
+| [BG2013](BG2013-the-bug-reach-rule-starts-on-a-calendar.md) | The bug reach rule starts on a calendar date and ignores `adopt_after` | Fixed | Medium | 2026-12-15 | 2026-12-15 |
+| [BG2014](BG2014-the-filers-reach-and-origin-warnings-print-during.md) | The filers' reach and origin warnings print during passing tests | Fixed | Medium | 2026-12-15 | 2026-12-15 |
 
 ## Archived Releases
 

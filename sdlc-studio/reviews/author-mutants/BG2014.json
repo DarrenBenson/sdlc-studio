@@ -1,0 +1,52 @@
+{
+  "unit": "BG2014",
+  "digest": "1436d626c5c9def1 at 67569a9d988f",
+  "report": "sdlc-studio/.local/lane/landed/agent-a0eb0f781cbde334c/BG2014-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "M1 the ungroomed capture expects one warning instead of two",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_bug_reach.py",
+      "old": "self.assertEqual(2, err.getvalue().count(\"this bug is ungroomed (no Affects)\"),",
+      "new": "self.assertEqual(1, err.getvalue().count(\"this bug is ungroomed (no Affects)\"),",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_bug_reach.py::RealTextTests::test_a_writer_with_no_filer_stands_in_a_fixed_sentence",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "M2 the lesson filer's captured note asserted with a wrong sentence (bug_reach)",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_bug_reach.py",
+      "old": "self.assertIn(\"the footprint was understated\", err.getvalue())",
+      "new": "self.assertIn(\"the footprint was overstated\", err.getvalue())",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_bug_reach.py::EveryBugWriterTests::test_no_writer_produces_a_bug_without_reach_and_invariant",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "M3 the lesson filer's captured note asserted with a wrong sentence (finding_origin)",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_finding_origin.py",
+      "old": "self.assertIn(\"the footprint was understated\", err.getvalue())",
+      "new": "self.assertIn(\"the footprint was overstated\", err.getvalue())",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_finding_origin.py::EveryWriterOriginTests::test_every_bug_writer_records_a_valid_origin_and_validate_checks_it",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "M4 the named fields document carries an origin outside the vocabulary (file_finding)",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_file_finding.py",
+      "old": "\"origin\": \"gap (US0001)\"}",
+      "new": "\"origin\": \"blame (US0001)\"}",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_file_finding.py::JsonInputFidelityTests",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "M5 the named origin flags carry an origin outside the vocabulary (artifact)",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_artifact.py",
+      "old": "\"--origin\", \"pre-existing\", \"--origin-source\", \"2026-10\"]",
+      "new": "\"--origin\", \"blame\", \"--origin-source\", \"2026-10\"]",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_artifact.py::ConsolidationCliTests",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

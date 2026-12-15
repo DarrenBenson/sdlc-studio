@@ -1,0 +1,79 @@
+{
+  "unit": "BG2013",
+  "digest": "1803249c1fdf246e at 67569a9d988f",
+  "report": "sdlc-studio/.local/lane/landed/agent-a0eb0f781cbde334c/BG2013-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "drop the Reach half of the marker",
+      "file": ".claude/skills/sdlc-studio/scripts/validate.py",
+      "old": "    if _REACH_HEADING_RE.search(text):\n        return True\n    for line",
+      "new": "    if False:\n        return True\n    for line",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_bug_reach.py::ReachRuleScopeTests::test_a_new_writer_bug_missing_its_invariant_is_reported",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "drop the invariant half of the marker",
+      "file": ".claude/skills/sdlc-studio/scripts/validate.py",
+      "old": "            if _INVARIANT_LABEL_RE.search(m.group(1) if m else line):\n                return True",
+      "new": "            if False:\n                return True",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_bug_reach.py::ReachRuleScopeTests::test_a_new_writer_bug_missing_its_invariant_is_reported",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "judge every bug",
+      "file": ".claude/skills/sdlc-studio/scripts/validate.py",
+      "old": "    if not written_under_reach_rule(text):\n        return False",
+      "new": "    if False:\n        return False",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_bug_reach.py::ReachRuleScopeTests::test_an_old_shape_bug_created_today_validates_clean",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "ignore the adopt_after cutoff",
+      "file": ".claude/skills/sdlc-studio/scripts/validate.py",
+      "old": "    return not sdlc_md.cutoff_exempts(rec, adopt_after_cutoff(repo_root))",
+      "new": "    return True",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_bug_reach.py::ReachRuleScopeTests::test_a_bug_at_or_before_adopt_after_is_exempt_even_in_the_new_shape",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "no-root call judges nothing",
+      "file": ".claude/skills/sdlc-studio/scripts/validate.py",
+      "old": "    if repo_root is None or rec is None:\n        return True\n    return not",
+      "new": "    if repo_root is None or rec is None:\n        return False\n    return not",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_bug_reach.py::ReachRuleScopeTests::test_the_rule_reads_no_created_date",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "caller passes no root",
+      "file": ".claude/skills/sdlc-studio/scripts/validate.py",
+      "old": "_under_reach_rule(text, rec, repo_root):",
+      "new": "_under_reach_rule(text):",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_bug_reach.py::ReachRuleScopeTests::test_a_bug_at_or_before_adopt_after_is_exempt_even_in_the_new_shape",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "test: cutoff one lower",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_bug_reach.py",
+      "old": "adopt_after=\"BG0007\")",
+      "new": "adopt_after=\"BG0006\")",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_bug_reach.py::ReachRuleScopeTests::test_a_bug_at_or_before_adopt_after_is_exempt_even_in_the_new_shape",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "test: old shape gains a Reach",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_bug_reach.py",
+      "old": "\"## Steps to Reproduce\\n\\n1. Drop a crate on the seam.\\n\\n\"\n             \"## Proposed Fix",
+      "new": "\"## Reach\\n\\n- src/collide.py\\n\\n## Steps to Reproduce\\n\\n1. Drop a crate on the seam.\\n\\n\"\n             \"## Proposed Fix",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_bug_reach.py::ReachRuleScopeTests::test_an_old_shape_bug_created_today_validates_clean",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

@@ -1,0 +1,79 @@
+{
+  "unit": "BG2012",
+  "digest": "712ce7226d986936 at 67569a9d988f",
+  "report": "sdlc-studio/.local/lane/landed/agent-a0eb0f781cbde334c/BG2012-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "annex drops the handover_split envelope row",
+      "file": ".claude/skills/sdlc-studio/reference-evidence-schema.md",
+      "old": "| `handover_split` | rule mark | `low-to-backlog` | Known issues hands each Low item to the backlog for the next planned sweep, in its own section listed last; every other row goes to the next run. A page without it keeps its rows and order as signed. |\n",
+      "new": "",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_evidence_annex_report.py::ReportAnnexTests::test_a_filed_report_conforms_to_the_annex",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "annex drops the issue_handover row key",
+      "file": ".claude/skills/sdlc-studio/reference-evidence-schema.md",
+      "old": "| `known_issues` | `rows` | `issue_handover` | Where it is handed over to: `next run`, or `backlog, next planned sweep` for a Low item. On a page carrying `handover_split` only. |\n",
+      "new": "",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_evidence_annex_report.py::ReportAnnexTests::test_a_filed_report_conforms_to_the_annex",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "Low rows listed before the next run's rows",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
+      "old": "    rows += backlog\n",
+      "new": "    rows[:0] = backlog\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lean_report.py::OnePageTests::test_known_issues_list_findings_gaps_and_carried_units",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "Low rows listed first (priority test)",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
+      "old": "    rows += backlog\n",
+      "new": "    rows[:0] = backlog\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lean_report.py::KnownIssuesPriorityTests::test_cr_priorities_rank_beside_bug_severities",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "no row reads as Low, the old order returns",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
+      "old": "        return handover_rule and is_low(str((row.get(\"issue_priority\") or {}).get(\"value\") or \"\"))\n",
+      "new": "        return False\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lean_report.py::KnownIssuesPriorityTests::test_cr_priorities_rank_beside_bug_severities",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a Low row is handed to the next run",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
+      "old": "            row[\"issue_handover\"] = fig(\"issue_handover\", HANDOVER_BACKLOG, state_rel)\n",
+      "new": "            row[\"issue_handover\"] = fig(\"issue_handover\", HANDOVER_NEXT_RUN, state_rel)\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lean_report.py::OnePageTests::test_known_issues_list_findings_gaps_and_carried_units",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "test reverts to the pre-stop-rule order",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_lean_report.py",
+      "old": "        self.assertEqual([(\"BG0901\", \"High\"), (\"CR0901\", \"Medium\"),\n                          (\"installed-copy\", \"close gap\"), (\"US0005\", \"carried unit\"),\n                          (\"BG0902\", \"Low\")], rows)",
+      "new": "        self.assertEqual([(\"BG0901\", \"High\"), (\"CR0901\", \"Medium\"), (\"BG0902\", \"Low\"),\n                          (\"installed-copy\", \"close gap\"), (\"US0005\", \"carried unit\")], rows)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lean_report.py::OnePageTests::test_known_issues_list_findings_gaps_and_carried_units",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "priority test reverts to the old six-row prefix",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_lean_report.py",
+      "old": "            self.assertEqual([\"CR0902\", \"BG0901\", \"CR0904\", \"CR0901\", \"installed-copy\",\n                              \"US0005\", \"BG0902\", \"CR0903\"], rows)",
+      "new": "            self.assertEqual([\"CR0902\", \"BG0901\", \"CR0904\", \"CR0901\", \"BG0902\", \"CR0903\"],\n                             rows[:6])",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lean_report.py::KnownIssuesPriorityTests::test_cr_priorities_rank_beside_bug_severities",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

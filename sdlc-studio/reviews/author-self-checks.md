@@ -1323,3 +1323,6 @@
 | US1445 | Dani Okafor (engineering) | 2026-12-15 | TRUE 12, FALSE 0, UNVERIFIABLE 1 | killed 13, survived 0 | 08c750ce06e9d5aa at c62db14d269d |
 | BG2010 | Dani Okafor (engineering) | 2026-12-15 | TRUE 14, FALSE 0, UNVERIFIABLE 0 | killed 9, survived 0 | 8eae7bf2dbc1772f at 49fd3cbec8ef |
 | BG2010 | Dani Okafor (engineering) | 2026-12-15 | TRUE 11, FALSE 0, UNVERIFIABLE 0 | killed 6, survived 1 | 86e98dfc8077bb51 at 38be39d6fe0c |
+| BG2012 | agent-a0eb0f781cbde334c | 2026-12-15 | TRUE 10, FALSE 0, UNVERIFIABLE 0 | killed 8, survived 0 | 712ce7226d986936 at 67569a9d988f |
+| BG2013 | agent-a0eb0f781cbde334c | 2026-12-15 | TRUE 17, FALSE 0, UNVERIFIABLE 0 | killed 8, survived 0 | 1803249c1fdf246e at 67569a9d988f |
+| BG2014 | agent-a0eb0f781cbde334c | 2026-12-15 | TRUE 9, FALSE 0, UNVERIFIABLE 0 | killed 7, survived 0 | 1436d626c5c9def1 at 67569a9d988f |
