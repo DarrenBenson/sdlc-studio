@@ -6,9 +6,9 @@
 
 | Status | Count |
 | --- | --- |
-| Open | 50 |
+| Open | 49 |
 | In Progress | 0 |
-| Fixed | 1502 |
+| Fixed | 1503 |
 | Verified | 0 |
 | Closed | 88 |
 | Won't Fix | 334 |
@@ -286,7 +286,7 @@
 | [BG2031](BG2031-the-outside-reach-accept-route-runs-on-any.md) | The outside-reach accept route runs on any lanes.accept failure, so a CarryFailed cap REJECT can move the unit | Open | Low | 2026-12-15 | 2026-12-15 |
 | [BG2032](BG2032-a-bug-edited-to-drop-its-reach-heading.md) | A bug edited to drop its Reach heading and invariant label escapes all three bug rules with no record | Open | Low | 2026-12-15 | 2026-12-15 |
 | [BG2033](BG2033-the-test-noise-budget-has-one-line-of.md) | The test-noise budget has one line of margin and no zero entries for CR0787's new modules | Open | Low | 2026-12-15 | 2026-12-15 |
-| [BG2034](BG2034-the-6-6-3-upgrade-notes-state-the.md) | The 6.6.3 upgrade notes state the bug reach rule by filing date and miscount CR0787's items | Open | Low | 2026-12-15 | 2026-12-15 |
+| [BG2034](BG2034-the-6-6-3-upgrade-notes-state-the.md) | The 6.6.3 upgrade notes state the bug reach rule by filing date and miscount CR0787's items | Fixed | Low | 2026-12-15 | 2026-12-15 |
 
 ## Archived Releases
 

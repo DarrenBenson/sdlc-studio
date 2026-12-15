@@ -1,6 +1,6 @@
 # BG2034: The 6.6.3 upgrade notes state the bug reach rule by filing date and miscount CR0787's items
 
-> **Status:** Open
+> **Status:** Fixed
 > **Severity:** Low
 > **Points:** 1
 > **Affects:** docs/release-notes-v6.6.3.md, docs/existing-users.md, tools/tests/test_lean_release_cut_v663.py
@@ -34,10 +34,13 @@ State the rule by shape with the `adopt_after` remedy on both pages, count CR078
 
 - [ ] **AC1 (invariant)** Every 6.6.3 upgrade page states the bug reach rule as validate.py applies it, by shape with the `adopt_after` exemption
   - **Verify:** shell grep -q "keys on a bug's shape, not its date" docs/release-notes-v6.6.3.md && tr -s ' \n' ' ' < docs/existing-users.md | grep -q "keys on a bug's shape, not its date" && grep -q 'conformance.adopt_after' docs/existing-users.md
+  - **Verified:** yes (2026-12-15)
 - [ ] **AC2** The notes and the upgrade page say the rule keys on shape, not date, and name `conformance.adopt_after`, and the notes count CR0787's five items in seven stories
   - **Verify:** pytest tools/tests/test_lean_release_cut_v663.py::ReleaseCutTests::test_the_notes_and_pins_name_663
+  - **Verified:** yes (2026-12-15)
 - [ ] **AC3** Item 3 of From 6.6.2 to 6.6.3 says a top-risk-class bug still waits for its second seat
   - **Verify:** shell grep -q 'top-risk-class bug still waits for its second seat' docs/existing-users.md
+  - **Verified:** yes (2026-12-15)
 
 ## Impact
 
