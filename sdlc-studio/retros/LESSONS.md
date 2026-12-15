@@ -1,10 +1,28 @@
 # Project Lessons
 
-**Last Updated:** 2026-11-23
+**Last Updated:** 2026-12-15
 
 <!-- Append new entries at the top. Keep each entry under 10 lines. -->
 <!-- Per-project tier (this repo only). Cross-project wisdom is promoted to the
      skill's lessons/ folder ONLY once it clearly generalises - see help/lessons.md. -->
+
+## L-0498: Brief a high-risk repair's round two at the full tier from the start
+
+- **Added:** 2026-12-15
+- **Review-by:** 2027-03-15
+
+Brief a high-risk repair's round two at the full tier from the start. US1442's light-tier round two counted for the record but not for conformance, so the unit needed a third, full pass.
+
+Recorded from retro RETRO0174.
+
+## L-0497: Before a land on a second machine, check the gate host's lock is free, and queue lands behind each other rather than starting them side by…
+
+- **Added:** 2026-12-15
+- **Review-by:** 2027-03-15
+
+Before a land on a second machine, check the gate host's lock is free, and queue lands behind each other rather than starting them side by side.
+
+Recorded from retro RETRO0174.
 
 ## L-0496: Deliver CR0663 (run the commit-time suites on the gate host, as the push already does) in the next run, so a local commit does not compete…
 

@@ -2,6 +2,8 @@
 
 Rolling digest of still-valid project lessons, read at sprint start. The full log with closed entries lives in the project tier (`sdlc-studio/retros/LESSONS.md`); regenerate this with `lessons summary`.
 
+- **L-0498: Brief a high-risk repair's round two at the full tier from the start**
+- **L-0497: Before a land on a second machine, check the gate host's lock is free, and queue lands behind each other rather than starting them side by…**
 - **L-0496: Deliver CR0663 (run the commit-time suites on the gate host, as the push already does) in the next run, so a local commit does not compete…**
 - **L-0495: Have `critic.py brief` and `sprint.py lane brief` issue each agent its own scratch directory and name it in the brief, so no two agents…**
 - **L-0494: Serialise landings and run-state writers with a lock file (flock) held by `lane land` and `lane accept`, so an orchestrator never polls for…**
