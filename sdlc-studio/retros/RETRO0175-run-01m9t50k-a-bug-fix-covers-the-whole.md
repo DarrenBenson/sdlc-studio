@@ -2,7 +2,7 @@
 
 > **Date:** 2026-12-15
 > **Run:** RUN-01M9T50K
-> **Batch:** US1446, US1440, US1441, US1442, US1443, US1444, US1445, BG2002, BG2003, BG2010
+> **Batch:** US1446, US1440, US1441, US1442, US1443, US1444, US1445, BG2002, BG2003, BG2010, BG2012, BG2013, BG2014
 
 ## Keep
 
@@ -16,11 +16,14 @@
 
 - Starting a land on a second machine while another clone holds the gate host. US1442 was stopped at the 1800s commit cap four times, because its 350-module selection fell back to a local run of about 40 minutes. The lane's busy marker only sees its own clone (now BG2006).
 - Letting builders check out a detached HEAD. BG2003's and US1445's worktrees could not be landed until a branch was cut in each.
+- Opening a branch for days while another clone releases from main. The release minted this run's ids overnight, the renumber broke the signed report, and the run had to be reopened (D0729) and signed again.
+- Trusting the commit gate's selection for a merge of a release. It passed the merge, and the push gate's full suite then found three regressions (BG2012) that the selection never ran.
 
 ## Try
 
-- Before a land on a second machine, check the gate host's lock is free, and queue lands behind each other rather than starting them side by side.
 - Brief a high-risk repair's round two at the full tier from the start. US1442's light-tier round two counted for the record but not for conformance, so the unit needed a third, full pass.
+- Fetch and merge main before a run closes, so ids and the signed report are minted against the tree that will land.
+- File a renumber tool: there is no command to rekey a closed run's ids and refile its page, so this run did it by hand.
 
 ## Known issues carried
 
@@ -32,6 +35,38 @@
 | BG2007 | deferred | Claude (orchestrator) | 2026-12-15 |
 | BG2008 | deferred | Claude (orchestrator) | 2026-12-15 |
 | BG2009 | deferred | Claude (orchestrator) | 2026-12-15 |
+| BG2011 | deferred | Claude (orchestrator) | 2026-12-15 |
+| LC-061 | deferred | Claude (orchestrator) | 2026-12-15 |
+| CR0789 | deferred | Claude (orchestrator) | 2026-12-15 |
+| CR0790 | deferred | Claude (orchestrator) | 2026-12-15 |
+| BG1971 | deferred | Claude (orchestrator) | 2026-12-15 |
+| BG1972 | deferred | Claude (orchestrator) | 2026-12-15 |
+| BG1974 | deferred | Claude (orchestrator) | 2026-12-15 |
+| BG1975 | deferred | Claude (orchestrator) | 2026-12-15 |
+| BG1976 | deferred | Claude (orchestrator) | 2026-12-15 |
+| BG1977 | deferred | Claude (orchestrator) | 2026-12-15 |
+| BG1978 | deferred | Claude (orchestrator) | 2026-12-15 |
+| BG1980 | deferred | Claude (orchestrator) | 2026-12-15 |
+| BG1982 | deferred | Claude (orchestrator) | 2026-12-15 |
+| BG1983 | deferred | Claude (orchestrator) | 2026-12-15 |
+| BG1984 | deferred | Claude (orchestrator) | 2026-12-15 |
+| BG1985 | deferred | Claude (orchestrator) | 2026-12-15 |
+| BG1986 | deferred | Claude (orchestrator) | 2026-12-15 |
+| BG1987 | deferred | Claude (orchestrator) | 2026-12-15 |
+| BG1988 | deferred | Claude (orchestrator) | 2026-12-15 |
+| BG1989 | deferred | Claude (orchestrator) | 2026-12-15 |
+| BG1990 | deferred | Claude (orchestrator) | 2026-12-15 |
+| BG1991 | deferred | Claude (orchestrator) | 2026-12-15 |
+| BG1992 | deferred | Claude (orchestrator) | 2026-12-15 |
+| BG1993 | deferred | Claude (orchestrator) | 2026-12-15 |
+| BG1994 | deferred | Claude (orchestrator) | 2026-12-15 |
+| BG1995 | deferred | Claude (orchestrator) | 2026-12-15 |
+| BG1996 | deferred | Claude (orchestrator) | 2026-12-15 |
+| BG1997 | deferred | Claude (orchestrator) | 2026-12-15 |
+| BG1998 | deferred | Claude (orchestrator) | 2026-12-15 |
+| BG1999 | deferred | Claude (orchestrator) | 2026-12-15 |
+| BG2000 | deferred | Claude (orchestrator) | 2026-12-15 |
+| BG2001 | deferred | Claude (orchestrator) | 2026-12-15 |
 
 ## Estimate vs actual
 
@@ -49,19 +84,16 @@
 | BG2002 | - | - | - | **UNFORECAST** (no plan-time forecast recorded; no telemetry token record) | - | - | - | - |
 | BG2003 | - | - | - | **UNFORECAST** (no plan-time forecast recorded; no telemetry token record) | - | - | - | - |
 | BG2010 | - | - | - | **UNFORECAST** (no plan-time forecast recorded; no telemetry token record) | - | - | - | - |
-| **Batch (rated units only)** | **0** | **0** | **0** | - | **-** | | **36292s** | - |
+| BG2012 | 2 | 410,752 | - | **UNMEASURED** (no telemetry token record) | - | - | - | - |
+| BG2013 | - | - | - | **UNFORECAST** (no plan-time forecast recorded; no telemetry token record) | - | - | - | - |
+| BG2014 | - | - | - | **UNFORECAST** (no plan-time forecast recorded; no telemetry token record) | - | - | - | - |
+| **Batch (rated units only)** | **0** | **0** | **0** | - | **-** | | **38603s** | - |
 
-**0 of 10 unit(s) measured; 7 of 10 forecast at plan time.**
+**0 of 13 unit(s) measured; 8 of 13 forecast at plan time.**
 
-**Priced cost: 39,515,686 priced input-equivalent tokens**, 1,646,487 per point over 24 delivered points. Read once per message from the main thread and every subagent transcript. Estimated US dollars: $108.73, $4.53 per point, covering 100.0% of the priced tokens; price table effective 2026-11-30. Each component is its count times its weight.
+**Priced cost: not stated.** the token actual already recorded was reused, not re-captured, so no component was read again; the row keeps the Priced/pt it was recorded with
 
-- input: 3,568 x1
-- output: 967,869 x5
-- cache write 5m: 7,589,086 x1.25
-- cache write 1h: 498,860 x2
-- cache read: 241,886,954 x0.1
-
-**Sprint tokens/point: 377,474** (9,059,383 tokens over 24 delivered points, harness-tracked). The token count is deterministic (supply it with `accuracy --tokens N`) - not UNMEASURED. A descriptive velocity, never a target.
+**Sprint tokens/point: 292,238** (9,059,383 tokens over 31 delivered points, harness-tracked). The token count is deterministic (supply it with `accuracy --tokens N`) - not UNMEASURED. A descriptive velocity, never a target.
 
 **Velocity (points/elapsed-hour): UNMEASURED.** No run-state elapsed for this sprint (an interactive sprint's wall-clock would count operator-away gaps as sprint time). Supply a real elapsed with `accuracy --elapsed-hours H` to record it - descriptive, never a target.
 
@@ -69,9 +101,9 @@
 
 Review passes - read from the verdict ledger:
 
-  code review: 17 pass(es) over 10 unit(s), 6 rejected
-Unmeasured: US1446, US1440, US1441, US1442, US1443, US1444, US1445. They are excluded from the batch ratio - an unmeasured unit is not evidence that the estimate was right.
-Unforecast: BG2002, BG2003, BG2010. No plan-time forecast was recorded for them, so they are excluded too. The estimate is NOT re-derived from today's constants: a number computed at judgement time, by the model being judged, is not a prediction.
+  code review: 21 pass(es) over 13 unit(s), 6 rejected
+Unmeasured: US1446, US1440, US1441, US1442, US1443, US1444, US1445, BG2012. They are excluded from the batch ratio - an unmeasured unit is not evidence that the estimate was right.
+Unforecast: BG2002, BG2003, BG2010, BG2013, BG2014. No plan-time forecast was recorded for them, so they are excluded too. The estimate is NOT re-derived from today's constants: a number computed at judgement time, by the model being judged, is not a prediction.
 No unit in this batch is rated, so this sprint says nothing about the estimator's accuracy.
 
 Forecast by `TOKENS_PER_POINT=205376`, recorded at plan time. OUT-OF-SAMPLE: forecast by the constants in force, on a sprint they were not fitted to. This is the only kind of row that tells you anything.
@@ -84,7 +116,7 @@ Ratio is estimate / actual: above 1 the plan over-forecast, below 1 it under-for
 <!-- persona-learnings:begin (generated by sprint close) -->
 No approved learning awaits listing for RUN-01M9T50K.
 
-qa has adverse evidence (round:US1442r3, bug:BG2004, bug:BG2005, bug:BG2007, bug:BG2008) and no learning listed.
+qa has adverse evidence (round:US1442r3, bug:BG2004, bug:BG2005, bug:BG2007, bug:BG2008, bug:BG2011, bug:BG2012, bug:BG2013, bug:BG2014) and no learning listed.
 
-0 of 17 verdict rows name no seat.
+0 of 21 verdict rows name no seat.
 <!-- persona-learnings:end -->

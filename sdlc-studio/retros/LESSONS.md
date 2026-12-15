@@ -6,6 +6,24 @@
 <!-- Per-project tier (this repo only). Cross-project wisdom is promoted to the
      skill's lessons/ folder ONLY once it clearly generalises - see help/lessons.md. -->
 
+## L-0500: File a renumber tool: there is no command to rekey a closed run's ids and refile its page, so this run did it by hand
+
+- **Added:** 2026-12-15
+- **Review-by:** 2027-03-15
+
+File a renumber tool: there is no command to rekey a closed run's ids and refile its page, so this run did it by hand.
+
+Recorded from retro RETRO0175.
+
+## L-0499: Fetch and merge main before a run closes, so ids and the signed report are minted against the tree that will land
+
+- **Added:** 2026-12-15
+- **Review-by:** 2027-03-15
+
+Fetch and merge main before a run closes, so ids and the signed report are minted against the tree that will land.
+
+Recorded from retro RETRO0175.
+
 ## L-0498: Brief a high-risk repair's round two at the full tier from the start
 
 - **Added:** 2026-12-15

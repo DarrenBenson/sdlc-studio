@@ -2,6 +2,8 @@
 
 Rolling digest of still-valid project lessons, read at sprint start. The full log with closed entries lives in the project tier (`sdlc-studio/retros/LESSONS.md`); regenerate this with `lessons summary`.
 
+- **L-0500: File a renumber tool: there is no command to rekey a closed run's ids and refile its page, so this run did it by hand**
+- **L-0499: Fetch and merge main before a run closes, so ids and the signed report are minted against the tree that will land**
 - **L-0498: Brief a high-risk repair's round two at the full tier from the start**
 - **L-0497: Before a land on a second machine, check the gate host's lock is free, and queue lands behind each other rather than starting them side by…**
 - **L-0496: Deliver CR0663 (run the commit-time suites on the gate host, as the push already does) in the next run, so a local commit does not compete…**

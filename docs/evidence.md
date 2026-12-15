@@ -15,7 +15,7 @@ ran in, so the table cannot show it; CR0743 adds that record.
 ## The runs
 
 <!-- BEGIN GENERATED -->
-The newest report this page covers is RPT0060, signed at 2026-12-14T14:39:28Z.
+The newest report this page covers is RPT0061, signed at 2026-12-15T10:44:46Z.
 
 Each column reads one field of the report its row names:
 
@@ -30,6 +30,7 @@ Each column reads one field of the report its row names:
 
 | Run | Report | Goal verdict | Verdict note | Dollars per point | Model | Hours to signature | Signed by |
 | --- | --- | --- | --- | --- | --- | --- | --- |
+| RUN-01M9T50K | RPT0061 | Judged achieved | - | $4.50 | claude-opus-5-5, claude-sonnet-5-5 | 0.1 | Darren Benson (entered under delegation, authorised by decision D0729) |
 | RUN-01M9SYPR | RPT0060 | Judged partial | The three Medium bugs are Fixed on independent APPROVE and the release bar holds with no waiver (9 open, all Low); the v6.6.2 tag itself follows this close, after push, CI and gate.py --release | $7.06 | claude-opus-5-5 | 0.0 | Darren Benson |
 | RUN-01M9RZ6R | RPT0059 | Judged achieved | - | $3.17 | claude-opus-5-5, claude-sonnet-5-5 | 0.1 | Darren Benson |
 | RUN-01M9N1TC | RPT0058 | Judged partial | 40 of the 42 plan-time bugs are Fixed on an independent APPROVE (BG1884 after a fourth round under D0717, BG1903 dropped as fixed before the run under D0716); BG1945 is carried to CR0786 under D0715, and the only other open bugs are the run's own new findings BG1952 to BG1964 | $2.56 | claude-opus-5-5, claude-sonnet-5-5 | 0.1 | Darren Benson |
