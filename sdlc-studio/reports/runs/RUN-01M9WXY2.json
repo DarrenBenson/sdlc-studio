@@ -1,0 +1,538 @@
+{
+  "schema": 1,
+  "run_id": "RUN-01M9WXY2",
+  "started_at": "2026-12-15T13:10:38Z",
+  "ended_at": null,
+  "outcome": "running",
+  "goal": "done",
+  "batch": [
+    "BG2035"
+  ],
+  "plan": null,
+  "handoff": null,
+  "session_token_baseline": {
+    "tokens": 77871871,
+    "source": "sha256:6dae659d9d8f",
+    "at": "2026-12-15T13:10:38Z",
+    "harness": "claude",
+    "cache_read": 2503526328,
+    "priced": 393917655,
+    "components": {
+      "input": 39506,
+      "output": 9907988,
+      "cache_write_5m": 55817570,
+      "cache_write_1h": 12106807,
+      "cache_read": 2503526328
+    },
+    "subagents": true,
+    "meter": "once-per-message, main thread and subagent transcripts, priced components",
+    "by_model": {
+      "claude-opus-5-5": {
+        "input": 28766,
+        "output": 7224640,
+        "cache_write_5m": 33335733,
+        "cache_write_1h": 12106807,
+        "cache_read": 2014977615
+      },
+      "claude-sonnet-5-5": {
+        "input": 10740,
+        "output": 2683348,
+        "cache_write_5m": 22481837,
+        "cache_write_1h": 0,
+        "cache_read": 488548713
+      }
+    }
+  },
+  "session_token_stamps": [
+    {
+      "tokens": 77871871,
+      "source": "sha256:6dae659d9d8f",
+      "at": "2026-12-15T13:10:38Z",
+      "kind": "open",
+      "model": "mixed",
+      "harness": "claude",
+      "cache_read": 2503526328,
+      "priced": 393917655,
+      "components": {
+        "input": 39506,
+        "output": 9907988,
+        "cache_write_5m": 55817570,
+        "cache_write_1h": 12106807,
+        "cache_read": 2503526328
+      },
+      "subagents": true,
+      "meter": "once-per-message, main thread and subagent transcripts, priced components",
+      "by_model": {
+        "claude-opus-5-5": {
+          "input": 28766,
+          "output": 7224640,
+          "cache_write_5m": 33335733,
+          "cache_write_1h": 12106807,
+          "cache_read": 2014977615
+        },
+        "claude-sonnet-5-5": {
+          "input": 10740,
+          "output": 2683348,
+          "cache_write_5m": 22481837,
+          "cache_write_1h": 0,
+          "cache_read": 488548713
+        }
+      }
+    },
+    {
+      "tokens": 78356541,
+      "source": "sha256:6dae659d9d8f",
+      "at": "2026-12-15T13:50:53Z",
+      "kind": "unit-end",
+      "model": "mixed",
+      "harness": "claude",
+      "cache_read": 2520711358,
+      "priced": 396505680,
+      "components": {
+        "input": 39740,
+        "output": 9973838,
+        "cache_write_5m": 56213749,
+        "cache_write_1h": 12129214,
+        "cache_read": 2520711358
+      },
+      "subagents": true,
+      "meter": "once-per-message, main thread and subagent transcripts, priced components",
+      "by_model": {
+        "claude-opus-5-5": {
+          "input": 29000,
+          "output": 7290490,
+          "cache_write_5m": 33731912,
+          "cache_write_1h": 12129214,
+          "cache_read": 2032162645
+        },
+        "claude-sonnet-5-5": {
+          "input": 10740,
+          "output": 2683348,
+          "cache_write_5m": 22481837,
+          "cache_write_1h": 0,
+          "cache_read": 488548713
+        }
+      }
+    },
+    {
+      "tokens": 78419955,
+      "source": "sha256:6dae659d9d8f",
+      "at": "2026-12-15T14:01:57Z",
+      "kind": "report",
+      "model": "mixed",
+      "harness": "claude",
+      "cache_read": 2524239352,
+      "priced": 396976778,
+      "components": {
+        "input": 39770,
+        "output": 9982551,
+        "cache_write_5m": 56259934,
+        "cache_write_1h": 12137700,
+        "cache_read": 2524239352
+      },
+      "subagents": true,
+      "meter": "once-per-message, main thread and subagent transcripts, priced components",
+      "by_model": {
+        "claude-opus-5-5": {
+          "input": 29030,
+          "output": 7299203,
+          "cache_write_5m": 33778097,
+          "cache_write_1h": 12137700,
+          "cache_read": 2035690639
+        },
+        "claude-sonnet-5-5": {
+          "input": 10740,
+          "output": 2683348,
+          "cache_write_5m": 22481837,
+          "cache_write_1h": 0,
+          "cache_read": 488548713
+        }
+      },
+      "cost_roles": {
+        "source": "98eadee4-e2a4-402b-bf0e-afd12f29274a",
+        "subagent_files": 520,
+        "roles": [
+          {
+            "role": "orchestrator",
+            "agents": 1,
+            "calls": 36,
+            "priced": 1388342,
+            "share": 0.4538367544674583,
+            "split": {
+              "cache_read": 0.9019766376092355,
+              "cache_write": 0.04450342764843689,
+              "output": 0.05345943094013185
+            },
+            "first_context": 333782.0,
+            "avg_context": 348708.3888888889,
+            "cache_writes": {
+              "growth": 30893,
+              "rewrite_5m": 0,
+              "rewrite_1h": 0
+            },
+            "models": [
+              {
+                "model": "claude-opus-5-5",
+                "tokens": 12568346,
+                "components": {
+                  "input": 84,
+                  "output": 14844,
+                  "cache_write_5m": 0,
+                  "cache_write_1h": 30893,
+                  "cache_read": 12522525
+                },
+                "priced": 1388342,
+                "usd": 3.048865,
+                "unpriced": null
+              }
+            ]
+          },
+          {
+            "role": "builder",
+            "agents": 0,
+            "calls": 0,
+            "priced": 0,
+            "share": 0.0,
+            "split": null,
+            "first_context": null,
+            "avg_context": null,
+            "cache_writes": {
+              "growth": 0,
+              "rewrite_5m": 0,
+              "rewrite_1h": 0
+            },
+            "models": []
+          },
+          {
+            "role": "reviewer",
+            "agents": 0,
+            "calls": 0,
+            "priced": 0,
+            "share": 0.0,
+            "split": null,
+            "first_context": null,
+            "avg_context": null,
+            "cache_writes": {
+              "growth": 0,
+              "rewrite_5m": 0,
+              "rewrite_1h": 0
+            },
+            "models": []
+          },
+          {
+            "role": "repair",
+            "agents": 0,
+            "calls": 0,
+            "priced": 0,
+            "share": 0.0,
+            "split": null,
+            "first_context": null,
+            "avg_context": null,
+            "cache_writes": {
+              "growth": 0,
+              "rewrite_5m": 0,
+              "rewrite_1h": 0
+            },
+            "models": []
+          },
+          {
+            "role": "other",
+            "agents": 3,
+            "calls": 85,
+            "priced": 1670780,
+            "share": 0.5461632455325417,
+            "split": {
+              "cache_read": 0.4902201061911267,
+              "cache_write": 0.3309562199066436,
+              "output": 0.17871593978357053
+            },
+            "first_context": 54914.333333333336,
+            "avg_context": 101565.21176470588,
+            "cache_writes": {
+              "growth": 274857,
+              "rewrite_5m": 167507,
+              "rewrite_1h": 0
+            },
+            "models": [
+              {
+                "model": "claude-opus-5-5",
+                "tokens": 8692762,
+                "components": {
+                  "input": 180,
+                  "output": 59719,
+                  "cache_write_5m": 442364,
+                  "cache_write_1h": 0,
+                  "cache_read": 8190499
+                },
+                "priced": 1670780,
+                "usd": 5.0450197999999995,
+                "unpriced": null
+              }
+            ]
+          }
+        ],
+        "total": {
+          "agents": 4,
+          "calls": 121,
+          "priced": 3059122
+        },
+        "models": [
+          {
+            "model": "claude-opus-5-5",
+            "tokens": 21261108,
+            "components": {
+              "input": 264,
+              "output": 74563,
+              "cache_write_5m": 442364,
+              "cache_write_1h": 30893,
+              "cache_read": 20713024
+            },
+            "priced": 3059122,
+            "usd": 8.093884800000001,
+            "unpriced": null
+          }
+        ],
+        "model_total": {
+          "usd": 8.093884800000001,
+          "unpriced_tokens": 0,
+          "unpriced": [],
+          "excludes": null
+        }
+      }
+    }
+  ],
+  "delegated_tokens": [],
+  "reopened": [],
+  "batch_changes": [],
+  "rulings": [
+    {
+      "id": "D0731",
+      "by": "operator",
+      "seat": null,
+      "subject": null,
+      "kind": "ruling"
+    }
+  ],
+  "base_ref": "f6777daf95c30111281f01ae72369a95461c54cb",
+  "git_identity": {
+    "route": [
+      "sha256:9cadf11b9042",
+      "sha256:6293ee952582"
+    ],
+    "name": "Darren Benson",
+    "email": "darren.benson@deskpoint.com",
+    "file": "sha256:9cadf11b9042"
+  },
+  "preplan_reconcile": {
+    "drift": 0,
+    "kinds": [],
+    "at": "2026-12-15T13:09:47Z"
+  },
+  "appetite": {
+    "units": 64,
+    "minutes": 5760.0,
+    "standing_units": 64,
+    "standing_minutes": 5760.0,
+    "over_appetite": false,
+    "spend": 0,
+    "standing_spend": 0,
+    "over_spend": false
+  },
+  "plan_digest": "sha256:6aa5680b75f66530f38cd6b59566b5caf95504a4c1d7e5dd064f7b6161c6026a",
+  "sprint_goal": "A reopened and re-signed run ships in the v6.6.3 evidence pack, with any other rewrite still refused",
+  "sprint_serves": [
+    "Abena Osei"
+  ],
+  "sprint_goal_review": {
+    "reviewed": false,
+    "status": "not read",
+    "skipped": null,
+    "seats": [],
+    "goal": "A reopened and re-signed run ships in the v6.6.3 evidence pack, with any other rewrite still refused",
+    "shipped_seats": false,
+    "available_seats": [
+      "engineering",
+      "product",
+      "qa"
+    ],
+    "rounds": 41,
+    "objected": false,
+    "objections": [],
+    "reviewed_goal": "Ship v6.6.3 so an upgrading project gets whole-defect bug scoping with every known issue named",
+    "reason": "the recorded review is of a different goal ('Ship v6.6.3 so an upgrading project gets whole-defect bug scoping with every known issue named'), so it says nothing about this one"
+  },
+  "reachable_end_state": {
+    "state": "Fixed",
+    "types": [
+      "bug"
+    ],
+    "basis": "the `done` rung's own terminal for each type present is: Fixed"
+  },
+  "plan_snapshot": {
+    "units": {
+      "BG2035": {
+        "planned_points": 2,
+        "forecast_tokens": 410752,
+        "forecast_minutes": 67.7,
+        "forecast_priced": 2406710,
+        "forecast_usd": 9.6268,
+        "forecast_span_minutes": 65.6,
+        "added": false
+      }
+    },
+    "rates": {
+      "tokens_per_point": {
+        "value": 205376,
+        "source": "velocity-record"
+      },
+      "minutes_per_point": {
+        "value": 33.85,
+        "source": "measured on the newest rows, which name no single model: 5 row(s) newer than RETRO0162 outrank the rows up to it: median of RETRO0163, RETRO0164, RETRO0167, RETRO0169, RETRO0170"
+      },
+      "priced_per_point": {
+        "value": 1203355,
+        "retros": [
+          "RETRO0172",
+          "RETRO0173",
+          "RETRO0174",
+          "RETRO0175",
+          "RETRO0176"
+        ],
+        "source": "measured: median priced per point of RETRO0172, RETRO0173, RETRO0174, RETRO0175, RETRO0176"
+      },
+      "usd_per_million": {
+        "value": 4.0,
+        "model": "claude-opus-5-5",
+        "effective": "2026-11-30",
+        "price_effective": "2026-11-06",
+        "source": "claude-opus-5-5's input price per million, price table effective 2026-11-30 (entry dated 2026-11-06)"
+      },
+      "points_per_elapsed_hour": {
+        "value": 1.828,
+        "reports": [
+          "RPT0058",
+          "RPT0059",
+          "RPT0060",
+          "RPT0061",
+          "RPT0062"
+        ],
+        "source": "measured: median points per elapsed hour of RPT0058, RPT0059, RPT0060, RPT0061, RPT0062"
+      }
+    }
+  },
+  "token_forecast": 410752,
+  "goal_content_review": [
+    {
+      "phase": "plan",
+      "goal": "A reopened and re-signed run ships in the v6.6.3 evidence pack, with any other rewrite still refused",
+      "answer": "yes",
+      "missing": "",
+      "shortfall": {},
+      "recorded_at": "2026-12-15T13:10:38Z"
+    }
+  ],
+  "lanes_in_flight": [],
+  "lane_seats": {
+    "BG2035": "engineering"
+  },
+  "unit_actuals": {
+    "BG2035": {
+      "minutes": 40.17,
+      "tokens": null,
+      "started_at": "2026-12-15T13:10:43Z",
+      "start_tokens": null,
+      "open": false,
+      "start_source": null,
+      "start_meter": null
+    }
+  },
+  "review_base": {
+    "BG2035": 0
+  },
+  "sprint_goal_verdict": {
+    "verdict": "achieved",
+    "note": "BG2035 is Fixed on a round-two independent APPROVE and release_cut.py evidence-pack for 6.6.3 accepts RPT0060, RPT0061 and RPT0062, with a rewrite after the post-reopen seal still refused"
+  },
+  "close_attempts": [
+    {
+      "at": "2026-12-15T13:56:32Z",
+      "outstanding": 0,
+      "stages": []
+    }
+  ],
+  "close_known_issues": [
+    {
+      "source": "unpriced",
+      "detail": "BG2035: its cost is NOT MEASURED - no agent returned for it was priced from its own transcript; price one with `sprint.py lane return --units BG2035 --agent A`"
+    }
+  ],
+  "close_goal_judgement": {
+    "panel": "achieved over 1 clause(s), 3 seat(s), no seat matched the author; achieved: A reopened and re-signed run ships in the v6.6.3 evidence pack, with any other rewrite still refused",
+    "defects": "0 BLOCKING, 49 leavable",
+    "blocking": [],
+    "caller_check": "1 unit(s) of 1 ship a mechanism with no named caller"
+  },
+  "persona_learnings_listed": [],
+  "close_output": [
+    "sdlc-studio/retros/RETRO0177-run-01m9wxy2-a-reopened-and-re-signed-run.md"
+  ],
+  "close_not_measured": [],
+  "close_readiness": {
+    "ready": true,
+    "items": [],
+    "ids": [],
+    "count": 0,
+    "line": "READY TO SIGN"
+  },
+  "close_tree": "d41e1edbf73748a179968f6aa4279ae1a64114e4",
+  "retro": "RETRO0177",
+  "report_gate_clear": [
+    "BG2035"
+  ],
+  "verified_sha": "1b7f8774129488448531077a5d4782dbe23335ec",
+  "ci_runs": {
+    "source": "gh run list",
+    "runs": []
+  },
+  "review_rows": {
+    "BG2035": [
+      "3a71fc7c65dbf8c3",
+      "3362b47684e410b7"
+    ]
+  },
+  "report_discharged": [],
+  "solution_review_rows": {
+    "BG2035": []
+  },
+  "lane_yield": {
+    "rows": [
+      {
+        "lane": "gate",
+        "refusals": 0,
+        "catches": 0,
+        "paperwork": 0,
+        "verdict": "delete candidate: 1 refusal(s) over 3 runs and no candidate catch"
+      },
+      {
+        "lane": "markdown",
+        "refusals": 0,
+        "catches": 0,
+        "paperwork": 0,
+        "verdict": "delete candidate: 1 refusal(s) over 3 runs and no candidate catch"
+      },
+      {
+        "lane": "message-refs",
+        "refusals": 0,
+        "catches": 0,
+        "paperwork": 0,
+        "verdict": "delete candidate: 1 refusal(s) over 3 runs and no candidate catch"
+      }
+    ],
+    "in_run": 0,
+    "skipped": 0
+  },
+  "report": "RPT0063",
+  "report_fingerprint": "12cab818057590d8",
+  "report_window_end": "2026-12-15T14:02:09Z",
+  "evidence_schema": "1.6"
+}
