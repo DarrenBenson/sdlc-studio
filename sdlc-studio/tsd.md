@@ -1,8 +1,8 @@
 # Test Strategy Document
 
 > **Project:** SDLC Studio
-> **Version:** 6.6.2
-> **Last Updated:** 2026-12-14
+> **Version:** 6.6.3
+> **Last Updated:** 2026-12-15
 > **Status:** In Progress
 >
 > Generated in **Generate mode** by reverse-engineering the skill's own test
@@ -14,7 +14,7 @@
 > Consistent with PRD section 5 (Non-Functional Requirements) and section 10
 > (Quality Assessment), and with the TRD component and script inventory.
 >
-> **Coverage:** v6.6.2 as cut, plus the 6.7 work on `main` since. The
+> **Coverage:** v6.6.3 as cut, plus the 6.7 work on `main` since. The
 > document version tracks the product version; it is not itself a release artefact.
 
 ---
@@ -929,6 +929,7 @@ one is set (see Pipeline Stages), whose `full-suite` lane runs both suites once,
 | 2026-12-09 | US1437 | The release cut: the header's Version moves to 6.6.1 and its Coverage baseline to v6.6.1, with the 6.7 work on `main` beside it |
 | 2026-12-14 | US1439 | The release cut: the header's Version moves to 6.6.2 and its Coverage baseline to v6.6.2, with the 6.7 work on `main` beside it |
 | 2026-12-15 | BG2021 | The unit tier map and the static checks name the bug-shape validate rule (`bug-reach`, `bug-invariant`, `bug-origin`) and the `command_audit.py examples` audit; the Severity Definitions follow the stop rule: High and Medium go to the next run and block the release, Low waits in the backlog for the next planned sweep |
+| 2026-12-15 | US1447 | The release cut: the header's Version moves to 6.6.3 and its Coverage baseline to v6.6.3, with the 6.7 work on `main` beside it |
 
 ---
 

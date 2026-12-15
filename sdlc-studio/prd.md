@@ -1,8 +1,8 @@
 # Product Requirements Document
 
 **Project:** SDLC Studio
-**Version:** 6.6.2
-**Last Updated:** 2026-12-14
+**Version:** 6.6.3
+**Last Updated:** 2026-12-15
 **Status:** Generated (brownfield extraction; epics/stories validated and closed out 2026-07-09, commit 841471e)
 
 > Generated in **Generate mode** by reverse-engineering the skill's own source.
@@ -11,7 +11,7 @@
 > tests validate the spec against the implementation. Confidence markers and
 > status values are defined at the foot of this document.
 >
-> **Coverage:** v6.6.2 as cut, plus the 6.7 work on `main` since. The v6 line
+> **Coverage:** v6.6.3 as cut, plus the 6.7 work on `main` since. The v6 line
 > covers the refusal gates (the breakdown gate, the executable-criteria gate on
 > Done, the vacuous-verifier refusal), one independent review per unit and one
 > signature per run (`sprint sign`), the cost work that made the gate cheap enough
@@ -224,7 +224,7 @@ importing it.
 
 ## 3. Feature Inventory
 
-Baseline: v6.6.2 as cut, plus the 6.7 work on `main` (the skill is in production
+Baseline: v6.6.3 as cut, plus the 6.7 work on `main` (the skill is in production
 use); each row's Status column gives its feature's state. Confidence **[HIGH]**
 unless noted – extracted directly from source. The Epic column maps each feature to
 its owning epic (see `sdlc-studio/epics/`); a few rows delivered before the
@@ -355,7 +355,7 @@ per-request epic decomposition cite their governing RFC or CR instead.
 | Release record and change failure rate | `release_cut.py changelog-cut` writes one record per version to `sdlc-studio/reports/releases.jsonl`, naming its date and the reports signed since the previous release. `escape.py failure-rate` counts the releases with a linked incident over the releases counted in a 90-day window, names a release inside the 14-day settling period as pending, and reads not measured, never 0%, with no release or incident record. The sprint report shows that rate in its `release_cfr` section, beside the change failure rate its `dora` section counts from push-triggered CI runs, and `retro.py seats` shows it too | Complete | High | scripts/release_cut.py, scripts/escape.py, scripts/sprint_report.py | EP0339 (US1233, US1234, US1235) |
 | Document ownership | The person owns the PRD and the PVD and every other document the skill keeps. The Product Owner or Product Manager seat checks the work against its document under authority the person delegates and signs its review leg: it corrects a fact itself, proposes any change to a requirement, a priority or the scope as a change request the person decides, and asks when unsure, as the personas reference's Seats for the requirements documents section says | Complete | Medium | reference-workflow-personas.md | EP0384 (US1339, US1340) |
 | Solution review | Before a builder writes code, a seat reviews its approach note. `critic.py approach brief` prints that seat's brief for the note, `critic.py approach record` records its GO or CHANGES against the note's digest in `sdlc-studio/reviews/solution-reviews.md`, for a unit `review.solution_review.min_points` or `review.solution_review.risk_classes` names, with the seats `review.solution_review.panel` lists each reviewing in its own agent, `critic.py approach panel` prints the roster of seats that review it and `critic.py approach spend` records a seat agent's priced spend against the unit, `sprint.py lane brief` tells such a unit's builder to write the note first, and the sprint report shows first-round approval and rounds per unit for the units that took it | Complete | High | scripts/critic.py, reference-scripts-review.md, reference-config.md | EP0385 (US1344, US1345, US1346, US1347, US1348, US1349, US1350, US1351, US1352, US1353) |
-| Whole-defect bug filing | A bug records every path its defect reaches, the invariant its fix restores and where it came from: `file_finding.py file`, `artifact.py new` and `artifact.py batch` take `--reach`, `--invariant` and `--origin` (regression, gap or pre-existing) with `--origin-source`, and write a `## Reach` section, a first criterion `AC1 (invariant)` and an `Origin` line, deriving one left out and warning the filer to confirm it; `triage.py apply`, the review carry in `critic.py record` and the library filers derive all three. `validate.py check` reports an open bug that lacks one as a `bug-reach`, `bug-invariant` or `bug-origin` error, judging only a bug in the shape those writers produce (a `## Reach` heading or an `(invariant)` criterion) and exempting any bug at or before `conformance.adopt_after`. A bug unit's briefs quote its Reach, an older defect outside it is filed as pre-existing, and a REJECT whose findings are all pre-existing covers the unit as an APPROVE does, a top-risk-class bug still waiting for its second seat. The operator summary counts a run's filed bugs by origin | Complete | High | reference-bug.md, scripts/validate.py | EP0409 |
+| Whole-defect bug filing | A bug records every path its defect reaches, the invariant its fix restores and where it came from: `file_finding.py file`, `artifact.py new` and `artifact.py batch` take `--reach`, `--invariant` and `--origin` (regression, gap or pre-existing) with `--origin-source`, and write a `## Reach` section, a first criterion `AC1 (invariant)` and an `Origin` line, deriving one left out and warning the filer to confirm it; `triage.py apply`, the review carry in `critic.py record` and the library filers derive all three. `validate.py check` reports an open bug that lacks one as a `bug-reach`, `bug-invariant` or `bug-origin` error, judging only a bug in the shape those writers produce (a `## Reach` heading or an `(invariant)` criterion) and exempting any bug at or before `conformance.adopt_after`. A bug unit's briefs quote its Reach, an older defect outside it is filed as pre-existing, and a REJECT whose findings are all pre-existing covers the unit as an APPROVE does, a top-risk-class bug still waiting for its second seat. The operator summary counts a run's filed bugs by origin | Complete | High | reference-bug.md, scripts/file_finding.py, scripts/artifact.py, scripts/validate.py, scripts/critic.py, scripts/sprint_report.py | EP0409 |
 
 ### Feature Details (representative)
 
@@ -907,6 +907,7 @@ none.
 | 2026-12-14 | 6.6.2 | Environment Variables row for PATH (BG2002, filed as BG1979 and renumbered by 218cafdd, under CR0787): the table names PATH, which `command_audit.py examples` extends, never replaces, with a directory of stub harness CLIs for each example's child |
 | 2026-12-15 | 6.6.3 | Evidence annex version (BG2012): the Evidence annex and committed run record row cites the annex at version 1.6, which catalogues the report mark `handover_split` and the row key `issue_handover` |
 | 2026-12-15 | 6.6.3 | Whole-defect bug filing and the stop rule (BG2015, under CR0787): a Feature Inventory row names the bug's Reach, invariant and Origin, their writers, the `bug-reach`, `bug-invariant` and `bug-origin` validate errors with the shape rule and `adopt_after` exemption, Reach-scoped review and the origin count; the Validate and Command-surface audit rows name the bug checks and `command_audit.py examples`; the Handoff guide row and the core-loop paragraph say a worklist plan takes Medium and higher items and `--include-low` adds the Low ones |
+| 2026-12-15 | 6.6.3 | Release cut (US1447): the Version field, the Coverage note and the Feature Inventory baseline read v6.6.3 as cut, plus the 6.7 work on `main` |
 
 ---
 

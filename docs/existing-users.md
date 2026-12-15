@@ -49,6 +49,30 @@ pre-release as equal to its final release, so it never offers you the final. Lat
 a pre-release below its final, so this happens once. Then run `migrate --apply` again: it restamps
 `sdlc-studio/.version` with the version you now run.
 
+### From 6.6.2 to 6.6.3
+
+A project on 6.6.2 reinstalls, runs `migrate` (the dry run, which writes nothing) and then
+`migrate --apply`, which restamps `sdlc-studio/.version`. The rest of this list is what 6.6.3
+changes for a project's bugs, reviews and run plans
+([the 6.6.3 release notes](release-notes-v6.6.3.md)).
+
+1. **Filing a bug takes `--reach`, `--invariant` and `--origin`.** `file_finding.py file`,
+   `artifact.py new` and `artifact.py batch` for a bug take each path the defect reaches
+   (`--reach`, repeatable), the invariant its first criterion states (`--invariant`) and where it
+   came from (`--origin regression|gap|pre-existing` with `--origin-source`). Left out, each is
+   derived and warned about; confirm it before the bug is built.
+2. **A bug filed with 6.6.3 is checked for them; bugs filed before the upgrade are not.**
+   `validate.py check` reports an open new bug with no real `## Reach`, no `AC1 (invariant)`
+   first criterion or no valid `> **Origin:**` line as `bug-reach`, `bug-invariant` or
+   `bug-origin`, errors the gate's validate lane counts. The filing commands write all three,
+   deriving one left out with a warning; the existing backlog needs no edit.
+3. **A `[pre-existing]` finding no longer holds a bug.** A REJECT whose findings are all
+   `[pre-existing]` lets the bug move to Fixed unless it is carried at the review cap; file each
+   finding as its own bug.
+4. **`sprint plan --worklist RPTxxxx` plans only Medium and higher.** A run's close leaves its Low
+   follow-ups in the backlog for the next planned sweep; pass `--include-low` to plan them from
+   the report too.
+
 ### From 6.6.1 to 6.6.2
 
 A project on 6.6.1 reinstalls, runs `migrate` (the dry run, which writes nothing) and then

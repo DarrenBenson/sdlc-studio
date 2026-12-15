@@ -1,9 +1,9 @@
 # Technical Requirements Document
 
 **Project:** SDLC Studio
-**Version:** 6.6.2
+**Version:** 6.6.3
 **Status:** Draft
-**Last Updated:** 2026-12-14
+**Last Updated:** 2026-12-15
 **PRD Reference:** [PRD](./prd.md)
 
 > Generated in **Generate mode** by reverse-engineering the skill's own source.
@@ -34,7 +34,7 @@ shared library, the data architecture (markdown artifacts plus JSON state, and t
 two id eras), the gate architecture, soft runtime dependencies, tool-neutral
 portability, and the architectural decisions (ADRs).
 
-Coverage: v6.6.2 as cut, plus the 6.7 work on `main` since. The document version
+Coverage: v6.6.3 as cut, plus the 6.7 work on `main` since. The document version
 tracks the product version; it is not itself a release artefact.
 
 Not covered: the per-command process flows (these live in the `reference-*.md`
@@ -1820,6 +1820,7 @@ touches the component. The constraints below span components.
 | 2026-12-14 | 6.6.2 | US1439: the release cut. The Version field reads 6.6.2 and the Coverage line v6.6.2 as cut, plus the 6.7 work on `main`; 6.6.2 adds no ADR, since its runs fixed defects inside the existing design |
 | 2026-12-15 | 6.6.3 | BG2019: ADR-016's Decision records the Reach-scoped review of a bug unit and the REJECT holding only `[pre-existing]` findings that passes its seat as an APPROVE does, under D0725 (CR0787), with each route by which a verdict lets a unit move |
 | 2026-12-15 | 6.6.3 | BG2018: §6 names a bug's Reach section, invariant criterion and Origin line, their writers, and the `bug-reach`, `bug-invariant` and `bug-origin` validate errors with the shape rule and `conformance.adopt_after` exemption; the run lifecycle's close row names the Known issues handover split and its plan row `--worklist` and `--include-low` |
+| 2026-12-15 | 6.6.3 | US1447: the release cut. The Version field reads 6.6.3 and the Coverage line v6.6.3 as cut, plus the 6.7 work on `main`; 6.6.3 adds no ADR, since its run changed how a bug is filed, briefed and reviewed inside the existing design |
 
 ---
 
