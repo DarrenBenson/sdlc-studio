@@ -15,6 +15,7 @@ from __future__ import annotations
 import contextlib
 import io
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -23,8 +24,10 @@ import unittest.mock
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import gitutil  # noqa: E402
 import loader  # noqa: E402
-from test_lane_accept import (AcceptFixture, BUG, SCRIPTS, _status, _write)  # noqa: E402
+from test_lane_accept import (APPROVE, AcceptFixture, BUG, SCRIPTS, _status,  # noqa: E402
+                              _write)
 
 critic = loader.load_script("critic")
 sprint = loader.load_script("sprint")
@@ -136,6 +139,23 @@ class PlaceholderReachTests(unittest.TestCase):
         self.assertIn("This bug names no reach", critic._reach_block("bug", slot))
         filled = "## Reach\n\n- src/app.py::load\n\n## Acceptance Criteria\n"
         self.assertEqual("- src/app.py::load", critic.bug_reach(filled))
+
+    def test_an_empty_reject_never_counts_as_only_pre_existing(self) -> None:
+        """MUTANT: `only_pre_existing` without its `bool(parsed) and`, so a REJECT with no
+        findings reads as holding only pre-existing ones and covers the unit by both readers."""
+        for issues in ("", "none"):
+            with self.subTest(issues=issues):
+                self.assertFalse(critic.only_pre_existing(issues))
+                review = {"verdict": "REJECT", "issues": issues, "reviewer": "qa-seat",
+                          "author": "bug-builder"}
+                self.assertFalse(critic.sprint_covers_independently(Path("."), UNREACHED,
+                                                                    review))
+        # the positive control: one pre-existing finding does qualify, by both readers
+        self.assertTrue(critic.only_pre_existing("[pre-existing] BG0900 the cache is slow"))
+        self.assertTrue(critic.sprint_covers_independently(
+            Path("."), UNREACHED, {"verdict": "REJECT", "reviewer": "qa-seat",
+                                   "author": "bug-builder",
+                                   "issues": "[pre-existing] BG0900 the cache is slow"}))
 
 
 PRE_ONLY = ("VERDICT: REJECT\nISSUES: [pre-existing] BG0900 the loader's cache is slow on a "
@@ -264,6 +284,86 @@ class CarriedAtCapTests(AcceptFixture, unittest.TestCase):
         else:
             self.assertEqual(0, rc, out + err)
             self.assertEqual("Fixed", _status(self.root, BUG))
+
+    def test_an_unreadable_run_record_holds_the_unit(self) -> None:
+        """MUTANT: the unreadable branch of `_carried_or_unreadable` returning False, so a
+        REJECT is read as covering the unit on a guess while the run record cannot say whether
+        the unit was carried."""
+        done = self._record(PRE_ONLY)
+        self.assertEqual(0, done.returncode, done.stderr)
+        self.assertEqual(critic.COVERAGE_APPROVED, critic.coverage_state(self.root, BUG),
+                         "premise: with a readable record the REJECT covers the unit")
+        _write(self.root, str(run_state.REL), "{ not json")
+        with self.assertRaises(run_state.RunStateError):
+            critic.carried_by(self.root, BUG)
+        self.assertTrue(critic._carried_or_unreadable(self.root, BUG))
+        self.assertEqual(critic.COVERAGE_UNREVIEWED, critic.coverage_state(self.root, BUG))
+
+
+ENGINEER = "agent-x (engineering)"
+
+
+class TopClassOutsideReachTests(AcceptFixture, unittest.TestCase):
+    """A top-risk-class bug takes two independent seats. The qa seat's REJECT holding only
+    `[pre-existing]` findings passes that seat: `lane accept` holds the bug, saying the second
+    seat is owed, that seat's APPROVE records in the same round, and the next `lane accept`
+    moves the bug to Fixed. A `[new]` finding still holds the bug and binds the next round to
+    the qa reviewer."""
+
+    _record = OutsideReachTests._record
+
+    def setUp(self) -> None:
+        super().setUp()
+        _write(self.root, "sdlc-studio/personas/seats/engineering.md",
+               "<!-- role: engineering -->\n# Dani\n\ncharter\n\n## Lens\n\nx\n\n"
+               "## Pushes Back When\n\nx\n\n## Shadow\n\nx\n")
+        _write(self.root, "sdlc-studio/.config.yaml",
+               "risk:\n  components:\n    src/: high\nreview:\n  max_rounds: 2\n")
+        gitutil.git(["add", "-A"], self.root)
+        gitutil.git(["commit", "-q", "-m", "chore: src is high risk"], self.root)
+        self.assertTrue(critic._top_class(self.root, BUG), "premise: the bug is top class")
+
+    def _engineering(self, verdict: str) -> tuple[int, str, str]:
+        """Brief the engineering seat through `critic.py brief` and accept its verdict."""
+        done = subprocess.run(
+            [sys.executable, "-B", str(SCRIPTS / "critic.py"), "brief", "--unit", BUG, "--seat",
+             "engineering", "--root", str(self.root)], capture_output=True, text=True,
+            timeout=300, cwd=str(self.root), env=gitutil.git_env(), check=False)
+        self.assertEqual(0, done.returncode, done.stderr)
+        path = Path(re.search(r"^(/\S+\.txt)\nUNIT: ", done.stdout, re.M).group(1))
+        return self._accept(BUG, f"UNIT: {BUG}\nBRIEF: {path.stem}\n{verdict}", "--author",
+                            "bug-builder", at=path, reviewer=ENGINEER)
+
+    def test_the_second_seat_records_after_a_pre_existing_reject_and_moves_the_bug(self) -> None:
+        """MUTANTS: `second_seat_owed` reading an all-pre-existing REJECT as standing (the hold
+        never lifts); `round_refusal` binding the second seat to the qa reviewer; lane accept
+        moving the bug with the second seat still owed, or holding it with no reason."""
+        rc, out, err = self._accept(BUG, PRE_ONLY, "--author", "bug-builder")
+        self.assertEqual(1, rc, out + err)
+        self.assertEqual("In Progress", _status(self.root, BUG))
+        self.assertEqual(critic.COVERAGE_APPROVED, critic.coverage_state(self.root, BUG))
+        said = " ".join(out.split())
+        self.assertIn(f"{BUG}: NOT moved to Fixed: its risk class is high, so it takes two "
+                      "independent seats and a second seat is owed (only the qa seat has "
+                      "approved)", said)
+        self.assertIn("to file: [pre-existing] BG0900 the loader's cache is slow", said)
+        self.assertNotIn("transition.py set", self._scripts())
+        rc, out, err = self._engineering(APPROVE)
+        self.assertEqual(0, rc, out + err)
+        self.assertIn(f"{BUG}: APPROVE recorded, round 1", out)
+        self.assertEqual("", critic.second_seat_owed(self.root, BUG))
+        self.assertEqual("Fixed", _status(self.root, BUG))
+
+    def test_a_new_finding_still_holds_the_bug_for_the_qa_reviewer(self) -> None:
+        """The positive control. MUTANT: every REJECT passing its seat."""
+        rc, out, err = self._accept(BUG, WITH_NEW, "--author", "bug-builder")
+        self.assertEqual(1, rc, out + err)
+        self.assertNotIn("second seat is owed", out)
+        self.assertIn("REJECT stands", critic.second_seat_owed(self.root, BUG))
+        rc, out, err = self._engineering(APPROVE)
+        self.assertNotEqual(0, rc, out + err)
+        self.assertIn("must be recorded by qa-seat", " ".join((out + err).split()))
+        self.assertEqual("In Progress", _status(self.root, BUG))
 
 
 if __name__ == "__main__":

@@ -7977,8 +7977,11 @@ def _accept_outside_reach(root, unit: str, verdict, rc: int, timeout: int,
     """Finish a unit whose recorded REJECT holds only `[pre-existing]` findings, as an APPROVE
     is finished: a finding outside the unit's reach is filed, never held against it. `rc` is
     `lanes.accept`'s status, returned as it is unless that REJECT was recorded and now covers
-    the unit (`critic.coverage_state`) with no second seat owed; then each finding is listed
-    for filing, the criteria are run, and the unit is moved and its lane returned."""
+    the unit (`critic.coverage_state`); then each finding is listed for filing. With no second
+    seat owed the criteria are run and the unit is moved and its lane returned. On a
+    top-risk-class unit whose second seat is still owed (`critic.second_seat_owed`) the REJECT
+    is held for that seat, whose verdict shares its round, and the unit is held, saying why:
+    that seat's APPROVE, accepted here, moves it."""
     import critic  # noqa: PLC0415 - deferred sibling, as elsewhere in this module
     from lib import lanes  # noqa: PLC0415 - the accept's own verify, move and return
     if rc != 1 or not verdict:
@@ -7991,14 +7994,26 @@ def _accept_outside_reach(root, unit: str, verdict, rc: int, timeout: int,
     hit = sdlc_md.find_by_id(Path(root), unit)
     target = _SIGNOFF_TERMINAL.get(hit[1]) if hit else None
     if (said.upper() != critic.REJECT or not critic.only_pre_existing(issues) or not target
-            or critic.coverage_state(root, unit) != critic.COVERAGE_APPROVED
-            or critic.second_seat_owed(root, unit)):
+            or critic.coverage_state(root, unit) != critic.COVERAGE_APPROVED):
         return rc
     shown = sdlc_md.display_id(root, unit)
     print(f"{shown}: its REJECT holds only [pre-existing] findings, which do not block, so it "
           f"covers the unit. File each with its origin:")
     for finding in critic.parse_findings(issues):
         print(f"  to file: [pre-existing] {finding['text']}")
+    owed = critic.second_seat_owed(root, unit)
+    if owed:
+        # A top-risk-class unit takes two independent seats: hold this REJECT so the second
+        # seat's verdict shares its round, and move nothing until that seat approves.
+        try:
+            critic.hold_for_second_seat(root, unit)
+        except (OSError, ValueError) as exc:
+            print(f"  WARNING the REJECT could not be held for the second seat ({exc}), so "
+                  f"that seat's verdict takes a round of its own", file=sys.stderr)
+        print(f"{shown}: NOT moved to {target}: its risk class is high, so it takes two "
+              f"independent seats and a second seat is owed ({owed}). That seat's APPROVE, "
+              f"accepted here, moves the unit")
+        return 1
     ran = lanes._script(Path(root).resolve(), "verify_ac.py", "run", "--id", shown,
                         "--timeout", str(timeout))
     if ran.returncode:
