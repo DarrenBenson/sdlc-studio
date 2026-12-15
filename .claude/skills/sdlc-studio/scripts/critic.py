@@ -3192,15 +3192,25 @@ def sprint_review_for(repo_root: Path | str, unit: str):
 #: The states a unit's independent review can be in. A REJECT is answered only by the rejecting
 #: reviewer's round-2 APPROVE, so a rejected unit is `unreviewed` until then: carried at the cap,
 #: it leaves the run's batch instead (`REJECT_EXITS`).
-COVERAGE_APPROVED = "approved"     # an APPROVE (or a REJECT whose findings are all pre-existing)
+COVERAGE_APPROVED = "approved"     # an APPROVE, or an uncarried all-pre-existing REJECT
 COVERAGE_UNREVIEWED = "unreviewed"  # nobody looked, or looked and the answer is still open
+
+
+def _carried_or_unreadable(repo_root: Path | str, unit: str) -> bool:
+    """True when `unit` was carried at the review cap (`carried_by`), or when the open run's
+    record cannot be read to tell: a REJECT is never read as covering a unit on a guess."""
+    try:
+        return carried_by(repo_root, unit) is not None
+    except run_state.RunStateError:
+        return True
 
 
 def coverage_state(repo_root: Path | str, unit: str, phase: str = "delivery") -> str:
     """Which of the two states this unit's review is in: `approved` by an independent APPROVE,
-    or an independent REJECT whose findings are all `[pre-existing]` (or a frozen batch review
-    covering a unit with no verdict of its own), else `unreviewed`. Any other standing REJECT
-    reads `unreviewed` whatever else is recorded beside it."""
+    or an independent REJECT whose findings are all `[pre-existing]` on a unit never carried at
+    the review cap (or a frozen batch review covering a unit with no verdict of its own), else
+    `unreviewed`. Any other standing REJECT reads `unreviewed` whatever else is recorded beside
+    it, so a carried unit stays refused Done or Fixed (`REJECT_EXITS`)."""
     row = verdict_for(repo_root, unit, phase)
     # ONE authority, shared with `conformance.critiqued_unmet`. Answering this through
     # `sprint_covers_independently` alone gave two answers to one question: that predicate
@@ -3208,10 +3218,13 @@ def coverage_state(repo_root: Path | str, unit: str, phase: str = "delivery") ->
     # APPROVEs in this repo's own ledger started reading as REJECTED - a regression introduced
     # by the very row that exists to make coverage honest.
     # A REJECT whose findings are all `[pre-existing]` covers the unit as an APPROVE does: a
-    # finding outside what this unit's diff touched is filed, never held against the unit.
+    # finding outside what this unit's diff touched is filed, never held against the unit. Not
+    # once the unit was carried at the cap: the carry filed that REJECT's findings as a bug that
+    # says to deliver the unit again, and only its rejecting reviewer's APPROVE discharges it.
     said = str((row or {}).get("verdict") or "").upper()
     per_unit_ok = (bool(row) and (said == APPROVE
-                                  or (said == REJECT and only_pre_existing(row.get("issues", ""))))
+                                  or (said == REJECT and only_pre_existing(row.get("issues", ""))
+                                      and not _carried_or_unreadable(repo_root, unit)))
                    and (is_independent(row) or is_pre_gate(row)))
     if per_unit_ok:
         return COVERAGE_APPROVED

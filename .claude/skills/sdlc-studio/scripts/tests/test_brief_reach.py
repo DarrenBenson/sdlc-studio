@@ -6,7 +6,8 @@ The builder brief is driven through `sprint.py lane brief` and each seat's revie
 section and one without. The invariant reuses `test_lane_accept`'s fixture: a REJECT whose
 only finding is `[pre-existing]` is recorded through `sprint.py lane accept` and through
 `critic.py record`, and the bug moves to Fixed by either route; a `[new]` finding on the same
-verdict holds it by both.
+verdict holds it by both, and so does a carry: at the review cap the same `[pre-existing]`
+REJECT carries the bug and neither route moves it.
 """
 # test-census-subject: .claude/skills/sdlc-studio/scripts/critic.py
 from __future__ import annotations
@@ -118,6 +119,24 @@ class ReviewBriefReachTests(_BriefFixture, unittest.TestCase):
                                   "--root", str(self.root)])
         self.assertIn("This bug names no reach", bare)
 
+    def test_a_story_review_brief_carries_no_reach_block(self) -> None:
+        """MUTANT: the bug-only guard dropped from the review brief's reach block."""
+        reach = "## Reach\n\n- src/app.py::load - the file loader\n"
+        self.assertEqual("", critic._reach_block("story", reach))
+        self.assertIn("--- REACH ---", critic._reach_block("bug", reach))
+
+
+class PlaceholderReachTests(unittest.TestCase):
+    def test_a_reach_holding_a_placeholder_reads_as_no_reach(self) -> None:
+        """MUTANT: the placeholder check dropped from `bug_reach`, which then quotes the slot as
+        the bug's reach."""
+        slot = "## Reach\n\n- {{code path and entry point}}\n\n## Acceptance Criteria\n"
+        self.assertIsNone(critic.bug_reach(slot))
+        self.assertIn("this bug names no reach", critic.builder_reach_lines("bug", slot)[0])
+        self.assertIn("This bug names no reach", critic._reach_block("bug", slot))
+        filled = "## Reach\n\n- src/app.py::load\n\n## Acceptance Criteria\n"
+        self.assertEqual("- src/app.py::load", critic.bug_reach(filled))
+
 
 PRE_ONLY = ("VERDICT: REJECT\nISSUES: [pre-existing] BG0900 the loader's cache is slow on a "
             "path outside the reach\nBLOCKING: none\n")
@@ -176,6 +195,75 @@ class OutsideReachTests(AcceptFixture, unittest.TestCase):
         moved = self._set_fixed()
         self.assertEqual(0, moved.returncode, moved.stderr + moved.stdout)
         self.assertEqual("Fixed", _status(self.root, BUG))
+
+    def test_lane_accept_holds_an_outside_reach_bug_whose_criterion_is_red(self) -> None:
+        """MUTANT: the outside-reach route moving the bug whatever `verify_ac.py run` returned."""
+        path = next((self.root / "sdlc-studio" / "bugs").glob(f"{BUG}-*.md"))
+        path.write_text(path.read_text(encoding="utf-8").replace(
+            "- **Verify:** shell true", "- **Verify:** shell false"), encoding="utf-8")
+        rc, out, err = self._accept(BUG, PRE_ONLY, "--author", "bug-builder")
+        self.assertEqual(1, rc, out + err)
+        self.assertIn(f"{BUG}: NOT moved to Fixed: `verify_ac.py run` exited", err)
+        self.assertEqual("In Progress", _status(self.root, BUG))
+        self.assertNotIn("transition.py set", self._scripts())
+
+
+class CarriedAtCapTests(AcceptFixture, unittest.TestCase):
+    """A REJECT holding only `[pre-existing]` findings, recorded at the review cap while the open
+    run holds the bug, carries it (`REJECT_EXITS`): neither route may then move it to Fixed.
+    Below the cap the same REJECT, in the same open run, still lets it through."""
+
+    _record = OutsideReachTests._record
+    _set_fixed = OutsideReachTests._set_fixed
+
+    def _open(self, cap: int) -> None:
+        transcripts = self.root / "transcripts"
+        transcripts.mkdir(exist_ok=True)
+        env = unittest.mock.patch.dict(os.environ,
+                                       {run_state.TRANSCRIPTS_ENV: str(transcripts)})
+        env.start()
+        self.addCleanup(env.stop)
+        _write(self.root, "sdlc-studio/.config.yaml", f"review:\n  max_rounds: {cap}\n")
+        run_state.open_run(self.root, batch=[BUG], goal="g")
+
+    def test_a_carried_bug_moves_by_neither_route_and_below_the_cap_it_moves(self) -> None:
+        """MUTANTS: coverage_state reading a carried unit's all-pre-existing REJECT as approved
+        (the record route and lane accept both move it); the carry check made true of every
+        unit (the controls below the cap hold)."""
+        for cap, carried in ((1, True), (2, False)):
+            for route in ("critic.py record", "sprint.py lane accept"):
+                with self.subTest(cap=cap, route=route):
+                    self._open(cap)
+                    if route == "critic.py record":
+                        self._by_record(carried)
+                    else:
+                        self._by_lane_accept(carried)
+                self.tearDown()
+                self.setUp()
+
+    def _by_record(self, carried: bool) -> None:
+        done = self._record(PRE_ONLY)
+        self.assertEqual(0, done.returncode, done.stderr)
+        self.assertEqual(carried, critic.carried_by(self.root, BUG) is not None, done.stdout)
+        moved = self._set_fixed()
+        if carried:
+            self.assertEqual(critic.COVERAGE_UNREVIEWED, critic.coverage_state(self.root, BUG))
+            self.assertNotEqual(0, moved.returncode, "a carried bug moved to Fixed")
+            self.assertEqual("In Progress", _status(self.root, BUG))
+        else:
+            self.assertEqual(0, moved.returncode, moved.stderr + moved.stdout)
+            self.assertEqual("Fixed", _status(self.root, BUG))
+
+    def _by_lane_accept(self, carried: bool) -> None:
+        rc, out, err = self._accept(BUG, PRE_ONLY, "--author", "bug-builder")
+        self.assertEqual(carried, critic.carried_by(self.root, BUG) is not None, out + err)
+        if carried:
+            self.assertEqual(1, rc, out + err)
+            self.assertNotIn("to file:", out)
+            self.assertEqual("In Progress", _status(self.root, BUG))
+        else:
+            self.assertEqual(0, rc, out + err)
+            self.assertEqual("Fixed", _status(self.root, BUG))
 
 
 if __name__ == "__main__":

@@ -1069,8 +1069,9 @@ def _unanswered_delivery_reject(root, uid: str) -> str | None:
     answered.
 
     ANSWERED is `critic.coverage_state` reading `approved`: a later independent APPROVE from the
-    reviewer who rejected - the one reader review-coverage and conformance already use, so a
-    unit this passes is one they count as reviewed. The DELIVERY phase only. Nothing in a
+    reviewer who rejected, or an independent REJECT whose findings are all `[pre-existing]` on a
+    unit never carried at the review cap - the one reader review-coverage and conformance
+    already use, so a unit this passes is one they count as reviewed. The DELIVERY phase only. Nothing in a
     retro's carried table is read, because a ruling rules on the close, not on the reviewer's
     findings.
     """
