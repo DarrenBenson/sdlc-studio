@@ -2,13 +2,15 @@
 
 > **Date:** 2026-12-15
 > **Run:** RUN-01M9T50K
-> **Batch:** US1439, US1440, US1441, US1442, US1443, US1444, US1445, BG1979, BG1980
+> **Batch:** US1439, US1440, US1441, US1442, US1443, US1444, US1445, BG1979, BG1980, BG1987
 
 ## Keep
 
 - Filing a regression the moment a land is refused, and fixing it through its own lane inside the run. BG1979 (the PRD's PATH row) and BG1980 (the example runner's scratch writes) were both caused by US1444, both found by another unit's commit gate, and both landed and reviewed before the close, so no unit was waived past a red test.
 - Asking the reviewer to judge the edge case the builder flagged as untested. US1442's reviewer probed the review cap by both routes, at the head and at its parent, and found a carried bug being moved to Fixed. The repair keyed on the carry, and the round-two probe confirmed both routes now hold it.
 - Re-ruling a criterion on the record when the build showed the first wording broke existing callers. D0724 moved a missing origin to derive-and-warn, the same rule US1439 uses for reach, and the story's AC1 and Affects were amended before the land, so the reviewer judged the story as it stood.
+
+- Asking a persona seat for a ruling overnight instead of stopping for the operator. When US1442's full-depth review found a deadlock past the cap, the product seat ruled to fix it in this run (D0725); BG1987 carried the finding, took one repair round and closed with an independent APPROVE.
 
 ## Stop
 
