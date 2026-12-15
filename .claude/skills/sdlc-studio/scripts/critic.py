@@ -2460,7 +2460,8 @@ def round_refusal(repo_root: Path | str, unit: str, reviewer: str,
     rejected, because it re-checks that reviewer's findings. Shared by every command that
     writes a delivery verdict, so the rules cannot differ between them. On a top-risk-class
     unit a REJECT that passed its seat (`seat_passed`) re-checks nothing, so another seat's
-    verdict, still owed, is recorded after it.
+    verdict, still owed, is recorded after it; it answers an earlier REJECT of its own seat, and
+    a `[new]` REJECT beside it binds the next round to that REJECT's reviewer alone.
 
     ONE verdict passes the cap: on a CARRIED unit (`carried_by`), an APPROVE from a reviewer
     whose REJECT still stands unanswered. It answers that REJECT, the carry's only exit
@@ -2513,18 +2514,27 @@ def round_refusal(repo_root: Path | str, unit: str, reviewer: str,
     # while a REJECT of the delivery stands unanswered only its reviewer, or one the lane's log
     # admits for it, may record the next round, so the write order of a repair round's rows
     # cannot open it to anyone else.
-    rejectors = [r for r in prior if last and r.get("round") == last.get("round")
-                 and str(r.get("verdict") or "").upper() == REJECT]
     # On a top-risk-class unit a REJECT that passed its seat (`seat_passed`) asks for no repair,
-    # so it binds no other seat's verdict: that seat is still owed (`second_seat_owed`).
+    # so, like an APPROVE, it binds no verdict and makes its reviewer no rejector: the other seat
+    # is still owed (`second_seat_owed`). It also answers an earlier REJECT of its own seat, as
+    # that seat's later APPROVE would: the re-check found nothing this diff broke.
     top = _top_class(repo_root, uid)
-    seat = verdict_seat(repo_root, reviewer or "")
 
     def binds(row: dict) -> bool:
-        return not (top and seat != verdict_seat(repo_root, row.get("reviewer") or "")
-                    and seat_passed(repo_root, uid, row))
+        return not (top and seat_passed(repo_root, uid, row))
 
-    standing = [r for r in _unanswered_rejects(prior, repo_root) if binds(r)]
+    def passed_later(row: dict) -> bool:
+        if not top:
+            return False
+        seat = verdict_seat(repo_root, row.get("reviewer") or "")
+        after = next((i for i, r in enumerate(prior) if r is row), len(prior)) + 1
+        return any(verdict_seat(repo_root, later.get("reviewer") or "") == seat
+                   and seat_passed(repo_root, uid, later) for later in prior[after:])
+
+    rejectors = [r for r in prior if last and r.get("round") == last.get("round")
+                 and str(r.get("verdict") or "").upper() == REJECT and binds(r)]
+    standing = [r for r in _unanswered_rejects(prior, repo_root)
+                if binds(r) and not passed_later(r)]
     last_rejects = (bool(last) and str(last.get("verdict") or "").upper() == REJECT
                     and binds(last))
     if ((last_rejects or standing) and not parallel

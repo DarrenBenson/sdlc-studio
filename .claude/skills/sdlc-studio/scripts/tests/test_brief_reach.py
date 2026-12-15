@@ -365,6 +365,63 @@ class TopClassOutsideReachTests(AcceptFixture, unittest.TestCase):
         self.assertIn("must be recorded by qa-seat", " ".join((out + err).split()))
         self.assertEqual("In Progress", _status(self.root, BUG))
 
+    def test_a_repair_round_passing_the_qa_seat_lets_the_second_seat_move_the_bug(self) -> None:
+        """A `[new]` REJECT, then the qa reviewer's round-2 REJECT holding only `[pre-existing]`
+        findings: that REJECT answers the first, so the second seat records and moves the bug.
+        MUTANT: `round_refusal` answering a REJECT only by a later APPROVE (the deadlock)."""
+        rc, out, err = self._accept(BUG, WITH_NEW, "--author", "bug-builder")
+        self.assertEqual(1, rc, out + err)
+        rc, out, err = self._accept(BUG, PRE_ONLY, "--author", "bug-builder")
+        self.assertEqual(1, rc, out + err)
+        self.assertIn("a second seat is owed (only the qa seat has approved)",
+                      " ".join(out.split()))
+        self.assertEqual("In Progress", _status(self.root, BUG))
+        rc, out, err = self._engineering(APPROVE)
+        self.assertEqual(0, rc, out + err)
+        self.assertIn(f"{BUG}: APPROVE recorded, round 2", out)
+        self.assertEqual("", critic.second_seat_owed(self.root, BUG))
+        self.assertEqual("Fixed", _status(self.root, BUG))
+
+    def test_a_new_reject_beside_a_passed_one_binds_the_next_round_to_its_reviewer(self) -> None:
+        """A qa REJECT holding only `[pre-existing]` findings, then an engineering `[new]` REJECT
+        sharing its round: round 2 re-checks the engineering findings, so only the engineering
+        reviewer records it. MUTANT: a passed REJECT still counting as a rejector."""
+        rc, out, err = self._accept(BUG, PRE_ONLY, "--author", "bug-builder")
+        self.assertEqual(1, rc, out + err)
+        rc, out, err = self._engineering(WITH_NEW)
+        self.assertEqual(1, rc, out + err)
+        self.assertIn("the engineering seat's REJECT stands", critic.second_seat_owed(self.root, BUG))
+        said = critic.round_refusal(self.root, BUG, "qa-seat (qa)", "APPROVE")
+        self.assertIn(f"must be recorded by {ENGINEER}, not qa-seat (qa)", said or "")
+        rc, out, err = self._accept(BUG, PRE_ONLY, "--author", "bug-builder")
+        self.assertNotEqual(0, rc, out + err)
+        self.assertIn(f"must be recorded by {ENGINEER}", " ".join((out + err).split()))
+        self.assertIsNone(critic.round_refusal(self.root, BUG, ENGINEER, "APPROVE"))
+        self.assertEqual("In Progress", _status(self.root, BUG))
+
+    def test_a_carried_pre_existing_reject_passes_no_seat(self) -> None:
+        """Carried at the review cap, a REJECT holding only `[pre-existing]` findings still
+        stands for its seat; below the cap the same REJECT passes it. MUTANT: the carry guard
+        in `seat_passed` replaced with True."""
+        for cap, carried in ((1, True), (2, False)):
+            with self.subTest(cap=cap):
+                transcripts = self.root / "transcripts"
+                transcripts.mkdir(exist_ok=True)
+                with unittest.mock.patch.dict(os.environ,
+                                              {run_state.TRANSCRIPTS_ENV: str(transcripts)}):
+                    _write(self.root, "sdlc-studio/.config.yaml",
+                           f"risk:\n  components:\n    src/: high\nreview:\n  max_rounds: {cap}\n")
+                    run_state.open_run(self.root, batch=[BUG], goal="g")
+                    done = self._record(PRE_ONLY)
+                    self.assertEqual(0, done.returncode, done.stderr)
+                    self.assertEqual(carried, critic.carried_by(self.root, BUG) is not None)
+                    row = critic.delivery_rounds(self.root, BUG)[-1]
+                    self.assertEqual(not carried, critic.seat_passed(self.root, BUG, row))
+                    owed = critic.second_seat_owed(self.root, BUG)
+                    self.assertEqual(carried, "the qa seat's REJECT stands" in owed, owed)
+            self.tearDown()
+            self.setUp()
+
 
 if __name__ == "__main__":
     unittest.main()
