@@ -15,8 +15,8 @@ the "Upgrading from 6.6.2" section below is the whole path; from an earlier rele
 The last three bug sweeps of the 6.6.2 cycle filed 81 follow-ups. A trace of them (CR0787) found most
 were gaps in the sweep's own recent fixes, many were older defects a reviewer spotted next to the
 code being fixed, and only a handful were regressions, so each sweep spent much of its time
-re-raising its own work. One signed run, RUN-01M9T50K (reported in RPT0061), delivered all six
-of CR0787's items and fixed the two regressions it caused inside the run, and its reopening
+re-raising its own work. One signed run, RUN-01M9T50K (reported in RPT0061), delivered CR0787's
+five items in seven stories and fixed the two regressions it caused inside the run, and its reopening
 fixed three more that review before the cut found (BG2012 to BG2014). The cut run, RUN-01M9WQJZ,
 also corrects the PRD, TRD, TSD and sprint help wording that review found missing (BG2015, BG2017,
 BG2018, BG2019, BG2021). The release record also
@@ -82,11 +82,14 @@ python3 "$CLAUDE_SKILL_DIR/scripts/migrate.py" --apply    # restamps sdlc-studio
 filing script or agent instruction that leaves them out still files the bug, with derived values
 and a warning per field; confirm or replace each before the bug is built.
 
-**A bug filed with 6.6.3 carries the three, and bugs filed before the upgrade are not
-judged.** A new bug needs a `## Reach` section, an `AC1 (invariant)` first criterion and an
-`> **Origin:**` line, which the filing commands write, deriving each one left out with a warning;
-an open new bug missing one is reported by `validate.py check` as `bug-reach`, `bug-invariant` or
-`bug-origin`, errors the gate's validate lane counts. Your existing backlog needs no edit.
+**A bug in the new shape carries the three; bugs filed before the upgrade are not judged.** The
+rule keys on a bug's shape, not its date: an open bug with a `## Reach` heading or an
+`(invariant)` criterion, the shape the 6.6.3 filing commands write, must have a real `## Reach`
+section, an `AC1 (invariant)` first criterion and an `> **Origin:**` line, or `validate.py check`
+reports it as `bug-reach`, `bug-invariant` or `bug-origin`, errors the gate's validate lane
+counts. A bug in the earlier shape is not judged, so your existing backlog needs no edit, but one
+you add a `## Reach` heading to is. To exempt a bug in the new shape, set
+`conformance.adopt_after` at or after its id (`reference-upgrade.md`).
 
 **`sprint plan --worklist RPTxxxx` now leaves Low items out.** Pass `--include-low` to plan them
 from the report too.

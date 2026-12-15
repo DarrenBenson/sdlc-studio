@@ -73,10 +73,11 @@ FOLDED = {
 #: The notes' lead must state the release's headline before anything else.
 LEAD = "a bug fix is scoped to the whole defect it names"
 #: What both the notes and the upgrade page's 6.6.3 section must say (AC2): the three filing
-#: flags and the origin's source, the three validate rules and the bugs they leave alone, the finding
-#: that no longer blocks, and the flag that plans a report's Low items.
+#: flags and the origin's source, the three validate rules, the shape they key on and the bugs they
+#: leave alone, the finding that no longer blocks, and the flag that plans a report's Low items.
 BOTH_SAY = ("`--reach`", "`--invariant`", "`--origin-source`", "`bug-reach`", "`bug-invariant`",
-            "`bug-origin`", "filed before the upgrade", "`[pre-existing]`", "`--include-low`")
+            "`bug-origin`", "filed before the upgrade", "keys on a bug's shape, not its date",
+            "`conformance.adopt_after`", "`[pre-existing]`", "`--include-low`")
 NOTES_SAY = (LEAD, "## Upgrading from 6.6.2", *BOTH_SAY, "`command_audit.py examples`",
              "RUN-01M9T50K", "RPT0060", "RPT0061")
 UPGRADE_SAYS = BOTH_SAY

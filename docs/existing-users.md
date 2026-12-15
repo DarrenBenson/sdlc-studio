@@ -61,14 +61,17 @@ changes for a project's bugs, reviews and run plans
    (`--reach`, repeatable), the invariant its first criterion states (`--invariant`) and where it
    came from (`--origin regression|gap|pre-existing` with `--origin-source`). Left out, each is
    derived and warned about; confirm it before the bug is built.
-2. **A bug filed with 6.6.3 is checked for them; bugs filed before the upgrade are not.**
-   `validate.py check` reports an open new bug with no real `## Reach`, no `AC1 (invariant)`
-   first criterion or no valid `> **Origin:**` line as `bug-reach`, `bug-invariant` or
-   `bug-origin`, errors the gate's validate lane counts. The filing commands write all three,
-   deriving one left out with a warning; the existing backlog needs no edit.
+2. **A bug in the new shape is checked for them; bugs filed before the upgrade are not.** The
+   rule keys on a bug's shape, not its date: `validate.py check` reports an open bug with a
+   `## Reach` heading or an `(invariant)` criterion that has no real `## Reach`, no
+   `AC1 (invariant)` first criterion or no valid `> **Origin:**` line as `bug-reach`,
+   `bug-invariant` or `bug-origin`, errors the gate's validate lane counts. The filing commands
+   write all three, deriving one left out with a warning. A bug in the earlier shape is not
+   judged, so the existing backlog needs no edit; `conformance.adopt_after` exempts a bug in the
+   new shape (`reference-upgrade.md`).
 3. **A `[pre-existing]` finding no longer holds a bug.** A REJECT whose findings are all
-   `[pre-existing]` lets the bug move to Fixed unless it is carried at the review cap; file each
-   finding as its own bug.
+   `[pre-existing]` lets the bug move to Fixed unless it is carried at the review cap, and a
+   top-risk-class bug still waits for its second seat. File each finding as its own bug.
 4. **`sprint plan --worklist RPTxxxx` plans only Medium and higher.** A run's close leaves its Low
    follow-ups in the backlog for the next planned sweep; pass `--include-low` to plan them from
    the report too.
