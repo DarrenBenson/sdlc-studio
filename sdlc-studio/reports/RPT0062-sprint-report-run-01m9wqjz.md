@@ -9,7 +9,7 @@ Ship v6.6.3 so an upgrading project gets whole-defect bug scoping with every kno
 **Verdict: Judged partial** - All seven units delivered on independent APPROVE and v6.6.3 is cut with 49 open findings, all Low, disclosed; the goal is met only when the tag is published, which follows the close
 
 > **Run:** 2026-12-15T11:33:28Z to 2026-12-15T12:40:43Z (1.1h)
-> **Verified on:** 2ccc6c5984f398630f05f70fc410cff7fe12e7d6   **Fingerprint:** 4f2ab6a906f5ca11
+> **Verified on:** 1c1f29ba7a1d1c747ca2e40c442fd9aeee52480d   **Fingerprint:** 19ac3c0fe367cab2
 
 ## Estimates
 
@@ -71,13 +71,12 @@ size, plan and added together: 9.
 
 ## Known issues handed over
 
-2 open finding(s) raised in the run, 8 close gap(s), 0 carried unit(s); 8 handed to the next run, 2 Low left in the backlog for the next planned sweep
+2 open finding(s) raised in the run, 7 close gap(s), 0 carried unit(s); 7 handed to the next run, 2 Low left in the backlog for the next planned sweep
 
 ### For the next run
 
 | Issue | Priority | Detail |
 | --- | --- | --- |
-| gate | close gap | review-current: reviews/LATEST.md is current with all artefacts but UNCOMMITTED - commit the close paperwork (re-running `review` will not change this) |
 | unpriced | close gap | US1447: its cost is NOT MEASURED - no agent returned for it was priced from its own transcript; price one with `sprint.py lane return --units US1447 --agent A` |
 | unpriced | close gap | BG2015: its cost is NOT MEASURED - no agent returned for it was priced from its own transcript; price one with `sprint.py lane return --units BG2015 --agent A` |
 | unpriced | close gap | BG2017: its cost is NOT MEASURED - no agent returned for it was priced from its own transcript; price one with `sprint.py lane return --units BG2017 --agent A` |
@@ -178,8 +177,8 @@ wrote no cache reads not available, never 0.
 
 | Key | This run | Mapping | Elite band | Derived from |
 | --- | --- | --- | --- | --- |
-| Deployment frequency | 17 | a push to main IS the deployment in this trunk-based repository: there is no separate deploy step, and CI on that commit is what decides whether the change stood up; with no forge run data a deployment is counted as a commit on main inside the run window | on demand | git history - 17 commit(s) on main inside the run window |
-| Lead time for changes | 0h 53m | the span from the run's first commit on main to its last - per-commit lead time is not derived, because the work is committed locally and pushed in batches | under a day | git history - first to last of 17 commit(s) |
+| Deployment frequency | 19 | a push to main IS the deployment in this trunk-based repository: there is no separate deploy step, and CI on that commit is what decides whether the change stood up; with no forge run data a deployment is counted as a commit on main inside the run window | on demand | git history - 19 commit(s) on main inside the run window |
+| Lead time for changes | 1h 18m | the span from the run's first commit on main to its last - per-commit lead time is not derived, because the work is committed locally and pushed in batches | under a day | git history - first to last of 19 commit(s) |
 | Change failure rate | NOT MEASURED - no forge run data | a push to main IS the deployment in this trunk-based repository: there is no separate deploy step, and CI on that commit is what decides whether the change stood up; the rate is the share of push-triggered CI runs on main that concluded failure or timed out - a cancelled or skipped run is not a failed deployment | 0-15% | no push-triggered CI run is readable for this run window |
 | Time to restore | NOT MEASURED - no forge run data | per red streak on main, in creation order, the span from its first failure's conclusion to the conclusion of the first push-triggered run created after it that concluded success, floored at zero; the median over the window's restored streaks, or not restored while the window's last streak is still red | under an hour | no push-triggered CI run is readable for this run window |
 

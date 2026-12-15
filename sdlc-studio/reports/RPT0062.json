@@ -4,7 +4,7 @@
   "report_id": "RPT0062",
   "run_id": "RUN-01M9WQJZ",
   "retro_id": "RETRO0176",
-  "generated_at": "2026-12-15T12:50:12Z",
+  "generated_at": "2026-12-15T13:02:09Z",
   "window_end": "2026-12-15T12:40:43Z",
   "signature": null,
   "sections": [
@@ -49,7 +49,7 @@
         },
         "verified_sha": {
           "key": "verified_sha",
-          "value": "2ccc6c5984f398630f05f70fc410cff7fe12e7d6",
+          "value": "1c1f29ba7a1d1c747ca2e40c442fd9aeee52480d",
           "source": "sdlc-studio/reports/runs/RUN-01M9WQJZ.json"
         }
       },
@@ -819,33 +819,11 @@
       "figures": {
         "findings_scan": {
           "key": "findings_scan",
-          "value": "2 open finding(s) raised in the run, 8 close gap(s), 0 carried unit(s); 8 handed to the next run, 2 Low left in the backlog for the next planned sweep",
+          "value": "2 open finding(s) raised in the run, 7 close gap(s), 0 carried unit(s); 7 handed to the next run, 2 Low left in the backlog for the next planned sweep",
           "source": "sdlc-studio/reports/runs/RUN-01M9WQJZ.json"
         }
       },
       "rows": [
-        {
-          "issue_id": {
-            "key": "issue_id",
-            "value": "gate",
-            "source": "sdlc-studio/reports/runs/RUN-01M9WQJZ.json"
-          },
-          "issue_priority": {
-            "key": "issue_priority",
-            "value": "close gap",
-            "source": "sdlc-studio/reports/runs/RUN-01M9WQJZ.json"
-          },
-          "issue_detail": {
-            "key": "issue_detail",
-            "value": "review-current: reviews/LATEST.md is current with all artefacts but UNCOMMITTED - commit the close paperwork (re-running `review` will not change this)",
-            "source": "sdlc-studio/reports/runs/RUN-01M9WQJZ.json"
-          },
-          "issue_handover": {
-            "key": "issue_handover",
-            "value": "next run",
-            "source": "sdlc-studio/reports/runs/RUN-01M9WQJZ.json"
-          }
-        },
         {
           "issue_id": {
             "key": "issue_id",
@@ -1856,7 +1834,7 @@
           },
           "dora_value": {
             "key": "dora_value",
-            "value": 17,
+            "value": 19,
             "source": "git log"
           },
           "dora_mapping": {
@@ -1871,7 +1849,7 @@
           },
           "dora_source": {
             "key": "dora_source",
-            "value": "git history - 17 commit(s) on main inside the run window",
+            "value": "git history - 19 commit(s) on main inside the run window",
             "source": "git log"
           }
         },
@@ -1883,7 +1861,7 @@
           },
           "dora_value": {
             "key": "dora_value",
-            "value": "0h 53m",
+            "value": "1h 18m",
             "source": "git log"
           },
           "dora_mapping": {
@@ -1898,7 +1876,7 @@
           },
           "dora_source": {
             "key": "dora_source",
-            "value": "git history - first to last of 17 commit(s)",
+            "value": "git history - first to last of 19 commit(s)",
             "source": "git log"
           }
         },
@@ -3792,7 +3770,7 @@
       "not_measured": null
     }
   ],
-  "findings_window_end": "2026-12-15T12:50:12Z",
+  "findings_window_end": "2026-12-15T13:02:09Z",
   "record_paths": "portable",
   "token_ratio": "every-delivered-unit-delegated",
   "restore_pairing": "next-success-after-failure",
@@ -4259,7 +4237,7 @@
   "unmeasured_dollar_reach": "unpriced-delegated-named-when-not-measured",
   "cost_forecast": "forecast-actual-ratio",
   "dispatch_effort": "per-role-from-plan",
-  "fingerprint": "4f2ab6a906f5ca11",
+  "fingerprint": "19ac3c0fe367cab2",
   "readiness": {
     "ready": true,
     "items": [],

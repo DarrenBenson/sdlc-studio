@@ -1049,13 +1049,14 @@
       "stages": [
         "gate"
       ]
+    },
+    {
+      "at": "2026-12-15T12:55:25Z",
+      "outstanding": 0,
+      "stages": []
     }
   ],
   "close_known_issues": [
-    {
-      "source": "gate",
-      "detail": "review-current: reviews/LATEST.md is current with all artefacts but UNCOMMITTED - commit the close paperwork (re-running `review` will not change this)"
-    },
     {
       "source": "unpriced",
       "detail": "US1447: its cost is NOT MEASURED - no agent returned for it was priced from its own transcript; price one with `sprint.py lane return --units US1447 --agent A`"
@@ -1103,7 +1104,7 @@
     "count": 0,
     "line": "READY TO SIGN"
   },
-  "close_tree": "6a9efb16752c68da45695a61ab9eb9b49a287f9e",
+  "close_tree": "b38e7b13a2c700674311f7cea43775e4e546b95e",
   "retro": "RETRO0176",
   "report_gate_clear": [
     "BG2015",
@@ -1114,7 +1115,7 @@
     "BG2034",
     "US1447"
   ],
-  "verified_sha": "2ccc6c5984f398630f05f70fc410cff7fe12e7d6",
+  "verified_sha": "1c1f29ba7a1d1c747ca2e40c442fd9aeee52480d",
   "ci_runs": {
     "source": "gh run list",
     "runs": []
@@ -1180,7 +1181,7 @@
     "skipped": 0
   },
   "report": "RPT0062",
-  "report_fingerprint": "4f2ab6a906f5ca11",
+  "report_fingerprint": "19ac3c0fe367cab2",
   "report_window_end": "2026-12-15T12:40:43Z",
   "evidence_schema": "1.6"
 }
