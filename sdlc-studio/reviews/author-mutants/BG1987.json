@@ -1,88 +1,70 @@
 {
   "unit": "BG1987",
-  "digest": "8eae7bf2dbc1772f at 49fd3cbec8ef",
-  "report": "sdlc-studio/.local/lane/landed/agent-a2470481cf9504082/BG1987-mutation-edits.json",
+  "digest": "86e98dfc8077bb51 at 38be39d6fe0c",
+  "report": "sdlc-studio/.local/lane/landed/agent-afadf0b76a8de8ff1/BG1987-mutation-edits.json",
   "mutants": [
     {
-      "mutant": "only_pre_existing without bool(parsed) and",
+      "mutant": "passed_later never answers (the deadlock)",
       "file": ".claude/skills/sdlc-studio/scripts/critic.py",
-      "old": "return bool(parsed) and all(f[\"origin\"] == ORIGIN_PRE_EXISTING for f in parsed)",
-      "new": "return all(f[\"origin\"] == ORIGIN_PRE_EXISTING for f in parsed)",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_brief_reach.py::PlaceholderReachTests::test_an_empty_reject_never_counts_as_only_pre_existing",
+      "old": "return any(verdict_seat(repo_root, later.get(\"reviewer\") or \"\") == seat",
+      "new": "return False and any(verdict_seat(repo_root, later.get(\"reviewer\") or \"\") == seat",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_brief_reach.py::TopClassOutsideReachTests::test_a_repair_round_passing_the_qa_seat_lets_the_second_seat_move_the_bug",
       "result": "killed",
       "answer": ""
     },
     {
-      "mutant": "_carried_or_unreadable unreadable branch returns False",
+      "mutant": "passed_later answered by another seat",
       "file": ".claude/skills/sdlc-studio/scripts/critic.py",
-      "old": "    except run_state.RunStateError:\n        return True\n\n\ndef coverage_state(",
-      "new": "    except run_state.RunStateError:\n        return False\n\n\ndef coverage_state(",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_brief_reach.py::CarriedAtCapTests::test_an_unreadable_run_record_holds_the_unit",
+      "old": "return any(verdict_seat(repo_root, later.get(\"reviewer\") or \"\") == seat",
+      "new": "return any(verdict_seat(repo_root, later.get(\"reviewer\") or \"\") != seat",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_brief_reach.py::TopClassOutsideReachTests::test_a_repair_round_passing_the_qa_seat_lets_the_second_seat_move_the_bug",
       "result": "killed",
       "answer": ""
     },
     {
-      "mutant": "second_seat_owed reads a passed REJECT as standing",
+      "mutant": "a passed REJECT still a rejector",
       "file": ".claude/skills/sdlc-studio/scripts/critic.py",
-      "old": "verdict = APPROVE if passed[i] else str(row.get(\"verdict\") or \"\").upper()",
-      "new": "verdict = str(row.get(\"verdict\") or \"\").upper()",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_brief_reach.py::TopClassOutsideReachTests",
+      "old": "== REJECT and binds(r)]",
+      "new": "== REJECT]",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_brief_reach.py::TopClassOutsideReachTests::test_a_new_reject_beside_a_passed_one_binds_the_next_round_to_its_reviewer",
       "result": "killed",
       "answer": ""
     },
     {
-      "mutant": "seat_passed never passes a REJECT",
+      "mutant": "binds relative to the recording seat, the round 1 rule",
       "file": ".claude/skills/sdlc-studio/scripts/critic.py",
-      "old": "return (said == REJECT and only_pre_existing((row or {}).get(\"issues\", \"\"))",
-      "new": "return (False and only_pre_existing((row or {}).get(\"issues\", \"\"))",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_brief_reach.py::TopClassOutsideReachTests",
+      "old": "return not (top and seat_passed(repo_root, uid, row))",
+      "new": "return not (top and verdict_seat(repo_root, reviewer or \"\") != verdict_seat(repo_root, row.get(\"reviewer\") or \"\") and seat_passed(repo_root, uid, row))",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_brief_reach.py::TopClassOutsideReachTests::test_a_new_reject_beside_a_passed_one_binds_the_next_round_to_its_reviewer",
       "result": "killed",
       "answer": ""
     },
     {
-      "mutant": "seat_passed passes every REJECT",
+      "mutant": "standing keeps a REJECT a later pass answered",
       "file": ".claude/skills/sdlc-studio/scripts/critic.py",
-      "old": "return (said == REJECT and only_pre_existing((row or {}).get(\"issues\", \"\"))",
-      "new": "return (said == REJECT and True",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_brief_reach.py::TopClassOutsideReachTests",
+      "old": "if binds(r) and not passed_later(r)]",
+      "new": "if binds(r)]",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_brief_reach.py::TopClassOutsideReachTests::test_a_repair_round_passing_the_qa_seat_lets_the_second_seat_move_the_bug",
       "result": "killed",
       "answer": ""
     },
     {
-      "mutant": "round_refusal binds the second seat to the qa reviewer",
+      "mutant": "carry guard in seat_passed replaced with True",
       "file": ".claude/skills/sdlc-studio/scripts/critic.py",
-      "old": "return not (top and seat != verdict_seat(",
-      "new": "return not (False and seat != verdict_seat(",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_brief_reach.py::TopClassOutsideReachTests",
+      "old": "only_pre_existing((row or {}).get(\"issues\", \"\"))\n            and not _carried_or_unreadable(repo_root, unit))",
+      "new": "only_pre_existing((row or {}).get(\"issues\", \"\"))\n            and True)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_brief_reach.py::TopClassOutsideReachTests::test_a_carried_pre_existing_reject_passes_no_seat",
       "result": "killed",
       "answer": ""
     },
     {
-      "mutant": "a held passed REJECT shares no round",
+      "mutant": "passed_later on a unit below the top class",
       "file": ".claude/skills/sdlc-studio/scripts/critic.py",
-      "old": "or (said == REJECT and only_pre_existing(prev.get(\"issues\", \"\"))))",
-      "new": "or False)",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_brief_reach.py::TopClassOutsideReachTests",
-      "result": "killed",
-      "answer": ""
-    },
-    {
-      "mutant": "lane accept moves the bug with the second seat owed",
-      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
-      "old": "    owed = critic.second_seat_owed(root, unit)\n    if owed:\n        # A top-risk-class unit takes two independent seats: hold this REJECT",
-      "new": "    owed = critic.second_seat_owed(root, unit)\n    if False:\n        # A top-risk-class unit takes two independent seats: hold this REJECT",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_brief_reach.py::TopClassOutsideReachTests",
-      "result": "killed",
-      "answer": ""
-    },
-    {
-      "mutant": "lane accept holds without saying why",
-      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
-      "old": "        print(f\"{shown}: NOT moved to {target}: its risk class is high, so it takes two \"",
-      "new": "        print(f\"{shown}: NOT moved to {target}: \"",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_brief_reach.py::TopClassOutsideReachTests",
-      "result": "killed",
-      "answer": ""
+      "old": "        if not top:\n            return False",
+      "new": "        if False:\n            return False",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_brief_reach.py",
+      "result": "survived",
+      "answer": "Equivalent on every reachable sequence: below the top class binds() is True of every REJECT, so a later all-pre-existing REJECT that would answer an earlier one is itself the last row or a standing REJECT and still binds the next round to its own reviewer through last_rejects or standing; the top check only saves the seat lookups."
     }
   ]
 }

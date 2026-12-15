@@ -6,9 +6,9 @@
 
 | Status | Count |
 | --- | --- |
-| Open | 19 |
+| Open | 18 |
 | In Progress | 0 |
-| Fixed | 1488 |
+| Fixed | 1489 |
 | Verified | 0 |
 | Closed | 88 |
 | Won't Fix | 332 |
@@ -239,7 +239,7 @@
 | [BG1984](BG1984-the-shipped-examples-test-costs-about-53-seconds.md) | The shipped-examples test costs about 53 seconds on every commit that selects it | Open | Low | 2026-12-15 | 2026-12-15 |
 | [BG1985](BG1985-a-reach-heading-inside-a-code-fence-still.md) | A Reach heading inside a code fence still counts as the bug's Reach | Open | Low | 2026-12-15 | 2026-12-15 |
 | [BG1986](BG1986-the-lane-criteria-parser-refuses-a-story-heading.md) | The lane criteria parser refuses a story heading of the form AC1 (invariant) | Open | Low | 2026-12-15 | 2026-12-15 |
-| [BG1987](BG1987-us1442-did-not-converge-in-review-round-3.md) | US1442 did not converge in review: round 3 REJECT findings | Open | Low | 2026-12-15 | 2026-12-15 |
+| [BG1987](BG1987-us1442-did-not-converge-in-review-round-3.md) | US1442 did not converge in review: round 3 REJECT findings | Fixed | Low | 2026-12-15 | 2026-12-15 |
 
 ## Archived Releases
 
