@@ -551,6 +551,24 @@ did not exist. The corollary for the pipeline is that an un-decomposed CR reache
 Done on prose alone, which is why `sprint plan` flags a Large or wide-footprint CR
 that no story cites (ADR-011).
 
+**A bug carries its reach, its invariant and its origin** (CR0787). Every bug writer
+(`file_finding.py file`, `artifact.py new` and `batch`, `triage.py apply`, the review carry in
+`critic.py record`, and the library filers in `gate.py`, `command_audit.py` and `lessons.py`)
+writes a `## Reach` section listing each code path and entry point the defect reaches, a first
+criterion labelled `AC1 (invariant)` stating the rule the fix restores, and a `> **Origin:**
+<origin> (<source>)` line whose origin is one of `BUG_ORIGINS` (`regression`, `gap`,
+`pre-existing`). The filing commands take them as `--reach`, `--invariant`, `--origin` and
+`--origin-source`, deriving any left out and warning the filer to confirm it (a command with
+nothing real to derive a reach or invariant from refuses it); the writers with no filer derive
+them from the Issue, unit or finding they came from. `validate.py check` reports each missing,
+unfilled or out-of-vocabulary part as an error: `bug-reach`, `bug-invariant` or `bug-origin`. It
+judges only a bug not at a terminal status, in the shape those writers produce (a `## Reach`
+heading or an `(invariant)` criterion, `written_under_reach_rule`), and exempts any bug at or
+before `conformance.adopt_after` through the cutoff conformance reads
+(`sdlc_md.cutoff_exempts`); the bug's `Created` date plays no part. The operator summary in
+`sprint_report.py` counts a run's filed bugs by origin (`findings_by_origin`), a derived origin
+counted as unrecorded.
+
 #### Two backlogs (dual-track: discovery feeds delivery)
 
 Types split across two backlogs, and the split is load-bearing (`lib/sdlc_md.py`).
@@ -647,10 +665,10 @@ is closed and awaits its signature, and what lets any full clone re-derive the s
 
 | Step | Command | Run state |
 | --- | --- | --- |
-| plan | `sprint.py plan --write` | Opens the live record, `sdlc-studio/.local/run-state.json`, with the run id and the approved batch. A run closed and awaiting its signature does not hold it back (ADR-013): the plan names each one, with the command that signs it, and opens the next run on top of it. |
+| plan | `sprint.py plan --write` | Opens the live record, `sdlc-studio/.local/run-state.json`, with the run id and the approved batch. A run closed and awaiting its signature does not hold it back (ADR-013): the plan names each one, with the command that signs it, and opens the next run on top of it. `sprint.py plan --worklist RPTxxxx` plans the still-open items the last signed report handed over: only the Medium and higher ones, naming the Low ones it left on stderr and refusing a report that hands over only Low items, unless `--include-low` plans them too. The release bar is unchanged. |
 | deliver | `critic.py record`, `transition.py` | Record each unit's review base and actuals on the live record. |
 | stop | `sprint.py stop` | Ends an open run without a signature: the live record closes `stopped` and is archived. It files no run report and creates no tracked record; one a close already filed is filed again with the stopped outcome, so a clone that pulls it no longer reads the run as awaiting its signature. |
-| close | `sprint.py close` | Files the run report and the tracked record, `sdlc-studio/reports/runs/*.json`, still running: a clone that pulls it sees the run awaits its signature, and `sign` takes it up from there. It records a readiness verdict from the checklist, read again once the goal panel is recorded, and the report leads with it (READY TO SIGN, or NOT READY TO SIGN naming each unanswered item). |
+| close | `sprint.py close` | Files the run report and the tracked record, `sdlc-studio/reports/runs/*.json`, still running: a clone that pulls it sees the run awaits its signature, and `sign` takes it up from there. It records a readiness verdict from the checklist, read again once the goal panel is recorded, and the report leads with it (READY TO SIGN, or NOT READY TO SIGN naming each unanswered item). Its Known issues split the handover (`handover_split`): each row names where it goes (`issue_handover`), a Medium or higher item to the next run and a Low one, listed last, to the backlog for the next planned sweep. |
 | file and close | `sprint.py close --file-and-close` | The bounded exit: files its deferrable blockers as CRs, one per cause, notes them in the retro and, when there is one, the review anchor, and closes the live record `closed-outstanding` and archives it. It prints the close report, files no run report and creates no tracked record. |
 | sign | `sprint.py sign "<name>"` | One principal, named alone, seals the run: the live record closes with its outcome and is archived, the signature is written onto the report, and the tracked record, `sdlc-studio/reports/runs/*.json`, is filed again, sealed. It refuses a run the close recorded not ready to sign until each item is answered or waived and the close is run again. |
 
@@ -1801,6 +1819,7 @@ touches the component. The constraints below span components.
 | 2026-12-11 | 6.6.1 | BG1909: §6's committed records table lists the spend-corrections ledger and its writer |
 | 2026-12-14 | 6.6.2 | US1439: the release cut. The Version field reads 6.6.2 and the Coverage line v6.6.2 as cut, plus the 6.7 work on `main`; 6.6.2 adds no ADR, since its runs fixed defects inside the existing design |
 | 2026-12-15 | 6.6.3 | BG2019: ADR-016's Decision records the Reach-scoped review of a bug unit and the REJECT holding only `[pre-existing]` findings that passes its seat as an APPROVE does, under D0725 (CR0787), with each route by which a verdict lets a unit move |
+| 2026-12-15 | 6.6.3 | BG2018: §6 names a bug's Reach section, invariant criterion and Origin line, their writers, and the `bug-reach`, `bug-invariant` and `bug-origin` validate errors with the shape rule and `conformance.adopt_after` exemption; the run lifecycle's close row names the Known issues handover split and its plan row `--worklist` and `--include-low` |
 
 ---
 

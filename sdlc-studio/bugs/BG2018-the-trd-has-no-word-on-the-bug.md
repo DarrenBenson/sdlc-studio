@@ -32,6 +32,7 @@ Add a short paragraph under section 6 naming the three bug parts, their writers 
 ## Acceptance Criteria
 
 - [ ] **AC1 (invariant)** Every data shape and data flow CR0787 added is described in the TRD as the code implements it
+  - **Verify:** shell python3 -c "import re, sys; t=open('sdlc-studio/trd.md').read(); a=t[t.index('**A bug carries its reach'):t.index('#### Two backlogs')]; a=' '.join(a.split()); plan=next(l for l in t.splitlines() if l.startswith('| plan |') and 'sprint.py plan --write' in l); close=next(l for l in t.splitlines() if l.startswith('| close |') and 'sprint.py close' in l and 'file-and-close' not in l); sys.exit(not (all(p in a for p in ['## Reach', 'AC1 (invariant)', 'Origin:', 'bug-reach', 'bug-invariant', 'bug-origin', 'written_under_reach_rule', 'conformance.adopt_after', 'findings_by_origin']) and '--worklist' in plan and '--include-low' in plan and 'handover_split' in close and 'issue_handover' in close))"
 - [ ] **AC2** The TRD names the bug's Reach section, invariant criterion and Origin line, their writers, and the three validate rules with the shape rule and `adopt_after` exemption
   - **Verify:** manual read sdlc-studio/trd.md section 6 for the bug paragraph
 - [ ] **AC3** The TRD's close and plan rows describe the handover split, --worklist and --include-low
