@@ -32,8 +32,9 @@ Name units passed on an all-pre-existing REJECT in the report's review section, 
 ## Acceptance Criteria
 
 - [ ] **AC1 (invariant)** Every unit a run moved on a REJECT verdict is named as such in the signed report
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py::test_report_names_a_unit_passed_on_a_pre_existing_reject
 - [ ] **AC2** A report for a run with a unit accepted on an all-pre-existing REJECT names that unit and the REJECT
-  - **Verify:** manual test_sprint_report.py::test_report_names_a_unit_passed_on_a_pre_existing_reject rendering a fixture run with such a unit (a test the fix adds)
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py::test_report_names_a_unit_passed_on_a_pre_existing_reject
 
 ## Impact
 
@@ -44,3 +45,4 @@ A signer cannot tell from the report that a unit was accepted on a REJECT.
 | Date | Author | Change |
 | --- | --- | --- |
 | 2026-12-15 | sdlc-studio | Filed |
+| 2026-12-15 | Claude | Groomed for D0732's run 1: each criterion carries an executable Verify line naming the test the fix adds |

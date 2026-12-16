@@ -33,10 +33,11 @@ Reword the row and fragment to say the stub directory heads PATH for the whole s
 ## Acceptance Criteria
 
 - [ ] **AC1 (invariant)** The PATH row states exactly where `command_audit.py` examples puts its stub directory, and a test holds that statement
+  - **Verify:** pytest tools/tests/test_lean_prd_refresh.py::test_path_row_states_where_the_stubs_apply
 - [ ] **AC2** The PATH row and BG2002's fragment say the stubs head PATH for the whole scratch run, seeding included
   - **Verify:** manual read the PATH row in sdlc-studio/prd.md and changelog.d/BG2002.md
 - [ ] **AC3** Emptying the PATH row's usage clause fails a test
-  - **Verify:** manual tools/tests/test_lean_prd_refresh.py::test_path_row_states_where_the_stubs_apply on the PATH row wording (a test the fix adds)
+  - **Verify:** pytest tools/tests/test_lean_prd_refresh.py::test_path_row_states_where_the_stubs_apply
 
 ## Impact
 
@@ -47,3 +48,4 @@ The PRD slightly understates the stub PATH's reach, and nothing holds the row's 
 | Date | Author | Change |
 | --- | --- | --- |
 | 2026-12-15 | sdlc-studio | Filed |
+| 2026-12-15 | Claude | Groomed for D0732's run 1: each criterion carries an executable Verify line naming the test the fix adds |

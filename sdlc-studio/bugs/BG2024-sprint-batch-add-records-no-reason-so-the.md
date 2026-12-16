@@ -33,8 +33,9 @@ Require --reason on batch add as on drop and swap (or derive it from the added u
 ## Acceptance Criteria
 
 - [ ] **AC1 (invariant)** Every unit added to an open run's batch is recorded with the reason it was added
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_batch_add_affects_wording.py::test_batch_add_without_reason_is_refused
 - [ ] **AC2** sprint batch add without --reason is refused and nothing is added
-  - **Verify:** manual test_batch_add_affects_wording.py::test_batch_add_without_reason_is_refused for the refusal (a test the fix adds)
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_batch_add_affects_wording.py::test_batch_add_without_reason_is_refused
 
 ## Impact
 
@@ -45,3 +46,4 @@ The signed report, meant as the evidence of the run, cannot say why most mid-run
 | Date | Author | Change |
 | --- | --- | --- |
 | 2026-12-15 | sdlc-studio | Filed |
+| 2026-12-15 | Claude | Groomed for D0732's run 1: each criterion carries an executable Verify line naming the test the fix adds |

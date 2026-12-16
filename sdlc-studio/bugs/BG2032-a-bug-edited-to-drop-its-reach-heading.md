@@ -34,8 +34,9 @@ Mark a bug written by the current writer with a field the rules key on (or recor
 ## Acceptance Criteria
 
 - [ ] **AC1 (invariant)** A bug written by the current writer stays judged by the reach, invariant and origin rules whatever is later removed from its body
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_validate_bug_reach.py::test_a_stripped_current_writer_bug_is_still_judged
 - [ ] **AC2** A current-writer bug with its Reach heading, invariant label and Origin line removed is reported by validate.py check
-  - **Verify:** manual test_validate_bug_reach.py::test_a_stripped_current_writer_bug_is_still_judged (a test the fix adds)
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_validate_bug_reach.py::test_a_stripped_current_writer_bug_is_still_judged
 
 ## Impact
 
@@ -46,3 +47,4 @@ A bug can lose its reach, invariant and origin by hand edit with no validate err
 | Date | Author | Change |
 | --- | --- | --- |
 | 2026-12-15 | sdlc-studio | Filed |
+| 2026-12-15 | Claude | Groomed for D0732's run 1: each criterion carries an executable Verify line naming the test the fix adds |

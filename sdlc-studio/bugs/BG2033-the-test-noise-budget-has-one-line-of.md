@@ -31,6 +31,7 @@ Record explicit zero entries for the four modules and lower `_total` to the meas
 ## Acceptance Criteria
 
 - [ ] **AC1 (invariant)** Every test module the full run collects has its own noise budget entry
+  - **Verify:** pytest tools/tests/test_test_noise.py::test_every_collected_module_has_a_noise_budget_entry
 - [ ] **AC2** tools/test-noise-baseline.json names `test_bug_reach`, `test_finding_origin`, `test_lean_report` and `test_validate_bug_reach` with a budget of 0
   - **Verify:** manual read tools/test-noise-baseline.json for the four entries
 
@@ -43,3 +44,4 @@ The next stray print fails a push far from its cause, and a leak in a new module
 | Date | Author | Change |
 | --- | --- | --- |
 | 2026-12-15 | sdlc-studio | Filed |
+| 2026-12-15 | Claude | Groomed for D0732's run 1: each criterion carries an executable Verify line naming the test the fix adds |

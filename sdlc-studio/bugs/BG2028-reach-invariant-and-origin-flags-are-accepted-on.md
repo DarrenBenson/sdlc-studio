@@ -33,8 +33,9 @@ Refuse the four bug-only fields on any type but bug in both creators, before any
 ## Acceptance Criteria
 
 - [ ] **AC1 (invariant)** Every creator either writes a field it is given or refuses it; none drops a bug-only field silently
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_bug_reach.py::test_bug_only_fields_are_refused_on_other_types
 - [ ] **AC2** `file_finding.py` file and artifact.py new refuse --reach, --invariant, --origin and --origin-source on a non-bug type and write nothing
-  - **Verify:** manual test_bug_reach.py::test_bug_only_fields_are_refused_on_other_types per creator (a test the fix adds)
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_bug_reach.py::test_bug_only_fields_are_refused_on_other_types
 
 ## Impact
 
@@ -45,3 +46,4 @@ A filer who passes them believes they were recorded; a CR may carry a stray Reac
 | Date | Author | Change |
 | --- | --- | --- |
 | 2026-12-15 | sdlc-studio | Filed |
+| 2026-12-15 | Claude | Groomed for D0732's run 1: each criterion carries an executable Verify line naming the test the fix adds |

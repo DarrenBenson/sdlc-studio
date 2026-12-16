@@ -34,8 +34,9 @@ Put the origin counts on the report page and in the annex (a new annex key, so a
 ## Acceptance Criteria
 
 - [ ] **AC1 (invariant)** Every report of record that counts a run's filed bugs counts them by origin as the operator summary does
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py::test_signed_report_counts_filed_bugs_by_origin
 - [ ] **AC2** A signed report page and its annex carry the filed bugs' origin counts, unrecorded included
-  - **Verify:** manual test_sprint_report.py::test_signed_report_counts_filed_bugs_by_origin asserting the page and annex origin counts (a test the fix adds)
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py::test_signed_report_counts_filed_bugs_by_origin
 
 ## Impact
 
@@ -46,3 +47,4 @@ The signed record a principal approves from and the board reads shows no origin 
 | Date | Author | Change |
 | --- | --- | --- |
 | 2026-12-15 | sdlc-studio | Filed |
+| 2026-12-15 | Claude | Groomed for D0732's run 1: each criterion carries an executable Verify line naming the test the fix adds |

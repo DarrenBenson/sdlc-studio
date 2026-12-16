@@ -33,8 +33,9 @@ Split each list item on newlines as a string is split (or refuse a multi-line pa
 ## Acceptance Criteria
 
 - [ ] **AC1 (invariant)** Every reach value, from a flag, a string or a list item, lands only as bullets inside the Reach section
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_bug_reach.py::test_a_multi_line_reach_item_forges_no_heading
 - [ ] **AC2** A list-item reach holding newlines and a heading line is split or refused, and no heading is written outside a bullet
-  - **Verify:** manual test_bug_reach.py::test_a_multi_line_reach_item_forges_no_heading with a multi-line list item (a test the fix adds)
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_bug_reach.py::test_a_multi_line_reach_item_forges_no_heading
 
 ## Impact
 
@@ -45,3 +46,4 @@ A crafted or careless reach value can end the Reach section early or forge a cri
 | Date | Author | Change |
 | --- | --- | --- |
 | 2026-12-15 | sdlc-studio | Filed |
+| 2026-12-15 | Claude | Groomed for D0732's run 1: each criterion carries an executable Verify line naming the test the fix adds |

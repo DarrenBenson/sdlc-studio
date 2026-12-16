@@ -33,8 +33,9 @@ Run the route only when lanes.accept reported REJECT recorded, or refuse it when
 ## Acceptance Criteria
 
 - [ ] **AC1 (invariant)** A REJECT at the review cap never moves its unit, whatever exit path the record took
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_brief_reach.py::test_carry_failed_cap_reject_does_not_move_the_unit
 - [ ] **AC2** lane accept after a CarryFailed cap REJECT leaves the unit In Progress and prints the carry instruction
-  - **Verify:** manual test_brief_reach.py::test_carry_failed_cap_reject_does_not_move_the_unit with a stubbed CarryFailed (a test the fix adds)
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_brief_reach.py::test_carry_failed_cap_reject_does_not_move_the_unit
 
 ## Impact
 
@@ -45,3 +46,4 @@ On a rare carry failure a unit meant to carry is marked delivered.
 | Date | Author | Change |
 | --- | --- | --- |
 | 2026-12-15 | sdlc-studio | Filed |
+| 2026-12-15 | Claude | Groomed for D0732's run 1: each criterion carries an executable Verify line naming the test the fix adds |

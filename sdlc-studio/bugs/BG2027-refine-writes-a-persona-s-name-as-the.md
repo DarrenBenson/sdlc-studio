@@ -33,8 +33,9 @@ Have refine write the persona's role in the As-line and a benefit linked to a na
 ## Acceptance Criteria
 
 - [ ] **AC1 (invariant)** Every story refine writes names its persona's role and the End goal it serves
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_refine.py::test_story_names_persona_role_and_end_goal
 - [ ] **AC2** A story refine writes names the persona's role and an End goal in its So-that
-  - **Verify:** manual test_refine.py::test_story_names_persona_role_and_end_goal on the written As and So-that lines (a test the fix adds)
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_refine.py::test_story_names_persona_role_and_end_goal
 
 ## Impact
 
@@ -45,3 +46,4 @@ Stories do not show which user goal they serve, weakening persona review.
 | Date | Author | Change |
 | --- | --- | --- |
 | 2026-12-15 | sdlc-studio | Filed |
+| 2026-12-15 | Claude | Groomed for D0732's run 1: each criterion carries an executable Verify line naming the test the fix adds |
