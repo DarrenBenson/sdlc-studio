@@ -521,9 +521,11 @@ honestly size, so a plan is never false authority over unsized work.
 
 ### Performance
 
-Scripts run on Python 3.10+ with PyYAML, their one required package. `status.py`,
+Scripts run on Python 3.10+ with PyYAML, their one required package.
 `next_id.py`, `readiness.py` and `handoff.py` write nothing in the workspace; the
-release check `status` runs keeps its cache in the skill's own `.local/`. The
+release check `status` runs keeps its cache in the skill's own `.local/`, and
+`status.py` writes only `status.py start`'s record of its last run,
+`sdlc-studio/.local/start-last-run.json`. The
 authoring and repair scripts
 (`artifact`, `file_finding`, `transition`, `reconcile apply`, `verify_ac`,
 `archive`, `lessons`, `retro`) write within a tested, bounded surface, and some
@@ -689,7 +691,8 @@ own `urllib`, and the soft runtime tools are listed in §1.
 | `CURSOR_AGENT` | Signals a Cursor session | No | set by Cursor |
 | `CURSOR_CONFIG_DIR` | The Cursor CLI's config directory the Cursor meter reads | No | `$XDG_CONFIG_HOME/cursor`, else `~/.cursor` |
 | `CLAUDECODE` | Signals a Claude Code session | No | set by Claude Code |
-| `CLAUDE_CODE_SESSION_ID` | Names the session whose transcript attributes a verdict to its main thread | No | set by Claude Code |
+| `CLAUDE_CODE_SESSION_ID` | Names the session whose transcript attributes a verdict to its main thread, and the session `status.py start` records its run under when `SDLC_STUDIO_SESSION_ID` is unset | No | set by Claude Code |
+| `SDLC_STUDIO_SESSION_ID` | Names the session `status.py start` records its run under, and the dashboard reads it to tell whether `start` ran this session; wins over `CLAUDE_CODE_SESSION_ID` | No | unset |
 | `CODEX_HOME` | Codex CLI's home, which holds the state store the meter reads | No | `~/.codex` |
 | `CODEX_THREAD_ID` | The thread id that signals a Codex session | No | set by Codex |
 | `COPILOT_HOME` | Copilot CLI's home, which holds the session event files the meter reads | No | `~/.copilot` |
@@ -917,6 +920,7 @@ none.
 | 2026-12-16 | 6.6.3 | Evidence annex version (US1396): the Evidence annex and committed run record row cites the annex at version 1.8, which catalogues the Goal figure `cost_line` and the report mark `dollar_cost_lead`: the sprint report leads its cost with dollars, a Cost line under the verdict and the Dollar cost rows ahead of the Priced cost row, a fixed-weight comparison unit |
 | 2026-12-16 | 6.6.3 | Release gate ceiling (BG1998): the `SDLC_VERIFY_TIMEOUT` Environment Variables row gives the release gate's default as 900 s, up from 300 s, and a test holds the row to the constant |
 | 2026-12-16 | 6.6.3 | Evidence annex version (US1252): the Evidence annex and committed run record row cites the annex at version 1.9, which describes the release evidence pack's headings and entry labels and the `evidence_schema` stamp the pack's head now carries |
+| 2026-12-16 | 6.7.0 | `status.py start` record (US1454): the Performance NFR says `status.py` writes only `start`'s last-run record, and the Environment Variables table names `SDLC_STUDIO_SESSION_ID`, which `start` and the dashboard read |
 
 ---
 
