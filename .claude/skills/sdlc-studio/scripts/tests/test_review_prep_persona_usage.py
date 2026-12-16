@@ -149,5 +149,54 @@ class RoleWordPersonaTests(unittest.TestCase):
             self.assertEqual([], review_prep.persona_usage(Path(d))["unused"])
 
 
+class PersonaUsageTests(unittest.TestCase):
+    """BG1991: a display name hard-wrapped across a line, or with its words parted by more than
+    one space, is still the name; a paragraph break between its words is not."""
+
+    def _usage(self, files: dict[str, str]) -> dict:
+        with tempfile.TemporaryDirectory() as d:
+            base = _workspace(Path(d))
+            for rel, text in files.items():
+                _put(base, rel, text)
+            return review_prep.persona_usage(Path(d))
+
+    WRAPPED = (
+        "# PRD\n\nThe fleet is run by Tom\nBradley today.\n",
+        "# PRD\n\nThe fleet is run by Tom \n  Bradley today.\n",
+        "# PRD\r\n\r\nThe fleet is run by Tom\r\nBradley today.\r\n",
+        "# PRD\n\nThe fleet is run by Tom  Bradley today.\n",
+        "# PRD\n\nThe fleet is run by Tom\tBradley today.\n",
+    )
+
+    def test_a_wrapped_display_name_counts(self) -> None:
+        for prd in self.WRAPPED:
+            pu = self._usage({"prd.md": prd})
+            self.assertNotIn("Tom Bradley", pu["unused"], repr(prd))
+            self.assertIn("Tom Bradley", pu["referenced"], repr(prd))
+            self.assertEqual(1, pu["reference_counts"]["Tom Bradley"], repr(prd))
+            self.assertEqual(["Tom Bradley"], pu["referenced_in_prd"], repr(prd))
+        decorated = self._usage({"stories/US0001-x.md": "Asked for by Cora\n   Wells.\n"})
+        self.assertEqual(1, decorated["reference_counts"][DECORATED])
+        self.assertNotIn(DECORATED, decorated["unused"])
+
+    def test_a_paragraph_break_or_no_gap_is_not_the_name(self) -> None:
+        for prd in ("# PRD\n\nTom\n\nBradley\n", "# PRD\n\nTom \n \n Bradley\n",
+                    "# PRD\n\nTomBradley\n", "# PRD\n\nTom-Bradley\n",
+                    "# PRD\n\nTom\nBradleys\n", "# PRD\n\natom Bradley\n"):
+            pu = self._usage({"prd.md": prd})
+            self.assertEqual(0, pu["reference_counts"]["Tom Bradley"], repr(prd))
+            self.assertIn("Tom Bradley", pu["unused"], repr(prd))
+            self.assertEqual([], pu["referenced_in_prd"], repr(prd))
+
+    def test_the_prd_subset_reads_the_name_as_the_counts_do(self) -> None:
+        with tempfile.TemporaryDirectory() as d:
+            base = _workspace(Path(d))
+            (base / "personas" / "operator.md").write_text("# Operator\n", encoding="utf-8")
+            _put(base, "prd.md", "# PRD\n\nOperators and Cora Wells decide.\n")
+            pu = review_prep.persona_usage(Path(d))
+        self.assertEqual([DECORATED], pu["referenced_in_prd"])
+        self.assertEqual(0, pu["reference_counts"]["Operator"])
+
+
 if __name__ == "__main__":
     unittest.main()

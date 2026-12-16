@@ -380,6 +380,17 @@ class PersonaUsageTests(unittest.TestCase):
             self.assertEqual(pu["reference_counts"], {"Sarah Chen": 1, "Tom Bradley": 0})
             self.assertEqual(pu["unused"], ["Tom Bradley"])
 
+    def test_flat_personas_file_reads_a_name_wrapped_in_the_prd(self) -> None:
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            b = _base(root)
+            (b / "personas.md").write_text("## Sarah Chen\n\n## Tom Bradley\n", encoding="utf-8")
+            (b / "prd.md").write_text("# PRD\n\nThe PM is Sarah\nChen.\n", encoding="utf-8")
+            pu = review_prep.persona_usage(root)
+            self.assertEqual(pu["referenced_in_prd"], ["Sarah Chen"])
+            self.assertEqual(pu["reference_counts"], {"Sarah Chen": 1, "Tom Bradley": 0})
+            self.assertEqual(pu["unused"], ["Tom Bradley"])
+
 
 class InputsTests(unittest.TestCase):
     def test_counts_and_ac_summary(self) -> None:

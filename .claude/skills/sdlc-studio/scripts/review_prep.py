@@ -195,15 +195,22 @@ def _display_name(h1: str) -> str:
     return _H1_DECORATION.split(h1, maxsplit=1)[0].strip()
 
 
+# The gap between a display name's words: spaces with at most one line break among them.
+_NAME_GAP = r"(?:[^\S\n]+\n?|\n)[^\S\n]*"
+
+
 def _persona_needle(display: str, stem: str) -> "re.Pattern[str]":
     """One pattern for a persona: its display name exactly as written (case-sensitive), or its
     file stem. A stem of one word could be a role word, so it counts only inside a
     `personas/<stem>.md` path; a hyphenated stem cannot, so it counts bare or with `.md`, as in
     `(<stem>.md:65-66)` or `--persona <stem>`. A role word in lower-case prose is not a reference.
     Every alternative sits on word edges that also refuse a hyphen, so `Tom` never matches inside
-    `Tom-Bradley` and `<stem>-v2` is not `<stem>`. With neither a name nor a stem the pattern
-    matches nothing."""
-    alternatives = [re.escape(display)] if display else []
+    `Tom-Bradley` and `<stem>-v2` is not `<stem>`. The name's words may be parted by any run of
+    spaces holding at most one line break, so a hard-wrapped `Ana\nLee` or a doubled `Ana  Lee`
+    is still `Ana Lee`; a blank line between them is a paragraph break, not a wrap. With neither
+    a name nor a stem the pattern matches nothing."""
+    words = display.split()
+    alternatives = [_NAME_GAP.join(re.escape(w) for w in words)] if words else []
     if stem and "-" in stem:
         alternatives.append(re.escape(stem) + r"(?:\.md)?")
     elif stem:
@@ -221,7 +228,8 @@ def persona_usage(repo_root: Path) -> dict:
     written, or its file stem is cited (a hyphenated stem bare or with `.md`, a one-word stem as
     personas/<stem>.md); lower-case prose is not a reference. `reference_counts`
     is the number of files naming each persona, so thin and unused are told apart; `unused` is
-    the defined personas with a count of zero. `referenced_in_prd` stays the PRD-only subset.
+    the defined personas with a count of zero. `referenced_in_prd` is the PRD-only subset, read
+    with the same pattern, so a name wrapped across a line in the PRD lands in both.
     """
     base = repo_root / "sdlc-studio"
     personas_dir = base / "personas"
@@ -257,14 +265,14 @@ def persona_usage(repo_root: Path) -> dict:
             texts.extend(f.read_text(encoding="utf-8", errors="replace")
                          for f in sorted(d.rglob("*.md")))
     counts: dict[str, int] = {}
+    needles = {name: _persona_needle(_display_name(name), stems.get(name, "")) for name in defined}
     for name in defined:
-        needle = _persona_needle(_display_name(name), stems.get(name, ""))
-        counts[name] = sum(1 for t in texts if needle.search(t))
+        counts[name] = sum(1 for t in texts if needles[name].search(t))
     referenced = [name for name in defined if counts[name]]
     return {
         "defined": defined,
         "referenced": referenced,
-        "referenced_in_prd": [name for name in defined if name and name in prd_text],
+        "referenced_in_prd": [name for name in defined if needles[name].search(prd_text)],
         "reference_counts": counts,
         "unused": [name for name in defined if not counts[name]],
         "method": method or "no personas found",
