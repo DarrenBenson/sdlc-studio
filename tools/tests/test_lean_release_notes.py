@@ -17,6 +17,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
@@ -54,7 +55,12 @@ def _cli(root: Path, *args: str) -> subprocess.CompletedProcess:
 
 
 def _copy_repository(dest: Path) -> None:
-    """Every file this checkout tracks or would track, as it stands in the working tree."""
+    """This checkout's history, with every file it tracks or would track laid over it as it stands
+    in the working tree. A release cut test reads the cut commit, so a copy of the files alone
+    reddens it. The clone borrows the objects and drops its `origin`, so it cannot push back."""
+    _pp._git(REPO, "clone", "-q", "--shared", "--no-checkout", str(REPO), str(dest))
+    _pp._git(dest, "remote", "remove", "origin")
+    _pp._git(dest, "reset", "-q")         # --no-checkout leaves the index empty
     listed = _pp._git(REPO, "ls-files", "-z", "--cached", "--others", "--exclude-standard")
     for rel in filter(None, listed.stdout.split("\0")):
         src = REPO / rel
@@ -84,23 +90,33 @@ class FrozenNotesTests(unittest.TestCase):
         readers = sorted(p.stem for p in (REPO / "tools" / "tests").glob("test_*.py")
                          if p.name != own
                          and any(r in p.read_text(encoding="utf-8") for r in READERS))
+        # The PRD test reads the corpus's bug statuses and names no published page.
+        readers.append("test_lean_prd_refresh")
         self.assertIn("test_known_issues", readers,
                       f"the selection found no module reading the page or the notes: {readers}")
         with tempfile.TemporaryDirectory() as d:
             copy = Path(d) / "repo"
             _copy_repository(copy)
+            head = ("rev-parse", "HEAD")
+            self.assertEqual(_pp._git(REPO, *head).stdout, _pp._git(copy, *head).stdout,
+                             "the copy does not carry this checkout's history")
             ids = [int(p.name[2:6]) for p in (copy / ki.BUGS_REL).glob("BG[0-9][0-9][0-9][0-9]*.md")]
             new = f"BG{max(ids) + 1:04d}"
             _finding(copy, new, "Open", "Medium", "one extra finding, filed and nothing else changed")
             self.assertIn(new, ki.corpus(copy),
                           "the extra finding is invisible to the generator, so it proves nothing")
-            r = subprocess.run([sys.executable, "-B", "-m", "unittest", "-q", *readers],
-                               cwd=copy / "tools" / "tests", capture_output=True, text=True,
-                               timeout=HANG_GUARD, check=False,
-                               env={**_env(), "PYTHONDONTWRITEBYTECODE": "1"})
-            self.assertEqual(0, r.returncode,
-                             f"filing {new} turned the tools suite red ({readers}):\n"
-                             f"{r.stderr[-4000:]}")
+
+            def run(module: str) -> subprocess.CompletedProcess:
+                return subprocess.run([sys.executable, "-B", "-m", "unittest", "-q", module],
+                                      cwd=copy / "tools" / "tests", capture_output=True, text=True,
+                                      timeout=HANG_GUARD, check=False,
+                                      env={**_env(), "PYTHONDONTWRITEBYTECODE": "1"})
+
+            # One process a module, side by side: run in turn they outlast `verify_ac`'s limit.
+            with ThreadPoolExecutor(os.cpu_count()) as pool:
+                red = {m: r.stderr[-4000:] for m, r in zip(readers, pool.map(run, readers))
+                       if r.returncode != 0}
+            self.assertEqual({}, red, f"filing {new} turned the tools suite red")
 
     def test_the_cut_writes_the_page_and_only_the_untagged_notes(self) -> None:
         """AC2. MUTANTS: (1) write the page only, leaving the notes' sentence stale; (2) count Low
