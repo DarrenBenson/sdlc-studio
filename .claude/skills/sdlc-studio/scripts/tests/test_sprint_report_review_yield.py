@@ -163,7 +163,7 @@ class ReviewYieldTests(unittest.TestCase):
         with unittest.mock.patch.object(sr, "_estimates_section",
                                         priced_estimates(sr._estimates_section)):
             filed, md, html = self._file(self.root)
-        self.assertEqual("1.9", filed["evidence_schema"])
+        self.assertEqual("1.10", filed["evidence_schema"])
         keys = [s["key"] for s in filed["sections"]]
         self.assertEqual(keys.index("solution_review") + 1, keys.index("review_yield"))
         sec = section(filed)
@@ -208,11 +208,15 @@ class ReviewYieldTests(unittest.TestCase):
             self.assertIn(line, html, f"html: {label}")
         for e in expect:
             src = f"{sr.REPORTS_REL}/{e[1]}.json"
-            self.assertIn(f"| {e[0]} | {e[1]} | {e[2]} | {e[3]} | {e[4]} | {src} |", md)
+            # US1399: each earlier page here carries no cost rule mark, so its Basis cell says so.
+            cell = sr.UNRECORDED_BASIS
+            self.assertIn(f"| {e[0]} | {e[1]} | {e[2]} | {e[3]} | {e[4]} | {cell} | {src} |", md)
             self.assertIn(f'<th scope="row">{e[0]}</th><td>{e[1]}</td><td>{e[2]}</td>'
-                          f'<td class="num">{e[3]}</td><td>{e[4]}</td><td>{src}</td>', html)
+                          f'<td class="num">{e[3]}</td><td>{e[4]}</td><td>{cell}</td>'
+                          f'<td>{src}</td>', html)
+        own = sec["rows"][-1]["yield_basis"]["value"]
         self.assertIn(f"| this run | this page | not signed | $4.20 | price table effective "
-                      f"2026-09-01 | this page's Estimates |", md)
+                      f"2026-09-01 | {own} | this page's Estimates |", md)
 
     def test_a_figure_with_nothing_to_measure_says_so(self) -> None:
         """AC2. MUTANTS: the "only N were found" clause dropped; the unmeasured branch removed

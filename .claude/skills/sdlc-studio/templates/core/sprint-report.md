@@ -356,10 +356,19 @@ This run's dollars per point beside {{yield_cost_basis}}. Each earlier figure is
 filed it, under that run's own meter and price table, and is never re-priced, so part of a
 difference can be measurement.
 
+<!-- when: trend_basis_rule -->
+| Run | Report | Signed | Dollars per point | Qualifiers | Basis | Source |
+| --- | --- | --- | --- | --- | --- | --- |
+<!-- repeat: review_yield -->
+| {{yield_run}} | {{yield_report}} | {{yield_signed}} | {{yield_usd_per_point}} | {{yield_qualifiers}} | {{yield_basis}} | {{yield_source}} |
+<!-- end -->
+<!-- end -->
+<!-- unless: trend_basis_rule -->
 | Run | Report | Signed | Dollars per point | Qualifiers | Source |
 | --- | --- | --- | --- | --- | --- |
 <!-- repeat: review_yield -->
 | {{yield_run}} | {{yield_report}} | {{yield_signed}} | {{yield_usd_per_point}} | {{yield_qualifiers}} | {{yield_source}} |
+<!-- end -->
 <!-- end -->
 <!-- end -->
 

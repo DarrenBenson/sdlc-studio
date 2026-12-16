@@ -5757,7 +5757,7 @@ def _baseline_pages(root, run_id: str | None, before: str) -> list[dict]:
 
 def dollars_per_point_baseline(root, run_id: str | None, before: str) -> list[dict]:
     """The `YIELD_COST_RUNS` most recent earlier runs' dollars per point, oldest signature
-    first, each `{report_id, run_id, signed_at, figure, qualifiers}`. Only pages signed before
+    first, each `{report_id, run_id, signed_at, figure, qualifiers, marks}`. Only pages signed before
     `before`, and none of the run `run_id`, count: the bound and the exclusion
     `cache_read_baseline` uses. Then, a rule of this function's own, each run counts once, by
     its latest page left, and a run whose latest page states no dollars per point, or states
@@ -5768,7 +5768,8 @@ def dollars_per_point_baseline(root, run_id: str | None, before: str) -> list[di
         actual, basis = page_dollars_per_point(rep)
         out.append({"report_id": str(rep.get("report_id")), "run_id": str(rep.get("run_id")),
                     "signed_at": str(rep["signature"]["signed_at"]), "figure": actual,
-                    "qualifiers": _dollar_qualifiers(basis.get("value"))})
+                    "qualifiers": _dollar_qualifiers(basis.get("value")),
+                    "marks": page_cost_marks(rep)})
     return out
 
 
@@ -5884,22 +5885,48 @@ def _yield_counts(judged: list[dict], vrel: str) -> dict:
     return {k: fig(k, v, vrel) for k, v in got.items()}
 
 
+def page_cost_marks(rep: dict) -> tuple[str, ...]:
+    """The cost rule marks a filed page carries at their stated values (`COST_BASIS_MARKS`), in
+    that order; empty for a page filed before any of them."""
+    return tuple(k for k, stated in COST_BASIS_MARKS if rep.get(k) == stated)
+
+
+def basis_mark(marks: tuple[str, ...], above: tuple[str, ...] | None) -> str:
+    """The Review yield Basis cell (US1399). A page with no cost rule mark is `UNRECORDED_BASIS`,
+    never assumed to match its neighbour; a row whose marks differ from the row above (`above`,
+    None for the first row) names the marks added and dropped; a row on the same basis, or with
+    no row above it, carries `NO_BASIS_CHANGE`."""
+    if not marks:
+        return UNRECORDED_BASIS
+    if above is None or set(above) == set(marks):
+        return NO_BASIS_CHANGE
+    added = [m for m in marks if m not in above]
+    dropped = [m for m in above if m not in marks]
+    parts = ([f"added {', '.join(added)}"] if added else []) + (
+        [f"dropped {', '.join(dropped)}"] if dropped else [])
+    return ("basis changed" + ("" if above else " from an unrecorded basis") + ": "
+            + "; ".join(parts))
+
+
 def _yield_cost_row(run: str, report: str, signed: str, figure: dict, qualifiers: str,
-                    named: str) -> dict:
+                    named: str, basis: str | None = None) -> dict:
     """One dollars row. `named` is the Source cell: a filed page's path, or for this run a fixed
     phrase, since the run record's path moves when the run is archived and the cell is in the
-    digest."""
+    digest. `basis` is the `yield_basis` cell, left out of a row on a page without
+    `TREND_BASIS_RULE`."""
     source = figure["source"]
     return {"yield_run": fig("yield_run", run, source),
             "yield_report": fig("yield_report", report, source),
             "yield_signed": fig("yield_signed", signed, source),
+            **({"yield_basis": fig("yield_basis", basis, source)} if basis is not None else {}),
             "yield_usd_per_point": figure,
             "yield_qualifiers": fig("yield_qualifiers", qualifiers, source),
             "yield_source": fig("yield_source", named, source)}
 
 
 def _review_yield_section(root: Path, run_id: str | None, state_rel: str, ledger: list[dict],
-                          estimates: dict, before: str) -> dict:
+                          estimates: dict, before: str, basis_rule: bool = False,
+                          own_marks: tuple[str, ...] = ()) -> dict:
     """What the run's review spend bought. Over the units the delivery review judged in the run
     (a unit with one or more verdict rows counted, as the Delivered table counts them): verdict
     rows per unit, one per seat per round, to two places; the REJECT rows, and those naming each
@@ -5907,7 +5934,9 @@ def _review_yield_section(root: Path, run_id: str | None, state_rel: str, ledger
     naming a regression, each once, and that over the judged units times one hundred, to one
     place. With no row counted, or no ledger, each of those reads NOT MEASURED, never 0. Beside
     them, the earlier runs' dollars per point from `dollars_per_point_baseline` and this run's
-    as its Estimates state it, each with the qualifiers its page filed with the figure."""
+    as its Estimates state it, each with the qualifiers its page filed with the figure. Under
+    `basis_rule` (`TREND_BASIS_RULE`) each row also carries `basis_mark`: this page's cost rule
+    marks are `own_marks`, an earlier page's are its own (`page_cost_marks`)."""
     import critic  # noqa: PLC0415 - deferred sibling, as elsewhere in this module
     vrel = _rel(root, critic.verdicts_path(root, "delivery"))
     judged = [u for u in ledger if u["rounds"]]
@@ -5926,11 +5955,13 @@ def _review_yield_section(root: Path, run_id: str | None, state_rel: str, ledger
         "yield_cost_basis", f"the {YIELD_COST_RUNS} most recent runs signed before this page "
                             f"was generated whose latest such page states a dollars per point, "
                             f"the run's own pages left out{found}", REPORTS_REL)
+    marks = [e["marks"] for e in earlier]
     rows = [_yield_cost_row(e["run_id"], e["report_id"], e["signed_at"][:10],
                             {**e["figure"], "key": "yield_usd_per_point",
                              "source": f"{REPORTS_REL}/{e['report_id']}.json"},
-                            e["qualifiers"], f"{REPORTS_REL}/{e['report_id']}.json")
-            for e in earlier]
+                            e["qualifiers"], f"{REPORTS_REL}/{e['report_id']}.json",
+                            basis_mark(m, marks[i - 1] if i else None) if basis_rule else None)
+            for i, (e, m) in enumerate(zip(earlier, marks))]
     own = next(((r["est_actual"], r.get("est_basis") or {}) for r in estimates.get("rows") or []
                 if (r.get("est_measure") or {}).get("value") == "Dollars per point"), None)
     figure = (dict(own[0]) if own else unmeasured(
@@ -5938,7 +5969,9 @@ def _review_yield_section(root: Path, run_id: str | None, state_rel: str, ledger
     figure["key"] = "yield_usd_per_point"
     rows.append(_yield_cost_row("this run", "this page", "not signed", figure,
                                 _dollar_qualifiers((own[1] if own else {}).get("value")),
-                                "this page's Estimates"))
+                                "this page's Estimates",
+                                basis_mark(own_marks, marks[-1] if marks else None)
+                                if basis_rule else None))
     return _section("review_yield", "Review yield", figures, rows)
 
 
@@ -6072,7 +6105,7 @@ PORTABLE_PATHS = "record_paths"
 #: The evidence annex version a page is filed under, as `reference-evidence-schema.md`'s masthead
 #: states it, stamped on the envelope as `run_state.EVIDENCE_SCHEMA`. A page filed before the
 #: stamp carries none and is re-derived without one. An envelope field, never a figure.
-EVIDENCE_SCHEMA_VERSION = "1.9"
+EVIDENCE_SCHEMA_VERSION = "1.10"
 
 #: The envelope mark of a page whose tokens ratio is withheld unless every delivered unit's
 #: delegated spend was supplied (`_tokens_ratio_withheld`). A page filed before the rule carries
@@ -6211,6 +6244,17 @@ FORECAST_NOTE = ("forecasts are descriptive: each is the plan's points times a r
 #: the Priced cost row's basis as it was signed, and no cost line.
 COST_LEAD_RULE = "dollar_cost_lead"
 COST_LEAD_STATED = "dollars-lead-weighted-is-comparison"
+#: US1399. The envelope mark of a page whose Review yield rows carry a Basis cell: the cost rule
+#: marks of an earlier page that differ from the row above, or that its page never carried.
+TREND_BASIS_RULE = "trend_basis"
+TREND_BASIS_STATED = "marks-where-the-cost-basis-changed"
+#: The cost rule marks, at the values a page states them, a row's basis is read from.
+COST_BASIS_MARKS = ((USD_RULE, USD_PER_MODEL),
+                    (LANE_DOLLARS_RULE, LANE_DOLLARS_STATED),
+                    (MIXED_DOLLARS_RULE, MIXED_DOLLARS_STATED),
+                    (COST_LEAD_RULE, COST_LEAD_STATED))
+NO_BASIS_CHANGE = "-"
+UNRECORDED_BASIS = "unrecorded basis: filed before any cost rule mark, figure as filed"
 #: The Estimates measures the cost line and the lead rule move or read.
 DOLLAR_ROWS = ("Dollar cost", "Dollars per point")
 #: What a page under `COST_LEAD_RULE` shows for the Priced cost row's measure, which keeps its
@@ -6275,7 +6319,8 @@ def build_report(root, retro_id: str, as_of: str | None = None,
                  review_yield_rule: bool = True, roles_models_rule: bool = True,
                  unit_id_rule: bool = True, harness_rule: bool = True,
                  origin_rule: bool = True, reject_rule: bool = True,
-                 built_checklist: dict | None = None, cost_lead_rule: bool = True) -> dict:
+                 built_checklist: dict | None = None, cost_lead_rule: bool = True,
+                 trend_basis_rule: bool = True) -> dict:
     """The report of record for `retro_id`'s run: every figure derived, every figure sourced.
 
     Read-only. Raises `ReportError` when the run cannot be reported honestly - no sprint goal
@@ -6327,7 +6372,8 @@ def build_report(root, retro_id: str, as_of: str | None = None,
     passes whether the filed page's `cost_roles` section carries it.
     `solution_review_rule` sets the units that took a solution review beside those that took
     none, after Calibration; a re-derivation passes whether the page carries it too.
-    `cost_lead_rule` leads the Estimates with the dollars and puts the cost line under the
+    `trend_basis_rule` marks the Review yield rows whose cost rule marks changed
+    (`TREND_BASIS_RULE`). `cost_lead_rule` leads the Estimates with the dollars and puts the cost line under the
     verdict (`COST_LEAD_RULE`); a re-derivation passes whether the page carries the mark.
     `review_yield_rule` states what the run's review bought, after Solution review
     (`_review_yield_section`); a re-derivation passes whether the page carries it, so a page
@@ -6485,8 +6531,14 @@ def build_report(root, retro_id: str, as_of: str | None = None,
         _solution_review_section(root, state, state_rel, ledger,
                                  (state.get("started_at"), _iso(end)))
         if solution_review_rule else None,
-        _review_yield_section(root, state.get("run_id"), state_rel, ledger, estimates,
-                              generated_at)
+        _review_yield_section(
+            root, state.get("run_id"), state_rel, ledger, estimates, generated_at,
+            trend_basis_rule,
+            tuple(k for k, on in (
+                (USD_RULE, usd_rule),
+                (LANE_DOLLARS_RULE, lane_dollars_rule and prices_rule and usd_rule),
+                (MIXED_DOLLARS_RULE, mixed_dollars_rule and harness_billing_rule and usd_rule),
+                (COST_LEAD_RULE, cost_lead_rule)) if on))
         if review_yield_rule else None,
         _rulings_section(state, state_rel),
         # Bounded by the run's own window, like DORA: a decision taken after it cannot move a
@@ -6541,7 +6593,8 @@ def build_report(root, retro_id: str, as_of: str | None = None,
                  if unmeasured_reach_rule and prices_rule and usd_rule else {}),
               **({COST_FORECAST_RULE: COST_FORECAST_STATED} if cost_forecast_rule else {}),
               **({EFFORT_RULE: EFFORT_STATED} if effort_rule else {}),
-              **({COST_LEAD_RULE: COST_LEAD_STATED} if cost_lead_rule else {})}
+              **({COST_LEAD_RULE: COST_LEAD_STATED} if cost_lead_rule else {}),
+              **({TREND_BASIS_RULE: TREND_BASIS_STATED} if trend_basis_rule else {})}
     _refuse_sourceless(report, root)
     report["fingerprint"] = fingerprint(report)
     return report
@@ -7359,6 +7412,9 @@ def render_context(report: dict, revalidation: dict | None = None,
     # The cost line under the verdict follows the page's own mark.
     flags["cost_lead_rule"] = (report.get(COST_LEAD_RULE) == COST_LEAD_STATED
                                and report.get(USD_RULE) == USD_PER_MODEL)
+    # The Review yield Basis column follows the page's own mark: a page filed before it keeps
+    # the six columns it was signed with.
+    flags["trend_basis_rule"] = report.get(TREND_BASIS_RULE) == TREND_BASIS_STATED
     scope["report_fingerprint"] = report.get("fingerprint") or "unsigned"
     sig = report.get("signature") or {}
     if sig.get("principal"):
@@ -7962,6 +8018,7 @@ def revalidate(root, report_id: str, record: dict | None = None) -> dict:
                          == COST_FORECAST_STATED,
                          effort_rule=basis.get(EFFORT_RULE) == EFFORT_STATED,
                          cost_lead_rule=basis.get(COST_LEAD_RULE) == COST_LEAD_STATED,
+                         trend_basis_rule=basis.get(TREND_BASIS_RULE) == TREND_BASIS_STATED,
                          cache_trend_rule=bool(_section_of(basis, "cache_read_trend")),
                          roles_models_rule="roles_models" in (
                              _section_of(basis, "cost_roles").get("figures") or {}

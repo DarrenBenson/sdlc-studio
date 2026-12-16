@@ -399,10 +399,10 @@ footer { border-top:1px solid var(--line); padding-top:18px; color:var(--muted);
   </ul>
   <p>This run's dollars per point beside {{yield_cost_basis}}. Each earlier figure is shown as its page filed it, under that run's own meter and price table, and is never re-priced, so part of a difference can be measurement.</p>
   <div class="scroll"><table>
-    <thead><tr><th scope="col">Run</th><th scope="col">Report</th><th scope="col">Signed</th><th scope="col" class="num">Dollars per point</th><th scope="col">Qualifiers</th><th scope="col">Source</th></tr></thead>
+    <thead><tr><th scope="col">Run</th><th scope="col">Report</th><th scope="col">Signed</th><th scope="col" class="num">Dollars per point</th><th scope="col">Qualifiers</th><!-- when: trend_basis_rule --><th scope="col">Basis</th><!-- end --><th scope="col">Source</th></tr></thead>
     <tbody>
 <!-- repeat: review_yield -->
-      <tr><th scope="row">{{yield_run}}</th><td>{{yield_report}}</td><td>{{yield_signed}}</td><td class="num">{{yield_usd_per_point}}</td><td>{{yield_qualifiers}}</td><td>{{yield_source}}</td></tr>
+      <tr><th scope="row">{{yield_run}}</th><td>{{yield_report}}</td><td>{{yield_signed}}</td><td class="num">{{yield_usd_per_point}}</td><td>{{yield_qualifiers}}</td><!-- when: trend_basis_rule --><td>{{yield_basis}}</td><!-- end --><td>{{yield_source}}</td></tr>
 <!-- end -->
     </tbody>
   </table></div>
