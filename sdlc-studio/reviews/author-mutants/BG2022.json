@@ -1,0 +1,97 @@
+{
+  "unit": "BG2022",
+  "digest": "2f4a487d992841dd at 6596f70e9444",
+  "report": "sdlc-studio/.local/lane/landed/lane-bg2022/BG2022-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "drop the figure from the Known issues section",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
+      "old": "{\"findings_scan\": scan, **({\"filed_by_origin\": origins} if origins else {})}",
+      "new": "{\"findings_scan\": scan}",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py::test_signed_report_counts_filed_bugs_by_origin",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "count only the bugs still open",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
+      "old": "fig(\"filed_by_origin\", origin_phrase(findings_by_origin(root, raised)),",
+      "new": "fig(\"filed_by_origin\", origin_phrase(findings_by_origin(root, still_open)),",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py::test_signed_report_counts_filed_bugs_by_origin",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "count after the delivered batch units leave the list",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
+      "old": "    batch = {sdlc_md.norm_id(u) for u in state.get(\"batch\") or []}\n    delivered = ({u[\"id\"] for u in ledger if u[\"delivered\"] and u[\"id\"] in batch}\n                 if batch_rule else set())\n    if raised is not None:",
+      "new": "    batch = {sdlc_md.norm_id(u) for u in state.get(\"batch\") or []}\n    delivered = ({u[\"id\"] for u in ledger if u[\"delivered\"] and u[\"id\"] in batch}\n                 if batch_rule else set())\n    if origins and origins.get(\"value\") != NOT_MEASURED and origins_on_page is None:\n        origins = fig(\"filed_by_origin\", origin_phrase(findings_by_origin(\n            root, [u for u in raised if u not in delivered])), state_rel)\n    if raised is not None:",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py::test_signed_report_counts_filed_bugs_by_origin",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "count a derived origin as recorded",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
+      "old": "if validate.DERIVED_ORIGIN_MARK in (sdlc_md.extract_field(text, \"Origin\") or \"\"):",
+      "new": "if False and validate.DERIVED_ORIGIN_MARK in (sdlc_md.extract_field(text, \"Origin\") or \"\"):",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py::test_signed_report_counts_filed_bugs_by_origin",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the page does not render the count",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
+      "old": "if sec[\"key\"] == \"known_issues\" and \"filed_by_origin\" in (sec.get(\"figures\") or {}):",
+      "new": "if sec[\"key\"] == \"known_issues\" and \"filed_by_origin\" in ():",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py::test_signed_report_counts_filed_bugs_by_origin",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a signed page re-reads the Origin lines instead of replaying its count",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
+      "old": "dict(origins_on_page) if origins_on_page is not None else",
+      "new": "dict(origins_on_page) if False else",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py::test_signed_report_counts_filed_bugs_by_origin",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the signed page's count is never read back",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
+      "old": "\"origins\": (_section_of(page, \"known_issues\").get(\"figures\") or {}).get(",
+      "new": "\"origins\": None and (_section_of(page, \"known_issues\").get(\"figures\") or {}).get(",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py::test_signed_report_counts_filed_bugs_by_origin",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "re-derivation passes the rule for a page filed without the figure",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
+      "old": "origin_rule=\"filed_by_origin\" in (",
+      "new": "origin_rule=True or \"filed_by_origin\" in (",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py::test_signed_report_counts_filed_bugs_by_origin",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "build_report counts no origin by default",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
+      "old": "                 origin_rule: bool = True,\n                 built_checklist",
+      "new": "                 origin_rule: bool = False,\n                 built_checklist",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py::test_signed_report_counts_filed_bugs_by_origin",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the summary and the figure word the counts apart",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
+      "old": "return \", \".join(f\"{origin} {n}\" for origin, n in counts.items())",
+      "new": "return \"; \".join(f\"{origin}={n}\" for origin, n in counts.items())",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py::test_signed_report_counts_filed_bugs_by_origin",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

@@ -1,0 +1,115 @@
+{
+  "unit": "BG1995",
+  "digest": "5f63e4c4cf57c6e9 at 650b89be79c8",
+  "report": "sdlc-studio/.local/lane/landed/lane-bg1995/BG1995-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "drop-the-unbolding",
+      "file": ".claude/skills/sdlc-studio/scripts/transition.py",
+      "old": "summary = re.sub(r\"\\*\\*([^*\\n]+:)\\*\\*\", r\"\\1\", summary).replace(\"\u00b7\", \"-\")",
+      "new": "summary = summary.replace(\"\u00b7\", \"-\")",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_transition_reopen.py::ForcedOverrideTests::test_a_second_override_replaces_the_whole_field",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "keep-the-separator",
+      "file": ".claude/skills/sdlc-studio/scripts/transition.py",
+      "old": ".replace(\"\u00b7\", \"-\")\n",
+      "new": "\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_transition_reopen.py::ForcedOverrideTests::test_the_message_is_written_without_a_label_or_a_separator",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "override-stops-at-label",
+      "file": ".claude/skills/sdlc-studio/scripts/transition.py",
+      "old": "new_text = _upsert_field(text, \"Forced-override\", summary, to_line_end=True)",
+      "new": "new_text = _upsert_field(text, \"Forced-override\", summary)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_transition_reopen.py::ForcedOverrideTests::test_an_older_override_holding_a_label_is_replaced_whole",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "upsert-drops-line-end",
+      "file": ".claude/skills/sdlc-studio/scripts/transition.py",
+      "old": "new_text, changed = _set_field(text, name, value, to_line_end)",
+      "new": "new_text, changed = _set_field(text, name, value)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_transition_reopen.py::ForcedOverrideTests::test_an_older_override_holding_a_label_is_replaced_whole",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "line-end-ignores-next-field",
+      "file": ".claude/skills/sdlc-studio/scripts/transition.py",
+      "old": "_LINE_END = r\"(?=\u00b7\\s*\\*\\*[^*\\n]+:\\*\\*|$)\"",
+      "new": "_LINE_END = r\"(?=$)\"",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_transition_reopen.py::ForcedOverrideTests::test_a_field_after_the_override_on_its_line_is_kept",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "every-replace-to-line-end",
+      "file": ".claude/skills/sdlc-studio/scripts/transition.py",
+      "old": "end = _LINE_END if to_line_end else _VALUE_END",
+      "new": "end = _LINE_END",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_transition_reopen.py::FieldValueWriterTests::test_a_replace_still_stops_at_the_next_label_on_its_line",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "no-writer-refusal",
+      "file": ".claude/skills/sdlc-studio/scripts/transition.py",
+      "old": "    if _VALUE_BREAK.search(value):\n",
+      "new": "    if False:\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_transition_reopen.py::FieldValueWriterTests::test_annotate_refuses_such_a_value_and_writes_nothing",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "break-misses-separator",
+      "file": ".claude/skills/sdlc-studio/scripts/transition.py",
+      "old": "_VALUE_BREAK = re.compile(r\"\u00b7|(?:^|\\s)\\*\\*[^*\\n]+:\\*\\*\")",
+      "new": "_VALUE_BREAK = re.compile(r\"(?:^|\\s)\\*\\*[^*\\n]+:\\*\\*\")",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_transition_reopen.py::FieldValueWriterTests::test_a_value_the_reader_would_cut_short_is_refused_at_the_writer",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "break-misses-leading-label",
+      "file": ".claude/skills/sdlc-studio/scripts/transition.py",
+      "old": "_VALUE_BREAK = re.compile(r\"\u00b7|(?:^|\\s)\\*\\*[^*\\n]+:\\*\\*\")",
+      "new": "_VALUE_BREAK = re.compile(r\"\u00b7|\\s\\*\\*[^*\\n]+:\\*\\*\")",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_transition_reopen.py::FieldValueWriterTests::test_a_value_the_reader_would_cut_short_is_refused_at_the_writer",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "break-overreaches-unspaced",
+      "file": ".claude/skills/sdlc-studio/scripts/transition.py",
+      "old": "_VALUE_BREAK = re.compile(r\"\u00b7|(?:^|\\s)\\*\\*[^*\\n]+:\\*\\*\")",
+      "new": "_VALUE_BREAK = re.compile(r\"\u00b7|\\*\\*[^*\\n]+:\\*\\*\")",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_transition_reopen.py::FieldValueWriterTests::test_a_value_the_reader_would_cut_short_is_refused_at_the_writer",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "test-fixture-groomed",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_transition_reopen.py",
+      "old": "\"# US0001: s\\n\\n> **Status:** Draft\\n\\n## Acceptance Criteria\\n\\n\"",
+      "new": "\"# US0001: s\\n\\n> **Status:** Draft\\n> **Affects:** src/thing.py\\n> **Points:** 3\\n\\n## Acceptance Criteria\\n\\n\"",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_transition_reopen.py::ForcedOverrideTests::test_a_second_override_replaces_the_whole_field",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "test-second-override-to-ready",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_transition_reopen.py",
+      "old": "            code, out = _cli(root, \"set\", \"--id\", \"US0001\", \"--status\", \"Done\", \"--force\")\n",
+      "new": "            code, out = _cli(root, \"set\", \"--id\", \"US0001\", \"--status\", \"Ready\", \"--force\")\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_transition_reopen.py::ForcedOverrideTests::test_a_second_override_replaces_the_whole_field",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

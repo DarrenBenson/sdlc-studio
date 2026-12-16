@@ -6,9 +6,9 @@
 
 | Status | Count |
 | --- | --- |
-| Open | 29 |
+| Open | 27 |
 | In Progress | 0 |
-| Fixed | 1528 |
+| Fixed | 1530 |
 | Verified | 0 |
 | Closed | 88 |
 | Won't Fix | 334 |
@@ -256,7 +256,7 @@
 | [BG2001](BG2001-the-ctrl-c-lane-land-test-s-timer.md) | The Ctrl-C lane-land test's timer.stop() call site is unpinned | Fixed | Low | 2026-12-14 | 2026-12-14 |
 | [BG2002](BG2002-the-prd-s-environment-variables-table-has-no.md) | The PRD's Environment Variables table has no row for PATH, which `command_audit` examples now extends, so the PRD refresh test is red | Fixed | Medium | 2026-12-14 | 2026-12-14 |
 | [BG2003](BG2003-the-examples-runner-writes-its-harness-stubs-at.md) | The examples runner writes its harness stubs at a site the shared-write sweep does not list | Fixed | Medium | 2026-12-14 | 2026-12-14 |
-| [BG2004](BG2004-artifact-batch-derives-a-bug-s-origin-without.md) | artifact batch derives a bug's origin without the warning the other filers print | Open | Low | 2026-12-15 | 2026-12-15 |
+| [BG2004](BG2004-artifact-batch-derives-a-bug-s-origin-without.md) | artifact batch derives a bug's origin without the warning the other filers print | Fixed | Low | 2026-12-15 | 2026-12-15 |
 | [BG2005](BG2005-the-origin-tests-carry-a-stale-docstring-an.md) | The origin tests carry a stale docstring, an unpinned tag derivation and a dead strict branch | Open | Low | 2026-12-15 | 2026-12-15 |
 | [BG2006](BG2006-lane-land-cannot-see-another-clone-s-gate.md) | lane land cannot see another clone's gate-host run and its 1800s commit cap has no override | Fixed | Low | 2026-12-15 | 2026-12-15 |
 | [BG2007](BG2007-the-shipped-examples-test-costs-about-53-seconds.md) | The shipped-examples test costs about 53 seconds on every commit that selects it | Fixed | Low | 2026-12-15 | 2026-12-15 |
@@ -274,7 +274,7 @@
 | [BG2019](BG2019-adr-016-does-not-record-reach-scoped-review.md) | ADR-016 does not record Reach-scoped review or the all-pre-existing REJECT that passes its seat | Fixed | Low | 2026-12-15 | 2026-12-15 |
 | [BG2020](BG2020-tests-that-read-shipped-pages-are-not-selected.md) | Tests that read shipped pages are not selected when those pages change | Won't Fix | Low | 2026-12-15 | 2026-12-15 |
 | [BG2021](BG2021-the-tsd-records-none-of-cr0787-s-test.md) | The TSD records none of CR0787's test-level rules and its Medium SLA no longer matches the stop rule | Fixed | Low | 2026-12-15 | 2026-12-15 |
-| [BG2022](BG2022-the-signed-run-report-and-its-evidence-annex.md) | The signed run report and its evidence annex carry no count of filed bugs by origin | Open | Low | 2026-12-15 | 2026-12-15 |
+| [BG2022](BG2022-the-signed-run-report-and-its-evidence-annex.md) | The signed run report and its evidence annex carry no count of filed bugs by origin | Fixed | Low | 2026-12-15 | 2026-12-15 |
 | [BG2023](BG2023-the-signed-report-shows-a-unit-passed-on.md) | The signed report shows a unit passed on an all-pre-existing REJECT as delivered with no note | Open | Low | 2026-12-15 | 2026-12-15 |
 | [BG2024](BG2024-sprint-batch-add-records-no-reason-so-the.md) | sprint batch add records no reason, so the signed report reads added - no reason recorded | Open | Low | 2026-12-15 | 2026-12-15 |
 | [BG2025](BG2025-the-shipped-examples-extractor-never-runs-a-console.md) | The shipped-examples extractor never runs a console fence and has unpinned prefix branches and an undocumented placeholder | Fixed | Low | 2026-12-15 | 2026-12-15 |

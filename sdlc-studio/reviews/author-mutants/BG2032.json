@@ -1,0 +1,61 @@
+{
+  "unit": "BG2032",
+  "digest": "487094fbdafd4f9f at eaf1d0197549",
+  "report": "sdlc-studio/.local/lane/landed/lane-bg2032/BG2032-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "read only the working text",
+      "file": ".claude/skills/sdlc-studio/scripts/validate.py",
+      "old": "            or written_under_reach_rule(first_committed_text(path) or \"\")):",
+      "new": "            or False):",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_validate_bug_reach.py::test_a_stripped_current_writer_bug_is_still_judged",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "read the latest commit, not the adding one",
+      "file": ".claude/skills/sdlc-studio/scripts/validate.py",
+      "old": "    sha = (git(\"log\", \"--diff-filter=A\", \"--format=%H\", \"-1\", \"--\", name) or \"\").strip()",
+      "new": "    sha = (git(\"log\", \"--format=%H\", \"-1\", \"--\", name) or \"\").strip()",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_validate_bug_reach.py::test_a_stripped_current_writer_bug_is_still_judged",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "drop the path at the call site",
+      "file": ".claude/skills/sdlc-studio/scripts/validate.py",
+      "old": "_under_reach_rule(text, rec, repo_root, path):",
+      "new": "_under_reach_rule(text, rec, repo_root):",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_validate_bug_reach.py::test_a_stripped_current_writer_bug_is_still_judged",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "history read judges every committed bug",
+      "file": ".claude/skills/sdlc-studio/scripts/validate.py",
+      "old": "    return git(\"show\", f\"{sha}:./{name}\") if sha else None",
+      "new": "    return \"## Reach\\n\\n- x\\n\" if sha else None",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_validate_bug_reach.py::test_a_stripped_current_writer_bug_is_still_judged",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "cutoff skipped for a history-judged bug",
+      "file": ".claude/skills/sdlc-studio/scripts/validate.py",
+      "old": "            or written_under_reach_rule(first_committed_text(path) or \"\")):\n        return False\n",
+      "new": "            or written_under_reach_rule(first_committed_text(path) or \"\")):\n        return False\n    if not written_under_reach_rule(text):\n        return True\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_validate_bug_reach.py::test_a_stripped_current_writer_bug_is_still_judged",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "test: strip leaves the Origin line",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_validate_bug_reach.py",
+      "old": "    return out.replace(\"> **Origin:** regression (US0001)\\n\", \"\")",
+      "new": "    return out",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_validate_bug_reach.py::test_a_stripped_current_writer_bug_is_still_judged",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

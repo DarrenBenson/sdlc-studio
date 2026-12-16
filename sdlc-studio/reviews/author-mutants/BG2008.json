@@ -1,0 +1,97 @@
+{
+  "unit": "BG2008",
+  "digest": "2b98bc1323173a79 at 243bea22792f",
+  "report": "sdlc-studio/.local/lane/landed/lane-bg2008/BG2008-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "fence mask drops lines inside a block",
+      "file": ".claude/skills/sdlc-studio/scripts/validate.py",
+      "old": "out.append(is_fence_line or was_open)",
+      "new": "out.append(is_fence_line)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_validate_bug_reach.py::test_a_reach_heading_inside_a_code_fence_is_not_a_section",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "Reach opens on a fenced heading",
+      "file": ".claude/skills/sdlc-studio/scripts/validate.py",
+      "old": "if not mask[i] and _REACH_HEADING_RE.match",
+      "new": "if _REACH_HEADING_RE.match",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_validate_bug_reach.py::test_a_reach_heading_inside_a_code_fence_is_not_a_section",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "Reach ends on a fenced heading",
+      "file": ".claude/skills/sdlc-studio/scripts/validate.py",
+      "old": "if not fenced and re.match(r\"^#{1,2}\\s\", line):",
+      "new": "if re.match(r\"^#{1,2}\\s\", line):",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_validate_bug_reach.py::test_a_reach_heading_inside_a_code_fence_is_not_a_section",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "rule shape reads the raw Reach regex",
+      "file": ".claude/skills/sdlc-studio/scripts/validate.py",
+      "old": "    if _reach_body(text) is not None:\n        return True",
+      "new": "    if _REACH_HEADING_RE.search(text):\n        return True",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_validate_bug_reach.py::test_a_reach_heading_inside_a_code_fence_is_not_a_section",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "criteria presence ignores fences",
+      "file": ".claude/skills/sdlc-studio/scripts/validate.py",
+      "old": "return any(_CRITERIA_HEADING_RE.match(line) and not fenced",
+      "new": "return any(_CRITERIA_HEADING_RE.match(line)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_validate_bug_reach.py::test_a_reach_heading_inside_a_code_fence_is_not_a_section",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "criteria section opens on a fenced heading",
+      "file": ".claude/skills/sdlc-studio/scripts/validate.py",
+      "old": "if not mask[i] and _CRITERIA_HEADING_RE.match(line):",
+      "new": "if _CRITERIA_HEADING_RE.match(line):",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_validate_bug_reach.py::test_a_reach_heading_inside_a_code_fence_is_not_a_section",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "criteria section ends on a fenced heading",
+      "file": ".claude/skills/sdlc-studio/scripts/validate.py",
+      "old": "if not fenced and re.match(r\"^\\s*#{1,6}\\s+\\S\", line)",
+      "new": "if re.match(r\"^\\s*#{1,6}\\s+\\S\", line)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_validate_bug_reach.py::test_a_reach_heading_inside_a_code_fence_is_not_a_section",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "test: the quoted Reach is not fenced",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_validate_bug_reach.py",
+      "old": "quoted = f\"{opener}## Reach\\n\\n- scripts/a.py:load\\n{closer}\\n\"",
+      "new": "quoted = \"## Reach\\n\\n- scripts/a.py:load\\n\\n\"",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_validate_bug_reach.py::test_a_reach_heading_inside_a_code_fence_is_not_a_section",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "test: the inner heading is not fenced",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_validate_bug_reach.py",
+      "old": "inside = f\"## Reach\\n\\n{opener}## Notes\\n{closer}\\n- scripts/a.py:load\\n\"",
+      "new": "inside = \"## Reach\\n\\n## Notes\\n\\n- scripts/a.py:load\\n\"",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_validate_bug_reach.py::test_a_reach_heading_inside_a_code_fence_is_not_a_section",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "test: the quoted criteria are not fenced",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_validate_bug_reach.py",
+      "old": "quoted_ac = f\"{opener}## Acceptance Criteria\\n\\n{INVARIANT}{closer}\\n\"",
+      "new": "quoted_ac = f\"## Acceptance Criteria\\n\\n{INVARIANT}\\n\"",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_validate_bug_reach.py::test_a_reach_heading_inside_a_code_fence_is_not_a_section",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

@@ -1,6 +1,6 @@
 # BG2022: The signed run report and its evidence annex carry no count of filed bugs by origin
 
-> **Status:** Open
+> **Status:** Fixed
 > **Severity:** Low
 > **Points:** 2
 > **Affects:** .claude/skills/sdlc-studio/scripts/sprint_report.py, .claude/skills/sdlc-studio/reference-evidence-schema.md, .claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py, changelog.d/BG2022.md, sdlc-studio/prd.md, sdlc-studio/trd.md, .claude/skills/sdlc-studio/scripts/tests/test_sprint_report_review_yield.py
@@ -35,8 +35,10 @@ Put the origin counts on the report page and in the annex (a new annex key, so a
 
 - [ ] **AC1 (invariant)** Every report of record that counts a run's filed bugs counts them by origin as the operator summary does
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py::test_signed_report_counts_filed_bugs_by_origin
+  - **Verified:** yes (2026-12-16)
 - [ ] **AC2** A signed report page and its annex carry the filed bugs' origin counts, unrecorded included
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py::test_signed_report_counts_filed_bugs_by_origin
+  - **Verified:** yes (2026-12-16)
 
 ## Impact
 

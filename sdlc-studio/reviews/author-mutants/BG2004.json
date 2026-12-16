@@ -1,0 +1,70 @@
+{
+  "unit": "BG2004",
+  "digest": "9ac9c5d5b59f82dc at a7a95ac849da",
+  "report": "sdlc-studio/.local/lane/landed/lane-bg2004/BG2004-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "drop the batch's derived-origin warning",
+      "file": ".claude/skills/sdlc-studio/scripts/artifact.py",
+      "old": "        file_finding.warn_derived_origin(where)\n    if args.format",
+      "new": "        pass\n    if args.format",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_artifact.py::test_batch_warns_on_a_derived_bug_origin",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "drop the batch's derived-origin warning (origin test)",
+      "file": ".claude/skills/sdlc-studio/scripts/artifact.py",
+      "old": "        file_finding.warn_derived_origin(where)\n    if args.format",
+      "new": "        pass\n    if args.format",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_finding_origin.py::EveryWriterOriginTests::test_every_bug_writer_records_a_valid_origin_and_validate_checks_it",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "warn every batch item, named or not",
+      "file": ".claude/skills/sdlc-studio/scripts/artifact.py",
+      "old": "            if not file_finding.prose_value(it if isinstance(it, dict) else {}, \"origin\"):",
+      "new": "            if True:",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_artifact.py::test_batch_warns_on_a_derived_bug_origin",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "drop the item label from the batch warning",
+      "file": ".claude/skills/sdlc-studio/scripts/artifact.py",
+      "old": "        file_finding.warn_derived_origin(where)\n    if args.format",
+      "new": "        file_finding.warn_derived_origin()\n    if args.format",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_artifact.py::test_batch_warns_on_a_derived_bug_origin",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "treat an origin_source alone as a named origin",
+      "file": ".claude/skills/sdlc-studio/scripts/artifact.py",
+      "old": "            if not file_finding.prose_value(it if isinstance(it, dict) else {}, \"origin\"):",
+      "new": "            if not file_finding.prose_value(it if isinstance(it, dict) else {}, \"origin\") and \"origin_source\" not in it:",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_artifact.py::test_batch_warns_on_a_derived_bug_origin",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "warn before the batch is written, so a refusal is preceded by it",
+      "file": ".claude/skills/sdlc-studio/scripts/artifact.py",
+      "old": "    try:\n        r = new_batch(args.root, args.type, items, template=args.template, dry_run=args.dry_run)\n    except conventions.ConventionsError as exc:\n        print(f\"error: {exc}\", file=sys.stderr)\n        return 2\n    for where, missing in gaps:\n        file_finding.warn_derived_reach(missing, where)\n    for where in origin_derived:\n        file_finding.warn_derived_origin(where)\n",
+      "new": "    for where in origin_derived:\n        file_finding.warn_derived_origin(where)\n    try:\n        r = new_batch(args.root, args.type, items, template=args.template, dry_run=args.dry_run)\n    except conventions.ConventionsError as exc:\n        print(f\"error: {exc}\", file=sys.stderr)\n        return 2\n    for where, missing in gaps:\n        file_finding.warn_derived_reach(missing, where)\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_artifact.py::test_batch_warns_on_a_derived_bug_origin",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "test fixture omits the reach, so a reach warning rides beside the origin one",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_artifact.py",
+      "old": "    body = dict(BugBodyFieldsTests.ITEM, reach=[\"src/thing.py\"],\n",
+      "new": "    body = dict(BugBodyFieldsTests.ITEM,\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_artifact.py::test_batch_warns_on_a_derived_bug_origin",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

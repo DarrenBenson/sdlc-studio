@@ -1,0 +1,88 @@
+{
+  "unit": "BG2023",
+  "digest": "7806fd030e583e42 at 3769c5157d40",
+  "report": "sdlc-studio/.local/lane/landed/lane-bg2023/BG2023-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "note never appended",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
+      "old": "            outcome += _reject_note(u.get(\"standing_rejects\") or [])",
+      "new": "            outcome += \"\"",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py::test_report_names_a_unit_passed_on_a_pre_existing_reject",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "seat's first row read, not its last",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
+      "old": "        last[critic.verdict_seat(root, str(row.get(\"reviewer\") or \"\"))] = row",
+      "new": "        last.setdefault(critic.verdict_seat(root, str(row.get(\"reviewer\") or \"\")), row)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py::test_report_names_a_unit_passed_on_a_pre_existing_reject",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "pre-existing ruling inverted",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
+      "old": "+ (\"all [pre-existing]\" if pre else \"not all [pre-existing]\")",
+      "new": "+ (\"not all [pre-existing]\" if pre else \"all [pre-existing]\")",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py::test_report_names_a_unit_passed_on_a_pre_existing_reject",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "keyed on the unit's last row, not each seat's",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
+      "old": "    for row in rows:\n        last[critic.verdict_seat",
+      "new": "    for row in rows[-1:]:\n        last[critic.verdict_seat",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py::test_report_names_a_unit_passed_on_a_pre_existing_reject",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "note not limited to delivered units",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
+      "old": "        if reject_rule and u[\"delivered\"] and not u[\"discharged\"]:",
+      "new": "        if reject_rule and not u[\"discharged\"]:",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py::test_report_names_a_unit_passed_on_a_pre_existing_reject",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "re-derivation always passes the rule",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
+      "old": "                         reject_rule=any(",
+      "new": "                         reject_rule=True or any(",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py::test_report_names_a_unit_passed_on_a_pre_existing_reject",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "re-derivation never passes the rule",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
+      "old": "                         reject_rule=any(",
+      "new": "                         reject_rule=False and any(",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py::test_report_names_a_unit_passed_on_a_pre_existing_reject",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "seats keyed by raw reviewer name, not seat",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
+      "old": "        last[critic.verdict_seat(root, str(row.get(\"reviewer\") or \"\"))] = row",
+      "new": "        last[str(row.get(\"reviewer\") or \"\")] = row",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py::test_report_names_a_unit_passed_on_a_pre_existing_reject",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "pre-existing read from a fixed cell",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
+      "old": "(seat, critic.only_pre_existing(str(row.get(\"issues\") or \"\")))",
+      "new": "(seat, critic.only_pre_existing(\"[pre-existing] x\"))",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py::test_report_names_a_unit_passed_on_a_pre_existing_reject",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

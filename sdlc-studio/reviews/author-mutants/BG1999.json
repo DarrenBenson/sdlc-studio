@@ -1,0 +1,97 @@
+{
+  "unit": "BG1999",
+  "digest": "fdbf726de330e72f at cef53984d32e",
+  "report": "sdlc-studio/.local/lane/landed/lane-bg1999/BG1999-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "seat-holds row dropped",
+      "file": "sdlc-studio/trd.md",
+      "old": "| `seat-holds.jsonl` | `critic.py` | One line per APPROVE `lane accept` held for a high-risk unit's second seat, `{\"unit\", \"row\"}`, which `critic.held_rows` reads back. [HIGH] |\n",
+      "new": "",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lean_v61_review_residue.py::LocalStateTableTests::test_every_local_writer_has_a_table_row",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "onboarding row dropped",
+      "file": "sdlc-studio/trd.md",
+      "old": "| `onboarding.json` | `init.py` | The guided `init` stages and each one's status. [HIGH] |\n",
+      "new": "",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lean_v61_review_residue.py::LocalStateTableTests::test_every_local_writer_has_a_table_row",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "seat repair brief span dropped",
+      "file": "sdlc-studio/trd.md",
+      "old": ", `briefs/<unit>-<seat>-seat.txt` |",
+      "new": " |",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lean_v61_review_residue.py::LocalStateTableTests::test_the_four_files_bg1999_names_have_rows",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "reverse check names nothing",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_lean_v61_review_residue.py",
+      "old": "if rest not in EXEMPT and not any(_matches(s, segs) for s in spans):",
+      "new": "if False:",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lean_v61_review_residue.py::LocalStateTableTests::test_a_dropped_row_is_named",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "uncalled def counted as a write",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_lean_v61_review_residue.py",
+      "old": "if found and (isinstance(node, ast.Module) or live._referred_to(mod, node)):",
+      "new": "if found:",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lean_v61_review_residue.py::LocalStateTableTests::test_an_unlisted_write_is_named",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "gate tier list unread",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_lean_v61_review_residue.py",
+      "old": "+ (_gate_names(text) if gate else []))",
+      "new": "+ [])",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lean_v61_review_residue.py::LocalStateTableTests::test_every_local_writer_has_a_table_row",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "gate switch ignored",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_lean_v61_review_residue.py",
+      "old": "spans, out = _spans(text, gate), []",
+      "new": "spans, out = _spans(text), []",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lean_v61_review_residue.py::LocalStateTableTests::test_the_gate_tier_list_counts_as_a_row",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "row with a writer exempted too",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_lean_v61_review_residue.py",
+      "old": "    \"version-check.json\": \"`version_check.py`",
+      "new": "    \"seat-holds.jsonl\": \"x\",\n    \"version-check.json\": \"`version_check.py`",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lean_v61_review_residue.py::LocalStateTableTests::test_every_exemption_is_still_written",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "bare-row fallback removed",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_lean_v61_review_residue.py",
+      "old": "(writes.live_calls(c)\n                                        or _path_writes(sources, c, name, [name])):",
+      "new": "(writes.live_calls(c)):",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lean_v61_review_residue.py::V61ReviewResidueTests::test_every_local_row_has_a_writer",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "stopped writer leaves path writes",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_lean_v61_review_residue.py",
+      "old": "\n                  + _path_writes(writes.sources, writer, name, [name]))",
+      "new": ")",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lean_v61_review_residue.py::LocalWriterPinTests::test_a_writer_that_stops_writing_fails_the_pin",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}
