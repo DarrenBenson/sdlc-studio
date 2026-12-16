@@ -1004,6 +1004,30 @@ REACH_REFUSAL = ("name every code path and entry point the defect reaches (--rea
 REACH_FIELDS: tuple[str, ...] = ("reach", "invariant")
 #: The label the invariant criterion carries, inside the bold marker `sdlc_md.AC_BULLET_RE` reads.
 INVARIANT_LABEL = "(invariant)"
+#: The keys only a bug reads: its reach, its invariant and its origin with that origin's source.
+#: No other type's writer records all four (`artifact.py new` wrote a CR's reach and dropped the
+#: rest), so a creator refuses them there rather than file the artefact without them
+#: while the filer believes they were recorded.
+BUG_ONLY_FIELDS: tuple[str, ...] = (*REACH_FIELDS, "origin", "origin_source")
+
+
+def refuse_bug_only_fields(type_: str, fields: dict) -> None:
+    """Raise ValueError naming each bug-only key `fields` holds when `type_` is not a bug.
+
+    A key counts as given when present with any value but None, so an empty `--invariant ""` on a
+    CR is refused as a filled one is. `file_finding.py file`, `artifact.py new` and `new_batch` call
+    it before each reserves an id."""
+    if type_ == "bug":
+        return
+    given = [k for k in BUG_ONLY_FIELDS if fields.get(k) is not None]
+    if given:
+        one = len(given) == 1
+        raise ValueError(
+            f"{', '.join(f'`{k}`' for k in given)}: only a bug records "
+            f"{'this field' if one else 'these fields'}, and type `{type_}` would be written "
+            f"without {'it' if one else 'them'}, so {'it is' if one else 'they are'} refused "
+            f"rather than dropped; file a bug, or drop {'it' if one else 'them'}. "
+            "Nothing was written")
 
 
 def _reach_items(value) -> list[str]:
@@ -3111,6 +3135,7 @@ def cmd_file(args: argparse.Namespace) -> int:
     fields = {**from_file, **flags}          # an explicit flag wins over the document
     try:
         check_verify_pairing(fields)
+        refuse_bug_only_fields(type_, fields)  # a CR's reach or origin is refused, not dropped
     except ValueError as exc:
         print(f"file refused: {exc}", file=sys.stderr)
         return 1

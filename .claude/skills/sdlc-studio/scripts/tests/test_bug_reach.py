@@ -768,5 +768,103 @@ def test_reach_and_invariant_writers_are_pinned() -> None:
         assert validate.bug_reach_gaps(doc(got)) == [], got
 
 
+def _workspace(root: Path) -> dict[str, bytes]:
+    """Every file under the workspace, by path, so a refusal is seen to write nothing at all."""
+    ws = root / "sdlc-studio"
+    return {p.relative_to(ws).as_posix(): p.read_bytes()
+            for p in sorted(ws.rglob("*")) if p.is_file()}
+
+
+def test_bug_only_fields_are_refused_on_other_types() -> None:
+    """BG2028. A creator writes a bug-only field it is given or refuses it; none drops one.
+
+    `reach`, `invariant`, `origin` and `origin_source` are read by the bug writer alone. On a CR
+    or an RFC, through `file_finding.py file` (flags and fields file), `artifact.py new` (flags
+    and fields file) and `artifact.py batch`, each is refused alone, empty values included, naming
+    the field, with nothing written. The same command without the field writes the artefact (the
+    positive control), and a bug given all four through each creator carries every one.
+    MUTANTS: skip the refusal at any of the three call sites; drop a key from `BUG_ONLY_FIELDS`;
+    drop the empty value in `cmd_new`'s flag filter; let a bug through the refusal."""
+    given = {"reach": ["src/collide.py"], "invariant": INVARIANT, "origin": "gap",
+             "origin_source": "US0001"}
+    with tempfile.TemporaryDirectory() as d:
+        root = _project(d)
+        kinds = {"cr": ("change-requests", ["--priority", "High", "--summary", "A change."]),
+                 "rfc": ("rfcs", ["--option", "One way", "--option", "Another way",
+                                  "--summary", "A question."])}
+
+        def refused(module, argv: list[str], field: str, why: str) -> None:
+            before = _workspace(root)
+            try:
+                rc, out = _run(module, [*argv, "--root", str(root)])
+            except ValueError as exc:  # `batch` refuses through the script's `__main__` guard
+                rc, out = 1, f"error: {exc}"
+            assert rc != 0, f"{why}: accepted, so `{field}` was dropped\n{out}"
+            assert f"`{field}`" in out, f"{why}: the refusal names no `{field}`\n{out}"
+            assert _workspace(root) == before, f"{why}: the refused command wrote to the workspace"
+
+        def accepted(module, argv: list[str], folder: str, why: str) -> None:
+            before = set((root / "sdlc-studio").rglob(f"{folder}/*.md"))
+            rc, out = _run(module, [*argv, "--root", str(root)])
+            assert rc == 0, f"{why}: the positive control was refused\n{out}"
+            assert len(set((root / "sdlc-studio").rglob(f"{folder}/*.md")) - before) >= 1, why
+
+        for type_, (folder, base) in kinds.items():
+            for n, (field, value) in enumerate([*given.items(), ("invariant", ""),
+                                                ("reach", [])]):
+                why = f"{type_} {field}={value!r}"
+                flag = "--" + field.replace("_", "-")
+                values = value if isinstance(value, list) else [value]
+                flags = [a for v in values for a in (flag, v)]
+                title = f"{type_} filed {n}"
+                cmd = ["file", "--type", type_, "--title", title, *base]
+                if flags:
+                    refused(file_finding, [*cmd, *flags], field, f"file flags {why}")
+                doc = {"type": type_, "title": title, field: value}
+                (root / "f.json").write_text(json.dumps(doc), encoding="utf-8")
+                refused(file_finding, [*cmd, "--fields-file", str(root / "f.json")], field,
+                        f"file fields file {why}")
+                new = ["new", "--type", type_, "--title", f"{type_} minted {n}"]
+                if flags:
+                    refused(artifact, [*new, *flags], field, f"new flags {why}")
+                del doc["type"]
+                (root / "n.json").write_text(json.dumps(doc), encoding="utf-8")
+                refused(artifact, [*new, "--fields-file", str(root / "n.json")], field,
+                        f"new fields file {why}")
+                (root / "b.json").write_text(json.dumps([{"title": "fine"}, doc]),
+                                             encoding="utf-8")
+                refused(artifact, ["batch", "--type", type_, "--spec", str(root / "b.json")],
+                        field, f"batch {why}")
+            # The positive controls: each command, the bug-only field taken away, writes.
+            accepted(file_finding, ["file", "--type", type_, "--title", f"{type_} plain filed",
+                                    *base], folder, f"file {type_}")
+            accepted(artifact, ["new", "--type", type_, "--title", f"{type_} plain minted"],
+                     folder, f"new {type_}")
+            (root / "b.json").write_text(json.dumps([{"title": f"{type_} plain batch"}]),
+                                         encoding="utf-8")
+            accepted(artifact, ["batch", "--type", type_, "--spec", str(root / "b.json")],
+                     folder, f"batch {type_}")
+
+        # ... and a bug given all four through each creator writes every one of them.
+        body = {"severity": "Medium", "summary": "A body falls.", "steps": "1. Push.",
+                "fix": "Close it.", "affects": "src/collide.py", "points": 2, **given}
+        (root / "b.json").write_text(json.dumps([{"title": "bug batch", **body}]),
+                                     encoding="utf-8")
+        for module, argv in ((file_finding, ["file", "--type", "bug", "--title", "bug filed",
+                                             *BUG_FLAGS, *REACH_FLAGS]),
+                             (artifact, ["new", "--type", "bug", "--title", "bug minted",
+                                         *BUG_FLAGS, *REACH_FLAGS]),
+                             (artifact, ["batch", "--type", "bug", "--spec",
+                                         str(root / "b.json")])):
+            before = set(_bugs(root))
+            rc, out = _run(module, [*argv, "--root", str(root)])
+            assert rc == 0, f"{argv[:4]}: {out}"
+            (path,) = set(_bugs(root)) - before
+            text = path.read_text(encoding="utf-8")
+            reach, _label, inv = _reach_and_invariant(text)
+            assert reach and inv == INVARIANT, f"{argv[:4]}: reach or invariant dropped\n{text}"
+            assert (sdlc_md.extract_field(text, "Origin") or "").startswith("gap (US0001"), \
+                f"{argv[:4]}: origin or its source dropped\n{text}"
+
 if __name__ == "__main__":
     unittest.main()

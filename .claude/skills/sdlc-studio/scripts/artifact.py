@@ -1428,6 +1428,8 @@ def new_batch(repo_root: Path | str, type_: str, items: list[dict],
     for i, it in enumerate(items, 1):
         try:  # an injected line in item N aborts the batch here, before any id is reserved
             it.update(_affects_text(it))  # a list of paths becomes the path line; a non-path refused
+            # ... as does a bug-only key on another type, which only a bug records whole.
+            file_finding.refuse_bug_only_fields(type_, it)
             if type_ == "bug":  # a bug names its reach and invariant, derived if absent
                 it.update(file_finding.derive_reach(str(it.get("title") or ""), it))
                 it.update(file_finding.resolve_origin(it, str(it.get("title") or "")))
@@ -1742,8 +1744,10 @@ def cmd_new(args: argparse.Namespace) -> int:
                            "origin": getattr(args, "origin", None),
                            "origin_source": getattr(args, "origin_source", None)}.items()
          # A bug's reach or invariant typed as an empty value is kept, so `missing_reach`
-         # refuses it as `file_finding.py file` does, rather than read as absent and derived.
-         if v or (args.type == "bug" and k in file_finding.REACH_FIELDS and v is not None)}
+         # refuses it as `file_finding.py file` does, rather than read as absent and derived;
+         # so is any bug-only field typed on another type, so it is refused rather than dropped.
+         if v or (v is not None and k in (file_finding.REACH_FIELDS if args.type == "bug"
+                                          else file_finding.BUG_ONLY_FIELDS))}
     if args.title:
         f["title"] = args.title
     # The values that DID cross a shell, and only those - reported from the ONE helper the filer
@@ -1760,6 +1764,7 @@ def cmd_new(args: argparse.Namespace) -> int:
     f = {**from_file, **f}                   # an explicit flag wins over the document
     try:
         file_finding.check_verify_pairing(f)  # every verifier typed pairs with a criterion
+        file_finding.refuse_bug_only_fields(args.type, f)  # a CR's bug-only field is refused
     except ValueError as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 2
