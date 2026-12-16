@@ -1158,22 +1158,21 @@ def origin_from_tags(*texts) -> str | None:
     return next((origin for tag, origin in ORIGIN_BY_TAG if tag in joined), None)
 
 
-def resolve_origin(fields: dict, title: str = "", strict: bool = False) -> dict:
+def resolve_origin(fields: dict, title: str = "") -> dict:
     """`fields` with its origin written as one `origin` value, `<origin> (<source>)`, and any
     `origin_source` folded into it. The value is one of the three origins (`validate.BUG_ORIGINS`)
     and the source is the unit it came from or a rough date. A supplied origin outside the three,
     or one with no source, is refused with a ValueError naming the allowed values. A missing one
-    is refused under `strict`; otherwise it is derived: from a critic tag in the title or summary
-    (`origin_from_tags`), else pre-existing, dated with the filing date, its source carrying
-    `validate.DERIVED_ORIGIN_MARK` so a report counts it as unrecorded."""
+    is never refused (D0726): it is derived, from a critic tag in the title or summary
+    (`origin_from_tags`), else pre-existing; its source is any `origin_source` given, else the
+    filing date, followed by `validate.DERIVED_ORIGIN_MARK` so a report counts it as unrecorded.
+    The filing commands then warn of it (`warn_derived_origin`) once the bug is written."""
     out = dict(fields)
     source = " ".join(prose_value(out, "origin_source").split())
     out.pop("origin_source", None)
     raw = " ".join(prose_value(out, "origin").split())
     allowed = "|".join(_origins())
     if not raw:
-        if strict:
-            raise ValueError(f"a bug records its origin ({allowed}) - {ORIGIN_REFUSAL}")
         when = str(out.get("date") or date.today().isoformat())
         derived = origin_from_tags(title, out.get("summary"))
         out["origin"] = f"{derived or 'pre-existing'} ({source or when}, {_derived_mark()})"

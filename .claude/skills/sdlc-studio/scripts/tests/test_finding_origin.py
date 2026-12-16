@@ -2,9 +2,11 @@
 
 A bug records where its defect came from: a `regression` a unit introduced into working code, a
 `gap` a unit left uncovered, or a `pre-existing` defect already true of the tree, with its source
-(the unit, or a rough date). The filing command refuses a bug with no origin or one outside the
-three; a writer with no filer to ask derives it (the review carry from its finding tags, triage
-as pre-existing on the Issue's date, the library filers as pre-existing marked derived);
+(the unit, or a rough date). The filing command refuses an origin outside the three or one with
+no source; a bug with no origin is never refused (D0726) but derived, from a critic tag in its
+title or summary, else pre-existing, marked derived and warned of once it is written; a writer
+with no filer to ask derives it too (the review carry from its finding tags, triage as
+pre-existing on the Issue's date, the library filers as pre-existing marked derived);
 `validate.py check` reports an open bug under the reach rule whose Origin is missing or unknown;
 and the operator summary counts the run's filed bugs by origin.
 
@@ -376,6 +378,81 @@ class ReportOriginTests(_Base):
         page = sprint_report.render_operator_summary(s)
         self.assertIn("Filed bugs by origin: regression 1, gap 2, pre-existing 1, "
                       "unrecorded 3", page)
+
+
+def test_origin_is_derived_from_a_critic_tag_in_the_title() -> None:
+    """BG2005. A bug filed with no origin is never refused (D0726): its origin is derived from a
+    critic tag (`file_finding.ORIGIN_BY_TAG`) in the title or the summary, the gravest tag
+    winning, else pre-existing; the source is any `origin_source` given, else the filing date,
+    followed by the derived mark; and the filer is warned once the bug is written. Every path is
+    driven through `file_finding.py file`, by flags and by fields file; `artifact.py new` and
+    `batch` each derive one from a title tag. MUTANT: `derived = None`; MUTANT: read the title alone; MUTANT: map `[new]` to
+    regression; MUTANT: put `[gap]` before `[regression]`; MUTANT: drop `origin_source`."""
+    mark = re.escape(validate.DERIVED_ORIGIN_MARK)
+    plain = "A body falls through the floor tile."
+    flags = list(BUG_FLAGS)
+    summary_at = flags.index("--summary") + 1
+    item = {"severity": "Medium", "steps": "1. x", "fix": "y", "affects": "src/collide.py",
+            "points": 1, "reach": REACH, "invariant": "No body passes a seam on any path"}
+    day = r"\d{4}-\d{2}-\d{2}"
+    # (title, summary, origin_source, expected origin, expected source pattern)
+    cases = (
+        ("[regression] crates drop through the seam", plain, "", "regression", day),
+        ("[new] the seam check skips sloped tiles", plain, "", "gap", day),
+        ("[gap] no test drops a crate on a slope", plain, "", "gap", day),
+        ("[pre-existing] the floor seam predates the unit", plain, "", "pre-existing", day),
+        ("crates drop through the ramp", "[regression] the ramp lost its collider", "",
+         "regression", day),
+        ("[gap] [regression] both tags on the ledge", plain, "", "regression", day),
+        ("[regression] the stair seam came back", plain, "US0001", "regression", "US0001"),
+        ("an untagged hole in the roof", plain, "", "pre-existing", day),
+    )
+    env = {run_state.TRANSCRIPTS_ENV: "/nonexistent-transcripts-for-tests",
+           "SDLC_TRIAGE_SESSION": "finding-origin-session"}
+    # Each writer files into its own project, so the duplicate lens never reads one writer's
+    # filing of a title as a duplicate of another's.
+    with mock.patch.dict(os.environ, env), tempfile.TemporaryDirectory() as d:
+        flag_root, doc_root, root = (_project(f"{d}/{k}") for k in ("flags", "doc", "artifact"))
+
+        def filed(module, argv: list[str], how: str) -> str:
+            root = Path(argv[-1])
+            before = set(_bugs(root))
+            rc, out = _run(module, argv)
+            assert rc == 0, f"{how}: {out}"
+            made = [b for b in _bugs(root) if b not in before]
+            assert len(made) == 1, f"{how}: {out}"
+            assert re.search(r"warning: bug named no origin.*confirm it", out), f"{how}: {out}"
+            return _origin(made[0]) or ""
+
+        for n, (title, summary, source, value, src) in enumerate(cases):
+            want = rf"^{value} \({src}, {mark}\)$"
+            extra = ["--origin-source", source] if source else []
+            argv = list(flags)
+            argv[summary_at] = summary
+            got = filed(file_finding, ["file", "--type", "bug", "--title", title, *argv, *extra,
+                                       "--root", str(flag_root)], f"flags {n}")
+            assert re.match(want, got), f"flags {n} {title!r}: {got!r}"
+            doc = {**item, "type": "bug", "title": title, "summary": summary}
+            if source:
+                doc["origin_source"] = source
+            (doc_root / "f.json").write_text(json.dumps(doc), encoding="utf-8")
+            got = filed(file_finding, ["file", "--fields-file", str(doc_root / "f.json"),
+                                       "--root", str(doc_root)], f"fields file {n}")
+            assert re.match(want, got), f"fields file {n} {title!r}: {got!r}"
+        # `artifact.py new` and `batch` funnel through the same derivation.
+        got = filed(artifact, ["new", "--type", "bug", "--title", "[regression] a new seam",
+                               *BUG_FLAGS, "--root", str(root)], "artifact new")
+        assert re.match(rf"^regression \({day}, {mark}\)$", got), got
+        (root / "b.json").write_text(json.dumps([
+            {**item, "summary": "s s s s", "title": "[new] a batch seam"}]), encoding="utf-8")
+        before = set(_bugs(root))
+        rc, out = _run(artifact, ["batch", "--type", "bug", "--spec", str(root / "b.json"),
+                                  "--root", str(root)])
+        assert rc == 0, out
+        made = [b for b in _bugs(root) if b not in before]
+        assert len(made) == 1, out
+        assert re.match(rf"^gap \({day}, {mark}\)$", _origin(made[0]) or ""), out
+        assert "named no origin" in out, out
 
 
 if __name__ == "__main__":
