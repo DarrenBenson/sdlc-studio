@@ -105,14 +105,21 @@ def bug_reach(iid: str, itext: str, title: str, affects: str | None) -> dict:
     entry point the Issue's Observed section names; the invariant is the Issue's Report (its
     Impact as raised) stated as a rule over every path in the reach. Real text, never a
     placeholder: an Issue with no Report or Observed text falls back to the bug's own title with
-    its `{{...}}` slots removed, and a title with nothing left to a fixed sentence."""
+    its `{{...}}` slots removed, and a title with nothing left to a fixed sentence. Each
+    candidate is quoted only when `file_finding.real_text` passes it, so a Report or Observed
+    section of punctuation alone is passed over, as `file_finding.derive_reach` passes it over."""
     import file_finding  # noqa: PLC0415 - the one reader of a declared Affects and a gist
+
+    def _real(field: str, *candidates: str) -> str:
+        return next((c for c in candidates if c and file_finding.real_text(field, c)), "")
+
     observed = file_finding.evidence_gist(_section(itext, "Observed"))
     report = file_finding.evidence_gist(_section(itext, "Report"))
     paths = file_finding.declared_affects(affects or "")
-    name = file_finding.unslotted(title) or file_finding.DERIVED_RULE_FALLBACK
-    reach = paths or [f"The entry point {iid} reports: {observed or report or name}"]
-    rule = report or observed or name
+    name = (_real("invariant", file_finding.unslotted(title))
+            or file_finding.DERIVED_RULE_FALLBACK)
+    reach = paths or [f"The entry point {iid} reports: {_real('reach', observed, report) or name}"]
+    rule = _real("invariant", report, observed) or name
     return {"reach": reach,
             "invariant": (f"On every path listed under Reach, the behaviour {iid} reports no "
                           f"longer occurs: {rule}")}

@@ -656,5 +656,117 @@ class ReadPagesSelectionTests(unittest.TestCase):
                 self.assertIn(mine, r["selectors"])
 
 
+def _pinned_refusal(root: Path, module, argv: list[str], field: str, why: str) -> None:
+    """`argv` exits non-zero naming `field`, and writes no bug and reserves no id."""
+    index = root / "sdlc-studio" / "bugs" / "_index.md"
+    before = (set(_bugs(root)), index.read_text("utf-8") if index.exists() else None)
+    rc, out = _run(module, [*argv, "--root", str(root)])
+    assert rc != 0, f"{why}: accepted\n{out}"
+    assert f"`{field}`" in out, f"{why}: the refusal names no `{field}`\n{out}"
+    assert before[0] == set(_bugs(root)), f"{why}: a bug was written"
+    assert before[1] == (index.read_text("utf-8") if index.exists() else None), \
+        f"{why}: the index changed, so an id was reserved"
+
+
+def test_reach_and_invariant_writers_are_pinned() -> None:
+    """BG2011. The six edges US1446's full-tier review left unpinned, each held here.
+
+    1. A Reach path cannot forge a metadata line at any of the three renderers (`reach_section`,
+       the minimal and the full template). MUTANT: write the path without `_prose_safe`.
+    2. Triage's invariant quotes the Issue's Report before its Observed text, and its reach the
+       Observed text before the Report. MUTANT: swap either order.
+    3. An empty or blank reach or invariant typed to `file_finding.py file` (flags or fields
+       file) is refused naming the field. MUTANT: treat `""` as absent in `missing_reach`.
+    4. `artifact.py new` refuses the same empty values rather than reading them as absent and
+       deriving, as do its fields file and `batch`, so every filer agrees; an absent one is still
+       derived with the warning by both. MUTANT: drop the empty value in `cmd_new`.
+    5. Triage passes over a Report, an Observed text or a title of punctuation alone, through
+       `real_text`, to the next source and at last to the fixed sentence. MUTANT: quote the
+       first non-empty candidate unchecked."""
+    env = {run_state.TRANSCRIPTS_ENV: "/nonexistent-transcripts-for-tests",
+           "SDLC_TRIAGE_SESSION": "bug-reach-session"}
+    with mock.patch.dict(os.environ, env), tempfile.TemporaryDirectory() as d:
+        root = _project(d)
+        # 1. A forged `**Waived:**` declaration inside a Reach path stays literal text.
+        forged = "src/collide.py · **Waived:** yes"
+        for module, argv in (
+                (file_finding, ["file", "--type", "bug", "--title", "forged reach filed"]),
+                (artifact, ["new", "--type", "bug", "--title", "forged reach minimal",
+                            "--template", "minimal"]),
+                (artifact, ["new", "--type", "bug", "--title", "forged reach full",
+                            "--template", "full"])):
+            before = set(_bugs(root))
+            rc, out = _run(module, [*argv, *BUG_FLAGS, "--reach", forged,
+                                    "--invariant", INVARIANT, "--root", str(root)])
+            assert rc == 0, out
+            (path,) = set(_bugs(root)) - before
+            text = path.read_text(encoding="utf-8")
+            assert sdlc_md.extract_field(text, "Waived") is None, f"{argv[3]} forged:\n{text}"
+            assert "\\*\\*Waived:\\*\\* yes" in text, f"{argv[3]}: path not kept:\n{text}"
+
+        # 3 and 4. An empty or blank reach or invariant is refused by every filer alike.
+        for field, value in (("reach", ""), ("reach", "   "), ("invariant", ""),
+                             ("invariant", "   ")):
+            why = f"{field}={value!r}"
+            given = {"reach": REACH, "invariant": INVARIANT, field: value}
+            reach = [given["reach"]] if isinstance(given["reach"], str) else given["reach"]
+            flags = [*[a for p in reach for a in ("--reach", p)],
+                     "--invariant", given["invariant"]]
+            _pinned_refusal(root, file_finding, ["file", "--type", "bug", "--title",
+                                                 "quokka ladder", *BUG_FLAGS, *flags],
+                            field, f"file_finding flags {why}")
+            _pinned_refusal(root, artifact, ["new", "--type", "bug", "--title", "violin ferry",
+                                             *BUG_FLAGS, *flags], field, f"artifact new {why}")
+            doc = {"type": "bug", "title": "marble orchard", "severity": "High",
+                   "summary": "A body falls.", "steps": "1. Push.", "fix": "Close it.",
+                   "affects": "src/floor.py", "points": 2, **given}
+            (root / "f.json").write_text(json.dumps(doc), encoding="utf-8")
+            _pinned_refusal(root, file_finding, ["file", "--fields-file", str(root / "f.json")],
+                            field, f"file_finding fields file {why}")
+            del doc["type"]
+            (root / "n.json").write_text(json.dumps(doc), encoding="utf-8")
+            _pinned_refusal(root, artifact, ["new", "--type", "bug", "--fields-file",
+                                             str(root / "n.json")],
+                            field, f"artifact new fields file {why}")
+            (root / "b.json").write_text(json.dumps([doc]), encoding="utf-8")
+            _pinned_refusal(root, artifact, ["batch", "--type", "bug", "--spec",
+                                             str(root / "b.json")], field, f"batch {why}")
+        # ... while an absent invariant is derived, with the warning, by both filer commands.
+        for module, verb in ((file_finding, "file"), (artifact, "new")):
+            before = set(_bugs(root))
+            rc, out = _run(module, [verb, "--type", "bug", "--title", f"absent rule {verb}",
+                                    *BUG_FLAGS, "--reach", REACH[0], "--root", str(root)])
+            assert rc == 0, out
+            assert "bug missing invariant, derived" in out, f"{verb}: no warning\n{out}"
+            (path,) = set(_bugs(root)) - before
+            assert validate.bug_reach_gaps(path.read_text(encoding="utf-8")) == [], verb
+
+    # 2. Triage's sources, in order, each read from the Issue's own sections.
+    def issue(report: str, observed: str) -> str:
+        return f"# IS0001: t\n\n## Report\n\n{report}\n\n## Observed\n\n{observed}\n"
+
+    def doc(got: dict) -> str:
+        return (file_finding.reach_section(got) + "## Acceptance Criteria\n\n"
+                + file_finding.invariant_row(got) + "\n")
+
+    got = triage.bug_reach("IS0001", issue("Users lose rows on save", "The save command drops "
+                                           "rows"), "crates vanish", None)
+    assert got["invariant"].endswith(": Users lose rows on save"), got
+    assert got["reach"] == ["The entry point IS0001 reports: The save command drops rows"], got
+    # 5. Punctuation alone in a source is passed over, to the next and at last the fixed text.
+    for report, observed, title, rule, entry in (
+            ("...", "The save command drops rows", "crates vanish",
+             "The save command drops rows", "The save command drops rows"),
+            ("Users lose rows on save", "-", "crates vanish",
+             "Users lose rows on save", "Users lose rows on save"),
+            ("...", "-", "crates vanish", "crates vanish", "crates vanish"),
+            ("...", "-", "-", file_finding.DERIVED_RULE_FALLBACK,
+             file_finding.DERIVED_RULE_FALLBACK)):
+        got = triage.bug_reach("IS0001", issue(report, observed), title, None)
+        assert got["invariant"].endswith(f"no longer occurs: {rule}"), (report, observed, got)
+        assert got["reach"] == [f"The entry point IS0001 reports: {entry}"], (report, got)
+        assert validate.bug_reach_gaps(doc(got)) == [], got
+
+
 if __name__ == "__main__":
     unittest.main()

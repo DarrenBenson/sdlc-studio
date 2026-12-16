@@ -1740,7 +1740,10 @@ def cmd_new(args: argparse.Namespace) -> int:
                            "reach": getattr(args, "reach", None),
                            "invariant": getattr(args, "invariant", None),
                            "origin": getattr(args, "origin", None),
-                           "origin_source": getattr(args, "origin_source", None)}.items() if v}
+                           "origin_source": getattr(args, "origin_source", None)}.items()
+         # A bug's reach or invariant typed as an empty value is kept, so `missing_reach`
+         # refuses it as `file_finding.py file` does, rather than read as absent and derived.
+         if v or (args.type == "bug" and k in file_finding.REACH_FIELDS and v is not None)}
     if args.title:
         f["title"] = args.title
     # The values that DID cross a shell, and only those - reported from the ONE helper the filer
