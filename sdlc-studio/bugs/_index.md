@@ -6,14 +6,14 @@
 
 | Status | Count |
 | --- | --- |
-| Open | 34 |
+| Open | 35 |
 | In Progress | 0 |
 | Fixed | 1521 |
 | Verified | 0 |
 | Closed | 88 |
 | Won't Fix | 334 |
 | Superseded | 59 |
-| **Total** | **2036** |
+| **Total** | **2037** |
 
 ## All Bugs
 
@@ -290,6 +290,7 @@
 | [BG2035](BG2035-the-evidence-pack-refuses-a-report-whose-run.md) | The evidence pack refuses a report whose run was reopened and signed again | Fixed | Medium | 2026-12-15 | 2026-12-15 |
 | [BG2036](BG2036-test-lane-land-s-several-units-transcript-split.md) | `test_lane_land`'s several-units transcript split test flaked on CI: land exited 0 but priced no return | Open | Low | 2026-12-16 | 2026-12-16 |
 | [BG2037](BG2037-sprint-drive-builds-a-unit-that-sprint-decision.md) | sprint drive builds a unit that sprint decision defer --block holds Blocked | Open | Low | 2026-12-16 | 2026-12-16 |
+| [BG2038](BG2038-reconcile-owned-columns-calls-conventions-status-column-which.md) | `reconcile._owned_columns` calls `conventions.status_column`, which has never existed, so status aliases are never kept out of field projection | Open | Low | 2026-12-16 | 2026-12-16 |
 
 ## Archived Releases
 
