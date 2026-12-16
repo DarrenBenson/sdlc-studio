@@ -1,0 +1,70 @@
+{
+  "unit": "BG2026",
+  "digest": "5a5bb5bc8baa7b16 at 58c3a89313af",
+  "report": "sdlc-studio/.local/lane/landed/lane-bg2026/BG2026-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "PATH row usage cell emptied",
+      "file": "sdlc-studio/prd.md",
+      "old": "| `PATH` | Extended, never replaced, by `command_audit.py examples`, which puts a directory of stub harness CLIs at the head of PATH for the whole scratch run: the seeding steps (`init.py run`, `artifact.py new`) and every example's child run under it; otherwise read as the host sets it |",
+      "new": "| `PATH` | |",
+      "test": "tools/tests/test_lean_prd_refresh.py::test_path_row_states_where_the_stubs_apply",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "PATH row back to BG2002's each-example's-child wording",
+      "file": "sdlc-studio/prd.md",
+      "old": "puts a directory of stub harness CLIs at the head of PATH for the whole scratch run: the seeding steps (`init.py run`, `artifact.py new`) and every example's child run under it;",
+      "new": "puts a directory of stub harness CLIs first for each example's child;",
+      "test": "tools/tests/test_lean_prd_refresh.py::test_path_row_states_where_the_stubs_apply",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "usage regex loosened to the script name alone",
+      "file": "tools/tests/test_lean_prd_refresh.py",
+      "old": "    r\"`command_audit\\.py examples`.*\\bstub harness CLIs at the head of PATH for the whole \"\n",
+      "new": "    r\"`command_audit\\.py examples`\" r\"|\"\n",
+      "test": "tools/tests/test_lean_prd_refresh.py::test_path_row_states_where_the_stubs_apply",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "scope reader ignores who receives the environment",
+      "file": "tools/tests/test_lean_prd_refresh.py",
+      "old": "return \"run\" if env and given(\"_seed_scratch\") and given(\"_run_one\") else \"other\"",
+      "new": "return \"run\"",
+      "test": "tools/tests/test_lean_prd_refresh.py::test_path_row_states_where_the_stubs_apply",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "scope reader ignores where the stubs sit on PATH",
+      "file": "tools/tests/test_lean_prd_refresh.py",
+      "old": "if not heads or len(built) != 1",
+      "new": "if len(built) != 1",
+      "test": "tools/tests/test_lean_prd_refresh.py::test_path_row_states_where_the_stubs_apply",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "row check skips the code's own shape",
+      "file": "tools/tests/test_lean_prd_refresh.py",
+      "old": "    if stub_path_scope(source) != \"run\":\n        problems.append",
+      "new": "    if False:\n        problems.append",
+      "test": "tools/tests/test_lean_prd_refresh.py::test_path_row_states_where_the_stubs_apply",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "row check reads the whole row, not the usage cell",
+      "file": "tools/tests/test_lean_prd_refresh.py",
+      "old": "_PATH_USAGE_RE.search(cells[2])",
+      "new": "_PATH_USAGE_RE.search(row)",
+      "test": "tools/tests/test_lean_prd_refresh.py::test_path_row_states_where_the_stubs_apply",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

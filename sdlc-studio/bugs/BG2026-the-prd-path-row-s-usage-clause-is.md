@@ -1,6 +1,6 @@
 # BG2026: The PRD PATH row's usage clause is unpinned and understates where the stub directory applies
 
-> **Status:** Open
+> **Status:** Fixed
 > **Severity:** Low
 > **Points:** 1
 > **Affects:** sdlc-studio/prd.md, changelog.d/BG2002.md, tools/tests/test_lean_prd_refresh.py
@@ -34,10 +34,12 @@ Reword the row and fragment to say the stub directory heads PATH for the whole s
 
 - [ ] **AC1 (invariant)** The PATH row states exactly where `command_audit.py` examples puts its stub directory, and a test holds that statement
   - **Verify:** pytest tools/tests/test_lean_prd_refresh.py::test_path_row_states_where_the_stubs_apply
+  - **Verified:** yes (2026-12-16)
 - [ ] **AC2** The PATH row and BG2002's fragment say the stubs head PATH for the whole scratch run, seeding included
   - **Verify:** manual read the PATH row in sdlc-studio/prd.md and changelog.d/BG2002.md
 - [ ] **AC3** Emptying the PATH row's usage clause fails a test
   - **Verify:** pytest tools/tests/test_lean_prd_refresh.py::test_path_row_states_where_the_stubs_apply
+  - **Verified:** yes (2026-12-16)
 
 ## Impact
 
