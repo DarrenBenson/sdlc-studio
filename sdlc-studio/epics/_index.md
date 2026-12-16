@@ -6,11 +6,11 @@
 
 | Status | Count |
 | --- | --- |
-| Draft | 64 |
+| Draft | 63 |
 | Ready | 0 |
 | Approved | 0 |
 | In Progress | 5 |
-| Done | 303 |
+| Done | 304 |
 | Superseded | 39 |
 | **Total** | **411** |
 
@@ -107,7 +107,7 @@
 | [EP0408](EP0408-v6-6-2-ship-the-two-bug-sweeps.md) | v6.6.2: ship the two bug sweeps and the release-bar fixes to every project | Done | 1 | -- | 2026-12-14 | 2026-12-14 |
 | [EP0409](EP0409-a-bug-fix-covers-the-whole-defect-and.md) | A bug fix covers the whole defect and a sweep stops re-raising its own follow-ups | Done | 7 | -- | 2026-12-14 | 2026-12-14 |
 | [EP0410](EP0410-v6-6-3-ship-whole-defect-bug-scoping.md) | v6.6.3: ship whole-defect bug scoping (CR0787) to every project | Done | 1 | -- | 2026-12-15 | 2026-12-15 |
-| [EP0411](EP0411-retire-or-prevent-lesson-lc-061.md) | Retire or prevent lesson LC-061 | Draft | 1 | -- | 2026-12-15 | 2026-12-15 |
+| [EP0411](EP0411-retire-or-prevent-lesson-lc-061.md) | Retire or prevent lesson LC-061 | Done | 1 | -- | 2026-12-15 | 2026-12-15 |
 
 ## Archived Releases
 

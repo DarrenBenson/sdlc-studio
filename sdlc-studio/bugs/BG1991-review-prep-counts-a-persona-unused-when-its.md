@@ -1,6 +1,6 @@
 # BG1991: `review_prep` counts a persona unused when its display name wraps across a line or holds doubled spaces
 
-> **Status:** Open
+> **Status:** Fixed
 > **Severity:** Low
 > **Points:** 1
 > **Affects:** .claude/skills/sdlc-studio/scripts/review_prep.py, .claude/skills/sdlc-studio/scripts/tests/test_review_prep_persona_usage.py, changelog.d/BG1991.md, .claude/skills/sdlc-studio/scripts/tests/test_review_prep.py
@@ -27,6 +27,7 @@ Build the display-name alternative from its words joined by `\s+`.
 
 - [ ] **AC1** Given a PRD that names a persona with its display name wrapped across a line break or with doubled spaces, when `persona_usage` reads it, then the persona counts as referenced
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_review_prep_persona_usage.py::PersonaUsageTests::test_a_wrapped_display_name_counts
+  - **Verified:** yes (2026-12-16)
 
 ## Impact
 

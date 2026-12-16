@@ -8,8 +8,8 @@
 | --- | --- |
 | Proposed | 12 |
 | Approved | 0 |
-| In Progress | 65 |
-| Complete | 584 |
+| In Progress | 64 |
+| Complete | 585 |
 | Rejected | 37 |
 | Deferred | 16 |
 | Superseded | 76 |
@@ -123,7 +123,7 @@
 | [CR-0785](CR0785-record-a-corrected-spend-against-a-sealed-run.md) | Record a corrected spend against a sealed run without touching its signed report | Proposed | Medium | Feature | 2026-12-11 | -- |
 | [CR-0786](CR0786-decide-how-close-dry-run-previews-what-the.md) | Decide how close --dry-run previews what the real close carries to the report | Proposed | Medium | behaviour | 2026-12-13 | -- |
 | [CR-0787](CR0787-scope-each-bug-fix-to-the-whole-defect.md) | Scope each bug fix to the whole defect and stop sweeps re-raising their own follow-ups | Complete | Medium | Feature | 2026-12-14 | EP0409 |
-| [CR-0788](CR0788-prevent-or-retire-lesson-lc-061-a-reviewer.md) | Prevent or retire lesson LC-061 (a reviewer's in-scope pre-existing shape becomes a bug at once) | In Progress | Medium | Improvement | 2026-12-14 | EP0411 |
+| [CR-0788](CR0788-prevent-or-retire-lesson-lc-061-a-reviewer.md) | Prevent or retire lesson LC-061 (a reviewer's in-scope pre-existing shape becomes a bug at once) | Complete | Medium | Improvement | 2026-12-14 | EP0411 |
 | [CR-0789](CR0789-spike-a-shared-test-workspace-builder-judged-by.md) | Spike: a shared test-workspace builder, judged by replaying five fixed bugs before and after | Proposed | Medium | Improvement | 2026-12-14 | -- |
 | [CR-0790](CR0790-leaner-orchestration-capped-hand-backs-a-blast-radius.md) | Leaner orchestration: capped hand-backs, a blast-radius note and sprint goal in every brief, and a QUESTION outcome for builders | Proposed | Medium | Improvement | 2026-12-14 | -- |
 

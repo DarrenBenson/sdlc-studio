@@ -1,6 +1,6 @@
 # EP0411: Retire or prevent lesson LC-061
 
-> **Status:** Draft
+> **Status:** Done
 > **Derived Point Total:** 2
 > **Parent:** CR0788
 > **Created:** 2026-12-15
@@ -14,7 +14,7 @@ Decomposed from CR0788. Delivers the work CR0788 requested.
 
 ## Story Breakdown
 
-- [ ] [US1448: Fix LC-061's recorded paths or retire the lesson](../stories/US1448-fix-lc-061-s-recorded-paths-or-retire.md)
+- [x] [US1448: Fix LC-061's recorded paths or retire the lesson](../stories/US1448-fix-lc-061-s-recorded-paths-or-retire.md)
 
 ## Revision History
 

@@ -1,6 +1,6 @@
 # US1448: Fix LC-061's recorded paths or retire the lesson
 
-> **Status:** Ready
+> **Status:** Done
 > **Risk-class:** elevated
 > **Delivers:** CR0788
 > **Created:** 2026-12-15
@@ -25,6 +25,7 @@
 - **When** a bug is minted by triage from an Issue, and the review-currency carve-out reads a close-owned key in a list item or a foreign fence
 - **Then** the triaged bug body carries no `{{...}}` placeholder and validate raises no placeholder finding on it, and the carve-out excuses no such key; each is pinned by a test that fails when the fix is reverted
 - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_issue_triage.py
+- **Verified:** yes (2026-12-16)
 
 ### AC2: No check is added that retires nothing
 
@@ -32,6 +33,7 @@
 - **When** this story lands
 - **Then** it adds no new gate, lane or refusal; any test it adds pins an existing fix and names the bug it pins
 - **Verify:** manual read the diff: no new gate lane, refusal or baseline entry
+- **Verified:** yes (2026-12-16, checked by the orchestrator, not the builder: f4892835b changes only test_issue_triage.py, changelog.d/US1448.md and lessons.jsonl)
 
 ### AC3: LC-061 leaves the graduating state
 
@@ -39,6 +41,7 @@
 - **When** the story is Done
 - **Then** LC-061 reads `graduated` (paths fixed), so the close stops injecting its rule
 - **Verify:** shell python3 .claude/skills/sdlc-studio/scripts/lessons.py classes | grep -E "^LC-061 +graduated "
+- **Verified:** yes (2026-12-16)
 
 ## Revision History
 
