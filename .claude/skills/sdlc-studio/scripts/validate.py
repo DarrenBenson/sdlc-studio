@@ -104,20 +104,44 @@ def _states_absence(text: str) -> bool:
         sdlc_md.extract_ac_id(line) for line in section.splitlines())
 
 
-def _criteria_section(text: str) -> str:
-    """The body of the `## Acceptance Criteria` section, to the next heading of any level."""
+def _fenced(lines: list[str]) -> list[bool]:
+    """Per line, True when it is a code-fence line or sits inside a fenced block, read through
+    `sdlc_md.fence_step`, so a heading quoted as sample text never opens or closes a section."""
+    fence: tuple[str, int] | None = None
+    out = []
+    for line in lines:
+        was_open = fence is not None
+        fence, is_fence_line = sdlc_md.fence_step(line.strip(), fence)
+        out.append(is_fence_line or was_open)
+    return out
+
+
+_CRITERIA_HEADING_RE = re.compile(r"^\s*#{1,6}\s+acceptance criteria\b", re.IGNORECASE)
+
+
+def _has_criteria_heading(text: str) -> bool:
+    """True when an `Acceptance Criteria` heading stands outside every code fence."""
     lines = text.splitlines()
+    return any(_CRITERIA_HEADING_RE.match(line) and not fenced
+               for line, fenced in zip(lines, _fenced(lines)))
+
+
+def _criteria_section(text: str) -> str:
+    """The body of the `## Acceptance Criteria` section, to the next heading of any level. A
+    heading inside a code fence neither opens nor ends it."""
+    lines = text.splitlines()
+    mask = _fenced(lines)
     start = None
     for i, line in enumerate(lines):
-        if re.match(r"^\s*#{1,6}\s+acceptance criteria\b", line, re.IGNORECASE):
+        if not mask[i] and _CRITERIA_HEADING_RE.match(line):
             start = i + 1
             break
     if start is None:
         return ""
     out = []
-    for line in lines[start:]:
-        if re.match(r"^\s*#{1,6}\s+\S", line) and not re.match(r"^\s*#{3,6}\s+AC\d", line,
-                                                               re.IGNORECASE):
+    for line, fenced in zip(lines[start:], mask[start:]):
+        if not fenced and re.match(r"^\s*#{1,6}\s+\S", line) and not re.match(
+                r"^\s*#{3,6}\s+AC\d", line, re.IGNORECASE):
             break
         out.append(line)
     return "\n".join(out)
@@ -644,7 +668,7 @@ def written_under_reach_rule(text: str) -> bool:
     carry) and the bug template write both; a writer from before the rule wrote neither. Either
     one is enough, so a new bug that lost its Reach is still judged on its invariant and the
     other way round, and only a bug with neither is read as written before the rule."""
-    if _REACH_HEADING_RE.search(text):
+    if _reach_body(text) is not None:
         return True
     for line in _criteria_section(text).splitlines():
         if _is_criterion(line):
@@ -671,13 +695,20 @@ def _under_reach_rule(text: str, rec: str | None = None,
 
 def _reach_body(text: str) -> str | None:
     """The `## Reach` section's body with HTML comments removed, or None with no section. The
-    section ends at the next level-1 or level-2 heading, so a `###` group inside it stays in."""
-    m = _REACH_HEADING_RE.search(text)
-    if not m:
+    section ends at the next level-1 or level-2 heading, so a `###` group inside it stays in. A
+    heading inside a code fence neither opens nor ends it: a fence is sample text."""
+    lines = text.splitlines(keepends=True)
+    mask = _fenced(lines)
+    start = next((i for i, line in enumerate(lines)
+                  if not mask[i] and _REACH_HEADING_RE.match(line.rstrip("\r\n"))), None)
+    if start is None:
         return None
-    body = text[m.end():]
-    nxt = re.search(r"^#{1,2}\s", body, re.M)
-    return _HTML_COMMENT_RE.sub("", body[:nxt.start()] if nxt else body)
+    body = []
+    for line, fenced in zip(lines[start + 1:], mask[start + 1:]):
+        if not fenced and re.match(r"^#{1,2}\s", line):
+            break
+        body.append(line)
+    return _HTML_COMMENT_RE.sub("", "\n" + "".join(body))
 
 
 #: A criterion heading `AC_HEADING_RE` does not read, such as `### AC1 (invariant) {{rule}}`,
@@ -766,7 +797,7 @@ def bug_reach_gaps(text: str) -> list[tuple[str, str]]:
         gaps.append(("bug-reach", "bug's `## Reach` section is empty - list each code path and "
                      "entry point the defect reaches, one per line"))
 
-    if not re.search(r"^\s*#{1,6}\s+acceptance criteria\b", text, re.I | re.M):
+    if not _has_criteria_heading(text):
         gaps.append(("bug-invariant", "bug has no `## Acceptance Criteria` section - add one "
                      "whose first criterion is labelled `(invariant)` and states the rule the "
                      "bug's Impact states, worded to hold over every path in the reach"))

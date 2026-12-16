@@ -192,5 +192,58 @@ class BugReachShapeTests(unittest.TestCase):
         self.assertEqual(self.gaps(criteria="### AC1 (invariant) rows are kept\n\n" + SECOND), [])
 
 
+#: Fences a heading can hide in: backtick and tilde, one with an info string, and a longer
+#: opener whose inner shorter run is content rather than a closer.
+FENCES = [("```\n", "```\n"), ("~~~markdown\n", "~~~\n"), ("````md\n```text\n", "```\n````\n")]
+
+
+def test_a_reach_heading_inside_a_code_fence_is_not_a_section():
+    """BG2008: a heading inside a code fence never opens or closes a bug section."""
+    for opener, closer in FENCES:
+        quoted = f"{opener}## Reach\n\n- scripts/a.py:load\n{closer}\n"
+        # The recorded steps: a fenced `## Reach` and a bullet, no real Reach, run validate.
+        name, text = bug("BG0030", reach=quoted)
+        assert validate._reach_body(text) is None, opener
+        gaps = validate.bug_reach_gaps(text)
+        assert [g[0] for g in gaps] == ["bug-reach"], (opener, gaps)
+        assert "no `## Reach` section" in gaps[0][1]
+        hits = rule_hits(check(project([(name, text)])))
+        assert [v["rule"] for v in hits["BG0030"]] == ["bug-reach"], (opener, hits)
+        # Positive control: the same bullet under a real heading is a reach.
+        assert validate.bug_reach_gaps(bug("BG0031")[1]) == []
+
+        # A fenced level-2 heading inside a real Reach does not end it, so the paths after
+        # the fence still count; the fenced text is part of the body.
+        inside = f"## Reach\n\n{opener}## Notes\n{closer}\n- scripts/a.py:load\n"
+        text = bug("BG0032", reach=inside)[1]
+        assert validate.bug_reach_gaps(text) == [], opener
+        assert "scripts/a.py:load" in validate._reach_body(text)
+        assert "## Notes" in validate._reach_body(text)
+        # Positive control: the same heading unfenced ends the section before the path.
+        bare = bug("BG0032", reach="## Reach\n\n## Notes\n\n- scripts/a.py:load\n")[1]
+        assert [g[0] for g in validate.bug_reach_gaps(bare)] == ["bug-reach"]
+
+        # A fenced `## Reach` alone does not put a legacy bug under the rule.
+        legacy = bug("BG0033", reach=quoted, criteria=SECOND)[1]
+        assert not validate.written_under_reach_rule(legacy), opener
+        assert validate.written_under_reach_rule(bug("BG0033", criteria=SECOND)[1])
+        # Nor does an invariant quoted under a fenced criteria heading.
+        quoted_ac = f"{opener}## Acceptance Criteria\n\n{INVARIANT}{closer}\n"
+        assert not validate.written_under_reach_rule(
+            bug("BG0033", reach=quoted_ac, criteria=SECOND)[1]), opener
+
+        # The criteria section the same way: a fenced heading neither opens nor ends it.
+        text = bug("BG0034")[1].replace("## Acceptance Criteria\n", f"{opener}## Acceptance "
+                                        f"Criteria\n{closer}")
+        found = validate.bug_reach_gaps(text)
+        assert [g[0] for g in found] == ["bug-invariant"], (opener, found)
+        assert "no `## Acceptance Criteria` section" in found[0][1]
+        text = bug("BG0035", criteria=f"{opener}## Example\n{closer}\n" + INVARIANT + SECOND)[1]
+        assert validate.bug_reach_gaps(text) == [], opener
+        # Positive control: the same heading unfenced ends the section before the invariant.
+        text = bug("BG0035", criteria="## Example\n\n" + INVARIANT + SECOND)[1]
+        assert [g[0] for g in validate.bug_reach_gaps(text)] == ["bug-invariant"]
+
+
 if __name__ == "__main__":
     unittest.main()
