@@ -3,7 +3,7 @@
 > **Status:** Open
 > **Severity:** Low
 > **Points:** 1
-> **Affects:** .claude/skills/sdlc-studio/scripts/tests/test_sprint.py, .claude/skills/sdlc-studio/scripts/tests/test_transition.py
+> **Affects:** .claude/skills/sdlc-studio/scripts/tests/test_sprint.py, .claude/skills/sdlc-studio/scripts/tests/test_transition.py, .claude/skills/sdlc-studio/scripts/tests/test_gitutil_fixture_template.py
 > **Created:** 2026-12-14
 > **Created-by:** sdlc-studio file
 > **Raised-by:** sdlc-studio; agent; v1
@@ -41,3 +41,4 @@ Both claims can regress without a red test. Low.
 | Date | Author | Change |
 | --- | --- | --- |
 | 2026-12-14 | sdlc-studio | Filed |
+| 2026-12-16 | Claude | Affects widened at repair: the builder found the fix needs a file the grooming missed |

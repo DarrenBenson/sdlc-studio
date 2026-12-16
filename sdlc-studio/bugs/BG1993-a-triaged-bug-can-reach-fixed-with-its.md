@@ -3,7 +3,7 @@
 > **Status:** Open
 > **Severity:** Low
 > **Points:** 2
-> **Affects:** .claude/skills/sdlc-studio/scripts/triage.py, .claude/skills/sdlc-studio/scripts/validate.py, .claude/skills/sdlc-studio/scripts/tests/test_triage_scaffold.py, changelog.d/BG1993.md, .claude/skills/sdlc-studio/scripts/tests/test_validate.py
+> **Affects:** .claude/skills/sdlc-studio/scripts/triage.py, .claude/skills/sdlc-studio/scripts/validate.py, .claude/skills/sdlc-studio/scripts/tests/test_triage_scaffold.py, changelog.d/BG1993.md, .claude/skills/sdlc-studio/scripts/tests/test_validate.py, .claude/skills/sdlc-studio/scripts/transition.py
 > **Evidence:** RV0031 CODE-2
 > **Created:** 2026-12-14
 > **Created-by:** sdlc-studio file
@@ -40,3 +40,4 @@ A bug can close with no recorded reproduction or fix.
 | Date | Author | Change |
 | --- | --- | --- |
 | 2026-12-14 | sdlc-studio | Filed |
+| 2026-12-16 | Claude | Affects widened at repair: the builder found the fix needs a file the grooming missed |

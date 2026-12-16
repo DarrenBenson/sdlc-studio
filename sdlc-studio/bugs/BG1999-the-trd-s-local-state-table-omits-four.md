@@ -3,7 +3,7 @@
 > **Status:** Open
 > **Severity:** Low
 > **Points:** 2
-> **Affects:** sdlc-studio/trd.md, tools/tests/test_lean_v61_review_residue.py
+> **Affects:** sdlc-studio/trd.md, .claude/skills/sdlc-studio/scripts/tests/test_lean_v61_review_residue.py
 > **Evidence:** RV0031 TRD-3
 > **Created:** 2026-12-14
 > **Created-by:** sdlc-studio file
@@ -28,7 +28,7 @@ Add the four rows, widen the briefs row to name the seat repair briefs, and add 
 - [ ] **AC1** Given the TRD's .local state table, when read, then it lists seat-parallel.jsonl, review-runs/<unit>/<session>.json, the seat repair briefs and seat-holds.jsonl
   - **Verify:** manual read the .local state table in sdlc-studio/trd.md: the four files are listed
 - [ ] **AC2** Given a .local path a shipped script writes with no table row, when the residue test runs, then it fails naming the path
-  - **Verify:** manual tools/tests/test_lean_v61_review_residue.py::LocalStateTableTests::test_every_local_writer_has_a_table_row (a test the fix adds)
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_lean_v61_review_residue.py::LocalStateTableTests::test_every_local_writer_has_a_table_row
 
 ## Impact
 
@@ -39,3 +39,4 @@ A maintainer auditing what the skill writes under .local gets an incomplete list
 | Date | Author | Change |
 | --- | --- | --- |
 | 2026-12-14 | sdlc-studio | Filed |
+| 2026-12-16 | Claude | Affects widened at repair: the builder found the fix needs a file the grooming missed |
