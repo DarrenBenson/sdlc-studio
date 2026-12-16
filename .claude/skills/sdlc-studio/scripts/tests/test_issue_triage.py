@@ -34,6 +34,7 @@ def _load(name: str, filename: str):
 
 
 sys.path.insert(0, str(_SCRIPTS))
+sys.path.insert(0, str(Path(__file__).resolve().parent))  # tests/, for the gitutil helper
 from lib import sdlc_md  # noqa: E402
 artifact = _load("artifact", "artifact.py")
 reconcile = _load("reconcile", "reconcile.py")
@@ -417,6 +418,59 @@ class TriageBugBodyTests(unittest.TestCase):
                     _touch_affects(fresh, "src/a.py", "src/b.py")
                     made = artifact.new(fresh, type_, title, dict(fields), consolidate=False)
                     self._assert_clean(fresh, Path(made["path"]))
+
+
+class LC061RecordedPathTests(unittest.TestCase):
+    """LC-061 graduates (US1448) on its two recorded hits staying fixed: each test replays one
+    hit's own reproduction and names the bug whose fix it pins."""
+
+    def test_bg1969_a_one_bug_triage_validates_with_no_placeholder(self) -> None:
+        # BG1969's round-two hit: triage an Issue into one bug, then validate the minted bug;
+        # the finding was `unresolved placeholder in body: {{symptom}}`, the summary slot
+        # `_bug_fields` left to the template.
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            _enforce(root)
+            _touch_affects(root, "src/a.py")
+            iid = _new_issue(root)
+            res = triage.triage(root, iid, [("Null total throws", 3, "High", "src/a.py")])
+            self.assertEqual(len(res["bugs"]), 1)
+            bpath, _ = sdlc_md.find_by_id(root, res["bugs"][0])
+            self.assertNotIn("{{", bpath.read_text(encoding="utf-8"))
+            said = [f for f in validate.validate_file(bpath, "bug", root)
+                    if f.get("rule") == "placeholder"]
+            self.assertEqual(said, [], said)
+
+    def _excused(self, block: str) -> bool:
+        """`gate._close_owned_change_only` over a repo whose story gained `block` with its
+        close-owned key moved from `no` to `yes`, as the review-currency carve-out reads it."""
+        import gate  # noqa: PLC0415 - the carve-out's owner, read only by this pin
+        import gitutil  # noqa: PLC0415 - confined git for the fixture repo
+        head = "# US0003: z\n\n> **Status:** Review\n\nbody\n"
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            story = root / "sdlc-studio" / "stories" / "US0003-z.md"
+            story.parent.mkdir(parents=True)
+            gitutil.git(["init", "-q"], cwd=root)
+            gitutil.git(["config", "user.email", "t@example.com"], cwd=root)
+            gitutil.git(["config", "user.name", "t"], cwd=root)
+            story.write_text(head + block.format("no"), encoding="utf-8")
+            gitutil.git(["add", "-A"], cwd=root)
+            gitutil.git(["commit", "-q", "-m", "seed"], cwd=root)
+            base = gitutil.git(["rev-parse", "HEAD"], cwd=root).stdout.strip()
+            story.write_text(head + block.format("yes"), encoding="utf-8")
+            return gate._close_owned_change_only(root, story, base)
+
+    def test_bg1970_the_carve_out_excuses_no_key_commonmark_reads_as_code(self) -> None:
+        # BG1970's two recorded shapes: a key indented past a list item whose first line is a
+        # heading, and a key after a fence line outside the quote the fence opened in.
+        for block in ("- # h\n      Verified: {}\n", "> ```\n> a\n```\nVerified: {}\n"):
+            with self.subTest(block):
+                self.assertFalse(self._excused(block), repr(block))
+        # Controls: the same key as prose is excused, so the pin is not a carve-out shut tight.
+        for block in ("- h\n  Verified: {}\n", "> ```\n> a\n> ```\nVerified: {}\n"):
+            with self.subTest(control=block):
+                self.assertTrue(self._excused(block), repr(block))
 
 
 if __name__ == "__main__":
