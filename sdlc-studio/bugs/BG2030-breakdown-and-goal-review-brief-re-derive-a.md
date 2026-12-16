@@ -1,6 +1,6 @@
 # BG2030: breakdown and goal-review brief re-derive a worklist without --include-low, and the brief tracebacks on an all-Low report
 
-> **Status:** Open
+> **Status:** Fixed
 > **Severity:** Low
 > **Points:** 2
 > **Affects:** .claude/skills/sdlc-studio/scripts/sprint.py, .claude/skills/sdlc-studio/scripts/refine.py, .claude/skills/sdlc-studio/scripts/tests/test_close_stop_rule.py, changelog.d/BG2030.md, .claude/skills/sdlc-studio/scripts/tests/test_sprint.py, .claude/skills/sdlc-studio/scripts/tests/test_refine.py
@@ -35,10 +35,13 @@ Add --include-low to breakdown and goal-review brief (or carry the plan's choice
 
 - [ ] **AC1 (invariant)** Every command that reads a report's worklist derives the same batch the plan took, and refuses rather than tracebacks
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_close_stop_rule.py::test_worklist_readers_take_low_items_with_the_plan .claude/skills/sdlc-studio/scripts/tests/test_close_stop_rule.py::test_goal_review_brief_refuses_an_all_low_report
+  - **Verified:** yes (2026-12-16)
 - [ ] **AC2** breakdown and goal-review brief take the Low items when the plan took them
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_close_stop_rule.py::test_worklist_readers_take_low_items_with_the_plan
+  - **Verified:** yes (2026-12-16)
 - [ ] **AC3** goal-review brief on an all-Low report prints a refusal and exits non-zero with no traceback
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_close_stop_rule.py::test_goal_review_brief_refuses_an_all_low_report
+  - **Verified:** yes (2026-12-16)
 
 ## Impact
 

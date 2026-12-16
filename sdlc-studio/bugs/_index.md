@@ -6,14 +6,14 @@
 
 | Status | Count |
 | --- | --- |
-| Open | 19 |
+| Open | 21 |
 | In Progress | 0 |
-| Fixed | 1549 |
+| Fixed | 1552 |
 | Verified | 0 |
 | Closed | 88 |
 | Won't Fix | 334 |
 | Superseded | 59 |
-| **Total** | **2049** |
+| **Total** | **2054** |
 
 ## All Bugs
 
@@ -250,7 +250,7 @@
 | [BG1995](BG1995-a-second-force-override-leaves-the-first-message.md) | A second --force override leaves the first message's tail in the Forced-override field | Fixed | Low | 2026-12-14 | 2026-12-14 |
 | [BG1996](BG1996-us1439-ac1-checks-six-of-the-138-folded.md) | US1439 AC1 checks six of the 138 folded fragments | Fixed | Low | 2026-12-14 | 2026-12-14 |
 | [BG1997](BG1997-us1427-ac5-s-stamps-staged-clause-is-pinned.md) | US1427 AC5's stamps-staged clause is pinned by no Verify | Fixed | Low | 2026-12-14 | 2026-12-14 |
-| [BG1998](BG1998-the-release-gate-s-per-verifier-ceiling-is.md) | The release gate's per-verifier ceiling is not measured on the gate host, so a slow criterion reads red | Open | Low | 2026-12-14 | 2026-12-14 |
+| [BG1998](BG1998-the-release-gate-s-per-verifier-ceiling-is.md) | The release gate's per-verifier ceiling is not measured on the gate host, so a slow criterion reads red | Fixed | Low | 2026-12-14 | 2026-12-14 |
 | [BG1999](BG1999-the-trd-s-local-state-table-omits-four.md) | The TRD's .local state table omits four files shipped code writes, and no test checks writer to row | Fixed | Low | 2026-12-14 | 2026-12-14 |
 | [BG2000](BG2000-the-carve-out-s-code-reader-over-reads.md) | The carve-out's code reader over-reads a numbered heading item after a paragraph and a line after a nested item's fence | Open | Low | 2026-12-14 | 2026-12-14 |
 | [BG2001](BG2001-the-ctrl-c-lane-land-test-s-timer.md) | The Ctrl-C lane-land test's timer.stop() call site is unpinned | Fixed | Low | 2026-12-14 | 2026-12-14 |
@@ -282,7 +282,7 @@
 | [BG2027](BG2027-refine-writes-a-persona-s-name-as-the.md) | refine writes a persona's name as the As-line and a fixed So-that that names no persona goal | Fixed | Low | 2026-12-15 | 2026-12-15 |
 | [BG2028](BG2028-reach-invariant-and-origin-flags-are-accepted-on.md) | Reach, invariant and origin flags are accepted on a CR and silently dropped | Fixed | Low | 2026-12-15 | 2026-12-15 |
 | [BG2029](BG2029-a-multi-line-reach-list-item-lands-raw.md) | A multi-line reach list item lands raw in the body and can forge a heading | Fixed | Low | 2026-12-15 | 2026-12-15 |
-| [BG2030](BG2030-breakdown-and-goal-review-brief-re-derive-a.md) | breakdown and goal-review brief re-derive a worklist without --include-low, and the brief tracebacks on an all-Low report | Open | Low | 2026-12-15 | 2026-12-15 |
+| [BG2030](BG2030-breakdown-and-goal-review-brief-re-derive-a.md) | breakdown and goal-review brief re-derive a worklist without --include-low, and the brief tracebacks on an all-Low report | Fixed | Low | 2026-12-15 | 2026-12-15 |
 | [BG2031](BG2031-the-outside-reach-accept-route-runs-on-any.md) | The outside-reach accept route runs on any lanes.accept failure, so a CarryFailed cap REJECT can move the unit | Open | Low | 2026-12-15 | 2026-12-15 |
 | [BG2032](BG2032-a-bug-edited-to-drop-its-reach-heading.md) | A bug edited to drop its Reach heading and invariant label escapes all three bug rules with no record | Open | Low | 2026-12-15 | 2026-12-15 |
 | [BG2033](BG2033-the-test-noise-budget-has-one-line-of.md) | The test-noise budget has one line of margin and no zero entries for CR0787's new modules | Fixed | Low | 2026-12-15 | 2026-12-15 |
@@ -302,7 +302,12 @@
 | [BG2047](BG2047-critic-record-refuses-verdict-file-findings-in-the.md) | critic record refuses verdict-file findings in the forms reviewers write: a trailing origin tag, an escaped semicolon, a tag on a new line | Open | Low | 2026-12-16 | 2026-12-16 |
 | [BG2048](BG2048-bg1971-did-not-converge-in-review-round-2.md) | BG1971 did not converge in review: round 2 REJECT findings | Open | Low | 2026-12-16 | 2026-12-16 |
 | [BG2049](BG2049-bg1989-did-not-converge-in-review-round-2.md) | BG1989 did not converge in review: round 2 REJECT findings | Open | Low | 2026-12-16 | 2026-12-16 |
-| [BG2050](BG2050-the-review-currency-anchor-dates-a-commit-in.md) | The review-currency anchor dates a commit in git's own %cI form, so two tests read red under git 2.43 | Open | Low | 2026-12-16 | 2026-12-16 |
+| [BG2050](BG2050-the-review-currency-anchor-dates-a-commit-in.md) | The review-currency anchor dates a commit in git's own %cI form, so two tests read red under git 2.43 | Fixed | Low | 2026-12-16 | 2026-12-16 |
+| [BG2051](BG2051-bg0792-ac1-still-states-the-300-s-release.md) | BG0792 AC1 still states the 300 s release ceiling that BG1998 moved to 900 | Open | Low | 2026-12-16 | 2026-12-16 |
+| [BG2052](BG2052-the-lane-land-verify-ceiling-of-300-s.md) | The lane-land verify ceiling of 300 s records no measurement, so a slow criterion reads red at landing | Open | Low | 2026-12-16 | 2026-12-16 |
+| [BG2053](BG2053-bg2050-s-utc-stamp-names-the-wrong-git.md) | BG2050's `_utc_stamp` names the wrong git version and leaves two branches unpinned | Open | Low | 2026-12-16 | 2026-12-16 |
+| [BG2054](BG2054-sprint-breakdown-tracebacks-on-a-sprint-plan-json.md) | sprint breakdown tracebacks on a sprint-plan.json that is valid JSON but not an object | Open | Low | 2026-12-16 | 2026-12-16 |
+| [BG2055](BG2055-no-test-pins-an-sdlc-verify-timeout-override.md) | No test pins an `SDLC_VERIFY_TIMEOUT` override above the release gate's 900 s default | Open | Low | 2026-12-16 | 2026-12-16 |
 
 ## Archived Releases
 

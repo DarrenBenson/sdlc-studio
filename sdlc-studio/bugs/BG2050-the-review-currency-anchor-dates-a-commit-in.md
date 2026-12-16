@@ -1,6 +1,6 @@
 # BG2050: The review-currency anchor dates a commit in git's own %cI form, so two tests read red under git 2.43
 
-> **Status:** Open
+> **Status:** Fixed
 > **Severity:** Low
 > **Points:** 1
 > **Affects:** .claude/skills/sdlc-studio/scripts/gate.py,.claude/skills/sdlc-studio/scripts/tests/test_review_current_sign_stamp.py,changelog.d/BG2050.md, .claude/skills/sdlc-studio/scripts/tests/test_gate.py
@@ -37,10 +37,13 @@ Normalise the date `_anchor_prose_commit` returns to one form (UTC, `Z`) whateve
 
 - [ ] **AC1 (invariant)** Given a commit whose committer date is in UTC, when `gate._anchor_prose_commit` dates it, then it returns the same `YYYY-MM-DDTHH:MM:SSZ` string whether git prints `%cI` as `+00:00` or as `Z`
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_review_current_sign_stamp.py::ReviewCurrentSignStampTests::test_the_anchor_date_does_not_depend_on_git_s_offset_spelling
+  - **Verified:** yes (2026-12-16)
 - [ ] **AC2** Given a host with git 2.43, when the review-currency stamp tests run, then they pass
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_review_current_sign_stamp.py
+  - **Verified:** yes (2026-12-16)
 - [ ] **AC3** Given a commit dated in a non-UTC offset, when the anchor is dated, then it is converted to the same instant in UTC, not merely respelled
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_review_current_sign_stamp.py::ReviewCurrentSignStampTests::test_a_non_utc_commit_date_is_converted_to_utc
+  - **Verified:** yes (2026-12-16)
 
 ## Revision History
 

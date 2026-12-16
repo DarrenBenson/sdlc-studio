@@ -1,0 +1,34 @@
+{
+  "unit": "BG2031",
+  "digest": "c07844109f9aa1f4 at 4978d5c0d42d",
+  "report": "sdlc-studio/.local/lane/landed/lane-bg2031/BG2031-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "capped check always False",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "    if _capped_and_uncarried(root, unit):\n        print(",
+      "new": "    if False:\n        print(",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_brief_reach.py::test_carry_failed_cap_reject_does_not_move_the_unit",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "capped check ignores the cap",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "if not rows or critic.rounds_spent(rows) < critic.review_ceiling(root):\n        return False",
+      "new": "if not rows:\n        return False",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_brief_reach.py::CarriedAtCapTests::test_a_carried_bug_moves_by_neither_route_and_below_the_cap_it_moves",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "batch check dropped",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "        return run_state.batch_holds(run_state.read(root) or {}, sdlc_md.norm_id(unit))\n    except",
+      "new": "        return True\n    except",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_brief_reach.py::CarriedAtCapTests::test_a_cap_reject_with_no_run_holding_the_unit_still_covers_it",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

@@ -1,6 +1,6 @@
 {
   "unit": "BG1998",
-  "digest": "2a52f4981eb706fb at 559bf6549da4",
+  "digest": "ea9b12a23446ae72 at 7c0465715bb4",
   "report": "sdlc-studio/.local/lane/landed/lane-bg1998/BG1998-mutation-edits.json",
   "mutants": [
     {
@@ -13,7 +13,7 @@
       "answer": ""
     },
     {
-      "mutant": "measured line moved away from the constant",
+      "mutant": "measured line moved away",
       "file": ".claude/skills/sdlc-studio/scripts/gate.py",
       "old": "#: measured: US1134::AC4 502 s in the v6.6.2 release gate, headroom 398 s\nVERIFY_TIMEOUT = 900\n",
       "new": "#: measured: US1134::AC4 502 s in the v6.6.2 release gate, headroom 398 s\n\nVERIFY_TIMEOUT = 900\n",
@@ -31,10 +31,10 @@
       "answer": ""
     },
     {
-      "mutant": "no headroom",
+      "mutant": "503 ceiling with 1 s headroom",
       "file": ".claude/skills/sdlc-studio/scripts/gate.py",
-      "old": "502 s in the v6.6.2 release gate, headroom 398 s",
-      "new": "900 s in the v6.6.2 release gate, headroom 0 s",
+      "old": "#: measured: US1134::AC4 502 s in the v6.6.2 release gate, headroom 398 s\nVERIFY_TIMEOUT = 900\n",
+      "new": "#: measured: US1134::AC4 502 s in the v6.6.2 release gate, headroom 1 s\nVERIFY_TIMEOUT = 503\n",
       "test": "tools/tests/test_lint_workflow_coverage.py::ReleaseGateCeilingTests::test_the_release_ceiling_records_its_measurement",
       "result": "killed",
       "answer": ""
@@ -53,16 +53,34 @@
       "file": ".claude/skills/sdlc-studio/scripts/gate.py",
       "old": "VERIFY_TIMEOUT = 900\n",
       "new": "VERIFY_TIMEOUT = 300\n",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate.py::VerifyTimeoutOverrideTests::test_the_unset_ceiling_clears_the_gate_host_s_slowest_verifier",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate.py::VerifyTimeoutOverrideTests::test_the_unset_ceiling_clears_us1134_ac4_with_headroom",
       "result": "killed",
       "answer": ""
     },
     {
-      "mutant": "no headroom over the slowest",
+      "mutant": "503 default",
       "file": ".claude/skills/sdlc-studio/scripts/gate.py",
       "old": "VERIFY_TIMEOUT = 900\n",
-      "new": "VERIFY_TIMEOUT = 502\n",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate.py::VerifyTimeoutOverrideTests::test_the_unset_ceiling_clears_the_gate_host_s_slowest_verifier",
+      "new": "VERIFY_TIMEOUT = 503\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate.py::VerifyTimeoutOverrideTests::test_the_unset_ceiling_clears_us1134_ac4_with_headroom",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "release default 120",
+      "file": ".claude/skills/sdlc-studio/scripts/gate.py",
+      "old": "VERIFY_TIMEOUT = 900\n",
+      "new": "VERIFY_TIMEOUT = 120\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lean_release_verify_ceiling.py::ReleaseVerifyCeilingTests::test_the_verify_ceiling_defaults_to_ci_s_figure",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "template keeps 300",
+      "file": ".claude/skills/sdlc-studio/templates/workflows/release-gate.md",
+      "old": "under a 900 s ceiling",
+      "new": "under a 300 s ceiling",
+      "test": "tools/tests/test_lint_workflow_coverage.py::ReleaseGateCeilingTests::test_the_documented_ceilings_match_the_constant",
       "result": "killed",
       "answer": ""
     }

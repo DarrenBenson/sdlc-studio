@@ -1,0 +1,133 @@
+{
+  "unit": "BG2030",
+  "digest": "21eeba81ca3067c0 at cd465fc676cf",
+  "report": "sdlc-studio/.local/lane/landed/lane-bg2030/BG2030-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "flag ignored by reader",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "    if asked:\n        return True",
+      "new": "    if asked:\n        return False",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_close_stop_rule.py::test_worklist_readers_take_low_items_with_the_plan",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "written plan choice ignored",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "return (plan.get(\"include_low\") is True",
+      "new": "return (False",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_close_stop_rule.py::test_worklist_readers_take_low_items_with_the_plan",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "include_low not persisted",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "\"include_low\": include_low,\n",
+      "new": "",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_close_stop_rule.py::test_worklist_readers_take_low_items_with_the_plan",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "recorded choice ignores include_low value",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "plan.get(\"include_low\") is True and ",
+      "new": "",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_close_stop_rule.py::test_worklist_readers_take_low_items_with_the_plan",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "any plan kind inherits",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "and plan.get(\"kind\") == \"worklist\"",
+      "new": "",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_close_stop_rule.py::test_worklist_readers_take_low_items_with_the_plan",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "any report inherits",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "and str(plan.get(\"status\")).strip().upper() == str(worklist).strip().upper())",
+      "new": ")",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_close_stop_rule.py::test_worklist_readers_take_low_items_with_the_plan",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "breakdown drops choice",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "batch = (_worklist_units(root, worklist, _reader_takes_low(\n                     root, worklist, getattr(args, \"include_low\", False)))[0]",
+      "new": "batch = (_worklist_units(root, worklist)[0]",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_close_stop_rule.py::test_worklist_readers_take_low_items_with_the_plan",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "brief drops choice",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "include_low=_reader_takes_low(root, worklist, include_low))",
+      "new": "include_low=False)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_close_stop_rule.py::test_worklist_readers_take_low_items_with_the_plan",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "brief cli drops flag",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "include_low=getattr(args, \"include_low\", False))\n        except",
+      "new": "include_low=False)\n        except",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_close_stop_rule.py::test_worklist_readers_take_low_items_with_the_plan",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "seams drops choice",
+      "file": ".claude/skills/sdlc-studio/scripts/refine.py",
+      "old": "sprint._worklist_units(root, args.worklist, low)",
+      "new": "sprint._worklist_units(root, args.worklist)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_close_stop_rule.py::test_worklist_readers_take_low_items_with_the_plan",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "refusal hint drops flag",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "return f\"--worklist {worklist}{low}\"",
+      "new": "return f\"--worklist {worklist}\"",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_close_stop_rule.py::test_worklist_readers_take_low_items_with_the_plan",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "brief ValueError escapes",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "except (OSError, ValueError) as exc:  # a batch",
+      "new": "except OSError as exc:  # a batch",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_close_stop_rule.py::test_goal_review_brief_refuses_an_all_low_report",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "brief OSError escapes",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "except (OSError, ValueError) as exc:  # a batch",
+      "new": "except ValueError as exc:  # a batch",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_close_stop_rule.py::test_goal_review_brief_refuses_an_all_low_report",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "breakdown OSError escapes",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "else select_batches(root, queries, order=\"priority\", skip_personas=skip))\n    except (OSError, ValueError)",
+      "new": "else select_batches(root, queries, order=\"priority\", skip_personas=skip))\n    except ValueError",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_close_stop_rule.py::test_goal_review_brief_refuses_an_all_low_report",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

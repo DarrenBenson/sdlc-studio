@@ -1,0 +1,34 @@
+{
+  "unit": "BG2050",
+  "digest": "ae65d8094589dce7 at 2c7bc3e5dd3e",
+  "report": "sdlc-studio/.local/lane/landed/lane-bg2050/BG2050-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "anchor returns git's raw date",
+      "file": ".claude/skills/sdlc-studio/scripts/gate.py",
+      "old": "return sha, _utc_stamp(when)",
+      "new": "return sha, when",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_review_current_sign_stamp.py::ReviewCurrentSignStampTests::test_the_anchor_date_does_not_depend_on_git_s_offset_spelling",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "respell without converting",
+      "file": ".claude/skills/sdlc-studio/scripts/gate.py",
+      "old": "return parsed.astimezone(timezone.utc).strftime",
+      "new": "return parsed.strftime",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_review_current_sign_stamp.py::ReviewCurrentSignStampTests::test_a_non_utc_commit_date_is_converted_to_utc",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "Z not parsed",
+      "file": ".claude/skills/sdlc-studio/scripts/gate.py",
+      "old": "parsed = datetime.fromisoformat(text[:-1] + \"+00:00\" if text.endswith(\"Z\") else text)",
+      "new": "parsed = datetime.fromisoformat(text)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_review_current_sign_stamp.py",
+      "result": "survived",
+      "answer": "Equivalent on Python 3.11+, where fromisoformat reads a trailing Z natively; the replace only serves the 3.10 floor, which this host (3.12) cannot exercise."
+    }
+  ]
+}

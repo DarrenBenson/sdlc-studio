@@ -1,6 +1,6 @@
 # BG1998: The release gate's per-verifier ceiling is not measured on the gate host, so a slow criterion reads red
 
-> **Status:** Open
+> **Status:** Fixed
 > **Severity:** Low
 > **Points:** 1
 > **Affects:** .claude/skills/sdlc-studio/scripts/gate.py, tools/remote-gate.sh, tools/tests/test_lint_workflow_coverage.py, changelog.d/BG1998.md, .claude/skills/sdlc-studio/scripts/tests/test_gate.py, .claude/skills/sdlc-studio/scripts/tests/test_lean_release_verify_ceiling.py, .claude/skills/sdlc-studio/templates/workflows/release-gate.md, sdlc-studio/prd.md
@@ -30,6 +30,7 @@ Give the release gate its own measured ceiling by default, set above the slowest
   - **Verify:** manual run gate.py --release on the gate host without SDLC_VERIFY_TIMEOUT: US1134 AC4 is green
 - [ ] **AC2** Given the release gate's ceiling constant, when the coverage test reads it, then a measured line naming criterion, seconds, run and headroom sits beside it
   - **Verify:** pytest tools/tests/test_lint_workflow_coverage.py::ReleaseGateCeilingTests::test_the_release_ceiling_records_its_measurement
+  - **Verified:** yes (2026-12-16)
 
 ## Impact
 
