@@ -6625,7 +6625,7 @@
   ],
   "sprint_goal_verdict": {
     "verdict": "partial",
-    "note": "49 of the batch's units reached their terminal status on an independent review, but four were carried at the review cap (BG1971 as BG2048, BG1989 as BG2049, BG2000 as BG2057, BG2031 as BG2059) and the run's reviews filed new Low findings, so 28 bugs stay open: the base is cleaner, not clean."
+    "note": "Every unit the batch still holds reached its terminal status on an independent review, but six planned bugs were carried at the review cap (BG1971, BG1989, BG1993, BG2000, BG2031 and BG2032, as BG2048, BG2049, BG2040, BG2057, BG2059 and BG2044) and the run's reviews filed 20 new Low findings, so 26 bugs stay open: the base is cleaner, not clean."
   },
   "scaffolded_retro": "RETRO0178",
   "close_attempts": [
@@ -6634,6 +6634,14 @@
       "outstanding": 1,
       "stages": [
         "installed-copy"
+      ]
+    },
+    {
+      "at": "2026-12-16T14:15:20Z",
+      "outstanding": 2,
+      "stages": [
+        "gate",
+        "retro"
       ]
     }
   ],
@@ -6672,7 +6680,7 @@
     }
   ],
   "close_goal_judgement": {
-    "panel": "UNANSWERED over 1 clause(s), 3 seat(s), no seat matched the author; UNANSWERED (3 seat(s) silent): Every open bug is fixed, leaving the v6.7 release a clean base for its three CRs.",
+    "panel": "partial over 1 clause(s), 3 seat(s), no seat matched the author; partial: Every open bug is fixed, leaving the v6.7 release a clean base for its three CRs.",
     "defects": "0 BLOCKING, 26 leavable",
     "blocking": [],
     "caller_check": "41 unit(s) of 49 ship a mechanism with no named caller"
@@ -6683,20 +6691,13 @@
   ],
   "close_not_measured": [],
   "close_readiness": {
-    "ready": false,
-    "items": [
-      {
-        "id": "goal-judged",
-        "state": "not-run"
-      }
-    ],
-    "ids": [
-      "goal-judged"
-    ],
-    "count": 1,
-    "line": "NOT READY TO SIGN: 1 item(s): goal-judged"
+    "ready": true,
+    "items": [],
+    "ids": [],
+    "count": 0,
+    "line": "READY TO SIGN"
   },
-  "close_tree": "5676b01e335d47c0eee0d967f76b3e11be9d47a6",
+  "close_tree": "cf6f3a129f147ec4665202c24b0f11ec73987bf7",
   "retro": "RETRO0178",
   "report_gate_clear": [
     "BG1945",
@@ -6749,7 +6750,7 @@
     "BG2050",
     "US1448"
   ],
-  "verified_sha": "fbeafaf8a59a9203d093d2b83c20553936310f14",
+  "verified_sha": "dd12be3e0f1f39c1243731d97bc71eeda0ee3731",
   "ci_runs": {
     "source": "gh run list",
     "runs": [
@@ -7032,7 +7033,7 @@
     "skipped": 0
   },
   "report": "RPT0064",
-  "report_fingerprint": "9cd222cddc40018c",
+  "report_fingerprint": "f601918ed65764de",
   "report_window_end": "2026-12-16T14:07:16Z",
   "evidence_schema": "1.7"
 }

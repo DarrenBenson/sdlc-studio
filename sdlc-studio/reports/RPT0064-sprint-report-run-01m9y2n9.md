@@ -1,17 +1,15 @@
 # Sprint Report: RUN-01M9Y2N9
 
-NOT READY TO SIGN: 1 item(s): goal-judged
-
-Answer each, or waive it on the record: `decisions.py waive --subject rule:sprint-checklist:<item> --rationale '<why>' --authorised-by '<the operator>'`.
+READY TO SIGN
 
 ## Goal
 
 Every open bug is fixed, leaving the v6.7 release a clean base for its three CRs.
 
-**Verdict: Judged partial** - 49 of the batch's units reached their terminal status on an independent review, but four were carried at the review cap (BG1971 as BG2048, BG1989 as BG2049, BG2000 as BG2057, BG2031 as BG2059) and the run's reviews filed new Low findings, so 28 bugs stay open: the base is cleaner, not clean.
+**Verdict: Judged partial** - Every unit the batch still holds reached its terminal status on an independent review, but six planned bugs were carried at the review cap (BG1971, BG1989, BG1993, BG2000, BG2031 and BG2032, as BG2048, BG2049, BG2040, BG2057, BG2059 and BG2044) and the run's reviews filed 20 new Low findings, so 26 bugs stay open: the base is cleaner, not clean.
 
 > **Run:** 2026-12-15T23:56:22Z to 2026-12-16T14:07:16Z (14.2h)
-> **Verified on:** fbeafaf8a59a9203d093d2b83c20553936310f14   **Fingerprint:** 9cd222cddc40018c
+> **Verified on:** dd12be3e0f1f39c1243731d97bc71eeda0ee3731   **Fingerprint:** f601918ed65764de
 
 ## Estimates
 
@@ -220,7 +218,7 @@ close refuses on none of them; they are here for the signer to weigh.
 
 | Item | Ruling | Detail |
 | --- | --- | --- |
-| sprint goal | goal panel | UNANSWERED over 1 clause(s), 3 seat(s), no seat matched the author; UNANSWERED (3 seat(s) silent): Every open bug is fixed, leaving the v6.7 release a clean base for its three CRs. |
+| sprint goal | goal panel | partial over 1 clause(s), 3 seat(s), no seat matched the author; partial: Every open bug is fixed, leaving the v6.7 release a clean base for its three CRs. |
 | open defects | defects vs goal | 0 BLOCKING, 26 leavable |
 | batch | caller-check | 41 unit(s) of 49 ship a mechanism with no named caller |
 
@@ -291,7 +289,7 @@ wrote no cache reads not available, never 0.
 | Key | This run | Mapping | Elite band | Derived from |
 | --- | --- | --- | --- | --- |
 | Deployment frequency | 1 | a push to main IS the deployment in this trunk-based repository: there is no separate deploy step, and CI on that commit is what decides whether the change stood up | on demand | forge runs 49681561385 - 1 push-triggered run(s) on main in the run window |
-| Lead time for changes | 13h 39m | the span from the run's first commit on main to its last - per-commit lead time is not derived, because the work is committed locally and pushed in batches | under a day | git history - first to last of 119 commit(s) |
+| Lead time for changes | 14h 7m | the span from the run's first commit on main to its last - per-commit lead time is not derived, because the work is committed locally and pushed in batches | under a day | git history - first to last of 120 commit(s) |
 | Change failure rate | 0% | a push to main IS the deployment in this trunk-based repository: there is no separate deploy step, and CI on that commit is what decides whether the change stood up; the rate is the share of push-triggered CI runs on main that concluded failure or timed out - a cancelled or skipped run is not a failed deployment | 0-15% | forge runs 49681561385 - 1 deployment(s); 0 failed on none |
 | Time to restore | no restore needed | per red streak on main, in creation order, the span from its first failure's conclusion to the conclusion of the first push-triggered run created after it that concluded success, floored at zero; the median over the window's restored streaks, or not restored while the window's last streak is still red | under an hour | forge runs 49681561385 - no push-triggered run on main concluded failure |
 
@@ -341,9 +339,7 @@ precedent; the operator ruled 2 time(s).
 
 ### Waivers in force
 
-1 gate(s) were not holding when this page was derived
-
-- **D0533** - rule:sprint-checklist:goal-seat-reviewed (2026-11-18T19:22:52+00:00): Run seventeen's goal was never seat-reviewed before the plan: the review on record was of an earlier run's goal, and sprint plan printed advice and opened the run (BG1601). The window closed at the plan, so the operator authorised this waiver on 2026-11-18 to record the process failure; it is not a judgement that the review was unneeded. [kind: expired] [authorised by: Darren Benson]
+no gate stood down for this seal - the log was read and carries no accepted waiver dated inside this report's window
 
 ### Lane yield
 
