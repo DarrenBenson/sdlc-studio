@@ -6325,6 +6325,13 @@ class FencedLinesContainerTests(unittest.TestCase):
             with self.subTest(block):
                 self.assertEqual(set(), gate._fenced_lines(block.format("yes")), repr(block))
                 self.assertTrue(self._excused(block), f"a prose key was not excused: {block!r}")
+        # nor does one left of a list item's content end the item: the key after the blank
+        # line is the item's own paragraph
+        for block in ("1.   a\n    # h\n\n     Verified: {}\n",
+                      "1.   a\n    ---\n\n     Verified: {}\n"):
+            with self.subTest(block):
+                self.assertEqual(set(), gate._fenced_lines(block.format("yes")), repr(block))
+                self.assertTrue(self._excused(block), f"a prose key was not excused: {block!r}")
         # Controls: indented less than four columns, the heading or break is one, and the key
         # line after it is code.
         for block in ("text\n   # h\n    Verified: {}\n", "text\n   ---\n    Verified: {}\n",
@@ -6332,6 +6339,29 @@ class FencedLinesContainerTests(unittest.TestCase):
             with self.subTest(control=block):
                 self.assertEqual({3}, gate._fenced_lines(block.format("yes")), repr(block))
                 self._assert_code(block, 3)
+
+    def test_an_unfollowed_shape_keeps_the_indent_untested(self) -> None:
+        # BG1971: where the text holds a shape the reader does not follow (`gate._UNFOLLOWED`),
+        # its idea of a line's container may be wrong, so an indented look-alike still counts.
+        # CommonMark reads each key line here as code.
+        for block in (
+                # empty items
+                "1.\n    # h\n       Verified: {}\n", "100.\n      # h\n    Verified: {}\n",
+                "2)\n    ---\n       Verified: {}\n", "> 1.\n    # h\n>     Verified: {}\n",
+                "1.\n       ---\n       Verified: {}\n",
+                # a tab after a marker, a break as an item's content, five spaces after one
+                "-\ta\n  # h\n    Verified: no\n       # h\n       Verified: {}\n",
+                "- ***\n       # h\n       Verified: {}\n",
+                "-      a\n    # h\n      Verified: {}\n",
+                # an item numbered other than 1, raw HTML
+                "10. text\\\n2. | a |\n  --\n[a]: /u\n\t--\n       --\n      ***\n       Verified: {}\n",
+                "- <div>\n       ---\nVerified: no\n\n    Verified: {}\n",
+                # a fence, comment or quote marker indented four columns
+                "text\n       ---\n    ```\n```\nVerified: {}\n",
+                "text\n    ---\n    <!-- c\n```\nVerified: {}\n",
+                "   - a\n\t> q\n>     ---\n>     Verified: {}\n"):
+            with self.subTest(block):
+                self._assert_code(block, block.count("\n"))
 
     def test_the_lazy_guard_reads_only_a_paragraph_line(self) -> None:
         # BG1971: only a paragraph line has a lazy continuation. After a quoted heading, break

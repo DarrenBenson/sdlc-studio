@@ -1377,6 +1377,17 @@ _LIST_ITEM = re.compile(r"^(?:[-*+]|\d+[.)])[ \t]+(?=\S)")
 #: An ATX heading: an indented code block may open on the line after it, and at a column short
 #: of an open list item's content it ends the list.
 _ATX_HEADING = re.compile(r"^#{1,6}(?:\s|$)")
+#: A line opening a shape `_fenced_lines` does not follow, so it may misplace the containers of
+#: the lines after it: a list item that is empty, opens with another list marker, a blockquote or
+#: a thematic break, has a tab or five or more spaces after its marker, or is numbered other than
+#: 1; raw HTML other than a
+#: comment, alone or as an item's content; or a fence, `<!--` or quote marker indented by a tab or
+#: by four or more spaces.
+_UNFOLLOWED = re.compile(
+    r"^[\s>]*(?:(?:[-*+]|\d+[.)])(?:\s*$| *\t| +(?:[-*+_>]|\d+[.)])| {5})"
+    r"|(?!1[.)])\d+[.)][ \t]"
+    r"|(?:(?:[-*+]|\d+[.)])[ \t]+)?<(?:[A-Za-z/?]|![A-Z\[]))"
+    r"|^[ >]*?(?:\t| {4})[ \t]*(?:```|~~~|<!--|>)")
 #: A thematic break (three or more of one of `-`, `*` or `_`, spaces allowed between them) or a
 #: setext heading's underline (a run of `=` or of `-`): either lets an indented code block open
 #: on the next line.
@@ -1529,7 +1540,9 @@ def _fenced_lines(text: str) -> set[int]:
     An ATX heading, thematic break or setext underline counts as one only on a line indented
     less than four columns past the content column of the list item it sits in (column 0 when
     none): one indented further is code or paragraph text, so after a paragraph it neither ends
-    a list or quote nor lets code open on the next line. A fence opener or a line opening `<!--`
+    a list or quote nor lets code open on the next line. In a text holding a line that
+    matches `_UNFOLLOWED` anywhere, the indent is not tested, so such a line counts however far
+    it is indented, which reads more code rather than less. A fence opener or a line opening `<!--`
     indented that far after a paragraph is still read as one, which reads more code than
     CommonMark does.
 
@@ -1559,7 +1572,9 @@ def _fenced_lines(text: str) -> set[int]:
     outer: list[int] = []            # content columns of the items the open one is nested in
     may_open_code = True   # the previous line lets an indented block open; a code line keeps it
     quote_depth = 0        # the blockquote markers the lines read so far leave open
-    for number, line in enumerate(text.split("\n"), 1):
+    lines = text.split("\n")
+    unfollowed = any(_UNFOLLOWED.match(line) for line in lines)
+    for number, line in enumerate(lines, 1):
         if opener or in_comment:
             inside, kept, left_item, i = _container_holds(line, block_in)
             if inside and opener:
@@ -1614,9 +1629,11 @@ def _fenced_lines(text: str) -> set[int]:
             held = list_column if columns >= list_column else max(
                 (c for c in outer if c <= columns), default=0)
         shallow = columns < held + 4
-        # a heading or break look-alike four or more columns past that is code or paragraph text
-        rule = _BREAK_LINE.match(content) if shallow else None
-        heading = _ATX_HEADING.match(content) if shallow else None
+        # a heading or break look-alike four or more columns past that is code or paragraph
+        # text; with an `_UNFOLLOWED` line `held` may be wrong, so it still counts (fail closed)
+        opens = shallow or unfollowed
+        rule = _BREAK_LINE.match(content) if opens else None
+        heading = _ATX_HEADING.match(content) if opens else None
         item = _LIST_ITEM.match(content) if shallow and not rule else None
         comment = content.startswith("<!--")
         if not (depth < quote_depth and in_paragraph
@@ -1664,7 +1681,7 @@ def _fenced_lines(text: str) -> set[int]:
                 may_open_code = True
                 continue
             content = rest
-        may_open_code = bool(shallow and (rule or _ATX_HEADING.match(content)))
+        may_open_code = bool((shallow or unfollowed) and (rule or _ATX_HEADING.match(content)))
     return fenced
 
 #: The field whose carve-out is DIRECTIONAL. Every other close-owned field above is a stamp
