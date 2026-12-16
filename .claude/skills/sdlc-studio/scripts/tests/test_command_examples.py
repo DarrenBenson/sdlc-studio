@@ -1,4 +1,9 @@
 """`command_audit.py examples` runs every shipped script example and names each that fails.
+
+BG2007. Running all of the shipped examples cost about 53s on the commit gate (19s measured on a
+16-core machine), so the whole-tree run is deferred to the push boundary (`boundary_only`),
+and each commit runs a cheap in-process check over the same examples instead (about 2s): each
+names a real script whose parser accepts its arguments.
 """
 # test-census-subject: .claude/skills/sdlc-studio/scripts/command_audit.py
 # test-census-subject: .claude/skills/sdlc-studio/SKILL.md
@@ -19,7 +24,10 @@
 # test-census-subject: .claude/skills/sdlc-studio/help/verify.md
 from __future__ import annotations
 
+import ast
+import contextlib
 import importlib.util
+import io
 import subprocess
 import sys
 import tempfile
@@ -28,6 +36,10 @@ from pathlib import Path
 
 _SCRIPTS = Path(__file__).resolve().parent.parent
 _REPO = _SCRIPTS.parents[3]
+sys.path.insert(0, str(_SCRIPTS / "lib"))
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import surface  # noqa: E402 - loads a script under its own module name, as the CLI would
+from boundary import at_boundary, boundary_only  # noqa: E402 - the per-commit / boundary split
 
 
 def _load():
@@ -104,6 +116,123 @@ def _skill(root: Path, pages: dict[str, str]) -> Path:
     return skill
 
 
+def _parse_failures(root: Path) -> tuple[int, list[str]]:
+    """The cheap per-commit check: `(examples checked, failures)` for every runnable example.
+
+    Each example's script must exist and have a `build_parser()`, and that parser must accept
+    the example's arguments with its placeholders filled; a script's `_with_default_verb` is
+    applied first, as its `main()` does. No example is run: each script is imported and its
+    parser built and asked to parse, so this catches
+    the missing script, the unknown flag or verb and the missing required flag, and leaves a
+    traceback or a runtime refusal to the whole-tree run at the push.
+    """
+    skill = ca._skill_dir(str(root)).resolve()  # noqa: SLF001
+    checked, failures = 0, []
+    for ex in ca.extract_examples(skill):
+        if ex["no_run"] is not None:
+            if not ex["no_run"].strip():
+                failures.append(f"{ex['file']}:{ex['line']}: a skip with no reason")
+            continue
+        checked += 1
+        where = f"{ex['file']}:{ex['line']}"
+        argv = ca._substitute(ex["argv"], skill, Path("/message.txt"), "US0001")  # noqa: SLF001
+        script = Path(argv[1])
+        if not script.is_file():
+            failures.append(f"{where}: no such script")
+            continue
+        with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+            mod = surface._load(script)  # noqa: SLF001
+        build = getattr(mod, "build_parser", None)
+        if not callable(build):
+            failures.append(f"{where}: {script.name} has no build_parser")
+            continue
+        args = list(argv[2:])
+        rewrite = getattr(mod, "_with_default_verb", None)
+        if callable(rewrite):
+            args = rewrite(args)
+        out = io.StringIO()
+        try:
+            with contextlib.redirect_stdout(out), contextlib.redirect_stderr(out):
+                build().parse_args(args)
+        except SystemExit as exc:
+            if exc.code not in (0, None):
+                last = (out.getvalue().strip().splitlines() or ["(no message)"])[-1]
+                failures.append(f"{where}: usage error: {last[:200]}")
+    return checked, failures
+
+
+#: A fixture script the parse check can load: its parser is built by `build_parser()` and it
+#: does nothing at import.
+_PARSED = '''import argparse
+def build_parser():
+    p = argparse.ArgumentParser(prog="parsed.py")
+    p.add_argument("verb", choices=["go"])
+    p.add_argument("--name", required=True)
+    return p
+if __name__ == "__main__":
+    build_parser().parse_args()
+'''
+
+_PARSED_PAGE = '''# parsed
+
+```bash
+python3 <skill>/scripts/parsed.py go --name "<id>"
+python3 <skill>/scripts/parsed.py go --name x --bogus
+python3 <skill>/scripts/parsed.py go
+python3 <skill>/scripts/parsed.py stop --name x
+python3 <skill>/scripts/gone.py go
+python3 <skill>/scripts/bare.py go
+```
+
+<!-- example: no-run () -->
+```bash
+python3 <skill>/scripts/parsed.py go --name x
+```
+'''
+
+
+class ExampleParseCheckTests(unittest.TestCase):
+    """BG2007. The per-commit half: every shipped example parses, with no example run."""
+
+    def test_every_shipped_example_names_a_real_script_whose_parser_accepts_it(self):
+        checked, failures = _parse_failures(_REPO)
+        # Not vacuous: the shipped pages hold over a hundred runnable examples.
+        self.assertGreater(checked, 100)
+        self.assertEqual([], failures, "\n".join(failures))
+
+    def test_the_parse_check_names_each_broken_example_and_passes_a_good_one(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            skill = _skill(Path(tmp), {"parsed.md": _PARSED_PAGE})
+            (skill / "scripts" / "parsed.py").write_text(_PARSED, encoding="utf-8")
+            (skill / "scripts" / "bare.py").write_text("X = 1\n", encoding="utf-8")
+            checked, failures = _parse_failures(Path(tmp))
+        self.assertEqual(6, checked)
+        by_line = {f.split(": ", 1)[0]: f.split(": ", 1)[1] for f in failures}
+        self.assertNotIn("help/parsed.md:4", by_line)
+        self.assertIn("--bogus", by_line["help/parsed.md:5"])
+        self.assertIn("required", by_line["help/parsed.md:6"])
+        self.assertIn("invalid choice", by_line["help/parsed.md:7"])
+        self.assertEqual("no such script", by_line["help/parsed.md:8"])
+        self.assertEqual("bare.py has no build_parser", by_line["help/parsed.md:9"])
+        self.assertEqual("a skip with no reason", by_line["help/parsed.md:14"])
+        self.assertEqual(6, len(failures), failures)
+
+    def test_a_script_that_supplies_its_default_verb_is_parsed_as_its_main_does(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            skill = _skill(Path(tmp), {"v.md": "# v\n\n```bash\n"
+                                               "python3 <skill>/scripts/verbed.py --n 8\n```\n"})
+            (skill / "scripts" / "verbed.py").write_text(
+                "import argparse\n"
+                "def _with_default_verb(argv):\n"
+                "    return argv if argv[:1] == ['run'] else ['run', *argv]\n"
+                "def build_parser():\n"
+                "    p = argparse.ArgumentParser()\n"
+                "    p.add_argument('verb', choices=['run'])\n"
+                "    p.add_argument('--n')\n"
+                "    return p\n", encoding="utf-8")
+            self.assertEqual((1, []), _parse_failures(Path(tmp)))
+
+
 class ExampleRunTests(unittest.TestCase):
 
     def test_a_broken_example_is_reported_and_a_marked_one_is_skipped_with_its_reason(self):
@@ -134,6 +263,11 @@ class ExampleRunTests(unittest.TestCase):
         self.assertIn("FAIL help/broken.md:6: usage error", report)
         self.assertIn("SKIP help/broken.md:14: needs a real run's history", report)
 
+    @boundary_only("it runs every shipped example against a seeded scratch project, about 53s "
+                   "on the commit gate (BG2007). Each commit still runs ExampleParseCheckTests "
+                   "over the same examples in about 2s, which names a missing script, an unknown flag "
+                   "or verb and a missing required flag; what defers is a traceback or a runtime "
+                   "refusal, which the script's own tests meet on the commit that changes it")
     def test_every_shipped_example_runs_or_is_marked(self):
         result = ca.run_examples(str(_REPO))
         self.assertTrue(result["applicable"])
@@ -187,6 +321,42 @@ class ExampleExtractionTests(unittest.TestCase):
                              skill, Path("/m.txt"), "US-1")
         self.assertEqual([sys.executable, "/s/scripts/a.py", "--unit", "US-1", "--id", "xUS-1",
                           "--why", "why it holds", "/m.txt"], out)
+
+
+def _decorators(name: str) -> list[str]:
+    """The decorator names on the method `name` in this module's source, read from its AST."""
+    tree = ast.parse(Path(__file__).read_text(encoding="utf-8"))
+    for fn in ast.walk(tree):
+        if isinstance(fn, ast.FunctionDef) and fn.name == name:
+            return [ast.unparse(d.func if isinstance(d, ast.Call) else d)
+                    for d in fn.decorator_list]
+    raise AssertionError(f"no test named {name} in this module")
+
+
+def test_whole_tree_example_run_is_kept_off_the_commit_gate():
+    """BG2007 AC1. The whole-tree run (about 53s on the commit gate) is deferred to the push boundary, and the
+    cheap parse check over the same examples runs on every commit."""
+    whole = ExampleRunTests.test_every_shipped_example_runs_or_is_marked
+    cheap = ExampleParseCheckTests.test_every_shipped_example_names_a_real_script_whose_parser_accepts_it
+    # Declared for the boundary in the source, so the marker census counts it.
+    assert "boundary_only" in _decorators(whole.__name__)
+    # And honoured at runtime: skipped per commit with the boundary reason, run at the boundary.
+    skipped = getattr(whole, "__unittest_skip__", False)
+    assert skipped is (not at_boundary())
+    if skipped:
+        assert whole.__unittest_skip_why__.startswith("boundary-only:")
+    # The cheap check is not deferred, and it runs no example.
+    assert _decorators(cheap.__name__) == []
+    assert not getattr(cheap, "__unittest_skip__", False)
+    calls = {ast.unparse(n.func) for n in ast.walk(ast.parse(
+        Path(__file__).read_text(encoding="utf-8"))) if isinstance(n, ast.Call)
+        and isinstance(n.func, ast.Attribute) and n.func.attr == "run_examples"}
+    assert calls == {"ca.run_examples"}
+    body = ast.parse(Path(__file__).read_text(encoding="utf-8"))
+    parse_fn = next(n for n in ast.walk(body)
+                    if isinstance(n, ast.FunctionDef) and n.name == "_parse_failures")
+    assert not any(isinstance(n, ast.Attribute) and n.attr == "run_examples"
+                   for n in ast.walk(parse_fn))
 
 
 if __name__ == "__main__":
