@@ -1120,7 +1120,8 @@ sys.exit(bad)
         self.assertEqual(0, made.returncode, made.stderr)
         # each briefing names its own verdict file; what else it holds is `critic.py brief`'s
         self.assertEqual(critic.strip_verdict_file(made.stdout), critic.strip_verdict_file(saved))
-        self.assertTrue(saved.startswith("You are the qa review seat."), saved[:60])
+        self.assertTrue(saved.startswith("Sprint goal: "), saved[:60])
+        self.assertTrue(saved.splitlines()[1].startswith("You are the qa review seat."), saved[:90])
 
     def _handed(self) -> dict[str, bytes]:
         return {p.name: p.read_bytes() for p in (self.wt / LANE).iterdir() if p.is_file()}

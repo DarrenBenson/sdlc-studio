@@ -34,7 +34,7 @@ import loader  # noqa: E402
 critic = loader.load_script("critic")
 persona_resolve = loader.load_script("persona_resolve")
 sprint = loader.load_script("sprint")
-from lib import run_state, sdlc_md  # noqa: E402
+from lib import lanes, run_state, sdlc_md  # noqa: E402
 
 # parents: [0] tests [1] scripts [2] the shipped skill.
 SKILL = Path(__file__).resolve().parents[2]
@@ -114,6 +114,28 @@ class _Isolated(unittest.TestCase):
                                        {run_state.TRANSCRIPTS_ENV: str(transcripts)})
         env.start()
         self.addCleanup(env.stop)
+
+
+def _review_brief(root: Path, uid: str) -> str:
+    out, err = io.StringIO(), io.StringIO()
+    with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+        rc = critic.main(["brief", "--unit", uid, "--seat", "qa", "--root", str(root)])
+    if rc != 0:
+        raise AssertionError(f"critic brief refused ({rc}): {err.getvalue()}")
+    return out.getvalue()
+
+
+def _build_map(root: Path, importers: int) -> None:
+    """A repo map in which `src/app.py` has `importers` callers, so its blast note fills the
+    300-token cap when there are enough of them."""
+    repo_map = loader.load_script("repo_map")
+    (root / "tests").mkdir(exist_ok=True)
+    for i in range(importers):
+        (root / "src" / f"mod_{i:02d}_long_module_name.py").write_text(
+            "import app\n", encoding="utf-8")
+    with contextlib.redirect_stdout(io.StringIO()):
+        if repo_map.main(["build", "--root", str(root)]) != 0:
+            raise AssertionError("the fixture's repo map did not build")
 
 
 class BuilderBriefTests(_Isolated):
@@ -478,6 +500,51 @@ class BuilderBriefTests(_Isolated):
         place = real[real.index("run such a mutant by hand"):].split("\n", 1)[0]
         self.assertIn(place, lines[0], "the brief's sentence is not critic's own")
         self.assertNotIn("self-check record", out)
+
+    def _goal(self, root: Path, goal: str | None) -> None:
+        run_state.update(root, sprint_goal=goal)
+
+    def test_both_briefs_open_with_the_sprint_goal(self) -> None:
+        """AC1. MUTANTS: the goal line moved below the first line of either brief; the goal's
+        whitespace left uncollapsed; the cut at 200 characters dropped or its `...` left off; the
+        no-goal line dropped from either brief."""
+        root = _project(self._tmp.name)
+        long_goal = "g" * 150 + " " + "h" * 150
+        cases = (("one line", "Agents start sessions from one dashboard",
+                  "Sprint goal: Agents start sessions from one dashboard"),
+                 ("several lines", "Agents start\n  sessions\n\tfrom one dashboard ",
+                  "Sprint goal: Agents start sessions from one dashboard"),
+                 ("over 200", long_goal, "Sprint goal: " + ("g" * 150 + " " + "h" * 47)[:197]
+                  + "..."),
+                 ("none set", None, "Sprint goal: none set for this run"))
+        for label, goal, want in cases:
+            with self.subTest(case=label):
+                self._goal(root, goal)
+                for name, text in (("lane", _brief(root, "US0102")),
+                                   ("review", _review_brief(root, "US0102"))):
+                    first = text.splitlines()[0]
+                    self.assertEqual(want, first, f"{name} brief's first line")
+                    self.assertLessEqual(len(first), len("Sprint goal: ") + 200)
+                    self.assertEqual(1, sum(ln.startswith("Sprint goal:")
+                                            for ln in text.splitlines()), name)
+
+    def test_the_goal_and_note_fit_the_brief_byte_ceiling(self) -> None:
+        """AC3. MUTANTS: the goal cut at 400 characters; the note's own 300-token cap lifted so
+        the brief grows past 1,600 bytes."""
+        root = _project(self._tmp.name)
+        bare = _brief(root, "US0102")
+        # far over the cap, so a cap raised past 200 shows in the size
+        self._goal(root, " ".join(["goal"] * 250))
+        _build_map(root, 60)
+        full = _brief(root, "US0102")
+        note = loader.load_script("repo_map").blast_note(root, "US0102")
+        self.assertIn(note.rstrip(), full)
+        from lib import resume_brief
+        self.assertGreater(resume_brief.estimate_tokens(note), 250, "premise: a full note")
+        grown = len(full.encode("utf-8")) - len(bare.encode("utf-8"))
+        self.assertLessEqual(grown, 1600, f"the goal and note add {grown} bytes")
+        self.assertLess(len(full.encode("utf-8")), lanes.BRIEF_MAX_BYTES)
+
 
 #: The rows the deliver table must hold, as (Do, Command, Instead of) cells.
 DELIVER_ROWS = (

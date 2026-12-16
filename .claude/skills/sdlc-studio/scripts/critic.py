@@ -5133,6 +5133,36 @@ def builder_reach_lines(type_: str, text: str) -> list[str]:
             "report shows; a path left uncovered is a finding on this unit."]
 
 
+GOAL_LINE_MAX = 200
+
+
+def sprint_goal_line(repo_root: Path | str) -> str:
+    """The first line of a lane brief and of a review brief (US1458): `Sprint goal: <goal>`, the
+    open run's `sprint_goal` with its whitespace collapsed to one line and cut at 200 characters
+    ending `...`, or `Sprint goal: none set for this run` when the run holds none."""
+    try:
+        goal = " ".join(str((run_state.read(repo_root) or {}).get("sprint_goal") or "").split())
+    except run_state.RunStateError:
+        goal = ""
+    if len(goal) > GOAL_LINE_MAX:
+        goal = goal[:GOAL_LINE_MAX - 3].rstrip() + "..."
+    return f"Sprint goal: {goal}" if goal else "Sprint goal: none set for this run"
+
+
+def blast_section(repo_root: Path | str, unit: str) -> str:
+    """A brief's `Blast radius` section (US1458): the note `repo_map.blast_note` returns, the
+    text `repo_map.py blast --unit` prints, under the heading; when it refuses (no repo map
+    built, an unreadable one, a unit declaring no Affects) one line with the refusal, which
+    names `repo_map.py build` where the map is the fault. Never raises, so a brief is not
+    refused for want of a map."""
+    import repo_map  # noqa: PLC0415 - sibling; only a brief pays for it
+    try:
+        note = repo_map.blast_note(repo_root, unit).rstrip()
+    except repo_map.BlastRefused as exc:
+        note = f"No blast radius note: {' '.join(str(exc).split())}"
+    return f"Blast radius\n{note}"
+
+
 def _reach_block(type_: str, text: str) -> str:
     """The review brief's reach section for a bug: its Reach quoted, then the rule a seat judges
     by - a listed path the fix does not cover is a finding on this unit, and an older defect on
@@ -5858,7 +5888,8 @@ def _brief(repo_root: Path | str, unit: str, seat: str, tier: str,
     # A top-class unit takes two independent seats; the brief says which one this is.
     risk = _risk_class_block(root, text, unit_id, seat) + _reach_block(_type, text)
     # Composed in two halves around the diff, so the checks read the brief without it.
-    before = f"""You are the {seat} review seat. Read and adopt the charter at
+    before = f"""{sprint_goal_line(root)}
+You are the {seat} review seat. Read and adopt the charter at
 {card} (the review render). You did NOT author this diff; your job is
 independent judgement of it against the ACs below - they are law, your stance never
 overrides them.
@@ -5870,6 +5901,8 @@ Artefact: {path}
 
 Diff scope (the unit's declared Affects - inspect with git diff/status on these paths):
 {scope}
+
+{blast_section(root, unit)}
 
 Acceptance criteria (canonical - judge against THESE, not a paraphrase):
 {acs}

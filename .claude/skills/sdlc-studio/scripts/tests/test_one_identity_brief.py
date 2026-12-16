@@ -359,7 +359,7 @@ class OneIdentityBriefTests(unittest.TestCase):
 
     def test_a_merged_brief_reads_two_identities(self) -> None:
         lane = self._brief("lane brief")
-        qa_first = self._brief("critic brief --seat qa").splitlines()[0]
+        qa_first = self._brief("critic brief --seat qa").splitlines()[1]
         self.assertIn("You are the qa review seat", qa_first)
         persona = "You are Abena Osei, the persona this unit serves."
         cases = (

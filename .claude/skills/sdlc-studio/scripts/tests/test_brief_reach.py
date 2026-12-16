@@ -129,6 +129,39 @@ class ReviewBriefReachTests(_BriefFixture, unittest.TestCase):
         self.assertIn("--- REACH ---", critic._reach_block("bug", reach))
 
 
+class BlastRadiusBriefTests(_BriefFixture, unittest.TestCase):
+    def _briefs(self) -> dict[str, str]:
+        return {"lane": _run(sprint.main, ["lane", "brief", "--units", REACHED,
+                                           "--root", str(self.root)]),
+                "review": _run(critic.main, ["brief", "--unit", REACHED, "--seat", "qa",
+                                             "--root", str(self.root)])}
+
+    def test_both_briefs_carry_the_note_or_name_the_build(self) -> None:
+        """AC2. MUTANTS: the note left out of either brief; the note placed before the Affects
+        list or before the diff scope; a brief refused (exit not 0) when no map is built; the
+        no-map line without `repo_map.py build`."""
+        for name, text in self._briefs().items():
+            with self.subTest(case="no map", brief=name):
+                head = text.index("Blast radius\n")
+                line = text[head:].split("\n")[1]
+                self.assertIn("repo_map.py build", line)
+        repo_map = loader.load_script("repo_map")
+        with contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(0, repo_map.main(["build", "--root", str(self.root)]))
+        note = repo_map.blast_note(self.root, REACHED).rstrip()
+        briefs = self._briefs()
+        for name, text in briefs.items():
+            with self.subTest(case="map", brief=name):
+                self.assertIn(f"Blast radius\n{note}", text)
+                self.assertNotIn("repo_map.py build", text.split("Blast radius\n", 1)[1]
+                                 .split("\n\n", 1)[0])
+        lane, review = briefs["lane"], briefs["review"]
+        self.assertGreater(lane.index("Blast radius\n"), lane.index("Affects ("))
+        self.assertLess(lane.index("Blast radius\n"), lane.index("quoted verbatim from the bug"))
+        self.assertGreater(review.index("Blast radius\n"), review.index("Diff scope"))
+        self.assertLess(review.index("Blast radius\n"), review.index("Acceptance criteria"))
+
+
 class PlaceholderReachTests(unittest.TestCase):
     def test_a_reach_holding_a_placeholder_reads_as_no_reach(self) -> None:
         """MUTANT: the placeholder check dropped from `bug_reach`, which then quotes the slot as

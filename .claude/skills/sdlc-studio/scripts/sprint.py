@@ -3388,6 +3388,8 @@ def lane_dispatch(repo_root: Path | str, unit_ids: list[str],
                  # a bug's reach, quoted from the bug by critic's reader, so the builder and the
                  # review seat are briefed on the same paths
                  "reach": critic.builder_reach_lines(contract["type"], contract["text"]),
+                 "goal_line": critic.sprint_goal_line(root),
+                 "blast": critic.blast_section(root, contract["id"]),
                  "self_check": _hand_in_self_check(
                      critic.author_self_check(root, contract["id"]), contract["id"]),
                  "points": sdlc_md.read_points(contract["text"]),
@@ -3670,7 +3672,8 @@ def lane_brief_text(brief: dict) -> str:
     the author self-check, and the commands that run its criteria, hand its work in and stage it,
     within its call budget. Composed purely from the brief record, so the same dispatch renders
     identically."""
-    lines = [f"Unit: {brief['id']} ({brief.get('path') or 'path unknown'})",
+    lines = [brief.get("goal_line") or "Sprint goal: none set for this run",
+             f"Unit: {brief['id']} ({brief.get('path') or 'path unknown'})",
              f"Acceptance criteria ({len(brief['criteria'])}) - these are the contract:"]
     for crit in brief["criteria"]:
         # Built outside the f-string, not inside its braces: a replacement field spanning two
@@ -3688,6 +3691,8 @@ def lane_brief_text(brief: dict) -> str:
     else:
         lines.append("Affects: NONE DECLARED - declare the files this unit changes before "
                      "building it.")
+    if brief.get("blast"):
+        lines.append(brief["blast"])
     lines.extend(brief.get("reach") or [])
     if base := brief.get("base"):
         where = (f"{base['branch']} at {base['commit']}" if base["branch"]

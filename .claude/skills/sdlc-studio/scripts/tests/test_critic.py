@@ -4028,7 +4028,8 @@ class BriefRefusesMissingPracticeTests(unittest.TestCase):
                 for argv in light:
                     rc, out, err = self._run(mod, root, *argv)
                     self.assertEqual(0, rc, f"{' '.join(argv)}: {err}")
-                    self.assertTrue(out.startswith("You are the qa review seat."), argv)
+                    self.assertTrue(out.splitlines()[0].startswith("Sprint goal: "), argv)
+                    self.assertTrue(out.splitlines()[1].startswith("You are the qa review seat."), argv)
 
     def test_a_brief_missing_a_surface_is_refused_by_the_cli(self) -> None:
         """MUTANTS: print the claim-pass refusal as a NOTE and return 0; name all four surfaces
@@ -5130,6 +5131,35 @@ class GitUserAuthorTests(unittest.TestCase):
                       "--author", self.BUILDER)
         self.assertEqual(2, r.returncode)
         self.assertIn("pass --self-check", r.stderr)
+
+
+class SprintGoalLineUnitTests(unittest.TestCase):
+    """US1458: the goal line and the blast section every brief opens or carries."""
+
+    def test_the_goal_line_collapses_cuts_and_names_an_absent_goal(self) -> None:
+        """MUTANTS: the cut at 200 characters moved to 201; the whitespace collapse dropped;
+        the unreadable-run handler dropped, so an unreadable state raises out of a brief."""
+        from lib import run_state
+        critic = _load()
+        with tempfile.TemporaryDirectory() as d:
+            self.assertEqual("Sprint goal: none set for this run", critic.sprint_goal_line(d))
+            run_state.open_run(d, batch=["US0001"], goal="g")
+            run_state.update(d, sprint_goal="a  b\nc")
+            self.assertEqual("Sprint goal: a b c", critic.sprint_goal_line(d))
+            run_state.update(d, sprint_goal="x" * 250)
+            line = critic.sprint_goal_line(d)
+            self.assertEqual("Sprint goal: " + "x" * 197 + "...", line)
+            run_state.path(d).write_text("{not json", encoding="utf-8")
+            self.assertEqual("Sprint goal: none set for this run", critic.sprint_goal_line(d))
+
+    def test_the_blast_section_names_the_build_when_there_is_no_map(self) -> None:
+        """MUTANT: the `BlastRefused` handler dropped, so a project with no map refuses."""
+        critic = _load()
+        with tempfile.TemporaryDirectory() as d:
+            text = critic.blast_section(d, "US0001")
+            self.assertTrue(text.startswith("Blast radius\n"))
+            self.assertEqual(2, len(text.splitlines()))
+            self.assertIn("repo_map.py build", text)
 
 
 if __name__ == "__main__":
