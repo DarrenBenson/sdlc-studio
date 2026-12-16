@@ -1,6 +1,6 @@
 # BG2023: The signed report shows a unit passed on an all-pre-existing REJECT as delivered with no note
 
-> **Status:** Open
+> **Status:** Fixed
 > **Severity:** Low
 > **Points:** 2
 > **Affects:** .claude/skills/sdlc-studio/scripts/sprint_report.py, .claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py, changelog.d/BG2023.md
@@ -33,8 +33,10 @@ Name units passed on an all-pre-existing REJECT in the report's review section, 
 
 - [ ] **AC1 (invariant)** Every unit a run moved on a REJECT verdict is named as such in the signed report
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py::test_report_names_a_unit_passed_on_a_pre_existing_reject
+  - **Verified:** yes (2026-12-16)
 - [ ] **AC2** A report for a run with a unit accepted on an all-pre-existing REJECT names that unit and the REJECT
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py::test_report_names_a_unit_passed_on_a_pre_existing_reject
+  - **Verified:** yes (2026-12-16)
 
 ## Impact
 
