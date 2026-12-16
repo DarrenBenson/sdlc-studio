@@ -6,14 +6,14 @@
 
 | Status | Count |
 | --- | --- |
-| Open | 21 |
+| Open | 22 |
 | In Progress | 0 |
 | Fixed | 1552 |
 | Verified | 0 |
 | Closed | 88 |
 | Won't Fix | 334 |
 | Superseded | 59 |
-| **Total** | **2054** |
+| **Total** | **2055** |
 
 ## All Bugs
 
@@ -308,6 +308,7 @@
 | [BG2053](BG2053-bg2050-s-utc-stamp-names-the-wrong-git.md) | BG2050's `_utc_stamp` names the wrong git version and leaves two branches unpinned | Open | Low | 2026-12-16 | 2026-12-16 |
 | [BG2054](BG2054-sprint-breakdown-tracebacks-on-a-sprint-plan-json.md) | sprint breakdown tracebacks on a sprint-plan.json that is valid JSON but not an object | Open | Low | 2026-12-16 | 2026-12-16 |
 | [BG2055](BG2055-no-test-pins-an-sdlc-verify-timeout-override.md) | No test pins an `SDLC_VERIFY_TIMEOUT` override above the release gate's 900 s default | Open | Low | 2026-12-16 | 2026-12-16 |
+| [BG2056](BG2056-the-carve-out-reader-excuses-a-key-after.md) | The carve-out reader excuses a key after a non-1 item that follows a lazy line under an unclosed comment item | Open | Low | 2026-12-16 | 2026-12-16 |
 
 ## Archived Releases
 
