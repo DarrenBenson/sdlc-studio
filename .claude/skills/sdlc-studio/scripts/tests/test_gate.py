@@ -6282,8 +6282,7 @@ class FencedLinesContainerTests(unittest.TestCase):
 
     def _assert_code(self, block: str, key_line: int) -> None:
         self.assertIn(key_line, gate._fenced_lines(block.format("yes")), repr(block))
-        self.assertFalse(self._excused(block), f"a key CommonMark reads as code was excused: "
-                                               f"{block!r}")
+        self.assertFalse(self._excused(block), f"a key read as code was excused: {block!r}")
 
     def test_an_item_opening_with_a_heading_or_comment_lets_code_open(self) -> None:
         for block in ("- # h\n      Verified: {}\n", "1. # h\n       Verified: {}\n",
@@ -6415,9 +6414,14 @@ class FencedLinesContainerTests(unittest.TestCase):
                 self.assertTrue(self._excused(block), f"a prose key was not excused: {block!r}")
 
     def test_a_block_ends_with_the_container_it_opened_in(self) -> None:
-        # Each key line is code in CommonMark: an HTML comment or a fence ends with the list
-        # item or blockquote it opened in, a line after a non-paragraph block is not a lazy
-        # continuation, and a fence on an item's own line sits in that item, not the one before.
+        # Each key line is code in CommonMark, bar one shape below: an HTML comment or a fence
+        # ends with the list item or blockquote it opened in, a line after a non-paragraph block
+        # is not a lazy continuation, and a fence on an item's own line sits in that item, not
+        # the one before.
+        # The exception is `- <!-- c`, a blank line, then a six-space key: the reference there
+        # is markdown-it, which ends the item's comment at the blank line. The spec text does
+        # not settle it, and reading the key as code fails closed. A quoted comment differs: a
+        # quoted blank (`>`) holds it, as the `> <!-- c` control below shows.
         for block, key in (
                 ("- <!-- c\n```\nVerified: {}\n```\n", 3),
                 ("- <!-- c\n\n```\nVerified: {}\n```\n", 4),
