@@ -4928,7 +4928,9 @@ def _delivered_section(root: Path, state_rel: str, ledger: list[dict],
     Under `reject_rule` a delivered unit some seat's last verdict in the run rejected says so
     in its outcome (`MOVED_ON_REJECT`), naming the seat and whether every finding was
     `[pre-existing]`, the REJECT that passes a seat (`critic.seat_passed`); a discharged carry's
-    outcome already names its cap. A page filed before the rule re-derives without the note."""
+    outcome already names its cap. On an added row the note comes before the closing
+    `; delivered`, the tail `evidence_pack._was_delivered` reads. A page filed before the rule
+    re-derives without the note."""
     snapped = any(u["in_plan"] for u in ledger)
 
     def at_plan_size(key: str, units: list[dict]) -> dict:
@@ -4965,12 +4967,12 @@ def _delivered_section(root: Path, state_rel: str, ledger: list[dict],
     for u in ledger:
         why = u["reason"] or "no reason recorded"
         done = "delivered" if u["delivered"] else "carried, not delivered"
+        note = (_reject_note(u.get("standing_rejects") or [])
+                if reject_rule and u["delivered"] and not u["discharged"] else "")
         outcome = (f"delivered - discharged after it was {why}" if u["discharged"] else
                    f"dropped - {why}" if u["dropped"] else
-                   f"added - {why}; {done}" if u["added"] else
-                   f"carried - {why}" if u["carried"] else done)
-        if reject_rule and u["delivered"] and not u["discharged"]:
-            outcome += _reject_note(u.get("standing_rejects") or [])
+                   f"added - {why}{note}; {done}" if u["added"] else
+                   f"carried - {why}" if u["carried"] else done + note)
         rows.append({
             "unit_id": fig("unit_id", u["shown"], u["rel"]),
             "unit_planned_points": (fig("unit_planned_points", u["planned_points"], state_rel)

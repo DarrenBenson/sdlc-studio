@@ -21,6 +21,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import gitutil  # noqa: E402 - the confined git helper, resolved by module name like its siblings
+import evidence_pack  # noqa: E402
 import sprint_report as sr  # noqa: E402
 from lib import run_state  # noqa: E402
 import telemetry as tel  # noqa: E402
@@ -7258,12 +7259,15 @@ def test_report_names_a_unit_passed_on_a_pre_existing_reject() -> None:
     answered, and US0104, whose engineering seat's REJECT was answered while its qa seat
     approved, carry no note; US0105, whose last row is a qa APPROVE but whose engineering
     seat's last is an all-pre-existing REJECT, is named; US0106, carried on its REJECT and so
-    not moved, carries no note. A filed page re-derives valid, and a
+    not moved, carries no note; US0107, added mid-run, is named ahead of its `; delivered` tail,
+    so the release evidence pack still counts it; US0108, added and carried, carries none. A
+    filed page re-derives valid, and a
     page filed before the note re-derives without it.
     MUTANTS: (1) the note is never appended; (2) the seat's FIRST row is read, not its last;
     (3) the pre-existing ruling is inverted; (4) the note is keyed on the unit's last row, not
     each seat's, so US0105 loses its note; (5) the note is not limited to delivered units, so
-    carried US0106 gains it; (6) re-derivation passes the rule whatever the page carries."""
+    added and carried US0108 gains it; (6) re-derivation passes the rule whatever the page carries; (7) the
+    note follows an added row's `; delivered`, so the evidence pack drops US0107."""
     pre, new = "[pre-existing] BG0999 the gate is slow", "[new] the parser drops a row"
     with tempfile.TemporaryDirectory() as d:
         root = Path(d)
@@ -7277,7 +7281,18 @@ def test_report_names_a_unit_passed_on_a_pre_existing_reject() -> None:
                            ("APPROVE", "Rowan Vale (qa)", "none")],
                 "US0105": [("REJECT", "Ines Roe (engineering)", pre),
                            ("APPROVE", "Rowan Vale (qa)", "none")],
-                "US0106": [("REJECT", "Ines Roe (engineering)", pre)]}
+                "US0106": [("REJECT", "Ines Roe (engineering)", pre)],
+                "US0107": [("REJECT", "Rowan Vale (qa)", pre)],
+                "US0108": [("REJECT", "Rowan Vale (qa)", pre)]}
+        # US0107 was added mid-run and moved on its REJECT; US0108, added too, was carried.
+        late = root / "sdlc-studio" / "stories" / "US0108-a-fixture-unit.md"
+        late.write_text(late.read_text(encoding="utf-8").replace(
+            "> **Status:** Done", "> **Status:** In Progress"), encoding="utf-8")
+        st = root / "sdlc-studio" / ".local" / "run-state.json"
+        state = json.loads(st.read_text(encoding="utf-8"))
+        state["batch_changes"] = [{"id": "US0107", "action": "add", "reason": "a carry bug"},
+                                  {"id": "US0108", "action": "add", "reason": "a late bug"}]
+        st.write_text(json.dumps(state), encoding="utf-8")
         # US0106 is carried, not delivered: the run moved nothing on its REJECT.
         carried = root / "sdlc-studio" / "stories" / "US0106-a-fixture-unit.md"
         carried.write_text(carried.read_text(encoding="utf-8").replace(
@@ -7310,8 +7325,16 @@ def test_report_names_a_unit_passed_on_a_pre_existing_reject() -> None:
                 f"[pre-existing]") == outcome["US0105"], outcome["US0105"]
         # AC1, the invariant: every delivered unit whose seat's last row is a REJECT is named.
         noted = {u for u, o in outcome.items() if sr.MOVED_ON_REJECT in o}
-        assert {"US0101", "US0102", "US0105"} == noted, noted
+        assert {"US0101", "US0102", "US0105", "US0107"} == noted, noted
+        assert outcome["US0107"] == (
+            f"added - a carry bug; {sr.MOVED_ON_REJECT} from the qa seat, its findings all "
+            f"[pre-existing]; delivered"), outcome["US0107"]
+        # The release evidence pack reads an added row by its tail: the note drops no unit.
+        packed, unnoted = ([r["unit_id"]["value"] for r in evidence_pack._delivered(page)]
+                           for page in (rep, sr.build_report(root, FIX_RETRO, reject_rule=False)))
+        assert "US0107" in packed and packed == unnoted, (packed, unnoted)
         assert outcome["US0106"].startswith("carried"), outcome["US0106"]
+        assert outcome["US0108"] == "added - a late bug; carried, not delivered", outcome["US0108"]
         for page in (sr.render_markdown(rep), sr.render_html(rep)):
             assert passed in page and moved in page
 
