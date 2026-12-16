@@ -1,6 +1,6 @@
 # BG1987: Three test modules are never selected by a change to their subject and one is credited to the wrong script
 
-> **Status:** Open
+> **Status:** Fixed
 > **Severity:** Low
 > **Points:** 1
 > **Affects:** .claude/skills/sdlc-studio/scripts/tests/test_lessons_close_ordered_item.py, .claude/skills/sdlc-studio/scripts/tests/test_lessons_placeholders.py, .claude/skills/sdlc-studio/scripts/tests/test_report_waivers_in_force_used.py, .claude/skills/sdlc-studio/scripts/tests/test_spend_correction.py, .claude/skills/sdlc-studio/scripts/tests/test_command_examples.py, .claude/skills/sdlc-studio/scripts/tests/test_cr0787_docs.py, .claude/skills/sdlc-studio/scripts/tests/test_bug_reach.py

@@ -1,6 +1,6 @@
 # BG1995: A second --force override leaves the first message's tail in the Forced-override field
 
-> **Status:** Open
+> **Status:** Fixed
 > **Severity:** Low
 > **Points:** 1
 > **Affects:** .claude/skills/sdlc-studio/scripts/transition.py, .claude/skills/sdlc-studio/scripts/tests/test_transition_reopen.py, changelog.d/BG1995.md, .claude/skills/sdlc-studio/scripts/tests/test_transition.py
@@ -28,6 +28,7 @@ Match the whole rest of the line when replacing a blockquote metadata field (sto
 
 - [ ] **AC1** Given a story overridden with --force twice, when its Forced-override field is read, then it holds the second override's message alone
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_transition_reopen.py::ForcedOverrideTests::test_a_second_override_replaces_the_whole_field
+  - **Verified:** yes (2026-12-16)
 
 ## Impact
 
