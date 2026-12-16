@@ -110,6 +110,22 @@ Text output format:
 
 Columns: score, in_degree, path, matched tokens (truncated to first 5).
 
+## Blast Radius {#repo-map-blast}
+
+`repo_map.py blast --unit <id>` prints a note for the unit's `Affects`: the
+callers that import an Affects file, the entry points (files carrying an
+`if __name__ == "__main__":` guard that reach one), the shipped docs (tracked
+markdown outside `sdlc-studio/` naming one by file name) and the pinning tests
+(test files that import one or name it in a `test-census-subject` line). Each
+entry is a `path:line`, at the import, guard, doc or test line it stands for,
+in path order. An Affects file is never its own caller.
+
+The note holds to 300 tokens (`resume_brief.estimate_tokens`): a group that
+does not fit ends `and N more`, N the entries left out, and a group with none
+reads `none found`. It exits 2 and prints no note when the map is missing (run
+`repo_map.py build`), the unit id has no artefact, or the unit declares no
+Affects. A brief builder calls `repo_map.blast_note(root, unit)` for the same text.
+
 ## Scoring {#repo-map-scoring}
 
 Files are scored against a tokenised query:

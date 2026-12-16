@@ -15,6 +15,7 @@ Subcommands:
   build  Walk the repo, extract symbols and imports, write the index.
   query  Rank files by relevance to a story or free-text query.
   stats  Print index size and top-10 hub files by in-degree.
+  blast  Print a unit's blast-radius note: callers, entry points, docs, pinning tests.
 
 Output: JSON at sdlc-studio/.local/repo-map.json
 """
@@ -25,6 +26,7 @@ import ast
 import json
 import os
 import re
+import subprocess
 import sys
 import time
 from dataclasses import dataclass, field
@@ -38,6 +40,9 @@ import complexity  # noqa: E402  (sibling; per-function complexity for the map)
 # the caller named and discovers upward from the default `.`, `under_root` anchors a
 # relative --out/--map on it. Build and query must not disagree about where the map lives.
 import verify_ac  # noqa: E402  (sibling; reused via the module, per the monkeypatch rule)
+
+#: Where `build` writes the map and `query`, `stats` and `blast` read it, under the root.
+DEFAULT_MAP = "sdlc-studio/.local/repo-map.json"
 
 # Languages are identified by extension. Each language provides a symbol
 # extractor and an import extractor. Python uses the stdlib ast module;
@@ -475,6 +480,216 @@ def query_index(map_path: Path, story_text: str, top_n: int) -> list[dict]:
 
 
 # -----------------------------------------------------------------------------
+# Blast radius note
+# -----------------------------------------------------------------------------
+
+#: The note's ceiling in tokens, counted the way every brief is (`resume_brief.estimate_tokens`).
+BLAST_TOKEN_CAP = 300
+#: The four groups, in the order the note prints them.
+BLAST_GROUPS = ("Callers", "Entry points", "Shipped docs", "Pinning tests")
+
+_MAIN_GUARD_RE = re.compile(r"""^if\s+__name__\s*==\s*["']__main__["']\s*:""")
+_CENSUS_SUBJECT_RE = re.compile(r"^#\s*test-census-subject:\s*(\S+)\s*$")
+_IMPORT_WORD_RE = re.compile(r"\b(?:import|from|require|use|include|using)\b")
+
+
+class BlastRefused(Exception):
+    """The note cannot be written: names the fault and its fix. The CLI exits 2 on it."""
+
+
+def _is_test_path(path: str) -> bool:
+    """A test file by name or folder: `test_x.py`, `x_test.py`, `x.test.ts`, or under `tests/`."""
+    parts = path.split("/")
+    name = parts[-1]
+    stem = os.path.splitext(name)[0]
+    return (name.startswith("test_") or stem.endswith("_test") or ".test." in name
+            or ".spec." in name or any(p in ("tests", "test", "__tests__") for p in parts[:-1]))
+
+
+def _read_lines(root: Path, rel: str) -> list[str]:
+    try:
+        return (root / rel).read_text(encoding="utf-8", errors="ignore").splitlines()
+    except OSError:
+        return []
+
+
+def _import_line(lines: list[str], imports: list[str], target: str, basenames: dict) -> int:
+    """The 1-based line of the first import in `lines` that resolves to `target`, else 1."""
+    for imp in imports:
+        if target not in import_candidates(imp, basenames):
+            continue
+        tail = os.path.splitext(os.path.basename(imp.strip("\"'").rstrip(".")))[0]
+        word = re.compile(r"\b" + re.escape(tail) + r"\b") if tail else None
+        if word is None:
+            continue
+        hits = [n for n, line in enumerate(lines, 1) if word.search(line)]
+        for n in hits:
+            if _IMPORT_WORD_RE.search(lines[n - 1]):
+                return n
+        if hits:
+            return hits[0]
+    return 1
+
+
+def _tracked_markdown(root: Path) -> list[str]:
+    """Tracked `*.md` paths outside `sdlc-studio/`; the walk when the root is no checkout."""
+    rels: list[str] = []
+    if (root / ".git").exists():
+        # A hook exports the GIT_* variables that locate a repository; `git -C` does not
+        # override them, so they are dropped and the root's own checkout is the one listed.
+        env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
+        try:
+            proc = subprocess.run(["git", "-C", str(root), "ls-files", "-z", "--", "*.md"],
+                                  capture_output=True, text=True, check=False, timeout=60,
+                                  env=env)
+        except (OSError, subprocess.SubprocessError):
+            proc = None
+        if proc is not None and proc.returncode == 0:
+            rels = [r for r in proc.stdout.split("\0") if r]
+    else:
+        for dirpath, dirnames, filenames in os.walk(root):
+            dirnames[:] = [d for d in dirnames if not d.startswith(".") and d != "node_modules"]
+            rels += [os.path.relpath(os.path.join(dirpath, f), root).replace(os.sep, "/")
+                     for f in filenames if f.endswith(".md")]
+    return sorted(r for r in set(rels) if r.split("/")[0] != "sdlc-studio")
+
+
+def blast_entries(root: Path, files: dict, affects: list[str]) -> dict[str, list[tuple[str, int]]]:
+    """Group -> sorted `(path, line)` entries for a unit that changes `affects`.
+
+    `files` is the map's `files` table. Callers are the non-test files importing an Affects
+    file, one hop, an Affects file never its own caller; entry points are the files with an
+    `if __name__ == "__main__":` guard among the Affects files and everything that reaches
+    them through imports; docs are tracked markdown outside `sdlc-studio/` naming an Affects
+    file by its file name; pinning tests are the test files importing an Affects file or
+    naming it in their `test-census-subject` line. One entry per file, at its first line."""
+    imports_by_path = {p: list((e or {}).get("imports") or []) for p, e in files.items()}
+    dependents = dependents_index(imports_by_path)
+    basenames = basename_index(imports_by_path)
+    declared = set(affects)
+    callers: dict[str, int] = {}
+    tests: dict[str, int] = {}
+    reach: set[str] = set(declared)
+    frontier = list(declared)
+    while frontier:
+        nxt: list[str] = []
+        for target in frontier:
+            for importer in dependents.get(target, ()):
+                if importer not in reach and not _is_test_path(importer):
+                    reach.add(importer)
+                    nxt.append(importer)
+        frontier = nxt
+    for target in sorted(declared):
+        for importer in sorted(dependents.get(target, ())):
+            if importer in declared:
+                continue
+            line = _import_line(_read_lines(root, importer), imports_by_path[importer],
+                                target, basenames)
+            bucket = tests if _is_test_path(importer) else callers
+            if importer not in bucket or line < bucket[importer]:
+                bucket[importer] = line
+    subjects = {a.removeprefix("./") for a in declared}
+    for path in files:
+        if not _is_test_path(path) or path in declared:
+            continue
+        for n, text in enumerate(_read_lines(root, path)[:40], 1):
+            m = _CENSUS_SUBJECT_RE.match(text.strip())
+            if m and m.group(1).removeprefix("./") in subjects:
+                if path not in tests or n < tests[path]:
+                    tests[path] = n
+                break
+    entry_points: dict[str, int] = {}
+    for path in sorted(reach):
+        if path not in files or _is_test_path(path):
+            continue
+        for n, text in enumerate(_read_lines(root, path), 1):
+            if _MAIN_GUARD_RE.match(text):
+                entry_points[path] = n
+                break
+    names = {os.path.basename(a): re.compile(r"(?<![\w.-])" + re.escape(os.path.basename(a))
+                                             + r"(?![\w-])") for a in declared}
+    docs: dict[str, int] = {}
+    for rel in _tracked_markdown(root):
+        if rel in declared:
+            continue
+        for n, text in enumerate(_read_lines(root, rel), 1):
+            if any(rx.search(text) for rx in names.values()):
+                docs[rel] = n
+                break
+    return {
+        "Callers": sorted(callers.items()),
+        "Entry points": sorted(entry_points.items()),
+        "Shipped docs": sorted(docs.items()),
+        "Pinning tests": sorted(tests.items()),
+    }
+
+
+def _render_blast(unit: str, groups: dict[str, list[tuple[str, int]]], keep: dict[str, int]) -> str:
+    lines = [f"Blast radius for {unit}"]
+    for name in BLAST_GROUPS:
+        entries = groups[name]
+        lines.append(f"{name}:")
+        if not entries:
+            lines.append("  none found")
+            continue
+        lines += [f"  {path}:{line}" for path, line in entries[:keep[name]]]
+        left = len(entries) - keep[name]
+        if left > 0:
+            lines.append(f"  and {left} more")
+    return "\n".join(lines) + "\n"
+
+
+def format_blast(unit: str, groups: dict[str, list[tuple[str, int]]]) -> str:
+    """The note: each group's first entries in path order, as many as fit 300 tokens, the
+    rest counted as `and N more`; an empty group reads `none found`. Entries are added one
+    group at a time in turn, so a long group cannot starve the others."""
+    from lib import resume_brief  # noqa: PLC0415 - only the note needs the estimator
+    keep = {name: 0 for name in BLAST_GROUPS}
+    open_groups = [n for n in BLAST_GROUPS if groups[n]]
+    while open_groups:
+        for name in list(open_groups):
+            if keep[name] >= len(groups[name]):
+                open_groups.remove(name)
+                continue
+            keep[name] += 1
+            if resume_brief.estimate_tokens(_render_blast(unit, groups, keep)) > BLAST_TOKEN_CAP:
+                keep[name] -= 1
+                open_groups.remove(name)
+    return _render_blast(unit, groups, keep)
+
+
+def blast_note(root: Path | str, unit: str, map_path: Path | str | None = None) -> str:
+    """The blast-radius note for `unit`, for a caller that briefs an agent (US1458) as well as
+    the `blast` verb. Raises `BlastRefused` for a missing or unreadable map, a unit the project
+    holds no artefact for, or a unit declaring no Affects."""
+    root = Path(root)
+    mp = verify_ac.under_root(root, str(map_path or DEFAULT_MAP))
+    if not mp.exists():
+        raise BlastRefused(f"repo map not found at {mp}. Run `repo_map.py build` first.")
+    data = sdlc_md.read_json(mp, None)
+    if not isinstance(data, dict) or not isinstance(data.get("files"), dict):
+        raise BlastRefused(f"{mp} is not a repo map. Run `repo_map.py build` to rewrite it.")
+    hit = sdlc_md.find_by_id(root, unit)
+    if not hit:
+        raise BlastRefused(f"no artefact {unit!r} under {root}: give the id of a story or bug.")
+    affects = sdlc_md.affects_files(sdlc_md.read_text_safe(Path(hit[0])))
+    if not affects:
+        raise BlastRefused(f"{unit} declares no Affects: declare the files it changes first.")
+    return format_blast(unit, blast_entries(root, data["files"], affects))
+
+
+def cmd_blast(args: argparse.Namespace) -> int:
+    """Print the blast-radius note for a unit, or refuse with exit 2 and print no note."""
+    try:
+        note = blast_note(verify_ac.resolve_root(args), args.unit, args.map)
+    except BlastRefused as e:
+        print(f"error: {e}", file=sys.stderr)
+        return 2
+    sys.stdout.write(note)
+    return 0
+
+
+# -----------------------------------------------------------------------------
 # CLI
 # -----------------------------------------------------------------------------
 
@@ -587,7 +802,7 @@ def cmd_stats(args: argparse.Namespace) -> int:
 
 
 def build_parser() -> argparse.ArgumentParser:
-    """Construct the argparse parser for build, query, and stats."""
+    """Construct the argparse parser for build, query, stats, and blast."""
     p = argparse.ArgumentParser(
         prog="repo_map.py",
         description="Pure-Python repo indexer and relevance ranker.",
@@ -627,6 +842,11 @@ def build_parser() -> argparse.ArgumentParser:
         help="Repo map JSON path",
     )
     s.set_defaults(func=cmd_stats)
+
+    bl = sub.add_parser("blast", help="Blast-radius note for a unit's Affects.")
+    bl.add_argument("--unit", required=True, help="Story or bug id whose Affects to trace")
+    bl.add_argument("--map", default=DEFAULT_MAP, help="Repo map JSON path")
+    bl.set_defaults(func=cmd_blast)
 
     sdlc_md.add_global_root(p)
     return p

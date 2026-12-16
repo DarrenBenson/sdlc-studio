@@ -896,5 +896,19 @@ class RootAnchoringTests(unittest.TestCase):
         self.assertFalse((self.root / "sdlc-studio" / ".local").exists())
 
 
+class BlastParserTests(unittest.TestCase):
+    """US1457: the `blast` verb is on the parser and `blast_note` is a callable for briefs."""
+
+    def test_blast_verb_parses_and_dispatches(self) -> None:
+        args = repo_map.build_parser().parse_args(["blast", "--unit", "US0001"])
+        self.assertEqual((args.unit, args.map), ("US0001", repo_map.DEFAULT_MAP))
+        self.assertIs(args.func, repo_map.cmd_blast)
+
+    def test_blast_note_refuses_through_an_exception(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            with self.assertRaises(repo_map.BlastRefused):
+                repo_map.blast_note(tmp, "US0001")
+
+
 if __name__ == "__main__":
     unittest.main()
