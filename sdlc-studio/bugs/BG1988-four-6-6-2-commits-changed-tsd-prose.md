@@ -1,6 +1,6 @@
 # BG1988: Four 6.6.2 commits changed TSD prose with no revision row
 
-> **Status:** Open
+> **Status:** Fixed
 > **Severity:** Low
 > **Points:** 1
 > **Affects:** sdlc-studio/tsd.md

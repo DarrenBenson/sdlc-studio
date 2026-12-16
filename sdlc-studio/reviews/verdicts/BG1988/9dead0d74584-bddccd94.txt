@@ -1,0 +1,6 @@
+UNIT: BG1988
+BRIEF: 9dead0d74584-bddccd94
+VERDICT: APPROVE
+ISSUES: none
+BLOCKING: none
+RULINGS: AC1 met by reading: sdlc-studio/tsd.md:933 is one new revision row (2026-12-16, after the 2026-12-15 rows) naming BG1874, BG1878, BG1955 and BG1961. Each clause was checked against that commit's own tsd.md diff in 9af93535b..aa52af685: BG1874 (4a22c06b8, 04a7919a5) added the per-behaviour convention under Test Organisation (:829) and put the file-name match before the Affects route. BG1878 (aede95227) added "even where a unit's Affects names the file beside another script". BG1955 (f7059cd55) added the `test-selection: reaches` header to the commit-message stage (:644-650) and the "plays no part in this attribution" sentence (:883). BG1961 (14ab51c2e) swapped "a subprocess named in a variable" for "a helper of its own ... not a loader pattern the selector reads". The diff from the base is only this row, in 8ccd56ba8. markdownlint-cli2 on tsd.md: 0 issues. tools/lint-style.sh exits 0. verify_ac --dry-run: ac=1 manual=1 fail=0. The unit has no changelog.d/BG1988.md, and none is needed: the TSD-only precedents BG1848 (03c451b32) and BG2021 (3fb23f42a) also shipped none. The bug names no Reach, and the defect reaches only the revision table, which this row covers.

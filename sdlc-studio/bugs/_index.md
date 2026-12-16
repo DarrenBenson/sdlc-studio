@@ -6,9 +6,9 @@
 
 | Status | Count |
 | --- | --- |
-| Open | 41 |
+| Open | 39 |
 | In Progress | 0 |
-| Fixed | 1512 |
+| Fixed | 1514 |
 | Verified | 0 |
 | Closed | 88 |
 | Won't Fix | 334 |
@@ -234,13 +234,13 @@
 | [BG1979](BG1979-bg1969-did-not-converge-in-review-round-2.md) | BG1969 did not converge in review: round 2 REJECT findings | Fixed | Low | 2026-12-14 | 2026-12-14 |
 | [BG1980](BG1980-critic-py-record-and-self-check-record-accept.md) | critic.py record and self-check record accept the git user as a unit's Author, so a unit built outside a lane is attributed to the operator and the refusal only surfaces at sign or evidence-pack time | Fixed | Low | 2026-12-14 | 2026-12-14 |
 | [BG1981](BG1981-us1427-ac5-s-verify-pins-a-standing-test.md) | US1427 AC5's Verify pins a standing test-count ceiling of 432 on four modules, so any later test added there reddens the release gate though the AC only describes the prune commit | Fixed | Low | 2026-12-14 | 2026-12-14 |
-| [BG1982](BG1982-the-prd-has-no-requirement-for-the-definition.md) | The PRD has no requirement for the Definition of Ready at transition, the forced Done reopen or the spend-correction ledger, and its transcripts default is stale | Open | Low | 2026-12-14 | 2026-12-14 |
+| [BG1982](BG1982-the-prd-has-no-requirement-for-the-definition.md) | The PRD has no requirement for the Definition of Ready at transition, the forced Done reopen or the spend-correction ledger, and its transcripts default is stale | Fixed | Low | 2026-12-14 | 2026-12-14 |
 | [BG1983](BG1983-four-changelog-6-6-2-entries-name-no.md) | Four CHANGELOG 6.6.2 entries name no unit id, so two of them cannot be traced to a bug | Open | Low | 2026-12-14 | 2026-12-14 |
 | [BG1984](BG1984-the-6-6-2-notes-and-changelog-say.md) | The 6.6.2 notes and CHANGELOG say the meter finds the live transcript wherever the harness filed it, which is broader than the search | Fixed | Low | 2026-12-14 | 2026-12-14 |
 | [BG1985](BG1985-the-trd-s-adr-016-cost-model-and.md) | The TRD's ADR-016, cost model and 6.6.2 revision row predate the delta's two-seat repair, lane-run totals and new ledger | Fixed | Low | 2026-12-14 | 2026-12-14 |
 | [BG1986](BG1986-the-v6-6-1-and-v6-6-2.md) | The v6.6.1 and v6.6.2 cut modules hard-code the 6.7 Coverage tail and will fail at the 6.7.0 cut | Open | Low | 2026-12-14 | 2026-12-14 |
 | [BG1987](BG1987-three-test-modules-are-never-selected-by-a.md) | Three test modules are never selected by a change to their subject and one is credited to the wrong script | Open | Low | 2026-12-14 | 2026-12-14 |
-| [BG1988](BG1988-four-6-6-2-commits-changed-tsd-prose.md) | Four 6.6.2 commits changed TSD prose with no revision row | Open | Low | 2026-12-14 | 2026-12-14 |
+| [BG1988](BG1988-four-6-6-2-commits-changed-tsd-prose.md) | Four 6.6.2 commits changed TSD prose with no revision row | Fixed | Low | 2026-12-14 | 2026-12-14 |
 | [BG1989](BG1989-the-carve-out-may-still-excuse-a-key.md) | The carve-out may still excuse a key in one deeply nested quote and fence shape recorded in BG1970's APPROVE | Open | Low | 2026-12-14 | 2026-12-14 |
 | [BG1990](BG1990-a-test-gate-comment-says-an-item-comment.md) | A `test_gate` comment says an item comment ended by a blank line is CommonMark, where only markdown-it reads it so | Open | Low | 2026-12-14 | 2026-12-14 |
 | [BG1991](BG1991-review-prep-counts-a-persona-unused-when-its.md) | `review_prep` counts a persona unused when its display name wraps across a line or holds doubled spaces | Fixed | Low | 2026-12-14 | 2026-12-14 |
