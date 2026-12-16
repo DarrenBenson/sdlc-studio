@@ -326,6 +326,12 @@ WRITER_CASES: dict[str, WriterCase] = {
         targets=frozenset({"sdlc-studio/retros/evidence/forecasts-*.jsonl"}),
         local_target="sdlc-studio/.local/sprint-plan.json",
     ),
+    "status.py": WriterCase(
+        # `start` records its own last run (US1454) and nothing else: the dashboard and the
+        # digest it prints are reads, so no tracked file may move.
+        argv=("start",),
+        local_target="sdlc-studio/.local/start-last-run.json",
+    ),
     "persona_review.py": WriterCase(
         # `record` writes the review ledger and, on a PASS of a provisional card, that card's
         # provenance line; `brief` and `check` are read-only. A PASS by another seat touches
