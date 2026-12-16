@@ -7250,5 +7250,92 @@ def test_signed_report_counts_filed_bugs_by_origin() -> None:
         assert v["valid"], v
 
 
+def test_report_names_a_unit_passed_on_a_pre_existing_reject() -> None:
+    """BG2023 AC1 and AC2: every delivered unit a seat's last verdict in the run rejected is
+    named so in the Delivered table, on the page, its twin and the annex: US0101 passed on a qa
+    REJECT whose findings were all `[pre-existing]` and says so; US0102 moved on an engineering
+    REJECT holding a `[new]` finding and says so; US0103, whose qa REJECT a later qa APPROVE
+    answered, and US0104, whose engineering seat's REJECT was answered while its qa seat
+    approved, carry no note; US0105, whose last row is a qa APPROVE but whose engineering
+    seat's last is an all-pre-existing REJECT, is named; US0106, carried on its REJECT and so
+    not moved, carries no note. A filed page re-derives valid, and a
+    page filed before the note re-derives without it.
+    MUTANTS: (1) the note is never appended; (2) the seat's FIRST row is read, not its last;
+    (3) the pre-existing ruling is inverted; (4) the note is keyed on the unit's last row, not
+    each seat's, so US0105 loses its note; (5) the note is not limited to delivered units, so
+    carried US0106 gains it; (6) re-derivation passes the rule whatever the page carries."""
+    pre, new = "[pre-existing] BG0999 the gate is slow", "[new] the parser drops a row"
+    with tempfile.TemporaryDirectory() as d:
+        root = Path(d)
+        fixture_run(root)
+        rows = {"US0101": [("REJECT", "Rowan Vale (qa)", pre)],
+                "US0102": [("REJECT", "Ines Roe (engineering)", new)],
+                "US0103": [("REJECT", "Rowan Vale (qa)", new),
+                           ("APPROVE", "Kit Dorn (qa)", "none")],
+                "US0104": [("REJECT", "Ines Roe (engineering)", pre),
+                           ("APPROVE", "Ines Roe (engineering)", "none"),
+                           ("APPROVE", "Rowan Vale (qa)", "none")],
+                "US0105": [("REJECT", "Ines Roe (engineering)", pre),
+                           ("APPROVE", "Rowan Vale (qa)", "none")],
+                "US0106": [("REJECT", "Ines Roe (engineering)", pre)]}
+        # US0106 is carried, not delivered: the run moved nothing on its REJECT.
+        carried = root / "sdlc-studio" / "stories" / "US0106-a-fixture-unit.md"
+        carried.write_text(carried.read_text(encoding="utf-8").replace(
+            "> **Status:** Done", "> **Status:** In Progress"), encoding="utf-8")
+        lines = []
+        for i, uid in enumerate(FIX_UNITS):
+            for n, (v, who, issues) in enumerate(rows.get(uid, [("APPROVE", "Kit Dorn (qa)",
+                                                                  "none")])):
+                lines.append(f"| {uid} | {v} | {who} | author-session | 2026-09-15 "
+                             f"| bf{i:02d}{n:02d} | full | {issues} |")
+        (root / "sdlc-studio" / "reviews" / "critic-verdicts.md").write_text(
+            VERDICTS + "\n".join(lines) + "\n", encoding="utf-8")
+        for cmd in (["init", "-q", "."], ["config", "user.email", "t@example.com"],
+                    ["config", "user.name", "t"], ["add", "-A"],
+                    ["-c", "commit.gpgsign=false", "commit", "-qm", "the run"]):
+            gitutil.git(cmd, root, check=False)
+
+        passed = (f"delivered; {sr.MOVED_ON_REJECT} from the qa seat, its findings all "
+                  f"[pre-existing]")
+        moved = (f"delivered; {sr.MOVED_ON_REJECT} from the engineering seat, its findings not "
+                 f"all [pre-existing]")
+        rep = sr.build_report(root, FIX_RETRO)
+        sec = next(s for s in rep["sections"] if s["key"] == "delivered")
+        outcome = {r["unit_id"]["value"]: r["unit_outcome"]["value"] for r in sec["rows"]}
+        assert passed == outcome["US0101"], outcome["US0101"]
+        assert moved == outcome["US0102"], outcome["US0102"]
+        assert "delivered" == outcome["US0103"] == outcome["US0104"], outcome
+        # Its last row a qa APPROVE, its engineering seat's last a REJECT: still named.
+        assert (f"delivered; {sr.MOVED_ON_REJECT} from the engineering seat, its findings all "
+                f"[pre-existing]") == outcome["US0105"], outcome["US0105"]
+        # AC1, the invariant: every delivered unit whose seat's last row is a REJECT is named.
+        noted = {u for u, o in outcome.items() if sr.MOVED_ON_REJECT in o}
+        assert {"US0101", "US0102", "US0105"} == noted, noted
+        assert outcome["US0106"].startswith("carried"), outcome["US0106"]
+        for page in (sr.render_markdown(rep), sr.render_html(rep)):
+            assert passed in page and moved in page
+
+        rid = sr.file_report(root, rep)
+        stored = sr.read_report(root, rid)
+        annex = next(s for s in stored["sections"] if s["key"] == "delivered")
+        assert passed in {r["unit_outcome"]["value"] for r in annex["rows"]}
+        twin = next(sr.report_dir(root).glob(f"{rid}*.md"))
+        assert passed in twin.read_text(encoding="utf-8")
+        v = sr.revalidate(root, rid)
+        assert v["valid"], v
+
+    # A page filed before the note carries none and still re-derives valid.
+    with tempfile.TemporaryDirectory() as d:
+        root = Path(d)
+        fixture_run(root)
+        old = sr.build_report(root, FIX_RETRO, reject_rule=False)
+        sec = next(s for s in old["sections"] if s["key"] == "delivered")
+        assert not any(sr.MOVED_ON_REJECT in r["unit_outcome"]["value"] for r in sec["rows"])
+        assert sr.MOVED_ON_REJECT in str(sr.build_report(root, FIX_RETRO)), \
+            "premise: the fixture's own REJECT rows are noted under the rule"
+        v = sr.revalidate(root, sr.file_report(root, old))
+        assert v["valid"], v
+
+
 if __name__ == "__main__":
     unittest.main()

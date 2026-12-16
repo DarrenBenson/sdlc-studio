@@ -4077,8 +4077,39 @@ def _unit_ledger(root: Path, state: dict, state_rel: str, filed_points: dict | N
             # Each of those rows' Issues cell, in the same order, for the Review yield.
             "issues": (None if run_rows is None else
                        [str(r.get("issues") or "") for r in run_rows]),
+            # Each seat whose last of those rows is a REJECT, for the Delivered table's note.
+            "standing_rejects": _standing_rejects(root, run_rows or []),
             "rounds_rel": ledger_rel})
     return out
+
+
+#: The phrase the Delivered table's outcome carries for a delivered unit a seat's last verdict
+#: in the run rejected; a re-derivation reads it to tell a page filed under the note.
+MOVED_ON_REJECT = "moved on a REJECT"
+
+
+def _standing_rejects(root: Path, rows: list[dict]) -> list[tuple[str, bool]]:
+    """`(seat, all pre-existing)` for each seat whose last row of `rows`, a unit's verdict rows
+    in the run in ledger order, is a REJECT, in the order the seats first reviewed. The second
+    reads `critic.only_pre_existing`, the rule by which such a REJECT passes its seat."""
+    import critic  # noqa: PLC0415 - deferred sibling, as elsewhere in this module
+    last: dict[str, dict] = {}
+    for row in rows:
+        last[critic.verdict_seat(root, str(row.get("reviewer") or ""))] = row
+    return [(seat, critic.only_pre_existing(str(row.get("issues") or "")))
+            for seat, row in last.items()
+            if str(row.get("verdict") or "").strip().upper() == critic.REJECT]
+
+
+def _reject_note(standing: list[tuple[str, bool]]) -> str:
+    """The Delivered table's note on a delivered unit some seat's last verdict rejected, or "":
+    each such seat named, and whether its findings were all `[pre-existing]`."""
+    if not standing:
+        return ""
+    return f"; {MOVED_ON_REJECT} " + " and ".join(
+        f"from the {seat} seat, its findings "
+        + ("all [pre-existing]" if pre else "not all [pre-existing]")
+        for seat, pre in standing)
 
 
 def _paired(units: list[dict], fkey: str, akey: str) -> tuple:
@@ -4888,10 +4919,16 @@ def _estimates_section(state: dict, state_rel: str, ledger: list[dict], run_toke
     return sec
 
 
-def _delivered_section(root: Path, state_rel: str, ledger: list[dict]) -> dict:
+def _delivered_section(root: Path, state_rel: str, ledger: list[dict],
+                       reject_rule: bool = True) -> dict:
     """What the plan committed to against what of it was delivered, at PLANNED size, with the
     units added mid-run counted beside the plan and never inside it: two of four planned units
-    plus one added is not three delivered against four."""
+    plus one added is not three delivered against four.
+
+    Under `reject_rule` a delivered unit some seat's last verdict in the run rejected says so
+    in its outcome (`MOVED_ON_REJECT`), naming the seat and whether every finding was
+    `[pre-existing]`, the REJECT that passes a seat (`critic.seat_passed`); a discharged carry's
+    outcome already names its cap. A page filed before the rule re-derives without the note."""
     snapped = any(u["in_plan"] for u in ledger)
 
     def at_plan_size(key: str, units: list[dict]) -> dict:
@@ -4932,6 +4969,8 @@ def _delivered_section(root: Path, state_rel: str, ledger: list[dict]) -> dict:
                    f"dropped - {why}" if u["dropped"] else
                    f"added - {why}; {done}" if u["added"] else
                    f"carried - {why}" if u["carried"] else done)
+        if reject_rule and u["delivered"] and not u["discharged"]:
+            outcome += _reject_note(u.get("standing_rejects") or [])
         rows.append({
             "unit_id": fig("unit_id", u["shown"], u["rel"]),
             "unit_planned_points": (fig("unit_planned_points", u["planned_points"], state_rel)
@@ -6086,7 +6125,7 @@ def build_report(root, retro_id: str, as_of: str | None = None,
                  release_cfr_rule: bool = True, filed_release_cfr: dict | None = None,
                  review_yield_rule: bool = True, roles_models_rule: bool = True,
                  unit_id_rule: bool = True, harness_rule: bool = True,
-                 origin_rule: bool = True,
+                 origin_rule: bool = True, reject_rule: bool = True,
                  built_checklist: dict | None = None) -> dict:
     """The report of record for `retro_id`'s run: every figure derived, every figure sourced.
 
@@ -6124,7 +6163,9 @@ def build_report(root, retro_id: str, as_of: str | None = None,
     page's figures, else `filed_effort`, an unsigned page's own handed in by `revalidate`.
     `origin_rule` counts the run's filed bugs by origin in the Known issues section
     (`filed_by_origin`), replaying a signed page's own count; a re-derivation passes it only for
-    a page that carries the figure.
+    a page that carries the figure. `reject_rule` notes in the Delivered table each delivered
+    unit a seat's last verdict rejected (`MOVED_ON_REJECT`); a re-derivation passes it only for a
+    page whose table carries the note.
     `cache_trend_rule` sets each role's cache-read share against earlier signed runs in its
     own section after Cost by role; a re-derivation passes whether the page carries it.
     `cache_writes_rule` states each role's cache-write split in its own section after those
@@ -6260,7 +6301,7 @@ def build_report(root, retro_id: str, as_of: str | None = None,
     sections = [
         _section("goal", "Goal", goal_figs),
         estimates,
-        _delivered_section(root, state_rel, ledger),
+        _delivered_section(root, state_rel, ledger, reject_rule),
         _known_issues_section(root, state, state_rel, ledger,
                               state.get("started_at"), _iso(f_end), readings["findings"],
                               rulings=_retro_rulings(root, retro_id), batch_rule=findings_rule,
@@ -7768,6 +7809,10 @@ def revalidate(root, report_id: str, record: dict | None = None) -> dict:
                          # A page filed before the origin count carries no such figure.
                          origin_rule="filed_by_origin" in (
                              _section_of(basis, "known_issues").get("figures") or {}),
+                         # A page filed before the note, or with no unit to note, has none.
+                         reject_rule=any(
+                             MOVED_ON_REJECT in str((r.get("unit_outcome") or {}).get("value"))
+                             for r in _section_of(basis, "delivered").get("rows") or []),
                          solution_review_rule=bool(_section_of(basis, "solution_review")),
                          review_yield_rule=bool(_section_of(basis, "review_yield")),
                          release_cfr_rule=bool(_section_of(basis, "release_cfr")),
