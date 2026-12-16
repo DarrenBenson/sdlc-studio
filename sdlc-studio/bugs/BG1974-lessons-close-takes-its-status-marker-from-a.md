@@ -1,6 +1,6 @@
 # BG1974: lessons close takes its Status marker from a line inside a raw HTML block, and skips a four-space-indented <!-- as a comment
 
-> **Status:** Open
+> **Status:** Fixed
 > **Severity:** Low
 > **Points:** 2
 > **Affects:** .claude/skills/sdlc-studio/scripts/lessons.py, .claude/skills/sdlc-studio/scripts/tests/test_lessons_close_ordered_item.py, changelog.d/BG1974.md, .claude/skills/sdlc-studio/scripts/tests/test_lessons.py
@@ -26,8 +26,10 @@ Skip raw HTML blocks (CommonMark types 1 to 7, at minimum `<pre>`, `<div>`, `<de
 
 - [ ] **AC1** Given a star-list entry whose body holds `<details>`, `<pre>` or `<div>` with a dash line inside, when `lessons revalidate --close` closes it, then the Status bullet takes the star marker and the log passes markdownlint
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_lessons_close_ordered_item.py::RawHtmlBodyMarkerTests::test_a_line_in_a_raw_html_block_does_not_set_the_marker
+  - **Verified:** yes (2026-12-16)
 - [ ] **AC2** Given an entry with a four-space-indented `<!--` line followed by a real list item, when it is closed, then the indented line is not read as a comment and the bullet matches and follows that item as markdownlint requires
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_lessons_close_ordered_item.py::FencedBodyMarkerTests::test_an_indented_comment_opener_is_code_not_a_comment
+  - **Verified:** yes (2026-12-16)
 - [ ] **AC3** Given FencedBodyMarkerTests and the AC tests for `close_entry`, when read and mutated, then the docstring is true for an unclosed fence and each AC's own test kills its mutants
   - **Verify:** manual read the FencedBodyMarkerTests docstring against an unclosed fence, and run mutation.py over `close_entry` and `_unfenced_lines` with only each AC's own test selected: each AC's mutants are killed by that test
 

@@ -1,0 +1,6 @@
+UNIT: BG1983
+BRIEF: 5ef4ef44a5d5-2fe88c40
+VERDICT: APPROVE
+ISSUES: [pre-existing] the widened half of BG1983 (12 of the 13 [6.6.3] lines, CHANGELOG.md:10-43, still name no unit id, and `changelog.py compose` is unchanged) is not covered by AC1 or Affects, and BG2016 was closed as BG1983's duplicate, so moving BG1983 to Fixed leaves that defect with no open home: refile it (BG2016's scope) before the transition; [pre-existing] docs/release-notes-v6.6.2.md still cites neither BG0984 nor BG1283 (grep count 0, last touched d73ee9196), a path the bug's Summary and Steps to Reproduce name but its Affects and AC1 do not
+BLOCKING: none
+RULINGS: AC1 met by reading the [6.6.2] section (CHANGELOG.md:44-189): every bullet line (a dash followed by a space) names a unit id, the four changed lines now end (BG1283), (BG0984), (BG0977), (BG0946), and each id resolves to the Fixed bug that records that change (titles checked: Codex rollout gone, Verify restamp, status --brief, reports index Last Updated). The diff is 4 lines in CHANGELOG.md only, appending the id and touching no other wording. verify_ac --dry-run: ac=1 manual=1 fail=0, rc 0. No changelog.d fragment, by the commit's stated rationale that the change is itself the CHANGELOG correction; accepted for a changelog-only unit.

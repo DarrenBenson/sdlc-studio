@@ -1,6 +1,6 @@
 # BG1983: Four CHANGELOG 6.6.2 entries name no unit id, so two of them cannot be traced to a bug
 
-> **Status:** Open
+> **Status:** Fixed
 > **Severity:** Low
 > **Points:** 1
 > **Affects:** CHANGELOG.md

@@ -6,9 +6,9 @@
 
 | Status | Count |
 | --- | --- |
-| Open | 36 |
+| Open | 32 |
 | In Progress | 0 |
-| Fixed | 1517 |
+| Fixed | 1521 |
 | Verified | 0 |
 | Closed | 88 |
 | Won't Fix | 334 |
@@ -226,7 +226,7 @@
 | [BG1971](BG1971-the-carve-out-s-code-reader-still-over.md) | The carve-out's code reader still over-reads indented heading and break lines, its lazy-continuation guard is unpinned, and the BG1927 fragment over-claims | Open | Low | 2026-12-14 | 2026-12-14 |
 | [BG1972](BG1972-the-test-selection-head-s-40-line-boundary.md) | The test-selection head's 40-line boundary is unpinned and three test-selection comments overstate or run long | Open | Low | 2026-12-14 | 2026-12-14 |
 | [BG1973](BG1973-the-ctrl-c-lane-land-test-s-timer.md) | The Ctrl-C lane-land test's timer can SIGINT the test process up to 30 seconds later, failing whatever test runs next | Fixed | Medium | 2026-12-14 | 2026-12-14 |
-| [BG1974](BG1974-lessons-close-takes-its-status-marker-from-a.md) | lessons close takes its Status marker from a line inside a raw HTML block, and skips a four-space-indented <!-- as a comment | Open | Low | 2026-12-14 | 2026-12-14 |
+| [BG1974](BG1974-lessons-close-takes-its-status-marker-from-a.md) | lessons close takes its Status marker from a line inside a raw HTML block, and skips a four-space-indented <!-- as a comment | Fixed | Low | 2026-12-14 | 2026-12-14 |
 | [BG1975](BG1975-the-lessons-fence-opener-s-no-backtick-info.md) | The lessons fence opener's no-backtick info string is unpinned, so widening it to any text survives | Open | Low | 2026-12-14 | 2026-12-14 |
 | [BG1976](BG1976-a-status-alias-that-matches-another-recognised-column.md) | A status alias that matches another recognised column name fills that column with the wrong value and drops the status | Open | Low | 2026-12-14 | 2026-12-14 |
 | [BG1977](BG1977-paperwork-left-stale-by-the-sweep-prd-annex.md) | Paperwork left stale by the sweep: PRD annex row, EP0387 link title, BG0646 AC1 wording, BG1930 AC2 stamp, and two unpinned annex and changelog paths | Open | Low | 2026-12-14 | 2026-12-14 |
@@ -235,10 +235,10 @@
 | [BG1980](BG1980-critic-py-record-and-self-check-record-accept.md) | critic.py record and self-check record accept the git user as a unit's Author, so a unit built outside a lane is attributed to the operator and the refusal only surfaces at sign or evidence-pack time | Fixed | Low | 2026-12-14 | 2026-12-14 |
 | [BG1981](BG1981-us1427-ac5-s-verify-pins-a-standing-test.md) | US1427 AC5's Verify pins a standing test-count ceiling of 432 on four modules, so any later test added there reddens the release gate though the AC only describes the prune commit | Fixed | Low | 2026-12-14 | 2026-12-14 |
 | [BG1982](BG1982-the-prd-has-no-requirement-for-the-definition.md) | The PRD has no requirement for the Definition of Ready at transition, the forced Done reopen or the spend-correction ledger, and its transcripts default is stale | Fixed | Low | 2026-12-14 | 2026-12-14 |
-| [BG1983](BG1983-four-changelog-6-6-2-entries-name-no.md) | Four CHANGELOG 6.6.2 entries name no unit id, so two of them cannot be traced to a bug | Open | Low | 2026-12-14 | 2026-12-14 |
+| [BG1983](BG1983-four-changelog-6-6-2-entries-name-no.md) | Four CHANGELOG 6.6.2 entries name no unit id, so two of them cannot be traced to a bug | Fixed | Low | 2026-12-14 | 2026-12-14 |
 | [BG1984](BG1984-the-6-6-2-notes-and-changelog-say.md) | The 6.6.2 notes and CHANGELOG say the meter finds the live transcript wherever the harness filed it, which is broader than the search | Fixed | Low | 2026-12-14 | 2026-12-14 |
 | [BG1985](BG1985-the-trd-s-adr-016-cost-model-and.md) | The TRD's ADR-016, cost model and 6.6.2 revision row predate the delta's two-seat repair, lane-run totals and new ledger | Fixed | Low | 2026-12-14 | 2026-12-14 |
-| [BG1986](BG1986-the-v6-6-1-and-v6-6-2.md) | The v6.6.1 and v6.6.2 cut modules hard-code the 6.7 Coverage tail and will fail at the 6.7.0 cut | Open | Low | 2026-12-14 | 2026-12-14 |
+| [BG1986](BG1986-the-v6-6-1-and-v6-6-2.md) | The v6.6.1 and v6.6.2 cut modules hard-code the 6.7 Coverage tail and will fail at the 6.7.0 cut | Fixed | Low | 2026-12-14 | 2026-12-14 |
 | [BG1987](BG1987-three-test-modules-are-never-selected-by-a.md) | Three test modules are never selected by a change to their subject and one is credited to the wrong script | Open | Low | 2026-12-14 | 2026-12-14 |
 | [BG1988](BG1988-four-6-6-2-commits-changed-tsd-prose.md) | Four 6.6.2 commits changed TSD prose with no revision row | Fixed | Low | 2026-12-14 | 2026-12-14 |
 | [BG1989](BG1989-the-carve-out-may-still-excuse-a-key.md) | The carve-out may still excuse a key in one deeply nested quote and fence shape recorded in BG1970's APPROVE | Open | Low | 2026-12-14 | 2026-12-14 |
@@ -277,7 +277,7 @@
 | [BG2022](BG2022-the-signed-run-report-and-its-evidence-annex.md) | The signed run report and its evidence annex carry no count of filed bugs by origin | Open | Low | 2026-12-15 | 2026-12-15 |
 | [BG2023](BG2023-the-signed-report-shows-a-unit-passed-on.md) | The signed report shows a unit passed on an all-pre-existing REJECT as delivered with no note | Open | Low | 2026-12-15 | 2026-12-15 |
 | [BG2024](BG2024-sprint-batch-add-records-no-reason-so-the.md) | sprint batch add records no reason, so the signed report reads added - no reason recorded | Open | Low | 2026-12-15 | 2026-12-15 |
-| [BG2025](BG2025-the-shipped-examples-extractor-never-runs-a-console.md) | The shipped-examples extractor never runs a console fence and has unpinned prefix branches and an undocumented placeholder | Open | Low | 2026-12-15 | 2026-12-15 |
+| [BG2025](BG2025-the-shipped-examples-extractor-never-runs-a-console.md) | The shipped-examples extractor never runs a console fence and has unpinned prefix branches and an undocumented placeholder | Fixed | Low | 2026-12-15 | 2026-12-15 |
 | [BG2026](BG2026-the-prd-path-row-s-usage-clause-is.md) | The PRD PATH row's usage clause is unpinned and understates where the stub directory applies | Fixed | Low | 2026-12-15 | 2026-12-15 |
 | [BG2027](BG2027-refine-writes-a-persona-s-name-as-the.md) | refine writes a persona's name as the As-line and a fixed So-that that names no persona goal | Open | Low | 2026-12-15 | 2026-12-15 |
 | [BG2028](BG2028-reach-invariant-and-origin-flags-are-accepted-on.md) | Reach, invariant and origin flags are accepted on a CR and silently dropped | Open | Low | 2026-12-15 | 2026-12-15 |
