@@ -11,6 +11,7 @@ import io
 import atexit
 import json
 import shutil
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -20,6 +21,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))  # tests/ dir, for the sibling helper
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))  # scripts/, for lib + siblings
 import loader  # noqa: E402 - the canonical way to import a script under test
+import gitutil  # noqa: E402 - git confined to the fixture
 
 validate = loader.load_script("validate")
 gate = loader.load_script("gate")
@@ -243,6 +245,61 @@ def test_a_reach_heading_inside_a_code_fence_is_not_a_section():
         # Positive control: the same heading unfenced ends the section before the invariant.
         text = bug("BG0035", criteria="## Example\n\n" + INVARIANT + SECOND)[1]
         assert [g[0] for g in validate.bug_reach_gaps(text)] == ["bug-invariant"]
+
+
+ALL_RULES = RULE_RULES | {"bug-origin"}
+
+
+def _git(root: Path, *args: str) -> None:
+    subprocess.run(["git", *args], cwd=str(root), env=gitutil.git_env(), check=True,
+                   capture_output=True)
+
+
+def _judged(root: Path) -> dict[str, list[str]]:
+    """Each bug's reach, invariant and origin rules, from `validate.py check` run with git
+    confined to the fixture, so a hook's GIT_DIR cannot point the history read elsewhere."""
+    with unittest.mock.patch.dict("os.environ", gitutil.git_env(), clear=True):
+        report = check(root)
+    out: dict[str, list[str]] = {}
+    for v in report["violations"]:
+        if v["rule"] in ALL_RULES:
+            out.setdefault(Path(v["file"]).name.split("-")[0], []).append(v["rule"])
+    return {k: sorted(v) for k, v in out.items()}
+
+
+def _strip(text: str) -> str:
+    """The bug with its Reach section, its invariant label and its Origin line removed."""
+    out = text.replace(REACH + "\n", "").replace("**AC1 (invariant)**", "**AC1**")
+    return out.replace("> **Origin:** regression (US0001)\n", "")
+
+
+def test_a_stripped_current_writer_bug_is_still_judged():
+    """BG2032 AC1, AC2. A bug committed in the current writer's shape, then edited to drop its
+    Reach heading, invariant label and Origin line, is still judged by all three rules, since
+    the shape is read from the commit that added it. An earlier writer's bug committed beside
+    it is not, and `conformance.adopt_after` still exempts the stripped one.
+    MUTANT: read only the working text; MUTANT: read the latest commit, not the adding one."""
+    name, text = bug("BG0001")
+    legacy_name, legacy = bug("BG0002", reach=None, criteria=SECOND)
+    legacy = legacy.replace("> **Origin:** regression (US0001)\n", "")
+    root = project([(name, text), (legacy_name, legacy)])
+    _git(root, "init", "-q")
+    _git(root, "add", "-A")
+    _git(root, "commit", "-q", "-m", "file")
+    stripped = _strip(text)
+    assert stripped != text and not validate.written_under_reach_rule(stripped)
+    path = root / "sdlc-studio" / "bugs" / name
+    path.write_text(stripped, encoding="utf-8")
+    # Committing the stripped body does not move the record: the adding commit decides.
+    _git(root, "commit", "-q", "-am", "strip")
+    expected = {"BG0001": ["bug-invariant", "bug-origin", "bug-reach"]}
+    assert _judged(root) == expected
+    with unittest.mock.patch.dict("os.environ", gitutil.git_env(), clear=True):
+        assert "3 validation error(s)" in gate._validate(str(root))["detail"]
+    # Positive control for the cutoff: adopt_after at the stripped bug's id exempts it.
+    (root / "sdlc-studio" / ".config.yaml").write_text(
+        "conformance:\n  adopt_after: 1\n", encoding="utf-8")
+    assert _judged(root) == {}
 
 
 if __name__ == "__main__":

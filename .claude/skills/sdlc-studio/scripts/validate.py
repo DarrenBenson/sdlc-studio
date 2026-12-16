@@ -17,6 +17,7 @@ from __future__ import annotations
 import argparse
 import json
 import re
+import subprocess
 import sys
 from pathlib import Path
 
@@ -414,12 +415,12 @@ def validate_file(path: Path, type_: str, repo_root: Path | None = None,
 
     # A bug fix covers the whole defect: an open bug names every path the defect
     # reaches and opens its criteria with the invariant the fix restores. Open work only, and
-    # only bugs in the shape the rule's writers produce (`_under_reach_rule`), so a backlog
-    # filed before the rule, any bug at or before `conformance.adopt_after`, and every
-    # finished record stay out of it.
+    # only bugs the rule's writers produced (`_under_reach_rule`: the shape now, or the shape
+    # the commit that added the file recorded), so a backlog filed before the rule, any bug at
+    # or before `conformance.adopt_after`, and every finished record stay out of it.
     # The same population records where the defect came from, so a run can count its findings
     # by origin.
-    if type_ == "bug" and not _terminal and _under_reach_rule(text, rec, repo_root):
+    if type_ == "bug" and not _terminal and _under_reach_rule(text, rec, repo_root, path):
         for rule, message in bug_reach_gaps(text) + bug_origin_gaps(text):
             add(SEVERITY_ERROR, rule, message)
 
@@ -678,15 +679,43 @@ def written_under_reach_rule(text: str) -> bool:
     return False
 
 
+def first_committed_text(path: Path | None) -> str | None:
+    """The bug file as the commit that added it under its current name recorded it, read from
+    git in the file's own folder: for a file renamed since, the text it was renamed with, as
+    a log limited to the one path reads the rename as an add. None with no path, outside a
+    work tree, for a file no commit has added yet, or when git fails. Only the bug's history is read, never its working copy, so no edit to the
+    body after that commit changes what this returns."""
+    if path is None:
+        return None
+    folder, name = Path(path).parent, Path(path).name
+
+    def git(*args: str) -> str | None:
+        try:
+            proc = subprocess.run(["git", *args], cwd=str(folder), capture_output=True,
+                                  text=True, encoding="utf-8", errors="replace", timeout=60)
+        except (OSError, subprocess.SubprocessError):
+            return None
+        return proc.stdout if proc.returncode == 0 else None
+
+    sha = (git("log", "--diff-filter=A", "--format=%H", "-1", "--", name) or "").strip()
+    return git("show", f"{sha}:./{name}") if sha else None
+
+
 def _under_reach_rule(text: str, rec: str | None = None,
-                      repo_root: Path | None = None) -> bool:
+                      repo_root: Path | None = None, path: Path | None = None) -> bool:
     """True when the reach, invariant and origin rules judge this bug: it was written under the
-    rule (`written_under_reach_rule`) and its id is not at or before the project's
-    `conformance.adopt_after` cutoff (`adopt_after_cutoff`, `sdlc_md.cutoff_exempts`, the
-    path conformance uses). The bug's `Created` date plays no part: a bug filed after an
-    upgrade by the earlier writer is outside the rule, and the cutoff exempts any bug, even
-    one in the new shape, so a project has one remedy for a backlog it cannot yet repair."""
-    if not written_under_reach_rule(text):
+    rule and its id is not at or before the project's `conformance.adopt_after` cutoff
+    (`adopt_after_cutoff`, `sdlc_md.cutoff_exempts`, the path conformance uses).
+
+    Written under the rule means `written_under_reach_rule` holds for the text now or, given
+    the file's `path`, for the text the commit that added it recorded (`first_committed_text`),
+    so a bug the current writer filed stays judged after an edit removes its Reach heading, its
+    invariant label and its Origin line together. The bug's `Created` date plays no part: a bug
+    filed after an upgrade by the earlier writer is outside the rule, and the cutoff exempts any
+    bug, even one in the new shape, so a project has one remedy for a backlog it cannot yet
+    repair."""
+    if not (written_under_reach_rule(text)
+            or written_under_reach_rule(first_committed_text(path) or "")):
         return False
     if repo_root is None or rec is None:
         return True
