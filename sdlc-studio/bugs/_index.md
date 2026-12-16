@@ -6,14 +6,14 @@
 
 | Status | Count |
 | --- | --- |
-| Open | 24 |
+| Open | 26 |
 | In Progress | 0 |
-| Fixed | 1552 |
+| Fixed | 1553 |
 | Verified | 0 |
 | Closed | 88 |
 | Won't Fix | 334 |
 | Superseded | 59 |
-| **Total** | **2057** |
+| **Total** | **2060** |
 
 ## All Bugs
 
@@ -291,7 +291,7 @@
 | [BG2036](BG2036-test-lane-land-s-several-units-transcript-split.md) | `test_lane_land`'s several-units transcript split test flaked on CI: land exited 0 but priced no return | Open | Low | 2026-12-16 | 2026-12-16 |
 | [BG2037](BG2037-sprint-drive-builds-a-unit-that-sprint-decision.md) | sprint drive builds a unit that sprint decision defer --block holds Blocked | Open | Low | 2026-12-16 | 2026-12-16 |
 | [BG2038](BG2038-reconcile-owned-columns-calls-conventions-status-column-which.md) | `reconcile._owned_columns` calls `conventions.status_column`, which has never existed, so status aliases are never kept out of field projection | Open | Low | 2026-12-16 | 2026-12-16 |
-| [BG2039](BG2039-bg2026-re-created-changelog-d-bg2002-md-after.md) | BG2026 re-created changelog.d/BG2002.md after v6.6.3 consumed it, so the release-notes test reports a pending fragment | Open | Medium | 2026-12-16 | 2026-12-16 |
+| [BG2039](BG2039-bg2026-re-created-changelog-d-bg2002-md-after.md) | BG2026 re-created changelog.d/BG2002.md after v6.6.3 consumed it, so the release-notes test reports a pending fragment | Fixed | Medium | 2026-12-16 | 2026-12-16 |
 | [BG2040](BG2040-bg1993-did-not-converge-in-review-round-2.md) | BG1993 did not converge in review: round 2 REJECT findings | Fixed | Low | 2026-12-16 | 2026-12-16 |
 | [BG2041](BG2041-bg1987-s-selection-headers-make-a-help-page.md) | BG1987's selection headers make a help page that no test reads select a test module, so `test_precommit_selection` is red | Fixed | Medium | 2026-12-16 | 2026-12-16 |
 | [BG2042](BG2042-filing-a-finding-turns-the-tools-suite-red.md) | Filing a finding turns the tools suite red after BG2026's PRD refresh test, so `test_lean_release_notes` fails | Fixed | Medium | 2026-12-16 | 2026-12-16 |
@@ -311,6 +311,9 @@
 | [BG2056](BG2056-the-carve-out-reader-excuses-a-key-after.md) | The carve-out reader excuses a key after a non-1 item that follows a lazy line under an unclosed comment item | Open | Low | 2026-12-16 | 2026-12-16 |
 | [BG2057](BG2057-bg2000-did-not-converge-in-review-round-2.md) | BG2000 did not converge in review: round 2 REJECT findings | Open | Low | 2026-12-16 | 2026-12-16 |
 | [BG2058](BG2058-the-carve-out-reader-opens-a-non-1.md) | The carve-out reader opens a non-1 ordered list under paragraph text that does not start with a letter or digit | Open | Low | 2026-12-16 | 2026-12-16 |
+| [BG2059](BG2059-bg2031-did-not-converge-in-review-round-2.md) | BG2031 did not converge in review: round 2 REJECT findings | Open | Low | 2026-12-16 | 2026-12-16 |
+| [BG2060](BG2060-a-unit-reviewed-while-dropped-from-the-batch.md) | A unit reviewed while dropped from the batch and then re-added reads unreviewed at the close | Open | Low | 2026-12-16 | 2026-12-16 |
+| [BG2061](BG2061-bg1971-re-created-the-shipped-bg1927-fragment-and.md) | BG1971 re-created the shipped BG1927 fragment, and no check stops a consumed fragment coming back | Open | Low | 2026-12-16 | 2026-12-16 |
 
 ## Archived Releases
 

@@ -1,6 +1,6 @@
 # BG2039: BG2026 re-created changelog.d/BG2002.md after v6.6.3 consumed it, so the release-notes test reports a pending fragment
 
-> **Status:** Open
+> **Status:** Fixed
 > **Severity:** Medium
 > **Points:** 1
 > **Affects:** changelog.d/BG2002.md, changelog.d/BG2026.md
@@ -31,8 +31,10 @@ Delete changelog.d/BG2002.md and carry its corrected PATH wording in changelog.d
 
 - [ ] **AC1 (invariant)** No commit re-creates a changelog fragment for a unit an earlier release already consumed
   - **Verify:** pytest tools/tests/test_lean_release_notes.py
+  - **Verified:** yes (2026-12-16)
 - [ ] **AC2** The release-notes test passes on main: no fragment of a shipped unit is pending
   - **Verify:** pytest tools/tests/test_lean_release_notes.py
+  - **Verified:** yes (2026-12-16)
 
 ## Revision History
 
