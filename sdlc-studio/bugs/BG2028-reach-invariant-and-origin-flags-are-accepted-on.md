@@ -1,6 +1,6 @@
 # BG2028: Reach, invariant and origin flags are accepted on a CR and silently dropped
 
-> **Status:** Open
+> **Status:** Fixed
 > **Severity:** Low
 > **Points:** 1
 > **Affects:** .claude/skills/sdlc-studio/scripts/file_finding.py, .claude/skills/sdlc-studio/scripts/artifact.py, .claude/skills/sdlc-studio/scripts/tests/test_bug_reach.py, changelog.d/BG2028.md, .claude/skills/sdlc-studio/scripts/tests/test_file_finding.py, .claude/skills/sdlc-studio/scripts/tests/test_artifact.py
@@ -34,8 +34,10 @@ Refuse the four bug-only fields on any type but bug in both creators, before any
 
 - [ ] **AC1 (invariant)** Every creator either writes a field it is given or refuses it; none drops a bug-only field silently
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_bug_reach.py::test_bug_only_fields_are_refused_on_other_types
+  - **Verified:** yes (2026-12-16)
 - [ ] **AC2** `file_finding.py` file and artifact.py new refuse --reach, --invariant, --origin and --origin-source on a non-bug type and write nothing
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_bug_reach.py::test_bug_only_fields_are_refused_on_other_types
+  - **Verified:** yes (2026-12-16)
 
 ## Impact
 
