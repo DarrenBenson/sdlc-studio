@@ -6,7 +6,7 @@
 > **Created:** 2026-12-06
 > **Created-by:** sdlc-studio new
 > **Raised-by:** sdlc-studio; agent; v1
-> **Affects:** .claude/skills/sdlc-studio/scripts/loop_guard.py, .claude/skills/sdlc-studio/scripts/lib/run_state.py, .claude/skills/sdlc-studio/scripts/sprint.py, .claude/skills/sdlc-studio/reference-config.md, .claude/skills/sdlc-studio/reference-sprint.md, .claude/skills/sdlc-studio/scripts/tests/test_loop_guard_spend_usd.py, changelog.d/US1398.md
+> **Affects:** .claude/skills/sdlc-studio/scripts/loop_guard.py, .claude/skills/sdlc-studio/scripts/lib/run_state.py, .claude/skills/sdlc-studio/scripts/sprint.py, .claude/skills/sdlc-studio/reference-config.md, .claude/skills/sdlc-studio/reference-sprint.md, .claude/skills/sdlc-studio/scripts/tests/test_loop_guard_spend_usd.py, changelog.d/US1398.md, .claude/skills/sdlc-studio/templates/config-defaults.yaml
 > **Epic:** EP0394
 > **Points:** 5
 > **Persona:** Abena Osei
@@ -36,3 +36,4 @@ From CR0768 AC3. Probed 2026-12-16: `loop_guard._resolve_spend_appetite` reads `
 | --- | --- | --- |
 | 2026-12-06 | sdlc-studio | Created via `new` (deterministic) |
 | 2026-12-16 | Claude Opus 5.5 (grooming, run 2 of D0732) | Groomed: three criteria from CR0768 AC3; Affects widened to run_state.py, sprint.py and reference-sprint.md, which hold the spend read and the plan's stamp; Points 3 to 5 |
+| 2026-12-16 | Claude Opus 5.5 (run 2 of D0732) | Affects widened to templates/config-defaults.yaml, where the new `appetite.spend_usd` key must be declared (test_lean_config_keys_read) |

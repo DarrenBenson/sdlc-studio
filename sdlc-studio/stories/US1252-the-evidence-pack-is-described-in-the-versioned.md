@@ -7,7 +7,7 @@
 > **Created:** 2026-11-17
 > **Created-by:** sdlc-studio new
 > **Raised-by:** sdlc-studio; agent; v1
-> **Affects:** .claude/skills/sdlc-studio/reference-evidence-schema.md, .claude/skills/sdlc-studio/scripts/evidence_pack.py, .claude/skills/sdlc-studio/scripts/sprint_report.py, .claude/skills/sdlc-studio/scripts/release_cut.py, .claude/skills/sdlc-studio/scripts/tests/test_evidence_annex_pack.py, changelog.d/US1252.md
+> **Affects:** .claude/skills/sdlc-studio/reference-evidence-schema.md, .claude/skills/sdlc-studio/scripts/evidence_pack.py, .claude/skills/sdlc-studio/scripts/sprint_report.py, .claude/skills/sdlc-studio/scripts/release_cut.py, .claude/skills/sdlc-studio/scripts/tests/test_evidence_annex_pack.py, changelog.d/US1252.md, .claude/skills/sdlc-studio/scripts/tests/test_cost_dollars_lead.py, .claude/skills/sdlc-studio/scripts/tests/test_sprint_report_review_yield.py, tools/tests/test_lean_specs_v65.py, tools/tests/test_lean_specs_v64.py, sdlc-studio/prd.md, sdlc-studio/trd.md
 > **Epic:** EP0345
 > **Depends on:** US1251
 > **Points:** 3
@@ -39,3 +39,4 @@ From CR0704 AC2. Probed 2026-12-16: the annex is at version 1.7 and has no evide
 | 2026-11-17 | sdlc-studio | Created via `new` (deterministic) |
 | 2026-12-06 | audit ruling | Distinct from its pair (D0694): US1252 describes the risk-grouped evidence pack in the annex, US1408 the AI-use register; both edit the annex, so US1408 depends on US1252. |
 | 2026-12-16 | Claude Opus 5.5 (grooming, run 2 of D0732) | Groomed: criteria restated in the US1438 form; AC3's stale 1.0 and 6.4.0 premises replaced by today's 1.7 and the 6.6.3 pack; sprint_report.py added to Affects for the version constant; Depends on US1251; Points 3 kept |
+| 2026-12-16 | Claude Opus 5.5 (run 2 of D0732) | Affects widened to the four tests and the PRD and TRD rows that pin the annex at 1.8 (LC-063) |
