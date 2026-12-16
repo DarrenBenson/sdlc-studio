@@ -725,6 +725,17 @@ closing a record still running `blocked`; `sprint.py boundary --strict` adds ori
 | `triage-session.json` | `triage_noise.py` | The filing budget's per-session count, keyed by the open run or the day. [HIGH] |
 | `lane-check-yield.json` | `verify_ac.py` | The lane check's measured yield: its runs and the findings it raised. [HIGH] |
 
+The row checks cannot read these, since a subprocess writes them, or their path or name is built
+at run time:
+
+- `loop-state.json`: `loop_guard.py`'s attempts and failure signatures, which the handoff reads.
+- `mutation-inflight.json`: the original bytes of the mutant `mutation.py` has applied.
+- `coverage/<unit>.coverage`: the line data of a `verify_ac.py run --coverage`.
+- `worktrees/lane-<unit>/`: a lane's git worktree (`lib/lanes.py`).
+- `verify-report.dry-run.json`: the report of a `verify_ac.py run --dry-run`.
+- `verify-report.json.lock`: the lock held while the report is read, merged and written.
+- `verify-report.dry-run.json.lock`: the same lock for the dry-run report.
+
 Each writer a row names writes its file under `.local/`, which `test_lean_v61_review_residue.py`
 checks for every row by reading each script's code, where a write counts only at module level or in
 a function shipped code refers to, and each page's instructions, where a line saying it does not
@@ -732,12 +743,16 @@ write the file is not read as writing it. A row naming a path is held to a write
 cited script's own code, a `<placeholder>` standing for any name and a path ending in `/` for a file
 inside it that no deeper row names; the script a row says directs the agent is held to a string it
 prints telling the agent to write there. The gate's own `.local/` files are listed under the gate
-tier (§3). `test_lean_v61_review_residue.py` also checks the other way (BG1999): each path a shipped
-script writes under `.local/`, where it runs, has a row here or in the gate tier's list. Only the
-installed skill's own `version-check.json`, outside the project's `sdlc-studio/`, is exempt. A
-bare-file row whose writer spells its path through an f-string, a helper or a name constant is read
-as a path row is. A `.local/telemetry.jsonl` or `.local/forecasts.jsonl` an older release wrote is
-read before the committed shards until `telemetry.py migrate` moves it into them.
+tier (§3). `test_lean_v61_review_residue.py` also checks the other way (BG1999): a `.local/` path a
+shipped script writes by a call it can read, or spells as one plain string or `/` join, needs a row
+here, an entry in the gate tier's list or in the list below, or an exemption the test states with
+its reason: the path is only read, is written by an agent, a git hook or nothing, or sits outside
+the project's `sdlc-studio/`, as the installed skill's own `version-check.json` does. A bare-file
+row whose writer spells its path through an f-string, a helper or a name constant is read as a path
+row is. A name derived at run time is found only for `verify_ac.py run`, which the test runs; a new
+derivation elsewhere would not be caught. A `.local/telemetry.jsonl` or `.local/forecasts.jsonl` an
+older release wrote is read before the committed shards until `telemetry.py migrate` moves it into
+them.
 
 `sdlc-studio/retros/VELOCITY.md` is committed too: one row per sprint (forecast, actual, ratio,
 coverage). It is a history a human reads to decide whether the forecast constants
@@ -1854,7 +1869,7 @@ touches the component. The constraints below span components.
 | 2026-12-15 | 6.6.3 | BG2018: §6 names a bug's Reach section, invariant criterion and Origin line, their writers, and the `bug-reach`, `bug-invariant` and `bug-origin` validate errors with the shape rule and `conformance.adopt_after` exemption; the run lifecycle's close row names the Known issues handover split and its plan row `--worklist` and `--include-low` |
 | 2026-12-15 | 6.6.3 | US1447: the release cut. The Version field reads 6.6.3 and the Coverage line v6.6.3 as cut, plus the 6.7 work on `main`; 6.6.3 adds no ADR, since its run changed how a bug is filed, briefed and reviewed inside the existing design |
 | 2026-12-16 | 6.6.3 | BG1985: ADR-016 scopes the single-seat re-review brief to units below the top risk class and states that a top-risk-class repair is briefed to every seat that judged the delivery (BG1753); §10's cost model adds a lane run's totals over every meter, a subagent-holding one included (BG1738, BG1919); the 6.6.2 row names US1438's spend-corrections ledger and BG1753's change to the review design |
-| 2026-12-16 | 6.6.3 | BG1999: the `.local` table adds `seat-holds.jsonl`, `seat-parallel.jsonl`, `review-runs/<unit>/<session>.json`, the seat repair briefs `briefs/<unit>-<seat>-seat.txt`, the `.out` beside each lane record, and the other paths shipped scripts write there with no row: `drive/lanes.json`, `drive/prompts/<name>`, `run-archive/<run>.json`, `agents.jsonl`, `digests.json`, `github-sync-state.json`, `lesson-violations.jsonl`, `migrate-map.json`, `reconcile-report.json`, `epic-state.json`, `reports/<report>.html`, `test-execution.json`, `triage-session.json`, `lane-check-yield.json`, `onboarding.json`, `mutation-window.json`, `release-gate-green.json` and `allocation.lock`; the paragraph below it names the writer-to-row check and its one exemption |
+| 2026-12-16 | 6.6.3 | BG1999: the `.local` table adds `seat-holds.jsonl`, `seat-parallel.jsonl`, `review-runs/<unit>/<session>.json`, the seat repair briefs `briefs/<unit>-<seat>-seat.txt`, the `.out` beside each lane record, and the other paths shipped scripts write there with no row: `drive/lanes.json`, `drive/prompts/<name>`, `run-archive/<run>.json`, `agents.jsonl`, `digests.json`, `github-sync-state.json`, `lesson-violations.jsonl`, `migrate-map.json`, `reconcile-report.json`, `epic-state.json`, `reports/<report>.html`, `test-execution.json`, `triage-session.json`, `lane-check-yield.json`, `onboarding.json`, `mutation-window.json`, `release-gate-green.json` and `allocation.lock`; the list below it adds `loop-state.json`, `mutation-inflight.json`, `coverage/<unit>.coverage`, `worktrees/lane-<unit>/`, `verify-report.dry-run.json` and both report `.lock` files; the paragraph below names the writer-to-row check, its exemptions and what it cannot find |
 
 ---
 

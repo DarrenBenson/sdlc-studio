@@ -26,6 +26,7 @@ import functools
 import json
 import os
 import re
+import subprocess
 import sys
 import tempfile
 import time
@@ -1255,24 +1256,85 @@ EXEMPT = {
                           "directory, not the project's `sdlc-studio/.local/`",
 }
 
+#: The sentence that opens the list, after the table, of the files the row pins cannot read.
+UNREAD_LIST = "The row checks cannot read these"
+#: Paths a script spells that no shipped script writes into a project's `sdlc-studio/.local/`,
+#: each with its reason. Every entry must still be spelled and still have no row.
+NOT_WRITTEN = {
+    "ci-runs.json": "`migrate.py` only reads it",
+    "forecasts.jsonl": "a legacy store `telemetry.py` only reads",
+    "telemetry.jsonl": "a legacy store `telemetry.py` only reads",
+    "lessons.md": "a legacy file `lessons.py` moves away",
+    "workflow-state.json": "`status.py` only tests for it",
+    "windows": "windows other writers declare; `mutation.py` only reads them",
+    "refusals.jsonl": "this repository's git hooks write it, which the skill does not ship",
+    "triage-sampled.json": "`triage_sampling.record_sample`, its one writer, has no caller",
+    "share": "under the home directory, not the project",
+    "share/opencode": "under the home directory, not the project",
+    "persona-learning": "a seat's agent writes it, at `persona_memory.py`'s direction",
+    "solution-review": "an agent writes it, at `critic.py`'s direction",
+    "solution-review/*-*-r*.md": "an agent writes it, at `critic.py`'s direction",
+}
+#: A string that is one path through `.local/`, not prose that mentions one.
+_SPELLED_RE = re.compile(r"[\w{}./-]*?\.local/([\w<>{}*./-]+)")
+
 
 def _script_sources() -> dict[str, str]:
     """`_shipped_sources`, the scripts alone: the reverse check reads code, not pages."""
     return {n: t for n, t in _shipped_sources().items() if n.endswith(".py")}
 
 
-def _gate_names(text: str) -> list[str]:
-    """The backticked file opening each bullet of the gate tier's `.local/` list (§3)."""
-    start = text.index(GATE_LIST)
+def _gate_names(text: str, opening: str = GATE_LIST) -> list[str]:
+    """The backticked file opening each bullet of the list the sentence `opening` starts: by
+    default the gate tier's `.local/` list (§3)."""
+    start = text.index(opening)
     body = text[start:].split("\n\n", 2)[1]
     return re.findall(r"(?m)^- `([^`]+)`", body)
 
 
 def _spans(text: str, gate: bool = True) -> list[str]:
-    """Every path the TRD gives a `.local` home: each bare-file row, each path-row span, and,
-    unless `gate` is false, each file the gate tier lists."""
+    """Every path the TRD gives a `.local` home: each bare-file row, each path-row span, each
+    file the list after the table names and, unless `gate` is false, each the gate tier lists."""
     return ([n for n, _ in _local_rows(text)] + [s for s, _ in _local_path_rows(text)]
-            + (_gate_names(text) if gate else []))
+            + _gate_names(text, UNREAD_LIST) + (_gate_names(text) if gate else []))
+
+
+def _spelled(sources: dict[str, str]) -> list[tuple[str, int, str]]:
+    """(script, line, path below `.local`) for each path a script spells, whether or not a write
+    of it can be read: a string that is one whole path, or a `/` join."""
+    out = []
+    for mod, src in sorted(sources.items()):
+        if LOCAL_DIR not in src:
+            continue
+        scopes = _index(src)[0]
+        menv = _env(scopes[0][1], {})
+        top = scopes[0][0].body
+        helpers = {n.name: (n, nodes, menv) for n, nodes, _u, _s in scopes
+                   if isinstance(n, _DEFS) and n in top}
+        for _node, _nodes, _u, strings in scopes:
+            for s in strings:
+                if found := _SPELLED_RE.fullmatch(s.value):
+                    out.append((mod, s.lineno, found.group(1).strip("/")))
+        for node, nodes, _u, _s in scopes:
+            base = {} if isinstance(node, ast.Module) else menv
+            body = node.body if not isinstance(node, ast.Module) else [
+                n for n in node.body if not isinstance(n, (*_DEFS, ast.ClassDef))]
+            for join in (j for n in body for j in ast.walk(n)):
+                if isinstance(join, ast.BinOp) and isinstance(join.op, ast.Div):
+                    env = _env(nodes, base, (join.lineno, join.col_offset), helpers)
+                    segs = _segments(join, env, helpers)
+                    if segs and LOCAL_DIR in segs and segs[-1] != LOCAL_DIR:
+                        out.append((mod, join.lineno, _rest(segs)))
+    return out
+
+
+def _has_home(spans: list[str], rest: str) -> bool:
+    """Whether a span claims the path `rest` below `.local`, or names a file inside it."""
+    segs = [LOCAL_DIR, *rest.split("/")]
+    depth = len(segs) - 1
+    return any(_matches(s, segs) or _matches(s.rstrip("/"), segs) or (
+        len(parts := [p for p in s.split("/") if p]) > depth
+        and _matches("/".join(parts[:depth]), segs)) for s in spans)
 
 
 def _local_writes(sources: dict[str, str]) -> list[tuple[str, int, list[str]]]:
@@ -1309,12 +1371,17 @@ def _rest(segs: list[str]) -> str:
 
 
 def _failures(text: str, sources: dict[str, str], gate: bool = True) -> list[str]:
-    """One line per written `.local` path no span of `_spans` claims and `EXEMPT` does not name."""
+    """One line per `.local` path with no home in the TRD: a write the check reads that no span
+    matches and `EXEMPT` does not name, or a spelled path that neither has a home nor is named
+    by `EXEMPT` or `NOT_WRITTEN`."""
     spans, out = _spans(text, gate), []
     for mod, line, segs in _local_writes(sources):
         rest = _rest(segs)
         if rest not in EXEMPT and not any(_matches(s, segs) for s in spans):
             out.append(f"{mod}:{line} writes .local/{rest}, which no `.local` row names")
+    for mod, line, rest in _spelled(sources):
+        if rest not in EXEMPT and rest not in NOT_WRITTEN and not _has_home(spans, rest):
+            out.append(f"{mod}:{line} spells .local/{rest}, which no `.local` row names")
     return sorted(set(out))
 
 
@@ -1333,13 +1400,21 @@ UNLISTED = ('from pathlib import Path\n'
 class LocalStateTableTests(unittest.TestCase):
 
     def test_every_local_writer_has_a_table_row(self) -> None:
-        """AC2. The shipped scripts against the TRD as committed. MUTANTS: a row dropped; a
-        script that writes an unlisted path; the gate tier's list unread; the exemption check
-        reading every path as exempt."""
-        sources = _script_sources()
-        writes = _local_writes(sources)
-        self.assertGreaterEqual(len(writes), 40, "premise: the reader found the shipped writes")
-        self.assertEqual([], _failures(TRD.read_text(encoding="utf-8"), sources))
+        """AC2. The shipped scripts against the TRD as committed, then the same with a planted
+        script whose path has no row, which is named. MUTANTS: a row dropped; either check of
+        `_failures` naming nothing; every path taken to have a home or an exemption."""
+        text, sources = TRD.read_text(encoding="utf-8"), _script_sources()
+        self.assertGreaterEqual(len(_local_writes(sources)), 40,
+                                "premise: the reader found the shipped writes")
+        self.assertGreaterEqual(len(_spelled(sources)), 40,
+                                "premise: the census found the spelled paths")
+        self.assertEqual([], _failures(text, sources))
+        self.assertEqual(["bg1999_probe.py:2 spells .local/bg1999-probe.json, which no `.local` "
+                          "row names",
+                          "bg1999_probe.py:3 writes .local/bg1999-probe.json, which no `.local` "
+                          "row names"],
+                         sorted(_failures(text, {**sources, "bg1999_probe.py": UNLISTED}),
+                                key=lambda f: f.split()[1]))
 
     def test_a_dropped_row_is_named(self) -> None:
         """AC2's refusal: a row removed names its path; the committed table is the control."""
@@ -1347,22 +1422,52 @@ class LocalStateTableTests(unittest.TestCase):
         self.assertEqual([], [f for f in _failures(text, sources) if "seat-holds" in f])
         failures = _failures(_drop_row(text, "`seat-holds.jsonl`"), sources)
         self.assertEqual(["critic.py"], sorted({f.split(":")[0] for f in failures}))
-        self.assertTrue(failures and all("writes .local/seat-holds.jsonl" in f for f in failures),
-                        failures)
+        self.assertTrue(all(".local/seat-holds.jsonl," in f for f in failures), failures)
+        self.assertTrue(any("writes" in f for f in failures), failures)
+        self.assertTrue(any("spells" in f for f in failures), failures)
 
     def test_an_unlisted_write_is_named(self) -> None:
-        """AC2's refusal: a new script writing an unlisted path at module level is named; the
-        same write in a def nothing calls, or under a row that names it, is not."""
+        """AC2's refusal: a write in a def nothing calls is not read as a write, though its path
+        is still named as spelled; a row that names the path clears both."""
         text, sources = TRD.read_text(encoding="utf-8"), _script_sources()
-        got = _failures(text, {**sources, "bg1999_probe.py": UNLISTED})
-        self.assertEqual(["bg1999_probe.py:3 writes .local/bg1999-probe.json, which no `.local` "
-                          "row names"], got)
         dead = UNLISTED.replace('OUT.write_text("{}")', 'def _unused():\n    OUT.write_text("{}")')
-        self.assertEqual([], _failures(text, {**sources, "bg1999_probe.py": dead}))
+        self.assertEqual(["bg1999_probe.py:2 spells .local/bg1999-probe.json, which no `.local` "
+                          "row names"], _failures(text, {**sources, "bg1999_probe.py": dead}))
         row = "| `bg1999-probe.json` | `bg1999_probe.py` | A probe. [HIGH] |\n"
         anchor = "| `seat-holds.jsonl` |"
         listed = text.replace(anchor, row + anchor, 1)
         self.assertEqual([], _failures(listed, {**sources, "bg1999_probe.py": UNLISTED}))
+
+    def test_a_path_behind_a_helper_is_named(self) -> None:
+        """A writer whose path comes from a helper with two returns, as `loop_guard.py` spells
+        its state file, is not read as a write; the spelled path is still named."""
+        text, sources = TRD.read_text(encoding="utf-8"), _script_sources()
+        probe = ('def _state(root, given):\n    if given:\n        return given\n'
+                 '    return root / "sdlc-studio" / ".local" / "bg1999-state.json"\n\n\n'
+                 'def save(root):\n    _state(root, None).write_text("{}")\n\n\nsave(None)\n')
+        self.assertEqual(["bg1999_probe.py:4 spells .local/bg1999-state.json, which no `.local` "
+                          "row names"], _failures(text, {**sources, "bg1999_probe.py": probe}))
+
+    def test_the_derived_report_files_have_rows(self) -> None:
+        """`verify_ac.py run` names its lock and dry-run files from the report's own name, which
+        no reading of the source finds, so it is run and every file it leaves is looked up."""
+        spans = _spans(TRD.read_text(encoding="utf-8"))
+        with tempfile.TemporaryDirectory() as tmp:
+            bugs = Path(tmp) / "sdlc-studio" / "bugs"
+            bugs.mkdir(parents=True)
+            (bugs / "BG0001-probe.md").write_text(
+                "# BG0001: probe\n\n> **Status:** Open\n\n## Acceptance Criteria\n\n"
+                "- [ ] **AC1** a probe\n  - **Verify:** shell true\n", encoding="utf-8")
+            for extra in ([], ["--dry-run"]):
+                subprocess.run([sys.executable, str(SKILL / "scripts" / "verify_ac.py"), "run",
+                                "--id", "BG0001", "--root", tmp, *extra], cwd=tmp,
+                               capture_output=True, text=True, check=False, timeout=120)
+            local = Path(tmp) / "sdlc-studio" / ".local"
+            left = sorted(p.relative_to(local).as_posix() for p in local.rglob("*") if p.is_file())
+        for name in ("verify-report.json.lock", "verify-report.dry-run.json",
+                     "verify-report.dry-run.json.lock"):
+            self.assertIn(name, left, "premise: the run left the derived file")
+        self.assertEqual([], [n for n in left if not _has_home(spans, n)])
 
     def test_the_gate_tier_list_counts_as_a_row(self) -> None:
         """The gate's own files are listed in §3, not the table; without that list each is named."""
@@ -1383,6 +1488,11 @@ class LocalStateTableTests(unittest.TestCase):
             with self.subTest(path=path):
                 self.assertIn(path, written, f"{path} is exempt ({why}) but nothing writes it")
                 self.assertNotIn(path, spans, f"{path} has a row now; drop its exemption")
+        spelled = {rest for _m, _l, rest in _spelled(sources)}
+        for path, why in NOT_WRITTEN.items():
+            with self.subTest(path=path):
+                self.assertIn(path, spelled, f"{path} is exempt ({why}) but nothing spells it")
+                self.assertFalse(_has_home(spans, path), f"{path} has a row; drop its exemption")
 
     def test_the_four_files_bg1999_names_have_rows(self) -> None:
         """AC1: the table lists the four files the bug found unlisted."""
