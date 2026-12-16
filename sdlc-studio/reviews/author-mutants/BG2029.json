@@ -1,0 +1,61 @@
+{
+  "unit": "BG2029",
+  "digest": "4de7b707a1fddf5e at cb3d771b3771",
+  "report": "sdlc-studio/.local/lane/landed/lane-bg2029/BG2029-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "M1 a list item is taken whole",
+      "file": ".claude/skills/sdlc-studio/scripts/file_finding.py",
+      "old": "    return [line for item in items for line in item.splitlines() if line.strip()]",
+      "new": "    items = [ln for ln in items[0].splitlines()] if isinstance(value, str) else items\n    return [item for item in items if item.strip()]",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_bug_reach.py::test_a_multi_line_reach_item_forges_no_heading",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "M2 a list item is split on newline alone",
+      "file": ".claude/skills/sdlc-studio/scripts/file_finding.py",
+      "old": "    return [line for item in items for line in item.splitlines() if line.strip()]",
+      "new": "    return [line for item in items for line in item.split(\"\\n\") if line.strip()]",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_bug_reach.py::test_a_multi_line_reach_item_forges_no_heading",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "M3 a list item is taken whole (unit pin)",
+      "file": ".claude/skills/sdlc-studio/scripts/file_finding.py",
+      "old": "    return [line for item in items for line in item.splitlines() if line.strip()]",
+      "new": "    items = [ln for ln in items[0].splitlines()] if isinstance(value, str) else items\n    return [item for item in items if item.strip()]",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_file_finding.py::ProseMetadataLineTests::test_a_list_item_reach_is_read_one_path_per_line",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "M4 the Reach bullet drops _prose_safe",
+      "file": ".claude/skills/sdlc-studio/scripts/file_finding.py",
+      "old": "    return \"## Reach\\n\\n\" + \"\\n\".join(f\"- {_prose_safe(p)}\" for p in paths) + \"\\n\\n\"",
+      "new": "    return \"## Reach\\n\\n\" + \"\\n\".join(f\"- {p}\" for p in paths) + \"\\n\\n\"",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_bug_reach.py::test_a_multi_line_reach_item_forges_no_heading",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "M5 the test's heading check reads no line (test mutant)",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_bug_reach.py",
+      "old": "            body = [ln for ln in m.group(1).splitlines() if ln.strip()]",
+      "new": "            body = [ln for ln in m.group(1).splitlines() if ln.strip()][:1]",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_bug_reach.py::test_a_multi_line_reach_item_forges_no_heading",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "M6 the test's forged lines are single-line (test mutant)",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_bug_reach.py",
+      "old": "            item = brk.join([REACH[0], *forged])",
+      "new": "            item = brk.join([REACH[0]])",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_bug_reach.py::test_a_multi_line_reach_item_forges_no_heading",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

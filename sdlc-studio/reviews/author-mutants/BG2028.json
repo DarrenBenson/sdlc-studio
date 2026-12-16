@@ -1,0 +1,88 @@
+{
+  "unit": "BG2028",
+  "digest": "f804fe88f713d23d at a8e4a9cd5d8f",
+  "report": "sdlc-studio/.local/lane/landed/lane-bg2028/BG2028-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "cmd_file skips the refusal",
+      "file": ".claude/skills/sdlc-studio/scripts/file_finding.py",
+      "old": "        refuse_bug_only_fields(type_, fields)  # a CR's reach or origin is refused, not dropped\n",
+      "new": "",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_bug_reach.py::test_bug_only_fields_are_refused_on_other_types",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "cmd_new skips the refusal",
+      "file": ".claude/skills/sdlc-studio/scripts/artifact.py",
+      "old": "        file_finding.refuse_bug_only_fields(args.type, f)  # a CR's bug-only field is refused\n",
+      "new": "",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_bug_reach.py::test_bug_only_fields_are_refused_on_other_types",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "new_batch skips the refusal",
+      "file": ".claude/skills/sdlc-studio/scripts/artifact.py",
+      "old": "            file_finding.refuse_bug_only_fields(type_, it)\n",
+      "new": "",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_bug_reach.py::test_bug_only_fields_are_refused_on_other_types",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "origin_source left out of BUG_ONLY_FIELDS",
+      "file": ".claude/skills/sdlc-studio/scripts/file_finding.py",
+      "old": "(*REACH_FIELDS, \"origin\", \"origin_source\")",
+      "new": "(*REACH_FIELDS, \"origin\")",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_bug_reach.py::test_bug_only_fields_are_refused_on_other_types",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "origin left out of BUG_ONLY_FIELDS",
+      "file": ".claude/skills/sdlc-studio/scripts/file_finding.py",
+      "old": "(*REACH_FIELDS, \"origin\", \"origin_source\")",
+      "new": "(*REACH_FIELDS, \"origin_source\")",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_bug_reach.py::test_bug_only_fields_are_refused_on_other_types",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "cmd_new drops an empty bug-only value on a non-bug",
+      "file": ".claude/skills/sdlc-studio/scripts/artifact.py",
+      "old": "                                          else file_finding.BUG_ONLY_FIELDS))}",
+      "new": "                                          else ()))}",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_bug_reach.py::test_bug_only_fields_are_refused_on_other_types",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "an empty value counts as not given",
+      "file": ".claude/skills/sdlc-studio/scripts/file_finding.py",
+      "old": "given = [k for k in BUG_ONLY_FIELDS if fields.get(k) is not None]",
+      "new": "given = [k for k in BUG_ONLY_FIELDS if fields.get(k)]",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_bug_reach.py::test_bug_only_fields_are_refused_on_other_types",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a bug is refused too",
+      "file": ".claude/skills/sdlc-studio/scripts/file_finding.py",
+      "old": "    if type_ == \"bug\":\n        return\n    given = [k for k in BUG_ONLY_FIELDS",
+      "new": "    given = [k for k in BUG_ONLY_FIELDS",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_bug_reach.py::test_bug_only_fields_are_refused_on_other_types",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the refusal names no field",
+      "file": ".claude/skills/sdlc-studio/scripts/file_finding.py",
+      "old": "f\"{', '.join(f'`{k}`' for k in given)}: only a bug records \"",
+      "new": "f\"{', '.join(given)}: only a bug records \"",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_bug_reach.py::test_bug_only_fields_are_refused_on_other_types",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

@@ -1,6 +1,6 @@
 # BG2029: A multi-line reach list item lands raw in the body and can forge a heading
 
-> **Status:** Open
+> **Status:** Fixed
 > **Severity:** Low
 > **Points:** 1
 > **Affects:** .claude/skills/sdlc-studio/scripts/file_finding.py, .claude/skills/sdlc-studio/scripts/tests/test_bug_reach.py, changelog.d/BG2029.md, .claude/skills/sdlc-studio/scripts/tests/test_file_finding.py
@@ -34,8 +34,10 @@ Split each list item on newlines as a string is split (or refuse a multi-line pa
 
 - [ ] **AC1 (invariant)** Every reach value, from a flag, a string or a list item, lands only as bullets inside the Reach section
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_bug_reach.py::test_a_multi_line_reach_item_forges_no_heading
+  - **Verified:** yes (2026-12-16)
 - [ ] **AC2** A list-item reach holding newlines and a heading line is split or refused, and no heading is written outside a bullet
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_bug_reach.py::test_a_multi_line_reach_item_forges_no_heading
+  - **Verified:** yes (2026-12-16)
 
 ## Impact
 

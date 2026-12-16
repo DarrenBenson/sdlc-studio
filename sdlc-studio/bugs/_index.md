@@ -6,9 +6,9 @@
 
 | Status | Count |
 | --- | --- |
-| Open | 21 |
+| Open | 20 |
 | In Progress | 0 |
-| Fixed | 1537 |
+| Fixed | 1538 |
 | Verified | 0 |
 | Closed | 88 |
 | Won't Fix | 334 |
@@ -281,7 +281,7 @@
 | [BG2026](BG2026-the-prd-path-row-s-usage-clause-is.md) | The PRD PATH row's usage clause is unpinned and understates where the stub directory applies | Fixed | Low | 2026-12-15 | 2026-12-15 |
 | [BG2027](BG2027-refine-writes-a-persona-s-name-as-the.md) | refine writes a persona's name as the As-line and a fixed So-that that names no persona goal | Fixed | Low | 2026-12-15 | 2026-12-15 |
 | [BG2028](BG2028-reach-invariant-and-origin-flags-are-accepted-on.md) | Reach, invariant and origin flags are accepted on a CR and silently dropped | Open | Low | 2026-12-15 | 2026-12-15 |
-| [BG2029](BG2029-a-multi-line-reach-list-item-lands-raw.md) | A multi-line reach list item lands raw in the body and can forge a heading | Open | Low | 2026-12-15 | 2026-12-15 |
+| [BG2029](BG2029-a-multi-line-reach-list-item-lands-raw.md) | A multi-line reach list item lands raw in the body and can forge a heading | Fixed | Low | 2026-12-15 | 2026-12-15 |
 | [BG2030](BG2030-breakdown-and-goal-review-brief-re-derive-a.md) | breakdown and goal-review brief re-derive a worklist without --include-low, and the brief tracebacks on an all-Low report | Open | Low | 2026-12-15 | 2026-12-15 |
 | [BG2031](BG2031-the-outside-reach-accept-route-runs-on-any.md) | The outside-reach accept route runs on any lanes.accept failure, so a CarryFailed cap REJECT can move the unit | Open | Low | 2026-12-15 | 2026-12-15 |
 | [BG2032](BG2032-a-bug-edited-to-drop-its-reach-heading.md) | A bug edited to drop its Reach heading and invariant label escapes all three bug rules with no record | Open | Low | 2026-12-15 | 2026-12-15 |
