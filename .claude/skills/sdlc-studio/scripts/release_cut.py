@@ -364,6 +364,9 @@ _CUT_VERSION_RE = re.compile(r"^## \[(\d+\.\d+\.\d+(?:[-+][0-9A-Za-z.-]+)?)\]", 
 #: The pack header's report list and build commit, as `evidence_pack.build_pack` writes them.
 _PACK_REPORTS_RE = re.compile(r"over the signed reports (RPT\d+(?:, RPT\d+)*)\.")
 _PACK_BUILT_AT_RE = re.compile(r"(records committed at `)[0-9a-f]+(`)")
+#: The pack's `evidence_schema` stamp line. A pack written before the stamp carries none and
+#: still reads, so the line is set aside from both sides of the staleness comparison (US1252).
+_PACK_STAMP_RE = re.compile(r"(?m)^evidence_schema: \d+\.\d+\n\n")
 
 
 class UnreadableRecord(Exception):
@@ -469,7 +472,9 @@ def _pack_refusal(root: Path, sha: str, version: str) -> str | None:
                 f"write it again with {write} once they allow it")
     # The header names the commit the pack was READ at, which is never the commit that carries
     # it (a commit cannot hold its own sha), so that one name is set aside before comparing.
-    if _PACK_BUILT_AT_RE.sub(r"\1\2", rebuilt) != _PACK_BUILT_AT_RE.sub(r"\1\2", pack):
+    def bare(text: str) -> str:
+        return _PACK_STAMP_RE.sub("", _PACK_BUILT_AT_RE.sub(r"\1\2", text))
+    if bare(rebuilt) != bare(pack):
         return (f"{rel} was built before the records it summarises last changed: rebuilt from "
                 f"the records committed at {sha[:12]} it reads differently - write it again with "
                 f"{write}, commit it, and tag that commit")

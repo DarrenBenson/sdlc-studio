@@ -14,6 +14,10 @@ The changes are grouped under one heading per risk class, high then elevated the
 whose file records none is listed under standard and says so. A high-risk change names its first
 seat's verdict on the review line and its second seat's on a line of its own, or says none is recorded.
 
+The head states `evidence_schema`, the evidence annex version the pack was written under
+(`sprint_report.EVIDENCE_SCHEMA_VERSION`), and the annex's evidence pack heading lists every
+heading and entry label the pack carries (US1252).
+
 Every record is read as a commit holds it (`git show <rev>:<path>`), never from the working
 tree and never from `sdlc-studio/.local`: an uncommitted edit to a unit, a report or the verdict
 ledger cannot change the pack. A verify run is recorded only in local state, so the pack reads
@@ -619,6 +623,7 @@ def build_pack(root: Path | str, version: str, reports: list[str], rev: str = "H
                                [i for i in issues if _names(unit, i)], sig, klass, recorded)
     head = [
         f"# Evidence pack: release {version}", "",
+        f"evidence_schema: {sprint_report.EVIDENCE_SCHEMA_VERSION}", "",
         f"Built by `release_cut.py evidence-pack` from the records committed at `{sha[:12]}`, "
         f"over the signed reports {', '.join(reports)}. Uncommitted edits and the tool's local "
         "state are not read.", "",
