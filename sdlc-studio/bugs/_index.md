@@ -6,14 +6,14 @@
 
 | Status | Count |
 | --- | --- |
-| Open | 18 |
+| Open | 19 |
 | In Progress | 0 |
 | Fixed | 1549 |
 | Verified | 0 |
 | Closed | 88 |
 | Won't Fix | 334 |
 | Superseded | 59 |
-| **Total** | **2048** |
+| **Total** | **2049** |
 
 ## All Bugs
 
@@ -302,6 +302,7 @@
 | [BG2047](BG2047-critic-record-refuses-verdict-file-findings-in-the.md) | critic record refuses verdict-file findings in the forms reviewers write: a trailing origin tag, an escaped semicolon, a tag on a new line | Open | Low | 2026-12-16 | 2026-12-16 |
 | [BG2048](BG2048-bg1971-did-not-converge-in-review-round-2.md) | BG1971 did not converge in review: round 2 REJECT findings | Open | Low | 2026-12-16 | 2026-12-16 |
 | [BG2049](BG2049-bg1989-did-not-converge-in-review-round-2.md) | BG1989 did not converge in review: round 2 REJECT findings | Open | Low | 2026-12-16 | 2026-12-16 |
+| [BG2050](BG2050-the-review-currency-anchor-dates-a-commit-in.md) | The review-currency anchor dates a commit in git's own %cI form, so two tests read red under git 2.43 | Open | Low | 2026-12-16 | 2026-12-16 |
 
 ## Archived Releases
 
