@@ -145,5 +145,63 @@ class DashboardRoutingTests(unittest.TestCase):
         self.assertRegex(helptext.getvalue(), r"\bdashboard\b")
 
 
+class DashboardSuggestedStepTests(unittest.TestCase):
+    """US1450: a suggested step names the skill command first, the script form second."""
+
+    WHO = '"<the operator who signs>"'
+
+    def test_signing_step_names_the_skill_command_before_the_script(self) -> None:
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            _tree(root)
+            _write(root, "reports/runs/RUN-WAIT0001.json", json.dumps(
+                {"schema": 1, "run_id": "RUN-WAIT0001", "outcome": "running",
+                 "report": "RPT0001"}))
+            rc, out = _run("dashboard", "--root", str(root))
+        self.assertEqual(0, rc)
+        steps = out.split("NEXT STEPS\n", 1)[1]
+        line = next(ln for ln in steps.splitlines() if "sprint sign" in ln)
+        skill = f"/sdlc-studio sprint sign {self.WHO}"
+        script = f"sprint.py sign {self.WHO}"
+        self.assertTrue(line.strip().startswith(skill), line)
+        self.assertGreater(line.index(script), line.index(skill))
+        self.assertEqual(1, line.count("sprint.py sign"))
+        # control: a tree with no run awaiting a signature prints no signing step
+        with tempfile.TemporaryDirectory() as d:
+            _tree(Path(d))
+            _, none = _run("dashboard", "--root", d)
+        self.assertNotIn("sprint sign", none)
+
+    def test_suggested_step_agrees_with_hint_and_leads_with_the_skill_command(self) -> None:
+        def suggested(root: Path) -> tuple[str, str]:
+            _, out = _run("dashboard", "--root", str(root))
+            _, hint = _run("hint", "--format", "json", "--root", str(root))
+            line = next(ln for ln in out.splitlines() if ln.startswith("SUGGESTED:"))
+            return line, json.loads(hint)["next_command"]
+
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            _write(root, "prd.md", "# PRD\n")
+            _write(root, "trd.md", "# TRD\n")
+            line, cmd = suggested(root)           # no TSD: a skill-only rung
+            self.assertEqual("tsd", cmd)
+            self.assertEqual("SUGGESTED: /sdlc-studio tsd", line)
+            self.assertNotIn(".py", line)
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            _tree(root)
+            line, cmd = suggested(root)
+            self.assertEqual(f"SUGGESTED: /sdlc-studio {cmd}", line)
+
+    def test_hint_help_states_skill_form_first(self) -> None:
+        text = (SKILL / "help" / "hint.md").read_text(encoding="utf-8")
+        self.assertIn("A suggested step names the skill command first and the script form "
+                      "second", text)
+        for ln in text.splitlines():
+            if ".py" in ln and "/sdlc-studio" in ln:
+                self.assertLess(ln.index("/sdlc-studio"), ln.index(".py"), ln)
+        self.assertIn("sprint sign", text)
+
+
 if __name__ == "__main__":
     unittest.main()

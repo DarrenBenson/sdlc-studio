@@ -26,6 +26,10 @@ Get a single actionable next step based on current pipeline state.
 > that answer - an abandoned guided-onboarding marker is one of them - and an advisory never
 > replaces the next step, it sits next to it.
 
+A suggested step names the skill command first and the script form second: `status.py dashboard`
+prints `/sdlc-studio sprint sign "<the operator who signs>"` with `sprint.py sign "<the operator who signs>"`
+after it on the same line. A rung with no script form (`tsd`) prints the skill command alone.
+
 ## Usage
 
 ```

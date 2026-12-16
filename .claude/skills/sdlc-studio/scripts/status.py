@@ -396,14 +396,29 @@ def awaiting_signature_lines(repo_root: Path | str) -> list[str]:
     except run_state.RunStateError as exc:
         return [f"Awaiting signature: UNREADABLE - {exc}. A run may be waiting; this is not "
                 f"the same as none."]
-    who = "<the operator who signs>"
-    many = len(waiting) > 1
     return [f"Awaiting signature: {r.get('run_id')} on {r.get('report')} - "
-            f"/sdlc-studio sprint sign \"{who}\""
-            f"{' --report ' + str(r.get('report')) if many else ''} "
-            f"(without the skill command: sprint.py sign \"{who}\""
-            f"{' --report ' + str(r.get('report')) if many else ''})"
-            for r in waiting]
+            f"{_sign_step(r, len(waiting) > 1)}" for r in waiting]
+
+
+def _sign_step(record: dict, many: bool) -> str:
+    """The signing command for one awaiting run: the skill form first, the script form after
+    it on the same line (US1450). `--report` rides on both when more than one run waits."""
+    who = "<the operator who signs>"
+    rep = f" --report {record.get('report')}" if many else ""
+    return (f'/sdlc-studio sprint sign "{who}"{rep} '
+            f'(without the skill command: sprint.py sign "{who}"{rep})')
+
+
+def signing_steps(repo_root: Path | str) -> list[str]:
+    """The NEXT STEPS signing lines for the dashboard: one `_sign_step` per run awaiting its
+    signature, the unreadable-record line when a record cannot be read; [] when none waits."""
+    from lib import run_state
+
+    try:
+        waiting = run_state.awaiting_signature(Path(repo_root))
+    except run_state.RunStateError:
+        return awaiting_signature_lines(repo_root)
+    return [_sign_step(r, len(waiting) > 1) for r in waiting]
 
 
 def blocked_lines(repo_root: Path | str, run: dict | None) -> list[str]:
@@ -725,13 +740,17 @@ def _yn(flag: bool) -> str:
     return "yes" if flag else "no"
 
 
-def render_dashboard(data: dict, hint: dict, run: dict | None = None) -> str:
+def render_dashboard(data: dict, hint: dict, run: dict | None = None,
+                     signing: list[str] | None = None) -> str:
     """The Visual Dashboard as text, from a `gather` census and a `compute_hint` answer.
 
     A pure function of its two arguments (and the run, when one is given), so a caller that
     wants the page for another surface renders it without a tree. Every figure comes from a
     key `gather` holds; lint, TODO and coverage are not computed, so the CODE section says
-    they are run live (the `code.note` text) and prints no verdict for them.
+    they are run live (the `code.note` text) and prints no verdict for them. `signing` lists the
+    signing steps of runs awaiting a signature (`signing_steps`), each printed in NEXT STEPS
+    ahead of the ladder's step; SUGGESTED names the skill command only, since no ladder rung
+    has a script form.
     """
     req, code, tests = data["requirements"], data["code"], data["tests"]
     bugs, reviews, bl = data["bugs"], data["reviews"], data["backlogs"]
@@ -768,6 +787,7 @@ def render_dashboard(data: dict, hint: dict, run: dict | None = None) -> str:
         "",
         "-" * 58,
         "NEXT STEPS",
+        *[f"   {step}" for step in signing or []],
         f"   {hint['next_command']} - {hint['reason']}",
         "",
         f"SUGGESTED: /sdlc-studio {hint['next_command']}",
@@ -782,7 +802,7 @@ def cmd_dashboard(args: argparse.Namespace) -> int:
     run = open_run(root)
     with sdlc_md.corpus_cache():
         data = gather(root, run=run)
-        print(render_dashboard(data, compute_hint(data, root), run))
+        print(render_dashboard(data, compute_hint(data, root), run, signing_steps(root)))
     return 0
 
 
