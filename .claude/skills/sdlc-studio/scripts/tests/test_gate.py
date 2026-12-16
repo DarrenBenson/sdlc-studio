@@ -6421,6 +6421,41 @@ class FencedLinesContainerTests(unittest.TestCase):
                 self.assertNotIn(block.count("\n"), gate._fenced_lines(block.format("yes")))
                 self.assertTrue(self._excused(block), f"a prose key was not excused: {block!r}")
 
+    def test_a_list_inside_a_quote_does_not_replace_the_item_holding_it(self) -> None:
+        # BG1989: the outer item stays a container, and comes back when the inner list ends.
+        # Each key line is code in CommonMark, then each is prose.
+        for block in ("- # h\n  > - x\n  >   ```\n>   ~~~\n> Verified: {}\n> ~~~\n",
+                      "- a\n  > - x\n  >   ```\n>   ```\n> Verified: {}\n",
+                      "- a\n  > - x\n  >   <!--\n>   ```\n> Verified: {}\n",
+                      "- a\n  > - x\n>   ```\n> Verified: {}\n",
+                      "- a\n  > - b\n  > > - c\n  > >   ```\n>   ```\n> Verified: {}\n",
+                      "- a\n  > - x\n  >     > ```\n>   > ```\n> > Verified: {}\n",
+                      "- a\n  >- y\n  >- <!--\n>     Verified: {}\n",
+                      "- a\n   >- x\n  >   >- ```\n  > >   >- y\n>       - x\n> >     Verified: {}\n",
+                      "- a\n  > - ```\n    ```\n  Verified: {}\n",
+                      "- a\n  >- a\n  >> a\n> >     Verified: {}\n",
+                      "- a\n  >- y\n>     Verified: {}\n",
+                      "- a\n   >- x\n  \n     > ```\n  >    Verified: {}\n",
+                      "> - a\n~~~\nVerified: {}\n",
+                      "- a\n  >1. x\n  ><!--\n>       Verified: {}\n",
+                      "- a\n  > >- y\n- y\n  >```\n  >Verified: {}\n",
+                      "- a\n  >- x\n    # h\n      Verified: {}\n"):
+            with self.subTest(block):
+                self._assert_code(block, block.rstrip("~\n> ").count("\n") + 1)
+        for block in ("- a\n  >- x\n  >   ```\n>    Verified: {}\n",
+                      "- a\n  >- y\n  >   > - ```\n  > >~~~\n> > - y\n    Verified: {}\n",
+                      "- a\n  >- ```\n    Verified: {}\n",
+                      "- a\n  >- y\n  >  >\n    Verified: {}\n",
+                      "- a\n  >>- a\n><!--\n>     Verified: {}\n",
+                      "- a\n  >- a\n\n    Verified: {}\n",
+                      "> - a\n<!--\n>     Verified: {}\n",
+                      "- a\n  >- y\n  >```\n>Verified: {}\n",
+                      "- a\n  > - y\n    >a\n- x\n  > ```\n  >~~~\n>   Verified: {}\n",
+                      "- a\n  >- y\n    - a\n      >```\n       Verified: {}\n"):
+            with self.subTest(control=block):
+                self.assertNotIn(block.count("\n"), gate._fenced_lines(block.format("yes")))
+                self.assertTrue(self._excused(block), f"a prose key was not excused: {block!r}")
+
     def test_a_block_ends_with_the_container_it_opened_in(self) -> None:
         # Each key line is code in CommonMark, bar one shape below: an HTML comment or a fence
         # ends with the list item or blockquote it opened in, a line after a non-paragraph block

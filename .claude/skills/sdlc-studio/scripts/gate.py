@@ -1434,14 +1434,14 @@ def _column(line: str, end: int) -> int:
 
 
 def _block_container(line: str, end: int, base: int,
-                     around: "tuple[int, int] | None" = None) -> list[int]:
+                     around: "tuple[tuple[int, int], ...]" = ()) -> list[int]:
     """The containers a fence or HTML comment opening at `line[end:]` sits in, outermost first:
     0 for a blockquote marker, and for a list item the columns its content sits past the
     container holding it. A line that holds no list marker after its last quote marker sits in
     the open list item when `base` (that item's content column, counted after the quote
     markers) is not 0; the caller passes 0 for a line that opens a list item itself. `around`
-    is the (content column, quote markers) of a list item whose content holds further quote
-    markers of this line, so that item goes outside them."""
+    holds the (content column, quote markers) of each list item whose content holds further
+    quote markers of this line, outermost first, so each item goes outside those markers."""
     containers: list[int] = []
     i, start = 0, 0
     while True:
@@ -1462,8 +1462,8 @@ def _block_container(line: str, end: int, base: int,
         i = start = k
     if base and (not containers or containers[-1] == 0):
         containers.append(base)
-    if around:
-        containers.insert(around[1], around[0])
+    for column, depth in reversed(around):   # innermost first keeps the outer indexes true
+        containers.insert(depth, column)
     return containers
 
 
@@ -1570,6 +1570,8 @@ def _fenced_lines(text: str) -> set[int]:
     list_column: int | None = None   # content column of the open list item, if any
     list_depth = 0                   # the blockquote markers that list item sits in
     outer: list[int] = []            # content columns of the items the open one is nested in
+    # the (list_column, list_depth, outer) of each list whose item holds the open list's quote
+    holding: list[tuple[int, int, list[int]]] = []
     may_open_code = True   # the previous line lets an indented block open; a code line keeps it
     quote_depth = 0        # the blockquote markers the lines read so far leave open
     lines = text.split("\n")
@@ -1591,9 +1593,10 @@ def _fenced_lines(text: str) -> set[int]:
                 continue
             opener, in_comment = "", False   # the line ends the block's container: read afresh
             may_open_code = True
-            if list_column is not None and (list_depth > kept
-                                            or (left_item and list_depth == kept)):
-                list_column = None   # the list item that held the block ended with it
+            while list_column is not None and (list_depth > kept
+                                               or (left_item and list_depth == kept)):
+                # the list item that held the block ended with it
+                list_column, list_depth, outer = holding.pop() if holding else (None, 0, [])
         prefix = _QUOTE_PREFIX.match(line).end()
         depth = line[:prefix].count(">")
         in_item = list_column is not None and depth > list_depth
@@ -1605,13 +1608,19 @@ def _fenced_lines(text: str) -> set[int]:
             gap = _column(line, line.index(">", inner)) - _column(line, inner)
             if gap >= (list_column if in_item else 0) + 4:
                 prefix, depth = inner, kept
-        if list_column is not None and depth > list_depth:
+        # a quote marker left of an item's content column ends that item and those inside it
+        lists = [*holding, (list_column, list_depth, outer)] if list_column is not None else []
+        for n, (column, level, _) in enumerate(lists):
+            if depth <= level:
+                break
             inner = 0
-            for _ in range(list_depth):
+            for _ in range(level):
                 inner = _QUOTE_MARKER.match(line, inner).end()
-            if _quoted_indent(line, inner)[0] < list_column:
-                list_column = None
-                quote_depth = min(quote_depth, list_depth)
+            if _quoted_indent(line, inner)[0] < column:
+                holding = lists[:n]
+                list_column, list_depth, outer = holding.pop() if holding else (None, 0, [])
+                quote_depth = min(quote_depth, level)
+                break
         in_paragraph = not may_open_code
         if depth > quote_depth:
             may_open_code = True
@@ -1619,15 +1628,17 @@ def _fenced_lines(text: str) -> set[int]:
         if not content:
             quote_depth = depth
             may_open_code = True
-            if list_column is not None and depth < list_depth:
-                list_column = None
+            while list_column is not None and depth < list_depth:
+                list_column, list_depth, outer = holding.pop() if holding else (None, 0, [])
             continue
         m = _FENCE_OPEN.match(line)
         fence = m if m and not (m.group(1)[0] == "`" and "`" in line[m.end():]) else None
         held = 0   # the content column of the list item the line sits in, if any
-        if list_column is not None and depth == list_depth:
-            held = list_column if columns >= list_column else max(
-                (c for c in outer if c <= columns), default=0)
+        lists = [*holding, (list_column, list_depth, outer)] if list_column is not None else []
+        for column, level, columns_out in lists:   # the list at this line's quote depth
+            if level == depth:
+                held = column if columns >= column else max(
+                    (c for c in columns_out if c <= columns), default=0)
         shallow = columns < held + 4
         # a heading or break look-alike four or more columns past that is code or paragraph
         # text; with an `_UNFOLLOWED` line `held` may be wrong, so it still counts (fail closed)
@@ -1642,17 +1653,27 @@ def _fenced_lines(text: str) -> set[int]:
         if (list_column is not None and item is None
                 and (depth < list_depth or depth == list_depth and columns < list_column)
                 and (not in_paragraph or fence or rule or comment or heading)):
-            while outer and depth == list_depth and columns < outer[-1]:
-                outer.pop()
-            list_column = outer.pop() if outer and depth == list_depth else None
+            while list_column is not None and depth < list_depth:
+                list_column, list_depth, outer = holding.pop() if holding else (None, 0, [])
+            if list_column is not None and depth == list_depth and columns < list_column:
+                while outer and columns < outer[-1]:
+                    outer.pop()
+                if outer:
+                    list_column = outer.pop()
+                else:
+                    list_column, list_depth, outer = holding.pop() if holding else (None, 0, [])
         base = list_column if list_column is not None and depth <= list_depth else 0
         if columns >= base + 4 and may_open_code:
             fenced.add(number)
             continue
-        # an open item whose content holds this line's further quote markers
-        around = ((list_column, list_depth)
-                  if list_column is not None and depth > list_depth else None)
+        # the open items whose content holds this line's further quote markers
+        lists = [*holding, (list_column, list_depth, outer)] if list_column is not None else []
+        around = tuple((column, level) for column, level, _ in lists if level < depth)
         if item:   # a fence on the item's line is the item's first content
+            while list_column is not None and depth < list_depth:
+                list_column, list_depth, outer = holding.pop() if holding else (None, 0, [])
+            if list_column is not None and depth > list_depth:
+                holding, outer = [*holding, (list_column, list_depth, outer)], []
             nested = list_column is not None and depth == list_depth and columns >= list_column
             outer = [*outer, list_column] if nested else []
             at = len(line) - len(content)
@@ -1663,7 +1684,7 @@ def _fenced_lines(text: str) -> set[int]:
             # quote markers indented too far to count in `depth` sit in the open item too
             if (not item and list_column is not None and depth == list_depth
                     and line[:fence.start(1)].count(">") > depth):
-                around, base = (list_column, list_depth), 0
+                around, base = (*around, (list_column, list_depth)), 0
             block_in = _block_container(line, fence.start(1), 0 if item else base, around)
             fenced.add(number)
             continue
