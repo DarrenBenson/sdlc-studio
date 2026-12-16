@@ -1,0 +1,88 @@
+{
+  "unit": "BG1978",
+  "digest": "1fb2c556452183f3 at 70746e375cb6",
+  "report": "sdlc-studio/.local/lane/landed/lane-bg1978/BG1978-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "T1 the expected Done-reopen refusal reworded by one word",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_sprint.py",
+      "old": "\"which only an explicit ask does. Override with --force\")",
+      "new": "\"which only an explicit ask does. Override with --forced\")",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint.py::TheSealIsATransactionTests::test_reopen_is_recorded_and_keeps_the_signature_it_breaks",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "T2 the exact-set check reads the sealed list, where the seal refusal stands",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_sprint.py",
+      "old": "self.assertEqual([done_reopen], reqs,",
+      "new": "self.assertEqual([done_reopen], sealed_reqs,",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint.py::TheSealIsATransactionTests::test_reopen_is_recorded_and_keeps_the_signature_it_breaks",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "T3 the positive control asserts the sealed list equals the re-opened set",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_sprint.py",
+      "old": "self.assertNotEqual([done_reopen], sealed_reqs,",
+      "new": "self.assertEqual([done_reopen], sealed_reqs,",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint.py::TheSealIsATransactionTests::test_reopen_is_recorded_and_keeps_the_signature_it_breaks",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "T4 the downgraded-alone case asserts the downgrade IS reported",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_transition.py",
+      "old": "self.assertNotIn(\"downgraded\", out, f\"a downgraded miss alone was reported: {out}\")",
+      "new": "self.assertIn(\"downgraded\", out, f\"a downgraded miss alone was reported: {out}\")",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_transition.py::UngatedReadyTests::test_a_downgraded_miss_alone_is_not_reported_at_done",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "T5 the downgraded-alone fixture also misses the enforced Points",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_transition.py",
+      "old": "root = _ready_story_repo(Path(d), status=\"Ready\", affects=None)\n            (root / \"sdlc-studio\" / \"definition-of-ready.md\").write_text(dor",
+      "new": "root = _ready_story_repo(Path(d), status=\"Ready\", affects=None, points=None)\n            (root / \"sdlc-studio\" / \"definition-of-ready.md\").write_text(dor",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_transition.py::UngatedReadyTests::test_a_downgraded_miss_alone_is_not_reported_at_done",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "T6 the positive control drops the override, leaving the enforced miss to refuse",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_transition.py",
+      "old": "points=None,\n                                     override=\"sized by hand\")\n            (root / \"sdlc-studio\" / \"definition-of-ready.md\").write_text(dor",
+      "new": "points=None)\n            (root / \"sdlc-studio\" / \"definition-of-ready.md\").write_text(dor",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_transition.py::UngatedReadyTests::test_a_downgraded_miss_alone_is_not_reported_at_done",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "T7 the positive control asserts the downgrade is absent beside an enforced miss",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_transition.py",
+      "old": "self.assertIn(\"downgraded to human judgement\", out)",
+      "new": "self.assertNotIn(\"downgraded to human judgement\", out)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_transition.py::UngatedReadyTests::test_a_downgraded_miss_alone_is_not_reported_at_done",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "T8 the judgement test no longer removes Affects, so the Ready-to-Done hold has nothing to refuse",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_transition.py",
+      "old": "story.write_text(text.replace(\"> **Affects:** src/thing.py\\n\", \"\"), encoding=\"utf-8\")\n            code, out = _cli(root, \"set\", \"--id\", \"US0001\", \"--status\", \"Done\")",
+      "new": "code, out = _cli(root, \"set\", \"--id\", \"US0001\", \"--status\", \"Done\")",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_transition.py::UngatedReadyTests::test_judgement_mode_warns_on_ready_to_done",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "T9 the method-count pin stays at the old 226",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_gitutil_fixture_template.py",
+      "old": "self.assertEqual(227, len(re.findall(r\"    def test_\", trans_text)))",
+      "new": "self.assertEqual(226, len(re.findall(r\"    def test_\", trans_text)))",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gitutil_fixture_template.py::TemplateAdoptionTests::test_transition_and_engagement_floor_setups_copy_the_template",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

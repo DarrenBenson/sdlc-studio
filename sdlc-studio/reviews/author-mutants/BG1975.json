@@ -1,0 +1,61 @@
+{
+  "unit": "BG1975",
+  "digest": "4ac20b98db40dd19 at d7f9be7509b0",
+  "report": "sdlc-studio/.local/lane/landed/lane-bg1975/BG1975-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "M1 the body's opener loses its info-string backtick",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_lessons_placeholders.py",
+      "old": "body = \"Text:\\n```a`b\\n\\n{{ x.y }}",
+      "new": "body = \"Text:\\n```ab\\n\\n{{ x.y }}",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lessons_placeholders.py::RefusalNamesPlaceholderTests::test_a_backtick_in_the_info_string_opens_no_fence",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "M2 the refusal rc is expected as acceptance",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_lessons_placeholders.py",
+      "old": "        self.assertEqual(rc, 2, err)\n        self.assertIn(\"quote template syntax inside a code span\", err)\n        self.assertTrue(err.rstrip().endswith(\": {{ x.y }}\"), err)",
+      "new": "        self.assertEqual(rc, 0, err)\n        self.assertIn(\"quote template syntax inside a code span\", err)\n        self.assertTrue(err.rstrip().endswith(\": {{ x.y }}\"), err)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lessons_placeholders.py::RefusalNamesPlaceholderTests::test_a_backtick_in_the_info_string_opens_no_fence",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "M3 the refusal is expected to name a different placeholder",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_lessons_placeholders.py",
+      "old": "endswith(\": {{ x.y }}\"), err)",
+      "new": "endswith(\": {{ y.z }}\"), err)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lessons_placeholders.py::RefusalNamesPlaceholderTests::test_a_backtick_in_the_info_string_opens_no_fence",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "M4 the lint is expected to report nothing on the body",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_lessons_placeholders.py",
+      "old": "        self.assertEqual(_lint(body), [\"{{ x.y }}\"])\n\n        control",
+      "new": "        self.assertEqual(_lint(body), [])\n\n        control",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lessons_placeholders.py::RefusalNamesPlaceholderTests::test_a_backtick_in_the_info_string_opens_no_fence",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "M5 the control keeps the backtick, so it opens no fence",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_lessons_placeholders.py",
+      "old": "control = body.replace(\"```a`b\", \"```ab\")",
+      "new": "control = body",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lessons_placeholders.py::RefusalNamesPlaceholderTests::test_a_backtick_in_the_info_string_opens_no_fence",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "M6 the control's add is expected refused",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_lessons_placeholders.py",
+      "old": "        self.assertEqual(rc, 0, err)\n        self.assertEqual(len(list(ldir.glob",
+      "new": "        self.assertEqual(rc, 2, err)\n        self.assertEqual(len(list(ldir.glob",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lessons_placeholders.py::RefusalNamesPlaceholderTests::test_a_backtick_in_the_info_string_opens_no_fence",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

@@ -1,0 +1,79 @@
+{
+  "unit": "BG1977",
+  "digest": "1d43f8e3d8687264 at 50d50266e504",
+  "report": "sdlc-studio/.local/lane/landed/lane-bg1977/BG1977-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "the folded reader takes any line ending `).`, not the one ending `(BG1887).`",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py",
+      "old": "if line.rstrip().endswith(\"(BG1887).\"))",
+      "new": "if line.rstrip().endswith(\").\"))",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py::BuildCallersChecklistFallbackTests::test_the_bg1887_entry_is_read_from_the_changelog_once_folded",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the reader reads only the fragment, never the CHANGELOG",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py",
+      "old": "    if fragment.is_file():\n        return fragment",
+      "new": "    if True:\n        return fragment",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py::BuildCallersChecklistFallbackTests::test_the_bg1887_entry_is_read_from_the_changelog_once_folded",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the reader prefers the CHANGELOG while the fragment stands",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py",
+      "old": "    if fragment.is_file():\n        return fragment",
+      "new": "    if not (repo / \"CHANGELOG.md\").is_file():\n        return fragment",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py::BuildCallersChecklistFallbackTests::test_the_bg1887_entry_is_read_from_the_changelog_once_folded",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the check accepts any line that says `pass it in`",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py",
+      "old": "case.assertIn(BG1887_CALLERS,",
+      "new": "case.assertIn(\"pass it in\",",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py::BuildCallersChecklistFallbackTests::test_the_bg1887_entry_is_read_from_the_changelog_once_folded",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the annex row's first meaning sentence prices every part at one harness's prices",
+      "file": ".claude/skills/sdlc-studio/reference-evidence-schema.md",
+      "old": "each harness's part at that harness's own prices",
+      "new": "each harness's part at one harness's prices",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py::MixedHarnessDollarMarkTests::test_the_annex_states_what_mixed_harness_dollars_means",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the annex row's second sentence drops the named-harness join",
+      "file": ".claude/skills/sdlc-studio/reference-evidence-schema.md",
+      "old": "A delegated total that names a harness joins that harness's part, and only",
+      "new": "Only",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py::MixedHarnessDollarMarkTests::test_the_annex_states_what_mixed_harness_dollars_means",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the annex row's replay sentence changed",
+      "file": ".claude/skills/sdlc-studio/reference-evidence-schema.md",
+      "old": "A page without it is replayed pricing the run's merged split as it was filed.",
+      "new": "A page without it is replayed as filed.",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py::MixedHarnessDollarMarkTests::test_the_annex_states_what_mixed_harness_dollars_means",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the annex row's value cell no longer the value the code writes",
+      "file": ".claude/skills/sdlc-studio/reference-evidence-schema.md",
+      "old": "| `mixed_harness_dollars` | rule mark | `each-harness-at-its-own-prices` |",
+      "new": "| `mixed_harness_dollars` | rule mark | `each-harness-priced-apart` |",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py::MixedHarnessDollarMarkTests::test_the_annex_states_what_mixed_harness_dollars_means",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

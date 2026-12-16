@@ -6,9 +6,9 @@
 
 | Status | Count |
 | --- | --- |
-| Open | 35 |
+| Open | 29 |
 | In Progress | 0 |
-| Fixed | 1521 |
+| Fixed | 1527 |
 | Verified | 0 |
 | Closed | 88 |
 | Won't Fix | 334 |
@@ -227,10 +227,10 @@
 | [BG1972](BG1972-the-test-selection-head-s-40-line-boundary.md) | The test-selection head's 40-line boundary is unpinned and three test-selection comments overstate or run long | Open | Low | 2026-12-14 | 2026-12-14 |
 | [BG1973](BG1973-the-ctrl-c-lane-land-test-s-timer.md) | The Ctrl-C lane-land test's timer can SIGINT the test process up to 30 seconds later, failing whatever test runs next | Fixed | Medium | 2026-12-14 | 2026-12-14 |
 | [BG1974](BG1974-lessons-close-takes-its-status-marker-from-a.md) | lessons close takes its Status marker from a line inside a raw HTML block, and skips a four-space-indented <!-- as a comment | Fixed | Low | 2026-12-14 | 2026-12-14 |
-| [BG1975](BG1975-the-lessons-fence-opener-s-no-backtick-info.md) | The lessons fence opener's no-backtick info string is unpinned, so widening it to any text survives | Open | Low | 2026-12-14 | 2026-12-14 |
-| [BG1976](BG1976-a-status-alias-that-matches-another-recognised-column.md) | A status alias that matches another recognised column name fills that column with the wrong value and drops the status | Open | Low | 2026-12-14 | 2026-12-14 |
-| [BG1977](BG1977-paperwork-left-stale-by-the-sweep-prd-annex.md) | Paperwork left stale by the sweep: PRD annex row, EP0387 link title, BG0646 AC1 wording, BG1930 AC2 stamp, and two unpinned annex and changelog paths | Open | Low | 2026-12-14 | 2026-12-14 |
-| [BG1978](BG1978-two-transition-tests-are-looser-than-the-behaviour.md) | Two transition tests are looser than the behaviour they guard: the sealed-run reopen check and the Ready-to-Done downgraded-miss claim | Open | Low | 2026-12-14 | 2026-12-14 |
+| [BG1975](BG1975-the-lessons-fence-opener-s-no-backtick-info.md) | The lessons fence opener's no-backtick info string is unpinned, so widening it to any text survives | Fixed | Low | 2026-12-14 | 2026-12-14 |
+| [BG1976](BG1976-a-status-alias-that-matches-another-recognised-column.md) | A status alias that matches another recognised column name fills that column with the wrong value and drops the status | Fixed | Low | 2026-12-14 | 2026-12-14 |
+| [BG1977](BG1977-paperwork-left-stale-by-the-sweep-prd-annex.md) | Paperwork left stale by the sweep: PRD annex row, EP0387 link title, BG0646 AC1 wording, BG1930 AC2 stamp, and two unpinned annex and changelog paths | Fixed | Low | 2026-12-14 | 2026-12-14 |
+| [BG1978](BG1978-two-transition-tests-are-looser-than-the-behaviour.md) | Two transition tests are looser than the behaviour they guard: the sealed-run reopen check and the Ready-to-Done downgraded-miss claim | Fixed | Low | 2026-12-14 | 2026-12-14 |
 | [BG1979](BG1979-bg1969-did-not-converge-in-review-round-2.md) | BG1969 did not converge in review: round 2 REJECT findings | Fixed | Low | 2026-12-14 | 2026-12-14 |
 | [BG1980](BG1980-critic-py-record-and-self-check-record-accept.md) | critic.py record and self-check record accept the git user as a unit's Author, so a unit built outside a lane is attributed to the operator and the refusal only surfaces at sign or evidence-pack time | Fixed | Low | 2026-12-14 | 2026-12-14 |
 | [BG1981](BG1981-us1427-ac5-s-verify-pins-a-standing-test.md) | US1427 AC5's Verify pins a standing test-count ceiling of 432 on four modules, so any later test added there reddens the release gate though the AC only describes the prune commit | Fixed | Low | 2026-12-14 | 2026-12-14 |
@@ -246,7 +246,7 @@
 | [BG1991](BG1991-review-prep-counts-a-persona-unused-when-its.md) | `review_prep` counts a persona unused when its display name wraps across a line or holds doubled spaces | Fixed | Low | 2026-12-14 | 2026-12-14 |
 | [BG1992](BG1992-us1362-and-us1438-still-cast-abena-osei-in.md) | US1362 and US1438 still cast Abena Osei in roles her card does not give her, and BG1977 item 1 is already met | Fixed | Low | 2026-12-14 | 2026-12-14 |
 | [BG1993](BG1993-a-triaged-bug-can-reach-fixed-with-its.md) | A triaged bug can reach Fixed with its triage scaffold lines unreplaced | Open | Low | 2026-12-14 | 2026-12-14 |
-| [BG1994](BG1994-an-eval-fixture-still-teaches-the-bug-command.md) | An eval fixture still teaches the bug command without summary, steps or fix, and the doc test that pins them scans only top-level docs | Open | Low | 2026-12-14 | 2026-12-14 |
+| [BG1994](BG1994-an-eval-fixture-still-teaches-the-bug-command.md) | An eval fixture still teaches the bug command without summary, steps or fix, and the doc test that pins them scans only top-level docs | Fixed | Low | 2026-12-14 | 2026-12-14 |
 | [BG1995](BG1995-a-second-force-override-leaves-the-first-message.md) | A second --force override leaves the first message's tail in the Forced-override field | Open | Low | 2026-12-14 | 2026-12-14 |
 | [BG1996](BG1996-us1439-ac1-checks-six-of-the-138-folded.md) | US1439 AC1 checks six of the 138 folded fragments | Open | Low | 2026-12-14 | 2026-12-14 |
 | [BG1997](BG1997-us1427-ac5-s-stamps-staged-clause-is-pinned.md) | US1427 AC5's stamps-staged clause is pinned by no Verify | Fixed | Low | 2026-12-14 | 2026-12-14 |
@@ -279,7 +279,7 @@
 | [BG2024](BG2024-sprint-batch-add-records-no-reason-so-the.md) | sprint batch add records no reason, so the signed report reads added - no reason recorded | Open | Low | 2026-12-15 | 2026-12-15 |
 | [BG2025](BG2025-the-shipped-examples-extractor-never-runs-a-console.md) | The shipped-examples extractor never runs a console fence and has unpinned prefix branches and an undocumented placeholder | Fixed | Low | 2026-12-15 | 2026-12-15 |
 | [BG2026](BG2026-the-prd-path-row-s-usage-clause-is.md) | The PRD PATH row's usage clause is unpinned and understates where the stub directory applies | Fixed | Low | 2026-12-15 | 2026-12-15 |
-| [BG2027](BG2027-refine-writes-a-persona-s-name-as-the.md) | refine writes a persona's name as the As-line and a fixed So-that that names no persona goal | Open | Low | 2026-12-15 | 2026-12-15 |
+| [BG2027](BG2027-refine-writes-a-persona-s-name-as-the.md) | refine writes a persona's name as the As-line and a fixed So-that that names no persona goal | Fixed | Low | 2026-12-15 | 2026-12-15 |
 | [BG2028](BG2028-reach-invariant-and-origin-flags-are-accepted-on.md) | Reach, invariant and origin flags are accepted on a CR and silently dropped | Open | Low | 2026-12-15 | 2026-12-15 |
 | [BG2029](BG2029-a-multi-line-reach-list-item-lands-raw.md) | A multi-line reach list item lands raw in the body and can forge a heading | Open | Low | 2026-12-15 | 2026-12-15 |
 | [BG2030](BG2030-breakdown-and-goal-review-brief-re-derive-a.md) | breakdown and goal-review brief re-derive a worklist without --include-low, and the brief tracebacks on an all-Low report | Open | Low | 2026-12-15 | 2026-12-15 |

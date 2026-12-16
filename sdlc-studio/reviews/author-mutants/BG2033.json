@@ -1,0 +1,61 @@
+{
+  "unit": "BG2033",
+  "digest": "f2c2a39ecc0846e5 at 9a98fa988117",
+  "report": "sdlc-studio/.local/lane/landed/lane-bg2033/BG2033-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "drop the test_bug_reach entry from the budget file",
+      "file": "tools/test-noise-baseline.json",
+      "old": "\n \"test_bug_reach\": 0,",
+      "new": "",
+      "test": "tools/tests/test_test_noise.py::test_every_collected_module_has_a_noise_budget_entry",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "drop the test_validate_bug_reach entry from the budget file",
+      "file": "tools/test-noise-baseline.json",
+      "old": "\n \"test_validate_bug_reach\": 0,",
+      "new": "",
+      "test": "tools/tests/test_test_noise.py::test_every_collected_module_has_a_noise_budget_entry",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "budget test_lean_report at 1 instead of 0",
+      "file": "tools/test-noise-baseline.json",
+      "old": "\"test_lean_report\": 0,",
+      "new": "\"test_lean_report\": 1,",
+      "test": "tools/tests/test_test_noise.py::test_every_collected_module_has_a_noise_budget_entry",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "budget test_finding_origin at 2 instead of 0",
+      "file": "tools/test-noise-baseline.json",
+      "old": "\"test_finding_origin\": 0,",
+      "new": "\"test_finding_origin\": 2,",
+      "test": "tools/tests/test_test_noise.py::test_every_collected_module_has_a_noise_budget_entry",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "drop a module outside the four named (test_xrepo becomes unbudgeted)",
+      "file": "tools/test-noise-baseline.json",
+      "old": ",\n \"test_xrepo\": 0\n}",
+      "new": "\n}",
+      "test": "tools/tests/test_test_noise.py::test_every_collected_module_has_a_noise_budget_entry",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "collect nothing: the test globs a pattern no module matches",
+      "file": "tools/tests/test_test_noise.py",
+      "old": "tests.glob(\"test_*.py\")",
+      "new": "tests.glob(\"nomatch_*.py\")",
+      "test": "tools/tests/test_test_noise.py::test_every_collected_module_has_a_noise_budget_entry",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

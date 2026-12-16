@@ -1,10 +1,28 @@
 {
   "unit": "BG1976",
-  "digest": "04386a56ac3e684d at 38380da13c3f",
+  "digest": "86e1586e6f7de660 at 71c378b4ad06",
   "report": "sdlc-studio/.local/lane/landed/lane-bg1976/BG1976-mutation-edits.json",
   "mutants": [
     {
-      "mutant": "alias claim dropped: alias column check removed from row_from_header",
+      "mutant": "status_column_index ignores a literal Status cell",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/sdlc_md.py",
+      "old": "    if \"status\" in lowered:\n        return lowered.index(\"status\")\n",
+      "new": "",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sdlc_md.py::StatusAliasRowTests::test_reconcile_reads_and_writes_a_literal_status_column_before_the_alias",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "status_column_index ignores the alias",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/sdlc_md.py",
+      "old": "    return status_alias_column(lowered, status_aliases)\n\n\ndef title_column",
+      "new": "    return None\n\n\ndef title_column",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sdlc_md.py::StatusAliasRowTests::test_reconcile_reads_and_writes_a_literal_status_column_before_the_alias",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "row_from_header alias branch removed",
       "file": ".claude/skills/sdlc-studio/scripts/lib/sdlc_md.py",
       "old": "        elif i == alias_at:\n            out.append(status)\n",
       "new": "",
@@ -13,7 +31,7 @@
       "answer": ""
     },
     {
-      "mutant": "derived checked before the alias column (old order)",
+      "mutant": "derived checked before the alias column",
       "file": ".claude/skills/sdlc-studio/scripts/lib/sdlc_md.py",
       "old": "        elif i == alias_at:\n            out.append(status)\n        elif hl in by_derived:\n            out.append(str(by_derived[hl]))\n",
       "new": "        elif hl in by_derived:\n            out.append(str(by_derived[hl]))\n        elif i == alias_at:\n            out.append(status)\n",
@@ -22,7 +40,7 @@
       "answer": ""
     },
     {
-      "mutant": "status_alias_column lets an alias claim the ID column",
+      "mutant": "alias may claim the ID column",
       "file": ".claude/skills/sdlc-studio/scripts/lib/sdlc_md.py",
       "old": "if n in aliases and n != \"id\"), None)",
       "new": "if n in aliases), None)",
@@ -31,29 +49,20 @@
       "answer": ""
     },
     {
-      "mutant": "status_alias_column ignores a literal Status cell",
+      "mutant": "title_column returns a claimed Title",
       "file": ".claude/skills/sdlc-studio/scripts/lib/sdlc_md.py",
-      "old": "    if \"status\" in lowered:\n        return None\n    aliases = {",
-      "new": "    aliases = {",
+      "old": "if \"title\" in lowered and lowered.index(\"title\") != taken:",
+      "new": "if \"title\" in lowered:",
       "test": ".claude/skills/sdlc-studio/scripts/tests/test_sdlc_md.py::StatusAliasRowTests::test_an_alias_naming_a_title_column_keeps_the_status",
       "result": "killed",
       "answer": ""
     },
     {
-      "mutant": "title_column returns Title even when the alias claims it",
-      "file": ".claude/skills/sdlc-studio/scripts/lib/sdlc_md.py",
-      "old": "    if \"title\" in lowered and lowered.index(\"title\") != taken:",
-      "new": "    if \"title\" in lowered:",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sdlc_md.py::StatusAliasRowTests::test_an_alias_naming_a_title_column_keeps_the_status",
-      "result": "killed",
-      "answer": ""
-    },
-    {
-      "mutant": "title_column falls back to the claimed alias column",
+      "mutant": "title_column falls back to the claimed column",
       "file": ".claude/skills/sdlc-studio/scripts/lib/sdlc_md.py",
       "old": "if n in TITLE_COLUMN_ALIASES and i != taken),",
       "new": "if n in TITLE_COLUMN_ALIASES),",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sdlc_md.py::StatusAliasRowTests::test_an_alias_naming_a_title_column_keeps_the_status",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sdlc_md.py::StatusAliasRowTests::test_project_fields_leaves_the_aliased_status_column_alone",
       "result": "killed",
       "answer": ""
     },
@@ -67,16 +76,7 @@
       "answer": ""
     },
     {
-      "mutant": "conventions refuses only an exact id, not a padded one",
-      "file": ".claude/skills/sdlc-studio/scripts/lib/conventions.py",
-      "old": "    if any(a.strip() == \"id\" for a in aliases):",
-      "new": "    if \"id\" in aliases:",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_conventions.py::ConfigDeclaredTests::test_an_alias_naming_the_id_column_is_refused_naming_the_clash",
-      "result": "killed",
-      "answer": ""
-    },
-    {
-      "mutant": "conventions refuses every recognised column name, not just id",
+      "mutant": "conventions refuses other recognised names",
       "file": ".claude/skills/sdlc-studio/scripts/lib/conventions.py",
       "old": "    if any(a.strip() == \"id\" for a in aliases):",
       "new": "    if any(a.strip() in (\"id\", \"name\", \"date\") for a in aliases):",
@@ -85,13 +85,13 @@
       "answer": ""
     },
     {
-      "mutant": "test weakened: AC1 Title-Name assertion drops the status check",
+      "mutant": "test weakened: retitle expects only two cells",
       "file": ".claude/skills/sdlc-studio/scripts/tests/test_sdlc_md.py",
-      "old": "        self.assertEqual([\"[X](x)\", \"T\", \"Open\"], sdlc_md.table_cells(row))\n        # Leftmost",
-      "new": "        self.assertEqual(3, len(sdlc_md.table_cells(row)))\n        # Leftmost",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sdlc_md.py::StatusAliasRowTests::test_an_alias_naming_a_title_column_keeps_the_status",
+      "old": "self.assertEqual([\"Draft\", \"Renamed\"], row())",
+      "new": "self.assertEqual(2, len(row()))",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sdlc_md.py::StatusAliasRowTests::test_retitle_leaves_the_aliased_status_column_alone",
       "result": "survived",
-      "answer": "Equivalent on the fixed code by construction: a weakened test run against correct code passes. It still kills the BG1976 defect, because the next assertion in the same test (ID | Name | Description with alias Name expects ['[X](x)', 'Open', 'T']) fails on main's row_from_header, which wrote the title into Name and dropped the status."
+      "answer": "A weakened assertion run against correct code passes by construction. The unweakened assertion kills the retitle_index_row caller mutant in BG1976-mutants.json."
     }
   ]
 }

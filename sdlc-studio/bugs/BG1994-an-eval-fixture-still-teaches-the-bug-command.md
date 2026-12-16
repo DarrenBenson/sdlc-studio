@@ -1,6 +1,6 @@
 # BG1994: An eval fixture still teaches the bug command without summary, steps or fix, and the doc test that pins them scans only top-level docs
 
-> **Status:** Open
+> **Status:** Fixed
 > **Severity:** Low
 > **Points:** 1
 > **Affects:** evals/scenarios/09-lean-sprint.json, .claude/skills/sdlc-studio/scripts/tests/test_artifact.py
@@ -27,8 +27,10 @@ Refresh the snapshot in 09-lean-sprint.json from the current agent template, and
 
 - [ ] **AC1** Given evals/scenarios/09-lean-sprint.json, when its bug command examples are read, then each passes --summary, --steps and --fix
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_artifact.py::BugBodyFieldsTests::test_every_shipped_bug_example_passes_summary_steps_and_fix
+  - **Verified:** yes (2026-12-16)
 - [ ] **AC2** Given a bug example without --summary under a nested skill folder or an eval scenario, when the doc test runs, then it fails naming the file
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_artifact.py::BugBodyFieldsTests::test_the_scan_reaches_nested_docs_and_eval_scenarios
+  - **Verified:** yes (2026-12-16)
 
 ## Impact
 

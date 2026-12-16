@@ -1,6 +1,6 @@
 {
   "unit": "BG2027",
-  "digest": "21cdcdc6a9db7fa5 at 3ab6962e99f1",
+  "digest": "4d659c8f43fc7a74 at 1463877cb1fc",
   "report": "sdlc-studio/.local/lane/landed/lane-bg2027/BG2027-mutation-edits.json",
   "mutants": [
     {
@@ -8,33 +8,6 @@
       "file": ".claude/skills/sdlc-studio/scripts/refine.py",
       "old": "(\"{{role}}\", role),",
       "new": "(\"{{role}}\", name or role),",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_refine.py::test_story_names_persona_role_and_end_goal",
-      "result": "killed",
-      "answer": ""
-    },
-    {
-      "mutant": "M2 served goal is always the first",
-      "file": ".claude/skills/sdlc-studio/scripts/refine.py",
-      "old": "return max(goals, key=lambda g: (len(words & _goal_words(g.text)), -goals.index(g)))",
-      "new": "return goals[0]",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_refine.py::test_story_names_persona_role_and_end_goal",
-      "result": "killed",
-      "answer": ""
-    },
-    {
-      "mutant": "M3 tie-break goes to the last goal",
-      "file": ".claude/skills/sdlc-studio/scripts/refine.py",
-      "old": "-goals.index(g)))",
-      "new": "goals.index(g)))",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_refine.py::test_story_names_persona_role_and_end_goal",
-      "result": "killed",
-      "answer": ""
-    },
-    {
-      "mutant": "M4 request text dropped from the context",
-      "file": ".claude/skills/sdlc-studio/scripts/refine.py",
-      "old": "context = title + \" \" + (sdlc_md.read_text_safe(request[0]) if request else \"\")",
-      "new": "context = title",
       "test": ".claude/skills/sdlc-studio/scripts/tests/test_refine.py::test_story_names_persona_role_and_end_goal",
       "result": "killed",
       "answer": ""
@@ -53,15 +26,6 @@
       "file": ".claude/skills/sdlc-studio/scripts/refine.py",
       "old": "role = found[0].lower() + found[1:] if found[1:2].islower() else found",
       "new": "role = found",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_refine.py::test_story_names_persona_role_and_end_goal",
-      "result": "killed",
-      "answer": ""
-    },
-    {
-      "mutant": "M7 fallback restores the fixed benefit",
-      "file": ".claude/skills/sdlc-studio/scripts/refine.py",
-      "old": "benefit = (f\"{request_id} serves {who} End goal named while grooming (no End goal \"\n                   f\"could be read from a persona card)\")",
-      "new": "benefit = f\"{request_id} is delivered by work that can be planned and checked\"",
       "test": ".claude/skills/sdlc-studio/scripts/tests/test_refine.py::test_story_names_persona_role_and_end_goal",
       "result": "killed",
       "answer": ""
@@ -98,6 +62,78 @@
       "file": ".claude/skills/sdlc-studio/scripts/refine.py",
       "old": "who = f\"{name}'s\" if name else \"the persona's\"",
       "new": "who = f\"{name}'s\"",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_refine.py::test_story_names_persona_role_and_end_goal",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "M2 served goal is always the first",
+      "file": ".claude/skills/sdlc-studio/scripts/refine.py",
+      "old": "return goals[scores.index(best)] if best and scores.count(best) == 1 else None",
+      "new": "return goals[0] if goals else None",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_refine.py::test_story_names_persona_role_and_end_goal",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "M3 a tie picks the first goal",
+      "file": ".claude/skills/sdlc-studio/scripts/refine.py",
+      "old": "if best and scores.count(best) == 1 else None",
+      "new": "if best else None",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_refine.py::test_story_names_persona_role_and_end_goal",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "M4 request words dropped",
+      "file": ".claude/skills/sdlc-studio/scripts/refine.py",
+      "old": "context = title + \" \" + _request_words(asked or \"\")",
+      "new": "context = title",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_refine.py::test_story_names_persona_role_and_end_goal",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "M7 fallback restores the fixed benefit",
+      "file": ".claude/skills/sdlc-studio/scripts/refine.py",
+      "old": "benefit = (f\"{request_id} serves {who} End goal named while grooming (none could be \"\n                   f\"picked from a persona card)\")",
+      "new": "benefit = f\"{request_id} is delivered by work that can be planned and checked\"",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_refine.py::test_story_names_persona_role_and_end_goal",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "M12 whole request file scored",
+      "file": ".claude/skills/sdlc-studio/scripts/refine.py",
+      "old": "context = title + \" \" + _request_words(asked or \"\")",
+      "new": "context = title + \" \" + (asked or \"\")",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_refine.py::test_story_names_persona_role_and_end_goal",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "M13 title dropped from the context",
+      "file": ".claude/skills/sdlc-studio/scripts/refine.py",
+      "old": "context = title + \" \" + _request_words(asked or \"\")",
+      "new": "context = _request_words(asked or \"\")",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_refine.py::test_story_names_persona_role_and_end_goal",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "M14 stopwords not filtered",
+      "file": ".claude/skills/sdlc-studio/scripts/refine.py",
+      "old": "if w not in _GOAL_STOPWORDS}",
+      "new": "}",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_refine.py::test_story_names_persona_role_and_end_goal",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "M15 placeholder Role written",
+      "file": ".claude/skills/sdlc-studio/scripts/refine.py",
+      "old": "if row and \"{{\" not in row.group(1):",
+      "new": "if row:",
       "test": ".claude/skills/sdlc-studio/scripts/tests/test_refine.py::test_story_names_persona_role_and_end_goal",
       "result": "killed",
       "answer": ""

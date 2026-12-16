@@ -1,0 +1,70 @@
+{
+  "unit": "BG1994",
+  "digest": "c2d72c9fd8df078e at aa5dfc70dff2",
+  "report": "sdlc-studio/.local/lane/landed/lane-bg1994/BG1994-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "M1 scan top-level skill docs only",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_artifact.py",
+      "old": "for doc in sorted(skill.rglob(\"*.md\"))]",
+      "new": "for doc in sorted(skill.glob(\"*.md\"))]",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_artifact.py::BugBodyFieldsTests::test_the_scan_reaches_nested_docs_and_eval_scenarios",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "M2 drop the eval scenarios",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_artifact.py",
+      "old": "(root / \"evals\" / \"scenarios\").glob(\"*.json\")",
+      "new": "(root / \"evals\" / \"scenarios\").glob(\"*.none\")",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_artifact.py::BugBodyFieldsTests::test_the_scan_reaches_nested_docs_and_eval_scenarios",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "M3 read only top-level scenario strings",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_artifact.py",
+      "old": "            elif isinstance(node, dict):\n                for value in node.values():\n                    yield from strings(value)\n",
+      "new": "",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_artifact.py::BugBodyFieldsTests::test_the_scan_reaches_nested_docs_and_eval_scenarios",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "M4 check summary only",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_artifact.py",
+      "old": "                              for field in (\"summary\", \"steps\", \"fix\")\n                              if not",
+      "new": "                              for field in (\"summary\",)\n                              if not",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_artifact.py::BugBodyFieldsTests::test_the_scan_reaches_nested_docs_and_eval_scenarios",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "M5 omissions never reported",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_artifact.py",
+      "old": "        return found, omissions",
+      "new": "        return found, []",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_artifact.py::BugBodyFieldsTests::test_the_scan_reaches_nested_docs_and_eval_scenarios",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "M6 eval scan dropped, shipped test",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_artifact.py",
+      "old": "(root / \"evals\" / \"scenarios\").glob(\"*.json\")",
+      "new": "(root / \"evals\" / \"scenarios\").glob(\"*.none\")",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_artifact.py::BugBodyFieldsTests::test_every_shipped_bug_example_passes_summary_steps_and_fix",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "M7 nested scan dropped, shipped test",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_artifact.py",
+      "old": "for doc in sorted(skill.rglob(\"*.md\"))]",
+      "new": "for doc in sorted(skill.glob(\"*.md\"))]",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_artifact.py::BugBodyFieldsTests::test_every_shipped_bug_example_passes_summary_steps_and_fix",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

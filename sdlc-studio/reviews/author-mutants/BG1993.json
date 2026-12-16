@@ -1,0 +1,124 @@
+{
+  "unit": "BG1993",
+  "digest": "87d87fc49c37deb0 at a927cb24ad29",
+  "report": "sdlc-studio/.local/lane/landed/lane-bg1993/BG1993-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "validate-no-scaffold-check",
+      "file": ".claude/skills/sdlc-studio/scripts/validate.py",
+      "old": "    if type_ == \"bug\":\n        for _field, section, line in triage_scaffold_lines(text):",
+      "new": "    if type_ == \"story\":\n        for _field, section, line in triage_scaffold_lines(text):",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_triage_scaffold.py::TriageScaffoldTests::test_validate_reports_an_unreplaced_scaffold_line",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "validate-scaffold-as-error",
+      "file": ".claude/skills/sdlc-studio/scripts/validate.py",
+      "old": "            add(SEVERITY_WARNING, \"triage-scaffold\",",
+      "new": "            add(SEVERITY_ERROR, \"triage-scaffold\",",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_validate.py::TriageScaffoldRuleTests::test_a_hand_written_scaffold_fix_is_a_named_warning",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "validate-message-drops-section",
+      "file": ".claude/skills/sdlc-studio/scripts/validate.py",
+      "old": "f\"bug's `## {section}` still holds the triage scaffold line {line!r}",
+      "new": "f\"bug's field still holds the triage scaffold line {line!r}",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_triage_scaffold.py::TriageScaffoldTests::test_validate_reports_an_unreplaced_scaffold_line",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "validate-message-drops-line",
+      "file": ".claude/skills/sdlc-studio/scripts/validate.py",
+      "old": "still holds the triage scaffold line {line!r} - replace \"",
+      "new": "still holds the triage scaffold line - replace \"",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_validate.py::TriageScaffoldRuleTests::test_a_hand_written_scaffold_fix_is_a_named_warning",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "triage-reads-whole-bug",
+      "file": ".claude/skills/sdlc-studio/scripts/triage.py",
+      "old": "m = _scaffold_re(line).search(_section(text, section))",
+      "new": "m = _scaffold_re(line).search(text)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_triage_scaffold.py::TriageScaffoldTests::test_validate_reports_an_unreplaced_scaffold_line",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "triage-no-rewrap",
+      "file": ".claude/skills/sdlc-studio/scripts/triage.py",
+      "old": "    pattern = r\"\\s+\".join(map(re.escape, head.split()))",
+      "new": "    pattern = r\" \".join(map(re.escape, head.split()))",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_triage_scaffold.py::TriageScaffoldTests::test_validate_reports_an_unreplaced_scaffold_line",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "triage-tail-no-rewrap",
+      "file": ".claude/skills/sdlc-studio/scripts/triage.py",
+      "old": "+ r\"\\s+\".join(map(re.escape, tail.split()))",
+      "new": "+ r\" \".join(map(re.escape, tail.split()))",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_triage_scaffold.py::TriageScaffoldTests::test_validate_reports_an_unreplaced_scaffold_line",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "triage-reader-finds-nothing",
+      "file": ".claude/skills/sdlc-studio/scripts/triage.py",
+      "old": "        if m:\n            found.append((field, section, \" \".join(m.group(0).split())))",
+      "new": "        if m and field == \"fix\":\n            found.append((field, section, \" \".join(m.group(0).split())))",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_triage_scaffold.py::TriageScaffoldTests::test_validate_reports_an_unreplaced_scaffold_line",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "test-quote-inside-own-section",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_triage_scaffold.py",
+      "old": "\"## Acceptance Criteria\", f\"## Actual Behaviour\\n\\n{quoted}\\n\\n\"",
+      "new": "\"## Acceptance Criteria\", f\"{quoted}\\n\\n\"",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_triage_scaffold.py::TriageScaffoldTests::test_validate_reports_an_unreplaced_scaffold_line",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "transition-refusal-dropped",
+      "file": ".claude/skills/sdlc-studio/scripts/transition.py",
+      "old": "for field, section, line in scaffold:",
+      "new": "for field, section, line in scaffold[:0]:",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_triage_scaffold.py::TriageScaffoldTests::test_fixed_transition_names_an_unreplaced_scaffold_field",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "transition-message-drops-section",
+      "file": ".claude/skills/sdlc-studio/scripts/transition.py",
+      "old": "blocks.append(f\"`## {section}` (the bug's {field}) still",
+      "new": "blocks.append(f\"(the bug's {field}) still",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_triage_scaffold.py::TriageScaffoldTests::test_fixed_transition_names_an_unreplaced_scaffold_field",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "transition-message-drops-field",
+      "file": ".claude/skills/sdlc-studio/scripts/transition.py",
+      "old": "(the bug's {field}) still",
+      "new": "(the bug's text) still",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_triage_scaffold.py::TriageScaffoldTests::test_fixed_transition_names_an_unreplaced_scaffold_field",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "transition-fixed-only",
+      "file": ".claude/skills/sdlc-studio/scripts/transition.py",
+      "old": "    if type_ == \"bug\" and not force and target_canon in _BUG_FIX_CLAIMS:",
+      "new": "    if type_ == \"bug\" and not force and target_canon == \"Fixed\":",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_triage_scaffold.py::TriageScaffoldTests::test_fixed_transition_names_an_unreplaced_scaffold_field",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}
