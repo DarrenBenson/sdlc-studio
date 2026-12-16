@@ -46,6 +46,7 @@
 | BG2059 | deferred | Claude for Darren Benson (operator), under D0732 and D0733 | 2026-12-16 |
 | BG2060 | deferred | Claude for Darren Benson (operator), under D0732 and D0733 | 2026-12-16 |
 | BG2061 | deferred | Claude for Darren Benson (operator), under D0732 and D0733 | 2026-12-16 |
+| BG2062 | deferred | Claude for Darren Benson (operator), under D0732 and D0733 | 2026-12-16 |
 | LC-033 | deferred | Claude for Darren Benson (operator), under D0732 and D0733 | 2026-12-16 |
 
 ## Estimate vs actual

@@ -6,14 +6,14 @@
 
 | Status | Count |
 | --- | --- |
-| Open | 26 |
+| Open | 27 |
 | In Progress | 0 |
 | Fixed | 1553 |
 | Verified | 0 |
 | Closed | 88 |
 | Won't Fix | 334 |
 | Superseded | 59 |
-| **Total** | **2060** |
+| **Total** | **2061** |
 
 ## All Bugs
 
@@ -314,6 +314,7 @@
 | [BG2059](BG2059-bg2031-did-not-converge-in-review-round-2.md) | BG2031 did not converge in review: round 2 REJECT findings | Open | Low | 2026-12-16 | 2026-12-16 |
 | [BG2060](BG2060-a-unit-reviewed-while-dropped-from-the-batch.md) | A unit reviewed while dropped from the batch and then re-added reads unreviewed at the close | Open | Low | 2026-12-16 | 2026-12-16 |
 | [BG2061](BG2061-bg1971-re-created-the-shipped-bg1927-fragment-and.md) | BG1971 re-created the shipped BG1927 fragment, and no check stops a consumed fragment coming back | Open | Low | 2026-12-16 | 2026-12-16 |
+| [BG2062](BG2062-bg1945-did-not-pass-its-full-tier-review.md) | BG1945 did not pass its full-tier review: the close preview says CLEAN and STOP in one pass, and a test still calls a carried step a refusal | Open | Low | 2026-12-16 | 2026-12-16 |
 
 ## Archived Releases
 
