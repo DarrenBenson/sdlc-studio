@@ -1457,7 +1457,76 @@ def _refuse_unagreed_approaches(root_top: Path, lanes_: list[_Lane]) -> None:
             f"checked. Nothing was landed.", 2)
 
 
-def _preflight(root: Path, worktrees: list[Path], units: list[str]) -> list[_Lane]:
+def _question_fields(text: str) -> tuple[list[str], list[str], str | None]:
+    """The `Sibling:` lines, the `Widen Affects:` paths and the `Answered-by:` id of a
+    builder's question file (US1459's two fields, US1460's third), each field read from the
+    start of its line; the id None when the file names none."""
+    siblings, paths, answered = [], [], None
+    for line in text.splitlines():
+        key, _, value = line.strip().partition(":")
+        value = value.strip().strip("`").strip()
+        if key == "Sibling" and value:
+            siblings.append(value)
+        elif key == "Widen Affects":
+            paths += [tok.strip().strip("`").strip() for tok in value.split(",") if tok.strip()]
+        elif key == "Answered-by" and value:
+            answered = value
+    return siblings, paths, answered
+
+
+def _question_refusal(root_top: Path, unit: str, text: str) -> tuple[str | None, str | None]:
+    """(refusal, answer) for one question file: the refusal names what still holds the unit,
+    the answer says what released it; exactly one is set. A filed bug named by `Answered-by:`
+    answers it, an id that is no bug the project holds refuses; else a full widening of the
+    unit's Affects at the root answers it and a partial one names the paths left."""
+    siblings, paths, answered = _question_fields(text)
+    if answered:
+        hit = sdlc_md.find_by_id(root_top, answered)
+        if hit and hit[1] == "bug":
+            return None, f"the filed bug {answered} answered {unit}'s question"
+        why = ("is not a bug" if hit else "is held by no artefact in the project")
+        return (f"{unit}: its question names `Answered-by: {answered}`, which {why}; file the "
+                f"sibling as a bug with `file_finding.py` and name that id", None)
+    found = sdlc_md.find_by_id(root_top, unit)
+    held = set(sdlc_md.affects_files(sdlc_md.read_text_safe(found[0]))) if found else set()
+    missing = [path for path in paths if path not in held]
+    if paths and not missing:
+        return None, f"the widening of {unit}'s Affects answered its question"
+    seen = "".join(f"\n    Sibling: {line}" for line in siblings)
+    return (f"{unit} has an unanswered QUESTION:{seen}\n    paths to widen: "
+            f"{', '.join(missing or ['(the question names none)'])}\n    answer it by widening "
+            f"{unit}'s Affects to hold them, or by filing the sibling as a bug with "
+            f"`file_finding.py` and writing `Answered-by: <bug id>` in the question file", None)
+
+
+def _refuse_unanswered_questions(root_top: Path, lanes_: list[_Lane], units: list[str],
+                                 question) -> None:
+    """Before anything else is read or moved, a unit whose worktree holds a question file
+    (`question(unit, home_isolated)` is its path, from sprint.py) is refused until it is
+    answered, staged change or none. One refusal names every unit held; an answered one's line
+    is kept on its lane for `_land` to print, and its file travels with the hand-in to
+    `LANDED`. `question` None reads nothing."""
+    if question is None:
+        return
+    held = []
+    for lane in lanes_:
+        for unit in units:
+            for isolated in (False, True):
+                file = lane.top / question(unit, isolated)
+                if not file.is_file():
+                    continue
+                refusal, answer = _question_refusal(
+                    root_top, unit, file.read_text(encoding="utf-8", errors="replace"))
+                if refusal:
+                    held.append(refusal)
+                elif answer:
+                    lane.agreed.append(answer)
+    if held:
+        raise LandError("\n".join(held) + "\nNothing was landed.", 2)
+
+
+def _preflight(root: Path, worktrees: list[Path], units: list[str],
+               question=None) -> list[_Lane]:
     """Each named worktree resolved, its units assigned, and every refusal made before anything
     moves: a worktree named twice, one with nothing to land, and for several, a unit whose
     hand-in is in none or more than one of them, a worktree after the first holding commits
@@ -1477,6 +1546,7 @@ def _preflight(root: Path, worktrees: list[Path], units: list[str]) -> list[_Lan
                 raise LandError(f"{seen.top} and {top} share the name {top.name}, under which "
                                 f"each one's hand-in is kept. Nothing was landed.", 2)
         lanes_.append(_Lane(top.name, root_top / LANDED / top.name, target, top, branch))
+    _refuse_unanswered_questions(root_top, lanes_, units, question)
     several = len(lanes_) > 1
     for lane in lanes_:
         if _has_staged(lane.top):
@@ -1771,8 +1841,8 @@ def _refuse_markdown(root_top: Path, lanes_: list[_Lane]) -> None:
 
 
 def _land(root: Path, worktrees: list[Path], units: list[str], author: str | None,
-          price=None) -> int:
-    lanes_ = _preflight(root, worktrees, units)
+          price=None, question=None) -> int:
+    lanes_ = _preflight(root, worktrees, units, question)
     root_top = _top(root, "the root")
     _refuse_markdown(root_top, lanes_)
     for line in (line for lane in lanes_ for line in lane.agreed):
@@ -1834,11 +1904,12 @@ def _resume(root: Path, worktrees: list[Path], units: list[str], author: str | N
 
 
 def land(root: Path | str, worktrees: list[Path | str] | Path | str | None, units: list[str],
-         author: str | None = None, price=None, resume: bool = False) -> int:
+         author: str | None = None, price=None, resume: bool = False, question=None) -> int:
     """Land the lanes of one or several builders' worktrees as one commit, or with `resume`
     the landing of them that stopped; the exit status, with every step and refusal printed.
     `price` records each unit's priced return from an `agent-<id>` worktree's transcript
-    (`_price`)."""
+    (`_price`). `question` is `sprint.lane_question_path`: a unit whose worktree holds its
+    question file is refused until answered (US1460)."""
     units = [sdlc_md.display_id(root, u.strip()) for u in units or [] if u and u.strip()]
     named = [worktrees] if isinstance(worktrees, (str, Path)) else list(worktrees or [])
     named = [Path(path) for path in named if str(path).strip()]
@@ -1848,7 +1919,9 @@ def land(root: Path | str, worktrees: list[Path | str] | Path | str | None, unit
         if not units:
             raise LandError("name the lane's units with --units: each one's self-check is "
                             "recorded and its brief written, so none is assumed", 2)
-        return (_resume if resume else _land)(Path(root), named, units, author, price)
+        if resume:
+            return _resume(Path(root), named, units, author, price)
+        return _land(Path(root), named, units, author, price, question)
     except LandError as exc:
         _say(f"sprint lane land: {exc}", err=True)
         return exc.code

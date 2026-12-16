@@ -11829,7 +11829,8 @@ def cmd_lane(args: argparse.Namespace) -> int:
         units = _lane_unit_ids(args) if getattr(args, "units", None) else []
         return lanes.land(args.root, getattr(args, "worktree", None) or [],
                           units, getattr(args, "author", None),
-                          price=_lane_land_price, resume=bool(getattr(args, "resume", False)))
+                          price=_lane_land_price, resume=bool(getattr(args, "resume", False)),
+                          question=lane_question_path)
     if args.action == "accept":
         from lib import lanes  # noqa: PLC0415 - only the accept needs it
         # handed to the `lane return` an APPROVE ends with, exactly as given here
