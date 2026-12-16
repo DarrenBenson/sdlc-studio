@@ -12,6 +12,8 @@ Four low findings the v6.1 reviews raised that no unit carried:
 - the TRD's `.local` table named writers no reader could find: `project orchestration` and
   `review workflow`, for files the agent writes while running a shipped workflow (US0984).
 
+BG1999 adds the other direction: a `.local` path a shipped script writes with no row fails.
+
 Each is driven through what the user meets: `sprint.py goal-review record`, the token meter
 `run_state.session_tokens`, the real close, and the TRD as committed.
 """
@@ -501,9 +503,12 @@ def _pin_failures(rows: list[tuple[str, str]], sources: dict[str, str]) -> list[
                 out.append(f"{name}: `{c}` is no shipped script or workflow page")
             elif c.endswith(".md") and not _page_writes(sources[c], name):
                 out.append(f"{name}: `{c}` has no line telling the agent to write it")
+            elif c.endswith(".py") and (writes.live_calls(c)
+                                        or _path_writes(sources, c, name, [name])):
+                continue
             elif c.endswith(".py") and not writes.write_calls(c):
                 out.append(f"{name}: `{c}` does not write it")
-            elif c.endswith(".py") and not writes.live_calls(c):
+            elif c.endswith(".py"):
                 defs = sorted({s.name for s in map(writes.mods[c]["scope_of"].get,
                                                    map(id, writes.write_calls(c)))})
                 out.append(f"{name}: `{c}` writes it only in {', '.join(defs)}, which nothing "
@@ -760,7 +765,8 @@ def _stopped(writes: _Writes, writer: str) -> str:
     text, name = writes.sources[writer], writes.name
     if writer.endswith(".md"):
         return "\n".join(line for line in text.splitlines() if not _page_writes(line, name))
-    return _blank(text, writes.write_calls(writer))
+    return _blank(text, writes.write_calls(writer)
+                  + _path_writes(writes.sources, writer, name, [name]))
 
 
 class V61ReviewResidueTests(unittest.TestCase):
@@ -1091,7 +1097,7 @@ class LocalPathRowPinTests(unittest.TestCase):
         for span, writer in rows:
             mutant = writer.replace("`sprint.py`", "`critic.py`").replace(
                 "`lib/lanes.py`", "`critic.py`").replace("`lib/drive.py`", "`critic.py`").replace(
-                "`mutation.py`", "`critic.py`")
+                "`mutation.py`", "`critic.py`").replace("`lib/run_state.py`", "`critic.py`")
             with self.subTest(span=span, writer="critic.py"):
                 self.assertNotEqual(writer, mutant, "premise: the row cites another script")
                 failures = _path_pin_failures([(span, mutant)], sources)
@@ -1233,6 +1239,158 @@ class LocalPathRowPinTests(unittest.TestCase):
             with self.subTest(case=case):
                 failures = _path_pin_failures([("probe/", cell)], {"w.py": src})
                 self.assertEqual(writes, not failures, failures)
+
+
+
+# BG1999: the other direction. Every `.local` path a shipped script writes, in code that runs, has
+# a row in the table or an entry in the gate tier's list (§3), read with the row pin's own reader
+# (`_written`, `_segments`, `_matches`, `_Writes._referred_to`).
+#: The sentence that opens the gate tier's list of the files the gate writes under `.local/`.
+GATE_LIST = "The gate writes only untracked state under `sdlc-studio/.local/`"
+
+#: Paths written under `.local/` that need no row, each with its reason. Every entry must still be
+#: written where it runs (`test_every_exemption_is_still_written`), so none outlives its writer.
+EXEMPT = {
+    "version-check.json": "`version_check.py` writes it under the installed skill's own "
+                          "directory, not the project's `sdlc-studio/.local/`",
+}
+
+
+def _script_sources() -> dict[str, str]:
+    """`_shipped_sources`, the scripts alone: the reverse check reads code, not pages."""
+    return {n: t for n, t in _shipped_sources().items() if n.endswith(".py")}
+
+
+def _gate_names(text: str) -> list[str]:
+    """The backticked file opening each bullet of the gate tier's `.local/` list (§3)."""
+    start = text.index(GATE_LIST)
+    body = text[start:].split("\n\n", 2)[1]
+    return re.findall(r"(?m)^- `([^`]+)`", body)
+
+
+def _spans(text: str, gate: bool = True) -> list[str]:
+    """Every path the TRD gives a `.local` home: each bare-file row, each path-row span, and,
+    unless `gate` is false, each file the gate tier lists."""
+    return ([n for n, _ in _local_rows(text)] + [s for s, _ in _local_path_rows(text)]
+            + (_gate_names(text) if gate else []))
+
+
+def _local_writes(sources: dict[str, str]) -> list[tuple[str, int, list[str]]]:
+    """(script, line, segments) for each call that writes a path holding `.local`, read with the
+    names bound before it, at module level or in a def shipped code refers to."""
+    out = []
+    live = _Writes(sources, LOCAL_DIR)
+    for mod, src in sorted(sources.items()):
+        if LOCAL_DIR not in src:
+            continue
+        scopes = _index(src)[0]
+        menv = _env(scopes[0][1], {})
+        top = scopes[0][0].body
+        helpers = {n.name: (n, nodes, menv) for n, nodes, _u, _s in scopes
+                   if isinstance(n, _DEFS) and n in top}
+        for node, nodes, _u, _s in scopes:
+            base = {} if isinstance(node, ast.Module) else menv
+            found = []
+            for c in (c for c in nodes if isinstance(c, ast.Call)):
+                for e in _written(c):
+                    env = _env(nodes, base, (c.lineno, c.col_offset), helpers)
+                    segs = _segments(e, env, helpers)
+                    if segs and LOCAL_DIR in segs:
+                        found.append((mod, c.lineno, segs))
+            if found and (isinstance(node, ast.Module) or live._referred_to(mod, node)):
+                out += found
+    return out
+
+
+def _rest(segs: list[str]) -> str:
+    """The path below the last `.local` segment, as the table would spell it."""
+    i = len(segs) - 1 - segs[::-1].index(LOCAL_DIR)
+    return "/".join(segs[i + 1:])
+
+
+def _failures(text: str, sources: dict[str, str], gate: bool = True) -> list[str]:
+    """One line per written `.local` path no span of `_spans` claims and `EXEMPT` does not name."""
+    spans, out = _spans(text, gate), []
+    for mod, line, segs in _local_writes(sources):
+        rest = _rest(segs)
+        if rest not in EXEMPT and not any(_matches(s, segs) for s in spans):
+            out.append(f"{mod}:{line} writes .local/{rest}, which no `.local` row names")
+    return sorted(set(out))
+
+
+def _drop_row(text: str, first_cell: str) -> str:
+    rows = re.findall(r"(?m)^\| " + re.escape(first_cell) + r" \|.*\n", text)
+    assert len(rows) == 1, f"premise: one row opens with {first_cell}"
+    return text.replace(rows[0], "")
+
+
+#: A script writing a `.local` file at module level, which no row names.
+UNLISTED = ('from pathlib import Path\n'
+            'OUT = Path("sdlc-studio") / ".local" / "bg1999-probe.json"\n'
+            'OUT.write_text("{}")\n')
+
+
+class LocalStateTableTests(unittest.TestCase):
+
+    def test_every_local_writer_has_a_table_row(self) -> None:
+        """AC2. The shipped scripts against the TRD as committed. MUTANTS: a row dropped; a
+        script that writes an unlisted path; the gate tier's list unread; the exemption check
+        reading every path as exempt."""
+        sources = _script_sources()
+        writes = _local_writes(sources)
+        self.assertGreaterEqual(len(writes), 40, "premise: the reader found the shipped writes")
+        self.assertEqual([], _failures(TRD.read_text(encoding="utf-8"), sources))
+
+    def test_a_dropped_row_is_named(self) -> None:
+        """AC2's refusal: a row removed names its path; the committed table is the control."""
+        text, sources = TRD.read_text(encoding="utf-8"), _script_sources()
+        self.assertEqual([], [f for f in _failures(text, sources) if "seat-holds" in f])
+        failures = _failures(_drop_row(text, "`seat-holds.jsonl`"), sources)
+        self.assertEqual(["critic.py"], sorted({f.split(":")[0] for f in failures}))
+        self.assertTrue(failures and all("writes .local/seat-holds.jsonl" in f for f in failures),
+                        failures)
+
+    def test_an_unlisted_write_is_named(self) -> None:
+        """AC2's refusal: a new script writing an unlisted path at module level is named; the
+        same write in a def nothing calls, or under a row that names it, is not."""
+        text, sources = TRD.read_text(encoding="utf-8"), _script_sources()
+        got = _failures(text, {**sources, "bg1999_probe.py": UNLISTED})
+        self.assertEqual(["bg1999_probe.py:3 writes .local/bg1999-probe.json, which no `.local` "
+                          "row names"], got)
+        dead = UNLISTED.replace('OUT.write_text("{}")', 'def _unused():\n    OUT.write_text("{}")')
+        self.assertEqual([], _failures(text, {**sources, "bg1999_probe.py": dead}))
+        row = "| `bg1999-probe.json` | `bg1999_probe.py` | A probe. [HIGH] |\n"
+        anchor = "| `seat-holds.jsonl` |"
+        listed = text.replace(anchor, row + anchor, 1)
+        self.assertEqual([], _failures(listed, {**sources, "bg1999_probe.py": UNLISTED}))
+
+    def test_the_gate_tier_list_counts_as_a_row(self) -> None:
+        """The gate's own files are listed in §3, not the table; without that list each is named."""
+        text, sources = TRD.read_text(encoding="utf-8"), _script_sources()
+        self.assertIn("gate-cost.json", _gate_names(text))
+        unread = text.replace(GATE_LIST, "The gate writes state")
+        with self.assertRaises(ValueError):
+            _gate_names(unread)
+        self.assertTrue(any("gate.py" in f and "gate-cost.json" in f
+                            for f in _failures(text, sources, gate=False)))
+
+    def test_every_exemption_is_still_written(self) -> None:
+        """An exemption whose writer has gone, or whose path the table now names, is stale."""
+        text, sources = TRD.read_text(encoding="utf-8"), _script_sources()
+        written = {_rest(segs) for _m, _l, segs in _local_writes(sources)}
+        spans = _spans(text)
+        for path, why in EXEMPT.items():
+            with self.subTest(path=path):
+                self.assertIn(path, written, f"{path} is exempt ({why}) but nothing writes it")
+                self.assertNotIn(path, spans, f"{path} has a row now; drop its exemption")
+
+    def test_the_four_files_bg1999_names_have_rows(self) -> None:
+        """AC1: the table lists the four files the bug found unlisted."""
+        spans = _spans(TRD.read_text(encoding="utf-8"))
+        for path in ("seat-parallel.jsonl", "seat-holds.jsonl",
+                     "review-runs/<unit>/<session>.json", "briefs/<unit>-<seat>-seat.txt"):
+            with self.subTest(path=path):
+                self.assertIn(path, spans)
 
 
 if __name__ == "__main__":

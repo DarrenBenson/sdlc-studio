@@ -697,22 +697,47 @@ closing a record still running `blocked`; `sprint.py boundary --strict` adds ori
 | `repo-map.json` | `repo_map.py` | Per-file symbols, imports, in-degree score; queried for `READ THESE FILES FIRST` lists. [HIGH] |
 | `meter-reads.json` | `lib/run_state.py` | The meter's memo: what each transcript of the last reading held, so the next reading parses only the bytes appended since. Deleting it costs one whole re-read. [HIGH] |
 | `cursor-usage.jsonl` | `cursor_usage_hook.py` | The Cursor CLI hook's ledger: one line per response with its four token counts, which the Cursor meter reads a CLI run's tokens from. [HIGH] |
-| `lane-runs/<unit>/<session>.json` | `lib/lanes.py`, called by `sprint.py lane run` | One record per headless lane session: the session id, model, normalised usage, first-call context and the files staged, with the CLI's output beside it; `lane return` prices the lane from them. [HIGH] |
+| `lane-runs/<unit>/<session>.json`, `lane-runs/<unit>/<session>.out` | `lib/lanes.py`, called by `sprint.py lane run` | One record per headless lane session: the session id, model, normalised usage, first-call context and the files staged, with the CLI's output beside it in the `.out` file; `lane return` prices the lane from them. [HIGH] |
+| `review-runs/<unit>/<session>.json` | `lib/lanes.py`, called by `sprint.py drive` | One record per headless review `sprint drive` runs: the unit, run id, harness, the reviewer effort the plan stamped and the effort the command carried. Kept apart from `lane-runs/` so a review is never read or priced as a builder's session. [HIGH] |
 | `lane/` | the builder, in its worktree, as the brief `sprint.py` prints for `lane brief` directs | The lane hand-in: the commit message and the self-check's claims and mutants files that `sprint.py lane land` commits and records from. [HIGH] |
 | `lane/landed/<worktree>/`, `lane/landed/<worktree>.land.json` | `lib/lanes.py`, called by `sprint.py lane land` | The hand-in files copied out of a worktree before it is removed, and beside them the land record, named for the first worktree landed: the worktrees, their units and authors, the steps the landing completed and the one it stopped at, the units it briefed and, once the root's branch moved, the commit. `sprint.py lane land --resume` runs only the steps it does not name as completed. [HIGH] |
-| `briefs/<unit>-qa.txt`, `briefs/<unit>-qa.none` | `lib/lanes.py`, called by `sprint.py lane land` | Each landed unit's QA brief, which `sprint.py lane accept` records the verdict against. A unit the landing left with no brief has the `.none` note instead, naming that landing and why, and `lane accept` refuses it with that reason. [HIGH] |
+| `briefs/<unit>-qa.txt`, `briefs/<unit>-qa.none`, `briefs/<unit>-<seat>-seat.txt` | `lib/lanes.py`, called by `sprint.py lane land` | Each landed unit's QA brief, which `sprint.py lane accept` records the verdict against. A unit the landing left with no brief has the `.none` note instead, naming that landing and why, and `lane accept` refuses it with that reason. A high-risk unit's repair is briefed first to the seat whose REJECT stands, at the `-qa.txt` path, then to every other seat that judged the delivery before it, each at `<unit>-<seat>-seat.txt` (`critic.repair_seat`). [HIGH] |
 | `resume-brief.md` | `sprint.py`, run as `sprint.py handoff` | The open run's resume brief: the next action and what a fresh session needs to take the run up, within 8,000 estimated tokens, which `sprint.py resume` reads in the next session. With no open run or a brief over that budget it writes nothing. [HIGH] |
 | `drive/<unit>/<step>.log` | `lib/drive.py`, called by `sprint.py drive` | The whole output of one driven step of a unit: the command, its exit status, its stdout and its stderr. A stop's decision record names the log. [HIGH] |
+| `drive/lanes.json` | `lib/drive.py`, called by `sprint.py drive` | Drive's lane record: each unit's stage, build or review, its round and its builder, read back on the next pass. [HIGH] |
+| `drive/prompts/<name>` | `lib/drive.py`, called by `sprint.py drive` | Each prompt drive hands a headless agent, a review round's among them, named in the step that runs it. [HIGH] |
+| `run-archive/<run>.json` | `lib/run_state.py` | The archived run record (Run state, above), written when a run closes. [HIGH] |
+| `onboarding.json` | `init.py` | The guided `init` stages and each one's status. [HIGH] |
+| `mutation-window.json` | `mutation.py` | The declared mutation window, which `mutation.py window status` and the gate's `window` lane read. [HIGH] |
+| `release-gate-green.json` | `release_cut.py` | The commit the pre-tag gate judged, which `tag-check` reads. [HIGH] |
+| `allocation.lock` | `lib/sdlc_md.py` | The lock held while an id is allocated. [HIGH] |
+| `seat-holds.jsonl` | `critic.py` | One line per APPROVE `lane accept` held for a high-risk unit's second seat, `{"unit", "row"}`, which `critic.held_rows` reads back. [HIGH] |
+| `seat-parallel.jsonl` | `critic.py` | One line per REJECT `critic.py record` wrote beside another seat's REJECT of the same delivery, `{"unit", "row"}`, which `critic.parallel_rows` reads back (BG1665). [HIGH] |
+| `agents.jsonl` | `lib/lanes.py` | One line per agent finish, resume and fresh start, so a later brief can tell whether an agent's prompt cache is likely still warm. [HIGH] |
+| `digests.json` | `digest.py` | The digest of closed artefacts: id, title, status, outcome and cross-references, read by planning and dedup passes instead of each original. [HIGH] |
+| `github-sync-state.json` | `github_sync.py` | The sync state between local CRs, stories and epics and their GitHub issues. [HIGH] |
+| `lesson-violations.jsonl` | `lessons.py` | One line per recorded repeat of a lesson, with its unit, note and date: working state for the cycle, read at the retro. [HIGH] |
+| `migrate-map.json` | `migrate_v3.py` | The id-map journal of an in-flight migration apply, there only until it completes, so an interrupted apply resumes from the saved map. [HIGH] |
+| `reconcile-report.json` | `reconcile.py` | The drift report `reconcile --write-report` writes. [HIGH] |
+| `epic-state.json` | `resume.py` | An epic run's resume state: where it stopped and whether it is complete. [HIGH] |
+| `reports/<report>.html` | `sprint.py` | The filed report's HTML twin, which reads DRAFT while the close's verdict says the run is not ready to sign. [HIGH] |
+| `test-execution.json` | `sprint.py` | Every test-execution event of the run, appended as it happens, which the sprint report reads its test actuals from. [HIGH] |
+| `triage-session.json` | `triage_noise.py` | The filing budget's per-session count, keyed by the open run or the day. [HIGH] |
+| `lane-check-yield.json` | `verify_ac.py` | The lane check's measured yield: its runs and the findings it raised. [HIGH] |
 
 Each writer a row names writes its file under `.local/`, which `test_lean_v61_review_residue.py`
-checks for every row by reading each script's code, where a write counts only at module level or
-in a function shipped code refers to, and each page's instructions, where a line saying it does
-not write the file is not read as writing it. A row naming a path is held to a write of that path
-in the cited script's own code, a `<placeholder>` standing for any name and a path ending in `/`
-for a file inside it that no deeper row names; the script a row says directs the agent is held to
-a string it prints telling the agent to write there. The gate's own `.local/` files are listed under the gate tier (§3). A
-`.local/telemetry.jsonl` or `.local/forecasts.jsonl` an older release wrote is read before the
-committed shards until `telemetry.py migrate` moves it into them.
+checks for every row by reading each script's code, where a write counts only at module level or in
+a function shipped code refers to, and each page's instructions, where a line saying it does not
+write the file is not read as writing it. A row naming a path is held to a write of that path in the
+cited script's own code, a `<placeholder>` standing for any name and a path ending in `/` for a file
+inside it that no deeper row names; the script a row says directs the agent is held to a string it
+prints telling the agent to write there. The gate's own `.local/` files are listed under the gate
+tier (§3). `test_lean_v61_review_residue.py` also checks the other way (BG1999): each path a shipped
+script writes under `.local/`, where it runs, has a row here or in the gate tier's list. Only the
+installed skill's own `version-check.json`, outside the project's `sdlc-studio/`, is exempt. A
+bare-file row whose writer spells its path through an f-string, a helper or a name constant is read
+as a path row is. A `.local/telemetry.jsonl` or `.local/forecasts.jsonl` an older release wrote is
+read before the committed shards until `telemetry.py migrate` moves it into them.
 
 `sdlc-studio/retros/VELOCITY.md` is committed too: one row per sprint (forecast, actual, ratio,
 coverage). It is a history a human reads to decide whether the forecast constants
@@ -1829,6 +1854,7 @@ touches the component. The constraints below span components.
 | 2026-12-15 | 6.6.3 | BG2018: §6 names a bug's Reach section, invariant criterion and Origin line, their writers, and the `bug-reach`, `bug-invariant` and `bug-origin` validate errors with the shape rule and `conformance.adopt_after` exemption; the run lifecycle's close row names the Known issues handover split and its plan row `--worklist` and `--include-low` |
 | 2026-12-15 | 6.6.3 | US1447: the release cut. The Version field reads 6.6.3 and the Coverage line v6.6.3 as cut, plus the 6.7 work on `main`; 6.6.3 adds no ADR, since its run changed how a bug is filed, briefed and reviewed inside the existing design |
 | 2026-12-16 | 6.6.3 | BG1985: ADR-016 scopes the single-seat re-review brief to units below the top risk class and states that a top-risk-class repair is briefed to every seat that judged the delivery (BG1753); §10's cost model adds a lane run's totals over every meter, a subagent-holding one included (BG1738, BG1919); the 6.6.2 row names US1438's spend-corrections ledger and BG1753's change to the review design |
+| 2026-12-16 | 6.6.3 | BG1999: the `.local` table adds `seat-holds.jsonl`, `seat-parallel.jsonl`, `review-runs/<unit>/<session>.json`, the seat repair briefs `briefs/<unit>-<seat>-seat.txt`, the `.out` beside each lane record, and the other paths shipped scripts write there with no row: `drive/lanes.json`, `drive/prompts/<name>`, `run-archive/<run>.json`, `agents.jsonl`, `digests.json`, `github-sync-state.json`, `lesson-violations.jsonl`, `migrate-map.json`, `reconcile-report.json`, `epic-state.json`, `reports/<report>.html`, `test-execution.json`, `triage-session.json`, `lane-check-yield.json`, `onboarding.json`, `mutation-window.json`, `release-gate-green.json` and `allocation.lock`; the paragraph below it names the writer-to-row check and its one exemption |
 
 ---
 
