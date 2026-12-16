@@ -1,6 +1,6 @@
 # BG1984: The 6.6.2 notes and CHANGELOG say the meter finds the live transcript wherever the harness filed it, which is broader than the search
 
-> **Status:** Open
+> **Status:** Fixed
 > **Severity:** Low
 > **Points:** 1
 > **Affects:** docs/release-notes-v6.6.2.md, CHANGELOG.md

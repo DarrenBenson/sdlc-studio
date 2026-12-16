@@ -1,0 +1,169 @@
+{
+  "unit": "BG2025",
+  "digest": "c4428d45ef3c0eb2 at e0f818be56b1",
+  "report": "sdlc-studio/.local/lane/landed/lane-bg2025/BG2025-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "drop console from SHELL_LANGS",
+      "file": ".claude/skills/sdlc-studio/scripts/command_audit.py",
+      "old": "{\"bash\", \"sh\", \"shell\", \"console\", \"zsh\"}",
+      "new": "{\"bash\", \"sh\", \"shell\", \"zsh\"}",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_command_examples.py::test_every_fence_language_and_prefix_is_extracted_and_run",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "narrow SHELL_LANGS to bash",
+      "file": ".claude/skills/sdlc-studio/scripts/command_audit.py",
+      "old": "{\"bash\", \"sh\", \"shell\", \"console\", \"zsh\"}",
+      "new": "{\"bash\"}",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_command_examples.py::test_every_fence_language_and_prefix_is_extracted_and_run",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "drop zsh from SHELL_LANGS",
+      "file": ".claude/skills/sdlc-studio/scripts/command_audit.py",
+      "old": "{\"bash\", \"sh\", \"shell\", \"console\", \"zsh\"}",
+      "new": "{\"bash\", \"sh\", \"shell\", \"console\"}",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_command_examples.py::test_every_fence_language_and_prefix_is_extracted_and_run",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "drop the <skill>/ prefix branch",
+      "file": ".claude/skills/sdlc-studio/scripts/command_audit.py",
+      "old": "r\"^(?:<skill>/|",
+      "new": "r\"^(?:",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_command_examples.py::test_each_skill_prefix_branch_is_pinned",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "drop the $CLAUDE_SKILL_DIR/ prefix branch",
+      "file": ".claude/skills/sdlc-studio/scripts/command_audit.py",
+      "old": "\\$CLAUDE_SKILL_DIR/|",
+      "new": "",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_command_examples.py::test_each_skill_prefix_branch_is_pinned",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "drop the ${CLAUDE_SKILL_DIR...} prefix branch",
+      "file": ".claude/skills/sdlc-studio/scripts/command_audit.py",
+      "old": "\\$\\{CLAUDE_SKILL_DIR[^}]*\\}/|",
+      "new": "",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_command_examples.py::test_each_skill_prefix_branch_is_pinned",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "drop the optional ./ before .claude",
+      "file": ".claude/skills/sdlc-studio/scripts/command_audit.py",
+      "old": "r\"(?:\\./)?\\.claude",
+      "new": "r\"\\.claude",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_command_examples.py::test_each_skill_prefix_branch_is_pinned",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "drop the .claude/skills/sdlc-studio/ prefix branch",
+      "file": ".claude/skills/sdlc-studio/scripts/command_audit.py",
+      "old": "|\"\n    r\"(?:\\./)?\\.claude/skills/sdlc-studio/)?scripts",
+      "new": ")?\"\n    r\"scripts",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_command_examples.py::test_each_skill_prefix_branch_is_pinned",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "make a prefix required (drop the bare scripts/ form)",
+      "file": ".claude/skills/sdlc-studio/scripts/command_audit.py",
+      "old": "sdlc-studio/)?scripts/",
+      "new": "sdlc-studio/)scripts/",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_command_examples.py::test_each_skill_prefix_branch_is_pinned",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "read unprompted console lines as commands",
+      "file": ".claude/skills/sdlc-studio/scripts/command_audit.py",
+      "old": "if lang == \"console\" and prompt is None:",
+      "new": "if False and prompt is None:",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_command_examples.py::test_a_console_fence_example_is_extracted",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "keep the $ prompt on the command",
+      "file": ".claude/skills/sdlc-studio/scripts/command_audit.py",
+      "old": "logical = line[prompt.end():] if prompt else line",
+      "new": "logical = line",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_command_examples.py::test_a_console_fence_example_is_extracted",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "prompt pattern no longer matches $",
+      "file": ".claude/skills/sdlc-studio/scripts/command_audit.py",
+      "old": "_PROMPT_RE = re.compile(r\"^\\s*\\$\\s+\")",
+      "new": "_PROMPT_RE = re.compile(r\"^\\s*%\\s+\")",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_command_examples.py::test_a_console_fence_example_is_extracted",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "drop a bare ... as synopsis",
+      "file": ".claude/skills/sdlc-studio/scripts/command_audit.py",
+      "old": "if tok.startswith(\"[\") or optional:",
+      "new": "if tok.startswith(\"[\") or tok == \"...\" or optional:",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_command_audit.py::ExamplesHelpTests::test_a_bare_ellipsis_is_passed_to_the_script_as_written",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "help page drops console",
+      "file": ".claude/skills/sdlc-studio/help/audit.md",
+      "old": "`shell`, `console` or `zsh`",
+      "new": "`shell` or `zsh`",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_command_audit.py::ExamplesHelpTests::test_the_help_page_names_every_language_prefix_and_the_ellipsis_rule",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "help page drops the ellipsis rule",
+      "file": ".claude/skills/sdlc-studio/help/audit.md",
+      "old": "A bare `...` is not a placeholder: it is passed as written, and only\na `[...]` synopsis bracket is dropped.",
+      "new": "A bare `...` is a placeholder.",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_command_audit.py::ExamplesHelpTests::test_the_help_page_names_every_language_prefix_and_the_ellipsis_rule",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "help page drops the bare scripts/ form",
+      "file": ".claude/skills/sdlc-studio/help/audit.md",
+      "old": " or bare `scripts/`",
+      "new": "",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_command_audit.py::ExamplesHelpTests::test_the_help_page_names_every_language_prefix_and_the_ellipsis_rule",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "test lists one language fewer than declared",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_command_examples.py",
+      "old": "_LANGS = (\"bash\", \"sh\", \"shell\", \"console\", \"zsh\")",
+      "new": "_LANGS = (\"bash\", \"sh\", \"shell\", \"zsh\")",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_command_examples.py::test_every_fence_language_and_prefix_is_extracted_and_run",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "console test no longer checks the output line",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_command_examples.py",
+      "old": "    assert 5 not in by_line\n",
+      "new": "",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_command_examples.py::test_a_console_fence_example_is_extracted",
+      "result": "survived",
+      "answer": "equivalent: the unprompted line 5 is also excluded by the test's equality on the extracted list and by summary ran == 2, and the code mutant that reads unprompted console lines as commands is killed by this test"
+    }
+  ]
+}
