@@ -426,7 +426,7 @@ def validate_file(path: Path, type_: str, repo_root: Path | None = None,
 
     # A triaged bug is minted with a scaffold line in its summary, steps and fix. They
     # are real sentences, so the placeholder check passes them; reported here by name, on every
-    # bug, so one nobody reproduced is visible before the Fixed transition refuses it.
+    # bug, so one nobody reproduced is visible before a move to a delivered status is refused.
     if type_ == "bug":
         for _field, section, line in triage_scaffold_lines(text):
             add(SEVERITY_WARNING, "triage-scaffold",

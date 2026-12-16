@@ -1214,8 +1214,11 @@ def _pre_write_gates(root, artifact_id, new_status, type_, path, text,
         block = _escaped_root_cause_gate(text, target_canon)
         if block:
             blocks.append(f"{block}. Override with --force")
-        # A summary, steps or fix still reading as triage minted it was never written by anyone;
-        # the sentences and their reader are triage's own.
+    # A summary, steps or fix still reading as triage minted it was never written by anyone;
+    # the sentences and their reader are triage's own. Held at every delivered terminal, so
+    # Closed as well as Fixed and Verified; Won't Fix and Superseded owe no fix.
+    if (type_ == "bug" and not force
+            and sdlc_md.is_delivered_terminal(type_, target_canon or "")):
         try:
             import triage as _triage  # noqa: PLC0415 - call time: triage imports this module
             scaffold = _triage.scaffold_lines(text)

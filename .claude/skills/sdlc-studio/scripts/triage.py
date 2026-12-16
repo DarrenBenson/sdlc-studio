@@ -129,7 +129,7 @@ def bug_origin(itext: str) -> str:
 
 #: The scaffold line triage mints each of a bug's fields with, beside the section it is written
 #: under; `{iid}` is the Issue the bug was triaged from. The one statement of these sentences:
-#: `_bug_fields` writes them, and `scaffold_lines` finds them for `validate` and the Fixed
+#: `_bug_fields` writes them, and `scaffold_lines` finds them for `validate` and the delivered-status
 #: transition, so the mint and the check cannot drift apart.
 SCAFFOLD: dict[str, tuple[str, str]] = {
     "summary": ("Summary", "Triaged from {iid}: the symptom is in its report; replace this line "

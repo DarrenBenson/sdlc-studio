@@ -124,13 +124,18 @@ class TriageScaffoldTests(unittest.TestCase):
             with self.assertRaises(ValueError) as ctx:
                 transition.transition(root, bid, "Verified", dry_run=True)
             self.assertIn("`## Proposed Fix` (the bug's fix)", str(ctx.exception))
+            # Closed is delivered too, and is reachable straight from Open.
+            with self.assertRaises(ValueError) as ctx:
+                transition.transition(root, bid, "Closed", dry_run=True)
+            self.assertIn("`## Proposed Fix` (the bug's fix)", str(ctx.exception))
             self.assertEqual(transition.transition(root, bid, "Fixed", dry_run=True,
                                                    force=True)["to"], "Fixed")
 
             # Closing the bug as not built owes no fix, so it is not held.
-            self.assertIsNone(transition._pre_write_gates(
-                root, bid, "Won't Fix", "bug", path, path.read_text(encoding="utf-8"),
-                "Won't Fix", "Open", False, True, None))
+            for unbuilt in ("Won't Fix", "Superseded"):
+                self.assertIsNone(transition._pre_write_gates(
+                    root, bid, unbuilt, "bug", path, path.read_text(encoding="utf-8"),
+                    unbuilt, "Open", False, True, None))
 
             # Positive control: the fix replaced, the same move goes through.
             _replace(path, "Proposed Fix")
