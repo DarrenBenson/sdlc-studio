@@ -1,0 +1,88 @@
+{
+  "unit": "BG1987",
+  "digest": "7025eb68c9428d85 at 081daf082460",
+  "report": "sdlc-studio/.local/lane/landed/lane-bg1987/BG1987-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "drop the lessons.py marker from test_lessons_close_ordered_item",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_lessons_close_ordered_item.py",
+      "old": "# test-census-subject: .claude/skills/sdlc-studio/scripts/lessons.py\n",
+      "new": "",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lessons_close_ordered_item.py::CensusSubjectSelectionTests::test_a_lessons_change_selects_this_module",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "point the close-ordered marker at sprint.py",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_lessons_close_ordered_item.py",
+      "old": "# test-census-subject: .claude/skills/sdlc-studio/scripts/lessons.py\n",
+      "new": "# test-census-subject: .claude/skills/sdlc-studio/scripts/sprint.py\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lessons_close_ordered_item.py::CensusSubjectSelectionTests::test_a_lessons_change_selects_this_module",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "drop the lessons.py marker from test_lessons_placeholders",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_lessons_placeholders.py",
+      "old": "# test-census-subject: .claude/skills/sdlc-studio/scripts/lessons.py\n",
+      "new": "",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lessons_placeholders.py::CensusSubjectSelectionTests::test_a_lessons_change_selects_this_module",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "turn the placeholders marker into prose the head regex does not read",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_lessons_placeholders.py",
+      "old": "# test-census-subject: .claude/skills/sdlc-studio/scripts/lessons.py\n",
+      "new": "# test-census-subject: .claude/skills/sdlc-studio/scripts/lessons.py (BG1987)\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lessons_placeholders.py::CensusSubjectSelectionTests::test_a_lessons_change_selects_this_module",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "drop the sprint_report.py marker",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_report_waivers_in_force_used.py",
+      "old": "# test-census-subject: .claude/skills/sdlc-studio/scripts/sprint_report.py\n",
+      "new": "",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_report_waivers_in_force_used.py::CensusSubjectSelectionTests::test_a_sprint_report_change_selects_this_module",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "name sprint.py as the waivers module's subject",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_report_waivers_in_force_used.py",
+      "old": "# test-census-subject: .claude/skills/sdlc-studio/scripts/sprint_report.py\n",
+      "new": "# test-census-subject: .claude/skills/sdlc-studio/scripts/sprint.py\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_report_waivers_in_force_used.py::CensusSubjectSelectionTests::test_a_sprint_report_change_selects_this_module",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "drop the spend_corrections marker, leaving the census on ledger.py by reference",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_spend_correction.py",
+      "old": "# test-census-subject: .claude/skills/sdlc-studio/scripts/lib/spend_corrections.py\n",
+      "new": "",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_spend_correction.py::CensusSubjectTests::test_the_head_declares_spend_corrections",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "credit the spend module to ledger.py by marker",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_spend_correction.py",
+      "old": "# test-census-subject: .claude/skills/sdlc-studio/scripts/lib/spend_corrections.py\n",
+      "new": "# test-census-subject: .claude/skills/sdlc-studio/scripts/ledger.py\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_spend_correction.py::CensusSubjectTests::test_the_head_declares_spend_corrections",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "weaken the spend pin to any declared subject",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_spend_correction.py",
+      "old": "        self.assertEqual(m.group(1), \".claude/skills/sdlc-studio/scripts/lib/spend_corrections.py\")\n",
+      "new": "",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_spend_correction.py::CensusSubjectTests::test_the_head_declares_spend_corrections",
+      "result": "survived",
+      "answer": "Deleting an assertion on a correct tree cannot fail by construction: the marker does name lib/spend_corrections.py, so the remaining existence check passes. The deleted assertion is load-bearing, as mutant 'credit the spend module to ledger.py by marker' shows: with it in place that wrong subject is killed."
+    }
+  ]
+}

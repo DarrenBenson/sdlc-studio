@@ -1,6 +1,6 @@
 # BG1996: US1439 AC1 checks six of the 138 folded fragments
 
-> **Status:** Open
+> **Status:** Fixed
 > **Severity:** Low
 > **Points:** 1
 > **Affects:** tools/tests/test_lean_release_cut_v662.py
@@ -29,6 +29,7 @@ Check every fragment deleted in the cut commit (read from `git show --name-statu
 
 - [ ] **AC1** Given CHANGELOG.md with any one folded 6.6.2 fragment's text removed, when AC1's test runs, then it fails naming the fragment
   - **Verify:** pytest tools/tests/test_lean_release_cut_v662.py::ReleaseCutTests::test_every_folded_fragment_sits_in_the_662_range
+  - **Verified:** yes (2026-12-16)
 
 ## Impact
 
