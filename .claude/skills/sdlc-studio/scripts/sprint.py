@@ -9393,10 +9393,11 @@ DRY_RUN_FROM_PREFLIGHT = {
     "gate": "run by the preflight against the real tree, not re-run against the copy",
 }
 
-#: The pre-flight stages `cmd_close` itself stops on, before its chain runs: no run state, no
-#: sprint goal, a missing retro, an unjudged goal. Its identity and batch-repair refusals are no
-#: pre-flight rows, and `cmd_close` prints them on a preview itself.
-_CLOSE_STOP_STAGES = ("run-state", "sprint-goal", "retro", "goal-verdict")
+#: The held pre-flight stages outside the chain that `cmd_close` proceeds over. A held row for a
+#: stage that is neither here nor a chain step previews as a STOP, so a stage added later is not
+#: previewed as passing. A `retro` row for a retro that exists is judged apart: it reports the
+#: retro's content, which the close carries at retro-validate.
+_CLOSE_PROCEEDS_OVER = ("status", "done-gate", "installed-copy")
 
 
 #: DERIVED from the chain it previews, never restated beside it. As a hand-maintained list this
@@ -9444,14 +9445,19 @@ def close_dry_run(root, retro_id: str | None = None, goal_verdict: str | None = 
     # labels it, and never counted as a refusal: the close proceeds over it, so a preview that
     # stopped on it would send the operator to clear something the close never asks for.
     held = held_blockers(pre["blockers"])
+    # `_resolve_retro` stops on a retro unnamed or not found, and on nothing about its content.
+    named = (retro_id or "").strip()
+    retro_present = bool(named) and _retro_path(root, named) is not None
     for blocker in pre["blockers"]:
         stage = blocker["stage"]
+        if stage == "retro" and retro_present:
+            stage = "retro-validate"
         if held_blockers([blocker]) and (blocker.get("carried") or stage in _CLOSE_CHAIN):
             # A row that previews a chain step (a failing gate lane, an uncovered unit, a
             # checklist row): `cmd_close` runs every step and carries each failure to the
             # report, so the preview says so instead of counting a refusal. Sign is what holds.
             note(stage, "carried", blocker.get("detail", ""), blocker.get("remedy", ""))
-        elif held_blockers([blocker]) and stage in _CLOSE_STOP_STAGES:
+        elif held_blockers([blocker]) and stage not in _CLOSE_PROCEEDS_OVER:
             note(stage, "refuse", blocker.get("detail", ""), blocker.get("remedy", ""))
         else:
             # Reported and not stopping: a row flagged non-blocking, or a held one (a unit's

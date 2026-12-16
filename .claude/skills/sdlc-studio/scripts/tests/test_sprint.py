@@ -12420,26 +12420,18 @@ class CloseDryRunTests(unittest.TestCase):
         result = sprint.close_dry_run(root, retro_id)
         # EVERY row the preflight found, by count and order and not merely by presence: a
         # report that kept the first of each stage would still name the stages.
-        stops = ("run-state", "sprint-goal", "retro", "goal-verdict")
-        expected = []
-        for b in pre["blockers"]:
-            held = bool(sprint.held_blockers([b]))
-            if held and (b.get("carried") or b["stage"] in sprint._CLOSE_CHAIN):
-                expected.append((b["stage"], "carried"))
-            elif held and b["stage"] in stops:
-                expected.append((b["stage"], "refuse"))
-            else:
-                label = sprint._blocker_label(b)
-                expected.append((label + (", the close does not stop on it" if held else ""),
-                                 "advisory"))
-        self.assertLessEqual({"refuse", "carried"}, {status for _, status in expected},
-                             "the fixture must hold both a stop and a carried row")
-        self.assertEqual(expected, [(s["step"], s["status"])
-                                    for s in result["steps"][:len(expected)]],
-                         "the dry run dropped or re-ruled a row the preflight had found")
-        self.assertEqual("carried", self._steps(result)["retro-validate"]["status"],
-                         "the undecided finding is a CONTENT gap, and it is reported in the "
-                         "same pass as the prerequisites above rather than on the next attempt")
+        rows = result["steps"][:len(pre["blockers"])]
+        self.assertEqual([b["detail"] for b in pre["blockers"]], [s["detail"] for s in rows],
+                         "the dry run dropped a row the preflight had found")
+        self.assertEqual(["goal-verdict"], [s["step"] for s in result["blockers"]],
+                         "the unjudged goal is the one thing here the close stops on")
+        self.assertLessEqual({"review-coverage", "retro-validate", "checklist", "gate"},
+                             {s["step"] for s in rows if s["status"] == "carried"},
+                             "a row the close carries went missing or changed its ruling")
+        self.assertEqual([sprint._blocker_label(b) for b in pre["blockers"]
+                          if not sprint.held_blockers([b])],
+                         [s["step"] for s in result["steps"] if s["status"] == "advisory"],
+                         "a non-blocking preflight row went missing from the preview")
 
     def test_retro_content_defects_are_reported_in_the_same_pass(self) -> None:
         """What `preflight` cannot do. With no `--retro` given there is no retro to validate,
@@ -14035,13 +14027,16 @@ class CloseFixedPointTests(unittest.TestCase):
         ok = lambda *_a, **_k: (True, "ok", "")  # noqa: E731
         green = {f"_close_{s.replace('-', '_')}": ok for s in mod._CLOSE_CHAIN}
         clean = lambda *_a, **_k: {"ready": True, "blockers": [], "gate_ran": True}  # noqa: E731
-        for dirty, code in ((True, 1), (False, 0)):
-            with self.subTest(dirty=dirty), tempfile.TemporaryDirectory() as d, \
-                    unittest.mock.patch.multiple(mod, close_preflight=clean, **green):
-                rc, out = self._preview(mod, self._repo(d, dirty_batch_file=dirty))
-                self.assertIn("dry run CLEAN", out, out)
-                self.assertEqual(dirty, "  STOP close REFUSED: the working tree" in out, out)
-                self.assertEqual(code, rc, out)
+        with tempfile.TemporaryDirectory() as d, \
+                tempfile.TemporaryDirectory() as clean_dir, \
+                unittest.mock.patch.multiple(mod, close_preflight=clean, **green):
+            rc, out = self._preview(mod, self._repo(d, dirty_batch_file=True))
+            control_rc, control = self._preview(
+                mod, self._repo(clean_dir, dirty_batch_file=False))
+        self.assertEqual(1, rc, out)
+        self.assertIn("  STOP close REFUSED: the working tree", out, out)
+        self.assertIn("dry run CLEAN", out, "the refusal must be all that stops")
+        self.assertEqual(0, control_rc, control)
 
     def test_a_dry_run_exits_non_zero_on_the_identity_refusal(self) -> None:
         """D0734, the other stop that is no pre-flight row."""

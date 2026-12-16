@@ -15,7 +15,8 @@ BG1945 ends the row-at-a-time fixes: `cmd_close` runs every chain step and carri
 to the report, so a failing chain step, or a pre-flight row for a chain step (a gate lane, an
 uncovered unit, a checklist row, a stop-ship ruling), previews as carried. Per D0734 a held row
 keeps its STOP only where `cmd_close` stops before its chain: no run state, no sprint goal, a
-missing retro, an unjudged goal. Any other held row is a note.
+retro unnamed or not found, an unjudged goal, or a stage no list names. A status, Done-gate or
+installed-copy row is a note.
 
 MUTANTS, each of which a test here fails on: (1) every row is a refusal again; (2) the advisory
 row is dropped from the preview rather than shown; (3) every row is advisory, so a blocking row
@@ -81,7 +82,9 @@ class CloseDryRunNonBlockingTests(unittest.TestCase):
 
     def test_blocking_row_still_refuses_outside_the_chain(self) -> None:
         """A held row the close stops on before its chain keeps its STOP, flagged or not."""
-        for stage in ("run-state", "sprint-goal", "retro", "goal-verdict"):
+        # `later-stage` is one no list names yet. `retro` turns on the retro on disk, so
+        # `RetroRowParityTests` covers it through the real pre-flight.
+        for stage in ("run-state", "sprint-goal", "goal-verdict", "later-stage"):
             for flag in ({"blocking": True}, {}):
                 with self.subTest(stage=stage, flag=flag):
                     rc, out = _preview({"stage": stage, "detail": HELD, "remedy": "x", **flag})
@@ -475,6 +478,49 @@ class CarriedStepParityTests(unittest.TestCase):
                 self.assertNotIn("refusal(s)", out, out)
                 self.assertIn("dry run CLEAN", out, out)
                 self.assertEqual(0, rc, f"the preview of a close that exits 0 exits {rc}:\n{out}")
+
+
+class RetroRowParityTests(unittest.TestCase):
+    """BG1945: the real pre-flight raises a `retro` row both for a retro the close stops on
+    (unnamed or not found) and for a present retro's content, which it carries at
+    retro-validate. Driven through the real pre-flight and the real retro-validate step."""
+
+    def _close(self, *argv: str, retro_text: str | None) -> tuple[int, str]:
+        mod = lean._live("sprint")
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            lean._fixture(root)
+            path = root / "sdlc-studio" / "retros" / "RETRO0001-lean.md"
+            if retro_text is None:
+                path.unlink()
+            else:
+                path.write_text(retro_text, encoding="utf-8")
+            out = io.StringIO()
+            with lean._green_steps(mod, real=("retro-validate",)), \
+                    contextlib.redirect_stdout(out), contextlib.redirect_stderr(out):
+                rc = mod.main(["close", *argv, "--root", str(root)])
+        return rc, out.getvalue()
+
+    def test_a_present_retros_content_errors_are_carried_not_stopped(self) -> None:
+        broken = "# RETRO0001: lean\n\n## Delivered\n\n- US0101\n"
+        rc, out = self._close("--retro", "RETRO0001", retro_text=broken)
+        self.assertEqual(0, rc, out)
+        self.assertRegex(out, r"retro-validate: \d+ known issue\(s\), carried to the report",
+                         "the premise: the close carries this retro's gaps")
+        rc, out = self._close("--retro", "RETRO0001", "--dry-run", retro_text=broken)
+        self.assertIn("note retro-validate, carried to the report: RETRO0001: missing section",
+                      out, out)
+        self.assertNotRegex(out, r"(?m)^  STOP ", out)
+        self.assertEqual(0, rc, out)
+
+    def test_a_retro_unnamed_or_not_found_stops_both(self) -> None:
+        for argv in (("--retro", "RETRO0001"), ()):
+            with self.subTest(named=bool(argv)):
+                rc, out = self._close(*argv, retro_text=None)
+                self.assertNotEqual(0, rc, f"the premise: the close stops:\n{out}")
+                rc, out = self._close(*argv, "--dry-run", retro_text=None)
+                self.assertRegex(out, r"(?m)^  STOP retro: ", out)
+                self.assertEqual(1, rc, out)
 
 
 class RunGateValidateScopeGuardTests(unittest.TestCase):

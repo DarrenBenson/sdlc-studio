@@ -156,7 +156,8 @@ report; the close carries it and sign refuses it. `close --dry-run` previews wha
 carries, a failing chain step, a failing gate lane, an uncovered unit, a stop-ship ruling or an
 unfinished unit, as a `note ..., carried to the report` line, and states the checklist items the
 close files. It says STOP, and exits non-zero, only where the close stops before its chain: no run
-state, no sprint goal, a missing retro, an unjudged goal, or an identity or batch-repair refusal. A
+state, no sprint goal, a retro unnamed or not
+found, an unjudged goal, or an identity or batch-repair refusal. A
 unit status, Done-gate or installed-copy row is a `note` the close does not stop on. A step the
 preview cannot evaluate is `??` and also exits non-zero. A checklist row the run gives nothing to measure (no
 cost meter, no run record to join) is not a known issue: the report's appendix lists it as `not
