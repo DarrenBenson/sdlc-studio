@@ -1,6 +1,6 @@
 # BG2005: The origin tests carry a stale docstring, an unpinned tag derivation and a dead strict branch
 
-> **Status:** Open
+> **Status:** Fixed
 > **Severity:** Low
 > **Points:** 1
 > **Affects:** .claude/skills/sdlc-studio/scripts/file_finding.py, .claude/skills/sdlc-studio/scripts/tests/test_finding_origin.py, .claude/skills/sdlc-studio/scripts/tests/test_file_finding.py
@@ -30,12 +30,16 @@ Pin the tag derivation, drop or use the strict branch, correct the docstring
 
 - [ ] **AC1 (invariant)** Every origin-derivation path is pinned by a test and every docstring states the derive-and-warn rule
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_finding_origin.py::test_origin_is_derived_from_a_critic_tag_in_the_title
+  - **Verified:** yes (2026-12-16)
 - [ ] **AC2** The behaviour described is corrected: `test_finding_origin.py`'s module docstring says the filing command refuses a bug with no origin, which D0726 reversed\; deriving the origin from a critic tag...
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_finding_origin.py::test_origin_is_derived_from_a_critic_tag_in_the_title
+  - **Verified:** yes (2026-12-16)
 - [ ] **AC3** Following the recorded steps no longer reproduces the defect: Mutate derived = None at `file_finding.py`:1178 and run `test_finding_origin.py`: it stays green
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_finding_origin.py::test_origin_is_derived_from_a_critic_tag_in_the_title
+  - **Verified:** yes (2026-12-16)
 - [ ] **AC4** The proposed fix lands, pinned by a test: Pin the tag derivation, drop or use the strict branch, correct the docstring
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_finding_origin.py::test_origin_is_derived_from_a_critic_tag_in_the_title
+  - **Verified:** yes (2026-12-16)
 
 ## Revision History
 
