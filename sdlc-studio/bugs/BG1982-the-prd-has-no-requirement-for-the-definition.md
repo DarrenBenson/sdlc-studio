@@ -1,6 +1,6 @@
 # BG1982: The PRD has no requirement for the Definition of Ready at transition, the forced Done reopen or the spend-correction ledger, and its transcripts default is stale
 
-> **Status:** Open
+> **Status:** Fixed
 > **Severity:** Low
 > **Points:** 1
 > **Affects:** sdlc-studio/prd.md, .claude/skills/sdlc-studio/reference-decisions.md
