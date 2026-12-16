@@ -1,6 +1,6 @@
 # BG1977: Paperwork left stale by the sweep: PRD annex row, EP0387 link title, BG0646 AC1 wording, BG1930 AC2 stamp, and two unpinned annex and changelog paths
 
-> **Status:** Open
+> **Status:** Fixed
 > **Severity:** Low
 > **Points:** 2
 > **Affects:** sdlc-studio/epics/EP0387-v6-5-1-a-review-round-is-paid.md, sdlc-studio/bugs/BG0646-status-py-takes-113-seconds-on-this-corpus.md, sdlc-studio/bugs/BG1930-no-production-caller-passes-built-checklist-to-build.md, .claude/skills/sdlc-studio/reference-evidence-schema.md, .claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py
@@ -37,8 +37,10 @@ Items from BG1961's and BG1963's reviews, each confirmed on current main. ~~(1) 
   - **Verify:** manual read BG1930 AC2: its Verified date is on or after the date its Verify line was last changed
 - [ ] **AC5** Given reference-evidence-schema.md, when the `mixed_harness_dollars` row's meaning sentence is changed, then a test fails
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py::MixedHarnessDollarMarkTests::test_the_annex_states_what_mixed_harness_dollars_means
+  - **Verified:** yes (2026-12-16)
 - [ ] **AC6** Given the BG1887 fragment absent and a CHANGELOG line ending `(BG1887).`, when the fragment test runs, then it reads the CHANGELOG line and passes, and fails if that line no longer states what the callers do
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py::BuildCallersChecklistFallbackTests::test_the_bg1887_entry_is_read_from_the_changelog_once_folded
+  - **Verified:** yes (2026-12-16)
 
 ## Impact
 

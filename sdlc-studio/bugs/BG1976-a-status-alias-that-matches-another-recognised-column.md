@@ -1,6 +1,6 @@
 # BG1976: A status alias that matches another recognised column name fills that column with the wrong value and drops the status
 
-> **Status:** Open
+> **Status:** Fixed
 > **Severity:** Low
 > **Points:** 2
 > **Affects:** .claude/skills/sdlc-studio/scripts/lib/sdlc_md.py, .claude/skills/sdlc-studio/scripts/lib/conventions.py, .claude/skills/sdlc-studio/scripts/tests/test_sdlc_md.py, changelog.d/BG1976.md, .claude/skills/sdlc-studio/scripts/tests/test_conventions.py
@@ -26,8 +26,10 @@ Decide the precedence once: refuse (in conventions, with a clear message) a stat
 
 - [ ] **AC1** Given an index header `ID | Title | Name` and the status alias `name`, when a row is built or the project's conventions are loaded, then either the Name cell holds the status and the Title cell the title, or the alias is refused with a message naming the clash; the status is never silently dropped
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_sdlc_md.py::StatusAliasRowTests::test_an_alias_naming_a_title_column_keeps_the_status
+  - **Verified:** yes (2026-12-16)
 - [ ] **AC2** Given a status alias equal to `date`, `priority`, `type` or `severity`, when a row is built by each create and reconcile path, then the rule from AC1 applies identically, and a mutant passing `status_aliases=()` at reconcile.py ~935 or artifact.py ~1160 fails a test
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_sdlc_md.py::StatusAliasRowTests::test_an_alias_naming_another_recognised_column_is_handled_by_one_rule
+  - **Verified:** yes (2026-12-16)
 
 ## Impact
 

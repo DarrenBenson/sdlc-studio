@@ -1,6 +1,6 @@
 # BG1978: Two transition tests are looser than the behaviour they guard: the sealed-run reopen check and the Ready-to-Done downgraded-miss claim
 
-> **Status:** Open
+> **Status:** Fixed
 > **Severity:** Low
 > **Points:** 1
 > **Affects:** .claude/skills/sdlc-studio/scripts/tests/test_sprint.py, .claude/skills/sdlc-studio/scripts/tests/test_transition.py, .claude/skills/sdlc-studio/scripts/tests/test_gitutil_fixture_template.py
@@ -27,8 +27,10 @@ Assert in `test_sprint.py` that after `sprint.py reopen` the requirements for US
 
 - [ ] **AC1** Given a sealed run reopened with `sprint.py reopen`, when the requirements for a batch story's next move are read, then the test asserts the exact remaining set, so a seal refusal reworded without the run id or SEALED still fails it
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_sprint.py::TheSealIsATransactionTests::test_reopen_is_recorded_and_keeps_the_signature_it_breaks
+  - **Verified:** yes (2026-12-16)
 - [ ] **AC2** Given a Ready story missing only a downgraded Definition of Ready item, when it moves to Done, then nothing is reported, and a mutant that reports the downgraded miss alone fails the test
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_transition.py::UngatedReadyTests::test_a_downgraded_miss_alone_is_not_reported_at_done
+  - **Verified:** yes (2026-12-16)
 - [ ] **AC3** Given the judgement-mode test, when it is read, then it performs no no-op file rewrite
   - **Verify:** manual read .claude/skills/sdlc-studio/scripts/tests/test_transition.py::UngatedReadyTests::test_judgement_mode_warns_on_ready_to_done: no step rewrites a file with its own contents
 
