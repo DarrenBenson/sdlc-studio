@@ -2732,6 +2732,16 @@ def operator_summary(root: Path, retro_id: str, rep: dict | None = None) -> dict
 #: `unrecorded`.
 UNRECORDED_ORIGIN = "unrecorded"
 
+#: The lead both the operator summary and the report page print the origin counts under.
+FILED_BY_ORIGIN_LEAD = "Filed bugs by origin"
+
+
+def origin_phrase(counts: dict[str, int]) -> str:
+    """`findings_by_origin`'s counts as one phrase, `<origin> <count>` for every origin in the
+    order the counts hold them: the operator summary's line and the report's `filed_by_origin`
+    figure are both this phrase, so the two cannot count a run's bugs differently."""
+    return ", ".join(f"{origin} {n}" for origin, n in counts.items())
+
 
 def findings_by_origin(root: Path | str, ids: list[str]) -> dict[str, int]:
     """The bugs among `ids` (the findings a run filed, `_open_findings`) counted by the origin
@@ -2800,8 +2810,7 @@ def render_operator_summary(s: dict) -> str:
     lines.append(f"Filed this run: " + (", ".join(s.get("filed") or []) or "none"))
     # The run's filed bugs by where each defect came from, so the trend reads run over run.
     if s.get("filed_by_origin"):
-        lines.append("Filed bugs by origin: " + ", ".join(
-            f"{origin} {n}" for origin, n in s["filed_by_origin"].items()))
+        lines.append(f"{FILED_BY_ORIGIN_LEAD}: {origin_phrase(s['filed_by_origin'])}")
     # DERIVED from the cost line's own keys, so a component added to `_sprint_cost_line`
     # reaches the page. A seat proved the completeness claim true of the dict and false of the
     # page: the derivation asserted over `.keys()` while the renderer hand-enumerated four field
@@ -3049,7 +3058,8 @@ def _page_readings(page: dict | None) -> dict:
     """
     if page is None:
         return {"points": None, "findings": None, "carried": None, "waivers": None, "roles": None,
-                "cache_writes": None, "price_table": None, "effort": None, "release_cfr": None}
+                "cache_writes": None, "price_table": None, "effort": None, "release_cfr": None,
+                "origins": None}
     rows = {s.get("key"): s.get("rows") or [] for s in page.get("sections") or []}
 
     def val(row: dict, key: str):
@@ -3086,7 +3096,10 @@ def _page_readings(page: dict | None) -> dict:
                                  if s.get("key") == "release_cfr"), None),
             "effort": {key: f for s in page.get("sections") or [] if s.get("key") == "cost"
                        for key, f in (s.get("figures") or {}).items()
-                       if key in dict(EFFORT_FIGURES).values()} or None}
+                       if key in dict(EFFORT_FIGURES).values()} or None,
+            # A bug's Origin line can be corrected after the run: the signed count is replayed.
+            "origins": (_section_of(page, "known_issues").get("figures") or {}).get(
+                "filed_by_origin")}
 
 
 def leaf_figures(report: dict):
@@ -5018,7 +5031,8 @@ def _known_issues_section(root: Path, state: dict, state_rel: str, ledger: list[
                           start: str | None, end: str | None,
                           on_page: dict | None = None, rulings: dict | None = None,
                           batch_rule: bool = True, handover_rule: bool = False,
-                          carried_on_page: dict | None = None) -> dict:
+                          carried_on_page: dict | None = None, origin_rule: bool = False,
+                          origins_on_page: dict | None = None) -> dict:
     """STOP-SHIP rulings the close recorded, first and marked, so the signer cannot miss one;
     then open findings raised inside the run's window, most severe first, each naming the
     ruling the retro gave it and who ruled (`rulings`, `_retro_rulings`); then the other gaps
@@ -5033,7 +5047,14 @@ def _known_issues_section(root: Path, state: dict, state_rel: str, ledger: list[
     (`issue_handover`): every row above Low goes to the next run and is listed first, and each
     Low finding, then each carried unit whose own Priority is Low, follows, left in the backlog
     for the next planned sweep. The scan line counts
-    both. A page filed before the rule keeps its rows and order as signed."""
+    both. A page filed before the rule keeps its rows and order as signed.
+
+    Under `origin_rule` the section also carries `filed_by_origin`: every bug the run filed,
+    open or closed and its delivered batch bugs included, counted by origin through
+    `findings_by_origin` and worded by `origin_phrase`, as the operator summary counts them.
+    Re-deriving a signed page replays its own figure (`origins_on_page`), so an Origin line
+    corrected after the run does not move the page; a page filed without it re-derives
+    without it."""
     raised, still_open = _open_findings(root, {"started_at": start, "ended_at": end,
                                                "run_id": state.get("run_id")},
                                         at_the_close=True)
@@ -5045,6 +5066,15 @@ def _known_issues_section(root: Path, state: dict, state_rel: str, ledger: list[
     # batch. The delivered set is the ledger's, so PREPARE's frozen terminal gate; the
     # checklist excludes the same units (`delivered_batch`). A page filed before this (no
     # `FINDINGS_RULE` mark) re-derives as signed.
+    # Counted before the delivered batch units leave the list: a bug the run filed and fixed
+    # is still a bug the run filed, and the operator summary counts it.
+    origins = (None if not origin_rule else
+               dict(origins_on_page) if origins_on_page is not None else
+               unmeasured("filed_by_origin", state_rel,
+                          "the run records no start time, so no bug can be placed in it")
+               if raised is None else
+               fig("filed_by_origin", origin_phrase(findings_by_origin(root, raised)),
+                   state_rel))
     batch = {sdlc_md.norm_id(u) for u in state.get("batch") or []}
     delivered = ({u["id"] for u in ledger if u["delivered"] and u["id"] in batch}
                  if batch_rule else set())
@@ -5107,7 +5137,9 @@ def _known_issues_section(root: Path, state: dict, state_rel: str, ledger: list[
                                  + (f"{len(gaps)} close gap(s)" if isinstance(gaps, list)
                                     else "close gaps not recorded")
                                  + f", {len(carried)} carried unit(s)" + split, state_rel))
-    return _section("known_issues", "Known issues handed over", {"findings_scan": scan}, rows)
+    return _section("known_issues", "Known issues handed over",
+                    {"findings_scan": scan, **({"filed_by_origin": origins} if origins else {})},
+                    rows)
 
 
 def _model_of(stamps: list[dict]) -> str:
@@ -5865,7 +5897,7 @@ PORTABLE_PATHS = "record_paths"
 #: The evidence annex version a page is filed under, as `reference-evidence-schema.md`'s masthead
 #: states it, stamped on the envelope as `run_state.EVIDENCE_SCHEMA`. A page filed before the
 #: stamp carries none and is re-derived without one. An envelope field, never a figure.
-EVIDENCE_SCHEMA_VERSION = "1.6"
+EVIDENCE_SCHEMA_VERSION = "1.7"
 
 #: The envelope mark of a page whose tokens ratio is withheld unless every delivered unit's
 #: delegated spend was supplied (`_tokens_ratio_withheld`). A page filed before the rule carries
@@ -6054,6 +6086,7 @@ def build_report(root, retro_id: str, as_of: str | None = None,
                  release_cfr_rule: bool = True, filed_release_cfr: dict | None = None,
                  review_yield_rule: bool = True, roles_models_rule: bool = True,
                  unit_id_rule: bool = True, harness_rule: bool = True,
+                 origin_rule: bool = True,
                  built_checklist: dict | None = None) -> dict:
     """The report of record for `retro_id`'s run: every figure derived, every figure sourced.
 
@@ -6089,6 +6122,9 @@ def build_report(root, retro_id: str, as_of: str | None = None,
     replays the page's own and `EVIDENCE_SCHEMA_VERSION` otherwise. `effort_rule` states the
     effort each role was dispatched at in the cost section (`EFFORT_RULE`), replaying a signed
     page's figures, else `filed_effort`, an unsigned page's own handed in by `revalidate`.
+    `origin_rule` counts the run's filed bugs by origin in the Known issues section
+    (`filed_by_origin`), replaying a signed page's own count; a re-derivation passes it only for
+    a page that carries the figure.
     `cache_trend_rule` sets each role's cache-read share against earlier signed runs in its
     own section after Cost by role; a re-derivation passes whether the page carries it.
     `cache_writes_rule` states each role's cache-write split in its own section after those
@@ -6229,7 +6265,8 @@ def build_report(root, retro_id: str, as_of: str | None = None,
                               state.get("started_at"), _iso(f_end), readings["findings"],
                               rulings=_retro_rulings(root, retro_id), batch_rule=findings_rule,
                               carried_on_page=readings["carried"],
-                              handover_rule=handover_rule),
+                              handover_rule=handover_rule, origin_rule=origin_rule,
+                              origins_on_page=readings["origins"]),
         _signoff_section(state_rel),
         _goal_judgement_section(root, state, state_rel),
         _cost_section(metered, state_rel, tokens,
@@ -7095,6 +7132,12 @@ def render_context(report: dict, revalidation: dict | None = None,
         for field, name in (("rows", _ROW_LISTS.get(sec["key"], sec["key"])),
                             ("unit_rows", f"{sec['key']}_units")):
             rows[name] = [{k: _cell(f) for k, f in row.items()} for row in sec.get(field) or []]
+        if sec["key"] == "known_issues" and "filed_by_origin" in (sec.get("figures") or {}):
+            # The origin count reads on the page under the scan line's own placeholder, so the
+            # page and its twin print it without a template change; a page filed without the
+            # figure renders the scan line as it was signed.
+            scope["findings_scan"] = (f"{scope['findings_scan']}. {FILED_BY_ORIGIN_LEAD}: "
+                                      f"{scope['filed_by_origin']}.")
         if sec["key"] == "known_issues":
             # The two handovers apart, for a page that draws each under its own heading: a row
             # filed before `HANDOVER_RULE` names none and is the next run's, as it was planned.
@@ -7722,6 +7765,9 @@ def revalidate(root, report_id: str, record: dict | None = None) -> dict:
                              _section_of(basis, "cost_roles").get("figures") or {}
                          ) or not _section_of(basis, "cost_roles"),
                          cache_writes_rule=bool(_section_of(basis, "cost_cache_writes")),
+                         # A page filed before the origin count carries no such figure.
+                         origin_rule="filed_by_origin" in (
+                             _section_of(basis, "known_issues").get("figures") or {}),
                          solution_review_rule=bool(_section_of(basis, "solution_review")),
                          review_yield_rule=bool(_section_of(basis, "review_yield")),
                          release_cfr_rule=bool(_section_of(basis, "release_cfr")),

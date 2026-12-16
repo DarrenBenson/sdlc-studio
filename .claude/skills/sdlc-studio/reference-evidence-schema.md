@@ -5,15 +5,15 @@
 
 | Section | Lines |
 | --- | --- |
-| Versioning | 48-65 |
-| Reading the tables | 66-72 |
-| Report of record | 73-78 |
-| &nbsp;&nbsp;Report schemas | 79-87 |
-| &nbsp;&nbsp;Report envelope keys | 88-132 |
-| &nbsp;&nbsp;Report section shape | 133-145 |
-| &nbsp;&nbsp;Report figure shape | 146-157 |
-| &nbsp;&nbsp;Report sections | 158-195 |
-| &nbsp;&nbsp;Report figure keys | 196-249 |
+| Versioning | 47-64 |
+| Reading the tables | 65-71 |
+| Report of record | 72-77 |
+| &nbsp;&nbsp;Report schemas | 78-86 |
+| &nbsp;&nbsp;Report envelope keys | 87-131 |
+| &nbsp;&nbsp;Report section shape | 132-144 |
+| &nbsp;&nbsp;Report figure shape | 145-156 |
+| &nbsp;&nbsp;Report sections | 157-194 |
+| &nbsp;&nbsp;Report figure keys | 195-249 |
 | &nbsp;&nbsp;Report row keys | 250-358 |
 | &nbsp;&nbsp;Report source grammar | 359-399 |
 | &nbsp;&nbsp;Report fingerprint | 400-490 |
@@ -41,9 +41,8 @@
 
 The published shape of the evidence a run leaves behind, versioned apart from the skill so a parser can tell what an upgrade moved.
 
-> **Annex version 1.6.** The artefact format is contracted in
-> [reference-schema.md](reference-schema.md); this annex contracts the evidence records that
-> page leaves out. Each record type has its own heading below.
+> **Annex version 1.7.** The artefact format is contracted in
+> [reference-schema.md](reference-schema.md); this annex contracts the evidence records that page leaves out. Each record type has its own heading below.
 
 ## Versioning
 
@@ -220,6 +219,7 @@ The keys of each section's `figures` object.
 | `delivered` | `added_units` | Units added mid-run, delivered or not. |
 | `delivered` | `points_delivered` | Points delivered, at each unit's current size. |
 | `known_issues` | `findings_scan` | What the scan of open findings, close gaps and carried units found. |
+| `known_issues` | `filed_by_origin` | Every bug the run filed, open or closed, counted by its Origin as `<origin> <count>` for regression, gap, pre-existing and unrecorded, the operator summary's count. Replayed as signed; absent from a page filed before annex 1.7. |
 | `signoff` | `principal` | `not yet signed`, frozen at the close; read the `signature` block for who signed. The rendered page fills it from `signature`. |
 | `signoff` | `signed_at` | `not yet signed`, frozen at the close; read the `signature` block for when. The rendered page fills it from `signature`. |
 | `signoff` | `signed_fingerprint` | `not yet signed`, frozen at the close; read the `signature` block for the fingerprint signed. The rendered page fills it from `signature`. |

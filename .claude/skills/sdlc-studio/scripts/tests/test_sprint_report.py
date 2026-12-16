@@ -7151,5 +7151,104 @@ class HandoverThroughBuildReportTests(ReportOfRecordBase):
         self.assertTrue(v["valid"], f"a re-graded carried unit moved the signed page: {v}")
 
 
+
+def test_signed_report_counts_filed_bugs_by_origin() -> None:
+    """BG2022 AC1 and AC2: the report of record counts the run's filed bugs by origin as the
+    operator summary does, on the page, its twin and the annex JSON, the `unrecorded` count
+    included, and a signed page replays its count. The run files a regression, two gaps (one
+    closed, one a delivered batch bug), a bug with no Origin and one whose Origin was derived;
+    a bug raised outside the window and a CR are not counted.
+    MUTANTS: (1) the figure is dropped from the section; (2) it counts the list left after the
+    delivered batch units go; (3) the derived origin is counted as recorded; (4) the page line
+    is not rendered; (5) a signed page re-reads the Origin lines instead of replaying its own;
+    (6) re-derivation passes the rule for a page filed without the figure."""
+    import validate  # noqa: PLC0415 - the vocabulary's own module, as the counter reads it
+    with tempfile.TemporaryDirectory() as d:
+        root = Path(d)
+        fixture_run(root)
+        bugs = root / "sdlc-studio" / "bugs"
+        inside, outside = f"{FIX_RUN} 2026-09-15T08:00:00Z", "RUN-01OTHER 2026-09-14T08:00:00Z"
+        for bid, status, origin, stamp in (
+                ("BG0401", "Open", "regression (US0101)", inside),
+                ("BG0402", "Fixed", "gap (US0102)", inside),
+                ("BG0403", "Open", None, inside),
+                ("BG0404", "Open", f"pre-existing (2026-09-15, {validate.DERIVED_ORIGIN_MARK})",
+                 inside),
+                ("BG0405", "Open", "pre-existing (2026-08)", outside)):
+            line = f"> **Origin:** {origin}\n" if origin else ""
+            (bugs / f"{bid}-a-finding.md").write_text(
+                f"# {bid}: a finding\n\n> **Status:** {status}\n> **Severity:** Medium\n"
+                f"{line}> **Raised-in-batch:** {stamp}\n", encoding="utf-8")
+        # A batch bug the run filed and delivered: counted, though it leaves the open list.
+        batch_bug = bugs / "BG0201-a-fixture-unit.md"
+        batch_bug.write_text(batch_bug.read_text(encoding="utf-8").replace(
+            "> **Status:** Fixed", f"> **Status:** Fixed\n> **Origin:** gap (US0103)\n"
+            f"> **Raised-in-batch:** {inside}", 1), encoding="utf-8")
+        crs = root / "sdlc-studio" / "change-requests"
+        crs.mkdir(parents=True)
+        (crs / "CR0401-a-change.md").write_text(
+            f"# CR0401: a change\n\n> **Status:** Proposed\n> **Raised-in-batch:** {inside}\n",
+            encoding="utf-8")
+        for cmd in (["init", "-q", "."], ["config", "user.email", "t@example.com"],
+                    ["config", "user.name", "t"], ["add", "-A"],
+                    ["-c", "commit.gpgsign=false", "commit", "-qm", "the run"]):
+            gitutil.git(cmd, root, check=False)
+
+        want = "regression 1, gap 2, pre-existing 0, unrecorded 2"
+        summary = sr.operator_summary(root, FIX_RETRO)
+        assert summary["ok"], summary
+        assert want == sr.origin_phrase(summary["filed_by_origin"]), summary["filed_by_origin"]
+        assert f"Filed bugs by origin: {want}" in sr.render_operator_summary(summary)
+
+        rep = sr.build_report(root, FIX_RETRO)
+        known = next(s for s in rep["sections"] if s["key"] == "known_issues")
+        assert want == known["figures"]["filed_by_origin"]["value"], known["figures"]
+        assert "BG0201" not in {r["issue_id"]["value"] for r in known["rows"]}
+        line = f"Filed bugs by origin: {want}."
+        assert line in sr.render_markdown(rep)
+        assert line in sr.render_html(rep)
+
+        rid = sr.file_report(root, rep)
+        stored = sr.read_report(root, rid)
+        assert sr.EVIDENCE_SCHEMA_VERSION == stored.get(run_state.EVIDENCE_SCHEMA)
+        annex = next(s for s in stored["sections"] if s["key"] == "known_issues")
+        assert want == annex["figures"]["filed_by_origin"]["value"]
+        twin = next(sr.report_dir(root).glob(f"{rid}*.md"))
+        assert line in twin.read_text(encoding="utf-8")
+        v = sr.revalidate(root, rid)
+        assert v["valid"], v
+
+        # Signed, then an Origin line is corrected: the signed page keeps the count it carried.
+        stored["signature"] = {"principal": "the operator", "signed_at": "2026-09-16T09:00:00Z",
+                               "fingerprint": stored["fingerprint"]}
+        sr.write_report(root, stored)
+        st = root / "sdlc-studio" / ".local" / "run-state.json"
+        state = json.loads(st.read_text(encoding="utf-8"))
+        state["signature"] = {"report": rid, "fingerprint": stored["fingerprint"],
+                              "principal": "the operator"}
+        st.write_text(json.dumps(state), encoding="utf-8")
+        for cmd in (["add", "-A"], ["-c", "commit.gpgsign=false", "commit", "-qm", "sign"]):
+            gitutil.git(cmd, root, check=False)
+        bug = bugs / "BG0403-a-finding.md"
+        bug.write_text(bug.read_text(encoding="utf-8").replace(
+            "> **Status:** Open", "> **Status:** Open\n> **Origin:** regression (US0104)"),
+            encoding="utf-8")
+        assert sr.origin_phrase(sr.findings_by_origin(root, ["BG0403"])).startswith(
+            "regression 1"), "premise: the corrected Origin reads as recorded"
+        v = sr.revalidate(root, rid)
+        assert v["valid"], f"a corrected Origin moved the signed page: {v}"
+
+    # A page filed before the figure carries none, prints none and still re-derives valid.
+    with tempfile.TemporaryDirectory() as d:
+        root = Path(d)
+        fixture_run(root)
+        old = sr.build_report(root, FIX_RETRO, origin_rule=False)
+        known = next(s for s in old["sections"] if s["key"] == "known_issues")
+        assert "filed_by_origin" not in known["figures"]
+        assert "Filed bugs by origin" not in sr.render_markdown(old)
+        v = sr.revalidate(root, sr.file_report(root, old))
+        assert v["valid"], v
+
+
 if __name__ == "__main__":
     unittest.main()
