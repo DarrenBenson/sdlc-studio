@@ -6,14 +6,14 @@
 
 | Status | Count |
 | --- | --- |
-| Open | 22 |
+| Open | 21 |
 | In Progress | 0 |
-| Fixed | 1535 |
+| Fixed | 1537 |
 | Verified | 0 |
 | Closed | 88 |
 | Won't Fix | 334 |
 | Superseded | 59 |
-| **Total** | **2038** |
+| **Total** | **2039** |
 
 ## All Bugs
 
@@ -247,7 +247,7 @@
 | [BG1992](BG1992-us1362-and-us1438-still-cast-abena-osei-in.md) | US1362 and US1438 still cast Abena Osei in roles her card does not give her, and BG1977 item 1 is already met | Fixed | Low | 2026-12-14 | 2026-12-14 |
 | [BG1993](BG1993-a-triaged-bug-can-reach-fixed-with-its.md) | A triaged bug can reach Fixed with its triage scaffold lines unreplaced | Open | Low | 2026-12-14 | 2026-12-14 |
 | [BG1994](BG1994-an-eval-fixture-still-teaches-the-bug-command.md) | An eval fixture still teaches the bug command without summary, steps or fix, and the doc test that pins them scans only top-level docs | Fixed | Low | 2026-12-14 | 2026-12-14 |
-| [BG1995](BG1995-a-second-force-override-leaves-the-first-message.md) | A second --force override leaves the first message's tail in the Forced-override field | Open | Low | 2026-12-14 | 2026-12-14 |
+| [BG1995](BG1995-a-second-force-override-leaves-the-first-message.md) | A second --force override leaves the first message's tail in the Forced-override field | Fixed | Low | 2026-12-14 | 2026-12-14 |
 | [BG1996](BG1996-us1439-ac1-checks-six-of-the-138-folded.md) | US1439 AC1 checks six of the 138 folded fragments | Fixed | Low | 2026-12-14 | 2026-12-14 |
 | [BG1997](BG1997-us1427-ac5-s-stamps-staged-clause-is-pinned.md) | US1427 AC5's stamps-staged clause is pinned by no Verify | Fixed | Low | 2026-12-14 | 2026-12-14 |
 | [BG1998](BG1998-the-release-gate-s-per-verifier-ceiling-is.md) | The release gate's per-verifier ceiling is not measured on the gate host, so a slow criterion reads red | Open | Low | 2026-12-14 | 2026-12-14 |
@@ -263,7 +263,7 @@
 | [BG2008](BG2008-a-reach-heading-inside-a-code-fence-still.md) | A Reach heading inside a code fence still counts as the bug's Reach | Fixed | Low | 2026-12-15 | 2026-12-15 |
 | [BG2009](BG2009-the-lane-criteria-parser-refuses-a-story-heading.md) | The lane criteria parser refuses a story heading of the form AC1 (invariant) | Open | Low | 2026-12-15 | 2026-12-15 |
 | [BG2010](BG2010-us1442-did-not-converge-in-review-round-3.md) | US1442 did not converge in review: round 3 REJECT findings | Fixed | Low | 2026-12-15 | 2026-12-15 |
-| [BG2011](BG2011-reach-and-invariant-filing-has-six-unpinned-or.md) | Reach and invariant filing has six unpinned or overstated edges | Open | Low | 2026-12-15 | 2026-12-15 |
+| [BG2011](BG2011-reach-and-invariant-filing-has-six-unpinned-or.md) | Reach and invariant filing has six unpinned or overstated edges | Fixed | Low | 2026-12-15 | 2026-12-15 |
 | [BG2012](BG2012-the-run-report-s-low-handover-section-breaks.md) | The run report's Low handover section breaks the evidence annex and two report tests | Fixed | Medium | 2026-12-15 | 2026-12-15 |
 | [BG2013](BG2013-the-bug-reach-rule-starts-on-a-calendar.md) | The bug reach rule starts on a calendar date and ignores `adopt_after` | Fixed | Medium | 2026-12-15 | 2026-12-15 |
 | [BG2014](BG2014-the-filers-reach-and-origin-warnings-print-during.md) | The filers' reach and origin warnings print during passing tests | Fixed | Medium | 2026-12-15 | 2026-12-15 |
@@ -292,6 +292,7 @@
 | [BG2037](BG2037-sprint-drive-builds-a-unit-that-sprint-decision.md) | sprint drive builds a unit that sprint decision defer --block holds Blocked | Open | Low | 2026-12-16 | 2026-12-16 |
 | [BG2038](BG2038-reconcile-owned-columns-calls-conventions-status-column-which.md) | `reconcile._owned_columns` calls `conventions.status_column`, which has never existed, so status aliases are never kept out of field projection | Open | Low | 2026-12-16 | 2026-12-16 |
 | [BG2039](BG2039-bg2026-re-created-changelog-d-bg2002-md-after.md) | BG2026 re-created changelog.d/BG2002.md after v6.6.3 consumed it, so the release-notes test reports a pending fragment | Open | Medium | 2026-12-16 | 2026-12-16 |
+| [BG2040](BG2040-bg1993-did-not-converge-in-review-round-2.md) | BG1993 did not converge in review: round 2 REJECT findings | Open | Low | 2026-12-16 | 2026-12-16 |
 
 ## Archived Releases
 

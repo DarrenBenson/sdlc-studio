@@ -1,0 +1,88 @@
+{
+  "unit": "BG2011",
+  "digest": "ce61592a300365a3 at 72c17c64a51e",
+  "report": "sdlc-studio/.local/lane/landed/lane-bg2011/BG2011-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "reach_section writes a path without _prose_safe",
+      "file": ".claude/skills/sdlc-studio/scripts/file_finding.py",
+      "old": "\"\\n\".join(f\"- {_prose_safe(p)}\" for p in paths)",
+      "new": "\"\\n\".join(f\"- {p}\" for p in paths)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_bug_reach.py::test_reach_and_invariant_writers_are_pinned",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the full template writes a reach path without _prose_safe",
+      "file": ".claude/skills/sdlc-studio/scripts/artifact.py",
+      "old": "f\"- {file_finding._prose_safe(p)}\\n\" for p in paths",
+      "new": "f\"- {p}\\n\" for p in paths",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_bug_reach.py::test_reach_and_invariant_writers_are_pinned",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "triage quotes Observed before Report as the rule",
+      "file": ".claude/skills/sdlc-studio/scripts/triage.py",
+      "old": "rule = _real(\"invariant\", report, observed) or name",
+      "new": "rule = _real(\"invariant\", observed, report) or name",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_bug_reach.py::test_reach_and_invariant_writers_are_pinned",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "triage quotes Report before Observed as the reach",
+      "file": ".claude/skills/sdlc-studio/scripts/triage.py",
+      "old": "_real('reach', observed, report)",
+      "new": "_real('reach', report, observed)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_bug_reach.py::test_reach_and_invariant_writers_are_pinned",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "triage quotes the first non-empty candidate unchecked",
+      "file": ".claude/skills/sdlc-studio/scripts/triage.py",
+      "old": "if c and file_finding.real_text(field, c)), \"\")",
+      "new": "if c), \"\")",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_bug_reach.py::test_reach_and_invariant_writers_are_pinned",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "artifact new drops an empty reach or invariant as absent",
+      "file": ".claude/skills/sdlc-studio/scripts/artifact.py",
+      "old": "if v or (args.type == \"bug\" and k in file_finding.REACH_FIELDS and v is not None)}",
+      "new": "if v}",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_bug_reach.py::test_reach_and_invariant_writers_are_pinned",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "missing_reach treats an empty value as absent",
+      "file": ".claude/skills/sdlc-studio/scripts/file_finding.py",
+      "old": "        if value is None:\n            missing.append(key)",
+      "new": "        if not value:\n            missing.append(key)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_bug_reach.py::test_reach_and_invariant_writers_are_pinned",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "test: expect the Observed text as triage's rule",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_bug_reach.py",
+      "old": "assert got[\"invariant\"].endswith(\": Users lose rows on save\"), got",
+      "new": "assert got[\"invariant\"].endswith(\": The save command drops rows\"), got",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_bug_reach.py::test_reach_and_invariant_writers_are_pinned",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "test: expect the forged field to be read",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_bug_reach.py",
+      "old": "assert sdlc_md.extract_field(text, \"Waived\") is None,",
+      "new": "assert sdlc_md.extract_field(text, \"Waived\") == \"yes\",",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_bug_reach.py::test_reach_and_invariant_writers_are_pinned",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

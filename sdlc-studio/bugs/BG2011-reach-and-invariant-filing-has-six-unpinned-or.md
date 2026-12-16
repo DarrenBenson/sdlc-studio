@@ -1,6 +1,6 @@
 # BG2011: Reach and invariant filing has six unpinned or overstated edges
 
-> **Status:** Open
+> **Status:** Fixed
 > **Severity:** Low
 > **Points:** 2
 > **Affects:** .claude/skills/sdlc-studio/scripts/file_finding.py, .claude/skills/sdlc-studio/scripts/triage.py, .claude/skills/sdlc-studio/scripts/artifact.py, .claude/skills/sdlc-studio/scripts/tests/test_bug_reach.py, .claude/skills/sdlc-studio/scripts/tests/test_file_finding.py, .claude/skills/sdlc-studio/scripts/tests/test_artifact.py
@@ -32,12 +32,16 @@ Pin each behaviour with a test, align artifact.py new with `file_finding` on an 
 
 - [ ] **AC1 (invariant)** Every reach and invariant writer refuses or derives consistently, and each behaviour is pinned by a test
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_bug_reach.py::test_reach_and_invariant_writers_are_pinned
+  - **Verified:** yes (2026-12-16)
 - [ ] **AC2** The behaviour described is corrected: The full-tier review of US1446 found six gaps: Reach prose-safing in `reach_section` is unpinned (a forged metadata line passes the tests)\; triage's...
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_bug_reach.py::test_reach_and_invariant_writers_are_pinned
+  - **Verified:** yes (2026-12-16)
 - [ ] **AC3** Following the recorded steps no longer reproduces the defect: Run the surviving mutants listed in the US1446 full-tier verdict against `test_bug_reach.py`
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_bug_reach.py::test_reach_and_invariant_writers_are_pinned
+  - **Verified:** yes (2026-12-16)
 - [ ] **AC4** The proposed fix lands, pinned by a test: Pin each behaviour with a test, align artifact.py new with `file_finding` on an empty invariant, test triage's rule with `real_text`
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_bug_reach.py::test_reach_and_invariant_writers_are_pinned
+  - **Verified:** yes (2026-12-16)
 
 ## Revision History
 
