@@ -191,9 +191,9 @@ class SelectionReachesLoadersTests(unittest.TestCase):
 
 
 class TransitionSelectionTests(unittest.TestCase):
-    """A module that drives a script only through another script, or through a subprocess whose
-    script it names in a variable, states what it reaches in a `# test-selection: reaches`
-    header, and a change to that script selects it."""
+    """A module that drives a script only through another script, or through a helper of its own
+    that is not a loader pattern the selector reads, states what it reaches in a
+    `# test-selection: reaches` header, and a change to that script selects it."""
 
     def test_transition_change_selects_close_cost_regression(self) -> None:
         """AC1. `sprint sign` moves the module's Review stories to Done through artifact.close,
@@ -203,10 +203,32 @@ class TransitionSelectionTests(unittest.TestCase):
                       _selected(REPO, f"{SKILL}/transition.py"))
 
     def test_transition_change_selects_lean_no_depth_gate(self) -> None:
-        """AC2. The module runs transition.py as a subprocess named in a variable. Mutant: drop
-        the header from the module, or stop reading it."""
+        """AC2. The module runs transition.py through its own `_run` helper, which is not a loader
+        pattern the selector reads, and no import, load, name or census subject ties the two, so
+        only the `reaches` header selects it. Mutant: drop the header from the module, or stop
+        reading it."""
         self.assertIn(f"{SKILL_TESTS}/test_lean_no_depth_gate.py",
                       _selected(REPO, f"{SKILL}/transition.py"))
+
+    def test_a_header_on_line_forty_is_read_and_one_on_line_forty_one_is_not(self) -> None:
+        """BG1972 AC1. All three headers read from a module's head (census subject, `reaches`,
+        sweep) count on line 40 and not on line 41. Mutants: a head of 39 or of 41 lines, in the
+        shared bound or in any one reader."""
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            headers = {"census": "# test-census-subject: docs/census.md",
+                       "reaches": "# test-selection: reaches docs/reaches.md",
+                       "sweep": "# test-selection: sweep 1.0s"}
+            files = {f"{TOOLS_TESTS}/test_{kind}_{line}.py": "\n" * (line - 1) + marker + "\n"
+                     for kind, marker in headers.items() for line in (40, 41)}
+            _tree(root, files)
+            sweep = f"{TOOLS_TESTS}/test_sweep_40.py"
+            for kind in ("census", "reaches"):
+                with self.subTest(header=kind):
+                    self.assertEqual({f"{TOOLS_TESTS}/test_{kind}_40.py", sweep},
+                                     _selected(root, f"docs/{kind}.md"))
+            with self.subTest(header="sweep"):
+                self.assertEqual({sweep}, _selected(root, "docs/unnamed.md"))
 
     def test_the_reaches_header_is_read_from_the_head_with_every_path(self) -> None:
         """Every `reaches` marker in a module's head selects it for each path it names, a

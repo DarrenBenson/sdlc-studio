@@ -4,8 +4,8 @@ Every test drives the shipped entry points (`transition.py`, `artifact.py`, `ver
 subprocesses against a throwaway workspace. Nothing reads this repository's own config, ledgers
 or `.local` state, except the one scan AC3 names over the shipped scripts.
 """
-# Each call names its script in `_run("x.py", ...)`, and `_run(` is not a loader pattern the
-# suite selector reads, so no load names these three.
+# Every script runs through this module's `_run` helper, which is not a loader pattern the suite
+# selector reads, and no import, load, name or census subject ties these three to this module.
 # test-selection: reaches .claude/skills/sdlc-studio/scripts/transition.py
 # test-selection: reaches .claude/skills/sdlc-studio/scripts/artifact.py
 # test-selection: reaches .claude/skills/sdlc-studio/scripts/verify_ac.py

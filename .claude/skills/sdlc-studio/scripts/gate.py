@@ -3108,9 +3108,9 @@ _SWEEP_SECONDS = re.compile(r"(\d+(?:\.\d+)?)s")
 #: The header a test module names the further files it drives with: `# test-selection: reaches
 #: <path> [<path> ...]`, each path repo-relative. It is for a module that drives a file only
 #: through another script, or through a helper of its own (a `_run("x.py", ...)`) that is not a
-#: loader pattern `_LOADER_NAME` reads, so no import, load, name or census subject ties the two. Read from the same head as the census
-#: subject, every marker line there counted, and a change to any path one names selects the
-#: module as its census subject would.
+#: loader pattern `_LOADER_NAME` reads, so no import, load, name or census subject ties the two.
+#: Read from the same head as the census subject, every marker line there counted, and a change
+#: to any path one names selects the module as its census subject would.
 _REACHES = re.compile(r"^#[ \t]*test-selection:[ \t]*reaches\b([^\n]*)$", re.M)
 
 #: What the marked sweeps may cost a commit together, in their recorded seconds. Every commit
