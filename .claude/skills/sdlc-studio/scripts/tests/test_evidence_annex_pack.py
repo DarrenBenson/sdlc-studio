@@ -49,7 +49,7 @@ def pattern(label: str) -> re.Pattern:
     return re.compile("^" + re.sub(r"<[^>]*>", ".+", re.escape(label)) + "$")
 
 
-def written(root: Path, ticked_all: bool = False) -> str:
+def written(root: Path, ticked_all: bool = False, known=()) -> str:
     gitutil.git(["init", "-q"], root)
     for unit, klass, title in UNITS:
         text = unit_file(unit, title)
@@ -60,7 +60,7 @@ def written(root: Path, ticked_all: bool = False) -> str:
         write(root, f"sdlc-studio/stories/{unit}-unit.md", text)
     write(root, LEDGER, LEDGER_HEAD + verdict_row("US0002", "APPROVE", "qa-seat", "b", "2026-11-02"))
     seal(root, report("RPT0001", [(u, f"sdlc-studio/stories/{u}-unit.md", 1, "delivered")
-                                  for u, _, _ in UNITS], signature("RPT0001")))
+                                  for u, _, _ in UNITS], signature("RPT0001"), known))
     gitutil.git(["add", "-A"], root)
     gitutil.git(["commit", "-q", "-m", "fixture"], root)
     proc = run_pack(root, "RPT0001")
@@ -69,9 +69,20 @@ def written(root: Path, ticked_all: bool = False) -> str:
 
 
 def pack_labels(pack: str) -> tuple[set[str], set[str]]:
-    """(headings, entry labels) the pack carries, the head's stamp line counted as a label."""
+    """(headings, entry labels) the pack carries, the head's stamp line counted as a label.
+
+    A line under the untied known-issues heading is a known-issue entry, not a label."""
     heads = {ln for ln in pack.splitlines() if ln.startswith("#")}
-    labels = {m[1] for m in (re.match(r"^- ([^:]+):", ln) for ln in pack.splitlines()) if m}
+    labels: set[str] = set()
+    untied = False
+    for ln in pack.splitlines():
+        if ln.startswith("#"):
+            untied = ln == "## Known issues not tied to one change"
+        elif m := re.match(r"^- ([^:]+):", ln):
+            if untied:
+                assert re.match(r"^- .+: .+\.$", ln), f"an untied entry: {ln}"
+            else:
+                labels.add(m[1])
     labels |= {"evidence_schema"} if re.search(r"(?m)^evidence_schema: ", pack) else set()
     return heads, labels
 
@@ -81,8 +92,13 @@ class PackAnnexTests(unittest.TestCase):
         """AC1. MUTANTS: a label or heading the annex lacks; a row no pack carries."""
         rows = annex_rows()
         with tempfile.TemporaryDirectory() as d:
-            pack = written(Path(d))
+            pack = written(Path(d), known=(("BG0009", "P2", "A flaw no change names"),
+                                           ("BG0010", "", "One with no priority")))
+        self.assertIn("- BG0009 (P2): A flaw no change names.", pack, "premise: an untied issue")
+        self.assertIn("not a label but a known-issue entry", " ".join(ANNEX.read_text(encoding="utf-8").split()),
+                      "the annex documents an untied line as a known-issue entry")
         heads, labels = pack_labels(pack)
+        self.assertNotIn("BG0009 (P2)", labels)
         listed = [(span, always) for spans, always in rows for span in spans]
         for found in sorted(heads | labels):
             self.assertTrue(any(pattern(span).match(found) for span, _ in listed),
