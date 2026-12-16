@@ -1,0 +1,6 @@
+UNIT: BG1997
+BRIEF: 6b17f553a4cb-16feb815
+VERDICT: APPROVE
+ISSUES: [gap] US1427 AC5 still reads `Verified: yes (2026-12-08)` although its Verify line changed on 2026-12-16 (US1427-prune-the-exact-duplicate-tests-the-double-run.md:107)\; the stamp predates the check it vouches for, so a re-run of `verify_ac.py run --id US1427` without --dry-run should refresh it
+BLOCKING: none
+RULINGS: AC1 met by machine: AC5's Verify now runs `verify_ac.py stamps --staged` over a shared clone of 687e93f47 soft-reset to its parent (US1427...:107). Executed: the shell line exits 0 (113 stamped selectors over 7 staged test files, every one resolves)\; negative control in the same clone with US0345 restored from 687e93f47^ and staged exits 1 with "1 stamped selector(s) orphaned by this commit", matching the revision-history claim. `verify_ac.py run --id US1427 --dry-run` reads ac=5 pass=5\; `verify_ac.py run --id BG1997 --dry-run` reads manual=1 as the bug's AC is a manual read. Reach: the stamps-staged clause is the only unpinned clause of AC5\; the count clause and the noise-baseline clause were already pinned by the BG1981 line, kept intact. The lane runs HEAD's verify_ac.py against the historical tree, which is a stricter check than the commit-time lane, not a weaker one. The temp clone is under mktemp with an EXIT trap\; no working-tree file was touched.

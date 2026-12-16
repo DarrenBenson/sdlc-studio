@@ -1,6 +1,6 @@
 # BG1997: US1427 AC5's stamps-staged clause is pinned by no Verify
 
-> **Status:** Open
+> **Status:** Fixed
 > **Severity:** Low
 > **Points:** 1
 > **Affects:** sdlc-studio/stories/US1427-prune-the-exact-duplicate-tests-the-double-run.md
