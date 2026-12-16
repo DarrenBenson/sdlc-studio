@@ -6,9 +6,9 @@
 
 | Status | Count |
 | --- | --- |
-| Open | 43 |
+| Open | 42 |
 | In Progress | 0 |
-| Fixed | 1510 |
+| Fixed | 1511 |
 | Verified | 0 |
 | Closed | 88 |
 | Won't Fix | 334 |
@@ -232,7 +232,7 @@
 | [BG1977](BG1977-paperwork-left-stale-by-the-sweep-prd-annex.md) | Paperwork left stale by the sweep: PRD annex row, EP0387 link title, BG0646 AC1 wording, BG1930 AC2 stamp, and two unpinned annex and changelog paths | Open | Low | 2026-12-14 | 2026-12-14 |
 | [BG1978](BG1978-two-transition-tests-are-looser-than-the-behaviour.md) | Two transition tests are looser than the behaviour they guard: the sealed-run reopen check and the Ready-to-Done downgraded-miss claim | Open | Low | 2026-12-14 | 2026-12-14 |
 | [BG1979](BG1979-bg1969-did-not-converge-in-review-round-2.md) | BG1969 did not converge in review: round 2 REJECT findings | Fixed | Low | 2026-12-14 | 2026-12-14 |
-| [BG1980](BG1980-critic-py-record-and-self-check-record-accept.md) | critic.py record and self-check record accept the git user as a unit's Author, so a unit built outside a lane is attributed to the operator and the refusal only surfaces at sign or evidence-pack time | Open | Low | 2026-12-14 | 2026-12-14 |
+| [BG1980](BG1980-critic-py-record-and-self-check-record-accept.md) | critic.py record and self-check record accept the git user as a unit's Author, so a unit built outside a lane is attributed to the operator and the refusal only surfaces at sign or evidence-pack time | Fixed | Low | 2026-12-14 | 2026-12-14 |
 | [BG1981](BG1981-us1427-ac5-s-verify-pins-a-standing-test.md) | US1427 AC5's Verify pins a standing test-count ceiling of 432 on four modules, so any later test added there reddens the release gate though the AC only describes the prune commit | Fixed | Low | 2026-12-14 | 2026-12-14 |
 | [BG1982](BG1982-the-prd-has-no-requirement-for-the-definition.md) | The PRD has no requirement for the Definition of Ready at transition, the forced Done reopen or the spend-correction ledger, and its transcripts default is stale | Open | Low | 2026-12-14 | 2026-12-14 |
 | [BG1983](BG1983-four-changelog-6-6-2-entries-name-no.md) | Four CHANGELOG 6.6.2 entries name no unit id, so two of them cannot be traced to a bug | Open | Low | 2026-12-14 | 2026-12-14 |
