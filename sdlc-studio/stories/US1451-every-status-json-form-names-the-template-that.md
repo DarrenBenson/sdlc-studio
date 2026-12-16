@@ -1,14 +1,15 @@
 # US1451: Every status JSON form names the template that renders it and the command that renders it
 
-> **Status:** Draft
+> **Status:** Ready
 > **Risk-class:** elevated
 > **Delivers:** CR0781
 > **Created:** 2026-12-16
 > **Created-by:** sdlc-studio new
 > **Raised-by:** sdlc-studio; agent; v1
-> **Affects:** .claude/skills/sdlc-studio/scripts/status.py, .claude/skills/sdlc-studio/help/status.md, .claude/skills/sdlc-studio/scripts/tests/test_status.py, changelog.d/US1451.md
+> **Affects:** .claude/skills/sdlc-studio/scripts/status.py, .claude/skills/sdlc-studio/help/status.md, .claude/skills/sdlc-studio/scripts/tests/test_status.py, .claude/skills/sdlc-studio/help/hint.md, changelog.d/US1451.md
 > **Epic:** EP0412
 > **Points:** 1
+> **Depends on:** US1449
 > **Persona:** Abena Osei
 
 ## User Story
@@ -19,7 +20,12 @@
 
 ## Acceptance Criteria
 
-> **Ungroomed - acceptance criteria are a grooming placeholder** - author each criterion and its Verify check against this story's slice while grooming, before it is planned to Done. Shape: `templates/core/story.md`. Verifier guidance: `reference-verify.md`.
+- **AC1:** Given a fixture tree, when `status.py pillars --format json` and `status.py hint --format json` print, then each object's last key is `rendered_by`, holding `template: "help/status.md#visual-dashboard"`, `command: "/sdlc-studio status"` and `script: "status.py dashboard"`, and the anchor resolves to the Visual Dashboard heading in help/status.md. Fails on: no pointer, a pointer that is not the last key, or an anchor that resolves to no heading
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_status.py::JsonRenderPointerTests::test_pillars_and_hint_json_end_with_the_template_pointer
+- **AC2:** Given the same tree, when those two forms print, then every key they printed before (pillars: `generated_at` to `backlogs`; hint: `next_command`, `reason`, `discovery`) is present with the value it had, and the `points`, `backlog`, `tranche` and `triage-metrics` JSON forms, which no template renders, carry no `rendered_by` key. Fails on: a removed or renamed key, a changed value, or a pointer on a form no template renders
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_status.py::JsonRenderPointerTests::test_pointer_is_additive_and_only_on_rendered_forms
+- **AC3:** Given help/status.md and help/hint.md, when their deterministic-helper notes are read, then each names the `rendered_by` key and `status.py dashboard` as the form an agent relays. Fails on: either page still describing the JSON as the thing to render
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_status.py::JsonRenderPointerTests::test_help_pages_name_the_pointer_and_the_rendered_form
 
 ## Revision History
 

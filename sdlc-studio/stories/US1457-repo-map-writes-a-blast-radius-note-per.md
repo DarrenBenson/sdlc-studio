@@ -1,6 +1,6 @@
 # US1457: `repo_map` writes a blast-radius note per unit naming its callers, entry points, shipped docs and pinning tests as path:line
 
-> **Status:** Draft
+> **Status:** Ready
 > **Risk-class:** elevated
 > **Delivers:** CR0790
 > **Created:** 2026-12-16
@@ -19,10 +19,20 @@
 
 ## Acceptance Criteria
 
-> **Ungroomed - acceptance criteria are a grooming placeholder** - author each criterion and its Verify check against this story's slice while grooming, before it is planned to Done. Shape: `templates/core/story.md`. Verifier guidance: `reference-verify.md`.
+- **AC1:** The note names callers, entry points, shipped docs and pinning tests as path:line. Given a fixture project with a built repo map and a unit whose Affects is `src/core.py`, where `src/cli.py` imports `core` and carries an `if __name__ == "__main__":` guard, a tracked markdown file outside `sdlc-studio/` names `core.py`, and a test file imports `core` or names `src/core.py` in its `test-census-subject` line, when `repo_map.py blast --unit <id>` runs, then it exits 0 and prints a note headed `Blast radius for <id>` with four labelled groups, Callers, Entry points, Shipped docs and Pinning tests, each entry a `path:line` whose line is the import, the guard, the doc line or the test line it stands for, and no file in the unit's Affects listed as a caller of itself. Fails on: a group missing, an entry with no line number or pointing at the wrong line, or an Affects file listed as its own caller
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_blast_radius_note.py::BlastRadiusNoteTests::test_the_note_names_each_kind_as_path_line
+- **AC2:** The note holds to 300 tokens and counts what it drops. Given a unit whose reach lists more entries than fit, and a unit with no reach, when `repo_map.py blast --unit <id>` runs on each, then the first note is at most 300 tokens by `lib/resume_brief.estimate_tokens` (1,200 characters), each group keeping its first entries in path order and ending `and N more` with the exact count it left out, and the second prints `none found` under each of the four groups. Fails on: a note over 300 tokens, a dropped entry not counted or miscounted, or an empty group left out
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_blast_radius_note.py::BlastRadiusNoteTests::test_the_note_is_capped_at_300_tokens_and_counts_what_it_drops
+- **AC3:** A missing map, an unknown unit or one with no Affects is refused. Given no `sdlc-studio/.local/repo-map.json`, or a unit id the project holds no artefact for, or a unit that declares no Affects, when `repo_map.py blast --unit <id>` runs, then it exits 2 naming the fault and its fix (`repo_map.py build`, the id it could not find, or declaring Affects) and prints no note. Fails on: exit 0, a traceback, or any part of a note printed
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_blast_radius_note.py::BlastRadiusNoteTests::test_a_missing_map_unknown_unit_or_no_affects_is_refused
+
+## Summary
+
+From CR0790 item 2. Probed 2026-12-16: `repo_map.py` has `build`, `query` and `stats`, and a `dependents_index` (one hop, path -> importers) that no shipped command calls yet; the map stores each file's imports but not their line numbers, so the caller's line is found by reading the caller for the import of the module's stem. This story adds the `blast` verb and its section in reference-repo-map.md. Callers come from `dependents_index`; entry points are the Affects files and their callers that carry a `__main__` guard; shipped docs are tracked markdown files outside the `sdlc-studio/` artefact tree that name the file's basename; pinning tests are test files that import it, load it through `loader.load_script`, or name it in `test-census-subject`. The CR's 150 to 300 tokens is an estimate: 300 is the cap, and a unit with a small reach gets a short note. Grooming reads the same note by running the command; US1458 puts it in the briefs. Kept at 3 points.
 
 ## Revision History
 
 | Date | Author | Change |
 | --- | --- | --- |
 | 2026-12-16 | sdlc-studio | Created via `new` (deterministic) |
+| 2026-12-16 | sdlc-studio (grooming) | Groomed: three criteria; the note is a `repo_map.py blast` verb capped at 300 tokens by resume_brief.estimate_tokens |

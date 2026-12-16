@@ -1,7 +1,7 @@
 # EP0394: Every cost figure is in price-table dollars
 
 > **Status:** In Progress
-> **Derived Point Total:** 16
+> **Derived Point Total:** 24
 > **Parent:** CR0768
 > **Created:** 2026-12-06
 > **Created-by:** sdlc-studio new

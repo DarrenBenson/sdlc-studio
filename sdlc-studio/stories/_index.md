@@ -7,8 +7,8 @@
 | Status | Count |
 | --- | --- |
 | Proposed | 0 |
-| Draft | 187 |
-| Ready | 0 |
+| Draft | 168 |
+| Ready | 19 |
 | Planned | 0 |
 | In Progress | 0 |
 | Review | 0 |
@@ -111,8 +111,8 @@
 | [US1248](US1248-the-bench-runs-an-ownership-arm-on-the.md) | The bench runs an ownership arm on the brownfield fixtures, reporting priced tokens, score and duplication | Draft | EP0343 | 2026-11-17 | 2026-11-17 |
 | [US1249](US1249-the-sprint-report-sets-each-opted-in-unit.md) | The sprint report sets each opted-in unit against comparable units, so the keep-or-drop rule can be judged | Draft | EP0343 | 2026-11-17 | 2026-11-17 |
 | [US1250](US1250-the-plan-forecasts-dollars-from-measured-dollars-per.md) | The plan forecasts dollars from measured dollars per point, naming its runs, with a stated fallback | Draft | EP0344 | 2026-11-17 | 2026-11-17 |
-| [US1251](US1251-the-evidence-pack-groups-changes-by-risk-class.md) | The evidence pack groups changes by risk class, high-risk first, each with its second seat verdict | Draft | EP0345 | 2026-11-17 | 2026-11-17 |
-| [US1252](US1252-the-evidence-pack-is-described-in-the-versioned.md) | The evidence pack is described in the versioned evidence annex, so a consumer reads it without the tool | Draft | EP0345 | 2026-11-17 | 2026-11-17 |
+| [US1251](US1251-the-evidence-pack-groups-changes-by-risk-class.md) | The evidence pack groups changes by risk class, high-risk first, each with its second seat verdict | Ready | EP0345 | 2026-11-17 | 2026-11-17 |
+| [US1252](US1252-the-evidence-pack-is-described-in-the-versioned.md) | The evidence pack is described in the versioned evidence annex, so a consumer reads it without the tool | Ready | EP0345 | 2026-11-17 | 2026-11-17 |
 | [US1253](US1253-an-incident-is-recorded-as-an-issue-with.md) | An incident is recorded as an issue with a root-cause section and triaged into escaped bugs linked back to it | Draft | EP0346 | 2026-11-17 | 2026-11-17 |
 | [US1254](US1254-the-sprint-report-and-the-seat-scorecard-state.md) | The sprint report and the seat scorecard state escapes per 100 points delivered, from the linked records | Draft | EP0346 | 2026-11-17 | 2026-11-17 |
 | [US1255](US1255-at-plan-time-a-unit-s-files-are.md) | At plan time a unit's files are matched to the failure classes, and only matches reach its briefs, capped | Draft | EP0346 | 2026-11-17 | 2026-11-17 |
@@ -183,10 +183,10 @@
 | [US1393](US1393-refine-carries-the-external-provenance-stamp-from-a.md) | refine carries the external provenance stamp from a CR to every story it decomposes into | Draft | EP0391 | 2026-12-06 | 2026-12-06 |
 | [US1394](US1394-the-shipped-routing-effort-default-for-docs-units.md) | The shipped routing.effort default for docs units is set from run thirty's measurement, or stays inherit | Draft | EP0392 | 2026-12-06 | 2026-12-06 |
 | [US1395](US1395-backlog-triage-s-duplicate-lens-skips-a-pair.md) | `backlog_triage`'s duplicate lens skips a pair one side rules distinct, by a Distinct-from line or a dated audit ruling naming the other | Draft | EP0393 | 2026-12-06 | 2026-12-06 |
-| [US1396](US1396-the-close-the-report-the-retro-and-sprint.md) | The close, the report, the retro and sprint cost lead with price-table dollars per model and component, label the weighted figure as a comparison unit, and put a one-line cost under the verdict | Draft | EP0394 | 2026-12-06 | 2026-12-06 |
-| [US1397](US1397-cost-per-point-in-the-plan-the-report.md) | Cost per point in the plan, the report and the retro is dollars per point from the price table, never weighted tokens multiplied by an input price | Draft | EP0394 | 2026-12-06 | 2026-12-06 |
-| [US1398](US1398-loop-guard-s-spend-appetite-can-be-declared.md) | `loop_guard`'s spend appetite can be declared in US dollars, and an appetite declared in weighted tokens is still read and named as such | Draft | EP0394 | 2026-12-06 | 2026-12-06 |
-| [US1399](US1399-the-report-s-trend-table-marks-where-a.md) | The report's trend table marks where a run's cost figure changed basis | Draft | EP0394 | 2026-12-06 | 2026-12-06 |
+| [US1396](US1396-the-close-the-report-the-retro-and-sprint.md) | The close, the report, the retro and sprint cost lead with price-table dollars per model and component, label the weighted figure as a comparison unit, and put a one-line cost under the verdict | Ready | EP0394 | 2026-12-06 | 2026-12-06 |
+| [US1397](US1397-cost-per-point-in-the-plan-the-report.md) | Cost per point in the plan, the report and the retro is dollars per point from the price table, never weighted tokens multiplied by an input price | Ready | EP0394 | 2026-12-06 | 2026-12-06 |
+| [US1398](US1398-loop-guard-s-spend-appetite-can-be-declared.md) | `loop_guard`'s spend appetite can be declared in US dollars, and an appetite declared in weighted tokens is still read and named as such | Ready | EP0394 | 2026-12-06 | 2026-12-06 |
+| [US1399](US1399-the-report-s-trend-table-marks-where-a.md) | The report's trend table marks where a run's cost figure changed basis | Ready | EP0394 | 2026-12-06 | 2026-12-06 |
 | [US1400](US1400-each-active-build-lesson-class-records-the-paths.md) | Each active build-lesson class records the paths or unit kind it applies to, filled from the Affects of the units it hit | Draft | EP0395 | 2026-12-06 | 2026-12-06 |
 | [US1401](US1401-a-repair-answering-a-second-reject-routes-one.md) | A repair answering a second REJECT routes one mapped tier up, stays on the session's model and says so when no higher tier is mapped, and `max_same_tier` is read or removed | Draft | EP0395 | 2026-12-06 | 2026-12-06 |
 | [US1402](US1402-a-reviewer-names-its-reproduction-script-in-the.md) | A reviewer names its reproduction script in the verdict, the record keeps it, and the repair brief prints it fenced as data | Draft | EP0395 | 2026-12-06 | 2026-12-06 |
@@ -236,19 +236,19 @@
 | [US1445](US1445-the-bug-review-and-sprint-docs-describe-reach.md) | The bug, review and sprint docs describe reach, origin and the stop rule | Done | EP0409 | 2026-12-14 | 2026-12-14 |
 | [US1447](US1447-cut-v6-6-3.md) | Cut v6.6.3 | Done | EP0410 | 2026-12-15 | 2026-12-15 |
 | [US1448](US1448-fix-lc-061-s-recorded-paths-or-retire.md) | Fix LC-061's recorded paths or retire the lesson | Done | EP0411 | 2026-12-15 | 2026-12-15 |
-| [US1449](US1449-status-py-dashboard-prints-the-visual-dashboard-layout.md) | status.py dashboard prints the Visual Dashboard layout with the values pillars computes, and status routes to it | Draft | EP0412 | 2026-12-16 | 2026-12-16 |
-| [US1450](US1450-the-dashboard-s-suggested-step-names-the-skill.md) | The dashboard's suggested step names the skill command first and the script form second | Draft | EP0412 | 2026-12-16 | 2026-12-16 |
-| [US1451](US1451-every-status-json-form-names-the-template-that.md) | Every status JSON form names the template that renders it and the command that renders it | Draft | EP0412 | 2026-12-16 | 2026-12-16 |
-| [US1452](US1452-dashboard-brief-prints-the-documented-one-line-summary.md) | dashboard --brief prints the documented one-line summary from the same renderer | Draft | EP0412 | 2026-12-16 | 2026-12-16 |
-| [US1453](US1453-status-py-start-prints-one-digest-of-owed.md) | status.py start prints one digest of owed review items, the dashboard, the hint, recalled lessons, the doctrine pointer and the drift count | Draft | EP0413 | 2026-12-16 | 2026-12-16 |
-| [US1454](US1454-start-records-its-last-run-under-sdlc-studio.md) | start records its last run under sdlc-studio/.local and the dashboard names it as not run this session | Draft | EP0413 | 2026-12-16 | 2026-12-16 |
-| [US1455](US1455-the-agent-instructions-start-here-list-names-the.md) | The agent-instructions start-here list names the one start command in skill and script form | Draft | EP0413 | 2026-12-16 | 2026-12-16 |
-| [US1456](US1456-lanes-spawn-the-sdlc-builder-and-sdlc-reviewer.md) | Lanes spawn the sdlc-builder and sdlc-reviewer agents, whose hand-backs are capped at about 120 words with the detail in the hand-in or verdict file | Draft | EP0414 | 2026-12-16 | 2026-12-16 |
-| [US1457](US1457-repo-map-writes-a-blast-radius-note-per.md) | `repo_map` writes a blast-radius note per unit naming its callers, entry points, shipped docs and pinning tests as path:line | Draft | EP0414 | 2026-12-16 | 2026-12-16 |
-| [US1458](US1458-builder-and-reviewer-briefs-open-with-the-sprint.md) | Builder and reviewer briefs open with the sprint goal and carry the unit's blast-radius note within the brief budget | Draft | EP0414 | 2026-12-16 | 2026-12-16 |
-| [US1459](US1459-a-builder-can-return-question-naming-a-sibling.md) | A builder can return QUESTION naming a sibling instance of its defect and a proposed Affects widening | Draft | EP0414 | 2026-12-16 | 2026-12-16 |
-| [US1460](US1460-lane-land-refuses-a-unit-with-an-unanswered.md) | lane land refuses a unit with an unanswered QUESTION until an Affects widening answers it | Draft | EP0414 | 2026-12-16 | 2026-12-16 |
-| [US1461](US1461-the-orchestrator-guidance-names-the-run-folder-the.md) | The orchestrator guidance names the run folder, the tools to turn off and the per-run session or compaction rule | Draft | EP0414 | 2026-12-16 | 2026-12-16 |
+| [US1449](US1449-status-py-dashboard-prints-the-visual-dashboard-layout.md) | status.py dashboard prints the Visual Dashboard layout with the values pillars computes, and status routes to it | Ready | EP0412 | 2026-12-16 | 2026-12-16 |
+| [US1450](US1450-the-dashboard-s-suggested-step-names-the-skill.md) | The dashboard's suggested step names the skill command first and the script form second | Ready | EP0412 | 2026-12-16 | 2026-12-16 |
+| [US1451](US1451-every-status-json-form-names-the-template-that.md) | Every status JSON form names the template that renders it and the command that renders it | Ready | EP0412 | 2026-12-16 | 2026-12-16 |
+| [US1452](US1452-dashboard-brief-prints-the-documented-one-line-summary.md) | dashboard --brief prints the documented one-line summary from the same renderer | Ready | EP0412 | 2026-12-16 | 2026-12-16 |
+| [US1453](US1453-status-py-start-prints-one-digest-of-owed.md) | status.py start prints one digest of owed review items, the dashboard, the hint, recalled lessons, the doctrine pointer and the drift count | Ready | EP0413 | 2026-12-16 | 2026-12-16 |
+| [US1454](US1454-start-records-its-last-run-under-sdlc-studio.md) | start records its last run under sdlc-studio/.local and the dashboard names it as not run this session | Ready | EP0413 | 2026-12-16 | 2026-12-16 |
+| [US1455](US1455-the-agent-instructions-start-here-list-names-the.md) | The agent-instructions start-here list names the one start command in skill and script form | Ready | EP0413 | 2026-12-16 | 2026-12-16 |
+| [US1456](US1456-lanes-spawn-the-sdlc-builder-and-sdlc-reviewer.md) | Lanes spawn the sdlc-builder and sdlc-reviewer agents, whose hand-backs are capped at about 120 words with the detail in the hand-in or verdict file | Ready | EP0414 | 2026-12-16 | 2026-12-16 |
+| [US1457](US1457-repo-map-writes-a-blast-radius-note-per.md) | `repo_map` writes a blast-radius note per unit naming its callers, entry points, shipped docs and pinning tests as path:line | Ready | EP0414 | 2026-12-16 | 2026-12-16 |
+| [US1458](US1458-builder-and-reviewer-briefs-open-with-the-sprint.md) | Builder and reviewer briefs open with the sprint goal and carry the unit's blast-radius note within the brief budget | Ready | EP0414 | 2026-12-16 | 2026-12-16 |
+| [US1459](US1459-a-builder-can-return-question-naming-a-sibling.md) | A builder can return QUESTION naming a sibling instance of its defect and a proposed Affects widening | Ready | EP0414 | 2026-12-16 | 2026-12-16 |
+| [US1460](US1460-lane-land-refuses-a-unit-with-an-unanswered.md) | lane land refuses a unit with an unanswered QUESTION until an Affects widening answers it | Ready | EP0414 | 2026-12-16 | 2026-12-16 |
+| [US1461](US1461-the-orchestrator-guidance-names-the-run-folder-the.md) | The orchestrator guidance names the run folder, the tools to turn off and the per-run session or compaction rule | Ready | EP0414 | 2026-12-16 | 2026-12-16 |
 
 ## Archived Releases
 
