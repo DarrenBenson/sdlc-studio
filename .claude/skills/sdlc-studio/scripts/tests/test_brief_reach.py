@@ -300,9 +300,10 @@ class CarriedAtCapTests(AcceptFixture, unittest.TestCase):
                               check=False)
 
     def test_carry_failed_cap_reject_leaves_the_unit_in_progress(self) -> None:
-        """AC1, AC2. MUTANTS: `_capped_and_uncarried` always False (the unit moves to Fixed
+        """AC2. MUTANTS: `critic.carry_owed_unmet` always False (the unit moves to Fixed
         after the failed carry); true below the cap (the control moves nothing); the batch
-        check dropped, so a cap REJECT with no run holding the unit stops moving it."""
+        check dropped, so a cap REJECT with no run holding the unit stops moving it; the
+        `sprint batch drop` hint deleted from the sprint line itself."""
         self._open(1)
         rc, out, err = self._accept(BUG, PRE_ONLY, "--author", "bug-builder",
                                     stub=lambda *a, **k: self._failing_carry(*a, **k))
@@ -310,8 +311,10 @@ class CarriedAtCapTests(AcceptFixture, unittest.TestCase):
         self.assertEqual("In Progress", _status(self.root, BUG))
         self.assertIsNone(critic.carried_by(self.root, BUG), "premise: the carry failed")
         self.assertEqual(1, len(self._rows(BUG)), "premise: the REJECT row was written")
-        self.assertIn("sprint batch drop", out + err)
-        self.assertIn("NOT moved to Fixed", out + err)
+        # critic's own CarryFailed text also says `sprint batch drop`: pin the sprint line itself
+        line = next((ln for ln in err.splitlines() if "NOT moved to Fixed" in ln), "")
+        self.assertIn("sprint batch drop", line)
+        self.assertIn("the carry failed", line)
         self.assertNotIn("to file:", out)
         self.assertNotIn("transition.py set", self._scripts())
 
@@ -319,10 +322,25 @@ class CarriedAtCapTests(AcceptFixture, unittest.TestCase):
         """The control: no carry is owed when the open run does not hold the unit, so the
         outside-reach route is unchanged there."""
         _write(self.root, "sdlc-studio/.config.yaml", "review:\n  max_rounds: 1\n")
-        self.assertFalse(sprint._capped_and_uncarried(self.root, BUG))
+        self.assertFalse(critic.carry_owed_unmet(self.root, BUG))
         rc, out, err = self._accept(BUG, PRE_ONLY, "--author", "bug-builder")
         self.assertEqual(0, rc, out + err)
         self.assertEqual("Fixed", _status(self.root, BUG))
+
+    def test_a_carry_failed_cap_reject_moves_the_unit_by_no_route(self) -> None:
+        """AC1, AC3. MUTANTS: `carry_owed_unmet` always False (coverage_state reads the failed
+        carry as approved, so `transition.py set Fixed` moves the unit); `_carried_or_unreadable`
+        not consulting it; the cap test dropped (a cap-1 control below the cap would hold)."""
+        self._open(1)
+        rc, out, err = self._accept(BUG, PRE_ONLY, "--author", "bug-builder",
+                                    stub=lambda *a, **k: self._failing_carry(*a, **k))
+        self.assertEqual(1, rc, out + err)
+        self.assertIsNone(critic.carried_by(self.root, BUG), "premise: the carry failed")
+        self.assertTrue(critic.carry_owed_unmet(self.root, BUG))
+        self.assertEqual(critic.COVERAGE_UNREVIEWED, critic.coverage_state(self.root, BUG))
+        moved = self._set_fixed()
+        self.assertNotEqual(0, moved.returncode, moved.stdout + moved.stderr)
+        self.assertEqual("In Progress", _status(self.root, BUG))
 
     def test_an_unreadable_run_record_holds_the_unit(self) -> None:
         """MUTANT: the unreadable branch of `_carried_or_unreadable` returning False, so a
@@ -460,6 +478,17 @@ class TopClassOutsideReachTests(AcceptFixture, unittest.TestCase):
                     self.assertEqual(carried, "the qa seat's REJECT stands" in owed, owed)
             self.tearDown()
             self.setUp()
+
+
+def test_a_carry_failed_cap_reject_moves_the_unit_by_no_route() -> None:
+    """AC1, AC3: the pytest-addressable entry; it drives every exit route after a `CarryFailed`
+    cap REJECT: lane accept, `transition.py set Fixed` and `critic.coverage_state`."""
+    case = CarriedAtCapTests("test_a_carry_failed_cap_reject_moves_the_unit_by_no_route")
+    case.setUp()
+    try:
+        case.test_a_carry_failed_cap_reject_moves_the_unit_by_no_route()
+    finally:
+        case.tearDown()
 
 
 def test_carry_failed_cap_reject_does_not_move_the_unit() -> None:

@@ -7986,21 +7986,6 @@ def _batch_unfanned_units(root, batch) -> list[tuple[str, str, str]]:
 _SIGNOFF_TERMINAL = {"story": "Done", "bug": "Fixed"}
 
 
-def _capped_and_uncarried(root, unit: str) -> bool:
-    """Whether `unit`'s latest delivery REJECT sits at the review cap while the open run's batch
-    still holds the unit, or that record cannot be read: a carry was owed and `carried_by` finds
-    none (`critic.CarryFailed` wrote the REJECT, then the carry failed), so the REJECT is never
-    read as covering the unit and the outside-reach route leaves it In Progress."""
-    import critic  # noqa: PLC0415 - deferred sibling, as elsewhere in this module
-    rows = critic.delivery_rounds(root, unit)
-    if not rows or critic.rounds_spent(rows) < critic.review_ceiling(root):
-        return False
-    try:
-        return run_state.batch_holds(run_state.read(root) or {}, sdlc_md.norm_id(unit))
-    except run_state.RunStateError:
-        return True
-
-
 def _accept_outside_reach(root, unit: str, verdict, rc: int, timeout: int,
                           passthrough: list[str]) -> int:
     """Finish a unit whose recorded REJECT holds only `[pre-existing]` findings, as an APPROVE
@@ -8022,17 +8007,21 @@ def _accept_outside_reach(root, unit: str, verdict, rc: int, timeout: int,
         return rc
     hit = sdlc_md.find_by_id(Path(root), unit)
     target = _SIGNOFF_TERMINAL.get(hit[1]) if hit else None
-    if (said.upper() != critic.REJECT or not critic.only_pre_existing(issues) or not target
-            or critic.coverage_state(root, unit) != critic.COVERAGE_APPROVED):
+    if said.upper() != critic.REJECT or not critic.only_pre_existing(issues) or not target:
         return rc
     shown = sdlc_md.display_id(root, unit)
-    if _capped_and_uncarried(root, unit):
+    try:
+        uncarried = critic.carry_owed_unmet(root, unit)
+    except run_state.RunStateError:
+        uncarried = False  # coverage_state below reads an unreadable run record as unreviewed
+    if uncarried:
         print(f"{shown}: NOT moved to {target}: its REJECT is at the review cap and the unit "
-              f"was not carried (the carry failed or its run record cannot be read), so that "
-              f"REJECT is not read as covering it. Carry it by hand: file its findings as a "
-              f"bug and drop the unit from the open run's batch (`sprint batch drop`)",
-              file=sys.stderr)
+              f"was not carried (the carry failed), so that REJECT is not read as covering it. "
+              f"Carry it by hand: file its findings as a bug and drop the unit from the open "
+              f"run's batch (`sprint batch drop`)", file=sys.stderr)
         return 1
+    if critic.coverage_state(root, unit) != critic.COVERAGE_APPROVED:
+        return rc
     print(f"{shown}: its REJECT holds only [pre-existing] findings, which do not block, so it "
           f"covers the unit. File each with its origin:")
     for finding in critic.parse_findings(issues):

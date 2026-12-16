@@ -3252,11 +3252,22 @@ COVERAGE_APPROVED = "approved"     # an APPROVE, or an uncarried all-pre-existin
 COVERAGE_UNREVIEWED = "unreviewed"  # nobody looked, or looked and the answer is still open
 
 
+def carry_owed_unmet(repo_root: Path | str, unit: str) -> bool:
+    """True when `unit`'s latest delivery verdict is at the review cap and the open run's batch
+    still holds it: a carry was owed and none is recorded (`CarryFailed` wrote the REJECT, then
+    the carry failed), so the REJECT stands unanswered. May raise `run_state.RunStateError`."""
+    rows = delivery_rounds(repo_root, unit)
+    if not rows or rounds_spent(rows) < review_ceiling(repo_root):
+        return False
+    return run_state.batch_holds(run_state.read(repo_root) or {}, sdlc_md.norm_id(unit))
+
+
 def _carried_or_unreadable(repo_root: Path | str, unit: str) -> bool:
-    """True when `unit` was carried at the review cap (`carried_by`), or when the open run's
-    record cannot be read to tell: a REJECT is never read as covering a unit on a guess."""
+    """True when `unit` was carried at the review cap (`carried_by`), when its carry there is
+    owed and unmet (`carry_owed_unmet`), or when the open run's record cannot be read to tell: a
+    REJECT is never read as covering a unit on a guess."""
     try:
-        return carried_by(repo_root, unit) is not None
+        return carried_by(repo_root, unit) is not None or carry_owed_unmet(repo_root, unit)
     except run_state.RunStateError:
         return True
 

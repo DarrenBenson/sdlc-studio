@@ -14,6 +14,7 @@ import os
 import sys
 import tempfile
 import unittest
+import unittest.mock
 from pathlib import Path
 
 SCRIPTS = Path(__file__).resolve().parent.parent
@@ -436,6 +437,34 @@ class RulingRoundCarryTests(unittest.TestCase):
                 with self.subTest(given=given, ruled=ruled):
                     got = critic._numbered_rounds(root, given, ruled=ruled)
                     self.assertEqual(want, [r["round"] for r in got])
+
+
+class CarryFailedCoverageTests(unittest.TestCase):
+    """A REJECT at the cap whose carry failed leaves the unit in the open run's batch with the
+    REJECT unanswered: `coverage_state` reads it `unreviewed`, below the cap it still covers."""
+
+    def _read(self, cap: int, fail: bool = True) -> tuple[str, bool]:
+        with tempfile.TemporaryDirectory() as d, \
+                unittest.mock.patch.dict(os.environ, {run_state.TRANSCRIPTS_ENV: d + "/t"}):
+            root = _workspace(d)
+            (root / "sdlc-studio" / ".config.yaml").write_text(
+                f"review:\n  max_rounds: {cap}\n  require_brief_provenance: false\n",
+                encoding="utf-8")
+            run_state.open_run(root, batch=[UNIT], goal="g")
+            boom = unittest.mock.Mock(side_effect=RuntimeError("the filer is down"))
+            with unittest.mock.patch.object(critic, "carry_at_cap", boom if fail
+                                            else critic.carry_at_cap):
+                rc, _ = _reject(root, PRE)
+            self.assertEqual(1 if fail and cap == 1 else 0, rc)
+            return critic.coverage_state(root, UNIT), critic.carry_owed_unmet(root, UNIT)
+
+    def test_a_failed_carry_at_the_cap_is_not_covered(self) -> None:
+        """AC1, AC3. MUTANT: `carry_owed_unmet` always False reads the failed carry approved."""
+        self.assertEqual((critic.COVERAGE_UNREVIEWED, True), self._read(1))
+
+    def test_below_the_cap_the_same_reject_covers_the_unit(self) -> None:
+        """The control: no carry is owed below the cap."""
+        self.assertEqual((critic.COVERAGE_APPROVED, False), self._read(2))
 
 
 if __name__ == "__main__":
