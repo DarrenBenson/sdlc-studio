@@ -4,6 +4,11 @@ Each test reads THIS repository's shipped skill pages, as the criteria name them
 example is not only quoted: it is split as a shell would split it and handed to the filer's own
 parser, so a page that teaches a flag the tool does not accept fails here.
 """
+# test-selection: reaches .claude/skills/sdlc-studio/reference-bug.md
+# test-selection: reaches .claude/skills/sdlc-studio/help/bug.md
+# test-selection: reaches .claude/skills/sdlc-studio/help/sprint.md
+# test-selection: reaches .claude/skills/sdlc-studio/reference-review.md
+# test-selection: reaches .claude/skills/sdlc-studio/reference-doctrine.md
 from __future__ import annotations
 
 import contextlib
@@ -12,6 +17,7 @@ import re
 import shlex
 import sys
 import unittest
+from unittest import mock
 from pathlib import Path
 
 # parents: [0] tests [1] scripts [2] the shipped skill.
@@ -96,6 +102,27 @@ class Cr0787DocsTests(unittest.TestCase):
         self.assertRegex(sprint, r"`--include-low` plans them too")
         self.assertRegex(sprint, r"sprint\.py plan --worklist RPT\d+ --include-low")
         self.assertRegex(sprint, r"Only an open Medium or higher bug blocks a release")
+
+
+class ReadPagesSelectionTests(unittest.TestCase):
+    """A change to a page this module reads selects it at commit time (BG1987)."""
+
+    def test_each_page_read_selects_this_module(self):
+        scripts = Path(__file__).resolve().parents[1]
+        root = scripts.parents[3]
+        with mock.patch.object(sys, "path", [str(scripts)] + sys.path):
+            import gate
+        mine = Path(__file__).resolve().relative_to(root).as_posix()
+        for page in (
+            "reference-bug.md",
+            "help/bug.md",
+            "help/sprint.md",
+            "reference-review.md",
+            "reference-doctrine.md",
+        ):
+            with self.subTest(page=page):
+                r = gate.select_tests(str(root), [".claude/skills/sdlc-studio/" + page])
+                self.assertIn(mine, r["selectors"])
 
 
 if __name__ == "__main__":

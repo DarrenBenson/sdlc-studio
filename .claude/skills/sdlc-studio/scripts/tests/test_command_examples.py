@@ -22,6 +22,22 @@ names a real script whose parser accepts its arguments.
 # test-census-subject: .claude/skills/sdlc-studio/help/sprint.md
 # test-census-subject: .claude/skills/sdlc-studio/help/triage.md
 # test-census-subject: .claude/skills/sdlc-studio/help/verify.md
+# test-selection: reaches .claude/skills/sdlc-studio/SKILL.md
+# test-selection: reaches .claude/skills/sdlc-studio/help/audit.md
+# test-selection: reaches .claude/skills/sdlc-studio/help/bug.md
+# test-selection: reaches .claude/skills/sdlc-studio/help/cr.md
+# test-selection: reaches .claude/skills/sdlc-studio/help/decisions.md
+# test-selection: reaches .claude/skills/sdlc-studio/help/deploy.md
+# test-selection: reaches .claude/skills/sdlc-studio/help/gate.md
+# test-selection: reaches .claude/skills/sdlc-studio/help/handoff.md
+# test-selection: reaches .claude/skills/sdlc-studio/help/issue.md
+# test-selection: reaches .claude/skills/sdlc-studio/help/mutation.md
+# test-selection: reaches .claude/skills/sdlc-studio/help/persona.md
+# test-selection: reaches .claude/skills/sdlc-studio/help/refine.md
+# test-selection: reaches .claude/skills/sdlc-studio/help/review.md
+# test-selection: reaches .claude/skills/sdlc-studio/help/sprint.md
+# test-selection: reaches .claude/skills/sdlc-studio/help/triage.md
+# test-selection: reaches .claude/skills/sdlc-studio/help/verify.md
 from __future__ import annotations
 
 import ast
@@ -32,6 +48,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest import mock
 from pathlib import Path
 
 _SCRIPTS = Path(__file__).resolve().parent.parent
@@ -429,6 +446,40 @@ def test_whole_tree_example_run_is_kept_off_the_commit_gate():
                     if isinstance(n, ast.FunctionDef) and n.name == "_parse_failures")
     assert not any(isinstance(n, ast.Attribute) and n.attr == "run_examples"
                    for n in ast.walk(parse_fn))
+
+
+class ReadPagesSelectionTests(unittest.TestCase):
+    """A change to a page declared in this module's head selects it at commit time (BG1987).
+    The examples are scanned from every shipped page, so a page gaining its first example is
+    not selected until a `reaches` header names it here."""
+
+    def test_each_page_read_selects_this_module(self):
+        scripts = Path(__file__).resolve().parents[1]
+        root = scripts.parents[3]
+        with mock.patch.object(sys, "path", [str(scripts)] + sys.path):
+            import gate
+        mine = Path(__file__).resolve().relative_to(root).as_posix()
+        for page in (
+            "SKILL.md",
+            "help/audit.md",
+            "help/bug.md",
+            "help/cr.md",
+            "help/decisions.md",
+            "help/deploy.md",
+            "help/gate.md",
+            "help/handoff.md",
+            "help/issue.md",
+            "help/mutation.md",
+            "help/persona.md",
+            "help/refine.md",
+            "help/review.md",
+            "help/sprint.md",
+            "help/triage.md",
+            "help/verify.md",
+        ):
+            with self.subTest(page=page):
+                r = gate.select_tests(str(root), [".claude/skills/sdlc-studio/" + page])
+                self.assertIn(mine, r["selectors"])
 
 
 if __name__ == "__main__":

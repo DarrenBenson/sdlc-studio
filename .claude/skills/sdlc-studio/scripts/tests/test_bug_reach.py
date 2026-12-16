@@ -12,6 +12,10 @@ Every writer is driven through its shipped entry point in a throwaway project; n
 this repository's own workspace.
 """
 # test-census-subject: .claude/skills/sdlc-studio/scripts/file_finding.py
+# test-selection: reaches .claude/skills/sdlc-studio/templates/core/bug.md
+# test-selection: reaches .claude/skills/sdlc-studio/help/bug.md
+# test-selection: reaches .claude/skills/sdlc-studio/SKILL.md
+# test-selection: reaches .claude/skills/sdlc-studio/templates/agent-instructions.md
 from __future__ import annotations
 
 import contextlib
@@ -630,6 +634,26 @@ class ReachRuleScopeTests(unittest.TestCase):
         # With no project to read a cutoff from, the marker alone decides.
         self.assertTrue(validate._under_reach_rule(NEW_SHAPE))
         self.assertFalse(validate._under_reach_rule(OLD_SHAPE))
+
+
+class ReadPagesSelectionTests(unittest.TestCase):
+    """A change to a page this module reads selects it at commit time (BG1987)."""
+
+    def test_each_page_read_selects_this_module(self):
+        scripts = Path(__file__).resolve().parents[1]
+        root = scripts.parents[3]
+        with mock.patch.object(sys, "path", [str(scripts)] + sys.path):
+            import gate
+        mine = Path(__file__).resolve().relative_to(root).as_posix()
+        for page in (
+            "help/bug.md",
+            "SKILL.md",
+            "templates/agent-instructions.md",
+            "templates/core/bug.md",
+        ):
+            with self.subTest(page=page):
+                r = gate.select_tests(str(root), [".claude/skills/sdlc-studio/" + page])
+                self.assertIn(mine, r["selectors"])
 
 
 if __name__ == "__main__":
