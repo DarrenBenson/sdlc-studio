@@ -1190,6 +1190,17 @@ def _pre_write_gates(root, artifact_id, new_status, type_, path, text,
         block = _escaped_root_cause_gate(text, target_canon)
         if block:
             blocks.append(f"{block}. Override with --force")
+        # A summary, steps or fix still reading as triage minted it was never written by anyone;
+        # the sentences and their reader are triage's own.
+        try:
+            import triage as _triage  # noqa: PLC0415 - call time: triage imports this module
+            scaffold = _triage.scaffold_lines(text)
+        except ImportError:  # an unimportable triage must not break the verb
+            scaffold = []
+        for field, section, line in scaffold:
+            blocks.append(f"`## {section}` (the bug's {field}) still holds the triage scaffold "
+                          f"line {line!r} - replace it with the bug's own {field} before "
+                          f"{target_canon}. Override with --force")
     # THE LINE-COVERAGE GATE (US0816): it asks "did the unit's own verifiers execute the lines the
     # unit added", and is governed by its own setting.
     if (not force and sdlc_md.executes_verifiers(type_)

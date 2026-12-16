@@ -399,6 +399,15 @@ def validate_file(path: Path, type_: str, repo_root: Path | None = None,
         for rule, message in bug_reach_gaps(text) + bug_origin_gaps(text):
             add(SEVERITY_ERROR, rule, message)
 
+    # A triaged bug is minted with a scaffold line in its summary, steps and fix. They
+    # are real sentences, so the placeholder check passes them; reported here by name, on every
+    # bug, so one nobody reproduced is visible before the Fixed transition refuses it.
+    if type_ == "bug":
+        for _field, section, line in triage_scaffold_lines(text):
+            add(SEVERITY_WARNING, "triage-scaffold",
+                f"bug's `## {section}` still holds the triage scaffold line {line!r} - replace "
+                "it with the bug's own text once the defect is reproduced")
+
     # A REQUEST's acceptance criterion is prose. A command-shaped `Verify:` written into it is
     # executed by nothing, so it is assurance with no proof behind it: a wrong command is a
     # permanent false red, and a loose one (a grep that matches unrelated prose) is a false green
@@ -728,6 +737,14 @@ def bug_origin_gaps(text: str) -> list[tuple[str, str]]:
         return [("bug-origin", f"bug's Origin {origin!r} is outside the vocabulary - record "
                  f"one of {allowed}")]
     return []
+
+
+def triage_scaffold_lines(text: str) -> list[tuple[str, str, str]]:
+    """(field, section, line) for each triage scaffold line a bug still holds, read through
+    `triage.scaffold_lines`, which owns the sentences `triage` mints."""
+    # Call time: triage loads artifact and transition, which a plain validate run never needs.
+    import triage  # noqa: PLC0415
+    return triage.scaffold_lines(text)
 
 
 def bug_reach_gaps(text: str) -> list[tuple[str, str]]:

@@ -127,6 +127,42 @@ def bug_origin(itext: str) -> str:
     return f"pre-existing ({m.group(1) if m else date.today().isoformat()})"
 
 
+#: The scaffold line triage mints each of a bug's fields with, beside the section it is written
+#: under; `{iid}` is the Issue the bug was triaged from. The one statement of these sentences:
+#: `_bug_fields` writes them, and `scaffold_lines` finds them for `validate` and the Fixed
+#: transition, so the mint and the check cannot drift apart.
+SCAFFOLD: dict[str, tuple[str, str]] = {
+    "summary": ("Summary", "Triaged from {iid}: the symptom is in its report; replace this line "
+                           "with the bug's own summary."),
+    "steps": ("Steps to Reproduce", "Not yet reproduced: start from the report in {iid}, then "
+                                    "replace this line with the exact steps."),
+    "fix": ("Proposed Fix", "Not yet proposed: write it once the defect {iid} reports is "
+                            "reproduced."),
+}
+
+
+def _scaffold_re(line: str) -> re.Pattern:
+    """A scaffold line as a pattern: any id in the `{iid}` slot, any run of whitespace where the
+    line has a space, so a line an editor re-wrapped still matches."""
+    head, tail = line.split("{iid}", 1)
+    pattern = r"\s+".join(map(re.escape, head.split()))
+    pattern += (r"\s+" if head[-1:].isspace() else "") + r"[A-Za-z]+\d+"
+    pattern += (r"\s+" if tail[:1].isspace() else "") + r"\s+".join(map(re.escape, tail.split()))
+    return re.compile(pattern)
+
+
+def scaffold_lines(text: str) -> list[tuple[str, str, str]]:
+    """(field, section, line) for each triage scaffold line still standing under its own section
+    of a bug: the summary, steps or fix nobody replaced. The line is reported with its whitespace
+    collapsed. Read per section, so a bug quoting a scaffold line elsewhere is not reported."""
+    found: list[tuple[str, str, str]] = []
+    for field, (section, line) in SCAFFOLD.items():
+        m = _scaffold_re(line).search(_section(text, section))
+        if m:
+            found.append((field, section, " ".join(m.group(0).split())))
+    return found
+
+
 def _bug_fields(iid: str, points: int, severity: str, affects: str | None) -> dict:
     """The fields triage mints a bug with. A triaged bug is not reproduced yet, so its summary,
     steps and fix are scaffold lines pointing back at the Issue's report: real sentences validate
@@ -134,11 +170,7 @@ def _bug_fields(iid: str, points: int, severity: str, affects: str | None) -> di
     `{{fix}}` placeholder it reports as unresolved. The dry-run preflight and the mint share
     this, so a preview previews the body the mint writes."""
     fields = {"points": points, "severity": severity,
-              "summary": f"Triaged from {iid}: the symptom is in its report; replace this line "
-                         "with the bug's own summary.",
-              "steps": f"Not yet reproduced: start from the report in {iid}, then replace this "
-                       "line with the exact steps.",
-              "fix": f"Not yet proposed: write it once the defect {iid} reports is reproduced."}
+              **{field: line.format(iid=iid) for field, (_, line) in SCAFFOLD.items()}}
     if affects:
         fields["affects"] = affects
     return fields

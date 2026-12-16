@@ -3490,5 +3490,29 @@ class CardNotUtf8Tests(unittest.TestCase):
                                  and Path(v["file"]).name == "sam-fee.md"]), found)
 
 
+class TriageScaffoldRuleTests(unittest.TestCase):
+    """BG1993: a bug written by hand with a triage scaffold line in its fix is reported by name,
+    as a warning, and the same bug with its own fix is not."""
+
+    BODY = ("# BG0001: Null total throws\n\n> **Status:** Open\n> **Severity:** Low\n\n"
+            "## Summary\n\nThe total throws.\n\n## Steps to Reproduce\n\n1. Empty it.\n\n"
+            "## Proposed Fix\n\n{fix}\n\n## Acceptance Criteria\n\n- [ ] **AC1** It holds\n")
+
+    def _findings(self, fix: str) -> list[dict]:
+        with tempfile.TemporaryDirectory() as d:
+            path = Path(d) / "BG0001-null-total-throws.md"
+            path.write_text(self.BODY.format(fix=fix), encoding="utf-8")
+            return [f for f in validate.validate_file(path, "bug", Path(d))
+                    if f.get("rule") == "triage-scaffold"]
+
+    def test_a_hand_written_scaffold_fix_is_a_named_warning(self) -> None:
+        found = self._findings("Not yet proposed: write it once the defect IS0042 reports is "
+                               "reproduced.")
+        self.assertEqual([f["severity"] for f in found], ["warning"])
+        self.assertIn("`## Proposed Fix`", found[0]["message"])
+        self.assertIn("IS0042", found[0]["message"])
+        self.assertEqual(self._findings("Treat a missing total as zero."), [])
+
+
 if __name__ == "__main__":
     unittest.main()
