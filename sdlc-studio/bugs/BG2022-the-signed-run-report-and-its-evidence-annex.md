@@ -3,7 +3,7 @@
 > **Status:** Open
 > **Severity:** Low
 > **Points:** 2
-> **Affects:** .claude/skills/sdlc-studio/scripts/sprint_report.py, .claude/skills/sdlc-studio/reference-evidence-schema.md, .claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py, changelog.d/BG2022.md
+> **Affects:** .claude/skills/sdlc-studio/scripts/sprint_report.py, .claude/skills/sdlc-studio/reference-evidence-schema.md, .claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py, changelog.d/BG2022.md, sdlc-studio/prd.md, sdlc-studio/trd.md, .claude/skills/sdlc-studio/scripts/tests/test_sprint_report_review_yield.py
 > **Origin:** gap (US1441)
 > **Evidence:** RV0032 PERSONA-2
 > **Created:** 2026-12-15
@@ -48,3 +48,4 @@ The signed record a principal approves from and the board reads shows no origin 
 | --- | --- | --- |
 | 2026-12-15 | sdlc-studio | Filed |
 | 2026-12-15 | Claude | Groomed for D0732's run 1: each criterion carries an executable Verify line naming the test the fix adds |
+| 2026-12-16 | Claude | Affects widened at repair: the annex version bump reaches the PRD, TRD and the review-yield test |
