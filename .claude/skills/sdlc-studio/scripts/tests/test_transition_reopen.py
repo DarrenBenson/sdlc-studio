@@ -194,7 +194,7 @@ class ForcedOverrideTests(unittest.TestCase):
                              + sdlc_md.extract_field(text, "Forced-override"))
 
     def test_the_message_is_written_without_a_label_or_a_separator(self) -> None:
-        # a refusal holding a `·` or a bold label is recorded whole, not refused by the writer
+        # a refusal holding a `·` or a bold label is recorded so the reader reads it whole
         text = "# US0001: s\n\n> **Status:** Ready\n"
         blocks = ["held · record `> **Decision-Override:** <reason>`. Override with --force"]
         new_text, record = tr._record_force_override(text, blocks, "US0001", "Ready")
@@ -221,33 +221,33 @@ class ForcedOverrideTests(unittest.TestCase):
 
 
 class FieldValueWriterTests(unittest.TestCase):
-    """BG1995's reach past `--force`: every metadata field writer goes through `_upsert_field`,
-    and the reader ends a field at a `·` or a `**Name:**` label, so a value holding one is read
-    back cut short and the next write leaves its tail on the line."""
+    """The override writer's cleaning and line-end replacement are its own: every other writer
+    of a metadata field takes the caller's value as it is given."""
 
     HEAD = "# x\n\n> **Status:** Open\n"
 
-    def test_a_value_the_reader_would_cut_short_is_refused_at_the_writer(self) -> None:
-        for value in ("a **Evil:** b", "**Evil:** b", "a\t**Evil:** b", "a · b", "a·b"):
-            with self.subTest(value=value):
-                with self.assertRaises(ValueError) as cm:
-                    tr._upsert_field(self.HEAD, "Note", value)
-                self.assertIn("Note", str(cm.exception))
-        for value in ("a **b** c", "a**Evil:** b", "Decision-Override: b", "a - b"):
-            with self.subTest(clean=value):
-                text = tr._upsert_field(self.HEAD, "Note", value)
-                self.assertEqual(sdlc_md.extract_field(text, "Note"), value)
-
-    def test_annotate_refuses_such_a_value_and_writes_nothing(self) -> None:
+    def test_cancelling_a_queue_keeps_a_reason_holding_a_label_or_a_separator(self) -> None:
+        # `queue_cancel` withdraws the charter before it writes the reason, so a writer that
+        # refused the value would leave the charter withdrawn with its reason lost
+        sprint = _load("sprint_for_reopen", "sprint.py")
+        reason = "superseded · see **Owner:** note"
         with tempfile.TemporaryDirectory() as d:
-            root = _story_repo(Path(d))
-            before = _story(root)
-            with self.assertRaises(ValueError):
-                tr.annotate(root, "US0001", "Verification depth", "unit **Evil:** x")
-            self.assertEqual(_story(root), before)
-            res = tr.annotate(root, "US0001", "Verification depth", "unit")
-            self.assertTrue(res["changed"])
-            self.assertEqual(sdlc_md.extract_field(_story(root), "Verification depth"), "unit")
+            root = Path(d)
+            charters = root / "sdlc-studio" / "charters"
+            charters.mkdir(parents=True)
+            for cid in ("SC0001", "SC0002"):
+                (charters / f"{cid}-x.md").write_text(
+                    f"# {cid}: c\n\n> **Status:** Queued\n\n## Sprint Goal\n\ng\n",
+                    encoding="utf-8")
+            (charters / "_index.md").write_text(
+                "# Sprint Charter Queue\n\n| ID | Title | Status |\n| --- | --- | --- |\n"
+                "| [SC0001](SC0001-x.md) | c | Queued |\n"
+                "| [SC0002](SC0002-x.md) | c | Queued |\n", encoding="utf-8")
+            self.assertEqual(len(sprint.queue_clear(root, reason)), 2)
+            for cid in ("SC0001", "SC0002"):
+                text = (charters / f"{cid}-x.md").read_text(encoding="utf-8")
+                self.assertEqual(sdlc_md.extract_field(text, "Status"), "Withdrawn")
+                self.assertIn(f"> **Withdrawn-because:** {reason}\n", text)
 
     def test_a_replace_still_stops_at_the_next_label_on_its_line(self) -> None:
         # the plain replace reads to the reader's end, so a field sharing its line is kept

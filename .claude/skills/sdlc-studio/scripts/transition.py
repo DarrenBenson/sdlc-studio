@@ -667,10 +667,6 @@ _VALUE_END = r"(?=·|\s\*\*[^*\n]+:\*\*|$)"
 #: The end a `to_line_end` replacement reads to: only a `·` that opens another field, or the end
 #: of the line, so a label or a `·` left inside an older value is replaced with the rest of it.
 _LINE_END = r"(?=·\s*\*\*[^*\n]+:\*\*|$)"
-#: What `extract_field` ends a value at, found inside a value: a `·`, or a `**Name:**` label at
-#: the value's start or after a space. A value holding one is read back cut short there, and the
-#: next write replaces only the part before it.
-_VALUE_BREAK = re.compile(r"·|(?:^|\s)\*\*[^*\n]+:\*\*")
 
 
 def _set_field(text: str, name: str, value: str,
@@ -709,16 +705,9 @@ def _upsert_field(text: str, name: str, value: str, to_line_end: bool = False) -
     artefact it was closing, including one the file had no other way to acquire. Guarding the
     writer means every caller inherits the refusal instead of each one remembering it - which
     `annotate` did and the triage stamps did not.
-
-    A value holding a `·` or a `**Name:**` label is refused here too: the reader ends the field
-    there, so the value is read back cut short, and the next write of the field replaces only
-    the part before it and leaves the rest on the line.
     """
     sdlc_md.require_single_line("metadata field name", name)
     sdlc_md.require_single_line(f"metadata field {name!r}", value)
-    if _VALUE_BREAK.search(value):
-        raise ValueError(f"metadata field {name!r} value holds a `·` or a `**Name:**` label, "
-                         f"where a reader ends the field: {value!r}")
     new_text, changed = _set_field(text, name, value, to_line_end)
     return new_text if changed else _insert_after_status(text, f"> **{name}:** {value}")
 
