@@ -6364,6 +6364,26 @@ class FencedLinesContainerTests(unittest.TestCase):
                 self.assertNotIn(key, gate._fenced_lines(block.format("yes")), repr(block))
                 self.assertTrue(self._excused(block), f"a prose key was not excused: {block!r}")
 
+    def test_a_quote_inside_a_list_item_keeps_the_item_as_its_container(self) -> None:
+        # BG1989: a fence or comment opened in a quote inside a list item ends with the item,
+        # so the unindented `>` opens a new quote whose fence makes the key code
+        for block in ("- # h\n  > ```\n> ```\n> Verified: {}\n",
+                      "> - a\n>   > ```\n> ```\n> Verified: {}\n",
+                      "- a\n    > ```\n  > x\n  > Verified: {}\n",    # quote 4 columns in
+                      "-\t# h\n  >```\n  > ~~~\n> Verified: {}\n",    # a tab after the marker
+                      "- a\n  > <!--\n> ```\n> Verified: {}\n",
+                      "- a\n  > - <!--\n> ```\n> Verified: {}\n",
+                      "- a\n  > - <!--\n>   ```\n> Verified: {}\n",
+                      "> - a\n>   > ```\n>   > Verified: {}\n"):    # the item sits in a quote
+            with self.subTest(block):
+                self._assert_code(block, block.count("\n"))
+        # Controls: a blank line ends the fence's quote but not a comment a `>` line carries on.
+        for block in ("- a\n  > ```\n\n  > Verified: {}\n",
+                      "- a\n  > <!--\n  >\n  > ```\n  > Verified: {}\n"):
+            with self.subTest(control=block):
+                self.assertNotIn(block.count("\n"), gate._fenced_lines(block.format("yes")))
+                self.assertTrue(self._excused(block), f"a prose key was not excused: {block!r}")
+
     def test_a_block_ends_with_the_container_it_opened_in(self) -> None:
         # Each key line is code in CommonMark: an HTML comment or a fence ends with the list
         # item or blockquote it opened in, a line after a non-paragraph block is not a lazy

@@ -1422,12 +1422,15 @@ def _column(line: str, end: int) -> int:
     return column
 
 
-def _block_container(line: str, end: int, base: int) -> list[int]:
+def _block_container(line: str, end: int, base: int,
+                     around: "tuple[int, int] | None" = None) -> list[int]:
     """The containers a fence or HTML comment opening at `line[end:]` sits in, outermost first:
     0 for a blockquote marker, and for a list item the columns its content sits past the
     container holding it. A line that holds no list marker after its last quote marker sits in
     the open list item when `base` (that item's content column, counted after the quote
-    markers) is not 0; the caller passes 0 for a line that opens a list item itself."""
+    markers) is not 0; the caller passes 0 for a line that opens a list item itself. `around`
+    is the (content column, quote markers) of a list item whose content holds further quote
+    markers of this line, so that item goes outside them."""
     containers: list[int] = []
     i, start = 0, 0
     while True:
@@ -1448,6 +1451,8 @@ def _block_container(line: str, end: int, base: int) -> list[int]:
         i = start = k
     if base and (not containers or containers[-1] == 0):
         containers.append(base)
+    if around:
+        containers.insert(around[1], around[0])
     return containers
 
 
@@ -1460,7 +1465,7 @@ def _container_holds(line: str, containers: list[int]) -> tuple[bool, int, bool,
     blank from there on, the indent of each list item's content; otherwise it ends that
     container, and any fence or HTML comment opened in it."""
     i = kept = 0
-    for width in containers:
+    for n, width in enumerate(containers):
         if width == 0:
             m = _QUOTE_MARKER.match(line, i)
             if m is None:
@@ -1468,8 +1473,8 @@ def _container_holds(line: str, containers: list[int]) -> tuple[bool, int, bool,
             i, kept = m.end(), kept + 1
             continue
         columns, content = _quoted_indent(line, i)
-        if not content:
-            return True, kept, False, i
+        if not content:   # a blank line stays in the item, not in a quote inside it
+            return 0 not in containers[n + 1:], kept, False, i
         if columns < width:
             return False, kept, True, i
         start = _column(line, i)
@@ -1509,7 +1514,7 @@ def _fenced_lines(text: str) -> set[int]:
     thematic break or setext underline (`_BREAK_LINE`), any line of an HTML comment (from a
     line opening `<!--`, or a list item's line whose content opens `<!--`, to the line holding
     `-->`, or to the line before one that ends the blockquote or list item the comment opened
-    in, as a fence ends, or before a blank line when it opened in a list item), a list item's line whose content is an ATX heading, a closing fence or
+    in, as a fence ends, or before a blank line when it opened directly in a list item), a list item's line whose content is an ATX heading, a closing fence or
     another indented code line; after any other line it continues that line's paragraph instead. A line that opens
     a blockquote also lets a block open inside that quote: it carries more quote markers than
     the blockquote left open by the lines above it, which include any quote opened after a list
@@ -1564,7 +1569,7 @@ def _fenced_lines(text: str) -> set[int]:
                     may_open_code = True
                 continue
             # a comment holds a non-blank line, and a blank one unless it opened in a list item
-            if inside and (line[i:].strip() or not any(block_in)):
+            if inside and (line[i:].strip() or not any(block_in) or block_in[-1] == 0):
                 quote_depth = line[:_QUOTE_PREFIX.match(line).end()].count(">")
                 in_comment = "-->" not in line[i:]
                 may_open_code = True
@@ -1627,18 +1632,27 @@ def _fenced_lines(text: str) -> set[int]:
         if columns >= base + 4 and may_open_code:
             fenced.add(number)
             continue
+        # an open item whose content holds this line's further quote markers
+        around = ((list_column, list_depth)
+                  if list_column is not None and depth > list_depth else None)
         if item:   # a fence on the item's line is the item's first content
             nested = list_column is not None and depth == list_depth and columns >= list_column
             outer = [*outer, list_column] if nested else []
-            list_column, list_depth = columns + item.end(), depth
+            at = len(line) - len(content)
+            width = _column(line, at + item.end()) - _column(line, at)   # a tab counts columns
+            list_column, list_depth = columns + width, depth
         if fence:
             opener = fence.group(1)
-            block_in = _block_container(line, fence.start(1), 0 if item else base)
+            # quote markers indented too far to count in `depth` sit in the open item too
+            if (not item and list_column is not None and depth == list_depth
+                    and line[:fence.start(1)].count(">") > depth):
+                around, base = (list_column, list_depth), 0
+            block_in = _block_container(line, fence.start(1), 0 if item else base, around)
             fenced.add(number)
             continue
         if comment:
             in_comment = "-->" not in content[4:]
-            block_in = _block_container(line, len(line) - len(content), base)
+            block_in = _block_container(line, len(line) - len(content), base, around)
             may_open_code = True
             continue
         if item and not fence:
@@ -1646,7 +1660,7 @@ def _fenced_lines(text: str) -> set[int]:
             quote_depth = depth + rest[:_QUOTE_PREFIX.match(rest).end()].count(">")
             if rest.startswith("<!--"):   # the item opens with an HTML comment
                 in_comment = "-->" not in rest[4:]
-                block_in = _block_container(line, len(line) - len(rest), 0)
+                block_in = _block_container(line, len(line) - len(rest), 0, around)
                 may_open_code = True
                 continue
             content = rest
