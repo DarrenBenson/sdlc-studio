@@ -12,3 +12,5 @@
 {"id": "US1448", "type": "story", "project": "sdlc-studio"}
 {"id": "EP0411", "type": "epic", "project": "sdlc-studio"}
 {"id": "CR0788", "type": "cr", "project": "sdlc-studio"}
+{"id": "BG2006", "type": "bug", "project": "sdlc-studio"}
+{"id": "BG2007", "type": "bug", "project": "sdlc-studio"}

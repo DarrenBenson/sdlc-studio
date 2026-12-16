@@ -1,6 +1,6 @@
 # BG2006: lane land cannot see another clone's gate-host run and its 1800s commit cap has no override
 
-> **Status:** Open
+> **Status:** Fixed
 > **Severity:** Low
 > **Points:** 2
 > **Affects:** .claude/skills/sdlc-studio/scripts/lib/lanes.py, .claude/skills/sdlc-studio/scripts/tests/test_lane_land.py
@@ -30,12 +30,16 @@ Have the land check the host's lock itself before the commit, or let the commit 
 
 - [ ] **AC1 (invariant)** A land whose gate host is held by any clone waits for it, or is told before its hooks start, instead of being stopped after 1800s
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_lane_land.py::test_land_waits_or_warns_when_another_clone_holds_the_gate_host
+  - **Verified:** yes (2026-12-16)
 - [ ] **AC2** The behaviour described is corrected: On a second machine, lane land's commit hooks fall back to a local run when another clone holds the gate host's lock, and a commit touching critic.py or...
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_lane_land.py::test_land_waits_or_warns_when_another_clone_holds_the_gate_host
+  - **Verified:** yes (2026-12-16)
 - [ ] **AC3** Following the recorded steps no longer reproduces the defect: From a second clone, land a unit touching critic.py while another clone's push gate holds the gate host
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_lane_land.py::test_land_waits_or_warns_when_another_clone_holds_the_gate_host
+  - **Verified:** yes (2026-12-16)
 - [ ] **AC4** The proposed fix lands, pinned by a test: Have the land check the host's lock itself before the commit, or let the commit cap be configured
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_lane_land.py::test_land_waits_or_warns_when_another_clone_holds_the_gate_host
+  - **Verified:** yes (2026-12-16)
 
 ## Revision History
 
