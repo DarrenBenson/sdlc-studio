@@ -520,6 +520,8 @@ def _write_verdict(repo_root, unit, verdict, reviewer, author, issues, phase, br
         raise ValueError(f"{verdict!r} is not a verdict - expected one of {', '.join(VERDICTS)}")
     if phase not in PHASES:
         raise ValueError(f"unknown critic phase {phase!r} - expected one of {PHASES}")
+    if why := git_user_author_refusal(repo_root, author):
+        raise ValueError(why)
     path = verdicts_path(repo_root, phase)
     # BOTH ids floored to `-`, not just the author. The reviewer had no floor, which is what let
     # an empty value reach the ledger; `is_independent` then read `"" != "alice"` as True and the
@@ -1523,6 +1525,15 @@ _SUPERSEDE_KEYS = ("unit", "row-date", "row-verdict", "row-reviewer", "row-autho
 _SUPERSEDE_COLS = ("unit", "row_date", "row_verdict", "row_reviewer", "row_author",
                    "row_brief", "authorised_by", "boundary", "reason", "recorded")
 _SUPERSEDE_PREFIX = "SUPERSEDED "
+#: A self-check row's supersession record (`record_self_check_supersession`), written below the
+#: self-check log's table with the same prefix. A self-check row has no reviewer, verdict or
+#: brief, so it is named by its unit, date, Author cell and digest.
+_SELF_CHECK_SUPERSEDE_KEYS = ("unit", "row-date", "row-author", "row-digest", "authorised-by",
+                              "boundary", "reason", "recorded")
+_SELF_CHECK_SUPERSEDE_COLS = ("unit", "row_date", "row_author", "row_digest", "authorised_by",
+                              "boundary", "reason", "recorded")
+#: Every key either record writes, so free prose in a value can forge neither's field boundary.
+_ALL_SUPERSEDE_KEYS = tuple(dict.fromkeys(_SUPERSEDE_KEYS + _SELF_CHECK_SUPERSEDE_KEYS))
 
 
 def _supersede_value(value: str, escape: bool = True) -> str:
@@ -1532,13 +1543,13 @@ def _supersede_value(value: str, escape: bool = True) -> str:
     already carries the markdown escaping `_clean` applies - doubling it would store a value
     that no longer reads back as what the row says."""
     out = _clean(value) if escape else value.replace("|", "/").replace("\n", " ").strip()
-    for key in _SUPERSEDE_KEYS:
+    for key in _ALL_SUPERSEDE_KEYS:
         out = out.replace(f" {key}=", f" {key}:")
     return " ".join(out.split())
 
 
-def _supersede_field(body: str, key: str) -> str:
-    boundary = "|".join(re.escape(k) for k in _SUPERSEDE_KEYS)
+def _supersede_field(body: str, key: str, keys: tuple[str, ...] = _SUPERSEDE_KEYS) -> str:
+    boundary = "|".join(re.escape(k) for k in keys)
     m = re.search(rf"(?:^|\s){re.escape(key)}=(.*?)(?=\s(?:{boundary})=|$)", body)
     # The writer escapes outside code spans only (`_clean`), so the reader does too.
     return _unescape_outside_spans(m.group(1).strip()) if m else ""
@@ -1860,8 +1871,8 @@ def _append_row(path: Path, header: str, cells: tuple[str, ...]) -> Path:
     with _ledger_lock(path):
         if not path.exists():
             sdlc_md.atomic_write(path, header)
-        with path.open("a", encoding="utf-8") as fh:  # append-only
-            fh.write("| " + " | ".join(cells) + " |\n")
+        # Above any supersession records, as a verdict row is, so the table stays one block.
+        _write_verdict_row(path, "| " + " | ".join(cells) + " |\n")
     return path
 
 
@@ -3531,6 +3542,37 @@ def seat_signature(repo_root: Path | str, role: str) -> str:
     return f"{holder} ({role})"
 
 
+def _git_user_name(repo_root: Path | str) -> str:
+    """The `user.name` git would commit under at `repo_root`, or "" when none is set or git
+    cannot be run."""
+    cp = _git(Path(repo_root), "config", "--get", "user.name")
+    return cp.stdout.decode("utf-8", "replace").strip() if cp and cp.returncode == 0 else ""
+
+
+def git_user_author_refusal(repo_root: Path | str, author: str) -> str | None:
+    """Why `author` cannot be a recorded Author cell, or None when it can.
+
+    Refused: an author whose name, bare or as the name of a `Name; type; version` triple, is
+    the repository's git `user.name` - the identity that commits, which a recorder reaches for
+    when no builder was named - unless the triple types it `human`, the case where that person
+    did build the unit. The refusal names the build seat's id (`seat_signature`) to pass
+    instead. An empty author, or a repository with no `user.name`, is not refused here."""
+    cell = (author or "").strip()
+    user = _git_user_name(repo_root)
+    if not _id(cell) or not _id(user):
+        return None
+    typed = sdlc_md.parse_authorship_value(cell) or {}
+    if (typed.get("type") or "").strip().lower() == "human":
+        return None
+    if not any(same_identity(name, user) for name in (cell, typed.get("name") or "")):
+        return None
+    builder = seat_signature(repo_root, BUILD_SEAT)
+    return (f"--author {cell!r} is the repository's git user.name, the identity that commits, "
+            f"not the seat that built the unit; pass the builder's id instead, --author "
+            f"{shlex.quote(builder)} (or the delegation id that built it), or type it "
+            f"{shlex.quote(user + '; human; v1')} if that person built the unit")
+
+
 def _seatless_author_warning(repo_root: Path | str, author: str) -> str | None:
     """Advisory when a project declares seats and a recorded author carries no `(<role>)` group
     (`recorded_seat`), so its repairs cannot be scored as a seat's. Never a refusal, and silent
@@ -4442,6 +4484,8 @@ def record_self_check(repo_root: Path | str, unit: str, claims: list[dict],
     Without one, that file is removed: a list kept for an earlier row is never read as this
     one's. `by_hand`, the mutants listed by hand beside a report (ones the runner cannot run),
     is judged and counted with the report's rows; it is not kept, carrying no edit to replay."""
+    if why := git_user_author_refusal(repo_root, author):
+        raise ValueError(why)
     counts = check_self_check(repo_root, unit, claims, [*mutants, *by_hand])
     digest, commit = affects_digest(repo_root, unit), _head_commit(Path(repo_root))
     cell = f"{digest}{_DIGEST_AT}{commit}" if commit else digest
@@ -4730,15 +4774,137 @@ def strip_author_mutants(text: str) -> str:
     return text[:start] + (text[end + len(AUTHOR_MUTANTS_END):] if end >= 0 else "")
 
 
-def read_self_checks(repo_root: Path | str) -> list[dict]:
-    """Every recorded self-check row, oldest first, its Digest cell read as `digest` and
-    `commit` ("" for a row recorded before the commit was kept, or outside a repository)."""
+def read_self_checks(repo_root: Path | str, include_superseded: bool = False) -> list[dict]:
+    """Every live recorded self-check row, oldest first, its Digest cell read as `digest` and
+    `commit` ("" for a row recorded before the commit was kept, or outside a repository).
+
+    A row a supersession record retires (`record_self_check_supersession`) records a self-check
+    a named authoriser ruled did not happen, so it is left out, and no reader counts it as the
+    unit's self-check or its author; `include_superseded` keeps it, marked `superseded` with
+    the record's authoriser and reason, as a verdict row is."""
     rows = _read_rows(self_checks_path(repo_root), _SELF_CHECK_COLS)
     for row in rows:
         cell = _DIGEST_CELL_RE.fullmatch(row["digest"].strip())
         row["digest"], row["commit"] = ((cell["digest"], cell["commit"] or "") if cell
                                         else (row["digest"].strip(), ""))
-    return rows
+    records = read_self_check_supersessions(repo_root)
+    for row in rows:
+        rec = next((r for r in records if _self_check_row_key(r, record=True)
+                    == _self_check_row_key(row)), None)
+        row["superseded"] = rec is not None
+        row["superseded_reason"] = rec["reason"] if rec else ""
+        row["superseded_by"] = rec["authorised_by"] if rec else ""
+        row["superseded_at"] = rec["recorded"] if rec else ""
+    return rows if include_superseded else [r for r in rows if not r["superseded"]]
+
+
+def _self_check_row_key(row: dict, record: bool = False) -> tuple[str, str, str, str]:
+    """A self-check row's identity, as a supersession record names it: unit, date, Author and
+    digest. `record` reads the record's `row_*` fields in place of the row's own cells."""
+    pre = "row_" if record else ""
+    return (sdlc_md.norm_id(row.get("unit", "")), (row.get(f"{pre}date") or "").strip(),
+            _id(row.get(f"{pre}author", "")), (row.get(f"{pre}digest") or "").strip())
+
+
+def read_self_check_supersessions(repo_root: Path | str) -> list[dict]:
+    """Every supersession record in the self-check log, in order, as {unit, row_date,
+    row_author, row_digest, authorised_by, boundary, reason, recorded}."""
+    path = self_checks_path(repo_root)
+    if not path.exists():
+        return []
+    out: list[dict] = []
+    for line in path.read_text(encoding="utf-8").splitlines():
+        stripped = line.strip()
+        if stripped.startswith(_SUPERSEDE_PREFIX):
+            body = stripped[len(_SUPERSEDE_PREFIX):]
+            out.append({col: _supersede_field(body, key, _SELF_CHECK_SUPERSEDE_KEYS)
+                        for col, key in zip(_SELF_CHECK_SUPERSEDE_COLS,
+                                            _SELF_CHECK_SUPERSEDE_KEYS)})
+    return out
+
+
+_SELF_CHECK_SUPERSEDE_INTRO = (
+    "\n" + SUPERSEDE_HEADING + "\n\n"
+    "> Appended, never edited in place. Each record retires one self-check row above: the row\n"
+    "> stays in the table and every reader leaves it out, so the log is corrected by addition.\n"
+    "> Prose, not a table - the row parser reads every pipe-delimited line here.\n\n")
+
+
+def record_self_check_supersession(repo_root: Path | str, unit: str, date: str, reason: str,
+                                   authorised_by: str, boundary: str, author: str | None = None,
+                                   digest: str | None = None) -> Path:
+    """Retire one self-check row by appending a supersession record naming it, as
+    `record_supersession` retires a verdict row: the row stays, and `read_self_checks` (so every
+    reader of the unit's self-check and its authors, `evidence_pack.unit_authors` among them)
+    leaves it out.
+
+    The row is identified by unit and date, narrowed with `author` (its Author cell) and
+    `digest` (its digest, without the commit) when the unit has more than one row that day.
+    Refusals, all loud and all writing nothing: no reason, no authoriser or no `boundary`; no
+    row matching, or more than one; an authoriser who did in-session review work on the unit
+    (`_adversarial_worker_ids`); and an authoriser recorded as the author of any OTHER row on
+    the unit, verdict or self-check, so a builder cannot retire the record of its own work. The
+    row's own Author is not refused: a row naming the wrong author is the case this exists for,
+    and the person wrongly named is the one who can rule the self-check was not theirs."""
+    if not (reason or "").strip():
+        raise ValueError("a supersession needs a --reason - retiring a recorded event "
+                         "without stating why is the quiet rewrite this log exists to prevent")
+    if not (authorised_by or "").strip():
+        raise ValueError("a supersession needs --authorised-by naming who authorised it - "
+                         "an unauthorised correction to an append-only log is a hand edit "
+                         "with extra steps")
+    if not (boundary or "").strip():
+        raise ValueError("a supersession needs --boundary naming the separate trust boundary "
+                         "its authoriser acted in - superseding can retire an authorship "
+                         "attribution, so it is held to the signature's own rule")
+    target, want_date = sdlc_md.norm_id(unit), (date or "").strip()
+    rows = [r for r in read_self_checks(repo_root) if sdlc_md.norm_id(r["unit"]) == target]
+    candidates = [r for r in rows if r["date"].strip() == want_date]
+    if (author or "").strip():
+        candidates = [r for r in candidates if same_identity(r["author"], author)]
+    if (digest or "").strip():
+        candidates = [r for r in candidates if r["digest"] == digest.strip()]
+    if not candidates:
+        dates = sorted({r["date"] for r in rows})
+        seen = f"live rows dated {', '.join(dates)}" if dates else "no live rows at all"
+        raise ValueError(f"no live self-check row for {target} dated {want_date!r} (that unit "
+                         f"has {seen}) - a supersession that points at nothing is a false "
+                         f"erratum; nothing written")
+    if len(candidates) > 1:
+        unused = [flag for flag, given in (("--author", author), ("--digest", digest))
+                  if not (given or "").strip()]
+        hint = (f"narrow it with {' or '.join(unused)}" if unused else
+                "they agree on every field supersede narrows by, so no record can retire one "
+                "of them alone")
+        raise ValueError(f"{len(candidates)} self-check rows match {target} dated {want_date}, "
+                         f"with digests {', '.join(r['digest'] for r in candidates)} - {hint}; "
+                         f"retiring an unspecified one of several is not a correction")
+    row = candidates[0]
+    if _id(authorised_by) in _adversarial_worker_ids(repo_root, unit):
+        raise ValueError(
+            f"authoriser {authorised_by!r} did in-session review work on {target} - a party "
+            f"inside the review cannot authorise retiring its record; name a principal in a "
+            f"separate trust boundary")
+    others = {_id(v["author"]) for ph in PHASES for v in read_verdicts(repo_root, ph)
+              if sdlc_md.norm_id(v["unit"]) == target}
+    others |= {_id(r["author"]) for r in rows if r is not row}
+    if _id(authorised_by) in others - {""}:
+        raise ValueError(
+            f"authoriser {authorised_by!r} is recorded as an author of {target} on another "
+            f"row - the party that built the unit cannot authorise retiring a record of it; "
+            f"name a principal outside it")
+    record = _SUPERSEDE_PREFIX + " ".join(
+        f"{key}={value}" for key, value in zip(_SELF_CHECK_SUPERSEDE_KEYS, (
+            target, row["date"].strip(), _supersede_value(row["author"] or "-", escape=False),
+            row["digest"], _supersede_value(authorised_by), _supersede_value(boundary),
+            _supersede_value(reason), sdlc_md.now_date())))
+    path = self_checks_path(repo_root)
+    with _ledger_lock(path):
+        text = path.read_text(encoding="utf-8")
+        with path.open("a", encoding="utf-8") as fh:  # append-only, below the table
+            fh.write(_SELF_CHECK_SUPERSEDE_INTRO if SUPERSEDE_HEADING not in text else "\n")
+            fh.write(record + "\n")
+    return path
 
 
 # --- The author's self-check, required ------------------------------------------------------
@@ -7080,6 +7246,8 @@ def _dry_run_verdict(args: argparse.Namespace, unit: str, brief: str) -> None:
     verdict = str(args.verdict or "").upper()
     for value in (args.reviewer, args.author, brief, _code_urls(args.issues)):
         _clean(value)
+    if why := git_user_author_refusal(args.root, args.author):
+        raise ValueError(why)
     if why := round_refusal(args.root, unit, args.reviewer, verdict,
                             getattr(args, "ruling", None), args.author, brief):
         raise ValueError(why)
@@ -8236,12 +8404,29 @@ def cmd_self_check_record(args: argparse.Namespace) -> int:
     return 0
 
 
+def _supersede_self_check(args: argparse.Namespace, reason: str) -> int:
+    """`supersede --self-check`: retire one self-check row (`record_self_check_supersession`)."""
+    if args.reviewer is not None or args.verdict is not None or args.brief is not None:
+        raise ValueError("--reviewer, --verdict and --brief name a verdict row, and a "
+                         "self-check row has none: narrow it with --author or --digest")
+    path = record_self_check_supersession(args.root, args.unit, args.date, reason,
+                                          args.authorised_by, args.boundary,
+                                          author=args.author, digest=args.digest)
+    print(f"superseded the self-check row for {sdlc_md.norm_id(args.unit)} dated {args.date} "
+          f"-> {path}")
+    return 0
+
+
 def cmd_supersede(args: argparse.Namespace) -> int:
     import file_finding  # noqa: PLC0415 - the shared prose-fields loader, as elsewhere
     try:
         reason = file_finding.resolve_prose_fields(
             getattr(args, "fields_file", None), {"reason": args.reason},
             allowed=("reason",)).get("reason", "")
+        if getattr(args, "self_check", False):
+            return _supersede_self_check(args, reason)
+        if getattr(args, "author", None) is not None or getattr(args, "digest", None) is not None:
+            raise ValueError("--author and --digest name a self-check row: pass --self-check")
         path = record_supersession(args.root, args.unit, args.date, reason,
                                    args.authorised_by, args.boundary, reviewer=args.reviewer,
                                    verdict=args.verdict, brief=args.brief)
@@ -8364,6 +8549,12 @@ def build_parser() -> argparse.ArgumentParser:
     sp.add_argument("--brief", default=None, metavar="FINGERPRINT",
                     help="narrow the match by the row's Brief cell (`-` for a row with none), "
                          "when rows share unit, date, reviewer and verdict")
+    sp.add_argument("--self-check", dest="self_check", action="store_true",
+                    help="retire a row of the author self-check log, not a verdict row")
+    sp.add_argument("--author", default=None,
+                    help="with --self-check: narrow the match by the row's Author cell")
+    sp.add_argument("--digest", default=None,
+                    help="with --self-check: narrow the match by the row's digest")
     sp.add_argument("--root", default=".")
     sp.set_defaults(func=cmd_supersede)
     sc = sub.add_parser("self-check",

@@ -4952,5 +4952,157 @@ class CarrySeverityTests(unittest.TestCase):
                 self.assertEqual(expected, self.mod.carry_severity(root))
 
 
+
+class GitUserAuthorTests(unittest.TestCase):
+    """BG1980: `record` and `self-check record` refuse the repository's git user.name as the
+    unit's Author unless it is typed human, naming the builder's id; and a self-check row is
+    retired by a supersession record, after which `evidence_pack.unit_authors` drops it. Each
+    claim runs through the shipped entry point in a throwaway git repository."""
+
+    USER = "Ada Lovelace"
+    BUILDER = "Dani Okafor (engineering)"
+    AFFECTS = "src/widget.py, tests/test_widget.py, changelog.d/US0101.md"
+
+    def setUp(self) -> None:
+        import gitutil  # noqa: PLC0415 - the tests' own git helper
+        self.gitutil = gitutil
+        self.mod = _load()
+        self.tmp = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, self.tmp, ignore_errors=True)
+        root = self.root = self.tmp / "repo"
+        files = {
+            "src/widget.py": "def w():\n    return 1\n",
+            "tests/test_widget.py": "def test_w():\n    assert True\n",
+            "sdlc-studio/personas/seats/engineering.md":
+                "<!-- role: engineering -->\n# Dani Okafor - Engineering amigo\n\ncharter\n",
+            "sdlc-studio/personas/seats/qa.md":
+                "<!-- role: qa -->\n# Sam Eriksson - QA amigo\n\ncharter\n",
+            "sdlc-studio/stories/US0101-widget.md":
+                "# US0101: widget\n\n> **Status:** Review\n> **Points:** 2\n> **Epic:** EP0001\n"
+                f"> **Affects:** {self.AFFECTS}\n\n## Acceptance Criteria\n\n"
+                "### AC1: works\n- **Verify:** shell true\n",
+        }
+        for rel, body in files.items():
+            (root / rel).parent.mkdir(parents=True, exist_ok=True)
+            (root / rel).write_text(body, encoding="utf-8")
+        gitutil.git(["init", "-q"], root)
+        gitutil.git(["config", "user.name", self.USER], root)
+        (self.tmp / "claims.json").write_text(json.dumps(
+            [{"surface": "commit message", "claim": "a claim", "ruling": "TRUE"},
+             {"surface": "changelog.d/US0101.md", "claim": "a claim", "ruling": "TRUE"}]),
+            encoding="utf-8")
+        (self.tmp / "mutants.json").write_text(json.dumps(
+            [{"mutant": "w returns 2", "test": "tests/test_widget.py::test_w",
+              "result": "killed"}]), encoding="utf-8")
+
+    def _cli(self, *argv: str):
+        import subprocess  # noqa: PLC0415
+        return subprocess.run([sys.executable, "-B", str(SCRIPT), *argv, "--root",
+                               str(self.root)], capture_output=True, text=True, timeout=300,
+                              env=self.gitutil.git_env(), check=False)
+
+    def _record(self, author: str, *extra: str):
+        return self._cli("record", "--unit", "US0101", "--verdict", "APPROVE", "--reviewer",
+                         "Sam Eriksson (qa)", "--author", author, *extra)
+
+    def _self_check(self, author: str):
+        return self._cli("self-check", "record", "--unit", "US0101", "--claims",
+                         str(self.tmp / "claims.json"), "--mutants",
+                         str(self.tmp / "mutants.json"), "--author", author)
+
+    def _supersede(self, *extra: str):
+        return self._cli("supersede", "--self-check", "--unit", "US0101", "--date",
+                         self.mod.sdlc_md.now_date(), "--reason", "recorded under the wrong id",
+                         "--boundary", "operator console", *extra)
+
+    def _authors(self) -> list[str]:
+        import loader  # noqa: PLC0415
+        with unittest.mock.patch.dict(sys.modules, {"critic": self.mod}):
+            return loader.load_script("evidence_pack").unit_authors(self.root, ["US0101"])
+
+    def test_record_refuses_the_git_user_and_names_the_builder(self) -> None:
+        for author in (self.USER, "ada lovelace", f"{self.USER}; agent; v1"):
+            with self.subTest(author=author):
+                r = self._record(author)
+                self.assertEqual(2, r.returncode, r.stdout + r.stderr)
+                self.assertIn("git user.name", r.stderr)
+                self.assertIn(f"--author '{self.BUILDER}'", r.stderr)
+                self.assertEqual([], self.mod.read_verdicts(self.root))
+        r = self._record(self.USER, "--dry-run")
+        self.assertEqual(2, r.returncode, r.stdout + r.stderr)
+        self.assertIn(f"--author '{self.BUILDER}'", r.stderr)
+
+    def test_record_takes_the_git_user_typed_human_and_another_author(self) -> None:
+        r = self._record(f"{self.USER}; human; v1")
+        self.assertEqual(0, r.returncode, r.stdout + r.stderr)
+        story = self.root / "sdlc-studio/stories/US0101-widget.md"
+        story.with_name("US0102-widget.md").write_text(
+            story.read_text(encoding="utf-8").replace("US0101", "US0102"), encoding="utf-8")
+        r = self._cli("record", "--unit", "US0102", "--verdict", "APPROVE", "--reviewer",
+                      "Sam Eriksson (qa)", "--author", self.BUILDER)
+        self.assertEqual(0, r.returncode, r.stdout + r.stderr)
+        self.assertEqual(2, len(self.mod.read_verdicts(self.root)))
+
+    def test_self_check_record_refuses_the_git_user_and_names_the_builder(self) -> None:
+        r = self._self_check(self.USER)
+        self.assertEqual(2, r.returncode, r.stdout + r.stderr)
+        self.assertIn("git user.name", r.stderr)
+        self.assertIn(f"--author '{self.BUILDER}'", r.stderr)
+        self.assertEqual([], self.mod.read_self_checks(self.root))
+        r = self._self_check(f"{self.USER}; human; v1")
+        self.assertEqual(0, r.returncode, r.stdout + r.stderr)
+        self.assertEqual(1, len(self.mod.read_self_checks(self.root)))
+
+    def test_a_superseded_self_check_row_leaves_unit_authors(self) -> None:
+        self.assertEqual(0, self._self_check("Wrong Agent").returncode)
+        self.assertIn("Wrong Agent", self._authors())
+        r = self._supersede("--authorised-by", "Priya Shah")
+        self.assertEqual(0, r.returncode, r.stdout + r.stderr)
+        self.assertNotIn("Wrong Agent", self._authors())
+        self.assertEqual([], self.mod.read_self_checks(self.root))
+        kept = self.mod.read_self_checks(self.root, include_superseded=True)
+        self.assertEqual([(True, "Priya Shah")],
+                         [(row["superseded"], row["superseded_by"]) for row in kept])
+        # a row recorded after the record is read live, and the table stays one block
+        self.assertEqual(0, self._self_check(self.BUILDER).returncode)
+        self.assertEqual([self.BUILDER],
+                         [row["author"] for row in self.mod.read_self_checks(self.root)])
+        text = self.mod.self_checks_path(self.root).read_text(encoding="utf-8")
+        self.assertLess(text.rindex("| US0101 |"), text.index(self.mod.SUPERSEDE_HEADING))
+        r = self._supersede("--authorised-by", "Priya Shah", "--author", "Wrong Agent")
+        self.assertEqual(2, r.returncode, "a retired row cannot be retired twice")
+
+    def test_self_check_supersession_refusals(self) -> None:
+        self.assertEqual(0, self._self_check("Wrong Agent").returncode)
+        self.assertEqual(0, self._self_check(self.BUILDER).returncode)
+        r = self._supersede("--authorised-by", "Priya Shah")
+        self.assertEqual(2, r.returncode)
+        self.assertIn("narrow it with --author or --digest", r.stderr)
+        r = self._supersede("--authorised-by", self.BUILDER, "--author", "Wrong Agent")
+        self.assertEqual(2, r.returncode)
+        self.assertIn("recorded as an author of US0101 on another row", r.stderr)
+        self.assertEqual(0, self._record(self.BUILDER).returncode)
+        r = self._supersede("--authorised-by", "Sam Eriksson (qa)", "--author", "Wrong Agent")
+        self.assertEqual(2, r.returncode)
+        self.assertIn("did in-session review work", r.stderr)
+        r = self._supersede("--authorised-by", "Priya Shah", "--author", "Wrong Agent",
+                            "--reviewer", "x")
+        self.assertEqual(2, r.returncode)
+        self.assertIn("a self-check row has none", r.stderr)
+        self.assertEqual(2, len(self.mod.read_self_checks(self.root)))
+        r = self._supersede("--authorised-by", "Priya Shah", "--author", "Wrong Agent")
+        self.assertEqual(0, r.returncode, r.stdout + r.stderr)
+        self.assertEqual([self.BUILDER],
+                         [row["author"] for row in self.mod.read_self_checks(self.root)])
+
+    def test_verdict_supersede_refuses_self_check_flags(self) -> None:
+        self.assertEqual(0, self._record(self.BUILDER).returncode)
+        r = self._cli("supersede", "--unit", "US0101", "--date", self.mod.sdlc_md.now_date(),
+                      "--reason", "x", "--authorised-by", "Priya Shah", "--boundary", "console",
+                      "--author", self.BUILDER)
+        self.assertEqual(2, r.returncode)
+        self.assertIn("pass --self-check", r.stderr)
+
+
 if __name__ == "__main__":
     unittest.main()
