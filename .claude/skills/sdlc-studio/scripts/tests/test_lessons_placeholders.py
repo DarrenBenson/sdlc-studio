@@ -350,6 +350,28 @@ class RefusalNamesPlaceholderTests(unittest.TestCase):
     def test_a_fence_runs_past_a_shorter_closing_line(self) -> None:
         self.assertEqual(_lint("````\n{{ a }}\n```\n{{ b }}\n````\nend {{ c }}"), ["{{ c }}"])
 
+    def test_a_backtick_in_the_info_string_opens_no_fence(self) -> None:
+        """A backtick fence's info string may not hold a backtick (CommonMark), so a line of
+        three backticks followed by `a`b` opens no fence and the bare placeholder below it is
+        refused by the writer and the lint alike. The control differs only in that backtick: it
+        opens a fence, so the same placeholder is quoted and passes, and the case is held by the
+        info string's exclusion rather than by the blank line or the closer."""
+        body = "Text:\n```a`b\n\n{{ x.y }}\n```\nend"
+        self.assertEqual(lessons._code_spans(body), [])
+        rc, err, ldir = self._add(body)
+        self.assertEqual(rc, 2, err)
+        self.assertIn("quote template syntax inside a code span", err)
+        self.assertTrue(err.rstrip().endswith(": {{ x.y }}"), err)
+        self.assertEqual(list(ldir.glob("LL*.md")), [])
+        self.assertEqual(_lint(body), ["{{ x.y }}"])
+
+        control = body.replace("```a`b", "```ab")
+        self.assertEqual([info for _, _, info, _ in lessons._code_spans(control)], ["ab"])
+        rc, err, ldir = self._add(control)
+        self.assertEqual(rc, 0, err)
+        self.assertEqual(len(list(ldir.glob("LL*.md"))), 1)
+        self.assertEqual(_lint(control), [])
+
     @serial
     @boundary
     def test_unclosed_fence_scan_is_linear(self) -> None:
