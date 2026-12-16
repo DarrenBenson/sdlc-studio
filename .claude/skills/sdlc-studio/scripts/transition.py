@@ -661,11 +661,28 @@ def _carried_decoration(current: str | None, from_canon: str | None,
     return note
 
 
-def _set_field(text: str, name: str, value: str) -> tuple[str, bool]:
+#: Where a field's old value ends when `_set_field` replaces it: the next `·`, the next
+#: `**Field:**` or the end of the line, the same end `sdlc_md.extract_field` reads to.
+_VALUE_END = r"(?=·|\s\*\*[^*\n]+:\*\*|$)"
+#: The end a `to_line_end` replacement reads to: only a `·` that opens another field, or the end
+#: of the line, so a label or a `·` left inside an older value is replaced with the rest of it.
+_LINE_END = r"(?=·\s*\*\*[^*\n]+:\*\*|$)"
+#: What `extract_field` ends a value at, found inside a value: a `·`, or a `**Name:**` label at
+#: the value's start or after a space. A value holding one is read back cut short there, and the
+#: next write replaces only the part before it.
+_VALUE_BREAK = re.compile(r"·|(?:^|\s)\*\*[^*\n]+:\*\*")
+
+
+def _set_field(text: str, name: str, value: str,
+               to_line_end: bool = False) -> tuple[str, bool]:
     """Replace a `**Name:** value` field's value in place (blockquote or inline `·`
-    form), preserving the surrounding format. Returns (new_text, changed)."""
+    form), preserving the surrounding format. Returns (new_text, changed).
+
+    The old value ends where the reader ends it; `to_line_end` reads it instead to the end of
+    the line or a `·` opening another field, for a field whose older values may hold a label."""
+    end = _LINE_END if to_line_end else _VALUE_END
     pat = re.compile(
-        rf"((?:^>?\s*|·\s*)\*\*{re.escape(name)}:\*\*\s*)(.+?)(\s*(?=·|\s\*\*[^*\n]+:\*\*|$))",
+        rf"((?:^>?\s*|·\s*)\*\*{re.escape(name)}:\*\*\s*)(.+?)(\s*{end})",
         re.M)
     new_text, n = pat.subn(lambda m: m.group(1) + value + m.group(3), text, count=1)
     return new_text, n > 0
@@ -682,7 +699,7 @@ def _insert_after_status(text: str, line: str) -> str:
     return text
 
 
-def _upsert_field(text: str, name: str, value: str) -> str:
+def _upsert_field(text: str, name: str, value: str, to_line_end: bool = False) -> str:
     """Set `**Name:** value` in place, or insert it after Status when the field is absent.
 
     The single writer of a metadata line, and so the single place the line-break refusal
@@ -692,10 +709,17 @@ def _upsert_field(text: str, name: str, value: str) -> str:
     artefact it was closing, including one the file had no other way to acquire. Guarding the
     writer means every caller inherits the refusal instead of each one remembering it - which
     `annotate` did and the triage stamps did not.
+
+    A value holding a `·` or a `**Name:**` label is refused here too: the reader ends the field
+    there, so the value is read back cut short, and the next write of the field replaces only
+    the part before it and leaves the rest on the line.
     """
     sdlc_md.require_single_line("metadata field name", name)
     sdlc_md.require_single_line(f"metadata field {name!r}", value)
-    new_text, changed = _set_field(text, name, value)
+    if _VALUE_BREAK.search(value):
+        raise ValueError(f"metadata field {name!r} value holds a `·` or a `**Name:**` label, "
+                         f"where a reader ends the field: {value!r}")
+    new_text, changed = _set_field(text, name, value, to_line_end)
     return new_text if changed else _insert_after_status(text, f"> **{name}:** {value}")
 
 
@@ -1366,7 +1390,11 @@ def _record_force_override(text: str, blocks: list[str], artifact_id: str,
     when = sdlc_md.now_date()
     reasons = "; ".join(b.removesuffix(_FORCE_SUFFIX).strip() for b in blocks)
     summary = f"{when}: --force waived {len(blocks)} gate(s) on {new_status} - {reasons}"
-    new_text = _upsert_field(text, "Forced-override", summary)
+    # A refusal can quote a field, such as `> **Decision-Override:** <reason>`, and the reader
+    # ends a field at a label or a `·`. Unbolded, the summary is read whole; read to the line's
+    # end, an older override holding a label is replaced whole by this one.
+    summary = re.sub(r"\*\*([^*\n]+:)\*\*", r"\1", summary).replace("·", "-")
+    new_text = _upsert_field(text, "Forced-override", summary, to_line_end=True)
     new_text, row = append_revision_row(
         new_text, when, "transition set --force",
         f"forced {artifact_id} -> {new_status}, waiving {len(blocks)} gate(s): {reasons}")

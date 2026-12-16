@@ -129,5 +129,133 @@ class ReopenFromDoneTests(unittest.TestCase):
             self.assertNotIn("reopen", out)
 
 
+
+def _ungroomed_story(root: Path) -> Path:
+    """A Draft story with no Affects and no Points, so a move to Ready and a move on to Done
+    are each held by the Definition of Ready, whose refusal quotes the
+    `> **Decision-Override:** <reason>` field."""
+    _story_repo(root, status="Draft")
+    path = root / "sdlc-studio" / "stories" / "US0001-x.md"
+    path.write_text("# US0001: s\n\n> **Status:** Draft\n\n## Acceptance Criteria\n\n"
+                    "### AC1\n- **Verify:** shell true\n", encoding="utf-8")
+    return root
+
+
+def _override_lines(text: str) -> list[str]:
+    return [ln for ln in text.splitlines() if ln.startswith("> **Forced-override:**")]
+
+
+class ForcedOverrideTests(unittest.TestCase):
+    """BG1995: the override writer stopped at the `**Decision-Override:**` label its own first
+    message quoted, so a second override replaced only the text before it."""
+
+    def test_a_second_override_replaces_the_whole_field(self) -> None:
+        with tempfile.TemporaryDirectory() as d:
+            root = _ungroomed_story(Path(d))
+            code, out = _cli(root, "set", "--id", "US0001", "--status", "Ready")
+            self.assertNotEqual(code, 0, f"the ungroomed story reached Ready unforced: {out}")
+            self.assertIn("Decision-Override", out)
+            code, out = _cli(root, "set", "--id", "US0001", "--status", "Ready", "--force")
+            self.assertEqual(code, 0, out)
+            first = sdlc_md.extract_field(_story(root), "Forced-override")
+            self.assertIn("on Ready", first)
+            self.assertIn("Decision-Override", first, "the first message lost its tail")
+            code, out = _cli(root, "set", "--id", "US0001", "--status", "Done", "--force")
+            self.assertEqual(code, 0, out)
+            text = _story(root)
+            field = sdlc_md.extract_field(text, "Forced-override")
+            lines = _override_lines(text)
+            self.assertEqual(len(lines), 1, lines)
+            # the reader reads the whole line: nothing of either message sits past the field
+            self.assertEqual(lines[0], f"> **Forced-override:** {field}")
+            self.assertIn("on Done", field)
+            self.assertIn("Decision-Override", field, "the second message was cut short")
+            self.assertNotIn("on Ready", field)
+            self.assertEqual(field.count("--force waived"), 1, field)
+            self.assertNotIn("**", field)
+
+    def test_an_older_override_holding_a_label_is_replaced_whole(self) -> None:
+        # a field an earlier writer left holding the bold label and the first message's tail
+        with tempfile.TemporaryDirectory() as d:
+            root = _ungroomed_story(Path(d))
+            path = root / "sdlc-studio" / "stories" / "US0001-x.md"
+            path.write_text(path.read_text(encoding="utf-8").replace(
+                "> **Status:** Draft\n",
+                "> **Status:** Draft\n> **Forced-override:** 2026-12-01: old head, or record "
+                "`> **Decision-Override:** <reason>` on the story · old tail\n"),
+                encoding="utf-8")
+            code, out = _cli(root, "set", "--id", "US0001", "--status", "Ready", "--force")
+            self.assertEqual(code, 0, out)
+            text = _story(root)
+            lines = _override_lines(text)
+            self.assertEqual(len(lines), 1, lines)
+            self.assertNotIn("old", lines[0])
+            self.assertEqual(lines[0], "> **Forced-override:** "
+                             + sdlc_md.extract_field(text, "Forced-override"))
+
+    def test_the_message_is_written_without_a_label_or_a_separator(self) -> None:
+        # a refusal holding a `·` or a bold label is recorded whole, not refused by the writer
+        text = "# US0001: s\n\n> **Status:** Ready\n"
+        blocks = ["held · record `> **Decision-Override:** <reason>`. Override with --force"]
+        new_text, record = tr._record_force_override(text, blocks, "US0001", "Ready")
+        self.assertTrue(record["field"])
+        field = sdlc_md.extract_field(new_text, "Forced-override")
+        self.assertEqual(_override_lines(new_text), [f"> **Forced-override:** {field}"])
+        self.assertTrue(field.endswith("held - record `> Decision-Override: <reason>`"), field)
+
+    def test_a_field_after_the_override_on_its_line_is_kept(self) -> None:
+        # reading to the line's end still stops at a `·` that opens another field
+        with tempfile.TemporaryDirectory() as d:
+            root = _ungroomed_story(Path(d))
+            path = root / "sdlc-studio" / "stories" / "US0001-x.md"
+            path.write_text(path.read_text(encoding="utf-8").replace(
+                "> **Status:** Draft\n",
+                "> **Status:** Draft\n> **Forced-override:** old · **Owner:** Dani\n"),
+                encoding="utf-8")
+            code, out = _cli(root, "set", "--id", "US0001", "--status", "Ready", "--force")
+            self.assertEqual(code, 0, out)
+            text = _story(root)
+            self.assertEqual(sdlc_md.extract_field(text, "Owner"), "Dani")
+            self.assertNotIn("old", sdlc_md.extract_field(text, "Forced-override"))
+
+
+
+class FieldValueWriterTests(unittest.TestCase):
+    """BG1995's reach past `--force`: every metadata field writer goes through `_upsert_field`,
+    and the reader ends a field at a `·` or a `**Name:**` label, so a value holding one is read
+    back cut short and the next write leaves its tail on the line."""
+
+    HEAD = "# x\n\n> **Status:** Open\n"
+
+    def test_a_value_the_reader_would_cut_short_is_refused_at_the_writer(self) -> None:
+        for value in ("a **Evil:** b", "**Evil:** b", "a\t**Evil:** b", "a · b", "a·b"):
+            with self.subTest(value=value):
+                with self.assertRaises(ValueError) as cm:
+                    tr._upsert_field(self.HEAD, "Note", value)
+                self.assertIn("Note", str(cm.exception))
+        for value in ("a **b** c", "a**Evil:** b", "Decision-Override: b", "a - b"):
+            with self.subTest(clean=value):
+                text = tr._upsert_field(self.HEAD, "Note", value)
+                self.assertEqual(sdlc_md.extract_field(text, "Note"), value)
+
+    def test_annotate_refuses_such_a_value_and_writes_nothing(self) -> None:
+        with tempfile.TemporaryDirectory() as d:
+            root = _story_repo(Path(d))
+            before = _story(root)
+            with self.assertRaises(ValueError):
+                tr.annotate(root, "US0001", "Verification depth", "unit **Evil:** x")
+            self.assertEqual(_story(root), before)
+            res = tr.annotate(root, "US0001", "Verification depth", "unit")
+            self.assertTrue(res["changed"])
+            self.assertEqual(sdlc_md.extract_field(_story(root), "Verification depth"), "unit")
+
+    def test_a_replace_still_stops_at_the_next_label_on_its_line(self) -> None:
+        # the plain replace reads to the reader's end, so a field sharing its line is kept
+        text = self.HEAD + "**Priority:** High **Effort:** M\n"
+        new_text, changed = tr._set_field(text, "Priority", "Low")
+        self.assertTrue(changed)
+        self.assertIn("**Priority:** Low **Effort:** M\n", new_text)
+
+
 if __name__ == "__main__":
     unittest.main()
