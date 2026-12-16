@@ -6,9 +6,9 @@
 
 | Status | Count |
 | --- | --- |
-| Open | 39 |
+| Open | 40 |
 | In Progress | 0 |
-| Fixed | 1514 |
+| Fixed | 1513 |
 | Verified | 0 |
 | Closed | 88 |
 | Won't Fix | 334 |
@@ -243,7 +243,7 @@
 | [BG1988](BG1988-four-6-6-2-commits-changed-tsd-prose.md) | Four 6.6.2 commits changed TSD prose with no revision row | Fixed | Low | 2026-12-14 | 2026-12-14 |
 | [BG1989](BG1989-the-carve-out-may-still-excuse-a-key.md) | The carve-out may still excuse a key in one deeply nested quote and fence shape recorded in BG1970's APPROVE | Open | Low | 2026-12-14 | 2026-12-14 |
 | [BG1990](BG1990-a-test-gate-comment-says-an-item-comment.md) | A `test_gate` comment says an item comment ended by a blank line is CommonMark, where only markdown-it reads it so | Open | Low | 2026-12-14 | 2026-12-14 |
-| [BG1991](BG1991-review-prep-counts-a-persona-unused-when-its.md) | `review_prep` counts a persona unused when its display name wraps across a line or holds doubled spaces | Fixed | Low | 2026-12-14 | 2026-12-14 |
+| [BG1991](BG1991-review-prep-counts-a-persona-unused-when-its.md) | `review_prep` counts a persona unused when its display name wraps across a line or holds doubled spaces | Open | Low | 2026-12-14 | 2026-12-14 |
 | [BG1992](BG1992-us1362-and-us1438-still-cast-abena-osei-in.md) | US1362 and US1438 still cast Abena Osei in roles her card does not give her, and BG1977 item 1 is already met | Fixed | Low | 2026-12-14 | 2026-12-14 |
 | [BG1993](BG1993-a-triaged-bug-can-reach-fixed-with-its.md) | A triaged bug can reach Fixed with its triage scaffold lines unreplaced | Open | Low | 2026-12-14 | 2026-12-14 |
 | [BG1994](BG1994-an-eval-fixture-still-teaches-the-bug-command.md) | An eval fixture still teaches the bug command without summary, steps or fix, and the doc test that pins them scans only top-level docs | Open | Low | 2026-12-14 | 2026-12-14 |

@@ -2225,6 +2225,65 @@ def env_problems(prd: str, read: set[str]) -> list[str]:
     return problems
 
 
+
+#: BG2026: the PATH row's usage clause, read from its description cell alone, says the stub
+#: directory heads PATH for the whole scratch run, the seeding steps and every example's child.
+_PATH_USAGE_RE = re.compile(
+    r"`command_audit\.py examples`.*\bstub harness CLIs at the head of PATH for the whole "
+    r"scratch run\b.*\bseeding steps \(`init\.py run`, `artifact\.py new`\).*"
+    r"\bevery example's child\b")
+
+
+def stub_path_scope(source: str) -> str:
+    """Where `command_audit.py examples` gives its stub PATH, read from the script's source:
+    `run` when `_scratch_env` puts the stub directory first on PATH and is built once, in one
+    function, whose environment goes to both the seeding (`_seed_scratch`) and every example
+    (`_run_one`); `other` for any other shape."""
+    tree = ast.parse(source)
+    defs = {f.name: f for f in ast.walk(tree) if isinstance(f, ast.FunctionDef)}
+    scratch = defs.get("_scratch_env")
+    heads = scratch is not None and any(
+        isinstance(k, ast.Constant) and k.value == "PATH" and isinstance(v, ast.JoinedStr)
+        and v.values and isinstance(v.values[0], ast.FormattedValue)
+        and isinstance(v.values[0].value, ast.Name) and v.values[0].value.id == "stubs"
+        for d in ast.walk(scratch) if isinstance(d, ast.Dict) for k, v in zip(d.keys, d.values))
+    built = [(f, n) for f in defs.values() for n in ast.walk(f)
+             if isinstance(n, ast.Assign) and isinstance(n.value, ast.Call)
+             and isinstance(n.value.func, ast.Name) and n.value.func.id == "_scratch_env"]
+    calls = sum(1 for n in ast.walk(tree) if isinstance(n, ast.Call)
+                and isinstance(n.func, ast.Name) and n.func.id == "_scratch_env")
+    if not heads or len(built) != 1 or calls != 1 or len(built[0][1].targets) != 1:
+        return "other"
+    fn, assign = built[0]
+    env = assign.targets[0].id if isinstance(assign.targets[0], ast.Name) else None
+
+    def given(callee: str) -> bool:
+        return any(isinstance(c, ast.Call) and any(isinstance(a, ast.Name) and a.id == env
+                                                   for a in c.args)
+                   and ((isinstance(c.func, ast.Name) and c.func.id == callee)
+                        or any(isinstance(a, ast.Name) and a.id == callee for a in c.args))
+                   for c in ast.walk(fn))
+    return "run" if env and given("_seed_scratch") and given("_run_one") else "other"
+
+
+def path_row_problems(prd: str, source: str) -> list[str]:
+    """BG2026: the PATH row's usage clause against where `command_audit.py examples` puts its
+    stub directory. A missing row, a code shape other than one stub PATH for the whole run, or
+    a description cell that does not say so, is each named."""
+    row = env_rows(prd).get("PATH")
+    if row is None:
+        return ["the Environment Variables table has no row for PATH"]
+    problems = []
+    if stub_path_scope(source) != "run":
+        problems.append("command_audit.py examples no longer heads PATH with its stubs for the "
+                        "whole scratch run; the PATH row must say where it does")
+    cells = row.split("|")
+    if len(cells) < 3 or not _PATH_USAGE_RE.search(cells[2]):
+        problems.append("the PATH row does not say the stubs head PATH for the whole scratch "
+                        "run, the seeding steps included")
+    return problems
+
+
 class PrdEnvironmentVariablesTests(unittest.TestCase):
     """BG1553: section 9's Environment Variables table lists what the scripts read."""
 
@@ -2303,6 +2362,42 @@ class PrdEnvironmentVariablesTests(unittest.TestCase):
                           'z = "CCC_THREE" in os.environ\nFOUR_ENV = "DDD_FOUR"\n'
                           'w = os.environ.pop("EEE_FIVE", None)\nenv["FFF_SIX"] = "1"\n'}
         self.assertEqual({"AAA_ONE", "BBB_TWO", "CCC_THREE", "DDD_FOUR"}, env_variables(shapes))
+
+
+def test_path_row_states_where_the_stubs_apply():
+    """BG2026 AC1, AC3. The PATH row says the stub directory heads PATH for the whole scratch
+    run, seeding included, and the code still builds it that way. Mutants: the usage cell
+    emptied; BG2002's first wording (each example's child only); the seeding clause dropped;
+    the clause moved out of the usage cell; the seeding given another environment; the stubs
+    put last on PATH."""
+    prd = PRD.read_text(encoding="utf-8")
+    source = (SCRIPTS / "command_audit.py").read_text(encoding="utf-8")
+    assert stub_path_scope(source) == "run"
+    assert path_row_problems(prd, source) == []
+    row = env_rows(prd)["PATH"]
+    usage = row.split("|")[2]
+    old = ("puts a directory of stub harness CLIs at the head of PATH for the whole scratch "
+           "run: the seeding steps (`init.py run`, `artifact.py new`) and every example's "
+           "child run under it")
+    assert row.count(old) == 1, row
+    for mutant_row in (row.replace(usage, " ", 1),
+                       row.replace(old, "puts a directory of stub harness CLIs first for "
+                                        "each example's child", 1),
+                       row.replace(" the seeding steps (`init.py run`, `artifact.py new`) "
+                                   "and", "", 1),
+                       row.replace(usage, " ", 1).replace("the host's own", usage.strip(), 1)):
+        assert mutant_row != row
+        mutant = prd.replace(row, mutant_row, 1)
+        assert path_row_problems(mutant, source) == [
+            "the PATH row does not say the stubs head PATH for the whole scratch run, the "
+            "seeding steps included"], mutant_row
+    for find, put in (("_seed_scratch(seed, env)", "_seed_scratch(seed, dict(os.environ))"),
+                      ("f\"{stubs}{os.pathsep}{env.get('PATH', '')}\"",
+                       "f\"{env.get('PATH', '')}{os.pathsep}{stubs}\"")):
+        assert source.count(find) == 1, find
+        moved = source.replace(find, put, 1)
+        assert stub_path_scope(moved) == "other", put
+        assert len(path_row_problems(prd, moved)) == 1, put
 
 
 #: The close chain's steps are named in the PRD's account of the close by this text, step by

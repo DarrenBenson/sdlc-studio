@@ -702,7 +702,7 @@ own `urllib`, and the soft runtime tools are listed in §1.
 | `GIT_CONFIG_GLOBAL` | Git's own: the global config file the author identity is read from, alone, when set | No | unset |
 | `GIT_INDEX_FILE` | Git's own: the index a commit hook reads and stages | No | set by git |
 | `PYTHONPATH` | Extended, never replaced, when the verify lane and the gate run a child under a temporary first entry | No | unset |
-| `PATH` | Extended, never replaced, by `command_audit.py examples`, which puts a directory of stub harness CLIs first for each example's child; otherwise read as the host sets it | No | the host's own |
+| `PATH` | Extended, never replaced, by `command_audit.py examples`, which puts a directory of stub harness CLIs at the head of PATH for the whole scratch run: the seeding steps (`init.py run`, `artifact.py new`) and every example's child run under it; otherwise read as the host sets it | No | the host's own |
 | `PYTEST_ADDOPTS` | Extended, never replaced, by `migrate.py` while it collects a project's tests, with `-p no:cacheprovider`, and restored after | No | unset |
 | `PYTHONDONTWRITEBYTECODE` | Cleared by `migrate.py` while it collects a project's tests, and restored after | No | unset |
 | `PYTHONPYCACHEPREFIX` | Set by `migrate.py` to a private temporary directory while it collects a project's tests, and restored after | No | unset |
@@ -912,6 +912,7 @@ none.
 | 2026-12-15 | 6.6.3 | Whole-defect bug filing and the stop rule (BG2015, under CR0787): a Feature Inventory row names the bug's Reach, invariant and Origin, their writers, the `bug-reach`, `bug-invariant` and `bug-origin` validate errors with the shape rule and `adopt_after` exemption, Reach-scoped review and the origin count; the Validate and Command-surface audit rows name the bug checks and `command_audit.py examples`; the Handoff guide row and the core-loop paragraph say a worklist plan takes Medium and higher items and `--include-low` adds the Low ones |
 | 2026-12-15 | 6.6.3 | Release cut (US1447): the Version field, the Coverage note and the Feature Inventory baseline read v6.6.3 as cut, plus the 6.7 work on `main` |
 | 2026-12-16 | 6.6.3 | Readiness, reopen, spend correction and the transcripts default (BG1982): the Breakdown gate's criteria and a Feature Inventory row state the Definition of Ready `transition.py` asks at Ready and at Done and the Done reopen that needs `--force` and records `Forced-override`; a Feature Inventory row names the `sprint.py spend-correction` ledger; the `SDLC_STUDIO_TRANSCRIPTS` default names the repository's folder and any folder of the store whose session works under the repository |
+| 2026-12-16 | 6.6.3 | Environment Variables row for PATH (BG2026): the row says the stub directory heads PATH for the whole `command_audit.py examples` scratch run, seeding included, not only each example's child, and a test holds the clause to the code |
 
 ---
 
