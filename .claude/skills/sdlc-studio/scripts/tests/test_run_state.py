@@ -1170,7 +1170,6 @@ class RunTokenStampTests(unittest.TestCase):
             "a Cursor reading is not re-derived from a Claude transcript")
 
 
-
 class SplitDeltaTests(unittest.TestCase):
     """BG1280: a session's per-model delta is booked per model only when it sums to the span."""
 
@@ -1955,7 +1954,6 @@ class StaleTranscriptReasonTests(unittest.TestCase):
         self.assertIn(f"the newest in {self.own} is old-session.jsonl, "
                       f"last written {self.WRITTEN}, not within the last "
                       f"{run_state.LIVE_WITHIN_SECONDS // 60} minutes", reason)
-
 
 
 class UnmeasuredCloseWarningSentenceTests(unittest.TestCase):

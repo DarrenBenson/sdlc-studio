@@ -6253,7 +6253,6 @@ class ValidateScopeLabelTests(unittest.TestCase):
                       detail, detail)
 
 
-
 class NonBlankListCloseConditionTests(unittest.TestCase):
     """A non-blank line that is not a list item ends the open list when it is a fence opener or
     opens an HTML comment and sits left of the content column, or when it sits inside fewer

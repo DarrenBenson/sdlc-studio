@@ -3,7 +3,7 @@
 > **Status:** Fixed
 > **Severity:** Low
 > **Points:** 3
-> **Affects:** .claude/skills/sdlc-studio/scripts/tests/test_artifact.py,.claude/skills/sdlc-studio/scripts/tests/test_critic_record_past_the_cap.py,.claude/skills/sdlc-studio/scripts/tests/test_engagement_floor.py,.claude/skills/sdlc-studio/scripts/tests/test_evidence_pack_build.py,.claude/skills/sdlc-studio/scripts/tests/test_gate.py,.claude/skills/sdlc-studio/scripts/tests/test_lessons_close_ordered_item.py,.claude/skills/sdlc-studio/scripts/tests/test_lessons_placeholders.py,.claude/skills/sdlc-studio/scripts/tests/test_reconcile.py,.claude/skills/sdlc-studio/scripts/tests/test_retitle_reference_links.py,.claude/skills/sdlc-studio/scripts/tests/test_run_state.py,.claude/skills/sdlc-studio/scripts/tests/test_sdlc_md.py,.claude/skills/sdlc-studio/scripts/tests/test_second_seat.py,.claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py,.claude/skills/sdlc-studio/scripts/tests/test_transition.py,.claude/skills/sdlc-studio/scripts/tests/test_verify_ac_grep_flags.py,tools/tests/test_test_census.py,changelog.d/,sdlc-studio/bugs/BG1918-link-refs-container-handling-leaves-tab-after-marker.md,.claude/skills/sdlc-studio/reference-verify.md,.claude/skills/sdlc-studio/scripts/verify_ac.py
+> **Affects:** .claude/skills/sdlc-studio/scripts/tests/test_artifact.py,.claude/skills/sdlc-studio/scripts/tests/test_critic_record_past_the_cap.py,.claude/skills/sdlc-studio/scripts/tests/test_engagement_floor.py,.claude/skills/sdlc-studio/scripts/tests/test_evidence_pack_build.py,.claude/skills/sdlc-studio/scripts/tests/test_gate.py,.claude/skills/sdlc-studio/scripts/tests/test_lessons_close_ordered_item.py,.claude/skills/sdlc-studio/scripts/tests/test_lessons_placeholders.py,.claude/skills/sdlc-studio/scripts/tests/test_reconcile.py,.claude/skills/sdlc-studio/scripts/tests/test_retitle_reference_links.py,.claude/skills/sdlc-studio/scripts/tests/test_retitle_refs.py,.claude/skills/sdlc-studio/scripts/tests/test_run_state.py,.claude/skills/sdlc-studio/scripts/tests/test_sdlc_md.py,.claude/skills/sdlc-studio/scripts/tests/test_second_seat.py,.claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py,.claude/skills/sdlc-studio/scripts/tests/test_transition.py,.claude/skills/sdlc-studio/scripts/tests/test_verify_ac_grep_flags.py,tools/tests/test_test_census.py,changelog.d/,sdlc-studio/bugs/BG1918-link-refs-container-handling-leaves-tab-after-marker.md,.claude/skills/sdlc-studio/reference-verify.md,.claude/skills/sdlc-studio/scripts/verify_ac.py
 > **Created:** 2026-12-13
 > **Created-by:** sdlc-studio file
 > **Raised-by:** sdlc-studio; agent; v1
@@ -58,7 +58,7 @@ Add the missing assertion or test per criterion so the named mutant is killed; k
 - [ ] **AC17** BG1924: fragment and docstring wording is narrowed to the fingerprint path or the code widened to match.
   - **Verify:** manual mutation.py run kills the BG1924 mutant named in this criterion
 
-- [ ] **AC18** BG1884 round four: the greedy fence-body mutant (`(?:.*\n)??` for `(?:.*?\n)??` in `_CODE_SPAN_RE`, lessons.py ~254) is killed: a body with a bare placeholder between two closed fences is pinned as refused.
+- [ ] **AC18** BG1884 round four: the greedy fence-body mutant (a fence closed on the last closing line below its opener rather than the first: the `while closer[close] < width` scan in `_code_spans`, lessons.py ~292, which BG1960 put in place of `_CODE_SPAN_RE`'s lazy `(?:.*?\n)??` body) is killed: a body with a bare placeholder between two closed fences is pinned as refused.
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_lessons_placeholders.py::EmptyFenceTests::test_a_placeholder_between_two_closed_fences_is_refused
   - **Verified:** yes (2026-12-14)
 
@@ -68,3 +68,4 @@ Add the missing assertion or test per criterion so the named mutant is killed; k
 | --- | --- | --- |
 | 2026-12-13 | sdlc-studio | Filed |
 | 2026-12-14 | orchestrator | AC18 added: the greedy fence-body mutant BG1884's round-four review found surviving |
+| 2026-12-16 | sdlc-studio | BG1968: AC18 names the fence close scan in `_code_spans` that replaced `_CODE_SPAN_RE`; Affects adds test_retitle_refs.py, which pins BG1918 AC2 |

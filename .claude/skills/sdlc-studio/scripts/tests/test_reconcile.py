@@ -6520,7 +6520,6 @@ class EpicDepsSpellingTests(unittest.TestCase):
                       " ".join(reconcile._spell_epic_deps.__doc__.split()))
 
 
-
 class EpicDepsCellTests(unittest.TestCase):
     """A Deps cell carrying a human mark or a repeated id is held, as the docstring says.
 
@@ -6621,7 +6620,6 @@ class StatusAliasRowTests(unittest.TestCase):
             row = next(ln for ln in text.splitlines() if "RV-0001" in ln)
             self.assertLess(text.index(row), text.index("## Completed"))
             self.assertEqual(4, len(sdlc_md.table_cells(row)))
-
 
 
 class SameDepSetStrictSubsetTests(unittest.TestCase):

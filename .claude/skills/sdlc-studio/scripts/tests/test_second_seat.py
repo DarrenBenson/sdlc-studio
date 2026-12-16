@@ -901,5 +901,38 @@ class StandingRejectFreshReviewerTests(unittest.TestCase):
                                                    author="builder"))
 
 
+class RoundRefusalNamingTests(unittest.TestCase):
+    """`critic.round_refusal` when the last row is a REJECT and an older REJECT from another
+    reviewer still stands: the refusal names the last rejecter, and a fresh reviewer is admitted
+    only by a lane-log line naming that last REJECT, never one naming the older standing one."""
+
+    def test_a_last_round_reject_is_named_over_an_older_standing_one(self) -> None:
+        """BG1968. MUTANTS: the admission read against every standing REJECT (`standing` for
+        `[last] if last_rejects else standing`), and the older standing REJECT named first
+        (`standing[0] if standing else last` for `last if last_rejects else standing[-1]`).
+        The control: a fresh line naming the last REJECT admits the same reviewer."""
+        with tempfile.TemporaryDirectory() as d:
+            root = _capped_root(d, max_rounds=5)
+            unit = _story(root, 1, None)
+            older, last, fresh = "agent-q (qa)", "agent-s (qa)", "agent-r (qa)"
+            _ledger(root, (unit, "REJECT", older, "[new] a defect"),
+                    (unit, "REJECT", last, "[new] another defect"))
+            # an open run, its batch not holding the unit, so the rows count outside a run
+            run_state.open_run(root, batch=["US0999"], goal="g")
+            refused = critic.round_refusal(root, unit, fresh, "APPROVE", author="builder")
+            self.assertIn(f"must be recorded by {last}, not {fresh}", refused or "")
+            # a fresh start naming the OLDER standing REJECT admits nothing: the round
+            # re-checks the last REJECT, so only a line naming that row is read
+            lanes.record_agent(root, unit, "reviewer", "fresh", round=2, reject_reviewer=older,
+                               reject_date="2026-11-15")
+            refused = critic.round_refusal(root, unit, fresh, "APPROVE", author="builder")
+            self.assertIn(f"must be recorded by {last}, not {fresh}", refused or "")
+            self.assertNotIn(f"recorded by {older}", refused or "")
+            lanes.record_agent(root, unit, "reviewer", "fresh", round=2, reject_reviewer=last,
+                               reject_date="2026-11-15")
+            self.assertIsNone(critic.round_refusal(root, unit, fresh, "APPROVE",
+                                                   author="builder"))
+
+
 if __name__ == "__main__":
     unittest.main()

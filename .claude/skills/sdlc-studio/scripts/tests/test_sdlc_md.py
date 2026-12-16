@@ -1276,8 +1276,6 @@ class PersonaRegistryTests(unittest.TestCase):
         self.assertIsNone(empty.primary)
         self.assertNotEqual(absent.available, empty.available)
 
-
-
     SERVED_INDEX = (
         "# Persona Index\n\n"
         "## Primary (the design target)\n\n- [Maya Okafor](maya-okafor-founder-engineer.md) - a\n\n"
@@ -2008,7 +2006,6 @@ class StatusAliasRowTests(unittest.TestCase):
         # triage_noise (1, 1) and reconcile (3, 1).
         self.assertEqual({"row_from_header": 8, "find_data_header": 7}, seen)
         self.assertEqual(4, len(callers), callers)
-
 
 
 class RowFromHeaderWholeAliasTests(unittest.TestCase):

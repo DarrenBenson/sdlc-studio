@@ -45,7 +45,6 @@ class _CloseHelper(unittest.TestCase):
         return log.read_text(encoding="utf-8").splitlines()
 
 
-
 class CloseAfterOrderedItemTests(_CloseHelper):
     def _assert_blank_before_status(self, body: str, last: str) -> None:
         lines = self._close(body)
@@ -366,7 +365,6 @@ class RealMarkdownlintTests(unittest.TestCase):
             with mock.patch.dict(os.environ, {"PATH": str(on_path.parent)}):
                 os.environ.pop("MARKDOWNLINT_BIN", None)
                 self.assertEqual(str(on_path), _markdownlint())
-
 
 
 class ThematicBreakEdgeTests(_CloseHelper):

@@ -1453,7 +1453,6 @@ class ProvenanceStampTests(unittest.TestCase):
             self.assertNotIn('"status": "pass"', blob.lower())
 
 
-
 class OrchestratedCloseTests(unittest.TestCase):
     """CR0209/US0116 AC3: one close call = critic verdict + terminal transition."""
 
@@ -1494,8 +1493,6 @@ class OrchestratedCloseTests(unittest.TestCase):
             self.assertIn("independence is the floor", buf.getvalue())
             body = Path(r["path"]).read_text(encoding="utf-8")
             self.assertIn("> **Status:** Open", body)  # nothing transitioned
-
-
 
 
 class RevisionAuthorTests(unittest.TestCase):
