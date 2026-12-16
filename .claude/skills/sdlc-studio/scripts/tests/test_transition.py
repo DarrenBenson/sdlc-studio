@@ -4516,16 +4516,6 @@ class UngatedReadyTests(unittest.TestCase):
             self.assertNotIn("Definition of Ready", out)
             self.assertEqual(self._status(root), "Done")
         with tempfile.TemporaryDirectory() as d:
-            # An item the project downgraded to human judgement is neither refused nor reported
-            # again at Done once the enforced items are met.
-            root = _ready_story_repo(Path(d), status="Ready", affects=None)
-            (root / "sdlc-studio" / "definition-of-ready.md").write_text(
-                "# Definition of Ready\n\n## Story\n\n- [ ] groomed [check: grooming.points]\n",
-                encoding="utf-8")
-            code, out = _cli(root, "set", "--id", "US0001", "--status", "Done")
-            self.assertEqual(code, 0, f"a downgraded item refused Done from Ready: {out}")
-            self.assertNotIn("Definition of Ready", out, "a met story was asked again at Done")
-        with tempfile.TemporaryDirectory() as d:
             # The ungated story's sanctioned ways past the refusal still apply at Done.
             root = _ready_story_repo(Path(d), status="Ready", affects=None, points=None,
                                      override="sized by hand")
@@ -4538,6 +4528,36 @@ class UngatedReadyTests(unittest.TestCase):
             code, out = _cli(root, "set", "--id", "US0001", "--status", "Ready")
             self.assertEqual(code, 0, f"a re-set of Ready was refused: {out}")
 
+    def test_a_downgraded_miss_alone_is_not_reported_at_done(self) -> None:
+        """BG1978. From Ready to Done a story missing only an item the project downgraded to
+        human judgement is let through and nothing is reported; the downgrade is reported only
+        beside an enforced miss. MUTANT: drop the early return for a Ready story with no
+        enforced miss, so the downgraded miss alone reaches the warning."""
+        dor = "# Definition of Ready\n\n## Story\n\n- [ ] groomed [check: grooming.points]\n"
+        with tempfile.TemporaryDirectory() as d:
+            # `Affects` is missing and downgraded (no `[check: grooming.affects]` tag); `Points`
+            # is enforced and met, so the downgraded miss is the only miss.
+            root = _ready_story_repo(Path(d), status="Ready", affects=None)
+            (root / "sdlc-studio" / "definition-of-ready.md").write_text(dor, encoding="utf-8")
+            code, out = _cli(root, "set", "--id", "US0001", "--status", "Done")
+            self.assertEqual(code, 0, f"a downgraded item refused Done from Ready: {out}")
+            self.assertEqual(self._status(root), "Done")
+            self.assertNotIn("downgraded", out, f"a downgraded miss alone was reported: {out}")
+            self.assertNotIn("no `Affects`", out, f"a downgraded miss alone was reported: {out}")
+            self.assertNotIn("Definition of Ready", out, "a met story was asked again at Done")
+        with tempfile.TemporaryDirectory() as d:
+            # Positive control: beside an enforced miss (here let through by a recorded
+            # override) the same downgraded miss IS reported, so the output read above can
+            # carry the report the first case asserts is absent.
+            root = _ready_story_repo(Path(d), status="Ready", affects=None, points=None,
+                                     override="sized by hand")
+            (root / "sdlc-studio" / "definition-of-ready.md").write_text(dor, encoding="utf-8")
+            code, out = _cli(root, "set", "--id", "US0001", "--status", "Done")
+            self.assertEqual(code, 0, out)
+            self.assertIn("downgraded to human judgement", out)
+            self.assertIn("no `Affects`", out)
+            self.assertIn("no `Points`", out)
+
     def test_judgement_mode_warns_on_ready_to_done(self) -> None:
         with tempfile.TemporaryDirectory() as d:
             # Met at its gated entry, then lost `Affects`: held at Done all the same, since the
@@ -4548,8 +4568,6 @@ class UngatedReadyTests(unittest.TestCase):
             story = root / "sdlc-studio" / "stories" / "US0001-x.md"
             text = story.read_text(encoding="utf-8")
             story.write_text(text.replace("> **Affects:** src/thing.py\n", ""), encoding="utf-8")
-            rp = root / "sdlc-studio" / ".local" / "verify-report.json"
-            rp.write_text(rp.read_text(encoding="utf-8"), encoding="utf-8")
             code, out = _cli(root, "set", "--id", "US0001", "--status", "Done")
             self.assertNotEqual(code, 0, f"a gated Ready story that lost Affects closed: {out}")
             self.assertIn("no `Affects`", out)

@@ -19014,6 +19014,18 @@ class TheSealIsATransactionTests(unittest.TestCase):
             self.assertEqual(0, self._sign(root, mod)[0])
             signed = (mod.run_state.read(root) or {})["signature"]
             run_id = (mod.run_state.read(root) or {})["run_id"]
+            import transition as _t  # noqa: PLC0415
+            # The one requirement the re-open must leave: US0101 is Done, so moving it on
+            # still needs --force (D0718). Spelt out whole, so the assertion below holds the
+            # exact set and not a filter on tokens a reworded seal refusal could drop.
+            done_reopen = ("US0101 is Done: moving it back to In Progress would reopen it, "
+                           "which only an explicit ask does. Override with --force")
+            # Positive control: while the run is sealed the seal refusal stands in its place,
+            # so the exact-set check after the re-open has something to discriminate.
+            sealed_reqs = _t.requirements(root, "US0101", "In Progress")
+            self.assertTrue(sealed_reqs, "the sealed run refused nothing")
+            self.assertNotEqual([done_reopen], sealed_reqs,
+                                "the sealed run's requirements already equal the re-opened set")
             out, err = io.StringIO(), io.StringIO()
             with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
                 rc = mod.main(["reopen", "--reason", "late repair to US0101",
@@ -19033,13 +19045,11 @@ class TheSealIsATransactionTests(unittest.TestCase):
             # ...and the criterion's last clause, which nothing asserted: the write AC3 refused
             # now succeeds. A re-open that records the break but does not actually lift it
             # would satisfy every assertion above.
-            # US0101 is Done, so moving it on still needs --force (D0718); what the re-open
-            # lifts is the seal, so no requirement left names the sealed run.
-            import transition as _t  # noqa: PLC0415
+            # What the re-open lifts is the seal, so the Done reopen is the only requirement
+            # left: a seal refusal still standing fails this however it is worded.
             reqs = _t.requirements(root, "US0101", "In Progress")
-            self.assertFalse([r for r in reqs if run_id in r or "SEALED" in r],
-                             f"the re-open recorded the break but did not lift the refusal: "
-                             f"{reqs}")
+            self.assertEqual([done_reopen], reqs,
+                             "the re-open recorded the break but did not lift the refusal")
             # ...and a run that was never sealed refuses, naming that. Its page id is dropped:
             # a run whose page is filed and unsigned reopens (BG0937).
             with tempfile.TemporaryDirectory() as d2:
