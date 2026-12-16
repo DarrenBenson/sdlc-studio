@@ -201,6 +201,43 @@ class CoverageBeforeSuiteTests(unittest.TestCase):
             self.assertNotIn("PyYAML** is the one optional dependency", (REPO / page).read_text(encoding="utf-8"), page)
 
 
+_MEASURED = re.compile(r"^#: measured: ([A-Z]{2}\d{4}::AC\d+) (\d+) s in (\S.*), "
+                       r"headroom (\d+) s$")
+
+
+def _release_ceiling(source: str) -> tuple[int, list]:
+    """`(VERIFY_TIMEOUT, the measured lines in the comment block directly above it)`."""
+    lines = source.splitlines()
+    at = [i for i, ln in enumerate(lines) if re.match(r"VERIFY_TIMEOUT = \d+$", ln)]
+    assert len(at) == 1, f"expected one VERIFY_TIMEOUT assignment: {at}"
+    found, i = [], at[0] - 1
+    while i >= 0 and lines[i].startswith("#"):
+        match = _MEASURED.match(lines[i])
+        if match:
+            found.append(match.groups())
+        i -= 1
+    return int(lines[at[0]].split("=")[1]), found
+
+
+class ReleaseGateCeilingTests(unittest.TestCase):
+
+    def test_the_release_ceiling_records_its_measurement(self) -> None:
+        """MUTANTS: drop the measured line; move it away from the constant; change the ceiling
+        and leave the line; record no headroom; let `_verify_timeout` fall back elsewhere."""
+        source = GATE.read_text(encoding="utf-8")
+        ceiling, measured = _release_ceiling(source)
+        self.assertEqual(len(measured), 1, "one `measured:` line sits beside VERIFY_TIMEOUT")
+        criterion, seconds, run, headroom = measured[0]
+        self.assertGreater(int(headroom), 0, f"{criterion} in {run} leaves no headroom")
+        self.assertEqual(int(seconds) + int(headroom), ceiling,
+                         f"the ceiling {ceiling} is not {criterion}'s {seconds} s plus {headroom}")
+        fallback = next(n for n in ast.parse(source).body if isinstance(n, ast.FunctionDef)
+                        and n.name == "_verify_timeout")
+        self.assertIn("VERIFY_TIMEOUT", [n.id for n in ast.walk(fallback)
+                                         if isinstance(n, ast.Name)],
+                      "the measured constant is not the default the release lane reads")
+
+
 class CorpusJobEnvironmentTests(unittest.TestCase):
     """The scheduled corpus-verify job read 20 criteria red that pass on any developer machine:
     it lacked `coverage`, gave verifiers the 120 s default, and cloned one commit deep. Each is

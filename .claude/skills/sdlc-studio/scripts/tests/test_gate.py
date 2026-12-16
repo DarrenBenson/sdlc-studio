@@ -5670,6 +5670,14 @@ class VerifyTimeoutOverrideTests(unittest.TestCase):
              "### AC1: it behaves\n\n- **Then** it behaves\n"
              "- **Verify:** shell sleep 3 && test -d sdlc-studio\n")
 
+    def test_the_unset_ceiling_clears_the_gate_host_s_slowest_verifier(self) -> None:
+        """BG1998. US1134 AC4 took 502 s on the gate host and read red at 450. MUTANTS: the old
+        300 default; a ceiling of exactly 502, with no headroom."""
+        gate = _load()
+        with mock.patch.dict(os.environ):
+            os.environ.pop("SDLC_VERIFY_TIMEOUT", None)
+            self.assertGreater(gate._verify_timeout(), 502)
+
     def test_the_release_lane_hands_the_override_to_a_verifier(self) -> None:
         """MUTANTS: read the override into a local in `main()` that the release registry's
         lambda never passes, so the lane keeps the 120 s default; read it from
@@ -5719,7 +5727,7 @@ class VerifyTimeoutOverrideTests(unittest.TestCase):
         self.assertTrue(lanes["10"][0].startswith("[PASS] verify"),
                         f"a 10 s ceiling failed a 3 s verifier:\n{pages['10']}")
         self.assertTrue(lanes["unset"][0].startswith("[PASS] verify"),
-                        f"the 120 s default failed a 3 s verifier:\n{pages['unset']}")
+                        f"the default failed a 3 s verifier:\n{pages['unset']}")
         for bad in ("abc", "0"):
             self.assertTrue(lanes[bad][0].startswith("[PASS] verify"),
                             f"SDLC_VERIFY_TIMEOUT={bad} was READ rather than refused - an "

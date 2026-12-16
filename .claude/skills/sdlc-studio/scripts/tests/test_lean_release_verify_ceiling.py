@@ -1,8 +1,9 @@
-"""BG0792: the release verify lane's per-verifier ceiling defaults to CI's 300 s.
+"""BG0792: the release verify lane's per-verifier ceiling clears its slow verifiers unprompted.
 
 The lane read 120 s unless `SDLC_VERIFY_TIMEOUT` said otherwise, while CI's corpus-verify job sets
 300. A criterion whose verifier takes 177 s (US0940 AC1's) read green on CI and red in a local
 `gate.py --release` on the v6.0.0-rc.1 commit, so the cut runbook carried the override by hand.
+BG1998 moved the default from 300 to 900, measured on a gate host.
 """
 # test-census-subject: .claude/skills/sdlc-studio/scripts/gate.py
 from __future__ import annotations
@@ -50,7 +51,7 @@ class ReleaseVerifyCeilingTests(unittest.TestCase):
     def test_the_verify_ceiling_defaults_to_ci_s_figure(self) -> None:
         """AC1. MUTANTS: HEAD's 120 s default; a default that ignores the override."""
         base = {k: v for k, v in os.environ.items() if k != gate.VERIFY_TIMEOUT_ENV}
-        self.assertEqual([300], self._ceilings(base))
+        self.assertEqual([900], self._ceilings(base))
         self.assertEqual([45], self._ceilings({**base, gate.VERIFY_TIMEOUT_ENV: "45"}))
 
 

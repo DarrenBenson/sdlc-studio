@@ -2170,11 +2170,12 @@ LESSONS_CLOSE_CHECKS = {
 }
 
 
-#: The per-verifier ceiling in seconds, CI's figure: the corpus-verify job runs every criterion
-#: under 300, and a release gate on a developer machine must not read red what CI reads green. At
-#: the old 120 (the `verify_ac run` default) a 177 s verifier failed the local release gate on the
-#: v6.0.0-rc.1 commit while CI passed it, and the cut runbook carried the override by hand.
-VERIFY_TIMEOUT = 300
+#: The release gate's per-verifier ceiling in seconds, set from the slowest verifier measured on
+#: a gate host. It is not CI's figure: the corpus-verify job sets its own in lint.yml,
+#: measured on its own runner. A timeout reads the same as a regression, and US1134 AC4 read red
+#: here at 450 and passed at 900. Re-measure and rewrite the line below when this moves.
+#: measured: US1134::AC4 502 s in the v6.6.2 release gate, headroom 398 s
+VERIFY_TIMEOUT = 900
 #: The operator's per-verifier ceiling for the executing verify lane, in whole seconds. A slower
 #: machine reads a criterion that outlives the default as red, and the lane cannot tell a
 #: timeout from a regression, so a runner that needs longer says so here rather than banking

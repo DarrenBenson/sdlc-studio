@@ -43,8 +43,8 @@ Related: reference-reconcile.md (drift check), reference-verify.md (AC verificat
       reading the stored verify-report, because a merged report carries a story's last
       green forward and a stale green is exactly how a rotted verify layer reaches a tag.
       It writes nothing (no `Verified:` back-annotation, no report rewrite), so it is safe
-      to run repeatedly and from a hook. Each verifier runs under a 300 s ceiling, the figure
-      CI's corpus verification uses, so no override is needed to match CI; a timeout reads as a
+      to run repeatedly and from a hook. Each verifier runs under a 900 s ceiling, so no
+      override is needed for a criterion that takes minutes; a timeout reads as a
       red AC, so on a slower machine set `SDLC_VERIFY_TIMEOUT=<seconds>` higher rather than
       chase a regression that is not there. It fails on a red AC carried by a story that claims
       completion - a criterion failing on unbuilt or abandoned work is reported, with that
