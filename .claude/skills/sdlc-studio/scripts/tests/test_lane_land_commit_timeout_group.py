@@ -10,6 +10,7 @@ child and waits on it, then checks after that process exits that neither is left
 # test-census-subject: .claude/skills/sdlc-studio/scripts/lib/lanes.py
 from __future__ import annotations
 
+import ast
 import contextlib
 import os
 import signal
@@ -215,6 +216,37 @@ class _CtrlCTimer:
         self.thread.join(self.deadline)
         if self.thread.is_alive():
             raise AssertionError("the Ctrl-C timer outlived its test")
+
+
+def _ctrl_c_timer_sites(source: str) -> list[tuple[int, str, str | None, bool]]:
+    """Each `_CtrlCTimer` in `source` built to press a real Ctrl-C (no `kill`, or `os.kill`), as
+    (line, enclosing function, name it is bound to, whether a `finally` in that function calls
+    `<name>.stop()`). A timer joined any other way, or never bound to a name, is not stopped:
+    `stop()` alone joins for the timer's own deadline and fails the case if it outlives it."""
+    sites: list[tuple[int, str, str | None, bool]] = []
+    seen: set[int] = set()
+    for func in ast.walk(ast.parse(source)):
+        if not isinstance(func, (ast.FunctionDef, ast.AsyncFunctionDef)):
+            continue
+        stopped = {call.func.value.id for node in ast.walk(func) if isinstance(node, ast.Try)
+                   for stmt in node.finalbody for call in ast.walk(stmt)
+                   if isinstance(call, ast.Call) and isinstance(call.func, ast.Attribute)
+                   and call.func.attr == "stop" and isinstance(call.func.value, ast.Name)}
+        bound = {id(call): assign.targets[0].id for assign in ast.walk(func)
+                 if isinstance(assign, ast.Assign) and len(assign.targets) == 1
+                 and isinstance(assign.targets[0], ast.Name)
+                 for call in ast.walk(assign.value)}
+        for call in ast.walk(func):
+            if not (isinstance(call, ast.Call) and isinstance(call.func, ast.Name)
+                    and call.func.id == "_CtrlCTimer") or id(call) in seen:
+                continue
+            seen.add(id(call))
+            kill = [kw.value for kw in call.keywords if kw.arg == "kill"] + call.args[2:3]
+            if kill and ast.unparse(kill[0]) != "os.kill":
+                continue  # a stand-in `kill`: this timer never sends a real SIGINT
+            name = bound.get(id(call))
+            sites.append((call.lineno, func.name, name, name in stopped))
+    return sites
 
 
 class LandCommitTimeoutKillsHooksTests(base._LaneFixture):
@@ -507,6 +539,42 @@ class LandCommitTimeoutKillsHooksTests(base._LaneFixture):
         self.assertNotIn(_read_pid(work / "child.pid"), (None, proc.pid), out)
         self.assertEqual(["child.pid", "hook.pid"], sorted(p.name for p in work.iterdir()))
 
+
+class CtrlCTimerTests(unittest.TestCase):
+
+    def _assert_stopped(self, source: str, name: str) -> None:
+        """Fail at the first real Ctrl-C timer in `source` not stopped in a `finally`, naming
+        its file, line and test."""
+        for line, func, bound, stopped in _ctrl_c_timer_sites(source):
+            self.assertTrue(stopped, f"{name}:{line} {func}: the Ctrl-C timer "
+                                     f"{bound or '(unbound)'} is not stopped with .stop() in a "
+                                     f"finally, so its SIGINT can outlive the test")
+
+    def test_the_ctrl_c_test_stops_its_timer(self) -> None:
+        """BG2001. MUTANT: the Ctrl-C test's `timer.stop()` is replaced by a bounded join
+        (`timer.thread.join(10)`, shorter than the timer's 30 s wait), moved out of its `finally`,
+        or dropped, so its SIGINT can land in a later test; `stop()` is only pinned on the
+        helper by `test_the_ctrl_c_timer_never_fires_after_its_test_ends`."""
+        path = Path(__file__)
+        source = path.read_text(encoding="utf-8")
+        # positive control: the Ctrl-C test's own timer is found, so the check is not vacuous
+        sites = _ctrl_c_timer_sites(source)
+        self.assertIn("test_a_ctrl_c_during_the_commit_stops_its_group_and_propagates",
+                      [func for _, func, _, _ in sites], sites)
+        self._assert_stopped(source, path.name)
+        # negative controls: the bug's own bounded join, and a stop moved out of its `finally`,
+        # each refused through the same assertion, naming the Ctrl-C test's call site
+        old = "        finally:\n            timer.stop()\n"
+        self.assertEqual(1, source.count(old), "the Ctrl-C test's call site moved")
+        for new in ("        finally:\n            timer.thread.join(10)\n",
+                    "            timer.stop()\n        finally:\n            pass\n"):
+            with self.assertRaisesRegex(AssertionError, rf"{path.name}:\d+ "
+                                        "test_a_ctrl_c_during_the_commit_stops_its_group"):
+                self._assert_stopped(source.replace(old, new), path.name)
+        # a timer given `os.kill` by name presses a real Ctrl-C; one given a stand-in does not
+        built = ("def case():\n    real = _CtrlCTimer(f, kill=os.kill).start()\n"
+                 "    fake = _CtrlCTimer(f, kill=record).start()\n")
+        self.assertEqual([(2, "case", "real", False)], _ctrl_c_timer_sites(built))
 
 if __name__ == "__main__":
     unittest.main()
