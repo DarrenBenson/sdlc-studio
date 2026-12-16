@@ -139,9 +139,6 @@ class BriefDocSampleTests(unittest.TestCase):
         self.assertEqual(text.strip(), self._sample())
 
 
-if __name__ == "__main__":
-    unittest.main()
-
 
 class DashboardBriefTests(unittest.TestCase):
     def _forms(self, d: str) -> list[str]:
@@ -194,3 +191,7 @@ class DashboardBriefTests(unittest.TestCase):
                 and w not in ("yes", "no") and not w.startswith("/"))
             for f in line.split(" | ")]
         self.assertEqual(shape(sample), shape(real), (sample, real))
+
+
+if __name__ == "__main__":
+    unittest.main()

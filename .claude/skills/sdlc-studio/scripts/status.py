@@ -843,7 +843,7 @@ def _start_owed(root: Path) -> list[str]:
     if not latest.is_file():
         return [f"no review digest at {_START_LATEST}"]
     try:
-        text = latest.read_text(encoding="utf-8")
+        text = latest.read_text(encoding="utf-8")  # bare-read-ok: one known digest file, guarded below
     except (OSError, UnicodeDecodeError):
         return [f"review digest at {_START_LATEST} is unreadable"]
     body: list[str] = []
