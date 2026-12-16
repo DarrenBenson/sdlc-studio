@@ -144,6 +144,26 @@ class DollarsLeadTests(meter._Case):
         self.assertTrue(goal["figures"]["cost_line"]["value"].endswith(
             "; no earlier signed run states its dollars"), goal["figures"]["cost_line"])
 
+    def test_the_cost_by_role_lede_follows_the_rule_mark(self) -> None:
+        """BG2063. MUTANTS: the lede printing the weighted wording on a page without the mark;
+        the lede keeping the old wording on a page with it; either branch missing from the
+        Markdown twin or from the HTML page."""
+        ws = self._run()
+        new_page = ws.page()
+        old_page = self.sr.build_report(ws.root, meter.RETRO, cost_lead_rule=False)
+        for page in (new_page, old_page):
+            self.assertTrue(any(s["key"] == "cost_roles" for s in page["sections"]),
+                            "premise: the page carries a Cost by role section")
+        new_pages = (self.sr.render_markdown(new_page), self.sr.render_html(new_page))
+        old_pages = (self.sr.render_markdown(old_page), self.sr.render_html(old_page))
+        for text in new_pages:
+            lede = " ".join(text[text.index("Cost by role"):].split())
+            self.assertIn("share of the role's weighted comparison figure", lede)
+            self.assertNotIn("share of the role's priced cost", text)
+        for text in old_pages:
+            self.assertIn("share of the role's priced cost", " ".join(text.split()))
+            self.assertNotIn("weighted comparison figure", text)
+
     def test_annex_records_the_dollar_headline_and_old_pages_still_verify(self) -> None:
         """AC2. MUTANTS: the version left at 1.7; `EVIDENCE_SCHEMA_VERSION` apart from the
         annex's own statement; the rule mark or the `cost_line` figure missing from the annex;

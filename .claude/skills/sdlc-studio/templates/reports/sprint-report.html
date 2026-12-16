@@ -277,7 +277,12 @@ footer { border-top:1px solid var(--line); padding-top:18px; color:var(--muted);
 <!-- end -->
 <!-- when: cost_roles_present -->
 <!-- when: cost_roles_measured -->
+<!-- when: cost_lead_rule -->
   <p class="lede"><strong>Cost by role.</strong> The session's spend by role, each cell as <span class="mono">sprint cost --anatomy</span> prints it, from {{roles_session}}; total {{roles_total}}. Priced in input-equivalent tokens; split is each part's share of the role's weighted comparison figure; context is input + cache write + cache read per call.</p>
+<!-- end -->
+<!-- unless: cost_lead_rule -->
+  <p class="lede"><strong>Cost by role.</strong> The session's spend by role, each cell as <span class="mono">sprint cost --anatomy</span> prints it, from {{roles_session}}; total {{roles_total}}. Priced in input-equivalent tokens; split is each part's share of the role's priced cost; context is input + cache write + cache read per call.</p>
+<!-- end -->
   <div class="scroll"><table>
     <thead><tr><th scope="col">Role</th><th scope="col" class="num">Agents</th><th scope="col" class="num">Calls</th><th scope="col" class="num">Priced tokens</th><th scope="col" class="num">Share</th><th scope="col" class="num">Cache read</th><th scope="col" class="num">Cache write</th><th scope="col" class="num">Output</th><th scope="col" class="num">First context</th><th scope="col" class="num">Avg context</th></tr></thead>
     <tbody>
