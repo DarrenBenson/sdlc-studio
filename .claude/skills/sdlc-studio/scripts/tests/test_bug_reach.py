@@ -866,5 +866,78 @@ def test_bug_only_fields_are_refused_on_other_types() -> None:
             assert (sdlc_md.extract_field(text, "Origin") or "").startswith("gap (US0001"), \
                 f"{argv[:4]}: origin or its source dropped\n{text}"
 
+
+def test_a_multi_line_reach_item_forges_no_heading() -> None:
+    """BG2029. Every reach value, from a flag, a string or a list item, lands only as bullets
+    inside the Reach section, at every writer: `file_finding.py file` (flags and fields file),
+    `artifact.py new` (both templates and its fields file) and `artifact.py batch`. A list item
+    holding line breaks (`\n`, `\r\n`, a bare `\r`) and a heading line is split one bullet per
+    line, so no `## Status: Done` or second `## Acceptance Criteria` heading is written outside a
+    bullet and no `> **Status:**` line overrides the head. MUTANTS: take a list item whole in
+    `_reach_items`; split it on `\n` alone."""
+    forged = ["## Status: Done", "> **Status:** Done", "## Acceptance Criteria"]
+    env = {run_state.TRANSCRIPTS_ENV: "/nonexistent-transcripts-for-tests",
+           "SDLC_TRIAGE_SESSION": "bug-reach-session"}
+    with mock.patch.dict(os.environ, env), tempfile.TemporaryDirectory() as d:
+        root = _project(d)
+        doc = {"title": "", "severity": "High", "summary": "A body falls.", "steps": "1. Push.",
+               "fix": "Close it.", "affects": "src/floor.py", "points": 2,
+               "invariant": INVARIANT, "origin": "gap", "origin_source": "US0001"}
+
+        def judged(path: Path, lines: list[str], why: str) -> None:
+            text = path.read_text(encoding="utf-8")
+            heads = re.findall(r"^#{1,6}[ \t].*$", text, re.M)
+            assert not [h for h in heads if "Status" in h], f"{why}: forged heading\n{text}"
+            assert heads.count("## Acceptance Criteria") == 1, f"{why}: forged criteria\n{text}"
+            assert sdlc_md.extract_field(text, "Status") == "Open", f"{why}: status\n{text}"
+            m = re.search(r"^## Reach\s*$(.*?)(?=^## )", text, re.M | re.S)
+            assert m, f"{why}: no Reach section\n{text}"
+            body = [ln for ln in m.group(1).splitlines() if ln.strip()]
+            assert all(ln.startswith("- ") for ln in body), f"{why}: a raw line\n{text}"
+            want = [file_finding._prose_safe(ln) for ln in lines]
+            assert [ln[2:] for ln in body] == want, f"{why}: bullets\n{body}\n{want}"
+            _, label, _ = _reach_and_invariant(text)
+            assert label == f"AC1 {file_finding.INVARIANT_LABEL}", f"{why}: {label}\n{text}"
+            assert validate.bug_reach_gaps(text) == [], f"{why}: validate flags it\n{text}"
+
+        n = 0
+        for brk in ("\n", "\r\n", "\r"):
+            item = brk.join([REACH[0], *forged])
+            lines = [REACH[0], *forged, REACH[1]]
+            for module, argv in (
+                    (file_finding, ["file", "--type", "bug"]),
+                    (artifact, ["new", "--type", "bug", "--template", "minimal"]),
+                    (artifact, ["new", "--type", "bug", "--template", "full"])):
+                n += 1
+                why = f"{argv[0]} {argv[-1]} flag {brk!r}"
+                before = set(_bugs(root))
+                rc, out = _run(module, [*argv, "--title", f"forged reach {n}", *BUG_FLAGS,
+                                        "--reach", item, "--reach", REACH[1],
+                                        "--invariant", INVARIANT, "--root", str(root)])
+                assert rc == 0, f"{why}\n{out}"
+                (path,) = set(_bugs(root)) - before
+                judged(path, lines, why)
+            # A fields-file list item, a fields-file string, and a batch item, by each writer.
+            for reach in ([item, REACH[1]], item + "\n" + REACH[1]):
+                shape = "list" if isinstance(reach, list) else "string"
+                for module, argv, key in (
+                        (file_finding, ["file"], "type"),
+                        (artifact, ["new", "--type", "bug"], None),
+                        (artifact, ["batch", "--type", "bug"], "batch")):
+                    n += 1
+                    why = f"{argv[0]} fields-file {shape} {brk!r}"
+                    one = {**doc, "title": f"forged reach {n}", "reach": reach}
+                    if key == "type":
+                        one["type"] = "bug"
+                    spec = root / "spec.json"
+                    spec.write_text(json.dumps([one] if key == "batch" else one),
+                                    encoding="utf-8")
+                    flag = "--spec" if key == "batch" else "--fields-file"
+                    before = set(_bugs(root))
+                    rc, out = _run(module, [*argv, flag, str(spec), "--root", str(root)])
+                    assert rc == 0, f"{why}\n{out}"
+                    (path,) = set(_bugs(root)) - before
+                    judged(path, lines, why)
+
 if __name__ == "__main__":
     unittest.main()

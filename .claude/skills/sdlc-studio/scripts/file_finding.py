@@ -1031,13 +1031,15 @@ def refuse_bug_only_fields(type_: str, fields: dict) -> None:
 
 
 def _reach_items(value) -> list[str]:
-    """The lines a `reach` value holds, as written: a list as given, or a string read one line per
-    item, blank ones skipped. Raises ValueError on any other type, so a reach is never coerced
-    into text nobody wrote."""
+    """The lines a `reach` value holds, as written: a string, and each item of a list, read one
+    line per item, blank ones skipped. A list item is split as a string is, so a value
+    holding a line break (a repeated `--reach`, a fields-file list) can never carry a later line
+    out of its bullet as a heading or a metadata line. Raises ValueError on any other type, so a
+    reach is never coerced into text nobody wrote."""
     if value is None:
         return []
     if isinstance(value, str):
-        items = value.splitlines()
+        items = [value]
     elif isinstance(value, (list, tuple)):
         items = list(value)
     else:
@@ -1045,13 +1047,14 @@ def _reach_items(value) -> list[str]:
     for item in items:
         if not isinstance(item, str):
             raise ValueError(f"`reach` holds a {type(item).__name__}, not a path")
-    return [item for item in items if item.strip()]
+    return [line for item in items for line in item.splitlines() if line.strip()]
 
 
 def reach_paths(value) -> list[str]:
-    """The paths a `reach` value names: a list as given, or a string read one path per line.
-    A leading list marker on a line (`- `, `* `) is dropped, blank lines are skipped. Raises
-    ValueError on any other type, so a reach is never coerced into text nobody wrote."""
+    """The paths a `reach` value names, one per line of a string or of each list item
+    (`_reach_items`). A leading list marker on a line (`- `, `* `) is dropped, blank lines are
+    skipped. Raises ValueError on any other type, so a reach is never coerced into text nobody
+    wrote."""
     out = []
     for item in _reach_items(value):
         text = re.sub(r"^\s*[-*+]\s+", "", item).strip()

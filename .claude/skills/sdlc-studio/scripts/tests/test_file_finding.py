@@ -330,6 +330,21 @@ class ProseMetadataLineTests(unittest.TestCase):
                               "a prose line must not forge a Waived metadata field")
             self.assertIn("Waived", text)   # the author's words are still present, not dropped
 
+    def test_a_list_item_reach_is_read_one_path_per_line(self) -> None:
+        # BG2029: a list item is split on every line break, as a string is, so `reach_section`
+        # and `missing_reach` judge each line alone; a later line never lands raw as a heading.
+        item = "src/a.py\r\n## Status: Done\r> **Status:** Done\n\n"
+        self.assertEqual(["src/a.py", "## Status: Done", "> **Status:** Done", "src/b.py"],
+                         ff.reach_paths([item, "src/b.py"]))
+        self.assertEqual(ff.reach_paths([item]), ff.reach_paths(item))
+        section = ff.reach_section({"reach": [item]})
+        self.assertEqual([], re.findall(r"^#", section, re.M)[1:],
+                         f"a heading outside the Reach heading:\n{section}")
+        self.assertIsNone(sdlc_md.extract_field(section, "Status"), section)
+        # A line of the item that is not real text is refused by itself, naming the field.
+        with self.assertRaisesRegex(ValueError, re.escape("`reach` '...' is not real text")):
+            ff.missing_reach({"reach": ["src/a.py\n..."], "invariant": "every path holds"})
+
     def test_bare_metadata_shape_without_blockquote_also_neutralised(self) -> None:
         # extract_field's `>` is optional, so a leading `**Field:**` (no `>`) forges a field
         # the head lacks just as readily - the escape must catch it too.
