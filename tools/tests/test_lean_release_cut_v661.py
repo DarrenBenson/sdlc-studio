@@ -296,10 +296,11 @@ class ReleaseCutTests(unittest.TestCase):
                 old = text.replace(field, re.sub(r"\S+$", "6.6.0", field), 1)
                 self.assertEqual([f"{rel}'s Version is below 6.6.1"],
                                  spec_problems({rel: old}))
+                # The next minor as it reads now, so a later cut's bump does not fail this mutant.
                 cov = v65.COVERAGE.search(text)
                 stale = text.replace(cov.group(0), cov.group(0).replace(cov.group(1), "6.6.0"))
-                self.assertIn(f"{rel}'s Coverage reads [('6.6.0', '6.7')], not one at or above "
-                              "v6.6.1", spec_problems({rel: stale}))
+                self.assertIn(f"{rel}'s Coverage reads [('6.6.0', '{cov.group(2)}')], not one "
+                              "at or above v6.6.1", spec_problems({rel: stale}))
                 self.assertEqual([f"{rel} has no revision row naming US1437"],
                                  spec_problems({rel: text.replace("US1437", "US0000")}))
         # The baseline as it reads now, so a later cut's bump does not leave this mutant unapplied.
