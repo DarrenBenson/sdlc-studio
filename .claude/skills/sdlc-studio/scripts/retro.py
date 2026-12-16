@@ -2359,6 +2359,21 @@ def _usd_sentence(d: dict | None) -> str:
             f"{100 * d['covered']:.1f}% of the priced tokens{left}{reach}; {table}.")
 
 
+def _usd_lead(d: dict | None) -> list[str]:
+    """US1397. The retro's cost per point in dollars as one line ahead of any weighted figure:
+    the run's estimated dollars over its delivered points, each model's own components priced
+    from the price table (`_usd_batch`), never the weighted total at one input price. Nothing
+    when the run states no dollars or no per-point figure."""
+    if not d or d["usd"] is None or d["per_point"] is None:
+        return []
+    def money(v: float) -> str:
+        return f"${v:,.2f}" if v >= 1 else f"${v:.4f}"
+    return [f"**Cost per point: {money(d['per_point'])}** ({money(d['usd'])} estimated US "
+            f"dollars over the delivered points, each model's own components priced from the "
+            f"price table effective {d['effective'] or 'never'}"
+            f"{' (STALE)' if d['stale'] else ''}); the priced figure below is a comparison unit."]
+
+
 def _priced_lines(p: dict | None) -> list[str]:
     """The priced total on one line, then each component on its own line, or one line naming
     why no priced figure is stated. Nothing when no harness capture was made."""
@@ -2380,9 +2395,11 @@ def _priced_lines(p: dict | None) -> list[str]:
     outside = (f" The {p['supplied']:,} tokens supplied by delegated agents are outside it."
                if p["supplied"] else "")
     comps = p["components"] or {}
-    # The dollars follow the reach sentence, so the line still opens with the priced tokens,
-    # their per-point figure and what the meter read, as it did before dollars were stated.
-    return [f"**Priced cost: {p['priced']:,} {run_state.PRICED_LABEL}**{per} {reach}"
+    # US1397. The dollars lead: the price table's per-component sum over the delivered points
+    # stands in a line of its own ahead of the weighted figure below it, which is a comparison
+    # unit. The weighted line still carries the dollar clause after its reach sentence.
+    return [*_usd_lead(p.get("usd")),
+            f"**Priced cost: {p['priced']:,} {run_state.PRICED_LABEL}**{per} {reach}"
             f"{_usd_sentence(p.get('usd'))} Each component is its count times its weight."
             f"{outside}",
             "\n".join(f"- {run_state.COMPONENT_NAMES[c]}: {int(comps.get(c) or 0):,} "

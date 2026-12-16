@@ -32,8 +32,8 @@
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_close_cost_regression.py::PlanBudgetTests::test_the_plan_prints_the_budget_and_its_basis
   - **Verified:** yes (2026-10-26)
 - **AC5:** Given fewer than three priced runs (VELOCITY rows and baseline rows together), when the close runs, then it compares against `cost.baseline_per_point` from the project config, whose shipped default in `templates/config-defaults.yaml` is this repository's measured figure, and the comparison names the configured baseline as its basis; with the key set to `off` it prints UNMEASURED, naming how many priced runs it has and that three are needed, and records no cost issue
-  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_close_cost_regression.py::CloseCostBaselineTests::test_fewer_than_three_runs_use_the_configured_baseline
-  - **Verified:** yes (2026-10-26)
+  - **Superseded in part (2026-12-16, US1397 AC2):** the close now compares dollars per point, and under three signed dollar runs it prints UNMEASURED whatever `cost.baseline_per_point` holds; the configured token baseline no longer stands in.
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_close_cost_regression.py::CloseCostBaselineTests::test_fewer_than_three_runs_are_unmeasured_whatever_is_configured
 - **AC6:** Given transcripts covering a past run's window, when `retro.py cost-baseline add --retro <id> --since <iso> --until <iso>` runs, then it derives the window's priced cost with US1091's reader and appends one row to `sdlc-studio/retros/COST-BASELINE.md` naming the retro, the window, the points, the priced cost per point and the weights used; VELOCITY.md is byte-for-byte unchanged; the trailing median reads baseline rows beside VELOCITY's priced rows; a window holding no transcript record is refused and nothing is written
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_close_cost_regression.py::CostBaselineSeedTests::test_a_seeded_run_joins_the_median_and_velocity_is_untouched
   - **Verified:** yes (2026-10-26)
@@ -62,3 +62,4 @@
 | --- | --- | --- |
 | 2026-10-22 | sdlc-studio | Created via `new` (deterministic) |
 | 2026-10-26 | sdlc | Affects gains `sprint_report.py` (`NON_CEREMONY_VERBS` declares retro cost-baseline as mechanics) and reference-scripts-surface.md (regenerated for the new verb); AC6's new verb needs both, as US1088's did |
+| 2026-12-16 | Claude Opus 5.5 (run 2 of D0732, US1397) | AC5 superseded in part by US1397 AC2 (dollars per point, no configured stand-in); Verify repointed at the renamed test and its stamp cleared for re-verification |

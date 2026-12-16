@@ -5976,21 +5976,24 @@ def rejected_line(tf: dict) -> str | None:
 
 
 def plan_cost_budget(root, forecast: dict | None) -> dict | None:
-    """The batch's cost budget: its points x `retro.COST_REGRESSION_RATIO` x the baseline the
-    close will judge the run against (`retro.cost_baseline`), in priced tokens, never the token
-    forecast's rate. `budget` None when the baseline or the points are not there."""
+    """The batch's cost budget in US dollars: its points x `retro.COST_REGRESSION_RATIO` x the
+    dollars baseline the close will judge the run against (`sprint_report.dollar_cost_baseline`,
+    read as of now, as the close reads it), never the token forecast's rate and never weighted
+    tokens (US1397). `budget` None when the baseline or the points are not there."""
     if not forecast:
         return None
     import retro  # noqa: PLC0415 - deferred, like the planner's retro import
-    base = retro.cost_baseline(root)
+    import sprint_report  # noqa: PLC0415 - deferred sibling, as elsewhere in this module
+    base = sprint_report.dollar_cost_baseline(root, None, sdlc_md.now_iso8601())
     points = (forecast.get("points") or 0) + (forecast.get("built_points") or 0)
-    budget = (round(points * retro.COST_REGRESSION_RATIO * base["per_point"])
+    budget = (points * retro.COST_REGRESSION_RATIO * base["per_point"]
               if base["per_point"] and points else None)
     return {**base, "points": points, "budget": budget, "ratio": retro.COST_REGRESSION_RATIO}
 
 
 def _render_cost_budget(data: dict) -> None:
-    """The budget the close holds the run to, with the baseline and the runs it came from."""
+    """The budget the close holds the run to, in US dollars, with the baseline and the runs it
+    came from."""
     b = data.get("cost_budget")
     if not b:
         return
@@ -5998,8 +6001,10 @@ def _render_cost_budget(data: dict) -> None:
         why = b["basis"] if b["per_point"] is None else "the batch carries no Points"
         print(f"  cost budget: UNMEASURED - {why}")
         return
-    print(f"  cost budget: {b['budget']:,} {run_state.PRICED_LABEL} = {b['points']} point(s) x "
-          f"{b['ratio']} x {round(b['per_point']):,} per point")
+    import sprint_report  # noqa: PLC0415 - deferred sibling, as elsewhere in this module
+    usd = sprint_report._usd_text  # noqa: SLF001 - the page's own dollar format
+    print(f"  cost budget: {usd(b['budget'])} = {b['points']} point(s) x "
+          f"{b['ratio']} x {usd(b['per_point'])} per point")
     print(f"    baseline: {b['basis']}; the close records a run over it as a known issue")
 
 
@@ -9970,19 +9975,30 @@ def _close_priced_total(root, state: dict) -> dict:
 def close_cost_regression(root, state: dict, retro_id: str) -> dict:
     """The close's cost check: `{"line", "issue"}`, `issue` None unless the run is over.
 
-    The run's priced cost per gate-cleared point against `retro.cost_baseline`, the run's own
-    retro excluded. No unit is terminal until `sign`, so the points are those whose terminal gate
-    clears, which the report states as delivered. Over `COST_REGRESSION_RATIO` x the baseline,
-    `issue` is the close known issue: the run's figure, the baseline and the runs it came from,
-    the ratio, each batch unit's priced span cost (NOT MEASURED where it has none) and the
-    unattributed remainder. Never a refusal: what cannot be formed is an UNMEASURED line."""
+    US1397: in US dollars. The run's dollars per gate-cleared point, each model's own components
+    priced from the price table (`sprint_report.run_dollars`, the figure the page's Dollar cost
+    row states), against `sprint_report.dollar_cost_baseline`, the median of the earlier signed
+    runs' Dollars per point, the same baseline the plan's budget reads; the weighted priced total
+    is never the figure compared. No unit is terminal until `sign`, so the points are those
+    whose terminal gate clears, which the report states as delivered. Over
+    `COST_REGRESSION_RATIO` x the baseline, `issue` is the close known issue: the run's figure,
+    the baseline and the runs it came from, the ratio, each batch unit's priced span cost in
+    priced tokens (NOT MEASURED where it has none) and the unattributed remainder. Never a
+    refusal: what cannot be formed is an UNMEASURED line."""
     import retro  # noqa: PLC0415 - deferred, like the chain's other retro imports
+    import sprint_report  # noqa: PLC0415 - deferred sibling, as elsewhere in this module
     head = "close: cost per point:"
+    money = sprint_report._usd_text  # noqa: SLF001 - the page's own dollar format
     total = _close_priced_total(root, state)
     priced = total.get("priced")
     if not isinstance(priced, int):
-        return {"issue": None, "line": f"{head} UNMEASURED - the run's priced cost cannot be "
+        return {"issue": None, "line": f"{head} UNMEASURED - the run's cost cannot be "
                 f"formed ({total.get('priced_reason') or total.get('reason') or 'no reading'})"}
+    got = sprint_report.run_dollars(root, state, total)
+    if got["usd"] is None:
+        return {"issue": None, "line": f"{head} UNMEASURED - the run's dollars cannot be "
+                                       f"formed ({got['reason'] or 'no model is priced'})"}
+    dollars = got["usd"]
     points, unsized = 0, []
     for uid, why in sorted(_report_gate_verdicts(root, state).items()):
         if why:
@@ -9999,18 +10015,16 @@ def close_cost_regression(root, state: dict, retro_id: str) -> dict:
         return {"issue": None, "line": f"{head} UNMEASURED - {why}, so the run has no per-point "
                                        f"figure"}
     rid = sdlc_md.norm_id(retro_id).upper()
-    base = retro.cost_baseline(root, exclude=rid)
-    per_point = round(priced / points)
-    figure = (f"{per_point:,} {run_state.PRICED_LABEL} per gate-cleared point ({priced:,} over "
-              f"{points} point(s))")
+    base = sprint_report.dollar_cost_baseline(root, state.get("run_id"), sdlc_md.now_iso8601())
+    per_point = dollars / points
+    figure = f"{money(per_point)} per gate-cleared point ({money(dollars)} over {points} point(s))"
     limit = retro.COST_REGRESSION_RATIO
     if base["per_point"] is None:
         return {"issue": None, "line": f"{head} {figure}; against its baseline UNMEASURED - "
                                        f"{base['basis']}, so no cost issue is recorded"}
-    ratio = priced / points / base["per_point"]
-    against = (f"{ratio:.2f} x the baseline {round(base['per_point']):,} per point, "
-               f"{base['basis']}")
-    if not priced > limit * base["per_point"] * points:
+    ratio = per_point / base["per_point"]
+    against = f"{ratio:.2f} x the baseline {money(base['per_point'])} per point, {base['basis']}"
+    if not dollars > limit * base["per_point"] * points:
         return {"issue": None, "line": f"{head} {figure}, {against}: within {limit} x"}
     units = _unit_priced_spans(state)
     rest = priced - sum(c for c in units.values() if isinstance(c, int))
@@ -10019,14 +10033,15 @@ def close_cost_regression(root, state: dict, retro_id: str) -> dict:
                  f"unattributed remainder {rest:,}")
     per_unit = "; ".join(f"{u} {c:,}" if isinstance(c, int) else f"{u} NOT MEASURED"
                          for u, c in units.items())
-    detail = (f"{rid}: {figure} is {against}, over {limit} x. Per unit (priced span): "
-              f"{per_unit}; {remainder}. The retro names the cause under `## "
+    detail = (f"{rid}: {figure} is {against}, over {limit} x. Per unit ({run_state.PRICED_LABEL}, "
+              f"priced span): {per_unit}; {remainder}. The retro names the cause under `## "
               f"{retro.COST_SECTION}`")
     return {"line": f"{head} {figure}, {against}: OVER {limit} x - a known issue, and the "
                     f"retro names its cause under `## {retro.COST_SECTION}`",
             "issue": {"source": retro.COST_ISSUE, "retro": rid, "detail": detail,
-                      "per_point": per_point, "baseline": base["per_point"],
-                      "baseline_kind": base["kind"], "retros": base["retros"],
+                      "per_point": round(per_point, 4), "baseline": base["per_point"],
+                      "baseline_kind": base["kind"], "runs": base["runs"],
+                      "retros": base["runs"], "unit": "usd",
                       "ratio": round(ratio, 2), "units": units, "remainder": max(rest, 0),
                       "remainder_clamped": rest < 0}}
 

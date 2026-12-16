@@ -5772,6 +5772,61 @@ def dollars_per_point_baseline(root, run_id: str | None, before: str) -> list[di
     return out
 
 
+#: US1397. The earlier signed runs the dollars baseline needs before it forms a median.
+DOLLAR_BASELINE_MIN_RUNS = 3
+_DOLLAR_FIGURE = re.compile(r"\$([\d,]+(?:\.\d+)?)")
+
+
+def dollar_cost_baseline(root, run_id: str | None, before: str) -> dict:
+    """US1397. THE dollars baseline the close's cost check and the plan's cost budget both read:
+    the median of the dollars per point of the earlier signed runs `dollars_per_point_baseline`
+    counts (at most `YIELD_COST_RUNS`, each run by its latest page, none of `run_id`, none signed
+    at or after `before`), as the pages state it, never a weighted token figure.
+
+    `{per_point, kind, runs, basis}`. With `DOLLAR_BASELINE_MIN_RUNS` or more runs, `per_point`
+    their median in dollars, `kind` "median", and `runs` their run ids oldest first. With fewer,
+    `per_point` None, `kind` "unmeasured" and `basis` saying how many there are and how many are
+    needed: no configured figure stands in, since the configured baseline is in weighted tokens."""
+    runs = []
+    for e in dollars_per_point_baseline(root, run_id, before):
+        m = _DOLLAR_FIGURE.fullmatch(str(e["figure"].get("value") or "").strip())
+        if m:
+            runs.append({"run_id": e["run_id"], "per_point": float(m.group(1).replace(",", ""))})
+    ids = [r["run_id"] for r in runs]
+    if len(runs) >= DOLLAR_BASELINE_MIN_RUNS:
+        return {"per_point": statistics.median(r["per_point"] for r in runs), "kind": "median",
+                "runs": ids,
+                "basis": f"the median of the dollars per point of the {len(runs)} most recent "
+                         f"earlier signed run(s) whose pages state one ({', '.join(ids)})"}
+    return {"per_point": None, "kind": "unmeasured", "runs": ids,
+            "basis": f"{len(runs)} earlier signed run(s) state a Dollars per point, and "
+                     f"{DOLLAR_BASELINE_MIN_RUNS} are needed for a median"}
+
+
+def run_dollars(root, state: dict, run_tokens: dict, today=None) -> dict:
+    """US1397. The run's estimated US dollars as its page's Dollar cost row prices them: the
+    meter's per-model split priced component by component from the price table, with the lane
+    runs' delegated totals folded in by the page's own rule (`_run_usd`, `_added_delegated`).
+    `{usd, reason}`, `usd` None with the reason when the table cannot be read or no model
+    prices; the figure the close checks, so it and the filed page state one figure."""
+    table, error = run_state.price_table(root)
+    if error:
+        return {"usd": None, "reason": f"the price table cannot be read: {error}"}
+    usd = {"table": table, "error": error, "today": today or datetime.now(timezone.utc).date(),
+           "lane_dollars_rule": True, "unmeasured_reach_rule": True, "mixed_dollars_rule": True,
+           "harness": _run_harness(state, run_tokens)}
+    _tokens, agents = _run_tokens_actual(state, run_tokens, True)
+    delegated = None
+    if agents:
+        readers = run_state.subagent_readers(run_tokens)
+        held = {**state, run_state.DELEGATED: _priceable(
+            _added_delegated(state, run_tokens), usd, bool(run_tokens.get("includes_subagents")))}
+        delegated = {**run_state.delegated_split(held, readers),
+                     run_state.BY_HARNESS: _delegated_parts(held, readers)}
+    got = _run_usd(run_tokens, usd, delegated)
+    return {"usd": got["usd"], "reason": got["reason"]}
+
+
 def _dollars_over_points(rows: list[dict]) -> tuple[str, str] | None:
     """`(dollars, dollars per point)` as the Estimates `rows` state them, or None when either row
     is missing or not a figure. Reads the rows a page holds, so a page and the cost line under

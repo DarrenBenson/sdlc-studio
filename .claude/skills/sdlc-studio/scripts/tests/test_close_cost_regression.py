@@ -1,6 +1,6 @@
-"""US1095: the close compares the run's priced cost per point with the median of recent runs, or a
-configured baseline until three exist, and carries a run over 1.5 times it as a known issue with
-a per-unit breakdown, whose cause the retro must name.
+"""US1095, in dollars since US1397: the close compares the run's dollars per point with the median of
+the earlier signed runs' Dollars per point (UNMEASURED until three exist), and carries a run over
+1.5 times it as a known issue with a per-unit breakdown, whose cause the retro must name.
 
 A cost regression used to be found runs after the run that caused it. Pinned here, through the
 shipped entry points in throwaway trees whose meter reads fixture harness transcripts: the close
@@ -21,6 +21,7 @@ from __future__ import annotations
 
 import contextlib
 import io
+import datetime as dt
 import json
 import os
 import sys
@@ -32,6 +33,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import test_meter_reads_true as meter  # noqa: E402 - the harness transcript fixture, shared
+import test_report_usd as usd  # noqa: E402 - US1123's typed price table
 
 #: The units, each with its Points: four gate-cleared points in all.
 UNITS = {"US0101": 2, "US0102": 1, "US0103": 1}
@@ -44,19 +46,20 @@ ORCHESTRATE = meter._usage(200_000, 20_000, 0, 0, 1_000_000)
 SOURCE = "harness (main thread and subagents, once per message)"
 HEADER = ("| Retro | Date | Units | Measured | Forecast | Points | Actual (tokens) | Model | Source "
           "| Priced/pt |\n| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |\n")
-#: Median 1,000,000, mean 1,360,000. The run's own row is newest: counted, it displaces
-#: RETRO0001 and the median moves to 1,100,000.
-AC1_ROWS = {"RETRO0001": "800,000", "RETRO0002": "3,000,000", "RETRO0003": "900,000",
-            "RETRO0004": "1,000,000", "RETRO0005": "1,100,000", "RETRO0006": "-",
-            RETRO: "1,600,000"}
-#: Median 1,000,000. Read as 0, the absent RETRO0006 displaces RETRO0001 and the median falls to
-#: 900,000.
-AC2_ROWS = {"RETRO0001": "3,000,000", "RETRO0002": "800,000", "RETRO0003": "900,000",
-            "RETRO0004": "1,000,000", "RETRO0005": "1,100,000", "RETRO0006": "-"}
-#: Two priced runs: their median, 1,000,000, would flag the run at 1.6 x.
-TWO_ROWS = {"RETRO0001": "1,000,000", "RETRO0002": "1,000,000"}
-#: Five priced runs whose median, 2,000,000, holds a 1.6M run within bounds.
-CHEAP_ROWS = {f"RETRO000{n}": "2,000,000" for n in range(1, 6)}
+#: Dollars per point the earlier signed runs state; the run costs $6.40 a point (25.60 over 4).
+#: Median $4.00, mean $5.44. The run's own page is newest: counted, it displaces RETRO0001 and the
+#: median moves to $4.40. RETRO0006's page states NOT MEASURED, so it is no run's figure.
+AC1_ROWS = {"RETRO0001": "$3.20", "RETRO0002": "$12.00", "RETRO0003": "$3.60",
+            "RETRO0004": "$4.00", "RETRO0005": "$4.40", "RETRO0006": "NOT MEASURED",
+            RETRO: "$6.40"}
+#: Median $4.00. A NOT MEASURED page read as $0 would displace RETRO0001 and the median fall
+#: to $3.80. Without the orchestrator's spend the run is $6.00 a point, exactly 1.5 x.
+AC2_ROWS = {"RETRO0001": "$12.00", "RETRO0002": "$3.20", "RETRO0003": "$3.60",
+            "RETRO0004": "$4.00", "RETRO0005": "$4.40", "RETRO0006": "NOT MEASURED"}
+#: Two runs stating a figure: too few for a median.
+TWO_ROWS = {"RETRO0001": "$4.00", "RETRO0002": "$4.00"}
+#: Five runs whose median, $8.00, holds a $6.40 run within bounds.
+CHEAP_ROWS = {f"RETRO000{n}": "$8.00" for n in range(1, 6)}
 COST_BULLET = "- the review rounds re-read the whole diff on every turn\n"
 
 RETRO_TEXT = (
@@ -101,7 +104,29 @@ class _Case(unittest.TestCase):
         self.tmp = Path(tmp.name)
         self.rs = meter._live("lib.run_state")
         self.sprint, self.retro = meter._live("sprint"), meter._live("retro")
+        self.prices = meter._live("lib.prices")
+        usd.ReportUsdTests.table(self, dt.date.today())   # the typed table prices the run
         self.n = 0
+
+    def signed(self, root: Path, rows: dict) -> None:
+        """One signed page per row, oldest first, each stating its figure as its Dollars per
+        point. The row named for the retro is the run's own earlier page, under its run id."""
+        d = root / "sdlc-studio" / "reports"
+        d.mkdir(parents=True, exist_ok=True)
+        for n, (name, figure) in enumerate(rows.items(), 1):
+            run = self.rs.read(root)["run_id"] if name == RETRO else name
+            cell = lambda m, v: {"est_measure": {"key": "est_measure", "value": m, "source": "x"},
+                                 "est_actual": {"key": "est_actual", "value": v, "source": "x"},
+                                 "est_basis": {"key": "est_basis", "value": "", "source": "x"}}
+            page = {"schema": "x", "report_id": f"RPT{n + 8000:04d}", "run_id": run,
+                    "generated_at": f"2020-01-0{n}T10:00:00Z",
+                    "sections": [{"key": "estimates", "title": "Estimates", "figures": {},
+                                  "rows": [cell("Dollar cost", "$99.00"),
+                                           cell("Dollars per point", figure)],
+                                  "not_measured": None}],
+                    "signature": {"principal": "Operator <op@example.com>",
+                                  "signed_at": f"2020-01-0{n}T12:00:00Z", "fingerprint": "f"}}
+            (d / f"RPT{n + 8000:04d}.json").write_text(json.dumps(page), encoding="utf-8")
 
     def tree(self, rows: dict, *, orchestrate: bool = True, cost: str = "",
              config: str = "") -> Path:
@@ -136,10 +161,7 @@ class _Case(unittest.TestCase):
         (retros / "_index.md").write_text(
             "# Retro Registry\n\n| ID | Title | Date |\n| --- | --- | --- |\n"
             f"| [RETRO-0007]({RETRO}-cost.md) | cost | 2026-10-20 |\n", encoding="utf-8")
-        (retros / "VELOCITY.md").write_text(
-            "# Velocity history\n\n" + HEADER + "".join(
-                f"| {rid} | 2026-10-0{rid[-1]} | 2 | 0 | 0 | 10 | 4,000,000 | {meter.MODEL} | "
-                f"{SOURCE} | {priced} |\n" for rid, priced in rows.items()), encoding="utf-8")
+        (retros / "VELOCITY.md").write_text("# Velocity history\n\n" + HEADER, encoding="utf-8")
         if config:
             (root / "sdlc-studio" / ".config.yaml").write_text(config, encoding="utf-8")
         tx.main_says("msg_before", meter.MAIN_1)
@@ -152,6 +174,7 @@ class _Case(unittest.TestCase):
             tx.main_says("msg_orchestrate", ORCHESTRATE)
         self.rs.record_unit_actual(root, "US0102", "In Progress", False)
         tx.agent_says("b1", "msg_us0102", WORK)
+        self.signed(root, rows)
         return root
 
     def close(self, root: Path, real=("retro-validate",)) -> tuple[int, str]:
@@ -174,9 +197,9 @@ class _Case(unittest.TestCase):
 
 class CloseCostRegressionTests(_Case):
     def test_a_run_over_one_and_a_half_times_the_median_is_a_known_issue(self) -> None:
-        """AC1. MUTANTS: the close refusing over the issue; the counted tokens (655,000 per point)
-        compared in place of the priced (1,600,000); the mean of the five (1,360,000) for their
-        median; the run's own VELOCITY row in its own baseline (median 1,100,000, ratio 1.45);
+        """AC1. MUTANTS: the close refusing over the issue; the counted tokens compared in place
+        of the dollars ($6.40 a point); the mean of the five ($5.44) for their median; the run's
+        own signed page in its own baseline (median $4.40, ratio 1.45);
         a unit with no span given a figure or dropped; the remainder left out."""
         root = self.tree(AC1_ROWS, cost="\n## Cost\n\n" + COST_BULLET)
         rc, out = self.close(root)
@@ -185,8 +208,8 @@ class CloseCostRegressionTests(_Case):
         self.assertEqual(1, len(cost), out)
         issue = cost[0]
         self.assertEqual(RETRO, issue["retro"])
-        self.assertEqual(1_600_000, issue["per_point"])
-        self.assertEqual(1_000_000, issue["baseline"])
+        self.assertEqual(6.4, issue["per_point"])
+        self.assertEqual(4.0, issue["baseline"])
         self.assertEqual(1.6, issue["ratio"])
         self.assertEqual(["RETRO0001", "RETRO0002", "RETRO0003", "RETRO0004", "RETRO0005"],
                          issue["retros"])
@@ -194,7 +217,7 @@ class CloseCostRegressionTests(_Case):
                          issue["units"])
         self.assertEqual(400_000, issue["remainder"])
         detail = issue["detail"]
-        for text in ("1,600,000", "1,000,000", "1.60 x", "RETRO0001, RETRO0002, RETRO0003, "
+        for text in ("$6.40", "$4.00", "1.60 x", "RETRO0001, RETRO0002, RETRO0003, "
                      "RETRO0004, RETRO0005", "US0101 3,000,000", "US0102 3,000,000",
                      "US0103 NOT MEASURED", "unattributed remainder 400,000"):
             self.assertIn(text, detail)
@@ -209,16 +232,16 @@ class CloseCostRegressionTests(_Case):
 
     def test_the_boundary_and_an_absent_cell_record_no_issue(self) -> None:
         """AC2. MUTANTS: `>=` for `>` (the run is exactly 1.5 x: 6,000,000 over 4 points against
-        1,000,000); an absent Priced/pt cell read as 0 (it displaces RETRO0001 and the median
-        falls to 900,000, so the run reads 1.67 x)."""
+        $4.00); a NOT MEASURED page read as $0 (it displaces RETRO0001 and the median falls to
+        $3.80, so the run reads 1.58 x)."""
         root = self.tree(AC2_ROWS, orchestrate=False)
         rc, out = self.close(root)
         self.assertEqual(0, rc, out)
         self.assertEqual([], self.issues(root), out)
-        self.assertIn("1,500,000 priced input-equivalent tokens per gate-cleared point", out)
-        self.assertIn("1.50 x the baseline 1,000,000 per point, the median of the 5 most recent "
-                      "priced runs (RETRO0001, RETRO0002, RETRO0003, RETRO0004, RETRO0005): "
-                      "within 1.5 x", out)
+        self.assertIn("$6.00 per gate-cleared point ($24.00 over 4 point(s))", out)
+        self.assertIn("1.50 x the baseline $4.00 per point, the median of the dollars per point "
+                      "of the 5 most recent earlier signed run(s) whose pages state one "
+                      "(RETRO0001, RETRO0002, RETRO0003, RETRO0004, RETRO0005): within 1.5 x", out)
 
 
 class RetroCostCauseTests(_Case):
@@ -271,8 +294,8 @@ class PlanBudgetTests(_Case):
                                            "--root", str(root)])
 
     def test_the_plan_prints_the_budget_and_its_basis(self) -> None:
-        """AC4. MUTANTS: the budget priced from the forecast's tokens-per-point rate (400,000
-        here, a different basis); a budget printed with no M or no rows beside it; the
+        """AC4. MUTANTS: the budget priced from the forecast's tokens-per-point rate (a different
+        basis), or stated in weighted tokens; a budget printed with no M or no rows beside it; the
         configured baseline used without being named."""
         root = self.tree(AC2_ROWS)
         rc, out = self.plan(root)
@@ -280,68 +303,38 @@ class PlanBudgetTests(_Case):
         lines = out.splitlines()
         at = next(i for i, ln in enumerate(lines) if "cost budget:" in ln)
         self.assertLess(next(i for i, ln in enumerate(lines) if "token forecast:" in ln), at)
-        self.assertEqual("  cost budget: 6,000,000 priced input-equivalent tokens = 4 point(s) x "
-                         "1.5 x 1,000,000 per point", lines[at])
-        self.assertIn("the median of the 5 most recent priced runs (RETRO0001, RETRO0002, "
-                      "RETRO0003, RETRO0004, RETRO0005)", lines[at + 1])
+        self.assertEqual("  cost budget: $24.00 = 4 point(s) x 1.5 x $4.00 per point", lines[at])
+        self.assertIn("the median of the dollars per point of the 5 most recent earlier signed "
+                      "run(s) whose pages state one (RETRO0001, RETRO0002, RETRO0003, "
+                      "RETRO0004, RETRO0005)", lines[at + 1])
 
         few = self.tree(TWO_ROWS)
         rc, out = self.plan(few)
         self.assertEqual(0, rc, out)
-        shipped = meter._live("config").get(few, "cost.baseline_per_point")
-        self.assertIn(f"= 4 point(s) x 1.5 x {shipped:,} per point", out)
-        self.assertIn("the configured baseline `cost.baseline_per_point` (2 priced run(s), and 3 "
-                      "are needed for a median)", out)
+        self.assertIn("cost budget: UNMEASURED - 2 earlier signed run(s) state a Dollars per "
+                      "point, and 3 are needed for a median", out)
 
 
 class CloseCostBaselineTests(_Case):
-    def test_fewer_than_three_runs_use_the_configured_baseline(self) -> None:
-        """AC5. MUTANTS: the baseline typed in the code beside the config file (the shipped
-        figure is read from config-defaults.yaml, a project's figure from its .config.yaml, and
-        defaults lacking the key leave it unconfigured); a median over two rows (it would flag
-        the run at 1.6 x); the baseline used without being named; `off` still comparing."""
+    def test_fewer_than_three_runs_are_unmeasured_whatever_is_configured(self) -> None:
+        """AC5. MUTANTS: the configured token baseline standing in below three runs (the project's
+        1,000,000 would flag a $6.40 run); a median over two pages; UNMEASURED left unexplained;
+        a configured `off` changing the line."""
         import yaml  # noqa: PLC0415 - the config's own reader, as the loader uses it
         config = meter._live("config")
         shipped = yaml.safe_load(config.DEFAULTS_PATH.read_text(encoding="utf-8"))["cost"][
             "baseline_per_point"]
-        # This repository's own measure: two of its runs, priced at about 2.0M and 3.0M.
-        self.assertTrue(isinstance(shipped, int) and 2_000_000 <= shipped <= 3_000_000, shipped)
-
-        root = self.tree(TWO_ROWS)
-        rc, out = self.close(root)
-        self.assertEqual(0, rc, out)
-        self.assertEqual([], self.issues(root), out)
-        self.assertIn(f"the baseline {shipped:,} per point, the configured baseline "
-                      f"`cost.baseline_per_point` (2 priced run(s), and 3 are needed for a "
-                      f"median)", out)
-
-        project = self.tree(TWO_ROWS, cost="\n## Cost\n\n" + COST_BULLET,
-                            config="cost:\n  baseline_per_point: 1000000\n")
-        rc, out = self.close(project)
-        self.assertEqual(0, rc, out)
-        issue = self.issues(project)[0]
-        self.assertEqual((1_000_000, "configured", 1.6),
-                         (issue["baseline"], issue["baseline_kind"], issue["ratio"]))
-        self.assertIn("the configured baseline `cost.baseline_per_point`", issue["detail"])
-
-        bare = self.tmp / "defaults-without-cost.yaml"
-        bare.write_text("sprint:\n  breakdown: enforce\n", encoding="utf-8")
-        real = config.load_config
-        unconfigured = self.tree(TWO_ROWS)
-        with unittest.mock.patch.object(config, "load_config",
-                                        lambda root, defaults_path=None: real(root, bare)):
-            rc, out = self.close(unconfigured)
-        self.assertEqual(0, rc, out)
-        self.assertEqual([], self.issues(unconfigured), out)
-        self.assertIn("UNMEASURED - 2 priced run(s), and 3 are needed for a median; no "
-                      "`cost.baseline_per_point` is configured", out)
-
-        off = self.tree(TWO_ROWS, config="cost:\n  baseline_per_point: off\n")
-        rc, out = self.close(off)
-        self.assertEqual(0, rc, out)
-        self.assertEqual([], self.issues(off), out)
-        self.assertIn("against its baseline UNMEASURED - 2 priced run(s), and 3 are needed for a "
-                      "median; `cost.baseline_per_point` is off", out)
+        self.assertTrue(isinstance(shipped, int), shipped)   # still the token baseline's own key
+        why = ("$6.40 per gate-cleared point ($25.60 over 4 point(s)); against its baseline "
+               "UNMEASURED - 2 earlier signed run(s) state a Dollars per point, and 3 are "
+               "needed for a median, so no cost issue is recorded")
+        for cfg in ("", "cost:\n  baseline_per_point: 1000000\n",
+                    "cost:\n  baseline_per_point: off\n"):
+            root = self.tree(TWO_ROWS, cost="\n## Cost\n\n" + COST_BULLET, config=cfg)
+            rc, out = self.close(root)
+            self.assertEqual(0, rc, out)
+            self.assertEqual([], self.issues(root), out)
+            self.assertIn(why, out)
 
 
 class CostBaselineSeedTests(_Case):
@@ -351,7 +344,12 @@ class CostBaselineSeedTests(_Case):
         once-per-message read; a record outside the window counted; an empty window written as
         0; baseline rows left out of the median (two VELOCITY rows alone use the configured
         baseline)."""
-        root = self.tree(TWO_ROWS)
+        root = self.tree({})
+        for n in (1, 2):   # the token rows the seed joins, as VELOCITY.md holds them
+            with (root / "sdlc-studio" / "retros" / "VELOCITY.md").open("a") as f:
+                f.write(f"| RETRO000{n} | 2026-10-0{n} | 2 | 0 | 0 | 10 | 4,000,000 | "
+                        f"{meter.MODEL} | {SOURCE} | 1,000,000 |\n")
+        self.signed(root, TWO_ROWS)
         tx = meter._Transcripts(self.tmp / "past")
         os.environ[self.rs.TRANSCRIPTS_ENV] = str(tx.dir)
         t0 = meter.T0
@@ -393,10 +391,14 @@ class CostBaselineSeedTests(_Case):
         self.assertEqual(1, rc, said)
         self.assertEqual(1, baseline.read_text(encoding="utf-8").count("| RETRO0003 |"))
 
+        # The seed joins the token baseline the retro tool owns; the plan's dollars baseline
+        # reads signed pages alone, so the two signed runs stay too few and it says so.
+        self.assertEqual(["RETRO0001", "RETRO0002", "RETRO0003"],
+                         [r["id"] for r in self.retro.priced_runs(root)])
         rc, out = PlanBudgetTests.plan(self, root)
         self.assertEqual(0, rc, out)
-        self.assertIn("the median of the 3 most recent priced runs (RETRO0001, RETRO0002, "
-                      "RETRO0003)", out)
+        self.assertIn("cost budget: UNMEASURED - 2 earlier signed run(s) state a Dollars per "
+                      "point, and 3 are needed for a median", out)
 
 
 class CostIssueHandOverTests(_Case):

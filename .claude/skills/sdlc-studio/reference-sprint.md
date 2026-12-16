@@ -682,11 +682,11 @@ filed page, signed or not, re-derives at its own prices. A request-billed Copilo
 
 ## Cost regression at the close {#cost-regression}
 
-The close compares the run's priced cost per gate-cleared point with one baseline (`retro.cost_baseline`): the median of the
-latest 5 priced runs (`VELOCITY.md` Priced/pt figures or `COST-BASELINE.md` rows, not the run's own) once 3 exist, else the
-named `cost.baseline_per_point` ([config](reference-config.md#cost-baseline)); `off` prints UNMEASURED. Over 1.5 x it is a
-`cost` known issue, with each unit's priced span cost (or NOT MEASURED) and the unattributed remainder. `sprint plan` prints a
-budget of points x 1.5 x the baseline beside the token forecast. A first close also reads the anatomy once, before its chain,
+The close compares the run's dollars per gate-cleared point (each model's own components priced from the price table, as the
+page's Dollar cost row states them) with one baseline (`sprint_report.dollar_cost_baseline`): the median of the Dollars per
+point of the latest 5 earlier signed runs whose pages state one, once 3 exist, naming them; fewer prints UNMEASURED and why.
+Over 1.5 x it is a `cost` known issue, with each unit's priced span cost (or NOT MEASURED) and the unattributed remainder. `sprint
+plan` prints a budget in dollars, points x 1.5 x that same baseline, beside the token forecast. A first close also reads the anatomy once, before its chain,
 and on one line sets each role's cache-read share, to one decimal, against its mean over up to 5 earlier signed pages stating
 one: over 10 points below is a `cache-read` known issue; a role with no share or earlier page is named, unjudged, with why. The
 page's Cost by role table is that reading, or, for a session not the meter's, NOT MEASURED and unjudged; a re-close judges the
