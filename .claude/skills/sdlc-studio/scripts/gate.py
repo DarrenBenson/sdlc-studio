@@ -1521,6 +1521,12 @@ def _fenced_lines(text: str) -> set[int]:
     with more markers than the open list item, the indent is counted from the quote's content,
     not from the item's content column. Columns count tab stops from the start of the line,
     and a tab straight after a `>` gives that marker one column, as its optional space does.
+    An ATX heading, thematic break or setext underline counts as one only on a line indented
+    less than four columns past the content column of the list item it sits in (column 0 when
+    none): one indented further is code or paragraph text, so after a paragraph it neither ends
+    a list or quote nor lets code open on the next line. A fence opener or a line opening `<!--`
+    indented that far after a paragraph is still read as one, which reads more code than
+    CommonMark does.
 
     A list item's line, indented less than four columns past the content column of the list
     item it sits in (the open one, or, for a line left of that one's content column, the
@@ -1598,21 +1604,22 @@ def _fenced_lines(text: str) -> set[int]:
             continue
         m = _FENCE_OPEN.match(line)
         fence = m if m and not (m.group(1)[0] == "`" and "`" in line[m.end():]) else None
-        rule = _BREAK_LINE.match(content)
         held = 0   # the content column of the list item the line sits in, if any
         if list_column is not None and depth == list_depth:
             held = list_column if columns >= list_column else max(
                 (c for c in outer if c <= columns), default=0)
         shallow = columns < held + 4
+        # a heading or break look-alike four or more columns past that is code or paragraph text
+        rule = _BREAK_LINE.match(content) if shallow else None
+        heading = _ATX_HEADING.match(content) if shallow else None
         item = _LIST_ITEM.match(content) if shallow and not rule else None
         comment = content.startswith("<!--")
         if not (depth < quote_depth and in_paragraph
-                and not (item or fence or rule or comment or _ATX_HEADING.match(content))):
+                and not (item or fence or rule or comment or heading)):
             quote_depth = depth
         if (list_column is not None and item is None
                 and (depth < list_depth or depth == list_depth and columns < list_column)
-                and (not in_paragraph or fence or rule or comment
-                     or _ATX_HEADING.match(content))):
+                and (not in_paragraph or fence or rule or comment or heading)):
             while outer and depth == list_depth and columns < outer[-1]:
                 outer.pop()
             list_column = outer.pop() if outer and depth == list_depth else None
@@ -1643,7 +1650,7 @@ def _fenced_lines(text: str) -> set[int]:
                 may_open_code = True
                 continue
             content = rest
-        may_open_code = bool(rule or _ATX_HEADING.match(content))
+        may_open_code = bool(shallow and (rule or _ATX_HEADING.match(content)))
     return fenced
 
 #: The field whose carve-out is DIRECTIONAL. Every other close-owned field above is a stamp

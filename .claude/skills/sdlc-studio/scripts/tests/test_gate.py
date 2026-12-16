@@ -6309,6 +6309,44 @@ class FencedLinesContainerTests(unittest.TestCase):
             with self.subTest(block):
                 self._assert_code(block, block.count("\n"))
 
+    def test_an_indented_heading_or_break_look_alike_lets_no_code_open(self) -> None:
+        # BG1971: four or more columns past its container, `# h`, `---`, `***` or `===` after a
+        # paragraph continues it, as CommonMark reads it, so the key line after it is prose; a
+        # lazy quote line and a list item's paragraph read the same way
+        for block in ("text\n    # h\n    Verified: {}\n", "text\n    ---\n    Verified: {}\n",
+                      "text\n    ***\n    Verified: {}\n", "text\n    ===\n    Verified: {}\n",
+                      "text\n\t# h\n\tVerified: {}\n", "> text\n>     # h\n>     Verified: {}\n",
+                      "> text\n    ---\n    Verified: {}\n",
+                      "> text\n    # h\n    Verified: {}\n",
+                      "- a\n      # h\n      Verified: {}\n",
+                      "- a\n      ***\n      Verified: {}\n",
+                      # a lazy look-alike leaves the quote open, so the next `>` opens no new one
+                      "> text\n    ---\n>     Verified: {}\n", "> text\n    # h\n>     Verified: {}\n"):
+            with self.subTest(block):
+                self.assertEqual(set(), gate._fenced_lines(block.format("yes")), repr(block))
+                self.assertTrue(self._excused(block), f"a prose key was not excused: {block!r}")
+        # Controls: indented less than four columns, the heading or break is one, and the key
+        # line after it is code.
+        for block in ("text\n   # h\n    Verified: {}\n", "text\n   ---\n    Verified: {}\n",
+                      "- a\n     # h\n      Verified: {}\n"):
+            with self.subTest(control=block):
+                self.assertEqual({3}, gate._fenced_lines(block.format("yes")), repr(block))
+                self._assert_code(block, 3)
+
+    def test_the_lazy_guard_reads_only_a_paragraph_line(self) -> None:
+        # BG1971: only a paragraph line has a lazy continuation. After a quoted heading, break
+        # or code line, a shallower line ends the quote, so the next `>` opens a new one in
+        # which an indented key is code; after a quoted paragraph the same lines continue it.
+        # Each expected set is what CommonMark reads.
+        for block, code in (("> # h\nplain\n>     Verified: {}\n", {3}),
+                            ("> ---\nplain\n>     Verified: {}\n", {3}),
+                            (">     code\nplain\n>     Verified: {}\n", {1, 3}),
+                            ("> > # h\nplain\n> >     Verified: {}\n", {3}),
+                            ("> text\nplain\n>     Verified: {}\n", set())):
+            with self.subTest(block):
+                self.assertEqual(code, gate._fenced_lines(block.format("yes")), repr(block))
+                self.assertEqual(not code, self._excused(block), repr(block))
+
     def test_a_quoted_fence_line_does_not_close_a_top_level_fence(self) -> None:
         for block in ("```\n> ```\nVerified: {}\n", "~~~\n> ~~~\nVerified: {}\n",
                       "> ```\n> > ```\n> Verified: {}\n", "- ```\n  > ```\n  Verified: {}\n"):
