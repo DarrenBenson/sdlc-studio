@@ -6,7 +6,7 @@
 > **Created:** 2026-12-16
 > **Created-by:** sdlc-studio new
 > **Raised-by:** sdlc-studio; agent; v1
-> **Affects:** .claude/skills/sdlc-studio/scripts/repo_map.py, .claude/skills/sdlc-studio/reference-repo-map.md, .claude/skills/sdlc-studio/scripts/tests/test_repo_map.py, .claude/skills/sdlc-studio/scripts/tests/test_blast_radius_note.py, changelog.d/US1457.md
+> **Affects:** .claude/skills/sdlc-studio/scripts/repo_map.py, .claude/skills/sdlc-studio/reference-repo-map.md, .claude/skills/sdlc-studio/scripts/tests/test_repo_map.py, .claude/skills/sdlc-studio/scripts/tests/test_blast_radius_note.py, changelog.d/US1457.md, .claude/skills/sdlc-studio/reference-scripts-surface.md, sdlc-studio/reviews/command-audit.md
 > **Epic:** EP0414
 > **Points:** 3
 > **Persona:** Abena Osei
@@ -36,3 +36,4 @@ From CR0790 item 2. Probed 2026-12-16: `repo_map.py` has `build`, `query` and `s
 | --- | --- | --- |
 | 2026-12-16 | sdlc-studio | Created via `new` (deterministic) |
 | 2026-12-16 | sdlc-studio (grooming) | Groomed: three criteria; the note is a `repo_map.py blast` verb capped at 300 tokens by resume_brief.estimate_tokens |
+| 2026-12-16 | Claude Opus 5.5 (run 2 of D0732) | Affects widened to reference-scripts-surface.md and command-audit.md, the registry pages the new `blast` verb and `--unit` flag regenerate (plan advisory) |

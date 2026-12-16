@@ -8,7 +8,7 @@
 | --- | --- |
 | Proposed | 0 |
 | Draft | 168 |
-| Ready | 19 |
+| Ready | 20 |
 | Planned | 0 |
 | In Progress | 0 |
 | Review | 0 |
@@ -17,7 +17,7 @@
 | Deferred | 0 |
 | Superseded | 97 |
 | Blocked | 0 |
-| **Total** | **1461** |
+| **Total** | **1462** |
 
 ## All Stories
 
@@ -183,7 +183,7 @@
 | [US1393](US1393-refine-carries-the-external-provenance-stamp-from-a.md) | refine carries the external provenance stamp from a CR to every story it decomposes into | Draft | EP0391 | 2026-12-06 | 2026-12-06 |
 | [US1394](US1394-the-shipped-routing-effort-default-for-docs-units.md) | The shipped routing.effort default for docs units is set from run thirty's measurement, or stays inherit | Draft | EP0392 | 2026-12-06 | 2026-12-06 |
 | [US1395](US1395-backlog-triage-s-duplicate-lens-skips-a-pair.md) | `backlog_triage`'s duplicate lens skips a pair one side rules distinct, by a Distinct-from line or a dated audit ruling naming the other | Draft | EP0393 | 2026-12-06 | 2026-12-06 |
-| [US1396](US1396-the-close-the-report-the-retro-and-sprint.md) | The close, the report, the retro and sprint cost lead with price-table dollars per model and component, label the weighted figure as a comparison unit, and put a one-line cost under the verdict | Ready | EP0394 | 2026-12-06 | 2026-12-06 |
+| [US1396](US1396-the-close-the-report-the-retro-and-sprint.md) | The close and the report lead with price-table dollars per model and component, label the weighted figure as a comparison unit, and put a one-line cost under the verdict | Ready | EP0394 | 2026-12-06 | 2026-12-06 |
 | [US1397](US1397-cost-per-point-in-the-plan-the-report.md) | Cost per point in the plan, the report and the retro is dollars per point from the price table, never weighted tokens multiplied by an input price | Ready | EP0394 | 2026-12-06 | 2026-12-06 |
 | [US1398](US1398-loop-guard-s-spend-appetite-can-be-declared.md) | `loop_guard`'s spend appetite can be declared in US dollars, and an appetite declared in weighted tokens is still read and named as such | Ready | EP0394 | 2026-12-06 | 2026-12-06 |
 | [US1399](US1399-the-report-s-trend-table-marks-where-a.md) | The report's trend table marks where a run's cost figure changed basis | Ready | EP0394 | 2026-12-06 | 2026-12-06 |
@@ -249,6 +249,7 @@
 | [US1459](US1459-a-builder-can-return-question-naming-a-sibling.md) | A builder can return QUESTION naming a sibling instance of its defect and a proposed Affects widening | Ready | EP0414 | 2026-12-16 | 2026-12-16 |
 | [US1460](US1460-lane-land-refuses-a-unit-with-an-unanswered.md) | lane land refuses a unit with an unanswered QUESTION until an Affects widening answers it | Ready | EP0414 | 2026-12-16 | 2026-12-16 |
 | [US1461](US1461-the-orchestrator-guidance-names-the-run-folder-the.md) | The orchestrator guidance names the run folder, the tools to turn off and the per-run session or compaction rule | Ready | EP0414 | 2026-12-16 | 2026-12-16 |
+| [US1462](US1462-the-retro-s-cost-paragraph-and-sprint-cost.md) | The retro's cost paragraph and sprint cost --anatomy lead with price-table dollars and label the weighted figure a comparison unit | Ready | EP0394 | 2026-12-16 | 2026-12-16 |
 
 ## Archived Releases
 

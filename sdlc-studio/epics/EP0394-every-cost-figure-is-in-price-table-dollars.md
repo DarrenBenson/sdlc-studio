@@ -19,6 +19,7 @@ Decomposed from CR0768. Delivers the work CR0768 requested.
 - [ ] [US1398: `loop_guard`'s spend appetite can be declared in US dollars, and an appetite declared in weighted tokens is still read and named as such](../stories/US1398-loop-guard-s-spend-appetite-can-be-declared.md)
 - [ ] [US1399: The report's trend table marks where a run's cost figure changed basis](../stories/US1399-the-report-s-trend-table-marks-where-a.md)
 - [x] [US1438: Record and show a corrected spend for a sealed run without touching its signed report](../stories/US1438-record-and-show-a-corrected-spend-for-a.md)
+- [ ] [US1462: The retro's cost paragraph and sprint cost --anatomy lead with price-table dollars and label the weighted figure a comparison unit](../stories/US1462-the-retro-s-cost-paragraph-and-sprint-cost.md)
 
 ## Acceptance Criteria (Epic Level)
 

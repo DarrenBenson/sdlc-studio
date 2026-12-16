@@ -1,0 +1,61 @@
+{
+  "unit": "US1449",
+  "digest": "e3f0910e56d6f36f at 19458e1dd961",
+  "report": "sdlc-studio/.local/lane/landed/lane-us1449/US1449-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "stories pct uses ready",
+      "file": ".claude/skills/sdlc-studio/scripts/status.py",
+      "old": "Stories: {req['stories']['total']} ({req['stories_done_pct']}% done)",
+      "new": "Stories: {req['stories']['total']} ({req['epics_ready_pct']}% done)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_status_dashboard.py::DashboardRenderTests::test_dashboard_prints_every_section_with_the_pillars_values",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "TESTS section renamed",
+      "file": ".claude/skills/sdlc-studio/scripts/status.py",
+      "old": "        \"TESTS\",\n",
+      "new": "        \"TESTX\",\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_status_dashboard.py::DashboardRenderTests::test_dashboard_prints_every_section_with_the_pillars_values",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "code note replaced by lint verdict",
+      "file": ".claude/skills/sdlc-studio/scripts/status.py",
+      "old": "Lint, type-check, coverage: {code['note']}",
+      "new": "Lint: passing",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_status_dashboard.py::DashboardRenderTests::test_dashboard_invents_no_figure_pillars_does_not_compute",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "run line omitted",
+      "file": ".claude/skills/sdlc-studio/scripts/status.py",
+      "old": "        render_run_line(run if run is not None else data.get(\"run\")),\n        rule,",
+      "new": "        rule,",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_status_dashboard.py::DashboardRenderTests::test_dashboard_invents_no_figure_pillars_does_not_compute",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "hint rung replaced",
+      "file": ".claude/skills/sdlc-studio/scripts/status.py",
+      "old": "f\"   {hint['next_command']} - {hint['reason']}\"",
+      "new": "f\"   story - {hint['reason']}\"",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_status_dashboard.py::DashboardRenderTests::test_dashboard_on_an_empty_tree_prints_every_section",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "help keeps JSON instruction",
+      "file": ".claude/skills/sdlc-studio/help/status.md",
+      "old": "relay the printed text as it stands",
+      "new": "render the dashboard from that JSON",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_status_dashboard.py::DashboardRoutingTests::test_status_help_routes_to_the_rendered_dashboard",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}
