@@ -1,19 +1,19 @@
 # Bug Index
 
-**Last Updated:** 2026-12-15
+**Last Updated:** 2026-12-16
 
 ## Summary
 
 | Status | Count |
 | --- | --- |
-| Open | 32 |
+| Open | 34 |
 | In Progress | 0 |
 | Fixed | 1521 |
 | Verified | 0 |
 | Closed | 88 |
 | Won't Fix | 334 |
 | Superseded | 59 |
-| **Total** | **2034** |
+| **Total** | **2036** |
 
 ## All Bugs
 
@@ -288,6 +288,8 @@
 | [BG2033](BG2033-the-test-noise-budget-has-one-line-of.md) | The test-noise budget has one line of margin and no zero entries for CR0787's new modules | Open | Low | 2026-12-15 | 2026-12-15 |
 | [BG2034](BG2034-the-6-6-3-upgrade-notes-state-the.md) | The 6.6.3 upgrade notes state the bug reach rule by filing date and miscount CR0787's items | Fixed | Low | 2026-12-15 | 2026-12-15 |
 | [BG2035](BG2035-the-evidence-pack-refuses-a-report-whose-run.md) | The evidence pack refuses a report whose run was reopened and signed again | Fixed | Medium | 2026-12-15 | 2026-12-15 |
+| [BG2036](BG2036-test-lane-land-s-several-units-transcript-split.md) | `test_lane_land`'s several-units transcript split test flaked on CI: land exited 0 but priced no return | Open | Low | 2026-12-16 | 2026-12-16 |
+| [BG2037](BG2037-sprint-drive-builds-a-unit-that-sprint-decision.md) | sprint drive builds a unit that sprint decision defer --block holds Blocked | Open | Low | 2026-12-16 | 2026-12-16 |
 
 ## Archived Releases
 
