@@ -788,7 +788,7 @@ def start_not_run_note(root: Path) -> str | None:
     if not path.is_file():
         return f"{cmd} - not run this session"
     try:
-        record = json.loads(path.read_text(encoding="utf-8"))
+        record = json.loads(path.read_text(encoding="utf-8"))  # bare-read-ok: one known record, guarded below
         started = datetime.strptime(record["started_at"], "%Y-%m-%dT%H:%M:%SZ").replace(
             tzinfo=timezone.utc)
         recorded = record.get("session_id")
