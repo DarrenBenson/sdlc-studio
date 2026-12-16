@@ -246,14 +246,23 @@ def _goal_words(text: str) -> set[str]:
             if w not in _GOAL_STOPWORDS}
 
 
+def _request_words(text: str) -> str:
+    """The part of a request that says what it asks for: its title, Summary and Acceptance
+    Criteria. Metadata and Revision History are left out, since every request carries the same
+    words there (`Date | Author | Change`, `agent`) and they would pick the goal."""
+    parts = re.findall(r"^# +(.*)$", text, re.M)[:1]
+    parts += re.findall(r"^## +(?:Summary|Acceptance Criteria)\b[^\n]*\n(.*?)(?=^## |\Z)",
+                        text, re.M | re.S)
+    return " ".join(parts)
+
+
 def _served_goal(goals: list, context: str):
-    """The End goal a story serves: the one sharing the most words with the story's title and its
-    request, ties and no overlap going to the goal listed first (a card lists its End goals most
-    important first). None when the card lists none."""
-    if not goals:
-        return None
+    """The End goal sharing more words with `context` than any other. None when the card lists
+    none, when no goal shares a word, or when the best score is tied: no goal is then claimed."""
     words = _goal_words(context)
-    return max(goals, key=lambda g: (len(words & _goal_words(g.text)), -goals.index(g)))
+    scores = [len(words & _goal_words(g.text)) for g in goals]
+    best = max(scores, default=0)
+    return goals[scores.index(best)] if best and scores.count(best) == 1 else None
 
 
 def _fill_user_story(story_path: Path, title: str, request_id: str,
@@ -263,14 +272,13 @@ def _fill_user_story(story_path: Path, title: str, request_id: str,
     A template field left unfilled is indistinguishable from one an author forgot, and twenty
     stories arrived in one run carrying all three. The values are DERIVED, never invented: the
     capability is the story's own title; the As-line is the role the persona's card gives
-    (`Role` in its Quick Reference), not their name; and the So-that names the card's End goal
-    the story serves, by number and text, beside the request it delivers. The goal is
-    the one sharing the most words with the title and the request, else the card's first. A
-    persona with no card or no `Role` row keeps their name as the As-line (`maintainer` when the
-    story names nobody), and one with no card or no End goal gets a So-that asking the author to
-    name the goal while grooming. That is a starting point an author sharpens while
-    grooming - which is what the field is for - rather than a placeholder that reads as an
-    omission.
+    (`Role` in its Quick Reference), not their name; and the So-that names one of the card's End
+    goals, by number and text, beside the request it delivers. The goal is picked by word
+    overlap with the story's title and the request's title, Summary and criteria, so it is a
+    starting point to confirm while grooming, not a judgement. A persona with no card or no
+    filled `Role` row keeps their name as the As-line (`maintainer` when the story names
+    nobody). With no card, no End goal, or no single best match, the So-that asks the author to
+    name the goal while grooming rather than claiming one.
     """
     text = sdlc_md.read_text_safe(story_path) or ""
     name = (sdlc_md.extract_field(text, "Persona") or "").strip()
@@ -284,15 +292,16 @@ def _fill_user_story(story_path: Path, title: str, request_id: str,
             found = row.group(1).strip()
             role = found[0].lower() + found[1:] if found[1:2].islower() else found
         request = sdlc_md.find_by_id(Path(root), request_id)
-        context = title + " " + (sdlc_md.read_text_safe(request[0]) if request else "")
+        asked = sdlc_md.read_text_safe(request[0]) if request else ""
+        context = title + " " + _request_words(asked or "")
         goal = _served_goal(sprint._whole_end_goals(ctext), context)
         if goal is not None:
             benefit = (f"{name}'s End goal {goal.number} is served: "
                        f"{goal.text.rstrip('.')} ({request_id} delivers it)")
     if benefit is None:
         who = f"{name}'s" if name else "the persona's"
-        benefit = (f"{request_id} serves {who} End goal named while grooming (no End goal "
-                   f"could be read from a persona card)")
+        benefit = (f"{request_id} serves {who} End goal named while grooming (none could be "
+                   f"picked from a persona card)")
     for old, new in (("{{persona_name}}", name or role),
                      ("{{role}}", role),
                      ("{{capability}}", title.strip()),

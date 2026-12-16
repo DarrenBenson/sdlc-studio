@@ -1544,15 +1544,26 @@ GOAL_CARD = (
 )
 
 
+BOILERPLATE_CARD = (
+    "# Maya Okafor\n\n## Quick Reference\n\n| Attribute | Value |\n| --- | --- |\n"
+    "| **Role** | {{role}} |\n\n## End Goals\n\n"
+    "1. Every change names an agent\n"
+    "2. A defect is traced\n"
+    "3. Think about their other ledger\n"
+)
+
+
 def test_story_names_persona_role_and_end_goal() -> None:
     """BG2027 AC1 and AC2: every story refine writes, at both mint sites (`_decompose` and the
     `--into` later-slice path), names its persona's ROLE in the As-line, never the name, and in
     its So-that the numbered End goal it serves, read whole from the persona's card. The served
-    goal is the one the story and its request share words with, not merely the card's first;
-    with no card to read, the So-that asks for the goal rather than stating the fixed benefit."""
+    goal is the one the story's own words match best, never one picked by request boilerplate;
+    with no card, no match or a tie, the So-that asks for the goal rather than claiming one."""
     def user_story(root: Path, sid: str) -> str:
         text = sdlc_md.find_by_id(root, sid)[0].read_text(encoding="utf-8")
         return text.split("## User Story", 1)[1].split("\n## ", 1)[0]
+
+    ask = "End goal named while grooming"
 
     with tempfile.TemporaryDirectory() as d:
         root = Path(d)
@@ -1579,12 +1590,37 @@ def test_story_names_persona_role_and_end_goal() -> None:
             assert "is delivered by work that can be planned and checked" not in block, block
             assert "{{" not in block, block
         assert "(CR0002 delivers it)" in user_story(root, later["stories"][0])
-        # Nothing shared with any goal: the card's first goal, its most important, not its last.
+        # No goal shares a word: none is claimed.
         plain = refine.refine(root, "CR0003", None, [("Plain slice", 2, None)],
                               into_epic=res["epic"], skip_personas=True)["stories"][0]
-        assert ("**So that** Maya Okafor's End goal 1 is served: Ship every week without a "
-                "release going wrong (CR0003 delivers it)") in user_story(root, plain), \
-            user_story(root, plain)
+        assert ask in user_story(root, plain), user_story(root, plain)
+
+    with tempfile.TemporaryDirectory() as d:
+        root = Path(d)
+        _registry(root)
+        (root / "sdlc-studio" / "personas" / "maya-okafor-founder-engineer.md").write_text(
+            BOILERPLATE_CARD, encoding="utf-8")
+        _cr(root, "CR0001", ["the request is satisfied"])
+        rpath = root / "sdlc-studio" / "change-requests" / "CR0001-x.md"
+        # The metadata and history every filed request carries: 'agent', 'change'.
+        rpath.write_text(rpath.read_text(encoding="utf-8").replace(
+            "> **Size:** L\n", "> **Size:** L\n> **Raised-by:** sdlc-studio; agent; v1\n")
+            + "\n## Revision History\n\n| Date | Author | Change |\n| --- | --- | --- |\n",
+            encoding="utf-8")
+        res = refine.refine(
+            root, "CR0001", "E",
+            [("Plain slice", 2, None),             # boilerplate only
+             ("Trace a defect", 2, None),          # the title alone decides
+             ("About their other work", 2, None),  # stopwords only
+             ("Defect in the ledger", 2, None)],   # two goals tie
+            skip_personas=True)
+        boiler, titled, stop, tied = (user_story(root, sid) for sid in res["stories"])
+        assert ask in boiler, boiler
+        assert "End goal 2 is served: A defect is traced (" in titled, titled
+        assert ask in stop, stop
+        assert ask in tied, tied
+        assert "**As a** Maya Okafor\n" in boiler, boiler    # placeholder Role row: the name
+        assert "{{" not in boiler, boiler
 
     with tempfile.TemporaryDirectory() as d:
         root = Path(d)
