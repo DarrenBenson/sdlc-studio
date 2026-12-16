@@ -223,23 +223,80 @@ def _seed_epic_criteria(epic_path: Path, criteria: list[str], rid: str | None = 
 
 
 
-def _fill_user_story(story_path: Path, title: str, request_id: str) -> None:
+#: A persona card's Quick Reference `Role` row: who the person is, the As-line's subject.
+_ROLE_ROW_RE = re.compile(r"^\|\s*\*\*Role\*\*\s*\|\s*(.+?)\s*\|\s*$", re.M)
+#: Words too common to tie a story to one End goal rather than another.
+_GOAL_STOPWORDS = frozenset(
+    "about after their there these those which while where every never other being without "
+    "into from that this with what when whom whose have has does done than then them they "
+    "each such only also more most some your".split())
+
+
+def _persona_card(root: Path, name: str) -> Path | None:
+    """The card of the persona a story names, through the design-persona registry that resolved
+    the name onto the story. None when the registry lists no card for them."""
+    entry = sdlc_md.persona_registry(root).find(name) if name else None
+    if entry is not None and entry.card and Path(entry.card).is_file():
+        return Path(entry.card)
+    return None
+
+
+def _goal_words(text: str) -> set[str]:
+    return {w for w in re.findall(r"[a-z][a-z0-9-]{3,}", text.lower())
+            if w not in _GOAL_STOPWORDS}
+
+
+def _served_goal(goals: list, context: str):
+    """The End goal a story serves: the one sharing the most words with the story's title and its
+    request, ties and no overlap going to the goal listed first (a card lists its End goals most
+    important first). None when the card lists none."""
+    if not goals:
+        return None
+    words = _goal_words(context)
+    return max(goals, key=lambda g: (len(words & _goal_words(g.text)), -goals.index(g)))
+
+
+def _fill_user_story(story_path: Path, title: str, request_id: str,
+                     root: Path | None = None) -> None:
     """Fill the User Story block from what minting already knows, so no `{{...}}` survives.
 
     A template field left unfilled is indistinguishable from one an author forgot, and twenty
     stories arrived in one run carrying all three. The values are DERIVED, never invented: the
-    capability is the story's own title, the benefit names the request it delivers, and the role
-    is the persona already resolved onto the story. That is a starting point an author sharpens
-    while grooming - which is what the field is for - rather than a placeholder that reads as an
+    capability is the story's own title; the As-line is the role the persona's card gives
+    (`Role` in its Quick Reference), not their name; and the So-that names the card's End goal
+    the story serves, by number and text, beside the request it delivers. The goal is
+    the one sharing the most words with the title and the request, else the card's first. A
+    persona with no card or no `Role` row keeps their name as the As-line (`maintainer` when the
+    story names nobody), and one with no card or no End goal gets a So-that asking the author to
+    name the goal while grooming. That is a starting point an author sharpens while
+    grooming - which is what the field is for - rather than a placeholder that reads as an
     omission.
     """
     text = sdlc_md.read_text_safe(story_path) or ""
-    role = (sdlc_md.extract_field(text, "Persona") or "").strip() or "maintainer"
-    for old, new in (("{{persona_name}}", role),
+    name = (sdlc_md.extract_field(text, "Persona") or "").strip()
+    role, benefit = name or "maintainer", None
+    card = _persona_card(Path(root), name) if root is not None else None
+    if card is not None:
+        import sprint   # local: the one whole-goal reader, as `grooming_owed` borrows the census
+        ctext = sdlc_md.read_text_safe(card) or ""
+        row = _ROLE_ROW_RE.search(ctext)
+        if row and "{{" not in row.group(1):
+            found = row.group(1).strip()
+            role = found[0].lower() + found[1:] if found[1:2].islower() else found
+        request = sdlc_md.find_by_id(Path(root), request_id)
+        context = title + " " + (sdlc_md.read_text_safe(request[0]) if request else "")
+        goal = _served_goal(sprint._whole_end_goals(ctext), context)
+        if goal is not None:
+            benefit = (f"{name}'s End goal {goal.number} is served: "
+                       f"{goal.text.rstrip('.')} ({request_id} delivers it)")
+    if benefit is None:
+        who = f"{name}'s" if name else "the persona's"
+        benefit = (f"{request_id} serves {who} End goal named while grooming (no End goal "
+                   f"could be read from a persona card)")
+    for old, new in (("{{persona_name}}", name or role),
                      ("{{role}}", role),
                      ("{{capability}}", title.strip()),
-                     ("{{benefit}}", f"{request_id} is delivered by work that can be planned "
-                                     f"and checked")):
+                     ("{{benefit}}", benefit)):
         text = text.replace(old, new)
     story_path.write_text(text, encoding="utf-8")
 
@@ -389,7 +446,7 @@ def _decompose(repo_root, rid: str, rpath: Path, epic_title: str,
             _stamp_class(Path(s["path"]), classes, idx)
             # Fill the User Story block from the title and the request, so no `{{...}}` field
             # ships unfilled - an unfilled field reads as an omission rather than a prompt.
-            _fill_user_story(Path(s["path"]), title, rid)
+            _fill_user_story(Path(s["path"]), title, rid, Path(root))
             # A SINGLE story is the request, so it takes the criteria. A multi-story
             # breakdown cannot know which criterion belongs to which story, so it seeds
             # none of them and the epic carries the list instead (below). Seeding them all
@@ -482,7 +539,7 @@ def _decompose_into(repo_root, rid: str, rpath: Path, epic_id: str,
             _stamp_class(Path(s["path"]), classes, idx)
             # Fill the User Story block from the title and the request, so no `{{...}}` field
             # ships unfilled - an unfilled field reads as an omission rather than a prompt.
-            _fill_user_story(Path(s["path"]), title, rid)
+            _fill_user_story(Path(s["path"]), title, rid, Path(root))
             # Same rule as `_decompose`: one story is the request and takes the criteria;
             # several cannot be told apart, so the shared epic carries them.
             if idx == 0 and seed_criteria and len(stories) == 1:

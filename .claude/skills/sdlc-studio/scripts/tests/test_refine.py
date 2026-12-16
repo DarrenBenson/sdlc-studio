@@ -1532,5 +1532,82 @@ class CrockfordSpawnTests(unittest.TestCase):
                              ["US01M8BJ3BX", sdlc_md.norm_id(story)])
 
 
+
+GOAL_CARD = (
+    "# Maya Okafor\n\n## Quick Reference\n\n| Attribute | Value |\n| --- | --- |\n"
+    "| **Cast role** | Primary |\n| **Role** | Solo founder-engineer shipping alone |\n\n"
+    "## End Goals\n\n"
+    "1. Ship every week without a release going wrong\n"
+    "2. Every invoice reconciles against the ledger\n"
+    "   without a manual export\n"
+    "3. Keep the process small\n\n## Experience Goals\n\n- calm\n"
+)
+
+
+def test_story_names_persona_role_and_end_goal() -> None:
+    """BG2027 AC1 and AC2: every story refine writes, at both mint sites (`_decompose` and the
+    `--into` later-slice path), names its persona's ROLE in the As-line, never the name, and in
+    its So-that the numbered End goal it serves, read whole from the persona's card. The served
+    goal is the one the story and its request share words with, not merely the card's first;
+    with no card to read, the So-that asks for the goal rather than stating the fixed benefit."""
+    def user_story(root: Path, sid: str) -> str:
+        text = sdlc_md.find_by_id(root, sid)[0].read_text(encoding="utf-8")
+        return text.split("## User Story", 1)[1].split("\n## ", 1)[0]
+
+    with tempfile.TemporaryDirectory() as d:
+        root = Path(d)
+        _registry(root)
+        (root / "sdlc-studio" / "personas" / "maya-okafor-founder-engineer.md").write_text(
+            GOAL_CARD, encoding="utf-8")
+        _cr(root, "CR0001", ["each invoice reconciles"])
+        _cr(root, "CR0002", ["the ledger reconciles each invoice"])
+        _cr(root, "CR0003", ["the request is satisfied"])
+        res = refine.refine(root, "CR0001", "Invoices",
+                            [("Reconcile each invoice", 2, None), ("Ledger export", 3, None)],
+                            skip_personas=True)
+        # A title sharing no word with any goal: the request's own text picks goal 2.
+        later = refine.refine(root, "CR0002", None, [("Second slice", 2, None)],
+                              into_epic=res["epic"], skip_personas=True)
+        sids = res["stories"] + later["stories"]
+        assert len(sids) == 3, sids
+        for sid in sids:
+            block = user_story(root, sid)
+            assert "**As a** solo founder-engineer shipping alone\n" in block, block
+            assert "**As a** Maya Okafor" not in block, block
+            assert ("**So that** Maya Okafor's End goal 2 is served: Every invoice reconciles "
+                    "against the ledger without a manual export (") in block, block
+            assert "is delivered by work that can be planned and checked" not in block, block
+            assert "{{" not in block, block
+        assert "(CR0002 delivers it)" in user_story(root, later["stories"][0])
+        # Nothing shared with any goal: the card's first goal, its most important, not its last.
+        plain = refine.refine(root, "CR0003", None, [("Plain slice", 2, None)],
+                              into_epic=res["epic"], skip_personas=True)["stories"][0]
+        assert ("**So that** Maya Okafor's End goal 1 is served: Ship every week without a "
+                "release going wrong (CR0003 delivers it)") in user_story(root, plain), \
+            user_story(root, plain)
+
+    with tempfile.TemporaryDirectory() as d:
+        root = Path(d)
+        _registry(root)    # cards with no Role row and no End goals
+        _cr(root, "CR0001", ["the request is satisfied"])
+        sid = refine.refine(root, "CR0001", "E", [("Only", 2, None)],
+                            skip_personas=True)["stories"][0]
+        block = user_story(root, sid)
+        assert "**So that** CR0001 serves Maya Okafor's End goal named while grooming" in block, \
+            block
+        assert "**As a** Maya Okafor\n" in block, block    # no Role row: the name stands
+        assert "planned and checked" not in block, block
+
+    with tempfile.TemporaryDirectory() as d:
+        root = Path(d)     # no registry: the story names no persona at all
+        _cr(root, "CR0001", ["the request is satisfied"])
+        sid = refine.refine(root, "CR0001", "E", [("Only", 2, None)],
+                            skip_personas=True)["stories"][0]
+        block = user_story(root, sid)
+        assert "**As a** maintainer\n" in block, block
+        assert "**So that** CR0001 serves the persona's End goal named while grooming" in block, \
+            block
+
+
 if __name__ == "__main__":
     unittest.main()
