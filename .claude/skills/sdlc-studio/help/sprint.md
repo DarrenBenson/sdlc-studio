@@ -25,6 +25,9 @@ sign -> learn. Each step, and the one command that performs it, is in
 [the loop](../reference-sprint.md#the-loop), the only place the loop is described. Add
 `--autonomous` to run unattended.
 
+Set the orchestrating session up first: [orchestrator setup](../reference-sprint.md#orchestrator-setup)
+names the folder to start from, the tools to turn off and when to start fresh.
+
 > **Renamed from `autosprint`.** `/sdlc-studio autosprint ...` still works as a
 > **deprecated alias** (the command is now the whole sprint lifecycle - `--goal plan` /
 > `design` / `done` - so autonomy is the `--autonomous` flag, not the name). Prefer `sprint`.

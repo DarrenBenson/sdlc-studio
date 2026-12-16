@@ -314,6 +314,9 @@ since every call loads that file and pays for each line in it; it keeps item 8 a
     refusal (a step that exits non-zero), a warning (a WARNING line from a step that exited 0), a
     REJECT, a rebase conflict and a wave end. Each arrives as a decision record of at most 30
     lines, and the loop resumes only once the stop is answered.
+11. **Set the orchestrator up before a run.** Start it from the project's own folder, turn off the
+    tools the run never calls and start a fresh session per run: see
+    [orchestrator setup](reference-sprint.md#orchestrator-setup).
 
 ## Project constitution {#constitution}
 
