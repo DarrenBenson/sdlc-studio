@@ -188,3 +188,4 @@ lessons are promoted to the skill tier via `lessons add --global`. Template:
 | [RETRO-0176](RETRO0176-run-01m9wqjz-v6-6-3-is-cut-with.md) | RUN-01M9WQJZ: v6.6.3 is cut with every known issue named | 2026-12-15 | -- | -- |
 | [RETRO-0177](RETRO0177-run-01m9wxy2-a-reopened-and-re-signed-run.md) | RUN-01M9WXY2: a reopened and re-signed run ships in the evidence pack | 2026-12-15 | -- | -- |
 | [RETRO-0178](RETRO0178-every-open-bug-is-fixed-leaving-the-v6.md) | Every open bug is fixed, leaving the v6.7 release a clean base for its three CRs | 2026-12-16 | -- | -- |
+| [RETRO-0179](RETRO0179-agents-start-sessions-from-one-dashboard-lane-briefs.md) | Agents start sessions from one dashboard, lane briefs carry the goal and cap hand-backs, and run costs lead in dollars | 2026-12-16 | -- | -- |

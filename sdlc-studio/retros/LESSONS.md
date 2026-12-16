@@ -6,6 +6,33 @@
 <!-- Per-project tier (this repo only). Cross-project wisdom is promoted to the
      skill's lessons/ folder ONLY once it clearly generalises - see help/lessons.md. -->
 
+## L-0506: Try one PRD Changelog row per run instead of one per unit, since adjacent rows from parallel lanes conflicted on replay (US1399)
+
+- **Added:** 2026-12-16
+- **Review-by:** 2027-03-16
+
+Try one PRD Changelog row per run instead of one per unit, since adjacent rows from parallel lanes conflicted on replay (US1399).
+
+Recorded from retro RETRO0179.
+
+## L-0505: Try having `lane land` clear a landed unit's in-flight record and attribute hand-spawned lane agents to their briefed role (BG2076)
+
+- **Added:** 2026-12-16
+- **Review-by:** 2027-03-16
+
+Try having `lane land` clear a landed unit's in-flight record and attribute hand-spawned lane agents to their briefed role (BG2076).
+
+Recorded from retro RETRO0179.
+
+## L-0504: Try having `lane land` select the spec tests (test_lean_prd_refresh, test_lean_v61_review_residue, test_test_noise) whenever a unit adds a…
+
+- **Added:** 2026-12-16
+- **Review-by:** 2027-03-16
+
+Try having `lane land` select the spec tests (test_lean_prd_refresh, test_lean_v61_review_residue, test_test_noise) whenever a unit adds a write, an environment variable or a test module, so the land catches what only the push boundary caught this run.
+
+Recorded from retro RETRO0179.
+
 ## L-0503: Try a general changelog check that no pending fragment names a unit a released section carries, in place of per-cut fold maps (BG2061)
 
 - **Added:** 2026-12-16

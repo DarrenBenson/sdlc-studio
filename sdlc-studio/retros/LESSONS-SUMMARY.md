@@ -2,6 +2,9 @@
 
 Rolling digest of still-valid project lessons, read at sprint start. The full log with closed entries lives in the project tier (`sdlc-studio/retros/LESSONS.md`); regenerate this with `lessons summary`.
 
+- **L-0506: Try one PRD Changelog row per run instead of one per unit, since adjacent rows from parallel lanes conflicted on replay (US1399)**
+- **L-0505: Try having `lane land` clear a landed unit's in-flight record and attribute hand-spawned lane agents to their briefed role (BG2076)**
+- **L-0504: Try having `lane land` select the spec tests (test_lean_prd_refresh, test_lean_v61_review_residue, test_test_noise) whenever a unit adds a…**
 - **L-0503: Try a general changelog check that no pending fragment names a unit a released section carries, in place of per-cut fold maps (BG2061)**
 - **L-0502: Try giving a reviewer's verdict-format rules (origin tag first on a BLOCKING item, no padded code span) to every review brief from the…**
 - **L-0501: Try authorising each agent host's key on the gate host before a run moves to it: this run's push, CI and release check waited on devserver1…**
