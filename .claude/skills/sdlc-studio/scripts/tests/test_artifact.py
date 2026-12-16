@@ -4370,34 +4370,96 @@ class BugBodyFieldsTests(unittest.TestCase):
                         if f.get("rule") == "placeholder"]
                 self.assertEqual(said, [], said)
 
-    def test_every_shipped_bug_example_passes_summary_steps_and_fix(self) -> None:
+    @staticmethod
+    def _bug_example_omissions(root: Path) -> tuple[dict[str, list[str]], list[str]]:
+        """Every `artifact.py new --type bug` example under `root` and what each omits.
+
+        The scan reads every Markdown file beneath the skill, nested folders included, and
+        every string in each `evals/scenarios/*.json`, since a scenario embeds the agent
+        instructions an eval run works from. It returns the examples found, keyed by the
+        path from `root`, and one message per missing field naming that path."""
         import shlex
-        skill = self.TEMPLATE.parents[1]
-        docs = [skill / "SKILL.md", *sorted((skill / "help").glob("*.md")),
-                *sorted((skill / "templates").glob("*.md")), *sorted(skill.glob("reference-*.md"))]
+        skill = root / ".claude" / "skills" / "sdlc-studio"
         fence = re.compile(r"^\s*```[^\n]*\n(.*?)^\s*```", re.M | re.S)
+
+        def strings(node: object):
+            if isinstance(node, str):
+                yield node
+            elif isinstance(node, dict):
+                for value in node.values():
+                    yield from strings(value)
+            elif isinstance(node, list):
+                for value in node:
+                    yield from strings(value)
+
+        sources = [(doc, [doc.read_text(encoding="utf-8")])
+                   for doc in sorted(skill.rglob("*.md"))]
+        sources += [(scen, list(strings(json.loads(scen.read_text(encoding="utf-8")))))
+                    for scen in sorted((root / "evals" / "scenarios").glob("*.json"))]
         found: dict[str, list[str]] = {}
-        for doc in docs:
-            text = doc.read_text(encoding="utf-8")
-            # A fenced block's logical lines, backslash continuations joined; then the inline
-            # code spans of the text outside every fence.
-            commands = [ln for block in fence.findall(text)
-                        for ln in re.sub(r"\\\n", " ", block).splitlines()]
-            commands += re.findall(r"`([^`]+)`", fence.sub("", text))
-            for cmd in commands:
-                if re.search(r"artifact\.py\s+new\s+--type\s+bug\b", cmd):
-                    found.setdefault(doc.relative_to(skill).as_posix(), []).append(cmd)
-        self.assertLessEqual({"SKILL.md", "help/bug.md", "templates/agent-instructions.md"},
-                             set(found), found)
+        for path, texts in sources:
+            for text in texts:
+                # A fenced block's logical lines, backslash continuations joined; then the
+                # inline code spans of the text outside every fence.
+                commands = [ln for block in fence.findall(text)
+                            for ln in re.sub(r"\\\n", " ", block).splitlines()]
+                commands += re.findall(r"`([^`]+)`", fence.sub("", text))
+                for cmd in commands:
+                    if re.search(r"artifact\.py\s+new\s+--type\s+bug\b", cmd):
+                        found.setdefault(path.relative_to(root).as_posix(), []).append(cmd)
+        omissions = []
         for name, cmds in found.items():
             for cmd in cmds:
                 argv = shlex.split(" ".join(cmd.split()), comments=True)
                 args = artifact.build_parser().parse_args(argv[argv.index("new"):])
                 if args.fields_file:
                     continue
-                for field in ("summary", "steps", "fix"):
-                    self.assertTrue(str(getattr(args, field) or "").strip(),
-                                    f"{name}'s bug example omits --{field}: {cmd}")
+                omissions += [f"{name}'s bug example omits --{field}: {cmd}"
+                              for field in ("summary", "steps", "fix")
+                              if not str(getattr(args, field) or "").strip()]
+        return found, omissions
+
+    def test_every_shipped_bug_example_passes_summary_steps_and_fix(self) -> None:
+        skill = self.TEMPLATE.parents[1]
+        found, omissions = self._bug_example_omissions(skill.parents[2])
+        self.assertLessEqual({".claude/skills/sdlc-studio/SKILL.md",
+                              ".claude/skills/sdlc-studio/help/bug.md",
+                              ".claude/skills/sdlc-studio/templates/agent-instructions.md",
+                              "evals/scenarios/09-lean-sprint.json"}, set(found), found)
+        self.assertEqual(omissions, [])
+
+    def test_the_scan_reaches_nested_docs_and_eval_scenarios(self) -> None:
+        good = ('`python3 scripts/artifact.py new --type bug --title "t" --affects a.py'
+                ' --points 1 --summary "s" --steps "r" --fix "f"`')
+        bad = '`python3 scripts/artifact.py new --type bug --title "t" --affects a.py --points 1`'
+        nested = Path(".claude/skills/sdlc-studio/templates/core/deep/x.md")
+        scenario = Path("evals/scenarios/99-x.json")
+
+        def tree(d: str, doc: str, scen: str) -> Path:
+            root = Path(d)
+            (root / nested).parent.mkdir(parents=True)
+            (root / nested).write_text(f"Run {doc} to file it.\n", encoding="utf-8")
+            (root / scenario).parent.mkdir(parents=True)
+            (root / scenario).write_text(json.dumps(
+                {"fixture": {"files": {"AGENTS.md": f"# A\n\n- Create with {scen}\n"}}}),
+                encoding="utf-8")
+            return root
+
+        cases = ((good, good, []),
+                 (bad, good, [nested.as_posix()]),
+                 (good, bad, [scenario.as_posix()]),
+                 (bad, bad, [nested.as_posix(), scenario.as_posix()]))
+        for doc, scen, named in cases:
+            with self.subTest(named=named), tempfile.TemporaryDirectory() as d:
+                found, omissions = self._bug_example_omissions(tree(d, doc, scen))
+                self.assertEqual(set(found), {nested.as_posix(), scenario.as_posix()}, found)
+                self.assertEqual(sorted({o.split("'s bug example")[0] for o in omissions}),
+                                 named, omissions)
+                for name in named:
+                    self.assertEqual(
+                        sorted(o.split(" omits ")[1].split(":")[0] for o in omissions
+                               if o.startswith(f"{name}'s ")),
+                        ["--fix", "--steps", "--summary"], omissions)
 
     def test_a_non_bug_new_without_steps_or_fix_is_accepted(self) -> None:
         with tempfile.TemporaryDirectory() as d:
