@@ -6,14 +6,14 @@
 
 | Status | Count |
 | --- | --- |
-| Open | 28 |
+| Open | 29 |
 | In Progress | 0 |
 | Fixed | 1528 |
 | Verified | 0 |
 | Closed | 88 |
 | Won't Fix | 334 |
 | Superseded | 59 |
-| **Total** | **2037** |
+| **Total** | **2038** |
 
 ## All Bugs
 
@@ -291,6 +291,7 @@
 | [BG2036](BG2036-test-lane-land-s-several-units-transcript-split.md) | `test_lane_land`'s several-units transcript split test flaked on CI: land exited 0 but priced no return | Open | Low | 2026-12-16 | 2026-12-16 |
 | [BG2037](BG2037-sprint-drive-builds-a-unit-that-sprint-decision.md) | sprint drive builds a unit that sprint decision defer --block holds Blocked | Open | Low | 2026-12-16 | 2026-12-16 |
 | [BG2038](BG2038-reconcile-owned-columns-calls-conventions-status-column-which.md) | `reconcile._owned_columns` calls `conventions.status_column`, which has never existed, so status aliases are never kept out of field projection | Open | Low | 2026-12-16 | 2026-12-16 |
+| [BG2039](BG2039-bg2026-re-created-changelog-d-bg2002-md-after.md) | BG2026 re-created changelog.d/BG2002.md after v6.6.3 consumed it, so the release-notes test reports a pending fragment | Open | Medium | 2026-12-16 | 2026-12-16 |
 
 ## Archived Releases
 
