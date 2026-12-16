@@ -31,7 +31,7 @@ from test_lane_accept import (APPROVE, AcceptFixture, BUG, SCRIPTS, _status,  # 
 
 critic = loader.load_script("critic")
 sprint = loader.load_script("sprint")
-from lib import run_state  # noqa: E402
+from lib import lanes, run_state  # noqa: E402
 
 REACHED, UNREACHED = "BG0201", "BG0202"
 PATHS = ("src/app.py::load - the file loader", "src/cli.py::main - the `load` command",
@@ -285,6 +285,45 @@ class CarriedAtCapTests(AcceptFixture, unittest.TestCase):
             self.assertEqual(0, rc, out + err)
             self.assertEqual("Fixed", _status(self.root, BUG))
 
+    def _failing_carry(self, root, script, *args, **kw):
+        """`lanes._script` with `critic.py record` run so its carry at the cap fails: the REJECT
+        row is written and `CarryFailed` is raised, which exits 1 (`carried_by` then finds none)."""
+        if script != "critic.py":
+            return lanes._script(root, script, *args, **kw)
+        code = ("import sys, critic\n"
+                "def boom(*a, **k):\n    raise RuntimeError('the filer is down')\n"
+                "critic.carry_at_cap = boom\n"
+                "sys.argv = ['critic.py'] + sys.argv[1:]\n"
+                "sys.exit(critic.main())\n")
+        return subprocess.run([sys.executable, "-c", code, *args, "--root", str(root)],
+                              cwd=str(SCRIPTS), capture_output=True, text=True, timeout=300,
+                              check=False)
+
+    def test_carry_failed_cap_reject_leaves_the_unit_in_progress(self) -> None:
+        """AC1, AC2. MUTANTS: `_capped_and_uncarried` always False (the unit moves to Fixed
+        after the failed carry); true below the cap (the control moves nothing); the batch
+        check dropped, so a cap REJECT with no run holding the unit stops moving it."""
+        self._open(1)
+        rc, out, err = self._accept(BUG, PRE_ONLY, "--author", "bug-builder",
+                                    stub=lambda *a, **k: self._failing_carry(*a, **k))
+        self.assertEqual(1, rc, out + err)
+        self.assertEqual("In Progress", _status(self.root, BUG))
+        self.assertIsNone(critic.carried_by(self.root, BUG), "premise: the carry failed")
+        self.assertEqual(1, len(self._rows(BUG)), "premise: the REJECT row was written")
+        self.assertIn("sprint batch drop", out + err)
+        self.assertIn("NOT moved to Fixed", out + err)
+        self.assertNotIn("to file:", out)
+        self.assertNotIn("transition.py set", self._scripts())
+
+    def test_a_cap_reject_with_no_run_holding_the_unit_still_covers_it(self) -> None:
+        """The control: no carry is owed when the open run does not hold the unit, so the
+        outside-reach route is unchanged there."""
+        _write(self.root, "sdlc-studio/.config.yaml", "review:\n  max_rounds: 1\n")
+        self.assertFalse(sprint._capped_and_uncarried(self.root, BUG))
+        rc, out, err = self._accept(BUG, PRE_ONLY, "--author", "bug-builder")
+        self.assertEqual(0, rc, out + err)
+        self.assertEqual("Fixed", _status(self.root, BUG))
+
     def test_an_unreadable_run_record_holds_the_unit(self) -> None:
         """MUTANT: the unreadable branch of `_carried_or_unreadable` returning False, so a
         REJECT is read as covering the unit on a guess while the run record cannot say whether
@@ -421,6 +460,17 @@ class TopClassOutsideReachTests(AcceptFixture, unittest.TestCase):
                     self.assertEqual(carried, "the qa seat's REJECT stands" in owed, owed)
             self.tearDown()
             self.setUp()
+
+
+def test_carry_failed_cap_reject_does_not_move_the_unit() -> None:
+    """AC1, AC2: the pytest-addressable entry the criteria name; it runs the unittest case that
+    drives `sprint lane accept` after a `CarryFailed` cap REJECT."""
+    case = CarriedAtCapTests("test_carry_failed_cap_reject_leaves_the_unit_in_progress")
+    case.setUp()
+    try:
+        case.test_carry_failed_cap_reject_leaves_the_unit_in_progress()
+    finally:
+        case.tearDown()
 
 
 if __name__ == "__main__":
