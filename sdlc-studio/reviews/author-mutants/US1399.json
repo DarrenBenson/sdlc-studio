@@ -1,0 +1,61 @@
+{
+  "unit": "US1399",
+  "digest": "d5eedb7b986a80ae at 75476284ff39",
+  "report": "sdlc-studio/.local/lane/landed/lane-us1399/US1399-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "m1-same-basis-marked",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
+      "old": "    if above is None or set(above) == set(marks):\n        return NO_BASIS_CHANGE",
+      "new": "    if above is None:\n        return NO_BASIS_CHANGE",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_report_trend_basis.py::TrendBasisTests::test_a_row_on_a_new_cost_basis_is_marked_and_names_the_change",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "m2-unrecorded-read-as-match",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
+      "old": "    if not marks:\n        return UNRECORDED_BASIS",
+      "new": "    if not marks and above is None:\n        return UNRECORDED_BASIS",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_report_trend_basis.py::TrendBasisTests::test_a_page_with_no_cost_rule_mark_is_marked_unrecorded",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "m3-version-left",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
+      "old": "EVIDENCE_SCHEMA_VERSION = \"1.10\"",
+      "new": "EVIDENCE_SCHEMA_VERSION = \"1.9\"",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_report_trend_basis.py::TrendBasisTests::test_annex_lists_the_basis_mark_under_a_raised_version",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "m4-dropped-left-out",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
+      "old": "    dropped = [m for m in above if m not in marks]",
+      "new": "    dropped = []",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_report_trend_basis.py::TrendBasisTests::test_a_row_on_a_new_cost_basis_is_marked_and_names_the_change",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "m5-first-row-compared",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
+      "old": "basis_mark(m, marks[i - 1] if i else None) if basis_rule else None)",
+      "new": "basis_mark(m, marks[0] if i else None) if basis_rule else None)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_report_trend_basis.py::TrendBasisTests::test_a_row_on_a_new_cost_basis_is_marked_and_names_the_change",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "m6-gate-ignored",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
+      "old": "            **({\"yield_basis\": fig(\"yield_basis\", basis, source)} if basis is not None else {}),",
+      "new": "            **({\"yield_basis\": fig(\"yield_basis\", basis or NO_BASIS_CHANGE, source)}),",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_report_trend_basis.py::TrendBasisTests::test_a_row_on_a_new_cost_basis_is_marked_and_names_the_change",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

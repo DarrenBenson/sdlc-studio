@@ -1,6 +1,6 @@
 # US1399: The report's trend table marks where a run's cost figure changed basis
 
-> **Status:** Ready
+> **Status:** Done
 > **Risk-class:** elevated
 > **Delivers:** CR0768
 > **Created:** 2026-12-06
@@ -22,10 +22,13 @@
 
 - **AC1:** Given earlier signed pages in the Review yield's dollars per point table, some filed under the fixed-weight cost headline and some under the dollar headline US1396 stamps, or under different cost rule marks (`usd_cost`, `lane_run_dollars`, `mixed_harness_dollars`), when the report is written, then each row whose cost rule marks differ from the row above it carries a basis-change mark naming the marks that changed, and a row on the same basis carries none. Fails on: no mark where the basis changed, or a mark on a row whose basis did not
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_report_trend_basis.py::TrendBasisTests::test_a_row_on_a_new_cost_basis_is_marked_and_names_the_change
+  - **Verified:** yes (2026-12-16)
 - **AC2:** Given an earlier page filed before any cost rule mark existed, when the table is written, then its row is marked as on an unrecorded basis rather than assumed to match, and its figure is shown as filed, never re-priced. Fails on: an unstamped page read as the current basis, or its figure re-priced
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_report_trend_basis.py::TrendBasisTests::test_a_page_with_no_cost_rule_mark_is_marked_unrecorded
+  - **Verified:** yes (2026-12-16)
 - **AC3:** Given the new mark cell, when the evidence annex is read against a written page, then the annex lists the row key with what it means, its minor version is raised by one from what it held when the unit started, and `EVIDENCE_SCHEMA_VERSION` equals it. Fails on: a page row key the annex lacks, or an unchanged version
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_report_trend_basis.py::TrendBasisTests::test_annex_lists_the_basis_mark_under_a_raised_version
+  - **Verified:** yes (2026-12-16)
 
 ## Summary
 

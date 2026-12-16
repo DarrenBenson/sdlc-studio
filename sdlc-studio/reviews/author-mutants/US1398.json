@@ -1,77 +1,41 @@
 {
   "unit": "US1398",
-  "digest": "7d7f5ba34df90040 at 89d1e02f79e5",
+  "digest": "1abf7a3c6a87472d at 1e6068b66cc3",
   "report": "sdlc-studio/.local/lane/landed/lane-us1398/US1398-mutation-edits.json",
   "mutants": [
     {
-      "mutant": "usd ceiling compared with weighted tokens",
-      "file": ".claude/skills/sdlc-studio/scripts/loop_guard.py",
-      "old": "        spend, got = priced[\"usd\"], {**got, \"reason\": priced[\"reason\"]}",
-      "new": "        spend, got = got[\"priced\"], {**got, \"reason\": priced[\"reason\"]}",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_loop_guard_spend_usd.py::SpendUsdTests::test_a_dollar_appetite_is_judged_in_price_table_dollars",
+      "mutant": "stamp written only when truthy",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "        appetite[\"spend_usd\"] = resolved[\"spend_usd\"]\n",
+      "new": "        if resolved.get(\"spend_usd\"):\n            appetite[\"spend_usd\"] = resolved[\"spend_usd\"]\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_loop_guard_spend_usd.py::SpendUsdTests::test_the_plan_stamps_the_dollar_ceiling_and_an_explicit_zero",
       "result": "killed",
       "answer": ""
     },
     {
-      "mutant": "usd flag ignored",
-      "file": ".claude/skills/sdlc-studio/scripts/loop_guard.py",
-      "old": "    if getattr(args, \"appetite_spend_usd\", None) is not None:\n        return True\n    if getattr(args, \"appetite_spend\"",
-      "new": "    if False:\n        return True\n    if getattr(args, \"appetite_spend\"",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_loop_guard_spend_usd.py::SpendUsdTests::test_a_dollar_appetite_is_judged_in_price_table_dollars",
+      "mutant": "stamp line deleted",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "        appetite[\"spend_usd\"] = resolved[\"spend_usd\"]\n",
+      "new": "        pass\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_loop_guard_spend_usd.py::SpendUsdTests::test_the_plan_stamps_the_dollar_ceiling_and_an_explicit_zero",
       "result": "killed",
       "answer": ""
     },
     {
-      "mutant": "run spend_usd ignored",
+      "mutant": "a stamped 0 beside stamped tokens read as dollars",
       "file": ".claude/skills/sdlc-studio/scripts/loop_guard.py",
-      "old": "    if declared.get(\"spend_usd\") is not None:\n        return True",
-      "new": "    if False:\n        return True",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_loop_guard_spend_usd.py::SpendUsdTests::test_a_dollar_appetite_is_judged_in_price_table_dollars",
+      "old": "return bool(declared[\"spend_usd\"]) or not declared.get(\"spend\")",
+      "new": "return True",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_loop_guard_spend_usd.py::SpendUsdTests::test_the_plan_stamps_the_dollar_ceiling_and_an_explicit_zero",
       "result": "killed",
       "answer": ""
     },
     {
-      "mutant": "config spend_usd ignored",
-      "file": ".claude/skills/sdlc-studio/scripts/loop_guard.py",
-      "old": "    return bool(config.get(root, \"appetite.spend_usd\", 0))",
-      "new": "    return False",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_loop_guard_spend_usd.py::SpendUsdTests::test_a_dollar_appetite_is_judged_in_price_table_dollars",
-      "result": "killed",
-      "answer": ""
-    },
-    {
-      "mutant": "token unit names no weighted tokens",
-      "file": ".claude/skills/sdlc-studio/scripts/loop_guard.py",
-      "old": "(weighted input-equivalent tokens, a fixed-weight \"\n              f\"comparison unit, not dollars)\"",
-      "new": "(priced)\"\n              f\"\"",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_loop_guard_spend_usd.py::SpendUsdTests::test_a_token_appetite_is_still_read_and_named_as_weighted_tokens",
-      "result": "killed",
-      "answer": ""
-    },
-    {
-      "mutant": "capacity.spend no longer read",
-      "file": ".claude/skills/sdlc-studio/scripts/loop_guard.py",
-      "old": "    for key in (\"appetite.spend\", \"capacity.spend\"):",
-      "new": "    for key in (\"appetite.spend\",):",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_loop_guard_spend_usd.py::SpendUsdTests::test_a_token_appetite_is_still_read_and_named_as_weighted_tokens",
-      "result": "killed",
-      "answer": ""
-    },
-    {
-      "mutant": "unpriced model summed as zero",
+      "mutant": "dollar re-plan guard dropped",
       "file": ".claude/skills/sdlc-studio/scripts/lib/run_state.py",
-      "old": "    if priced[\"unpriced\"]:",
-      "new": "    if False:",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_loop_guard_spend_usd.py::SpendUsdTests::test_an_unpriced_reading_leaves_a_dollar_appetite_unjudged",
-      "result": "killed",
-      "answer": ""
-    },
-    {
-      "mutant": "negative run stamp read as ceiling",
-      "file": ".claude/skills/sdlc-studio/scripts/loop_guard.py",
-      "old": "    if value is None or value < 0:",
-      "new": "    if value is None:",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_loop_guard_spend_usd.py::SpendUsdTests::test_an_unpriced_reading_leaves_a_dollar_appetite_unjudged",
+      "old": "return (before, float(spend_usd)) if _spend_over(float(spend_usd), before) else None",
+      "new": "return None",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_loop_guard_spend_usd.py::SpendUsdTests::test_the_plan_stamps_the_dollar_ceiling_and_an_explicit_zero",
       "result": "killed",
       "answer": ""
     }

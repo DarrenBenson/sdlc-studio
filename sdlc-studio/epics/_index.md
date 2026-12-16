@@ -9,8 +9,8 @@
 | Draft | 62 |
 | Ready | 0 |
 | Approved | 0 |
-| In Progress | 6 |
-| Done | 307 |
+| In Progress | 4 |
+| Done | 309 |
 | Superseded | 39 |
 | **Total** | **414** |
 
@@ -90,7 +90,7 @@
 | [EP0391](EP0391-externally-sourced-text-reaches-a-builder-or-reviewer.md) | Externally sourced text reaches a builder or reviewer only as fenced data, naming its source | Draft | 3 | -- | 2026-12-06 | 2026-12-06 |
 | [EP0392](EP0392-the-shipped-docs-unit-effort-default-is-set.md) | The shipped docs-unit effort default is set from a measured run | Draft | 1 | -- | 2026-12-06 | 2026-12-06 |
 | [EP0393](EP0393-a-backlog-pair-judged-distinct-stops-reporting-as.md) | A backlog pair judged distinct stops reporting as a duplicate | Draft | 1 | -- | 2026-12-06 | 2026-12-06 |
-| [EP0394](EP0394-every-cost-figure-is-in-price-table-dollars.md) | Every cost figure is in price-table dollars | In Progress | 6 | -- | 2026-12-06 | 2026-12-06 |
+| [EP0394](EP0394-every-cost-figure-is-in-price-table-dollars.md) | Every cost figure is in price-table dollars | Done | 6 | -- | 2026-12-06 | 2026-12-06 |
 | [EP0395](EP0395-a-brief-carries-only-the-lessons-that-apply.md) | A brief carries only the lessons that apply, and a repair that keeps failing can step up a tier | Draft | 3 | -- | 2026-12-06 | 2026-12-06 |
 | [EP0396](EP0396-drive-and-the-verifier-read-the-machine-s.md) | Drive and the verifier read the machine's load before they start or judge work | Draft | 3 | -- | 2026-12-06 | 2026-12-06 |
 | [EP0397](EP0397-the-evidence-pack-carries-an-ai-use-register.md) | The evidence pack carries an AI-use register a change board can read | Draft | 3 | -- | 2026-12-06 | 2026-12-06 |
@@ -110,7 +110,7 @@
 | [EP0411](EP0411-retire-or-prevent-lesson-lc-061.md) | Retire or prevent lesson LC-061 | Done | 1 | -- | 2026-12-15 | 2026-12-15 |
 | [EP0412](EP0412-status-prints-the-finished-dashboard-for-an-agent.md) | status prints the finished dashboard for an agent to relay | Done | 4 | -- | 2026-12-16 | 2026-12-16 |
 | [EP0413](EP0413-one-re-runnable-start-of-work-command-prints.md) | One re-runnable start-of-work command prints the session digest | Done | 3 | -- | 2026-12-16 | 2026-12-16 |
-| [EP0414](EP0414-leaner-orchestration-capped-hand-backs-a-blast-radius.md) | Leaner orchestration: capped hand-backs, a blast-radius note and goal in every brief, and a QUESTION outcome | In Progress | 6 | -- | 2026-12-16 | 2026-12-16 |
+| [EP0414](EP0414-leaner-orchestration-capped-hand-backs-a-blast-radius.md) | Leaner orchestration: capped hand-backs, a blast-radius note and goal in every brief, and a QUESTION outcome | Done | 6 | -- | 2026-12-16 | 2026-12-16 |
 
 ## Archived Releases
 

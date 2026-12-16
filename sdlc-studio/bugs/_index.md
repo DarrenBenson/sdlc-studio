@@ -6,14 +6,14 @@
 
 | Status | Count |
 | --- | --- |
-| Open | 27 |
+| Open | 40 |
 | In Progress | 0 |
 | Fixed | 1554 |
 | Verified | 0 |
 | Closed | 88 |
 | Won't Fix | 334 |
 | Superseded | 59 |
-| **Total** | **2062** |
+| **Total** | **2075** |
 
 ## All Bugs
 
@@ -316,6 +316,19 @@
 | [BG2061](BG2061-bg1971-re-created-the-shipped-bg1927-fragment-and.md) | BG1971 re-created the shipped BG1927 fragment, and no check stops a consumed fragment coming back | Open | Low | 2026-12-16 | 2026-12-16 |
 | [BG2062](BG2062-bg1945-did-not-pass-its-full-tier-review.md) | BG1945 did not pass its full-tier review: the close preview says CLEAN and STOP in one pass, and a test still calls a carried step a refusal | Open | Low | 2026-12-16 | 2026-12-16 |
 | [BG2063](BG2063-an-older-signed-sprint-report-no-longer-re.md) | An older signed sprint report no longer re-renders to its twin after the Cost by role lede rewording | Fixed | Medium | 2026-12-16 | 2026-12-16 |
+| [BG2064](BG2064-help-status-md-still-shows-the-old-four.md) | help/status.md still shows the old four-pillar Visual Dashboard example and a Code table that status.py dashboard no longer prints | Open | Low | 2026-12-16 | 2026-12-16 |
+| [BG2065](BG2065-repo-map-blast-gives-a-wrong-caller-line.md) | `repo_map` blast gives a wrong caller line for unparseable Python and for a file holding a form feed | Open | Low | 2026-12-16 | 2026-12-16 |
+| [BG2066](BG2066-the-committed-evidence-pack-6-6-3-md.md) | The committed evidence-pack-6.6.3.md predates the risk-class grouping and the `evidence_schema` stamp (stale since 583f3f92b) | Open | Low | 2026-12-16 | 2026-12-16 |
+| [BG2067](BG2067-us1252-annex-conformance-test-leaves-three-mutants-alive.md) | US1252 annex-conformance test leaves three mutants alive: no-priority issue form, the no-delivery Changes row, conditional rows | Open | Low | 2026-12-16 | 2026-12-16 |
+| [BG2068](BG2068-status-py-start-not-run-line-can-print.md) | status.py start: not-run line can print in its own output, and the 12-hour window, future records and line order are unpinned | Open | Low | 2026-12-16 | 2026-12-16 |
+| [BG2069](BG2069-agent-instructions-template-sits-at-4997-of-its.md) | Agent-instructions template sits at 4997 of its 5000 characters, and help/init.md still lists the old separate onboarding steps instead of start | Open | Low | 2026-12-16 | 2026-12-16 |
+| [BG2070](BG2070-us1458-brief-tests-400-char-goal-cut-mutant.md) | US1458 brief tests: 400-char goal-cut mutant survives, the 200-char boundary is unpinned, a truncated blast note passes AC2, and the changelog says 'lane brief' for both | Open | Low | 2026-12-16 | 2026-12-16 |
+| [BG2071](BG2071-us1462-cost-wording-and-tests-unpriced-as-0.md) | US1462 cost wording and tests: unpriced-as-$0 mutant survives, role table has no dollars column, reference-retro and sprint-report template still say 'priced cost' | Open | Low | 2026-12-16 | 2026-12-16 |
+| [BG2072](BG2072-lane-land-question-gate-empty-widen-affects-the.md) | lane land question gate: empty Widen Affects, the home-lane isolated check, parenthetical paths and bulleted fields are unpinned or misread | Open | Low | 2026-12-16 | 2026-12-16 |
+| [BG2073](BG2073-us1398-dollar-ceiling-resize-carry-over-spend-early.md) | US1398 dollar ceiling: resize carry-over, spend early return and re-plan raise fallback untested, and the refusal prints unbounded as '$0.00' | Open | Low | 2026-12-16 | 2026-12-16 |
+| [BG2074](BG2074-us1397-leftovers-us1095-ac1-ac2-ac4-still-describe.md) | US1397 leftovers: US1095 AC1/AC2/AC4 still describe tokens, `cost.baseline_per_point` is a dead key, `run_dollars`' delegated branch is untested | Open | Low | 2026-12-16 | 2026-12-16 |
+| [BG2075](BG2075-us1399-trend-basis-revalidate-s-trend-basis-rule.md) | US1399 trend basis: revalidate's `trend_basis_rule` line, `page_cost_marks`' value check and the annex's `yield_basis` row are unpinned or wrong | Open | Low | 2026-12-16 | 2026-12-16 |
+| [BG2076](BG2076-a-landed-lane-still-reads-as-in-flight.md) | A landed lane still reads as in flight in the lane brief and the dashboard, and cost --anatomy puts every lane agent under other | Open | Low | 2026-12-16 | 2026-12-16 |
 
 ## Archived Releases
 

@@ -1,6 +1,6 @@
 # CR-0768: Dollars from the price table lead every cost figure, and the fixed-weight token figure is kept only as a labelled comparison unit
 
-> **Status:** In Progress
+> **Status:** Complete
 > **Decomposed-into:** EP0394
 > **Priority:** Medium
 > **Type:** Improvement

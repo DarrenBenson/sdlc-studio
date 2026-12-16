@@ -1,0 +1,34 @@
+{
+  "unit": "US1460",
+  "digest": "581f6678e145de18 at 2a0309f96931",
+  "report": "sdlc-studio/.local/lane/landed/lane-us1460/US1460-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "a partial widening answers",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/lanes.py",
+      "old": "    if paths and not missing:",
+      "new": "    if paths:",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lane_land_question.py::LaneLandQuestionTests::test_a_full_widening_answers_the_question_and_keeps_the_file",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "any held artefact answers",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/lanes.py",
+      "old": "if hit and hit[1] == \"bug\":",
+      "new": "if hit:",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lane_land_question.py::LaneLandQuestionTests::test_a_filed_bug_answers_the_question_and_an_unknown_id_does_not",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "question read after the nothing-staged check",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/lanes.py",
+      "old": "    _refuse_unanswered_questions(root_top, lanes_, units, question)\n    several = len(lanes_) > 1\n",
+      "new": "    several = len(lanes_) > 1\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lane_land_question.py::LaneLandQuestionTests::test_an_unanswered_question_refuses_and_lands_nothing",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

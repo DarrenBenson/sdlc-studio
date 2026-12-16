@@ -1,6 +1,6 @@
 # US1460: lane land refuses a unit with an unanswered QUESTION until an Affects widening answers it
 
-> **Status:** Ready
+> **Status:** Done
 > **Risk-class:** elevated
 > **Delivers:** CR0790
 > **Created:** 2026-12-16
@@ -22,10 +22,13 @@
 
 - **AC1:** lane land refuses an unanswered QUESTION and lands nothing. Given a worktree whose `.sdlc-hand-in/<unit>-question.md` proposes `Widen Affects:` paths that the unit's Affects in the root checkout does not hold, with a staged change and with nothing staged, when `sprint.py lane land --worktree <wt> --units <unit>` runs, then it exits 2 naming the unit, each `Sibling:` path:line, the paths to widen and the two ways to answer, and leaves the target branch's tip, the worktree's index and the question file unchanged; with nothing staged the refusal is the question's, not the nothing-staged one. Fails on: exit 0, any commit, a changed index or question file, or the nothing-staged refusal in place of the question's
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_lane_land_question.py::LaneLandQuestionTests::test_an_unanswered_question_refuses_and_lands_nothing
+  - **Verified:** yes (2026-12-16)
 - **AC2:** A widening of Affects answers it, and only a full one. Given the same question, when the unit's `Affects:` field in the root checkout is widened by the ordinary artefact edit to hold every path the question proposes and the builder has staged, then `lane land` lands the unit, prints that the widening answered the question, keeps the question file under the landing's `landed/` folder beside the approach files and clears it from `.sdlc-hand-in/`; a widening holding only some of the paths still refuses, naming the rest. Fails on: a refusal after the full widening, a landing after a partial one, or the question file not kept
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_lane_land_question.py::LaneLandQuestionTests::test_a_full_widening_answers_the_question_and_keeps_the_file
+  - **Verified:** yes (2026-12-16)
 - **AC3:** A filed bug answers it in place of a widening. Given the question file carries `Answered-by: <id>`, when `lane land` runs, then for an id that resolves to a bug the project holds (the sibling filed as its own unit with `file_finding.py`) it lands and names the bug, and for an id the project holds no artefact for, or one that is not a bug, it still refuses, naming the id. Fails on: a landing on an unknown or non-bug id, or a refusal on a held bug
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_lane_land_question.py::LaneLandQuestionTests::test_a_filed_bug_answers_the_question_and_an_unknown_id_does_not
+  - **Verified:** yes (2026-12-16)
 
 ## Summary
 

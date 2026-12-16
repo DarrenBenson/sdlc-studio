@@ -1,6 +1,6 @@
 # US1398: `loop_guard`'s spend appetite can be declared in US dollars, and an appetite declared in weighted tokens is still read and named as such
 
-> **Status:** Ready
+> **Status:** Done
 > **Risk-class:** elevated
 > **Delivers:** CR0768
 > **Created:** 2026-12-06
@@ -21,10 +21,13 @@
 
 - **AC1:** Given a run whose dollar spend appetite is declared by `loop_guard.py budget --appetite-spend-usd N`, by `sprint plan --appetite-spend-usd N` stamped on the run, or by config `appetite.spend_usd`, and a meter reading priced from the table, when `loop_guard.py budget` runs, then spend is judged in price-table dollars: it warns at 75 and 95 per cent, exits the budget code at or over the ceiling, and names the figure in US dollars. Fails on: a dollar ceiling compared with weighted tokens, or the flag, stamp or key ignored
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_loop_guard_spend_usd.py::SpendUsdTests::test_a_dollar_appetite_is_judged_in_price_table_dollars
+  - **Verified:** yes (2026-12-16)
 - **AC2:** Given a run whose appetite is declared only in weighted tokens (`--appetite-spend`, the run's `appetite.spend`, or config `appetite.spend` or `capacity.spend`), when budget runs, then it is judged as before and every line that reports it names its unit as weighted input-equivalent tokens, a fixed-weight comparison unit, not dollars. Fails on: a token appetite no longer read, or reported as dollars or as cost
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_loop_guard_spend_usd.py::SpendUsdTests::test_a_token_appetite_is_still_read_and_named_as_weighted_tokens
+  - **Verified:** yes (2026-12-16)
 - **AC3:** Given a dollar appetite and a reading with a model the price table does not price, or a table that cannot be read, when budget runs, then spend is NOT JUDGED at that boundary naming why, never counted as $0, and minutes and units still judge; a negative `appetite.spend_usd` or flag is refused at plan. Fails on: an unpriced model read as $0, or the breaker stopping on an unreadable price
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_loop_guard_spend_usd.py::SpendUsdTests::test_an_unpriced_reading_leaves_a_dollar_appetite_unjudged
+  - **Verified:** yes (2026-12-16)
 
 ## Summary
 

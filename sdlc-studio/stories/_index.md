@@ -8,11 +8,11 @@
 | --- | --- |
 | Proposed | 0 |
 | Draft | 168 |
-| Ready | 3 |
+| Ready | 0 |
 | Planned | 0 |
 | In Progress | 0 |
 | Review | 0 |
-| Done | 1079 |
+| Done | 1082 |
 | Won't Implement | 115 |
 | Deferred | 0 |
 | Superseded | 97 |
@@ -185,8 +185,8 @@
 | [US1395](US1395-backlog-triage-s-duplicate-lens-skips-a-pair.md) | `backlog_triage`'s duplicate lens skips a pair one side rules distinct, by a Distinct-from line or a dated audit ruling naming the other | Draft | EP0393 | 2026-12-06 | 2026-12-06 |
 | [US1396](US1396-the-close-the-report-the-retro-and-sprint.md) | The close and the report lead with price-table dollars per model and component, label the weighted figure as a comparison unit, and put a one-line cost under the verdict | Done | EP0394 | 2026-12-06 | 2026-12-06 |
 | [US1397](US1397-cost-per-point-in-the-plan-the-report.md) | Cost per point in the plan, the report and the retro is dollars per point from the price table, never weighted tokens multiplied by an input price | Done | EP0394 | 2026-12-06 | 2026-12-06 |
-| [US1398](US1398-loop-guard-s-spend-appetite-can-be-declared.md) | `loop_guard`'s spend appetite can be declared in US dollars, and an appetite declared in weighted tokens is still read and named as such | Ready | EP0394 | 2026-12-06 | 2026-12-06 |
-| [US1399](US1399-the-report-s-trend-table-marks-where-a.md) | The report's trend table marks where a run's cost figure changed basis | Ready | EP0394 | 2026-12-06 | 2026-12-06 |
+| [US1398](US1398-loop-guard-s-spend-appetite-can-be-declared.md) | `loop_guard`'s spend appetite can be declared in US dollars, and an appetite declared in weighted tokens is still read and named as such | Done | EP0394 | 2026-12-06 | 2026-12-06 |
+| [US1399](US1399-the-report-s-trend-table-marks-where-a.md) | The report's trend table marks where a run's cost figure changed basis | Done | EP0394 | 2026-12-06 | 2026-12-06 |
 | [US1400](US1400-each-active-build-lesson-class-records-the-paths.md) | Each active build-lesson class records the paths or unit kind it applies to, filled from the Affects of the units it hit | Draft | EP0395 | 2026-12-06 | 2026-12-06 |
 | [US1401](US1401-a-repair-answering-a-second-reject-routes-one.md) | A repair answering a second REJECT routes one mapped tier up, stays on the session's model and says so when no higher tier is mapped, and `max_same_tier` is read or removed | Draft | EP0395 | 2026-12-06 | 2026-12-06 |
 | [US1402](US1402-a-reviewer-names-its-reproduction-script-in-the.md) | A reviewer names its reproduction script in the verdict, the record keeps it, and the repair brief prints it fenced as data | Draft | EP0395 | 2026-12-06 | 2026-12-06 |
@@ -247,7 +247,7 @@
 | [US1457](US1457-repo-map-writes-a-blast-radius-note-per.md) | `repo_map` writes a blast-radius note per unit naming its callers, entry points, shipped docs and pinning tests as path:line | Done | EP0414 | 2026-12-16 | 2026-12-16 |
 | [US1458](US1458-builder-and-reviewer-briefs-open-with-the-sprint.md) | Builder and reviewer briefs open with the sprint goal and carry the unit's blast-radius note within the brief budget | Done | EP0414 | 2026-12-16 | 2026-12-16 |
 | [US1459](US1459-a-builder-can-return-question-naming-a-sibling.md) | A builder can return QUESTION naming a sibling instance of its defect and a proposed Affects widening | Done | EP0414 | 2026-12-16 | 2026-12-16 |
-| [US1460](US1460-lane-land-refuses-a-unit-with-an-unanswered.md) | lane land refuses a unit with an unanswered QUESTION until an Affects widening answers it | Ready | EP0414 | 2026-12-16 | 2026-12-16 |
+| [US1460](US1460-lane-land-refuses-a-unit-with-an-unanswered.md) | lane land refuses a unit with an unanswered QUESTION until an Affects widening answers it | Done | EP0414 | 2026-12-16 | 2026-12-16 |
 | [US1461](US1461-the-orchestrator-guidance-names-the-run-folder-the.md) | The orchestrator guidance names the run folder, the tools to turn off and the per-run session or compaction rule | Done | EP0414 | 2026-12-16 | 2026-12-16 |
 | [US1462](US1462-the-retro-s-cost-paragraph-and-sprint-cost.md) | The retro's cost paragraph and sprint cost --anatomy lead with price-table dollars and label the weighted figure a comparison unit | Done | EP0394 | 2026-12-16 | 2026-12-16 |
 

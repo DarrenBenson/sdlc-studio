@@ -8,8 +8,8 @@
 | --- | --- |
 | Proposed | 9 |
 | Approved | 0 |
-| In Progress | 64 |
-| Complete | 589 |
+| In Progress | 62 |
+| Complete | 591 |
 | Rejected | 37 |
 | Deferred | 16 |
 | Superseded | 76 |
@@ -103,7 +103,7 @@
 | [CR-0765](CR0765-a-project-freezes-its-delivery-baseline-before-its.md) | A project freezes its delivery baseline before its first sprint, and the sprint report and the enterprise page show later runs against it | In Progress | Medium | Feature | 2026-12-03 | EP0399 |
 | [CR-0766](CR0766-the-gate-runs-a-project-s-own-security.md) | The gate runs a project's own security scanner as a lane, so code an agent wrote meets the same SAST and secret checks at commit and at push | In Progress | Medium | Feature | 2026-12-03 | EP0398 |
 | [CR-0767](CR0767-a-lane-brief-carries-only-the-lessons-that.md) | A lane brief carries only the lessons that apply to its unit, a repair that keeps failing review moves up a model tier, and a repair brief carries the reviewer's reproduction | In Progress | Medium | Improvement | 2026-12-04 | EP0395 |
-| [CR-0768](CR0768-dollars-from-the-price-table-lead-every-cost.md) | Dollars from the price table lead every cost figure, and the fixed-weight token figure is kept only as a labelled comparison unit | In Progress | Medium | Improvement | 2026-12-04 | EP0394 |
+| [CR-0768](CR0768-dollars-from-the-price-table-lead-every-cost.md) | Dollars from the price table lead every cost figure, and the fixed-weight token figure is kept only as a labelled comparison unit | Complete | Medium | Improvement | 2026-12-04 | EP0394 |
 | [CR-0769](CR0769-drive-checks-the-machine-s-load-and-other.md) | Drive checks the machine's load and other projects' test runs before it starts a builder or reviewer, and a verifier timeout under load says so | In Progress | Medium | Improvement | 2026-12-04 | EP0396 |
 | [CR-0770](CR0770-the-v6-6-0-tag-run-s-tooling.md) | The v6.6.0 tag run's tooling frictions: the review cap's carry path, the accept timeout, lane worktrees and self-referential criteria | In Progress | Low | Improvement | 2026-12-05 | EP0401 |
 | [CR-0771](CR0771-backlog-triage-s-duplicate-lens-honours-a-distinct.md) | `backlog_triage`'s duplicate lens honours a Distinct-from line and a dated audit ruling, so a pair judged distinct stops reporting | In Progress | Medium | Improvement | 2026-12-06 | EP0393 |
@@ -125,7 +125,7 @@
 | [CR-0787](CR0787-scope-each-bug-fix-to-the-whole-defect.md) | Scope each bug fix to the whole defect and stop sweeps re-raising their own follow-ups | Complete | Medium | Feature | 2026-12-14 | EP0409 |
 | [CR-0788](CR0788-prevent-or-retire-lesson-lc-061-a-reviewer.md) | Prevent or retire lesson LC-061 (a reviewer's in-scope pre-existing shape becomes a bug at once) | Complete | Medium | Improvement | 2026-12-14 | EP0411 |
 | [CR-0789](CR0789-spike-a-shared-test-workspace-builder-judged-by.md) | Spike: a shared test-workspace builder, judged by replaying five fixed bugs before and after | Proposed | Medium | Improvement | 2026-12-14 | -- |
-| [CR-0790](CR0790-leaner-orchestration-capped-hand-backs-a-blast-radius.md) | Leaner orchestration: capped hand-backs, a blast-radius note and sprint goal in every brief, and a QUESTION outcome for builders | In Progress | Medium | Improvement | 2026-12-14 | EP0414 |
+| [CR-0790](CR0790-leaner-orchestration-capped-hand-backs-a-blast-radius.md) | Leaner orchestration: capped hand-backs, a blast-radius note and sprint goal in every brief, and a QUESTION outcome for builders | Complete | Medium | Improvement | 2026-12-14 | EP0414 |
 | [CR-0791](CR0791-prevent-or-retire-lesson-lc-033-a-bug.md) | Prevent or retire lesson LC-033 (a bug groomed for a lane names its fragment) | Proposed | Medium | Improvement | 2026-12-16 | -- |
 
 ## Archived Releases
