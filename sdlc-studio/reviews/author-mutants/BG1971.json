@@ -1,0 +1,169 @@
+{
+  "unit": "BG1971",
+  "digest": "ff9c2f033ba823da at a01c1cf69585",
+  "report": "sdlc-studio/.local/lane/landed/lane-bg1971/BG1971-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "lazy guard drops in_paragraph",
+      "file": ".claude/skills/sdlc-studio/scripts/gate.py",
+      "old": "        if not (depth < quote_depth and in_paragraph\n",
+      "new": "        if not (depth < quote_depth\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate.py::FencedLinesContainerTests::test_the_lazy_guard_reads_only_a_paragraph_line",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "break look-alike ungated",
+      "file": ".claude/skills/sdlc-studio/scripts/gate.py",
+      "old": "        rule = _BREAK_LINE.match(content) if opens else None\n",
+      "new": "        rule = _BREAK_LINE.match(content)\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate.py::FencedLinesContainerTests::test_an_indented_heading_or_break_look_alike_lets_no_code_open",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "heading look-alike ungated",
+      "file": ".claude/skills/sdlc-studio/scripts/gate.py",
+      "old": "        heading = _ATX_HEADING.match(content) if opens else None\n",
+      "new": "        heading = _ATX_HEADING.match(content)\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate.py::FencedLinesContainerTests::test_an_indented_heading_or_break_look_alike_lets_no_code_open",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "may_open_code ignores the indent",
+      "file": ".claude/skills/sdlc-studio/scripts/gate.py",
+      "old": "bool((shallow or unfollowed) and (",
+      "new": "bool((True) and (",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate.py::FencedLinesContainerTests::test_an_indented_heading_or_break_look_alike_lets_no_code_open",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "may_open_code ignores unfollowed",
+      "file": ".claude/skills/sdlc-studio/scripts/gate.py",
+      "old": "bool((shallow or unfollowed) and (",
+      "new": "bool((shallow) and (",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate.py::FencedLinesContainerTests::test_an_unfollowed_shape_keeps_the_indent_untested",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "opens ignores unfollowed",
+      "file": ".claude/skills/sdlc-studio/scripts/gate.py",
+      "old": "        opens = shallow or unfollowed\n",
+      "new": "        opens = shallow\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate.py::FencedLinesContainerTests::test_an_unfollowed_shape_keeps_the_indent_untested",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "unfollowed never set",
+      "file": ".claude/skills/sdlc-studio/scripts/gate.py",
+      "old": "    unfollowed = any(_UNFOLLOWED.match(line) for line in lines)\n",
+      "new": "    unfollowed = False\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate.py::FencedLinesContainerTests::test_an_unfollowed_shape_keeps_the_indent_untested",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "empty item not unfollowed",
+      "file": ".claude/skills/sdlc-studio/scripts/gate.py",
+      "old": "(?:\\s*$| *\\t",
+      "new": "(?: *\\t",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate.py::FencedLinesContainerTests::test_an_unfollowed_shape_keeps_the_indent_untested",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "tab after a marker not unfollowed",
+      "file": ".claude/skills/sdlc-studio/scripts/gate.py",
+      "old": "| *\\t| +(?:",
+      "new": "| +(?:",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate.py::FencedLinesContainerTests::test_an_unfollowed_shape_keeps_the_indent_untested",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "item opening with a marker or break not unfollowed",
+      "file": ".claude/skills/sdlc-studio/scripts/gate.py",
+      "old": "| +(?:[-*+_>]|\\d+[.)])",
+      "new": "",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate.py::FencedLinesContainerTests::test_an_unfollowed_shape_keeps_the_indent_untested",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "five spaces after a marker not unfollowed",
+      "file": ".claude/skills/sdlc-studio/scripts/gate.py",
+      "old": "| {5})",
+      "new": ")",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate.py::FencedLinesContainerTests::test_an_unfollowed_shape_keeps_the_indent_untested",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "non-1 ordered item not unfollowed",
+      "file": ".claude/skills/sdlc-studio/scripts/gate.py",
+      "old": "    r\"|(?!1[.)])\\d+[.)][ \\t]\"\n",
+      "new": "",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate.py::FencedLinesContainerTests::test_an_unfollowed_shape_keeps_the_indent_untested",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "raw HTML not unfollowed",
+      "file": ".claude/skills/sdlc-studio/scripts/gate.py",
+      "old": "<(?:[A-Za-z/?]|![A-Z\\[])",
+      "new": "<(?!)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate.py::FencedLinesContainerTests::test_an_unfollowed_shape_keeps_the_indent_untested",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "indented fence not unfollowed",
+      "file": ".claude/skills/sdlc-studio/scripts/gate.py",
+      "old": "(?:```|~~~|<!--|>)",
+      "new": "(?:<!--|>)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate.py::FencedLinesContainerTests::test_an_unfollowed_shape_keeps_the_indent_untested",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "indented comment not unfollowed",
+      "file": ".claude/skills/sdlc-studio/scripts/gate.py",
+      "old": "(?:```|~~~|<!--|>)",
+      "new": "(?:```|~~~|>)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate.py::FencedLinesContainerTests::test_an_unfollowed_shape_keeps_the_indent_untested",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "indented quote not unfollowed",
+      "file": ".claude/skills/sdlc-studio/scripts/gate.py",
+      "old": "(?:```|~~~|<!--|>)",
+      "new": "(?:```|~~~|<!--)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate.py::FencedLinesContainerTests::test_an_unfollowed_shape_keeps_the_indent_untested",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "AC1 control indented four columns",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_gate.py",
+      "old": "\"text\\n   # h\\n    Verified: {}\\n\", \"text\\n   ---\\n    Verified: {}\\n\",",
+      "new": "\"text\\n    # h\\n    Verified: {}\\n\", \"text\\n   ---\\n    Verified: {}\\n\",",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate.py::FencedLinesContainerTests::test_an_indented_heading_or_break_look_alike_lets_no_code_open",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "AC2 heading case expects the mutant's reading",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_gate.py",
+      "old": "((\"> # h\\nplain\\n>     Verified: {}\\n\", {3}),",
+      "new": "((\"> # h\\nplain\\n>     Verified: {}\\n\", set()),",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate.py::FencedLinesContainerTests::test_the_lazy_guard_reads_only_a_paragraph_line",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

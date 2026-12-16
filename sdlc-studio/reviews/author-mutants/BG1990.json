@@ -1,0 +1,34 @@
+{
+  "unit": "BG1990",
+  "digest": "7a120f58210f88b0 at 2454e777fd20",
+  "report": "sdlc-studio/.local/lane/landed/lane-bg1990/BG1990-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "quoted-blank control loses its marker, so the quote ends at the blank",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_gate.py",
+      "old": "(\"> <!-- c\\n>\\n>     Verified: {}\\n> -->\\n\", 3)):",
+      "new": "(\"> <!-- c\\n\\n>     Verified: {}\\n> -->\\n\", 3)):",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate.py::FencedLinesContainerTests::test_a_block_ends_with_the_container_it_opened_in",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "item-comment shape loses its blank line, so the comment holds the key",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_gate.py",
+      "old": "(\"- <!-- c\\n\\n      Verified: {}\\n  -->\\n\", 3),",
+      "new": "(\"- <!-- c\\n      Verified: {}\\n  -->\\n\", 3),",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate.py::FencedLinesContainerTests::test_a_block_ends_with_the_container_it_opened_in",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "_assert_code expects the key to be excused",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_gate.py",
+      "old": "self.assertFalse(self._excused(block), f\"a key read as code",
+      "new": "self.assertTrue(self._excused(block), f\"a key read as code",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate.py::FencedLinesContainerTests::test_a_block_ends_with_the_container_it_opened_in",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

@@ -3,7 +3,7 @@
 > **Status:** Open
 > **Severity:** Low
 > **Points:** 1
-> **Affects:** .claude/skills/sdlc-studio/scripts/gate.py, tools/remote-gate.sh, tools/tests/test_lint_workflow_coverage.py, changelog.d/BG1998.md, .claude/skills/sdlc-studio/scripts/tests/test_gate.py
+> **Affects:** .claude/skills/sdlc-studio/scripts/gate.py, tools/remote-gate.sh, tools/tests/test_lint_workflow_coverage.py, changelog.d/BG1998.md, .claude/skills/sdlc-studio/scripts/tests/test_gate.py, .claude/skills/sdlc-studio/scripts/tests/test_lean_release_verify_ceiling.py, .claude/skills/sdlc-studio/templates/workflows/release-gate.md
 > **Evidence:** v6.6.2 run, release gate
 > **Created:** 2026-12-14
 > **Created-by:** sdlc-studio file
@@ -40,3 +40,4 @@ Each release cut is held up by false reds and the operator raises the ceiling by
 | Date | Author | Change |
 | --- | --- | --- |
 | 2026-12-14 | sdlc-studio | Filed |
+| 2026-12-16 | orchestrator | Affects widened at the builder's request: test_lean_release_verify_ceiling.py, release-gate.md |

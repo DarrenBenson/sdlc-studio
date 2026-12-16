@@ -1,0 +1,34 @@
+{
+  "unit": "BG2009",
+  "digest": "697ae8b3b89b81ee at 8a5bf685ef37",
+  "report": "sdlc-studio/.local/lane/landed/lane-bg2009/BG2009-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "label before colon refused again",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/sdlc_md.py",
+      "old": "(?=\\([^)]*\\)(?::|\\s*$))",
+      "new": "(?=\\([^)]*\\)\\s*$)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lane_brief_hand_back_checks.py::test_a_labelled_criterion_heading_is_parsed",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "spaced colon after label accepted",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/sdlc_md.py",
+      "old": "(?=\\([^)]*\\)(?::|\\s*$))",
+      "new": "(?=\\([^)]*\\)(?:\\s*:|\\s*$))",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lane_brief_hand_back_checks.py::test_a_labelled_criterion_heading_is_parsed",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "label dropped from the title",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/sdlc_md.py",
+      "old": "(?::\\s*|\\s+(?=\\([^)]*\\)(?::|\\s*$)))(.*))?$",
+      "new": "(?:(?:\\s+\\([^)]*\\))?:\\s*|\\s+(?=\\([^)]*\\)\\s*$))(.*))?$",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lane_brief_hand_back_checks.py::test_a_labelled_criterion_heading_is_parsed",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

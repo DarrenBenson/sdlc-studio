@@ -1,0 +1,6 @@
+UNIT: BG1990
+BRIEF: 1ca5e38f5110-ea7a8cff
+VERDICT: APPROVE
+ISSUES: none
+BLOCKING: none
+RULINGS: AC1 met by reading test_gate.py:6417-6424, which names markdown-it for the item-comment-blank shape and states the quoted-blank asymmetry. Run: markdown-it-py 3.0.0 (commonmark preset) reads all 14 listed key lines as code or fence, and the `> <!-- c` control as html_block. The 9 FencedLinesContainerTests tests pass (86 subtests). UNVERIFIABLE, taken on trust: "code in CommonMark" for the other shapes and "The spec text does not settle it", since no CommonMark reference parser was available (installing commonmark.js was denied by the harness). The diff changes only a comment and a failure message, so no mutants were run.

@@ -1,0 +1,6 @@
+UNIT: BG1972
+BRIEF: 8e6e2326c014-3f9fbc41
+VERDICT: APPROVE
+ISSUES: [pre-existing] the separate census tool has its own 40-line head bound that no test pins: `_SUBJECT_HEAD_LINES` set to 39 or 41 passes all 61 tests of tools/tests/test_test_census.py (tools/test_census.py:161, origin f1446d904), outside this unit's Affects, no open id found by searching bugs and change requests for the constant's name
+BLOCKING: none
+RULINGS: AC1 executed in a detached worktree at HEAD: bound 39 and 41, each in the shared constant and in each of the census, reaches and sweep readers alone, plus a slice shifted by one line, all turned the named test red; the unmutated module passed (10 passed). AC2 read against the code: the lean module header, the AC2 and class docstrings and the `_REACHES`comment state the`_run`helper reason the selector relies on (its only subprocess call is in`_run`; `_LOADER_NAME` does not match it), and no line this unit added exceeds 100 characters. gate.py change is comment-only. test_gate, test_lean_no_depth_gate, test_sweep_selection, test_gate_selection_reaches_loaders and test_test_census: 443 passed, 1 skipped; tools/lint-style.sh exit 0.

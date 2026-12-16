@@ -1,0 +1,88 @@
+{
+  "unit": "BG1989",
+  "digest": "676f1af9f364fc72 at b95857b057de",
+  "report": "sdlc-studio/.local/lane/landed/lane-bg1989/BG1989-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "no item insert",
+      "file": ".claude/skills/sdlc-studio/scripts/gate.py",
+      "old": "containers.insert(around[1], around[0])",
+      "new": "pass",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate.py::FencedLinesContainerTests::test_a_quote_inside_a_list_item_keeps_the_item_as_its_container",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "item outermost",
+      "file": ".claude/skills/sdlc-studio/scripts/gate.py",
+      "old": "containers.insert(around[1], around[0])",
+      "new": "containers.insert(0, around[0])",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate.py::FencedLinesContainerTests::test_a_quote_inside_a_list_item_keeps_the_item_as_its_container",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "blank stays in inner quote",
+      "file": ".claude/skills/sdlc-studio/scripts/gate.py",
+      "old": "return 0 not in containers[n + 1:], kept, False, i",
+      "new": "return True, kept, False, i",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate.py::FencedLinesContainerTests::test_a_quote_inside_a_list_item_keeps_the_item_as_its_container",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "comment ends at quoted blank",
+      "file": ".claude/skills/sdlc-studio/scripts/gate.py",
+      "old": "or not any(block_in) or block_in[-1] == 0)",
+      "new": "or not any(block_in))",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate.py::FencedLinesContainerTests::test_a_quote_inside_a_list_item_keeps_the_item_as_its_container",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "tab counted as one",
+      "file": ".claude/skills/sdlc-studio/scripts/gate.py",
+      "old": "list_column, list_depth = columns + width, depth",
+      "new": "list_column, list_depth = columns + item.end(), depth",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate.py::FencedLinesContainerTests::test_a_quote_inside_a_list_item_keeps_the_item_as_its_container",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "indented quote ignored",
+      "file": ".claude/skills/sdlc-studio/scripts/gate.py",
+      "old": "around, base = (list_column, list_depth), 0",
+      "new": "pass",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate.py::FencedLinesContainerTests::test_a_quote_inside_a_list_item_keeps_the_item_as_its_container",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "fence drops around",
+      "file": ".claude/skills/sdlc-studio/scripts/gate.py",
+      "old": "fence.start(1), 0 if item else base, around)",
+      "new": "fence.start(1), 0 if item else base)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate.py::FencedLinesContainerTests::test_a_quote_inside_a_list_item_keeps_the_item_as_its_container",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "comment drops around",
+      "file": ".claude/skills/sdlc-studio/scripts/gate.py",
+      "old": "len(line) - len(content), base, around)",
+      "new": "len(line) - len(content), base)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate.py::FencedLinesContainerTests::test_a_quote_inside_a_list_item_keeps_the_item_as_its_container",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "item comment drops around",
+      "file": ".claude/skills/sdlc-studio/scripts/gate.py",
+      "old": "len(line) - len(rest), 0, around)",
+      "new": "len(line) - len(rest), 0)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate.py::FencedLinesContainerTests::test_a_quote_inside_a_list_item_keeps_the_item_as_its_container",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

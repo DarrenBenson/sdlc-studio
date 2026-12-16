@@ -1,0 +1,106 @@
+{
+  "unit": "BG1972",
+  "digest": "9542a8223923eb63 at 4effc5e6643a",
+  "report": "sdlc-studio/.local/lane/landed/lane-bg1972/BG1972-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "shared head bound 39",
+      "file": ".claude/skills/sdlc-studio/scripts/gate.py",
+      "old": "_CENSUS_HEAD_LINES = 40",
+      "new": "_CENSUS_HEAD_LINES = 39",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate_selection_reaches_loaders.py::TransitionSelectionTests::test_a_header_on_line_forty_is_read_and_one_on_line_forty_one_is_not",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "census reader alone reads 39 lines",
+      "file": ".claude/skills/sdlc-studio/scripts/gate.py",
+      "old": "in text:       # over a third of modules carry one\n                head = \"\\n\".join(text.splitlines()[:_CENSUS_HEAD_LINES])",
+      "new": "in text:       # over a third of modules carry one\n                head = \"\\n\".join(text.splitlines()[:39])",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate_selection_reaches_loaders.py::TransitionSelectionTests::test_a_header_on_line_forty_is_read_and_one_on_line_forty_one_is_not",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "reaches reader alone reads 39 lines",
+      "file": ".claude/skills/sdlc-studio/scripts/gate.py",
+      "old": "sweeps.extend(_sweep_markers_in(rel, text))\n                head = \"\\n\".join(text.splitlines()[:_CENSUS_HEAD_LINES])",
+      "new": "sweeps.extend(_sweep_markers_in(rel, text))\n                head = \"\\n\".join(text.splitlines()[:39])",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate_selection_reaches_loaders.py::TransitionSelectionTests::test_a_header_on_line_forty_is_read_and_one_on_line_forty_one_is_not",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "sweep reader alone reads 39 lines",
+      "file": ".claude/skills/sdlc-studio/scripts/gate.py",
+      "old": "the recorded time; a word that is neither marks nothing.\"\"\"\n    head = \"\\n\".join(text.splitlines()[:_CENSUS_HEAD_LINES])",
+      "new": "the recorded time; a word that is neither marks nothing.\"\"\"\n    head = \"\\n\".join(text.splitlines()[:39])",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate_selection_reaches_loaders.py::TransitionSelectionTests::test_a_header_on_line_forty_is_read_and_one_on_line_forty_one_is_not",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "shared head bound 41",
+      "file": ".claude/skills/sdlc-studio/scripts/gate.py",
+      "old": "_CENSUS_HEAD_LINES = 40",
+      "new": "_CENSUS_HEAD_LINES = 41",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate_selection_reaches_loaders.py::TransitionSelectionTests::test_a_header_on_line_forty_is_read_and_one_on_line_forty_one_is_not",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "census reader alone reads 41 lines",
+      "file": ".claude/skills/sdlc-studio/scripts/gate.py",
+      "old": "in text:       # over a third of modules carry one\n                head = \"\\n\".join(text.splitlines()[:_CENSUS_HEAD_LINES])",
+      "new": "in text:       # over a third of modules carry one\n                head = \"\\n\".join(text.splitlines()[:41])",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate_selection_reaches_loaders.py::TransitionSelectionTests::test_a_header_on_line_forty_is_read_and_one_on_line_forty_one_is_not",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "reaches reader alone reads 41 lines",
+      "file": ".claude/skills/sdlc-studio/scripts/gate.py",
+      "old": "sweeps.extend(_sweep_markers_in(rel, text))\n                head = \"\\n\".join(text.splitlines()[:_CENSUS_HEAD_LINES])",
+      "new": "sweeps.extend(_sweep_markers_in(rel, text))\n                head = \"\\n\".join(text.splitlines()[:41])",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate_selection_reaches_loaders.py::TransitionSelectionTests::test_a_header_on_line_forty_is_read_and_one_on_line_forty_one_is_not",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "sweep reader alone reads 41 lines",
+      "file": ".claude/skills/sdlc-studio/scripts/gate.py",
+      "old": "the recorded time; a word that is neither marks nothing.\"\"\"\n    head = \"\\n\".join(text.splitlines()[:_CENSUS_HEAD_LINES])",
+      "new": "the recorded time; a word that is neither marks nothing.\"\"\"\n    head = \"\\n\".join(text.splitlines()[:41])",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate_selection_reaches_loaders.py::TransitionSelectionTests::test_a_header_on_line_forty_is_read_and_one_on_line_forty_one_is_not",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "lean module loses its transition.py reaches header",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_lean_no_depth_gate.py",
+      "old": "# test-selection: reaches .claude/skills/sdlc-studio/scripts/transition.py\n",
+      "new": "",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate_selection_reaches_loaders.py::TransitionSelectionTests::test_transition_change_selects_lean_no_depth_gate",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "test fixture places each marker one line lower",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_gate_selection_reaches_loaders.py",
+      "old": "(line - 1) + marker",
+      "new": "line + marker",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate_selection_reaches_loaders.py::TransitionSelectionTests::test_a_header_on_line_forty_is_read_and_one_on_line_forty_one_is_not",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "test fixture places each marker one line higher",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_gate_selection_reaches_loaders.py",
+      "old": "(line - 1) + marker",
+      "new": "(line - 2) + marker",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate_selection_reaches_loaders.py::TransitionSelectionTests::test_a_header_on_line_forty_is_read_and_one_on_line_forty_one_is_not",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

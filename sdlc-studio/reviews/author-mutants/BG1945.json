@@ -1,0 +1,106 @@
+{
+  "unit": "BG1945",
+  "digest": "96c5c0dd4a4e0241 at fe45f739a474",
+  "report": "sdlc-studio/.local/lane/landed/lane-bg1945/BG1945-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "chain step failure previews STOP",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "                    note(step, \"carried\", detail, remedy)\n                    if step",
+      "new": "                    note(step, \"refuse\", detail, remedy)\n                    if step",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_close_dry_run_nonblocking.py::CarriedStepParityTests::test_every_carried_step_previews_as_carried",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "chain-stage pre-flight row no longer carried",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "(blocker.get(\"carried\") or stage in _CLOSE_CHAIN)",
+      "new": "blocker.get(\"carried\")",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_close_dry_run_nonblocking.py::CloseDryRunNonBlockingTests::test_chain_stage_rows_preview_as_carried",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "present retro's content rows stop again",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "if stage == \"retro\" and retro_present:",
+      "new": "if False:",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_close_dry_run_nonblocking.py::RetroRowParityTests::test_a_present_retros_content_errors_are_carried_not_stopped",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "every retro row carried, missing or not",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "retro_present = bool(named) and _retro_path(root, named) is not None",
+      "new": "retro_present = True",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_close_dry_run_nonblocking.py::RetroRowParityTests::test_a_retro_unnamed_or_not_found_stops_both",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "named but not found retro carried",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "retro_present = bool(named) and _retro_path(root, named) is not None",
+      "new": "retro_present = bool(named)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_close_dry_run_nonblocking.py::RetroRowParityTests::test_a_retro_unnamed_or_not_found_stops_both",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "an unlisted stage falls open to a note",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "elif held_blockers([blocker]) and stage not in _CLOSE_PROCEEDS_OVER:",
+      "new": "elif held_blockers([blocker]) and stage in (\"run-state\", \"sprint-goal\", \"retro\", \"goal-verdict\"):",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_close_dry_run_nonblocking.py::CloseDryRunNonBlockingTests::test_blocking_row_still_refuses_outside_the_chain",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "rows the close proceeds over stop",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "_CLOSE_PROCEEDS_OVER = (\"status\", \"done-gate\", \"installed-copy\")",
+      "new": "_CLOSE_PROCEEDS_OVER = ()",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_close_dry_run_nonblocking.py::CloseDryRunNonBlockingTests::test_a_row_the_close_proceeds_over_is_not_a_stop",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "exit code ignores the batch-repair refusal",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "return 0 if result[\"clean\"] and not stops else 1",
+      "new": "return 0 if result[\"clean\"] else 1",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint.py::CloseFixedPointTests::test_a_dry_run_exits_non_zero_on_the_batch_repair_the_close_refuses",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "identity refusal not collected",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "                             _identity_refusal(root, \"close\")) if r]",
+      "new": "                             ) if r]",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint.py::CloseFixedPointTests::test_a_dry_run_exits_non_zero_on_the_identity_refusal",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "gate step noted again after a gate failure",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "                if gate_failed:\n                    pass",
+      "new": "                if False:\n                    pass",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint.py::CloseChainCoverageTests::test_a_gate_failure_is_reported_once_not_twice",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "prerequisites ok noted despite a STOP",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "if not any(s[\"status\"] == \"refuse\" for s in steps):",
+      "new": "if True:",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_close_dry_run_nonblocking.py::CloseDryRunNonBlockingTests::test_blocking_row_still_refuses_outside_the_chain",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

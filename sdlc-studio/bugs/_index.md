@@ -6,9 +6,9 @@
 
 | Status | Count |
 | --- | --- |
-| Open | 21 |
+| Open | 18 |
 | In Progress | 0 |
-| Fixed | 1544 |
+| Fixed | 1547 |
 | Verified | 0 |
 | Closed | 88 |
 | Won't Fix | 334 |
@@ -197,7 +197,7 @@
 | [BG1942](BG1942-the-owes-abandoned-and-unreached-print-sites-in.md) | The owes, abandoned and unreached print sites in `_seal_units` are unpinned and the BG1852 fragment names only three lines | Fixed | Low | 2026-12-11 | 2026-12-11 |
 | [BG1943](BG1943-review-effort-not-applied-counts-every-run-s.md) | `review_effort_not_applied` counts every run's review records, not the run's own | Fixed | Medium | 2026-12-11 | 2026-12-11 |
 | [BG1944](BG1944-the-close-dry-run-s-validate-detail-says.md) | The close dry-run's validate detail says "outside the diff and the scope" on a clean tree | Fixed | Low | 2026-12-11 | 2026-12-11 |
-| [BG1945](BG1945-close-dry-run-previews-stop-for-every-failing.md) | close --dry-run previews STOP for every failing chain step the real close carries to the report | Open | Low | 2026-12-11 | 2026-12-11 |
+| [BG1945](BG1945-close-dry-run-previews-stop-for-every-failing.md) | close --dry-run previews STOP for every failing chain step the real close carries to the report | Fixed | Low | 2026-12-11 | 2026-12-11 |
 | [BG1946](BG1946-verify-ac-restamp-tests-leave-the-holder-count.md) | `verify_ac` restamp tests leave the holder-count comparison, the Affects bracket guard and an expression swap unpinned | Fixed | Low | 2026-12-11 | 2026-12-11 |
 | [BG1947](BG1947-test-solution-review-record-expects-config-get-s.md) | `test_solution_review_record` expects config.get's once-per-process warning, so it fails when an earlier test in its process already printed it | Fixed | High | 2026-12-11 | 2026-12-11 |
 | [BG1948](BG1948-sprint-sign-re-derives-a-page-in-a.md) | sprint sign re-derives a page in a scratch worktree of the close commit that has no sdlc-studio/.local, so a goal reviewed only in .local reads unreviewed and a stale waiver refuses the seal | Fixed | High | 2026-12-12 | 2026-12-12 |
@@ -242,7 +242,7 @@
 | [BG1987](BG1987-three-test-modules-are-never-selected-by-a.md) | Three test modules are never selected by a change to their subject and one is credited to the wrong script | Fixed | Low | 2026-12-14 | 2026-12-14 |
 | [BG1988](BG1988-four-6-6-2-commits-changed-tsd-prose.md) | Four 6.6.2 commits changed TSD prose with no revision row | Fixed | Low | 2026-12-14 | 2026-12-14 |
 | [BG1989](BG1989-the-carve-out-may-still-excuse-a-key.md) | The carve-out may still excuse a key in one deeply nested quote and fence shape recorded in BG1970's APPROVE | Open | Low | 2026-12-14 | 2026-12-14 |
-| [BG1990](BG1990-a-test-gate-comment-says-an-item-comment.md) | A `test_gate` comment says an item comment ended by a blank line is CommonMark, where only markdown-it reads it so | Open | Low | 2026-12-14 | 2026-12-14 |
+| [BG1990](BG1990-a-test-gate-comment-says-an-item-comment.md) | A `test_gate` comment says an item comment ended by a blank line is CommonMark, where only markdown-it reads it so | Fixed | Low | 2026-12-14 | 2026-12-14 |
 | [BG1991](BG1991-review-prep-counts-a-persona-unused-when-its.md) | `review_prep` counts a persona unused when its display name wraps across a line or holds doubled spaces | Fixed | Low | 2026-12-14 | 2026-12-14 |
 | [BG1992](BG1992-us1362-and-us1438-still-cast-abena-osei-in.md) | US1362 and US1438 still cast Abena Osei in roles her card does not give her, and BG1977 item 1 is already met | Fixed | Low | 2026-12-14 | 2026-12-14 |
 | [BG1993](BG1993-a-triaged-bug-can-reach-fixed-with-its.md) | A triaged bug can reach Fixed with its triage scaffold lines unreplaced | Open | Low | 2026-12-14 | 2026-12-14 |
@@ -261,7 +261,7 @@
 | [BG2006](BG2006-lane-land-cannot-see-another-clone-s-gate.md) | lane land cannot see another clone's gate-host run and its 1800s commit cap has no override | Fixed | Low | 2026-12-15 | 2026-12-15 |
 | [BG2007](BG2007-the-shipped-examples-test-costs-about-53-seconds.md) | The shipped-examples test costs about 53 seconds on every commit that selects it | Fixed | Low | 2026-12-15 | 2026-12-15 |
 | [BG2008](BG2008-a-reach-heading-inside-a-code-fence-still.md) | A Reach heading inside a code fence still counts as the bug's Reach | Fixed | Low | 2026-12-15 | 2026-12-15 |
-| [BG2009](BG2009-the-lane-criteria-parser-refuses-a-story-heading.md) | The lane criteria parser refuses a story heading of the form AC1 (invariant) | Open | Low | 2026-12-15 | 2026-12-15 |
+| [BG2009](BG2009-the-lane-criteria-parser-refuses-a-story-heading.md) | The lane criteria parser refuses a story heading of the form AC1 (invariant) | Fixed | Low | 2026-12-15 | 2026-12-15 |
 | [BG2010](BG2010-us1442-did-not-converge-in-review-round-3.md) | US1442 did not converge in review: round 3 REJECT findings | Fixed | Low | 2026-12-15 | 2026-12-15 |
 | [BG2011](BG2011-reach-and-invariant-filing-has-six-unpinned-or.md) | Reach and invariant filing has six unpinned or overstated edges | Fixed | Low | 2026-12-15 | 2026-12-15 |
 | [BG2012](BG2012-the-run-report-s-low-handover-section-breaks.md) | The run report's Low handover section breaks the evidence annex and two report tests | Fixed | Medium | 2026-12-15 | 2026-12-15 |

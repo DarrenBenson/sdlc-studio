@@ -1,6 +1,6 @@
 # BG1990: A `test_gate` comment says an item comment ended by a blank line is CommonMark, where only markdown-it reads it so
 
-> **Status:** Open
+> **Status:** Fixed
 > **Severity:** Low
 > **Points:** 1
 > **Affects:** .claude/skills/sdlc-studio/scripts/tests/test_gate.py

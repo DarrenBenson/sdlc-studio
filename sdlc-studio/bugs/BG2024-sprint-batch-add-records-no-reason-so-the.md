@@ -3,7 +3,7 @@
 > **Status:** Open
 > **Severity:** Low
 > **Points:** 1
-> **Affects:** .claude/skills/sdlc-studio/scripts/sprint.py, .claude/skills/sdlc-studio/scripts/tests/test_batch_add_affects_wording.py, changelog.d/BG2024.md, .claude/skills/sdlc-studio/scripts/tests/test_sprint.py
+> **Affects:** .claude/skills/sdlc-studio/scripts/sprint.py, .claude/skills/sdlc-studio/scripts/tests/test_batch_add_affects_wording.py, changelog.d/BG2024.md, .claude/skills/sdlc-studio/scripts/tests/test_sprint.py, .claude/skills/sdlc-studio/help/sprint.md, .claude/skills/sdlc-studio/reference-sprint.md, .claude/skills/sdlc-studio/scripts/critic.py, .claude/skills/sdlc-studio/scripts/tests/test_lean_goal.py
 > **Origin:** pre-existing (before v6.6.2)
 > **Evidence:** RV0032 PERSONA-4 (re-checked at 97b10571f: two rows became five after BG2012 to BG2014 were added)
 > **Created:** 2026-12-15
@@ -47,3 +47,4 @@ The signed report, meant as the evidence of the run, cannot say why most mid-run
 | --- | --- | --- |
 | 2026-12-15 | sdlc-studio | Filed |
 | 2026-12-15 | Claude | Groomed for D0732's run 1: each criterion carries an executable Verify line naming the test the fix adds |
+| 2026-12-16 | orchestrator | Affects widened at the builder's request: sprint.md, reference-sprint.md, critic.py, test_lean_goal.py |
