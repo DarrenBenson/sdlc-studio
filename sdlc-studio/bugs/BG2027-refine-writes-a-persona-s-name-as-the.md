@@ -1,6 +1,6 @@
 # BG2027: refine writes a persona's name as the As-line and a fixed So-that that names no persona goal
 
-> **Status:** Open
+> **Status:** Fixed
 > **Severity:** Low
 > **Points:** 1
 > **Affects:** .claude/skills/sdlc-studio/scripts/refine.py, .claude/skills/sdlc-studio/scripts/tests/test_refine.py, changelog.d/BG2027.md
@@ -34,8 +34,10 @@ Have refine write the persona's role in the As-line and a benefit linked to a na
 
 - [ ] **AC1 (invariant)** Every story refine writes names its persona's role and the End goal it serves
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_refine.py::test_story_names_persona_role_and_end_goal
+  - **Verified:** yes (2026-12-16)
 - [ ] **AC2** A story refine writes names the persona's role and an End goal in its So-that
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_refine.py::test_story_names_persona_role_and_end_goal
+  - **Verified:** yes (2026-12-16)
 
 ## Impact
 

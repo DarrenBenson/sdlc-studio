@@ -6,9 +6,9 @@
 
 | Status | Count |
 | --- | --- |
-| Open | 29 |
+| Open | 28 |
 | In Progress | 0 |
-| Fixed | 1527 |
+| Fixed | 1528 |
 | Verified | 0 |
 | Closed | 88 |
 | Won't Fix | 334 |
@@ -248,7 +248,7 @@
 | [BG1993](BG1993-a-triaged-bug-can-reach-fixed-with-its.md) | A triaged bug can reach Fixed with its triage scaffold lines unreplaced | Open | Low | 2026-12-14 | 2026-12-14 |
 | [BG1994](BG1994-an-eval-fixture-still-teaches-the-bug-command.md) | An eval fixture still teaches the bug command without summary, steps or fix, and the doc test that pins them scans only top-level docs | Fixed | Low | 2026-12-14 | 2026-12-14 |
 | [BG1995](BG1995-a-second-force-override-leaves-the-first-message.md) | A second --force override leaves the first message's tail in the Forced-override field | Open | Low | 2026-12-14 | 2026-12-14 |
-| [BG1996](BG1996-us1439-ac1-checks-six-of-the-138-folded.md) | US1439 AC1 checks six of the 138 folded fragments | Open | Low | 2026-12-14 | 2026-12-14 |
+| [BG1996](BG1996-us1439-ac1-checks-six-of-the-138-folded.md) | US1439 AC1 checks six of the 138 folded fragments | Fixed | Low | 2026-12-14 | 2026-12-14 |
 | [BG1997](BG1997-us1427-ac5-s-stamps-staged-clause-is-pinned.md) | US1427 AC5's stamps-staged clause is pinned by no Verify | Fixed | Low | 2026-12-14 | 2026-12-14 |
 | [BG1998](BG1998-the-release-gate-s-per-verifier-ceiling-is.md) | The release gate's per-verifier ceiling is not measured on the gate host, so a slow criterion reads red | Open | Low | 2026-12-14 | 2026-12-14 |
 | [BG1999](BG1999-the-trd-s-local-state-table-omits-four.md) | The TRD's .local state table omits four files shipped code writes, and no test checks writer to row | Open | Low | 2026-12-14 | 2026-12-14 |
