@@ -1379,15 +1379,17 @@ _LIST_ITEM = re.compile(r"^(?:[-*+]|\d+[.)])[ \t]+(?=\S)")
 _ATX_HEADING = re.compile(r"^#{1,6}(?:\s|$)")
 #: A line opening a shape `_fenced_lines` does not follow, so it may misplace the containers of
 #: the lines after it: a list item that is empty, opens with another list marker, a blockquote or
-#: a thematic break, has a tab or five or more spaces after its marker, or is numbered other than
-#: 1; raw HTML other than a
+#: a thematic break, has a tab or five or more spaces after its marker; raw HTML other than a
 #: comment, alone or as an item's content; or a fence, `<!--` or quote marker indented by a tab or
 #: by four or more spaces.
 _UNFOLLOWED = re.compile(
     r"^[\s>]*(?:(?:[-*+]|\d+[.)])(?:\s*$| *\t| +(?:[-*+_>]|\d+[.)])| {5})"
-    r"|(?!1[.)])\d+[.)][ \t]"
     r"|(?:(?:[-*+]|\d+[.)])[ \t]+)?<(?:[A-Za-z/?]|![A-Z\[]))"
     r"|^[ >]*?(?:\t| {4})[ \t]*(?:```|~~~|<!--|>)")
+#: A list item numbered other than 1: for the indent test, a shape not followed, as `_UNFOLLOWED`.
+_NUMBERED_ITEM = re.compile(r"^[\s>]*(?!1[.)])\d+[.)][ \t]")
+#: The number of an ordered list marker: only a list starting at 1 interrupts a paragraph.
+_ORDERED = re.compile(r"^(\d{1,9})[.)](?:[ \t]|$)")
 #: A thematic break (three or more of one of `-`, `*` or `_`, spaces allowed between them) or a
 #: setext heading's underline (a run of `=` or of `-`): either lets an indented code block open
 #: on the next line.
@@ -1541,9 +1543,9 @@ def _fenced_lines(text: str) -> set[int]:
     less than four columns past the content column of the list item it sits in (column 0 when
     none): one indented further is code or paragraph text, so after a paragraph it neither ends
     a list or quote nor lets code open on the next line. In a text holding a line that
-    matches `_UNFOLLOWED` anywhere, the indent is not tested, so such a line counts however far
-    it is indented, which reads more code rather than less. A fence opener or a line opening `<!--`
-    indented that far after a paragraph is still read as one, which reads more code than
+    matches `_UNFOLLOWED` or `_NUMBERED_ITEM` anywhere, the indent is not tested, so such a line
+    counts however far it is indented, which reads more code rather than less. A fence opener or a
+    line opening `<!--` indented that far after a paragraph is still read as one, which reads more code than
     CommonMark does.
 
     A list item's line, indented less than four columns past the content column of the list
@@ -1562,7 +1564,14 @@ def _fenced_lines(text: str) -> set[int]:
     counted after the list item's own quote markers, as a blockquote may interrupt the item's
     paragraph; it ends it even when nothing follows the marker, and any blockquote opened inside
     the item
-    closes with it."""
+    closes with it.
+
+    An ordered item numbered other than 1 is paragraph text, opening no list, when it opens no
+    fence and the line above is paragraph text starting with a letter or digit in the same list
+    item and blockquote, and no line of the text matches `_UNFOLLOWED`. A fence or comment ended by a
+    line left of its list item's content column leaves open the items that item is nested in
+    whose content column the line reaches, unless a line matches `_UNFOLLOWED` or a list not
+    starting at 1 has opened under a non-blank line."""
     fenced: set[int] = set()
     opener = ""
     block_in: list[int] = []   # the containers of the open fence or comment (`_block_container`)
@@ -1575,7 +1584,10 @@ def _fenced_lines(text: str) -> set[int]:
     may_open_code = True   # the previous line lets an indented block open; a code line keeps it
     quote_depth = 0        # the blockquote markers the lines read so far leave open
     lines = text.split("\n")
-    unfollowed = any(_UNFOLLOWED.match(line) for line in lines)
+    unshaped = any(_UNFOLLOWED.match(line) for line in lines)
+    unfollowed = unshaped or any(_NUMBERED_ITEM.match(line) for line in lines)
+    prose = 0              # the number of the last line taken as paragraph text
+    doubt = unshaped       # the open items may not be CommonMark's, so none is restored
     for number, line in enumerate(lines, 1):
         if opener or in_comment:
             inside, kept, left_item, i = _container_holds(line, block_in)
@@ -1593,10 +1605,15 @@ def _fenced_lines(text: str) -> set[int]:
                 continue
             opener, in_comment = "", False   # the line ends the block's container: read afresh
             may_open_code = True
-            while list_column is not None and (list_depth > kept
-                                               or (left_item and list_depth == kept)):
+            while list_column is not None and list_depth > kept:
                 # the list item that held the block ended with it
                 list_column, list_depth, outer = holding.pop() if holding else (None, 0, [])
+            if list_column is not None and left_item and list_depth == kept:
+                if outer and not doubt:
+                    # the items around it stay open; the reading below drops those also left
+                    list_column = outer.pop()
+                else:
+                    list_column, list_depth, outer = holding.pop() if holding else (None, 0, [])
         prefix = _QUOTE_PREFIX.match(line).end()
         depth = line[:prefix].count(">")
         in_item = list_column is not None and depth > list_depth
@@ -1647,6 +1664,13 @@ def _fenced_lines(text: str) -> set[int]:
         heading = _ATX_HEADING.match(content) if opens else None
         item = _LIST_ITEM.match(content) if shallow and not rule else None
         comment = content.startswith("<!--")
+        number_of = _ORDERED.match(content)
+        continues = bool(
+            not fence and number_of and int(number_of.group(1)) != 1 and shallow and not unshaped
+            and prose == number - 1 and in_paragraph and depth == quote_depth
+            and (list_column is None or depth == list_depth and columns >= list_column))
+        if continues:   # it cannot interrupt the paragraph, so it opens no list
+            item = None
         if not (depth < quote_depth and in_paragraph
                 and not (item or fence or rule or comment or heading)):
             quote_depth = depth
@@ -1672,10 +1696,20 @@ def _fenced_lines(text: str) -> set[int]:
         if item:   # a fence on the item's line is the item's first content
             while list_column is not None and depth < list_depth:
                 list_column, list_depth, outer = holding.pop() if holding else (None, 0, [])
+            # a list not starting at 1, opened under a line of text, may be paragraph text
+            if ((list_column is None or depth > list_depth)
+                    and number_of and int(number_of.group(1)) != 1
+                    and number > 1 and lines[number - 2].strip()):
+                doubt = True
             if list_column is not None and depth > list_depth:
                 holding, outer = [*holding, (list_column, list_depth, outer)], []
             nested = list_column is not None and depth == list_depth and columns >= list_column
-            outer = [*outer, list_column] if nested else []
+            if nested:
+                outer = [*outer, list_column]
+            elif depth != list_depth or doubt:   # with no list open, `outer` is already empty
+                outer = []
+            else:   # a sibling of a nested item stays inside the items around it
+                outer = [c for c in outer if c <= columns]
             at = len(line) - len(content)
             width = _column(line, at + item.end()) - _column(line, at)   # a tab counts columns
             list_column, list_depth = columns + width, depth
@@ -1702,6 +1736,8 @@ def _fenced_lines(text: str) -> set[int]:
                 may_open_code = True
                 continue
             content = rest
+        if continues or shallow and content[:1].isalnum() and not number_of:
+            prose = number
         may_open_code = bool((shallow or unfollowed) and (rule or _ATX_HEADING.match(content)))
     return fenced
 

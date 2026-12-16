@@ -6316,6 +6316,49 @@ class FencedLinesContainerTests(unittest.TestCase):
             with self.subTest(block):
                 self._assert_code(block, block.count("\n"))
 
+    def _assert_prose(self, block: str) -> None:
+        self.assertEqual(set(), gate._fenced_lines(block.format("yes")), repr(block))
+        self.assertTrue(self._excused(block), f"a prose key was not excused: {block!r}")
+
+    def test_a_numbered_heading_item_does_not_interrupt_a_paragraph(self) -> None:
+        # BG2000: only a list starting at 1 interrupts a paragraph
+        for block in ("text\n2) ## h\n       Verified: {}\n", "text\n10. # h\n        Verified: {}\n",
+                      "text\n2) ## h\n3) ## i\n       Verified: {}\n",
+                      "> text\n> 2) ## h\n>        Verified: {}\n",
+                      "- a\n  2) ## h\n         Verified: {}\n"):
+            with self.subTest(block):
+                self._assert_prose(block)
+        # Controls: the item opens, and the key is code, where no paragraph of its own container
+        # is above it, or the reader cannot tell
+        for block in ("text\n1) ## h\n       Verified: {}\n", "text\n\n2) ## h\n       Verified: {}\n",
+                      "# t\n2) ## h\n       Verified: {}\n", "1. a\n2. ## h\n       Verified: {}\n",
+                      "- a\nb\n2) ## h\n       Verified: {}\n", "> a\n2) ## h\n       Verified: {}\n",
+                      "> a\nb\n2) ## h\n       Verified: {}\n", "text\n> 2) ## h\n>        Verified: {}\n",
+                      "1.\n2. ## h\n       Verified: {}\n", "-\n  a\n2) ## h\n       Verified: {}\n",
+                      "<pre>\na</pre>\n2) ## h\n       Verified: {}\n",
+                      "[r]: /u\n2) ## h\n       Verified: {}\n"):
+            with self.subTest(control=block):
+                self._assert_code(block, block.count("\n"))
+
+    def test_a_nested_items_fence_ends_with_that_item(self) -> None:
+        # BG2000: a line left of the nested item but inside the outer one stays in the outer item
+        for block in ("- a\n\n   - ~~~\n    Verified: {}\n", "- a\n\n  - b\n   - ~~~\n    Verified: {}\n",
+                      "- a\n\n  - b\n\n    - ~~~\n   Verified: {}\n",
+                      "- a\n\n   - <!-- c\n    Verified: {}\n",
+                      "> - a\n>\n>    - ~~~\n>     Verified: {}\n"):
+            with self.subTest(block):
+                key = block.count("\n")
+                self.assertNotIn(key, gate._fenced_lines(block.format("yes")), repr(block))
+                self.assertTrue(self._excused(block), f"a prose key was not excused: {block!r}")
+        # Controls: four columns past the outer item, or past column 0 once every item ended
+        for block in ("- a\n\n   - ~~~\n\n      Verified: {}\n", "- ~~~\n\n    Verified: {}\n",
+                      "- a\n\n  - b\n\nc\n\n- ~~~\n\n    Verified: {}\n",
+                      "- a\n\n  - b\n\n> q\n\n   - ~~~\n    Verified: {}\n",
+                      # a list not starting at 1 under a line of text may be that text
+                      "*e*\n2. b\n   - ~~~\n    Verified: {}\n"):
+            with self.subTest(control=block):
+                self._assert_code(block, block.count("\n"))
+
     def test_an_indented_heading_or_break_look_alike_lets_no_code_open(self) -> None:
         # BG1971: four or more columns past its container, `# h`, `---`, `***` or `===` after a
         # paragraph continues it, as CommonMark reads it, so the key line after it is prose; a
@@ -6478,7 +6521,7 @@ class FencedLinesContainerTests(unittest.TestCase):
                 ("- ```\n  x\ny\n\n    Verified: {}\n", 5),
                 ("- a\n  ```\n  x\n```\nVerified: {}\n", 5),
                 ("- ```\n  ```\nx\n\n    Verified: {}\n", 5),
-                ("2) ## h\n   > key\n  >     Verified: {}\n", 3),
+                ("\n2) ## h\n   > key\n  >     Verified: {}\n", 4),
                 ("\n   2) ~~~\n\t> Verified: {}\n", 3)):
             with self.subTest(block):
                 self._assert_code(block, key)
