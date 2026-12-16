@@ -1,6 +1,6 @@
 # BG2063: An older signed sprint report no longer re-renders to its twin after the Cost by role lede rewording
 
-> **Status:** Open
+> **Status:** Fixed
 > **Severity:** Medium
 > **Points:** 1
 > **Affects:** .claude/skills/sdlc-studio/templates/core/sprint-report.md, .claude/skills/sdlc-studio/templates/reports/sprint-report.html, .claude/skills/sdlc-studio/scripts/tests/test_cost_dollars_lead.py, changelog.d/BG2063.md
@@ -30,10 +30,13 @@ Print the new lede only on a page carrying the `dollar_cost_lead` rule mark, the
 
 - [ ] **AC1 (invariant)** A page signed before the rewording re-renders byte-identical to its twin. Given each older-page fixture the four report tests sign (solution review, cache writes, cache-read trend, change failure rate), when `render_markdown` re-renders it under today's templates, then it equals the twin it was signed over. Fails on: the re-render carrying the new lede for a page with no `dollar_cost_lead` rule mark
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_report_cache_writes.py::CacheWritesReportTests::test_no_split_reads_not_measured_and_an_older_page_renders
+  - **Verified:** yes (2026-12-16)
 - [ ] **AC2** The lede follows the rule mark, both branches pinned. Given a page carrying the `dollar_cost_lead` mark and one without it, when both are rendered to Markdown and HTML, then the marked page says "weighted comparison figure" and never "priced cost", and the unmarked page keeps "the role's priced cost". Fails on: either branch printing the other's wording
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_cost_dollars_lead.py::DollarsLeadTests::test_the_cost_by_role_lede_follows_the_rule_mark
+  - **Verified:** yes (2026-12-16)
 - [ ] **AC3** The other three older-page tests pass again. Fails on: any of them red
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_solution_review_report.py .claude/skills/sdlc-studio/scripts/tests/test_report_cache_read_trend.py .claude/skills/sdlc-studio/scripts/tests/test_report_change_failure_rate.py
+  - **Verified:** yes (2026-12-16)
 
 ## Revision History
 

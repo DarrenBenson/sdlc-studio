@@ -1,0 +1,25 @@
+{
+  "unit": "US1458",
+  "digest": "25217653a52e26df at ede4821fc52a",
+  "report": "sdlc-studio/.local/lane/landed/lane-us1458/US1458-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "closed-run gate dropped",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "if state.get(\"outcome\") != run_state.RUNNING:",
+      "new": "if False:",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_critic.py::SprintGoalLineUnitTests::test_a_closed_run_goal_is_not_printed",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "gate inverted",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "if state.get(\"outcome\") != run_state.RUNNING:",
+      "new": "if state.get(\"outcome\") == run_state.RUNNING:",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_critic.py::SprintGoalLineUnitTests::test_the_goal_line_collapses_cuts_and_names_an_absent_goal",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

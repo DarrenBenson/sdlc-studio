@@ -1,0 +1,70 @@
+{
+  "unit": "US1397",
+  "digest": "bf6b21cc29409b0b at eddae823ba8d",
+  "report": "sdlc-studio/.local/lane/landed/lane-us1397/US1397-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "close baseline mean not median",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
+      "old": "statistics.median(r[\"per_point\"] for r in runs), \"kind\": \"median\"",
+      "new": "statistics.mean(r[\"per_point\"] for r in runs), \"kind\": \"median\"",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_cost_dollars_per_point.py::DollarsPerPointTests::test_close_cost_check_is_in_dollars_per_point",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "close compares tokens ratio threshold off dollars",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "    per_point = dollars / points\n",
+      "new": "    per_point = dollars / points * 2\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_cost_dollars_per_point.py::DollarsPerPointTests::test_close_cost_check_is_in_dollars_per_point",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "min runs of two",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
+      "old": "DOLLAR_BASELINE_MIN_RUNS = 3",
+      "new": "DOLLAR_BASELINE_MIN_RUNS = 2",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_cost_dollars_per_point.py::DollarsPerPointTests::test_close_cost_check_is_in_dollars_per_point",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "plan budget ratio dropped",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "points * retro.COST_REGRESSION_RATIO * base[\"per_point\"]",
+      "new": "points * base[\"per_point\"]",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_cost_dollars_per_point.py::DollarsPerPointTests::test_plan_cost_budget_is_in_dollars_from_the_close_baseline",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "plan baseline unbounded window of runs",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "dollar_cost_baseline(root, None, sdlc_md.now_iso8601())",
+      "new": "dollar_cost_baseline(root, 'RUN-E5', sdlc_md.now_iso8601())",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_cost_dollars_per_point.py::DollarsPerPointTests::test_plan_cost_budget_is_in_dollars_from_the_close_baseline",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "retro lead line left out",
+      "file": ".claude/skills/sdlc-studio/scripts/retro.py",
+      "old": "    return [*_usd_lead(p.get(\"usd\")),",
+      "new": "    return [",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_cost_dollars_per_point.py::DollarsPerPointTests::test_report_and_retro_dollars_per_point_follow_each_models_table_price",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "retro lead shows total dollars not per point",
+      "file": ".claude/skills/sdlc-studio/scripts/retro.py",
+      "old": "**Cost per point: {money(d['per_point'])}**",
+      "new": "**Cost per point: {money(d['usd'])}**",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_cost_dollars_per_point.py::DollarsPerPointTests::test_report_and_retro_dollars_per_point_follow_each_models_table_price",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

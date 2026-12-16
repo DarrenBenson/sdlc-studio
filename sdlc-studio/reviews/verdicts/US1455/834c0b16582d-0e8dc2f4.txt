@@ -1,0 +1,6 @@
+UNIT: US1455
+BRIEF: 834c0b16582d-0e8dc2f4
+VERDICT: APPROVE
+ISSUES: [gap] the template sits at 4,997 of its 5,000-character cap (templates/agent-instructions.md), so the next one-line addition will trip the budget test and the step's sentence has no slack left; [pre-existing] help/init.md:250-257 onboarding still lists the old separate steps (read reference-doctrine.md, lessons recall, read LATEST.md) rather than the one start command, text from 690363f2a outside this unit's Affects
+BLOCKING: none
+RULINGS: Both named Verify tests pass and verify_ac --dry-run reports ac=2 pass=2. Mutant applied in a detached worktree (script form cut, count confirmed 0): both AC tests went red, then the worktree was removed. status.py start exists and its output carries LATEST.md owed items, next steps, recalled lessons and a Doctrine section, so the template's description of it holds.

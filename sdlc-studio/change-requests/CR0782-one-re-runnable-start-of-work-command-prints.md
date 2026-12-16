@@ -1,6 +1,6 @@
 # CR-0782: One re-runnable start-of-work command prints the session digest the agent-instructions start steps ask for
 
-> **Status:** In Progress
+> **Status:** Complete
 > **Decomposed-into:** EP0413
 > **Priority:** Medium
 > **Type:** Feature

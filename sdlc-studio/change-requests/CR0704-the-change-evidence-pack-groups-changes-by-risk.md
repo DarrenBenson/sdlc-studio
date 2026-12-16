@@ -1,6 +1,6 @@
 # CR-0704: The change evidence pack groups changes by risk and compliance class, lists high-risk changes first with their second seat's verdict, and reads through the evidence annex
 
-> **Status:** In Progress
+> **Status:** Complete
 > **Decomposed-into:** EP0345
 > **Parent:** RFC0063
 > **Priority:** High

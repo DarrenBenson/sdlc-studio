@@ -1,0 +1,6 @@
+UNIT: BG2063
+BRIEF: 4db06089fb6f-06cc8aa0
+VERDICT: APPROVE
+ISSUES: none
+BLOCKING: none
+RULINGS: Judged 0b86c953f in a detached worktree. The five named modules pass (26 passed) and `verify_ac.py run --id BG2063 --dry-run` reports ac=3 pass=3 fail=0. Mutation pass, each mutant asserted to occur once and seen applied, caches purged: the Markdown unmarked branch given the new wording (2 failed), the HTML unmarked branch given the new wording (1 failed), the HTML marked branch given the old wording (1 failed), the Markdown marked branch given the old wording (1 failed), the Markdown unless flag misspelt (1 failed); all five killed, so both branches are pinned in the Markdown twin and the HTML page. The Reach path templates/core/sprint-report.md is covered by the fix and by both tests. Remark, not a finding: the template flag `cost_lead_rule` (sprint_report.py:7305) is true only when the page carries both the `dollar_cost_lead` mark and the USD rule mark, so a page with the mark alone would keep the old lede\; build_report sets the mark and the USD rule together on every page it builds today, and that conjunction predates this diff (US1396's cost line), so it is not counted against the unit.

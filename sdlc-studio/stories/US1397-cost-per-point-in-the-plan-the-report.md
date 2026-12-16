@@ -1,6 +1,6 @@
 # US1397: Cost per point in the plan, the report and the retro is dollars per point from the price table, never weighted tokens multiplied by an input price
 
-> **Status:** Ready
+> **Status:** Done
 > **Risk-class:** elevated
 > **Delivers:** CR0768
 > **Created:** 2026-12-06
@@ -21,10 +21,13 @@
 
 - **AC1:** Given three or more earlier signed runs whose pages state Dollars per point, and a run whose gate-cleared units carry Points, when `sprint.py close` runs its cost check, then the `close: cost per point:` line states the run's dollars per gate-cleared point from the price table against the median of those runs' dollars per point, naming them, and the regression issue is raised on that dollar ratio. Fails on: the line stated in priced input-equivalent tokens, or a baseline formed from weighted tokens
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_cost_dollars_per_point.py::DollarsPerPointTests::test_close_cost_check_is_in_dollars_per_point
+  - **Verified:** yes (2026-12-16)
 - **AC2:** Given the same earlier runs, when `sprint.py plan` prints its cost budget, then the budget and its per-point rate are in US dollars from the same baseline the close reads, and with fewer runs than the baseline needs it says UNMEASURED and why. Fails on: the plan and the close reading two different baselines, or the budget in weighted tokens
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_cost_dollars_per_point.py::DollarsPerPointTests::test_plan_cost_budget_is_in_dollars_from_the_close_baseline
+  - **Verified:** yes (2026-12-16)
 - **AC3:** Given a fixture run on claude-opus-5-5 whose tokens are mostly cache reads, and the same fixture on claude-opus-5, when the report and the retro state the run's cost per point, then each states the price table's per-component dollar sum over the delivered points for its own model, ahead of any weighted per-point figure, and no dollar figure on either is the weighted total times an input price. Fails on: the two models reporting the same dollars, or a dollar figure equal to weighted tokens at the input price
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_cost_dollars_per_point.py::DollarsPerPointTests::test_report_and_retro_dollars_per_point_follow_each_models_table_price
+  - **Verified:** yes (2026-12-16)
 
 ## Summary
 

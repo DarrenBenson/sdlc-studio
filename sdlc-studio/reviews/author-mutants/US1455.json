@@ -1,0 +1,70 @@
+{
+  "unit": "US1455",
+  "digest": "aa69436c379340ff at 977914abcac0",
+  "report": "sdlc-studio/.local/lane/landed/lane-us1455/US1455-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "slash form cut",
+      "file": ".claude/skills/sdlc-studio/templates/agent-instructions.md",
+      "old": "run\n`/sdlc-studio start`, or",
+      "new": "run\nthe start command, or",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_agent_instructions_budget.py::AgentInstructionsBudgetTests::test_the_start_here_list_names_the_one_start_command",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "script form cut",
+      "file": ".claude/skills/sdlc-studio/templates/agent-instructions.md",
+      "old": "`python3 <skill>/scripts/status.py start`",
+      "new": "the status script",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_agent_instructions_budget.py::AgentInstructionsBudgetTests::test_the_start_here_list_names_the_one_start_command",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "old status step restored",
+      "file": ".claude/skills/sdlc-studio/templates/agent-instructions.md",
+      "old": "take one step: run",
+      "new": "take one step: run `/sdlc-studio status`, then",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_agent_instructions_budget.py::AgentInstructionsBudgetTests::test_the_start_here_list_names_the_one_start_command",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "reset clause cut",
+      "file": ".claude/skills/sdlc-studio/templates/agent-instructions.md",
+      "old": "and again after any\ncontext compaction or reset (`/compact`, `/clear`, a fresh session), ",
+      "new": "",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_agent_instructions_budget.py::AgentInstructionsBudgetTests::test_the_start_here_list_names_the_one_start_command",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "slash form cut (init)",
+      "file": ".claude/skills/sdlc-studio/templates/agent-instructions.md",
+      "old": "run\n`/sdlc-studio start`, or",
+      "new": "run\nthe start command, or",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_init.py::AgentInstructionsStartCommandTests::test_init_writes_the_start_command_and_still_validates",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "old status step restored (init)",
+      "file": ".claude/skills/sdlc-studio/templates/agent-instructions.md",
+      "old": "take one step: run",
+      "new": "take one step: run `/sdlc-studio status`, then",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_init.py::AgentInstructionsStartCommandTests::test_init_writes_the_start_command_and_still_validates",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "LATEST marker cut (init)",
+      "file": ".claude/skills/sdlc-studio/templates/agent-instructions.md",
+      "old": "what `sdlc-studio/reviews/LATEST.md` left owed",
+      "new": "what the last run left owed",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_init.py::AgentInstructionsStartCommandTests::test_init_writes_the_start_command_and_still_validates",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

@@ -1,0 +1,52 @@
+{
+  "unit": "BG2063",
+  "digest": "701bb6adea2aca45 at 0b86c953f067",
+  "report": "sdlc-studio/.local/lane/landed/lane-bg2063/BG2063-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "md: marked branch keyed on the wrong mark state",
+      "file": ".claude/skills/sdlc-studio/templates/core/sprint-report.md",
+      "old": "<!-- when: cost_lead_rule -->\npart's share",
+      "new": "<!-- unless: cost_lead_rule -->\npart's share",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_cost_dollars_lead.py::DollarsLeadTests::test_the_cost_by_role_lede_follows_the_rule_mark",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "md: unmarked branch printed on marked pages",
+      "file": ".claude/skills/sdlc-studio/templates/core/sprint-report.md",
+      "old": "<!-- unless: cost_lead_rule -->\npart's share",
+      "new": "<!-- when: cost_lead_rule -->\npart's share",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_cost_dollars_lead.py::DollarsLeadTests::test_the_cost_by_role_lede_follows_the_rule_mark",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "html: marked branch keyed on the wrong mark state",
+      "file": ".claude/skills/sdlc-studio/templates/reports/sprint-report.html",
+      "old": "<!-- when: cost_lead_rule -->\n  <p class=\"lede\"><strong>Cost by role",
+      "new": "<!-- unless: cost_lead_rule -->\n  <p class=\"lede\"><strong>Cost by role",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_cost_dollars_lead.py::DollarsLeadTests::test_the_cost_by_role_lede_follows_the_rule_mark",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "html: unmarked branch printed on marked pages",
+      "file": ".claude/skills/sdlc-studio/templates/reports/sprint-report.html",
+      "old": "<!-- unless: cost_lead_rule -->\n  <p class=\"lede\"><strong>Cost by role",
+      "new": "<!-- when: cost_lead_rule -->\n  <p class=\"lede\"><strong>Cost by role",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_cost_dollars_lead.py::DollarsLeadTests::test_the_cost_by_role_lede_follows_the_rule_mark",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "html: unmarked branch says weighted comparison figure",
+      "file": ".claude/skills/sdlc-studio/templates/reports/sprint-report.html",
+      "old": "share of the role's priced cost;",
+      "new": "share of the role's weighted comparison figure;",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_cost_dollars_lead.py::DollarsLeadTests::test_the_cost_by_role_lede_follows_the_rule_mark",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

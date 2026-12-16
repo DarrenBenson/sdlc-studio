@@ -1,0 +1,97 @@
+{
+  "unit": "US1462",
+  "digest": "983bfde8d6cbaa0f at cccc2431476e",
+  "report": "sdlc-studio/.local/lane/landed/lane-us1462/US1462-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "retro lead line drops comparison wording",
+      "file": ".claude/skills/sdlc-studio/scripts/retro.py",
+      "old": "f\"{' (STALE)' if d['stale'] else ''}); the weighted figure below is \"\n            f\"{run_state.PRICED_COMPARISON}.\"]",
+      "new": "f\"{' (STALE)' if d['stale'] else ''}); the weighted figure below is \"\n            f\"a cost.\"]",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_cost_dollars_lead_retro.py::DollarsLeadTests::test_retro_cost_paragraph_leads_with_dollars_and_reads_an_earlier_retro",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "weighted line drops comparison wording",
+      "file": ".claude/skills/sdlc-studio/scripts/retro.py",
+      "old": "f\"{_usd_sentence(p.get('usd'))} Each component is its count times its weight, \"\n            f\"{run_state.PRICED_COMPARISON}.{outside}\",",
+      "new": "f\"{_usd_sentence(p.get('usd'))} Each component is its count times its weight.\"\n            f\"{outside}\",",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_cost_dollars_lead_retro.py::DollarsLeadTests::test_retro_cost_paragraph_leads_with_dollars_and_reads_an_earlier_retro",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "weighted line before dollars line",
+      "file": ".claude/skills/sdlc-studio/scripts/retro.py",
+      "old": "return [*_usd_lead(p.get(\"usd\")),\n            f\"**Priced cost:",
+      "new": "return [f\"**Priced cost:",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_cost_dollars_lead_retro.py::DollarsLeadTests::test_retro_cost_paragraph_leads_with_dollars_and_reads_an_earlier_retro",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "stated reader no longer matches Priced cost",
+      "file": ".claude/skills/sdlc-studio/scripts/retro.py",
+      "old": "_PRICED_STATED_RE = re.compile(r\"(?m)^\\*\\*Priced cost: (?!not stated)",
+      "new": "_PRICED_STATED_RE = re.compile(r\"(?m)^\\*\\*Priced total: (?!not stated)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_cost_dollars_lead_retro.py::DollarsLeadTests::test_retro_cost_paragraph_leads_with_dollars_and_reads_an_earlier_retro",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "role dollars summed over every role",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/cost_anatomy.py",
+      "old": "return sum(got) if got else None",
+      "new": "return sum(got) + 1.0 if got else None",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_cost_dollars_lead_retro.py::DollarsLeadTests::test_cost_anatomy_leads_with_dollars_and_the_weights_are_a_comparison_unit",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "dollars line after the model lines",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/cost_anatomy.py",
+      "old": "            lines.append(f\"  dollars of {row['role']}: {_usd(row.get('usd'))}\"",
+      "new": "            lines.append(f\"  dollars of {row['role']}x: {_usd(row.get('usd'))}\"",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_cost_dollars_lead_retro.py::DollarsLeadTests::test_cost_anatomy_leads_with_dollars_and_the_weights_are_a_comparison_unit",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "anatomy head not naming comparison unit",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/cost_anatomy.py",
+      "old": "\"and model, below); priced is input-equivalent tokens from TOKEN_WEIGHTS, \"\n             + run_state.PRICED_COMPARISON + \", each",
+      "new": "\"and model, below); priced is input-equivalent tokens from TOKEN_WEIGHTS, \"\n             \"priced cost, each",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_cost_dollars_lead_retro.py::DollarsLeadTests::test_cost_anatomy_leads_with_dollars_and_the_weights_are_a_comparison_unit",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "spend block header not naming comparison unit",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/cost_anatomy.py",
+      "old": "\"all five components; priced is \" + run_state.PRICED_COMPARISON + \"):\"]",
+      "new": "\"all five components; priced is the cost):\"]",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_cost_dollars_lead_retro.py::DollarsLeadTests::test_cost_anatomy_leads_with_dollars_and_the_weights_are_a_comparison_unit",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "TOKEN_WEIGHTS comment says what a token costs",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/run_state.py",
+      "old": "They are not what a token costs: a model's",
+      "new": "They are what one token of each component costs: a model's",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_cost_dollars_lead_retro.py::DollarsLeadTests::test_cost_anatomy_leads_with_dollars_and_the_weights_are_a_comparison_unit",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "PRICED_LABEL comment drops not-a-cost",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/run_state.py",
+      "old": "from `TOKEN_WEIGHTS`, not a cost: the run's cost",
+      "new": "from `TOKEN_WEIGHTS`: the run's cost",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_cost_dollars_lead_retro.py::DollarsLeadTests::test_cost_anatomy_leads_with_dollars_and_the_weights_are_a_comparison_unit",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

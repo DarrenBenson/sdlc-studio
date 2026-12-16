@@ -1,6 +1,6 @@
 # US1252: The evidence pack is described in the versioned evidence annex, so a consumer reads it without the tool
 
-> **Status:** Ready
+> **Status:** Done
 > **Distinct-from:** US1408
 > **Risk-class:** elevated
 > **Delivers:** CR0704
@@ -23,10 +23,13 @@
 
 - **AC1:** Given a pack `release_cut.py evidence-pack` writes in a throwaway repository, and the annex's evidence pack heading, when the pack's headings and entry labels are read against the annex tables, then every heading and every entry label the pack carries is a row of the annex, with what it means and where its value is read from, and every row the annex lists as always written is on the pack. Fails on: a label the pack writes and the annex lacks, or an annex row no pack carries
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_evidence_annex_pack.py::PackAnnexTests::test_a_written_pack_conforms_to_the_annex
+  - **Verified:** yes (2026-12-16)
 - **AC2:** Given the same pack, when its head is read, then it states `evidence_schema` in major.minor form, equal to the annex's version, and `release_cut.py`'s staleness check still reads the pack's header. Fails on: a pack carrying no version, one that differs from the annex it was written under, or a fresh pack reported stale
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_evidence_annex_pack.py::PackAnnexTests::test_the_pack_states_the_annex_version
+  - **Verified:** yes (2026-12-16)
 - **AC3:** Given `reference-evidence-schema.md`, when its version line and the evidence pack heading are read, then the annex's minor version is raised by one from what it held when the unit started (1.7 on 2026-12-16), `sprint_report.EVIDENCE_SCHEMA_VERSION` equals it, and the heading says a pack written before the stamp carries none and still reads. Fails on: a new record type added under an unchanged version, or the committed 6.6.3 pack declared invalid
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_evidence_annex_pack.py::PackAnnexTests::test_the_annex_version_is_raised_for_the_pack
+  - **Verified:** yes (2026-12-16)
 
 ## Summary
 

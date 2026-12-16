@@ -1,6 +1,6 @@
 # US1458: Builder and reviewer briefs open with the sprint goal and carry the unit's blast-radius note within the brief budget
 
-> **Status:** Ready
+> **Status:** Done
 > **Risk-class:** elevated
 > **Delivers:** CR0790
 > **Created:** 2026-12-16
@@ -22,10 +22,13 @@
 
 - **AC1:** Both briefs open with the sprint goal on one line. Given an open run whose run state holds a `sprint_goal`, including one of several lines and one over 200 characters, when `sprint.py lane brief --units <id>` and `critic.py brief --unit <id> --seat qa` run, then the first line of each is `Sprint goal: <the goal>`, its whitespace collapsed to one line and cut at 200 characters ending `...`, and with no goal set the first line is `Sprint goal: none set for this run`. Fails on: the goal on any line but the first, a goal spread over several lines, a goal line over 200 characters, or a brief with no goal line
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_lane_builder_brief.py::BuilderBriefTests::test_both_briefs_open_with_the_sprint_goal
+  - **Verified:** yes (2026-12-16)
 - **AC2:** Both briefs carry the unit's blast-radius note, or name the build. Given a project with a built repo map, when the lane brief and the review brief are printed for a unit, then each carries the unit's note under a `Blast radius` heading, the same text `repo_map.py blast --unit <id>` prints, after the Affects list in the lane brief and after the diff scope in the review brief; with no repo map each carries one line naming `repo_map.py build` in its place and still exits 0. Fails on: a brief without the note, a note differing from the one `blast` prints, or a brief refused for want of a map
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_brief_reach.py::BlastRadiusBriefTests::test_both_briefs_carry_the_note_or_name_the_build
+  - **Verified:** yes (2026-12-16)
 - **AC3:** The goal line and the note fit the brief's byte ceiling. Given a lane brief for a fixture unit with a 200-character goal and a 300-token note, when its UTF-8 size is measured against the same brief with no goal set and no map, then it is at most 1,600 bytes larger and under `lib/lanes.BRIEF_MAX_BYTES` (120,000), the ceiling `lane run` and `drive step` refuse a brief past. Fails on: growth over 1,600 bytes, or a brief at or over `BRIEF_MAX_BYTES`
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_lane_builder_brief.py::BuilderBriefTests::test_the_goal_and_note_fit_the_brief_byte_ceiling
+  - **Verified:** yes (2026-12-16)
 
 ## Summary
 

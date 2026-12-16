@@ -8,11 +8,11 @@
 | --- | --- |
 | Proposed | 0 |
 | Draft | 168 |
-| Ready | 11 |
+| Ready | 3 |
 | Planned | 0 |
 | In Progress | 0 |
 | Review | 0 |
-| Done | 1071 |
+| Done | 1079 |
 | Won't Implement | 115 |
 | Deferred | 0 |
 | Superseded | 97 |
@@ -112,7 +112,7 @@
 | [US1249](US1249-the-sprint-report-sets-each-opted-in-unit.md) | The sprint report sets each opted-in unit against comparable units, so the keep-or-drop rule can be judged | Draft | EP0343 | 2026-11-17 | 2026-11-17 |
 | [US1250](US1250-the-plan-forecasts-dollars-from-measured-dollars-per.md) | The plan forecasts dollars from measured dollars per point, naming its runs, with a stated fallback | Draft | EP0344 | 2026-11-17 | 2026-11-17 |
 | [US1251](US1251-the-evidence-pack-groups-changes-by-risk-class.md) | The evidence pack groups changes by risk class, high-risk first, each with its second seat verdict | Done | EP0345 | 2026-11-17 | 2026-11-17 |
-| [US1252](US1252-the-evidence-pack-is-described-in-the-versioned.md) | The evidence pack is described in the versioned evidence annex, so a consumer reads it without the tool | Ready | EP0345 | 2026-11-17 | 2026-11-17 |
+| [US1252](US1252-the-evidence-pack-is-described-in-the-versioned.md) | The evidence pack is described in the versioned evidence annex, so a consumer reads it without the tool | Done | EP0345 | 2026-11-17 | 2026-11-17 |
 | [US1253](US1253-an-incident-is-recorded-as-an-issue-with.md) | An incident is recorded as an issue with a root-cause section and triaged into escaped bugs linked back to it | Draft | EP0346 | 2026-11-17 | 2026-11-17 |
 | [US1254](US1254-the-sprint-report-and-the-seat-scorecard-state.md) | The sprint report and the seat scorecard state escapes per 100 points delivered, from the linked records | Draft | EP0346 | 2026-11-17 | 2026-11-17 |
 | [US1255](US1255-at-plan-time-a-unit-s-files-are.md) | At plan time a unit's files are matched to the failure classes, and only matches reach its briefs, capped | Draft | EP0346 | 2026-11-17 | 2026-11-17 |
@@ -184,7 +184,7 @@
 | [US1394](US1394-the-shipped-routing-effort-default-for-docs-units.md) | The shipped routing.effort default for docs units is set from run thirty's measurement, or stays inherit | Draft | EP0392 | 2026-12-06 | 2026-12-06 |
 | [US1395](US1395-backlog-triage-s-duplicate-lens-skips-a-pair.md) | `backlog_triage`'s duplicate lens skips a pair one side rules distinct, by a Distinct-from line or a dated audit ruling naming the other | Draft | EP0393 | 2026-12-06 | 2026-12-06 |
 | [US1396](US1396-the-close-the-report-the-retro-and-sprint.md) | The close and the report lead with price-table dollars per model and component, label the weighted figure as a comparison unit, and put a one-line cost under the verdict | Done | EP0394 | 2026-12-06 | 2026-12-06 |
-| [US1397](US1397-cost-per-point-in-the-plan-the-report.md) | Cost per point in the plan, the report and the retro is dollars per point from the price table, never weighted tokens multiplied by an input price | Ready | EP0394 | 2026-12-06 | 2026-12-06 |
+| [US1397](US1397-cost-per-point-in-the-plan-the-report.md) | Cost per point in the plan, the report and the retro is dollars per point from the price table, never weighted tokens multiplied by an input price | Done | EP0394 | 2026-12-06 | 2026-12-06 |
 | [US1398](US1398-loop-guard-s-spend-appetite-can-be-declared.md) | `loop_guard`'s spend appetite can be declared in US dollars, and an appetite declared in weighted tokens is still read and named as such | Ready | EP0394 | 2026-12-06 | 2026-12-06 |
 | [US1399](US1399-the-report-s-trend-table-marks-where-a.md) | The report's trend table marks where a run's cost figure changed basis | Ready | EP0394 | 2026-12-06 | 2026-12-06 |
 | [US1400](US1400-each-active-build-lesson-class-records-the-paths.md) | Each active build-lesson class records the paths or unit kind it applies to, filled from the Affects of the units it hit | Draft | EP0395 | 2026-12-06 | 2026-12-06 |
@@ -240,16 +240,16 @@
 | [US1450](US1450-the-dashboard-s-suggested-step-names-the-skill.md) | The dashboard's suggested step names the skill command first and the script form second | Done | EP0412 | 2026-12-16 | 2026-12-16 |
 | [US1451](US1451-every-status-json-form-names-the-template-that.md) | Every status JSON form names the template that renders it and the command that renders it | Done | EP0412 | 2026-12-16 | 2026-12-16 |
 | [US1452](US1452-dashboard-brief-prints-the-documented-one-line-summary.md) | dashboard --brief prints the documented one-line summary from the same renderer | Done | EP0412 | 2026-12-16 | 2026-12-16 |
-| [US1453](US1453-status-py-start-prints-one-digest-of-owed.md) | status.py start prints one digest of owed review items, the dashboard, the hint, recalled lessons, the doctrine pointer and the drift count | Ready | EP0413 | 2026-12-16 | 2026-12-16 |
-| [US1454](US1454-start-records-its-last-run-under-sdlc-studio.md) | start records its last run under sdlc-studio/.local and the dashboard names it as not run this session | Ready | EP0413 | 2026-12-16 | 2026-12-16 |
-| [US1455](US1455-the-agent-instructions-start-here-list-names-the.md) | The agent-instructions start-here list names the one start command in skill and script form | Ready | EP0413 | 2026-12-16 | 2026-12-16 |
+| [US1453](US1453-status-py-start-prints-one-digest-of-owed.md) | status.py start prints one digest of owed review items, the dashboard, the hint, recalled lessons, the doctrine pointer and the drift count | Done | EP0413 | 2026-12-16 | 2026-12-16 |
+| [US1454](US1454-start-records-its-last-run-under-sdlc-studio.md) | start records its last run under sdlc-studio/.local and the dashboard names it as not run this session | Done | EP0413 | 2026-12-16 | 2026-12-16 |
+| [US1455](US1455-the-agent-instructions-start-here-list-names-the.md) | The agent-instructions start-here list names the one start command in skill and script form | Done | EP0413 | 2026-12-16 | 2026-12-16 |
 | [US1456](US1456-lanes-spawn-the-sdlc-builder-and-sdlc-reviewer.md) | Lanes spawn the sdlc-builder and sdlc-reviewer agents, whose hand-backs are capped at about 120 words with the detail in the hand-in or verdict file | Done | EP0414 | 2026-12-16 | 2026-12-16 |
 | [US1457](US1457-repo-map-writes-a-blast-radius-note-per.md) | `repo_map` writes a blast-radius note per unit naming its callers, entry points, shipped docs and pinning tests as path:line | Done | EP0414 | 2026-12-16 | 2026-12-16 |
-| [US1458](US1458-builder-and-reviewer-briefs-open-with-the-sprint.md) | Builder and reviewer briefs open with the sprint goal and carry the unit's blast-radius note within the brief budget | Ready | EP0414 | 2026-12-16 | 2026-12-16 |
-| [US1459](US1459-a-builder-can-return-question-naming-a-sibling.md) | A builder can return QUESTION naming a sibling instance of its defect and a proposed Affects widening | Ready | EP0414 | 2026-12-16 | 2026-12-16 |
+| [US1458](US1458-builder-and-reviewer-briefs-open-with-the-sprint.md) | Builder and reviewer briefs open with the sprint goal and carry the unit's blast-radius note within the brief budget | Done | EP0414 | 2026-12-16 | 2026-12-16 |
+| [US1459](US1459-a-builder-can-return-question-naming-a-sibling.md) | A builder can return QUESTION naming a sibling instance of its defect and a proposed Affects widening | Done | EP0414 | 2026-12-16 | 2026-12-16 |
 | [US1460](US1460-lane-land-refuses-a-unit-with-an-unanswered.md) | lane land refuses a unit with an unanswered QUESTION until an Affects widening answers it | Ready | EP0414 | 2026-12-16 | 2026-12-16 |
 | [US1461](US1461-the-orchestrator-guidance-names-the-run-folder-the.md) | The orchestrator guidance names the run folder, the tools to turn off and the per-run session or compaction rule | Done | EP0414 | 2026-12-16 | 2026-12-16 |
-| [US1462](US1462-the-retro-s-cost-paragraph-and-sprint-cost.md) | The retro's cost paragraph and sprint cost --anatomy lead with price-table dollars and label the weighted figure a comparison unit | Ready | EP0394 | 2026-12-16 | 2026-12-16 |
+| [US1462](US1462-the-retro-s-cost-paragraph-and-sprint-cost.md) | The retro's cost paragraph and sprint cost --anatomy lead with price-table dollars and label the weighted figure a comparison unit | Done | EP0394 | 2026-12-16 | 2026-12-16 |
 
 ## Archived Releases
 

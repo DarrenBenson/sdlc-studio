@@ -1,0 +1,25 @@
+{
+  "unit": "US1252",
+  "digest": "7cb50b87ea86078b at b49fd3f8b52f",
+  "report": "sdlc-studio/.local/lane/landed/lane-us1252/US1252-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "annex-drops-untied-entry-sentence",
+      "file": ".claude/skills/sdlc-studio/reference-evidence-schema.md",
+      "old": "is not a label but a known-issue\nentry,",
+      "new": "is a label,",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_evidence_annex_pack.py::PackAnnexTests::test_a_written_pack_conforms_to_the_annex",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "annex-drops-untied-heading-row",
+      "file": ".claude/skills/sdlc-studio/reference-evidence-schema.md",
+      "old": "| `## Known issues not tied to one change` |",
+      "new": "| `## Known issues tied to none` |",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_evidence_annex_pack.py::PackAnnexTests::test_a_written_pack_conforms_to_the_annex",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

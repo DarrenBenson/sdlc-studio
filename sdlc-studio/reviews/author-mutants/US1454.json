@@ -1,0 +1,61 @@
+{
+  "unit": "US1454",
+  "digest": "9018976c79a8ecba at 7086bb4b1d15",
+  "report": "sdlc-studio/.local/lane/landed/lane-us1454/US1454-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "window 12h to 13h",
+      "file": ".claude/skills/sdlc-studio/scripts/status.py",
+      "old": "START_WINDOW = timedelta(hours=12)",
+      "new": "START_WINDOW = timedelta(hours=14)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_status_start.py::StartSessionRecordTests::test_without_a_session_id_a_twelve_hour_window_defines_the_session",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "id compare ignored",
+      "file": ".claude/skills/sdlc-studio/scripts/status.py",
+      "old": "ran = recorded == sid",
+      "new": "ran = True",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_status_start.py::StartSessionRecordTests::test_dashboard_names_start_until_it_runs_this_session",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "no write",
+      "file": ".claude/skills/sdlc-studio/scripts/status.py",
+      "old": "        write_start_record(root)\n    except",
+      "new": "        pass\n    except",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_status_start.py::StartSessionRecordTests::test_start_records_its_session_and_time_under_local",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "corrupt reads as run",
+      "file": ".claude/skills/sdlc-studio/scripts/status.py",
+      "old": "could not be read)\"",
+      "new": "could not be read)\" if False else None",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_status_start.py::StartSessionRecordTests::test_an_unreadable_record_reads_as_not_run_and_is_named",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "env order swapped",
+      "file": ".claude/skills/sdlc-studio/scripts/status.py",
+      "old": "os.environ.get(\"SDLC_STUDIO_SESSION_ID\")\n            or os.environ.get(\"CLAUDE_CODE_SESSION_ID\")",
+      "new": "os.environ.get(\"CLAUDE_CODE_SESSION_ID\")\n            or os.environ.get(\"SDLC_STUDIO_SESSION_ID\")",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_status_start.py::StartSessionRecordTests::test_start_records_its_session_and_time_under_local",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "note after start render",
+      "file": ".claude/skills/sdlc-studio/scripts/status.py",
+      "old": "    try:\n        write_start_record(root)\n    except OSError as exc:\n        print(f\"start record not written: {exc}\", file=sys.stderr)\n    print(render_start(root))",
+      "new": "    text = render_start(root)\n    write_start_record(root)\n    print(text)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_status_start.py::StartSessionRecordTests::test_without_a_session_id_a_twelve_hour_window_defines_the_session",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

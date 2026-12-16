@@ -1,0 +1,79 @@
+{
+  "unit": "US1453",
+  "digest": "0fa93f89916ae01d at d21fc2f2f923",
+  "report": "sdlc-studio/.local/lane/landed/lane-us1453/US1453-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "drift-count-zero",
+      "file": ".claude/skills/sdlc-studio/scripts/status.py",
+      "old": "return f\"drift items: {len(drift)}\"",
+      "new": "return \"drift items: 0\"",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_status_start.py::StartDigestTests::test_start_prints_every_section_from_its_source",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "failed-detect-as-zero",
+      "file": ".claude/skills/sdlc-studio/scripts/status.py",
+      "old": "return f\"drift unreadable: reconcile detect failed ({exc})\"",
+      "new": "return \"drift items: 0\"",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_status_start.py::StartDigestTests::test_start_names_each_missing_or_failed_source",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "lessons-guarded-only",
+      "file": ".claude/skills/sdlc-studio/scripts/status.py",
+      "old": "if not i[\"guarded\"]]",
+      "new": "if i[\"guarded\"]]",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_status_start.py::StartDigestTests::test_start_prints_every_section_from_its_source",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "six-lessons",
+      "file": ".claude/skills/sdlc-studio/scripts/status.py",
+      "old": "_START_LESSONS = 5",
+      "new": "_START_LESSONS = 6",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_status_start.py::StartDigestTests::test_start_prints_every_section_from_its_source",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "heading-level",
+      "file": ".claude/skills/sdlc-studio/scripts/status.py",
+      "old": "f\"## {name}\\n{body}\"",
+      "new": "f\"# {name}\\n{body}\"",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_status_start.py::StartDigestTests::test_start_prints_every_section_from_its_source",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "owed-section-name",
+      "file": ".claude/skills/sdlc-studio/scripts/status.py",
+      "old": "== \"what is owed\"",
+      "new": "== \"what is owed x\"",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_status_start.py::StartDigestTests::test_start_prints_every_section_from_its_source",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "owed-absence-line",
+      "file": ".claude/skills/sdlc-studio/scripts/status.py",
+      "old": "return [f\"no review digest at {_START_LATEST}\"]",
+      "new": "return []",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_status_start.py::StartDigestTests::test_start_names_each_missing_or_failed_source",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "no-sdlc-dir-line",
+      "file": ".claude/skills/sdlc-studio/scripts/status.py",
+      "old": "return \"no sdlc-studio directory: drift not checked\"",
+      "new": "return \"drift items: 0\"",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_status_start.py::StartDigestTests::test_start_names_each_missing_or_failed_source",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

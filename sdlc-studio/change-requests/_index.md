@@ -8,8 +8,8 @@
 | --- | --- |
 | Proposed | 9 |
 | Approved | 0 |
-| In Progress | 66 |
-| Complete | 587 |
+| In Progress | 64 |
+| Complete | 589 |
 | Rejected | 37 |
 | Deferred | 16 |
 | Superseded | 76 |
@@ -61,7 +61,7 @@
 | [CR-0700](CR0700-the-agent-instruction-files-and-shipped-templates-are.md) | The agent instruction files and shipped templates are audited against Opus 5.5's prompting guidance, keeping every rule a gate stands behind | In Progress | Medium | Improvement | 2026-11-12 | EP0342 |
 | [CR-0701](CR0701-a-consolidation-unit-s-builder-brief-can-carry.md) | A consolidation unit's builder brief can carry an ownership line scoped to its Affects, kept only if a measured trial earns it | Deferred | Low | Improvement | 2026-11-12 | EP0343 |
 | [CR-0703](CR0703-fit-the-plan-s-dollar-forecast-from-measured.md) | Fit the plan's dollar forecast from measured dollars per point, not priced tokens times the input price | In Progress | Medium | enhancement | 2026-11-15 | EP0344 |
-| [CR-0704](CR0704-the-change-evidence-pack-groups-changes-by-risk.md) | The change evidence pack groups changes by risk and compliance class, lists high-risk changes first with their second seat's verdict, and reads through the evidence annex | In Progress | High | feature | 2026-11-15 | EP0345 |
+| [CR-0704](CR0704-the-change-evidence-pack-groups-changes-by-risk.md) | The change evidence pack groups changes by risk and compliance class, lists high-risk changes first with their second seat's verdict, and reads through the evidence annex | Complete | High | feature | 2026-11-15 | EP0345 |
 | [CR-0706](CR0706-an-incident-is-triaged-into-the-escaped-bugs.md) | An incident is triaged into the escaped bugs it caused, the report states escapes per 100 points, and an escape's class reaches only the briefs whose files it matches | In Progress | Medium | feature | 2026-11-15 | EP0346 |
 | [CR-0707](CR0707-sprint-lane-offers-a-rebase-step-that-carries.md) | sprint lane offers a rebase step that carries a waiting lane's staged work onto a moved main | Deferred | Medium | Enhancement | 2026-11-15 | EP0347 |
 | [CR-0708](CR0708-file-finding-writes-criteria-a-plan-can-take.md) | file_finding writes criteria a plan can take, or marks a bug ungroomed, instead of truncated stubs with no Verify line | Superseded | Medium | Enhancement | 2026-11-15 | EP0348 |
@@ -117,7 +117,7 @@
 | [CR-0779](CR0779-the-report-s-readiness-verdict-counts-a-goal.md) | The report's readiness verdict counts a goal panel left unanswered beside the author's goal verdict | Complete | P2 | Improvement | 2026-12-07 | EP0405 |
 | [CR-0780](CR0780-the-operator-signs-a-run-with-one-skill.md) | The operator signs a run with one skill command, /sdlc-studio sprint sign "<name>", instead of typing the script path and flags | Complete | Medium | Feature | 2026-12-08 | EP0406 |
 | [CR-0781](CR0781-status-prints-the-finished-dashboard-so-an-agent.md) | status prints the finished dashboard, so an agent relays it instead of laying it out from JSON | Complete | High | Feature | 2026-12-08 | EP0412 |
-| [CR-0782](CR0782-one-re-runnable-start-of-work-command-prints.md) | One re-runnable start-of-work command prints the session digest the agent-instructions start steps ask for | In Progress | Medium | Feature | 2026-12-08 | EP0413 |
+| [CR-0782](CR0782-one-re-runnable-start-of-work-command-prints.md) | One re-runnable start-of-work command prints the session digest the agent-instructions start steps ask for | Complete | Medium | Feature | 2026-12-08 | EP0413 |
 | [CR-0783](CR0783-the-router-states-its-help-file-gate-on.md) | The router states its help-file gate on one line at the top, and status flags agent instructions left with template placeholders | Proposed | Medium | Feature | 2026-12-08 | -- |
 | [CR-0784](CR0784-prevent-or-retire-lesson-lc-051-a-spec.md) | Prevent or retire lesson LC-051 (a spec claim pins its own row) | Proposed | Medium | Improvement | 2026-12-10 | -- |
 | [CR-0785](CR0785-record-a-corrected-spend-against-a-sealed-run.md) | Record a corrected spend against a sealed run without touching its signed report | Proposed | Medium | Feature | 2026-12-11 | -- |

@@ -1,6 +1,6 @@
 # EP0413: One re-runnable start-of-work command prints the session digest
 
-> **Status:** Draft
+> **Status:** Done
 > **Derived Point Total:** 9
 > **Parent:** CR0782
 > **Created:** 2026-12-16
@@ -14,9 +14,9 @@ Decomposed from CR0782. Delivers the work CR0782 requested.
 
 ## Story Breakdown
 
-- [ ] [US1453: status.py start prints one digest of owed review items, the dashboard, the hint, recalled lessons, the doctrine pointer and the drift count](../stories/US1453-status-py-start-prints-one-digest-of-owed.md)
-- [ ] [US1454: start records its last run under sdlc-studio/.local and the dashboard names it as not run this session](../stories/US1454-start-records-its-last-run-under-sdlc-studio.md)
-- [ ] [US1455: The agent-instructions start-here list names the one start command in skill and script form](../stories/US1455-the-agent-instructions-start-here-list-names-the.md)
+- [x] [US1453: status.py start prints one digest of owed review items, the dashboard, the hint, recalled lessons, the doctrine pointer and the drift count](../stories/US1453-status-py-start-prints-one-digest-of-owed.md)
+- [x] [US1454: start records its last run under sdlc-studio/.local and the dashboard names it as not run this session](../stories/US1454-start-records-its-last-run-under-sdlc-studio.md)
+- [x] [US1455: The agent-instructions start-here list names the one start command in skill and script form](../stories/US1455-the-agent-instructions-start-here-list-names-the.md)
 
 ## Acceptance Criteria (Epic Level)
 

@@ -1,0 +1,61 @@
+{
+  "unit": "US1459",
+  "digest": "b1adae58cba12037 at cc05e26c130a",
+  "report": "sdlc-studio/.local/lane/landed/lane-us1459/US1459-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "card: QUESTION dropped from outcomes",
+      "file": ".claude/skills/sdlc-studio/templates/agents/sdlc-builder.md",
+      "old": "HANDOFF or QUESTION)",
+      "new": "or HANDOFF)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_agent_definitions.py::AgentDefinitionTests::test_the_builder_card_states_the_question_outcome_and_its_bar",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "card: carry-on rule dropped",
+      "file": ".claude/skills/sdlc-studio/templates/agents/sdlc-builder.md",
+      "old": "build carries on.",
+      "new": "build stops.",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_agent_definitions.py::AgentDefinitionTests::test_the_builder_card_states_the_question_outcome_and_its_bar",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "brief: question file path changed",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "-question.md\"\n",
+      "new": "-q.md\"\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lane_brief_hand_back_checks.py::LaneBriefHandBackChecksTests::test_the_brief_states_the_question_outcome_and_its_file",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "brief: home lane ignored",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "folder = LANE_HAND_IN if home_isolated else LANE_QUESTION_FOLDER",
+      "new": "folder = LANE_QUESTION_FOLDER",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lane_brief_hand_back_checks.py::LaneBriefHandBackChecksTests::test_the_brief_states_the_question_outcome_and_its_file",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "brief: hold sentence dropped",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": " holds the \"\n            f\"unit until the question is answered.",
+      "new": "\"\n            f\"unit stays.",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lane_brief_hand_back_checks.py::LaneBriefHandBackChecksTests::test_the_brief_states_the_question_outcome_and_its_file",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "help: hold dropped",
+      "file": ".claude/skills/sdlc-studio/help/sprint.md",
+      "old": "holds the unit until the question is answered",
+      "new": "runs",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lane_brief_hand_back_checks.py::LaneBriefHandBackChecksTests::test_the_help_names_question_beside_handoff",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}
