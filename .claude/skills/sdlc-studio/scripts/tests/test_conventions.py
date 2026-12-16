@@ -156,6 +156,25 @@ class ConfigDeclaredTests(unittest.TestCase):
                          "conventions:\n  status_column:\n    - Effective Status\n")
             self.assertEqual(conventions.status_aliases(root), ["effective status"])
 
+    def test_an_alias_naming_another_recognised_column_is_kept(self):
+        # BG1976: `Name` or `Date` is a declaration that the column holds the status, and
+        # sdlc_md.status_alias_column honours it; only the ID column is refused.
+        if not _yaml_available():
+            self.skipTest("PyYAML absent")
+        with tempfile.TemporaryDirectory() as d:
+            root = _repo(Path(d), "conventions:\n  status_column: [Name, Date]\n")
+            self.assertEqual(conventions.status_aliases(root), ["name", "date"])
+
+    def test_an_alias_naming_the_id_column_is_refused_naming_the_clash(self):
+        if not _yaml_available():
+            self.skipTest("PyYAML absent")
+        for alias in ("ID", " id "):
+            with self.subTest(alias=alias), tempfile.TemporaryDirectory() as d:
+                root = _repo(Path(d), f"conventions:\n  status_column: [State, '{alias}']\n")
+                with self.assertRaises(conventions.ConventionsError) as cm:
+                    conventions.status_aliases(root)
+                self.assertIn("alias 'id' clashes with the index ID column", str(cm.exception))
+
     def test_template_override_declared(self):
         if not _yaml_available():
             self.skipTest("PyYAML absent")

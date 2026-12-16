@@ -68,9 +68,19 @@ def companion_suffixes(repo_root) -> list[str]:
 
 def status_aliases(repo_root) -> list[str]:
     """Extra header names (lowered) a project declares for its index status
-    column. Exact cell match only - an alias is a declaration, not a fuzz."""
+    column. Exact cell match only - an alias is a declaration, not a fuzz.
+
+    An alias may name another recognised column (`Name`, `Date`, `Priority`): that
+    column then holds the status, by the one rule in `sdlc_md.status_alias_column`.
+    The `ID` column holds the row's link and locates the index table, so it can never
+    be the status column; an `id` alias is refused here, naming the clash."""
     got = _get(repo_root, "status_column", [])
-    return [s.lower() for s in _require_str_list(got, "status_column")]
+    aliases = [s.lower() for s in _require_str_list(got, "status_column")]
+    if any(a.strip() == "id" for a in aliases):
+        raise ConventionsError(
+            "conventions.status_column alias 'id' clashes with the index ID column, which "
+            "holds each row's link; name the column that holds the status instead")
+    return aliases
 
 
 # Matches an `# <ID>: title` heading for BOTH id eras: v2 sequential (`US0001`, `CR-0001`)

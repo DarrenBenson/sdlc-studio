@@ -2007,6 +2007,76 @@ class StatusAliasRowTests(unittest.TestCase):
         self.assertEqual({"row_from_header": 8, "find_data_header": 7}, seen)
         self.assertEqual(4, len(callers), callers)
 
+    def test_an_alias_naming_a_title_column_keeps_the_status(self) -> None:
+        # BG1976 AC1: `name` is also a title alias; the declared status column wins it, so the
+        # Name cell holds the status and the Title cell the title.
+        row = sdlc_md.row_from_header(["ID", "Title", "Name"], "[X](x)", "T", "Open", {},
+                                      status_aliases=("name",))
+        self.assertEqual(["[X](x)", "T", "Open"], sdlc_md.table_cells(row))
+        # Leftmost title alias claimed: the next title alias takes the title, never the status.
+        row = sdlc_md.row_from_header(["ID", "Name", "Description"], "[X](x)", "T", "Open", {},
+                                      status_aliases=("Name",))
+        self.assertEqual(["[X](x)", "Open", "T"], sdlc_md.table_cells(row))
+        # `title_column`, the chooser project_fields and retitle_index_row read, passes the
+        # claimed column over by the same rule, and falls back to it only when it is not claimed.
+        self.assertEqual(1, sdlc_md.title_column(["id", "title", "name"], ("name",)))
+        self.assertEqual(2, sdlc_md.title_column(["id", "title", "name"], ("title",)))
+        self.assertIsNone(sdlc_md.title_column(["id", "name"], ("name",)))
+        self.assertEqual(1, sdlc_md.title_column(["id", "name"]))
+        # A literal Status cell is the status column, so the alias claims nothing.
+        self.assertEqual(1, sdlc_md.title_column(["id", "name", "status"], ("name",)))
+        row = sdlc_md.row_from_header(["ID", "Name", "Status"], "[X](x)", "T", "Open", {},
+                                      status_aliases=("name",))
+        self.assertEqual(["[X](x)", "T", "Open"], sdlc_md.table_cells(row))
+        # The ID column is never claimed: it keeps the link (conventions refuses the alias).
+        row = sdlc_md.row_from_header(["ID", "Title"], "[X](x)", "T", "Open", {},
+                                      status_aliases=("id",))
+        self.assertEqual(["[X](x)", "T"], sdlc_md.table_cells(row))
+        self.assertIsNone(sdlc_md.status_alias_column(["id", "title"], ("id",)))
+
+    def test_an_alias_naming_another_recognised_column_is_handled_by_one_rule(self) -> None:
+        # BG1976 AC2: date, priority, type, severity and a derived column each give their cell
+        # to the status when an alias names them; every other recognised cell keeps its value.
+        header = ["ID", "Title", "Date", "Priority", "Type", "Severity", "Stories"]
+        f = {"date": "2026-12-01", "priority": "High", "ctype": "Bug", "severity": "Low"}
+        plain = ["[X](x)", "T", "2026-12-01", "High", "Bug", "Low", "3"]
+        for alias in ("date", "priority", "type", "severity", "stories", "Title"):
+            with self.subTest(alias=alias):
+                col = [h.lower() for h in header].index(alias.lower())
+                want = list(plain)
+                want[col] = "Open"
+                row = sdlc_md.row_from_header(header, "[X](x)", "T", "Open", f,
+                                              derived={"Stories": "3"}, status_aliases=(alias,))
+                self.assertEqual(want, sdlc_md.table_cells(row))
+                self.assertEqual(col, sdlc_md.status_alias_column(
+                    [h.lower() for h in header], (alias,)))
+        if not _HAS_YAML:
+            self.skipTest("PyYAML absent")
+        # The create path (artifact.meta_new, ~1169) and the reconcile path (apply_meta, ~934)
+        # both hand the project's aliases over: with `date` declared as the status column, the
+        # review index's Date cell holds the row's `--` status, not the date. Either call
+        # passing `status_aliases=()` writes the date there and fails here.
+        made = _load("artifact_for_bg1976", "artifact.py")
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            rv = root / "sdlc-studio" / "reviews"
+            rv.mkdir(parents=True)
+            (root / "sdlc-studio" / ".config.yaml").write_text(
+                "conventions:\n  status_column: [Date]\n", encoding="utf-8")
+            head = "# Reviews\n\n| ID | Title | Date |\n| --- | --- | --- |\n"
+            (rv / "_index.md").write_text(head, encoding="utf-8")
+            res = made.meta_new(root, "review", "Alias review", {"date": "2026-12-01"})
+            idx = rv / "_index.md"
+            row = next(ln for ln in idx.read_text(encoding="utf-8").splitlines()
+                       if res["id"] in ln)
+            self.assertEqual(["Alias review", "--"], sdlc_md.table_cells(row)[1:])
+            idx.write_text(head, encoding="utf-8")  # drop the row for reconcile to restore
+            got = reconcile.apply_meta(root)
+            self.assertEqual([res["id"]], got["appended"])
+            row = next(ln for ln in idx.read_text(encoding="utf-8").splitlines()
+                       if res["id"] in ln)
+            self.assertEqual(["Alias review", "--"], sdlc_md.table_cells(row)[1:])
+
 
 class RowFromHeaderWholeAliasTests(unittest.TestCase):
     """The alias match is whole: a header that holds the alias, or that the alias holds, is not

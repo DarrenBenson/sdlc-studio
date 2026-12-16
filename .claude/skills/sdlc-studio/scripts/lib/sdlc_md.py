@@ -1162,14 +1162,33 @@ def find_data_header(lines: list[str],
 TITLE_COLUMN_ALIASES = ("title", "description", "feature", "name", "sprint", "spec")
 
 
-def title_column(lowered: list[str]) -> int | None:
+def status_alias_column(lowered: list[str],
+                        status_aliases: tuple[str, ...] | list[str] = ()) -> int | None:
+    """The position of the column a project's status alias claims in a lowercased index header,
+    or None. A header holding a literal `Status` cell has no alias column (that cell is the status
+    column); otherwise the leftmost cell equal to an alias, compared whole and case-insensitively,
+    is, unless it is the `ID` cell, which always holds the link. The claimed column holds the
+    status and nothing else: `row_from_header` and `title_column` both pass it over for the
+    title, date and field lookups, so an alias that names another recognised column (`Name`,
+    `Date`, `Priority`) takes that column for the status rather than losing the status to it."""
+    if "status" in lowered:
+        return None
+    aliases = {str(a).strip().lower() for a in status_aliases}
+    return next((i for i, n in enumerate(lowered) if n in aliases and n != "id"), None)
+
+
+def title_column(lowered: list[str],
+                 status_aliases: tuple[str, ...] | list[str] = ()) -> int | None:
     """The position of the one column of a lowercased index header that holds the title: the
     `Title` column when there is one, otherwise the leftmost column named in
     `TITLE_COLUMN_ALIASES`, otherwise None. `project_fields` and `retitle_index_row` both
-    choose their title cell here, so a header with two alias columns gets one cell written."""
-    if "title" in lowered:
+    choose their title cell here, so a header with two alias columns gets one cell written.
+    The column a status alias claims (`status_alias_column`) is never the title column."""
+    taken = status_alias_column(lowered, status_aliases)
+    if "title" in lowered and lowered.index("title") != taken:
         return lowered.index("title")
-    return next((i for i, n in enumerate(lowered) if n in TITLE_COLUMN_ALIASES), None)
+    return next((i for i, n in enumerate(lowered) if n in TITLE_COLUMN_ALIASES and i != taken),
+                None)
 
 
 def row_from_header(header: list[str], link: str, title: str, status: str, f: dict,
@@ -1190,26 +1209,29 @@ def row_from_header(header: list[str], link: str, title: str, status: str, f: di
     `status_aliases` are the project's status-column names (`conventions.status_column`), the same
     ones `find_data_header` locates an index by. A header that is exactly `Status` takes the
     status; otherwise the first header cell equal to an alias, compared whole and
-    case-insensitively, does. Left empty, only `Status` is a status column.
+    case-insensitively, does (`status_alias_column`). Left empty, only `Status` is a status column.
+    The aliased column holds the status even when its name is one this function would otherwise
+    fill (a title alias such as `Name`, a date, a field or a derived column), so the status is
+    never dropped for another value; only the `ID` column is never claimed.
     """
     field_for = {"priority": ("priority", "Medium"), "type": ("ctype", "Feature"),
                  "epic": ("epic", "--"), "severity": ("severity", "--"),
                  "author": ("author", "--"), "points": ("points", "--")}
     by_derived = {k.strip().lower(): v for k, v in (derived or {}).items()}
     lowered = [h.strip().lower() for h in header]
-    aliases = {str(a).strip().lower() for a in status_aliases}
-    alias_at = None if "status" in lowered else next(
-        (i for i, n in enumerate(lowered) if n in aliases), None)
+    alias_at = status_alias_column(lowered, status_aliases)
     out: list[str] = []
     for i, h in enumerate(header):
         hl = h.strip().lower()
-        if hl in by_derived:
-            out.append(str(by_derived[hl]))
-        elif hl == "id":
+        if hl == "id":
             out.append(link)
+        elif i == alias_at:
+            out.append(status)
+        elif hl in by_derived:
+            out.append(str(by_derived[hl]))
         elif hl in TITLE_COLUMN_ALIASES:
             out.append(title)
-        elif hl == "status" or i == alias_at:
+        elif hl == "status":
             out.append(status)
         elif hl in ("created", "date", "raised", "updated"):
             out.append(f.get("date", "--"))
