@@ -323,6 +323,78 @@ class ExampleExtractionTests(unittest.TestCase):
                           "--why", "why it holds", "/m.txt"], out)
 
 
+#: BG2025. Every fence language the extractor declares, written out here rather than read from
+#: `ca.SHELL_LANGS`, so narrowing the set fails a test and widening it owes one.
+_LANGS = ("bash", "sh", "shell", "console", "zsh")
+#: BG2025. One written form for each `_SKILL_PREFIX_RE` branch, with the branch it alone pins.
+_PREFIXES = {
+    "<skill>/": "<skill>/scripts/fake.py",
+    "$CLAUDE_SKILL_DIR/": '"$CLAUDE_SKILL_DIR/scripts/fake.py"',
+    "${CLAUDE_SKILL_DIR:-...}/": '"${CLAUDE_SKILL_DIR:-.claude/skills/sdlc-studio}/scripts/fake.py"',
+    ".claude/skills/sdlc-studio/": ".claude/skills/sdlc-studio/scripts/fake.py",
+    "./.claude/skills/sdlc-studio/": "./.claude/skills/sdlc-studio/scripts/fake.py",
+    "none": "scripts/fake.py",
+}
+
+
+def test_a_console_fence_example_is_extracted():
+    """BG2025 AC2. A `$`-prompted line in a console fence is extracted with its prompt stripped
+    and run; an unprompted line there is the command's output and is neither extracted nor run."""
+    page = ("# c\n\n```console\n"
+            "$ python3 <skill>/scripts/fake.py go --name \"<id>\"\n"
+            "python3 <skill>/scripts/fake.py --bogus\n"
+            "$ python3 <skill>/scripts/fake.py go --name x --bogus\n"
+            "```\n")
+    with tempfile.TemporaryDirectory() as tmp:
+        skill = _skill(Path(tmp), {"c.md": page})
+        extracted = ca.extract_examples(skill)
+        assert [(e["line"], e["command"]) for e in extracted] == [
+            (4, 'python3 <skill>/scripts/fake.py go --name "<id>"'),
+            (6, "python3 <skill>/scripts/fake.py go --name x --bogus")]
+        result = ca.run_examples(tmp, workers=2)
+    by_line = {e["line"]: e for e in result["examples"]}
+    # Run, not only listed: the good line passes and the broken one fails on its usage error.
+    assert by_line[4]["status"] == "pass", by_line[4]
+    assert by_line[6]["status"] == "fail" and "--bogus" in by_line[6]["reason"], by_line[6]
+    assert 5 not in by_line
+    assert result["summary"] == {"ran": 2, "pass": 1, "fail": 1, "skip": 0}
+
+
+def test_each_skill_prefix_branch_is_pinned():
+    """BG2025 AC3. Each `_SKILL_PREFIX_RE` branch has a written form only it matches, and that
+    form is extracted and resolved to the skill's own script; a near miss is not an example."""
+    skill = Path("/s")
+    for branch, written in _PREFIXES.items():
+        argv = ca._example_argv(f"python3 {written} go --name x")  # noqa: SLF001
+        assert argv is not None, f"the {branch} prefix is not extracted"
+        assert argv[2:] == ["go", "--name", "x"], (branch, argv)
+        out = ca._substitute(argv, skill, Path("/m.txt"), "US-1")  # noqa: SLF001
+        assert out[1] == "/s/scripts/fake.py", (branch, out)
+    # The bare `${CLAUDE_SKILL_DIR}` form rides the default form's branch.
+    assert ca._example_argv('python3 "${CLAUDE_SKILL_DIR}/scripts/a.py"') is not None  # noqa: SLF001
+    for miss in ("tools/a.py", "<skill>/tools/a.py", ".claude/skills/other/scripts/a.py",
+                 "scripts/sub/a.py", "$OTHER_DIR/scripts/a.py", "../scripts/a.py"):
+        assert ca._example_argv(f"python3 {miss} go") is None, miss  # noqa: SLF001
+
+
+def test_every_fence_language_and_prefix_is_extracted_and_run():
+    """BG2025 AC1. One example per declared fence language and per script prefix is extracted
+    and run to a pass, and the declared languages are exactly the ones written here."""
+    assert set(_LANGS) == ca.SHELL_LANGS
+    body = ["# all\n"]
+    for lang in _LANGS:
+        prompt = "$ " if lang == "console" else ""
+        body.append(f"```{lang}\n{prompt}python3 <skill>/scripts/fake.py go --name {lang}\n```\n")
+    body.append("```bash\n" + "".join(f"python3 {w} go --name p{i}\n"
+                                      for i, w in enumerate(_PREFIXES.values())) + "```\n")
+    with tempfile.TemporaryDirectory() as tmp:
+        _skill(Path(tmp), {"all.md": "\n".join(body)})
+        result = ca.run_examples(tmp, workers=4)
+    names = sorted(e["command"].split("--name ")[1] for e in result["examples"])
+    assert names == sorted([*_LANGS, *(f"p{i}" for i in range(len(_PREFIXES)))])
+    assert {e["status"] for e in result["examples"]} == {"pass"}, result["examples"]
+
+
 def _decorators(name: str) -> list[str]:
     """The decorator names on the method `name` in this module's source, read from its AST."""
     tree = ast.parse(Path(__file__).read_text(encoding="utf-8"))

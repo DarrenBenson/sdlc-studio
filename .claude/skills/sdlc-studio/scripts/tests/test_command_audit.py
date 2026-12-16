@@ -1165,5 +1165,37 @@ class CoverageFindingTests(unittest.TestCase):
 
 
 
+class ExamplesHelpTests(unittest.TestCase):
+    """BG2025. help/audit.md states what `command_audit.py examples` reads: every fence language
+    in `SHELL_LANGS`, each written script prefix, the prompt rule and the `...` rule."""
+
+    def _section(self) -> str:
+        text = (_SCRIPTS.parent / "help" / "audit.md").read_text(encoding="utf-8")
+        body = text.split("## Shipped command examples", 1)[1].split("\n## ", 1)[0]
+        return " ".join(body.split())
+
+    def test_the_help_page_names_every_language_prefix_and_the_ellipsis_rule(self):
+        section = self._section()
+        # The sentence that lists the fence languages, so a later mention cannot stand in.
+        langs = section.split("An example is a line in a ", 1)[1].split(" fence that runs", 1)[0]
+        for lang in sorted(ca.SHELL_LANGS):
+            self.assertIn(f"`{lang}`", langs)
+        for prefix in ("`<skill>/scripts/`", "`$CLAUDE_SKILL_DIR/scripts/`",
+                       "`${CLAUDE_SKILL_DIR:-...}/scripts/`",
+                       "`.claude/skills/sdlc-studio/scripts/` (with or without a leading `./`)",
+                       "bare `scripts/`"):
+            self.assertIn(prefix, section)
+        self.assertIn("A leading `$` prompt is stripped; in a `console` fence a line without "
+                      "one is output and is not run.", section)
+        self.assertIn("A bare `...` is not a placeholder: it is passed as written, and only a "
+                      "`[...]` synopsis bracket is dropped.", section)
+
+    def test_a_bare_ellipsis_is_passed_to_the_script_as_written(self):
+        argv = ca._example_argv("python3 <skill>/scripts/a.py --t ... [<more> ...]")  # noqa: SLF001
+        self.assertEqual(["python3", "<skill>/scripts/a.py", "--t", "..."], argv)
+        out = ca._substitute(argv, Path("/s"), Path("/m.txt"), "US-1")  # noqa: SLF001
+        self.assertEqual("...", out[-1])
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -193,10 +193,17 @@ by `init.py`, and names each that fails with its file and line:
 python3 "$CLAUDE_SKILL_DIR/scripts/command_audit.py" examples --root .   # exit 1 on a failure
 ```
 
+An example is a line in a `bash`, `sh`, `shell`, `console` or `zsh` fence that runs
+`python3` on a skill script written as `<skill>/scripts/`, `$CLAUDE_SKILL_DIR/scripts/`,
+`${CLAUDE_SKILL_DIR:-...}/scripts/`, `.claude/skills/sdlc-studio/scripts/` (with or without a
+leading `./`) or bare `scripts/`. A leading `$` prompt is stripped; in a `console` fence a
+line without one is output and is not run.
+
 An example fails on a usage error, a traceback, a script that does not exist, or a refusal
 naming a required field or flag. Placeholders take fixed values: `<skill>` the skill, `<id>`
 and `<unit>` a story seeded in the scratch project, `$1` a message file, and any other
-`<name>` its inner text. Fix an example that fails; mark one that needs a real project's
+`<name>` its inner text. A bare `...` is not a placeholder: it is passed as written, and only
+a `[...]` synopsis bracket is dropped. Fix an example that fails; mark one that needs a real project's
 history with `<!-- example: no-run (<reason>) -->` on the line before its fence, and it is
 reported as skipped with that reason. A mark with no reason fails the run.
 

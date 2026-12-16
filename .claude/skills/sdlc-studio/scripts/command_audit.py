@@ -1152,6 +1152,9 @@ def coverage_findings(root: str = ".") -> list[dict]:
 EXAMPLE_GLOBS = ("SKILL.md", "help/*.md", "templates/**/*.md")
 #: Fence languages read as shell. A fence with another language (yaml, text) is not an example.
 SHELL_LANGS = frozenset({"bash", "sh", "shell", "console", "zsh"})
+#: A `$` prompt opening a line: stripped in every shell fence, and in a `console` fence only a
+#: line that opens with it is a command, the rest being the command's output.
+_PROMPT_RE = re.compile(r"^\s*\$\s+")
 #: The marker, on the line before a fence, that exempts every example in it from running.
 NO_RUN_RE = re.compile(r"<!--\s*example:\s*no-run\s*\((?P<reason>[^)]*)\)\s*-->")
 _FENCE_RE = re.compile(r"^\s*(?P<fence>```+|~~~+)\s*(?P<lang>[\w-]*)")
@@ -1164,7 +1167,8 @@ _SKILL_PREFIX_RE = re.compile(
 _STOP_TOKENS = frozenset({"||", "&&", "|", ";", "{", ">", ">>", "2>", "2>&1", "&"})
 #: The fixed substitution table: `<id>` and `<unit>` take the id of the story seeded in the
 #: scratch project, `$1` (a hook's message file) a seeded message file, and any other `<name>`
-#: its inner text, so `<why>` reads `why`.
+#: its inner text, so `<why>` reads `why`. A bare `...` is not a placeholder: it is passed to
+#: the script as written, and only a `[...]` synopsis bracket is dropped (`_example_argv`).
 EXAMPLE_ID_PLACEHOLDERS = ("<id>", "<unit>")
 EXAMPLE_TIMEOUT = 20.0
 _USAGE_RE = re.compile(r"^usage: ", re.M)
@@ -1184,8 +1188,10 @@ def _example_pages(skill: Path) -> list[Path]:
 def extract_examples(skill: Path) -> list[dict]:
     """Every skill-script invocation in a shell fence: `{file, line, command, no_run}`.
 
-    A backslash continuation is joined to its line. `no_run` is the reason from a marker on the
-    line before the fence, or None.
+    A fence is read when its language is in `SHELL_LANGS`. A leading `$` prompt is stripped,
+    and in a `console` fence a line without one is output, not a command. A backslash
+    continuation is joined to its line. `no_run` is the reason from a marker on the line before
+    the fence, or None.
     """
     out: list[dict] = []
     for page in _example_pages(skill):
@@ -1212,8 +1218,12 @@ def extract_examples(skill: Path) -> list[dict]:
             if fence is None or lang not in SHELL_LANGS:
                 i += 1
                 continue
+            prompt = _PROMPT_RE.match(line)
+            if lang == "console" and prompt is None:
+                i += 1
+                continue
             start = i
-            logical = line
+            logical = line[prompt.end():] if prompt else line
             while logical.rstrip().endswith("\\") and i + 1 < len(lines):
                 i += 1
                 logical = logical.rstrip()[:-1] + " " + lines[i].strip()
