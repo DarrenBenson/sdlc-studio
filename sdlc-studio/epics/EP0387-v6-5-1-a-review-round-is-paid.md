@@ -21,7 +21,7 @@ Decomposed from RFC0070. Delivers the work RFC0070 requested.
 - [x] [US1355: An APPROVE whose only findings are [gap] holds the unit until a commit naming it lands and its criteria pass, with no further review round](../stories/US1355-an-approve-whose-only-findings-are-gap-holds.md)
 - [x] [US1356: The shipped seat cards say what blocks and what is a [gap]](../stories/US1356-the-shipped-seat-cards-say-what-blocks-and.md)
 - [x] [US1357: A re-review brief judges the repair: the commits since the REJECT and the prior round's probes, at the light tier unless a prior blocking finding was a regression](../stories/US1357-a-re-review-brief-judges-the-repair-the.md)
-- [x] [US1358: A high-risk unit's second seat is owed at round one only, so a repair is re-reviewed by the seat whose REJECT stands](../stories/US1358-a-high-risk-unit-s-second-seat-is.md)
+- [x] [US1358: A high-risk unit's repair is re-reviewed by every seat, since an approval given before a REJECT no longer counts](../stories/US1358-a-high-risk-unit-s-second-seat-is.md)
 - [x] [US1359: The sprint report shows what the review spend bought: rounds per unit, rejections by kind, regressions caught per 100 units and dollars per point beside the last five signed runs](../stories/US1359-the-sprint-report-shows-what-the-review-spend.md)
 - [x] [US1360: Cut v6.5.1](../stories/US1360-cut-v6-5-1.md)
 - [x] [US1361: Builders and repair agents keep their prompt cache for an hour, so a repair after a review round reads its context instead of writing it again](../stories/US1361-builders-and-repair-agents-keep-their-prompt-cache.md)

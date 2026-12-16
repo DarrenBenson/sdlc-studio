@@ -27,7 +27,7 @@ Build the checklist once in `cmd_build` and the close and pass it as `built_chec
   - **Verified:** yes (2026-12-13)
 - [ ] **AC2** The BG1887 changelog fragment states what the callers now do
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py::BuildCallersChecklistTests::test_the_bg1887_fragment_states_what_the_callers_do
-  - **Verified:** yes (2026-12-13)
+  - **Verified:** yes (2026-12-16)
 
 ## Impact
 
@@ -38,3 +38,4 @@ Each close does redundant work and the changelog states the change as half done.
 | Date | Author | Change |
 | --- | --- | --- |
 | 2026-12-11 | Darren Benson | Created via `new` (deterministic) |
+| 2026-12-16 | sdlc-studio | AC2 re-verified under the Verify line BG1961 rewrote on 2026-12-14 (BG1977): `verify_ac.py run --id BG1930` passed both criteria, so the stamp postdates the line |

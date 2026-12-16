@@ -6143,6 +6143,24 @@ class WaiverChecklistPassTests(unittest.TestCase):
         lean.lean_run(self.root)
 
 
+BG1887_CALLERS = "`sprint_report build` and the close now compose that checklist once and pass it in"
+
+
+def bg1887_entry(repo: Path) -> str:
+    """The BG1887 changelog entry under `repo`: the fragment while it stands, else, once a
+    release has folded it, the CHANGELOG.md line ending `(BG1887).`."""
+    fragment = repo / "changelog.d" / "BG1887.md"
+    if fragment.is_file():
+        return fragment.read_text(encoding="utf-8")
+    return next(line for line in (repo / "CHANGELOG.md").read_text(
+        encoding="utf-8").splitlines() if line.rstrip().endswith("(BG1887)."))
+
+
+def assert_bg1887_entry_states_the_callers(case: unittest.TestCase, text: str) -> None:
+    case.assertIn(BG1887_CALLERS, " ".join(text.split()),
+                  "the entry no longer states what the callers do")
+
+
 class BuildCallersChecklistTests(unittest.TestCase):
     """`cmd_build` and the close hand `build_report` the checklist they composed, so each makes
     one checklist pass where the waivers section's own fallback made two (a bare `checklist`
@@ -6199,16 +6217,7 @@ class BuildCallersChecklistTests(unittest.TestCase):
         """The BG1887 changelog entry says both callers compose the checklist once and pass it
         in, and both do. The fragment is read while it stands; once a release folds it, the
         CHANGELOG entry ending `(BG1887).` is read instead."""
-        repo = Path(__file__).resolve().parents[5]
-        fragment = repo / "changelog.d" / "BG1887.md"
-        if fragment.is_file():
-            text = fragment.read_text(encoding="utf-8")
-        else:
-            text = next(line for line in (repo / "CHANGELOG.md").read_text(
-                encoding="utf-8").splitlines() if line.rstrip().endswith("(BG1887)."))
-        said = " ".join(text.split())
-        self.assertIn("`sprint_report build` and the close now compose that checklist once and "
-                      "pass it in", said, "the entry no longer states what the callers do")
+        assert_bg1887_entry_states_the_callers(self, bg1887_entry(Path(__file__).resolve().parents[5]))
         self.test_cmd_build_makes_one_checklist_pass()
         self._close_makes_one_pass()
 
@@ -6576,6 +6585,43 @@ class CopilotRunWordingTests(unittest.TestCase):
                 bare = {k: v for k, v in page.items() if k != sr.HARNESS_RULE}
                 self.assertFalse(sr.revalidate(root, sr.file_report(root, bare))["valid"],
                                  "the rule moves no figure on this fixture")
+
+
+class BuildCallersChecklistFallbackTests(unittest.TestCase):
+    """BG1977 AC6: the BG1887 entry reader's folded branch, run against a temporary tree with no
+    fragment. MUTANTS: the reader reads only the fragment; the CHANGELOG line read is not the one
+    ending `(BG1887).`; the check passes a line that no longer states what the callers do."""
+
+    LINE = ("- The sprint report's Waivers in force section can read a built checklist. "
+            "`sprint_report build` and the close now compose that\n  checklist once and pass it "
+            "in (BG1887).")
+
+    def _tree(self, changelog: str, fragment: str | None = None) -> Path:
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        repo = Path(tmp.name)
+        (repo / "CHANGELOG.md").write_text(changelog, encoding="utf-8")
+        if fragment is not None:
+            (repo / "changelog.d").mkdir()
+            (repo / "changelog.d" / "BG1887.md").write_text(fragment, encoding="utf-8")
+        return repo
+
+    def test_the_bg1887_entry_is_read_from_the_changelog_once_folded(self) -> None:
+        line = " ".join(self.LINE.split())
+        head = "# Changelog\n\n- An unrelated entry that composes it once and passes it in (BG0001).\n"
+        repo = self._tree(head + line + "\n")
+        self.assertFalse((repo / "changelog.d" / "BG1887.md").exists())
+        self.assertEqual(line, bg1887_entry(repo))
+        assert_bg1887_entry_states_the_callers(self, bg1887_entry(repo))
+        # the line that no longer states what the callers do fails the check
+        stale = repo / "CHANGELOG.md"
+        stale.write_text(head + line.replace("compose that checklist once", "build a checklist")
+                         + "\n", encoding="utf-8")
+        with self.assertRaises(AssertionError):
+            assert_bg1887_entry_states_the_callers(self, bg1887_entry(repo))
+        # control: while the fragment stands it is read, not the CHANGELOG line
+        repo = self._tree(head, fragment=f"<!-- section: Fixed -->\n\n{self.LINE}\n")
+        assert_bg1887_entry_states_the_callers(self, bg1887_entry(repo))
 
 
 class SignoffFiguresMatchTheSchemaTests(unittest.TestCase):
@@ -7007,6 +7053,22 @@ class MixedHarnessDollarMarkTests(ReportOfRecordBase):
     def _filed_valid(self, page: dict) -> dict:
         """File `page` and re-derive it, as a signed page is checked."""
         return sr.revalidate(self.root, sr.file_report(self.root, page))
+
+    def test_the_annex_states_what_mixed_harness_dollars_means(self) -> None:
+        """BG1977 AC5: the annex row for the mark carries the key and value the code writes and
+        states its meaning, sentence by sentence. MUTANT: any sentence of the meaning changed."""
+        page = Path(__file__).resolve().parents[2] / "reference-evidence-schema.md"
+        rows = [line for line in page.read_text(encoding="utf-8").splitlines()
+                if line.startswith(f"| `{sr.MIXED_DOLLARS_RULE}` |")]
+        self.assertEqual(1, len(rows), "the annex has no single row for the mark")
+        cells = [c.strip() for c in rows[0].strip().strip("|").split(" | ")]
+        self.assertEqual(["rule mark", f"`{sr.MIXED_DOLLARS_STATED}`"], cells[1:3])
+        self.assertEqual(
+            "The Dollar cost row prices a run that more than one harness read part by part, each "
+            "harness's part at that harness's own prices. A delegated total that names a harness "
+            "joins that harness's part, and only the delegated totals that name no harness form one "
+            "more part, priced by the table as it stands. A page without it is replayed pricing the "
+            "run's merged split as it was filed.", " ".join(cells[3].split()))
 
     def test_a_page_filed_before_the_mark_replays_the_merged_split(self) -> None:
         money = lambda page: float(str(  # noqa: E731
