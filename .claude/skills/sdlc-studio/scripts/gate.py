@@ -2244,7 +2244,7 @@ LESSONS_CLOSE_CHECKS = {
 }
 
 
-#: The release gate's per-verifier ceiling in seconds, set from the slowest verifier measured on
+#: The release gate's per-verifier ceiling in seconds, set above the 502 s that US1134 AC4 took on
 #: a gate host. It is not CI's figure: the corpus-verify job sets its own in lint.yml,
 #: measured on its own runner. A timeout reads the same as a regression, and US1134 AC4 read red
 #: here at 450 and passed at 900. Re-measure and rewrite the line below when this moves.

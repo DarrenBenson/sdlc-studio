@@ -223,12 +223,14 @@ class ReleaseGateCeilingTests(unittest.TestCase):
 
     def test_the_release_ceiling_records_its_measurement(self) -> None:
         """MUTANTS: drop the measured line; move it away from the constant; change the ceiling
-        and leave the line; record no headroom; let `_verify_timeout` fall back elsewhere."""
+        and leave the line; record under a quarter's headroom; let `_verify_timeout` fall back elsewhere."""
         source = GATE.read_text(encoding="utf-8")
         ceiling, measured = _release_ceiling(source)
         self.assertEqual(len(measured), 1, "one `measured:` line sits beside VERIFY_TIMEOUT")
         criterion, seconds, run, headroom = measured[0]
-        self.assertGreater(int(headroom), 0, f"{criterion} in {run} leaves no headroom")
+        self.assertGreaterEqual(int(headroom) * 4, int(seconds),
+                                f"{criterion} in {run}: {headroom} s of headroom is under a "
+                                f"quarter of its {seconds} s")
         self.assertEqual(int(seconds) + int(headroom), ceiling,
                          f"the ceiling {ceiling} is not {criterion}'s {seconds} s plus {headroom}")
         fallback = next(n for n in ast.parse(source).body if isinstance(n, ast.FunctionDef)
@@ -236,6 +238,16 @@ class ReleaseGateCeilingTests(unittest.TestCase):
         self.assertIn("VERIFY_TIMEOUT", [n.id for n in ast.walk(fallback)
                                          if isinstance(n, ast.Name)],
                       "the measured constant is not the default the release lane reads")
+
+    def test_the_documented_ceilings_match_the_constant(self) -> None:
+        """MUTANTS: the PRD row or the shipped workflow template keeps a superseded figure."""
+        ceiling, _ = _release_ceiling(GATE.read_text(encoding="utf-8"))
+        rows = [ln for ln in (REPO / "sdlc-studio" / "prd.md").read_text(encoding="utf-8")
+                .splitlines() if ln.startswith("| `SDLC_VERIFY_TIMEOUT` |")]
+        self.assertEqual(len(rows), 1, "one PRD row describes SDLC_VERIFY_TIMEOUT")
+        self.assertIn(f"| {ceiling} at the gate,", rows[0])
+        template = (GATE.parents[1] / "templates" / "workflows" / "release-gate.md")
+        self.assertIn(f"under a {ceiling} s ceiling", template.read_text(encoding="utf-8"))
 
 
 class CorpusJobEnvironmentTests(unittest.TestCase):

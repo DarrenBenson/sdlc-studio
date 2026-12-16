@@ -49,7 +49,8 @@ class ReleaseVerifyCeilingTests(unittest.TestCase):
         return seen
 
     def test_the_verify_ceiling_defaults_to_ci_s_figure(self) -> None:
-        """AC1. MUTANTS: HEAD's 120 s default; a default that ignores the override."""
+        """AC1. MUTANTS: HEAD's 120 s default; a default that ignores the override. The name is
+        from when the default was CI's figure, and stays because BG0792's Verify line selects it."""
         base = {k: v for k, v in os.environ.items() if k != gate.VERIFY_TIMEOUT_ENV}
         self.assertEqual([900], self._ceilings(base))
         self.assertEqual([45], self._ceilings({**base, gate.VERIFY_TIMEOUT_ENV: "45"}))

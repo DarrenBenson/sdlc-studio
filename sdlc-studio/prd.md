@@ -706,7 +706,7 @@ own `urllib`, and the soft runtime tools are listed in §1.
 | `PYTEST_ADDOPTS` | Extended, never replaced, by `migrate.py` while it collects a project's tests, with `-p no:cacheprovider`, and restored after | No | unset |
 | `PYTHONDONTWRITEBYTECODE` | Cleared by `migrate.py` while it collects a project's tests, and restored after | No | unset |
 | `PYTHONPYCACHEPREFIX` | Set by `migrate.py` to a private temporary directory while it collects a project's tests, and restored after | No | unset |
-| `SDLC_VERIFY_TIMEOUT` | The ceiling in seconds for one criterion's verifier, read by the release gate's verify lane and by `verify_ac.py run` when `--timeout` is not given; a value that is not a positive integer is ignored | No | 300 at the gate, 120 for `verify_ac.py run` |
+| `SDLC_VERIFY_TIMEOUT` | The ceiling in seconds for one criterion's verifier, read by the release gate's verify lane and by `verify_ac.py run` when `--timeout` is not given; a value that is not a positive integer is ignored | No | 900 at the gate, 120 for `verify_ac.py run` |
 | `SDLC_VERIFY_RED_DETAIL` | A file `verify_ac.py run` and the release gate's verify lane append each red criterion's own verifier output to, one block per failing criterion on a unit whose status claims completion; the scheduled corpus lane sets it so a red it reports can be read in its own log | No | unset (no detail is written) |
 | `SDLC_VERIFY_BATCH_TIMEOUT` | The ceiling in seconds for the pytest batch the verify lane runs | No | 3600 |
 | `SDLC_VERIFY_WORKERS` | How many stories the verify lane runs at once | No | the core count, at most 8 |
@@ -914,6 +914,7 @@ none.
 | 2026-12-16 | 6.6.3 | Readiness, reopen, spend correction and the transcripts default (BG1982): the Breakdown gate's criteria and a Feature Inventory row state the Definition of Ready `transition.py` asks at Ready and at Done and the Done reopen that needs `--force` and records `Forced-override`; a Feature Inventory row names the `sprint.py spend-correction` ledger; the `SDLC_STUDIO_TRANSCRIPTS` default names the repository's folder and any folder of the store whose session works under the repository |
 | 2026-12-16 | 6.6.3 | Environment Variables row for PATH (BG2026): the row says the stub directory heads PATH for the whole `command_audit.py examples` scratch run, seeding included, not only each example's child, and a test holds the clause to the code |
 | 2026-12-16 | 6.6.3 | Evidence annex version (BG2022): the Evidence annex and committed run record row cites the annex at version 1.7, which catalogues the Known issues figure `filed_by_origin`, the run's filed bugs counted by origin on the report page and in its annex as the operator summary counts them |
+| 2026-12-16 | 6.6.3 | Release gate ceiling (BG1998): the `SDLC_VERIFY_TIMEOUT` Environment Variables row gives the release gate's default as 900 s, up from 300 s, and a test holds the row to the constant |
 
 ---
 
