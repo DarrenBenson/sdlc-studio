@@ -3,7 +3,7 @@
 > **Status:** Open
 > **Severity:** Low
 > **Points:** 1
-> **Affects:** .claude/skills/sdlc-studio/scripts/tests/test_lessons_close_ordered_item.py, .claude/skills/sdlc-studio/scripts/tests/test_lessons_placeholders.py, .claude/skills/sdlc-studio/scripts/tests/test_report_waivers_in_force_used.py, .claude/skills/sdlc-studio/scripts/tests/test_spend_correction.py
+> **Affects:** .claude/skills/sdlc-studio/scripts/tests/test_lessons_close_ordered_item.py, .claude/skills/sdlc-studio/scripts/tests/test_lessons_placeholders.py, .claude/skills/sdlc-studio/scripts/tests/test_report_waivers_in_force_used.py, .claude/skills/sdlc-studio/scripts/tests/test_spend_correction.py, .claude/skills/sdlc-studio/scripts/tests/test_command_examples.py, .claude/skills/sdlc-studio/scripts/tests/test_cr0787_docs.py, .claude/skills/sdlc-studio/scripts/tests/test_bug_reach.py
 > **Evidence:** RV0031 TSD-2, TSD-3, TSD-4
 > **Created:** 2026-12-14
 > **Created-by:** sdlc-studio file
@@ -45,3 +45,4 @@ A lessons.py or `sprint_report.py` commit skips tests that pin its own fixes unt
 | --- | --- | --- |
 | 2026-12-14 | sdlc-studio | Filed |
 | 2026-12-15 | sdlc-studio | Widened to the 6.6.3 census gaps; BG2020 closed as its duplicate |
+| 2026-12-16 | Claude | Affects widened at repair: the widened Summary names three more modules whose selection headers live in their own files |
