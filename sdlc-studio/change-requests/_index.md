@@ -6,9 +6,9 @@
 
 | Status | Count |
 | --- | --- |
-| Proposed | 12 |
+| Proposed | 9 |
 | Approved | 0 |
-| In Progress | 64 |
+| In Progress | 67 |
 | Complete | 586 |
 | Rejected | 37 |
 | Deferred | 16 |
@@ -116,8 +116,8 @@
 | [CR-0778](CR0778-price-a-copilot-run-s-delegated-agents-per.md) | Price a Copilot run's delegated agents per unit and per role from the session's agentId-tagged usage records | Proposed | P2 | Improvement | 2026-12-07 | -- |
 | [CR-0779](CR0779-the-report-s-readiness-verdict-counts-a-goal.md) | The report's readiness verdict counts a goal panel left unanswered beside the author's goal verdict | Complete | P2 | Improvement | 2026-12-07 | EP0405 |
 | [CR-0780](CR0780-the-operator-signs-a-run-with-one-skill.md) | The operator signs a run with one skill command, /sdlc-studio sprint sign "<name>", instead of typing the script path and flags | Complete | Medium | Feature | 2026-12-08 | EP0406 |
-| [CR-0781](CR0781-status-prints-the-finished-dashboard-so-an-agent.md) | status prints the finished dashboard, so an agent relays it instead of laying it out from JSON | Proposed | High | Feature | 2026-12-08 | -- |
-| [CR-0782](CR0782-one-re-runnable-start-of-work-command-prints.md) | One re-runnable start-of-work command prints the session digest the agent-instructions start steps ask for | Proposed | Medium | Feature | 2026-12-08 | -- |
+| [CR-0781](CR0781-status-prints-the-finished-dashboard-so-an-agent.md) | status prints the finished dashboard, so an agent relays it instead of laying it out from JSON | In Progress | High | Feature | 2026-12-08 | EP0412 |
+| [CR-0782](CR0782-one-re-runnable-start-of-work-command-prints.md) | One re-runnable start-of-work command prints the session digest the agent-instructions start steps ask for | In Progress | Medium | Feature | 2026-12-08 | EP0413 |
 | [CR-0783](CR0783-the-router-states-its-help-file-gate-on.md) | The router states its help-file gate on one line at the top, and status flags agent instructions left with template placeholders | Proposed | Medium | Feature | 2026-12-08 | -- |
 | [CR-0784](CR0784-prevent-or-retire-lesson-lc-051-a-spec.md) | Prevent or retire lesson LC-051 (a spec claim pins its own row) | Proposed | Medium | Improvement | 2026-12-10 | -- |
 | [CR-0785](CR0785-record-a-corrected-spend-against-a-sealed-run.md) | Record a corrected spend against a sealed run without touching its signed report | Proposed | Medium | Feature | 2026-12-11 | -- |
@@ -125,7 +125,7 @@
 | [CR-0787](CR0787-scope-each-bug-fix-to-the-whole-defect.md) | Scope each bug fix to the whole defect and stop sweeps re-raising their own follow-ups | Complete | Medium | Feature | 2026-12-14 | EP0409 |
 | [CR-0788](CR0788-prevent-or-retire-lesson-lc-061-a-reviewer.md) | Prevent or retire lesson LC-061 (a reviewer's in-scope pre-existing shape becomes a bug at once) | Complete | Medium | Improvement | 2026-12-14 | EP0411 |
 | [CR-0789](CR0789-spike-a-shared-test-workspace-builder-judged-by.md) | Spike: a shared test-workspace builder, judged by replaying five fixed bugs before and after | Proposed | Medium | Improvement | 2026-12-14 | -- |
-| [CR-0790](CR0790-leaner-orchestration-capped-hand-backs-a-blast-radius.md) | Leaner orchestration: capped hand-backs, a blast-radius note and sprint goal in every brief, and a QUESTION outcome for builders | Proposed | Medium | Improvement | 2026-12-14 | -- |
+| [CR-0790](CR0790-leaner-orchestration-capped-hand-backs-a-blast-radius.md) | Leaner orchestration: capped hand-backs, a blast-radius note and sprint goal in every brief, and a QUESTION outcome for builders | In Progress | Medium | Improvement | 2026-12-14 | EP0414 |
 | [CR-0791](CR0791-prevent-or-retire-lesson-lc-033-a-bug.md) | Prevent or retire lesson LC-033 (a bug groomed for a lane names its fragment) | Proposed | Medium | Improvement | 2026-12-16 | -- |
 
 ## Archived Releases

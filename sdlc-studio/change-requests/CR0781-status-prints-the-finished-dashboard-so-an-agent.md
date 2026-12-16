@@ -1,6 +1,7 @@
 # CR-0781: status prints the finished dashboard, so an agent relays it instead of laying it out from JSON
 
-> **Status:** Proposed
+> **Status:** In Progress
+> **Decomposed-into:** EP0412
 > **Priority:** High
 > **Type:** Feature
 > **Affects:** .claude/skills/sdlc-studio/scripts/status.py, .claude/skills/sdlc-studio/help/status.md, .claude/skills/sdlc-studio/help/hint.md, .claude/skills/sdlc-studio/scripts/tests/test_status.py

@@ -1,13 +1,13 @@
 # Story Index
 
-**Last Updated:** 2026-12-15
+**Last Updated:** 2026-12-16
 
 ## Summary
 
 | Status | Count |
 | --- | --- |
 | Proposed | 0 |
-| Draft | 174 |
+| Draft | 187 |
 | Ready | 0 |
 | Planned | 0 |
 | In Progress | 0 |
@@ -17,7 +17,7 @@
 | Deferred | 0 |
 | Superseded | 97 |
 | Blocked | 0 |
-| **Total** | **1448** |
+| **Total** | **1461** |
 
 ## All Stories
 
@@ -236,6 +236,19 @@
 | [US1445](US1445-the-bug-review-and-sprint-docs-describe-reach.md) | The bug, review and sprint docs describe reach, origin and the stop rule | Done | EP0409 | 2026-12-14 | 2026-12-14 |
 | [US1447](US1447-cut-v6-6-3.md) | Cut v6.6.3 | Done | EP0410 | 2026-12-15 | 2026-12-15 |
 | [US1448](US1448-fix-lc-061-s-recorded-paths-or-retire.md) | Fix LC-061's recorded paths or retire the lesson | Done | EP0411 | 2026-12-15 | 2026-12-15 |
+| [US1449](US1449-status-py-dashboard-prints-the-visual-dashboard-layout.md) | status.py dashboard prints the Visual Dashboard layout with the values pillars computes, and status routes to it | Draft | EP0412 | 2026-12-16 | 2026-12-16 |
+| [US1450](US1450-the-dashboard-s-suggested-step-names-the-skill.md) | The dashboard's suggested step names the skill command first and the script form second | Draft | EP0412 | 2026-12-16 | 2026-12-16 |
+| [US1451](US1451-every-status-json-form-names-the-template-that.md) | Every status JSON form names the template that renders it and the command that renders it | Draft | EP0412 | 2026-12-16 | 2026-12-16 |
+| [US1452](US1452-dashboard-brief-prints-the-documented-one-line-summary.md) | dashboard --brief prints the documented one-line summary from the same renderer | Draft | EP0412 | 2026-12-16 | 2026-12-16 |
+| [US1453](US1453-status-py-start-prints-one-digest-of-owed.md) | status.py start prints one digest of owed review items, the dashboard, the hint, recalled lessons, the doctrine pointer and the drift count | Draft | EP0413 | 2026-12-16 | 2026-12-16 |
+| [US1454](US1454-start-records-its-last-run-under-sdlc-studio.md) | start records its last run under sdlc-studio/.local and the dashboard names it as not run this session | Draft | EP0413 | 2026-12-16 | 2026-12-16 |
+| [US1455](US1455-the-agent-instructions-start-here-list-names-the.md) | The agent-instructions start-here list names the one start command in skill and script form | Draft | EP0413 | 2026-12-16 | 2026-12-16 |
+| [US1456](US1456-lanes-spawn-the-sdlc-builder-and-sdlc-reviewer.md) | Lanes spawn the sdlc-builder and sdlc-reviewer agents, whose hand-backs are capped at about 120 words with the detail in the hand-in or verdict file | Draft | EP0414 | 2026-12-16 | 2026-12-16 |
+| [US1457](US1457-repo-map-writes-a-blast-radius-note-per.md) | `repo_map` writes a blast-radius note per unit naming its callers, entry points, shipped docs and pinning tests as path:line | Draft | EP0414 | 2026-12-16 | 2026-12-16 |
+| [US1458](US1458-builder-and-reviewer-briefs-open-with-the-sprint.md) | Builder and reviewer briefs open with the sprint goal and carry the unit's blast-radius note within the brief budget | Draft | EP0414 | 2026-12-16 | 2026-12-16 |
+| [US1459](US1459-a-builder-can-return-question-naming-a-sibling.md) | A builder can return QUESTION naming a sibling instance of its defect and a proposed Affects widening | Draft | EP0414 | 2026-12-16 | 2026-12-16 |
+| [US1460](US1460-lane-land-refuses-a-unit-with-an-unanswered.md) | lane land refuses a unit with an unanswered QUESTION until an Affects widening answers it | Draft | EP0414 | 2026-12-16 | 2026-12-16 |
+| [US1461](US1461-the-orchestrator-guidance-names-the-run-folder-the.md) | The orchestrator guidance names the run folder, the tools to turn off and the per-run session or compaction rule | Draft | EP0414 | 2026-12-16 | 2026-12-16 |
 
 ## Archived Releases
 

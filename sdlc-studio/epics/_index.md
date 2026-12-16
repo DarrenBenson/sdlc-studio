@@ -1,18 +1,18 @@
 # Epic Index
 
-**Last Updated:** 2026-12-15
+**Last Updated:** 2026-12-16
 
 ## Summary
 
 | Status | Count |
 | --- | --- |
-| Draft | 63 |
+| Draft | 66 |
 | Ready | 0 |
 | Approved | 0 |
 | In Progress | 5 |
 | Done | 304 |
 | Superseded | 39 |
-| **Total** | **411** |
+| **Total** | **414** |
 
 > History: these epics were extracted in Generate mode as **Ready** (spec
 > reverse-engineered from the shipped implementation), then transitioned to **Done**
@@ -108,6 +108,9 @@
 | [EP0409](EP0409-a-bug-fix-covers-the-whole-defect-and.md) | A bug fix covers the whole defect and a sweep stops re-raising its own follow-ups | Done | 7 | -- | 2026-12-14 | 2026-12-14 |
 | [EP0410](EP0410-v6-6-3-ship-whole-defect-bug-scoping.md) | v6.6.3: ship whole-defect bug scoping (CR0787) to every project | Done | 1 | -- | 2026-12-15 | 2026-12-15 |
 | [EP0411](EP0411-retire-or-prevent-lesson-lc-061.md) | Retire or prevent lesson LC-061 | Done | 1 | -- | 2026-12-15 | 2026-12-15 |
+| [EP0412](EP0412-status-prints-the-finished-dashboard-for-an-agent.md) | status prints the finished dashboard for an agent to relay | Draft | 4 | -- | 2026-12-16 | 2026-12-16 |
+| [EP0413](EP0413-one-re-runnable-start-of-work-command-prints.md) | One re-runnable start-of-work command prints the session digest | Draft | 3 | -- | 2026-12-16 | 2026-12-16 |
+| [EP0414](EP0414-leaner-orchestration-capped-hand-backs-a-blast-radius.md) | Leaner orchestration: capped hand-backs, a blast-radius note and goal in every brief, and a QUESTION outcome | Draft | 6 | -- | 2026-12-16 | 2026-12-16 |
 
 ## Archived Releases
 

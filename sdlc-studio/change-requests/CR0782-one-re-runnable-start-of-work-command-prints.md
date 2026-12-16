@@ -1,6 +1,7 @@
 # CR-0782: One re-runnable start-of-work command prints the session digest the agent-instructions start steps ask for
 
-> **Status:** Proposed
+> **Status:** In Progress
+> **Decomposed-into:** EP0413
 > **Priority:** Medium
 > **Type:** Feature
 > **Affects:** .claude/skills/sdlc-studio/scripts/status.py, .claude/skills/sdlc-studio/templates/agent-instructions.md, .claude/skills/sdlc-studio/help/status.md, .claude/skills/sdlc-studio/scripts/tests/test_status_start.py, .claude/skills/sdlc-studio/scripts/tests/test_status.py

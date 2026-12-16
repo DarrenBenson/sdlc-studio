@@ -1,6 +1,7 @@
 # CR-0790: Leaner orchestration: capped hand-backs, a blast-radius note and sprint goal in every brief, and a QUESTION outcome for builders
 
-> **Status:** Proposed
+> **Status:** In Progress
+> **Decomposed-into:** EP0414
 > **Priority:** Medium
 > **Type:** Improvement
 > **Affects:** sdlc-studio/change-requests/
