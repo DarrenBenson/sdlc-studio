@@ -9,6 +9,7 @@ import importlib.util
 import sys
 import tempfile
 import unittest
+from unittest import mock
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -76,6 +77,38 @@ class ReviewCurrentSignStampTests(unittest.TestCase):
         sha = gitutil.git(["rev-parse", "HEAD"], root, text=True).stdout.strip()
         self.assertEqual(gate._anchor_prose_commit(root, latest),
                          (sha, "2020-01-01T00:00:00Z"))
+
+    def _anchor_with_git_date(self, committer_date: str, spelled: str | None = None) -> str:
+        """The anchor's date, with git's `%cI` output rewritten to `spelled` when given."""
+        import subprocess  # noqa: PLC0415
+        root = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        gitutil.git(["init", "-q"], root)
+        (root / "sdlc-studio" / "reviews").mkdir(parents=True)
+        latest = root / "sdlc-studio" / "reviews" / "LATEST.md"
+        latest.write_text("# LATEST\n\nprose\n", encoding="utf-8")
+        _commit(root, "review", committer_date)
+        real_run = subprocess.run
+
+        def run(cmd, *a, **kw):
+            out = real_run(cmd, *a, **kw)
+            if spelled is not None and "--format=%H %cI" in cmd:
+                sha = out.stdout.split()[0]
+                out.stdout = f"{sha} {spelled}\n"
+            return out
+        with mock.patch.object(subprocess, "run", run):
+            return gate._anchor_prose_commit(root, latest)[1]
+
+    def test_the_anchor_date_does_not_depend_on_git_s_offset_spelling(self) -> None:
+        for spelled in ("2020-05-01T00:00:00+00:00", "2020-05-01T00:00:00Z", None):
+            self.assertEqual(self._anchor_with_git_date("2020-05-01T00:00:00+0000", spelled),
+                             "2020-05-01T00:00:00Z", spelled)
+
+    def test_a_non_utc_commit_date_is_converted_to_utc(self) -> None:
+        self.assertEqual(self._anchor_with_git_date("2020-05-01T00:30:00+0200", None),
+                         "2020-04-30T22:30:00Z")
+        self.assertEqual(self._anchor_with_git_date("2020-05-01T00:00:00+0000",
+                                                    "2020-05-01T05:30:00-05:00"),
+                         "2020-05-01T10:30:00Z")
 
     def test_the_commit_date_not_the_author_date_dates_the_anchor(self) -> None:
         root = Path(self.enterContext(tempfile.TemporaryDirectory()))

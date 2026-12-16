@@ -1944,8 +1944,25 @@ def _anchor_prose_commit(root: Path, path: Path) -> tuple[str, str]:
             return "", ""
         before = git("show", f"{sha}^:{rel}")
         if before is None or _prose_lines(before) != _prose_lines(now):
-            return sha, when
+            return sha, _utc_stamp(when)
     return "", ""
+
+
+def _utc_stamp(when: str) -> str:
+    """BG2050: `%cI` as `YYYY-MM-DDTHH:MM:SSZ` in UTC, whichever way git spells a zero offset.
+
+    Git before 2.44 prints a UTC date as `+00:00`, later git as `Z`, and a non-UTC date with its
+    own offset; each is converted to the same instant in UTC. Unparseable text is returned as it came.
+    """
+    from datetime import datetime, timezone  # noqa: PLC0415 - as elsewhere in this module
+    text = when.strip()
+    try:
+        parsed = datetime.fromisoformat(text[:-1] + "+00:00" if text.endswith("Z") else text)
+    except ValueError:
+        return when
+    if parsed.tzinfo is None:
+        parsed = parsed.replace(tzinfo=timezone.utc)
+    return parsed.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
 def _text_at(root: Path, path: Path, rev: str | None) -> str | None:
