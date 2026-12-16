@@ -1,0 +1,6 @@
+UNIT: BG1975
+BRIEF: 09da0263b83e-ec8f76d8
+VERDICT: APPROVE
+ISSUES: none
+BLOCKING: none
+RULINGS: Verify command run (dry-run): ac=1 pass=1 fail=0. Whole module test_lessons_placeholders.py green (26 passed, 44 subtests). In a detached worktree I widened the info group at lessons.py:253 to `(.*)`, and separately to `([^\n]*)`, with the anchor checked as unique and bytecode purged. The named test went red under both mutants and passed on the unmutated tree, so the AC1 mutant clause holds. Reach covered: the writer (`lessons add` refuses rc 2 naming `{{ x.y }}`, no LL file written) and the lint (`unfilled_placeholders`) are both asserted. A control that differs only in the backtick opens a fence with info `ab` and passes both, so the exclusion carries the case, not the blank line or the closer. The fence regexes in gate.py:1367 and artifact.py:2238 belong to separate tools and are outside this defect's reach. Test-only change with no behaviour change, so no changelog fragment is owed.

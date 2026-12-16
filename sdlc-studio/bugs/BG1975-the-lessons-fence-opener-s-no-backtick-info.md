@@ -1,6 +1,6 @@
 # BG1975: The lessons fence opener's no-backtick info string is unpinned, so widening it to any text survives
 
-> **Status:** Open
+> **Status:** Fixed
 > **Severity:** Low
 > **Points:** 1
 > **Affects:** .claude/skills/sdlc-studio/scripts/tests/test_lessons_placeholders.py
@@ -27,6 +27,7 @@ Add a case to `test_lessons_placeholders.py` whose body has a backtick in a woul
 
 - [ ] **AC1** Given a lesson body whose line of three backticks carries a backtick in its info string and a bare placeholder below it, when `lessons add` and the placeholder lint read it, then no fence is opened, the add is refused naming the bare placeholder, and widening `_FENCE_OPEN_RE`'s info group to `(.*)` fails the test
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_lessons_placeholders.py::RefusalNamesPlaceholderTests::test_a_backtick_in_the_info_string_opens_no_fence
+  - **Verified:** yes (2026-12-16)
 
 ## Impact
 
