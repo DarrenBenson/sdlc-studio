@@ -5152,6 +5152,17 @@ class SprintGoalLineUnitTests(unittest.TestCase):
             run_state.path(d).write_text("{not json", encoding="utf-8")
             self.assertEqual("Sprint goal: none set for this run", critic.sprint_goal_line(d))
 
+    def test_a_closed_run_goal_is_not_printed(self) -> None:
+        """MUTANT: the `outcome != RUNNING` gate dropped, so a closed run's goal heads a brief."""
+        from lib import run_state
+        critic = _load()
+        with tempfile.TemporaryDirectory() as d:
+            run_state.open_run(d, batch=["US0001"], goal="g")
+            run_state.update(d, sprint_goal="Ship the dashboard")
+            self.assertEqual("Sprint goal: Ship the dashboard", critic.sprint_goal_line(d))
+            run_state.close_run(d, "goal-reached")
+            self.assertEqual("Sprint goal: none set for this run", critic.sprint_goal_line(d))
+
     def test_the_blast_section_names_the_build_when_there_is_no_map(self) -> None:
         """MUTANT: the `BlastRefused` handler dropped, so a project with no map refuses."""
         critic = _load()

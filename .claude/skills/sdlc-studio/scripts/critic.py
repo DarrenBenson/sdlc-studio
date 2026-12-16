@@ -5141,7 +5141,12 @@ def sprint_goal_line(repo_root: Path | str) -> str:
     open run's `sprint_goal` with its whitespace collapsed to one line and cut at 200 characters
     ending `...`, or `Sprint goal: none set for this run` when the run holds none."""
     try:
-        goal = " ".join(str((run_state.read(repo_root) or {}).get("sprint_goal") or "").split())
+        state = run_state.read(repo_root) or {}
+        # Only an OPEN run's goal: the gate `sprint._live_run` applies (sprint imports critic, so
+        # the check is restated here, not imported).
+        if state.get("outcome") != run_state.RUNNING:
+            state = {}
+        goal = " ".join(str(state.get("sprint_goal") or "").split())
     except run_state.RunStateError:
         goal = ""
     if len(goal) > GOAL_LINE_MAX:
