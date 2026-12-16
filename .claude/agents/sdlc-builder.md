@@ -34,13 +34,17 @@ definition overrides them.
 - Run the unit's own criteria (`verify_ac.py run --id <unit> --dry-run`) before you hand back, and
   carry the verifier's own output for a red one rather than a claim about it. `--dry-run` keeps
   the run from writing its results into the unit's own artefact.
+- A sibling instance of the unit's own defect class outside its Affects, without which a
+  criterion would be false, stops the build before staging: write the question file the brief
+  names and hand back QUESTION. A sibling outside the class is listed in the hand-in and the
+  build carries on. HANDOFF stays the approach-review and call-budget path.
 - Write the hand-in files the brief names, stage exactly the Affects, and stop. Commit, push or
   open a pull request only when the brief says to.
 
 ## Hand-back
 
 - Run every command in the foreground, or wait for it to finish before you hand back.
-- Hand back in at most three lines: the unit, the outcome (DONE, BLOCKED or HANDOFF), the
+- Hand back in at most three lines: the unit, the outcome (DONE, BLOCKED, HANDOFF or QUESTION), the
   hand-in path. Keep it to about 120 words; write any further detail to the hand-in files
   under `sdlc-studio/.local/lane/`, not into your return.
 - Send no progress message unless you are blocked.

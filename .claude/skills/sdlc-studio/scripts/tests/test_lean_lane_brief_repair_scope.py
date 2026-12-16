@@ -135,7 +135,7 @@ class LaneBriefRepairScopeTests(unittest.TestCase):
             self.assertIn("files the rest", scope[0])
             self.assertTrue(any(r.startswith("Refuse a unit that carries no authored") for r in rows),
                             rows)
-            self.assertEqual(5, len(rows), rows)
+            self.assertEqual(6, len(rows), rows)
 
     # -- the repair brief ----------------------------------------------------------------------
 
@@ -247,7 +247,7 @@ class LaneBriefRepairScopeTests(unittest.TestCase):
                 self.assertIn(f"nothing to repair for {uid}", err)
         rc, out, err = _sprint(root, "lane", "brief", "--units", UNIT)
         self.assertEqual(0, rc, out + err)
-        self.assertEqual(5, len(_obligations(out)), out)
+        self.assertEqual(6, len(_obligations(out)), out)
         self.assertNotIn("--- REPAIR", out)
 
     def test_the_runbook_routes_a_repair_to_a_fresh_agent(self) -> None:

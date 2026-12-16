@@ -135,6 +135,44 @@ class LaneBriefHandBackChecksTests(unittest.TestCase):
             self.assertIn("sdlc-studio/.local/lane/", line)
             self.assertIn("not into its return", line)
 
+    def test_the_brief_states_the_question_outcome_and_its_file(self) -> None:
+        """US1459 AC2. MUTANTS: the QUESTION line dropped or doubled; the file path changed;
+        either field dropped; the stop-before-staging rule or the land's hold dropped; an
+        `Isolation: home` lane's brief naming the worktree folder."""
+        for uid in BATCH:
+            out = _brief(self.root, uid)
+            lines = [ln for ln in out.splitlines() if ln.startswith("  - QUESTION:")]
+            self.assertEqual(1, len(lines), out)
+            line = lines[0]
+            self.assertIn(f".sdlc-hand-in/{uid}-question.md", line)
+            self.assertNotIn("sdlc-studio/.local/lane/", line)
+            self.assertIn("`Sibling: <path>:<line> - <why>`", line)
+            self.assertIn("`Widen Affects: <path>, ...`", line)
+            self.assertIn("stops the build before staging", line)
+            self.assertIn("`sprint lane land` holds the unit until the question is answered", line)
+        home = sprint.lane_question_line("US0101", home_isolated=True)
+        self.assertIn("sdlc-studio/.local/lane/US0101-question.md", home)
+        self.assertNotIn(".sdlc-hand-in", home)
+        story = self.root / "sdlc-studio" / "stories" / "US0101-x.md"
+        story.write_text(story.read_text(encoding="utf-8").replace(
+            "> **Points:** 2", "> **Points:** 2\n> **Isolation:** home"), encoding="utf-8")
+        brief = _brief(self.root, "US0101")
+        self.assertIn("sdlc-studio/.local/lane/US0101-question.md", brief)
+        self.assertNotIn(".sdlc-hand-in/US0101-question.md", brief)
+
+    def test_the_help_names_question_beside_handoff(self) -> None:
+        """US1459 AC3. MUTANTS: QUESTION, the file or the hold dropped from the paragraph that
+        describes `HANDOFF.md`; the sentence moved to another section."""
+        text = (SKILL / "help" / "sprint.md").read_text(encoding="utf-8")
+        body = text.split("## Lanes: dispatching work and accepting it back", 1)[1]
+        body = re.split(r"\n## ", body, 1)[0]
+        paras = [p for p in body.split("\n\n") if "`HANDOFF.md` there" in p]
+        self.assertEqual(1, len(paras), paras)
+        para = " ".join(paras[0].split())
+        self.assertIn("QUESTION", para)
+        self.assertIn("`.sdlc-hand-in/<unit>-question.md`", para)
+        self.assertIn("`lane land` holds the unit until the question is answered", para)
+
     def test_the_builder_card_names_the_shared_stash_and_the_reading_guide_drift(self) -> None:
         """AC3. MUTANTS: the stash rule dropped; the shared-stack reason dropped; the commit
         instead dropped; the `docgen.py reading-guides` instruction dropped."""

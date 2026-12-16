@@ -773,7 +773,12 @@ nor records: `sprint lane land` commits the lane and records its self-check. A u
 Affects is told to declare them, and no staging command is printed. A sized unit's brief states a
 tool-call budget of 25 plus 13 per point (38 for 1 point, 90 for 5); at it the builder writes
 `HANDOFF.md` there with what is done, the criteria left, the next step and the files touched,
-stages what it has and returns. So a fresh agent builds each unit from its brief, while the
+stages what it has and returns. A builder that finds a sibling of the unit's own defect class
+outside its Affects, without which a criterion would be false, stops before staging and returns
+QUESTION: it writes `.sdlc-hand-in/<unit>-question.md` (`sdlc-studio/.local/lane/<unit>-question.md`
+for an `Isolation: home` lane) with `Sibling: <path>:<line> - <why>` and `Widen Affects: <path>, ...`,
+and `lane land` holds the unit until the question is answered. HANDOFF stays the approach and budget
+path. So a fresh agent builds each unit from its brief, while the
 orchestrator holds the run state and the verdicts, waits on each builder's completion
 notification rather than polling, and accepts the work back with `lane return`. Spawn the
 builder as `sdlc-builder` and the reviewer as `sdlc-reviewer`, the definitions `init` drafts into

@@ -398,7 +398,7 @@ class BuilderBriefTests(_Isolated):
         root = self._committed("trunk")
         out, _err = self._brief_in(root)
         rows = self._obligation_rows(out)
-        landing = [r for r in rows if "sprint lane land" in r]
+        landing = [r for r in rows if "sprint lane land" in r and not r.startswith("QUESTION:")]
         self.assertEqual(1, len(landing), rows)
         self.assertIn("The lane is landed by `sprint lane land` onto the root's branch: open no "
                       "PR and push no branch", landing[0])
@@ -433,7 +433,8 @@ class BuilderBriefTests(_Isolated):
 
     def test_the_landing_obligation_keeps_the_pr_required_exception(self) -> None:
         out = _brief(_project(self._tmp.name), "US0102")
-        landing = [r for r in self._obligation_rows(out) if "sprint lane land" in r]
+        landing = [r for r in self._obligation_rows(out)
+               if "sprint lane land" in r and not r.startswith("QUESTION:")]
         self.assertEqual(1, len(landing), out)
         self.assertTrue(landing[0].endswith(
             "open no PR and push no branch, unless `release_strategy` is `pr-required`."),

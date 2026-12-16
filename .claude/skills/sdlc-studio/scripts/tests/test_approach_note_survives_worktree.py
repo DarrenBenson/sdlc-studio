@@ -74,6 +74,12 @@ class ApproachNoteSurvivesTests(unittest.TestCase):
         return root
 
     @staticmethod
+    def _without_question_row(out: str) -> str:
+        """The brief less its QUESTION obligation, whose `-question.md` path (US1459) is in the
+        hand-in folder: the approach note and HANDOFF.md must still be absent."""
+        return "\n".join(ln for ln in out.splitlines() if not ln.startswith("  - QUESTION:"))
+
+    @staticmethod
     def _brief(root: Path, uid: str) -> str:
         out, err = io.StringIO(), io.StringIO()
         with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
@@ -150,14 +156,14 @@ class ApproachNoteSurvivesTests(unittest.TestCase):
             out = self._brief(root, H)
             self.assertIn(f"{LEGACY}/{H}-approach.md", out)
             self.assertIn(f"write {LEGACY}/HANDOFF.md", out)
-            self.assertNotIn(FOLDER, out)
+            self.assertNotIn(FOLDER, self._without_question_row(out))
             # a home lane has no worktree: nothing sends it to one, nor says it may be removed
             self.assertNotIn("worktree's top", out)
             self.assertNotIn("may be removed by the harness", out)
         with self.subTest(unit="unnamed"):
             out = self._brief(root, B)
             self.assertNotIn("--- SOLUTION REVIEW ---", out)
-            self.assertNotIn(FOLDER, out)
+            self.assertNotIn(FOLDER, self._without_question_row(out))
         top = subprocess.run(["git", "-C", str(REPO), "rev-parse", "--show-toplevel"],
                              capture_output=True, text=True, env=gitutil.git_env(), check=False)
         if top.returncode == 0 and Path(top.stdout.strip()) == REPO:

@@ -3208,6 +3208,32 @@ LANE_OBLIGATIONS = (
 )
 
 
+#: The file a builder writes to return QUESTION, and the two fields it carries (US1459). One
+#: home for the path and the fields: the lane brief names them here and `sprint lane land`
+#: reads the same constants to hold a unit whose question is unanswered (US1460).
+LANE_QUESTION_FOLDER = ".sdlc-hand-in"
+LANE_QUESTION_FIELDS = ("Sibling: <path>:<line> - <why>", "Widen Affects: <path>, ...")
+
+
+def lane_question_path(unit: str, home_isolated: bool = False) -> str:
+    """The path, relative to the builder's top, of `unit`'s question file: under the worktree's
+    `.sdlc-hand-in/`, or under LANE_HAND_IN for an `Isolation: home` lane, which has no
+    worktree. Keyed by `sdlc_md.norm_id`, as the other hand-in files are."""
+    folder = LANE_HAND_IN if home_isolated else LANE_QUESTION_FOLDER
+    return f"{folder}/{sdlc_md.norm_id(unit)}-question.md"
+
+
+def lane_question_line(unit: str, home_isolated: bool = False) -> str:
+    """The one QUESTION obligation of `unit`'s brief: the file, its two fields, the stop before
+    staging, and the hold `sprint lane land` puts on the unit until the question is answered."""
+    first, second = LANE_QUESTION_FIELDS
+    return (f"QUESTION: a sibling of this unit's own defect class outside its Affects, without "
+            f"which a criterion would be false, stops the build before staging: write "
+            f"{lane_question_path(unit, home_isolated)} with two fields, `{first}` and "
+            f"`{second}`, stage nothing and hand back QUESTION. `sprint lane land` holds the "
+            f"unit until the question is answered.")
+
+
 def lane_obligations(home_isolated: bool) -> list[str]:
     """The obligations a lane is held to: a main-checkout lane's landing sentence in place of
     the worktree lane's, since `sprint lane land` refuses the root checkout."""
@@ -3741,6 +3767,7 @@ def lane_brief_text(brief: dict) -> str:
         lines.append("Proof this unit owes: none beyond its own acceptance criteria")
     lines.append("Obligations on this lane:")
     lines.extend(f"  - {ob}" for ob in brief.get("obligations", ()))
+    lines.append(f"  - {lane_question_line(brief['id'], bool(brief.get('home_isolated')))}")
     lines.extend(lessons.render_phase(brief.get("lessons") or {"phase": "build"}))
     # A unit the solution review setting names writes its approach note before any build step.
     if review := brief.get("solution_review"):

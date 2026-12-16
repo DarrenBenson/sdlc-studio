@@ -143,6 +143,26 @@ class AgentDefinitionTests(unittest.TestCase):
                     self.assertIn("about 120 words", body)
                     self.assertIn(destination[name], body)
 
+    def test_the_builder_card_states_the_question_outcome_and_its_bar(self) -> None:
+        """US1459 AC1, over the template and this repository's copy. MUTANTS: QUESTION dropped
+        from the outcomes; the stop rule dropped; the carry-on rule dropped; the HANDOFF
+        sentence dropped; the copy edited away from its template."""
+        template = (TEMPLATES / "sdlc-builder.md").read_text(encoding="utf-8")
+        copy = (REPO / ".claude" / "agents" / "sdlc-builder.md").read_text(encoding="utf-8")
+        self.assertEqual(template, copy, "the copy differs from its template")
+        for label, text in (("template", template), ("copy", copy)):
+            with self.subTest(source=label):
+                back = " ".join((section(text, "Hand-back") or "").split())
+                self.assertIn("(DONE, BLOCKED, HANDOFF or QUESTION)", back)
+                how = " ".join((section(text, "How you work") or "").split())
+                self.assertIn("A sibling instance of the unit's own defect class outside its "
+                              "Affects, without which a criterion would be false, stops the "
+                              "build before staging", how)
+                self.assertIn("hand back QUESTION", how)
+                self.assertIn("A sibling outside the class is listed in the hand-in and the "
+                              "build carries on", how)
+                self.assertIn("HANDOFF stays the approach-review and call-budget path", how)
+
     def test_both_cards_forbid_writing_the_global_git_identity(self) -> None:
         """BG1507 AC1. Each shipped card and each installed copy, read on its own, tells the agent
         how to give a fixture a git identity without writing the operator's. MUTANTS: the rule
