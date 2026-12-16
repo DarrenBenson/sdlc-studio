@@ -6,6 +6,8 @@ versions are read as at or above 6.6.2, the CHANGELOG range is bounded by the `#
 heading, the install pins are held to the release package.json declares, and the known-issues
 page is judged at the v6.6.2 tag once it exists, else in the working tree while package.json is
 6.6.2. A copy without the tag whose package.json has moved past 6.6.2 skips that one check.
+Every fragment the cut commit deleted is read from the commit's parent and must sit whole in the
+6.6.2 range (BG1996), so the check needs the repository's history, not a shallow copy.
 
 The helpers come from the 6.6.0 cut's module, as the 6.6.1 cut's module reuses them.
 
@@ -18,6 +20,7 @@ from __future__ import annotations
 import importlib.util
 import json
 import re
+import subprocess
 import sys
 import unittest
 from pathlib import Path
@@ -61,6 +64,17 @@ FOLDED = {
     "BG1884": "`lessons add --global` now writes a lesson whose text quotes",
     "BG1967": "A Done story moved to any status that is not terminal",
     "BG1970": "The review-currency carve-out no longer excuses a close-owned key",
+}
+#: How many fragments the cut commit deleted, so a reader returning none cannot pass vacuously.
+FOLDED_COUNT = 138
+SECTION_MARKER = re.compile(r"\A\s*<!--\s*section:[^>]*-->\s*")
+#: Entries reworded in the 6.6.2 section after the cut, each as (the fragment's words, the words
+#: that replaced them): BG1984 reworded BG1904's account of where the meter looks.
+AMENDED = {
+    "changelog.d/BG1904.md": (
+        "wherever the harness filed it,",
+        "in the repository's folder of the harness store or any folder of the store whose "
+        "session works under the repository,"),
 }
 #: The notes' lead must state the release's headline before anything else.
 LEAD = "a story is asked the Definition of Ready on every path to Ready or Done"
@@ -114,6 +128,54 @@ def section_problems(changelog: str, releases: str, pending: set[str]) -> list[s
     if len(cut) != 1:
         problems.append(f"{RELEASES} holds {len(cut)} 6.6.2 records, not one")
     return problems
+
+
+def cut_commit() -> str:
+    """The commit that added the `## [6.6.2]` heading to CHANGELOG.md: the cut, oldest first."""
+    found = _git("log", "--format=%H", "-S## [6.6.2]", "--", "CHANGELOG.md").stdout.split()
+    return found[-1] if found else ""
+
+
+def folded_fragments(cut: str) -> dict[str, str]:
+    """Each fragment `cut` deleted from changelog.d/, by its path, as its flattened entry text
+    read from the cut's parent, the section marker dropped and any `AMENDED` rewording applied."""
+    paths = _git("show", "--name-only", "--diff-filter=D", "--no-renames", "--format=", cut,
+                 "--", "changelog.d/").stdout.split()
+    out = subprocess.run(["git", "-C", str(REPO), "cat-file", "--batch"],
+                         input="".join(f"{cut}^:{p}\n" for p in paths).encode(),
+                         capture_output=True, env=v651.gitutil.git_env(), timeout=120,
+                         check=False).stdout
+    fragments, at = {}, 0
+    for path in paths:
+        end = out.index(b"\n", at)
+        size = int(out[at:end].split()[2])
+        fragments[path] = _flat(SECTION_MARKER.sub("", out[end + 1:end + 1 + size].decode()))
+        at = end + 1 + size + 1
+    for path, (old, new) in AMENDED.items():
+        if fragments.get(path, "").count(old) != 1:
+            raise AssertionError(f"AMENDED's words for {path} are not in the fragment once")
+        fragments[path] = fragments[path].replace(old, new)
+    return fragments
+
+
+def folded_forms(path: str, text: str) -> tuple[str, str]:
+    """The fragment's text as written, and with the ` (<unit>)` attribution the cut may add
+    before its closing full stop."""
+    unit = Path(path).stem
+    return text, (f"{text[:-1]} ({unit})." if text.endswith(".") else text)
+
+
+def fragment_problems(changelog: str, fragments: dict[str, str]) -> list[str]:
+    """Why a fragment the cut folded is not in the CHANGELOG's 6.6.2 range: each fragment whose
+    text, as written or with its unit's attribution before the closing full stop, is absent."""
+    heading = HEADING_662.search(changelog)
+    bound = HEADING_661.search(changelog, heading.end()) if heading else None
+    if not bound:
+        return ["the CHANGELOG has no `## [6.6.2]` section bounded by `## [6.6.1]`"]
+    body = _flat(changelog[heading.end():bound.start()])
+    return [f"the 6.6.2 section does not carry {path}'s text"
+            for path, text in fragments.items()
+            if not any(form in body for form in folded_forms(path, text))]
 
 
 def notes_problems(notes: str, changelog: str) -> list[str]:
@@ -226,6 +288,40 @@ class ReleaseCutTests(unittest.TestCase):
         record = next(ln for ln in releases.splitlines() if '"version": "6.6.2"' in ln)
         self.assertEqual([f"{RELEASES} holds 2 6.6.2 records, not one"],
                          section_problems(changelog, f"{releases}{record}\n", pending))
+
+    def test_every_folded_fragment_sits_in_the_662_range(self) -> None:
+        """BG1996 AC1. Every one of the 138 fragments the cut deleted sits in the 6.6.2 range.
+        Mutants: each fragment's text removed from the range, one at a time; one moved below
+        `## [6.6.1]`; the range unbounded."""
+        cut = cut_commit()
+        self.assertTrue(cut, "no commit added `## [6.6.2]` to CHANGELOG.md in this history")
+        fragments = folded_fragments(cut)
+        self.assertEqual(FOLDED_COUNT, len(fragments), f"{cut} deleted {len(fragments)} fragments")
+        changelog = _read("CHANGELOG.md")
+        self.assertEqual([], fragment_problems(changelog, fragments))
+        start = HEADING_662.search(changelog).end()
+        end = HEADING_661.search(changelog).start()
+        body = _flat(changelog[start:end])
+        for path, text in fragments.items():
+            with self.subTest(fragment=path):
+                gone = body
+                for form in folded_forms(path, text):
+                    gone = gone.replace(form, "")
+                self.assertNotEqual(body, gone)
+                self.assertEqual([f"the 6.6.2 section does not carry {path}'s text"],
+                                 fragment_problems(changelog[:start] + "\n\n" + gone + "\n\n"
+                                                   + changelog[end:], fragments))
+        # A fragment moved below `## [6.6.1]` is still missing from the 6.6.2 range.
+        path, text = next(iter(fragments.items()))
+        moved = body
+        for form in folded_forms(path, text):
+            moved = moved.replace(form, "")
+        self.assertEqual([f"the 6.6.2 section does not carry {path}'s text"], fragment_problems(
+            changelog[:start] + "\n\n" + moved + "\n\n" + changelog[end:] + f"\n- {text}\n",
+            fragments))
+        self.assertEqual(["the CHANGELOG has no `## [6.6.2]` section bounded by `## [6.6.1]`"],
+                         fragment_problems(HEADING_661.sub("## [6.6.1-x] - ", changelog),
+                                           fragments))
 
     def test_the_notes_and_pins_name_662(self) -> None:
         """AC2. Mutants: an install pin at v6.6.1; the notes unlinked, their lead without the
