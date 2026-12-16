@@ -8,12 +8,12 @@
 | --- | --- |
 | Open | 21 |
 | In Progress | 0 |
-| Fixed | 1541 |
+| Fixed | 1544 |
 | Verified | 0 |
 | Closed | 88 |
 | Won't Fix | 334 |
 | Superseded | 59 |
-| **Total** | **2043** |
+| **Total** | **2046** |
 
 ## All Bugs
 
@@ -285,7 +285,7 @@
 | [BG2030](BG2030-breakdown-and-goal-review-brief-re-derive-a.md) | breakdown and goal-review brief re-derive a worklist without --include-low, and the brief tracebacks on an all-Low report | Open | Low | 2026-12-15 | 2026-12-15 |
 | [BG2031](BG2031-the-outside-reach-accept-route-runs-on-any.md) | The outside-reach accept route runs on any lanes.accept failure, so a CarryFailed cap REJECT can move the unit | Open | Low | 2026-12-15 | 2026-12-15 |
 | [BG2032](BG2032-a-bug-edited-to-drop-its-reach-heading.md) | A bug edited to drop its Reach heading and invariant label escapes all three bug rules with no record | Open | Low | 2026-12-15 | 2026-12-15 |
-| [BG2033](BG2033-the-test-noise-budget-has-one-line-of.md) | The test-noise budget has one line of margin and no zero entries for CR0787's new modules | Open | Low | 2026-12-15 | 2026-12-15 |
+| [BG2033](BG2033-the-test-noise-budget-has-one-line-of.md) | The test-noise budget has one line of margin and no zero entries for CR0787's new modules | Fixed | Low | 2026-12-15 | 2026-12-15 |
 | [BG2034](BG2034-the-6-6-3-upgrade-notes-state-the.md) | The 6.6.3 upgrade notes state the bug reach rule by filing date and miscount CR0787's items | Fixed | Low | 2026-12-15 | 2026-12-15 |
 | [BG2035](BG2035-the-evidence-pack-refuses-a-report-whose-run.md) | The evidence pack refuses a report whose run was reopened and signed again | Fixed | Medium | 2026-12-15 | 2026-12-15 |
 | [BG2036](BG2036-test-lane-land-s-several-units-transcript-split.md) | `test_lane_land`'s several-units transcript split test flaked on CI: land exited 0 but priced no return | Open | Low | 2026-12-16 | 2026-12-16 |
@@ -294,9 +294,12 @@
 | [BG2039](BG2039-bg2026-re-created-changelog-d-bg2002-md-after.md) | BG2026 re-created changelog.d/BG2002.md after v6.6.3 consumed it, so the release-notes test reports a pending fragment | Open | Medium | 2026-12-16 | 2026-12-16 |
 | [BG2040](BG2040-bg1993-did-not-converge-in-review-round-2.md) | BG1993 did not converge in review: round 2 REJECT findings | Fixed | Low | 2026-12-16 | 2026-12-16 |
 | [BG2041](BG2041-bg1987-s-selection-headers-make-a-help-page.md) | BG1987's selection headers make a help page that no test reads select a test module, so `test_precommit_selection` is red | Fixed | Medium | 2026-12-16 | 2026-12-16 |
-| [BG2042](BG2042-filing-a-finding-turns-the-tools-suite-red.md) | Filing a finding turns the tools suite red after BG2026's PRD refresh test, so `test_lean_release_notes` fails | Open | Medium | 2026-12-16 | 2026-12-16 |
-| [BG2043](BG2043-us0162-ac1-is-a-measured-red-criterion-again.md) | US0162 AC1 is a measured red criterion again since BG1999's review was recorded, so `test_lean_release_verify` fails | Open | Medium | 2026-12-16 | 2026-12-16 |
+| [BG2042](BG2042-filing-a-finding-turns-the-tools-suite-red.md) | Filing a finding turns the tools suite red after BG2026's PRD refresh test, so `test_lean_release_notes` fails | Fixed | Medium | 2026-12-16 | 2026-12-16 |
+| [BG2043](BG2043-us0162-ac1-is-a-measured-red-criterion-again.md) | US0162 AC1 is a measured red criterion again since BG1999's review was recorded, so `test_lean_release_verify` fails | Fixed | Medium | 2026-12-16 | 2026-12-16 |
 | [BG2044](BG2044-bg2032-did-not-converge-in-review-round-2.md) | BG2032 did not converge in review: round 2 REJECT findings | Open | Low | 2026-12-16 | 2026-12-16 |
+| [BG2045](BG2045-drive-s-paperwork-commit-is-refused-by-repo.md) | drive's paperwork commit is refused by repo-writes while its own parallel builders write under the lane worktrees | Open | Low | 2026-12-16 | 2026-12-16 |
+| [BG2046](BG2046-lane-builders-omit-the-changelog-none-line-and.md) | lane builders omit the Changelog: none line and the Refs trailers, so their lands are refused on message-refs | Open | Low | 2026-12-16 | 2026-12-16 |
+| [BG2047](BG2047-critic-record-refuses-verdict-file-findings-in-the.md) | critic record refuses verdict-file findings in the forms reviewers write: a trailing origin tag, an escaped semicolon, a tag on a new line | Open | Low | 2026-12-16 | 2026-12-16 |
 
 ## Archived Releases
 

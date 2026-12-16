@@ -1,6 +1,6 @@
 # BG2043: US0162 AC1 is a measured red criterion again since BG1999's review was recorded, so `test_lean_release_verify` fails
 
-> **Status:** Open
+> **Status:** Fixed
 > **Severity:** Medium
 > **Points:** 2
 > **Affects:** sdlc-studio/stories/US0162-drop-the-interactive-equals-unmeasured-language-for-not.md, sdlc-studio/trd.md, .claude/skills/sdlc-studio/scripts/tests/test_lean_v61_review_residue.py, tools/tests/test_lean_release_verify.py
@@ -31,8 +31,10 @@ Find why US0162 AC1's verifier now fails (BG1999 moved the local-state tests and
 
 - [ ] **AC1 (invariant)** Every measured red criterion passes or is retired
   - **Verify:** pytest tools/tests/test_lean_release_verify.py::ReleaseVerifyTests::test_the_measured_red_criteria_pass_or_are_retired
+  - **Verified:** yes (2026-12-16)
 - [ ] **AC2** The named test passes on main
   - **Verify:** pytest tools/tests/test_lean_release_verify.py::ReleaseVerifyTests::test_the_measured_red_criteria_pass_or_are_retired
+  - **Verified:** yes (2026-12-16)
 
 ## Revision History
 

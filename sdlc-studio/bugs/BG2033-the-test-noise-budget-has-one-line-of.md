@@ -1,6 +1,6 @@
 # BG2033: The test-noise budget has one line of margin and no zero entries for CR0787's new modules
 
-> **Status:** Open
+> **Status:** Fixed
 > **Severity:** Low
 > **Points:** 1
 > **Affects:** tools/test-noise-baseline.json, tools/tests/test_test_noise.py
@@ -32,6 +32,7 @@ Record explicit zero entries for the four modules and lower `_total` to the meas
 
 - [ ] **AC1 (invariant)** Every test module the full run collects has its own noise budget entry
   - **Verify:** pytest tools/tests/test_test_noise.py::test_every_collected_module_has_a_noise_budget_entry
+  - **Verified:** yes (2026-12-16)
 - [ ] **AC2** tools/test-noise-baseline.json names `test_bug_reach`, `test_finding_origin`, `test_lean_report` and `test_validate_bug_reach` with a budget of 0
   - **Verify:** manual read tools/test-noise-baseline.json for the four entries
 

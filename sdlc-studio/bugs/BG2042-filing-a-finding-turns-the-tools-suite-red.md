@@ -1,6 +1,6 @@
 # BG2042: Filing a finding turns the tools suite red after BG2026's PRD refresh test, so `test_lean_release_notes` fails
 
-> **Status:** Open
+> **Status:** Fixed
 > **Severity:** Medium
 > **Points:** 2
 > **Affects:** tools/tests/test_lean_prd_refresh.py, tools/tests/test_lean_release_notes.py
@@ -31,8 +31,10 @@ Find which test in the copied tools suite BG2026 made depend on git history or o
 
 - [ ] **AC1 (invariant)** Filing a finding never turns a frozen-notes or PRD test red
   - **Verify:** pytest tools/tests/test_lean_release_notes.py::FrozenNotesTests::test_filing_a_finding_reddens_no_test
+  - **Verified:** yes (2026-12-16)
 - [ ] **AC2** The named test passes on main
   - **Verify:** pytest tools/tests/test_lean_release_notes.py::FrozenNotesTests::test_filing_a_finding_reddens_no_test
+  - **Verified:** yes (2026-12-16)
 
 ## Revision History
 

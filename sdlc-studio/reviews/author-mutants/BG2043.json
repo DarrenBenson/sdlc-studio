@@ -1,0 +1,43 @@
+{
+  "unit": "BG2043",
+  "digest": "2d42ee9ba3d208de at df078fb5e7d7",
+  "report": "sdlc-studio/.local/lane/landed/lane-bg2043/BG2043-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "link check walks the working tree again",
+      "file": "sdlc-studio/stories/US0162-drop-the-interactive-equals-unmeasured-language-for-not.md",
+      "old": "check_links.py --staged &&",
+      "new": "check_links.py &&",
+      "test": "tools/tests/test_lean_release_verify.py::ReleaseVerifyTests::test_us0162_ac1_judges_the_tracked_tree_not_a_lane_worktree",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "link check dropped from the line",
+      "file": "sdlc-studio/stories/US0162-drop-the-interactive-equals-unmeasured-language-for-not.md",
+      "old": "python3 tools/check_links.py --staged && ",
+      "new": "",
+      "test": "tools/tests/test_lean_release_verify.py::ReleaseVerifyTests::test_us0162_ac1_judges_the_tracked_tree_not_a_lane_worktree",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "link check result discarded",
+      "file": "sdlc-studio/stories/US0162-drop-the-interactive-equals-unmeasured-language-for-not.md",
+      "old": "python3 tools/check_links.py --staged && ",
+      "new": "{ python3 tools/check_links.py --staged || true; } && ",
+      "test": "tools/tests/test_lean_release_verify.py::ReleaseVerifyTests::test_us0162_ac1_judges_the_tracked_tree_not_a_lane_worktree",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "fixture no longer ignores .local, so the lane page is staged",
+      "file": "tools/tests/test_lean_release_verify.py",
+      "old": "\"sdlc-studio/.local/\\n__pycache__/\\n\"",
+      "new": "\"__pycache__/\\n\"",
+      "test": "tools/tests/test_lean_release_verify.py::ReleaseVerifyTests::test_us0162_ac1_judges_the_tracked_tree_not_a_lane_worktree",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}
