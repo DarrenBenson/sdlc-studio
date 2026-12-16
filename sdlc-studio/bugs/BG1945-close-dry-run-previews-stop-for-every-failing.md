@@ -4,7 +4,7 @@
 > **Created:** 2026-12-11
 > **Created-by:** sdlc-studio new
 > **Raised-by:** Darren Benson; human; v1
-> **Affects:** .claude/skills/sdlc-studio/scripts/sprint.py, .claude/skills/sdlc-studio/scripts/tests/test_close_dry_run_nonblocking.py, changelog.d/BG1945.md
+> **Affects:** .claude/skills/sdlc-studio/scripts/sprint.py, .claude/skills/sdlc-studio/scripts/tests/test_close_dry_run_nonblocking.py, .claude/skills/sdlc-studio/scripts/tests/test_sprint.py, .claude/skills/sdlc-studio/help/sprint.md, sdlc-studio/stories/US0555-sprint-close-dry-run-reports-every-unmet-prerequisite.md, changelog.d/BG1945.md
 > **Severity:** Low
 > **Points:** 2
 
@@ -26,6 +26,8 @@ Have `close_dry_run` classify each failing step by the same carry rule `cmd_clos
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_close_dry_run_nonblocking.py::CarriedStepParityTests::test_every_carried_step_previews_as_carried
 - [ ] **AC2** the test and comment that described the divergence as intended are corrected
   - **Verify:** manual the sprint.py comment above the pre-flight validate scope and the test docstring no longer describe a STOP the close does not make
+- [ ] **AC3** per D0734 (the CR0786 ruling), US0555's criteria, the test_sprint.py close dry-run tests and help/sprint.md say a step the close carries previews as carried with exit 0, and STOP only for a pre-flight row the close stops on before its chain runs
+  - **Verify:** manual US0555 carries a revision row naming D0734 and no criterion, test or help sentence calls a carried step a STOP
 
 ## Impact
 
@@ -38,3 +40,4 @@ A maintainer previewing a close is told it will stop when it will not, so the pr
 | 2026-12-11 | Darren Benson | Created via `new` (deterministic) |
 | 2026-12-13 | orchestrator | Carried out of the sweep run unfixed on the operator's ruling D0715; the preview-versus-close behaviour is decided as CR0786, and this bug closes against that decision |
 | 2026-12-14 | Darren Benson | Severity re-rated Medium to Low under D0722: dry-run preview only, fails safe by over-warning; CR0786 stays open |
+| 2026-12-16 | orchestrator | CR0786 ruled as D0734 (dry run mirrors the close); Affects widened to test_sprint.py, help/sprint.md and US0555, AC3 added for the criteria revision |

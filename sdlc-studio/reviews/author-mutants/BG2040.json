@@ -1,0 +1,70 @@
+{
+  "unit": "BG2040",
+  "digest": "d27182f37cd24baf at 8e1dfa41ab76",
+  "report": "sdlc-studio/.local/lane/landed/lane-bg2040/BG2040-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "M7 field name hard-coded to fix",
+      "file": ".claude/skills/sdlc-studio/scripts/transition.py",
+      "old": "(the bug's {field})",
+      "new": "(the bug's fix)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_triage_scaffold.py::TriageScaffoldTests::test_fixed_transition_names_an_unreplaced_scaffold_field",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "M11 only the first standing field",
+      "file": ".claude/skills/sdlc-studio/scripts/transition.py",
+      "old": "scaffold = _triage.scaffold_lines(text)",
+      "new": "scaffold = _triage.scaffold_lines(text)[:1]",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_triage_scaffold.py::TriageScaffoldTests::test_fixed_transition_names_an_unreplaced_scaffold_field",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "M10 slot widened to any token",
+      "file": ".claude/skills/sdlc-studio/scripts/triage.py",
+      "old": "rf\"(?i:{sdlc_md.ID_SEARCH_RE.pattern})\"",
+      "new": "r\"\\S+\"",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_validate.py::TriageScaffoldRuleTests::test_only_an_artefact_id_fills_the_slot",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "slot back to letters then digits",
+      "file": ".claude/skills/sdlc-studio/scripts/triage.py",
+      "old": "rf\"(?i:{sdlc_md.ID_SEARCH_RE.pattern})\"",
+      "new": "r\"[A-Za-z]+\\d+\"",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_triage_scaffold.py::TriageScaffoldTests::test_a_v3_issue_id_in_the_scaffold_line_is_read",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "slot case-sensitive",
+      "file": ".claude/skills/sdlc-studio/scripts/triage.py",
+      "old": "rf\"(?i:{sdlc_md.ID_SEARCH_RE.pattern})\"",
+      "new": "sdlc_md.ID_SEARCH_RE.pattern",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_validate.py::TriageScaffoldRuleTests::test_only_an_artefact_id_fills_the_slot",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "validate swallows ImportError silently",
+      "file": ".claude/skills/sdlc-studio/scripts/validate.py",
+      "old": "            add(SEVERITY_WARNING, \"triage-scaffold\",\n                f\"triage scaffold lines not checked - triage could not be imported ({exc})\")\n",
+      "new": "",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_validate.py::TriageScaffoldRuleTests::test_an_unimportable_triage_is_reported_not_read_as_clean",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "transition swallows ImportError silently",
+      "file": ".claude/skills/sdlc-studio/scripts/transition.py",
+      "old": "            blocks.append(f\"triage scaffold lines not checked - triage could not be imported \"\n                          f\"({exc}). Override with --force\")\n",
+      "new": "",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_triage_scaffold.py::TriageScaffoldTests::test_an_unimportable_triage_refuses_the_fixed_move_unless_forced",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

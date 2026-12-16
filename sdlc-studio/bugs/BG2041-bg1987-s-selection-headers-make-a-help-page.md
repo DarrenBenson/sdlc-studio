@@ -1,6 +1,6 @@
 # BG2041: BG1987's selection headers make a help page that no test reads select a test module, so `test_precommit_selection` is red
 
-> **Status:** Open
+> **Status:** Fixed
 > **Severity:** Medium
 > **Points:** 2
 > **Affects:** .claude/skills/sdlc-studio/scripts/tests/test_bug_reach.py, .claude/skills/sdlc-studio/scripts/tests/test_command_examples.py, .claude/skills/sdlc-studio/scripts/tests/test_cr0787_docs.py, tools/tests/test_precommit_selection.py
@@ -31,8 +31,10 @@ Narrow the headers BG1987 added so help/cr.md selects nothing, or move the skip 
 
 - [ ] **AC1 (invariant)** A help page no test reads selects no test module
   - **Verify:** pytest tools/tests/test_precommit_selection.py
+  - **Verified:** yes (2026-12-16)
 - [ ] **AC2** The named test passes on main
   - **Verify:** pytest tools/tests/test_precommit_selection.py
+  - **Verified:** yes (2026-12-16)
 
 ## Revision History
 

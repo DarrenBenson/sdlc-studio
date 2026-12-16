@@ -1,0 +1,43 @@
+{
+  "unit": "BG2041",
+  "digest": "b12eadf8325958a3 at 39f17188fc95",
+  "report": "sdlc-studio/.local/lane/landed/lane-bg2041/BG2041-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "header added for a help page with no example",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_command_examples.py",
+      "old": "# test-selection: reaches .claude/skills/sdlc-studio/help/audit.md\n",
+      "new": "# test-selection: reaches .claude/skills/sdlc-studio/help/audit.md\n# test-selection: reaches .claude/skills/sdlc-studio/help/chat.md\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_command_examples.py::ReadPagesSelectionTests::test_the_help_pages_declared_are_those_with_an_example",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "header for a page with examples dropped",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_command_examples.py",
+      "old": "# test-selection: reaches .claude/skills/sdlc-studio/help/cr.md\n",
+      "new": "",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_command_examples.py::ReadPagesSelectionTests::test_the_help_pages_declared_are_those_with_an_example",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "skip example pointed at a page with a reader",
+      "file": "tools/tests/test_precommit_selection.py",
+      "old": "self.assertFalse(_selects(\".claude/skills/sdlc-studio/help/chat.md\"))",
+      "new": "self.assertFalse(_selects(\".claude/skills/sdlc-studio/help/cr.md\"))",
+      "test": "tools/tests/test_precommit_selection.py::SkipTests::test_a_help_doc_no_test_reads_skips",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "cr.md reach header renamed to chat.md: chat.md gains a reader",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_command_examples.py",
+      "old": "# test-selection: reaches .claude/skills/sdlc-studio/help/cr.md\n",
+      "new": "# test-selection: reaches .claude/skills/sdlc-studio/help/chat.md\n",
+      "test": "tools/tests/test_precommit_selection.py::SkipTests::test_a_help_doc_no_test_reads_skips",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

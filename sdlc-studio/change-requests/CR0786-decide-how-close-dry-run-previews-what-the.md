@@ -24,3 +24,4 @@ BG1945 found that `sprint close --dry-run` and `sprint close` disagree. The clos
 | Date | Author | Change |
 | --- | --- | --- |
 | 2026-12-13 | sdlc-studio | Created via `new` (deterministic) |
+| 2026-12-16 | orchestrator | Ruled by Darren Benson on the decision card: dry run mirrors the close, recorded as D0734; BG1945 fixes against it |
