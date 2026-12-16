@@ -934,9 +934,12 @@ store of the harness running the session (`lib/token_meters.py`: Claude
 Code, Codex CLI, Copilot CLI, OpenCode or Cursor, named by `SDLC_STUDIO_HARNESS`, else the
 one harness the environment signals, else the one store on disk), and each reading says
 with `includes_subagents` whether delegated agents' spend is in it. A reading that holds it
-is the whole figure and one that leaves it out is a lower bound, because that spend is then
-supplied by each agent's reported total, when one is, rather than observed in the store, so
-the spend appetite (ADR-015) can stop a run late but never early. See §12.
+is the whole figure for an in-session subagent and one that leaves it out is a lower bound,
+because that spend is then supplied by each agent's reported total, when one is, rather than
+observed in the store, so the spend appetite (ADR-015) can stop a run late but never early.
+A lane run's totals (`retro.is_lane_run`) are in no meter, since no reading holds a session the
+lane started apart from the run, so they are added over every meter, a subagent-holding one
+included (`run_state.delegated_split`, BG1738, BG1919). See §12.
 
 ---
 
@@ -1579,7 +1582,11 @@ review-yield section shows its catch rate: the approach panel (`review.solution_
 gap hold (`review.gap_hold`) and the brief's replay of the author's mutants
 (`review.mutant_replay`) all ship off. A re-review's brief judges the repair: its diff runs from
 the commit the REJECT's brief was cut at, at the light tier unless a finding of that REJECT is a
-`[regression]`, and only the seat whose REJECT stands is briefed. The sprint report gains a
+`[regression]`. Below the top risk class only the seat whose REJECT stands is briefed. On a
+top-risk-class unit (BG1753) the repair is briefed to every seat that judged the delivery, the
+rejecting seat first and each other seat with a card beside it, since an APPROVE given before the
+REJECT judged the unrepaired diff and no longer counts (`critic.repair_seat`,
+`critic.second_seat_owed`). The sprint report gains a
 review-yield section: rounds per unit, rejections by kind, regressions caught per 100 units and
 dollars per point beside the last five signed runs.
 Under D0725 (CR0787) a bug unit is reviewed against its Reach: each seat's brief quotes the
@@ -1817,10 +1824,11 @@ touches the component. The constraints below span components.
 | 2026-12-09 | 6.6.1 | US1437: the release cut. The Version field reads 6.6.1 and the Coverage line v6.6.1 as cut, plus the 6.7 work on `main`; 6.6.1 adds no ADR, since its runs changed behaviour inside the existing design |
 | 2026-12-09 | 6.6.1 | US1437 repair: ADR-012's Built so far states the persona remedy as `persona_review.remedy` gives it since BG1670, BG1861 and BG1865: the fix and `check --card` for a rule-held card, then the brief step or the lift-one way out when a FAIL row holds it too |
 | 2026-12-11 | 6.6.1 | BG1909: §6's committed records table lists the spend-corrections ledger and its writer |
-| 2026-12-14 | 6.6.2 | US1439: the release cut. The Version field reads 6.6.2 and the Coverage line v6.6.2 as cut, plus the 6.7 work on `main`; 6.6.2 adds no ADR, since its runs fixed defects inside the existing design |
+| 2026-12-14 | 6.6.2 | US1439: the release cut. The Version field reads 6.6.2 and the Coverage line v6.6.2 as cut, plus the 6.7 work on `main`; 6.6.2 adds no ADR, but its runs did more than fix defects: US1438 added the spend-corrections ledger (`sdlc-studio/reports/spend-corrections.jsonl`, `sprint.py spend-correction`), and BG1753 changed the review design ADR-016 records, briefing a top-risk-class unit's repair to every seat that judged the delivery (corrected by BG1985) |
 | 2026-12-15 | 6.6.3 | BG2019: ADR-016's Decision records the Reach-scoped review of a bug unit and the REJECT holding only `[pre-existing]` findings that passes its seat as an APPROVE does, under D0725 (CR0787), with each route by which a verdict lets a unit move |
 | 2026-12-15 | 6.6.3 | BG2018: §6 names a bug's Reach section, invariant criterion and Origin line, their writers, and the `bug-reach`, `bug-invariant` and `bug-origin` validate errors with the shape rule and `conformance.adopt_after` exemption; the run lifecycle's close row names the Known issues handover split and its plan row `--worklist` and `--include-low` |
 | 2026-12-15 | 6.6.3 | US1447: the release cut. The Version field reads 6.6.3 and the Coverage line v6.6.3 as cut, plus the 6.7 work on `main`; 6.6.3 adds no ADR, since its run changed how a bug is filed, briefed and reviewed inside the existing design |
+| 2026-12-16 | 6.6.3 | BG1985: ADR-016 scopes the single-seat re-review brief to units below the top risk class and states that a top-risk-class repair is briefed to every seat that judged the delivery (BG1753); §10's cost model adds a lane run's totals over every meter, a subagent-holding one included (BG1738, BG1919); the 6.6.2 row names US1438's spend-corrections ledger and BG1753's change to the review design |
 
 ---
 
