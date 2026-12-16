@@ -6,7 +6,7 @@
 > **Created:** 2026-12-06
 > **Created-by:** sdlc-studio new
 > **Raised-by:** sdlc-studio; agent; v1
-> **Affects:** .claude/skills/sdlc-studio/scripts/sprint.py, .claude/skills/sdlc-studio/scripts/retro.py, .claude/skills/sdlc-studio/scripts/sprint_report.py, .claude/skills/sdlc-studio/reference-sprint.md, .claude/skills/sdlc-studio/reference-retro.md, .claude/skills/sdlc-studio/scripts/tests/test_cost_dollars_per_point.py, changelog.d/US1397.md, .claude/skills/sdlc-studio/scripts/tests/test_close_cost_regression.py
+> **Affects:** .claude/skills/sdlc-studio/scripts/sprint.py, .claude/skills/sdlc-studio/scripts/retro.py, .claude/skills/sdlc-studio/scripts/sprint_report.py, .claude/skills/sdlc-studio/reference-sprint.md, .claude/skills/sdlc-studio/reference-retro.md, .claude/skills/sdlc-studio/scripts/tests/test_cost_dollars_per_point.py, changelog.d/US1397.md, .claude/skills/sdlc-studio/scripts/tests/test_close_cost_regression.py, sdlc-studio/stories/US1095-the-close-compares-the-run-s-priced-cost.md
 > **Epic:** EP0394
 > **Points:** 5
 > **Persona:** Abena Osei
@@ -37,3 +37,4 @@ From CR0768 AC2 and AC4. Probed 2026-12-16: `close_cost_regression` in sprint.py
 | 2026-12-06 | sdlc-studio | Created via `new` (deterministic) |
 | 2026-12-16 | Claude Opus 5.5 (grooming, run 2 of D0732) | Groomed: three criteria from CR0768 AC2 and AC4; Affects reset to the close check, plan budget, report and retro; Points 3 to 5 because the close and plan baseline moves to dollars |
 | 2026-12-16 | Claude Opus 5.5 (run 2 of D0732) | Affects widened to test_close_cost_regression.py, which pins the token-based close and plan this story moves to dollars per point |
+| 2026-12-16 | Claude Opus 5.5 (run 2 of D0732) | Affects widened to US1095, whose AC5 (the configured token baseline stands in under three runs) this story's AC2 supersedes; its Verify is repointed at the renamed test |
