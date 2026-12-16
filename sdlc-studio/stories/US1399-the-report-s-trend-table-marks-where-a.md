@@ -6,7 +6,7 @@
 > **Created:** 2026-12-06
 > **Created-by:** sdlc-studio new
 > **Raised-by:** sdlc-studio; agent; v1
-> **Affects:** .claude/skills/sdlc-studio/scripts/sprint_report.py, .claude/skills/sdlc-studio/templates/core/sprint-report.md, .claude/skills/sdlc-studio/templates/reports/sprint-report.html, .claude/skills/sdlc-studio/reference-evidence-schema.md, .claude/skills/sdlc-studio/scripts/tests/test_report_trend_basis.py, changelog.d/US1399.md
+> **Affects:** .claude/skills/sdlc-studio/scripts/sprint_report.py, .claude/skills/sdlc-studio/templates/core/sprint-report.md, .claude/skills/sdlc-studio/templates/reports/sprint-report.html, .claude/skills/sdlc-studio/reference-evidence-schema.md, .claude/skills/sdlc-studio/scripts/tests/test_report_trend_basis.py, changelog.d/US1399.md, .claude/skills/sdlc-studio/scripts/tests/test_cost_dollars_lead.py, .claude/skills/sdlc-studio/scripts/tests/test_evidence_annex_pack.py, .claude/skills/sdlc-studio/scripts/tests/test_sprint_report_review_yield.py, tools/tests/test_lean_specs_v64.py, tools/tests/test_lean_specs_v65.py, sdlc-studio/prd.md, sdlc-studio/trd.md
 > **Epic:** EP0394
 > **Depends on:** US1396
 > **Points:** 3
@@ -37,3 +37,4 @@ From CR0768, so the switch to dollars (US1396, US1397) does not read as a cost c
 | --- | --- | --- |
 | 2026-12-06 | sdlc-studio | Created via `new` (deterministic) |
 | 2026-12-16 | Claude Opus 5.5 (grooming, run 2 of D0732) | Groomed: three criteria; triaged against US1323 (not delivered); Affects widened to the report templates and the annex; Points 2 to 3 for the annex step |
+| 2026-12-16 | Claude Opus 5.5 (run 2 of D0732) | Affects widened to the annex version pins (three test modules, the two lean-spec tests, the PRD and TRD rows) that the 1.9 to 1.10 raise moves (LC-063) |
