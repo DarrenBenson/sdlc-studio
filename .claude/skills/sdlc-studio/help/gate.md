@@ -273,7 +273,9 @@ its retirement.
 
 `release_cut.py evidence-pack --version X.Y.Z --reports RPTxxxx,RPTyyyy` writes the release's
 evidence pack under `sdlc-studio/reports/` from the named signed reports as committed. An unsigned
-or unknown report refuses it, and nothing is written.
+or unknown report refuses it, and nothing is written. The changes sit under one heading per
+risk class, high first, by the class each unit's committed file records (none reads standard); a
+high-risk change states its second seat's verdict on its own line, or that none is recorded.
 
 **The baseline (run once, at adoption).** A project that adopts this after many sprints carries a
 tail of historically-closed units that predate story-level retro batches. Stamp a one-time baseline -

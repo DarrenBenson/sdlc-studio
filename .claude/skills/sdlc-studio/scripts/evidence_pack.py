@@ -9,6 +9,11 @@ the project's one independence rule, accepts), what is known wrong with it (the 
 accountable for it (the principal on its report's signature, with the signing date). Known
 issues that name no listed change are carried in one release-level list, so none is lost.
 
+The changes are grouped under one heading per risk class, high then elevated then standard, by the
+`Risk-class` the unit's committed file records; a class with no change has no heading, and a unit
+whose file records none is listed under standard and says so. A high-risk change names its first
+seat's verdict on the review line and its second seat's on a line of its own, or says none is recorded.
+
 Every record is read as a commit holds it (`git show <rev>:<path>`), never from the working
 tree and never from `sdlc-studio/.local`: an uncommitted edit to a unit, a report or the verdict
 ledger cannot change the pack. A verify run is recorded only in local state, so the pack reads
@@ -52,7 +57,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import critic  # noqa: E402
 import sprint_report  # noqa: E402
 import verify_ac  # noqa: E402
-from lib import run_state, sdlc_md  # noqa: E402
+from lib import risk_class, run_state, sdlc_md  # noqa: E402
 
 REPORTS_REL = "sdlc-studio/reports"
 #: The tracked run records `sprint sign` writes the signature of record into.
@@ -527,8 +532,21 @@ def _code_span(text: str) -> str:
     return f"{fence}{pad}{text}{pad}{fence}"
 
 
+def _risk(text: str | None) -> tuple[str, bool]:
+    """(class, recorded): the unit's committed `Risk-class` tag, else standard and not recorded.
+    Only the committed text is read, so a working-tree edit cannot move a change."""
+    tag = (sdlc_md.extract_field(text or "", risk_class.FIELD) or "").strip().lower()
+    return (tag, True) if tag in risk_class.CLASSES else (risk_class.DEFAULT, False)
+
+
+def _seen(reviews: list[dict]) -> str:
+    return "; ".join(f"{r['reviewer'].strip()} {str(r.get('verdict') or '').strip().upper()} "
+                     f"({str(r.get('date') or '').strip()})" for r in reviews)
+
+
 def _entry(unit: str, rid: str, row: dict, text: str | None, reviews: list[dict],
-           issues: list[tuple[str, str, str]], signature: dict) -> list[str]:
+           issues: list[tuple[str, str, str]], signature: dict,
+           klass: str = risk_class.DEFAULT, recorded: bool = True) -> list[str]:
     title = _title(unit, text)
     points = _val(row, "unit_points")
     pts = f"{points} point{'' if points == 1 else 's'}" if points not in (None, "") else (
@@ -543,9 +561,13 @@ def _entry(unit: str, rid: str, row: dict, text: str | None, reviews: list[dict]
         out.append("- Criteria passed: none ticked.")
     if open_:
         out.append(f"- Criteria not ticked: {', '.join(open_)}.")
-    seen = "; ".join(f"{r['reviewer'].strip()} {str(r.get('verdict') or '').strip().upper()} "
-                     f"({str(r.get('date') or '').strip()})" for r in reviews)
-    out.append(f"- Independent review: {seen or 'none recorded'}.")
+    if not recorded:
+        out.append("- Risk class: standard (the unit's committed file records no class).")
+    first = reviews[:1] if klass == "high" else reviews
+    out.append(f"- Independent review: {_seen(first) or 'none recorded'}.")
+    if klass == "high":
+        out.append("- Second seat verdict: " + (_seen(reviews[1:]) or "none recorded - no second "
+                   "independent seat has a verdict on this high-risk change") + ".")
     if issues:
         out.append("- Known issues:")
         out += [f"  - {_issue_text(i)}" for i in issues]
@@ -584,10 +606,17 @@ def build_pack(root: Path | str, version: str, reports: list[str], rev: str = "H
                    for rep in data for row in _delivered(rep)]
         issues = _known_issues(data)
         tied = {i for i in issues if any(_names(unit, i) for _, _, _, unit in changes)}
-        for rid, sig, row, unit in changes:
-            body += _entry(unit, rid, row, _unit_text(root, sha, unit, row),
-                           _independent_reviews(Path(tmp), unit),
-                           [i for i in issues if _names(unit, i)], sig)
+        texts = [_unit_text(root, sha, unit, row) for _, _, row, unit in changes]
+        for klass in reversed(risk_class.CLASSES):
+            heading = f"## {klass.capitalize()}-risk changes"
+            for (rid, sig, row, unit), text in zip(changes, texts):
+                got, recorded = _risk(text)
+                if got != klass:
+                    continue
+                if heading not in body:
+                    body += [heading, ""]
+                body += _entry(unit, rid, row, text, _independent_reviews(Path(tmp), unit),
+                               [i for i in issues if _names(unit, i)], sig, klass, recorded)
     head = [
         f"# Evidence pack: release {version}", "",
         f"Built by `release_cut.py evidence-pack` from the records committed at `{sha[:12]}`, "
@@ -599,9 +628,12 @@ def build_pack(root: Path | str, version: str, reports: list[str], rev: str = "H
         "An independent review is the latest verdict of each reviewing seat whose reviewer is "
         "not the unit's recorded author, never a self-review or a unit closed before the "
         "review gate.", "",
-        "## Changes", ""]
+        "Changes are grouped by the `Risk-class` their committed file records, high first, then "
+        "elevated, then standard; a unit whose file records none is listed under standard and "
+        "says so. A high-risk change states its second seat's verdict on a line of its own, or "
+        "that none is recorded.", ""]
     if not body:
-        body = ["The named reports record no delivered unit.", ""]
+        body = ["## Changes", "", "The named reports record no delivered unit.", ""]
     rest = [f"- {_issue_text(i)}" for i in issues if i not in tied] or ["- None recorded."]
     tail = ["## Known issues not tied to one change", "",
             "The reports' known issues whose id and detail name none of the changes above.", "",
