@@ -54,7 +54,7 @@ SPINE: dict[str, str] = {
     "prd": "lever", "trd": "lever", "tsd": "lever", "persona": "lever", "pvd": "lever",
     "consult": "lever", "chat": "lever",
     # SUPPORT - keep the backlog honest and visible
-    "reconcile": "support", "status": "support", "hint": "support", "gate": "support",
+    "reconcile": "support", "status": "support", "start": "support", "hint": "support", "gate": "support",
     "decisions": "support", "lessons": "support", "audit": "support",
     # UTILITY / lifecycle - legitimate, off the delivery spine
     "init": "utility", "help": "utility", "skill-update": "utility", "upgrade": "utility",

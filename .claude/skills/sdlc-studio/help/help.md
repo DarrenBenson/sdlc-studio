@@ -200,6 +200,7 @@ says, and what the last run taught.
 | `/sdlc-studio status --testing` | Tests pillar only |
 | `/sdlc-studio status --workflows` | Workflow state only |
 | `/sdlc-studio status --brief` | One-line summary |
+| `/sdlc-studio start` | Session-start digest: what is owed, the dashboard, the next step, lessons, drift |
 | `/sdlc-studio hint` | Get single actionable next step |
 | `/sdlc-studio reconcile` | Detect and fix all status drift |
 | `/sdlc-studio reconcile --dry-run` | Preview fixes without applying |

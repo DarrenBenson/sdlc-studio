@@ -21,6 +21,7 @@ SDLC Studio is model-invoked - say it in plain language:
 | "What's in flight right now?" | `/sdlc-studio status --workflows` |
 | "What's left in the backlog?" | `python3 "$CLAUDE_SKILL_DIR/scripts/status.py" backlog` |
 | "What should I do next?" | `/sdlc-studio hint` |
+| "What is owed at session start?" | `/sdlc-studio start` |
 
 > **Deterministic helper.** Run `python3 "$CLAUDE_SKILL_DIR/scripts/status.py" dashboard` and
 > relay the printed text as it stands; do not lay the page out yourself. Run live lint /

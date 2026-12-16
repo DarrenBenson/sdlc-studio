@@ -264,6 +264,7 @@ approach decisions. The full index is in `help/references.md`.
 | `mutation` | Opt-in mutation probe no gate reads: can the tests FAIL? (killed vs survived per mutation) |
 | `skill-update` | Check for and install a newer SDLC Studio release (the skill itself) |
 | `status` | Visual dashboard: run `status.py dashboard`, relay it as printed |
+| `start` | Session-start digest: run `status.py start`, relay it as printed |
 | `hint` | Single actionable next step |
 | `help` | Show command reference and examples |
 

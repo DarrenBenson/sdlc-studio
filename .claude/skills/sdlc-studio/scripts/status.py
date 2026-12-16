@@ -11,6 +11,7 @@ Subcommands:
   pillars  Census of artifacts and reviews as JSON/text (default).
   dashboard  The Visual Dashboard, rendered from the same census (`render_dashboard`).
   hint     The single next action from the mechanical priority ladder.
+  start    One session-start digest of what is owed (`cmd_start`).
 """
 from __future__ import annotations
 
@@ -828,6 +829,118 @@ def cmd_dashboard(args: argparse.Namespace) -> int:
     return 0
 
 
+# --- start: the session-start digest (US1453) -------------------------------------------
+# Each section below is one function over one source, so a change to a source's reader lands
+# in one place and `start` never grows a second reading of any of them.
+
+_START_LATEST = "sdlc-studio/reviews/LATEST.md"
+_START_LESSONS = 5
+
+
+def _start_owed(root: Path) -> list[str]:
+    """The lines of LATEST.md's `## What is owed` section as written, or one absence line."""
+    latest = root / _START_LATEST
+    if not latest.is_file():
+        return [f"no review digest at {_START_LATEST}"]
+    try:
+        text = latest.read_text(encoding="utf-8")
+    except (OSError, UnicodeDecodeError):
+        return [f"review digest at {_START_LATEST} is unreadable"]
+    body: list[str] = []
+    inside = False
+    for line in text.splitlines():
+        if line.startswith("## "):
+            if inside:
+                break
+            inside = line[3:].strip().lower() == "what is owed"
+            continue
+        if inside:
+            body.append(line)
+    while body and not body[0].strip():
+        body.pop(0)
+    while body and not body[-1].strip():
+        body.pop()
+    return body or [f"no 'What is owed' section in {_START_LATEST}"]
+
+
+def _start_dashboard(root: Path) -> str:
+    """The text `status.py dashboard` prints, or a line naming why it could not be read."""
+    try:
+        run = open_run(root)
+        with sdlc_md.corpus_cache():
+            data = gather(root, run=run)
+            return render_dashboard(data, compute_hint(data, root), run, signing_steps(root))
+    except Exception as exc:  # noqa: BLE001 - one unreadable source must not end the digest
+        return f"dashboard unreadable: {exc}"
+
+
+def _start_hint(root: Path) -> str:
+    """The line `status.py hint` prints first, or a line naming why it could not be read."""
+    try:
+        with sdlc_md.corpus_cache():
+            hint = compute_hint(gather(root), root)
+        return f"/sdlc-studio {hint['next_command']}  ({hint['reason']})"
+    except Exception as exc:  # noqa: BLE001
+        return f"hint unreadable: {exc}"
+
+
+def _start_lessons(root: Path) -> list[str]:
+    """The top live lessons in `lessons.py rank` order; read-only (rank writes nothing)."""
+    try:
+        import lessons  # local: the digest borrows the ranking, not the module's weight
+        live = [i for i in lessons.rank_lessons(root) if not i["guarded"]][:_START_LESSONS]
+    except Exception as exc:  # noqa: BLE001
+        return [f"lessons unreadable: {exc}"]
+    if not live:
+        return ["no lessons found to rank"]
+    out = []
+    for it in live:
+        cited = f"cited x{it['recurrence']}" if it["recurrence"] else "not yet cited"
+        out.append(f"{it['id']}  [{cited}]  {it['title']}")
+    return out
+
+
+def _start_doctrine(root: Path) -> str:
+    """The one-line pointer to the skill's doctrine page, relative to the root when inside it."""
+    page = Path(__file__).resolve().parent.parent / "reference-doctrine.md"
+    try:
+        page = page.relative_to(root)
+    except ValueError:
+        pass
+    return f"Operating doctrine: {page}"
+
+
+def _start_drift(root: Path) -> str:
+    """The drift count `reconcile.py detect` reports; a failed detect is never 0."""
+    if not (root / "sdlc-studio").is_dir():
+        return "no sdlc-studio directory: drift not checked"
+    try:
+        import reconcile  # local: heavy, and only start reads it
+        _per_type, drift = reconcile.detect_all(root, None)
+    except Exception as exc:  # noqa: BLE001
+        return f"drift unreadable: reconcile detect failed ({exc})"
+    return f"drift items: {len(drift)}"
+
+
+def render_start(root: Path) -> str:
+    """The digest as text: each source under its own heading, in the order they are owed."""
+    sections = [
+        ("Owed", "\n".join(_start_owed(root))),
+        ("Dashboard", _start_dashboard(root)),
+        ("Hint", _start_hint(root)),
+        ("Recalled lessons", "\n".join(_start_lessons(root))),
+        ("Doctrine", _start_doctrine(root)),
+        ("Drift", _start_drift(root)),
+    ]
+    return "\n\n".join(f"## {name}\n{body}" for name, body in sections)
+
+
+def cmd_start(args: argparse.Namespace) -> int:
+    """Print the session-start digest. Read-only and rerunnable; always exits 0."""
+    print(render_start(Path(args.root).resolve()))
+    return 0
+
+
 def cmd_hint(args: argparse.Namespace) -> int:
     """Print the single next recommended action."""
     # ONE corpus sweep for the census and every advisory, as the dashboard takes: entered
@@ -1112,6 +1225,10 @@ def build_parser() -> argparse.ArgumentParser:
     da.add_argument("--brief", action="store_true", default=argparse.SUPPRESS,
                     help="Print the one-line summary instead of the dashboard.")
     da.set_defaults(func=cmd_dashboard)
+
+    st = sub.add_parser("start", help="One digest of what is owed at session start.")
+    st.add_argument("--root", default=".", help="Repo root (default: .)")
+    st.set_defaults(func=cmd_start)
 
     pt = sub.add_parser("points", help="Points remaining, by type and by status.")
     pt.add_argument("--root", default=".")
