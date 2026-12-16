@@ -6,11 +6,11 @@
 
 | Status | Count |
 | --- | --- |
-| Draft | 64 |
+| Draft | 63 |
 | Ready | 0 |
 | Approved | 0 |
 | In Progress | 7 |
-| Done | 304 |
+| Done | 305 |
 | Superseded | 39 |
 | **Total** | **414** |
 
@@ -59,7 +59,7 @@
 | [EP0342](EP0342-the-instruction-text-every-agent-loads-is-cut.md) | The instruction text every agent loads is cut to what current models need, every gated rule kept | Draft | 4 | -- | 2026-11-17 | 2026-11-17 |
 | [EP0343](EP0343-a-consolidation-unit-can-opt-in-to-an.md) | A consolidation unit can opt in to an ownership line, kept only if a measured trial earns it | Draft | 3 | -- | 2026-11-17 | 2026-11-17 |
 | [EP0344](EP0344-the-plan-s-dollar-forecast-matches-what-the.md) | The plan's dollar forecast matches what the report measures | Draft | 1 | -- | 2026-11-17 | 2026-11-17 |
-| [EP0345](EP0345-a-change-board-approves-a-release-from-one.md) | A change board approves a release from one evidence pack grouped by risk | Draft | 2 | -- | 2026-11-17 | 2026-11-17 |
+| [EP0345](EP0345-a-change-board-approves-a-release-from-one.md) | A change board approves a release from one evidence pack grouped by risk | In Progress | 2 | -- | 2026-11-17 | 2026-11-17 |
 | [EP0346](EP0346-an-incident-is-traced-to-its-escaped-bugs.md) | An incident is traced to its escaped bugs, counted per 100 points, and fed only to matching briefs | Draft | 3 | -- | 2026-11-17 | 2026-11-17 |
 | [EP0347](EP0347-a-waiting-lane-s-staged-work-is-carried.md) | A waiting lane's staged work is carried onto a moved main by one command that cannot lose it | Draft | 2 | -- | 2026-11-17 | 2026-11-17 |
 | [EP0348](EP0348-a-bug-filed-with-tool-derived-criteria-says.md) | A bug filed with tool-derived criteria says on its face that it is not yet groomed | Superseded | 1 | -- | 2026-11-17 | 2026-11-17 |
@@ -108,7 +108,7 @@
 | [EP0409](EP0409-a-bug-fix-covers-the-whole-defect-and.md) | A bug fix covers the whole defect and a sweep stops re-raising its own follow-ups | Done | 7 | -- | 2026-12-14 | 2026-12-14 |
 | [EP0410](EP0410-v6-6-3-ship-whole-defect-bug-scoping.md) | v6.6.3: ship whole-defect bug scoping (CR0787) to every project | Done | 1 | -- | 2026-12-15 | 2026-12-15 |
 | [EP0411](EP0411-retire-or-prevent-lesson-lc-061.md) | Retire or prevent lesson LC-061 | Done | 1 | -- | 2026-12-15 | 2026-12-15 |
-| [EP0412](EP0412-status-prints-the-finished-dashboard-for-an-agent.md) | status prints the finished dashboard for an agent to relay | In Progress | 4 | -- | 2026-12-16 | 2026-12-16 |
+| [EP0412](EP0412-status-prints-the-finished-dashboard-for-an-agent.md) | status prints the finished dashboard for an agent to relay | Done | 4 | -- | 2026-12-16 | 2026-12-16 |
 | [EP0413](EP0413-one-re-runnable-start-of-work-command-prints.md) | One re-runnable start-of-work command prints the session digest | Draft | 3 | -- | 2026-12-16 | 2026-12-16 |
 | [EP0414](EP0414-leaner-orchestration-capped-hand-backs-a-blast-radius.md) | Leaner orchestration: capped hand-backs, a blast-radius note and goal in every brief, and a QUESTION outcome | In Progress | 6 | -- | 2026-12-16 | 2026-12-16 |
 

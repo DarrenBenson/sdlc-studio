@@ -1,6 +1,6 @@
 # EP0345: A change board approves a release from one evidence pack grouped by risk
 
-> **Status:** Draft
+> **Status:** In Progress
 > **Derived Point Total:** 8
 > **Parent:** CR0704
 > **Created:** 2026-11-17
@@ -14,7 +14,7 @@ Decomposed from CR0704. Delivers the work CR0704 requested.
 
 ## Story Breakdown
 
-- [ ] [US1251: The evidence pack groups changes by risk class, high-risk first, each with its second seat verdict](../stories/US1251-the-evidence-pack-groups-changes-by-risk-class.md)
+- [x] [US1251: The evidence pack groups changes by risk class, high-risk first, each with its second seat verdict](../stories/US1251-the-evidence-pack-groups-changes-by-risk-class.md)
 - [ ] [US1252: The evidence pack is described in the versioned evidence annex, so a consumer reads it without the tool](../stories/US1252-the-evidence-pack-is-described-in-the-versioned.md)
 
 ## Acceptance Criteria (Epic Level)

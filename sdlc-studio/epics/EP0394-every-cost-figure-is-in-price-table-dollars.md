@@ -14,7 +14,7 @@ Decomposed from CR0768. Delivers the work CR0768 requested.
 
 ## Story Breakdown
 
-- [ ] [US1396: The close, the report, the retro and sprint cost lead with price-table dollars per model and component, label the weighted figure as a comparison unit, and put a one-line cost under the verdict](../stories/US1396-the-close-the-report-the-retro-and-sprint.md)
+- [x] [US1396: The close, the report, the retro and sprint cost lead with price-table dollars per model and component, label the weighted figure as a comparison unit, and put a one-line cost under the verdict](../stories/US1396-the-close-the-report-the-retro-and-sprint.md)
 - [ ] [US1397: Cost per point in the plan, the report and the retro is dollars per point from the price table, never weighted tokens multiplied by an input price](../stories/US1397-cost-per-point-in-the-plan-the-report.md)
 - [ ] [US1398: `loop_guard`'s spend appetite can be declared in US dollars, and an appetite declared in weighted tokens is still read and named as such](../stories/US1398-loop-guard-s-spend-appetite-can-be-declared.md)
 - [ ] [US1399: The report's trend table marks where a run's cost figure changed basis](../stories/US1399-the-report-s-trend-table-marks-where-a.md)

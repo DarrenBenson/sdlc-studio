@@ -1,6 +1,6 @@
 # CR-0781: status prints the finished dashboard, so an agent relays it instead of laying it out from JSON
 
-> **Status:** In Progress
+> **Status:** Complete
 > **Decomposed-into:** EP0412
 > **Priority:** High
 > **Type:** Feature
