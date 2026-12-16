@@ -235,6 +235,9 @@ class EveryWriterOriginTests(_Base):
             got = sorted(_origin(p) or "" for p in self.new_bugs(root, before, 2, out))
             self.assertEqual("gap (US0001)", got[0])
             self.assertRegex(got[1], r"^pre-existing \(\d{4}-\d{2}-\d{2}, derived")
+            # ... and warned of, naming the derived item alone, as `new` warns (BG2004).
+            self.assertEqual(re.findall(r"warning: (.*)bug named no origin", out),
+                             ["item 2 (saffron kettle): "], out)
             # 5. `triage.py apply`: pre-existing, on the Issue's own date.
             rc, out = _run(artifact, ["new", "--type", "issue", "--title", "crates vanish",
                                       "--summary", "Crates fall through the floor on load.",

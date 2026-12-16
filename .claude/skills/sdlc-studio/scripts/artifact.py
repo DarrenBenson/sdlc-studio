@@ -1875,13 +1875,18 @@ def cmd_batch(args: argparse.Namespace) -> int:
             return 2
     # A bug item names its reach and invariant: a malformed reach is refused before any id is
     # reserved; a missing one is derived by `new_batch` and the filer is warned, naming the
-    # item, once the batch is written.
+    # item, once the batch is written. So is an item naming no origin, as `new` warns:
+    # `new_batch` derives it, and only the filer knows where the defect came from.
     gaps: list[tuple[str, list[str]]] = []
+    origin_derived: list[str] = []
     if args.type == "bug":
         for i, it in enumerate(items, 1):
             label = it.get("title") if isinstance(it, dict) else None
+            where = f"item {i} ({label or 'untitled'}): "
+            if not file_finding.prose_value(it if isinstance(it, dict) else {}, "origin"):
+                origin_derived.append(where)
             try:
-                gaps.append((f"item {i} ({label or 'untitled'}): ",
+                gaps.append((where,
                              file_finding.missing_reach(it if isinstance(it, dict) else {})))
                 if gaps[-1][1] and isinstance(it, dict):
                     file_finding.derive_reach(str(label or ""), _affects_text(dict(it)),
@@ -1896,6 +1901,8 @@ def cmd_batch(args: argparse.Namespace) -> int:
         return 2
     for where, missing in gaps:
         file_finding.warn_derived_reach(missing, where)
+    for where in origin_derived:
+        file_finding.warn_derived_origin(where)
     if args.format == "json":
         print(json.dumps(r, indent=2))
         return 0

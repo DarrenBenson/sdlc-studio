@@ -4492,6 +4492,87 @@ class MetaDryRunAliasedIndexTests(unittest.TestCase):
             self.assertTrue(res["indexed"], res)
             self.assertEqual(idx.read_text(encoding="utf-8"), before)
 
+def test_batch_warns_on_a_derived_bug_origin() -> None:
+    """BG2004. Every command that writes a bug with a derived origin warns on stderr once the bug
+    is written: `artifact.py batch` per item, naming it, as `artifact.py new` and
+    `file_finding.py file` do. An item naming its origin gets no warning; one naming only its
+    `origin_source` is still derived, so it is warned; the dry run warns as it does for a derived
+    reach; and a batch refused on another item's unknown origin writes nothing and warns of
+    nothing, so a refusal is never preceded by a warning. MUTANT: drop the batch warning;
+    MUTANT: warn every item; MUTANT: drop the item label from the warning."""
+    import file_finding  # noqa: PLC0415 - the third writer, held to the same warning
+
+    named = re.compile(r"^warning: (.*)bug named no origin\b.*confirm it", re.MULTILINE)
+    body = dict(BugBodyFieldsTests.ITEM, reach=["src/thing.py"],
+                invariant="The probe passes on every path listed under Reach")
+    items = [dict(body, title="copper heron", origin="gap (US0001)"),
+             dict(body, title="saffron kettle"),
+             dict(body, title="amber quill", origin_source="US0001")]
+    t = unittest.TestCase()
+    _bugs = BugOmittedStepsFixTests._bugs
+    for extra in ((), ("--dry-run",)):
+        with tempfile.TemporaryDirectory() as d:
+            repo = BugOmittedStepsFixTests._repo(None, d)
+            before = _bugs(None, repo)
+            rc, out, err = BugBodyFieldsTests._batch(None, repo, items, *extra)
+            t.assertEqual(rc, 0, out + err)
+            # one warning per derived item, each naming its item; none for the named one
+            t.assertEqual(named.findall(err),
+                          ["item 2 (saffron kettle): ", "item 3 (amber quill): "], err)
+            t.assertNotRegex(err, r"bug missing", err)  # the reach is named: no other warning
+            written = sorted(set(_bugs(None, repo)) - set(before))
+            if extra:
+                t.assertEqual(written, [], "a dry run writes nothing")
+                continue
+            # ... once the bugs it warns of are written, each carrying its derived origin
+            t.assertEqual(len(written), 3, out)
+            origins = sorted(re.search(r"> \*\*Origin:\*\* (.*)", (
+                repo / "sdlc-studio" / "bugs" / n).read_text(encoding="utf-8")).group(1)
+                for n in written)
+            t.assertEqual(origins[0], "gap (US0001)")
+            t.assertRegex(origins[1], r"^pre-existing \(\d{4}-\d{2}-\d{2}, derived")
+            t.assertRegex(origins[2], r"^pre-existing \(US0001, derived")
+    # A batch refused on an unknown origin is refused before any write, with no warning first.
+    with tempfile.TemporaryDirectory() as d:
+        repo = BugOmittedStepsFixTests._repo(None, d)
+        before = _bugs(None, repo)
+        spec = repo / "spec.json"
+        spec.write_text(json.dumps([items[1], dict(body, title="tundra lantern",
+                                                   origin="blame (x)")]), encoding="utf-8")
+        out, err = io.StringIO(), io.StringIO()
+        # the streams are read whether the refusal is a return code or a raised ValueError
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+            try:
+                rc = artifact.main(["batch", "--type", "bug", "--spec", str(spec),
+                                    "--root", str(repo)])
+            except ValueError as exc:
+                rc, refusal = 1, str(exc)
+            else:
+                refusal = err.getvalue()
+        t.assertNotEqual(rc, 0, out.getvalue() + err.getvalue())
+        t.assertIn("regression|gap|pre-existing", refusal)
+        t.assertEqual(named.findall(err.getvalue()), [], err.getvalue())
+        t.assertEqual(_bugs(None, repo), before)
+    # The other two writers warn once, after writing, and not when the origin is named.
+    for argv, mod in ((["new", "--type", "bug", "--title", "marble orchard", "--severity",
+                        "High", *BUG_BODY_CLI, *GROOM_CLI, "--ac", "the probe passes",
+                        "--verify", "manual check it"], artifact),
+                      (["file", "--type", "bug", "--title", "violin ferry", "--severity", "High",
+                        *BUG_BODY_CLI, *GROOM_CLI], file_finding)):
+        for supplied in ((), ("--origin", "gap", "--origin-source", "US0001")):
+            with tempfile.TemporaryDirectory() as d:
+                repo = BugOmittedStepsFixTests._repo(None, d)
+                before = _bugs(None, repo)
+                out, err = io.StringIO(), io.StringIO()
+                with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+                    rc = mod.main([*argv, "--reach", "src/thing.py", "--invariant",
+                                   "The probe passes on every path listed under Reach",
+                                   *supplied, "--root", str(repo)])
+                t.assertEqual(rc, 0, out.getvalue() + err.getvalue())
+                t.assertEqual(len(set(_bugs(None, repo)) - set(before)), 1, out.getvalue())
+                t.assertEqual(len(named.findall(err.getvalue())), 0 if supplied else 1,
+                              (argv[0], supplied, err.getvalue()))
+
 
 if __name__ == "__main__":
     unittest.main()
