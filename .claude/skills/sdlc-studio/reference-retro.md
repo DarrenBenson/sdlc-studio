@@ -35,7 +35,7 @@ never a target.
 
 The close captures it itself with `--tokens-from-harness`, and the accuracy block then states the
 run's priced cost below its unit table: the priced total and its cost per delivered point on one
-line, then each component on its own line, led by one line of dollars per point from the price table. The VELOCITY.md row carries that figure as `Priced/pt`, under a
+line, then each component on its own line, led by one line of dollars per point from the price table; the weighted total is a fixed-weight comparison unit, not the run's cost, and a retro written before this, whose paragraph opens `**Priced cost:`, is still read and rewritten. The VELOCITY.md row carries that figure as `Priced/pt`, under a
 Source naming the meter's counting basis, such as
 `harness (main thread and subagents, once per message)`. A bare `harness` row was counted on an
 earlier basis, and earlier rows are never recomputed. The planner's tokens-per-point basis names

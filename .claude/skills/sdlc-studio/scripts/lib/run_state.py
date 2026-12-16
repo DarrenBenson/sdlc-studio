@@ -187,9 +187,12 @@ ELSEWHERE = "read_elsewhere"
 SESSION_MODEL_MIXED = "mixed"
 
 
-#: D0390's weight table: what one token of each component costs, in input-token equivalents.
-#: The ONE table every priced figure is read from, at the moment the figure is formed, so a
-#: change here moves every priced figure and no caller keeps a copy of a weight.
+#: D0390's weight table: the fixed weights that turn a reading's five token components into one
+#: comparison figure, in input-token equivalents. They are not what a token costs: a model's
+#: dollars come from the price table (`usd`), each model at its own prices, and these weights
+#: are the same for every model. The ONE table every weighted figure is read from, at the moment
+#: the figure is formed, so a change here moves every weighted figure and no caller keeps a copy
+#: of a weight.
 TOKEN_WEIGHTS = {"input": 1, "output": 5, "cache_write_5m": 1.25, "cache_write_1h": 2.0,
                  "cache_read": 0.1}
 #: The components a reading carries, in the order a page states them.
@@ -197,7 +200,10 @@ TOKEN_COMPONENTS = ("input", "output", "cache_write_5m", "cache_write_1h", "cach
 #: How each component is named where a reader meets it.
 COMPONENT_NAMES = {"input": "input", "output": "output", "cache_write_5m": "cache write 5m",
                    "cache_write_1h": "cache write 1h", "cache_read": "cache read"}
-#: The label of the headline figure (D0390 (1)).
+#: The label of the weighted figure (D0390 (1)). It names a fixed-weight comparison unit built
+#: from `TOKEN_WEIGHTS`, not a cost: the run's cost is the dollars the price table gives. The
+#: wording stays as signed pages and the spend-ceiling pages quote it, so it is never re-worded
+#: where a page already filed would re-render differently.
 PRICED_LABEL = "priced input-equivalent tokens"
 #: US1396. What the priced figure is called beside the dollars: a fixed-weight comparison unit,
 #: never the run's cost, which the price table's dollars state.

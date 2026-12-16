@@ -3,7 +3,8 @@
 It reads the transcripts the token meter reads (`run_state`): the session's own file and each
 subagent's `agent-<id>.jsonl` beside it, a Workflow's agents' among them
 (`run_state.subagent_files`), through the meter's own reader, so each message is counted once
-at its largest usage record and each component is priced from `TOKEN_WEIGHTS`.
+at its largest usage record and each component is weighted by `TOKEN_WEIGHTS`, a fixed-weight
+comparison unit, not what a token costs: dollars come from the price table.
 
 A subagent's role comes from the run's own records and from nothing else: an agent `sprint lane
 return --agent` recorded against a unit is that unit's builder, or its repair when the unit's
@@ -458,6 +459,13 @@ def _model_total(models: list[dict]) -> dict:
             "unpriced": [m["model"] for m in gone], "excludes": text}
 
 
+def _role_usd(models: list[dict]) -> float | None:
+    """A role's dollars from the price table: its priced models' dollars summed, None when it
+    has no model the table prices (a model it does not price is never summed in as $0)."""
+    got = [m["usd"] for m in models if m["usd"] is not None]
+    return sum(got) if got else None
+
+
 def _finish(rows: dict, table=None) -> list[dict]:
     """The rows as the anatomy reports them: priced, shared, split and their contexts."""
     weights = run_state.TOKEN_WEIGHTS
@@ -469,13 +477,14 @@ def _finish(rows: dict, table=None) -> list[dict]:
         comps = row["components"]
         weighed = {c: comps[c] * weights[c] for c in run_state.TOKEN_COMPONENTS}
         spend = sum(weighed.values())
+        models = model_rows(row["by_model"], table)
         per_call = row["per_call"] and bool(row["contexts"])
         out.append({
             "role": role, "agents": row["agents"], "agent_ids": row["agent_ids"],
             "calls": row["calls"] if row["per_call"] else None,
             "priced": priced[role], "share": priced[role] / whole if whole else None,
             "components": comps, "cache_writes": row["cache_writes"],
-            "models": model_rows(row["by_model"], table),
+            "models": models, "usd": _role_usd(models),
             "split": ({"cache_read": weighed["cache_read"] / spend,
                        "cache_write": sum(weighed[c] for c in _WRITES) / spend,
                        "output": weighed["output"] / spend} if spend else None),
@@ -801,9 +810,13 @@ def _models_lines(got: dict) -> list[str]:
     tokens and dollars. Each line is indented, so a reader taking a line whose first word is a
     role name for a table row does not take one of these for the table's. A model the price
     table does not know is named `unpriced`, and the last line says what the total excludes."""
-    lines = ["Spend by role and model (tokens are all five components, priced is "
-             "input-equivalent tokens, dollars come from the price table):"]
+    lines = ["Spend by role and model (dollars come from the price table and lead; tokens are "
+             "all five components; priced is " + run_state.PRICED_COMPARISON + "):"]
     for row in got["roles"]:
+        if row.get("models"):
+            lines.append(f"  dollars of {row['role']}: {_usd(row.get('usd'))}"
+                         + ("" if all(m["usd"] is not None for m in row["models"]) else
+                            "; a model the table does not price is left out, never $0"))
         for m in row.get("models") or []:
             lines.append(f"  spend of {row['role']} on {m['model']}: {m['tokens']:,} tokens, "
                          f"{m['priced']:,} priced, "
@@ -826,9 +839,11 @@ def render(got: dict) -> str:
     lines = [f"Cost anatomy of {Path(got['source']).stem}"
              + (f" ({got['subagent_files']} subagent transcript(s))"
                 if got.get("subagent_files") is not None else ""),
-             "  priced in input-equivalent tokens (TOKEN_WEIGHTS), each message counted once at "
-             "its largest usage record; split is each part's share of the role's priced cost; "
-             "context is input + cache write + cache read per call",
+             "  dollars come from the price table, each model at its own prices (spend by role "
+             "and model, below); priced is input-equivalent tokens from TOKEN_WEIGHTS, "
+             + run_state.PRICED_COMPARISON + ", each message counted once at its largest usage "
+             "record; split is each part's share of the role's priced figure; context is input "
+             "+ cache write + cache read per call",
              "  roles from the open run's lane returns and the recorded verdicts; an agent no "
              "record names is other",
              "  window: " + _window_text(got.get("window") or _whole(None)),

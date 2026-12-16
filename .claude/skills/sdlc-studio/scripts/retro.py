@@ -2371,7 +2371,8 @@ def _usd_lead(d: dict | None) -> list[str]:
     return [f"**Cost per point: {money(d['per_point'])}** ({money(d['usd'])} estimated US "
             f"dollars over the delivered points, each model's own components priced from the "
             f"price table effective {d['effective'] or 'never'}"
-            f"{' (STALE)' if d['stale'] else ''}); the priced figure below is a comparison unit."]
+            f"{' (STALE)' if d['stale'] else ''}); the weighted figure below is "
+            f"{run_state.PRICED_COMPARISON}."]
 
 
 def _priced_lines(p: dict | None) -> list[str]:
@@ -2400,8 +2401,8 @@ def _priced_lines(p: dict | None) -> list[str]:
     # unit. The weighted line still carries the dollar clause after its reach sentence.
     return [*_usd_lead(p.get("usd")),
             f"**Priced cost: {p['priced']:,} {run_state.PRICED_LABEL}**{per} {reach}"
-            f"{_usd_sentence(p.get('usd'))} Each component is its count times its weight."
-            f"{outside}",
+            f"{_usd_sentence(p.get('usd'))} Each component is its count times its weight, "
+            f"{run_state.PRICED_COMPARISON}.{outside}",
             "\n".join(f"- {run_state.COMPONENT_NAMES[c]}: {int(comps.get(c) or 0):,} "
                       f"x{run_state.TOKEN_WEIGHTS[c]:g}" for c in run_state.TOKEN_COMPONENTS)]
 
