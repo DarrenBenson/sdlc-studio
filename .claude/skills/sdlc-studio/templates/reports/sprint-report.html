@@ -100,6 +100,9 @@ footer { border-top:1px solid var(--line); padding-top:18px; color:var(--muted);
     <span class="stamp">{{goal_verdict}}</span>
     <span class="mono sub">{{goal_verdict_note}}</span>
   </div>
+<!-- when: cost_lead_rule -->
+  <p class="costline"><strong>Cost:</strong> <span class="mono">{{cost_line}}</span></p>
+<!-- end -->
   <div class="filing">
     <span>Run {{started_at}} &rarr; {{ended_at}} ({{duration_hours}})</span>
     <span>Verified on {{verified_sha}}</span><span>Fingerprint {{report_fingerprint}}</span>

@@ -5332,7 +5332,10 @@ class HarnessBasisReportTests(ReportOfRecordBase):
             with self.subTest(whole=whole):
                 self.setUp()
                 self._claude_run(whole)
-                rep = sr.build_report(self.root, FIX_RETRO)
+                # US1396: the page as filed before the cost-lead rule, whose Priced cost basis
+                # still calls the figure the run's headline cost; the page under the rule is
+                # re-checked below.
+                rep = sr.build_report(self.root, FIX_RETRO, cost_lead_rule=False)
                 # The dispatch effort is a later rule's figure (`EFFORT_RULE`), not the basis.
                 effort = {key for _role, key in sr.EFFORT_FIGURES}
                 cost = [(k, f.get("value")) for s, k, f in sr.leaf_figures(rep)
@@ -5342,6 +5345,15 @@ class HarnessBasisReportTests(ReportOfRecordBase):
                          r["est_ratio"]["value"], r["est_basis"]["value"]) for r in est
                         if r["est_measure"]["value"] in ("Tokens", "Priced cost")]
                 self.assertEqual((cost, rows), _FILED_BEFORE_US0991[whole])
+                # Under the cost-lead rule only the Priced cost basis's label moves.
+                now = sr.build_report(self.root, FIX_RETRO)
+                est_now = {s["key"]: s for s in now["sections"]}["estimates"]["rows"]
+                rows_now = [(r["est_measure"]["value"], r["est_actual"]["value"],
+                             r["est_ratio"]["value"], r["est_basis"]["value"]) for r in est_now
+                            if r["est_measure"]["value"] in ("Tokens", "Priced cost")]
+                self.assertEqual(
+                    [(m, a, q, b.replace("the run's headline cost", sr.run_state.PRICED_COMPARISON))
+                     for m, a, q, b in rows], rows_now)
                 check = sr.revalidate(self.root, sr.file_report(self.root, rep))
                 self.assertTrue(check["valid"], check["changes"])
                 moved = json.loads(json.dumps(rep))

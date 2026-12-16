@@ -199,6 +199,9 @@ COMPONENT_NAMES = {"input": "input", "output": "output", "cache_write_5m": "cach
                    "cache_write_1h": "cache write 1h", "cache_read": "cache read"}
 #: The label of the headline figure (D0390 (1)).
 PRICED_LABEL = "priced input-equivalent tokens"
+#: US1396. What the priced figure is called beside the dollars: a fixed-weight comparison unit,
+#: never the run's cost, which the price table's dollars state.
+PRICED_COMPARISON = "a fixed-weight comparison unit, not the run's cost"
 #: A reading's components split by the model each message names, `{model: components}`, which
 #: is what a dollar figure is priced from (`usd`); "" keys a message naming no model.
 BY_MODEL = "by_model"

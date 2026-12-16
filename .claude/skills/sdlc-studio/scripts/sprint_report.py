@@ -4303,12 +4303,16 @@ def _tokens_ratio_withheld(state: dict, live: list[dict], meter: str = "main-thr
 
 
 def _priced_row(run_tokens: dict, state_rel: str, supplied: int = 0,
-                agents: int = 0, harness_rule: bool = True) -> dict | None:
+                agents: int = 0, harness_rule: bool = True,
+                comparison: bool = False) -> dict | None:
     """The Estimates row that heads the run's cost: its priced input-equivalent tokens, with the
     input + output + cache-write sum and each component beside it (D0390). None for a run whose
     stamps predate the priced meter, whose page then reads as it did. The `supplied` delegated
     total the Tokens row adds for `agents` agents is outside the priced figure, and its basis
-    says so rather than calling the sum the Tokens row."""
+    says so rather than calling the sum the Tokens row. Under `COST_LEAD_RULE` (`comparison`)
+    the basis calls the figure a fixed-weight comparison unit, not the run's cost, which the
+    Dollar cost row states."""
+    what = run_state.PRICED_COMPARISON if comparison else "the run's headline cost"
     priced = run_tokens.get("priced")
     if priced is None and run_tokens.get("tokens") is not None:
         return None
@@ -4322,14 +4326,15 @@ def _priced_row(run_tokens: dict, state_rel: str, supplied: int = 0,
              "the main thread only, once per message - a lower bound, since a subagent's "
              "transcript was not read")
     return {
-        "est_measure": fig("est_measure", "Priced cost", state_rel),
+        "est_measure": fig("est_measure", "Priced cost", state_rel,
+                           **({"shown": PRICED_SHOWN} if comparison else {})),
         "est_forecast": fig("est_forecast", "not forecast", state_rel),
         "est_actual": (fig("est_actual", priced, state_rel) if _num(priced) else
                        unmeasured("est_actual", state_rel, run_tokens.get("priced_reason")
                                   or run_tokens.get("reason") or "no priced reading")),
         "est_ratio": fig("est_ratio", "no ratio", state_rel),
         "est_basis": fig("est_basis",
-                         (f"{run_state.PRICED_LABEL}, the run's headline cost, each component "
+                         (f"{run_state.PRICED_LABEL}, {what}, each component "
                           f"times its weight: {run_state.cost_components(run_tokens)}; "
                           + (f"the Tokens row adds the {supplied:,} supplied by {agents} "
                              f"delegated agent(s) to that sum, outside this priced figure"
@@ -4338,7 +4343,7 @@ def _priced_row(run_tokens: dict, state_rel: str, supplied: int = 0,
                           + (f"; {run_state.rebased_note(run_tokens)}"
                              if run_state.rebased_note(run_tokens) else ""))
                          if _num(priced) else
-                         f"{run_state.PRICED_LABEL}, the run's headline cost", state_rel)}
+                         f"{run_state.PRICED_LABEL}, {what}", state_rel)}
 
 
 def _priced_point_row(run_tokens: dict, delivered: list[dict], state_rel: str) -> dict:
@@ -4522,6 +4527,19 @@ def _usd_rows(run_tokens: dict, delivered: list[dict], state_rel: str, usd: dict
                        "premium requests the harness bills as their own unit, beside the "
                        "priced tokens and the dollars above, never converted into either"))
     return out
+
+
+def _lead_with_dollars(rows: list[dict]) -> None:
+    """Under `COST_LEAD_RULE`, move the Dollar cost and Dollars per point rows, in that order,
+    to stand directly before the Priced cost row, in place. A page with no Priced cost row or
+    no dollar row keeps the order it has."""
+    measures = [(r.get("est_measure") or {}).get("value") for r in rows]
+    if "Priced cost" not in measures or not any(m in measures for m in DOLLAR_ROWS):
+        return
+    moved = [rows[measures.index(m)] for m in DOLLAR_ROWS if m in measures]
+    rest = [r for r in rows if not any(r is m for m in moved)]
+    at = [(r.get("est_measure") or {}).get("value") for r in rest].index("Priced cost")
+    rows[:] = rest[:at] + moved + rest[at:]
 
 
 def _price_text(v: float) -> str:
@@ -4712,7 +4730,7 @@ def _estimates_section(state: dict, state_rel: str, ledger: list[dict], run_toke
                        delegated_rule: bool = True, priced_rule: bool = True,
                        priced_unit_rule: bool = True, usd: dict | None = None,
                        prices_rule: bool = True, cost_forecast_rule: bool = True,
-                       harness_rule: bool = True) -> dict:
+                       harness_rule: bool = True, cost_lead_rule: bool = True) -> dict:
     """Forecast, actual and actual over forecast. Points over the units the run delivered;
     tokens over the WHOLE run - its meter - because units open at the same time share their
     tokens, so the per-unit figures beneath overlap and summing them over-counts the run.
@@ -4814,7 +4832,8 @@ def _estimates_section(state: dict, state_rel: str, ledger: list[dict], run_toke
     if rebased := run_state.rebased_note(run_tokens):
         basis += f"; {rebased}"
     head = (_priced_row(run_tokens, state_rel, (tokens or 0) - (run_tokens.get("tokens") or 0),
-                        agents, harness_rule) if priced_rule else None)
+                        agents, harness_rule, comparison=cost_lead_rule)
+            if priced_rule else None)
     if head:
         if reread := _reread_note(state):
             head["est_basis"]["value"] += f"; {reread}"
@@ -4859,6 +4878,11 @@ def _estimates_section(state: dict, state_rel: str, ledger: list[dict], run_toke
                         "Dollars per point": dollars / points if _num(dollars) and points
                         else None})
         _state_cost_forecasts(rows, _cost_forecasts(state, live), actuals, state_rel)
+    if cost_lead_rule:
+        _lead_with_dollars(rows)
+        for r in rows:   # no row on the page calls the weighted figure a cost
+            r["est_basis"]["value"] = str(r["est_basis"]["value"]).replace(
+                "Priced cost row", f"{PRICED_SHOWN} row")
 
     def cell(key, value, why, label=None):
         if _num(value):
@@ -5680,16 +5704,23 @@ def _yield_kinds(issues: str) -> set[str]:
     return kinds
 
 
-def page_dollars_per_point(rep: dict) -> tuple[dict, dict] | None:
-    """A filed page's Estimates Dollars per point row as `(est_actual, est_basis)`, the first
-    such row whose actual is a figure, or None when the page has none. The evidence index and
-    the Review yield both read it here, so they cannot read two different rows."""
+def page_estimate_row(rep: dict, measure: str) -> tuple[dict, dict] | None:
+    """A filed page's Estimates row named `measure` as `(est_actual, est_basis)`, the first
+    such row whose actual is a figure, or None when the page has none."""
     for row in _section_of(rep, "estimates").get("rows") or []:
-        if ((row.get("est_measure") or {}).get("value") == "Dollars per point"
+        if ((row.get("est_measure") or {}).get("value") == measure
                 and isinstance(row.get("est_actual"), dict)):
             basis = row.get("est_basis")
             return row["est_actual"], basis if isinstance(basis, dict) else {}
     return None
+
+
+def page_dollars_per_point(rep: dict) -> tuple[dict, dict] | None:
+    """A filed page's Estimates Dollars per point row as `(est_actual, est_basis)`, the first
+    such row whose actual is a figure, or None when the page has none. The evidence index, the
+    Review yield and the Goal section's cost line all read it here, so they cannot read two
+    different rows."""
+    return page_estimate_row(rep, "Dollars per point")
 
 
 def _dollar_qualifiers(basis) -> str:
@@ -5705,13 +5736,12 @@ def _states_dollars(got: tuple[dict, dict] | None) -> bool:
     return bool(value) and value not in (NOT_MEASURED, UNMEASURED)
 
 
-def dollars_per_point_baseline(root, run_id: str | None, before: str) -> list[dict]:
-    """The `YIELD_COST_RUNS` most recent earlier runs' dollars per point, oldest signature
-    first, each `{report_id, run_id, signed_at, figure, qualifiers}`. Only pages signed before
-    `before`, and none of the run `run_id`, count: the bound and the exclusion
-    `cache_read_baseline` uses. Then, a rule of this function's own, each run counts once, by
-    its latest page left, and a run whose latest page states no dollars per point, or states
-    NOT MEASURED, contributes nothing, even where an older page of it states one."""
+def _baseline_pages(root, run_id: str | None, before: str) -> list[dict]:
+    """The pages `dollars_per_point_baseline` counts, oldest signature first: the
+    `YIELD_COST_RUNS` most recent earlier runs' latest signed page that states a dollars per
+    point. Only pages signed before `before`, and none of the run `run_id`; each run counts once
+    by its latest page left, and a run whose latest page states none, or NOT MEASURED,
+    contributes nothing, even where an older page of it states one."""
     bound = _at(before)
     if bound is None:
         raise ReportError(f"the dollars per point look-back needs a moment to look back from, "
@@ -5721,8 +5751,18 @@ def dollars_per_point_baseline(root, run_id: str | None, before: str) -> list[di
         if rep.get("run_id") == run_id or _at(rep["signature"]["signed_at"]) >= bound:
             continue
         latest[str(rep.get("run_id"))] = rep
-    kept = [rep for rep in sorted(latest.values(), key=_signed_key)
+    return [rep for rep in sorted(latest.values(), key=_signed_key)
             if _states_dollars(page_dollars_per_point(rep))][-YIELD_COST_RUNS:]
+
+
+def dollars_per_point_baseline(root, run_id: str | None, before: str) -> list[dict]:
+    """The `YIELD_COST_RUNS` most recent earlier runs' dollars per point, oldest signature
+    first, each `{report_id, run_id, signed_at, figure, qualifiers}`. Only pages signed before
+    `before`, and none of the run `run_id`, count: the bound and the exclusion
+    `cache_read_baseline` uses. Then, a rule of this function's own, each run counts once, by
+    its latest page left, and a run whose latest page states no dollars per point, or states
+    NOT MEASURED, contributes nothing, even where an older page of it states one."""
+    kept = _baseline_pages(root, run_id, before)
     out = []
     for rep in kept:
         actual, basis = page_dollars_per_point(rep)
@@ -5730,6 +5770,45 @@ def dollars_per_point_baseline(root, run_id: str | None, before: str) -> list[di
                     "signed_at": str(rep["signature"]["signed_at"]), "figure": actual,
                     "qualifiers": _dollar_qualifiers(basis.get("value"))})
     return out
+
+
+def _dollars_over_points(rows: list[dict]) -> tuple[str, str] | None:
+    """`(dollars, dollars per point)` as the Estimates `rows` state them, or None when either row
+    is missing or not a figure. Reads the rows a page holds, so a page and the cost line under
+    its verdict cannot state two figures."""
+    got = {}
+    for measure in DOLLAR_ROWS:
+        row = next((r for r in rows if (r.get("est_measure") or {}).get("value") == measure),
+                   None)
+        value = ((row or {}).get("est_actual") or {}).get("value")
+        if not value or value in (NOT_MEASURED, UNMEASURED):
+            return None
+        got[measure] = str(value)
+    return got["Dollar cost"], got["Dollars per point"]
+
+
+def _cost_line(root, run_id: str | None, before: str, estimates: dict, state_rel: str) -> dict:
+    """US1396. The one-line Cost figure under the Goal's verdict: this run's dollars and dollars
+    per point as its Estimates state them, beside the latest earlier signed run's, read from
+    that page's own Dollar cost and Dollars per point rows (`_baseline_pages`, the look-back the
+    Review yield uses, bounded by `before`). NOT MEASURED, with the reason, where the Estimates
+    state no dollars; the earlier run is named as absent where no signed page states them."""
+    own = _dollars_over_points(estimates.get("rows") or [])
+    if own is None:
+        return unmeasured("cost_line", state_rel,
+                          "this page's Estimates state no Dollar cost and Dollars per point")
+    head = f"{own[0]}, {own[1]} per point"
+    earlier = _baseline_pages(root, run_id, before)
+    prev = _dollars_over_points([
+        {"est_measure": {"value": m}, "est_actual": (page_estimate_row(earlier[-1], m) or ({},))[0]}
+        for m in DOLLAR_ROWS]) if earlier else None
+    if earlier and prev:
+        last = earlier[-1]
+        text = f"{head}; previous signed run {last.get('run_id')}: {prev[0]}, {prev[1]} per point"
+        source = f"{REPORTS_REL}/{last.get('report_id')}.json"
+    else:
+        text, source = f"{head}; no earlier signed run states its dollars", state_rel
+    return fig("cost_line", text, source)
 
 
 def _yield_counts(judged: list[dict], vrel: str) -> dict:
@@ -5938,7 +6017,7 @@ PORTABLE_PATHS = "record_paths"
 #: The evidence annex version a page is filed under, as `reference-evidence-schema.md`'s masthead
 #: states it, stamped on the envelope as `run_state.EVIDENCE_SCHEMA`. A page filed before the
 #: stamp carries none and is re-derived without one. An envelope field, never a figure.
-EVIDENCE_SCHEMA_VERSION = "1.7"
+EVIDENCE_SCHEMA_VERSION = "1.8"
 
 #: The envelope mark of a page whose tokens ratio is withheld unless every delivered unit's
 #: delegated spend was supplied (`_tokens_ratio_withheld`). A page filed before the rule carries
@@ -6070,6 +6149,19 @@ COST_FORECAST_STATED = "forecast-actual-ratio"
 FORECAST_NOTE = ("forecasts are descriptive: each is the plan's points times a rate measured "
                  "from earlier runs, and no ratio refuses or warns")
 
+#: US1396. The envelope mark of a page whose Estimates put the Dollar cost and Dollars per point
+#: rows before the Priced cost row, call the weighted figure a fixed-weight comparison unit and
+#: no longer the run's cost, and whose Goal section carries the run's `cost_line` under the
+#: verdict (`_cost_line`, only where `USD_RULE` states dollars). A page filed before it re-derives with the rows in their order and
+#: the Priced cost row's basis as it was signed, and no cost line.
+COST_LEAD_RULE = "dollar_cost_lead"
+COST_LEAD_STATED = "dollars-lead-weighted-is-comparison"
+#: The Estimates measures the cost line and the lead rule move or read.
+DOLLAR_ROWS = ("Dollar cost", "Dollars per point")
+#: What a page under `COST_LEAD_RULE` shows for the Priced cost row's measure, which keeps its
+#: value `Priced cost` as the key other tools look the row up by (`_cell` shows this instead).
+PRICED_SHOWN = "Priced (comparison unit)"
+
 #: The envelope mark of a page whose cost section states the effort each unit's builder and
 #: reviewer were dispatched at (`_dispatch_effort`), read from the plan the run record names. A
 #: page filed before it re-derives without those figures.
@@ -6128,7 +6220,7 @@ def build_report(root, retro_id: str, as_of: str | None = None,
                  review_yield_rule: bool = True, roles_models_rule: bool = True,
                  unit_id_rule: bool = True, harness_rule: bool = True,
                  origin_rule: bool = True, reject_rule: bool = True,
-                 built_checklist: dict | None = None) -> dict:
+                 built_checklist: dict | None = None, cost_lead_rule: bool = True) -> dict:
     """The report of record for `retro_id`'s run: every figure derived, every figure sourced.
 
     Read-only. Raises `ReportError` when the run cannot be reported honestly - no sprint goal
@@ -6180,6 +6272,8 @@ def build_report(root, retro_id: str, as_of: str | None = None,
     passes whether the filed page's `cost_roles` section carries it.
     `solution_review_rule` sets the units that took a solution review beside those that took
     none, after Calibration; a re-derivation passes whether the page carries it too.
+    `cost_lead_rule` leads the Estimates with the dollars and puts the cost line under the
+    verdict (`COST_LEAD_RULE`); a re-derivation passes whether the page carries the mark.
     `review_yield_rule` states what the run's review bought, after Solution review
     (`_review_yield_section`); a re-derivation passes whether the page carries it, so a page
     filed before it re-derives without it. `built_checklist` is a checklist the caller already
@@ -6299,7 +6393,10 @@ def build_report(root, retro_id: str, as_of: str | None = None,
                                    priced_unit_rule=priced_unit_rule, usd=usd,
                                    prices_rule=prices_rule,
                                    cost_forecast_rule=cost_forecast_rule,
-                                   harness_rule=harness_rule)
+                                   harness_rule=harness_rule, cost_lead_rule=cost_lead_rule)
+    if cost_lead_rule and usd_rule:
+        goal_figs["cost_line"] = _cost_line(root, state.get("run_id"), generated_at, estimates,
+                                            state_rel)
     sections = [
         _section("goal", "Goal", goal_figs),
         estimates,
@@ -6388,7 +6485,8 @@ def build_report(root, retro_id: str, as_of: str | None = None,
               **({UNMEASURED_REACH_RULE: UNMEASURED_REACH_STATED}
                  if unmeasured_reach_rule and prices_rule and usd_rule else {}),
               **({COST_FORECAST_RULE: COST_FORECAST_STATED} if cost_forecast_rule else {}),
-              **({EFFORT_RULE: EFFORT_STATED} if effort_rule else {})}
+              **({EFFORT_RULE: EFFORT_STATED} if effort_rule else {}),
+              **({COST_LEAD_RULE: COST_LEAD_STATED} if cost_lead_rule else {})}
     _refuse_sourceless(report, root)
     report["fingerprint"] = fingerprint(report)
     return report
@@ -7140,6 +7238,8 @@ def _cell(f: dict):
     value = f.get("value")
     if value == NOT_MEASURED and f.get("reason"):
         return f"{NOT_MEASURED} - {f['reason']}"
+    if f.get("shown"):
+        return f["shown"]   # the page's wording for a row other tools look up by its value
     shown = f"{value:,}" if isinstance(value, int) and abs(value) >= 10000 else value
     return f"{shown} {f['label']}" if f.get("label") else shown
 
@@ -7201,6 +7301,9 @@ def render_context(report: dict, revalidation: dict | None = None,
     flags["usd_rule"] = report.get(USD_RULE) == USD_PER_MODEL
     # The effort line follows the page's own mark: a page filed before it carries no effort.
     flags["effort_rule"] = report.get(EFFORT_RULE) == EFFORT_STATED
+    # The cost line under the verdict follows the page's own mark.
+    flags["cost_lead_rule"] = (report.get(COST_LEAD_RULE) == COST_LEAD_STATED
+                               and report.get(USD_RULE) == USD_PER_MODEL)
     scope["report_fingerprint"] = report.get("fingerprint") or "unsigned"
     sig = report.get("signature") or {}
     if sig.get("principal"):
@@ -7803,6 +7906,7 @@ def revalidate(root, report_id: str, record: dict | None = None) -> dict:
                          cost_forecast_rule=basis.get(COST_FORECAST_RULE)
                          == COST_FORECAST_STATED,
                          effort_rule=basis.get(EFFORT_RULE) == EFFORT_STATED,
+                         cost_lead_rule=basis.get(COST_LEAD_RULE) == COST_LEAD_STATED,
                          cache_trend_rule=bool(_section_of(basis, "cache_read_trend")),
                          roles_models_rule="roles_models" in (
                              _section_of(basis, "cost_roles").get("figures") or {}

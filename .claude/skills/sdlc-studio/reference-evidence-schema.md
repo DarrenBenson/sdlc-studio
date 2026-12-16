@@ -5,15 +5,15 @@
 
 | Section | Lines |
 | --- | --- |
-| Versioning | 47-64 |
-| Reading the tables | 65-71 |
-| Report of record | 72-77 |
-| &nbsp;&nbsp;Report schemas | 78-86 |
-| &nbsp;&nbsp;Report envelope keys | 87-131 |
-| &nbsp;&nbsp;Report section shape | 132-144 |
-| &nbsp;&nbsp;Report figure shape | 145-156 |
-| &nbsp;&nbsp;Report sections | 157-194 |
-| &nbsp;&nbsp;Report figure keys | 195-249 |
+| Versioning | 47-63 |
+| Reading the tables | 64-69 |
+| Report of record | 70-75 |
+| &nbsp;&nbsp;Report schemas | 76-84 |
+| &nbsp;&nbsp;Report envelope keys | 85-130 |
+| &nbsp;&nbsp;Report section shape | 131-143 |
+| &nbsp;&nbsp;Report figure shape | 144-156 |
+| &nbsp;&nbsp;Report sections | 157-193 |
+| &nbsp;&nbsp;Report figure keys | 194-249 |
 | &nbsp;&nbsp;Report row keys | 250-358 |
 | &nbsp;&nbsp;Report source grammar | 359-399 |
 | &nbsp;&nbsp;Report fingerprint | 400-490 |
@@ -41,7 +41,7 @@
 
 The published shape of the evidence a run leaves behind, versioned apart from the skill so a parser can tell what an upgrade moved.
 
-> **Annex version 1.7.** The artefact format is contracted in
+> **Annex version 1.8.** The artefact format is contracted in
 > [reference-schema.md](reference-schema.md); this annex contracts the evidence records that page leaves out. Each record type has its own heading below.
 
 ## Versioning
@@ -51,23 +51,21 @@ skill release that changes no record leaves it alone. A change a parser can igno
 section, row key or envelope mark, raises the minor version. A change that removes or renames a key,
 changes a rule mark's value or a figure's shape, or adds a report schema raises the major version.
 
-Every report page `sprint close` files, and every run record committed beside it, states the
-version it was written under as `evidence_schema`, in major.minor form. The close stamps the
-page as it derives it, and the run record copies the stamp from the page it names, so a run
-signed after an upgrade keeps the version its page was stamped with. A page filed before the
-stamp carries no `evidence_schema`, nor does its run record, and the page still checks.
+Every report page `sprint close` files, and every run record committed beside it, states the version it was written
+under as `evidence_schema`, in major.minor form. The close stamps the page as it derives it, and the run record copies
+the stamp from the page it names, so a run signed after an upgrade keeps the version its page was stamped with. A page
+filed before the stamp carries no `evidence_schema`, nor does its run record, and the page still checks.
 
-A consumer must tolerate unknown keys: an added field is a minor bump, so a parser written
-against one minor version reads a later one by passing over what it does not know. A removed or
-renamed field is a major bump and carries a migration note in this annex, under the heading of
-the record it moved, naming the old key, the new one and the version that moved it.
+A consumer must tolerate unknown keys: an added field is a minor bump, so a parser written against one minor version
+reads a later one by passing over what it does not know. A removed or renamed field is a major bump and carries a
+migration note in this annex, under the heading of the record it moved, naming the old key, the new one and the
+version that moved it.
 
 ## Reading the tables
 
-Every contract on this page is a Markdown table under a fixed heading, and each row names its
-key in a code span in the row's first key column. A parser reads the heading, then the table
-beneath it, and treats the prose around the tables as explanation only. The suite reads the
-tables the same way and holds them to the records the skill writes.
+Every contract on this page is a Markdown table under a fixed heading, and each row names its key in a code span in
+the row's first key column. A parser reads the heading, then the table beneath it, and treats the prose around the
+tables as explanation only. The suite reads the tables the same way and holds them to the records the skill writes.
 
 ## Report of record
 
@@ -119,6 +117,7 @@ with the condition in the meaning. A **Value** in a code span is the only value 
 | `premium_usd` | rule mark | `per-request-dollars` | Premium requests are priced per request. |
 | `usd_prices` | rule mark | `per-model-prices-and-delegated-dollars` | Each priced model's prices are listed and the delegated totals priced. |
 | `lane_run_dollars` | rule mark | `lane-runs-priced-or-named` | Over a meter whose readings hold the subagents, the Dollar cost row prices the lane runs the Tokens row adds, or names one it cannot price with its token count, and an unpriced total is worded as having no token price. A page without it is replayed with the lane runs left out of the dollars and the older wording. |
+| `dollar_cost_lead` | rule mark | `dollars-lead-weighted-is-comparison` | The Dollar cost and Dollars per point rows stand before the Priced cost row, whose basis calls it a fixed-weight comparison unit, and the Goal carries `cost_line`. A page without it keeps its rows and basis as signed. |
 | `cost_forecast` | rule mark | `forecast-actual-ratio` | The Priced cost, Priced per point, Dollar cost, Dollars per point and Wall-clock span rows state the plan's forecast and actual over forecast, or why none was made. |
 | `unit_id_spelling` | rule mark | `as-the-file-spells-it` | A unit's id is written as its file spells it, not re-padded or re-cased. |
 | `harness_wording` | rule mark | `per-metering-harness` | The token and cost rows word the metering harness by what each run's meter reports. |
@@ -153,6 +152,7 @@ Every figure, in `figures`, in a row or as `not_measured`, is an object with the
 | `source` | Where the figure can be re-derived from, under the source grammar below. |
 | `reason` | Why the figure reads `NOT MEASURED`, where it does. |
 | `label` | A qualifier printed after a `unit_rows` figure read from the agents tagged to the unit, beginning `agent minutes`, `agent tokens`, `priced` or `estimated`. Absent on every other figure. |
+| `shown` | The wording the page prints for a figure whose `value` stays the key other tools look it up by: the Priced cost row's measure shows `Priced (comparison unit)` on a page carrying `dollar_cost_lead`. Absent on every other figure. |
 
 ### Report sections
 
@@ -183,14 +183,13 @@ a conditional section names when it is absent, and is absent rather than `NOT ME
 | `lessons` | Lessons | appendix | always | - |
 | `unmeasured` | Not measured | appendix | conditional | the close recorded no checklist row it could not measure |
 
-A page filed before the `usd_prices` mark carries no `cost_prices`, one filed before the `usd_cost`
-mark carries no `cost_roles` and so no `cache_read_trend` or `cost_cache_writes`, one filed before
-the builder wrote a `cache_read_trend` section carries none, one filed before the builder wrote a
-`cost_cache_writes` section carries none, one filed before the builder wrote a `solution_review`
-section carries none, one filed before the builder wrote a `review_yield` section carries none,
-one filed before the builder wrote a `release_cfr` section carries none and a
-signed one keeps the figures it was filed with, one filed before the builder wrote a `lessons`
-section carries none, and one whose close recorded no goal judgement carries no `goal_judgement`.
+A page filed before the `usd_prices` mark carries no `cost_prices`, one filed before the `usd_cost` mark carries no
+`cost_roles` and so no `cache_read_trend` or `cost_cache_writes`, one filed before the builder wrote a
+`cache_read_trend` section carries none, one filed before the builder wrote a `cost_cache_writes` section carries
+none, one filed before the builder wrote a `solution_review` section carries none, one filed before the builder wrote
+a `review_yield` section carries none, one filed before the builder wrote a `release_cfr` section carries none and a
+signed one keeps the figures it was filed with, one filed before the builder wrote a `lessons` section carries none,
+and one whose close recorded no goal judgement carries no `goal_judgement`.
 
 ### Report figure keys
 
@@ -201,6 +200,7 @@ The keys of each section's `figures` object.
 | `goal` | `sprint_goal` | The run's sprint goal. |
 | `goal` | `goal_verdict` | The verdict the run's goal was judged, or `NOT MEASURED` when none was recorded. |
 | `goal` | `goal_verdict_note` | The note recorded with the verdict. |
+| `goal` | `cost_line` | The one-line Cost under the verdict: the run's dollars and dollars per point beside the latest earlier signed run's, or `NOT MEASURED`. Absent from a page filed before annex 1.8. |
 | `goal` | `run_id` | The run's id. |
 | `goal` | `started_at` | When the run opened. |
 | `goal` | `ended_at` | The end of the window the page measured to. Outside the fingerprint. |

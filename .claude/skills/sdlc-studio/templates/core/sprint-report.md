@@ -11,6 +11,10 @@
 {{sprint_goal}}
 
 **Verdict: {{goal_verdict}}** - {{goal_verdict_note}}
+<!-- when: cost_lead_rule -->
+
+**Cost:** {{cost_line}}
+<!-- end -->
 
 > **Run:** {{started_at}} to {{ended_at}} ({{duration_hours}})
 > **Verified on:** {{verified_sha}}   **Fingerprint:** {{report_fingerprint}}

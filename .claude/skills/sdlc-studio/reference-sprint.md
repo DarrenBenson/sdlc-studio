@@ -667,7 +667,7 @@ connectors a delivery session does not use is recommended, not enforced; a claud
 
 ### Dollar cost {#dollar-cost}
 
-The report states estimated US dollars beside the priced tokens - Dollar cost and Dollars per point rows, and each unit
+The report leads its cost with estimated US dollars - a one-line Cost under the verdict, the Dollar cost and Dollars per point rows ahead of Priced cost (a fixed-weight comparison unit, not the run's cost), and each unit
 row's dollars, in the HTML page and its Markdown twin - priced per model (`run_state.usd` over `lib/prices.py`), so a
 `mixed` reading is never priced at one model's rate. The table is `templates/model-prices.json`: Claude list prices,
 OpenAI's standard rates for the models behind Codex CLI and OpenCode's free model at $0, each dated and sourced. A project

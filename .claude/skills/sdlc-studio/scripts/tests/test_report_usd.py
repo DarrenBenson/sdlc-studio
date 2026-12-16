@@ -178,7 +178,9 @@ class ReportUsdTests(meter._Case):
         self.assertEqual(meter._priced(meter._sum(MAIN_OPUS, MAIN_HAIKU, BUILD_1, BUILD_2)),
                          priced, "the dollars sit beside the priced tokens they price")
         measures = [r["est_measure"]["value"] for r in ws.estimates(page)]
-        self.assertEqual(measures.index("Priced per point") + 1, measures.index("Dollar cost"))
+        # US1396: the dollars lead the cost rows, directly before the weighted Priced cost row.
+        self.assertEqual(measures.index("Dollars per point") + 1, measures.index("Priced cost"))
+        self.assertEqual(measures.index("Tokens") + 1, measures.index("Priced per point"))
         self.assertEqual(measures.index("Dollar cost") + 1, measures.index("Dollars per point"))
         self.assertEqual(_money(whole / 4), ws.row(page, "Dollars per point")["est_actual"]["value"])
         unit = self._unit(page, "US0101")["eu_usd"]

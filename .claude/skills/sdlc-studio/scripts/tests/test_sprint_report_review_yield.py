@@ -156,14 +156,14 @@ class ReviewYieldTests(unittest.TestCase):
         earlier runs; pages picked or ordered by report id; the one-page-per-run rule removed or
         applied after the NOT MEASURED drop; the bound taken as `>`; this run's own page taken;
         the qualifier match not anchored at a clause's start, or the lower-bound clause lost;
-        this run's row read from another Estimates row; the annex left at 1.1, 1.4, 1.5 or 1.6."""
+        this run's row read from another Estimates row; the annex left at 1.1, 1.4, 1.5, 1.6 or 1.7."""
         write_ledger(self.root, ROWS)
         for page in PAGES:
             write_page(self.root, *page)
         with unittest.mock.patch.object(sr, "_estimates_section",
                                         priced_estimates(sr._estimates_section)):
             filed, md, html = self._file(self.root)
-        self.assertEqual("1.7", filed["evidence_schema"])
+        self.assertEqual("1.8", filed["evidence_schema"])
         keys = [s["key"] for s in filed["sections"]]
         self.assertEqual(keys.index("solution_review") + 1, keys.index("review_yield"))
         sec = section(filed)
