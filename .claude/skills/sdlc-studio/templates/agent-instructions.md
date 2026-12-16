@@ -13,12 +13,10 @@ for how to work here; tool-specific files point to it.
 `<skill>` below is the folder the sdlc-studio skill is installed in for your tool: `~/.claude/skills/sdlc-studio` (Claude Code), `~/.agents/skills/sdlc-studio` (Copilot CLI, Codex, Gemini CLI, Cursor), or `.claude/skills/sdlc-studio` / `.agents/skills/sdlc-studio` in this repository for a project-local install.
 
 This project runs on the **sdlc-studio** skill. Before substantive work, and again after any
-context compaction or reset (`/compact`, `/clear`, a fresh session):
-
-1. Read `<skill>/reference-doctrine.md`, the project-agnostic operating rules.
-2. Read `sdlc-studio/reviews/LATEST.md`, the state snapshot that survives compaction.
-3. Run `/sdlc-studio status`, then `/sdlc-studio hint` for the next step.
-4. Recall relevant lessons: `/sdlc-studio lessons recall`.
+context compaction or reset (`/compact`, `/clear`, a fresh session), take one step: run
+`/sdlc-studio start`, or `python3 <skill>/scripts/status.py start` where slash commands are not
+available. It prints what `sdlc-studio/reviews/LATEST.md` left owed, the dashboard and next step,
+the top lessons, and points at `<skill>/reference-doctrine.md`, the operating rules.
 
 Do not restate the doctrine; record below only what this project adds.
 

@@ -113,8 +113,8 @@ class AgentInstructionsBudgetTests(unittest.TestCase):
         compaction rule, `reconcile --verify`) cut, which `validate instructions` reports."""
         text = TEMPLATE.read_text(encoding="utf-8")
         doctrine = re.sub(r"\s+", " ", _section(text, "## Operating doctrine"))
-        for words in ("<skill>/reference-doctrine.md", "Read `sdlc-studio/reviews/LATEST.md`",
-                      "after any context compaction or reset", "`/sdlc-studio status`"):
+        for words in ("<skill>/reference-doctrine.md", "`sdlc-studio/reviews/LATEST.md`",
+                      "after any context compaction or reset", "`/sdlc-studio start`"):
             self.assertIn(words, doctrine)  # validate's markers also match these words elsewhere
         trunk = [ln for ln in text.splitlines() if "open no PR and push no branch" in ln]
         self.assertEqual(1, len(trunk), trunk)
@@ -137,6 +137,22 @@ class AgentInstructionsBudgetTests(unittest.TestCase):
             summary = json.loads(run.stdout)["summary"]
             self.assertEqual({"errors": 0, "warnings": 0, "info": 0}, summary,
                              json.loads(run.stdout)["violations"])
+
+    def test_the_start_here_list_names_the_one_start_command(self) -> None:
+        """US1455 AC1. MUTANTS: the slash form or the script form cut; the old four steps (a
+        numbered list, the `status` and `hint` steps, `lessons recall`) restored; the run-before-
+        work or after-a-reset clause cut; the template grown past the cap."""
+        text = TEMPLATE.read_text(encoding="utf-8")
+        doctrine = re.sub(r"\s+", " ", _section(text, "## Operating doctrine"))
+        self.assertEqual(1, doctrine.count("`/sdlc-studio start`"), doctrine)
+        self.assertEqual(1, doctrine.count("`python3 <skill>/scripts/status.py start`"), doctrine)
+        self.assertIn("Before substantive work, and again after any context compaction or reset",
+                      doctrine)
+        self.assertNotRegex(_section(text, "## Operating doctrine"), r"(?m)^\d+\. ")
+        for gone in ("`/sdlc-studio status`", "`/sdlc-studio hint`", "lessons recall",
+                     "Read `<skill>/reference-doctrine.md`"):
+            self.assertNotIn(gone, doctrine)
+        self.assertLessEqual(len(text), CAP, f"the template is {len(text):,} chars")
 
     def test_reference_sprint_recommends_the_settings_file(self) -> None:
         """AC3. MUTANTS: the recommendation cut; stated as enforced; the claude.ai caveat cut."""

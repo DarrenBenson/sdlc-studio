@@ -818,6 +818,35 @@ class AgentInstructionsSkillPathTests(unittest.TestCase):
         self.assertNotIn("foreign-skill-path", rules)
 
 
+class AgentInstructionsStartCommandTests(unittest.TestCase):
+    """US1455. A fresh project's AGENTS.md starts a session with the one start step."""
+
+    def test_init_writes_the_start_command_and_still_validates(self) -> None:
+        # Mutants: either form cut from the template; the old numbered steps restored;
+        # the LATEST.md, doctrine or compaction marker dropped (validate reports each).
+        import json  # noqa: PLC0415
+        import os  # noqa: PLC0415
+        import subprocess  # noqa: PLC0415
+        with tempfile.TemporaryDirectory() as d:
+            repo = Path(d) / "acme"
+            repo.mkdir()
+            with contextlib.redirect_stdout(io.StringIO()):
+                init.init(repo)
+            agents = (repo / "AGENTS.md").read_text(encoding="utf-8")
+            self.assertEqual(1, agents.count("`/sdlc-studio start`"))
+            self.assertEqual(1, agents.count("`python3 <skill>/scripts/status.py start`"))
+            self.assertNotIn("`/sdlc-studio status`", agents)
+            doctrine = agents.split("\n## Operating doctrine\n", 1)[1].split("\n## ", 1)[0]
+            self.assertIn("`sdlc-studio/reviews/LATEST.md`", doctrine)
+            env = dict(os.environ, HOME=d, XDG_DATA_HOME=d)
+            run = subprocess.run([sys.executable, str(Path(init.__file__).resolve().parent / "validate.py"),
+                                  "instructions", "--root", str(repo), "--format", "json"],
+                                 capture_output=True, text=True, env=env, timeout=60, check=False)
+            self.assertEqual(0, run.returncode, run.stdout + run.stderr)
+            out = json.loads(run.stdout)
+            self.assertEqual({"errors": 0, "warnings": 0, "info": 0}, out["summary"], out["violations"])
+
+
 class AgentDefinitionStageTests(unittest.TestCase):
     """US1131 AC2: the agents stage drafts the lean `sdlc-builder` and `sdlc-reviewer` subagent
     definitions into a consuming project's `.claude/agents/`, from the INSTALLED templates.
