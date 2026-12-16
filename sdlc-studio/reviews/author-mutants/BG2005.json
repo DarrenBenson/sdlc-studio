@@ -1,0 +1,70 @@
+{
+  "unit": "BG2005",
+  "digest": "4c85fa7870b7ec89 at d8d3c09f04a7",
+  "report": "sdlc-studio/.local/lane/landed/lane-bg2005/BG2005-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "derived = None",
+      "file": ".claude/skills/sdlc-studio/scripts/file_finding.py",
+      "old": "derived = origin_from_tags(title, out.get(\"summary\"))",
+      "new": "derived = None",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_finding_origin.py::test_origin_is_derived_from_a_critic_tag_in_the_title",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "read the title alone",
+      "file": ".claude/skills/sdlc-studio/scripts/file_finding.py",
+      "old": "derived = origin_from_tags(title, out.get(\"summary\"))",
+      "new": "derived = origin_from_tags(title)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_finding_origin.py::test_origin_is_derived_from_a_critic_tag_in_the_title",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "map [new] to regression",
+      "file": ".claude/skills/sdlc-studio/scripts/file_finding.py",
+      "old": "(\"[new]\", \"gap\")",
+      "new": "(\"[new]\", \"regression\")",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_finding_origin.py::test_origin_is_derived_from_a_critic_tag_in_the_title",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "put [gap] before [regression]",
+      "file": ".claude/skills/sdlc-studio/scripts/file_finding.py",
+      "old": "(\"[regression]\", \"regression\"), (\"[new]\", \"gap\"), (\"[gap]\", \"gap\"),",
+      "new": "(\"[gap]\", \"gap\"), (\"[new]\", \"gap\"), (\"[regression]\", \"regression\"),",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_finding_origin.py::test_origin_is_derived_from_a_critic_tag_in_the_title",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "drop origin_source from a derived origin",
+      "file": ".claude/skills/sdlc-studio/scripts/file_finding.py",
+      "old": "({source or when}, {_derived_mark()})",
+      "new": "({when}, {_derived_mark()})",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_finding_origin.py::test_origin_is_derived_from_a_critic_tag_in_the_title",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "drop the derived mark",
+      "file": ".claude/skills/sdlc-studio/scripts/file_finding.py",
+      "old": "({source or when}, {_derived_mark()})",
+      "new": "({source or when})",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_finding_origin.py::test_origin_is_derived_from_a_critic_tag_in_the_title",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "test: expect pre-existing for a [new] tag",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_finding_origin.py",
+      "old": "(\"[new] the seam check skips sloped tiles\", plain, \"\", \"gap\", day)",
+      "new": "(\"[new] the seam check skips sloped tiles\", plain, \"\", \"pre-existing\", day)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_finding_origin.py::test_origin_is_derived_from_a_critic_tag_in_the_title",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

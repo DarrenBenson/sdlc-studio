@@ -1,6 +1,6 @@
 {
   "unit": "BG2032",
-  "digest": "487094fbdafd4f9f at eaf1d0197549",
+  "digest": "ee83a6b9a4766bf0 at b8db3dcdcd9b",
   "report": "sdlc-studio/.local/lane/landed/lane-bg2032/BG2032-mutation-edits.json",
   "mutants": [
     {
@@ -8,15 +8,6 @@
       "file": ".claude/skills/sdlc-studio/scripts/validate.py",
       "old": "            or written_under_reach_rule(first_committed_text(path) or \"\")):",
       "new": "            or False):",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_validate_bug_reach.py::test_a_stripped_current_writer_bug_is_still_judged",
-      "result": "killed",
-      "answer": ""
-    },
-    {
-      "mutant": "read the latest commit, not the adding one",
-      "file": ".claude/skills/sdlc-studio/scripts/validate.py",
-      "old": "    sha = (git(\"log\", \"--diff-filter=A\", \"--format=%H\", \"-1\", \"--\", name) or \"\").strip()",
-      "new": "    sha = (git(\"log\", \"--format=%H\", \"-1\", \"--\", name) or \"\").strip()",
       "test": ".claude/skills/sdlc-studio/scripts/tests/test_validate_bug_reach.py::test_a_stripped_current_writer_bug_is_still_judged",
       "result": "killed",
       "answer": ""
@@ -33,8 +24,8 @@
     {
       "mutant": "history read judges every committed bug",
       "file": ".claude/skills/sdlc-studio/scripts/validate.py",
-      "old": "    return git(\"show\", f\"{sha}:./{name}\") if sha else None",
-      "new": "    return \"## Reach\\n\\n- x\\n\" if sha else None",
+      "old": "return git(\"show\", f\"{lines[0]}:./{lines[1]}\") if len(lines) > 1 else None",
+      "new": "return \"## Reach\\n\\n- x\\n\" if len(lines) > 1 else None",
       "test": ".claude/skills/sdlc-studio/scripts/tests/test_validate_bug_reach.py::test_a_stripped_current_writer_bug_is_still_judged",
       "result": "killed",
       "answer": ""
@@ -45,6 +36,42 @@
       "old": "            or written_under_reach_rule(first_committed_text(path) or \"\")):\n        return False\n",
       "new": "            or written_under_reach_rule(first_committed_text(path) or \"\")):\n        return False\n    if not written_under_reach_rule(text):\n        return True\n",
       "test": ".claude/skills/sdlc-studio/scripts/tests/test_validate_bug_reach.py::test_a_stripped_current_writer_bug_is_still_judged",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "read only this file name's history",
+      "file": ".claude/skills/sdlc-studio/scripts/validate.py",
+      "old": "specs = ([f\":(glob){found[1]}.md\", f\":(glob){found[1]}-*.md\"] if found\n             else [f\":(literal){name}\"])",
+      "new": "specs = [f\":(literal){name}\"]",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_validate_bug_reach.py::test_a_retitled_and_stripped_bug_is_still_judged",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "read the newest add, not the oldest",
+      "file": ".claude/skills/sdlc-studio/scripts/validate.py",
+      "old": "log.rsplit(\"\\0\", 1)[-1]",
+      "new": "log.split(\"\\0\")[1 if \"\\0\" in log else 0]",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_validate_bug_reach.py::test_a_retitled_and_stripped_bug_is_still_judged",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "follow renames by similarity",
+      "file": ".claude/skills/sdlc-studio/scripts/validate.py",
+      "old": "log = git(\"log\", \"--diff-filter=A\", \"--format=%x00%H\", \"--name-only\", \"--relative\",\n              \"--\", *specs) or \"\"",
+      "new": "log = git(\"log\", \"--follow\", \"--diff-filter=A\", \"--format=%x00%H\", \"--name-only\",\n              \"--relative\", \"--\", name) or \"\"",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_validate_bug_reach.py::test_a_retitled_and_stripped_bug_is_still_judged",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "any id's history",
+      "file": ".claude/skills/sdlc-studio/scripts/validate.py",
+      "old": "specs = ([f\":(glob){found[1]}.md\", f\":(glob){found[1]}-*.md\"] if found",
+      "new": "specs = ([\":(glob)*.md\"] if found",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_validate_bug_reach.py::test_a_retitled_and_stripped_bug_is_still_judged",
       "result": "killed",
       "answer": ""
     },

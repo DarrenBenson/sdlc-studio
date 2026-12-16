@@ -1,6 +1,6 @@
 # BG1999: The TRD's .local state table omits four files shipped code writes, and no test checks writer to row
 
-> **Status:** Open
+> **Status:** Fixed
 > **Severity:** Low
 > **Points:** 2
 > **Affects:** sdlc-studio/trd.md, .claude/skills/sdlc-studio/scripts/tests/test_lean_v61_review_residue.py
@@ -29,6 +29,7 @@ Add the four rows, widen the briefs row to name the seat repair briefs, and add 
   - **Verify:** manual read the .local state table in sdlc-studio/trd.md: the four files are listed
 - [ ] **AC2** Given a .local path a shipped script writes with no table row, when the residue test runs, then it fails naming the path
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_lean_v61_review_residue.py::LocalStateTableTests::test_every_local_writer_has_a_table_row
+  - **Verified:** yes (2026-12-16)
 
 ## Impact
 

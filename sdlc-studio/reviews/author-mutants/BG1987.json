@@ -1,6 +1,6 @@
 {
   "unit": "BG1987",
-  "digest": "7025eb68c9428d85 at 081daf082460",
+  "digest": "ccb5cab3728cf828 at 294865a1080f",
   "report": "sdlc-studio/.local/lane/landed/lane-bg1987/BG1987-mutation-edits.json",
   "mutants": [
     {
@@ -83,6 +83,69 @@
       "test": ".claude/skills/sdlc-studio/scripts/tests/test_spend_correction.py::CensusSubjectTests::test_the_head_declares_spend_corrections",
       "result": "survived",
       "answer": "Deleting an assertion on a correct tree cannot fail by construction: the marker does name lib/spend_corrections.py, so the remaining existence check passes. The deleted assertion is load-bearing, as mutant 'credit the spend module to ledger.py by marker' shows: with it in place that wrong subject is killed."
+    },
+    {
+      "mutant": "drop the help/bug.md reaches header from test_command_examples",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_command_examples.py",
+      "old": "# test-selection: reaches .claude/skills/sdlc-studio/help/bug.md\n",
+      "new": "",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_command_examples.py::ReadPagesSelectionTests::test_each_page_read_selects_this_module",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "one more docstring line pushes the last reaches header past the 40-line head",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_command_examples.py",
+      "old": "names a real script whose parser accepts its arguments.\n\"\"\"\n",
+      "new": "names a real script whose parser accepts its arguments.\nOne more line.\n\"\"\"\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_command_examples.py::ReadPagesSelectionTests::test_each_page_read_selects_this_module",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "drop the reference-doctrine.md reaches header",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_cr0787_docs.py",
+      "old": "# test-selection: reaches .claude/skills/sdlc-studio/reference-doctrine.md\n",
+      "new": "",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_cr0787_docs.py::ReadPagesSelectionTests::test_each_page_read_selects_this_module",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "point the help/sprint.md header at a page that does not exist",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_cr0787_docs.py",
+      "old": "# test-selection: reaches .claude/skills/sdlc-studio/help/sprint.md\n",
+      "new": "# test-selection: reaches .claude/skills/sdlc-studio/help/sprints.md\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_cr0787_docs.py::ReadPagesSelectionTests::test_each_page_read_selects_this_module",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "drop the templates/core/bug.md reaches header",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_bug_reach.py",
+      "old": "# test-selection: reaches .claude/skills/sdlc-studio/templates/core/bug.md\n",
+      "new": "",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_bug_reach.py::ReadPagesSelectionTests::test_each_page_read_selects_this_module",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "drop the SKILL.md reaches header",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_bug_reach.py",
+      "old": "# test-selection: reaches .claude/skills/sdlc-studio/SKILL.md\n",
+      "new": "",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_bug_reach.py::ReadPagesSelectionTests::test_each_page_read_selects_this_module",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "shorten the pin's page list by the template page",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_bug_reach.py",
+      "old": "            \"templates/core/bug.md\",\n",
+      "new": "",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_bug_reach.py::ReadPagesSelectionTests::test_each_page_read_selects_this_module",
+      "result": "survived",
+      "answer": "Removing a page from the pin while its header is present cannot fail by construction. The entry is load-bearing: mutant 'drop the templates/core/bug.md reaches header' is killed with it in place."
     }
   ]
 }

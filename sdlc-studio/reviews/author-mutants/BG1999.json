@@ -1,6 +1,6 @@
 {
   "unit": "BG1999",
-  "digest": "fdbf726de330e72f at cef53984d32e",
+  "digest": "eb2b2f01d538fcaf at e88c512034f3",
   "report": "sdlc-studio/.local/lane/landed/lane-bg1999/BG1999-mutation-edits.json",
   "mutants": [
     {
@@ -90,6 +90,78 @@
       "old": "\n                  + _path_writes(writes.sources, writer, name, [name]))",
       "new": ")",
       "test": ".claude/skills/sdlc-studio/scripts/tests/test_lean_v61_review_residue.py::LocalWriterPinTests::test_a_writer_that_stops_writing_fails_the_pin",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "write check reads every path as exempt",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_lean_v61_review_residue.py",
+      "old": "if rest not in EXEMPT and not any(_matches(s, segs) for s in spans):",
+      "new": "if False and not any(_matches(s, segs) for s in spans):",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lean_v61_review_residue.py::LocalStateTableTests::test_every_local_writer_has_a_table_row",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "every path matches a span",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_lean_v61_review_residue.py",
+      "old": "def _matches(span: str, segs: list[str]) -> bool:\n",
+      "new": "def _matches(span: str, segs: list[str]) -> bool:\n    return True\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lean_v61_review_residue.py::LocalStateTableTests::test_every_local_writer_has_a_table_row",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "spelled check names nothing",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_lean_v61_review_residue.py",
+      "old": "if rest not in EXEMPT and rest not in NOT_WRITTEN and not _has_home(spans, rest):",
+      "new": "if False:",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lean_v61_review_residue.py::LocalStateTableTests::test_every_local_writer_has_a_table_row",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "loop-state bullet dropped",
+      "file": "sdlc-studio/trd.md",
+      "old": "- `loop-state.json`: `loop_guard.py`'s attempts and failure signatures, which the handoff reads.\n",
+      "new": "",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lean_v61_review_residue.py::LocalStateTableTests::test_every_local_writer_has_a_table_row",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "dry-run report bullet dropped",
+      "file": "sdlc-studio/trd.md",
+      "old": "- `verify-report.dry-run.json`: the report of a `verify_ac.py run --dry-run`.\n",
+      "new": "",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lean_v61_review_residue.py::LocalStateTableTests::test_the_derived_report_files_have_rows",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "report lock bullet dropped",
+      "file": "sdlc-studio/trd.md",
+      "old": "- `verify-report.json.lock`: the lock held while the report is read, merged and written.\n",
+      "new": "",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lean_v61_review_residue.py::LocalStateTableTests::test_the_derived_report_files_have_rows",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "directory of a row has no home",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_lean_v61_review_residue.py",
+      "old": "len(parts := [p for p in s.split(\"/\") if p]) > depth",
+      "new": "len(parts := [p for p in s.split(\"/\") if p]) > 99",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lean_v61_review_residue.py::LocalStateTableTests::test_every_local_writer_has_a_table_row",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "string paths not read by the census",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_lean_v61_review_residue.py",
+      "old": "if found := _SPELLED_RE.fullmatch(s.value):",
+      "new": "if (found := None):",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lean_v61_review_residue.py::LocalStateTableTests::test_every_exemption_is_still_written",
       "result": "killed",
       "answer": ""
     }

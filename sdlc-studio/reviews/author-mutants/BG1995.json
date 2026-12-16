@@ -1,6 +1,6 @@
 {
   "unit": "BG1995",
-  "digest": "5f63e4c4cf57c6e9 at 650b89be79c8",
+  "digest": "6d2ae630ab737e9a at dcefbb215c59",
   "report": "sdlc-studio/.local/lane/landed/lane-bg1995/BG1995-mutation-edits.json",
   "mutants": [
     {
@@ -58,42 +58,6 @@
       "answer": ""
     },
     {
-      "mutant": "no-writer-refusal",
-      "file": ".claude/skills/sdlc-studio/scripts/transition.py",
-      "old": "    if _VALUE_BREAK.search(value):\n",
-      "new": "    if False:\n",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_transition_reopen.py::FieldValueWriterTests::test_annotate_refuses_such_a_value_and_writes_nothing",
-      "result": "killed",
-      "answer": ""
-    },
-    {
-      "mutant": "break-misses-separator",
-      "file": ".claude/skills/sdlc-studio/scripts/transition.py",
-      "old": "_VALUE_BREAK = re.compile(r\"\u00b7|(?:^|\\s)\\*\\*[^*\\n]+:\\*\\*\")",
-      "new": "_VALUE_BREAK = re.compile(r\"(?:^|\\s)\\*\\*[^*\\n]+:\\*\\*\")",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_transition_reopen.py::FieldValueWriterTests::test_a_value_the_reader_would_cut_short_is_refused_at_the_writer",
-      "result": "killed",
-      "answer": ""
-    },
-    {
-      "mutant": "break-misses-leading-label",
-      "file": ".claude/skills/sdlc-studio/scripts/transition.py",
-      "old": "_VALUE_BREAK = re.compile(r\"\u00b7|(?:^|\\s)\\*\\*[^*\\n]+:\\*\\*\")",
-      "new": "_VALUE_BREAK = re.compile(r\"\u00b7|\\s\\*\\*[^*\\n]+:\\*\\*\")",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_transition_reopen.py::FieldValueWriterTests::test_a_value_the_reader_would_cut_short_is_refused_at_the_writer",
-      "result": "killed",
-      "answer": ""
-    },
-    {
-      "mutant": "break-overreaches-unspaced",
-      "file": ".claude/skills/sdlc-studio/scripts/transition.py",
-      "old": "_VALUE_BREAK = re.compile(r\"\u00b7|(?:^|\\s)\\*\\*[^*\\n]+:\\*\\*\")",
-      "new": "_VALUE_BREAK = re.compile(r\"\u00b7|\\*\\*[^*\\n]+:\\*\\*\")",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_transition_reopen.py::FieldValueWriterTests::test_a_value_the_reader_would_cut_short_is_refused_at_the_writer",
-      "result": "killed",
-      "answer": ""
-    },
-    {
       "mutant": "test-fixture-groomed",
       "file": ".claude/skills/sdlc-studio/scripts/tests/test_transition_reopen.py",
       "old": "\"# US0001: s\\n\\n> **Status:** Draft\\n\\n## Acceptance Criteria\\n\\n\"",
@@ -108,6 +72,24 @@
       "old": "            code, out = _cli(root, \"set\", \"--id\", \"US0001\", \"--status\", \"Done\", \"--force\")\n",
       "new": "            code, out = _cli(root, \"set\", \"--id\", \"US0001\", \"--status\", \"Ready\", \"--force\")\n",
       "test": ".claude/skills/sdlc-studio/scripts/tests/test_transition_reopen.py::ForcedOverrideTests::test_a_second_override_replaces_the_whole_field",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "writer-refuses-separator",
+      "file": ".claude/skills/sdlc-studio/scripts/transition.py",
+      "old": "    new_text, changed = _set_field(text, name, value, to_line_end)\n",
+      "new": "    if \"\u00b7\" in value:\n        raise ValueError(value)\n    new_text, changed = _set_field(text, name, value, to_line_end)\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_transition_reopen.py::FieldValueWriterTests::test_cancelling_a_queue_keeps_a_reason_holding_a_label_or_a_separator",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "writer-refuses-label",
+      "file": ".claude/skills/sdlc-studio/scripts/transition.py",
+      "old": "    new_text, changed = _set_field(text, name, value, to_line_end)\n",
+      "new": "    if \"**Owner:**\" in value:\n        raise ValueError(value)\n    new_text, changed = _set_field(text, name, value, to_line_end)\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_transition_reopen.py::FieldValueWriterTests::test_cancelling_a_queue_keeps_a_reason_holding_a_label_or_a_separator",
       "result": "killed",
       "answer": ""
     }

@@ -1,13 +1,13 @@
 {
   "unit": "BG2023",
-  "digest": "7806fd030e583e42 at 3769c5157d40",
+  "digest": "0187c680a320903f at 88c5dc063edd",
   "report": "sdlc-studio/.local/lane/landed/lane-bg2023/BG2023-mutation-edits.json",
   "mutants": [
     {
       "mutant": "note never appended",
       "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
-      "old": "            outcome += _reject_note(u.get(\"standing_rejects\") or [])",
-      "new": "            outcome += \"\"",
+      "old": "        note = (_reject_note(u.get(\"standing_rejects\") or [])",
+      "new": "        note = (\"\"",
       "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py::test_report_names_a_unit_passed_on_a_pre_existing_reject",
       "result": "killed",
       "answer": ""
@@ -42,8 +42,8 @@
     {
       "mutant": "note not limited to delivered units",
       "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
-      "old": "        if reject_rule and u[\"delivered\"] and not u[\"discharged\"]:",
-      "new": "        if reject_rule and not u[\"discharged\"]:",
+      "old": "if reject_rule and u[\"delivered\"] and not u[\"discharged\"] else \"\")",
+      "new": "if reject_rule and not u[\"discharged\"] else \"\")",
       "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py::test_report_names_a_unit_passed_on_a_pre_existing_reject",
       "result": "killed",
       "answer": ""
@@ -80,6 +80,15 @@
       "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
       "old": "(seat, critic.only_pre_existing(str(row.get(\"issues\") or \"\")))",
       "new": "(seat, critic.only_pre_existing(\"[pre-existing] x\"))",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py::test_report_names_a_unit_passed_on_a_pre_existing_reject",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "note follows an added row's delivered tail",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
+      "old": "f\"added - {why}{note}; {done}\"",
+      "new": "f\"added - {why}; {done}{note}\"",
       "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py::test_report_names_a_unit_passed_on_a_pre_existing_reject",
       "result": "killed",
       "answer": ""

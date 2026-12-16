@@ -6,9 +6,9 @@
 
 | Status | Count |
 | --- | --- |
-| Open | 26 |
+| Open | 22 |
 | In Progress | 0 |
-| Fixed | 1531 |
+| Fixed | 1535 |
 | Verified | 0 |
 | Closed | 88 |
 | Won't Fix | 334 |
@@ -239,7 +239,7 @@
 | [BG1984](BG1984-the-6-6-2-notes-and-changelog-say.md) | The 6.6.2 notes and CHANGELOG say the meter finds the live transcript wherever the harness filed it, which is broader than the search | Fixed | Low | 2026-12-14 | 2026-12-14 |
 | [BG1985](BG1985-the-trd-s-adr-016-cost-model-and.md) | The TRD's ADR-016, cost model and 6.6.2 revision row predate the delta's two-seat repair, lane-run totals and new ledger | Fixed | Low | 2026-12-14 | 2026-12-14 |
 | [BG1986](BG1986-the-v6-6-1-and-v6-6-2.md) | The v6.6.1 and v6.6.2 cut modules hard-code the 6.7 Coverage tail and will fail at the 6.7.0 cut | Fixed | Low | 2026-12-14 | 2026-12-14 |
-| [BG1987](BG1987-three-test-modules-are-never-selected-by-a.md) | Three test modules are never selected by a change to their subject and one is credited to the wrong script | Open | Low | 2026-12-14 | 2026-12-14 |
+| [BG1987](BG1987-three-test-modules-are-never-selected-by-a.md) | Three test modules are never selected by a change to their subject and one is credited to the wrong script | Fixed | Low | 2026-12-14 | 2026-12-14 |
 | [BG1988](BG1988-four-6-6-2-commits-changed-tsd-prose.md) | Four 6.6.2 commits changed TSD prose with no revision row | Fixed | Low | 2026-12-14 | 2026-12-14 |
 | [BG1989](BG1989-the-carve-out-may-still-excuse-a-key.md) | The carve-out may still excuse a key in one deeply nested quote and fence shape recorded in BG1970's APPROVE | Open | Low | 2026-12-14 | 2026-12-14 |
 | [BG1990](BG1990-a-test-gate-comment-says-an-item-comment.md) | A `test_gate` comment says an item comment ended by a blank line is CommonMark, where only markdown-it reads it so | Open | Low | 2026-12-14 | 2026-12-14 |
@@ -251,13 +251,13 @@
 | [BG1996](BG1996-us1439-ac1-checks-six-of-the-138-folded.md) | US1439 AC1 checks six of the 138 folded fragments | Fixed | Low | 2026-12-14 | 2026-12-14 |
 | [BG1997](BG1997-us1427-ac5-s-stamps-staged-clause-is-pinned.md) | US1427 AC5's stamps-staged clause is pinned by no Verify | Fixed | Low | 2026-12-14 | 2026-12-14 |
 | [BG1998](BG1998-the-release-gate-s-per-verifier-ceiling-is.md) | The release gate's per-verifier ceiling is not measured on the gate host, so a slow criterion reads red | Open | Low | 2026-12-14 | 2026-12-14 |
-| [BG1999](BG1999-the-trd-s-local-state-table-omits-four.md) | The TRD's .local state table omits four files shipped code writes, and no test checks writer to row | Open | Low | 2026-12-14 | 2026-12-14 |
+| [BG1999](BG1999-the-trd-s-local-state-table-omits-four.md) | The TRD's .local state table omits four files shipped code writes, and no test checks writer to row | Fixed | Low | 2026-12-14 | 2026-12-14 |
 | [BG2000](BG2000-the-carve-out-s-code-reader-over-reads.md) | The carve-out's code reader over-reads a numbered heading item after a paragraph and a line after a nested item's fence | Open | Low | 2026-12-14 | 2026-12-14 |
 | [BG2001](BG2001-the-ctrl-c-lane-land-test-s-timer.md) | The Ctrl-C lane-land test's timer.stop() call site is unpinned | Fixed | Low | 2026-12-14 | 2026-12-14 |
 | [BG2002](BG2002-the-prd-s-environment-variables-table-has-no.md) | The PRD's Environment Variables table has no row for PATH, which `command_audit` examples now extends, so the PRD refresh test is red | Fixed | Medium | 2026-12-14 | 2026-12-14 |
 | [BG2003](BG2003-the-examples-runner-writes-its-harness-stubs-at.md) | The examples runner writes its harness stubs at a site the shared-write sweep does not list | Fixed | Medium | 2026-12-14 | 2026-12-14 |
 | [BG2004](BG2004-artifact-batch-derives-a-bug-s-origin-without.md) | artifact batch derives a bug's origin without the warning the other filers print | Fixed | Low | 2026-12-15 | 2026-12-15 |
-| [BG2005](BG2005-the-origin-tests-carry-a-stale-docstring-an.md) | The origin tests carry a stale docstring, an unpinned tag derivation and a dead strict branch | Open | Low | 2026-12-15 | 2026-12-15 |
+| [BG2005](BG2005-the-origin-tests-carry-a-stale-docstring-an.md) | The origin tests carry a stale docstring, an unpinned tag derivation and a dead strict branch | Fixed | Low | 2026-12-15 | 2026-12-15 |
 | [BG2006](BG2006-lane-land-cannot-see-another-clone-s-gate.md) | lane land cannot see another clone's gate-host run and its 1800s commit cap has no override | Fixed | Low | 2026-12-15 | 2026-12-15 |
 | [BG2007](BG2007-the-shipped-examples-test-costs-about-53-seconds.md) | The shipped-examples test costs about 53 seconds on every commit that selects it | Fixed | Low | 2026-12-15 | 2026-12-15 |
 | [BG2008](BG2008-a-reach-heading-inside-a-code-fence-still.md) | A Reach heading inside a code fence still counts as the bug's Reach | Fixed | Low | 2026-12-15 | 2026-12-15 |
@@ -275,7 +275,7 @@
 | [BG2020](BG2020-tests-that-read-shipped-pages-are-not-selected.md) | Tests that read shipped pages are not selected when those pages change | Won't Fix | Low | 2026-12-15 | 2026-12-15 |
 | [BG2021](BG2021-the-tsd-records-none-of-cr0787-s-test.md) | The TSD records none of CR0787's test-level rules and its Medium SLA no longer matches the stop rule | Fixed | Low | 2026-12-15 | 2026-12-15 |
 | [BG2022](BG2022-the-signed-run-report-and-its-evidence-annex.md) | The signed run report and its evidence annex carry no count of filed bugs by origin | Fixed | Low | 2026-12-15 | 2026-12-15 |
-| [BG2023](BG2023-the-signed-report-shows-a-unit-passed-on.md) | The signed report shows a unit passed on an all-pre-existing REJECT as delivered with no note | Open | Low | 2026-12-15 | 2026-12-15 |
+| [BG2023](BG2023-the-signed-report-shows-a-unit-passed-on.md) | The signed report shows a unit passed on an all-pre-existing REJECT as delivered with no note | Fixed | Low | 2026-12-15 | 2026-12-15 |
 | [BG2024](BG2024-sprint-batch-add-records-no-reason-so-the.md) | sprint batch add records no reason, so the signed report reads added - no reason recorded | Open | Low | 2026-12-15 | 2026-12-15 |
 | [BG2025](BG2025-the-shipped-examples-extractor-never-runs-a-console.md) | The shipped-examples extractor never runs a console fence and has unpinned prefix branches and an undocumented placeholder | Fixed | Low | 2026-12-15 | 2026-12-15 |
 | [BG2026](BG2026-the-prd-path-row-s-usage-clause-is.md) | The PRD PATH row's usage clause is unpinned and understates where the stub directory applies | Fixed | Low | 2026-12-15 | 2026-12-15 |
