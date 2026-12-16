@@ -4,12 +4,14 @@
 waivers recorded before the run, so a standing waiver from an earlier month could turn a row
 WAIVED while the section told the signer that no gate stood down.
 """
+# test-census-subject: .claude/skills/sdlc-studio/scripts/sprint_report.py
 from __future__ import annotations
 
 import json
 import sys
 import tempfile
 import unittest
+from unittest import mock
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -92,6 +94,25 @@ class WaiversInForceTests(unittest.TestCase):
         again = sr.build_report(self.root, lean.RETRO, as_of=filed["generated_at"],
                                 window_end=filed["window_end"], filed=filed)
         self.assertEqual([], self._ids(again))
+
+
+class CensusSubjectSelectionTests(unittest.TestCase):
+    """A sprint_report.py change selects this module at commit time (BG1987). It imports only
+    `decisions` and the `test_lean_report` fixture, whose reach as the gate reads it does not
+    include sprint_report.py, so the `test-census-subject` marker in its head is the only route
+    by which `gate.select_tests` reaches it from sprint_report.py."""
+
+    def test_a_sprint_report_change_selects_this_module(self):
+        scripts = Path(__file__).resolve().parents[1]
+        root = scripts.parents[3]
+        with mock.patch.object(sys, "path", [str(scripts)] + sys.path):
+            import gate
+        # The path as a plain string: `scripts / "x.py"` is itself a load the gate reads,
+        # which would select this module whatever its marker said.
+        changed = ".claude/skills/sdlc-studio/scripts/sprint_report.py"
+        r = gate.select_tests(str(root), [changed])
+        self.assertTrue(r["resolved"], r["reason"])
+        self.assertIn(Path(__file__).resolve().relative_to(root).as_posix(), r["selectors"])
 
 
 if __name__ == "__main__":

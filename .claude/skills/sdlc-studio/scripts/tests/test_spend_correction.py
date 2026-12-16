@@ -6,6 +6,7 @@ with its current correction. Neither may write a sealed file: the report page, i
 run archive or the tracked record that carries the signature. These tests drive the shipped CLI
 against a temporary tree and hash every sealed file before and after.
 """
+# test-census-subject: .claude/skills/sdlc-studio/scripts/lib/spend_corrections.py
 from __future__ import annotations
 
 import contextlib
@@ -363,6 +364,23 @@ class LedgerEdgeTests(_SealedRunFixture):
         self.assertEqual(len(superseded), 2)
         self.assertIn("$2.00", superseded[0])
         self.assertIn("$12.34", superseded[1])
+
+
+class CensusSubjectTests(unittest.TestCase):
+    """The census credits this module to `lib/spend_corrections.py`, which it tests, not to
+    ledger.py, which its prose names for the spend ledger (BG1987). The declared subject wins
+    over the name count, and is the first marker in the file's head, the rule `gate.py` and
+    the repository's census share."""
+
+    def test_the_head_declares_spend_corrections(self):
+        with mock.patch.object(sys, "path", [str(SCRIPTS)] + sys.path):
+            import gate
+        head = "\n".join(Path(__file__).read_text(encoding="utf-8").splitlines()[
+            :gate._CENSUS_HEAD_LINES])
+        m = gate._CENSUS_SUBJECT.search(head)
+        self.assertIsNotNone(m, "no test-census-subject marker in the head")
+        self.assertEqual(m.group(1), ".claude/skills/sdlc-studio/scripts/lib/spend_corrections.py")
+        self.assertTrue((SCRIPTS.parents[3] / m.group(1)).is_file(), m.group(1))
 
 
 if __name__ == "__main__":

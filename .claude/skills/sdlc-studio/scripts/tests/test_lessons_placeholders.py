@@ -3,6 +3,7 @@
 Run from the repo root:
     python3 -m pytest .claude/skills/sdlc-studio/scripts/tests/test_lessons_placeholders.py
 """
+# test-census-subject: .claude/skills/sdlc-studio/scripts/lessons.py
 from __future__ import annotations
 
 import contextlib
@@ -13,6 +14,7 @@ import sys
 import tempfile
 import time
 import unittest
+from unittest import mock
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))  # tests/ dir, for the shared gitutil helper
@@ -394,6 +396,25 @@ class RefusalNamesPlaceholderTests(unittest.TestCase):
                 large = best(shape * 6000 + "then {{ tail }}")
                 self.assertLess(large, 3 * small + 0.01,
                                 f"6,000 openers took {large:.3f}s against {small:.3f}s for 3,000")
+
+
+class CensusSubjectSelectionTests(unittest.TestCase):
+    """A lessons.py change selects this module at commit time (BG1987). It loads lessons.py
+    under the spec name `lessons_placeholders_subject`, which the gate's loader pattern does
+    not map to the script, so the `test-census-subject` marker in its head is the only route
+    by which `gate.select_tests` reaches it from lessons.py."""
+
+    def test_a_lessons_change_selects_this_module(self):
+        scripts = Path(__file__).resolve().parents[1]
+        root = scripts.parents[3]
+        with mock.patch.object(sys, "path", [str(scripts)] + sys.path):
+            import gate
+        # The path as a plain string: `scripts / "x.py"` is itself a load the gate reads,
+        # which would select this module whatever its marker said.
+        changed = ".claude/skills/sdlc-studio/scripts/lessons.py"
+        r = gate.select_tests(str(root), [changed])
+        self.assertTrue(r["resolved"], r["reason"])
+        self.assertIn(Path(__file__).resolve().relative_to(root).as_posix(), r["selectors"])
 
 
 if __name__ == "__main__":

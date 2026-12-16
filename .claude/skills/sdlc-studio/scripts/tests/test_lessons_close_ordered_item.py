@@ -5,6 +5,7 @@ top-level unordered item it can continue. After an ordered item, an indented con
 nested item or a paragraph it needs a blank line. After a star or plus item the bullet takes that
 marker, because markdownlint MD004 holds a document to the marker its first list used.
 """
+# test-census-subject: .claude/skills/sdlc-studio/scripts/lessons.py
 from __future__ import annotations
 
 import contextlib
@@ -468,6 +469,25 @@ class ThematicBreakEdgeTests(_CloseHelper):
         lines = self._close("* first\n* * *")
         i = lines.index("* **Status:** Closed - x")
         self.assertEqual(["", "* * *", "* first"], [lines[i - 1], lines[i - 2], lines[i - 3]], lines)
+
+
+class CensusSubjectSelectionTests(unittest.TestCase):
+    """A lessons.py change selects this module at commit time (BG1987). It loads lessons.py
+    under the spec name `lessons_close_ordered`, which the gate's loader pattern does not map
+    to the script, so the `test-census-subject` marker in its head is the only route by which
+    `gate.select_tests` reaches it from lessons.py."""
+
+    def test_a_lessons_change_selects_this_module(self):
+        scripts = Path(__file__).resolve().parents[1]
+        root = scripts.parents[3]
+        with mock.patch.object(sys, "path", [str(scripts)] + sys.path):
+            import gate
+        # The path as a plain string: `scripts / "x.py"` is itself a load the gate reads,
+        # which would select this module whatever its marker said.
+        changed = ".claude/skills/sdlc-studio/scripts/lessons.py"
+        r = gate.select_tests(str(root), [changed])
+        self.assertTrue(r["resolved"], r["reason"])
+        self.assertIn(Path(__file__).resolve().relative_to(root).as_posix(), r["selectors"])
 
 
 if __name__ == "__main__":
