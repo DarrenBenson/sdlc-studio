@@ -1,0 +1,187 @@
+{
+  "unit": "BG1974",
+  "digest": "32a77f6282a6f141 at 83988a92652d",
+  "report": "sdlc-studio/.local/lane/landed/lane-bg1974/BG1974-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "ac1-details-not-a-block-tag",
+      "file": ".claude/skills/sdlc-studio/scripts/lessons.py",
+      "old": "basefont blockquote body caption center col colgroup dd details \"",
+      "new": "basefont blockquote body caption center col colgroup dd \"",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lessons_close_ordered_item.py::RawHtmlBodyMarkerTests::test_a_line_in_a_raw_html_block_does_not_set_the_marker",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "ac1-pre-not-kind-one",
+      "file": ".claude/skills/sdlc-studio/scripts/lessons.py",
+      "old": "re.compile(r\"<(?:script|pre|style|textarea)(?:[\\s>]|$)\", re.I)",
+      "new": "re.compile(r\"<(?:script|style|textarea)(?:[\\s>]|$)\", re.I)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lessons_close_ordered_item.py::RawHtmlBodyMarkerTests::test_a_line_in_a_raw_html_block_does_not_set_the_marker",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "ac1-no-kind-six",
+      "file": ".claude/skills/sdlc-studio/scripts/lessons.py",
+      "old": "    six = _HTML_TYPE6_RE.match(text)\n",
+      "new": "    six = None\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lessons_close_ordered_item.py::RawHtmlBodyMarkerTests::test_a_line_in_a_raw_html_block_does_not_set_the_marker",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "ac1-lone-tag-interrupts-paragraph",
+      "file": ".claude/skills/sdlc-studio/scripts/lessons.py",
+      "old": "return (None,) if not para and _HTML_TYPE7_RE.match(text) else None",
+      "new": "return (None,) if _HTML_TYPE7_RE.match(text) else None",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lessons_close_ordered_item.py::RawHtmlBodyMarkerTests::test_a_line_in_a_raw_html_block_does_not_set_the_marker",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "ac1-no-kind-seven",
+      "file": ".claude/skills/sdlc-studio/scripts/lessons.py",
+      "old": "return (None,) if not para and _HTML_TYPE7_RE.match(text) else None",
+      "new": "return None",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lessons_close_ordered_item.py::RawHtmlBodyMarkerTests::test_a_line_in_a_raw_html_block_does_not_set_the_marker",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "ac1-blank-never-ends-block",
+      "file": ".claude/skills/sdlc-studio/scripts/lessons.py",
+      "old": "elif end.search(line) if end else blank:",
+      "new": "elif end.search(line) if end else False:",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lessons_close_ordered_item.py::RawHtmlBodyMarkerTests::test_a_line_in_a_raw_html_block_does_not_set_the_marker",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "ac1-block-ignores-its-item",
+      "file": ".claude/skills/sdlc-studio/scripts/lessons.py",
+      "old": "if block and (blank or indent >= block[2]):",
+      "new": "if block:",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lessons_close_ordered_item.py::RawHtmlBodyMarkerTests::test_a_line_in_a_raw_html_block_does_not_set_the_marker",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "ac1-no-container-column",
+      "file": ".claude/skills/sdlc-studio/scripts/lessons.py",
+      "old": "        container = item if item is not None else 0\n",
+      "new": "        container = 0\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lessons_close_ordered_item.py::RawHtmlBodyMarkerTests::test_a_line_in_a_raw_html_block_does_not_set_the_marker",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "ac1-open-block-keeps-tight",
+      "file": ".claude/skills/sdlc-studio/scripts/lessons.py",
+      "old": "tight = bool(body) and _unfenced_mask(body)[-1] and _top_level_item(last)",
+      "new": "tight = _top_level_item(last)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lessons_close_ordered_item.py::RawHtmlBodyMarkerTests::test_a_line_in_a_raw_html_block_does_not_set_the_marker",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "ac2-comment-at-four-columns",
+      "file": ".claude/skills/sdlc-studio/scripts/lessons.py",
+      "old": "        if indent - container >= 4:\n",
+      "new": "        if indent - container >= 5:\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lessons_close_ordered_item.py::FencedBodyMarkerTests::test_an_indented_comment_opener_is_code_not_a_comment",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "ac2-tab-not-expanded",
+      "file": ".claude/skills/sdlc-studio/scripts/lessons.py",
+      "old": "indent = len(line[:len(line) - len(stripped)].expandtabs(4))",
+      "new": "indent = len(line) - len(stripped)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lessons_close_ordered_item.py::FencedBodyMarkerTests::test_an_indented_comment_opener_is_code_not_a_comment",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "ac2-code-line-opens-comment",
+      "file": ".claude/skills/sdlc-studio/scripts/lessons.py",
+      "old": "        if indent - container >= 4:\n            mask.append(True)  # a paragraph continuation, or indented code\n            continue\n",
+      "new": "",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lessons_close_ordered_item.py::FencedBodyMarkerTests::test_an_indented_comment_opener_is_code_not_a_comment",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "ac2-three-space-comment-is-code",
+      "file": ".claude/skills/sdlc-studio/scripts/lessons.py",
+      "old": "        if indent - container >= 4:\n",
+      "new": "        if indent - container >= 3:\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lessons_close_ordered_item.py::FencedBodyMarkerTests::test_an_indented_comment_opener_is_code_not_a_comment",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "ac3-unclosed-fence-keeps-tight",
+      "file": ".claude/skills/sdlc-studio/scripts/lessons.py",
+      "old": "tight = bool(body) and _unfenced_mask(body)[-1] and _top_level_item(last)",
+      "new": "tight = _top_level_item(last)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lessons_close_ordered_item.py::FencedBodyMarkerTests::test_an_unclosed_fence_keeps_no_bullet_tight",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "reach-fence-ignores-its-item",
+      "file": ".claude/skills/sdlc-studio/scripts/lessons.py",
+      "old": "if block and (blank or indent >= block[2]):",
+      "new": "if block and (blank or indent >= 0):",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lessons_close_ordered_item.py::FencedBodyMarkerTests::test_a_fence_in_a_list_item_ends_with_the_item",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "ac1-one-line-comment-left-open",
+      "file": ".claude/skills/sdlc-studio/scripts/lessons.py",
+      "old": "block = None if end and end.search(stripped) else (\"\", end, container)",
+      "new": "block = (\"\", end, container)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lessons_close_ordered_item.py::RawHtmlBodyMarkerTests::test_a_line_in_a_raw_html_block_does_not_set_the_marker",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "test-ac2-flipped-marker",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_lessons_close_ordered_item.py",
+      "old": "(\"Prose.\\n\\n    <!--\\n* b\", \"*\")",
+      "new": "(\"Prose.\\n\\n    <!--\\n* b\", \"-\")",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lessons_close_ordered_item.py::FencedBodyMarkerTests::test_an_indented_comment_opener_is_code_not_a_comment",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "test-ac1-flipped-marker",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_lessons_close_ordered_item.py",
+      "old": "self.assertEqual([\"* **Status:** Closed - x\"], written, lines)\n                i = lines.index(written[0])\n                self.assertEqual([before, \"\"]",
+      "new": "self.assertEqual([\"- **Status:** Closed - x\"], written, lines)\n                i = lines.index(written[0])\n                self.assertEqual([before, \"\"]",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lessons_close_ordered_item.py::RawHtmlBodyMarkerTests::test_a_line_in_a_raw_html_block_does_not_set_the_marker",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "test-standin-blind-to-html",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_lessons_close_ordered_item.py",
+      "old": "        if re.match(r\"<[A-Za-z/]\", line):\n",
+      "new": "        if False:\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lessons_close_ordered_item.py::FencedBodyMarkerTests::test_the_in_house_check_reads_fences_and_comments",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "test-standin-pre-ends-at-blank",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_lessons_close_ordered_item.py",
+      "old": "html = \"\\n\" if not line.startswith(\"<pre\") or \"</pre>\" in line else \"</pre>\"",
+      "new": "html = \"\\n\"",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lessons_close_ordered_item.py::RawHtmlBodyMarkerTests::test_a_line_in_a_raw_html_block_does_not_set_the_marker",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

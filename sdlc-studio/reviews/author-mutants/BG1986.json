@@ -1,0 +1,79 @@
+{
+  "unit": "BG1986",
+  "digest": "ad53f247c78f2699 at 861b3b8c8b3e",
+  "report": "sdlc-studio/.local/lane/landed/lane-bg1986/BG1986-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "v662: tail read from group(1) not group(2)",
+      "file": "tools/tests/test_lean_release_cut_v662.py",
+      "old": "Coverage reads [('6.6.1', '{cov.group(2)}')], not one",
+      "new": "Coverage reads [('6.6.1', '{cov.group(1)}')], not one",
+      "test": "tools/tests/test_lean_release_cut_v662.py::ReleaseCutTests::test_the_specs_read_662",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "v662: expected stale release wrong",
+      "file": "tools/tests/test_lean_release_cut_v662.py",
+      "old": "Coverage reads [('6.6.1', '{cov.group(2)}')], not one",
+      "new": "Coverage reads [('6.5.0', '{cov.group(2)}')], not one",
+      "test": "tools/tests/test_lean_release_cut_v662.py::ReleaseCutTests::test_the_specs_read_662",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "v662: tail hard-coded back to 6.7",
+      "file": "tools/tests/test_lean_release_cut_v662.py",
+      "old": "Coverage reads [('6.6.1', '{cov.group(2)}')], not one",
+      "new": "Coverage reads [('6.6.1', '6.7')], not one",
+      "test": "tools/tests/test_lean_release_cut_v662.py::ReleaseCutTests::test_the_specs_read_662",
+      "result": "survived",
+      "answer": "equivalent while the specs read the 6.7 work; with the specs' Coverage moved to v6.7.0 and 6.8 in a scratch worktree, the hard-coded tail fails the prd, trd and tsd subtests and the fix passes them"
+    },
+    {
+      "mutant": "v662: floor in the expected message wrong",
+      "file": "tools/tests/test_lean_release_cut_v662.py",
+      "old": "\"at or above v6.6.2\"",
+      "new": "\"at or above v9.9.9\"",
+      "test": "tools/tests/test_lean_release_cut_v662.py::ReleaseCutTests::test_the_specs_read_662",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "v661: tail read from group(1) not group(2)",
+      "file": "tools/tests/test_lean_release_cut_v661.py",
+      "old": "Coverage reads [('6.6.0', '{cov.group(2)}')], not one",
+      "new": "Coverage reads [('6.6.0', '{cov.group(1)}')], not one",
+      "test": "tools/tests/test_lean_release_cut_v661.py::ReleaseCutTests::test_the_specs_read_661",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "v661: expected stale release wrong",
+      "file": "tools/tests/test_lean_release_cut_v661.py",
+      "old": "Coverage reads [('6.6.0', '{cov.group(2)}')], not one",
+      "new": "Coverage reads [('6.5.0', '{cov.group(2)}')], not one",
+      "test": "tools/tests/test_lean_release_cut_v661.py::ReleaseCutTests::test_the_specs_read_661",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "v661: tail hard-coded back to 6.7",
+      "file": "tools/tests/test_lean_release_cut_v661.py",
+      "old": "Coverage reads [('6.6.0', '{cov.group(2)}')], not one",
+      "new": "Coverage reads [('6.6.0', '6.7')], not one",
+      "test": "tools/tests/test_lean_release_cut_v661.py::ReleaseCutTests::test_the_specs_read_661",
+      "result": "survived",
+      "answer": "equivalent while the specs read the 6.7 work; with the specs' Coverage moved to v6.7.0 and 6.8 in a scratch worktree, the hard-coded tail fails the prd, trd and tsd subtests and the fix passes them"
+    },
+    {
+      "mutant": "v661: floor in the expected message wrong",
+      "file": "tools/tests/test_lean_release_cut_v661.py",
+      "old": "\"at or above v6.6.1\"",
+      "new": "\"at or above v9.9.9\"",
+      "test": "tools/tests/test_lean_release_cut_v661.py::ReleaseCutTests::test_the_specs_read_661",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

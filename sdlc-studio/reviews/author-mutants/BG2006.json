@@ -1,0 +1,124 @@
+{
+  "unit": "BG2006",
+  "digest": "a62732353ed84c82 at 7f0e05f773a0",
+  "report": "sdlc-studio/.local/lane/landed/lane-bg2006/BG2006-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "the host's lock is never asked",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/lanes.py",
+      "old": "    _await_host_lock(wt_top, host, deadline)\n",
+      "new": "    pass\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lane_land.py::test_land_waits_or_warns_when_another_clone_holds_the_gate_host",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the probe waits on the lock instead of taking it without waiting",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/lanes.py",
+      "old": "flock -n -E",
+      "new": "flock -E",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lane_land.py::test_land_waits_or_warns_when_another_clone_holds_the_gate_host",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the probe reads another lock path",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/lanes.py",
+      "old": "f=sdlc-gate/run.lock;",
+      "new": "f=sdlc-gate/gate.lock;",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lane_land.py::test_land_waits_or_warns_when_another_clone_holds_the_gate_host",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the probe creates an absent lock file",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/lanes.py",
+      "old": "[ -e \"$f\" ] || exit 0; ",
+      "new": "",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lane_land.py::test_land_waits_or_warns_when_another_clone_holds_the_gate_host",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the probe does not print the holder",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/lanes.py",
+      "old": "&& cat sdlc-gate/run.holder 2>/dev/null",
+      "new": "&& true",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lane_land.py::test_land_waits_or_warns_when_another_clone_holds_the_gate_host",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a held lock is not waited on",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/lanes.py",
+      "old": "    if not held:\n        return\n    _say(",
+      "new": "    if True:\n        return\n    _say(",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lane_land.py::test_land_waits_or_warns_when_another_clone_holds_the_gate_host",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a lock freed while the land waits is not seen",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/lanes.py",
+      "old": "        if not held:\n            _say(",
+      "new": "        if False:\n            _say(",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lane_land.py::test_land_waits_or_warns_when_another_clone_holds_the_gate_host",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a host that cannot be asked is not said",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/lanes.py",
+      "old": "        _say(f\"could not ask the gate host {host} whether",
+      "new": "        str(f\"could not ask the gate host {host} whether",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lane_land.py::test_land_waits_or_warns_when_another_clone_holds_the_gate_host",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the held exit is read as another code",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/lanes.py",
+      "old": "    if done.returncode == GATE_HOST_HELD:",
+      "new": "    if done.returncode == 1:",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lane_land.py::test_land_waits_or_warns_when_another_clone_holds_the_gate_host",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a project with no gate host is probed",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/lanes.py",
+      "old": "    if not host:\n        return\n    deadline",
+      "new": "    if False:\n        return\n    deadline",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lane_land.py::test_land_waits_or_warns_when_another_clone_holds_the_gate_host",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the refusal does not name the holder",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/lanes.py",
+      "old": "gate lock ({holder}) after \"",
+      "new": "gate lock after \"",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lane_land.py::test_land_waits_or_warns_when_another_clone_holds_the_gate_host",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the refusal does not name the wait",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/lanes.py",
+      "old": "f\"{GATE_HOST_WAIT}s, so the commit's hooks were not started and nothing \"\n                    f\"was committed. Re-run lane land when it finishes.\"",
+      "new": "f\"so the commit's hooks were not started and nothing \"\n                    f\"was committed. Re-run lane land when it finishes.\"",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lane_land.py::test_land_waits_or_warns_when_another_clone_holds_the_gate_host",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "test: the stub host answers free without running the probe",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_lane_land.py",
+      "old": "cd '{home}' && HOME='{home}' exec bash -c \"$2\"",
+      "new": "exit 0",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lane_land.py::test_land_waits_or_warns_when_another_clone_holds_the_gate_host",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

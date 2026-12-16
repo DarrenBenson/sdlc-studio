@@ -1,0 +1,43 @@
+{
+  "unit": "US1448",
+  "digest": "b12e0e6962d27526 at f4892835b730",
+  "report": "sdlc-studio/.local/lane/landed/lane-us1448/US1448-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "triage leaves the summary to the template ({{symptom}}, BG1969's recorded finding)",
+      "file": ".claude/skills/sdlc-studio/scripts/triage.py",
+      "old": "\"summary\": f\"Triaged from {iid}",
+      "new": "\"summary_\": f\"Triaged from {iid}",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_issue_triage.py::LC061RecordedPathTests::test_bg1969_a_one_bug_triage_validates_with_no_placeholder",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "triage leaves the steps to the template ({{steps}})",
+      "file": ".claude/skills/sdlc-studio/scripts/triage.py",
+      "old": "\"steps\": f\"Not yet reproduced",
+      "new": "\"steps_\": f\"Not yet reproduced",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_issue_triage.py::LC061RecordedPathTests::test_bg1969_a_one_bug_triage_validates_with_no_placeholder",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "triage leaves the fix to the template ({{fix}})",
+      "file": ".claude/skills/sdlc-studio/scripts/triage.py",
+      "old": "\"fix\": f\"Not yet proposed",
+      "new": "\"fix_\": f\"Not yet proposed",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_issue_triage.py::LC061RecordedPathTests::test_bg1969_a_one_bug_triage_validates_with_no_placeholder",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "test: the BG1970 pin's key never changes (no and yes swapped to the same value), so nothing is a change to excuse",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_issue_triage.py",
+      "old": "story.write_text(head + block.format(\"yes\"), encoding=\"utf-8\")",
+      "new": "story.write_text(head + block.format(\"no\"), encoding=\"utf-8\")",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_issue_triage.py::LC061RecordedPathTests::test_bg1970_the_carve_out_excuses_no_key_commonmark_reads_as_code",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

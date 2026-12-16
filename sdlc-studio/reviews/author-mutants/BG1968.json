@@ -1,0 +1,43 @@
+{
+  "unit": "BG1968",
+  "digest": "00fdeebb1c5f337a at 6f2b9ee3b79b",
+  "report": "sdlc-studio/.local/lane/landed/lane-bg1968/BG1968-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "fresh admit read against every standing REJECT",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "for r in ([last] if last_rejects else standing))",
+      "new": "for r in standing)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_second_seat.py::RoundRefusalNamingTests::test_a_last_round_reject_is_named_over_an_older_standing_one",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "older standing REJECT named first",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "named = last if last_rejects else standing[-1]",
+      "new": "named = standing[0] if standing else last",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_second_seat.py::RoundRefusalNamingTests::test_a_last_round_reject_is_named_over_an_older_standing_one",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "fresh admit read for no row at all",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "for r in ([last] if last_rejects else standing))",
+      "new": "for r in [])",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_second_seat.py::RoundRefusalNamingTests::test_a_last_round_reject_is_named_over_an_older_standing_one",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a last-row REJECT never read as the last round's",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "    last_rejects = (bool(last) and str(last.get(\"verdict\") or \"\").upper() == REJECT",
+      "new": "    last_rejects = (False and str(last.get(\"verdict\") or \"\").upper() == REJECT",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_second_seat.py::RoundRefusalNamingTests::test_a_last_round_reject_is_named_over_an_older_standing_one",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

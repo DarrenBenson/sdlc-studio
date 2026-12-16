@@ -1,0 +1,97 @@
+{
+  "unit": "BG2007",
+  "digest": "6686a7844d9b89f0 at 6454bf5a5308",
+  "report": "sdlc-studio/.local/lane/landed/lane-bg2007/BG2007-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "the whole-tree run loses its boundary marker",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_command_examples.py",
+      "old": "    @boundary_only(\"it runs every shipped example against",
+      "new": "    @unittest.skipIf(False, \"it runs every shipped example against",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_command_examples.py::test_whole_tree_example_run_is_kept_off_the_commit_gate",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the cheap check is deferred to the boundary too",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_command_examples.py",
+      "old": "    def test_every_shipped_example_names_a_real_script_whose_parser_accepts_it(self):",
+      "new": "    @boundary_only(\"deferring the cheap per-commit check as well, the wrong trade\")\n    def test_every_shipped_example_names_a_real_script_whose_parser_accepts_it(self):",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_command_examples.py::test_whole_tree_example_run_is_kept_off_the_commit_gate",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the cheap check runs every example",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_command_examples.py",
+      "old": "    for ex in ca.extract_examples(skill):",
+      "new": "    ca.run_examples(str(root))\n    for ex in ca.extract_examples(skill):",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_command_examples.py::test_whole_tree_example_run_is_kept_off_the_commit_gate",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a usage error is not reported",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_command_examples.py",
+      "old": "            if exc.code not in (0, None):",
+      "new": "            if False:",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_command_examples.py::ExampleParseCheckTests::test_the_parse_check_names_each_broken_example_and_passes_a_good_one",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a missing script is not reported",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_command_examples.py",
+      "old": "            failures.append(f\"{where}: no such script\")",
+      "new": "            pass",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_command_examples.py::ExampleParseCheckTests::test_the_parse_check_names_each_broken_example_and_passes_a_good_one",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a script with no build_parser is not reported",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_command_examples.py",
+      "old": "            failures.append(f\"{where}: {script.name} has no build_parser\")",
+      "new": "            pass",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_command_examples.py::ExampleParseCheckTests::test_the_parse_check_names_each_broken_example_and_passes_a_good_one",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a skip with no reason is not reported",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_command_examples.py",
+      "old": "            if not ex[\"no_run\"].strip():",
+      "new": "            if False:",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_command_examples.py::ExampleParseCheckTests::test_the_parse_check_names_each_broken_example_and_passes_a_good_one",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the default verb is not applied",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_command_examples.py",
+      "old": "        if callable(rewrite):",
+      "new": "        if False:",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_command_examples.py::ExampleParseCheckTests::test_a_script_that_supplies_its_default_verb_is_parsed_as_its_main_does",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "no example is counted as checked",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_command_examples.py",
+      "old": "        checked += 1",
+      "new": "        checked += 0",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_command_examples.py::ExampleParseCheckTests::test_every_shipped_example_names_a_real_script_whose_parser_accepts_it",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the fixture loses its unknown-flag example",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_command_examples.py",
+      "old": "python3 <skill>/scripts/parsed.py go --name x --bogus\n",
+      "new": "python3 <skill>/scripts/parsed.py go --name x\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_command_examples.py::ExampleParseCheckTests::test_the_parse_check_names_each_broken_example_and_passes_a_good_one",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

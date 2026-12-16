@@ -1,6 +1,6 @@
 # BG1992: US1362 and US1438 still cast Abena Osei in roles her card does not give her, and BG1977 item 1 is already met
 
-> **Status:** Open
+> **Status:** Fixed
 > **Severity:** Low
 > **Points:** 1
 > **Affects:** sdlc-studio/stories/US1362-*.md, sdlc-studio/stories/US1438-*.md, sdlc-studio/bugs/BG1977-paperwork-left-stale-by-the-sweep-prd-annex.md

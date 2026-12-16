@@ -1,0 +1,106 @@
+{
+  "unit": "BG2027",
+  "digest": "21cdcdc6a9db7fa5 at 3ab6962e99f1",
+  "report": "sdlc-studio/.local/lane/landed/lane-bg2027/BG2027-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "M1 As-line keeps the name",
+      "file": ".claude/skills/sdlc-studio/scripts/refine.py",
+      "old": "(\"{{role}}\", role),",
+      "new": "(\"{{role}}\", name or role),",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_refine.py::test_story_names_persona_role_and_end_goal",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "M2 served goal is always the first",
+      "file": ".claude/skills/sdlc-studio/scripts/refine.py",
+      "old": "return max(goals, key=lambda g: (len(words & _goal_words(g.text)), -goals.index(g)))",
+      "new": "return goals[0]",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_refine.py::test_story_names_persona_role_and_end_goal",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "M3 tie-break goes to the last goal",
+      "file": ".claude/skills/sdlc-studio/scripts/refine.py",
+      "old": "-goals.index(g)))",
+      "new": "goals.index(g)))",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_refine.py::test_story_names_persona_role_and_end_goal",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "M4 request text dropped from the context",
+      "file": ".claude/skills/sdlc-studio/scripts/refine.py",
+      "old": "context = title + \" \" + (sdlc_md.read_text_safe(request[0]) if request else \"\")",
+      "new": "context = title",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_refine.py::test_story_names_persona_role_and_end_goal",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "M5 first-line goal reader",
+      "file": ".claude/skills/sdlc-studio/scripts/refine.py",
+      "old": "sprint._whole_end_goals(ctext)",
+      "new": "sprint.persona_goals.end_goals(ctext)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_refine.py::test_story_names_persona_role_and_end_goal",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "M6 role not lower-cased",
+      "file": ".claude/skills/sdlc-studio/scripts/refine.py",
+      "old": "role = found[0].lower() + found[1:] if found[1:2].islower() else found",
+      "new": "role = found",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_refine.py::test_story_names_persona_role_and_end_goal",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "M7 fallback restores the fixed benefit",
+      "file": ".claude/skills/sdlc-studio/scripts/refine.py",
+      "old": "benefit = (f\"{request_id} serves {who} End goal named while grooming (no End goal \"\n                   f\"could be read from a persona card)\")",
+      "new": "benefit = f\"{request_id} is delivered by work that can be planned and checked\"",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_refine.py::test_story_names_persona_role_and_end_goal",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "M8 no card ever read",
+      "file": ".claude/skills/sdlc-studio/scripts/refine.py",
+      "old": "card = _persona_card(Path(root), name) if root is not None else None",
+      "new": "card = None",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_refine.py::test_story_names_persona_role_and_end_goal",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "M9 benefit omits the goal number",
+      "file": ".claude/skills/sdlc-studio/scripts/refine.py",
+      "old": "End goal {goal.number} is served",
+      "new": "End goal is served",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_refine.py::test_story_names_persona_role_and_end_goal",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "M10 second mint site passes no root",
+      "file": ".claude/skills/sdlc-studio/scripts/refine.py",
+      "old": "_fill_user_story(Path(s[\"path\"]), title, rid, Path(root))\n            # Same rule as",
+      "new": "_fill_user_story(Path(s[\"path\"]), title, rid)\n            # Same rule as",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_refine.py::test_story_names_persona_role_and_end_goal",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "M11 nameless persona fallback names nobody",
+      "file": ".claude/skills/sdlc-studio/scripts/refine.py",
+      "old": "who = f\"{name}'s\" if name else \"the persona's\"",
+      "new": "who = f\"{name}'s\"",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_refine.py::test_story_names_persona_role_and_end_goal",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

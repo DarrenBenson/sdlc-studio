@@ -1,0 +1,115 @@
+{
+  "unit": "BG1991",
+  "digest": "bad472fcc6fb8492 at aec3f7974d48",
+  "report": "sdlc-studio/.local/lane/landed/lane-bg1991/BG1991-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "gap is a single literal space (the old behaviour)",
+      "file": ".claude/skills/sdlc-studio/scripts/review_prep.py",
+      "old": "_NAME_GAP = r\"(?:[^\\S\\n]+\\n?|\\n)[^\\S\\n]*\"",
+      "new": "_NAME_GAP = r\" \"",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_review_prep_persona_usage.py::PersonaUsageTests::test_a_wrapped_display_name_counts",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "gap is any whitespace run, paragraph breaks included",
+      "file": ".claude/skills/sdlc-studio/scripts/review_prep.py",
+      "old": "_NAME_GAP = r\"(?:[^\\S\\n]+\\n?|\\n)[^\\S\\n]*\"",
+      "new": "_NAME_GAP = r\"\\s+\"",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_review_prep_persona_usage.py::PersonaUsageTests::test_a_paragraph_break_or_no_gap_is_not_the_name",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "gap may be empty",
+      "file": ".claude/skills/sdlc-studio/scripts/review_prep.py",
+      "old": "_NAME_GAP = r\"(?:[^\\S\\n]+\\n?|\\n)[^\\S\\n]*\"",
+      "new": "_NAME_GAP = r\"[^\\S\\n]*\\n?[^\\S\\n]*\"",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_review_prep_persona_usage.py::PersonaUsageTests::test_a_paragraph_break_or_no_gap_is_not_the_name",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "gap drops the bare-newline alternative",
+      "file": ".claude/skills/sdlc-studio/scripts/review_prep.py",
+      "old": "_NAME_GAP = r\"(?:[^\\S\\n]+\\n?|\\n)[^\\S\\n]*\"",
+      "new": "_NAME_GAP = r\"(?:[^\\S\\n]+\\n?)[^\\S\\n]*\"",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_review_prep_persona_usage.py::PersonaUsageTests::test_a_wrapped_display_name_counts",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "gap drops the optional newline after spaces",
+      "file": ".claude/skills/sdlc-studio/scripts/review_prep.py",
+      "old": "_NAME_GAP = r\"(?:[^\\S\\n]+\\n?|\\n)[^\\S\\n]*\"",
+      "new": "_NAME_GAP = r\"(?:[^\\S\\n]+|\\n)[^\\S\\n]*\"",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_review_prep_persona_usage.py::PersonaUsageTests::test_a_wrapped_display_name_counts",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "gap drops the indentation after the break",
+      "file": ".claude/skills/sdlc-studio/scripts/review_prep.py",
+      "old": "_NAME_GAP = r\"(?:[^\\S\\n]+\\n?|\\n)[^\\S\\n]*\"",
+      "new": "_NAME_GAP = r\"(?:[^\\S\\n]+\\n?|\\n)\"",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_review_prep_persona_usage.py::PersonaUsageTests::test_a_wrapped_display_name_counts",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "display name not split into words",
+      "file": ".claude/skills/sdlc-studio/scripts/review_prep.py",
+      "old": "    words = display.split()\n",
+      "new": "    words = [display]\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_review_prep_persona_usage.py::PersonaUsageTests::test_a_wrapped_display_name_counts",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "PRD subset back to a plain substring test",
+      "file": ".claude/skills/sdlc-studio/scripts/review_prep.py",
+      "old": "\"referenced_in_prd\": [name for name in defined if needles[name].search(prd_text)],",
+      "new": "\"referenced_in_prd\": [name for name in defined if name and name in prd_text],",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_review_prep_persona_usage.py::PersonaUsageTests::test_the_prd_subset_reads_the_name_as_the_counts_do",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "PRD subset back to a plain substring test (flat personas.md)",
+      "file": ".claude/skills/sdlc-studio/scripts/review_prep.py",
+      "old": "\"referenced_in_prd\": [name for name in defined if needles[name].search(prd_text)],",
+      "new": "\"referenced_in_prd\": [name for name in defined if name and name in prd_text],",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_review_prep.py::PersonaUsageTests::test_flat_personas_file_reads_a_name_wrapped_in_the_prd",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "test: the plain line-break wrap fixture becomes a paragraph break",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_review_prep_persona_usage.py",
+      "old": "\"# PRD\\n\\nThe fleet is run by Tom\\nBradley today.\\n\",",
+      "new": "\"# PRD\\n\\nThe fleet is run by Tom\\n\\nBradley today.\\n\",",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_review_prep_persona_usage.py::PersonaUsageTests::test_a_wrapped_display_name_counts",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "test: the paragraph-break negative becomes a single wrap",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_review_prep_persona_usage.py",
+      "old": "for prd in (\"# PRD\\n\\nTom\\n\\nBradley\\n\",",
+      "new": "for prd in (\"# PRD\\n\\nTom\\nBradley\\n\",",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_review_prep_persona_usage.py::PersonaUsageTests::test_a_paragraph_break_or_no_gap_is_not_the_name",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "test: the flat-file PRD fixture names the persona on one line",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_review_prep.py",
+      "old": "\"# PRD\\n\\nThe PM is Sarah\\nChen.\\n\"",
+      "new": "\"# PRD\\n\\nThe PM is Sarah Bloggs.\\n\"",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_review_prep.py::PersonaUsageTests::test_flat_personas_file_reads_a_name_wrapped_in_the_prd",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

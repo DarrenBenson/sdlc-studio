@@ -1,0 +1,124 @@
+{
+  "unit": "BG1980",
+  "digest": "567cf08f476987d1 at 102a996d26fb",
+  "report": "sdlc-studio/.local/lane/landed/lane-bg1980/BG1980-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "typed human no longer exempt",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "    if (typed.get(\"type\") or \"\").strip().lower() == \"human\":\n        return None\n    if not any(same_identity",
+      "new": "    if False:\n        return None\n    if not any(same_identity",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_critic.py::GitUserAuthorTests::test_record_takes_the_git_user_typed_human_and_another_author",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a typed triple's name is not compared",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "for name in (cell, typed.get(\"name\") or \"\")",
+      "new": "for name in (cell,)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_critic.py::GitUserAuthorTests::test_record_refuses_the_git_user_and_names_the_builder",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "record_verdict writer skips the refusal",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "    if why := git_user_author_refusal(repo_root, author):\n        raise ValueError(why)\n    path = verdicts_path(repo_root, phase)",
+      "new": "    path = verdicts_path(repo_root, phase)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_critic.py::GitUserAuthorTests::test_record_refuses_the_git_user_and_names_the_builder",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "dry run skips the refusal",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "    if why := git_user_author_refusal(args.root, args.author):\n        raise ValueError(why)\n    if why := round_refusal(args.root",
+      "new": "    if why := round_refusal(args.root",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_critic.py::GitUserAuthorTests::test_record_refuses_the_git_user_and_names_the_builder",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "self-check record skips the refusal",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "    if why := git_user_author_refusal(repo_root, author):\n        raise ValueError(why)\n    counts = check_self_check",
+      "new": "    counts = check_self_check",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_critic.py::GitUserAuthorTests::test_self_check_record_refuses_the_git_user_and_names_the_builder",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "refusal names no builder",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "builder = seat_signature(repo_root, BUILD_SEAT)",
+      "new": "builder = \"<builder>\"",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_critic.py::GitUserAuthorTests::test_self_check_record_refuses_the_git_user_and_names_the_builder",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "superseded self-check rows still read",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "return rows if include_superseded else [r for r in rows if not r[\"superseded\"]]",
+      "new": "return rows",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_critic.py::GitUserAuthorTests::test_a_superseded_self_check_row_leaves_unit_authors",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "another row's author may authorise",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "if _id(authorised_by) in others - {\"\"}:",
+      "new": "if False:",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_critic.py::GitUserAuthorTests::test_self_check_supersession_refusals",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a reviewer may authorise a self-check retirement",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "    if _id(authorised_by) in _adversarial_worker_ids(repo_root, unit):\n        raise ValueError(\n            f\"authoriser {authorised_by!r} did in-session review work on {target} - a party \"",
+      "new": "    if False:\n        raise ValueError(\n            f\"authoriser {authorised_by!r} did in-session review work on {target} - a party \"",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_critic.py::GitUserAuthorTests::test_self_check_supersession_refusals",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "self-check rows append below the records",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "        _write_verdict_row(path, \"| \" + \" | \".join(cells) + \" |\\n\")",
+      "new": "        open(path, \"a\", encoding=\"utf-8\").write(\"| \" + \" | \".join(cells) + \" |\\n\")",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_critic.py::GitUserAuthorTests::test_a_superseded_self_check_row_leaves_unit_authors",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the --author narrowing is ignored",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "candidates = [r for r in candidates if same_identity(r[\"author\"], author)]",
+      "new": "candidates = candidates",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_critic.py::GitUserAuthorTests::test_self_check_supersession_refusals",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "verdict-row flags pass with --self-check",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "if args.reviewer is not None or args.verdict is not None or args.brief is not None:",
+      "new": "if False:",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_critic.py::GitUserAuthorTests::test_self_check_supersession_refusals",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "self-check flags pass on a verdict supersede",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "if getattr(args, \"author\", None) is not None or getattr(args, \"digest\", None) is not None:",
+      "new": "if False:",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_critic.py::GitUserAuthorTests::test_verdict_supersede_refuses_self_check_flags",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}
