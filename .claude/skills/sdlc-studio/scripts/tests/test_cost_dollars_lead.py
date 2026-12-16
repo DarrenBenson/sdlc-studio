@@ -120,7 +120,7 @@ class DollarsLeadTests(meter._Case):
         self.assertIn("| Priced (comparison unit) |", md)
         self.assertIn("<th scope=\"row\">Priced (comparison unit)</th>", html.replace(
             "<th scope=\"row\" >", "<th scope=\"row\">"))
-        self.assertNotIn("Priced cost", md + html, "no cell on the page calls the figure a cost")
+        self.assertNotIn("priced cost", (md + html).lower(), "no wording on the page calls the weighted figure a cost")
         self.assertEqual(usd._money(whole), ws.row(page, "Dollar cost")["est_actual"]["value"],
                          "premise: the line states the row's own figure")
         self.assertNotIn("headline", (md + html).lower().replace("headline cost: ", ""),

@@ -215,7 +215,7 @@ own price table), in US dollars per million tokens, beside that model's dollars.
 
 **Cost by role.** The session's spend by role, each cell as `sprint cost --anatomy` prints it,
 from {{roles_session}}; total {{roles_total}}. Priced in input-equivalent tokens; split is each
-part's share of the role's priced cost; context is input + cache write + cache read per call.
+part's share of the role's weighted comparison figure; context is input + cache write + cache read per call.
 
 | Role | Agents | Calls | Priced tokens | Share | Cache read | Cache write | Output | First context | Avg context |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
