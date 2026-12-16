@@ -24,7 +24,9 @@ SDLC Studio is model-invoked - say it in plain language:
 
 > **Deterministic helper.** Run `python3 "$CLAUDE_SKILL_DIR/scripts/status.py" dashboard` and
 > relay the printed text as it stands; do not lay the page out yourself. Run live lint /
-> type-check / coverage yourself - the page says so. `pillars --format json` stays for tools.
+> type-check / coverage yourself - the page says so. `pillars --format json` stays for tools;
+> its last key, `rendered_by`, names this template and `status.py dashboard` as the form to relay,
+> so never render the JSON yourself.
 >
 > If `sdlc-studio/rfcs/` exists, optionally surface a one-line **Design Exploration** count under Requirements (e.g. `🧭 RFCs: 1 Draft, 0 In Review` – open design questions awaiting a decision). RFCs are pre-CR exploration and do not gate pipeline health; the line is informational only.
 

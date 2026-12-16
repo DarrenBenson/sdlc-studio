@@ -1716,6 +1716,69 @@ class InvalidatedReportInStatusTests(unittest.TestCase):
             self.assertEqual(after, before, f"{kind}: status wrote to the tree")
 
 
+class JsonRenderPointerTests(unittest.TestCase):
+    """US1451: the JSON forms a template renders name that template as their last key."""
+
+    POINTER = {"template": "help/status.md#visual-dashboard",
+               "command": "/sdlc-studio status", "script": "status.py dashboard"}
+    HELP = Path(__file__).resolve().parent.parent.parent / "help"
+
+    def _json(self, argv: list[str]) -> dict:
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            self.assertEqual(status.main(argv), 0)
+        return json.loads(out.getvalue())
+
+    def _tree(self, d: str) -> Path:
+        root = Path(d)
+        _story(root, 1, "Done")
+        return root
+
+    def test_pillars_and_hint_json_end_with_the_template_pointer(self) -> None:
+        with tempfile.TemporaryDirectory() as d:
+            root = self._tree(d)
+            for verb in ("pillars", "hint"):
+                obj = self._json([verb, "--root", str(root), "--format", "json"])
+                self.assertEqual(list(obj)[-1], "rendered_by", verb)
+                self.assertEqual(obj["rendered_by"], self.POINTER, verb)
+        anchor = self.POINTER["template"].split("#")[1]
+        headings = [re.sub(r"[^a-z0-9 -]", "", ln.lstrip("# ").strip().lower()).replace(" ", "-")
+                    for ln in (self.HELP / "status.md").read_text(encoding="utf-8").splitlines()
+                    if ln.startswith("#")]
+        self.assertIn(anchor, headings)
+
+    def test_pointer_is_additive_and_only_on_rendered_forms(self) -> None:
+        with tempfile.TemporaryDirectory() as d:
+            root = self._tree(d)
+            pillars = self._json(["pillars", "--root", str(root), "--format", "json"])
+            hint = self._json(["hint", "--root", str(root), "--format", "json"])
+            data = status.gather(root)
+            self.assertEqual(list(pillars)[0], "generated_at")
+            self.assertEqual(list(pillars)[-2], "backlogs")
+            for k, v in data.items():
+                if k != "generated_at":
+                    self.assertEqual(pillars[k], v, k)
+            self.assertEqual(set(pillars) - set(data), {"rendered_by"})
+            plain = status.compute_hint(data, root)
+            self.assertEqual({k: v for k, v in hint.items() if k != "rendered_by"}, plain)
+            for k in ("next_command", "reason", "discovery"):
+                self.assertIn(k, hint)
+            for argv in (["points"], ["backlog"], ["tranche", "--value", "x"], ["triage-metrics"]):
+                with contextlib.redirect_stdout(io.StringIO()) as out:
+                    status.main(argv + ["--root", str(root), "--format", "json"])
+                text = out.getvalue()
+                self.assertNotIn("rendered_by", text, argv[0])
+                self.assertTrue(text.strip(), argv[0])
+
+    def test_help_pages_name_the_pointer_and_the_rendered_form(self) -> None:
+        for page in ("status.md", "hint.md"):
+            text = (self.HELP / page).read_text(encoding="utf-8")
+            note = text[text.index("**Deterministic helper.**"):]
+            note = note[:note.index("\n\n")] if "\n\n" in note else note
+            self.assertIn("`rendered_by`", note, page)
+            self.assertIn("`status.py dashboard`", note, page)
+
+
 class BriefParserTests(unittest.TestCase):
     def test_brief_parses_before_and_after_the_verb(self) -> None:
         parser = status.build_parser()

@@ -519,6 +519,20 @@ def brief_line(data: dict, hint: dict) -> str:
             f" | next /sdlc-studio {hint['next_command']}")
 
 
+# The pointer a JSON form that a template renders carries as its LAST key, so an agent that
+# reads the JSON learns which template and which command lay it out (US1451).
+RENDERED_BY = {
+    "template": "help/status.md#visual-dashboard",
+    "command": "/sdlc-studio status",
+    "script": "status.py dashboard",
+}
+
+
+def _with_pointer(obj: dict) -> dict:
+    """`obj` plus the `rendered_by` pointer as its last key; every earlier key is untouched."""
+    return {**obj, "rendered_by": dict(RENDERED_BY)}
+
+
 def cmd_pillars(args: argparse.Namespace) -> int:
     """Print the four-pillar census."""
     root = Path(args.root).resolve()
@@ -531,7 +545,7 @@ def cmd_pillars(args: argparse.Namespace) -> int:
         return 0
     if args.format == "json":
         with sdlc_md.corpus_cache():
-            print(json.dumps(gather(root), indent=2))
+            print(json.dumps(_with_pointer(gather(root)), indent=2))
         return 0
     # FIRST, above the census, and BEFORE it: the reader arriving after a context reset needs
     # to know which run they are standing in before the corpus is walked, and a piped consumer
@@ -820,7 +834,7 @@ def _hint_inside_sweep(args: argparse.Namespace) -> int:
     data = gather(repo_root)
     hint = compute_hint(data, repo_root)
     if args.format == "json":
-        print(json.dumps(hint, indent=2))
+        print(json.dumps(_with_pointer(hint), indent=2))
     else:
         print(f"/sdlc-studio {hint['next_command']}  ({hint['reason']})")
         disc = hint.get("discovery") or {}

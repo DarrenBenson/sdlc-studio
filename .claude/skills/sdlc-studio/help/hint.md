@@ -21,7 +21,9 @@ SDLC Studio is model-invoked - say it in plain language:
 Get a single actionable next step based on current pipeline state.
 
 > **Deterministic helper.** `python3 "$CLAUDE_SKILL_DIR/scripts/status.py" hint --format json`
-> returns `{next_command, reason}` from the mechanical ladder. Apply judgement only for the
+> returns `{next_command, reason}` from the mechanical ladder; its last key, `rendered_by`,
+> points at `help/status.md#visual-dashboard`, where `status.py dashboard` prints the form to
+> relay (the JSON is for tools, not for rendering). Apply judgement only for the
 > blocker and implement-vs-plan branches it flags. The text form adds `advisory:` lines beside
 > that answer - an abandoned guided-onboarding marker is one of them - and an advisory never
 > replaces the next step, it sits next to it.
