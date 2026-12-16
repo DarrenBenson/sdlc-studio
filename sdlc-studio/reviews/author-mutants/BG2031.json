@@ -1,32 +1,68 @@
 {
   "unit": "BG2031",
-  "digest": "c07844109f9aa1f4 at 4978d5c0d42d",
+  "digest": "096a0c8c7a78cfa8 at e56404a206cf",
   "report": "sdlc-studio/.local/lane/landed/lane-bg2031/BG2031-mutation-edits.json",
   "mutants": [
     {
-      "mutant": "capped check always False",
+      "mutant": "carry_owed_unmet always False",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "    return run_state.batch_holds(run_state.read(repo_root) or {}, sdlc_md.norm_id(unit))\n\n\ndef _carried_or_unreadable",
+      "new": "    return False\n\n\ndef _carried_or_unreadable",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_brief_reach.py::test_a_carry_failed_cap_reject_moves_the_unit_by_no_route",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "carry_owed_unmet always False (unit)",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "    return run_state.batch_holds(run_state.read(repo_root) or {}, sdlc_md.norm_id(unit))\n\n\ndef _carried_or_unreadable",
+      "new": "    return False\n\n\ndef _carried_or_unreadable",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_critic_carry.py::CarryFailedCoverageTests::test_a_failed_carry_at_the_cap_is_not_covered",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "_carried_or_unreadable ignores the owed carry",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "is not None or carry_owed_unmet(repo_root, unit)",
+      "new": "is not None",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_brief_reach.py::test_a_carry_failed_cap_reject_moves_the_unit_by_no_route",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "cap test dropped",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "    if not rows or rounds_spent(rows) < review_ceiling(repo_root):\n        return False\n    return run_state.batch_holds",
+      "new": "    if not rows:\n        return False\n    return run_state.batch_holds",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_critic_carry.py::CarryFailedCoverageTests::test_below_the_cap_the_same_reject_covers_the_unit",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "sprint line drops the batch drop hint",
       "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
-      "old": "    if _capped_and_uncarried(root, unit):\n        print(",
-      "new": "    if False:\n        print(",
+      "old": "run's batch (`sprint batch drop`)\", file=sys.stderr)",
+      "new": "run's batch\", file=sys.stderr)",
       "test": ".claude/skills/sdlc-studio/scripts/tests/test_brief_reach.py::test_carry_failed_cap_reject_does_not_move_the_unit",
       "result": "killed",
       "answer": ""
     },
     {
-      "mutant": "capped check ignores the cap",
+      "mutant": "sprint line drops the carry-failed clause",
       "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
-      "old": "if not rows or critic.rounds_spent(rows) < critic.review_ceiling(root):\n        return False",
-      "new": "if not rows:\n        return False",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_brief_reach.py::CarriedAtCapTests::test_a_carried_bug_moves_by_neither_route_and_below_the_cap_it_moves",
+      "old": "was not carried (the carry failed), so",
+      "new": "was not carried, so",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_brief_reach.py::test_carry_failed_cap_reject_does_not_move_the_unit",
       "result": "killed",
       "answer": ""
     },
     {
-      "mutant": "batch check dropped",
+      "mutant": "lane accept never prints the hold",
       "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
-      "old": "        return run_state.batch_holds(run_state.read(root) or {}, sdlc_md.norm_id(unit))\n    except",
-      "new": "        return True\n    except",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_brief_reach.py::CarriedAtCapTests::test_a_cap_reject_with_no_run_holding_the_unit_still_covers_it",
+      "old": "    if uncarried:\n",
+      "new": "    if False:\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_brief_reach.py::test_carry_failed_cap_reject_does_not_move_the_unit",
       "result": "killed",
       "answer": ""
     }

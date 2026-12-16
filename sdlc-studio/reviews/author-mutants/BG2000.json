@@ -1,95 +1,32 @@
 {
   "unit": "BG2000",
-  "digest": "32695c5fa985cc4f at 60357856384c",
+  "digest": "d75c183b1a270d81 at e101a7f63ecd",
   "report": "sdlc-studio/.local/lane/landed/lane-bg2000/BG2000-mutation-edits.json",
   "mutants": [
     {
-      "mutant": "start-number",
+      "mutant": "guard back to marker line",
       "file": ".claude/skills/sdlc-studio/scripts/gate.py",
-      "old": "int(number_of.group(1)) != 1 and shallow",
-      "new": "int(number_of.group(1)) != 0 and shallow",
+      "old": "not _ORDERED.match(content):",
+      "new": "not number_of:",
       "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate.py::FencedLinesContainerTests::test_a_numbered_heading_item_does_not_interrupt_a_paragraph",
       "result": "killed",
       "answer": ""
     },
     {
-      "mutant": "unshaped-guard",
+      "mutant": "drop in_paragraph from continues",
       "file": ".claude/skills/sdlc-studio/scripts/gate.py",
-      "old": "shallow and not unshaped",
-      "new": "shallow",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate.py::FencedLinesContainerTests::test_a_numbered_heading_item_does_not_interrupt_a_paragraph",
+      "old": "and prose == number - 1 and in_paragraph and depth",
+      "new": "and prose == number - 1 and depth",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate.py::FencedLinesContainerTests::test_a_continuation_needs_paragraph_text_and_a_sibling_stays_in_its_items",
       "result": "killed",
       "answer": ""
     },
     {
-      "mutant": "prose-guard",
-      "file": ".claude/skills/sdlc-studio/scripts/gate.py",
-      "old": "and prose == number - 1 and in_paragraph",
-      "new": "and in_paragraph",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate.py::FencedLinesContainerTests::test_a_numbered_heading_item_does_not_interrupt_a_paragraph",
-      "result": "killed",
-      "answer": ""
-    },
-    {
-      "mutant": "quote-guard",
-      "file": ".claude/skills/sdlc-studio/scripts/gate.py",
-      "old": "and depth == quote_depth\n",
-      "new": "\n",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate.py::FencedLinesContainerTests::test_a_numbered_heading_item_does_not_interrupt_a_paragraph",
-      "result": "killed",
-      "answer": ""
-    },
-    {
-      "mutant": "list-guard",
-      "file": ".claude/skills/sdlc-studio/scripts/gate.py",
-      "old": "list_column is None or depth == list_depth and columns >= list_column))",
-      "new": "True))",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate.py::FencedLinesContainerTests::test_a_numbered_heading_item_does_not_interrupt_a_paragraph",
-      "result": "killed",
-      "answer": ""
-    },
-    {
-      "mutant": "keep-item",
-      "file": ".claude/skills/sdlc-studio/scripts/gate.py",
-      "old": "            item = None\n",
-      "new": "            pass\n",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate.py::FencedLinesContainerTests::test_a_numbered_heading_item_does_not_interrupt_a_paragraph",
-      "result": "killed",
-      "answer": ""
-    },
-    {
-      "mutant": "rejected-is-prose",
-      "file": ".claude/skills/sdlc-studio/scripts/gate.py",
-      "old": "if continues or shallow and",
-      "new": "if shallow and",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate.py::FencedLinesContainerTests::test_a_numbered_heading_item_does_not_interrupt_a_paragraph",
-      "result": "killed",
-      "answer": ""
-    },
-    {
-      "mutant": "no-restore",
-      "file": ".claude/skills/sdlc-studio/scripts/gate.py",
-      "old": "drops those also left\n                    list_column = outer.pop()",
-      "new": "drops those also left\n                    list_column = None",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate.py::FencedLinesContainerTests::test_a_nested_items_fence_ends_with_that_item",
-      "result": "killed",
-      "answer": ""
-    },
-    {
-      "mutant": "sibling-drops-outer",
+      "mutant": "sibling filter no-op",
       "file": ".claude/skills/sdlc-studio/scripts/gate.py",
       "old": "outer = [c for c in outer if c <= columns]",
-      "new": "outer = []",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate.py::FencedLinesContainerTests::test_a_nested_items_fence_ends_with_that_item",
-      "result": "killed",
-      "answer": ""
-    },
-    {
-      "mutant": "doubt-ignored",
-      "file": ".claude/skills/sdlc-studio/scripts/gate.py",
-      "old": "if outer and not doubt:",
-      "new": "if outer:",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate.py::FencedLinesContainerTests::test_a_nested_items_fence_ends_with_that_item",
+      "new": "outer = list(outer)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate.py::FencedLinesContainerTests::test_a_continuation_needs_paragraph_text_and_a_sibling_stays_in_its_items",
       "result": "killed",
       "answer": ""
     }

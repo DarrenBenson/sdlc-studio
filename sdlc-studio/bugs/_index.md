@@ -6,14 +6,14 @@
 
 | Status | Count |
 | --- | --- |
-| Open | 22 |
+| Open | 24 |
 | In Progress | 0 |
 | Fixed | 1552 |
 | Verified | 0 |
 | Closed | 88 |
 | Won't Fix | 334 |
 | Superseded | 59 |
-| **Total** | **2055** |
+| **Total** | **2057** |
 
 ## All Bugs
 
@@ -309,6 +309,8 @@
 | [BG2054](BG2054-sprint-breakdown-tracebacks-on-a-sprint-plan-json.md) | sprint breakdown tracebacks on a sprint-plan.json that is valid JSON but not an object | Open | Low | 2026-12-16 | 2026-12-16 |
 | [BG2055](BG2055-no-test-pins-an-sdlc-verify-timeout-override.md) | No test pins an `SDLC_VERIFY_TIMEOUT` override above the release gate's 900 s default | Open | Low | 2026-12-16 | 2026-12-16 |
 | [BG2056](BG2056-the-carve-out-reader-excuses-a-key-after.md) | The carve-out reader excuses a key after a non-1 item that follows a lazy line under an unclosed comment item | Open | Low | 2026-12-16 | 2026-12-16 |
+| [BG2057](BG2057-bg2000-did-not-converge-in-review-round-2.md) | BG2000 did not converge in review: round 2 REJECT findings | Open | Low | 2026-12-16 | 2026-12-16 |
+| [BG2058](BG2058-the-carve-out-reader-opens-a-non-1.md) | The carve-out reader opens a non-1 ordered list under paragraph text that does not start with a letter or digit | Open | Low | 2026-12-16 | 2026-12-16 |
 
 ## Archived Releases
 
