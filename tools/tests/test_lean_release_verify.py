@@ -357,6 +357,42 @@ class ReleaseVerifyTests(unittest.TestCase):
     def _porcelain(self, root: Path, env: dict) -> str:
         return self._git(root, env, "status", "--porcelain")
 
+    def test_us0162_ac1_judges_the_tracked_tree_not_a_lane_worktree(self) -> None:
+        """A lane worktree under the ignored `.local/` holds template copies whose links do not
+        resolve from there, so a walk of the working tree read the criterion red while any lane
+        was open. The line still reads red on the same broken link once the index holds it."""
+        [block] = [b for b in verify_ac.criteria_blocks(_story(REPO, "US0162").read_text("utf-8"))
+                   if b.ac_id == "AC1"]
+        kind, command = block.verifier.split(" ", 1)
+        self.assertEqual(kind, "shell")
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            skill = Path(".claude") / "skills" / "sdlc-studio"
+            for name in ("check_links.py", "lint-style.sh", "style-allowlist.txt"):
+                (root / "tools").mkdir(exist_ok=True)
+                shutil.copy(REPO / "tools" / name, root / "tools" / name)
+            shutil.copytree(REPO / skill / "scripts" / "lib", root / skill / "scripts" / "lib",
+                            ignore=shutil.ignore_patterns("__pycache__"))
+            (root / skill / "reference-retro.md").write_text("not-yet-captured\n", "utf-8")
+            (root / ".gitignore").write_text("sdlc-studio/.local/\n__pycache__/\n", "utf-8")
+            lane = root / "sdlc-studio" / ".local" / "worktrees" / "lane-x" / "page.md"
+            lane.parent.mkdir(parents=True)
+            lane.write_text("[gone](missing.md)\n", "utf-8")
+
+            def run(*argv: str) -> subprocess.CompletedProcess:
+                return subprocess.run(argv, cwd=root, env=gitutil.git_env(),
+                                      capture_output=True, text=True, check=False)
+
+            for argv in (("git", "init", "-q"), ("git", "add", "-A")):
+                self.assertEqual(run(*argv).returncode, 0)
+            clean = run("bash", "-c", command)
+            self.assertEqual(clean.returncode, 0, clean.stdout + clean.stderr)
+            (root / "sdlc-studio" / "page.md").write_text("[gone](missing.md)\n", "utf-8")
+            self.assertEqual(run("git", "add", "-A").returncode, 0)
+            broken = run("bash", "-c", command)
+            self.assertNotEqual(broken.returncode, 0)
+            self.assertIn("sdlc-studio/page.md:1 -> missing.md", broken.stdout)
+
 
 #: US0666 AC1's Verify line: a shell run of a 100-second rehearsal that this check executed nested.
 US0666_LINE = ("shell SDLC_STUDIO_BOUNDARY_SUITE=1 python3 -m pytest -q "
