@@ -481,6 +481,18 @@ class ReadPagesSelectionTests(unittest.TestCase):
                 r = gate.select_tests(str(root), [".claude/skills/sdlc-studio/" + page])
                 self.assertIn(mine, r["selectors"])
 
+    def test_the_help_pages_declared_are_those_with_an_example(self):
+        """BG2041. A `reaches` header for a help page holding no shipped example would select
+        this module for a page its parse check takes nothing from."""
+        skill = _SCRIPTS.parent
+        head = Path(__file__).read_text(encoding="utf-8").split("\nfrom __future__")[0]
+        prefix = "# test-selection: reaches .claude/skills/sdlc-studio/"
+        declared = {line.removeprefix(prefix) for line in head.splitlines()
+                    if line.startswith(prefix + "help/")}
+        with_examples = {e["file"] for e in ca.extract_examples(skill)
+                         if e["file"].startswith("help/")}
+        self.assertEqual(with_examples, declared)
+
 
 if __name__ == "__main__":
     unittest.main()

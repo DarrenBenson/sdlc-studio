@@ -74,7 +74,12 @@ class SkipTests(unittest.TestCase):
         self.assertFalse(_selects(".claude/skills/sdlc-studio/reference-philosophy.md"))
 
     def test_a_help_doc_no_test_reads_skips(self) -> None:
-        self.assertFalse(_selects(".claude/skills/sdlc-studio/help/cr.md"))
+        # help/chat.md holds no shipped example and no test names it (BG2041).
+        self.assertFalse(_selects(".claude/skills/sdlc-studio/help/chat.md"))
+
+    def test_a_help_doc_with_a_shipped_example_runs(self) -> None:
+        # test_command_examples parses help/cr.md's examples, so a change there can fail it.
+        self.assertTrue(_selects(".claude/skills/sdlc-studio/help/cr.md"))
 
     def test_the_skip_is_announced(self) -> None:
         """A silent skip is indistinguishable from a pass - it must be printed."""
