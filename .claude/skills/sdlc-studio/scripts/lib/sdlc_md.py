@@ -1177,6 +1177,15 @@ def status_alias_column(lowered: list[str],
     return next((i for i, n in enumerate(lowered) if n in aliases and n != "id"), None)
 
 
+def status_column_index(lowered: list[str],
+                        status_aliases: tuple[str, ...] | list[str] = ()) -> int | None:
+    """The position of the status column of a lowercased index header: the literal `Status`
+    cell, otherwise the alias column (`status_alias_column`), otherwise None."""
+    if "status" in lowered:
+        return lowered.index("status")
+    return status_alias_column(lowered, status_aliases)
+
+
 def title_column(lowered: list[str],
                  status_aliases: tuple[str, ...] | list[str] = ()) -> int | None:
     """The position of the one column of a lowercased index header that holds the title: the

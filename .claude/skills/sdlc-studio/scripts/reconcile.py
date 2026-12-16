@@ -183,8 +183,7 @@ def _index_rows_and_summary(text: str, vocab: list,
     for tbl in sdlc_md.iter_tables(text, header_predicate=_vocab_header(aliases)):
         has_header = tbl["header"] is not None
         lowered = [c.lower() for c in tbl["header"]] if has_header else []
-        status_col = next((i for i, c in enumerate(lowered)
-                           if c == "status" or c in aliases), None)
+        status_col = sdlc_md.status_column_index(lowered, aliases)
         id_col = lowered.index("id") if "id" in lowered else None
         for _ln, cells in tbl["rows"]:
             if len(cells) == 2 and cells[1].replace(",", "").isdigit():  # `| <Status> | <int> |`
@@ -3032,8 +3031,7 @@ def _header_kind(cells: list, lowered: list,
     """Classify a table header row: ('summary'|'data'|None, status_col, id_col).
     A declared alias (conventions.status_column) pins the status column exactly
     as 'Status' does - writer parity with the read side."""
-    status_i = next((i for i, c in enumerate(lowered)
-                     if c == "status" or c in aliases), None)
+    status_i = sdlc_md.status_column_index(lowered, aliases)
     if status_i is None:
         return None, None, None
     if lowered == ["status", "count"]:
@@ -4019,6 +4017,7 @@ def project_fields(repo_root: Path | str, type_: str = "story", dry_run: bool = 
             fvals[_norm_id(rec)] = _file_field_values(sdlc_md.read_text_safe(path))
     original = index_path.read_text(encoding="utf-8")
     lines = original.splitlines()
+    aliases = conventions.status_aliases(root)
     cols: dict = {}
     title_col = None
     ncols = 0
@@ -4039,9 +4038,12 @@ def project_fields(repo_root: Path | str, type_: str = "story", dry_run: bool = 
             # a column added to a type is projected without an edit here - the enumerated list
             # is the defect this repo keeps re-filing (LL0013).
             owned = _owned_columns(repo_root)
-            cols = {n: i for i, n in enumerate(lowered) if n and n not in owned}
+            # The column a status alias claims holds the status, so no field projects into it.
+            claimed = sdlc_md.status_alias_column(lowered, aliases)
+            cols = {n: i for i, n in enumerate(lowered)
+                    if n and n not in owned and i != claimed}
             ncols = len(cells)
-            title_col = sdlc_md.title_column(lowered)
+            title_col = sdlc_md.title_column(lowered, aliases)
             continue
         if "id" not in cols or cols["id"] >= len(cells):
             continue
@@ -4122,6 +4124,7 @@ def retitle_index_row(repo_root: Path | str, type_: str, file_id: str, new_slug:
     norm = _norm_id(file_id)
     original = index_path.read_text(encoding="utf-8")
     lines = original.splitlines()
+    aliases = conventions.status_aliases(root)
     cols: dict = {}
     found = False
     changed = False
@@ -4132,7 +4135,7 @@ def retitle_index_row(repo_root: Path | str, type_: str, file_id: str, new_slug:
         lowered = [c.strip().lower() for c in cells]
         if "id" in lowered:  # header row - re-pin the columns for the table that follows
             cols = {n: lowered.index(n) for n in ("id",) if n in lowered}
-            tc = sdlc_md.title_column(lowered)  # `Spec` on a test-spec index with no `Title`
+            tc = sdlc_md.title_column(lowered, aliases)  # `Spec` on a test-spec index with no `Title`
             if tc is not None:
                 cols["title"] = tc
             continue

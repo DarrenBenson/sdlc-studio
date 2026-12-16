@@ -2034,6 +2034,75 @@ class StatusAliasRowTests(unittest.TestCase):
         self.assertEqual(["[X](x)", "T"], sdlc_md.table_cells(row))
         self.assertIsNone(sdlc_md.status_alias_column(["id", "title"], ("id",)))
 
+    def _story_index(self, d: str, alias: str, header: list[str], cells: list[str]):
+        """A project declaring `alias` as its status column, with one Done story and one index
+        row under `header`. Returns (root, a reader of that row's cells after the ID)."""
+        root = Path(d)
+        stories = root / "sdlc-studio" / "stories"
+        stories.mkdir(parents=True)
+        (root / "sdlc-studio" / ".config.yaml").write_text(
+            f"conventions:\n  status_column: [{alias}]\n", encoding="utf-8")
+        (stories / "US0001-old.md").write_text(
+            "# US0001: File title\n\n> **Status:** Done\n> **Date:** 2026-12-01\n",
+            encoding="utf-8")
+        idx = stories / "_index.md"
+        idx.write_text(
+            "# Stories\n\n" + sdlc_md.join_row(header) + "\n" + sdlc_md.join_row(["---"] * len(header))
+            + "\n" + sdlc_md.join_row(["[US0001](US0001-old.md)", *cells]) + "\n",
+            encoding="utf-8")
+
+        def row() -> list[str]:
+            ln = next(x for x in idx.read_text(encoding="utf-8").splitlines() if "[US0001]" in x)
+            return sdlc_md.table_cells(ln)[1:]
+        return root, row
+
+    def test_project_fields_leaves_the_aliased_status_column_alone(self) -> None:
+        if not _HAS_YAML:
+            self.skipTest("PyYAML absent")
+        # `Name` is a title alias: with no `Title` column it would be the title column.
+        with tempfile.TemporaryDirectory() as d:
+            root, row = self._story_index(d, "Name", ["ID", "Name", "Description"],
+                                          ["Draft", "Old title"])
+            reconcile.project_fields(root, "story", dry_run=False)
+            self.assertEqual(["Draft", "File title"], row())
+        # `Date` is a field the story file carries: it must not be projected over the status.
+        with tempfile.TemporaryDirectory() as d:
+            root, row = self._story_index(d, "Date", ["ID", "Title", "Date"],
+                                          ["Old title", "Draft"])
+            reconcile.project_fields(root, "story", dry_run=False)
+            self.assertEqual(["File title", "Draft"], row())
+
+    def test_retitle_leaves_the_aliased_status_column_alone(self) -> None:
+        if not _HAS_YAML:
+            self.skipTest("PyYAML absent")
+        with tempfile.TemporaryDirectory() as d:
+            root, row = self._story_index(d, "Name", ["ID", "Name", "Description"],
+                                          ["Draft", "Old title"])
+            self.assertTrue(reconcile.retitle_index_row(root, "story", "US0001", "new", "Renamed"))
+            self.assertEqual(["Draft", "Renamed"], row())
+
+    def test_reconcile_reads_and_writes_a_literal_status_column_before_the_alias(self) -> None:
+        if not _HAS_YAML:
+            self.skipTest("PyYAML absent")
+        # The title is itself a status word, so a reader that takes the Name cell reads `Ready`.
+        with tempfile.TemporaryDirectory() as d:
+            root, row = self._story_index(d, "Name", ["ID", "Name", "Status"], ["Ready", "Draft"])
+            story = root / "sdlc-studio" / "stories" / "US0001-old.md"
+            story.write_text(story.read_text(encoding="utf-8").replace("File title", "Ready"),
+                             encoding="utf-8")
+            rows = reconcile.parse_index("story", root)["rows"]
+            self.assertEqual(["Draft"], [status for _id, status in rows.values()])
+            reconcile.apply_type("story", root, dry_run=False)
+            # Name is the title column here, so it keeps the file's title and never the status.
+            self.assertEqual(["Ready", "Done"], row())
+        # With no literal Status cell the reader takes the alias column, not a status word
+        # elsewhere in the row.
+        with tempfile.TemporaryDirectory() as d:
+            root, _row = self._story_index(d, "Name", ["ID", "Description", "Name"],
+                                           ["Ready", "Draft"])
+            rows = reconcile.parse_index("story", root)["rows"]
+            self.assertEqual(["Draft"], [status for _id, status in rows.values()])
+
     def test_an_alias_naming_another_recognised_column_is_handled_by_one_rule(self) -> None:
         # BG1976 AC2: date, priority, type, severity and a derived column each give their cell
         # to the status when an alias names them; every other recognised cell keeps its value.
