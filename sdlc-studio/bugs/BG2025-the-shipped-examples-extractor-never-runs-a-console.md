@@ -34,7 +34,7 @@ Strip a leading $ prompt before the python3 check (or drop console from `SHELL_L
 ## Acceptance Criteria
 
 - [ ] **AC1 (invariant)** Every fence language and script prefix `command_audit.py` examples declares is extracted, run and pinned by a test
-  - **Verify:** pytest pytest
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_command_examples.py::test_a_console_fence_example_is_extracted .claude/skills/sdlc-studio/scripts/tests/test_command_examples.py::test_each_skill_prefix_branch_is_pinned
 - [ ] **AC2** A console fence with a $-prompted skill command is extracted and run
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_command_examples.py::test_a_console_fence_example_is_extracted
 - [ ] **AC3** Each `_SKILL_PREFIX_RE` branch is pinned so that removing it fails a test

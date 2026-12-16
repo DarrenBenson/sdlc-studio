@@ -34,7 +34,7 @@ Add --include-low to breakdown and goal-review brief (or carry the plan's choice
 ## Acceptance Criteria
 
 - [ ] **AC1 (invariant)** Every command that reads a report's worklist derives the same batch the plan took, and refuses rather than tracebacks
-  - **Verify:** pytest pytest
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_close_stop_rule.py::test_worklist_readers_take_low_items_with_the_plan .claude/skills/sdlc-studio/scripts/tests/test_close_stop_rule.py::test_goal_review_brief_refuses_an_all_low_report
 - [ ] **AC2** breakdown and goal-review brief take the Low items when the plan took them
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_close_stop_rule.py::test_worklist_readers_take_low_items_with_the_plan
 - [ ] **AC3** goal-review brief on an all-Low report prints a refusal and exits non-zero with no traceback
