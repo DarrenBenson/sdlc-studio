@@ -10,6 +10,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))  # tests/, for the loader
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))  # scripts/, for lib
@@ -27,15 +28,16 @@ REAL = {"Summary": "The checkout total throws when the basket is empty.",
         "Proposed Fix": "Treat a missing total as zero in the checkout handler."}
 
 
-def _triaged_bug(root: Path) -> Path:
+def _triaged_bug(root: Path, schema: int = 2) -> Path:
     """Triage one Issue into one bug through the shipped command; return the bug's path."""
     cfg = root / "sdlc-studio" / ".config.yaml"
     cfg.parent.mkdir(parents=True, exist_ok=True)
-    cfg.write_text("two_backlog:\n  enforce: true\n", encoding="utf-8")
+    cfg.write_text(f"schema_version: {schema}\ntwo_backlog:\n  enforce: true\n", encoding="utf-8")
     (root / "src").mkdir()
     (root / "src" / "a.py").write_text("", encoding="utf-8")
     iid = artifact.new(root, "issue", "Checkout 500s",
-                       {"size": "M", "severity": "High", "summary": "A raw report."})["id"]
+                       {"size": "M", "severity": "High", "summary": "A raw report.",
+                        "raised_by": "Sam; agent; v1"})["id"]
     res = triage.triage(root, iid, [("Null total throws", 3, "High", "src/a.py")])
     path, _ = sdlc_md.find_by_id(root, res["bugs"][0])
     return path
@@ -106,6 +108,11 @@ class TriageScaffoldTests(unittest.TestCase):
             # Tick the criterion, so the scaffold is the only thing holding the move.
             path.write_text(path.read_text(encoding="utf-8").replace("- [ ] **AC1", "- [x] **AC1"),
                             encoding="utf-8")
+            # With all three standing, the one refusal names each of them.
+            with self.assertRaises(ValueError) as ctx:
+                transition.transition(root, bid, "Fixed", dry_run=True)
+            for field, (section, _) in triage.SCAFFOLD.items():
+                self.assertIn(f"`## {section}` (the bug's {field})", str(ctx.exception))
             _replace(path, "Summary")
             _replace(path, "Steps to Reproduce")
 
@@ -141,6 +148,26 @@ class TriageScaffoldTests(unittest.TestCase):
             _replace(path, "Proposed Fix")
             res = transition.transition(root, bid, "Fixed")
             self.assertEqual(res["to"], "Fixed")
+
+    def test_a_v3_issue_id_in_the_scaffold_line_is_read(self) -> None:
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            path = _triaged_bug(root, schema=3)
+            self.assertRegex(sdlc_md.child_parent(path.read_text(encoding="utf-8")),
+                             r"^IS-[0-9A-Z]{8,}$")  # premise: a v3 id, dash and all
+            self.assertEqual(len(_scaffold_findings(path, root)), 3)
+
+    def test_an_unimportable_triage_refuses_the_fixed_move_unless_forced(self) -> None:
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            path = _triaged_bug(root)
+            bid = path.name.split("-", 1)[0]
+            with mock.patch.dict(sys.modules, {"triage": None}):
+                with self.assertRaises(ValueError) as ctx:
+                    transition.transition(root, bid, "Fixed", dry_run=True)
+                self.assertIn("triage scaffold lines not checked", str(ctx.exception))
+                self.assertEqual(transition.transition(root, bid, "Fixed", dry_run=True,
+                                                       force=True)["to"], "Fixed")
 
 
 if __name__ == "__main__":

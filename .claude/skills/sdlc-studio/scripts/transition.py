@@ -1211,7 +1211,9 @@ def _pre_write_gates(root, artifact_id, new_status, type_, path, text,
         try:
             import triage as _triage  # noqa: PLC0415 - call time: triage imports this module
             scaffold = _triage.scaffold_lines(text)
-        except ImportError:  # an unimportable triage must not break the verb
+        except ImportError as exc:  # a check that could not run is reported, never read as clean
+            blocks.append(f"triage scaffold lines not checked - triage could not be imported "
+                          f"({exc}). Override with --force")
             scaffold = []
         for field, section, line in scaffold:
             blocks.append(f"`## {section}` (the bug's {field}) still holds the triage scaffold "

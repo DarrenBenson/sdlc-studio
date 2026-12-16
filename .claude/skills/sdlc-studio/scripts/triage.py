@@ -149,11 +149,12 @@ SCAFFOLD: dict[str, tuple[str, str]] = {
 
 
 def _scaffold_re(line: str) -> re.Pattern:
-    """A scaffold line as a pattern: any id in the `{iid}` slot, any run of whitespace where the
-    line has a space, so a line an editor re-wrapped still matches."""
+    """A scaffold line as a pattern: an artefact id of either era (`IS0001`, `IS-01JQK3F8`) in the
+    `{iid}` slot, and any run of whitespace where the line has a space, so a line an editor
+    re-wrapped still matches."""
     head, tail = line.split("{iid}", 1)
     pattern = r"\s+".join(map(re.escape, head.split()))
-    pattern += (r"\s+" if head[-1:].isspace() else "") + r"[A-Za-z]+\d+"
+    pattern += (r"\s+" if head[-1:].isspace() else "") + rf"(?i:{sdlc_md.ID_SEARCH_RE.pattern})"
     pattern += (r"\s+" if tail[:1].isspace() else "") + r"\s+".join(map(re.escape, tail.split()))
     return re.compile(pattern)
 

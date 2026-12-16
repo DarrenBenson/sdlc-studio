@@ -3513,6 +3513,19 @@ class TriageScaffoldRuleTests(unittest.TestCase):
         self.assertIn("IS0042", found[0]["message"])
         self.assertEqual(self._findings("Treat a missing total as zero."), [])
 
+    def test_only_an_artefact_id_fills_the_slot(self) -> None:
+        line = "Not yet proposed: write it once the defect {} reports is reproduced."
+        for iid in ("IS0042", "IS-0042", "is0042", "IS-01JQK3F8"):
+            self.assertEqual(len(self._findings(line.format(iid))), 1, iid)
+        for word in ("checkout", "sprint9", "V2", "IS-checkout"):
+            self.assertEqual(self._findings(line.format(word)), [], word)
+
+    def test_an_unimportable_triage_is_reported_not_read_as_clean(self) -> None:
+        with mock.patch.dict(sys.modules, {"triage": None}):
+            found = self._findings("Treat a missing total as zero.")
+        self.assertEqual([f["severity"] for f in found], ["warning"])
+        self.assertIn("not checked", found[0]["message"])
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -428,7 +428,13 @@ def validate_file(path: Path, type_: str, repo_root: Path | None = None,
     # are real sentences, so the placeholder check passes them; reported here by name, on every
     # bug, so one nobody reproduced is visible before a move to a delivered status is refused.
     if type_ == "bug":
-        for _field, section, line in triage_scaffold_lines(text):
+        try:
+            scaffold = triage_scaffold_lines(text)
+        except ImportError as exc:  # a check that could not run is reported, never read as clean
+            add(SEVERITY_WARNING, "triage-scaffold",
+                f"triage scaffold lines not checked - triage could not be imported ({exc})")
+            scaffold = []
+        for _field, section, line in scaffold:
             add(SEVERITY_WARNING, "triage-scaffold",
                 f"bug's `## {section}` still holds the triage scaffold line {line!r} - replace "
                 "it with the bug's own text once the defect is reproduced")
