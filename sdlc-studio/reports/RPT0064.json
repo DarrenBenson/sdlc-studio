@@ -4,7 +4,7 @@
   "report_id": "RPT0064",
   "run_id": "RUN-01M9Y2N9",
   "retro_id": "RETRO0178",
-  "generated_at": "2026-12-16T14:24:06Z",
+  "generated_at": "2026-12-16T14:53:10Z",
   "window_end": "2026-12-16T14:07:16Z",
   "signature": null,
   "sections": [
@@ -24,7 +24,7 @@
         },
         "goal_verdict_note": {
           "key": "goal_verdict_note",
-          "value": "Every unit the batch still holds reached its terminal status on an independent review, but six planned bugs were carried at the review cap (BG1971, BG1989, BG1993, BG2000, BG2031 and BG2032, as BG2048, BG2049, BG2040, BG2057, BG2059 and BG2044) and the run's reviews filed 20 new Low findings, so 26 bugs stay open: the base is cleaner, not clean.",
+          "value": "Every unit the batch still holds reached its terminal status on an independent review, but seven planned bugs were carried at the review cap (BG1971, BG1989, BG1993, BG2000, BG2031, BG2032 and BG1945, as BG2048, BG2049, BG2040, BG2057, BG2059, BG2044 and BG2062) and the run's reviews filed new Low findings, so 27 bugs stay open: the base is cleaner, not clean.",
           "source": "sdlc-studio/reports/runs/RUN-01M9Y2N9.json"
         },
         "run_id": {
@@ -49,7 +49,7 @@
         },
         "verified_sha": {
           "key": "verified_sha",
-          "value": "dd12be3e0f1f39c1243731d97bc71eeda0ee3731",
+          "value": "a47335d00dacbec4df8e69be2bad3f5d4e807e01",
           "source": "sdlc-studio/reports/runs/RUN-01M9Y2N9.json"
         }
       },
@@ -69,12 +69,12 @@
           },
           "est_forecast": {
             "key": "est_forecast",
-            "value": 65,
+            "value": 63,
             "source": "sdlc-studio/reports/runs/RUN-01M9Y2N9.json"
           },
           "est_actual": {
             "key": "est_actual",
-            "value": 65,
+            "value": 63,
             "source": "sdlc-studio/reports/runs/RUN-01M9Y2N9.json"
           },
           "est_ratio": {
@@ -84,7 +84,7 @@
           },
           "est_basis": {
             "key": "est_basis",
-            "value": "49 of 49 delivered unit(s)",
+            "value": "48 of 48 delivered unit(s)",
             "source": "sdlc-studio/reports/runs/RUN-01M9Y2N9.json"
           }
         },
@@ -96,22 +96,22 @@
           },
           "est_forecast": {
             "key": "est_forecast",
-            "value": 2168.0,
+            "value": 2100.3,
             "source": "sdlc-studio/reports/runs/RUN-01M9Y2N9.json"
           },
           "est_actual": {
             "key": "est_actual",
-            "value": 6798.7,
+            "value": 5965.1,
             "source": "sdlc-studio/reports/runs/RUN-01M9Y2N9.json"
           },
           "est_ratio": {
             "key": "est_ratio",
-            "value": "3.14x",
+            "value": "2.84x",
             "source": "sdlc-studio/reports/runs/RUN-01M9Y2N9.json"
           },
           "est_basis": {
             "key": "est_basis",
-            "value": "measured active minutes (spans or agent minutes) against their forecast, over the 48 of 49 unit(s) planned or added and not dropped that carry both",
+            "value": "measured active minutes (spans or agent minutes) against their forecast, over the 47 of 48 unit(s) planned or added and not dropped that carry both",
             "source": "sdlc-studio/reports/runs/RUN-01M9Y2N9.json"
           }
         },
@@ -123,7 +123,7 @@
           },
           "est_forecast": {
             "key": "est_forecast",
-            "value": 1755.0,
+            "value": 1701.0,
             "source": "sdlc-studio/reports/runs/RUN-01M9Y2N9.json"
           },
           "est_actual": {
@@ -133,7 +133,7 @@
           },
           "est_ratio": {
             "key": "est_ratio",
-            "value": "0.48x",
+            "value": "0.5x",
             "source": "sdlc-studio/reports/runs/RUN-01M9Y2N9.json"
           },
           "est_basis": {
@@ -150,7 +150,7 @@
           },
           "est_forecast": {
             "key": "est_forecast",
-            "value": 99421465,
+            "value": 96362343,
             "source": "sdlc-studio/reports/runs/RUN-01M9Y2N9.json"
           },
           "est_actual": {
@@ -160,7 +160,7 @@
           },
           "est_ratio": {
             "key": "est_ratio",
-            "value": "0.19x",
+            "value": "0.2x",
             "source": "sdlc-studio/reports/runs/RUN-01M9Y2N9.json"
           },
           "est_basis": {
@@ -177,7 +177,7 @@
           },
           "est_forecast": {
             "key": "est_forecast",
-            "value": 13349440,
+            "value": 12938688,
             "source": "sdlc-studio/reports/runs/RUN-01M9Y2N9.json"
           },
           "est_actual": {
@@ -193,7 +193,7 @@
           },
           "est_basis": {
             "key": "est_basis",
-            "value": "the whole run: forecast over 49 of 49 unit(s) planned or added and not dropped; actual is the main-thread meter plus 57 delegated agent(s)' reported totals, split in the appendix",
+            "value": "the whole run: forecast over 48 of 48 unit(s) planned or added and not dropped; actual is the main-thread meter plus 57 delegated agent(s)' reported totals, split in the appendix",
             "source": "sdlc-studio/reports/runs/RUN-01M9Y2N9.json"
           }
         },
@@ -210,17 +210,17 @@
           },
           "est_actual": {
             "key": "est_actual",
-            "value": 298166,
+            "value": 307631,
             "source": "sdlc-studio/reports/runs/RUN-01M9Y2N9.json"
           },
           "est_ratio": {
             "key": "est_ratio",
-            "value": "0.19x",
+            "value": "0.2x",
             "source": "sdlc-studio/reports/runs/RUN-01M9Y2N9.json"
           },
           "est_basis": {
             "key": "est_basis",
-            "value": "the Priced cost row over the 65 point(s) of the 49 delivered unit(s), in priced input-equivalent tokens per point; forecast: the plan's points times its priced per point rate (measured: median priced per point of RETRO0173, RETRO0174, RETRO0175, RETRO0176, RETRO0177)",
+            "value": "the Priced cost row over the 63 point(s) of the 48 delivered unit(s), in priced input-equivalent tokens per point; forecast: the plan's points times its priced per point rate (measured: median priced per point of RETRO0173, RETRO0174, RETRO0175, RETRO0176, RETRO0177)",
             "source": "sdlc-studio/reports/runs/RUN-01M9Y2N9.json"
           }
         },
@@ -232,7 +232,7 @@
           },
           "est_forecast": {
             "key": "est_forecast",
-            "value": "$397.68",
+            "value": "$385.45",
             "source": "sdlc-studio/reports/runs/RUN-01M9Y2N9.json"
           },
           "est_actual": {
@@ -242,7 +242,7 @@
           },
           "est_ratio": {
             "key": "est_ratio",
-            "value": "0.29x",
+            "value": "0.3x",
             "source": "sdlc-studio/reports/runs/RUN-01M9Y2N9.json"
           },
           "est_basis": {
@@ -264,17 +264,17 @@
           },
           "est_actual": {
             "key": "est_actual",
-            "value": "$1.75",
+            "value": "$1.81",
             "source": "sdlc-studio/reports/runs/RUN-01M9Y2N9.json"
           },
           "est_ratio": {
             "key": "est_ratio",
-            "value": "0.29x",
+            "value": "0.3x",
             "source": "sdlc-studio/reports/runs/RUN-01M9Y2N9.json"
           },
           "est_basis": {
             "key": "est_basis",
-            "value": "the Dollar cost row over the 65 point(s) of the 49 delivered unit(s); price table effective 2026-11-30; forecast: the plan's priced forecast at claude-opus-5-5's input price per million, price table effective 2026-11-30",
+            "value": "the Dollar cost row over the 63 point(s) of the 48 delivered unit(s); price table effective 2026-11-30; forecast: the plan's priced forecast at claude-opus-5-5's input price per million, price table effective 2026-11-30",
             "source": "sdlc-studio/reports/runs/RUN-01M9Y2N9.json"
           }
         }
@@ -318,46 +318,6 @@
             "key": "eu_usd",
             "value": "$1.49",
             "source": "sdlc-studio/stories/US1448-fix-lc-061-s-recorded-paths-or-retire.md",
-            "label": "estimated"
-          }
-        },
-        {
-          "unit_id": {
-            "key": "unit_id",
-            "value": "BG1945",
-            "source": "sdlc-studio/bugs/BG1945-close-dry-run-previews-stop-for-every-failing.md"
-          },
-          "eu_forecast_minutes": {
-            "key": "eu_forecast_minutes",
-            "value": 67.7,
-            "source": "sdlc-studio/reports/runs/RUN-01M9Y2N9.json"
-          },
-          "eu_minutes": {
-            "key": "eu_minutes",
-            "value": 833.6,
-            "source": "sdlc-studio/reports/runs/RUN-01M9Y2N9.json"
-          },
-          "eu_forecast_tokens": {
-            "key": "eu_forecast_tokens",
-            "value": 410752,
-            "source": "sdlc-studio/reports/runs/RUN-01M9Y2N9.json"
-          },
-          "eu_tokens": {
-            "key": "eu_tokens",
-            "value": 557146,
-            "source": "sdlc-studio/reports/runs/RUN-01M9Y2N9.json",
-            "label": "agent tokens"
-          },
-          "eu_priced": {
-            "key": "eu_priced",
-            "value": 1989317,
-            "source": "sdlc-studio/reports/runs/RUN-01M9Y2N9.json",
-            "label": "priced"
-          },
-          "eu_usd": {
-            "key": "eu_usd",
-            "value": "$5.51",
-            "source": "sdlc-studio/bugs/BG1945-close-dry-run-previews-stop-for-every-failing.md",
             "label": "estimated"
           }
         },
@@ -2259,12 +2219,12 @@
         },
         "plan_delivered_units": {
           "key": "plan_delivered_units",
-          "value": 43,
+          "value": 42,
           "source": "sdlc-studio/reports/runs/RUN-01M9Y2N9.json"
         },
         "plan_delivered_points": {
           "key": "plan_delivered_points",
-          "value": 55,
+          "value": 53,
           "source": "sdlc-studio/reports/runs/RUN-01M9Y2N9.json"
         },
         "added_delivered_units": {
@@ -2279,12 +2239,12 @@
         },
         "dropped_units": {
           "key": "dropped_units",
-          "value": 7,
+          "value": 8,
           "source": "sdlc-studio/reports/runs/RUN-01M9Y2N9.json"
         },
         "dropped_points": {
           "key": "dropped_points",
-          "value": 9,
+          "value": 11,
           "source": "sdlc-studio/reports/runs/RUN-01M9Y2N9.json"
         },
         "carried_units": {
@@ -2304,8 +2264,8 @@
         },
         "points_delivered": {
           "key": "points_delivered",
-          "value": 65,
-          "source": "sdlc-studio/stories/US1448-fix-lc-061-s-recorded-paths-or-retire.md, sdlc-studio/bugs/BG1945-close-dry-run-previews-stop-for-every-failing.md, sdlc-studio/bugs/BG1968-bg1962-follow-ups-a-round-refusal-mutant-survives.md, sdlc-studio/bugs/BG1972-the-test-selection-head-s-40-line-boundary.md, sdlc-studio/bugs/BG1974-lessons-close-takes-its-status-marker-from-a.md, sdlc-studio/bugs/BG1975-the-lessons-fence-opener-s-no-backtick-info.md, sdlc-studio/bugs/BG1976-a-status-alias-that-matches-another-recognised-column.md, sdlc-studio/bugs/BG1977-paperwork-left-stale-by-the-sweep-prd-annex.md, sdlc-studio/bugs/BG1978-two-transition-tests-are-looser-than-the-behaviour.md, sdlc-studio/bugs/BG1980-critic-py-record-and-self-check-record-accept.md, sdlc-studio/bugs/BG1982-the-prd-has-no-requirement-for-the-definition.md, sdlc-studio/bugs/BG1983-four-changelog-6-6-2-entries-name-no.md, sdlc-studio/bugs/BG1984-the-6-6-2-notes-and-changelog-say.md, sdlc-studio/bugs/BG1985-the-trd-s-adr-016-cost-model-and.md, sdlc-studio/bugs/BG1986-the-v6-6-1-and-v6-6-2.md, sdlc-studio/bugs/BG1987-three-test-modules-are-never-selected-by-a.md, sdlc-studio/bugs/BG1988-four-6-6-2-commits-changed-tsd-prose.md, sdlc-studio/bugs/BG1990-a-test-gate-comment-says-an-item-comment.md, sdlc-studio/bugs/BG1991-review-prep-counts-a-persona-unused-when-its.md, sdlc-studio/bugs/BG1992-us1362-and-us1438-still-cast-abena-osei-in.md, sdlc-studio/bugs/BG1994-an-eval-fixture-still-teaches-the-bug-command.md, sdlc-studio/bugs/BG1995-a-second-force-override-leaves-the-first-message.md, sdlc-studio/bugs/BG1996-us1439-ac1-checks-six-of-the-138-folded.md, sdlc-studio/bugs/BG1997-us1427-ac5-s-stamps-staged-clause-is-pinned.md, sdlc-studio/bugs/BG1999-the-trd-s-local-state-table-omits-four.md, sdlc-studio/bugs/BG2001-the-ctrl-c-lane-land-test-s-timer.md, sdlc-studio/bugs/BG2004-artifact-batch-derives-a-bug-s-origin-without.md, sdlc-studio/bugs/BG2005-the-origin-tests-carry-a-stale-docstring-an.md, sdlc-studio/bugs/BG2006-lane-land-cannot-see-another-clone-s-gate.md, sdlc-studio/bugs/BG2007-the-shipped-examples-test-costs-about-53-seconds.md, sdlc-studio/bugs/BG2008-a-reach-heading-inside-a-code-fence-still.md, sdlc-studio/bugs/BG2009-the-lane-criteria-parser-refuses-a-story-heading.md, sdlc-studio/bugs/BG2011-reach-and-invariant-filing-has-six-unpinned-or.md, sdlc-studio/bugs/BG2022-the-signed-run-report-and-its-evidence-annex.md, sdlc-studio/bugs/BG2023-the-signed-report-shows-a-unit-passed-on.md, sdlc-studio/bugs/BG2024-sprint-batch-add-records-no-reason-so-the.md, sdlc-studio/bugs/BG2025-the-shipped-examples-extractor-never-runs-a-console.md, sdlc-studio/bugs/BG2026-the-prd-path-row-s-usage-clause-is.md, sdlc-studio/bugs/BG2027-refine-writes-a-persona-s-name-as-the.md, sdlc-studio/bugs/BG2028-reach-invariant-and-origin-flags-are-accepted-on.md, sdlc-studio/bugs/BG2029-a-multi-line-reach-list-item-lands-raw.md, sdlc-studio/bugs/BG2030-breakdown-and-goal-review-brief-re-derive-a.md, sdlc-studio/bugs/BG2033-the-test-noise-budget-has-one-line-of.md, sdlc-studio/bugs/BG2039-bg2026-re-created-changelog-d-bg2002-md-after.md, sdlc-studio/bugs/BG2040-bg1993-did-not-converge-in-review-round-2.md, sdlc-studio/bugs/BG2041-bg1987-s-selection-headers-make-a-help-page.md, sdlc-studio/bugs/BG2042-filing-a-finding-turns-the-tools-suite-red.md, sdlc-studio/bugs/BG2043-us0162-ac1-is-a-measured-red-criterion-again.md, sdlc-studio/bugs/BG2050-the-review-currency-anchor-dates-a-commit-in.md"
+          "value": 63,
+          "source": "sdlc-studio/stories/US1448-fix-lc-061-s-recorded-paths-or-retire.md, sdlc-studio/bugs/BG1968-bg1962-follow-ups-a-round-refusal-mutant-survives.md, sdlc-studio/bugs/BG1972-the-test-selection-head-s-40-line-boundary.md, sdlc-studio/bugs/BG1974-lessons-close-takes-its-status-marker-from-a.md, sdlc-studio/bugs/BG1975-the-lessons-fence-opener-s-no-backtick-info.md, sdlc-studio/bugs/BG1976-a-status-alias-that-matches-another-recognised-column.md, sdlc-studio/bugs/BG1977-paperwork-left-stale-by-the-sweep-prd-annex.md, sdlc-studio/bugs/BG1978-two-transition-tests-are-looser-than-the-behaviour.md, sdlc-studio/bugs/BG1980-critic-py-record-and-self-check-record-accept.md, sdlc-studio/bugs/BG1982-the-prd-has-no-requirement-for-the-definition.md, sdlc-studio/bugs/BG1983-four-changelog-6-6-2-entries-name-no.md, sdlc-studio/bugs/BG1984-the-6-6-2-notes-and-changelog-say.md, sdlc-studio/bugs/BG1985-the-trd-s-adr-016-cost-model-and.md, sdlc-studio/bugs/BG1986-the-v6-6-1-and-v6-6-2.md, sdlc-studio/bugs/BG1987-three-test-modules-are-never-selected-by-a.md, sdlc-studio/bugs/BG1988-four-6-6-2-commits-changed-tsd-prose.md, sdlc-studio/bugs/BG1990-a-test-gate-comment-says-an-item-comment.md, sdlc-studio/bugs/BG1991-review-prep-counts-a-persona-unused-when-its.md, sdlc-studio/bugs/BG1992-us1362-and-us1438-still-cast-abena-osei-in.md, sdlc-studio/bugs/BG1994-an-eval-fixture-still-teaches-the-bug-command.md, sdlc-studio/bugs/BG1995-a-second-force-override-leaves-the-first-message.md, sdlc-studio/bugs/BG1996-us1439-ac1-checks-six-of-the-138-folded.md, sdlc-studio/bugs/BG1997-us1427-ac5-s-stamps-staged-clause-is-pinned.md, sdlc-studio/bugs/BG1999-the-trd-s-local-state-table-omits-four.md, sdlc-studio/bugs/BG2001-the-ctrl-c-lane-land-test-s-timer.md, sdlc-studio/bugs/BG2004-artifact-batch-derives-a-bug-s-origin-without.md, sdlc-studio/bugs/BG2005-the-origin-tests-carry-a-stale-docstring-an.md, sdlc-studio/bugs/BG2006-lane-land-cannot-see-another-clone-s-gate.md, sdlc-studio/bugs/BG2007-the-shipped-examples-test-costs-about-53-seconds.md, sdlc-studio/bugs/BG2008-a-reach-heading-inside-a-code-fence-still.md, sdlc-studio/bugs/BG2009-the-lane-criteria-parser-refuses-a-story-heading.md, sdlc-studio/bugs/BG2011-reach-and-invariant-filing-has-six-unpinned-or.md, sdlc-studio/bugs/BG2022-the-signed-run-report-and-its-evidence-annex.md, sdlc-studio/bugs/BG2023-the-signed-report-shows-a-unit-passed-on.md, sdlc-studio/bugs/BG2024-sprint-batch-add-records-no-reason-so-the.md, sdlc-studio/bugs/BG2025-the-shipped-examples-extractor-never-runs-a-console.md, sdlc-studio/bugs/BG2026-the-prd-path-row-s-usage-clause-is.md, sdlc-studio/bugs/BG2027-refine-writes-a-persona-s-name-as-the.md, sdlc-studio/bugs/BG2028-reach-invariant-and-origin-flags-are-accepted-on.md, sdlc-studio/bugs/BG2029-a-multi-line-reach-list-item-lands-raw.md, sdlc-studio/bugs/BG2030-breakdown-and-goal-review-brief-re-derive-a.md, sdlc-studio/bugs/BG2033-the-test-noise-budget-has-one-line-of.md, sdlc-studio/bugs/BG2039-bg2026-re-created-changelog-d-bg2002-md-after.md, sdlc-studio/bugs/BG2040-bg1993-did-not-converge-in-review-round-2.md, sdlc-studio/bugs/BG2041-bg1987-s-selection-headers-make-a-help-page.md, sdlc-studio/bugs/BG2042-filing-a-finding-turns-the-tools-suite-red.md, sdlc-studio/bugs/BG2043-us0162-ac1-is-a-measured-red-criterion-again.md, sdlc-studio/bugs/BG2050-the-review-currency-anchor-dates-a-commit-in.md"
         }
       },
       "rows": [
@@ -2354,7 +2314,7 @@
           },
           "unit_outcome": {
             "key": "unit_outcome",
-            "value": "delivered",
+            "value": "dropped - carried at the review cap: BG2062",
             "source": "sdlc-studio/reports/runs/RUN-01M9Y2N9.json"
           },
           "unit_rounds": {
@@ -3830,12 +3790,12 @@
       "figures": {
         "findings_scan": {
           "key": "findings_scan",
-          "value": "21 open finding(s) raised in the run, 5 close gap(s), 0 carried unit(s); 6 handed to the next run, 20 Low left in the backlog for the next planned sweep",
+          "value": "22 open finding(s) raised in the run, 5 close gap(s), 0 carried unit(s); 6 handed to the next run, 21 Low left in the backlog for the next planned sweep",
           "source": "sdlc-studio/reports/runs/RUN-01M9Y2N9.json"
         },
         "filed_by_origin": {
           "key": "filed_by_origin",
-          "value": "regression 12, gap 6, pre-existing 8, unrecorded 0",
+          "value": "regression 13, gap 6, pre-existing 8, unrecorded 0",
           "source": "sdlc-studio/reports/runs/RUN-01M9Y2N9.json"
         }
       },
@@ -4411,6 +4371,28 @@
             "value": "backlog, next planned sweep",
             "source": "sdlc-studio/reports/runs/RUN-01M9Y2N9.json"
           }
+        },
+        {
+          "issue_id": {
+            "key": "issue_id",
+            "value": "BG2062",
+            "source": "sdlc-studio/bugs/BG2062-bg1945-did-not-pass-its-full-tier-review.md"
+          },
+          "issue_priority": {
+            "key": "issue_priority",
+            "value": "Low",
+            "source": "sdlc-studio/bugs/BG2062-bg1945-did-not-pass-its-full-tier-review.md"
+          },
+          "issue_detail": {
+            "key": "issue_detail",
+            "value": "BG1945 did not pass its full-tier review: the close preview says CLEAN and STOP in one pass, and a test still calls a carried step a refusal - deferred, ruled by Claude for Darren Benson (operator), under D0732 and D0733",
+            "source": "sdlc-studio/bugs/BG2062-bg1945-did-not-pass-its-full-tier-review.md"
+          },
+          "issue_handover": {
+            "key": "issue_handover",
+            "value": "backlog, next planned sweep",
+            "source": "sdlc-studio/reports/runs/RUN-01M9Y2N9.json"
+          }
         }
       ],
       "not_measured": null
@@ -4473,7 +4455,7 @@
           },
           "judged_detail": {
             "key": "judged_detail",
-            "value": "0 BLOCKING, 26 leavable",
+            "value": "0 BLOCKING, 27 leavable",
             "source": "sdlc-studio/reports/runs/RUN-01M9Y2N9.json"
           }
         },
@@ -4490,7 +4472,7 @@
           },
           "judged_detail": {
             "key": "judged_detail",
-            "value": "41 unit(s) of 49 ship a mechanism with no named caller",
+            "value": "40 unit(s) of 48 ship a mechanism with no named caller",
             "source": "sdlc-studio/reports/runs/RUN-01M9Y2N9.json"
           }
         }
@@ -5344,7 +5326,7 @@
           },
           "dora_value": {
             "key": "dora_value",
-            "value": "14h 7m",
+            "value": "14h 38m",
             "source": "git log"
           },
           "dora_mapping": {
@@ -5359,7 +5341,7 @@
           },
           "dora_source": {
             "key": "dora_source",
-            "value": "git history - first to last of 120 commit(s)",
+            "value": "git history - first to last of 122 commit(s)",
             "source": "git log"
           }
         },
@@ -5706,7 +5688,7 @@
           },
           "yield_usd_per_point": {
             "key": "yield_usd_per_point",
-            "value": "$1.75",
+            "value": "$1.81",
             "source": "sdlc-studio/reports/runs/RUN-01M9Y2N9.json"
           },
           "yield_qualifiers": {
@@ -7251,7 +7233,7 @@
       "not_measured": null
     }
   ],
-  "findings_window_end": "2026-12-16T14:24:06Z",
+  "findings_window_end": "2026-12-16T14:53:10Z",
   "record_paths": "portable",
   "token_ratio": "every-delivered-unit-delegated",
   "restore_pairing": "next-success-after-failure",
@@ -7718,7 +7700,7 @@
   "unmeasured_dollar_reach": "unpriced-delegated-named-when-not-measured",
   "cost_forecast": "forecast-actual-ratio",
   "dispatch_effort": "per-role-from-plan",
-  "fingerprint": "f601918ed65764de",
+  "fingerprint": "38a0f2b268cdf87a",
   "readiness": {
     "ready": true,
     "items": [],

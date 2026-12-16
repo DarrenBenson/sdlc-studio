@@ -139,7 +139,7 @@ No approved learning awaits listing for RUN-01M9Y2N9.
 
 product has adverse evidence (bug:BG2050, bug:BG2051, bug:BG2052, bug:BG2053, bug:BG2055) and no learning listed.
 
-qa has adverse evidence (bug:BG2037, bug:BG2039, bug:BG2041, bug:BG2042, bug:BG2043, bug:BG2050, bug:BG2051, bug:BG2052, bug:BG2053, bug:BG2054, bug:BG2055, bug:BG2060) and no learning listed.
+qa has adverse evidence (bug:BG2037, bug:BG2039, bug:BG2041, bug:BG2042, bug:BG2043, bug:BG2050, bug:BG2051, bug:BG2052, bug:BG2053, bug:BG2054, bug:BG2055, bug:BG2060, bug:BG2062) and no learning listed.
 
 0 of 58 verdict rows name no seat.
 <!-- persona-learnings:end -->

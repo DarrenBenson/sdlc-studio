@@ -51,7 +51,6 @@
     "BG2041",
     "BG2042",
     "BG2043",
-    "BG1945",
     "BG2009",
     "BG2024",
     "BG2050"
@@ -5300,6 +5299,12 @@
       "reason": "carried at the review cap: BG2059",
       "at": "2026-12-16T13:27:57Z",
       "review_base": "e56404a206cf"
+    },
+    {
+      "action": "drop",
+      "id": "BG1945",
+      "reason": "carried at the review cap: BG2062",
+      "at": "2026-12-16T14:38:48Z"
     }
   ],
   "rulings": [
@@ -6625,7 +6630,7 @@
   ],
   "sprint_goal_verdict": {
     "verdict": "partial",
-    "note": "Every unit the batch still holds reached its terminal status on an independent review, but six planned bugs were carried at the review cap (BG1971, BG1989, BG1993, BG2000, BG2031 and BG2032, as BG2048, BG2049, BG2040, BG2057, BG2059 and BG2044) and the run's reviews filed 20 new Low findings, so 26 bugs stay open: the base is cleaner, not clean."
+    "note": "Every unit the batch still holds reached its terminal status on an independent review, but seven planned bugs were carried at the review cap (BG1971, BG1989, BG1993, BG2000, BG2031, BG2032 and BG1945, as BG2048, BG2049, BG2040, BG2057, BG2059, BG2044 and BG2062) and the run's reviews filed new Low findings, so 27 bugs stay open: the base is cleaner, not clean."
   },
   "scaffolded_retro": "RETRO0178",
   "close_attempts": [
@@ -6638,6 +6643,14 @@
     },
     {
       "at": "2026-12-16T14:15:20Z",
+      "outstanding": 2,
+      "stages": [
+        "gate",
+        "retro"
+      ]
+    },
+    {
+      "at": "2026-12-16T14:44:18Z",
       "outstanding": 2,
       "stages": [
         "gate",
@@ -6681,9 +6694,9 @@
   ],
   "close_goal_judgement": {
     "panel": "partial over 1 clause(s), 3 seat(s), no seat matched the author; partial: Every open bug is fixed, leaving the v6.7 release a clean base for its three CRs.",
-    "defects": "0 BLOCKING, 26 leavable",
+    "defects": "0 BLOCKING, 27 leavable",
     "blocking": [],
-    "caller_check": "41 unit(s) of 49 ship a mechanism with no named caller"
+    "caller_check": "40 unit(s) of 48 ship a mechanism with no named caller"
   },
   "persona_learnings_listed": [],
   "close_output": [
@@ -6697,10 +6710,9 @@
     "count": 0,
     "line": "READY TO SIGN"
   },
-  "close_tree": "cf6f3a129f147ec4665202c24b0f11ec73987bf7",
+  "close_tree": "19ac7cc6a16133f6c341404c191624529a57e361",
   "retro": "RETRO0178",
   "report_gate_clear": [
-    "BG1945",
     "BG1968",
     "BG1972",
     "BG1974",
@@ -6750,7 +6762,7 @@
     "BG2050",
     "US1448"
   ],
-  "verified_sha": "dd12be3e0f1f39c1243731d97bc71eeda0ee3731",
+  "verified_sha": "a47335d00dacbec4df8e69be2bad3f5d4e807e01",
   "ci_runs": {
     "source": "gh run list",
     "runs": [
@@ -7033,7 +7045,7 @@
     "skipped": 0
   },
   "report": "RPT0064",
-  "report_fingerprint": "f601918ed65764de",
+  "report_fingerprint": "38a0f2b268cdf87a",
   "report_window_end": "2026-12-16T14:07:16Z",
   "evidence_schema": "1.7"
 }
