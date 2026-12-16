@@ -395,6 +395,7 @@ appetite:
   minutes: 0  # 0 = inherit capacity.minutes
   units: 0    # 0 = inherit capacity.units
   spend: 0    # 0 = inherit capacity.spend
+  spend_usd: 0  # US1398: a spend ceiling in US dollars, judged in price-table dollars; 0 = unbounded
 
 # Sprint breakdown gate - a plan is REFUSED over an ungroomed batch. A unit that declares no
 # `Affects` cannot be sized (the token forecast falls back to a flat floor), and the planner

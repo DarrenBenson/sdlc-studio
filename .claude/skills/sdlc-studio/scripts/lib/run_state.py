@@ -2023,7 +2023,51 @@ def spend_now(repo_root: Path | str, state: dict,
         return {"priced": None, "includes_subagents": False,
                 "reason": total.get("priced_reason") or total.get("reason")}
     return {"priced": total["priced"], "includes_subagents": bool(total["includes_subagents"]),
-            "reason": None}
+            "reason": None, BY_MODEL: total.get(BY_MODEL), BY_HARNESS: total.get(BY_HARNESS),
+            FROM_TOTAL: total.get(FROM_TOTAL)}
+
+
+def spend_usd_value(raw) -> float | None:
+    """A dollar spend ceiling as a finite number of US dollars, or None for a value that is not
+    one (text, a list, a boolean, `.inf`, `.nan`). A negative is returned as it is, for the
+    caller that refuses it; `appetite.spend_usd: 0` is unbounded."""
+    if isinstance(raw, bool) or not isinstance(raw, (int, float, str)):
+        return None
+    try:
+        value = float(raw)
+    except (TypeError, ValueError, OverflowError):
+        return None
+    return value if value == value and abs(value) != float("inf") else None
+
+
+def negative_spend_usd_text(where: str, raw) -> str:
+    """The refusal of a negative dollar spend ceiling, naming `where` it was given."""
+    return (f"{where} is {raw}, a negative dollar spend ceiling - write 0 for unbounded or an "
+            f"amount in US dollars")
+
+
+def spend_in_usd(repo_root: Path | str, got: dict) -> dict:
+    """`{"usd", "reason"}`: a `spend_now` reading `got` priced in price-table dollars (`usd`).
+
+    `usd` is None, with `reason` naming why, when the reading carries no per-model split, the
+    price table cannot be read, or any model in it is one the table does not price. A model the
+    table does not price is never summed in as $0, so the whole figure is left unjudged rather
+    than read low. Never raises."""
+    table, error = price_table(repo_root)
+    if table is None:
+        return {"usd": None, "reason": f"the price table cannot be read ({error})"}
+    try:
+        priced = usd(got.get(BY_MODEL), table, by_harness=got.get(BY_HARNESS) or None,
+                     totalled=got.get(FROM_TOTAL))
+    except (ArithmeticError, AttributeError, KeyError, TypeError, ValueError) as exc:
+        return {"usd": None, "reason": f"the price table could not price the reading "
+                                       f"({type(exc).__name__})"}
+    if priced["unpriced"]:
+        names = ", ".join(sorted(str(u["model"]) for u in priced["unpriced"]))
+        return {"usd": None, "reason": f"the price table does not price {names}"}
+    if priced["usd"] is None:
+        return {"usd": None, "reason": priced["reason"] or "the reading prices to no figure"}
+    return {"usd": float(priced["usd"]), "reason": None}
 
 
 def unmetered_warning(repo_root: Path | str, state: dict | None) -> str | None:
@@ -3072,6 +3116,8 @@ def resize_appetite(repo_root: Path | str, *, units: int | None = None,
             accepted_units=before["units"] if units is None else int(units),
             accepted_minutes=before["minutes"] if minutes is None else float(minutes),
             standing_units=std_u, standing_minutes=std_m, **spent)
+        if ap.get("spend_usd") is not None:    # US1398: the dollar ceiling survives a resize
+            new["spend_usd"] = ap["spend_usd"]
         state["appetite"] = new
         entry = {"action": "resize", "at": sdlc_md.now_iso8601(), "reason": reason.strip(),
                  "from": before, "to": {k: new[k] for k in before}}

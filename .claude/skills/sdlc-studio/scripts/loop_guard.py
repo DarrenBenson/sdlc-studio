@@ -26,7 +26,10 @@ close reads it (`run_state.spend_now`), and only when a spend appetite is declar
 total is transcript-measured but a LOWER BOUND, because delegated and sidechain spend is
 supplied rather than observed, so the spend axis can fire late but never early. It warns at
 `SPEND_WARNINGS` per cent; a meter that cannot read leaves the axis unjudged at that boundary
-and says why, while minutes and units still judge. Pure stdlib.
+and says why, while minutes and units still judge. A spend appetite declared in dollars
+(`--appetite-spend-usd`, the run's `appetite.spend_usd`, config `appetite.spend_usd`) is judged
+in price-table dollars instead, and a model the table does not price leaves it unjudged, never
+$0. Pure stdlib.
 """
 from __future__ import annotations
 
@@ -87,7 +90,8 @@ def is_complete(statuses: list[str]) -> bool:
 def budget_verdict(appetite_minutes: float, appetite_units: int,
                    elapsed_minutes: float, units_done: int, *, appetite_spend: int = 0,
                    spend: int | None = None, spend_unread: str | None = None,
-                   spend_includes_subagents: bool | None = None) -> dict:
+                   spend_includes_subagents: bool | None = None,
+                   spend_unit: str = "tokens") -> dict:
     """Whether the run's declared appetite is spent, evaluated at a unit boundary.
 
     A ceiling of 0 (or falsey) on an axis is UNBOUNDED - that axis never fires, which is
@@ -107,7 +111,10 @@ def budget_verdict(appetite_minutes: float, appetite_units: int,
         reasons.append("minutes")
     if appetite_units and units_done >= appetite_units:
         reasons.append("units")
-    read = bool(appetite_spend) and isinstance(spend, int)
+    # US1398: in `spend_unit` "usd" the ceiling and the spend are price-table dollars (floats);
+    # otherwise whole weighted input-equivalent tokens. One rule judges either.
+    read = bool(appetite_spend) and (isinstance(spend, (int, float)) and not isinstance(spend, bool)
+                                     if spend_unit == "usd" else isinstance(spend, int))
     if read and spend >= appetite_spend:
         reasons.append("spend")
     warning = next((band for band in SPEND_WARNINGS
@@ -116,7 +123,8 @@ def budget_verdict(appetite_minutes: float, appetite_units: int,
             "elapsed_minutes": round(elapsed_minutes, 2), "units_done": units_done,
             "appetite_minutes": appetite_minutes, "appetite_units": appetite_units,
             "appetite_spend": appetite_spend, "spend": spend, "spend_warning": warning,
-            "spend_unread": spend_unread, "spend_includes_subagents": spend_includes_subagents}
+            "spend_unread": spend_unread, "spend_includes_subagents": spend_includes_subagents,
+            "spend_unit": spend_unit}
 
 
 def elapsed_minutes(started_at: str | None, now: datetime | None = None) -> float:
@@ -199,6 +207,45 @@ def _resolve_spend_appetite(root: Path, args: argparse.Namespace) -> tuple[int, 
     return 0, None
 
 
+def _usd_declared(root: Path, args: argparse.Namespace) -> bool:
+    """Is the spend appetite in force declared in dollars (US1398)? Most specific first: the
+    flag that was given, then the run's own `spend_usd`, or its non-zero `spend` in tokens, then
+    config `appetite.spend_usd`. A run that declares only tokens is judged in tokens, as before."""
+    if getattr(args, "appetite_spend_usd", None) is not None:
+        return True
+    if getattr(args, "appetite_spend", None) is not None:
+        return False
+    declared = run_state.read(root).get("appetite") or {}
+    if declared.get("spend_usd") is not None:
+        return True
+    if declared.get("spend"):
+        return False
+    return bool(config.get(root, "appetite.spend_usd", 0))
+
+
+def _resolve_spend_usd(root: Path, args: argparse.Namespace) -> tuple[float, str | None]:
+    """The dollar spend appetite in force: `--appetite-spend-usd`, then the run's
+    `appetite.spend_usd`, then config `appetite.spend_usd`, then 0 (unbounded). Returns
+    `(ceiling, None)`, or `(0, why)` when the deciding value is not a non-negative number of
+    dollars: spend is then unjudged and says why, and minutes and units still judge."""
+    flag = getattr(args, "appetite_spend_usd", None)
+    if flag is not None:
+        return _usd_ceiling(flag, "--appetite-spend-usd")
+    declared = (run_state.read(root).get("appetite") or {}).get("spend_usd")
+    if declared is not None:
+        return _usd_ceiling(declared, "the run's appetite.spend_usd")
+    raw = config.get(root, "appetite.spend_usd", 0)
+    return _usd_ceiling(raw, "config appetite.spend_usd") if raw else (0.0, None)
+
+
+def _usd_ceiling(raw, where: str) -> tuple[float, str | None]:
+    """`raw` as a dollar appetite, or 0 with the sentence naming `where` it could not be read."""
+    value = run_state.spend_usd_value(raw)
+    if value is None or value < 0:
+        return 0.0, f"{where} is {raw!r}, not a non-negative amount in US dollars"
+    return value, None
+
+
 def _spend_ceiling(raw, where: str) -> tuple[int, str | None]:
     """`raw` as a spend appetite, or 0 with the sentence naming `where` it could not be read."""
     value = run_state.spend_value(raw)
@@ -208,11 +255,31 @@ def _spend_ceiling(raw, where: str) -> tuple[int, str | None]:
     return value, None
 
 
+#: US1398. A token figure's unit wherever a budget line reports it: the weighted figure is a
+#: comparison unit, never dollars and never the run's cost. It opens with `PRICED_LABEL`.
+TOKEN_UNIT = (f"{run_state.PRICED_LABEL} (weighted input-equivalent tokens, a fixed-weight "
+              f"comparison unit, not dollars)")
+#: What a dollar figure is, wherever a budget line reports it.
+USD_UNIT = "US dollars, priced from the price table"
+
+
+def _usd_text(v: float) -> str:
+    """Dollars as the pages print them: cents from a dollar up, four places below it."""
+    return f"${v:,.2f}" if v >= 1 else f"${v:.4f}"
+
+
+def _spend_figs(v: dict, spend) -> str:
+    """`spend` (a figure of the verdict's unit) beside the appetite, with its unit named."""
+    if v.get("spend_unit") == "usd":
+        return f"{_usd_text(spend)}/{_usd_text(v['appetite_spend'])} {USD_UNIT}"
+    return f"{spend:,}/{v['appetite_spend']:,} {TOKEN_UNIT}"
+
+
 def _spend_text(v: dict) -> str:
     """The spend half of a budget line, or "" when the spend axis judged nothing."""
     if v["spend"] is None:
         return ""
-    return f", spend {v['spend']:,}/{v['appetite_spend']:,} {run_state.PRICED_LABEL}"
+    return f", spend {_spend_figs(v, v['spend'])}"
 
 
 def _spend_notes(v: dict) -> None:
@@ -223,8 +290,8 @@ def _spend_notes(v: dict) -> None:
               f"still judge")
     if v["spend_warning"] and not v["exhausted"]:
         print(f"WARNING: spend has passed {v['spend_warning']}% of its appetite: "
-              f"{v['spend']:,} of {v['appetite_spend']:,} {run_state.PRICED_LABEL} "
-              f"({v['spend'] * 100 // v['appetite_spend']}%)")
+              f"{_spend_figs(v, v['spend']).replace('/', ' of ', 1)} "
+              f"({int(v['spend'] * 100 // v['appetite_spend'])}%)")
     if v["spend_includes_subagents"] is False:
         print("spend: the reading holds the main thread only (no subagent transcript was "
               "read), so any delegated spend is not in it")
@@ -303,17 +370,32 @@ def cmd_budget(args: argparse.Namespace) -> int:
     except run_state.RunStateError as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 2
+    flag_usd = getattr(args, "appetite_spend_usd", None)
+    if flag_usd is not None and ((run_state.spend_usd_value(flag_usd) or 0) < 0):
+        print("error: " + run_state.negative_spend_usd_text("--appetite-spend-usd", flag_usd),
+              file=sys.stderr)
+        return 2
     minutes, units = _resolve_appetite(root, args)
-    spend_cap, unreadable = _resolve_spend_appetite(root, args)
+    in_usd = _usd_declared(root, args)
+    if in_usd:
+        spend_cap, unreadable = _resolve_spend_usd(root, args)
+    else:
+        spend_cap, unreadable = _resolve_spend_appetite(root, args)
     elapsed = elapsed_minutes(state.get("started_at"))
     done = units_consumed(root, state.get("batch") or [])
     # The meter is read only for a declared spend appetite: a read costs a transcript parse.
     got = (run_state.spend_now(root, state) if spend_cap else
            {"priced": None, "includes_subagents": None, "reason": unreadable})
+    spend = got["priced"]
+    if in_usd and spend_cap and not got["reason"]:
+        # Dollars from the price table, never $0 for a model it does not price: an unpriced
+        # model or an unreadable table leaves spend unjudged here and says why.
+        priced = run_state.spend_in_usd(root, got)
+        spend, got = priced["usd"], {**got, "reason": priced["reason"]}
     v = budget_verdict(minutes, units, elapsed, done, appetite_spend=spend_cap,
-                       spend=got["priced"], spend_unread=got["reason"],
+                       spend=spend, spend_unread=got["reason"],
                        spend_includes_subagents=None if got["reason"] else
-                       got["includes_subagents"])
+                       got["includes_subagents"], spend_unit="usd" if in_usd else "tokens")
     v["run_id"] = state.get("run_id")
     if getattr(args, "format", "text") == "json":
         print(json.dumps(v, indent=2))
@@ -361,8 +443,13 @@ def build_parser() -> argparse.ArgumentParser:
                    help="wall-clock ceiling (minutes); overrides the declared/config appetite")
     b.add_argument("--appetite-units", type=int, default=None, dest="appetite_units",
                    help="unit-count ceiling; overrides the declared/config appetite")
+    b.add_argument("--appetite-spend-usd", type=float, default=None, dest="appetite_spend_usd",
+                   help="spend ceiling in US dollars, judged against the session meter priced "
+                        "from the price table; overrides the run's and config's appetite "
+                        "(0 = unbounded; a negative is refused)")
     b.add_argument("--appetite-spend", type=int, default=None, dest="appetite_spend",
-                   help="spend ceiling in priced input-equivalent tokens; overrides the "
+                   help="spend ceiling in weighted input-equivalent tokens (a comparison unit, "
+                        "not dollars); overrides the "
                         "declared/config appetite (0 = unbounded)")
     b.add_argument("--root", default=".", help="Repo root (default: .)")
     sdlc_md.add_format_arg(b)

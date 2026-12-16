@@ -547,7 +547,8 @@ def capacity(repo_root: Path | str) -> dict:
 
 
 def resolve_appetite(repo_root: Path | str, cli_minutes: float | None = None,
-                     cli_units: int | None = None, cli_spend: int | None = None) -> dict:
+                     cli_units: int | None = None, cli_spend: int | None = None,
+                     cli_spend_usd: float | None = None) -> dict:
     """The run appetite in force, resolved ONCE - at plan time, from the capacity budget.
 
     Per axis, most specific first: the CLI flag, then an explicitly configured `appetite.*`
@@ -572,8 +573,24 @@ def resolve_appetite(repo_root: Path | str, cli_minutes: float | None = None,
     minutes, m_src = pick(cli_minutes, "minutes")
     units, u_src = pick(cli_units, "units")
     spend, s_src = pick(cli_spend, "spend")
+    # US1398: a dollar ceiling, the flag then config `appetite.spend_usd`; it never reads
+    # `capacity`, and 0 is unbounded. Judged by the breaker in price-table dollars.
+    usd = run_state.spend_usd_value(cli_spend_usd if cli_spend_usd is not None
+                                    else config.get(repo_root, "appetite.spend_usd", 0))
     return {"minutes": float(minutes or 0), "units": int(units or 0), "spend": int(spend or 0),
+            "spend_usd": max(0.0, usd or 0.0),
             "minutes_source": m_src, "units_source": u_src, "spend_source": s_src}
+
+
+def negative_spend_usd(repo_root: Path | str, cli_spend_usd: float | None = None) -> str | None:
+    """The sentence refusing a negative dollar ceiling in `--appetite-spend-usd` or config
+    `appetite.spend_usd`, or None. A negative is refused rather than read as 0, which is unbounded."""
+    for where, raw in (("--appetite-spend-usd", cli_spend_usd),
+                       ("config appetite.spend_usd", config.get(repo_root, "appetite.spend_usd", 0))):
+        value = run_state.spend_usd_value(raw)
+        if value is not None and value < 0:
+            return run_state.negative_spend_usd_text(where, raw)
+    return None
 
 
 def negative_spend(repo_root: Path | str, cli_spend: int | None = None) -> str | None:
@@ -4722,6 +4739,7 @@ def build_plan(repo_root: Path | str, kind: str | None = None, status: str | Non
                worklist: str | None = None, appetite_minutes: float | None = None,
                appetite_units: int | None = None, goal: str = "done",
                test_reach: bool = False, appetite_spend: int | None = None,
+               appetite_spend_usd: float | None = None,
                include_low: bool = False) -> dict:
     """The triage plan: the ordered batch, a count, and (for ordered modes) the dependency
     WAVES - the parallelisable levels operators otherwise hand-derive. The batch source is
@@ -4755,7 +4773,8 @@ def build_plan(repo_root: Path | str, kind: str | None = None, status: str | Non
         # edges is parallel because no one declared a `Depends on:`, not because none exist.
         deps_declared = any(deps[k] & set(deps) for k in deps)
     forecast = _token_forecast(root, batch, goal=goal) if batch else None
-    appetite = resolve_appetite(root, appetite_minutes, appetite_units, appetite_spend)
+    appetite = resolve_appetite(root, appetite_minutes, appetite_units, appetite_spend,
+                                appetite_spend_usd)
     return {
         "generated_at": sdlc_md.now_iso8601(),
         "kind": "+".join(k for k, _ in queries),
@@ -14212,7 +14231,8 @@ def cmd_plan(args: argparse.Namespace) -> int:
         print(f"effort: the reviewer's {reviewer} is below its builder's {builder}"
               f"{f' for the {kind} kind' if kind else ''}, accepted under "
               f"{effort['reviewer_below_builder']}", file=sys.stderr)
-    if refusal := negative_spend(args.root, getattr(args, "appetite_spend", None)):
+    if refusal := (negative_spend(args.root, getattr(args, "appetite_spend", None))
+                   or negative_spend_usd(args.root, getattr(args, "appetite_spend_usd", None))):
         print(f"plan refused: {refusal}", file=sys.stderr)
         return 2
     # ONE RUN AT A TIME, ACROSS CHECKOUTS. Whether a run is open was a fact about the machine
@@ -14269,6 +14289,7 @@ def cmd_plan(args: argparse.Namespace) -> int:
                           appetite_minutes=getattr(args, "appetite_minutes", None),
                           appetite_units=getattr(args, "appetite_units", None),
                           appetite_spend=getattr(args, "appetite_spend", None),
+                          appetite_spend_usd=getattr(args, "appetite_spend_usd", None),
                           test_reach=True)
     except ValueError as exc:  # dependency cycle / bad status / unknown worklist id
         print(f"cannot order the batch: {exc}", file=sys.stderr)
@@ -14448,6 +14469,8 @@ def cmd_plan(args: argparse.Namespace) -> int:
             standing_units=std["units"], standing_minutes=std["minutes"],
             accepted_spend=resolved["spend"],
             standing_spend=std["spend"] if held is None else int(held))
+        if resolved.get("spend_usd"):    # US1398: the dollar ceiling the breaker judges in USD
+            appetite["spend_usd"] = resolved["spend_usd"]
         # AN EXPLICIT RESIZE OUTRANKS A RE-RESOLUTION. `appetite resize` exists so a ceiling can
         # be moved ON THE RECORD, with a compulsory reason, rather than overrun silently. A
         # re-plan over an ALREADY OPEN run re-resolved from the standing capacity and wrote the
@@ -16281,11 +16304,17 @@ def build_parser() -> argparse.ArgumentParser:
                         "abandoned mid-implementation, and flagged at PLAN time when the batch "
                         "does not fit")
     p.add_argument("--appetite-spend", type=int, default=None, dest="appetite_spend",
-                   help="spend ceiling for the run, in priced input-equivalent tokens; overrides "
+                   help="spend ceiling for the run, in weighted input-equivalent tokens (a "
+                        "comparison unit, not dollars); overrides "
                         "config appetite.spend, then capacity.spend (0 = unbounded; a negative "
                         "is refused). The breaker reads the session meter at unit boundaries, "
                         "warns at 75 and 95 per cent and stops the run at 100. A re-plan over an "
                         "open run may not raise it: `appetite resize --spend` does, on a decision")
+    p.add_argument("--appetite-spend-usd", type=float, default=None, dest="appetite_spend_usd",
+                   help="spend ceiling for the run in US dollars, stamped on the run as "
+                        "appetite.spend_usd; overrides config appetite.spend_usd (0 = "
+                        "unbounded; a negative is refused). The breaker prices the session "
+                        "meter from the price table and judges it in dollars")
     p.add_argument("--strict", action="store_true",
                    help="refuse to plan when the index has drift or local is behind origin")
     p.add_argument("--no-fetch", action="store_true", dest="no_fetch",
