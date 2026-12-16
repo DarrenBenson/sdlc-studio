@@ -1825,33 +1825,122 @@ def _top_level_item(line: str) -> bool:
     return bool(re.match(r"[-*+]\s", line)) and not _THEMATIC_BREAK_RE.match(line)
 
 
-_BLOCK_FENCE_RE = re.compile(r"[ ]{0,3}(`{3,}|~{3,})")
+_BLOCK_FENCE_RE = re.compile(r"(`{3,}|~{3,})")
+_LIST_ITEM_START_RE = re.compile(r"([-*+]|\d{1,9}[.)])([ \t]+|$)")
+_HTML_TAG_NAMES_6 = frozenset((
+    "address article aside base basefont blockquote body caption center col colgroup dd details "
+    "dialog dir div dl dt fieldset figcaption figure footer form frame frameset h1 h2 h3 h4 h5 h6 "
+    "head header hr html iframe legend li link main menu menuitem nav noframes ol optgroup option "
+    "p param search section summary table tbody td tfoot th thead title tr track ul").split())
+_HTML_ATTR = r"""\s+[A-Za-z_:][A-Za-z0-9_.:-]*(?:\s*=\s*(?:[^\s"'=<>`]+|'[^']*'|"[^"]*"))?"""
+_HTML_TYPE6_RE = re.compile(r"</?([A-Za-z][A-Za-z0-9]*)(?:\s|/?>|$)")
+_HTML_TYPE7_RE = re.compile(
+    rf"(?:<[A-Za-z][A-Za-z0-9-]*(?:{_HTML_ATTR})*\s*/?>|</[A-Za-z][A-Za-z0-9-]*\s*>)\s*$")
+# CommonMark's raw HTML block kinds 1 to 5: the opener and the text whose line ends the block.
+_HTML_CLOSED_BLOCKS = (
+    (re.compile(r"<(?:script|pre|style|textarea)(?:[\s>]|$)", re.I),
+     re.compile(r"</(?:script|pre|style|textarea)>", re.I)),
+    (re.compile(r"<!--"), re.compile(r"-->")),
+    (re.compile(r"<\?"), re.compile(r"\?>")),
+    (re.compile(r"<![A-Za-z]"), re.compile(r">")),
+    (re.compile(r"<!\[CDATA\["), re.compile(r"\]\]>")),
+)
+
+
+def _html_block_opener(text: str, para: bool) -> tuple[re.Pattern | None] | None:
+    """The end pattern of the raw HTML block `text` opens (None for a block that ends at a blank
+    line), or None when `text` opens no HTML block. `para` is whether a paragraph is open, which
+    only CommonMark's seventh kind, a lone complete tag, cannot interrupt."""
+    for start, end in _HTML_CLOSED_BLOCKS:
+        if start.match(text):
+            return (end,)
+    six = _HTML_TYPE6_RE.match(text)
+    if six and six.group(1).lower() in _HTML_TAG_NAMES_6:
+        return (None,)
+    return (None,) if not para and _HTML_TYPE7_RE.match(text) else None
+
+
+def _unfenced_mask(body: str) -> list[bool]:
+    """For each line of `body`, False when it sits in a backtick or tilde fence, an HTML comment
+    or another CommonMark raw HTML block (the delimiting lines included), else True.
+
+    An opener counts only at most three columns into its container (the body, or the top-level
+    list item whose content column the line reaches), so a `<!--` or a fence indented four
+    columns past it is code or paragraph text, not an opener. A fence runs to a closing line of the same character at
+    least as long; a comment, `<pre>`, `<script>`, `<style>`, `<textarea>`, `<?`, `<!X` or
+    CDATA block to the line holding its end text; a block-level tag such as `<div>` or
+    `<details>`, or a lone complete tag after no paragraph, to the next blank line. Each also
+    ends where its list item does, at a non-blank line indented less than the item's content,
+    and otherwise at the end of the body."""
+    mask: list[bool] = []
+    item: int | None = None  # content column of the open top-level list item
+    block: tuple[str, re.Pattern | None, int] | None = None  # (fence, end, container column)
+    para = False
+    for line in body.splitlines():
+        stripped = line.lstrip(" \t")
+        indent = len(line[:len(line) - len(stripped)].expandtabs(4))
+        blank = not stripped
+        if block and (blank or indent >= block[2]):
+            fence, end, container = block
+            if fence:
+                close = _BLOCK_FENCE_RE.match(stripped)
+                if (indent - container <= 3 and close and close.group(1)[0] == fence[0]
+                        and len(close.group(1)) >= len(fence)
+                        and not stripped[close.end():].strip()):
+                    block = None
+            elif end.search(line) if end else blank:
+                block = None
+            mask.append(False)
+            continue
+        if block:  # a line left of the block's list item ends the item and the block with it
+            block, item, para = None, None, False
+        opener_here = indent - (item if item is not None and indent >= item else 0) <= 3
+        starts_block = not blank and opener_here and (
+            bool(_BLOCK_FENCE_RE.match(stripped))
+            or _html_block_opener(stripped, para) is not None
+            or bool(_LIST_ITEM_START_RE.match(stripped))
+            or bool(re.match(r"#{1,6}(?:\s|$)|>", stripped))
+            or bool(_THEMATIC_BREAK_RE.match(stripped)))
+        if item is not None and not blank and indent < item and not (para and not starts_block):
+            item, para = None, False
+        container = item if item is not None else 0
+        if blank:
+            para = False
+            mask.append(True)
+            continue
+        if indent - container >= 4:
+            mask.append(True)  # a paragraph continuation, or indented code
+            continue
+        fence = _BLOCK_FENCE_RE.match(stripped)
+        if fence and not (fence.group(1)[0] == "`" and "`" in stripped[fence.end():]):
+            block, para = (fence.group(1), None, container), False
+            mask.append(False)
+            continue
+        html = _html_block_opener(stripped, para)
+        if html is not None:
+            end = html[0]
+            block = None if end and end.search(stripped) else ("", end, container)
+            para = False
+            mask.append(False)
+            continue
+        listed = _LIST_ITEM_START_RE.match(stripped)
+        if container == 0 and listed and not _THEMATIC_BREAK_RE.match(stripped):
+            width = len(listed.group(2).expandtabs(4))
+            gap = width if 1 <= width <= 4 and stripped[listed.end():] else 1
+            item = indent + len(listed.group(1)) + gap
+            para = bool(stripped[listed.end():].strip())
+        else:
+            # A heading, a thematic break or an empty quote line leaves no paragraph open.
+            para = not (re.match(r"#{1,6}(?:\s|$)|>\s*$", stripped)
+                        or _THEMATIC_BREAK_RE.match(stripped))
+        mask.append(True)
+    return mask
 
 
 def _unfenced_lines(body: str) -> list[str]:
-    """The lines of `body` outside a backtick or tilde fence and outside an HTML comment, in
-    order. A fence runs from its opening line to a closing line of the same character at least
-    as long, or to the end of the body; a comment runs from a line opening `<!--` to the line
-    holding `-->`. The fence and comment lines themselves are left out too."""
-    kept: list[str] = []
-    fence = ""
-    in_comment = False
-    for line in body.splitlines():
-        if fence:
-            close = _BLOCK_FENCE_RE.match(line)
-            if (close and close.group(1)[0] == fence[0] and len(close.group(1)) >= len(fence)
-                    and not line[close.end():].strip()):
-                fence = ""
-            continue
-        if in_comment or line.lstrip(" ").startswith("<!--"):
-            in_comment = "-->" not in (line if in_comment else line.split("<!--", 1)[1])
-            continue
-        opener = _BLOCK_FENCE_RE.match(line)
-        if opener and not (opener.group(1)[0] == "`" and "`" in line[opener.end():]):
-            fence = opener.group(1)
-            continue
-        kept.append(line)
-    return kept
+    """The lines of `body` that `_unfenced_mask` keeps, in order: outside every fence, HTML
+    comment and raw HTML block."""
+    return [ln for ln, kept in zip(body.splitlines(), _unfenced_mask(body)) if kept]
 
 
 def close_entry(entry: dict, reason: str | None) -> bool:
@@ -1867,8 +1956,10 @@ def close_entry(entry: dict, reason: str | None) -> bool:
     # `* * *` or a paragraph, a bullet straight underneath fails markdownlint MD032, so a blank
     # line goes first. It takes the marker of the nearest top-level unordered item above it,
     # since a dash in a star or plus list fails MD004; a body with no such item takes a dash.
-    # A line inside a fence or an HTML comment is not an item, so it sets no marker.
-    tight = _top_level_item(last)
+    # A line inside a fence, an HTML comment or a raw HTML block such as `<details>` is not an
+    # item, so it sets no marker and keeps no bullet tight. An unclosed fence runs to the end of
+    # the body, so the bullet written after it still falls inside that fence.
+    tight = bool(body) and _unfenced_mask(body)[-1] and _top_level_item(last)
     owner = next((ln for ln in reversed(_unfenced_lines(body)) if _top_level_item(ln)), "-")
     marker = owner[0]
     bullet = f"{marker} **Status:** {label}"

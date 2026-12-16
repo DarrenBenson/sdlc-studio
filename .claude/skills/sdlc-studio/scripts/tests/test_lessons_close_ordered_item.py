@@ -96,15 +96,26 @@ class CloseAfterOrderedItemTests(_CloseHelper):
 
 def _lint_problems(lines: list[str]) -> list[str]:
     """A stand-in for markdownlint MD004 (consistent) and MD032 over plain top-level lists. It
-    passes over a backtick or tilde fence and an HTML comment, which hold no list items."""
+    passes over a backtick or tilde fence, an HTML comment and a raw HTML block opened at column
+    zero (`<pre>` to its closing tag, any other tag line to the next blank line), which hold no
+    list items."""
     problems: list[str] = []
     first = ""
     prev = ""
     fence = ""
     in_comment = False
+    html = ""  # the closing text of an open raw HTML block, or "\n" for one a blank line ends
     for n, line in enumerate(lines, 1):
         if fence:
             fence = "" if re.match(rf"{re.escape(fence)}{fence[0]}*\s*$", line) else fence
+            continue
+        if html:
+            html = "" if (not line.strip() if html == "\n" else html in line) else html
+            prev = line
+            continue
+        if re.match(r"<[A-Za-z/]", line):
+            html = "\n" if not line.startswith("<pre") or "</pre>" in line else "</pre>"
+            prev = line
             continue
         if in_comment or line.startswith("<!--"):
             in_comment = "-->" not in line
@@ -305,7 +316,43 @@ class StarLogMarkerTests(_CloseHelper):
 
 class FencedBodyMarkerTests(_CloseHelper):
     """A list-looking line inside a fence or an HTML comment is not an item: it neither sets
-    the Status bullet's marker nor keeps the bullet tight."""
+    the Status bullet's marker nor keeps the bullet tight. An unclosed fence runs to the end of
+    the body, so the bullet written after it, under a blank line, still falls inside the fence."""
+
+    def test_an_unclosed_fence_keeps_no_bullet_tight(self) -> None:
+        entry = {"body": "* a\n\n```\n- b", "fields": {}}
+        lessons.close_entry(entry, "x")
+        self.assertEqual("* a\n\n```\n- b\n\n* **Status:** Closed - x", entry["body"])
+
+    def test_an_indented_comment_opener_is_code_not_a_comment(self) -> None:
+        # Four columns past its container a `<!--` is indented code (or paragraph text), so the
+        # item after it is real: the bullet takes its marker and follows it tight. Inside the
+        # `* a` item the opener is a comment, but the column-zero `- b` ends the item and it.
+        cases = {
+            "four spaces after a paragraph": ("Prose.\n\n    <!--\n* b", "*"),
+            "a tab after a paragraph": ("Prose.\n\n\t<!--\n* b", "*"),
+            "four spaces inside a star item": ("* a\n\n    <!--\n- b", "-"),
+            "four spaces under a paragraph line": ("Prose.\n    <!--\n+ b", "+"),
+        }
+        for name, (body, marker) in cases.items():
+            with self.subTest(name):
+                lines = self._close(body)
+                written = [ln for ln in lines if "**Status:**" in ln]
+                self.assertEqual([f"{marker} **Status:** Closed - x"], written, lines)
+                i = lines.index(written[0])
+                self.assertEqual(body.splitlines()[-1], lines[i - 1], lines)
+                if body.startswith("Prose."):
+                    self.assertEqual([], _lint_problems(lines), lines)
+        # The control: three spaces in, the opener is a comment, so `* b` is no item.
+        lines = self._close("Prose.\n\n   <!--\n* b")
+        i = lines.index(STATUS)
+        self.assertEqual(["", "* b"], [lines[i - 1], lines[i - 2]], lines)
+
+    def test_a_fence_in_a_list_item_ends_with_the_item(self) -> None:
+        lines = self._close("* a\n\n  ```text\n  - x\n* b")
+        i = lines.index("* **Status:** Closed - x")
+        self.assertEqual("* b", lines[i - 1], lines)
+        self.assertEqual([], _lint_problems(lines), lines)
 
     def test_a_fenced_or_commented_line_does_not_set_the_marker(self) -> None:
         cases = {
@@ -336,7 +383,48 @@ class FencedBodyMarkerTests(_CloseHelper):
     def test_the_in_house_check_reads_fences_and_comments(self) -> None:
         self.assertEqual([], _lint_problems(["- a", "", "```", "+ b", "```"]))
         self.assertEqual([], _lint_problems(["- a", "", "<!--", "* b", "-->"]))
+        self.assertEqual([], _lint_problems(["- a", "", "<div>", "* b", "</div>"]))
+        self.assertEqual([], _lint_problems(["- a", "", "<pre>", "", "* b", "</pre>"]))
+        self.assertTrue(_lint_problems(["- a", "", "<div>", "", "* b"]))
         self.assertTrue(_lint_problems(["- a", "", "+ b"]))
+
+
+class RawHtmlBodyMarkerTests(_CloseHelper):
+    """A list-looking line inside a raw HTML block (`<details>`, `<pre>`, `<div>` and the rest
+    of CommonMark's kinds) is not an item, so it sets no Status marker and keeps no bullet
+    tight; a block that ends, at its blank line or with its list item, hands both back."""
+
+    def test_a_line_in_a_raw_html_block_does_not_set_the_marker(self) -> None:
+        # (body, the line the bullet follows, whether a blank line comes between)
+        cases = {
+            "details": ("* a\n\n<details><summary>More</summary>\n- b\n</details>",
+                        "</details>", True),
+            "pre": ("* a\n\n<pre>\n- b\n</pre>", "</pre>", True),
+            "div": ("* a\n\n<div>\n- b\n</div>", "</div>", True),
+            "pre holding a blank line": ("* a\n\n<pre>\n\n- b\n</pre>", "</pre>", True),
+            "a tag with attributes": ('* a\n\n<DIV class="x">\n- b\n</DIV>', "</DIV>", True),
+            "a lone inline tag": ("* a\n\n<span>\n- b\n</span>", "</span>", True),
+            "a block left open at the end": ("* a\n\n<details>\n- b", "- b", True),
+            "a block that ends at its blank line": (
+                "* a\n\n<div>\n- b\n</div>\n\n* c", "* c", False),
+            "a block in a list item ends with the item": (
+                "* a\n\n  <div>\n  - x\n* c", "* c", False),
+            "a lone tag inside a paragraph opens no block": ("* a\n<span>\n* c", "* c", False),
+            "a one-line comment closes on its own line": (
+                "* a\n\n<!-- note -->\n\n* c", "* c", False),
+            "a block tag interrupts a paragraph": (
+                "* a\n\nProse.\n<div>\n- b\n</div>", "</div>", True),
+        }
+        for name, (body, before, blank) in cases.items():
+            with self.subTest(name):
+                lines = self._close(body)
+                written = [ln for ln in lines if "**Status:**" in ln]
+                self.assertEqual(["* **Status:** Closed - x"], written, lines)
+                i = lines.index(written[0])
+                self.assertEqual([before, ""] if blank else [before],
+                                 lines[i - 2:i] if blank else lines[i - 1:i], lines)
+                self.assertEqual([], _lint_problems(lines), lines)
+                StarLogEdgeTests._real_lint(self, lines)
 
 
 class RealMarkdownlintTests(unittest.TestCase):
