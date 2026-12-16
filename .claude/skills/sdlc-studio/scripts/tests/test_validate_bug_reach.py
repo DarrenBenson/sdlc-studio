@@ -302,5 +302,34 @@ def test_a_stripped_current_writer_bug_is_still_judged():
     assert _judged(root) == {}
 
 
+def test_a_retitled_and_stripped_bug_is_still_judged():
+    """BG2032 AC1. A retitle and a strip committed together, the body rewritten so far that git
+    pairs no rename, is judged by the text filed under its id, before and after the commit. A
+    near-copy an earlier writer filed under another id borrows nothing from it.
+    MUTANT: read only this file name's history; MUTANT: read the newest add, not the oldest;
+    MUTANT: follow renames by similarity."""
+    name, text = bug("BG0001")
+    root = project([(name, text)])
+    bugs = root / "sdlc-studio" / "bugs"
+    _git(root, "init", "-q")
+    _git(root, "add", "-A")
+    _git(root, "commit", "-q", "-m", "file")
+    legacy_name, legacy = bug("BG0002", reach=None, criteria=SECOND)
+    (bugs / legacy_name).write_text(
+        _strip(text).replace("BG0001", "BG0002").replace(
+            "> **Origin:** regression (US0001)\n", ""), encoding="utf-8")
+    _git(root, "add", "-A")
+    _git(root, "commit", "-q", "-m", "near copy")
+    rewritten = ("# BG0001: Another title\n\n> **Status:** Open\n> **Severity:** Medium\n\n"
+                 "## Summary\n\nWholly new words, see scripts/z.py:1.\n\n"
+                 "## Acceptance Criteria\n\n- [ ] **AC1** it works\n")
+    _git(root, "mv", f"sdlc-studio/bugs/{name}", "sdlc-studio/bugs/BG0001-another-title.md")
+    (bugs / "BG0001-another-title.md").write_text(rewritten, encoding="utf-8")
+    expected = {"BG0001": ["bug-invariant", "bug-origin", "bug-reach"]}
+    assert _judged(root) == expected  # the rename not yet committed
+    _git(root, "commit", "-q", "-am", "retitle and strip")
+    assert _judged(root) == expected
+
+
 if __name__ == "__main__":
     unittest.main()

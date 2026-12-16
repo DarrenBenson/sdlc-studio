@@ -416,7 +416,7 @@ def validate_file(path: Path, type_: str, repo_root: Path | None = None,
     # A bug fix covers the whole defect: an open bug names every path the defect
     # reaches and opens its criteria with the invariant the fix restores. Open work only, and
     # only bugs the rule's writers produced (`_under_reach_rule`: the shape now, or the shape
-    # the commit that added the file recorded), so a backlog filed before the rule, any bug at
+    # first committed under the bug's id), so a backlog filed before the rule, any bug at
     # or before `conformance.adopt_after`, and every finished record stay out of it.
     # The same population records where the defect came from, so a run can count its findings
     # by origin.
@@ -659,6 +659,7 @@ _REACH_HEADING_RE = re.compile(r"^##\s+Reach\s*$", re.I | re.M)
 _HTML_COMMENT_RE = re.compile(r"<!--.*?-->", re.S)
 _INVARIANT_LABEL_RE = re.compile(r"\(invariant\)", re.I)
 _LIST_ORDINAL_RE = re.compile(r"^\s*\d+[.)](?=\s|$)")
+_BUG_FILE_ID_RE = re.compile(r"(BG-[0-9A-Z]{8}|BG\d+)(?=[-.])")
 _BULLET_LABEL_RE = re.compile(r"^\s*[-*]\s+(?:\[[ xX]\]\s+)?\*\*(AC\d+[a-z]?[^*]*)\*\*")
 
 
@@ -680,25 +681,33 @@ def written_under_reach_rule(text: str) -> bool:
 
 
 def first_committed_text(path: Path | None) -> str | None:
-    """The bug file as the commit that added it under its current name recorded it, read from
-    git in the file's own folder: for a file renamed since, the text it was renamed with, as
-    a log limited to the one path reads the rename as an add. None with no path, outside a
-    work tree, for a file no commit has added yet, or when git fails. Only the bug's history is read, never its working copy, so no edit to the
-    body after that commit changes what this returns."""
+    """The bug as the oldest commit that added a file under its id, in the file's own folder,
+    recorded it. The id outlives a retitle, so a rename and an edit committed together, however
+    much the edit rewrites, still read the text filed. None with no path, outside a work tree,
+    for an id no commit has added a file under, or when git fails. A shallow clone holds only
+    later commits, so there the text read is the oldest it has. The history is the id's, not the
+    file's: a bug moved to a new id is read from that id's first file, and so is one reusing an
+    id an earlier file held. The working copy is never read."""
     if path is None:
         return None
     folder, name = Path(path).parent, Path(path).name
+    found = _BUG_FILE_ID_RE.match(name)
+    specs = ([f":(glob){found[1]}.md", f":(glob){found[1]}-*.md"] if found
+             else [f":(literal){name}"])
 
     def git(*args: str) -> str | None:
         try:
-            proc = subprocess.run(["git", *args], cwd=str(folder), capture_output=True,
+            proc = subprocess.run(["git", "-c", "core.quotepath=false", *args], cwd=str(folder), capture_output=True,
                                   text=True, encoding="utf-8", errors="replace", timeout=60)
         except (OSError, subprocess.SubprocessError):
             return None
         return proc.stdout if proc.returncode == 0 else None
 
-    sha = (git("log", "--diff-filter=A", "--format=%H", "-1", "--", name) or "").strip()
-    return git("show", f"{sha}:./{name}") if sha else None
+    # Newest first, so the oldest add is the last block: a commit, then the paths it added.
+    log = git("log", "--diff-filter=A", "--format=%x00%H", "--name-only", "--relative",
+              "--", *specs) or ""
+    lines = [ln for ln in log.rsplit("\0", 1)[-1].splitlines() if ln]
+    return git("show", f"{lines[0]}:./{lines[1]}") if len(lines) > 1 else None
 
 
 def _under_reach_rule(text: str, rec: str | None = None,
@@ -708,7 +717,7 @@ def _under_reach_rule(text: str, rec: str | None = None,
     (`adopt_after_cutoff`, `sdlc_md.cutoff_exempts`, the path conformance uses).
 
     Written under the rule means `written_under_reach_rule` holds for the text now or, given
-    the file's `path`, for the text the commit that added it recorded (`first_committed_text`),
+    the file's `path`, for the text first committed under its id (`first_committed_text`),
     so a bug the current writer filed stays judged after an edit removes its Reach heading, its
     invariant label and its Origin line together. The bug's `Created` date plays no part: a bug
     filed after an upgrade by the earlier writer is outside the rule, and the cutoff exempts any
