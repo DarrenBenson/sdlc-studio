@@ -493,5 +493,25 @@ class ShardedNoiseGateTests(unittest.TestCase):
                 fx.cleanup()
 
 
+def test_every_collected_module_has_a_noise_budget_entry() -> None:
+    """BG2033 AC1 and AC2: every skill test module a full run collects is named in the budget file,
+    so a module that starts leaking is held against its own entry rather than read as "no entry,
+    contributing zero". The modules are collected as the judge does (`test_*.py` in the skill tests
+    directory), and the file is read through the judge's own reader. MUTANTS: (1) drop one module's
+    entry from the file; (2) collect nothing (the premise guard refuses a vacuous pass); (3) record
+    a named module above zero."""
+    tests = REPO / SKILL_TESTS_DIR
+    collected = sorted(p.stem for p in tests.glob("test_*.py"))
+    assert len(collected) > 100, f"premise: the full run collects {len(collected)} module(s) from {tests}"
+    budget = tn.read_budget(REPO / "tools" / "test-noise-baseline.json")
+    missing = [m for m in collected if m not in budget]
+    assert missing == [], (f"{len(missing)} collected test module(s) have no entry in "
+                           f"tools/test-noise-baseline.json; record each at 0 or capture its leaks: "
+                           + ", ".join(missing))
+    for name in ("test_bug_reach", "test_finding_origin", "test_lean_report", "test_validate_bug_reach"):
+        assert name in collected, f"premise: {name} is no longer a collected module"
+        assert budget[name] == 0, f"{name} is budgeted at {budget[name]}, not 0"
+
+
 if __name__ == "__main__":
     unittest.main()
