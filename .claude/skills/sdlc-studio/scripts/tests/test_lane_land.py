@@ -2197,5 +2197,128 @@ class MarkdownLintChoiceTests(unittest.TestCase):
         self.assertFalse(marker.exists(), "the linter's child outlived the bound")
 
 
+#: BG2006: a stand-in for `sdlc.gateSsh` that runs the land's remote command as the host would,
+#: in a host home of the test's own, and records each call; while `down` exists the host cannot be
+#: reached (ssh's own exit 255)
+_STUB_SSH = """#!/bin/bash
+while [ "$#" -gt 0 ] && [ "$1" != -- ]; do shift; done
+shift
+printf '%s\\n' "$1" >> '{calls}'
+[ -e '{down}' ] && exit 255
+cd '{home}' && HOME='{home}' exec bash -c "$2"
+"""
+#: `sprint.py` with the gate host's waits shrunk in its own process
+_SHRUNK_LAND = ("import runpy, sys\n"
+                "sys.path.insert(0, sys.argv[1])\n"
+                "from lib import lanes\n"
+                "lanes.GATE_HOST_WAIT = 2\n"
+                "lanes.GATE_POLL = lanes.GATE_HOST_POLL = 0.1\n"
+                "lanes.GATE_PROBE_TIMEOUT = 20\n"
+                "sys.argv = [sys.argv[2], *sys.argv[3:]]\n"
+                "runpy.run_path(sys.argv[0], run_name='__main__')\n")
+
+
+@unittest.skipUnless(shutil.which("flock"), "the gate host's lock is taken with flock(1)")
+def test_land_waits_or_warns_when_another_clone_holds_the_gate_host() -> None:
+    """BG2006 AC1-AC4: a gate another clone runs holds only the host's own lock, never this
+    clone's busy marker, so the land asks the host. Mutants: the host's lock is not asked; the
+    probe waits on the lock or reads another path; a held lock is not waited on, or is waited on
+    without a bound, or the refusal names neither the wait nor the holder; a lock freed while the
+    land waits is not seen; a probe creates the host's lock file; a host that cannot be asked
+    is not said before the hooks; a project with no gate host is probed."""
+    import fcntl  # noqa: PLC0415 - Linux and macOS only, as the flock(1) skip above
+    fx = _LaneFixture()
+    fx.setUp()
+    try:
+        tmp = fx.root.parent
+        home, calls, down = tmp / "gatehome", tmp / "ssh.calls", tmp / "ssh.down"
+        (home / "sdlc-gate").mkdir(parents=True)
+        lock, holder = home / "sdlc-gate" / "run.lock", home / "sdlc-gate" / "run.holder"
+        stub = tmp / "stub-ssh"
+        stub.write_text(_STUB_SSH.format(calls=calls, down=down, home=home), encoding="utf-8")
+        stub.chmod(0o755)
+        marker = fx.root / ".git" / lanes.GATE_BUSY_MARKER
+
+        def land(host: bool = True, until=None) -> tuple[int, str]:
+            env = fx._env()
+            if host:
+                env.update(GIT_CONFIG_COUNT="2",
+                           GIT_CONFIG_KEY_0="sdlc.gateHost", GIT_CONFIG_VALUE_0="gatehost.test",
+                           GIT_CONFIG_KEY_1="sdlc.gateSsh",
+                           GIT_CONFIG_VALUE_1=f"{stub} -o BatchMode=yes")
+            cmd = [sys.executable, "-B", "-c", _SHRUNK_LAND, str(SCRIPTS), str(SPRINT), "lane",
+                   "land", "--worktree", str(fx.wt), "--units", A, "--root", str(fx.root)]
+            with subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                                  text=True, cwd=str(fx.root), env=env) as proc:
+                lines = []
+                for line in proc.stdout:
+                    lines.append(line)
+                    if until is not None and "gate lock is held" in line:
+                        until()
+                proc.wait(timeout=600)
+            return proc.returncode, "".join(lines)
+
+        def ready(value: int) -> None:
+            if not fx.wt.exists():
+                gitutil.git(["worktree", "add", "-q", "-b", BRANCH, str(fx.wt), "main"], fx.root)
+            fx.log.unlink(missing_ok=True)
+            fx._stage("src/a.py", f"A = {value}\n")
+            fx._hand_in()
+
+        # another clone's gate holds the host: no marker here, and the land waits, then refuses
+        ready(2)
+        holder.write_text("push from another clone, run feed01\n", encoding="utf-8")
+        held = lock.open("w")
+        fcntl.flock(held, fcntl.LOCK_EX)
+        rc, out = land()
+        assert not marker.exists()
+        assert rc != 0, out
+        assert "gate lock is held by another run" in out, out
+        assert "push from another clone, run feed01" in out, "the holder is not named"
+        assert "lock (push from another clone, run feed01) after 2s" in out, out
+        assert fx._hook_runs_in_the_worktree() == 0, "the hooks ran while the host was held"
+        assert fx.wt.exists(), "a refused land removed the worktree"
+        assert set(calls.read_text(encoding="utf-8").split()) == {"gatehost.test"}, \
+            "the probe asked another host"
+
+        # the gate ends while the land waits: it goes on and lands
+        rc, out = land(until=held.close)
+        assert rc == 0, out
+        assert "gate lock is held by another run" in out, out
+        assert "gate lock is free: starting the commit's hooks" in out, out
+        assert fx._hook_runs_in_the_worktree() == 1
+
+        # a free lock, and a host that never ran a gate: no wait, and no lock file made
+        for value, present in ((3, True), (4, False)):
+            ready(value)
+            if not present:
+                lock.unlink()
+            rc, out = land()
+            assert rc == 0, out
+            assert "gate lock" not in out and "could not ask" not in out, out
+            assert fx._hook_runs_in_the_worktree() == 1
+            assert lock.exists() is present, "the probe changed the host's lock file"
+
+        # a host that cannot be asked is said before the hooks start, which then run
+        ready(5)
+        down.touch()
+        rc, out = land()
+        assert rc == 0, out
+        assert "could not ask the gate host gatehost.test whether its gate lock is held " \
+               "(exit 255)" in out, out
+        assert fx._hook_runs_in_the_worktree() == 1
+        down.unlink()
+
+        # a project with no gate host asks no host
+        ready(6)
+        calls.unlink()
+        rc, out = land(host=False)
+        assert rc == 0, out
+        assert not calls.exists(), "a project with no gate host was probed"
+        assert "gate host" not in out, out
+    finally:
+        fx.tearDown()
+
+
 if __name__ == "__main__":
     unittest.main()

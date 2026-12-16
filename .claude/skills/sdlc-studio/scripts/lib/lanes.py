@@ -168,6 +168,20 @@ GATE_BUSY_MARKER = "sdlc-gate-busy"
 GATE_HOST_WAIT = 1500
 GATE_POLL = 5
 GATE_MARKER_STALE = 6 * 3600
+#: The marker is written in this clone only, so a gate another clone (another machine) runs on the
+#: host is seen by asking the host for its own lock, `~/sdlc-gate/run.lock`, which
+#: tools/remote-gate.sh holds with flock(1) for every run there. The probe takes the lock without
+#: waiting and lets it go at once, creates no lock file, prints `run.holder` and exits
+#: GATE_HOST_HELD while another run holds it. Each probe is one connection bounded by
+#: GATE_PROBE_TIMEOUT seconds, made every GATE_HOST_POLL seconds while the lock is held.
+GATE_HOST_HELD = 75
+GATE_HOST_PROBE = ('f=sdlc-gate/run.lock; [ -e "$f" ] || exit 0; '
+                   f'flock -n -E {GATE_HOST_HELD} "$f" true; rc=$?; '
+                   f'[ "$rc" -eq {GATE_HOST_HELD} ] && cat sdlc-gate/run.holder 2>/dev/null; '
+                   'exit "$rc"')
+GATE_SSH = "ssh -o BatchMode=yes -o ConnectTimeout=10"
+GATE_PROBE_TIMEOUT = 30
+GATE_HOST_POLL = 30
 CRITIC_TIMEOUT = 600
 #: Lines of a failed step's own output that are printed; the commit's whole output is kept.
 TAIL = 40
@@ -304,11 +318,30 @@ def _gate_live(info: dict) -> bool:
     return True
 
 
-def _await_gate_host(wt_top: Path) -> None:
-    """Before the commit's hooks: where a push gate holds the gate host, say so and wait for its
-    marker to clear for up to GATE_HOST_WAIT seconds, then stop with a LandError naming that
-    wait, rather than start hooks COMMIT_TIMEOUT would stop. A stale marker is said and not
-    waited on; a project with no gate host is not checked."""
+def _host_lock(wt_top: Path, host: str) -> tuple[bool | None, str]:
+    """Whether another run holds the gate host's own lock, asked of the host over `sdlc.gateSsh`
+    (GATE_SSH when unset) with GATE_HOST_PROBE: (True, the holder it names) while held, (False,
+    "") when free, and (None, why) when the host could not be asked or answered with anything
+    else, so the caller says so rather than guessing."""
+    ssh = _git(wt_top, "config", "--get", "sdlc.gateSsh").stdout.strip() or GATE_SSH
+    try:
+        done = _bounded([*shlex.split(ssh), "--", host, GATE_HOST_PROBE], GATE_PROBE_TIMEOUT,
+                        stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
+                        stderr=subprocess.PIPE)
+    except subprocess.TimeoutExpired:
+        return None, f"no answer within {GATE_PROBE_TIMEOUT}s"
+    except (OSError, ValueError) as err:
+        return None, str(err)
+    if done.returncode == 0:
+        return False, ""
+    if done.returncode == GATE_HOST_HELD:
+        return True, (done.stdout or "").strip() or "unknown"
+    return None, f"exit {done.returncode}"
+
+
+def _await_marker(wt_top: Path, deadline: float) -> None:
+    """This clone's busy marker: a live one is said and waited on until `deadline`, then a
+    LandError naming the GATE_HOST_WAIT wait; a stale one is said and not waited on."""
     seen = _gate_busy(wt_top)
     if seen is None:
         return
@@ -319,7 +352,6 @@ def _await_gate_host(wt_top: Path) -> None:
         return
     _say(f"the gate host is held by a push gate (pid {info['pid']}, marker {marker}): waiting "
          f"up to {GATE_HOST_WAIT}s for it to finish before the commit's hooks start")
-    deadline = time.monotonic() + GATE_HOST_WAIT
     while time.monotonic() < deadline:
         time.sleep(GATE_POLL)
         seen = _gate_busy(wt_top)
@@ -329,6 +361,51 @@ def _await_gate_host(wt_top: Path) -> None:
     raise LandError(f"a push gate still held the gate host after {GATE_HOST_WAIT}s, so the "
                     f"commit's hooks were not started and nothing was committed. Re-run lane "
                     f"land when it finishes, or delete a leaked marker: {marker}")
+
+
+def _await_host_lock(wt_top: Path, host: str, deadline: float) -> None:
+    """The gate host's own lock, which a run from any clone holds: a held one is said, naming
+    its holder, and waited on until `deadline`, then a LandError naming the GATE_HOST_WAIT wait;
+    a host that cannot be asked is said, with what the hooks may then do, before they start."""
+    held, holder = _host_lock(wt_top, host)
+    if held is None:
+        _say(f"could not ask the gate host {host} whether its gate lock is held ({holder}): "
+             f"starting the commit's hooks, which run their selection on this machine if the "
+             f"host is busy or unreachable, under the {COMMIT_TIMEOUT}s bound")
+        return
+    if not held:
+        return
+    _say(f"the gate host {host}'s gate lock is held by another run, from this clone or "
+         f"another ({holder}): waiting up to {GATE_HOST_WAIT}s in all for it to finish before "
+         f"the commit's hooks start, which would otherwise run their selection on this machine")
+    while time.monotonic() < deadline:
+        time.sleep(min(GATE_HOST_POLL, max(0.0, deadline - time.monotonic())))
+        held, why = _host_lock(wt_top, host)
+        if held is None:
+            _say(f"could not ask the gate host {host} again ({why}): starting the commit's "
+                 f"hooks, which run their selection on this machine if the host is still busy, "
+                 f"under the {COMMIT_TIMEOUT}s bound")
+            return
+        if not held:
+            _say(f"the gate host {host}'s gate lock is free: starting the commit's hooks")
+            return
+    raise LandError(f"another run still held the gate host {host}'s gate lock ({holder}) after "
+                    f"{GATE_HOST_WAIT}s, so the commit's hooks were not started and nothing "
+                    f"was committed. Re-run lane land when it finishes.")
+
+
+def _await_gate_host(wt_top: Path) -> None:
+    """Before the commit's hooks, in a project with an `sdlc.gateHost` (no other is checked):
+    wait up to GATE_HOST_WAIT seconds in all for this clone's busy marker (`_await_marker`) and
+    then for the host's own lock (`_await_host_lock`), which a gate from another clone holds
+    though this clone's marker is absent, then stop with a LandError naming that wait, rather
+    than start hooks COMMIT_TIMEOUT would stop."""
+    host = _git(wt_top, "config", "--get", "sdlc.gateHost").stdout.strip()
+    if not host:
+        return
+    deadline = time.monotonic() + GATE_HOST_WAIT
+    _await_marker(wt_top, deadline)
+    _await_host_lock(wt_top, host, deadline)
 
 
 def _commit(wt_top: Path, msg: Path, log: Path, target: str, where: str) -> str:
