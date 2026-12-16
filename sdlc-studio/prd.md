@@ -920,7 +920,7 @@ none.
 | 2026-12-16 | 6.6.3 | Evidence annex version (US1396): the Evidence annex and committed run record row cites the annex at version 1.8, which catalogues the Goal figure `cost_line` and the report mark `dollar_cost_lead`: the sprint report leads its cost with dollars, a Cost line under the verdict and the Dollar cost rows ahead of the Priced cost row, a fixed-weight comparison unit |
 | 2026-12-16 | 6.6.3 | Release gate ceiling (BG1998): the `SDLC_VERIFY_TIMEOUT` Environment Variables row gives the release gate's default as 900 s, up from 300 s, and a test holds the row to the constant |
 | 2026-12-16 | 6.6.3 | Evidence annex version (US1252): the Evidence annex and committed run record row cites the annex at version 1.9, which describes the release evidence pack's headings and entry labels and the `evidence_schema` stamp the pack's head now carries |
-| 2026-12-16 | 6.7.0 | `status.py start` record (US1454): the Performance NFR says `status.py` writes only `start`'s last-run record, and the Environment Variables table names `SDLC_STUDIO_SESSION_ID`, which `start` and the dashboard read |
+| 2026-12-16 | 6.7.0 | `status.py start` record (US1454, 15a3c34d): the Performance NFR says `status.py` writes only `start`'s last-run record, and the Environment Variables table names `SDLC_STUDIO_SESSION_ID`, which `start` and the dashboard read |
 
 ---
 
