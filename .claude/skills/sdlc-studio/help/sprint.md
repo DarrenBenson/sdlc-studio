@@ -469,7 +469,7 @@ python3 <skill>/scripts/sprint.py batch swap --out US0001,US0002 --in US0003 \
 python3 <skill>/scripts/sprint.py batch drop US0001 --reason "premise unbuilt"
 
 # put one in, under the same gates as the rest
-python3 <skill>/scripts/sprint.py batch add US0004
+python3 <skill>/scripts/sprint.py batch add US0004 --reason "found mid-run"
 
 # put an EPIC's stories in as one priced set - the growth is one number, not five entries
 python3 <skill>/scripts/sprint.py batch add-epic --epic EP0010 --status Ready
@@ -671,8 +671,8 @@ was delivered by another run, and that is worth seeing rather than absorbing.
 
 Each control that CHANGES the batch or the ceiling takes a `--reason` and stores it in the run
 record: `batch drop`, `batch swap`, `batch add`, `appetite resize`, `stop` and `reopen`. It is
-required on the ones where a silent change would be unexplainable - drop, swap, resize, stop -
-and optional on `add`. `goal-review record` takes no reason: its seat verdicts ARE the reasons.
+required on the ones where a silent change would be unexplainable - drop, swap, add, resize,
+stop. `batch add-epic` records the epic as the reason when none is given. `goal-review record` takes no reason: its seat verdicts ARE the reasons.
 
 An earlier version of this line claimed every control took a stored reason. It did not: several
 verbs rejected the flag outright, and `batch add` accepted it and discarded it silently. Both

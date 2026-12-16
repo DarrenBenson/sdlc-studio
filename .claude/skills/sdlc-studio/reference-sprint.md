@@ -822,7 +822,7 @@ python3 <skill>/scripts/sprint.py goal-review record --goal "<goal>" --seat "eng
 python3 <skill>/scripts/sprint.py goal-review record --goal "<new wording>" --amend-from "<the run's goal>" --requested-by operator
 python3 <skill>/scripts/sprint.py batch swap --out US0001 --in US0002 --reason "<why>"
 python3 <skill>/scripts/sprint.py batch drop US0001 --reason "<why>"
-python3 <skill>/scripts/sprint.py batch add US0004
+python3 <skill>/scripts/sprint.py batch add US0004 --reason "<why>"
 python3 <skill>/scripts/sprint.py batch add-epic --epic EP0010 --status Ready
 python3 <skill>/scripts/sprint.py appetite resize --units 16 --reason "<why>"
 python3 <skill>/scripts/sprint.py stop --reason "<why>"

@@ -119,7 +119,7 @@ class GoalLengthTests(unittest.TestCase):
                 json.dumps(state), encoding="utf-8")
             rc, _out, err = _run(root, "batch", "drop", "BG0002", "--reason", "not needed")
             self.assertEqual(0, rc, err)
-            rc, _out, err = _run(root, "batch", "add", "BG0002")
+            rc, _out, err = _run(root, "batch", "add", "BG0002", "--reason", "back in")
             self.assertEqual(0, rc, err)
             self.assertIn("BG0002", _state(root)["batch"])
 

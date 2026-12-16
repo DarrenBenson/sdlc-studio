@@ -467,7 +467,8 @@ class BatchCliTests(unittest.TestCase):
             (root / "sdlc-studio" / "stories" / "US0002-two.md").write_text(
                 "# US0002: two\n\n> **Status:** Ready\n> **Points:** 1\n"
                 "> **Affects:** src/two.py\n", encoding="utf-8")
-            rc, out, err = self._run(mod, ["batch", "add", "US0002", "--root", str(root)])
+            rc, out, err = self._run(mod, ["batch", "add", "US0002", "--reason", "t",
+                                           "--root", str(root)])
             self.assertEqual(rc, 0, err)
             self.assertEqual(mod.run_state.read(str(root))["batch"], ["US0001", "US0002"])
             self.assertIn("added US0002", out)
@@ -16008,7 +16009,7 @@ class BatchValidationTests(unittest.TestCase):
             run_state.write(root, {"run_id": "RUN-TEST01", "outcome": "running", "batch": []})
             out, err = io.StringIO(), io.StringIO()
             with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
-                rc = sprint.main(["batch", "add", "BG0001", "--root", str(root)])
+                rc = sprint.main(["batch", "add", "BG0001", "--reason", "t", "--root", str(root)])
             text = out.getvalue() + err.getvalue()
         self.assertEqual(rc, 0, text)
         self.assertIn("BG0001", text)

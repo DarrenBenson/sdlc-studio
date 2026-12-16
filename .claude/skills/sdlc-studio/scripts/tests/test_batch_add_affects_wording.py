@@ -62,6 +62,12 @@ def _batch(root: Path) -> list:
         (root / "sdlc-studio" / ".local" / "run-state.json").read_text())["batch"]
 
 
+def _changes(root: Path) -> list:
+    state = json.loads((root / "sdlc-studio" / ".local" / "run-state.json").read_text())
+    return [(c["id"], c.get("reason")) for c in state.get("batch_changes") or []
+            if c["action"] == "add"]
+
+
 class BatchAddWordingTests(unittest.TestCase):
 
     def test_a_warned_add_says_it_added_the_unit(self) -> None:
@@ -135,6 +141,51 @@ class BatchAddWordingTests(unittest.TestCase):
                 self.assertNotIn("not a path", line)
                 if mode == "warn":
                     self.assertIn(f"Makefile, bin/tool {_CREATES}", line)
+
+    def test_batch_add_without_reason_is_refused(self) -> None:
+        for extra in ([], ["--reason", "   "], ["--format", "json"]):
+            with self.subTest(extra=extra), tempfile.TemporaryDirectory() as d:
+                root = Path(d)
+                _repo(root, "warn", "src/thing.py")
+                rc, text = _main("batch", "add", "BG0002", *extra, "--root", str(root))
+                self.assertEqual(2, rc, text)
+                self.assertIn("sprint batch add: --reason is required", text)
+                self.assertEqual(["BG0001"], _batch(root))
+                self.assertEqual([], _changes(root))
+                rc, text = _main("batch", "add", "BG0002", "--reason", "found mid-run",
+                                 "--root", str(root))
+                self.assertEqual(0, rc, text)
+                self.assertEqual([("BG0002", "found mid-run")], _changes(root))
+
+    def test_add_epic_and_swap_record_a_reason_on_every_unit(self) -> None:
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            _repo(root, "warn", "src/thing.py")
+            stories = root / "sdlc-studio" / "stories"
+            stories.mkdir(parents=True)
+            (stories / "US0001-s.md").write_text(
+                "# US0001: s\n\n> **Status:** Ready\n> **Epic:** EP0001\n> **Points:** 1\n"
+                "> **Affects:** src/thing.py\n\n## Acceptance Criteria\n\n"
+                "- [ ] **AC1** it behaves\n  - **Verify:** shell true\n", encoding="utf-8")
+            epic = ("batch", "add-epic", "--epic", "EP0001", "--root", str(root))
+            rc, text = _main(*epic, "--reason", "the epic joined")
+            self.assertEqual(0, rc, text)
+            rc, text = _main("batch", "swap", "--out", "BG0001", "--in", "BG0002",
+                             "--reason", "blocker first", "--root", str(root))
+            self.assertEqual(0, rc, text)
+            self.assertEqual([("US0001", "the epic joined"), ("BG0002", "swap: blocker first")],
+                             _changes(root))
+            rc, text = _main("batch", "drop", "US0001", "--reason", "t", "--root", str(root))
+            self.assertEqual(0, rc, text)
+            rc, text = _main(*epic)          # no --reason: the epic is the recorded cause
+            self.assertEqual(0, rc, text)
+            self.assertEqual(("US0001", "batch add-epic EP0001 at status Ready"),
+                             _changes(root)[-1])
+
+
+def test_batch_add_without_reason_is_refused() -> None:
+    """BG2024's Verify selector names the test at module level; unittest runs the method."""
+    BatchAddWordingTests("test_batch_add_without_reason_is_refused").debug()
 
 
 if __name__ == "__main__":

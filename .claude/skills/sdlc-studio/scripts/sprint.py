@@ -10329,6 +10329,9 @@ def _cmd_batch_add_epic(args: argparse.Namespace, root: Path) -> int:
     if not epic:
         print("sprint batch add-epic: --epic EPxxxx is required", file=sys.stderr)
         return 2
+    # Without --reason the epic itself is why the units joined, so that is what is recorded.
+    reason = ((getattr(args, "reason", None) or "").strip()
+              or f"batch add-epic {epic} at status {status}")
     try:
         state = run_state.read(root) or {}
     except run_state.RunStateError as exc:
@@ -10371,7 +10374,7 @@ def _cmd_batch_add_epic(args: argparse.Namespace, root: Path) -> int:
             print(_breakdown_fix(bd, f"--epic {epic}"), file=sys.stderr)
             return 2
     for uid in fresh:
-        state = run_state.add_to_batch(root, uid)
+        state = run_state.add_to_batch(root, uid, reason=reason)
     points = _swap_points(root, fresh)
     if getattr(args, "format", "text") == "json":
         print(json.dumps({"epic": epic, "status": status, "added": fresh,
@@ -10427,7 +10430,7 @@ def _cmd_batch_swap(args: argparse.Namespace, root: Path) -> int:
         for uid in out_ids:
             state = run_state.drop_from_batch(root, uid, reason=f"swap: {reason}")
         for uid in in_ids:
-            state = run_state.add_to_batch(root, uid)
+            state = run_state.add_to_batch(root, uid, reason=f"swap: {reason}")
     except run_state.RunStateError as exc:
         print(f"sprint batch swap: {exc}", file=sys.stderr)
         return 1
@@ -10471,6 +10474,10 @@ def cmd_batch(args: argparse.Namespace) -> int:
         print("sprint batch drop: --reason is required - a drop is recorded, not silent",
               file=sys.stderr)
         return 2
+    if action == "add" and not (getattr(args, "reason", None) or "").strip():
+        print("sprint batch add: --reason is required - an add is recorded with why, so "
+              "nothing was added", file=sys.stderr)
+        return 2
     # An id no artefact file carries is refused before the write: added, it is a unit nothing
     # can build or gate, and the add would report it as joining the batch.
     if action == "add" and sdlc_md.find_by_id(root, args.id) is None:
@@ -10501,7 +10508,7 @@ def cmd_batch(args: argparse.Namespace) -> int:
         if action == "drop":
             state = run_state.drop_from_batch(root, args.id, reason=args.reason)
         else:
-            state = run_state.add_to_batch(root, args.id, reason=args.reason or "")
+            state = run_state.add_to_batch(root, args.id, reason=args.reason)
     except run_state.RunStateError as exc:
         print(f"sprint batch {action}: {exc}", file=sys.stderr)
         return 1
@@ -16517,13 +16524,14 @@ def build_parser() -> argparse.ArgumentParser:
     bt = sub.add_parser(
         "batch",
         help="Mutate an OPEN run's approved batch: `drop <id> --reason` pulls a unit (the "
-             "close and the run's signature stop counting it) or `add <id>` puts one in under "
-             "the same gates. Drop judges THIS BATCH and is recorded - distinct from Deferred, a "
+             "close and the run's signature stop counting it) or `add <id> --reason` puts one in "
+             "under the same gates. Drop judges THIS BATCH and is recorded - distinct from Deferred, a "
              "status on the WORK that leaves the unit gated. Every change lands in batch_changes.")
     bt.add_argument("action", choices=("drop", "add", "swap", "add-epic"))
     bt.add_argument("id", nargs="?", help="the unit id, e.g. US0123 (drop/add)")
     bt.add_argument("--reason", default=None,
-                    help="(drop/swap) why the batch is changing - recorded, and required")
+                    help="why the batch is changing, recorded: required for drop, add and "
+                         "swap; add-epic records the epic when it is not given")
     # The house id-list grammar, so `--out A --out B` and `--out A,B` read identically and the
     # conformance sweep covers this verb like every other multi-id one.
     bt.add_argument("--out", action="append", dest="out_units", metavar="ID",

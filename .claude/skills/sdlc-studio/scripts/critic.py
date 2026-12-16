@@ -2635,7 +2635,8 @@ def _rejoin_if_discharged(repo_root: Path | str, unit: str, verdict: str,
         run_state.add_to_batch(repo_root, uid, why)
     except (run_state.RunStateError, OSError) as exc:
         return (f"  WARNING: {uid}'s APPROVE discharges its carry, but it could not rejoin the "
-                f"open run's batch ({exc}): add it back with `sprint.py batch add {uid}`. "
+                f"open run's batch ({exc}): add it back with "
+                f"`sprint.py batch add {uid} --reason <why>`. "
                 f"{still}")
     return f"  {uid} {REJOINS}: this APPROVE discharges its carry at the review cap. {still}"
 
