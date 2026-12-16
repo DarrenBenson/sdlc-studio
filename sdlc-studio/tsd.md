@@ -930,6 +930,7 @@ one is set (see Pipeline Stages), whose `full-suite` lane runs both suites once,
 | 2026-12-14 | US1439 | The release cut: the header's Version moves to 6.6.2 and its Coverage baseline to v6.6.2, with the 6.7 work on `main` beside it |
 | 2026-12-15 | BG2021 | The unit tier map and the static checks name the bug-shape validate rule (`bug-reach`, `bug-invariant`, `bug-origin`) and the `command_audit.py examples` audit; the Severity Definitions follow the stop rule: High and Medium go to the next run and block the release, Low waits in the backlog for the next planned sweep |
 | 2026-12-15 | US1447 | The release cut: the header's Version moves to 6.6.3 and its Coverage baseline to v6.6.3, with the 6.7 work on `main` beside it |
+| 2026-12-16 | BG1988 | Records the 6.6.2 changes no row named: BG1874 named the per-behaviour module convention in Test Organisation and the census's attribution order, the file-name match before a unit's Affects; BG1878 said the file-name match wins even where a unit's Affects names the file beside another script; BG1955 added the `test-selection: reaches` header to the commit-message stage's test selection and said the census's attribution does not read it; BG1961 reworded what the `reaches` header names: a script a module drives through a helper of its own that is not a loader pattern the selector reads, in place of a subprocess named in a variable |
 
 ---
 
