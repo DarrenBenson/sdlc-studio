@@ -1,0 +1,61 @@
+{
+  "unit": "US1450",
+  "digest": "8ebc3ba985306d2b at 954dcf182844",
+  "report": "sdlc-studio/.local/lane/landed/lane-us1450/US1450-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "signing step drops the skill form's lead (script form first)",
+      "file": ".claude/skills/sdlc-studio/scripts/status.py",
+      "old": "    return (f'/sdlc-studio sprint sign \"{who}\"{rep} '\n            f'(without the skill command: sprint.py sign \"{who}\"{rep})')",
+      "new": "    return (f'sprint.py sign \"{who}\"{rep} '\n            f'(and /sdlc-studio sprint sign \"{who}\"{rep})')",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_status_dashboard.py::DashboardSuggestedStepTests::test_signing_step_names_the_skill_command_before_the_script",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "dashboard prints no signing step",
+      "file": ".claude/skills/sdlc-studio/scripts/status.py",
+      "old": "        *[f\"   {step}\" for step in signing or []],\n",
+      "new": "",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_status_dashboard.py::DashboardSuggestedStepTests::test_signing_step_names_the_skill_command_before_the_script",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "SUGGESTED line led by a script form",
+      "file": ".claude/skills/sdlc-studio/scripts/status.py",
+      "old": "f\"SUGGESTED: /sdlc-studio {hint['next_command']}\"",
+      "new": "f\"SUGGESTED: status.py {hint['next_command']}\"",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_status_dashboard.py::DashboardSuggestedStepTests::test_suggested_step_agrees_with_hint_and_leads_with_the_skill_command",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "SUGGESTED invents a script form for tsd",
+      "file": ".claude/skills/sdlc-studio/scripts/status.py",
+      "old": "f\"SUGGESTED: /sdlc-studio {hint['next_command']}\"",
+      "new": "f\"SUGGESTED: /sdlc-studio {hint['next_command']} (without the skill command: tsd.py)\"",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_status_dashboard.py::DashboardSuggestedStepTests::test_suggested_step_agrees_with_hint_and_leads_with_the_skill_command",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "hint.md loses the statement",
+      "file": ".claude/skills/sdlc-studio/help/hint.md",
+      "old": "A suggested step names the skill command first and the script form second",
+      "new": "A suggested step names the commands",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_status_dashboard.py::DashboardSuggestedStepTests::test_hint_help_states_skill_form_first",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "hint.md example shows script form first",
+      "file": ".claude/skills/sdlc-studio/help/hint.md",
+      "old": "prints `/sdlc-studio sprint sign \"<the operator who signs>\"` with `sprint.py sign \"<the operator who signs>\"`\nafter it",
+      "new": "prints `sprint.py sign \"<the operator who signs>\"` with `/sdlc-studio sprint sign \"<the operator who signs>\"`\nafter it",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_status_dashboard.py::DashboardSuggestedStepTests::test_hint_help_states_skill_form_first",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

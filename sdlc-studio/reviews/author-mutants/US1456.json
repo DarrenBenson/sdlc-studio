@@ -1,0 +1,97 @@
+{
+  "unit": "US1456",
+  "digest": "3475754afb698509 at 49705eb9069d",
+  "report": "sdlc-studio/.local/lane/landed/lane-us1456/US1456-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "block-returned again",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "do not return the block",
+      "new": "then return the same block",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_critic.py::BriefTests::test_the_reviewer_writes_the_block_and_returns_three_lines",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "reviewer unnamed",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "Spawn the reviewer as `sdlc-reviewer`;",
+      "new": "Spawn the reviewer;",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_critic.py::BriefTests::test_the_reviewer_writes_the_block_and_returns_three_lines",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "critic word cap dropped",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "three lines and about 120 words:\\n",
+      "new": "three lines:\\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_critic.py::BriefTests::test_the_reviewer_writes_the_block_and_returns_three_lines",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "builder agent unnamed",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "spawn the builder as `sdlc-builder` (",
+      "new": "spawn the builder (",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lane_brief_hand_back_checks.py::LaneBriefHandBackChecksTests::test_the_brief_names_the_builder_agent_and_caps_its_hand_back",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "brief word cap dropped",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "at most three lines and about 120 words - ",
+      "new": "at most three lines - ",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lane_brief_hand_back_checks.py::LaneBriefHandBackChecksTests::test_the_brief_names_the_builder_agent_and_caps_its_hand_back",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "fallback dropped",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "(`general-purpose` only on a harness ",
+      "new": "(`other` only on a harness ",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lane_brief_hand_back_checks.py::LaneBriefHandBackChecksTests::test_the_brief_names_the_builder_agent_and_caps_its_hand_back",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "builder template word cap dropped",
+      "file": ".claude/skills/sdlc-studio/templates/agents/sdlc-builder.md",
+      "old": "Keep it to about 120 words; write",
+      "new": "Write",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_agent_definitions.py::AgentDefinitionTests::test_the_hand_back_is_capped_in_words_and_names_where_the_detail_goes",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "reviewer template destination swapped",
+      "file": ".claude/skills/sdlc-studio/templates/agents/sdlc-reviewer.md",
+      "old": "to the verdict file the brief names,",
+      "new": "to the hand-in files,",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_agent_definitions.py::AgentDefinitionTests::test_the_hand_back_is_capped_in_words_and_names_where_the_detail_goes",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "reviewer template word cap dropped",
+      "file": ".claude/skills/sdlc-studio/templates/agents/sdlc-reviewer.md",
+      "old": "Keep it to about 120 words; write",
+      "new": "Write",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_agent_definitions.py::AgentDefinitionTests::test_the_hand_back_is_capped_in_words_and_names_where_the_detail_goes",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "builder copy drifts",
+      "file": ".claude/agents/sdlc-builder.md",
+      "old": "about 120 words",
+      "new": "about 100 words",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_agent_definitions.py::AgentDefinitionTests::test_the_hand_back_is_capped_in_words_and_names_where_the_detail_goes",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

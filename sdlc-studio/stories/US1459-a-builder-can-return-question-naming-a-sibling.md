@@ -6,7 +6,7 @@
 > **Created:** 2026-12-16
 > **Created-by:** sdlc-studio new
 > **Raised-by:** sdlc-studio; agent; v1
-> **Affects:** .claude/agents/sdlc-builder.md, .claude/skills/sdlc-studio/templates/agents/sdlc-builder.md, .claude/skills/sdlc-studio/scripts/sprint.py, .claude/skills/sdlc-studio/help/sprint.md, .claude/skills/sdlc-studio/scripts/tests/test_agent_definitions.py, .claude/skills/sdlc-studio/scripts/tests/test_lane_brief_hand_back_checks.py, changelog.d/US1459.md
+> **Affects:** .claude/agents/sdlc-builder.md, .claude/skills/sdlc-studio/templates/agents/sdlc-builder.md, .claude/skills/sdlc-studio/scripts/sprint.py, .claude/skills/sdlc-studio/help/sprint.md, .claude/skills/sdlc-studio/scripts/tests/test_agent_definitions.py, .claude/skills/sdlc-studio/scripts/tests/test_lane_brief_hand_back_checks.py, changelog.d/US1459.md, .claude/skills/sdlc-studio/scripts/tests/test_lane_builder_brief.py, .claude/skills/sdlc-studio/scripts/tests/test_lean_lane_brief_repair_scope.py
 > **Epic:** EP0414
 > **Points:** 2
 > **Persona:** Abena Osei
@@ -36,3 +36,4 @@ From CR0790 item 4, the builder's half; US1460 is lane land's. Probed 2026-12-16
 | --- | --- | --- |
 | 2026-12-16 | sdlc-studio | Created via `new` (deterministic) |
 | 2026-12-16 | sdlc-studio (grooming) | Groomed: three criteria; the question file sits in .sdlc-hand-in/ beside the approach hold's HANDOFF.md |
+| 2026-12-16 | Claude Opus 5.5 (run 2 of D0732) | Affects widened to test_lane_builder_brief.py and test_lean_lane_brief_repair_scope.py, which pin the brief's obligation row count the QUESTION row changes |

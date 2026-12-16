@@ -6,7 +6,7 @@
 > **Created:** 2026-12-06
 > **Created-by:** sdlc-studio new
 > **Raised-by:** sdlc-studio; agent; v1
-> **Affects:** .claude/skills/sdlc-studio/scripts/lib/run_state.py, .claude/skills/sdlc-studio/scripts/sprint_report.py, .claude/skills/sdlc-studio/templates/core/sprint-report.md, .claude/skills/sdlc-studio/templates/reports/sprint-report.html, .claude/skills/sdlc-studio/reference-evidence-schema.md, .claude/skills/sdlc-studio/reference-sprint.md, .claude/skills/sdlc-studio/scripts/tests/test_cost_dollars_lead.py, changelog.d/US1396.md
+> **Affects:** .claude/skills/sdlc-studio/scripts/lib/run_state.py, .claude/skills/sdlc-studio/scripts/sprint_report.py, .claude/skills/sdlc-studio/templates/core/sprint-report.md, .claude/skills/sdlc-studio/templates/reports/sprint-report.html, .claude/skills/sdlc-studio/reference-evidence-schema.md, .claude/skills/sdlc-studio/reference-sprint.md, .claude/skills/sdlc-studio/scripts/tests/test_cost_dollars_lead.py, changelog.d/US1396.md, .claude/skills/sdlc-studio/scripts/tests/test_report_usd.py, .claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py, .claude/skills/sdlc-studio/scripts/tests/test_sprint_report_review_yield.py, tools/tests/test_lean_specs_v65.py, tools/tests/test_lean_specs_v64.py, sdlc-studio/prd.md, sdlc-studio/trd.md
 > **Epic:** EP0394
 > **Points:** 5
 > **Persona:** Abena Osei
@@ -35,3 +35,4 @@ From CR0768 AC1, carrying US1323's one-line cost under the verdict (D0694). Toda
 | 2026-12-06 | sdlc-studio | Created via `new` (deterministic) |
 | 2026-12-16 | Claude Opus 5.5 (grooming, run 2 of D0732) | Groomed: four criteria from CR0768 AC1 and US1323; Affects widened to the report templates, cost_anatomy.py, the annex and the docs; Points 5 to 8 for four surfaces and an annex version step |
 | 2026-12-16 | Claude Opus 5.5 (run 2 of D0732) | Split at the 8-point ceiling US0854 AC1 refuses: former AC2 (retro) and AC3 (cost --anatomy) move to US1462 with retro.py, sprint.py, cost_anatomy.py and reference-retro.md; former AC4 is now AC2; Points 8 to 5 |
+| 2026-12-16 | Claude Opus 5.5 (run 2 of D0732) | Affects widened to the five tests that pin the old row order, basis wording and annex 1.7, and to the PRD and TRD rows that state the annex version (LC-063) |
