@@ -17,7 +17,9 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import sys
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -755,8 +757,54 @@ def _yn(flag: bool) -> str:
     return "yes" if flag else "no"
 
 
+START_RECORD = "sdlc-studio/.local/start-last-run.json"
+START_WINDOW = timedelta(hours=12)
+
+
+def _session_id() -> str:
+    """`SDLC_STUDIO_SESSION_ID`, else `CLAUDE_CODE_SESSION_ID`, else empty (no session known)."""
+    return (os.environ.get("SDLC_STUDIO_SESSION_ID")
+            or os.environ.get("CLAUDE_CODE_SESSION_ID") or "")
+
+
+def write_start_record(root: Path) -> None:
+    """Record this start run in `sdlc-studio/.local/start-last-run.json` (session id, UTC time).
+
+    The one file `start` writes. Skipped when the root has no `sdlc-studio` directory."""
+    if not (root / "sdlc-studio").is_dir():
+        return
+    record = {"session_id": _session_id() or None,
+              "started_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")}
+    sdlc_md.atomic_write(root / START_RECORD, json.dumps(record, indent=2) + "\n")
+
+
+def start_not_run_note(root: Path) -> str | None:
+    """The NEXT STEPS line naming `start` as not run this session, or None when it has run.
+
+    With a session id the record must hold that id; without one a record under 12 hours old
+    counts. A record that cannot be read reads as not run, and the line says so."""
+    cmd = "/sdlc-studio start (script form: status.py start)"
+    path = root / START_RECORD
+    if not path.is_file():
+        return f"{cmd} - not run this session"
+    try:
+        record = json.loads(path.read_text(encoding="utf-8"))
+        started = datetime.strptime(record["started_at"], "%Y-%m-%dT%H:%M:%SZ").replace(
+            tzinfo=timezone.utc)
+        recorded = record.get("session_id")
+    except (OSError, ValueError, KeyError, TypeError, AttributeError):
+        return f"{cmd} - not run this session (the last-run record could not be read)"
+    sid = _session_id()
+    if sid:
+        ran = recorded == sid
+    else:
+        ran = timedelta(0) <= datetime.now(timezone.utc) - started < START_WINDOW
+    return None if ran else f"{cmd} - not run this session"
+
+
 def render_dashboard(data: dict, hint: dict, run: dict | None = None,
-                     signing: list[str] | None = None, brief: bool = False) -> str:
+                     signing: list[str] | None = None, brief: bool = False,
+                     start_note: str | None = None) -> str:
     """The Visual Dashboard as text, from a `gather` census and a `compute_hint` answer.
 
     A pure function of its two arguments (and the run, when one is given), so a caller that
@@ -766,7 +814,8 @@ def render_dashboard(data: dict, hint: dict, run: dict | None = None,
     signing steps of runs awaiting a signature (`signing_steps`), each printed in NEXT STEPS
     ahead of the ladder's step; SUGGESTED names the skill command only, since no ladder rung
     has a script form. `brief` returns the one-line summary instead (`brief_line`), the one
-    formatter behind `--brief`, `pillars --brief` and `dashboard --brief`.
+    formatter behind `--brief`, `pillars --brief` and `dashboard --brief`. `start_note`, when
+    given (`start_not_run_note`), is printed in NEXT STEPS after the ladder's step.
     """
     if brief:
         return brief_line(data, hint)
@@ -807,6 +856,7 @@ def render_dashboard(data: dict, hint: dict, run: dict | None = None,
         "NEXT STEPS",
         *[f"   {step}" for step in signing or []],
         f"   {hint['next_command']} - {hint['reason']}",
+        *([f"   {start_note}"] if start_note else []),
         "",
         f"SUGGESTED: /sdlc-studio {hint['next_command']}",
         rule,
@@ -825,7 +875,8 @@ def cmd_dashboard(args: argparse.Namespace) -> int:
     run = open_run(root)
     with sdlc_md.corpus_cache():
         data = gather(root, run=run)
-        print(render_dashboard(data, compute_hint(data, root), run, signing_steps(root)))
+        print(render_dashboard(data, compute_hint(data, root), run, signing_steps(root),
+                               start_note=start_not_run_note(root)))
     return 0
 
 
@@ -869,7 +920,8 @@ def _start_dashboard(root: Path) -> str:
         run = open_run(root)
         with sdlc_md.corpus_cache():
             data = gather(root, run=run)
-            return render_dashboard(data, compute_hint(data, root), run, signing_steps(root))
+            return render_dashboard(data, compute_hint(data, root), run, signing_steps(root),
+                                    start_note=start_not_run_note(root))
     except Exception as exc:  # noqa: BLE001 - one unreadable source must not end the digest
         return f"dashboard unreadable: {exc}"
 
@@ -936,8 +988,16 @@ def render_start(root: Path) -> str:
 
 
 def cmd_start(args: argparse.Namespace) -> int:
-    """Print the session-start digest. Read-only and rerunnable; always exits 0."""
-    print(render_start(Path(args.root).resolve()))
+    """Print the session-start digest; always exits 0, and rerunning prints the same text.
+
+    Writes only the last-run record, and before drawing the dashboard, so the digest never
+    carries the not-run line."""
+    root = Path(args.root).resolve()
+    try:
+        write_start_record(root)
+    except OSError as exc:
+        print(f"start record not written: {exc}", file=sys.stderr)
+    print(render_start(root))
     return 0
 
 

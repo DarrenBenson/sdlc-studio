@@ -6,6 +6,8 @@ from __future__ import annotations
 
 import io
 import contextlib
+import json
+import os
 import subprocess
 import sys
 import tempfile
@@ -101,6 +103,7 @@ class StartDigestTests(unittest.TestCase):
 
     def test_start_is_rerunnable_and_writes_no_tracked_file(self) -> None:
         _tree(self.root)
+        (self.root / ".gitignore").write_text("sdlc-studio/.local/\n", encoding="utf-8")
         gitutil.git(["init", "-q"], self.root)
         gitutil.git(["add", "-A"], self.root)
         gitutil.git(["-c", "user.email=t@t", "-c", "user.name=t", "commit", "-qm", "x"],
@@ -110,7 +113,7 @@ class StartDigestTests(unittest.TestCase):
         self.assertEqual(first.returncode, 0)
         porcelain = gitutil.git(["status", "--porcelain"], self.root,
                                 capture_output=True, text=True).stdout
-        self.assertEqual(porcelain.strip(), "")
+        self.assertEqual(porcelain.strip(), "")  # the record sits under the ignored .local/
 
     def test_start_names_each_missing_or_failed_source(self) -> None:
         _tree(self.root, latest=False, lessons=False)
@@ -138,6 +141,95 @@ class StartDigestTests(unittest.TestCase):
             code = status.main(["start", "--root", str(self.root)])
         self.assertEqual(code, 0)
         self.assertIn("## Owed", buf.getvalue())
+
+
+NOT_RUN = "not run this session"
+SESSION_VARS = ("SDLC_STUDIO_SESSION_ID", "CLAUDE_CODE_SESSION_ID")
+
+
+def _env(**extra: str) -> dict:
+    env = {k: v for k, v in gitutil.git_env().items() if k not in SESSION_VARS}
+    env.update(extra)
+    return env
+
+
+def _go(root: Path, env: dict, *args: str) -> subprocess.CompletedProcess:
+    return subprocess.run([sys.executable, str(SCRIPTS / "status.py"), *args, "--root", str(root)],
+                          capture_output=True, text=True, env=env, check=False)
+
+
+def _files(root: Path) -> set:
+    return {str(p.relative_to(root)) for p in root.rglob("*") if p.is_file()}
+
+
+class StartSessionRecordTests(unittest.TestCase):
+    def setUp(self) -> None:
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.root = Path(self.tmp.name)
+        _tree(self.root)
+        self.record = self.root / "sdlc-studio" / ".local" / "start-last-run.json"
+
+    def _write(self, text: str) -> None:
+        self.record.parent.mkdir(parents=True, exist_ok=True)
+        self.record.write_text(text, encoding="utf-8")
+
+    def _stamp(self, hours: float, sid=None) -> str:
+        when = status.datetime.now(status.timezone.utc) - status.timedelta(hours=hours)
+        return json.dumps({"session_id": sid, "started_at": when.strftime("%Y-%m-%dT%H:%M:%SZ")})
+
+    def test_start_records_its_session_and_time_under_local(self) -> None:
+        before = _files(self.root)
+        res = _go(self.root, _env(SDLC_STUDIO_SESSION_ID="S1", CLAUDE_CODE_SESSION_ID="S2"),
+                  "start")
+        self.assertEqual(res.returncode, 0, res.stderr)
+        self.assertEqual(_files(self.root) - before, {"sdlc-studio/.local/start-last-run.json"})
+        rec = json.loads(self.record.read_text(encoding="utf-8"))
+        self.assertEqual(rec["session_id"], "S1")
+        stamp = status.datetime.strptime(rec["started_at"], "%Y-%m-%dT%H:%M:%SZ")
+        age = status.datetime.now(status.timezone.utc).replace(tzinfo=None) - stamp
+        self.assertLess(abs(age.total_seconds()), 120)
+        self.record.unlink()
+        _go(self.root, _env(CLAUDE_CODE_SESSION_ID="S2"), "start")
+        self.assertEqual(json.loads(self.record.read_text(encoding="utf-8"))["session_id"], "S2")
+
+    def test_dashboard_names_start_until_it_runs_this_session(self) -> None:
+        env = _env(SDLC_STUDIO_SESSION_ID="S1")
+        brief = _go(self.root, env, "dashboard", "--brief").stdout
+        self.assertIn(NOT_RUN, _go(self.root, env, "dashboard").stdout)
+        self._write(self._stamp(0, "OTHER"))
+        dash = _go(self.root, env, "dashboard").stdout
+        self.assertIn(NOT_RUN, dash)
+        self.assertIn("status.py start", dash)
+        self.assertLess(dash.index("NEXT STEPS"), dash.index(NOT_RUN))
+        self.assertLess(dash.index(NOT_RUN), dash.index("SUGGESTED"))
+        _go(self.root, env, "start")
+        self.assertNotIn(NOT_RUN, _go(self.root, env, "dashboard").stdout)
+        self.assertEqual(_go(self.root, env, "dashboard", "--brief").stdout, brief)
+        self.assertNotIn("start", brief)
+
+    def test_without_a_session_id_a_twelve_hour_window_defines_the_session(self) -> None:
+        env = _env()
+        self._write(self._stamp(11, "ANY"))
+        self.assertNotIn(NOT_RUN, _go(self.root, env, "dashboard").stdout)
+        self._write(self._stamp(13, "ANY"))
+        self.assertIn(NOT_RUN, _go(self.root, env, "dashboard").stdout)
+        first = _go(self.root, env, "start")
+        second = _go(self.root, env, "start")
+        self.assertNotIn(NOT_RUN, first.stdout)
+        self.assertEqual(first.stdout, second.stdout)
+
+    def test_an_unreadable_record_reads_as_not_run_and_is_named(self) -> None:
+        env = _env(SDLC_STUDIO_SESSION_ID="S1")
+        for text in ("{not json", "[]", '{"started_at": "yesterday"}'):
+            self._write(text)
+            res = _go(self.root, env, "dashboard")
+            self.assertEqual(res.returncode, 0, res.stderr)
+            self.assertNotIn("Traceback", res.stderr)
+            self.assertIn(NOT_RUN, res.stdout)
+            self.assertIn("could not be read", res.stdout)
+        self._write(self._stamp(0, "S1"))
+        self.assertNotIn("could not be read", _go(self.root, env, "dashboard").stdout)
 
 
 class StartCommandSurfaceTests(unittest.TestCase):
