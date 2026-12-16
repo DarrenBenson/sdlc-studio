@@ -34,7 +34,8 @@ fixes shipped in 6.6.1, but it was signed after the 6.6.1 cut was written.
   placeholders that validate then reports as unresolved, and `triage` mints each bug with
   scaffold lines in their place. Pass `--summary`, `--steps` and `--fix`.
 - **A run's cost is read from the live session (BG1904).** The token meter reads the live
-  session's transcript wherever the harness filed it. A run whose only candidate is a finished
+  session's transcript in the repository's folder of the harness store or in any folder of the
+  store whose session works under the repository. A run whose only candidate is a finished
   session records no stamp and warns, naming `SDLC_STUDIO_TRANSCRIPTS`, so its cost reads NOT
   MEASURED rather than zero.
 - **A run read by more than one harness is priced part by part (BG1941, BG1953, BG1888).** Each
