@@ -6,7 +6,7 @@
 > **Created:** 2026-12-16
 > **Created-by:** sdlc-studio new
 > **Raised-by:** sdlc-studio; agent; v1
-> **Affects:** .claude/skills/sdlc-studio/scripts/status.py, .claude/skills/sdlc-studio/help/status.md, .claude/skills/sdlc-studio/SKILL.md, .claude/skills/sdlc-studio/scripts/tests/test_status.py, .claude/skills/sdlc-studio/scripts/tests/test_status_start.py, .claude/skills/sdlc-studio/help/start.md, .claude/skills/sdlc-studio/help/help.md, .claude/skills/sdlc-studio/reference-scripts-surface.md, changelog.d/US1453.md
+> **Affects:** .claude/skills/sdlc-studio/scripts/status.py, .claude/skills/sdlc-studio/help/status.md, .claude/skills/sdlc-studio/SKILL.md, .claude/skills/sdlc-studio/scripts/tests/test_status.py, .claude/skills/sdlc-studio/scripts/tests/test_status_start.py, .claude/skills/sdlc-studio/help/start.md, .claude/skills/sdlc-studio/help/help.md, .claude/skills/sdlc-studio/reference-scripts-surface.md, changelog.d/US1453.md, .claude/skills/sdlc-studio/scripts/command_audit.py, sdlc-studio/reviews/command-audit.md
 > **Epic:** EP0413
 > **Points:** 5
 > **Depends on:** US1449
@@ -34,3 +34,4 @@
 | Date | Author | Change |
 | --- | --- | --- |
 | 2026-12-16 | sdlc-studio | Created via `new` (deterministic) |
+| 2026-12-16 | Claude Opus 5.5 (run 2 of D0732) | Affects widened to command_audit.py's spine map and the regenerated command-audit.md: a new `start` command reads unmapped until the spine names it |

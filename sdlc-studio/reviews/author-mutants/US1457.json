@@ -1,77 +1,23 @@
 {
   "unit": "US1457",
-  "digest": "3489899beaf5feba at 0128867be6fc",
+  "digest": "0a5a3c02a84ef3f2 at 6bd0094d4e68",
   "report": "sdlc-studio/.local/lane/landed/lane-us1457/US1457-mutation-edits.json",
   "mutants": [
     {
-      "mutant": "self-caller allowed",
+      "mutant": "python import line falls back to the word scan",
       "file": ".claude/skills/sdlc-studio/scripts/repo_map.py",
-      "old": "            if importer in declared:\n                continue\n",
-      "new": "            if False:\n                continue\n",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_blast_radius_note.py::BlastRadiusNoteTests::test_the_note_names_each_kind_as_path_line",
+      "old": "        line = _python_import_line(lines, target, basenames)\n        if line:\n            return line",
+      "new": "        line = 0\n        if line:\n            return line",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_blast_radius_note.py::BlastRadiusNoteTests::test_a_python_caller_is_reported_at_its_import_not_an_earlier_docstring",
       "result": "killed",
       "answer": ""
     },
     {
-      "mutant": "cap doubled",
+      "mutant": "ast import line takes the last import not the first",
       "file": ".claude/skills/sdlc-studio/scripts/repo_map.py",
-      "old": "> BLAST_TOKEN_CAP:",
-      "new": "> BLAST_TOKEN_CAP * 3:",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_blast_radius_note.py::BlastRadiusNoteTests::test_the_note_is_capped_at_300_tokens_and_counts_what_it_drops",
-      "result": "killed",
-      "answer": ""
-    },
-    {
-      "mutant": "drop count off by one",
-      "file": ".claude/skills/sdlc-studio/scripts/repo_map.py",
-      "old": "left = len(entries) - keep[name]\n",
-      "new": "left = len(entries) - keep[name] - 1\n",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_blast_radius_note.py::BlastRadiusNoteTests::test_the_note_is_capped_at_300_tokens_and_counts_what_it_drops",
-      "result": "killed",
-      "answer": ""
-    },
-    {
-      "mutant": "empty group text",
-      "file": ".claude/skills/sdlc-studio/scripts/repo_map.py",
-      "old": "\"  none found\"",
-      "new": "\"  nothing\"",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_blast_radius_note.py::BlastRadiusNoteTests::test_the_note_is_capped_at_300_tokens_and_counts_what_it_drops",
-      "result": "killed",
-      "answer": ""
-    },
-    {
-      "mutant": "refusal exits 1",
-      "file": ".claude/skills/sdlc-studio/scripts/repo_map.py",
-      "old": "        print(f\"error: {e}\", file=sys.stderr)\n        return 2\n    sys.stdout.write(note)",
-      "new": "        print(f\"error: {e}\", file=sys.stderr)\n        return 1\n    sys.stdout.write(note)",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_blast_radius_note.py::BlastRadiusNoteTests::test_a_missing_map_unknown_unit_or_no_affects_is_refused",
-      "result": "killed",
-      "answer": ""
-    },
-    {
-      "mutant": "guard line shifted",
-      "file": ".claude/skills/sdlc-studio/scripts/repo_map.py",
-      "old": "entry_points[path] = n\n",
-      "new": "entry_points[path] = n + 1\n",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_blast_radius_note.py::BlastRadiusNoteTests::test_the_note_names_each_kind_as_path_line",
-      "result": "killed",
-      "answer": ""
-    },
-    {
-      "mutant": "own paperwork listed as docs",
-      "file": ".claude/skills/sdlc-studio/scripts/repo_map.py",
-      "old": "r.split(\"/\")[0] != \"sdlc-studio\"",
-      "new": "r.split(\"/\")[0] != \"zzz\"",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_blast_radius_note.py::BlastRadiusNoteTests::test_the_note_names_each_kind_as_path_line",
-      "result": "killed",
-      "answer": ""
-    },
-    {
-      "mutant": "tests counted as callers",
-      "file": ".claude/skills/sdlc-studio/scripts/repo_map.py",
-      "old": "bucket = tests if _is_test_path(importer) else callers",
-      "new": "bucket = callers",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_blast_radius_note.py::BlastRadiusNoteTests::test_the_note_names_each_kind_as_path_line",
+      "old": "return min(found, default=0)",
+      "new": "return max(found, default=0)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_blast_radius_note.py::BlastRadiusNoteTests::test_a_python_caller_is_reported_at_its_import_not_an_earlier_docstring",
       "result": "killed",
       "answer": ""
     }

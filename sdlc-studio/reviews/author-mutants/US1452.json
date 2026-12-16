@@ -1,0 +1,43 @@
+{
+  "unit": "US1452",
+  "digest": "dd826ff4730f7456 at dddb3e642712",
+  "report": "sdlc-studio/.local/lane/landed/lane-us1452/US1452-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "dashboard brief bypasses renderer",
+      "file": ".claude/skills/sdlc-studio/scripts/status.py",
+      "old": "    if brief:\n        return brief_line(data, hint)\n",
+      "new": "    if brief:\n        return 'SDLC: x'\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_status_brief.py::DashboardBriefTests::test_every_brief_form_comes_from_the_dashboard_renderer",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "pillars brief bypasses renderer",
+      "file": ".claude/skills/sdlc-studio/scripts/status.py",
+      "old": "            print(render_dashboard(data, compute_hint(data, root), brief=True))\n        return 0\n    if args.format",
+      "new": "            print(brief_line(data, compute_hint(data, root)))\n        return 0\n    if args.format",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_status_brief.py::DashboardBriefTests::test_every_brief_form_comes_from_the_dashboard_renderer",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "dashboard brief prints run line too",
+      "file": ".claude/skills/sdlc-studio/scripts/status.py",
+      "old": "    if getattr(args, \"brief\", False):\n        with sdlc_md.corpus_cache():\n            data = gather(root)\n            print(render_dashboard(data, compute_hint(data, root), brief=True))\n        return 0\n    run = open_run(root)",
+      "new": "    if getattr(args, \"brief\", False):\n        with sdlc_md.corpus_cache():\n            data = gather(root)\n            print('run')\n            print(render_dashboard(data, compute_hint(data, root), brief=True))\n        return 0\n    run = open_run(root)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_status_brief.py::DashboardBriefTests::test_dashboard_brief_is_the_same_one_line_as_the_other_brief_forms",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "help sample field order swapped",
+      "file": ".claude/skills/sdlc-studio/help/status.md",
+      "old": "| TRD yes | TSD no |",
+      "new": "| TSD no | TRD yes |",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_status_brief.py::DashboardBriefTests::test_help_brief_mode_names_the_dashboard_form_and_matches_it",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

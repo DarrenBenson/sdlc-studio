@@ -1,0 +1,52 @@
+{
+  "unit": "US1251",
+  "digest": "b9c9008025003d10 at 583f3f92b14d",
+  "report": "sdlc-studio/.local/lane/landed/lane-us1251/US1251-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "high-first order flipped",
+      "file": ".claude/skills/sdlc-studio/scripts/evidence_pack.py",
+      "old": "for klass in reversed(risk_class.CLASSES):",
+      "new": "for klass in risk_class.CLASSES:",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_evidence_pack_risk_groups.py::RiskGroupTests::test_changes_are_grouped_by_class_with_high_first",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "first seat printed twice",
+      "file": ".claude/skills/sdlc-studio/scripts/evidence_pack.py",
+      "old": "first = reviews[:1] if klass == \"high\" else reviews",
+      "new": "first = reviews",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_evidence_pack_risk_groups.py::RiskGroupTests::test_a_high_risk_change_states_its_second_seat_verdict",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "missing second seat unstated",
+      "file": ".claude/skills/sdlc-studio/scripts/evidence_pack.py",
+      "old": "(_seen(reviews[1:]) or \"none recorded",
+      "new": "(_seen(reviews[1:]) or \"\" and \"none recorded",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_evidence_pack_risk_groups.py::RiskGroupTests::test_a_missing_second_seat_verdict_is_stated",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "unrecorded class not stated",
+      "file": ".claude/skills/sdlc-studio/scripts/evidence_pack.py",
+      "old": "    if not recorded:\n",
+      "new": "    if False:\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_evidence_pack_risk_groups.py::RiskGroupTests::test_an_unknown_class_reads_standard_and_the_commit_decides",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "second seat line for every class",
+      "file": ".claude/skills/sdlc-studio/scripts/evidence_pack.py",
+      "old": "    if klass == \"high\":\n        out.append(\"- Second",
+      "new": "    if True:\n        out.append(\"- Second",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_evidence_pack_risk_groups.py::RiskGroupTests::test_a_high_risk_change_states_its_second_seat_verdict",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

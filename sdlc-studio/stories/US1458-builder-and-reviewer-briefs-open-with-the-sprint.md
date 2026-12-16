@@ -6,7 +6,7 @@
 > **Created:** 2026-12-16
 > **Created-by:** sdlc-studio new
 > **Raised-by:** sdlc-studio; agent; v1
-> **Affects:** .claude/skills/sdlc-studio/scripts/sprint.py, .claude/skills/sdlc-studio/scripts/critic.py, .claude/skills/sdlc-studio/scripts/tests/test_lane_builder_brief.py, .claude/skills/sdlc-studio/scripts/tests/test_critic.py, .claude/skills/sdlc-studio/scripts/tests/test_brief_reach.py, changelog.d/US1458.md
+> **Affects:** .claude/skills/sdlc-studio/scripts/sprint.py, .claude/skills/sdlc-studio/scripts/critic.py, .claude/skills/sdlc-studio/scripts/tests/test_lane_builder_brief.py, .claude/skills/sdlc-studio/scripts/tests/test_critic.py, .claude/skills/sdlc-studio/scripts/tests/test_brief_reach.py, changelog.d/US1458.md, .claude/skills/sdlc-studio/scripts/tests/test_lane_land.py, .claude/skills/sdlc-studio/scripts/tests/test_one_identity_brief.py
 > **Epic:** EP0414
 > **Depends on:** US1457
 > **Points:** 3
@@ -44,3 +44,4 @@ Kept at 3 points.
 | --- | --- | --- |
 | 2026-12-16 | sdlc-studio | Created via `new` (deterministic) |
 | 2026-12-16 | sdlc-studio (grooming) | Groomed: three criteria; budget named as lib/lanes.BRIEF_MAX_BYTES (no brief ceiling exists in check_budgets, so tools/check_budgets.py and its test leave Affects); sequenced before CR0789; Depends on US1457 |
+| 2026-12-16 | Claude Opus 5.5 (run 2 of D0732) | Affects widened to test_lane_land.py and test_one_identity_brief.py, which pin the review brief's first line AC1 moves below the goal line |

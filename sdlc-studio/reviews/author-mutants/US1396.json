@@ -1,0 +1,34 @@
+{
+  "unit": "US1396",
+  "digest": "4a25432f00c0f973 at c6a66fccb1d7",
+  "report": "sdlc-studio/.local/lane/landed/lane-us1396/US1396-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "md lede names the role's priced cost again",
+      "file": ".claude/skills/sdlc-studio/templates/core/sprint-report.md",
+      "old": "share of the role's weighted comparison figure;",
+      "new": "share of the role's priced cost;",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_cost_dollars_lead.py::DollarsLeadTests::test_report_puts_a_dollar_cost_line_under_the_verdict_and_labels_the_weighted_row",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "html lede names the role's priced cost again",
+      "file": ".claude/skills/sdlc-studio/templates/reports/sprint-report.html",
+      "old": "share of the role's weighted comparison figure;",
+      "new": "share of the role's priced cost;",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_cost_dollars_lead.py::DollarsLeadTests::test_report_puts_a_dollar_cost_line_under_the_verdict_and_labels_the_weighted_row",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "guard no longer case-insensitive",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_cost_dollars_lead.py",
+      "old": "assertNotIn(\"priced cost\", (md + html).lower(),",
+      "new": "assertNotIn(\"Priced cost\", (md + html),",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_cost_dollars_lead.py::DollarsLeadTests::test_report_puts_a_dollar_cost_line_under_the_verdict_and_labels_the_weighted_row",
+      "result": "survived",
+      "answer": "Equivalent on today's page: the reworded lede is gone, and the old lede read lower-case 'priced cost', so the case-sensitive form also fails on it. The lower() only guards a capitalised respelling, which no page text has; kept as a hardening, not provable by a fixture."
+    }
+  ]
+}

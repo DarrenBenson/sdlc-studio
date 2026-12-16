@@ -1,0 +1,88 @@
+{
+  "unit": "US1451",
+  "digest": "ba317e8c3cd67feb at fb432435327e",
+  "report": "sdlc-studio/.local/lane/landed/lane-us1451/US1451-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "pillars json drops the pointer",
+      "file": ".claude/skills/sdlc-studio/scripts/status.py",
+      "old": "print(json.dumps(_with_pointer(gather(root)), indent=2))",
+      "new": "print(json.dumps(gather(root), indent=2))",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_status.py::JsonRenderPointerTests::test_pillars_and_hint_json_end_with_the_template_pointer",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "hint json drops the pointer",
+      "file": ".claude/skills/sdlc-studio/scripts/status.py",
+      "old": "print(json.dumps(_with_pointer(hint), indent=2))",
+      "new": "print(json.dumps(hint, indent=2))",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_status.py::JsonRenderPointerTests::test_pillars_and_hint_json_end_with_the_template_pointer",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "pointer put first",
+      "file": ".claude/skills/sdlc-studio/scripts/status.py",
+      "old": "return {**obj, \"rendered_by\": dict(RENDERED_BY)}",
+      "new": "return {\"rendered_by\": dict(RENDERED_BY), **obj}",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_status.py::JsonRenderPointerTests::test_pillars_and_hint_json_end_with_the_template_pointer",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "wrong anchor",
+      "file": ".claude/skills/sdlc-studio/scripts/status.py",
+      "old": "\"help/status.md#visual-dashboard\"",
+      "new": "\"help/status.md#dashboard\"",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_status.py::JsonRenderPointerTests::test_pillars_and_hint_json_end_with_the_template_pointer",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "pointer overwrites a key",
+      "file": ".claude/skills/sdlc-studio/scripts/status.py",
+      "old": "return {**obj, \"rendered_by\": dict(RENDERED_BY)}",
+      "new": "return {**{k: v for k, v in obj.items() if k != \"backlogs\"}, \"rendered_by\": dict(RENDERED_BY)}",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_status.py::JsonRenderPointerTests::test_pointer_is_additive_and_only_on_rendered_forms",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "triage-metrics json gains the pointer",
+      "file": ".claude/skills/sdlc-studio/scripts/status.py",
+      "old": "        print(json.dumps(m, indent=2))\n        return 0\n    print(f\"triage quality",
+      "new": "        print(json.dumps(_with_pointer(m), indent=2))\n        return 0\n    print(f\"triage quality",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_status.py::JsonRenderPointerTests::test_pointer_is_additive_and_only_on_rendered_forms",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "points json gains the pointer",
+      "file": ".claude/skills/sdlc-studio/scripts/status.py",
+      "old": "print(json.dumps(census, indent=2, sort_keys=True))",
+      "new": "print(json.dumps(_with_pointer(census), indent=2, sort_keys=True))",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_status.py::JsonRenderPointerTests::test_pointer_is_additive_and_only_on_rendered_forms",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "status help loses the key",
+      "file": ".claude/skills/sdlc-studio/help/status.md",
+      "old": "its last key, `rendered_by`, names",
+      "new": "its last key names",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_status.py::JsonRenderPointerTests::test_help_pages_name_the_pointer_and_the_rendered_form",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "hint help loses the dashboard script",
+      "file": ".claude/skills/sdlc-studio/help/hint.md",
+      "old": "where `status.py dashboard` prints",
+      "new": "where the dashboard prints",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_status.py::JsonRenderPointerTests::test_help_pages_name_the_pointer_and_the_rendered_form",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

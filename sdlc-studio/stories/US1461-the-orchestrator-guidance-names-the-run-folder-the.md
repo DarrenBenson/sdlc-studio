@@ -1,6 +1,6 @@
 # US1461: The orchestrator guidance names the run folder, the tools to turn off and the per-run session or compaction rule
 
-> **Status:** Ready
+> **Status:** Done
 > **Risk-class:** elevated
 > **Delivers:** CR0790
 > **Created:** 2026-12-16
@@ -21,12 +21,16 @@
 
 - **AC1:** The guidance's Run folder row names where to start the orchestrator. Given the `Orchestrator setup` table of reference-sprint.md, when its `Run folder` row is read, then it says to start the orchestrator from the project's own folder rather than a neighbouring one, and why: the project's CLAUDE.md, agent definitions and hooks load from there. Fails on: no table or no such row, or the rule stated only elsewhere in the page
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_orchestrator_guidance.py::OrchestratorGuidanceTests::test_the_run_folder_row
+  - **Verified:** yes (2026-12-16)
 - **AC2:** The Tools to turn off row names the three kinds and why. Given the `Orchestrator setup` table of reference-sprint.md, when its `Tools to turn off` row is read, then it names MCP servers, plugins and skills the run never calls, and says their definitions are paid on every call. Fails on: a kind missing from the row, or no reason given
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_orchestrator_guidance.py::OrchestratorGuidanceTests::test_the_tools_to_turn_off_row
+  - **Verified:** yes (2026-12-16)
 - **AC3:** The Session row gives the per-run rule and the compaction point. Given the `Orchestrator setup` table of reference-sprint.md, when its `Session` row is read, then it says to start a fresh session per run, or else to compact at about 250k tokens of context. Fails on: the row missing either the fresh-session rule or the 250k compaction point
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_orchestrator_guidance.py::OrchestratorGuidanceTests::test_the_session_row
+  - **Verified:** yes (2026-12-16)
 - **AC4:** The doctrine points at the guidance. Given reference-doctrine.md, when its `## Working habits` section is read, then one bullet in it links `reference-sprint.md#orchestrator-setup`. Fails on: no link in that section, or a link only elsewhere in the page
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_orchestrator_guidance.py::OrchestratorGuidanceTests::test_the_doctrine_links_the_guidance
+  - **Verified:** yes (2026-12-16)
 
 ## Summary
 

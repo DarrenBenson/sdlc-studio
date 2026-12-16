@@ -16,7 +16,7 @@ Decomposed from CR0781. Delivers the work CR0781 requested.
 
 - [x] [US1449: status.py dashboard prints the Visual Dashboard layout with the values pillars computes, and status routes to it](../stories/US1449-status-py-dashboard-prints-the-visual-dashboard-layout.md)
 - [x] [US1450: The dashboard's suggested step names the skill command first and the script form second](../stories/US1450-the-dashboard-s-suggested-step-names-the-skill.md)
-- [ ] [US1451: Every status JSON form names the template that renders it and the command that renders it](../stories/US1451-every-status-json-form-names-the-template-that.md)
+- [x] [US1451: Every status JSON form names the template that renders it and the command that renders it](../stories/US1451-every-status-json-form-names-the-template-that.md)
 - [ ] [US1452: dashboard --brief prints the documented one-line summary from the same renderer](../stories/US1452-dashboard-brief-prints-the-documented-one-line-summary.md)
 
 ## Acceptance Criteria (Epic Level)

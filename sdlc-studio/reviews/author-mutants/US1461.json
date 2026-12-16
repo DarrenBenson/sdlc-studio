@@ -1,0 +1,70 @@
+{
+  "unit": "US1461",
+  "digest": "722cc4b008eb814c at 3b05ce585cd8",
+  "report": "sdlc-studio/.local/lane/landed/lane-us1461/US1461-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "folder row drops neighbouring",
+      "file": ".claude/skills/sdlc-studio/reference-sprint.md",
+      "old": "not a neighbouring one: its CLAUDE.md",
+      "new": "alone: its CLAUDE.md",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_orchestrator_guidance.py::OrchestratorGuidanceTests::test_the_run_folder_row",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "folder row drops hooks",
+      "file": ".claude/skills/sdlc-studio/reference-sprint.md",
+      "old": "agent definitions and hooks load",
+      "new": "agent definitions load",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_orchestrator_guidance.py::OrchestratorGuidanceTests::test_the_run_folder_row",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "tools row drops plugins",
+      "file": ".claude/skills/sdlc-studio/reference-sprint.md",
+      "old": "MCP servers, plugins and skills",
+      "new": "MCP servers and skills",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_orchestrator_guidance.py::OrchestratorGuidanceTests::test_the_tools_to_turn_off_row",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "tools row drops reason",
+      "file": ".claude/skills/sdlc-studio/reference-sprint.md",
+      "old": ": their definitions are paid on every call.",
+      "new": ".",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_orchestrator_guidance.py::OrchestratorGuidanceTests::test_the_tools_to_turn_off_row",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "session row drops compaction",
+      "file": ".claude/skills/sdlc-studio/reference-sprint.md",
+      "old": "; if one must continue, compact at about 250k tokens of context",
+      "new": "",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_orchestrator_guidance.py::OrchestratorGuidanceTests::test_the_session_row",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "session row drops fresh rule",
+      "file": ".claude/skills/sdlc-studio/reference-sprint.md",
+      "old": "Start a fresh session per run; if one",
+      "new": "If one",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_orchestrator_guidance.py::OrchestratorGuidanceTests::test_the_session_row",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "doctrine link removed",
+      "file": ".claude/skills/sdlc-studio/reference-doctrine.md",
+      "old": "reference-sprint.md#orchestrator-setup)",
+      "new": "reference-sprint.md)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_orchestrator_guidance.py::OrchestratorGuidanceTests::test_the_doctrine_links_the_guidance",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

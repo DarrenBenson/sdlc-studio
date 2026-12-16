@@ -8,11 +8,11 @@
 | --- | --- |
 | Proposed | 0 |
 | Draft | 168 |
-| Ready | 17 |
+| Ready | 14 |
 | Planned | 0 |
 | In Progress | 0 |
 | Review | 0 |
-| Done | 1065 |
+| Done | 1068 |
 | Won't Implement | 115 |
 | Deferred | 0 |
 | Superseded | 97 |
@@ -238,17 +238,17 @@
 | [US1448](US1448-fix-lc-061-s-recorded-paths-or-retire.md) | Fix LC-061's recorded paths or retire the lesson | Done | EP0411 | 2026-12-15 | 2026-12-15 |
 | [US1449](US1449-status-py-dashboard-prints-the-visual-dashboard-layout.md) | status.py dashboard prints the Visual Dashboard layout with the values pillars computes, and status routes to it | Done | EP0412 | 2026-12-16 | 2026-12-16 |
 | [US1450](US1450-the-dashboard-s-suggested-step-names-the-skill.md) | The dashboard's suggested step names the skill command first and the script form second | Done | EP0412 | 2026-12-16 | 2026-12-16 |
-| [US1451](US1451-every-status-json-form-names-the-template-that.md) | Every status JSON form names the template that renders it and the command that renders it | Ready | EP0412 | 2026-12-16 | 2026-12-16 |
+| [US1451](US1451-every-status-json-form-names-the-template-that.md) | Every status JSON form names the template that renders it and the command that renders it | Done | EP0412 | 2026-12-16 | 2026-12-16 |
 | [US1452](US1452-dashboard-brief-prints-the-documented-one-line-summary.md) | dashboard --brief prints the documented one-line summary from the same renderer | Ready | EP0412 | 2026-12-16 | 2026-12-16 |
 | [US1453](US1453-status-py-start-prints-one-digest-of-owed.md) | status.py start prints one digest of owed review items, the dashboard, the hint, recalled lessons, the doctrine pointer and the drift count | Ready | EP0413 | 2026-12-16 | 2026-12-16 |
 | [US1454](US1454-start-records-its-last-run-under-sdlc-studio.md) | start records its last run under sdlc-studio/.local and the dashboard names it as not run this session | Ready | EP0413 | 2026-12-16 | 2026-12-16 |
 | [US1455](US1455-the-agent-instructions-start-here-list-names-the.md) | The agent-instructions start-here list names the one start command in skill and script form | Ready | EP0413 | 2026-12-16 | 2026-12-16 |
 | [US1456](US1456-lanes-spawn-the-sdlc-builder-and-sdlc-reviewer.md) | Lanes spawn the sdlc-builder and sdlc-reviewer agents, whose hand-backs are capped at about 120 words with the detail in the hand-in or verdict file | Done | EP0414 | 2026-12-16 | 2026-12-16 |
-| [US1457](US1457-repo-map-writes-a-blast-radius-note-per.md) | `repo_map` writes a blast-radius note per unit naming its callers, entry points, shipped docs and pinning tests as path:line | Ready | EP0414 | 2026-12-16 | 2026-12-16 |
+| [US1457](US1457-repo-map-writes-a-blast-radius-note-per.md) | `repo_map` writes a blast-radius note per unit naming its callers, entry points, shipped docs and pinning tests as path:line | Done | EP0414 | 2026-12-16 | 2026-12-16 |
 | [US1458](US1458-builder-and-reviewer-briefs-open-with-the-sprint.md) | Builder and reviewer briefs open with the sprint goal and carry the unit's blast-radius note within the brief budget | Ready | EP0414 | 2026-12-16 | 2026-12-16 |
 | [US1459](US1459-a-builder-can-return-question-naming-a-sibling.md) | A builder can return QUESTION naming a sibling instance of its defect and a proposed Affects widening | Ready | EP0414 | 2026-12-16 | 2026-12-16 |
 | [US1460](US1460-lane-land-refuses-a-unit-with-an-unanswered.md) | lane land refuses a unit with an unanswered QUESTION until an Affects widening answers it | Ready | EP0414 | 2026-12-16 | 2026-12-16 |
-| [US1461](US1461-the-orchestrator-guidance-names-the-run-folder-the.md) | The orchestrator guidance names the run folder, the tools to turn off and the per-run session or compaction rule | Ready | EP0414 | 2026-12-16 | 2026-12-16 |
+| [US1461](US1461-the-orchestrator-guidance-names-the-run-folder-the.md) | The orchestrator guidance names the run folder, the tools to turn off and the per-run session or compaction rule | Done | EP0414 | 2026-12-16 | 2026-12-16 |
 | [US1462](US1462-the-retro-s-cost-paragraph-and-sprint-cost.md) | The retro's cost paragraph and sprint cost --anatomy lead with price-table dollars and label the weighted figure a comparison unit | Ready | EP0394 | 2026-12-16 | 2026-12-16 |
 
 ## Archived Releases

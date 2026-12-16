@@ -1,6 +1,6 @@
 # US1457: `repo_map` writes a blast-radius note per unit naming its callers, entry points, shipped docs and pinning tests as path:line
 
-> **Status:** Ready
+> **Status:** Done
 > **Risk-class:** elevated
 > **Delivers:** CR0790
 > **Created:** 2026-12-16
@@ -21,10 +21,13 @@
 
 - **AC1:** The note names callers, entry points, shipped docs and pinning tests as path:line. Given a fixture project with a built repo map and a unit whose Affects is `src/core.py`, where `src/cli.py` imports `core` and carries an `if __name__ == "__main__":` guard, a tracked markdown file outside `sdlc-studio/` names `core.py`, and a test file imports `core` or names `src/core.py` in its `test-census-subject` line, when `repo_map.py blast --unit <id>` runs, then it exits 0 and prints a note headed `Blast radius for <id>` with four labelled groups, Callers, Entry points, Shipped docs and Pinning tests, each entry a `path:line` whose line is the import, the guard, the doc line or the test line it stands for, and no file in the unit's Affects listed as a caller of itself. Fails on: a group missing, an entry with no line number or pointing at the wrong line, or an Affects file listed as its own caller
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_blast_radius_note.py::BlastRadiusNoteTests::test_the_note_names_each_kind_as_path_line
+  - **Verified:** yes (2026-12-16)
 - **AC2:** The note holds to 300 tokens and counts what it drops. Given a unit whose reach lists more entries than fit, and a unit with no reach, when `repo_map.py blast --unit <id>` runs on each, then the first note is at most 300 tokens by `lib/resume_brief.estimate_tokens` (1,200 characters), each group keeping its first entries in path order and ending `and N more` with the exact count it left out, and the second prints `none found` under each of the four groups. Fails on: a note over 300 tokens, a dropped entry not counted or miscounted, or an empty group left out
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_blast_radius_note.py::BlastRadiusNoteTests::test_the_note_is_capped_at_300_tokens_and_counts_what_it_drops
+  - **Verified:** yes (2026-12-16)
 - **AC3:** A missing map, an unknown unit or one with no Affects is refused. Given no `sdlc-studio/.local/repo-map.json`, or a unit id the project holds no artefact for, or a unit that declares no Affects, when `repo_map.py blast --unit <id>` runs, then it exits 2 naming the fault and its fix (`repo_map.py build`, the id it could not find, or declaring Affects) and prints no note. Fails on: exit 0, a traceback, or any part of a note printed
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_blast_radius_note.py::BlastRadiusNoteTests::test_a_missing_map_unknown_unit_or_no_affects_is_refused
+  - **Verified:** yes (2026-12-16)
 
 ## Summary
 
