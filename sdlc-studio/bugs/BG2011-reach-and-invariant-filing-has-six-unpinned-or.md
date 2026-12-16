@@ -33,8 +33,11 @@ Pin each behaviour with a test, align artifact.py new with `file_finding` on an 
 - [ ] **AC1 (invariant)** Every reach and invariant writer refuses or derives consistently, and each behaviour is pinned by a test
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_bug_reach.py::test_reach_and_invariant_writers_are_pinned
 - [ ] **AC2** The behaviour described is corrected: The full-tier review of US1446 found six gaps: Reach prose-safing in `reach_section` is unpinned (a forged metadata line passes the tests)\; triage's...
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_bug_reach.py::test_reach_and_invariant_writers_are_pinned
 - [ ] **AC3** Following the recorded steps no longer reproduces the defect: Run the surviving mutants listed in the US1446 full-tier verdict against `test_bug_reach.py`
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_bug_reach.py::test_reach_and_invariant_writers_are_pinned
 - [ ] **AC4** The proposed fix lands, pinned by a test: Pin each behaviour with a test, align artifact.py new with `file_finding` on an empty invariant, test triage's rule with `real_text`
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_bug_reach.py::test_reach_and_invariant_writers_are_pinned
 
 ## Revision History
 
@@ -42,3 +45,4 @@ Pin each behaviour with a test, align artifact.py new with `file_finding` on an 
 | --- | --- | --- |
 | 2026-12-15 | sdlc-studio | Filed |
 | 2026-12-15 | Claude | Groomed for D0732's run 1: AC1 carries an executable Verify line naming a module-level test the fix adds |
+| 2026-12-16 | Claude | AC2 to AC4 carry AC1's Verify line, the test that pins the fix |

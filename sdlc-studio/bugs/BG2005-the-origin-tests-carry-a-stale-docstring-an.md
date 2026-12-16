@@ -31,8 +31,11 @@ Pin the tag derivation, drop or use the strict branch, correct the docstring
 - [ ] **AC1 (invariant)** Every origin-derivation path is pinned by a test and every docstring states the derive-and-warn rule
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_finding_origin.py::test_origin_is_derived_from_a_critic_tag_in_the_title
 - [ ] **AC2** The behaviour described is corrected: `test_finding_origin.py`'s module docstring says the filing command refuses a bug with no origin, which D0726 reversed\; deriving the origin from a critic tag...
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_finding_origin.py::test_origin_is_derived_from_a_critic_tag_in_the_title
 - [ ] **AC3** Following the recorded steps no longer reproduces the defect: Mutate derived = None at `file_finding.py`:1178 and run `test_finding_origin.py`: it stays green
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_finding_origin.py::test_origin_is_derived_from_a_critic_tag_in_the_title
 - [ ] **AC4** The proposed fix lands, pinned by a test: Pin the tag derivation, drop or use the strict branch, correct the docstring
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_finding_origin.py::test_origin_is_derived_from_a_critic_tag_in_the_title
 
 ## Revision History
 
@@ -40,3 +43,4 @@ Pin the tag derivation, drop or use the strict branch, correct the docstring
 | --- | --- | --- |
 | 2026-12-15 | sdlc-studio | Filed |
 | 2026-12-15 | Claude | Groomed for D0732's run 1: AC1 carries an executable Verify line naming a module-level test the fix adds |
+| 2026-12-16 | Claude | AC2 to AC4 carry AC1's Verify line, the test that pins the fix |
