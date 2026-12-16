@@ -2,13 +2,14 @@
 """SDLC Studio pipeline status.
 
 Deterministic census of the four pillars (Requirements, Code, Tests, Reviews)
-and the next-step hint, so Claude renders the dashboard from JSON instead of
-reading every artifact in-context. Live metrics that need to run the project's
+and the next-step hint. `dashboard` prints the finished Visual Dashboard, so the
+agent relays it as it stands; the JSON forms stay for tools. Live metrics that need to run the project's
 own toolchain (lint, type-check, coverage) are deliberately left out - the
 script reports artifact-derived state; Claude runs the live checks.
 
 Subcommands:
   pillars  Census of artifacts and reviews as JSON/text (default).
+  dashboard  The Visual Dashboard, rendered from the same census (`render_dashboard`).
   hint     The single next action from the mechanical priority ladder.
 """
 from __future__ import annotations
@@ -720,6 +721,71 @@ def _compute_hint_rung(data: dict, repo_root: Path) -> dict:
             "reason": "pipeline seeded; pick the next Ready story (judgment)"}
 
 
+def _yn(flag: bool) -> str:
+    return "yes" if flag else "no"
+
+
+def render_dashboard(data: dict, hint: dict, run: dict | None = None) -> str:
+    """The Visual Dashboard as text, from a `gather` census and a `compute_hint` answer.
+
+    A pure function of its two arguments (and the run, when one is given), so a caller that
+    wants the page for another surface renders it without a tree. Every figure comes from a
+    key `gather` holds; lint, TODO and coverage are not computed, so the CODE section says
+    they are run live (the `code.note` text) and prints no verdict for them.
+    """
+    req, code, tests = data["requirements"], data["code"], data["tests"]
+    bugs, reviews, bl = data["bugs"], data["reviews"], data["backlogs"]
+    ver = tests["verification"]
+    by = bugs["by_status"]
+    disc, deliv = bl["discovery"], bl["delivery"]
+    rule = "=" * 58
+    lines = [
+        render_run_line(run if run is not None else data.get("run")),
+        rule, "SDLC STATUS".center(58), rule, "",
+        "REQUIREMENTS",
+        f"   PRD: {_yn(req['prd'])}",
+        f"   Personas: {_yn(req['personas'])}",
+        f"   Epics: {req['epics']['total']} ({req['epics_ready_pct']}% ready+)",
+        f"   Stories: {req['stories']['total']} ({req['stories_done_pct']}% done)",
+        "",
+        "CODE",
+        f"   TRD: {_yn(code['trd'])}",
+        f"   Lint, type-check, coverage: {code['note']}",
+        "",
+        "TESTS",
+        f"   TSD: {_yn(tests['tsd'])}",
+        f"   Test specs: {tests['test_specs']['total']}",
+        f"   Stories with unverified ACs: {ver['stories_with_unverified_acs']}",
+        "",
+        "REVIEWS",
+        f"   Review files: {reviews['review_files']}",
+        f"   Latest: {_yn(reviews['latest'])}",
+        "",
+        "BUGS / BACKLOG",
+        f"   Bugs: open={by.get('Open', 0)} fixed={by.get('Fixed', 0)} total={bugs['total']}",
+        f"   Discovery backlog: {disc['count']}",
+        f"   Delivery backlog: {deliv['count']}",
+        "",
+        "-" * 58,
+        "NEXT STEPS",
+        f"   {hint['next_command']} - {hint['reason']}",
+        "",
+        f"SUGGESTED: /sdlc-studio {hint['next_command']}",
+        rule,
+    ]
+    return "\n".join(lines)
+
+
+def cmd_dashboard(args: argparse.Namespace) -> int:
+    """Print the Visual Dashboard (run line first, then the rendered page)."""
+    root = Path(args.root).resolve()
+    run = open_run(root)
+    with sdlc_md.corpus_cache():
+        data = gather(root, run=run)
+        print(render_dashboard(data, compute_hint(data, root), run))
+    return 0
+
+
 def cmd_hint(args: argparse.Namespace) -> int:
     """Print the single next recommended action."""
     # ONE corpus sweep for the census and every advisory, as the dashboard takes: entered
@@ -998,6 +1064,10 @@ def build_parser() -> argparse.ArgumentParser:
     pi.add_argument("--brief", action="store_true", default=argparse.SUPPRESS,
                     help="Print the one-line summary instead of the dashboard.")
     pi.set_defaults(func=cmd_pillars)
+
+    da = sub.add_parser("dashboard", help="The Visual Dashboard, rendered as text.")
+    da.add_argument("--root", default=".", help="Repo root (default: .)")
+    da.set_defaults(func=cmd_dashboard)
 
     pt = sub.add_parser("points", help="Points remaining, by type and by status.")
     pt.add_argument("--root", default=".")

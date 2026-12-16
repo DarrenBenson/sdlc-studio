@@ -1,0 +1,149 @@
+"""US1449: `status.py dashboard` prints the Visual Dashboard from the pillars census."""
+from __future__ import annotations
+
+import contextlib
+import importlib.util
+import io
+import json
+import re
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+SCRIPTS = Path(__file__).resolve().parent.parent
+_spec = importlib.util.spec_from_file_location("status", SCRIPTS / "status.py")
+assert _spec and _spec.loader
+status = importlib.util.module_from_spec(_spec)
+sys.modules["status"] = status
+_spec.loader.exec_module(status)
+
+SKILL = SCRIPTS.parent
+SECTIONS = ["SDLC STATUS", "REQUIREMENTS", "CODE", "TESTS", "REVIEWS",
+            "BUGS / BACKLOG", "NEXT STEPS"]
+
+
+def _write(root: Path, rel: str, text: str) -> None:
+    p = root / "sdlc-studio" / rel
+    p.parent.mkdir(parents=True, exist_ok=True)
+    p.write_text(text, encoding="utf-8")
+
+
+def _tree(root: Path, run: bool = False) -> None:
+    _write(root, "prd.md", "# PRD\n")
+    _write(root, "trd.md", "# TRD\n")
+    _write(root, "tsd.md", "# TSD\n")
+    _write(root, "personas.md", "# Personas\n")
+    for n, st in ((1, "Done"), (2, "Ready"), (3, "Draft")):
+        _write(root, f"epics/EP{n:04d}-x.md", f"# E{n}\n\n> **Status:** {st}\n")
+    for n, st in ((1, "Done"), (2, "Ready"), (3, "In Progress")):
+        _write(root, f"stories/US{n:04d}-x.md", f"# S{n}\n\n> **Status:** {st}\n")
+    _write(root, "test-specs/TS0001-x.md", "# T\n\n> **Status:** Ready\n")
+    for n, st in ((1, "Open"), (2, "Open"), (3, "Fixed")):
+        _write(root, f"bugs/BG{n:04d}-x.md", f"# B{n}\n\n> **Status:** {st}\n")
+    _write(root, "reviews/RV0001-x.md", "# R\n")
+    _write(root, "reviews/RV0002-x.md", "# R\n")
+    _write(root, "reviews/LATEST.md", "# Latest\n")
+    _write(root, ".local/verify-report.json", json.dumps(
+        {"stories": {"US0001-x": {"failed": 1, "stale": 0, "manual": 0}}}))
+    if run:
+        _write(root, ".local/run-state.json", json.dumps(
+            {"run_id": "RUN-TEST1", "outcome": "running", "goal": "plan",
+             "sprint_goal": "Ship it", "batch": ["US0003"]}))
+
+
+def _run(*argv: str) -> tuple[int, str]:
+    buf = io.StringIO()
+    with contextlib.redirect_stdout(buf):
+        rc = status.main(list(argv))
+    return rc, buf.getvalue()
+
+
+def _pillars(root: Path) -> dict:
+    rc, out = _run("pillars", "--format", "json", "--root", str(root))
+    assert rc == 0
+    return json.loads(out)
+
+
+class DashboardRenderTests(unittest.TestCase):
+    def test_dashboard_prints_every_section_with_the_pillars_values(self) -> None:
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            _tree(root)
+            rc, out = _run("dashboard", "--root", d)
+            data = _pillars(root)
+        self.assertEqual(rc, 0)
+        at = [out.index(s) for s in SECTIONS]
+        self.assertEqual(at, sorted(at), "sections out of order")
+        req, tests, bugs = data["requirements"], data["tests"], data["bugs"]
+        reviews, bl = data["reviews"], data["backlogs"]
+        expected = [
+            f"Epics: {req['epics']['total']} ({req['epics_ready_pct']}% ready+)",
+            f"Stories: {req['stories']['total']} ({req['stories_done_pct']}% done)",
+            "PRD: yes", "Personas: yes", "TRD: yes", "TSD: yes",
+            f"Test specs: {tests['test_specs']['total']}",
+            f"Stories with unverified ACs: {tests['verification']['stories_with_unverified_acs']}",
+            f"Bugs: open={bugs['by_status']['Open']} fixed={bugs['by_status']['Fixed']} "
+            f"total={bugs['total']}",
+            f"Review files: {reviews['review_files']}", "Latest: yes",
+            f"Discovery backlog: {bl['discovery']['count']}",
+            f"Delivery backlog: {bl['delivery']['count']}",
+        ]
+        for line in expected:
+            self.assertIn(line, out)
+        # pin the fixture so the comparison is not two zeros agreeing
+        self.assertEqual((req["epics"]["total"], req["stories"]["total"], bugs["total"],
+                          reviews["review_files"]), (3, 3, 3, 2))
+
+    def test_dashboard_invents_no_figure_pillars_does_not_compute(self) -> None:
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            _tree(root, run=True)
+            _, out = _run("dashboard", "--root", d)
+            _, pillars_out = _run("pillars", "--root", d)
+            note = _pillars(root)["code"]["note"]
+        self.assertEqual(out.splitlines()[0], pillars_out.splitlines()[0])
+        self.assertTrue(out.startswith("Run:          RUN-TEST1"))
+        self.assertIn(note, out)
+        for invented in ("Lint:", "TODO", "▓", "Passing", "coverage:  "):
+            self.assertNotIn(invented, out)
+        self.assertNotRegex(out, r"\d+% (?!ready\+|done)")
+
+    def test_dashboard_on_an_empty_tree_prints_every_section(self) -> None:
+        with tempfile.TemporaryDirectory() as d:
+            rc, out = _run("dashboard", "--root", d)
+            _, hint = _run("hint", "--root", d, "--format", "json")
+        self.assertEqual(rc, 0)
+        for s in SECTIONS:
+            self.assertIn(s, out)
+        self.assertIn("PRD: no", out)
+        self.assertIn("Epics: 0 (0% ready+)", out)
+        self.assertIn(f"NEXT STEPS\n   {json.loads(hint)['next_command']} - ", out)
+        self.assertNotIn("Traceback", out)
+
+    def test_renderer_is_a_pure_function_of_census_and_hint(self) -> None:
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            _tree(root)
+            data = status.gather(root)
+            hint = status.compute_hint(data, root)
+        self.assertEqual(status.render_dashboard(data, hint, None),
+                         status.render_dashboard(data, hint, None))
+        self.assertIn("Run:          no run open", status.render_dashboard(data, hint, None))
+
+
+class DashboardRoutingTests(unittest.TestCase):
+    def test_status_help_routes_to_the_rendered_dashboard(self) -> None:
+        text = (SKILL / "help" / "status.md").read_text(encoding="utf-8")
+        self.assertIn("status.py\" dashboard", text)
+        self.assertIn("relay the printed text as it stands", text)
+        self.assertNotIn("Render the dashboard from that JSON", text)
+        self.assertIn("dashboard", status.__doc__)
+        helptext = io.StringIO()
+        with contextlib.redirect_stdout(helptext), self.assertRaises(SystemExit):
+            status.build_parser().parse_args(["--help"])
+        self.assertRegex(helptext.getvalue(), r"\bdashboard\b")
+
+
+if __name__ == "__main__":
+    unittest.main()

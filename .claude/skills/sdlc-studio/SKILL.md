@@ -263,7 +263,7 @@ approach decisions. The full index is in `help/references.md`.
 | `deploy` | Orchestrate-only deploy last-mile: gate, verify, record (operator-triggered, never autonomous) |
 | `mutation` | Opt-in mutation probe no gate reads: can the tests FAIL? (killed vs survived per mutation) |
 | `skill-update` | Check for and install a newer SDLC Studio release (the skill itself) |
-| `status` | Visual dashboard: Requirements, Code, Tests health |
+| `status` | Visual dashboard: run `status.py dashboard`, relay it as printed |
 | `hint` | Single actionable next step |
 | `help` | Show command reference and examples |
 
