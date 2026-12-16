@@ -3152,6 +3152,20 @@ def replan_spend_raise(repo_root: Path | str, spend: int,
     return (before, int(spend)) if _spend_over(int(spend), before) else None
 
 
+def replan_spend_usd_raise(repo_root: Path | str, spend_usd: float,
+                           default_usd: float = 0.0) -> tuple[float, float] | None:
+    """`(before, after)` when `sprint plan --write` over the open run would raise its dollar
+    spend ceiling to `spend_usd`, else None: `replan_spend_raise` for the dollar axis (US1398),
+    where 0 is unbounded on either side. A run that stamped no dollar ceiling is measured against
+    `default_usd`, the ceiling the breaker reads from config."""
+    state = read(repo_root)
+    if is_spent(state) or (state.get("appetite_changes") and state.get("appetite")):
+        return None
+    held = (state.get("appetite") or {}).get("spend_usd")
+    before = float(default_usd or 0) if held is None else float(held)
+    return (before, float(spend_usd)) if _spend_over(float(spend_usd), before) else None
+
+
 def appetite_overage(repo_root: Path | str) -> dict | None:
     """The recorded over-appetite as `{units, minutes}` of `{accepted, standing}`, or None for an
     ordinary run. None is the signal that DISTINGUISHES an accepted overage from a run that simply

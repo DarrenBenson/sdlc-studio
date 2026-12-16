@@ -197,6 +197,54 @@ class SpendUsdTests(unittest.TestCase):
         self.assertEqual(2, rc)
         self.assertIn("plan refused: --appetite-spend-usd is -1", err.getvalue())
 
+    # -- the plan stamps the dollar ceiling (repair of the QA REJECT) ---------------------
+
+    def _plan(self, *extra: str) -> tuple[int, str]:
+        story = self.root / "sdlc-studio" / "stories" / "US0001-a-unit-in-flight.md"
+        (self.root / "src").mkdir(exist_ok=True)
+        (self.root / "src" / "u1.py").write_text("", encoding="utf-8")
+        story.write_text("# US0001: s\n\n> **Status:** Ready\n> **Affects:** src/u1.py\n"
+                         "> **Points:** 1\n\n## Acceptance Criteria\n\n### AC1: it behaves\n\n"
+                         "- **Given** the state\n- **Verify:** shell true\n", encoding="utf-8")
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(out):
+            rc = sprint.main(["plan", "--root", str(self.root), "--stories", "Ready",
+                              "--skip-personas", "--no-fetch", "--write", *extra])
+        return rc, out.getvalue()
+
+    def test_the_plan_stamps_the_dollar_ceiling_and_an_explicit_zero(self) -> None:
+        """The stamp is read back by the breaker; `--appetite-spend-usd 0` is unbounded and a
+        later config key does not override it; a re-plan may not raise a dollar ceiling.
+        MUTANTS: the stamp line deleted; the stamp written only when truthy; the stamped 0 read
+        as undeclared; the dollar re-plan guard dropped."""
+        self._config(PRICED + "appetite:\n  spend_usd: 1\n")
+        rc, out = self._plan("--appetite-spend-usd", "0")
+        self._use(750_000)
+        self.assertEqual(0, rc, out)
+        self.assertEqual(0.0, run_state.read(self.root)["appetite"]["spend_usd"])
+        rc, v = self._verdict()
+        self.assertEqual((0, 0), (rc, v["appetite_spend"]), v)   # config's $1 does not override
+        self._config(PRICED + "appetite:\n  spend_usd: 1\n")
+        run_state.path(self.root).unlink()
+        rc, out = self._plan("--appetite-spend-usd", "5")
+        self.assertEqual(0, rc, out)
+        self.assertEqual(5.0, run_state.read(self.root)["appetite"]["spend_usd"])
+        self._use(750_000)
+        rc, v = self._verdict()
+        self.assertEqual((4, "usd", 5.0), (rc, v["spend_unit"], v["appetite_spend"]), v)
+        rc, out = self._plan("--appetite-spend-usd", "500")
+        self.assertEqual(2, rc, out)
+        self.assertIn("plan refused: the re-plan raises the open run's dollar spend", out)
+        self.assertEqual(5.0, run_state.read(self.root)["appetite"]["spend_usd"])
+        rc, out = self._plan("--appetite-spend-usd", "3")
+        self.assertEqual(0, rc, "a lower ceiling is not a raise: " + out)
+        self._config(PRICED + "appetite:\n  spend_usd: 100\n")
+        # A run that stamped tokens is still judged in tokens while a dollar key sits in config.
+        run_state.update(str(self.root), appetite={"minutes": 0, "units": 0, "spend": 700_000,
+                                                   "spend_usd": 0.0})
+        rc, v = self._verdict()
+        self.assertEqual((4, "tokens"), (rc, v["spend_unit"]), v)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -14406,6 +14406,14 @@ def cmd_plan(args: argparse.Namespace) -> int:
                   f"appetite resize --spend {raised[1]} --decision <id> --reason <why>`, which "
                   f"the re-plan then keeps, or re-plan within the run's spend", file=sys.stderr)
             return 2
+        # The dollar ceiling is guarded the same way (US1398): a raise needs the same decision.
+        if raised := run_state.replan_spend_usd_raise(
+                args.root, data["capacity"]["appetite"]["spend_usd"],
+                resolve_appetite(args.root)["spend_usd"]):
+            print(f"plan refused: the re-plan raises the open run's dollar spend (${raised[0]:,.2f} "
+                  f"to ${raised[1]:,.2f}) with no decision on the record. Re-plan within the "
+                  f"run's dollar ceiling, or start a fresh run", file=sys.stderr)
+            return 2
     write = getattr(args, "write", False)
     out = Path(args.root) / "sdlc-studio" / ".local" / "sprint-plan.json"
     # The run-opening lines are for a person: under --format json they go to stderr, so
@@ -14484,8 +14492,9 @@ def cmd_plan(args: argparse.Namespace) -> int:
             standing_units=std["units"], standing_minutes=std["minutes"],
             accepted_spend=resolved["spend"],
             standing_spend=std["spend"] if held is None else int(held))
-        if resolved.get("spend_usd"):    # US1398: the dollar ceiling the breaker judges in USD
-            appetite["spend_usd"] = resolved["spend_usd"]
+        # US1398: the dollar ceiling the breaker judges in USD. Stamped even at 0, as the token
+        # `spend` is: an explicit 0 is unbounded and outranks a later config `appetite.spend_usd`.
+        appetite["spend_usd"] = resolved["spend_usd"]
         # AN EXPLICIT RESIZE OUTRANKS A RE-RESOLUTION. `appetite resize` exists so a ceiling can
         # be moved ON THE RECORD, with a compulsory reason, rather than overrun silently. A
         # re-plan over an ALREADY OPEN run re-resolved from the standing capacity and wrote the

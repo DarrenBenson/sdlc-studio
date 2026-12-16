@@ -217,7 +217,9 @@ def _usd_declared(root: Path, args: argparse.Namespace) -> bool:
         return False
     declared = run_state.read(root).get("appetite") or {}
     if declared.get("spend_usd") is not None:
-        return True
+        # A stamped 0 is the plan's explicit "unbounded in dollars", and config no longer
+        # overrides it; a run that stamped tokens beside it is still judged in tokens.
+        return bool(declared["spend_usd"]) or not declared.get("spend")
     if declared.get("spend"):
         return False
     return bool(config.get(root, "appetite.spend_usd", 0))
