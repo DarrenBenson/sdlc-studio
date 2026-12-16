@@ -258,8 +258,10 @@ Resume:
 
 ## Brief Mode
 
-`python3 "$CLAUDE_SKILL_DIR/scripts/status.py" --brief` (also `pillars --brief`) prints exactly one
-line from the artefact census and the hint ladder, with no run line, advisories or update notice:
+`/sdlc-studio status --brief` runs `python3 "$CLAUDE_SKILL_DIR/scripts/status.py" dashboard --brief`
+(also `status.py --brief` and `pillars --brief`, byte-identical) and prints exactly one line from the
+artefact census and the hint ladder, with no run line, advisories or update notice. The dashboard
+renderer produces that line, so the three forms cannot differ:
 
 ```text
 SDLC: epics 3 (67% ready+), stories 12 (100% done) | TRD yes | TSD no | reviews 2 | next /sdlc-studio tsd

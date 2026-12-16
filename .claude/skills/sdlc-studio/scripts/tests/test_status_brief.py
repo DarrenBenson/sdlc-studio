@@ -141,3 +141,56 @@ class BriefDocSampleTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class DashboardBriefTests(unittest.TestCase):
+    def _forms(self, d: str) -> list[str]:
+        return [_run(argv)[1] for argv in (
+            ["dashboard", "--root", d, "--brief"],
+            ["--root", d, "--brief"],
+            ["pillars", "--root", d, "--brief"],
+        )]
+
+    def test_dashboard_brief_is_the_same_one_line_as_the_other_brief_forms(self) -> None:
+        for seeded in (True, False):
+            with tempfile.TemporaryDirectory() as d:
+                if seeded:
+                    _seed(Path(d))
+                rc, text = _run(["dashboard", "--root", d, "--brief"])
+                self.assertEqual(rc, 0)
+                self.assertEqual(len(text.splitlines()), 1, text)
+                forms = self._forms(d)
+                self.assertEqual(len(set(forms)), 1, forms)
+                self.assertTrue(forms[0].startswith("SDLC: "), forms[0])
+
+    def test_every_brief_form_comes_from_the_dashboard_renderer(self) -> None:
+        for name, make in (
+            ("brief_line", lambda orig: lambda data, hint: "REPLACED LINE"),
+            ("render_dashboard", lambda orig: lambda *a, **k: (
+                "REPLACED LINE" if k.get("brief") else orig(*a, **k))),
+        ):
+            original = getattr(status, name)
+            setattr(status, name, make(original))
+            try:
+                with tempfile.TemporaryDirectory() as d:
+                    _seed(Path(d))
+                    forms = self._forms(d)
+            finally:
+                setattr(status, name, original)
+            self.assertEqual(forms, ["REPLACED LINE\n"] * 3, name)
+
+    def test_help_brief_mode_names_the_dashboard_form_and_matches_it(self) -> None:
+        page = (SCRIPT_PATH.parent.parent / "help" / "status.md").read_text(encoding="utf-8")
+        section = page.split("## Brief Mode", 1)[1].split("\n## ", 1)[0]
+        self.assertIn("status.py\" dashboard --brief", section)
+        self.assertIn("/sdlc-studio status --brief", section)
+        sample = section.split("```text\n", 1)[1].split("\n```", 1)[0]
+        with tempfile.TemporaryDirectory() as d:
+            _seed(Path(d))
+            real = _run(["dashboard", "--root", d, "--brief"])[1].strip()
+        shape = lambda line: [  # noqa: E731
+            f.split(" ")[0] if f.startswith("SDLC") else " ".join(
+                w for w in f.split(" ") if not w[:1].isdigit() and not w.startswith("(")
+                and w not in ("yes", "no") and not w.startswith("/"))
+            for f in line.split(" | ")]
+        self.assertEqual(shape(sample), shape(real), (sample, real))

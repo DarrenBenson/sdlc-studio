@@ -541,7 +541,7 @@ def cmd_pillars(args: argparse.Namespace) -> int:
         # contract that a caller can embed the output in a prompt or a status bar.
         with sdlc_md.corpus_cache():
             data = gather(root)
-            print(brief_line(data, compute_hint(data, root)))
+            print(render_dashboard(data, compute_hint(data, root), brief=True))
         return 0
     if args.format == "json":
         with sdlc_md.corpus_cache():
@@ -755,7 +755,7 @@ def _yn(flag: bool) -> str:
 
 
 def render_dashboard(data: dict, hint: dict, run: dict | None = None,
-                     signing: list[str] | None = None) -> str:
+                     signing: list[str] | None = None, brief: bool = False) -> str:
     """The Visual Dashboard as text, from a `gather` census and a `compute_hint` answer.
 
     A pure function of its two arguments (and the run, when one is given), so a caller that
@@ -764,8 +764,11 @@ def render_dashboard(data: dict, hint: dict, run: dict | None = None,
     they are run live (the `code.note` text) and prints no verdict for them. `signing` lists the
     signing steps of runs awaiting a signature (`signing_steps`), each printed in NEXT STEPS
     ahead of the ladder's step; SUGGESTED names the skill command only, since no ladder rung
-    has a script form.
+    has a script form. `brief` returns the one-line summary instead (`brief_line`), the one
+    formatter behind `--brief`, `pillars --brief` and `dashboard --brief`.
     """
+    if brief:
+        return brief_line(data, hint)
     req, code, tests = data["requirements"], data["code"], data["tests"]
     bugs, reviews, bl = data["bugs"], data["reviews"], data["backlogs"]
     ver = tests["verification"]
@@ -813,6 +816,11 @@ def render_dashboard(data: dict, hint: dict, run: dict | None = None,
 def cmd_dashboard(args: argparse.Namespace) -> int:
     """Print the Visual Dashboard (run line first, then the rendered page)."""
     root = Path(args.root).resolve()
+    if getattr(args, "brief", False):
+        with sdlc_md.corpus_cache():
+            data = gather(root)
+            print(render_dashboard(data, compute_hint(data, root), brief=True))
+        return 0
     run = open_run(root)
     with sdlc_md.corpus_cache():
         data = gather(root, run=run)
@@ -1101,6 +1109,8 @@ def build_parser() -> argparse.ArgumentParser:
 
     da = sub.add_parser("dashboard", help="The Visual Dashboard, rendered as text.")
     da.add_argument("--root", default=".", help="Repo root (default: .)")
+    da.add_argument("--brief", action="store_true", default=argparse.SUPPRESS,
+                    help="Print the one-line summary instead of the dashboard.")
     da.set_defaults(func=cmd_dashboard)
 
     pt = sub.add_parser("points", help="Points remaining, by type and by status.")
