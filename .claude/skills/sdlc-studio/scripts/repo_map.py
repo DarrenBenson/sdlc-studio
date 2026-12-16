@@ -513,8 +513,35 @@ def _read_lines(root: Path, rel: str) -> list[str]:
         return []
 
 
-def _import_line(lines: list[str], imports: list[str], target: str, basenames: dict) -> int:
-    """The 1-based line of the first import in `lines` that resolves to `target`, else 1."""
+def _python_import_line(lines: list[str], target: str, basenames: dict) -> int:
+    """The ast line of the first Python import resolving to `target`; 0 when there is none."""
+    try:
+        tree = ast.parse("\n".join(lines))
+    except (SyntaxError, ValueError):
+        return 0
+    found = []
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Import):
+            names = [a.name for a in node.names]
+        elif isinstance(node, ast.ImportFrom):
+            names = [node.module or ""]
+        else:
+            continue
+        if any(target in import_candidates(n, basenames) for n in names):
+            found.append(node.lineno)
+    return min(found, default=0)
+
+
+def _import_line(lines: list[str], imports: list[str], target: str, basenames: dict,
+                 path: str = "") -> int:
+    """The 1-based line of the first import in `lines` that resolves to `target`, else 1.
+
+    A Python file is read through the ast, so a docstring or comment naming the module
+    beside an import word is never taken for the import."""
+    if path.endswith(".py"):
+        line = _python_import_line(lines, target, basenames)
+        if line:
+            return line
     for imp in imports:
         if target not in import_candidates(imp, basenames):
             continue
@@ -584,7 +611,7 @@ def blast_entries(root: Path, files: dict, affects: list[str]) -> dict[str, list
             if importer in declared:
                 continue
             line = _import_line(_read_lines(root, importer), imports_by_path[importer],
-                                target, basenames)
+                                target, basenames, importer)
             bucket = tests if _is_test_path(importer) else callers
             if importer not in bucket or line < bucket[importer]:
                 bucket[importer] = line

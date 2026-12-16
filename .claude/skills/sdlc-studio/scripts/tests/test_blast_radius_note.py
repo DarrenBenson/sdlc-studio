@@ -129,6 +129,15 @@ class BlastRadiusNoteTests(unittest.TestCase):
         for name in ("Callers", "Entry points", "Shipped docs", "Pinning tests"):
             self.assertEqual(_group(out, name), ["none found"], name)
 
+    def test_a_python_caller_is_reported_at_its_import_not_an_earlier_docstring(self) -> None:
+        files = dict(BASE)
+        files["src/a.py"] = '"""Reads settings from core and more."""\n\nimport core\n\nfrom core import run\n'
+        self.build(files)
+        rc, out, err = _run(self.root, "blast", "--unit", "US0001")
+        self.assertEqual((rc, err), (0, ""))
+        self.assertIn("src/a.py:3", _group(out, "Callers"))
+        self.assertNotIn("src/a.py:1", _group(out, "Callers"))
+
     def test_a_missing_map_unknown_unit_or_no_affects_is_refused(self) -> None:
         _project(self.root, BASE)
         rc, out, err = _run(self.root, "blast", "--unit", "US0001")
