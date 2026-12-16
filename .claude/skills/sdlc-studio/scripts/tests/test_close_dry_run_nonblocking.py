@@ -7,15 +7,23 @@ exited 1 for a close that would proceed. Driven through `sprint.main(["close", "
 the lean close fixture with every chain step stubbed green and the pre-flight's rows fixed, so
 the pre-flight row is the only thing the preview can refuse on.
 
-BG1851 adds the preview's two remaining disagreements with the real close: reconcile drift (the
-close carries it as a known issue) and the validate lane (the close's gate judges the artefacts
-the close changes, the preview's pre-flight judged the whole workspace on a clean tree).
+BG1851 adds two of the preview's disagreements with the real close: reconcile drift (the close
+carries it as a known issue) and the validate lane's scope (the preview's pre-flight judged the
+whole workspace on a clean tree).
+
+BG1945 ends the row-at-a-time fixes: `cmd_close` runs every chain step and carries each failure
+to the report, so a failing chain step, or a pre-flight row for a chain step (a gate lane, an
+uncovered unit, a checklist row, a stop-ship ruling), previews as carried. Per D0734 a held row
+keeps its STOP only where `cmd_close` stops before its chain: no run state, no sprint goal, a
+missing retro, an unjudged goal. Any other held row is a note.
 
 MUTANTS, each of which a test here fails on: (1) every row is a refusal again; (2) the advisory
 row is dropped from the preview rather than shown; (3) every row is advisory, so a blocking row
 previews as a pass; (4) the gate step is left out whenever the pre-flight carries any gate row,
 blocking or not; (5) the advisory row loses its `note` icon; (6) the advisory row is shown
-without its remedy.
+without its remedy; (7) a failing chain step or a chain-stage pre-flight row previews as a STOP;
+(8) a held row the close stops on previews as carried or as a note; (9) a row the close
+proceeds over previews as a STOP.
 """
 # test-census-subject: .claude/skills/sdlc-studio/scripts/sprint.py
 from __future__ import annotations
@@ -71,16 +79,40 @@ class CloseDryRunNonBlockingTests(unittest.TestCase):
         self.assertNotIn("refusal(s)", out, out)
         self.assertEqual(0, rc, f"a close that would proceed previews as refused:\n{out}")
 
-    def test_blocking_row_still_refuses(self) -> None:
-        rc, out = _preview({"stage": "review-coverage", "detail": HELD,
-                            "remedy": "record a review", "blocking": True})
-        self.assertIn(f"STOP review-coverage: {HELD}", out, out)
-        self.assertIn("dry run: 1 refusal(s)", out, out)
-        self.assertEqual(1, rc, out)
-        rc, out = _preview({"stage": "gate", "detail": "lint: 3 findings", "remedy": "fix them"})
-        self.assertIn("STOP gate: lint: 3 findings", out,
-                      f"a row carrying no flag must hold the close, as the close reads it:\n{out}")
-        self.assertEqual(1, rc, out)
+    def test_blocking_row_still_refuses_outside_the_chain(self) -> None:
+        """A held row the close stops on before its chain keeps its STOP, flagged or not."""
+        for stage in ("run-state", "sprint-goal", "retro", "goal-verdict"):
+            for flag in ({"blocking": True}, {}):
+                with self.subTest(stage=stage, flag=flag):
+                    rc, out = _preview({"stage": stage, "detail": HELD, "remedy": "x", **flag})
+                    self.assertIn(f"STOP {stage}: {HELD}", out, out)
+                    self.assertIn("dry run: 1 refusal(s)", out, out)
+                    self.assertNotIn("ok   prerequisites", out,
+                                     f"a STOP beside a claim that nothing stops:\n{out}")
+                    self.assertEqual(1, rc, out)
+
+    def test_a_row_the_close_proceeds_over_is_not_a_stop(self) -> None:
+        """D0734: a held row the close neither stops on nor raises in a chain step."""
+        for stage in ("status", "done-gate", "installed-copy"):
+            with self.subTest(stage=stage):
+                rc, out = _preview({"stage": stage, "detail": HELD, "remedy": "fix it"})
+                self.assertIn(f"the close does not stop on it: {HELD}\n       -> fix it\n",
+                              out, out)
+                self.assertNotRegex(out, r"(?m)^  STOP ", out)
+                self.assertEqual(0, rc, out)
+
+    def test_chain_stage_rows_preview_as_carried(self) -> None:
+        """A held row for a chain step previews as the close treats that step: carried."""
+        for stage, detail in (("review-coverage", HELD), ("gate", "lint: 3 findings"),
+                              ("checklist", "known-issues: BG0001 is ruled STOP-SHIP in the "
+                                            "retro's carried-issues table")):
+            with self.subTest(stage=stage):
+                rc, out = _preview({"stage": stage, "detail": detail, "remedy": "fix it"})
+                self.assertIn(f"  note {stage}, carried to the report: {detail}\n"
+                              f"       -> fix it\n", out, out)
+                self.assertNotRegex(out, r"(?m)^  STOP ", out)
+                self.assertIn("dry run CLEAN", out, out)
+                self.assertEqual(0, rc, out)
 
 
 #: One compulsory row nobody has run and nobody has waived, in the shape `checklist` returns.
@@ -170,12 +202,16 @@ class DryRunAgreesWithCloseOnChecklistTests(unittest.TestCase):
                       "composed", dry_out)
         self.assertNotIn("outstanding checklist", dry_out, dry_out)
 
-    def test_stop_ship_ruling_still_previews_as_a_refusal(self) -> None:
-        (dry_rc, dry_out), _, _ = self._both({**_NOT_RUN, "stop_ship": ["BG0001"]})
-        self.assertEqual(1, dry_rc, dry_out)
-        self.assertRegex(dry_out, r"STOP checklist: known-issues: BG0001 is ruled STOP-SHIP",
-                         dry_out)
-        self.assertNotIn("outstanding checklist item(s) above", dry_out, dry_out)
+    def test_stop_ship_ruling_previews_as_the_close_carries_it(self) -> None:
+        (dry_rc, dry_out), (real_rc, _, real_err), _ = self._both(
+            {**_NOT_RUN, "stop_ship": ["BG0001"]})
+        self.assertEqual(0, real_rc, real_err)
+        self.assertRegex(real_err, r"checklist: \d+ known issue\(s\), carried to the report",
+                         "the premise: the real close carries a stop-ship ruling")
+        self.assertEqual(0, dry_rc, dry_out)
+        self.assertNotRegex(dry_out, r"(?m)^  STOP ", dry_out)
+        self.assertRegex(dry_out, r"note checklist, carried to the report: known-issues: BG0001 "
+                                  r"is ruled STOP-SHIP", dry_out)
 
     def test_uncomposable_checklist_is_not_called_an_outstanding_item(self) -> None:
         mod = lean._live("sprint")
@@ -275,24 +311,6 @@ class DryRunAgreesWithCloseOnReconcileAndValidateTests(unittest.TestCase):
                       f"the carried line lost its remedy:\n{out}")
         self.assertEqual(0, rc, out)
 
-    def test_other_failing_steps_still_preview_as_refusals(self) -> None:
-        """Only reconcile changed: a failing retro-validate is still a STOP."""
-        mod = lean._live("sprint")
-        with tempfile.TemporaryDirectory() as d:
-            root = Path(d)
-            lean._fixture(root)
-            out = io.StringIO()
-            pre = {"blockers": [], "ready": True, "gate_ran": True}
-            stack = lean._green_steps(mod)
-            with stack, unittest.mock.patch.object(
-                    mod, "_close_retro_validate", lambda *a, **k: (False, "no lessons", "")), \
-                    unittest.mock.patch.object(mod, "close_preflight", lambda *a, **k: pre), \
-                    contextlib.redirect_stdout(out), contextlib.redirect_stderr(io.StringIO()):
-                rc = mod.main(["close", "--retro", "RETRO0001", "--dry-run",
-                               "--root", str(root)])
-        self.assertIn("STOP retro-validate: no lessons", out.getvalue(), out.getvalue())
-        self.assertEqual(1, rc, out.getvalue())
-
     def test_validate_preview_is_scoped_as_the_real_gate_scopes_it(self) -> None:
         mod = lean._live("sprint")
         gate = lean._live("gate")
@@ -320,7 +338,9 @@ class DryRunAgreesWithCloseOnReconcileAndValidateTests(unittest.TestCase):
             with lean._green_steps(mod), contextlib.redirect_stdout(out), \
                     contextlib.redirect_stderr(io.StringIO()):
                 mod.main(["close", "--retro", "RETRO0001", "--dry-run", "--root", str(root)])
-            self.assertNotIn("STOP gate: validate", out.getvalue(), out.getvalue())
+            self.assertNotIn("gate, carried to the report: validate", out.getvalue(),
+                             f"the preview lists a lane the close's gate does not fail:\n"
+                             f"{out.getvalue()}")
 
     def test_an_error_in_what_the_close_writes_is_still_judged(self) -> None:
         """The scope is the close's own recorded output, not nothing: an artefact the run
@@ -348,7 +368,7 @@ class DryRunAgreesWithCloseOnReconcileAndValidateTests(unittest.TestCase):
 
     def test_an_uncommitted_artefact_is_judged_as_the_close_judges_it(self) -> None:
         """A dirty tree: the named scope is added to the diff, never put in its place, so an
-        uncommitted invalid story the close's gate step refuses is refused in the preview too."""
+        uncommitted invalid story the close's gate step fails is carried in the preview too."""
         mod = lean._live("sprint")
         gate = lean._live("gate")
         with tempfile.TemporaryDirectory() as d, _validate_only_gate(mod):
@@ -367,9 +387,11 @@ class DryRunAgreesWithCloseOnReconcileAndValidateTests(unittest.TestCase):
             out = io.StringIO()
             with lean._green_steps(mod), contextlib.redirect_stdout(out), \
                     contextlib.redirect_stderr(io.StringIO()):
-                rc = mod.main(["close", "--retro", "RETRO0001", "--dry-run", "--root", str(root)])
-            self.assertIn("STOP gate: validate", out.getvalue(), out.getvalue())
-            self.assertEqual(1, rc, out.getvalue())
+                mod.main(["close", "--retro", "RETRO0001", "--dry-run", "--root", str(root)])
+            self.assertIn("note gate, carried to the report: validate", out.getvalue(),
+                          out.getvalue())
+            # The fixture's retro and done-gate rows set the exit code; the lane must not.
+            self.assertNotRegex(out.getvalue(), r"(?m)^  STOP gate", out.getvalue())
 
     def test_an_unanswered_git_probe_judges_the_whole_workspace(self) -> None:
         """No git to ask: the diff-scoped lane judges everything, so the preview does too."""
@@ -383,6 +405,76 @@ class DryRunAgreesWithCloseOnReconcileAndValidateTests(unittest.TestCase):
             rows = _validate_rows(pre)
             self.assertTrue(rows, f"an unexamined workspace previewed as a pass: {pre['blockers']}")
             self.assertNotIn("not judged here", rows[0]["detail"], rows[0])
+
+
+class CarriedStepParityTests(unittest.TestCase):
+    """BG1945: each chain step, failing, is carried by the real close and previewed as carried.
+
+    Derived from `_CLOSE_CHAIN`, so a step added to the chain is covered without an edit here.
+    The real close's premise is asserted per step, so the test fails if the close ever stops on
+    a step rather than passing for a preview that merely agrees with itself."""
+
+    @staticmethod
+    def _failing(mod, step: str):
+        detail = f"{step} broke in the fixture"
+        return unittest.mock.patch.object(mod, "_close_" + step.replace("-", "_"),
+                                          lambda *a, **k: (False, detail, "mend it")), detail
+
+    def _real(self, step: str) -> tuple[int, str]:
+        mod = lean._live("sprint")
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            lean._fixture(root)
+            out, err = io.StringIO(), io.StringIO()
+            failing, _ = self._failing(mod, step)
+            # The pre-flight is stubbed clean, as in the preview below, so the step under test
+            # is the one thing that fails.
+            pre = {"blockers": [], "ready": True, "gate_ran": True}
+            with lean._green_steps(mod), failing, \
+                    unittest.mock.patch.object(mod, "close_preflight", lambda *a, **k: pre), \
+                    contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+                rc = mod.main(["close", "--retro", "RETRO0001", "--root", str(root)])
+        return rc, err.getvalue()
+
+    def _dry(self, step: str) -> tuple[int, str, str]:
+        mod = lean._live("sprint")
+        failing, detail = self._failing(mod, step)
+        pre = {"blockers": [], "ready": True, "gate_ran": True}
+        if step in mod.DRY_RUN_FROM_PREFLIGHT:
+            # Not re-run against the copy: its verdict is the pre-flight's own gate rows.
+            pre = {"blockers": [{"stage": step, "detail": detail, "remedy": "mend it"}],
+                   "ready": False, "gate_ran": True}
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            lean._fixture(root)
+            out = io.StringIO()
+            with lean._green_steps(mod), failing, \
+                    unittest.mock.patch.object(mod, "close_preflight", lambda *a, **k: pre), \
+                    contextlib.redirect_stdout(out), contextlib.redirect_stderr(io.StringIO()):
+                rc = mod.main(["close", "--retro", "RETRO0001", "--dry-run",
+                               "--root", str(root)])
+        return rc, out.getvalue(), detail
+
+    def test_every_carried_step_previews_as_carried(self) -> None:
+        mod = lean._live("sprint")
+        self.assertIn("retro-validate", mod._CLOSE_CHAIN, "the chain this test walks is empty")
+        for i, step in enumerate(mod._CLOSE_CHAIN, start=1):
+            with self.subTest(step=step):
+                real_rc, real_err = self._real(step)
+                self.assertEqual(0, real_rc, f"the premise: the close stops on {step}:\n"
+                                             f"{real_err}")
+                self.assertRegex(real_err, rf"close \[{i}/{len(mod._CLOSE_CHAIN)}\] "
+                                           rf"{re.escape(step)}: \d+ known issue\(s\), "
+                                           rf"carried to the report",
+                                 f"the premise: the close does not carry {step}")
+                rc, out, detail = self._dry(step)
+                self.assertIn(f"  note {step}, carried to the report: {detail}\n"
+                              f"       -> mend it\n", out,
+                              f"the preview does not carry {step} as the close does:\n{out}")
+                self.assertNotIn("STOP", out, f"the preview refuses {step}:\n{out}")
+                self.assertNotIn("refusal(s)", out, out)
+                self.assertIn("dry run CLEAN", out, out)
+                self.assertEqual(0, rc, f"the preview of a close that exits 0 exits {rc}:\n{out}")
 
 
 class RunGateValidateScopeGuardTests(unittest.TestCase):

@@ -6250,7 +6250,8 @@ class UnansweredUnitHoldsTheCloseTests(unittest.TestCase):
                     # The LAST `checklist` row is the chain step; the pre-flight's own
                     # checklist blockers are listed above it under the same stage name.
                     start = max(i for i, ln in enumerate(lines)
-                                if ln.startswith(("  STOP checklist: ", "  ok   checklist: ")))
+                                if ln.startswith(("  note checklist, carried to the report: ",
+                                                  "  ok   checklist: ")))
                     block = [lines[start]]
                     for ln in lines[start + 1:]:
                         if not ln.startswith("       "):
@@ -12406,8 +12407,9 @@ class CloseDryRunTests(unittest.TestCase):
         return retro_id
 
     def test_every_refusing_step_is_reported_not_only_the_first(self) -> None:
-        """The property the whole story is for: a close stops at its first refusal, a dry run
-        must not. Refusals from two different stages, in one pass."""
+        """The property the whole story is for: every finding in one pass. Each previews as
+        the close treats it (D0734): STOP where the close stops before its chain, carried
+        where a chain step raises it."""
         sprint = _load()
         root = self._repo()
         retro_id = self._broken_retro(root)
@@ -12416,24 +12418,28 @@ class CloseDryRunTests(unittest.TestCase):
                            "the fixture must produce several prerequisite gaps, or this test "
                            "cannot tell 'every one' from 'the first one'")
         result = sprint.close_dry_run(root, retro_id)
-        stages = [s["step"] for s in result["blockers"]]
-        # EVERY prerequisite the preflight found that holds the close, by count and not merely
-        # by presence - a report that kept the first of each stage would still name the stages.
-        # A row that says it does not hold the close is previewed as a note, not a refusal.
-        # An outstanding checklist row is carried by the close, so it previews as `carried`.
-        held = [b for b in sprint.held_blockers(pre["blockers"]) if not b.get("carried")]
-        self.assertTrue(held, "the fixture must produce a prerequisite gap that holds the close")
-        self.assertEqual([b["stage"] for b in held], stages[:len(held)],
-                         "the dry run dropped prerequisite refusals the preflight had found")
-        advisory = [s["step"] for s in result["steps"] if s["status"] == "advisory"]
-        self.assertEqual([sprint._blocker_label(b) for b in pre["blockers"]
-                          if not sprint.held_blockers([b])],
-                         advisory, "a non-blocking preflight row went missing from the preview")
-        self.assertIn("retro-validate", stages,
-                      "the undecided finding is a CONTENT gap, and it is reported in the same "
-                      "pass as the prerequisites above rather than on the next attempt")
-        self.assertGreater(len(result["blockers"]), len(held),
-                           "the chain steps add refusals of their own; the pass covers both")
+        # EVERY row the preflight found, by count and order and not merely by presence: a
+        # report that kept the first of each stage would still name the stages.
+        stops = ("run-state", "sprint-goal", "retro", "goal-verdict")
+        expected = []
+        for b in pre["blockers"]:
+            held = bool(sprint.held_blockers([b]))
+            if held and (b.get("carried") or b["stage"] in sprint._CLOSE_CHAIN):
+                expected.append((b["stage"], "carried"))
+            elif held and b["stage"] in stops:
+                expected.append((b["stage"], "refuse"))
+            else:
+                label = sprint._blocker_label(b)
+                expected.append((label + (", the close does not stop on it" if held else ""),
+                                 "advisory"))
+        self.assertLessEqual({"refuse", "carried"}, {status for _, status in expected},
+                             "the fixture must hold both a stop and a carried row")
+        self.assertEqual(expected, [(s["step"], s["status"])
+                                    for s in result["steps"][:len(expected)]],
+                         "the dry run dropped or re-ruled a row the preflight had found")
+        self.assertEqual("carried", self._steps(result)["retro-validate"]["status"],
+                         "the undecided finding is a CONTENT gap, and it is reported in the "
+                         "same pass as the prerequisites above rather than on the next attempt")
 
     def test_retro_content_defects_are_reported_in_the_same_pass(self) -> None:
         """What `preflight` cannot do. With no `--retro` given there is no retro to validate,
@@ -12449,11 +12455,11 @@ class CloseDryRunTests(unittest.TestCase):
         steps = self._steps(sprint.close_dry_run(root))
         self.assertEqual("ok", steps["retro-scaffold"]["status"])
         self.assertIn("RETRO", steps["retro-scaffold"]["detail"])
-        self.assertIn(steps["retro-validate"]["status"], ("ok", "refuse"),
+        self.assertIn(steps["retro-validate"]["status"], ("ok", "carried"),
                       "the content step is EVALUATED, which is the whole difference from a "
                       "read-only preflight that cannot reach it at all")
 
-    def test_a_retro_whose_content_is_wrong_refuses_before_one_is_written(self) -> None:
+    def test_a_retro_whose_content_is_wrong_is_carried_in_the_preview(self) -> None:
         """The discriminating half of the same property: the verdict tracks the content rather
         than always reading ok. Since US0558 a scaffolded retro passes, so a test that only
         watched the scaffold would pass whatever this step did."""
@@ -12461,7 +12467,7 @@ class CloseDryRunTests(unittest.TestCase):
         root = self._repo()
         retro_id = self._broken_retro(root)
         steps = self._steps(sprint.close_dry_run(root, retro_id))
-        self.assertEqual("refuse", steps["retro-validate"]["status"])
+        self.assertEqual("carried", steps["retro-validate"]["status"])
         self.assertIn("not dispositioned", steps["retro-validate"]["detail"])
 
     def test_the_dry_run_writes_nothing(self) -> None:
@@ -12517,7 +12523,8 @@ class CloseDryRunTests(unittest.TestCase):
         above while predicting nothing at all."""
         sprint = _load()
         root = self._repo()
-        blocker = {"stage": "gate", "detail": "tests: 3 failing", "remedy": "fix them"}
+        blocker = {"stage": "goal-verdict", "detail": "the Sprint Goal is unjudged",
+                   "remedy": "record it"}
         with unittest.mock.patch.object(
                 sprint, "close_preflight",
                 lambda *_a, **_k: {"ready": False, "blockers": [blocker], "gate_ran": True}):
@@ -12618,7 +12625,7 @@ class CloseProgressTests(unittest.TestCase):
     @staticmethod
     def _result(step: str, report: str) -> bool:
         """Whether the report holds `step`'s result line."""
-        return any(re.match(rf"\s+\S+\s+{re.escape(step)}: ", ln) for ln in report.splitlines())
+        return any(re.match(rf"\s+\S+\s+{re.escape(step)}(, carried to the report)?: ", ln) for ln in report.splitlines())
 
     def test_the_close_names_each_step_as_it_starts(self) -> None:
         """Each start is named on stderr, apart from the report on stdout, before the step is
@@ -12687,9 +12694,10 @@ class CloseChainCoverageTests(CloseDryRunTests):
                          "a passing gate is not reported, so `clean` is unreachable")
         self.assertIn("preflight", steps["gate"]["detail"])
 
-    def test_a_gate_refusal_is_reported_once_not_twice(self) -> None:
+    def test_a_gate_failure_is_reported_once_not_twice(self) -> None:
         """The other direction: the preflight already files a gate failure as a blocker, so
-        noting it again would double-count the same refusal in the same report."""
+        noting it again would double-count the same failure in the same report. The close
+        carries a failing lane, so the preview does too."""
         sprint = _load()
         root = self._repo()
         blocker = {"stage": "gate", "detail": "tests: 3 failing", "remedy": "fix them"}
@@ -12698,8 +12706,8 @@ class CloseChainCoverageTests(CloseDryRunTests):
                 lambda *_a, **_k: {"ready": False, "blockers": [blocker], "gate_ran": True}):
             result = sprint.close_dry_run(root)
         gates = [s for s in result["steps"] if s["step"] == "gate"]
-        self.assertEqual(1, len(gates), "the gate refusal is reported twice")
-        self.assertEqual("refuse", gates[0]["status"])
+        self.assertEqual(1, len(gates), "the gate failure is reported twice")
+        self.assertEqual("carried", gates[0]["status"])
 
     def test_a_clean_preview_can_actually_report_CLEAN(self) -> None:
         """The regression the first fix introduced. `gate` was noted `unevaluated`
@@ -14010,6 +14018,43 @@ class CloseFixedPointTests(unittest.TestCase):
         self.assertIn("src/widget.py", out, "the refusal does not name the path")
         self.assertIn("COMMIT", out.upper(), "the refusal does not state the first remedy")
         self.assertIn("FILE", out.upper(), "the refusal does not state the second remedy")
+
+    @staticmethod
+    def _preview(mod, root: Path) -> tuple:
+        """`close --dry-run` on the module the caller patched (`_run` loads a fresh one)."""
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(io.StringIO()):
+            rc = mod.main(["close", "--retro", "RETRO0001", "--root", str(root), "--dry-run"])
+        return rc, out.getvalue()
+
+    def test_a_dry_run_exits_non_zero_on_the_batch_repair_the_close_refuses(self) -> None:
+        """D0734. MUTANTS: the preview's exit code reads only its steps; the refusal is printed
+        without STOP. The pre-flight and chain are stubbed green, so the refusal is all there is.
+        """
+        mod = _load()
+        ok = lambda *_a, **_k: (True, "ok", "")  # noqa: E731
+        green = {f"_close_{s.replace('-', '_')}": ok for s in mod._CLOSE_CHAIN}
+        clean = lambda *_a, **_k: {"ready": True, "blockers": [], "gate_ran": True}  # noqa: E731
+        for dirty, code in ((True, 1), (False, 0)):
+            with self.subTest(dirty=dirty), tempfile.TemporaryDirectory() as d, \
+                    unittest.mock.patch.multiple(mod, close_preflight=clean, **green):
+                rc, out = self._preview(mod, self._repo(d, dirty_batch_file=dirty))
+                self.assertIn("dry run CLEAN", out, out)
+                self.assertEqual(dirty, "  STOP close REFUSED: the working tree" in out, out)
+                self.assertEqual(code, rc, out)
+
+    def test_a_dry_run_exits_non_zero_on_the_identity_refusal(self) -> None:
+        """D0734, the other stop that is no pre-flight row."""
+        mod = _load()
+        ok = lambda *_a, **_k: (True, "ok", "")  # noqa: E731
+        green = {f"_close_{s.replace('-', '_')}": ok for s in mod._CLOSE_CHAIN}
+        clean = lambda *_a, **_k: {"ready": True, "blockers": [], "gate_ran": True}  # noqa: E731
+        with tempfile.TemporaryDirectory() as d, unittest.mock.patch.multiple(
+                mod, close_preflight=clean,
+                _identity_refusal=lambda *_a: "close REFUSED: the git identity changed", **green):
+            rc, out = self._preview(mod, self._repo(d, dirty_batch_file=False))
+        self.assertIn("  STOP close REFUSED: the git identity changed", out, out)
+        self.assertEqual(1, rc, out)
 
     def test_stop_refuses_on_the_same_terms_as_close(self) -> None:
         """MUTANT: guard only `cmd_close`.
@@ -15527,7 +15572,8 @@ class UndeliveredBlockerTests(unittest.TestCase):
         vocab = sprint.sdlc_md.status_vocab("bug")
         with tempfile.TemporaryDirectory() as d:
             root = self._repo(d)
-            outputs = {"dry run": (self._close(root, "--dry-run"), "STOP status:"),
+            outputs = {"dry run": (self._close(root, "--dry-run"),
+                                   "note status, the close does not stop on it:"),
                        "real close": (self._close(root), "[status]")}
             for label, (text, marker) in outputs.items():
                 with self.subTest(output=label):

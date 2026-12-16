@@ -9074,12 +9074,16 @@ def close_preflight(root, retro_id: str | None = None, *, record_cost: bool = Tr
     # whole workspace and an out-of-batch unit's debt - a different author, a different epic -
     # blocks a fully delivered in-batch close. The batch is what this close owns.
     batch_scope = {sdlc_md.norm_id(b) for b in (state.get("batch") or [])}
-    # The close's own gate step runs with the close's paperwork in the working tree, so its
-    # validate lane judges the diff, which then holds that paperwork. This read runs before any
-    # of it exists, on a tree that is often clean, where the lane judges the whole workspace and
-    # refuses over artefacts the close never judges. A caller whose close runs that chain
-    # (`writes_anchor`) is given the lane scoped to the working-tree diff together with the paths
-    # the close records as its own output, so an uncommitted artefact is still judged.
+    # The close's own gate step runs after the chain steps before it, and its validate lane
+    # judges the working-tree diff whenever there is one: when an earlier step has written a
+    # tracked file, or the tree was already dirty. On a tree still clean at that step, or where
+    # git cannot answer, it judges the whole workspace. This read runs before any of the
+    # close's writes, on a tree that is often clean, so unscoped it would judge the whole
+    # workspace even where the close's gate will judge a diff. A caller whose close runs that
+    # chain (`writes_anchor`) is given the lane scoped to the working-tree diff together with
+    # the paths the close records as its own output, so an uncommitted artefact is still
+    # judged. Either way the close carries a failing lane to the report, and the dry run
+    # previews it as carried, never as a STOP.
     validate_scope = set(close_own_output(root, state)) if writes_anchor else None
     gate_ran = False
     import time  # noqa: PLC0415 - local, only this path measures
@@ -9389,6 +9393,12 @@ DRY_RUN_FROM_PREFLIGHT = {
     "gate": "run by the preflight against the real tree, not re-run against the copy",
 }
 
+#: The pre-flight stages `cmd_close` itself stops on, before its chain runs: no run state, no
+#: sprint goal, a missing retro, an unjudged goal. Its identity and batch-repair refusals are no
+#: pre-flight rows, and `cmd_close` prints them on a preview itself.
+_CLOSE_STOP_STAGES = ("run-state", "sprint-goal", "retro", "goal-verdict")
+
+
 #: DERIVED from the chain it previews, never restated beside it. As a hand-maintained list this
 #: had silently lost `gate`: the step reached the report as neither `ok`, nor `refuse`, nor
 #: among the unevaluated, so its silence read exactly like a pass.
@@ -9397,7 +9407,7 @@ DRY_RUN_ACTION_STEPS = tuple(_CLOSE_CHAIN)
 
 def close_dry_run(root, retro_id: str | None = None, goal_verdict: str | None = None,
                   progress=None) -> dict:
-    """Every refusal the close chain would raise, in ONE pass, writing nothing.
+    """Everything the close would stop on or carry, in ONE pass, writing nothing.
 
     `close_preflight` answers the PREREQUISITES and is read-only by construction, but three of
     the chain's steps exist to DO something and so cannot be judged without doing it - and one
@@ -9406,7 +9416,7 @@ def close_dry_run(root, retro_id: str | None = None, goal_verdict: str | None = 
     against a scratch copy of the workspace instead: the real tree is never opened for writing.
 
     Returns `{"clean", "steps", "blockers", "unevaluated", "scratch"}`. `clean` is true only
-    when nothing refused AND nothing was left unevaluated - a pass with an unanswered step is
+    when nothing previews as a STOP AND nothing was left unevaluated - a pass with an unanswered step is
     not a clean pass, and reporting it as one would make the whole preview untrustworthy in
     exactly the direction that matters.
 
@@ -9435,17 +9445,22 @@ def close_dry_run(root, retro_id: str | None = None, goal_verdict: str | None = 
     # stopped on it would send the operator to clear something the close never asks for.
     held = held_blockers(pre["blockers"])
     for blocker in pre["blockers"]:
-        if blocker.get("carried") and held_blockers([blocker]):
-            # An outstanding checklist row: the close records it as a known issue and files the
+        stage = blocker["stage"]
+        if held_blockers([blocker]) and (blocker.get("carried") or stage in _CLOSE_CHAIN):
+            # A row that previews a chain step (a failing gate lane, an uncovered unit, a
+            # checklist row): `cmd_close` runs every step and carries each failure to the
             # report, so the preview says so instead of counting a refusal. Sign is what holds.
-            note("checklist", "carried", blocker.get("detail", ""), blocker.get("remedy", ""))
-        elif held_blockers([blocker]):
-            note(blocker["stage"], "refuse", blocker.get("detail", ""), blocker.get("remedy", ""))
+            note(stage, "carried", blocker.get("detail", ""), blocker.get("remedy", ""))
+        elif held_blockers([blocker]) and stage in _CLOSE_STOP_STAGES:
+            note(stage, "refuse", blocker.get("detail", ""), blocker.get("remedy", ""))
         else:
-            note(_blocker_label(blocker), "advisory", blocker.get("detail", ""),
-                 blocker.get("remedy", ""))
-    if pre["ready"]:
-        note("prerequisites", "ok", "every prerequisite the preflight reads is met")
+            # Reported and not stopping: a row flagged non-blocking, or a held one (a unit's
+            # status, a Done gate, installed-copy drift) that the close proceeds over.
+            label = (f"{_blocker_label(blocker)}, the close does not stop on it"
+                     if held_blockers([blocker]) else _blocker_label(blocker))
+            note(label, "advisory", blocker.get("detail", ""), blocker.get("remedy", ""))
+    if not any(s["status"] == "refuse" for s in steps):
+        note("prerequisites", "ok", "every prerequisite the close stops on is met")
 
     scratch = None
     try:
@@ -9492,7 +9507,7 @@ def close_dry_run(root, retro_id: str | None = None, goal_verdict: str | None = 
         if not retro_id:
             started("retro-scaffold")
         rid = retro_id or _dry_run_retro(scratch, state, note)
-        gate_refused = any(b["stage"] == "gate" for b in held)
+        gate_failed = any(b["stage"] == "gate" for b in held)
         # Did the preflight ACTUALLY reach the gate? It has early returns that come back on a
         # run-state fault without ever calling `run_gate`, and "no gate blocker" cannot tell
         # that from a clean pass. Reporting `ok` there stated a fact about the most expensive
@@ -9501,9 +9516,9 @@ def close_dry_run(root, retro_id: str | None = None, goal_verdict: str | None = 
         gate_ran = bool(pre.get("gate_ran"))
         for step in DRY_RUN_ACTION_STEPS:
             if step in DRY_RUN_FROM_PREFLIGHT:
-                # Its verdict is the preflight's. A refusal is already on the report as a
-                # blocker, so noting it again would double-count the same refusal.
-                if gate_refused:
+                # Its verdict is the preflight's. A failing lane is already on the report,
+                # carried, so noting the step again would count the same failure twice.
+                if gate_failed:
                     pass
                 elif gate_ran:
                     note(step, "ok", DRY_RUN_FROM_PREFLIGHT[step])
@@ -9558,22 +9573,17 @@ def close_dry_run(root, retro_id: str | None = None, goal_verdict: str | None = 
                 note(step, "unevaluated", f"the probe raised {exc!r} in the scratch copy",
                      f"run the step directly against the repository to see its real verdict")
             else:
-                if (not ok and step == "checklist"
-                        and not any(ln.startswith("known-issues:")
-                                    for ln in (detail or "").splitlines())):
-                    # No stop-ship ruling and no unfinished unit: the close carries what
-                    # failed to the report. That is outstanding rows, or a checklist that
-                    # could not be composed (one known issue, no row). `known_issues` is set
-                    # only for rows, to the count the close files from this same detail.
-                    note(step, "carried", detail, remedy)
-                    if _CHECKLIST_ROW_RE.search(detail or ""):
-                        steps[-1]["known_issues"] = len(close_known_issues_from(step, detail))
-                elif not ok and step == "reconcile":
-                    # Index drift is a known issue the close files and carries to the report;
-                    # it does not stop the close, so the preview must not count it a refusal.
-                    note(step, "carried", detail, remedy)
+                if ok:
+                    note(step, "ok", detail, remedy)
                 else:
-                    note(step, "ok" if ok else "refuse", detail, remedy)
+                    # `cmd_close` runs every chain step and carries each failure to the report
+                    # as known issues, so the preview carries it too: one rule for every step,
+                    # where it used to be named one step at a time and every other step
+                    # previewed a STOP the close never makes. `known_issues` is set only for
+                    # checklist rows, to the count the close files from this same detail.
+                    note(step, "carried", detail, remedy)
+                    if step == "checklist" and _CHECKLIST_ROW_RE.search(detail or ""):
+                        steps[-1]["known_issues"] = len(close_known_issues_from(step, detail))
     finally:
         if scratch:
             shutil.rmtree(scratch, ignore_errors=True)
@@ -12451,11 +12461,12 @@ def cmd_close(args: argparse.Namespace) -> int:
         result = close_dry_run(root, args.retro, goal_verdict=supplied, progress=lambda name: print(
             f"close --dry-run: running {name}", file=sys.stderr, flush=True))
         print(dry_run_report(result))
-        if refusal := _refuse_batch_repair(root, state, "close"):
-            print(refusal)          # REPORTED on a preview, refused on the real thing
-        if refusal := _identity_refusal(root, "close"):
-            print(refusal)
-        return 0 if result["clean"] else 1
+        # The close stops on each of these before its chain, so the preview exits non-zero.
+        stops = [r for r in (_refuse_batch_repair(root, state, "close"),
+                             _identity_refusal(root, "close")) if r]
+        for refusal in stops:
+            print(f"  STOP {refusal}")   # REPORTED on a preview, refused on the real thing
+        return 0 if result["clean"] and not stops else 1
     # A CHANGED GIT IDENTITY, before anything is written: the run's commits since the change
     # carry an identity an agent wrote, so the run stays open until the identity is restored.
     if refusal := _identity_refusal(root, "close"):

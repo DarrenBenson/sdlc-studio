@@ -152,10 +152,13 @@ its criteria pass.
 
 `sprint close` runs once and finishes. An unanswered item, an uncovered unit, a failing gate lane or
 a report hold is recorded in run state `close_known_issues`, one row each, and handed over on the
-report; the close carries it and sign refuses it. `close --dry-run` previews an outstanding
-checklist item as a `note` line carried to the report, never a refusal, and states the count the
-close files; an uncovered unit, a failing gate lane, a stop-ship ruling or an unfinished unit still
-preview as STOP. A checklist row the run gives nothing to measure (no
+report; the close carries it and sign refuses it. `close --dry-run` previews what the close
+carries, a failing chain step, a failing gate lane, an uncovered unit, a stop-ship ruling or an
+unfinished unit, as a `note ..., carried to the report` line, and states the checklist items the
+close files. It says STOP, and exits non-zero, only where the close stops before its chain: no run
+state, no sprint goal, a missing retro, an unjudged goal, or an identity or batch-repair refusal. A
+unit status, Done-gate or installed-copy row is a `note` the close does not stop on. A step the
+preview cannot evaluate is `??` and also exits non-zero. A checklist row the run gives nothing to measure (no
 cost meter, no run record to join) is not a known issue: the report's appendix lists it as `not
 measured` with its reason. A row that does not apply to the project is omitted. To answer an item
 instead, record a waiver -

@@ -65,7 +65,7 @@ class DryRunUncutTests(unittest.TestCase):
                     contextlib.redirect_stdout(out), contextlib.redirect_stderr(io.StringIO()):
                 rc = mod.main(["close", "--retro", "RETRO0001", "--dry-run", "--root", str(root)])
         text = out.getvalue()
-        self.assertEqual(1, rc, text)
+        self.assertEqual(0, rc, text)  # carried, as the close carries it (D0734)
         self.assertIn(line, text, f"the known-issues line was cut:\n{text}")
         for h in held:
             self.assertIn(f"{h['unit']} ({h['status']}) - {h['why']} - findings NONE filed",
@@ -93,7 +93,7 @@ class DryRunUncutTests(unittest.TestCase):
                     contextlib.redirect_stdout(out), contextlib.redirect_stderr(io.StringIO()):
                 rc = mod.main(["close", "--retro", "RETRO0001", "--dry-run", "--root", str(root)])
         text = out.getvalue()
-        self.assertEqual(1, rc, text)
+        self.assertEqual(0, rc, text)  # carried, as the close carries it (D0734)
         for name, line in said.items():
             self.assertIn(line, text, f"the {name} line was cut:\n{text}")
 

@@ -13,16 +13,16 @@
 ## User Story
 
 **As a** an operator about to close a sprint
-**I want** one read-only pass that reports every refusal the whole close chain would raise
+**I want** one read-only pass that reports every finding the whole close chain would raise
 **So that** I fix them together instead of discovering them one serial four-hundred-second round-trip at a time
 
 ## Acceptance Criteria
 
-### AC1: every step is evaluated, not just the first that refuses
+### AC1: every step is evaluated, not just the first that finds something
 
-- **Given** a run whose close would refuse at step 2 and again at step 5
+- **Given** a run with a finding the close stops on before its chain and another it carries from a chain step
 - **When** `sprint close --dry-run` runs
-- **Then** BOTH refusals are reported in one pass, each named with its step, rather than stopping at the first
+- **Then** BOTH are reported in one pass, each named with its step: STOP only for the one the close stops on, carried for the chain step's, as the close treats it (D0734)
 - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_sprint.py::CloseDryRunTests::test_every_refusing_step_is_reported_not_only_the_first
 - **Verified:** yes (2026-07-29)
 
@@ -47,7 +47,7 @@
 
 - **Given** a run whose prerequisites are all met
 - **When** the dry run reports and the real close follows over the same tree
-- **Then** the dry run reports no refusal and the close completes without one, so a clean dry run is a usable prediction rather than an encouragement
+- **Then** the dry run reports no STOP and exits 0, and the close completes without stopping, so a clean dry run is a usable prediction rather than an encouragement; findings the close carries to the report preview as carried and leave it clean (D0734)
 - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_sprint.py::CloseDryRunTests::test_a_clean_dry_run_predicts_a_close_that_does_not_refuse
 - **Verified:** yes (2026-07-29)
 
@@ -66,3 +66,4 @@
 | 2026-07-29 | sdlc-studio | Created via `new` (deterministic) |
 | 2026-07-29 | Claude Opus 5 | Groomed: criteria authored against this story's slice, each with an executable Verify line |
 | 2026-08-01 | sdlc-studio | Retitled: was 'sprint close --dry-run reports every unmet prerequisite of all seven steps in one read-only pass, retro content included, and writes nothing' |
+| 2026-12-16 | Dani Okafor | Re-ruled under D0734 (BG1945): the preview mirrors the close. AC1 and AC4 say STOP only for what the close stops on before its chain; a step the close carries previews as carried with exit 0 |
