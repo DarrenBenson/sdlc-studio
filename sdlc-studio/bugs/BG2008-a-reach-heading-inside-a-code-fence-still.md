@@ -1,6 +1,6 @@
 # BG2008: A Reach heading inside a code fence still counts as the bug's Reach
 
-> **Status:** Open
+> **Status:** Fixed
 > **Severity:** Low
 > **Points:** 1
 > **Affects:** .claude/skills/sdlc-studio/scripts/validate.py, .claude/skills/sdlc-studio/scripts/tests/test_validate_bug_reach.py, .claude/skills/sdlc-studio/scripts/tests/test_validate.py
@@ -30,12 +30,16 @@ Skip fenced lines when finding section headings
 
 - [ ] **AC1 (invariant)** A heading inside a code fence never opens or closes a bug section
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_validate_bug_reach.py::test_a_reach_heading_inside_a_code_fence_is_not_a_section
+  - **Verified:** yes (2026-12-16)
 - [ ] **AC2** The behaviour described is corrected: validate's `bug_reach_gaps` reads a '## Reach' line inside a fenced code block as the section heading.
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_validate_bug_reach.py::test_a_reach_heading_inside_a_code_fence_is_not_a_section
+  - **Verified:** yes (2026-12-16)
 - [ ] **AC3** Following the recorded steps no longer reproduces the defect: Put a fenced block holding '## Reach' and a bullet in a bug with no real Reach, then run validate
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_validate_bug_reach.py::test_a_reach_heading_inside_a_code_fence_is_not_a_section
+  - **Verified:** yes (2026-12-16)
 - [ ] **AC4** The proposed fix lands, pinned by a test: Skip fenced lines when finding section headings
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_validate_bug_reach.py::test_a_reach_heading_inside_a_code_fence_is_not_a_section
+  - **Verified:** yes (2026-12-16)
 
 ## Revision History
 
