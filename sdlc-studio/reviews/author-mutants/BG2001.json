@@ -1,0 +1,97 @@
+{
+  "unit": "BG2001",
+  "digest": "6784c79b1cd6e5d7 at d03691105bb8",
+  "report": "sdlc-studio/.local/lane/landed/lane-bg2001/BG2001-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "M1 the bug's mutant: the Ctrl-C test joins its timer for 10 s instead of stopping it",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_lane_land_commit_timeout_group.py",
+      "old": "        finally:\n            timer.stop()\n        self.assertFalse(_outlives",
+      "new": "        finally:\n            timer.thread.join(10)\n        self.assertFalse(_outlives",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lane_land_commit_timeout_group.py::CtrlCTimerTests::test_the_ctrl_c_test_stops_its_timer",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "M2 the Ctrl-C test stops its timer after the call, outside the finally",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_lane_land_commit_timeout_group.py",
+      "old": "        finally:\n            timer.stop()\n        self.assertFalse(_outlives",
+      "new": "            timer.stop()\n        finally:\n            pass\n        self.assertFalse(_outlives",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lane_land_commit_timeout_group.py::CtrlCTimerTests::test_the_ctrl_c_test_stops_its_timer",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "M3 the helper reads every timer as stopped",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_lane_land_commit_timeout_group.py",
+      "old": "sites.append((call.lineno, func.name, name, name in stopped))",
+      "new": "sites.append((call.lineno, func.name, name, True))",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lane_land_commit_timeout_group.py::CtrlCTimerTests::test_the_ctrl_c_test_stops_its_timer",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "M4 the helper accepts a stop() anywhere in the try, not only its finally",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_lane_land_commit_timeout_group.py",
+      "old": "for stmt in node.finalbody for call in ast.walk(stmt)",
+      "new": "for stmt in node.body + node.finalbody for call in ast.walk(stmt)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lane_land_commit_timeout_group.py::CtrlCTimerTests::test_the_ctrl_c_test_stops_its_timer",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "M5 the helper skips a timer given os.kill by name",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_lane_land_commit_timeout_group.py",
+      "old": "if kill and ast.unparse(kill[0]) != \"os.kill\":",
+      "new": "if kill:",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lane_land_commit_timeout_group.py::CtrlCTimerTests::test_the_ctrl_c_test_stops_its_timer",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "M6 the helper treats a stand-in kill as a real Ctrl-C",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_lane_land_commit_timeout_group.py",
+      "old": "                continue  # a stand-in `kill`",
+      "new": "                pass  # a stand-in `kill`",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lane_land_commit_timeout_group.py::CtrlCTimerTests::test_the_ctrl_c_test_stops_its_timer",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "M7 the helper looks for a constructor that does not exist",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_lane_land_commit_timeout_group.py",
+      "old": "and call.func.id == \"_CtrlCTimer\") or id(call) in seen:",
+      "new": "and call.func.id == \"_CtrlCTimerX\") or id(call) in seen:",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lane_land_commit_timeout_group.py::CtrlCTimerTests::test_the_ctrl_c_test_stops_its_timer",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "M8 the per-site assertion is dropped",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_lane_land_commit_timeout_group.py",
+      "old": "            self.assertTrue(stopped, f\"{name}:{line} {func}: the Ctrl-C timer \"",
+      "new": "            self.assertTrue(True, f\"{name}:{line} {func}: the Ctrl-C timer \"",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lane_land_commit_timeout_group.py::CtrlCTimerTests::test_the_ctrl_c_test_stops_its_timer",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "M9 the negative controls accept any message, not one naming the call site",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_lane_land_commit_timeout_group.py",
+      "old": "rf\"{path.name}:\\d+ \"\n",
+      "new": "rf\"\"\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lane_land_commit_timeout_group.py::CtrlCTimerTests::test_the_ctrl_c_test_stops_its_timer",
+      "result": "survived",
+      "answer": "Survives by design: weakened to the test's name the control still requires the failure to name the Ctrl-C test's call site by its test; the file:line part of the message is pinned by M10, which removes it from the message the control reads and is killed."
+    },
+    {
+      "mutant": "M10 the failure message drops the file and line of the call site",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_lane_land_commit_timeout_group.py",
+      "old": "self.assertTrue(stopped, f\"{name}:{line} {func}: the Ctrl-C timer \"",
+      "new": "self.assertTrue(stopped, f\"{func}: the Ctrl-C timer \"",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lane_land_commit_timeout_group.py::CtrlCTimerTests::test_the_ctrl_c_test_stops_its_timer",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

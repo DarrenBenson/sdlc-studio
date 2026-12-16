@@ -1,6 +1,6 @@
 # BG2001: The Ctrl-C lane-land test's timer.stop() call site is unpinned
 
-> **Status:** Open
+> **Status:** Fixed
 > **Severity:** Low
 > **Points:** 1
 > **Affects:** .claude/skills/sdlc-studio/scripts/tests/test_lane_land_commit_timeout_group.py
@@ -28,6 +28,7 @@ Add a test that reads the Ctrl-C test's source (or wraps `_CtrlCTimer`) and fail
 
 - [ ] **AC1** Given the Ctrl-C test with its `timer.stop()` replaced by a bounded thread join, when the module runs, then a test fails naming the call site
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_lane_land_commit_timeout_group.py::CtrlCTimerTests::test_the_ctrl_c_test_stops_its_timer
+  - **Verified:** yes (2026-12-16)
 
 ## Impact
 
