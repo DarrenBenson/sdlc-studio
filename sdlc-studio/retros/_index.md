@@ -1,6 +1,6 @@
 # Retro Index
 
-**Last Updated:** 2026-12-15
+**Last Updated:** 2026-12-16
 
 Sprint retrospectives, one per work batch (a manual sprint, a `review`, or an
 `autosprint`). Written at the close (the sprint review + retro), read at the start
@@ -187,3 +187,4 @@ lessons are promoted to the skill tier via `lessons add --global`. Template:
 | [RETRO-0175](RETRO0175-run-01m9t50k-a-bug-fix-covers-the-whole.md) | RUN-01M9T50K: a bug fix covers the whole defect | 2026-12-15 | -- | -- |
 | [RETRO-0176](RETRO0176-run-01m9wqjz-v6-6-3-is-cut-with.md) | RUN-01M9WQJZ: v6.6.3 is cut with every known issue named | 2026-12-15 | -- | -- |
 | [RETRO-0177](RETRO0177-run-01m9wxy2-a-reopened-and-re-signed-run.md) | RUN-01M9WXY2: a reopened and re-signed run ships in the evidence pack | 2026-12-15 | -- | -- |
+| [RETRO-0178](RETRO0178-every-open-bug-is-fixed-leaving-the-v6.md) | Every open bug is fixed, leaving the v6.7 release a clean base for its three CRs | 2026-12-16 | -- | -- |

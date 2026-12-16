@@ -2,6 +2,9 @@
 
 Rolling digest of still-valid project lessons, read at sprint start. The full log with closed entries lives in the project tier (`sdlc-studio/retros/LESSONS.md`); regenerate this with `lessons summary`.
 
+- **L-0503: Try a general changelog check that no pending fragment names a unit a released section carries, in place of per-cut fold maps (BG2061)**
+- **L-0502: Try giving a reviewer's verdict-format rules (origin tag first on a BLOCKING item, no padded code span) to every review brief from the…**
+- **L-0501: Try authorising each agent host's key on the gate host before a run moves to it: this run's push, CI and release check waited on devserver1…**
 - **L-0500: File a renumber tool: there is no command to rekey a closed run's ids and refile its page, so this run did it by hand**
 - **L-0499: Fetch and merge main before a run closes, so ids and the signed report are minted against the tree that will land**
 - **L-0498: Brief a high-risk repair's round two at the full tier from the start**

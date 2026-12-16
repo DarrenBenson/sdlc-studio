@@ -1,10 +1,37 @@
 # Project Lessons
 
-**Last Updated:** 2026-12-15
+**Last Updated:** 2026-12-16
 
 <!-- Append new entries at the top. Keep each entry under 10 lines. -->
 <!-- Per-project tier (this repo only). Cross-project wisdom is promoted to the
      skill's lessons/ folder ONLY once it clearly generalises - see help/lessons.md. -->
+
+## L-0503: Try a general changelog check that no pending fragment names a unit a released section carries, in place of per-cut fold maps (BG2061)
+
+- **Added:** 2026-12-16
+- **Review-by:** 2027-03-16
+
+Try a general changelog check that no pending fragment names a unit a released section carries, in place of per-cut fold maps (BG2061).
+
+Recorded from retro RETRO0178.
+
+## L-0502: Try giving a reviewer's verdict-format rules (origin tag first on a BLOCKING item, no padded code span) to every review brief from the…
+
+- **Added:** 2026-12-16
+- **Review-by:** 2027-03-16
+
+Try giving a reviewer's verdict-format rules (origin tag first on a BLOCKING item, no padded code span) to every review brief from the tool, since BG2000's round-one verdict needed a format fix by hand before it would record.
+
+Recorded from retro RETRO0178.
+
+## L-0501: Try authorising each agent host's key on the gate host before a run moves to it: this run's push, CI and release check waited on devserver1…
+
+- **Added:** 2026-12-16
+- **Review-by:** 2027-03-16
+
+Try authorising each agent host's key on the gate host before a run moves to it: this run's push, CI and release check waited on devserver1 for the whole second half.
+
+Recorded from retro RETRO0178.
 
 ## L-0500: File a renumber tool: there is no command to rekey a closed run's ids and refile its page, so this run did it by hand
 

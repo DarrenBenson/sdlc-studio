@@ -1,12 +1,12 @@
 # Change Request Index
 
-**Last Updated:** 2026-12-14
+**Last Updated:** 2026-12-16
 
 ## Summary
 
 | Status | Count |
 | --- | --- |
-| Proposed | 11 |
+| Proposed | 12 |
 | Approved | 0 |
 | In Progress | 64 |
 | Complete | 586 |
@@ -14,7 +14,7 @@
 | Deferred | 16 |
 | Superseded | 76 |
 | Blocked | 0 |
-| **Total** | **790** |
+| **Total** | **791** |
 
 ## All Changes
 
@@ -126,6 +126,7 @@
 | [CR-0788](CR0788-prevent-or-retire-lesson-lc-061-a-reviewer.md) | Prevent or retire lesson LC-061 (a reviewer's in-scope pre-existing shape becomes a bug at once) | Complete | Medium | Improvement | 2026-12-14 | EP0411 |
 | [CR-0789](CR0789-spike-a-shared-test-workspace-builder-judged-by.md) | Spike: a shared test-workspace builder, judged by replaying five fixed bugs before and after | Proposed | Medium | Improvement | 2026-12-14 | -- |
 | [CR-0790](CR0790-leaner-orchestration-capped-hand-backs-a-blast-radius.md) | Leaner orchestration: capped hand-backs, a blast-radius note and sprint goal in every brief, and a QUESTION outcome for builders | Proposed | Medium | Improvement | 2026-12-14 | -- |
+| [CR-0791](CR0791-prevent-or-retire-lesson-lc-033-a-bug.md) | Prevent or retire lesson LC-033 (a bug groomed for a lane names its fragment) | Proposed | Medium | Improvement | 2026-12-16 | -- |
 
 ## Archived Releases
 
