@@ -6339,6 +6339,30 @@ class FencedLinesContainerTests(unittest.TestCase):
                       "[r]: /u\n2) ## h\n       Verified: {}\n"):
             with self.subTest(control=block):
                 self._assert_code(block, block.count("\n"))
+        # BG2000 repair: an item's own first line is paragraph text, so a nested `2) ## h` under it
+        # opens no list; where an earlier numbered item was misplaced, the key stays code
+        for block in ("1) a\n   2) ## h\n         Verified: {}\n", "1. a\n   2. ## h\n         Verified: {}\n"):
+            with self.subTest(block):
+                self._assert_prose(block)
+        for block in ("1. a\n   2. ## h\n  x\n2. ## h\n         Verified: {}\n",
+                      "1) a\n   2) ## h\n  x\n2) ## h\n         Verified: {}\n",
+                      "    - b\n3. b\n   2) ## h\ntext\n2) ## h\n        Verified: {}\n",
+                      "- b\n3. b\n   2) ## h\ntext\n2) ## h\n        Verified: {}\n"):
+            with self.subTest(control=block):
+                self._assert_code(block, block.count("\n"))
+
+    def test_a_continuation_needs_paragraph_text_and_a_sibling_stays_in_its_items(self) -> None:
+        # the line above must be paragraph text: at document start a `2)` heading item opens
+        # and the next line is code; a sibling not reaching the nested item's column drops it
+        for block in ("   2) ## h\n    Verified: {}\n", "   2) ## h\n    - b\n    Verified: {}\n",
+                      # the container-table row at document start (the blank-line row sits beside it)
+                      "2) ## h\n   > key\n  >     Verified: {}\n"):
+            with self.subTest(block):
+                self.assertIn(block.count("\n"), gate._fenced_lines(block.format("yes")), repr(block))
+        for block in ("x\n  - b\n    - b\n   - ~~~\n    Verified: {}\n",
+                      "1) a\n    - b\n  2) ## h\n    - b\n      Verified: {}\n"):
+            with self.subTest(block):
+                self.assertIn(block.count("\n"), gate._fenced_lines(block.format("yes")), repr(block))
 
     def test_a_nested_items_fence_ends_with_that_item(self) -> None:
         # BG2000: a line left of the nested item but inside the outer one stays in the outer item

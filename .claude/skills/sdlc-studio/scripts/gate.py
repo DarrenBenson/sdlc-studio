@@ -1568,7 +1568,7 @@ def _fenced_lines(text: str) -> set[int]:
 
     An ordered item numbered other than 1 is paragraph text, opening no list, when it opens no
     fence and the line above is paragraph text starting with a letter or digit in the same list
-    item and blockquote, and no line of the text matches `_UNFOLLOWED`. A fence or comment ended by a
+    item and blockquote (a list item's own first line counts, by its content after the marker), and no line of the text matches `_UNFOLLOWED`. A fence or comment ended by a
     line left of its list item's content column leaves open the items that item is nested in
     whose content column the line reaches, unless a line matches `_UNFOLLOWED` or a list not
     starting at 1 has opened under a non-blank line."""
@@ -1736,7 +1736,8 @@ def _fenced_lines(text: str) -> set[int]:
                 may_open_code = True
                 continue
             content = rest
-        if continues or shallow and content[:1].isalnum() and not number_of:
+        # an item's own first line counts by its content after the marker
+        if continues or shallow and content[:1].isalnum() and not _ORDERED.match(content):
             prose = number
         may_open_code = bool((shallow or unfollowed) and (rule or _ATX_HEADING.match(content)))
     return fenced
