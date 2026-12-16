@@ -11,7 +11,7 @@
 
 ## User Story
 
-**As a** maintainer who signs sprint reports
+**As** Abena Osei, head of engineering in an audited organisation who signs the sprint reports
 **I want** to record a corrected spend against a sealed run, and see it beside the original figure
 **So that** a cost the meter missed is put right on the record without altering a signed report
 
@@ -36,3 +36,4 @@ From CR0785. A run whose meter read wrong (BG1904) is closed and signed with a z
 | Date | Author | Change |
 | --- | --- | --- |
 | 2026-12-11 | sdlc-studio | Created via `new` (deterministic) |
+| 2026-12-16 | Dani Okafor (BG1992) | As-line reworded to the story's Persona: Abena Osei, a head of engineering who signs, not the skill's maintainer |

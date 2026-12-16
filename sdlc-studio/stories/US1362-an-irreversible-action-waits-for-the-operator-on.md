@@ -16,8 +16,8 @@
 ## User Story
 
 **As** Abena Osei, head of engineering in an audited organisation who reads the committed record and signs the runs
-**I want** an irreversible action to wait for me on its own while the rest of an unattended run keeps building
-**So that** one question asked while I am away does not hold every lane until I answer
+**I want** an irreversible action in one of my teams' unattended runs to wait on its own for the team's engineer, who runs the sprint, while every other lane keeps building
+**So that** one question asked while the engineer is away does not hold every lane until they answer, and the record I read names the one action that waited
 
 ## Acceptance Criteria
 
@@ -52,3 +52,4 @@
 | Date | Author | Change |
 | --- | --- | --- |
 | 2026-11-29 | sdlc-studio | Created via `new` (deterministic) |
+| 2026-12-16 | Dani Okafor (BG1992) | I-want and So-that lines reworded: the team's engineer, who runs the sprint, is the operator an irreversible action waits on; Abena reads the record and signs, as her card gives her |
