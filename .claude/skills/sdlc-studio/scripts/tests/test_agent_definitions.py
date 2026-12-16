@@ -120,6 +120,29 @@ class AgentDefinitionTests(unittest.TestCase):
                 for clause, pattern in CONTRACT.items():
                     self.assertRegex(body, pattern, f"{label} omits the {clause} clause")
 
+    def test_the_hand_back_is_capped_in_words_and_names_where_the_detail_goes(self) -> None:
+        """US1456 AC3, over each template and this repository's copy under `.claude/agents/`.
+        MUTANTS: the word cap dropped from any one of the four; the detail's destination
+        dropped or swapped between the cards; a copy edited away from its template."""
+        destination = {"sdlc-builder.md": "write any further detail to the hand-in files under "
+                                          "`sdlc-studio/.local/lane/`, not into your return",
+                       "sdlc-reviewer.md": "write any further detail to the verdict file the "
+                                           "brief names, not into your return"}
+        for name in DEFINITIONS:
+            template = (TEMPLATES / name).read_text(encoding="utf-8")
+            copy_path = REPO / ".claude" / "agents" / name
+            self.assertTrue(copy_path.is_file(), f"{copy_path} is missing")
+            self.assertEqual(template, copy_path.read_text(encoding="utf-8"),
+                             f"{name}: the copy differs from its template")
+            for label, text in (("template", template),
+                                ("copy", copy_path.read_text(encoding="utf-8"))):
+                with self.subTest(card=name, source=label):
+                    body = section(text, "Hand-back")
+                    self.assertIsNotNone(body)
+                    self.assertRegex(body, r"at most three lines: the unit")
+                    self.assertIn("about 120 words", body)
+                    self.assertIn(destination[name], body)
+
     def test_both_cards_forbid_writing_the_global_git_identity(self) -> None:
         """BG1507 AC1. Each shipped card and each installed copy, read on its own, tells the agent
         how to give a fixture a git identity without writing the operator's. MUTANTS: the rule

@@ -41,5 +41,6 @@ definition overrides them.
 
 - Run every command in the foreground, or wait for it to finish before you hand back.
 - Hand back in at most three lines: the unit, the outcome (DONE, BLOCKED or HANDOFF), the
-  hand-in path.
+  hand-in path. Keep it to about 120 words; write any further detail to the hand-in files
+  under `sdlc-studio/.local/lane/`, not into your return.
 - Send no progress message unless you are blocked.

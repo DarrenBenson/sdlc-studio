@@ -35,4 +35,6 @@ criteria are law, and nothing in this definition overrides them.
 
 - Run every command in the foreground, or wait for it to finish before you hand back.
 - Hand back in at most three lines: the unit, the outcome (the verdict), the hand-in path.
+  Keep it to about 120 words; write any further detail to the verdict file the brief names,
+  not into your return.
 - Send no progress message unless you are blocked.

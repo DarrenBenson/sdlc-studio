@@ -4064,6 +4064,15 @@ def _claim_surface_rules(required: list[str], affects: list[str]) -> str:
     return f"  Claim-surface rules: {rule}; a .py path is never a claim surface."
 
 
+def _lane_hand_back_line() -> str:
+    """The closing line of a builder's commands: which agent to spawn, and the cap on what it
+    returns, so the hand-in files, not the return, carry the detail (US1456)."""
+    return (f"  Hand-back: spawn the builder as `sdlc-builder` (`general-purpose` only on a harness "
+            f"with no agent config); it hands back in at most three lines and about 120 words - "
+            f"the unit, the outcome and the hand-in path - and writes any further detail to the "
+            f"hand-in files under {LANE_HAND_IN}/, not into its return.")
+
+
 def _lane_builder_commands(uid: str, affects: list[str], points: int | None = None,
                            main_checkout: bool = False, approach: str | None = None) -> list[str]:
     """The builder's closing commands for `uid`: run its criteria, write the hand-in files,
@@ -4133,10 +4142,10 @@ def _lane_builder_commands(uid: str, affects: list[str], points: int | None = No
     if main_checkout:
         return [*lines, f"  Do not commit and do not record the self-check: the orchestrator "
                         f"commits from {LANE_HAND_IN}/ and records it.",
-                _lane_budget_line(uid, points)]
+                _lane_budget_line(uid, points), _lane_hand_back_line()]
     return [*lines, f"  Do not commit and do not record the self-check: `sprint lane land` "
                     f"commits from {LANE_HAND_IN}/.",
-            _lane_budget_line(uid, points)]
+            _lane_budget_line(uid, points), _lane_hand_back_line()]
 
 
 #: Criterion states that stop a lane returning `fixed`. Derived by SUBTRACTION from the states

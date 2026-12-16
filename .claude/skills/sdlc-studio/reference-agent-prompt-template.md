@@ -372,7 +372,8 @@ per-point constant times the unit's points; at the budget the builder writes `HA
 `subagent_type="sdlc-reviewer"`: the definitions `init` installs from `templates/agents/` into
 `.claude/agents/` grant only the tools a lane calls and carry the hand-back contract, so a lane
 pays at its start for no tool it never calls. `general-purpose` is the fallback for a harness
-with no agent config (Codex CLI); Copilot CLI and OpenCode keep their own. A parallel wave
+with no agent config (Codex CLI); Copilot CLI and OpenCode keep their own. Each hands back in at
+most three lines and about 120 words, the detail going to the hand-in files or the verdict file. A parallel wave
 launches its first agent alone and the rest after it has started, so they start on the warm
 shared prefix it wrote rather than each writing its own; `sprint cost --anatomy` flags a
 subagent whose first call exceeds `cost.agent_start_budget`.

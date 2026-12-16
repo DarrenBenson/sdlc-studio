@@ -193,7 +193,7 @@ def saved_brief_fingerprint(text: str) -> str:
 #: opens with; the strip below matches from the mark through the BRIEF line. The mark is not
 #: shaped `--- NAME ---`, so it is never read as one of the brief's own tier sections.
 _VERDICT_FILE_MARK = "Your verdict file, fresh for this brief:"
-_VERDICT_FILE_RE = re.compile(r"\s*^Your verdict file, fresh for this brief:\n(?:[^\n]*\n){0,4}?"
+_VERDICT_FILE_RE = re.compile(r"\s*^Your verdict file, fresh for this brief:\n(?:[^\n]*\n){0,6}?"
                               r"UNIT: [^\n]*\nBRIEF: [^\n]*$", re.M)
 #: The header lines a verdict file opens with, before its VERDICT line.
 _VERDICT_HEADER_RE = re.compile(r"\A\s*(?:(?:UNIT|BRIEF):[^\n]*(?:\n|\Z))+")
@@ -216,8 +216,10 @@ def verdict_file_section(path: Path, unit: str, stem: str) -> str:
     """The lines after the return contract naming the reviewer's own verdict file. Worded with
     no verdict word or severity label, so `neutrality_violations` passes without stripping it."""
     return (f"{_VERDICT_FILE_MARK}\n"
-            "Write the block the contract above asks for to the file named below, which no other\n"
-            "brief names, opening it with the two lines under the path; then return the same block.\n"
+            "Write the VERDICT block the contract above asks for to the file named below, which no\n"
+            "other brief names, opening it with the two lines under the path; do not return the block.\n"
+            "Spawn the reviewer as `sdlc-reviewer`; it returns at most three lines and about 120 words:\n"
+            "the unit, the verdict and this file's path.\n"
             f"{path}\nUNIT: {unit}\nBRIEF: {stem}")
 
 

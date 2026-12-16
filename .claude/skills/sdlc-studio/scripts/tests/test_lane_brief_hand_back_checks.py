@@ -118,6 +118,23 @@ class LaneBriefHandBackChecksTests(unittest.TestCase):
             self.assertIn("every module it selects", line)
             self.assertIn("not only", line)
 
+    def test_the_brief_names_the_builder_agent_and_caps_its_hand_back(self) -> None:
+        """US1456 AC1. MUTANTS: the hand-back line dropped, or moved off the end; `sdlc-builder`
+        unnamed; the `general-purpose` fallback dropped; the three-line cap or the word cap
+        dropped; the hand-in folder as the detail's destination dropped."""
+        for uid in BATCH:
+            lines = _brief(self.root, uid).rstrip("\n").splitlines()
+            hand_back = [ln for ln in lines if ln.startswith("  Hand-back:")]
+            self.assertEqual(1, len(hand_back), lines)
+            self.assertEqual(hand_back[0], lines[-1], "the hand-back line closes the brief")
+            line = hand_back[0]
+            self.assertIn("spawn the builder as `sdlc-builder`", line)
+            self.assertIn("`general-purpose` only on a harness with no agent config", line)
+            self.assertIn("at most three lines and about 120 words", line)
+            self.assertIn("the unit, the outcome and the hand-in path", line)
+            self.assertIn("sdlc-studio/.local/lane/", line)
+            self.assertIn("not into its return", line)
+
     def test_the_builder_card_names_the_shared_stash_and_the_reading_guide_drift(self) -> None:
         """AC3. MUTANTS: the stash rule dropped; the shared-stack reason dropped; the commit
         instead dropped; the `docgen.py reading-guides` instruction dropped."""

@@ -811,6 +811,34 @@ class BriefTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 mod.brief(root, "US0999", "qa")
 
+    def test_the_reviewer_writes_the_block_and_returns_three_lines(self) -> None:
+        """US1456 AC2, with and without `--rejoinder`. MUTANTS: the instruction to return the
+        block restored; the word cap dropped; the line cap dropped; `sdlc-reviewer` unnamed;
+        the verdict file's path left out of what the reviewer returns."""
+        mod = _load()
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            _workspace(root)
+            prior = root / "prior.txt"
+            prior.write_text("UNIT: US0001\nVERDICT: REJECT\nISSUES: [new] a breaks (src/a.py:2)\n"
+                             "BLOCKING: a breaks\n", encoding="utf-8")
+            for extra in ([], ["--rejoinder", str(prior)]):
+                out = io.StringIO()
+                with contextlib.redirect_stdout(out), contextlib.redirect_stderr(io.StringIO()):
+                    rc = mod.main(["brief", "--unit", "US0001", "--seat", "qa", *extra,
+                                   "--root", str(root)])
+                self.assertEqual(0, rc, extra)
+                text = out.getvalue()
+                start = text.rindex(mod._VERDICT_FILE_MARK)
+                tail = " ".join(text[start:].split())
+                self.assertIn("Write the VERDICT block", tail, extra)
+                self.assertIn("do not return the block", tail, extra)
+                self.assertNotIn("then return the same block", tail, extra)
+                self.assertIn("`sdlc-reviewer`", tail, extra)
+                self.assertIn("at most three lines and about 120 words: the unit, the verdict "
+                              "and this file's path", tail, extra)
+                self.assertEqual([], mod.neutrality_violations(text[start:]), extra)
+
     def test_unknown_seat_refused_naming_available(self) -> None:
         with tempfile.TemporaryDirectory() as d:
             root = Path(d)

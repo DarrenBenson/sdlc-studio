@@ -742,6 +742,9 @@ python3 <skill>/scripts/sprint.py lane return --units US0123 --proof unit="<evid
 `lane brief` **refuses** a unit that carries no authored acceptance criteria, or criteria the
 verifier cannot read, and exits non-zero naming it. There is nothing to deliver against, and a
 contract inferred from the summary is the lane's guess rather than the unit's specification.
+Its last line says to spawn the builder as `sdlc-builder` and to hand back in at most three lines and
+about 120 words, the detail going to the hand-in files; `critic.py brief`'s verdict-file section says
+the same of `sdlc-reviewer`, which writes its VERDICT block to the file and does not return it.
 
 The brief also states the claim-surface rules for the unit (a fragment its Affects names needs
 its own claim; a `changelog.d/` directory alone is no surface, so the changelog claim uses
