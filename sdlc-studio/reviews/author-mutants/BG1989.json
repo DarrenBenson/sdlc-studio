@@ -1,12 +1,12 @@
 {
   "unit": "BG1989",
-  "digest": "676f1af9f364fc72 at b95857b057de",
+  "digest": "86bcc2d715f8e7bb at 64ff4cbdac28",
   "report": "sdlc-studio/.local/lane/landed/lane-bg1989/BG1989-mutation-edits.json",
   "mutants": [
     {
       "mutant": "no item insert",
       "file": ".claude/skills/sdlc-studio/scripts/gate.py",
-      "old": "containers.insert(around[1], around[0])",
+      "old": "containers.insert(depth, column)",
       "new": "pass",
       "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate.py::FencedLinesContainerTests::test_a_quote_inside_a_list_item_keeps_the_item_as_its_container",
       "result": "killed",
@@ -15,8 +15,8 @@
     {
       "mutant": "item outermost",
       "file": ".claude/skills/sdlc-studio/scripts/gate.py",
-      "old": "containers.insert(around[1], around[0])",
-      "new": "containers.insert(0, around[0])",
+      "old": "containers.insert(depth, column)",
+      "new": "containers.insert(0, column)",
       "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate.py::FencedLinesContainerTests::test_a_quote_inside_a_list_item_keeps_the_item_as_its_container",
       "result": "killed",
       "answer": ""
@@ -51,7 +51,7 @@
     {
       "mutant": "indented quote ignored",
       "file": ".claude/skills/sdlc-studio/scripts/gate.py",
-      "old": "around, base = (list_column, list_depth), 0",
+      "old": "around, base = (*around, (list_column, list_depth)), 0",
       "new": "pass",
       "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate.py::FencedLinesContainerTests::test_a_quote_inside_a_list_item_keeps_the_item_as_its_container",
       "result": "killed",
@@ -81,6 +81,114 @@
       "old": "len(line) - len(rest), 0, around)",
       "new": "len(line) - len(rest), 0)",
       "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate.py::FencedLinesContainerTests::test_a_quote_inside_a_list_item_keeps_the_item_as_its_container",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "only the open list is a container",
+      "file": ".claude/skills/sdlc-studio/scripts/gate.py",
+      "old": "for column, level, _ in lists if level < depth)",
+      "new": "for column, level, _ in lists[-1:] if level < depth)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate.py::FencedLinesContainerTests::test_a_list_inside_a_quote_does_not_replace_the_item_holding_it",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "containers inserted outermost first",
+      "file": ".claude/skills/sdlc-studio/scripts/gate.py",
+      "old": "for column, depth in reversed(around):",
+      "new": "for column, depth in around:",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate.py::FencedLinesContainerTests::test_a_list_inside_a_quote_does_not_replace_the_item_holding_it",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "block end forgets the holding list",
+      "file": ".claude/skills/sdlc-studio/scripts/gate.py",
+      "old": "# the list item that held the block ended with it\n                list_column, list_depth, outer = holding.pop() if holding else (None, 0, [])",
+      "new": "# the list item that held the block ended with it\n                list_column, list_depth, outer = None, 0, []",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate.py::FencedLinesContainerTests::test_a_list_inside_a_quote_does_not_replace_the_item_holding_it",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "left quote forgets the holding list",
+      "file": ".claude/skills/sdlc-studio/scripts/gate.py",
+      "old": "holding = lists[:n]\n",
+      "new": "holding = []\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate.py::FencedLinesContainerTests::test_a_list_inside_a_quote_does_not_replace_the_item_holding_it",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "only the open list is checked for a left quote",
+      "file": ".claude/skills/sdlc-studio/scripts/gate.py",
+      "old": "        for n, (column, level, _) in enumerate(lists):\n",
+      "new": "        for n, (column, level, _) in list(enumerate(lists))[-1:]:\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate.py::FencedLinesContainerTests::test_a_list_inside_a_quote_does_not_replace_the_item_holding_it",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "blank line forgets the holding list",
+      "file": ".claude/skills/sdlc-studio/scripts/gate.py",
+      "old": "                list_column, list_depth, outer = holding.pop() if holding else (None, 0, [])\n            continue\n",
+      "new": "                list_column, list_depth, outer = None, 0, []\n            continue\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate.py::FencedLinesContainerTests::test_a_list_inside_a_quote_does_not_replace_the_item_holding_it",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "lazy end keeps the inner list",
+      "file": ".claude/skills/sdlc-studio/scripts/gate.py",
+      "old": "            while list_column is not None and depth < list_depth:\n                list_column, list_depth, outer = holding.pop() if holding else (None, 0, [])\n            if list_column is not None and depth == list_depth",
+      "new": "            if list_column is not None and depth == list_depth",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate.py::FencedLinesContainerTests::test_a_list_inside_a_quote_does_not_replace_the_item_holding_it",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "ended list forgets the holding list",
+      "file": ".claude/skills/sdlc-studio/scripts/gate.py",
+      "old": "                else:\n                    list_column, list_depth, outer = holding.pop() if holding else (None, 0, [])",
+      "new": "                else:\n                    list_column, list_depth, outer = None, 0, []",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate.py::FencedLinesContainerTests::test_a_list_inside_a_quote_does_not_replace_the_item_holding_it",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "outer item line keeps the inner list",
+      "file": ".claude/skills/sdlc-studio/scripts/gate.py",
+      "old": "            while list_column is not None and depth < list_depth:\n                list_column, list_depth, outer = holding.pop() if holding else (None, 0, [])\n            if list_column is not None and depth > list_depth:",
+      "new": "            if list_column is not None and depth > list_depth:",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate.py::FencedLinesContainerTests::test_a_list_inside_a_quote_does_not_replace_the_item_holding_it",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "inner item does not hold the outer",
+      "file": ".claude/skills/sdlc-studio/scripts/gate.py",
+      "old": "holding, outer = [*holding, (list_column, list_depth, outer)], []",
+      "new": "pass",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate.py::FencedLinesContainerTests::test_a_list_inside_a_quote_does_not_replace_the_item_holding_it",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "indent measured against the open list only",
+      "file": ".claude/skills/sdlc-studio/scripts/gate.py",
+      "old": "            if level == depth:\n",
+      "new": "            if level == depth == list_depth:\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate.py::FencedLinesContainerTests::test_a_list_inside_a_quote_does_not_replace_the_item_holding_it",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "indented quote drops the holding lists",
+      "file": ".claude/skills/sdlc-studio/scripts/gate.py",
+      "old": "around, base = (*around, (list_column, list_depth)), 0",
+      "new": "around, base = ((list_column, list_depth),), 0",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate.py::FencedLinesContainerTests::test_a_list_inside_a_quote_does_not_replace_the_item_holding_it",
       "result": "killed",
       "answer": ""
     }

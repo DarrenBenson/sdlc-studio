@@ -1,0 +1,70 @@
+{
+  "unit": "BG2024",
+  "digest": "516f6bed8cadd5ea at 6e49007da66b",
+  "report": "sdlc-studio/.local/lane/landed/lane-bg2024/BG2024-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "refusal removed",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "if action == \"add\" and not (getattr(args, \"reason\", None) or \"\").strip():",
+      "new": "if False:",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_batch_add_affects_wording.py::test_batch_add_without_reason_is_refused",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "blank reason accepted",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "if action == \"add\" and not (getattr(args, \"reason\", None) or \"\").strip():",
+      "new": "if action == \"add\" and not (getattr(args, \"reason\", None) or \"\"):",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_batch_add_affects_wording.py::test_batch_add_without_reason_is_refused",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "add drops the reason",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "state = run_state.add_to_batch(root, args.id, reason=args.reason)",
+      "new": "state = run_state.add_to_batch(root, args.id)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_batch_add_affects_wording.py::test_batch_add_without_reason_is_refused",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "add-epic drops the reason",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "state = run_state.add_to_batch(root, uid, reason=reason)",
+      "new": "state = run_state.add_to_batch(root, uid)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_batch_add_affects_wording.py::BatchAddWordingTests::test_add_epic_and_swap_record_a_reason_on_every_unit",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "add-epic ignores a given reason",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "reason = ((getattr(args, \"reason\", None) or \"\").strip()\n",
+      "new": "reason = (\"\"\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_batch_add_affects_wording.py::BatchAddWordingTests::test_add_epic_and_swap_record_a_reason_on_every_unit",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "add-epic has no default",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "\n              or f\"batch add-epic {epic} at status {status}\")",
+      "new": ")",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_batch_add_affects_wording.py::BatchAddWordingTests::test_add_epic_and_swap_record_a_reason_on_every_unit",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "swap drops the reason",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "state = run_state.add_to_batch(root, uid, reason=f\"swap: {reason}\")",
+      "new": "state = run_state.add_to_batch(root, uid)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_batch_add_affects_wording.py::BatchAddWordingTests::test_add_epic_and_swap_record_a_reason_on_every_unit",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

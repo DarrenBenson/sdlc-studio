@@ -1,6 +1,6 @@
 # BG2024: sprint batch add records no reason, so the signed report reads added - no reason recorded
 
-> **Status:** Open
+> **Status:** Fixed
 > **Severity:** Low
 > **Points:** 1
 > **Affects:** .claude/skills/sdlc-studio/scripts/sprint.py, .claude/skills/sdlc-studio/scripts/tests/test_batch_add_affects_wording.py, changelog.d/BG2024.md, .claude/skills/sdlc-studio/scripts/tests/test_sprint.py, .claude/skills/sdlc-studio/help/sprint.md, .claude/skills/sdlc-studio/reference-sprint.md, .claude/skills/sdlc-studio/scripts/critic.py, .claude/skills/sdlc-studio/scripts/tests/test_lean_goal.py
@@ -34,8 +34,10 @@ Require --reason on batch add as on drop and swap (or derive it from the added u
 
 - [ ] **AC1 (invariant)** Every unit added to an open run's batch is recorded with the reason it was added
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_batch_add_affects_wording.py::test_batch_add_without_reason_is_refused
+  - **Verified:** yes (2026-12-16)
 - [ ] **AC2** sprint batch add without --reason is refused and nothing is added
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_batch_add_affects_wording.py::test_batch_add_without_reason_is_refused
+  - **Verified:** yes (2026-12-16)
 
 ## Impact
 

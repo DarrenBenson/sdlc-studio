@@ -8,12 +8,12 @@
 | --- | --- |
 | Open | 18 |
 | In Progress | 0 |
-| Fixed | 1547 |
+| Fixed | 1549 |
 | Verified | 0 |
 | Closed | 88 |
 | Won't Fix | 334 |
 | Superseded | 59 |
-| **Total** | **2046** |
+| **Total** | **2048** |
 
 ## All Bugs
 
@@ -224,7 +224,7 @@
 | [BG1969](BG1969-bugs-minted-by-artifact-py-batch-and-by.md) | Bugs minted by artifact.py batch and by triage still carry the {{steps}} and {{fix}} placeholders, and the shipped agent template teaches the refused form | Fixed | Medium | 2026-12-14 | 2026-12-14 |
 | [BG1970](BG1970-the-review-currency-carve-out-excuses-a-close.md) | The review-currency carve-out excuses a close-owned key that CommonMark reads as code after a list item's heading line or after a fence opened in another container | Fixed | Medium | 2026-12-14 | 2026-12-14 |
 | [BG1971](BG1971-the-carve-out-s-code-reader-still-over.md) | The carve-out's code reader still over-reads indented heading and break lines, its lazy-continuation guard is unpinned, and the BG1927 fragment over-claims | Open | Low | 2026-12-14 | 2026-12-14 |
-| [BG1972](BG1972-the-test-selection-head-s-40-line-boundary.md) | The test-selection head's 40-line boundary is unpinned and three test-selection comments overstate or run long | Open | Low | 2026-12-14 | 2026-12-14 |
+| [BG1972](BG1972-the-test-selection-head-s-40-line-boundary.md) | The test-selection head's 40-line boundary is unpinned and three test-selection comments overstate or run long | Fixed | Low | 2026-12-14 | 2026-12-14 |
 | [BG1973](BG1973-the-ctrl-c-lane-land-test-s-timer.md) | The Ctrl-C lane-land test's timer can SIGINT the test process up to 30 seconds later, failing whatever test runs next | Fixed | Medium | 2026-12-14 | 2026-12-14 |
 | [BG1974](BG1974-lessons-close-takes-its-status-marker-from-a.md) | lessons close takes its Status marker from a line inside a raw HTML block, and skips a four-space-indented <!-- as a comment | Fixed | Low | 2026-12-14 | 2026-12-14 |
 | [BG1975](BG1975-the-lessons-fence-opener-s-no-backtick-info.md) | The lessons fence opener's no-backtick info string is unpinned, so widening it to any text survives | Fixed | Low | 2026-12-14 | 2026-12-14 |
@@ -276,7 +276,7 @@
 | [BG2021](BG2021-the-tsd-records-none-of-cr0787-s-test.md) | The TSD records none of CR0787's test-level rules and its Medium SLA no longer matches the stop rule | Fixed | Low | 2026-12-15 | 2026-12-15 |
 | [BG2022](BG2022-the-signed-run-report-and-its-evidence-annex.md) | The signed run report and its evidence annex carry no count of filed bugs by origin | Fixed | Low | 2026-12-15 | 2026-12-15 |
 | [BG2023](BG2023-the-signed-report-shows-a-unit-passed-on.md) | The signed report shows a unit passed on an all-pre-existing REJECT as delivered with no note | Fixed | Low | 2026-12-15 | 2026-12-15 |
-| [BG2024](BG2024-sprint-batch-add-records-no-reason-so-the.md) | sprint batch add records no reason, so the signed report reads added - no reason recorded | Open | Low | 2026-12-15 | 2026-12-15 |
+| [BG2024](BG2024-sprint-batch-add-records-no-reason-so-the.md) | sprint batch add records no reason, so the signed report reads added - no reason recorded | Fixed | Low | 2026-12-15 | 2026-12-15 |
 | [BG2025](BG2025-the-shipped-examples-extractor-never-runs-a-console.md) | The shipped-examples extractor never runs a console fence and has unpinned prefix branches and an undocumented placeholder | Fixed | Low | 2026-12-15 | 2026-12-15 |
 | [BG2026](BG2026-the-prd-path-row-s-usage-clause-is.md) | The PRD PATH row's usage clause is unpinned and understates where the stub directory applies | Fixed | Low | 2026-12-15 | 2026-12-15 |
 | [BG2027](BG2027-refine-writes-a-persona-s-name-as-the.md) | refine writes a persona's name as the As-line and a fixed So-that that names no persona goal | Fixed | Low | 2026-12-15 | 2026-12-15 |
@@ -300,6 +300,8 @@
 | [BG2045](BG2045-drive-s-paperwork-commit-is-refused-by-repo.md) | drive's paperwork commit is refused by repo-writes while its own parallel builders write under the lane worktrees | Open | Low | 2026-12-16 | 2026-12-16 |
 | [BG2046](BG2046-lane-builders-omit-the-changelog-none-line-and.md) | lane builders omit the Changelog: none line and the Refs trailers, so their lands are refused on message-refs | Open | Low | 2026-12-16 | 2026-12-16 |
 | [BG2047](BG2047-critic-record-refuses-verdict-file-findings-in-the.md) | critic record refuses verdict-file findings in the forms reviewers write: a trailing origin tag, an escaped semicolon, a tag on a new line | Open | Low | 2026-12-16 | 2026-12-16 |
+| [BG2048](BG2048-bg1971-did-not-converge-in-review-round-2.md) | BG1971 did not converge in review: round 2 REJECT findings | Open | Low | 2026-12-16 | 2026-12-16 |
+| [BG2049](BG2049-bg1989-did-not-converge-in-review-round-2.md) | BG1989 did not converge in review: round 2 REJECT findings | Open | Low | 2026-12-16 | 2026-12-16 |
 
 ## Archived Releases
 

@@ -1,6 +1,6 @@
 # BG1972: The test-selection head's 40-line boundary is unpinned and three test-selection comments overstate or run long
 
-> **Status:** Open
+> **Status:** Fixed
 > **Severity:** Low
 > **Points:** 1
 > **Affects:** .claude/skills/sdlc-studio/scripts/gate.py, .claude/skills/sdlc-studio/scripts/tests/test_gate_selection_reaches_loaders.py, .claude/skills/sdlc-studio/scripts/tests/test_lean_no_depth_gate.py, .claude/skills/sdlc-studio/scripts/tests/test_gate.py
@@ -27,6 +27,7 @@ Add fixture markers on line 40 (read) and line 41 (not read) for both the census
 
 - [ ] **AC1** Given test modules with a `reaches` header and a census subject on line 40 and others on line 41, when the suite selector reads them, then the line-40 headers select their modules and the line-41 ones do not, so `_CENSUS_HEAD_LINES` set to 39 or 41 fails
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_gate_selection_reaches_loaders.py::TransitionSelectionTests::test_a_header_on_line_forty_is_read_and_one_on_line_forty_one_is_not
+  - **Verified:** yes (2026-12-16)
 - [ ] **AC2** Given the `test_lean_no_depth_gate.py` header, the AC2 docstring and gate.py line 2987, when read against the code, then each states why the module is selected as the selector actually reads it, and the comment line fits the line budget
   - **Verify:** manual read .claude/skills/sdlc-studio/scripts/tests/test_lean_no_depth_gate.py line 7, the AC2 docstring in .claude/skills/sdlc-studio/scripts/tests/test_gate_selection_reaches_loaders.py and .claude/skills/sdlc-studio/scripts/gate.py line 2987: each states the reason the code relies on and no line exceeds the budget
 
