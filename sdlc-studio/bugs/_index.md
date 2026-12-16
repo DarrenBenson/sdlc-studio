@@ -6,14 +6,14 @@
 
 | Status | Count |
 | --- | --- |
-| Open | 20 |
+| Open | 23 |
 | In Progress | 0 |
 | Fixed | 1538 |
 | Verified | 0 |
 | Closed | 88 |
 | Won't Fix | 334 |
 | Superseded | 59 |
-| **Total** | **2039** |
+| **Total** | **2042** |
 
 ## All Bugs
 
@@ -293,6 +293,9 @@
 | [BG2038](BG2038-reconcile-owned-columns-calls-conventions-status-column-which.md) | `reconcile._owned_columns` calls `conventions.status_column`, which has never existed, so status aliases are never kept out of field projection | Open | Low | 2026-12-16 | 2026-12-16 |
 | [BG2039](BG2039-bg2026-re-created-changelog-d-bg2002-md-after.md) | BG2026 re-created changelog.d/BG2002.md after v6.6.3 consumed it, so the release-notes test reports a pending fragment | Open | Medium | 2026-12-16 | 2026-12-16 |
 | [BG2040](BG2040-bg1993-did-not-converge-in-review-round-2.md) | BG1993 did not converge in review: round 2 REJECT findings | Open | Low | 2026-12-16 | 2026-12-16 |
+| [BG2041](BG2041-bg1987-s-selection-headers-make-a-help-page.md) | BG1987's selection headers make a help page that no test reads select a test module, so `test_precommit_selection` is red | Open | Medium | 2026-12-16 | 2026-12-16 |
+| [BG2042](BG2042-filing-a-finding-turns-the-tools-suite-red.md) | Filing a finding turns the tools suite red after BG2026's PRD refresh test, so `test_lean_release_notes` fails | Open | Medium | 2026-12-16 | 2026-12-16 |
+| [BG2043](BG2043-us0162-ac1-is-a-measured-red-criterion-again.md) | US0162 AC1 is a measured red criterion again since BG1999's review was recorded, so `test_lean_release_verify` fails | Open | Medium | 2026-12-16 | 2026-12-16 |
 
 ## Archived Releases
 
