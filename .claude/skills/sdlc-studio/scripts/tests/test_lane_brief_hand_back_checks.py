@@ -129,5 +129,17 @@ class LaneBriefHandBackChecksTests(unittest.TestCase):
         self.assertIn("after moving a heading in a reference page", text.lower())
 
 
+def test_a_labelled_criterion_heading_is_parsed():
+    """BG2009: a label between the number and the colon still heads a criterion for the lane."""
+    story = ("## Acceptance Criteria\n\n"
+             "### AC1 (invariant): the rule holds\n- **Verify:** shell true\n\n"
+             "### AC2a (error path) : spaced colon is prose\n\n"
+             "### AC3: plain\n- **Verify:** shell false\n")
+    blocks = sprint._lane_ac_blocks(story)
+    assert [(b["ac"], b["title"], b["verifier"]) for b in blocks] == [
+        ("AC1", "(invariant): the rule holds", "shell true"),
+        ("AC3", "plain", "shell false")]
+
+
 if __name__ == "__main__":
     unittest.main()
