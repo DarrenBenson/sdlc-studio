@@ -1287,7 +1287,10 @@ def cmd_seams(args: argparse.Namespace) -> int:
         # than approved, reported as a clean one.
         import sprint  # noqa: PLC0415 - sibling; imported lazily, as refine's others are
         try:
-            records, _ = sprint._worklist_units(Path(args.root), args.worklist)  # noqa: SLF001
+            root = Path(args.root)
+            low = sprint._reader_takes_low(  # noqa: SLF001
+                root, args.worklist, getattr(args, "include_low", False))
+            records, _ = sprint._worklist_units(root, args.worklist, low)  # noqa: SLF001
         except (OSError, ValueError) as exc:
             print(f"seams refused: {exc}", file=sys.stderr)
             return 2
@@ -1513,7 +1516,11 @@ def build_parser() -> argparse.ArgumentParser:
 
     sm = sub.add_parser("seams", help="Report the batch's seam map (pairs sharing a surface).")
     sm.add_argument("--units", help="unit ids, comma- or space-separated")
-    sm.add_argument("--worklist", help="a worklist file naming the batch")
+    sm.add_argument("--worklist", help="a worklist file naming the batch, or the last signed "
+                                       "report's id")
+    sm.add_argument("--include-low", action="store_true", dest="include_low",
+                    help="with --worklist RPTxxxx, read the Low items too; implied when the "
+                         "plan written from it took them")
     sm.add_argument("--root", default=".")
     sm.add_argument("--format", choices=("text", "json"), default="text")
     sm.set_defaults(func=cmd_seams)

@@ -4721,6 +4721,7 @@ def build_plan(repo_root: Path | str, kind: str | None = None, status: str | Non
         "status": ", ".join(str(s) for _, s in queries),
         "queries": [{"kind": k, "status": s} for k, s in queries],
         "order": order,
+        "include_low": include_low,
         "batch": batch,
         "count": len(batch),
         "waves": waves,
@@ -4829,6 +4830,17 @@ def _is_low(root: Path, uid: str) -> bool:
     its current severity."""
     import sprint_report  # noqa: PLC0415 - deferred sibling, as everywhere else in this module
     return sprint_report.is_low(sprint_report.own_priority(root, uid))
+
+
+def _reader_takes_low(root: Path, worklist: str, asked: bool) -> bool:
+    """Whether a command that only READS `worklist` takes its Low items: asked by its own
+    `--include-low`, or the plan last written from this same worklist took them. `plan` itself
+    never inherits this, so a re-plan without the flag leaves them out again."""
+    if asked:
+        return True
+    plan = sdlc_md.read_json(_plan_path(root), {})
+    return (plan.get("include_low") is True and plan.get("kind") == "worklist"
+            and str(plan.get("status")).strip().upper() == str(worklist).strip().upper())
 
 
 def report_worklist_ids(repo_root: Path | str, report_id: str,
@@ -6273,7 +6285,8 @@ def _selector_hint(args: argparse.Namespace, queries: list, worklist) -> str:
     """The batch selectors, re-spelled as flags, so a refusal can name the exact command that
     reports the same census - rather than a generic one the operator has to reconstruct."""
     if worklist:
-        return f"--worklist {worklist}"
+        low = " --include-low" if getattr(args, "include_low", False) else ""
+        return f"--worklist {worklist}{low}"
     flag = {"bug": "--bugs", "cr": "--crs", "story": "--stories"}
     sel = " ".join(f"{flag.get(k, '--' + k)} {s}" for k, s in queries)
     root = getattr(args, "root", ".")
@@ -6292,10 +6305,11 @@ def cmd_breakdown(args: argparse.Namespace) -> int:
     root = Path(args.root)
     skip = getattr(args, "skip_personas", False)
     try:
-        batch = (_worklist_units(root, worklist, getattr(args, "include_low", False))[0]
+        batch = (_worklist_units(root, worklist, _reader_takes_low(
+                     root, worklist, getattr(args, "include_low", False)))[0]
                  if worklist
                  else select_batches(root, queries, order="priority", skip_personas=skip))
-    except ValueError as exc:
+    except (OSError, ValueError) as exc:
         print(f"cannot read the batch: {exc}", file=sys.stderr)
         return 2
     bd = breakdown(root, batch, skip_personas=skip)
@@ -15301,7 +15315,8 @@ def _persisted_plan_is_stale(root: Path, plan: dict) -> str | None:
 
 
 def seat_brief(repo_root: Path | str, worklist: str | None = None,
-               goal: str | None = None, seat: str | None = None) -> str:
+               goal: str | None = None, seat: str | None = None,
+               include_low: bool = False) -> str:
     """The context a review seat is GIVEN before it judges the Sprint Goal: what the batch is, the
     grooming state the first live review turned on (placeholder ACs, shared-file clusters, the
     reachable end state), what the product serves (the PRD outcomes, the personas' End goals and
@@ -15320,7 +15335,7 @@ def seat_brief(repo_root: Path | str, worklist: str | None = None,
     import persona_resolve  # noqa: PLC0415 - sibling; the resolver both review briefs call
     root = Path(repo_root)
     card = persona_resolve.review_card(root, seat) if seat is not None else None
-    body, current = _seat_brief_body(root, worklist, goal)
+    body, current = _seat_brief_body(root, worklist, goal, include_low)
     if not current:
         return body
     if card is not None:
@@ -15332,14 +15347,16 @@ def seat_brief(repo_root: Path | str, worklist: str | None = None,
             f"`sprint.py goal-review brief --seat <role>`.")
 
 
-def _seat_brief_body(root: Path, worklist: str | None, goal: str | None) -> tuple[str, bool]:
+def _seat_brief_body(root: Path, worklist: str | None, goal: str | None,
+                     include_low: bool = False) -> tuple[str, bool]:
     """`seat_brief`'s goal brief before any seat frames it, and whether it is one: False with the
     answer that there is no current batch to brief, which no seat is framed for."""
     injected = lessons.phase_digest(root, "review")
     live = _live_run(root)
     serves = live.get("sprint_serves") or None
     if worklist:
-        plan = build_plan(root, worklist=worklist, skip_personas=True)
+        plan = build_plan(root, worklist=worklist, skip_personas=True,
+                          include_low=_reader_takes_low(root, worklist, include_low))
         goal = _brief_goal(root, goal, plan)
         return _compose_seat_brief(plan, goal, injected,
                                    _goal_served_lines(root, goal, serves)), True
@@ -15465,9 +15482,13 @@ def cmd_goal_review(args) -> int:
         import persona_resolve  # noqa: PLC0415 - sibling; its refusal names the seat roster
         try:
             text = seat_brief(root, worklist=getattr(args, "brief_worklist", None),
-                              goal=getattr(args, "goal", None), seat=seats[0] if seats else None)
+                              goal=getattr(args, "goal", None), seat=seats[0] if seats else None,
+                              include_low=getattr(args, "include_low", False))
         except (persona_resolve.UnknownSeat, persona_resolve.RenderError) as exc:
             # RenderError: the seat's project card the persona standard refuses.
+            print(f"goal-review brief refused: {exc}", file=sys.stderr)
+            return 2
+        except (OSError, ValueError) as exc:  # a batch no plan could read
             print(f"goal-review brief refused: {exc}", file=sys.stderr)
             return 2
         print(text)
@@ -16240,6 +16261,9 @@ def build_parser() -> argparse.ArgumentParser:
     b.add_argument("--crs", metavar="STATUS", action="append")
     b.add_argument("--stories", metavar="STATUS", action="append")
     b.add_argument("--worklist", metavar="PATH")
+    b.add_argument("--include-low", action="store_true", dest="include_low",
+                   help="with --worklist RPTxxxx, read the Low items too, as `plan` does; "
+                        "implied when the plan written from it took them")
     b.add_argument("--skip-personas", action="store_true", dest="skip_personas",
                    help="ignore review-seat sizes; judge only what the artefacts declare")
     b.add_argument("--root", default=".", help="Repo root (default: .)")
@@ -16459,6 +16483,9 @@ def build_parser() -> argparse.ArgumentParser:
                     help="(brief) the batch the brief is to describe - one unit id per line. "
                          "Without it the brief falls back to the persisted plan, which on a new "
                          "sprint is the PREVIOUS run's by construction")
+    gr.add_argument("--include-low", action="store_true", dest="include_low",
+                    help="(brief) with --brief-worklist RPTxxxx, brief the Low items too; "
+                         "implied when the plan written from it took them")
     gr.add_argument("--material", action="store_true",
                     help="declare the change MATERIAL, not an amendment: no verdict carries "
                          "forward and every seat must review the new goal, so it may be recorded "

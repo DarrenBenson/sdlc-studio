@@ -66,6 +66,12 @@ def _plan(root: Path, *args: str) -> subprocess.CompletedProcess:
         cwd=root, env=gitutil.git_env(), capture_output=True, text=True, timeout=300)
 
 
+def _cli(root: Path, script: str, *args: str) -> subprocess.CompletedProcess:
+    return subprocess.run(
+        [sys.executable, "-B", str(_SCRIPTS / script), *args, "--root", str(root)],
+        cwd=root, env=gitutil.git_env(), capture_output=True, text=True, timeout=300)
+
+
 def _ids(rows: list[dict]) -> list[str]:
     return [r["issue_id"]["value"] if isinstance(r["issue_id"], dict) else r["issue_id"]
             for r in rows]
@@ -334,6 +340,90 @@ class WorklistStopRuleTests(unittest.TestCase):
             medium = bar()
             self.assertEqual(1, medium.returncode, medium.stdout + medium.stderr)
             self.assertIn("BG0002", medium.stdout + medium.stderr)
+
+
+def test_worklist_readers_take_low_items_with_the_plan() -> None:
+    """MUTANTS: a reader that drops `--include-low`, one that ignores the written plan's
+    choice, or one that applies it to a plan of another source."""
+    t = unittest.TestCase()
+    with tempfile.TemporaryDirectory() as d:
+        root = Path(d)
+        _bug(root, "BG0001", "Low")
+        _bug(root, "BG0002", "Medium")
+        _report(root, "RPT0001", ["BG0001", "BG0002"])
+
+        def readers(*flags: str) -> dict[str, str]:
+            runs = {
+                "breakdown": ("sprint.py", "breakdown", "--worklist", "RPT0001",
+                              "--skip-personas"),
+                "brief": ("sprint.py", "goal-review", "brief", "--brief-worklist", "RPT0001"),
+                "seams": ("refine.py", "seams", "--worklist", "RPT0001"),
+            }
+            out = {}
+            for name, argv in runs.items():
+                got = _cli(root, *argv, *flags)
+                t.assertEqual(0, got.returncode, name + got.stdout + got.stderr)
+                out[name] = got.stdout + got.stderr
+            return out
+
+        def assert_low(taken: bool, out: dict[str, str]) -> None:
+            t.assertIn(f"breakdown: {2 if taken else 1} unit(s)", out["breakdown"])
+            t.assertIn(f"{2 if taken else 1} unit(s)", out["brief"])
+            for name in out:
+                check = t.assertNotIn if taken else t.assertIn
+                check("wait for the next planned sweep", out[name], name)
+
+        assert_low(False, readers())
+        assert_low(True, readers("--include-low"))
+
+        written = _plan(root, "--worklist", "RPT0001", "--include-low", "--write")
+        t.assertEqual(0, written.returncode, written.stdout + written.stderr)
+        assert_low(True, readers())
+
+        # A plan that did not take them, or was written from another source, implies nothing.
+        path = root / "sdlc-studio" / ".local" / "sprint-plan.json"
+        plan = json.loads(path.read_text(encoding="utf-8"))
+        for change in ({"include_low": False}, {"status": "RPT0000"}, {"kind": "bug"}):
+            path.write_text(json.dumps({**plan, **change}), encoding="utf-8")
+            assert_low(False, readers())
+
+    with tempfile.TemporaryDirectory() as d:
+        root = Path(d)
+        _bug(root, "BG0001", "Low")
+        _report(root, "RPT0001", ["BG0001"])
+        # A refusal that names a census command names one that reads the same batch.
+        _w(root, "sdlc-studio/bugs/BG0001-x.md", "# BG0001: x\n\n> **Status:** Open\n"
+           "> **Severity:** Low\n")
+        refused = _plan(root, "--worklist", "RPT0001", "--include-low")
+        t.assertNotEqual(0, refused.returncode, refused.stdout)
+        t.assertIn("breakdown --worklist RPT0001 --include-low",
+                      refused.stdout + refused.stderr)
+
+def test_goal_review_brief_refuses_an_all_low_report() -> None:
+    """MUTANT: let the ValueError escape - a traceback."""
+    t = unittest.TestCase()
+    with tempfile.TemporaryDirectory() as d:
+        root = Path(d)
+        _bug(root, "BG0001", "Low")
+        _report(root, "RPT0001", ["BG0001"])
+        for source, reason in (("RPT0001", "nothing still open at Medium or higher"),
+                               ("no-such.txt", "no-such.txt")):
+            got = _cli(root, "sprint.py", "goal-review", "brief", "--brief-worklist", source)
+            t.assertEqual(2, got.returncode, got.stdout + got.stderr)
+            t.assertIn("goal-review brief refused: ", got.stderr)
+            t.assertIn(reason, got.stderr)
+            t.assertNotIn("Traceback", got.stderr)
+        got = _cli(root, "sprint.py", "breakdown", "--worklist", "no-such.txt")
+        t.assertEqual(2, got.returncode, got.stdout + got.stderr)
+        t.assertNotIn("Traceback", got.stderr)
+
+
+def load_tests(loader, tests, pattern):
+    """`unittest` collects no module-level function; hand it the two above."""
+    for fn in (test_worklist_readers_take_low_items_with_the_plan,
+               test_goal_review_brief_refuses_an_all_low_report):
+        tests.addTest(unittest.FunctionTestCase(fn))
+    return tests
 
 
 if __name__ == "__main__":
