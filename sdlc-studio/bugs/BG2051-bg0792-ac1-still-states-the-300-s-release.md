@@ -3,7 +3,7 @@
 > **Status:** Open
 > **Severity:** Low
 > **Points:** 1
-> **Affects:** .claude/skills/sdlc-studio/scripts/tests/test_lean_release_verify_ceiling.py,changelog.d/BG2051.md
+> **Affects:** .claude/skills/sdlc-studio/scripts/tests/test_lean_release_verify_ceiling.py, changelog.d/BG2051.md, sdlc-studio/bugs/BG0792-us0940-ac1-s-own-verify-takes-about-three.md
 > **Origin:** regression (BG1998)
 > **Evidence:** RUN-01M9Y2N9, BG1998 QA verdicts 6f2bae1a158e and efc3d284390b
 > **Created:** 2026-12-16
@@ -31,9 +31,13 @@ Re-rule BG0792 AC1 to the 900 s gate-host ceiling with a revision row naming BG1
 ## Acceptance Criteria
 
 - [ ] **AC1 (invariant)** A Fixed criterion states what its Verify target asserts.
+  - **Verify:** manual read BG0792 AC1 and confirm it states the 900 s gate-host ceiling and its revision history names BG1998
 - [ ] **AC2** The behaviour described is corrected: BG0792 AC1, a Fixed bug, reads "its per-verifier ceiling is 300 s, CI's measured figure", while its Verify target...
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_lean_release_verify_ceiling.py::ReleaseVerifyCeilingTests::test_the_verify_ceiling_defaults_to_the_gate_host_figure
 - [ ] **AC3** Following the recorded steps no longer reproduces the defect: Read sdlc-studio/bugs/BG0792 AC1 and `test_lean_release_verify_ceiling.py`::`test_the_verify_ceiling_defaults_to_ci_s_figure`.
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_lean_release_verify_ceiling.py::ReleaseVerifyCeilingTests::test_the_verify_ceiling_defaults_to_the_gate_host_figure
 - [ ] **AC4** The proposed fix lands, pinned by a test: Re-rule BG0792 AC1 to the 900 s gate-host ceiling with a revision row naming BG1998, and rename the test to what it asserts, moving BG0792's Verify line with...
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_lean_release_verify_ceiling.py::ReleaseVerifyCeilingTests::test_the_verify_ceiling_defaults_to_the_gate_host_figure
 
 ## Revision History
 

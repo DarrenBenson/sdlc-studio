@@ -3,7 +3,7 @@
 > **Status:** Open
 > **Severity:** Low
 > **Points:** 1
-> **Affects:** .claude/skills/sdlc-studio/scripts/tests/test_gate.py,tools/tests/test_remote_gate_release.py,tools/tests/test_lint_workflow_coverage.py,changelog.d/BG2055.md
+> **Affects:** .claude/skills/sdlc-studio/scripts/tests/test_gate.py, tools/tests/test_remote_gate_release.py, tools/tests/test_lint_workflow_coverage.py, changelog.d/BG2055.md
 > **Origin:** regression (BG1998)
 > **Evidence:** RUN-01M9Y2N9, BG1998 product verdict 9fa58da1a2ba
 > **Created:** 2026-12-16
@@ -30,9 +30,13 @@ Add an override above the default (1200) to VerifyTimeoutOverrideTests and to th
 ## Acceptance Criteria
 
 - [ ] **AC1 (invariant)** An `SDLC_VERIFY_TIMEOUT` override above or below the default is the ceiling the release gate applies.
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_gate.py::VerifyTimeoutOverrideTests::test_an_override_above_the_default_is_the_ceiling
 - [ ] **AC2** The behaviour described is corrected: BG1998 raised gate.py's `VERIFY_TIMEOUT` to 900, so every override the suite passes (1, 10, 45, 600) is below the default.
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_gate.py::VerifyTimeoutOverrideTests::test_an_override_above_the_default_is_the_ceiling
 - [ ] **AC3** Following the recorded steps no longer reproduces the defect: Apply the min() mutant in gate.py `_verify_timeout` and run VerifyTimeoutOverrideTests and `test_remote_gate_release.py`: both pass.
+  - **Verify:** pytest tools/tests/test_remote_gate_release.py::RemoteReleaseGateTests::test_an_override_above_the_default_reaches_the_release_gate
 - [ ] **AC4** The proposed fix lands, pinned by a test: Add an override above the default (1200) to VerifyTimeoutOverrideTests and to the remote-gate release test, and have the coverage test check that the measured...
+  - **Verify:** pytest tools/tests/test_lint_workflow_coverage.py::ReleaseGateCeilingTests::test_the_measured_line_names_a_criterion_that_exists
 
 ## Revision History
 

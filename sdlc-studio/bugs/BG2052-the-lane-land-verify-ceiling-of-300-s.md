@@ -3,7 +3,7 @@
 > **Status:** Open
 > **Severity:** Low
 > **Points:** 2
-> **Affects:** .claude/skills/sdlc-studio/scripts/sprint.py,tools/tests/test_lint_workflow_coverage.py,changelog.d/BG2052.md, .claude/skills/sdlc-studio/scripts/tests/test_sprint.py
+> **Affects:** .claude/skills/sdlc-studio/scripts/sprint.py, tools/tests/test_lint_workflow_coverage.py, changelog.d/BG2052.md, .claude/skills/sdlc-studio/scripts/tests/test_sprint.py
 > **Origin:** pre-existing (2026-12)
 > **Evidence:** RUN-01M9Y2N9, BG1998 QA verdicts 6f2bae1a158e and efc3d284390b
 > **Created:** 2026-12-16
@@ -30,9 +30,13 @@ Derive the lane-land ceiling from the release gate's measured ceiling, or measur
 ## Acceptance Criteria
 
 - [ ] **AC1 (invariant)** Every per-verifier ceiling the tooling applies by default records the measurement it was set from.
+  - **Verify:** pytest tools/tests/test_lint_workflow_coverage.py::ReleaseGateCeilingTests::test_every_default_verify_ceiling_records_its_measurement
 - [ ] **AC2** The behaviour described is corrected: sprint.py `LANE_VERIFY_TIMEOUT = 300` holds the lane-land criteria run to 300 s with no measurement recorded beside it, unlike the release gate's ceiling after...
+  - **Verify:** pytest tools/tests/test_lint_workflow_coverage.py::ReleaseGateCeilingTests::test_the_lane_land_ceiling_records_its_measurement
 - [ ] **AC3** Following the recorded steps no longer reproduces the defect: Read sprint.py `LANE_VERIFY_TIMEOUT` and compare with gate.py's measured `VERIFY_TIMEOUT`.
+  - **Verify:** pytest tools/tests/test_lint_workflow_coverage.py::ReleaseGateCeilingTests::test_the_lane_land_ceiling_records_its_measurement
 - [ ] **AC4** The proposed fix lands, pinned by a test: Derive the lane-land ceiling from the release gate's measured ceiling, or measure its own and record it in the same `measured:` form, pinned by the coverage...
+  - **Verify:** pytest tools/tests/test_lint_workflow_coverage.py::ReleaseGateCeilingTests::test_the_lane_land_ceiling_records_its_measurement
 
 ## Revision History
 

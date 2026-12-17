@@ -3,7 +3,7 @@
 > **Status:** Open
 > **Severity:** Low
 > **Points:** 2
-> **Affects:** .claude/skills/sdlc-studio/scripts/gate.py,.claude/skills/sdlc-studio/scripts/tests/test_gate.py,changelog.d/BG2056.md
+> **Affects:** .claude/skills/sdlc-studio/scripts/gate.py, .claude/skills/sdlc-studio/scripts/tests/test_gate.py, changelog.d/BG2056.md
 > **Origin:** pre-existing (2026-12)
 > **Evidence:** RUN-01M9Y2N9, BG2000 round-1 repair differential against markdown-it
 > **Created:** 2026-12-16
@@ -30,9 +30,13 @@ Treat a lazy continuation line under an unclosed comment as ending the paragraph
 ## Acceptance Criteria
 
 - [ ] **AC1 (invariant)** The carve-out reader excuses no key line that CommonMark reads as code.
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_gate.py::FencedLinesContainerTests::test_a_key_after_a_non_1_item_under_a_lazy_line_in_an_unclosed_comment_is_code
 - [ ] **AC2** The behaviour described is corrected: After an unclosed HTML comment opened on a list item and a lazy `text` line, a non-1 ordered item such as `2) ## h` opens a new list in CommonMark...
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_gate.py::FencedLinesContainerTests::test_a_key_after_a_non_1_item_under_a_lazy_line_in_an_unclosed_comment_is_code
 - [ ] **AC3** Following the recorded steps no longer reproduces the defect: Run gate's `_fenced_lines` over the four-line example and compare with markdown-it: markdown-it reads the key as indented code, the reader excuses it.
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_gate.py::FencedLinesContainerTests::test_a_key_after_a_non_1_item_under_a_lazy_line_in_an_unclosed_comment_is_code
 - [ ] **AC4** The proposed fix lands, pinned by a test: Treat a lazy continuation line under an unclosed comment as ending the paragraph for the non-1 item rule, matching CommonMark, and add the family to the...
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_gate.py::FencedLinesContainerTests::test_a_key_after_a_non_1_item_under_a_lazy_line_in_an_unclosed_comment_is_code
 
 ## Revision History
 

@@ -3,7 +3,7 @@
 > **Status:** Open
 > **Severity:** Low
 > **Points:** 2
-> **Affects:** .claude/skills/sdlc-studio/scripts/critic.py,.claude/skills/sdlc-studio/scripts/sprint.py,.claude/skills/sdlc-studio/scripts/tests/test_critic.py,changelog.d/BG2060.md, .claude/skills/sdlc-studio/scripts/tests/test_sprint.py
+> **Affects:** .claude/skills/sdlc-studio/scripts/critic.py, .claude/skills/sdlc-studio/scripts/sprint.py, .claude/skills/sdlc-studio/scripts/tests/test_critic.py, changelog.d/BG2060.md, .claude/skills/sdlc-studio/scripts/tests/test_sprint.py
 > **Origin:** gap (critic.py record, REVIEW_BASE)
 > **Evidence:** RUN-01M9Y2N9 close --dry-run on 2026-12-16: BG2009 and BG2024 uncovered
 > **Created:** 2026-12-16
@@ -31,9 +31,13 @@ When batch add re-admits a unit whose delivery verdict was recorded while it was
 ## Acceptance Criteria
 
 - [ ] **AC1 (invariant)** An independent verdict recorded for a unit's current delivery covers it at the close, whether or not the batch held it at the moment of recording.
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_critic.py::ReviewBaseForDroppedUnitTests::test_a_verdict_recorded_while_the_unit_was_out_of_the_batch_covers_it_at_close
 - [ ] **AC2** The behaviour described is corrected: critic.py record fixes a unit's `REVIEW_BASE` only while the open run's batch holds it (`_mark_review_base`).
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_critic.py::ReviewBaseForDroppedUnitTests::test_a_verdict_recorded_while_the_unit_was_out_of_the_batch_covers_it_at_close
 - [ ] **AC3** Following the recorded steps no longer reproduces the defect: Drop a unit from an open run's batch, record its APPROVE with critic.py record, re-add it with sprint batch add, then run `sprint.py close --dry-run`: the unit...
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_sprint.py::BatchReaddReviewBaseTests::test_close_dry_run_after_a_batch_re_add_reports_the_unit_reviewed
 - [ ] **AC4** The proposed fix lands, pinned by a test: When batch add re-admits a unit whose delivery verdict was recorded while it was out of the batch, fix its `REVIEW_BASE` at the rows that precede that...
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_sprint.py::BatchReaddReviewBaseTests::test_close_dry_run_after_a_batch_re_add_reports_the_unit_reviewed
 
 ## Revision History
 

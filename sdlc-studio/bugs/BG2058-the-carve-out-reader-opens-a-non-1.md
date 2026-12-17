@@ -3,7 +3,7 @@
 > **Status:** Open
 > **Severity:** Low
 > **Points:** 2
-> **Affects:** .claude/skills/sdlc-studio/scripts/gate.py,.claude/skills/sdlc-studio/scripts/tests/test_gate.py,changelog.d/BG2058.md
+> **Affects:** .claude/skills/sdlc-studio/scripts/gate.py, .claude/skills/sdlc-studio/scripts/tests/test_gate.py, changelog.d/BG2058.md
 > **Origin:** pre-existing (2026-12)
 > **Evidence:** RUN-01M9Y2N9, BG2000 round-2 QA verdict 6c62f0ebacf2
 > **Created:** 2026-12-16
@@ -30,9 +30,13 @@ Decide paragraph continuation for a non-1 item by whether a paragraph is open, n
 ## Acceptance Criteria
 
 - [ ] **AC1 (invariant)** The carve-out reader excuses no key line that CommonMark reads as code.
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_gate.py::FencedLinesContainerTests::test_a_non_1_item_under_non_alphanumeric_paragraph_text_does_not_open_a_list
 - [ ] **AC2** The behaviour described is corrected: CommonMark lets only a list starting at 1 interrupt a paragraph, but gate.py's carve-out reader opens a non-1 ordered item straight under paragraph text whose...
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_gate.py::FencedLinesContainerTests::test_a_non_1_item_under_non_alphanumeric_paragraph_text_does_not_open_a_list
 - [ ] **AC3** Following the recorded steps no longer reproduces the defect: Run gate's carve-out over the four-line example and compare with markdown-it.
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_gate.py::FencedLinesContainerTests::test_a_non_1_item_under_non_alphanumeric_paragraph_text_does_not_open_a_list
 - [ ] **AC4** The proposed fix lands, pinned by a test: Decide paragraph continuation for a non-1 item by whether a paragraph is open, not by the first character of the line above, and pin the emphasis, code-span...
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_gate.py::FencedLinesContainerTests::test_a_non_1_item_under_non_alphanumeric_paragraph_text_does_not_open_a_list
 
 ## Revision History
 

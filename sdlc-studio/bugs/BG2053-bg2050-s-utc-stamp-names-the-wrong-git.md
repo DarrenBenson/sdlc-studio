@@ -3,7 +3,7 @@
 > **Status:** Open
 > **Severity:** Low
 > **Points:** 1
-> **Affects:** .claude/skills/sdlc-studio/scripts/gate.py,.claude/skills/sdlc-studio/scripts/tests/test_review_current_sign_stamp.py,changelog.d/BG2053.md, .claude/skills/sdlc-studio/scripts/tests/test_gate.py
+> **Affects:** .claude/skills/sdlc-studio/scripts/gate.py, .claude/skills/sdlc-studio/scripts/tests/test_review_current_sign_stamp.py, changelog.d/BG2053.md, .claude/skills/sdlc-studio/scripts/tests/test_gate.py
 > **Origin:** regression (BG2050)
 > **Evidence:** RUN-01M9Y2N9, BG2050 verdicts 2e5c95dc9302 and de462b96f54e
 > **Created:** 2026-12-16
@@ -30,9 +30,13 @@ Name git 2.45 in the docstring and changelog, drop the redundant local import, p
 ## Acceptance Criteria
 
 - [ ] **AC1 (invariant)** Every sentence in `_utc_stamp`'s docstring is true and every branch it describes is pinned.
+  - **Verify:** manual read gate.py _utc_stamp and confirm its docstring names git 2.45 and its datetime import is not repeated locally
 - [ ] **AC2** The behaviour described is corrected: gate.py `_utc_stamp` says git before 2.44 prints a UTC date as +00:00; the change is git 2.45's (RelNotes 2.45.0, iso-strict UTC as Z), so the docstring is...
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_review_current_sign_stamp.py::ReviewCurrentSignStampTests::test_an_unparseable_stamp_text_is_returned_unchanged
 - [ ] **AC3** Following the recorded steps no longer reproduces the defect: Read gate.py `_utc_stamp`; mutate `return when` to return an empty string: all stamp tests stay green.
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_review_current_sign_stamp.py::ReviewCurrentSignStampTests::test_an_unparseable_stamp_text_is_returned_unchanged
 - [ ] **AC4** The proposed fix lands, pinned by a test: Name git 2.45 in the docstring and changelog, drop the redundant local import, pin the unparseable branch and delete or pin the naive branch.
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_review_current_sign_stamp.py::ReviewCurrentSignStampTests::test_an_unparseable_stamp_text_is_returned_unchanged
 
 ## Revision History
 
