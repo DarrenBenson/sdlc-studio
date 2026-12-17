@@ -1459,13 +1459,13 @@ def _refuse_unagreed_approaches(root_top: Path, lanes_: list[_Lane]) -> None:
 
 def _question_fields(text: str) -> tuple[list[str], list[str], str | None]:
     """The `Sibling:` lines, the `Widen Affects:` paths and the `Answered-by:` id of a
-    builder's question file (US1459's two fields, US1460's third), each field read from the
-    start of its line; the id None when the file names none."""
+    builder's question file (US1459's two fields, US1460's third), each field read after an
+    optional list marker and star or underscore bold; the id None when the file names none."""
     siblings, paths, answered = [], [], None
     for line in text.splitlines():
         line = re.sub(r"^\s*(?:[-*+]\s+)?", "", line)
         key, _, value = line.partition(":")
-        key = key.replace("*", "").strip()
+        key = key.replace("*", "").strip().strip("_").strip()
         value = value.strip()
         if value.startswith(("**", "__")):
             value = value[2:].strip()
@@ -1473,7 +1473,7 @@ def _question_fields(text: str) -> tuple[list[str], list[str], str | None]:
         if key == "Sibling" and value:
             siblings.append(value)
         elif key == "Widen Affects":
-            value = re.sub(r"\s*\([^)]*\)", "", value)
+            value = re.sub(r"\s+\([^)]*\)\s*(?=,|$)", "", value)
             paths += [tok.strip().strip("`").strip() for tok in value.split(",") if tok.strip()]
         elif key == "Answered-by" and value:
             answered = value

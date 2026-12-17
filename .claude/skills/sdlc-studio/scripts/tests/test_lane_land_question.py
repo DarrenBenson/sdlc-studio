@@ -119,6 +119,32 @@ class LaneLandQuestionTests(base._LaneFixture):
         self.assertEqual(0, r.returncode, r.stdout + r.stderr)
         self.assertIn("answered", r.stdout + r.stderr)
 
+    def test_paths_holding_parentheses_are_kept_whole(self) -> None:
+        paths = ("app/(auth)/login/page.tsx", "src/f(1).py")
+        self._stage("src/a.py", "A = 2\n")
+        self._hand_in()
+        self._ask(f"Widen Affects: {paths[0]}, {paths[1]} (note)\n")
+        self._widen(*paths)
+        r = self._land(A)
+        self.assertEqual(0, r.returncode, r.stdout + r.stderr)
+        self.assertIn("answered", r.stdout + r.stderr)
+
+    def test_underscore_bold_fields_are_read(self) -> None:
+        self._stage("src/a.py", "A = 2\n")
+        self._hand_in()
+        self._ask("- __Sibling:__ src/sibling.py:12 - same\n__Widen Affects:__ `src/x.py`\n")
+        err = self._refused("underscore bold")
+        self.assertIn("Sibling: src/sibling.py:12 - same", err)
+        self.assertIn("paths to widen: src/x.py", err)
+
+    def test_star_bold_keys_and_values_are_read(self) -> None:
+        self._stage("src/a.py", "A = 2\n")
+        self._hand_in()
+        self._ask("**Sibling:** src/s.py:3 - why\n**Widen Affects:** src/y.py\n")
+        err = self._refused("star bold")
+        self.assertIn("Sibling: src/s.py:3 - why", err)
+        self.assertIn("paths to widen: src/y.py", err)
+
     def test_a_home_lane_question_holds_the_unit(self) -> None:
         self._stage("src/a.py", "A = 2\n")
         self._hand_in()
