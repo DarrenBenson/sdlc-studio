@@ -3585,6 +3585,8 @@ RETIRED_CONFIG_KEYS = {
     "require_ac_verification": "no code read it: the Done gate is `quality.done_requires_verified`",
     "review.policy": "the carry-forward policy is retired: every project carries a unit whose "
                      "REJECT stands at the round cap (`review.max_rounds`), filing its findings",
+    "cost.baseline_per_point": "no code read it: the close compares the run's dollars per point "
+                               "with the median of earlier signed runs' pages",
 }
 CHECK_TAG_RE = re.compile(r"\[check:\s*([a-z0-9.-]+)\s*\]")
 # A bracketed token shaped like a check tag (the word `check` on a word boundary, any case)
