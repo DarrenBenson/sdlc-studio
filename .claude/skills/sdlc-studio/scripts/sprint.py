@@ -4920,6 +4920,8 @@ def _reader_takes_low(root: Path, worklist: str, asked: bool) -> bool:
     if asked:
         return True
     plan = sdlc_md.read_json(_plan_path(root), {})
+    if not isinstance(plan, dict):
+        return False
     return (plan.get("include_low") is True and plan.get("kind") == "worklist"
             and str(plan.get("status")).strip().upper() == str(worklist).strip().upper())
 

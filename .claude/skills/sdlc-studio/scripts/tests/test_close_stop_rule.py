@@ -321,6 +321,30 @@ class WorklistStopRuleTests(unittest.TestCase):
             self.assertEqual(0, taken.returncode, taken.stdout + taken.stderr)
             self.assertIn("batch: 1 unit(s)", taken.stdout, taken.stdout)
 
+    def test_breakdown_on_a_plan_that_is_not_an_object_refuses_without_a_traceback(self) -> None:
+        """MUTANT: drop the isinstance guard - `[]` raises AttributeError. A mixed-case report
+        id still matches a plan written for the same worklist."""
+        for text in ("[]", "null", "3", '"x"'):
+            with tempfile.TemporaryDirectory() as d:
+                root = Path(d)
+                _bug(root, "BG0001", "Low")
+                _bug(root, "BG0002", "Medium")
+                _report(root, "RPT0001", ["BG0001", "BG0002"])
+                _w(root, "sdlc-studio/.local/sprint-plan.json", text)
+                res = subprocess.run(
+                    [sys.executable, "-B", str(_SCRIPTS / "sprint.py"), "breakdown", "--worklist", "rpt0001",
+                     "--root", str(root)], env=gitutil.git_env(), capture_output=True,
+                    text=True, timeout=120)
+                self.assertNotIn("Traceback", res.stderr, text + res.stderr)
+                self.assertEqual(0, res.returncode, res.stdout + res.stderr)
+                self.assertIn("breakdown: 1 unit(s)", res.stdout, res.stdout)
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            _w(root, "sdlc-studio/.local/sprint-plan.json",
+               '{"include_low": true, "kind": "worklist", "status": "rpt0001"}')
+            import sprint
+            self.assertTrue(sprint._reader_takes_low(root, "RPT0001", False))
+
     @unittest.skipUnless(_KNOWN_ISSUES.is_file(), "the release bar ships with the repository only")
     def test_the_release_bar_still_admits_low_and_refuses_medium(self) -> None:
         """AC3 pins the bar this story leaves alone. MUTANT: bar Low too - the Low-only corpus
