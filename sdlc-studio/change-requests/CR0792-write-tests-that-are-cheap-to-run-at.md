@@ -19,6 +19,7 @@ A consuming project's release gate now costs more than the work it gates. Four p
 4. Tests named live-system identifiers (real device ids from the production system). A rename in the live system broke tests that should only know fixtures, and nothing flags it.
 
 Existing work this builds on and does not repeat:
+
 - CR0638 (vitest batch path, In Progress) cuts spawn cost but still runs every criterion.
 - CR0660 (parallel release gate, Complete) shortens the lane, but parallel load is what makes timing-sensitive tests go red.
 - CR0769 (load check at drive, In Progress) covers builder and reviewer starts and labels a timeout under load. It does not retry a red in the release gate.
