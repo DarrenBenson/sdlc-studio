@@ -2188,6 +2188,7 @@ def _accept(root: Path, unit: str, verdict: Path, reviewer: str, author: str | N
              f"(review.gap_hold is off):")
         for gap in gaps:
             _say(f"  [gap] {gap}")
+        _say_gap_route(root, unit)
     ran = _script(root, "verify_ac.py", "run", "--id", unit, "--timeout", str(timeout))
     if ran.returncode:
         _say(f"{unit}: NOT moved to {target}: `verify_ac.py run` exited {ran.returncode}, so a "
@@ -2342,6 +2343,21 @@ def gap_hold_said(text: str, unit: str) -> bool:
                           r"\[gap\] finding", text or "", re.M))
 
 
+#: The route `lane accept` prints after a story's owed gaps (US1463), the rules the review brief's
+#: GAP ROUTE section states.
+GAP_ROUTE = ("Route for each gap: repair it in-round when it is inside the unit's criteria; "
+             "otherwise leave it recorded on the APPROVE and do not file it; file a bug "
+             "(`file_finding.py` with `--reach` and `--invariant`) only for a defect a user "
+             "would hit")
+
+
+def _say_gap_route(root: Path | str, unit: str) -> None:
+    """Print `GAP_ROUTE` after a story's gap list; a bug's output is unchanged."""
+    hit = sdlc_md.find_by_id(root, unit)
+    if hit and hit[1] == "story":
+        _say(GAP_ROUTE)
+
+
 def _hold_gaps(root: Path, unit: str, target: str, gaps: list[str],
                passthrough: list[str]) -> int:
     """Write `open since <HEAD>` on the unit, list its gaps and the command that closes them."""
@@ -2361,6 +2377,7 @@ def _hold_gaps(root: Path, unit: str, target: str, gaps: list[str],
          f"builder's to fix inside the unit:")
     for gap in gaps:
         _say(f"  [gap] {gap}")
+    _say_gap_route(root, unit)
     close = shlex.join(["sprint.py", "lane", "accept", "--unit", unit, *passthrough])
     _say(f"Once a commit naming {unit} that fixes them has landed, run:\n  {close}\nIt moves "
          f"{unit} once its criteria pass, with no further review round")
@@ -2466,6 +2483,7 @@ def _close_gaps(root: Path, unit: str, terminal: dict[str, str], timeout: int,
         said += [f"  {sha[:12]} names {unit} but changes no file its Affects declares"
                  for sha in bare]
         _say("\n".join(said))
+        _say_gap_route(root, unit)
         return 1
     ran = _script(root, "verify_ac.py", "run", "--id", unit, "--timeout", str(timeout))
     if ran.returncode:

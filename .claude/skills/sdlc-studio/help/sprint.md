@@ -438,7 +438,14 @@ unpinned sentence or branch), or a wording point in a docstring, help page or ch
 fragment, on the unit's own diff. It is recorded as the unit's own finding and never blocks: a
 review whose only findings are gaps is an APPROVE listing them, and `critic.py record` refuses
 a BLOCKING item that quotes a gap and a REJECT whose only own findings are gaps. The gap is
-owed; under `review.gap_hold: on` the builder fixes it inside the unit before it moves. A finding with no tag is refused, and nothing
+owed; under `review.gap_hold: on` the builder fixes it inside the unit before it moves. A story review routes each
+non-blocking `[gap]` by four rules (the brief's `--- GAP ROUTE ---` section, printed again after
+the gaps `lane accept` lists): a `[gap]` inside the unit's own criteria is repaired in-round;
+any other non-blocking `[gap]` stays recorded once, on the verdict row, and is not filed as a
+bug; only a real defect a user would hit (a regression, a wrong output, an over-claim in shipped
+docs) is filed, with its reach and an invariant criterion; and a gap an open bug already
+records is `[pre-existing]` citing that bug's id and is not raised again. A bug unit's gaps
+follow its reach as before. A finding with no tag is refused, and nothing
 is written. `sprint.py review-batch`
 is retired, and so are `critic.py evidence` and `critic.py sprint-review`. Reviewer and author
 must differ - a self-review is the context that wrote the code agreeing with itself, and it

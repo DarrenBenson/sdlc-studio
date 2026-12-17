@@ -331,7 +331,9 @@ class ReviewTierTests(unittest.TestCase):
                 briefs[tier] = text = proc.stdout
                 headings = _HEADING.findall(text)
                 self.assertEqual(len(headings), len(set(headings)), headings)
-                self.assertEqual(set(critic.TIER_SECTIONS[tier]), set(headings), tier)
+                # a story's brief carries the gap route in every tier, beside the tier's own
+                self.assertIn("GAP ROUTE", headings, tier)
+                self.assertEqual(set(critic.TIER_SECTIONS[tier]), set(headings) - {"GAP ROUTE"}, tier)
                 present = [n for n in names if n not in critic.missing_practices(text)]
                 self.assertEqual(list(critic.TIER_PRACTICES[tier]), present, tier)
                 self.assertIn(f"Tool-call budget: {critic.TIER_TOOL_BUDGET[tier]} tool calls at "
@@ -361,7 +363,7 @@ class ReviewTierTests(unittest.TestCase):
                                   _main(root, "--tier", tier))
             with unittest.mock.patch.dict(critic.TIER_SECTIONS,
                                           {"light": critic.TIER_SECTIONS["full"]}):
-                self.assertEqual(set(critic.TIER_SECTIONS["full"]),
+                self.assertEqual(set(critic.TIER_SECTIONS["full"]) | {"GAP ROUTE"},
                                  set(_HEADING.findall(_main(root, "--tier", "light"))))
 
     def test_an_unknown_tier_is_refused(self) -> None:

@@ -5253,6 +5253,23 @@ def _reach_block(type_: str, text: str) -> str:
             "does not block this unit.\n\n")
 
 
+def gap_route_block(type_: str) -> str:
+    """The review brief's `--- GAP ROUTE ---` section (US1463) for a story: four rules that
+    route each non-blocking `[gap]`. Empty for any other unit; a bug's gaps follow its reach."""
+    if type_ != "story":
+        return ""
+    return ("--- GAP ROUTE ---\n"
+            "Route each non-blocking `[gap]` by these four rules:\n"
+            "1. A `[gap]` inside the unit's own criteria is repaired in-round.\n"
+            "2. Any other non-blocking `[gap]` stays recorded once, on the verdict row, and is "
+            "not filed as a bug.\n"
+            "3. File a bug only for a real defect a user would hit (a regression, a wrong "
+            "output, an over-claim in shipped docs), with its reach and an invariant "
+            "criterion.\n"
+            "4. A gap an open bug already records is `[pre-existing]` citing that bug's id and "
+            "is not raised again.\n\n")
+
+
 def _risk_class_block(root: Path, text: str, unit: str, seat: str) -> str:
     """The brief's risk-class section: empty below the top class, else the class and whether
     this seat is the first or the second of the unit's two independent seats, or, on a repair,
@@ -5959,7 +5976,7 @@ def _brief(repo_root: Path | str, unit: str, seat: str, tier: str,
         history = (f"--- FILE HISTORY ---\n"
                    f"{reconcile.file_history_section(root, unit_id, affects)}\n")
     # A top-class unit takes two independent seats; the brief says which one this is.
-    risk = _risk_class_block(root, text, unit_id, seat) + _reach_block(_type, text)
+    risk = _risk_class_block(root, text, unit_id, seat) + _reach_block(_type, text) + gap_route_block(_type)
     # Composed in two halves around the diff, so the checks read the brief without it.
     before = f"""{sprint_goal_line(root)}
 You are the {seat} review seat. Read and adopt the charter at
