@@ -1741,7 +1741,10 @@ def _fenced_lines(text: str) -> set[int]:
         # an item's own first line counts by its content after the marker
         if continues or shallow and content[:1].isalnum() and not _ORDERED.match(content):
             prose = number
-        may_open_code = bool((shallow or unfollowed) and (rule or _ATX_HEADING.match(content)))
+        # an item's content may itself be a break or a heading, inside quote markers it opened
+        inner = content[_QUOTE_PREFIX.match(content).end():] if item else content
+        may_open_code = bool((shallow or unfollowed) and (
+            rule or _BREAK_LINE.match(inner) or _ATX_HEADING.match(inner)))
     return fenced
 
 #: The field whose carve-out is DIRECTIONAL. Every other close-owned field above is a stamp

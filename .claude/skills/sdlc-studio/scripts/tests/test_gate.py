@@ -6322,6 +6322,31 @@ class FencedLinesContainerTests(unittest.TestCase):
         for item in ("- - a", "- 2. a", "- > q", "- ***", "- ---", "- _ _ _", "-     a"):
             self.assertIsNotNone(gate._UNFOLLOWED.match(item), item)
 
+    def test_an_item_holding_a_break_or_a_quoted_heading_lets_code_open(self) -> None:
+        # an item whose own content is a thematic break, or a quote holding a heading, has no
+        # paragraph open, so a key four columns past its content is code
+        for block in ("- ***\n      Verified: {}\n", "1. ***\n       Verified: {}\n",
+                      "- > # h\n      Verified: {}\n", "- > > # h\n      Verified: {}\n",
+                      "> - ***\n>       Verified: {}\n"):
+            with self.subTest(block):
+                self._assert_code(block, block.count("\n"))
+        # a break that is a break, not an item, still lets code open after it
+        for block in ("- - -\n    Verified: {}\n", "- a\n- - -\n    Verified: {}\n"):
+            with self.subTest(block):
+                self._assert_code(block, block.count("\n"))
+        # Controls: paragraph text in the item, or a key short of four columns, holds no code
+        for block in ("- a\n      Verified: {}\n", "- > a\n      Verified: {}\n",
+                      "- ***\n     Verified: {}\n"):
+            with self.subTest(control=block):
+                self.assertEqual(set(), gate._fenced_lines(block.format("yes")), repr(block))
+
+    def test_a_break_ends_the_list_it_follows(self) -> None:
+        # a thematic break left of an item's content ends the item, so the key is code from
+        # column 0, not four columns past the item's content
+        for block in ("- a\n---\n    Verified: {}\n", "- a\n- - -\n    Verified: {}\n"):
+            with self.subTest(block):
+                self._assert_code(block, block.count("\n"))
+
     def test_each_unfollowed_branch_of_the_carve_out_is_pinned(self) -> None:
         # a heading look-alike counts under an unfollowed line wherever `held` may be wrong
         for block in ("-     a\n    # h\n      Verified: {}\n", "-     a\n     # h\n      Verified: {}\n"):
