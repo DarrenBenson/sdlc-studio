@@ -834,13 +834,13 @@ def _models_lines(got: dict) -> list[str]:
 def render(got: dict) -> str:
     """The anatomy as `sprint cost --anatomy` prints it."""
     w = len(NOT_AVAILABLE)
-    head = ("role", "agents", "calls", "priced", "share", "cache read", "cache write", "output",
+    head = ("role", "dollars", "agents", "calls", "priced", "share", "cache read", "cache write", "output",
             "first context", "avg context")
     lines = [f"Cost anatomy of {Path(got['source']).stem}"
              + (f" ({got['subagent_files']} subagent transcript(s))"
                 if got.get("subagent_files") is not None else ""),
-             "  dollars come from the price table, each model at its own prices (spend by role "
-             "and model, below); priced is input-equivalent tokens from TOKEN_WEIGHTS, "
+             "  dollars come from the price table, each model at its own prices, priced models only "
+             "(a model it does not price is left out, never $0; spend by role and model, below); priced is input-equivalent tokens from TOKEN_WEIGHTS, "
              + run_state.PRICED_COMPARISON + ", each message counted once at its largest usage "
              "record; split is each part's share of the role's priced figure; context is input "
              "+ cache write + cache read per call",
@@ -856,14 +856,15 @@ def render(got: dict) -> str:
     lines += ["", f"{head[0]:<12}" + "".join(f"  {h:>{w}}" for h in head[1:])]
     for row in got["roles"]:
         split = row["split"] or {}
-        cells = (_cell(row["agents"]), _cell(row["calls"]), _cell(row["priced"]),
+        usd = NOT_AVAILABLE if row.get("usd") is None else f"${row['usd']:,.2f}"
+        cells = (usd, _cell(row["agents"]), _cell(row["calls"]), _cell(row["priced"]),
                  _cell(row["share"], "pct"), _cell(split.get("cache_read"), "pct"),
                  _cell(split.get("cache_write"), "pct"), _cell(split.get("output"), "pct"),
                  _cell(row["first_context"]), _cell(row["avg_context"]))
         lines.append(f"{row['role']:<12}" + "".join(f"  {c:>{w}}" for c in cells))
     t = got["total"]
     lines.append(f"{'total':<12}" + "".join(f"  {c:>{w}}" for c in (
-        _cell(t["agents"]), _cell(t["calls"]), _cell(t["priced"]))))
+        "", _cell(t["agents"]), _cell(t["calls"]), _cell(t["priced"]))))
     lines.append(_orchestrator_line(got))
     lines += ["", *_models_lines(got)]
     lines += ["", *_cache_writes_lines(got)]

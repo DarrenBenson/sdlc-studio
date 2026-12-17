@@ -188,5 +188,49 @@ class CostAnatomyRolesByModelTests(meter._Case):
         return ws.page()
 
 
+class RoleDollarsTests(meter._Case):
+    """BG2071: a role's cost is dollars from priced models only; the docs say dollars."""
+    _session = CostAnatomyRolesByModelTests._session
+    _json = CostAnatomyRolesByModelTests._json
+
+    def test_an_unpriced_role_is_none_not_zero(self) -> None:
+        """AC2. MUTANT: a None usd summed as $0 (a role whose only model is unpriced reads 0)."""
+        anatomy = meter._live("lib.cost_anatomy")
+        gone = {"model": UNKNOWN, "tokens": 5, "priced": 5, "usd": None,
+                "unpriced": "not in the price table"}
+        self.assertIsNone(anatomy._role_usd([gone]))
+        self.assertEqual(2.5, anatomy._role_usd([gone, {**gone, "model": CHEAP, "usd": 2.5}]))
+        got = self._json(self._session())
+        other = next(r for r in got["roles"] if r["role"] == "other")
+        self.assertIn(UNKNOWN, [m["model"] for m in other["models"] if m["usd"] is None])
+        self.assertAlmostEqual(_dollars(meter.MODEL, meter.AGENT_A, HALF_Q4), other["usd"], 9)
+        self.assertEqual([UNKNOWN], got["model_total"]["unpriced"])
+
+    def test_role_table_has_a_dollars_column(self) -> None:
+        """AC3. MUTANT: the dollars column dropped, or a role's dollars printed from another row."""
+        ws = self._session()
+        got = self._json(ws)
+        text = _cli(ws)
+        header = next(ln for ln in text.splitlines() if ln.startswith("role "))
+        self.assertEqual(["role", "dollars", "agents"], header.split()[:3])
+        for row in got["roles"]:
+            line = next(ln for ln in text.splitlines() if ln.startswith(f"{row['role']} "))
+            want = "not" if row["usd"] is None else f"${row['usd']:,.2f}"  # first word of "not available"
+            self.assertEqual(want, line.split()[1], row["role"])
+        builder = next(r for r in got["roles"] if r["role"] == "builder")
+        self.assertAlmostEqual(_dollars(CHEAP, BUILD_B7), builder["usd"], 9)
+
+    def test_docs_state_the_cost_in_dollars(self) -> None:
+        """AC4. MUTANT: either page calling the cost a 'priced cost' again."""
+        root = Path(__file__).resolve().parents[2]
+        retro = " ".join((root / "reference-retro.md").read_text(encoding="utf-8").split())
+        tmpl = " ".join((root / "templates/core/sprint-report.md").read_text(
+            encoding="utf-8").split())
+        self.assertIn("run's cost in dollars below its unit table", retro)
+        self.assertNotIn("run's priced cost below", retro)
+        self.assertNotIn("share of the role's priced cost", tmpl)
+        self.assertIn("share of the role's priced tokens", tmpl)
+
+
 if __name__ == "__main__":
     unittest.main()

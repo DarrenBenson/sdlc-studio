@@ -219,7 +219,7 @@ from {{roles_session}}; total {{roles_total}}. Priced in input-equivalent tokens
 part's share of the role's weighted comparison figure; context is input + cache write + cache read per call.
 <!-- end -->
 <!-- unless: cost_lead_rule -->
-part's share of the role's priced cost; context is input + cache write + cache read per call.
+part's share of the role's priced tokens; context is input + cache write + cache read per call.
 <!-- end -->
 
 | Role | Agents | Calls | Priced tokens | Share | Cache read | Cache write | Output | First context | Avg context |
