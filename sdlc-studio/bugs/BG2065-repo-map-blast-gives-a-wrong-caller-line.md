@@ -3,7 +3,7 @@
 > **Status:** Open
 > **Severity:** Low
 > **Points:** 2
-> **Affects:** .claude/skills/sdlc-studio/scripts/repo_map.py, .claude/skills/sdlc-studio/scripts/tests/test_repo_map_blast.py, .claude/skills/sdlc-studio/scripts/tests/test_repo_map.py
+> **Affects:** .claude/skills/sdlc-studio/scripts/repo_map.py, .claude/skills/sdlc-studio/scripts/tests/test_repo_map_blast.py, .claude/skills/sdlc-studio/scripts/tests/test_repo_map.py, changelog.d/BG2065.md
 > **Origin:** gap (US1457)
 > **Evidence:** QA findings of sprint run RUN-01M9ZQN0 (non-blocking), each read against the code before filing
 > **Created:** 2026-12-16

@@ -3,7 +3,7 @@
 > **Status:** Open
 > **Severity:** Low
 > **Points:** 1
-> **Affects:** .claude/skills/sdlc-studio/scripts/tests/test_lane_builder_brief.py, changelog.d/US1458.md
+> **Affects:** .claude/skills/sdlc-studio/scripts/tests/test_lane_builder_brief.py, changelog.d/US1458.md, changelog.d/BG2070.md
 > **Origin:** gap (US1458)
 > **Evidence:** QA findings of sprint run RUN-01M9ZQN0 (non-blocking), each read against the code before filing
 > **Created:** 2026-12-16

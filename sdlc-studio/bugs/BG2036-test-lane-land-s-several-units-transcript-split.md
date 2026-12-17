@@ -3,7 +3,7 @@
 > **Status:** Open
 > **Severity:** Low
 > **Points:** 1
-> **Affects:** .claude/skills/sdlc-studio/scripts/tests/test_lane_land.py, .claude/skills/sdlc-studio/scripts/lib/lanes.py
+> **Affects:** .claude/skills/sdlc-studio/scripts/tests/test_lane_land.py, .claude/skills/sdlc-studio/scripts/lib/lanes.py, changelog.d/BG2036.md
 > **Origin:** pre-existing (2026-12-16)
 > **Evidence:** `https://github.com/DarrenBenson/sdlc-studio/actions/runs/49681561385`
 > **Created:** 2026-12-16

@@ -3,7 +3,7 @@
 > **Status:** Open
 > **Severity:** Low
 > **Points:** 2
-> **Affects:** .claude/skills/sdlc-studio/scripts/tests/test_evidence_annex_pack.py
+> **Affects:** .claude/skills/sdlc-studio/scripts/tests/test_evidence_annex_pack.py, changelog.d/BG2067.md
 > **Origin:** gap (US1252)
 > **Evidence:** QA findings of sprint run RUN-01M9ZQN0 (non-blocking), each read against the code before filing
 > **Created:** 2026-12-16

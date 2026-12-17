@@ -3,7 +3,7 @@
 > **Status:** Open
 > **Severity:** Low
 > **Points:** 1
-> **Affects:** sdlc-studio/reports/evidence-pack-6.6.3.md
+> **Affects:** sdlc-studio/reports/evidence-pack-6.6.3.md, changelog.d/BG2066.md
 > **Origin:** pre-existing (583f3f92b (US1251), 2026-12-16)
 > **Evidence:** QA findings of sprint run RUN-01M9ZQN0 (non-blocking), each read against the code before filing
 > **Created:** 2026-12-16
