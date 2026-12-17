@@ -34,6 +34,7 @@ Add the PRD inventory rows and the dollar spend axis, correct each help page, an
 ## Acceptance Criteria
 
 - [ ] **AC1 (invariant)** Every sentence the PRD and help pages state about a shipped command's flags and output is true of the command at the tag.
+  - **Verify:** manual - read the PRD and each help page beside the command it describes at the tag (RV0033 PRD leg)
 - [ ] **AC2** The behaviour described is corrected: RV0033 PRD-1 to PRD-8: the PRD has no inventory row for the session-start digest and dashboard rework (US1449-US1455), `repo_map` blast and the brief blast...
 - [ ] **AC3** Following the recorded steps no longer reproduces the defect: Read each page beside the command it describes (RV0033 PRD leg).
 - [ ] **AC4** The proposed fix lands, pinned by a test: Add the PRD inventory rows and the dollar spend axis, correct each help page, and bump the PRD's Last Updated and revision history.

@@ -32,6 +32,7 @@ Align the seat cards' gap wording with the route, add the Hand-back section to t
 ## Acceptance Criteria
 
 - [ ] **AC1 (invariant)** A seat card states the same gap route the brief and help page state, and carries every section the shipped seat carries.
+  - **Verify:** manual - read the seat cards beside help/sprint.md's gap route and run `persona_review.py check`
 - [ ] **AC2** The behaviour described is corrected: RV0033 PERSONA-1 to PERSONA-4: US1463 taught story reviews that only a [gap] inside the unit's criteria is repaired in-round, yet the six seat cards still say...
 - [ ] **AC3** Following the recorded steps no longer reproduces the defect: Read the seat cards beside help/sprint.md's gap route; run `persona_review.py check`.
 - [ ] **AC4** The proposed fix lands, pinned by a test: Align the seat cards' gap wording with the route, add the Hand-back section to the overrides, and record persona reviews (or the deferral) for the nine cards.
