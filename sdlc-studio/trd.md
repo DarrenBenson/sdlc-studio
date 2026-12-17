@@ -3,7 +3,7 @@
 **Project:** SDLC Studio
 **Version:** 6.6.3
 **Status:** Draft
-**Last Updated:** 2026-12-15
+**Last Updated:** 2026-12-17
 **PRD Reference:** [PRD](./prd.md)
 
 > Generated in **Generate mode** by reverse-engineering the skill's own source.
@@ -567,7 +567,7 @@ heading or an `(invariant)` criterion, `written_under_reach_rule`), and exempts 
 before `conformance.adopt_after` through the cutoff conformance reads
 (`sdlc_md.cutoff_exempts`); the bug's `Created` date plays no part. The operator summary in
 `sprint_report.py` counts a run's filed bugs by origin (`findings_by_origin`), a derived origin
-counted as unrecorded.
+counted as unrecorded. Validate also judges a bug in the shape first committed under its id, read from one `git log` over the bugs folder (BG2032, BG2044), so removing the Reach, label and Origin together no longer exempts it; `file_finding.py file`, `artifact.py new` and `batch` refuse `reach`, `invariant`, `origin` and `origin_source` on any type but a bug (BG2028); and a `triage-scaffold` warning names scaffold lines a triaged bug still holds at Fixed, Verified or Closed (BG1993, BG2040).
 
 #### Two backlogs (dual-track: discovery feeds delivery)
 
@@ -682,7 +682,7 @@ closing a record still running `blocked`; `sprint.py boundary --strict` adds ori
 | File | Writer | Purpose |
 | --- | --- | --- |
 | `project-state.json` | the agent running `project implement` (`reference-project.md`) | Tracks `project plan` / `project implement` progress and dependency order. [MEDIUM] |
-| `run-state.json` | `lib/run_state.py`, called by `sprint.py`, `critic.py`, `sprint_report.py`, `decisions.py`, `retro.py` and `transition.py` | The live run record (Run state, above): the run's identity, batch, resolved appetite and outcome, written under a lock. The appetite carries the spend axis (`spend`, `standing_spend`, `over_spend`) once a spend ceiling is resolved, and a resize records the decision behind each spend raise. The breaker reads back the ceiling the plan stamped, so plan and run cannot disagree. [HIGH] |
+| `run-state.json` | `lib/run_state.py`, called by `sprint.py`, `critic.py`, `sprint_report.py`, `decisions.py`, `retro.py` and `transition.py` | The live run record (Run state, above): the run's identity, batch, resolved appetite and outcome, written under a lock. The appetite carries the spend axis (`spend`, `standing_spend`, `over_spend`) once a spend ceiling is resolved, and a resize records the decision behind each spend raise (`appetite.spend_usd` joins them, with its own resize carry-over). The record also holds `blocked_units` (set by `sprint decision defer --block`; `sprint drive` and `lane run` skip them, BG2037), `lanes_in_flight` (the briefed-and-unreturned marker, cleared by `lane land`, BG2076), the sprint goal the briefs quote (US1458) and the reason recorded on each `batch add`, `swap` and `drop` (BG2024, BG2059, BG2060). The breaker reads back the ceiling the plan stamped, so plan and run cannot disagree. [HIGH] |
 | `sprint-plan.json` | `sprint.py` | The plan `sprint.py plan` derived, its batch and recorded test strategy, which `handoff.py` reads. [HIGH] |
 | `goal-review.json` | `sprint.py` | The review seats' verdicts on the run's goal, written by `sprint.py goal-review record`. [HIGH] |
 | `briefs.jsonl` | `critic.py` | A note of each brief `critic.py brief` prints, so `critic.py record` can tell a verdict taken against a scope the unit has since outgrown. [HIGH] |
@@ -694,13 +694,13 @@ closing a record still running `blocked`; `sprint.py boundary --strict` adds ori
 | `mutation-report.json` | `mutation.py` | The LATEST run: per-mutant killed / survived / error / unviable, with the git rev and a content hash per target. Last-write-wins, so it carries one run's survivors rather than accumulated evidence; no gate lane reads it. [HIGH] |
 | `mutation-series.jsonl` | `mutation.py` | One row appended per run: what it cost and what it found, read back by `mutation.py yield --run <id>`. No per-target ledger is kept. [HIGH] |
 | `mutation-edits-<unit>.json` | `mutation.py`, run as `mutation.py run --edits` | The author's chosen-mutant report, unless `--report` names another path: each listed edit with its verdict, killed, survived, not-applied or error, the last line its test printed and its answer, which `critic.py self-check record --mutants-from` reads. [HIGH] |
-| `repo-map.json` | `repo_map.py` | Per-file symbols, imports, in-degree score; queried for `READ THESE FILES FIRST` lists. [HIGH] |
+| `repo-map.json` | `repo_map.py` | Per-file symbols, imports, in-degree score; queried for `READ THESE FILES FIRST` lists and, by `repo_map.py blast --unit <id>`, for a unit's callers, entry points, shipped docs and pinning tests as `path:line`, which lane and review briefs carry (US1457, US1458); the note stamps the map's age and says when it is stale (BG2090). [HIGH] |
 | `meter-reads.json` | `lib/run_state.py` | The meter's memo: what each transcript of the last reading held, so the next reading parses only the bytes appended since. Deleting it costs one whole re-read. [HIGH] |
-| `start-last-run.json` | `status.py`, run as `status.py start` | The last `start` run: the session id and UTC time, which the dashboard reads to name `start` as not run this session. [HIGH] |
+| `start-last-run.json` | `status.py`, run as `status.py start` | The last `start` run: the session id and UTC time, which the dashboard reads to name `start` as not run this session. `status.py dashboard` and `status.py start` (US1449 to US1455) share one formatter (`--brief`, `rendered_by` key). [HIGH] |
 | `cursor-usage.jsonl` | `cursor_usage_hook.py` | The Cursor CLI hook's ledger: one line per response with its four token counts, which the Cursor meter reads a CLI run's tokens from. [HIGH] |
 | `lane-runs/<unit>/<session>.json`, `lane-runs/<unit>/<session>.out` | `lib/lanes.py`, called by `sprint.py lane run` | One record per headless lane session: the session id, model, normalised usage, first-call context and the files staged, with the CLI's output beside it in the `.out` file; `lane return` prices the lane from them. [HIGH] |
 | `review-runs/<unit>/<session>.json` | `lib/lanes.py`, called by `sprint.py drive` | One record per headless review `sprint drive` runs: the unit, run id, harness, the reviewer effort the plan stamped and the effort the command carried. Kept apart from `lane-runs/` so a review is never read or priced as a builder's session. [HIGH] |
-| `lane/` | the builder, in its worktree, as the brief `sprint.py` prints for `lane brief` directs | The lane hand-in: the commit message and the self-check's claims and mutants files that `sprint.py lane land` commits and records from. [HIGH] |
+| `lane/` | the builder, in its worktree, as the brief `sprint.py` prints for `lane brief` directs | The lane hand-in: the commit message and the self-check's claims and mutants files that `sprint.py lane land` commits and records from. A builder that finds a sibling of the defect outside its Affects writes `<unit>-question.md` (`Sibling:`, `Widen Affects:`, later `Answered-by:`) instead, and `lane land` refuses a worktree holding an unanswered one with exit 2 before any commit (US1459, US1460). [HIGH] |
 | `lane/landed/<worktree>/`, `lane/landed/<worktree>.land.json` | `lib/lanes.py`, called by `sprint.py lane land` | The hand-in files copied out of a worktree before it is removed, and beside them the land record, named for the first worktree landed: the worktrees, their units and authors, the steps the landing completed and the one it stopped at, the units it briefed and, once the root's branch moved, the commit. `sprint.py lane land --resume` runs only the steps it does not name as completed. [HIGH] |
 | `briefs/<unit>-qa.txt`, `briefs/<unit>-qa.none`, `briefs/<unit>-<seat>-seat.txt` | `lib/lanes.py`, called by `sprint.py lane land` | Each landed unit's QA brief, which `sprint.py lane accept` records the verdict against. A unit the landing left with no brief has the `.none` note instead, naming that landing and why, and `lane accept` refuses it with that reason. A high-risk unit's repair is briefed first to the seat whose REJECT stands, at the `-qa.txt` path, then to every other seat that judged the delivery before it, each at `<unit>-<seat>-seat.txt` (`critic.repair_seat`). [HIGH] |
 | `resume-brief.md` | `sprint.py`, run as `sprint.py handoff` | The open run's resume brief: the next action and what a fresh session needs to take the run up, within 8,000 estimated tokens, which `sprint.py resume` reads in the next session. With no open run or a brief over that budget it writes nothing. [HIGH] |
@@ -729,7 +729,7 @@ closing a record still running `blocked`; `sprint.py boundary --strict` adds ori
 The row checks cannot read these, since a subprocess writes them, or their path or name is built
 at run time:
 
-- `loop-state.json`: `loop_guard.py`'s attempts and failure signatures, which the handoff reads.
+- `loop-state.json`: `loop_guard.py`'s attempts and failure signatures, which the handoff reads, and the file the appetite breaker persists its minutes, units, token and dollar axes to.
 - `mutation-inflight.json`: the original bytes of the mutant `mutation.py` has applied.
 - `coverage/<unit>.coverage`: the line data of a `verify_ac.py run --coverage`.
 - `worktrees/lane-<unit>/`: a lane's git worktree (`lib/lanes.py`).
@@ -980,7 +980,11 @@ because that spend is then supplied by each agent's reported total, when one is,
 observed in the store, so the spend appetite (ADR-015) can stop a run late but never early.
 A lane run's totals (`retro.is_lane_run`) are in no meter, since no reading holds a session the
 lane started apart from the run, so they are added over every meter, a subagent-holding one
-included (`run_state.delegated_split`, BG1738, BG1919). See §12.
+included (`run_state.delegated_split`, BG1738, BG1919). The price table (`lib/prices.py`) and
+`lib/cost_anatomy.py` turn a run's tokens into tokens, priced tokens and dollars per role, naming
+what is `unpriced`; the close's cost check and the plan's cost budget are dollars per gate-cleared
+point against the median of earlier signed runs, UNMEASURED under three (US1396, US1397), and the
+weighted figure is a fixed-weight comparison unit, never called cost (US1462). See §12.
 
 ---
 
@@ -1557,7 +1561,7 @@ command that installs it.
   package, so the supply chain carries one (§9).
 - `lizard` and `coverage` stay soft dependencies, which a feature degrades without.
 
-### ADR-015: The spend appetite stops a run, counted in priced input-equivalent tokens
+### ADR-015: The spend appetite stops a run, counted in priced input-equivalent tokens or in dollars
 
 **Status:** Accepted (D0637, 2026-11-26)
 
@@ -1567,9 +1571,10 @@ could spend far past what its operator meant while both axes stayed under their 
 
 **Alternatives considered:**
 
-- *A ceiling in dollars.* A person reads it directly, but a dollar figure rests on each
+- *A ceiling in dollars only.* A person reads it directly, but a dollar figure rests on each
   harness's price table, and the reports and `capacity.*` already count priced
-  input-equivalent tokens.
+  input-equivalent tokens. Not taken at D0637; US1398 later added it as a second axis beside the
+  token one, not in place of it.
 - *Failing closed:* stop the run whenever the meter cannot read. Not taken: a harness with no
   readable meter would be halted at every boundary.
 - *Reusing `capacity.tokens`* as the ceiling. Not taken: it is the plan's forecast, which warns,
@@ -1577,7 +1582,11 @@ could spend far past what its operator meant while both axes stayed under their 
 
 **Decision:** `capacity.spend` and `appetite.spend` set a spend appetite, counted in priced
 input-equivalent tokens, not dollars, which `loop_guard.py budget` judges at each unit boundary:
-it warns at 75 and 95 per cent and stops the run with exit 4 at the appetite. The reading is a
+it warns at 75 and 95 per cent and stops the run with exit 4 at the appetite. Since US1398 a run
+can instead declare `appetite.spend_usd` (config `appetite.spend_usd`, `--appetite-spend-usd` on
+`loop_guard.py budget` and `sprint plan`, stamped on the run), judged in price-table dollars
+(`lib/prices.py`); a run that declares only tokens is judged in tokens, as before, and a model the
+table does not price leaves the dollar axis unjudged at that boundary, never $0. The reading is a
 lower bound, so the breaker can fire late but never early. A meter that cannot read leaves spend
 unjudged at that boundary and says why, while minutes and units still judge. Both keys ship at
 0, so no project's run changes until it sets a value, and a raise mid-run
@@ -1629,7 +1638,7 @@ rejecting seat first and each other seat with a card beside it, since an APPROVE
 REJECT judged the unrepaired diff and no longer counts (`critic.repair_seat`,
 `critic.second_seat_owed`). The sprint report gains a
 review-yield section: rounds per unit, rejections by kind, regressions caught per 100 units and
-dollars per point beside the last five signed runs.
+dollars per point beside the last five signed runs; the trend marks where a run's cost basis changed (`trend_basis`, US1399), and the report carries `dollar_cost_lead`, `yield_bugs_filed`, `yield_bugs_per_unit`, `yield_gaps_recorded` (US1464), `filed_by_origin` under Known issues (BG2022), the delivered-on-a-REJECT outcome wording (BG2023) and an evidence pack grouped by risk class (US1251). The review brief carries a GAP ROUTE section (US1463); the builder is spawned as `sdlc-builder` and hands back in three lines, detail in a file (US1456).
 Under D0725 (CR0787) a bug unit is reviewed against its Reach: each seat's brief quotes the
 bug's `## Reach` section, a listed path the fix or its tests leave uncovered is a `[new]` or
 `[gap]` finding, and an older defect on a path outside it is `[pre-existing]`, filed with its
@@ -1810,8 +1819,9 @@ touches the component. The constraints below span components.
 - Executable conformance tests for the markdown command flows (the eval scenarios are a
   partial stand-in, not a replacement).
 - Full agentic-wave parity outside Claude Code.
-- A spend ceiling counted in dollars. The spend appetite (ADR-015) is counted in priced
-  input-equivalent tokens, read from the running harness's store, and a reading that leaves
+- A spend figure the breaker cannot read. The spend appetite (ADR-015) is counted in priced
+  input-equivalent tokens or, since US1398, in price-table dollars (`appetite.spend_usd`), read
+  from the running harness's store, and a reading that leaves
   delegated agents' spend out is a lower bound, because that spend is then supplied by
   each agent's reported total, when one is, rather than observed, so the breaker can fire
   late but never early.
@@ -1871,6 +1881,7 @@ touches the component. The constraints below span components.
 | 2026-12-15 | 6.6.3 | US1447: the release cut. The Version field reads 6.6.3 and the Coverage line v6.6.3 as cut, plus the 6.7 work on `main`; 6.6.3 adds no ADR, since its run changed how a bug is filed, briefed and reviewed inside the existing design |
 | 2026-12-16 | 6.6.3 | BG1985: ADR-016 scopes the single-seat re-review brief to units below the top risk class and states that a top-risk-class repair is briefed to every seat that judged the delivery (BG1753); §10's cost model adds a lane run's totals over every meter, a subagent-holding one included (BG1738, BG1919); the 6.6.2 row names US1438's spend-corrections ledger and BG1753's change to the review design |
 | 2026-12-16 | 6.6.3 | BG1999: the `.local` table adds `seat-holds.jsonl`, `seat-parallel.jsonl`, `review-runs/<unit>/<session>.json`, the seat repair briefs `briefs/<unit>-<seat>-seat.txt`, the `.out` beside each lane record, and the other paths shipped scripts write there with no row: `drive/lanes.json`, `drive/prompts/<name>`, `run-archive/<run>.json`, `agents.jsonl`, `digests.json`, `github-sync-state.json`, `lesson-violations.jsonl`, `migrate-map.json`, `reconcile-report.json`, `epic-state.json`, `reports/<report>.html`, `test-execution.json`, `triage-session.json`, `lane-check-yield.json`, `onboarding.json`, `mutation-window.json`, `release-gate-green.json` and `allocation.lock`; the list below it adds `loop-state.json`, `mutation-inflight.json`, `coverage/<unit>.coverage`, `worktrees/lane-<unit>/`, `verify-report.dry-run.json` and both report `.lock` files; the paragraph below names the writer-to-row check, its exemptions and what it cannot find |
+| 2026-12-17 | 6.6.3 | BG2092: ADR-015 and §13 record the dollar spend axis (US1396 to US1398), §10 the price table and cost anatomy, §6 the run-state fields, the lane QUESTION hold, validate's first-commit shape rule, `repo_map.py blast`, the dashboard and start, and the report's new marks and rows (RV0033 TRD-1 to TRD-8); the Version stays 6.6.3 until the cut moves it |
 
 ---
 

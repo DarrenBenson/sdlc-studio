@@ -2,7 +2,7 @@
 
 > **Project:** SDLC Studio
 > **Version:** 6.6.3
-> **Last Updated:** 2026-12-15
+> **Last Updated:** 2026-12-17
 > **Status:** In Progress
 >
 > Generated in **Generate mode** by reverse-engineering the skill's own test
@@ -220,7 +220,7 @@ so it is unit-tested against the shapes the suite really emits: lowercase `error
 are stripped, since an escaped print usually shares a line with them.
 
 Those lines are a recorded baseline, not a clean bill: the gate fails on an increase
-and the numbers are held in `tools/test-noise-baseline.json`, one per test module plus `_total`. Demanding zero before the leg could run
+and the numbers are held in `tools/test-noise-baseline.json`, one per test module plus `_total`; the guard in `test_test_noise.py` (BG2033) demands an entry for every collected module, and a module with no file has no entry (BG2092 dropped `test_handoff_line`). Demanding zero before the leg could run
 at all is precisely why it ran nowhere. Lower it as leaks are captured; never raise it to
 turn a red gate green.
 
@@ -804,6 +804,10 @@ all its rows, and from the sprint report's DORA row, which counts push-triggered
 
 ---
 
+## Differential and push-stage mechanisms
+
+`test_gate.py` holds differential tests that judge `_fenced_lines` against markdown-it (CommonMark preset) as an oracle. They need `node` and `node_modules/markdown-it`, which CI's `npm ci` supplies, and they `skipTest` when either is absent, so a clone without `node_modules` runs them as skipped, not failed. `verify_ac.py` bounds each criterion command by `SDLC_VERIFY_TIMEOUT` (900 seconds by default, BG1998, BG2055). `sprint.py lane land` asks the gate host for its own lock before it commits (BG2006). The census head of `test_command_examples.py` (17 subject lines and 17 `reaches` lines) sits at the 40-line head BG1972 pinned, so the next help page with an example needs the head widened first.
+
 ## Tools and Infrastructure
 
 | Purpose | Tool |
@@ -814,6 +818,7 @@ all its rows, and from the sprint report's DORA row, which counts push-triggered
 | Flow conformance (eval scenarios) | `tools/eval_run.py` |
 | Coverage gate (blocking, 80% floor) | `coverage.py` (`coverage report --omit='*/tests/*' --fail-under=80` in CI) |
 | Security scan (blocking) | `bandit` (`bandit -r .claude/skills/sdlc-studio/scripts -ll -x '*/tests/*' -q` in CI) |
+| Differential oracle | `node` with `node_modules/markdown-it` (`npm ci`) |
 | Markdown lint | markdownlint-cli (devDependency; `npm install` provides it locally) |
 | Prose style guard | `tools/lint-style.sh` |
 | Link checker | `tools/check_links.py` |
@@ -931,6 +936,7 @@ one is set (see Pipeline Stages), whose `full-suite` lane runs both suites once,
 | 2026-12-15 | BG2021 | The unit tier map and the static checks name the bug-shape validate rule (`bug-reach`, `bug-invariant`, `bug-origin`) and the `command_audit.py examples` audit; the Severity Definitions follow the stop rule: High and Medium go to the next run and block the release, Low waits in the backlog for the next planned sweep |
 | 2026-12-15 | US1447 | The release cut: the header's Version moves to 6.6.3 and its Coverage baseline to v6.6.3, with the 6.7 work on `main` beside it |
 | 2026-12-16 | BG1988 | Records the 6.6.2 changes no row named: BG1874 named the per-behaviour module convention in Test Organisation and the census's attribution order, the file-name match before a unit's Affects; BG1878 said the file-name match wins even where a unit's Affects names the file beside another script; BG1955 added the `test-selection: reaches` header to the commit-message stage's test selection and said the census's attribution does not read it; BG1961 reworded what the `reaches` header names: a script a module drives through a helper of its own that is not a loader pattern the selector reads, in place of a subprocess named in a variable |
+| 2026-12-17 | BG2092 | Records the markdown-it differential tests and their node dependency, `SDLC_VERIFY_TIMEOUT`, the gate-host lock, the noise guard's every-module rule and the census head's limit; the orphan `test_handoff_line` noise entry is dropped (RV0033 TSD-1, TSD-4, TSD-5) |
 
 ---
 
