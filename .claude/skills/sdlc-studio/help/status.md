@@ -16,7 +16,6 @@ SDLC Studio is model-invoked - say it in plain language:
 | --- | --- |
 | "How is the project doing?" | `/sdlc-studio status` |
 | "Give me the one-line summary" | `python3 "$CLAUDE_SKILL_DIR/scripts/status.py" --brief` |
-| "Refresh the numbers after that test run" | `/sdlc-studio status --full` |
 | "How is test coverage looking?" | `/sdlc-studio status --testing` |
 | "What's in flight right now?" | `/sdlc-studio status --workflows` |
 | "What's left in the backlog?" | `python3 "$CLAUDE_SKILL_DIR/scripts/status.py" backlog` |
@@ -40,8 +39,7 @@ not run, and the line says so. `--brief` is unchanged. `status.py start`'s own d
 ## Usage
 
 ```bash
-/sdlc-studio status              # Quick status (uses cache if available)
-/sdlc-studio status --full       # Full refresh, updates cache
+/sdlc-studio status              # Dashboard (status.py dashboard)
 /sdlc-studio status --testing    # Testing pillar only
 /sdlc-studio status --workflows  # Workflow state only
 /sdlc-studio status --brief      # One-line summary (status.py --brief)
@@ -166,19 +164,11 @@ Tracks the review files on disk; the dashboard prints two lines:
 
 It prints no per-document reviewed flag, epic or story currency, or open-findings count.
 
-### Bugs and backlog
+**Fallback when review-state.json is missing (review workflow, not the dashboard):**
 
-Tracks open work; the dashboard prints three lines under BUGS / BACKLOG:
-
-| Line | Source | Calculation |
-| --- | --- | --- |
-| Bugs | `sdlc-studio/bugs/BG*.md` | open, fixed and total counts |
-| Discovery backlog | `sdlc-studio/` | Count |
-| Delivery backlog | `sdlc-studio/` | Count |
-
-**IMPORTANT - Fallback when review-state.json is missing:**
-
-If `.local/review-state.json` does not exist, the status dashboard MUST NOT report 0% reviews. Instead:
+`status.py dashboard` reads no review-state file and prints no review percentage or staleness; it
+prints only `Review files: N` and `Latest:`. When `.local/review-state.json` does not exist, the
+review workflow (not the dashboard) discovers reviews this way instead of reporting 0%:
 
 1. Glob `sdlc-studio/reviews/RV*.md` to discover existing review files
 2. Parse each file's `> **Date:**` header for the review timestamp
@@ -189,15 +179,25 @@ If `.local/review-state.json` does not exist, the status dashboard MUST NOT repo
 5. Report findings based on discovered reviews
 6. **Recommend creating review-state.json** by running `/sdlc-studio review` to establish proper tracking
 
-Reported as which reviews exist and which are stale; no weighted score is computed.
+The dashboard does not print this result; no weighted score is computed.
 
-**Stale detection:**
+**Stale detection (review workflow only; the dashboard prints no staleness):**
 
 An artifact needs re-review when:
 
 - Artifact file modified since last review
 - Code files modified since last review (stories)
 - No review exists
+
+### Bugs and backlog
+
+Tracks open work; the dashboard prints three lines under BUGS / BACKLOG:
+
+| Line | Source | Calculation |
+| --- | --- | --- |
+| Bugs | `sdlc-studio/bugs/BG*.md` | open, fixed and total counts |
+| Discovery backlog | RFCs, change requests and issues under `sdlc-studio/` | Count of open items |
+| Delivery backlog | epics, stories and bugs under `sdlc-studio/` | Count of open items |
 
 ## Next Steps Prioritisation
 
@@ -263,35 +263,9 @@ SDLC: epics 3 (67% ready+), stories 12 (100% done) | TRD yes | TSD no | reviews 
 - **Before commit** - Check all pillars healthy
 - **Onboarding** - Understand project state
 
-## Caching
-
-For large projects, status uses cached results by default:
-
-| Mode | Behaviour |
-| --- | --- |
-| Default (quick) | Uses cached results if available, shows timestamp |
-| `--full` | Runs fresh analysis, updates cache |
-
-Cache location: `sdlc-studio/.local/status-cache.json`
-
-**When to use `--full`:**
-
-- After running tests
-- After significant code changes
-- When cache is stale (more than a few hours old)
-
-**Quick mode still updates:**
-
-- PRD/TRD/TSD existence checks (fast)
-- Epic/Story status markers (fast file reads)
-
-**Quick mode caches:**
-
-- Artefact census counts
-
 ## Index Reconciliation
 
-The `--full` status check includes index reconciliation to detect drift between files and indexes:
+Index reconciliation (not part of `status.py dashboard`, which has only `--root` and `--brief`) checks to detect drift between files and indexes:
 
 ### What it checks
 

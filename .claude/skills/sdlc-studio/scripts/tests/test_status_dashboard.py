@@ -264,6 +264,38 @@ class HelpPageTests(unittest.TestCase):
                      "### Bugs and backlog"):
             self.assertIn(kept, page)
 
+    @staticmethod
+    def _section(page: str, heading: str) -> str:
+        start = page.index(heading)
+        nxt = re.search(r"^#{2,3} ", page[start + len(heading):], re.M)
+        return page[start:start + len(heading) + nxt.start()] if nxt else page[start:]
+
+    def test_review_and_backlog_sections_claim_only_what_is_printed(self) -> None:
+        page = self._page()
+        reviews = self._section(page, "### 🔍 Reviews")
+        self.assertNotIn("MUST NOT", reviews)
+        for para in re.split(r"\n\s*\n", reviews):
+            if re.search(r"(?i)stale|staleness|\d+%|percent", para):
+                self.assertIn("dashboard", para, para)
+                self.assertRegex(para, r"(?i)\bno\b|\bnot\b|neither|only", para)
+        bugs = self._section(page, "### Bugs and backlog")
+        self.assertNotRegex(bugs, r"(?i)stale|review-state|percent|\d+%")
+        self.assertRegex(bugs, r"Discovery backlog \|[^|\n]*RFC[^|\n]*issues")
+        self.assertRegex(bugs, r"Delivery backlog \|[^|\n]*epics[^|\n]*stories[^|\n]*bugs")
+        fallback = page.index("Fallback when review-state.json is missing")
+        self.assertGreater(fallback, page.index("### 🔍 Reviews"))
+        self.assertLess(fallback, page.index("### Bugs and backlog"))
+        self.assertIn("prints no review percentage or staleness", page.replace("\n", " "))
+
+    def test_help_documents_only_flags_the_dashboard_has(self) -> None:
+        page = self._page()
+        self.assertNotIn("status --full", page)
+        self.assertNotIn("status-cache", page)
+        self.assertNotIn("## Caching", page)
+        with self.assertRaises(SystemExit) as ctx:
+            _run("dashboard", "--full")
+        self.assertEqual(2, ctx.exception.code)
+
 
 if __name__ == "__main__":
     unittest.main()
