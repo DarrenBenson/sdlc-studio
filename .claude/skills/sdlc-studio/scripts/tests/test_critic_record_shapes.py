@@ -358,5 +358,56 @@ class LedgerAsteriskTests(unittest.TestCase):
             self.assertEqual(0, lint.returncode, lint.stdout + lint.stderr)
 
 
+class VerdictFormInvariantTests(unittest.TestCase):
+    """BG2047: every verdict form the refusal message and the reviewer's habits produce is
+    recorded. Mutants: `_lead_trailing_tag` returning its item; `_tag_led_segments` ignoring a
+    newline; `split_items`-style splitting of a `\\;` in a verdict file."""
+
+    def _parse(self, text: str) -> list[dict]:
+        _verdict, issues = critic.parse_verdict_block(text)
+        return critic.parse_findings(issues)
+
+    def test_the_form_the_refusal_recommends_is_recorded(self) -> None:
+        got = self._parse("VERDICT: REJECT\nISSUES: [regression] verify_ac crashes on an empty "
+                          "Affects; [pre-existing] BG0123 slow gate\nBLOCKING: none\n")
+        self.assertEqual([("regression", "verify_ac crashes on an empty Affects"),
+                          ("pre-existing", "BG0123 slow gate")],
+                         [(f["origin"], f["text"]) for f in got])
+        got = self._parse("VERDICT: REJECT\nISSUES: [new] a\\; b\nBLOCKING: none\n")
+        self.assertEqual([("new", "a; b")], [(f["origin"], f["text"]) for f in got])
+
+    def test_an_escaped_semicolon_and_a_newline_finding_are_both_kept(self) -> None:
+        got = self._parse("VERDICT: REJECT\nISSUES: [new] x\\; y\n[gap] z\nBLOCKING: none\n")
+        self.assertEqual([("new", "x; y"), ("new", "z")],
+                         [(f["origin"], f["text"]) for f in got])
+        self.assertEqual("gap", got[1]["kind"])
+
+    def test_a_finding_on_a_new_line_after_a_semicolon_keeps_its_tag(self) -> None:
+        got = self._parse("VERDICT: REJECT\nISSUES: [gap] a;\n[new] b\nBLOCKING: [new] b\n")
+        self.assertEqual(["new", "new"], [f["origin"] for f in got])
+        self.assertEqual(["a", "b"], [f["text"] for f in got])
+        self.assertEqual(1, len(critic.blocking_findings(
+            critic.parse_verdict_block(
+                "VERDICT: REJECT\nISSUES: [gap] a;\n[new] b\nBLOCKING: [new] b\n")[1])))
+
+    def test_a_trailing_origin_tag_is_read_as_the_findings_tag(self) -> None:
+        text = ("VERDICT: REJECT\nISSUES: sprint_goal_line ignores a closed run [new]; "
+                "slow gate [pre-existing].\nBLOCKING: sprint_goal_line ignores a closed run "
+                "[new]\n")
+        got = self._parse(text)
+        self.assertEqual([("new", "sprint_goal_line ignores a closed run"),
+                          ("pre-existing", "slow gate")],
+                         [(f["origin"], f["text"]) for f in got])
+        self.assertEqual([], critic.unclassified_findings(
+            critic.parse_verdict_block(text)[1]))
+        self.assertEqual(1, len(critic.blocking_findings(critic.parse_verdict_block(text)[1])))
+
+    def test_a_tag_inside_a_leading_tagged_finding_is_left_alone(self) -> None:
+        got = self._parse("VERDICT: REJECT\nISSUES: [new] the parser reads a [gap]\n"
+                          "BLOCKING: none\n")
+        self.assertEqual([("new", "the parser reads a [gap]")],
+                         [(f["origin"], f["text"]) for f in got])
+
+
 if __name__ == "__main__":
     unittest.main()

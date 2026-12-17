@@ -1968,11 +1968,31 @@ def _split_block_findings(text: str) -> list[str]:
     punctuation in the evidence (`(x.json:69; also in the parent commit)`). Code spans are found
     as the ledger finds them (`_scan_ticks`). Anything else is `split_items`' own split, so
     untagged text after a bare `;` is still its own finding and still refused as unclassified.
+    A tag that TRAILS a finding is moved to its front (`_lead_trailing_tag`).
     """
     out: list[str] = []
     for segment in _tag_led_segments(text or ""):
-        out.extend(_split_within_finding(segment))
+        out.extend(_lead_trailing_tag(f) for f in _split_within_finding(segment))
     return out
+
+
+#: An origin tag that ENDS a finding (`... the run is not checked [new]`), optionally before a
+#: closing full stop, behind the tool's own `BLOCKING:` label.
+_TRAILING_TAG = re.compile(
+    r"^(?P<label>\s*BLOCKING\s*:\s*)?(?P<body>.*?)\s*(?P<tag>\[\s*(?:regression|new|pre[- ]existing"
+    r"|gap)\s*\])\s*[.]?\s*\Z", re.IGNORECASE | re.DOTALL)
+
+
+def _lead_trailing_tag(item: str) -> str:
+    """`item` with a trailing origin tag moved to the front, where the record reads it. A
+    reviewer who writes `text [new]` meant the tag; refusing it as unclassified cost a resumed
+    reviewer. An item that already opens with a tag, or carries none at its end, is unchanged."""
+    if _ORIGIN_TAG.match(item):
+        return item
+    m = _TRAILING_TAG.match(item)
+    if not m or not m.group("body").strip():
+        return item
+    return f"{m.group('label') or ''}{m.group('tag')} {m.group('body').strip()}"
 
 
 def _tag_led_segments(text: str) -> list[str]:
