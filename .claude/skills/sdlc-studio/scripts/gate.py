@@ -1520,9 +1520,7 @@ def _quote_prefix_end(line: str, lists: "list[tuple[int, int, list[int]]]",
             return i
         indent = _column(line, j) - _column(line, i)
         held = max((c for c, level, _ in lists if level == depth and c <= indent), default=0)
-        # a marker left of an open item's content column is not that item's content, and ends it
-        left = any(level == depth and c > indent for c, level, _ in lists)
-        if indent > held + 3 and not left:
+        if indent > held + 3:
             return i
         i, depth = j + 1 + (line[j + 1:j + 2] == " "), depth + 1
 
@@ -1700,12 +1698,11 @@ def _fenced_lines(text: str) -> set[int]:
         # text; with an `_UNFOLLOWED` line `held` may be wrong, so it still counts (fail closed)
         opens = shallow or unfollowed
         rule = _BREAK_LINE.match(content) if opens else None
-        # with no paragraph above, a lone marker is an empty list item, a sibling that ends nothing
-        empty_item = bool(rule and not in_paragraph and content.rstrip() in ("-", "+", "*")
+        # a lone marker one column short of an open item's content is an empty sibling item, which
+        # ends nothing and is no underline, with a paragraph above it in that item or without
+        empty_item = bool(rule and content.rstrip() in ("-", "+", "*")
                           and list_column == columns + 2   # one column past its marker
                           and number < len(lines) and lines[number].strip() != "")   # a blank ends it
-        if empty_item:
-            rule = None
         lazy_equals = bool(
             rule and _EQUALS_RUN.match(content) and in_paragraph and not misread and list_column is not None
             and depth == list_depth and columns < list_column)
@@ -1767,6 +1764,9 @@ def _fenced_lines(text: str) -> set[int]:
                 outer = [c for c in outer if c <= columns]
             at = len(line) - len(content)
             width = _column(line, at + item.end()) - _column(line, at)   # a tab counts columns
+            marker = len(content.split(None, 1)[0])
+            if width - marker >= 5:   # five or more columns after the marker: the content starts one past it
+                width = marker + 1
             list_column, list_depth = columns + width, depth
         if fence:
             opener = fence.group(1)

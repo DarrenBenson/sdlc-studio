@@ -6768,11 +6768,38 @@ class FencedLinesContainerTests(unittest.TestCase):
     def test_an_empty_item_after_a_heading_ends_nothing(self) -> None:
         # BG2049: `-\t# h`, then an empty sibling item, then a line in its content, is prose in
         # markdown-it. Controls: a blank line after the empty item ends it, so code opens there.
-        for block in ("-\t# h\n  - \n    Verified: {}\n", "-   # h\n  - \n    Verified: {}\n"):
+        for block in ("-\t# h\n  - \n    Verified: {}\n", "-   # h\n  - \n    Verified: {}\n",
+                      "-\ta\n  - \n    Verified: {}\n"):   # an empty sibling item after text too
             with self.subTest(block):
                 self.assertNotIn(block.count("\n"), gate._fenced_lines(block.format("yes")))
                 self.assertTrue(self._excused(block), f"a prose key was not excused: {block!r}")
         self.assertIn(4, gate._fenced_lines("-\t# h\n  - \n\n    Verified: yes\n"))
+
+    def test_a_quote_line_four_columns_in_after_an_empty_nested_item_is_code(self) -> None:
+        # BG2080: an empty nested item, then a quote line indented four or more columns, is an
+        # indented code block in markdown-it (no paragraph to continue). Controls: the same
+        # line one column in (the item's own content) is a quote, so prose.
+        for block in ("  -   - \n    > Verified: {}\n", "  -    - \n     - \n    > Verified: {}\n",
+                      "  -   - \n     >>Verified: {}\n", "-\t    + \n\t>>     Verified: {}\n"):
+            with self.subTest(block):
+                self.assertIn(block.count("\n"), gate._fenced_lines(block.format("yes")))
+                self.assertFalse(self._excused(block), f"a code key was excused: {block!r}")
+        for block in ("-   - \n    > Verified: {}\n", "-   - \n     >>Verified: {}\n"):
+            with self.subTest(block):
+                self.assertNotIn(block.count("\n"), gate._fenced_lines(block.format("yes")))
+
+    def test_a_second_quote_marker_after_an_inner_item_still_reads_as_code(self) -> None:
+        # BG2080: a fence or comment opened on a list item inside a quote inside an outer item,
+        # then a line that adds a second quote marker and four columns, is code in markdown-it.
+        for block in ("- a\n  > - ```\n    > >     Verified: {}\n",
+                      "- a\n  >- ```\n    >>     Verified: {}\n",
+                      "- a\n  >- <!--\n    >>     Verified: {}\n",
+                      "- >\n  >- ```\n    >>     Verified: {}\n",
+                      ">y\n    #\n    >~~~\n>Verified: {}\n",
+                      ">->\n    -\n    >~~~\n>Verified: {}\n"):
+            with self.subTest(block):
+                self.assertIn(block.count("\n"), gate._fenced_lines(block.format("yes")))
+                self.assertFalse(self._excused(block), f"a code key was excused: {block!r}")
 
     def test_a_lone_marker_after_a_nested_list_opens_an_item_that_holds_code(self) -> None:
         # BG2049, round three. Each key is an indented code block in markdown-it (commonmark): the
