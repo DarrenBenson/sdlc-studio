@@ -9554,6 +9554,15 @@ def close_dry_run(root, retro_id: str | None = None, goal_verdict: str | None = 
             label = (f"{_blocker_label(blocker)}, the close does not stop on it"
                      if held_blockers([blocker]) else _blocker_label(blocker))
             note(label, "advisory", blocker.get("detail", ""), blocker.get("remedy", ""))
+    # The two stops `cmd_close` makes before its chain: a changed git identity and a repair to
+    # a batch unit in the tree. They are part of the preview's verdict, so `clean` is false and
+    # the prerequisites line below never claims them met.
+    live_state = run_state.read(root) or {}
+    for stop_name, stop_fn in (("batch-repair", lambda: _refuse_batch_repair(root, live_state, "close")),
+                               ("git-identity", lambda: _identity_refusal(root, "close"))):
+        stop = stop_fn()
+        if stop:
+            note(stop_name, "refuse", stop)
     if not any(s["status"] == "refuse" for s in steps):
         note("prerequisites", "ok", "every prerequisite the close stops on is met")
 
@@ -12574,12 +12583,8 @@ def cmd_close(args: argparse.Namespace) -> int:
         result = close_dry_run(root, args.retro, goal_verdict=supplied, progress=lambda name: print(
             f"close --dry-run: running {name}", file=sys.stderr, flush=True))
         print(dry_run_report(result))
-        # The close stops on each of these before its chain, so the preview exits non-zero.
-        stops = [r for r in (_refuse_batch_repair(root, state, "close"),
-                             _identity_refusal(root, "close")) if r]
-        for refusal in stops:
-            print(f"  STOP {refusal}")   # REPORTED on a preview, refused on the real thing
-        return 0 if result["clean"] and not stops else 1
+        # The identity and batch-repair stops are steps of the result, so `clean` carries them.
+        return 0 if result["clean"] else 1
     # A CHANGED GIT IDENTITY, before anything is written: the run's commits since the change
     # carry an identity an agent wrote, so the run stays open until the identity is restored.
     if refusal := _identity_refusal(root, "close"):

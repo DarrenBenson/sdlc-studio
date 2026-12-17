@@ -523,6 +523,50 @@ class RetroRowParityTests(unittest.TestCase):
                 self.assertEqual(1, rc, out)
 
 
+class CloseDryRunStopTests(unittest.TestCase):
+    """BG2062: a preview that says STOP never also says CLEAN or that every prerequisite is met."""
+
+    def _preview_with(self, **patches) -> tuple[int, str, dict]:
+        mod = lean._live("sprint")
+        pre = {"blockers": [], "ready": True, "gate_ran": True}
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            lean._fixture(root)
+            out = io.StringIO()
+            with lean._green_steps(mod), \
+                    unittest.mock.patch.object(mod, "close_preflight", lambda *a, **k: pre), \
+                    unittest.mock.patch.multiple(mod, **patches), \
+                    contextlib.redirect_stdout(out), contextlib.redirect_stderr(io.StringIO()):
+                result = mod.close_dry_run(root, "RETRO0001")
+                rc = mod.main(["close", "--retro", "RETRO0001", "--dry-run", "--root", str(root)])
+        return rc, out.getvalue(), result
+
+    def test_a_stop_preview_is_never_also_clean(self) -> None:
+        for name in ("_identity_refusal", "_refuse_batch_repair"):
+            with self.subTest(stop=name):
+                rc, out, result = self._preview_with(
+                    **{name: lambda *a, **k: "close REFUSED: held"})
+                self.assertIn("STOP", out, out)
+                self.assertNotIn("dry run CLEAN", out, out)
+                self.assertNotIn("every prerequisite the close stops on is met", out, out)
+                self.assertFalse(result["clean"], result)
+                self.assertEqual(1, rc, out)
+
+    def test_identity_change_stop_is_not_reported_clean(self) -> None:
+        rc, out, result = self._preview_with(
+            _identity_refusal=lambda *a, **k: "close REFUSED: the git identity changed")
+        self.assertIn("STOP git-identity: close REFUSED: the git identity changed", out, out)
+        self.assertNotIn("CLEAN", out, out)
+        self.assertEqual(["git-identity"], [b["step"] for b in result["blockers"]])
+        self.assertEqual(1, rc, out)
+
+    def test_no_stop_leaves_the_preview_clean(self) -> None:
+        rc, out, result = self._preview_with(
+            _identity_refusal=lambda *a, **k: None, _refuse_batch_repair=lambda *a, **k: None)
+        self.assertTrue(result["clean"], out)
+        self.assertEqual(0, rc, out)
+
+
 class RunGateValidateScopeGuardTests(unittest.TestCase):
     """`run_gate`'s `validate_scope` replaces only the shipped lane, and never at a release."""
 

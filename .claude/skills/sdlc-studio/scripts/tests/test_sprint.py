@@ -14035,8 +14035,9 @@ class CloseFixedPointTests(unittest.TestCase):
             control_rc, control = self._preview(
                 mod, self._repo(clean_dir, dirty_batch_file=False))
         self.assertEqual(1, rc, out)
-        self.assertIn("  STOP close REFUSED: the working tree", out, out)
-        self.assertIn("dry run CLEAN", out, "the refusal must be all that stops")
+        self.assertIn("  STOP batch-repair: close REFUSED: the working tree", out, out)
+        self.assertNotIn("dry run CLEAN", out, "a STOP preview is never also clean")
+        self.assertNotIn("every prerequisite the close stops on is met", out, out)
         self.assertEqual(0, control_rc, control)
 
     def test_a_dry_run_exits_non_zero_on_the_identity_refusal(self) -> None:
@@ -14049,7 +14050,8 @@ class CloseFixedPointTests(unittest.TestCase):
                 mod, close_preflight=clean,
                 _identity_refusal=lambda *_a: "close REFUSED: the git identity changed", **green):
             rc, out = self._preview(mod, self._repo(d, dirty_batch_file=False))
-        self.assertIn("  STOP close REFUSED: the git identity changed", out, out)
+        self.assertIn("  STOP git-identity: close REFUSED: the git identity changed", out, out)
+        self.assertNotIn("dry run CLEAN", out, out)
         self.assertEqual(1, rc, out)
 
     def test_stop_refuses_on_the_same_terms_as_close(self) -> None:
@@ -14355,9 +14357,10 @@ class InertVerifierRepairTests(unittest.TestCase):
             "| a finding nobody decided | |\n", encoding="utf-8")
         return retro_id
 
-    def test_every_action_step_is_evaluated_even_after_one_refuses(self) -> None:
-        """AC1. `close` stops at its first refusal; the dry run must not, and that is the whole
-        point of the story. The existing coverage asserts over the PREFLIGHT's blockers, which a
+    def test_no_action_step_refuses_so_every_step_is_evaluated(self) -> None:
+        """BG2062, D0734. `close` runs every chain step and carries each failure, so no ACTION
+        step previews as a refusal: a broken retro's content is carried, and every step in
+        `DRY_RUN_ACTION_STEPS` still carries a verdict. The existing coverage asserts over the PREFLIGHT's blockers, which a
         break in the action-step loop never touches - so inserting `break` at the first refusing
         action step left 21 dry-run tests passing.
 
@@ -14378,9 +14381,25 @@ class InertVerifierRepairTests(unittest.TestCase):
                          f"the dry run stopped early - {missing} were never evaluated, so a "
                          f"reader would fix one refusal and meet the next on the following pass")
         refused = [s["step"] for s in result["steps"] if s.get("status") == "refuse"]
-        self.assertTrue(refused,
-                        "the fixture produced no refusing action step, so this test cannot "
-                        "tell 'kept going' from 'nothing to keep going past'")
+        # Only the goal-verdict pre-flight row stops: `cmd_close` stops there before its chain.
+        self.assertEqual(refused, ["goal-verdict"],
+                         f"an action step previews as a refusal: {refused}")
+        carried = [s["step"] for s in result["steps"] if s.get("status") == "carried"]
+        self.assertIn("retro-validate", carried)
+        self.assertTrue(carried,
+                        "the fixture carried no failing step, so this test cannot tell 'kept "
+                        "going' from 'nothing to keep going past'")
+
+    def test_every_action_step_is_evaluated_even_after_one_refuses(self) -> None:
+        """BG0419 AC1, kept under its name because BG0419's verified stamp cites it. The dry run
+        must not stop at the first refusal (the goal-verdict row here): every step in
+        `DRY_RUN_ACTION_STEPS` carries a verdict. MUTANT: `break` out of the action-step loop."""
+        sprint = _load()
+        root = self._dry_repo()
+        result = sprint.close_dry_run(root, self._broken_retro(root))
+        evaluated = {s["step"] for s in result["steps"]}
+        self.assertEqual([s for s in sprint.DRY_RUN_ACTION_STEPS if s not in evaluated], [])
+        self.assertTrue([s for s in result["steps"] if s["status"] == "refuse"])
 
     def test_a_close_emits_its_cost_line(self) -> None:
         """AC2. The close's own cost was RECALLED, never reported, and the mechanism that
