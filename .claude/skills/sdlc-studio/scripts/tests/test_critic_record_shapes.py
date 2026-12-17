@@ -390,6 +390,27 @@ class VerdictFormInvariantTests(unittest.TestCase):
             critic.parse_verdict_block(
                 "VERDICT: REJECT\nISSUES: [gap] a;\n[new] b\nBLOCKING: [new] b\n")[1])))
 
+    def test_a_trailing_tag_line_after_a_leading_tagged_finding_keeps_its_own_tag(self) -> None:
+        text = ("VERDICT: REJECT\nISSUES: [pre-existing] slow gate\nclosed run ignored [new]\n"
+                "BLOCKING: closed run ignored [new]\n")
+        got = self._parse(text)
+        self.assertEqual([("pre-existing", "slow gate"), ("new", "closed run ignored")],
+                         [(f["origin"], f["text"]) for f in got])
+        self.assertEqual(1, len(critic.blocking_findings(critic.parse_verdict_block(text)[1])))
+
+    def test_a_quoted_tag_ending_a_leading_findings_line_does_not_cut_it(self) -> None:
+        got = self._parse("VERDICT: REJECT\nISSUES: [new] the tag is quoted as [gap]\n"
+                          "and the finding goes on\nBLOCKING: none\n")
+        self.assertEqual(1, len(got))
+        self.assertEqual("new", got[0]["origin"])
+        self.assertIn("goes on", got[0]["text"])
+
+    def test_a_trailing_tag_followed_by_an_lc_code_or_evidence_is_recorded(self) -> None:
+        for tail in ("[LC-001]", "(critic.py:12)"):
+            got = self._parse(f"VERDICT: REJECT\nISSUES: x broke [new] {tail}\nBLOCKING: none\n")
+            self.assertEqual(["new"], [f["origin"] for f in got], tail)
+            self.assertIn(tail, got[0]["text"])
+
     def test_a_trailing_origin_tag_is_read_as_the_findings_tag(self) -> None:
         text = ("VERDICT: REJECT\nISSUES: sprint_goal_line ignores a closed run [new]; "
                 "slow gate [pre-existing].\nBLOCKING: sprint_goal_line ignores a closed run "

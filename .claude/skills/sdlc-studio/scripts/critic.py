@@ -1979,22 +1979,39 @@ def _split_block_findings(text: str) -> list[str]:
 
 #: An origin tag that ENDS a finding (`... the run is not checked [new]`), optionally before a
 #: closing full stop, behind the tool's own `BLOCKING:` label.
+#: What a reviewer may put after the tag: an LC code (`[LC-001]`) or evidence in parentheses
+#: (`(critic.py:12)`), as the brief asks.
+_TAG_SUFFIX = r"(?:[ \t]*(?:\[LC-\d+\]|\([^()\n]*\)))*"
 _TRAILING_TAG = re.compile(
     r"^(?P<label>\s*BLOCKING\s*:\s*)?(?P<body>.*?)\s*(?P<tag>\[\s*(?:regression|new|pre[- ]existing"
-    r"|gap)\s*\])\s*[.]?\s*\Z", re.IGNORECASE | re.DOTALL)
+    r"|gap)\s*\])(?P<suffix>" + _TAG_SUFFIX + r")\s*[.]?\s*\Z", re.IGNORECASE | re.DOTALL)
 
 
 _TAG_ENDED_LINE = re.compile(
-    r"(?P<head>\[\s*(?:regression|new|pre[- ]existing|gap)\s*\][ \t]*[.]?)[ \t]*\r?\n",
+    r"(?P<head>\[\s*(?:regression|new|pre[- ]existing|gap)\s*\]" + _TAG_SUFFIX + r"[ \t]*[.]?)[ \t]*\r?\n",
     re.IGNORECASE)
 
 
 def _split_after_trailing_tag(item: str) -> list[str]:
     """`item` cut after each line that ENDS in an origin tag, so a trailing-tag finding on its
-    own line stays its own finding and keeps its own tag. An item that opens with a tag is
-    left whole."""
+    own line stays its own finding and keeps its own tag. An item that opens with a tag is cut
+    only BEFORE a later line that ends in a tag (that line is a trailing-tag finding of its own);
+    a tag quoted inside the leading finding, with more text after it, does not cut it."""
     if _ORIGIN_TAG.match(item):
-        return [item]
+        lines = item.splitlines(keepends=True)
+        chunks, cur = [], [lines[0]] if lines else []
+        for ln in lines[1:]:
+            if _TRAILING_TAG.match(ln.strip()) and ln.strip():
+                chunks.append("".join(cur))
+                cur = []
+            cur.append(ln)
+        chunks.append("".join(cur))
+        if len(chunks) == 1:
+            return [item]
+        out = [chunks[0].strip()]
+        for c in chunks[1:]:
+            out.extend(_split_after_trailing_tag(c))
+        return [o for o in out if o]
     out, start = [], 0
     for m in _TAG_ENDED_LINE.finditer(item):
         out.append(item[start:m.end("head")])
@@ -2012,7 +2029,8 @@ def _lead_trailing_tag(item: str) -> str:
     m = _TRAILING_TAG.match(item)
     if not m or not m.group("body").strip():
         return item
-    return f"{m.group('label') or ''}{m.group('tag')} {m.group('body').strip()}"
+    body = f"{m.group('body').strip()} {m.group('suffix').strip()}".strip()
+    return f"{m.group('label') or ''}{m.group('tag')} {body}"
 
 
 def _tag_led_segments(text: str) -> list[str]:
