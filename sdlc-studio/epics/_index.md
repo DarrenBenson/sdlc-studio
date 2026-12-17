@@ -1,18 +1,18 @@
 # Epic Index
 
-**Last Updated:** 2026-12-16
+**Last Updated:** 2026-12-17
 
 ## Summary
 
 | Status | Count |
 | --- | --- |
-| Draft | 62 |
+| Draft | 63 |
 | Ready | 0 |
 | Approved | 0 |
 | In Progress | 4 |
 | Done | 309 |
 | Superseded | 39 |
-| **Total** | **414** |
+| **Total** | **415** |
 
 > History: these epics were extracted in Generate mode as **Ready** (spec
 > reverse-engineered from the shipped implementation), then transitioned to **Done**
@@ -111,6 +111,7 @@
 | [EP0412](EP0412-status-prints-the-finished-dashboard-for-an-agent.md) | status prints the finished dashboard for an agent to relay | Done | 4 | -- | 2026-12-16 | 2026-12-16 |
 | [EP0413](EP0413-one-re-runnable-start-of-work-command-prints.md) | One re-runnable start-of-work command prints the session digest | Done | 3 | -- | 2026-12-16 | 2026-12-16 |
 | [EP0414](EP0414-leaner-orchestration-capped-hand-backs-a-blast-radius.md) | Leaner orchestration: capped hand-backs, a blast-radius note and goal in every brief, and a QUESTION outcome | Done | 6 | -- | 2026-12-16 | 2026-12-16 |
+| [EP0415](EP0415-a-story-review-routes-its-non-blocking-gaps.md) | A story review routes its non-blocking gaps instead of filing them as bugs | Draft | 2 | -- | 2026-12-17 | 2026-12-17 |
 
 ## Archived Releases
 

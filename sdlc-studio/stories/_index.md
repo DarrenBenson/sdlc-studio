@@ -1,6 +1,6 @@
 # Story Index
 
-**Last Updated:** 2026-12-16
+**Last Updated:** 2026-12-17
 
 ## Summary
 
@@ -8,7 +8,7 @@
 | --- | --- |
 | Proposed | 0 |
 | Draft | 168 |
-| Ready | 0 |
+| Ready | 2 |
 | Planned | 0 |
 | In Progress | 0 |
 | Review | 0 |
@@ -17,7 +17,7 @@
 | Deferred | 0 |
 | Superseded | 97 |
 | Blocked | 0 |
-| **Total** | **1462** |
+| **Total** | **1464** |
 
 ## All Stories
 
@@ -250,6 +250,8 @@
 | [US1460](US1460-lane-land-refuses-a-unit-with-an-unanswered.md) | lane land refuses a unit with an unanswered QUESTION until an Affects widening answers it | Done | EP0414 | 2026-12-16 | 2026-12-16 |
 | [US1461](US1461-the-orchestrator-guidance-names-the-run-folder-the.md) | The orchestrator guidance names the run folder, the tools to turn off and the per-run session or compaction rule | Done | EP0414 | 2026-12-16 | 2026-12-16 |
 | [US1462](US1462-the-retro-s-cost-paragraph-and-sprint-cost.md) | The retro's cost paragraph and sprint cost --anatomy lead with price-table dollars and label the weighted figure a comparison unit | Done | EP0394 | 2026-12-16 | 2026-12-16 |
+| [US1463](US1463-a-story-review-routes-each-non-blocking-gap.md) | A story review routes each non-blocking gap: repaired in-round, recorded once, or filed only as a user-facing defect | Ready | EP0415 | 2026-12-17 | 2026-12-17 |
+| [US1464](US1464-the-run-report-states-the-bugs-its-reviews.md) | The run report states the bugs its reviews filed per unit judged and the gaps left recorded | Ready | EP0415 | 2026-12-17 | 2026-12-17 |
 
 ## Archived Releases
 
