@@ -1463,11 +1463,17 @@ def _question_fields(text: str) -> tuple[list[str], list[str], str | None]:
     start of its line; the id None when the file names none."""
     siblings, paths, answered = [], [], None
     for line in text.splitlines():
-        key, _, value = line.strip().partition(":")
-        value = value.strip().strip("`").strip()
+        line = re.sub(r"^\s*(?:[-*+]\s+)?", "", line)
+        key, _, value = line.partition(":")
+        key = key.replace("*", "").strip()
+        value = value.strip()
+        if value.startswith(("**", "__")):
+            value = value[2:].strip()
+        value = value.strip("`").strip()
         if key == "Sibling" and value:
             siblings.append(value)
         elif key == "Widen Affects":
+            value = re.sub(r"\s*\([^)]*\)", "", value)
             paths += [tok.strip().strip("`").strip() for tok in value.split(",") if tok.strip()]
         elif key == "Answered-by" and value:
             answered = value

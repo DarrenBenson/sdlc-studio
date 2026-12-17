@@ -90,3 +90,39 @@ class LaneLandQuestionTests(base._LaneFixture):
         r = self._land(A)
         self.assertEqual(0, r.returncode, r.stdout + r.stderr)
         self.assertIn("BG0042", r.stdout + r.stderr)
+
+    def test_answered_by_keeps_the_question_file(self) -> None:
+        base._write(self.root, "sdlc-studio/bugs/BG0042-sibling.md",
+                    "# BG0042: sibling\n\n> **Status:** Open\n")
+        self._stage("src/a.py", "A = 2\n")
+        self._hand_in()
+        body = BODY + "Answered-by: BG0042\n"
+        self._ask(body)
+        r = self._land(A)
+        self.assertEqual(0, r.returncode, r.stdout + r.stderr)
+        kept = self.root / base.LANE / "landed" / base.BRANCH / QUESTION
+        self.assertEqual(body, kept.read_text(encoding="utf-8"))
+
+    def test_an_empty_widen_affects_refuses(self) -> None:
+        self._stage("src/a.py", "A = 2\n")
+        self._hand_in()
+        self._ask("Sibling: src/sibling.py:12 - the same defect\nWiden Affects:\n")
+        self.assertIn("the question names none", self._refused("empty"))
+
+    def test_decorated_fields_and_paths_are_read(self) -> None:
+        self._stage("src/a.py", "A = 2\n")
+        self._hand_in()
+        self._ask("- **Sibling:** src/sibling.py:12 - the same defect\n"
+                  "- Widen Affects: `src/sibling.py` (new file), src/other.py (a, b)\n")
+        self._widen(*WIDEN)
+        r = self._land(A)
+        self.assertEqual(0, r.returncode, r.stdout + r.stderr)
+        self.assertIn("answered", r.stdout + r.stderr)
+
+    def test_a_home_lane_question_holds_the_unit(self) -> None:
+        self._stage("src/a.py", "A = 2\n")
+        self._hand_in()
+        base._write(self.wt, f"sdlc-studio/.local/lane/{A}-question.md", BODY)
+        r = self._land(A)
+        self.assertEqual(2, r.returncode, r.stdout + r.stderr)
+        self.assertIn("unanswered QUESTION", r.stderr)
