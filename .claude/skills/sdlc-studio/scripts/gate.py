@@ -1383,7 +1383,7 @@ _ATX_HEADING = re.compile(r"^#{1,6}(?:\s|$)")
 #: comment, alone or as an item's content; or a fence, `<!--` or quote marker indented by a tab or
 #: by four or more spaces.
 _UNFOLLOWED = re.compile(
-    r"^[\s>]*(?:(?:[-*+]|\d+[.)])(?:\s*$| *\t| +(?:[-*+_>]|\d+[.)])| {5})"
+    r"^[\s>]*(?:(?:[-*+]|\d+[.)])(?:\s*$| *\t| +(?:(?:[-*+]|\d+[.)])(?:\s|$)|>|([-*_])(?:[ \t]*\1){2,}[ \t]*$)| {5})"
     r"|(?:(?:[-*+]|\d+[.)])[ \t]+)?<(?:[A-Za-z/?]|![A-Z\[]))"
     r"|^[ >]*?(?:\t| {4})[ \t]*(?:```|~~~|<!--|>)")
 #: A list item numbered other than 1: for the indent test, a shape not followed, as `_UNFOLLOWED`.
@@ -1544,9 +1544,11 @@ def _fenced_lines(text: str) -> set[int]:
     none): one indented further is code or paragraph text, so after a paragraph it neither ends
     a list or quote nor lets code open on the next line. In a text holding a line that
     matches `_UNFOLLOWED` or `_NUMBERED_ITEM` anywhere, the indent is not tested, so such a line
-    counts however far it is indented, which reads more code rather than less. A fence opener or a
-    line opening `<!--` indented that far after a paragraph is still read as one, which reads more code than
-    CommonMark does.
+    counts however far it is indented. That usually reads more code, but not always: a look-alike
+    the switch counts ends the paragraph, so a fence opener indented four columns after it reads as
+    indented code and opens no fence, which reads less code than before. A fence opener or a
+    line opening `<!--` indented that far after a paragraph is still read as one, which reads more
+    code than CommonMark does.
 
     A list item's line, indented less than four columns past the content column of the list
     item it sits in (the open one, or, for a line left of that one's content column, the

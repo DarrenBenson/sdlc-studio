@@ -6307,6 +6307,31 @@ class FencedLinesContainerTests(unittest.TestCase):
                 self.assertEqual(set(), gate._fenced_lines(block.format("yes")), repr(block))
                 self.assertTrue(self._excused(block), repr(block))
 
+    def test_an_item_opening_with_emphasis_is_not_an_unfollowed_shape(self) -> None:
+        # BG2048: `- **Verify:** x` opens with emphasis, not a nested marker, so the text is
+        # read in full and a look-alike four columns in is paragraph text, not code
+        for item in ("- **Verify:** pytest x", "- **Given** x", "* **AC1:** x", "1. **Verify:** x",
+                     "- *a*", "- _a_", "- ***bold***"):
+            self.assertIsNone(gate._UNFOLLOWED.match(item), item)
+            for block in ("text\n    ---\n    Verified: {}\n\n" + item + "\n",
+                          item + "\n\ntext\n    # h\n    Verified: {}\n"):
+                with self.subTest(block):
+                    self.assertEqual(set(), gate._fenced_lines(block.format("yes")), repr(block))
+                    self.assertTrue(self._excused(block), repr(block))
+        # Controls: a real nested marker, quote or thematic break stays unfollowed
+        for item in ("- - a", "- 2. a", "- > q", "- ***", "- ---", "- _ _ _", "-     a"):
+            self.assertIsNotNone(gate._UNFOLLOWED.match(item), item)
+
+    def test_each_unfollowed_branch_of_the_carve_out_is_pinned(self) -> None:
+        # a heading look-alike counts under an unfollowed line wherever `held` may be wrong
+        for block in ("-     a\n    # h\n      Verified: {}\n", "-     a\n     # h\n      Verified: {}\n"):
+            with self.subTest(block):
+                self._assert_code(block, block.count("\n"))
+        # a tab after the marker is an unfollowed shape, so the look-alike still counts
+        block = "*\ta\n\ntext\n    # h\n    # h\n"
+        self.assertTrue(gate._UNFOLLOWED.match("*\ta"))
+        self.assertIn(5, gate._fenced_lines(block))
+
     def test_a_fence_closes_only_in_its_own_container(self) -> None:
         # the last shape: a fence line four columns past its container is content, not a close
         for block in ("> ```\n> a\n```\nVerified: {}\n", "> ~~~\n~~~\nVerified: {}\n",
