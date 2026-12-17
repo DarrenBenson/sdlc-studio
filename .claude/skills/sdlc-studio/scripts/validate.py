@@ -686,6 +686,45 @@ def written_under_reach_rule(text: str) -> bool:
     return False
 
 
+#: The first-add index of a folder, keyed by the folder and its HEAD commit, so one run reads the
+#: history once however many bugs ask and a new commit is never answered from an old read.
+_FIRST_ADDS: dict[tuple[str, str], dict[str, tuple[str, str]]] = {}
+
+
+def _git_out(folder: Path, *args: str) -> str | None:
+    try:
+        proc = subprocess.run(["git", "-c", "core.quotepath=false", *args], cwd=str(folder),
+                              capture_output=True, text=True, encoding="utf-8", errors="replace",
+                              timeout=60)
+    except (OSError, subprocess.SubprocessError):
+        return None
+    return proc.stdout if proc.returncode == 0 else None
+
+
+def _first_adds(folder: Path) -> dict[str, tuple[str, str]] | None:
+    """Each bug id (or, for a name with no id, the file name) in `folder` mapped to the oldest
+    commit that added a file under it and the path it added, from one `git log` over the
+    folder's `*.md` files. None outside a work tree or when git fails."""
+    head = _git_out(folder, "rev-parse", "--verify", "-q", "HEAD")
+    if not head:
+        return None
+    key = (str(folder.resolve()), head.strip())
+    if key not in _FIRST_ADDS:
+        log = _git_out(folder, "log", "--diff-filter=A", "--format=%x00%H", "--name-only",
+                       "--relative", "--", ":(glob)*.md")
+        if log is None:
+            return None
+        found: dict[str, tuple[str, str]] = {}
+        # Newest first, so walk the blocks from the end: the first add seen is the oldest.
+        for block in reversed(log.split("\0")):
+            lines = [ln for ln in block.splitlines() if ln]
+            for name in lines[1:]:
+                m = _BUG_FILE_ID_RE.match(name)
+                found.setdefault(m[1] if m else name, (lines[0], name))
+        _FIRST_ADDS[key] = found
+    return _FIRST_ADDS[key]
+
+
 def first_committed_text(path: Path | None) -> str | None:
     """The bug as the oldest commit that added a file under its id, in the file's own folder,
     recorded it. The id outlives a retitle, so a rename and an edit committed together, however
@@ -693,27 +732,15 @@ def first_committed_text(path: Path | None) -> str | None:
     for an id no commit has added a file under, or when git fails. A shallow clone holds only
     later commits, so there the text read is the oldest it has. The history is the id's, not the
     file's: a bug moved to a new id is read from that id's first file, and so is one reusing an
-    id an earlier file held. The working copy is never read."""
+    id an earlier file held. The working copy is never read. The history is read once per folder
+    and HEAD (`_first_adds`), not once per bug."""
     if path is None:
         return None
     folder, name = Path(path).parent, Path(path).name
     found = _BUG_FILE_ID_RE.match(name)
-    specs = ([f":(glob){found[1]}.md", f":(glob){found[1]}-*.md"] if found
-             else [f":(literal){name}"])
-
-    def git(*args: str) -> str | None:
-        try:
-            proc = subprocess.run(["git", "-c", "core.quotepath=false", *args], cwd=str(folder), capture_output=True,
-                                  text=True, encoding="utf-8", errors="replace", timeout=60)
-        except (OSError, subprocess.SubprocessError):
-            return None
-        return proc.stdout if proc.returncode == 0 else None
-
-    # Newest first, so the oldest add is the last block: a commit, then the paths it added.
-    log = git("log", "--diff-filter=A", "--format=%x00%H", "--name-only", "--relative",
-              "--", *specs) or ""
-    lines = [ln for ln in log.rsplit("\0", 1)[-1].splitlines() if ln]
-    return git("show", f"{lines[0]}:./{lines[1]}") if len(lines) > 1 else None
+    adds = _first_adds(folder)
+    hit = adds.get(found[1] if found else name) if adds else None
+    return _git_out(folder, "show", f"{hit[0]}:./{hit[1]}") if hit else None
 
 
 def _under_reach_rule(text: str, rec: str | None = None,

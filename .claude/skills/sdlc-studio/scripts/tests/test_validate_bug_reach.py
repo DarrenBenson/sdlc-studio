@@ -331,5 +331,56 @@ def test_a_retitled_and_stripped_bug_is_still_judged():
     assert _judged(root) == expected
 
 
+UPGRADE_REF = REPO_ROOT / ".claude" / "skills" / "sdlc-studio" / "reference-upgrade.md"
+
+
+class StrippedBugInvariantTests(unittest.TestCase):
+    """BG2044 AC1: each finding of BG2032's round 2 REJECT, closed on every Reach path."""
+
+    def test_the_strip_case_is_judged(self) -> None:
+        """AC4: the strip case, run by the class's own Verify line."""
+        test_a_stripped_current_writer_bug_is_still_judged()
+
+    def test_the_retitle_case_is_judged(self) -> None:
+        """AC4: the retitle case, which no Verify line named before this class."""
+        test_a_retitled_and_stripped_bug_is_still_judged()
+
+    def test_the_upgrade_page_says_a_stripped_bug_stays_judged(self) -> None:
+        """AC2: the bug reach rule paragraph states the rule the repair made true.
+        MUTANT: drop the first-committed clause from the paragraph."""
+        text = " ".join(UPGRADE_REF.read_text(encoding="utf-8").split())
+        self.assertIn("now or in the text first committed under its id, so stripping both "
+                      "later does not lift it out", text)
+
+    def test_one_history_read_serves_every_bug(self) -> None:
+        """AC3: three stripped bugs cost one `git log`, and a new commit is read afresh.
+        MUTANT: key the index by folder alone, or read the log per call."""
+        files = [bug(f"BG000{n}") for n in (1, 2, 3)]
+        root = project(files)
+        _git(root, "init", "-q")
+        _git(root, "add", "-A")
+        _git(root, "commit", "-q", "-m", "file")
+        bugs = root / "sdlc-studio" / "bugs"
+        real = validate._git_out
+        calls: list[tuple[str, ...]] = []
+
+        def spy(folder, *args):
+            calls.append(args)
+            return real(folder, *args)
+
+        with unittest.mock.patch.dict("os.environ", gitutil.git_env(), clear=True), \
+                unittest.mock.patch.object(validate, "_git_out", spy):
+            texts = [validate.first_committed_text(bugs / n) for n, _ in files]
+            assert texts == [t for _, t in files]
+            assert sum(a[0] == "log" for a in calls) == 1
+            # A bug added by a later commit is found: the cache follows HEAD.
+            late_name, late = bug("BG0004")
+            (bugs / late_name).write_text(late, encoding="utf-8")
+            _git(root, "add", "-A")
+            _git(root, "commit", "-q", "-m", "later")
+            assert validate.first_committed_text(bugs / late_name) == late
+            assert sum(a[0] == "log" for a in calls) == 2
+
+
 if __name__ == "__main__":
     unittest.main()
