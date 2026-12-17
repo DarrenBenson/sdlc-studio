@@ -126,8 +126,8 @@ Tracks specification completeness:
 
 | Metric | Source | Calculation |
 | --- | --- | --- |
-| PRD | `sdlc-studio/prd.md` | Exists + feature count |
-| Personas | `sdlc-studio/personas.md` | Count defined |
+| PRD | `sdlc-studio/prd.md` | Exists (prints `PRD: yes` or `no`) |
+| Personas | `sdlc-studio/personas.md` | Exists (prints `Personas: yes` or `no`) |
 | Epics | `sdlc-studio/epics/EP*.md` | % in Ready/Done status |
 | Stories | `sdlc-studio/stories/US*.md` | % in Done status |
 
@@ -157,16 +157,24 @@ Tracks the test specification and verification census; no coverage percentage is
 
 ### 🔍 Reviews
 
-Tracks review currency and findings:
+Tracks the review files on disk; the dashboard prints two lines:
 
-| Metric | Primary Source | Fallback Source |
+| Line | Source | Calculation |
 | --- | --- | --- |
-| PRD reviewed | `.local/review-state.json` | Scan `sdlc-studio/reviews/RV*.md` for PRD/unified reviews |
-| TRD reviewed | `.local/review-state.json` | Scan `sdlc-studio/reviews/RV*.md` for TRD/unified reviews |
-| TSD reviewed | `.local/review-state.json` | Scan `sdlc-studio/reviews/RV*.md` for TSD/unified reviews |
-| Epics current | `.local/review-state.json` | Scan `sdlc-studio/reviews/RV*-ep*.md` for cascade reviews |
-| Stories current | `.local/review-state.json` | Epic cascade reviews cover stories |
-| Open findings | `sdlc-studio/reviews/` | Parse `> **Status:**` in review files |
+| Review files | `sdlc-studio/reviews/RV*.md` | Count |
+| Latest | `sdlc-studio/reviews/LATEST.md` | `yes` when the file exists |
+
+It prints no per-document reviewed flag, epic or story currency, or open-findings count.
+
+### Bugs and backlog
+
+Tracks open work; the dashboard prints three lines under BUGS / BACKLOG:
+
+| Line | Source | Calculation |
+| --- | --- | --- |
+| Bugs | `sdlc-studio/bugs/BG*.md` | open, fixed and total counts |
+| Discovery backlog | `sdlc-studio/` | Count |
+| Delivery backlog | `sdlc-studio/` | Count |
 
 **IMPORTANT - Fallback when review-state.json is missing:**
 
@@ -246,7 +254,6 @@ SDLC: epics 3 (67% ready+), stories 12 (100% done) | TRD yes | TSD no | reviews 
 
 | Data | Primary Source | Fallback |
 | --- | --- | --- |
-| Feature count | Parse PRD headings | Count "##" sections |
 | Census counts | `sdlc-studio/` artefact files | Show "unknown" |
 
 ## When to Use

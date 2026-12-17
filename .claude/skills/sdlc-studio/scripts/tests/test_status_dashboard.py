@@ -247,6 +247,23 @@ class HelpPageTests(unittest.TestCase):
         self.assertIn("| TRD |", sec)
         self.assertIn("run them live", sec.replace("\n", " "))
 
+    def test_help_tables_name_only_lines_the_dashboard_prints(self) -> None:
+        page = self._page()
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            _tree(root)
+            _, out = _run("dashboard", "--root", str(root))
+        for label in ("PRD:", "Personas:", "Review files:", "Latest:",
+                      "Bugs:", "Discovery backlog:", "Delivery backlog:"):
+            self.assertIn(label, out)
+        for gone in ("Feature count", "Exists + feature count", "Count defined",
+                     "PRD reviewed", "TRD reviewed", "TSD reviewed",
+                     "Epics current", "Stories current", "Open findings"):
+            self.assertNotIn(gone, page)
+        for kept in ("Review files", "Discovery backlog", "Delivery backlog",
+                     "### Bugs and backlog"):
+            self.assertIn(kept, page)
+
 
 if __name__ == "__main__":
     unittest.main()
