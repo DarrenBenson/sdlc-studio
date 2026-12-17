@@ -1378,7 +1378,15 @@ _EQUALS_RUN = re.compile(r"^=+[ \t]*$")   # all of a setext underline `_BREAK_LI
 #: `<style`, `<textarea`) or a declaration: only those can hold the lines below it.
 _BARE_HTML = re.compile(r"^<(?!(?:pre|script|style|textarea)\b)[A-Za-z/]", re.IGNORECASE)
 #: A link reference definition, which is not paragraph text.
-_LINK_DEFINITION = re.compile(r"^\[[^\]]*\]:")
+#: Only a valid one is: a label, a destination and an optional title, all on the line. Anything
+#: else (`[a]:`, `[a]: <`, `[a]: b c d`) is paragraph text, which is the safe reading.
+_DEFINITION_TAIL = (r"(?:<[^<>]*>|[^\s<>]\S*)[ \t]*(?:\"[^\"]*\"|'[^']*'|\([^)]*\))?[ \t]*$")
+_LINK_DEFINITION = re.compile(r"^\[[^\]\s][^\]]*\]:[ \t]*" + _DEFINITION_TAIL)
+#: A definition whose destination is on the next line, and that destination line.
+_LINK_LABEL = re.compile(r"^\[[^\]\s][^\]]*\]:[ \t]*$")
+_DEFINITION_LINE = re.compile(r"^[ \t]*" + _DEFINITION_TAIL)
+#: A title alone on the line after a definition, which belongs to it.
+_TITLE_LINE = re.compile(r"^[ \t]*(?:\"[^\"]*\"|'[^']*'|\([^)]*\))[ \t]*$")
 _LIST_ITEM = re.compile(r"^(?:[-*+]|\d+[.)])[ \t]+(?=\S)")
 #: An ATX heading: an indented code block may open on the line after it, and at a column short
 #: of an open list item's content it ends the list.
@@ -1622,7 +1630,10 @@ def _fenced_lines(text: str) -> set[int]:
     # paragraph rule on
     misshaped = any(_UNFOLLOWED.match(line) and not _BARE_HTML.match(line) for line in lines)
     unfollowed = unshaped or any(_NUMBERED_ITEM.match(line) for line in lines)
-    prose = 0              # the number of the last line taken as paragraph text
+    quote_equals = False   # a lone `=` line has ended a blockquote
+    para_opaque = False    # the paragraph above opened with HTML, which may end before a lazy line
+    definition_end = -1    # the number of the line that ends a link definition opened above it
+    prose = -1             # the number of the last line taken as paragraph text
     doubt = unshaped       # the open items may not be CommonMark's, so none is restored
     misread = False        # a list not starting at 1 has opened under a non-blank line
     lazy_line, lazy_column = 0, 0   # the last lazy text line that ended an item's unclosed comment
@@ -1703,9 +1714,16 @@ def _fenced_lines(text: str) -> set[int]:
         empty_item = bool(rule and content.rstrip() in ("-", "+", "*")
                           and list_column == columns + 2   # one column past its marker
                           and number < len(lines) and lines[number].strip() != "")   # a blank ends it
+        # a lone `=` is a lazy line only under paragraph text that an HTML block did not open
+        # (`para_opaque`), left of the open item
         lazy_equals = bool(
-            rule and _EQUALS_RUN.match(content) and in_paragraph and not misread and list_column is not None
-            and depth == list_depth and columns < list_column)
+            rule and _EQUALS_RUN.match(content) and in_paragraph and not misread
+            and prose == number - 1 and not para_opaque
+            and list_column is not None and depth == list_depth and columns < list_column)
+        if rule and _EQUALS_RUN.match(content) and depth < quote_depth and not lazy_equals:
+            quote_equals = True   # markdown-it reads what follows a lone `=` ending a quote as a list
+        if rule and _EQUALS_RUN.match(content) and not in_paragraph:
+            rule = None   # with no paragraph above, a run of `=` is paragraph text, not an underline
         if lazy_equals:
             rule = None   # left of the item, a run of `=` is a lazy line, not an underline
         heading = _ATX_HEADING.match(content) if opens else None
@@ -1714,7 +1732,7 @@ def _fenced_lines(text: str) -> set[int]:
         number_of = _ORDERED.match(content)
         continues = bool(
             not fence and number_of and int(number_of.group(1)) != 1 and shallow and not misshaped
-            and prose == number - 1 and in_paragraph and depth == quote_depth
+            and prose == number - 1 and in_paragraph and depth == quote_depth and not quote_equals
             and not (lazy_line == number - 1 and columns < lazy_column)   # a lazy line under the item's comment
             and (list_column is None or depth == list_depth and columns >= list_column))
         if continues:   # it cannot interrupt the paragraph, so it opens no list
@@ -1758,7 +1776,8 @@ def _fenced_lines(text: str) -> set[int]:
             if ((list_column is None or depth > list_depth)
                     and number_of and int(number_of.group(1)) != 1
                     and number > 1 and lines[number - 2].strip()):
-                doubt = misread = True
+                doubt = True
+                misread = misread or not _ATX_HEADING.match(lines[number - 2])   # under a heading it is a real item
             if list_column is not None and depth > list_depth:
                 holding, outer = [*holding, (list_column, list_depth, outer)], []
             nested = list_column is not None and depth == list_depth and columns >= list_column
@@ -1797,8 +1816,23 @@ def _fenced_lines(text: str) -> set[int]:
                 may_open_code = True
                 continue
             content = rest
+        # a link definition ends its paragraph, so it is not paragraph text and no lazy line can
+        # follow it; it cannot interrupt a paragraph, and one split over two lines needs both
+        defined = bool(not continues and shallow and (item or not in_paragraph)
+                       and not _ORDERED.match(content) and not fence)
+        in_tail = number <= definition_end   # the destination or title line of a definition
+        one_line = defined and bool(_LINK_DEFINITION.match(content))
+        two_lines = (defined and not item and bool(_LINK_LABEL.match(content))
+                     and number < len(lines) and bool(_DEFINITION_LINE.match(lines[number])))
+        if one_line or two_lines:
+            definition_end = number + two_lines
+            if definition_end < len(lines) and _TITLE_LINE.match(lines[definition_end]):
+                definition_end += 1
         # an item's own first line counts by its content after the marker
-        if continues or shallow and not _ORDERED.match(content) and not _LINK_DEFINITION.match(content):
+        if continues or shallow and not _ORDERED.match(content) and not one_line and not two_lines \
+                and not in_tail:
+            if prose != number - 1:   # a new paragraph: does HTML open it
+                para_opaque = content.startswith("<")
             prose = number
             if exit_column is not None and not item and columns < exit_column:
                 lazy_line, lazy_column = number, exit_column
@@ -1810,8 +1844,10 @@ def _fenced_lines(text: str) -> set[int]:
                     or item and content != inner and not inner.strip())
         may_open_code = bool((shallow or unfollowed) and (
             rule or bare or _BREAK_LINE.match(inner)
-            and not (lazy_equals or item and _EQUALS_RUN.match(inner))
-            or _ATX_HEADING.match(inner)))
+            and not (lazy_equals or item and _EQUALS_RUN.match(inner)
+                     or _EQUALS_RUN.match(inner) and not in_paragraph)   # no paragraph to underline
+            or _ATX_HEADING.match(inner)
+            or one_line or in_tail))
     return fenced
 
 #: The field whose carve-out is DIRECTIONAL. Every other close-owned field above is a stamp
