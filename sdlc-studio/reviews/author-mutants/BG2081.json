@@ -1,41 +1,32 @@
 {
   "unit": "BG2081",
-  "digest": "8ceb891c584f23f0 at 5fc196c8f460",
-  "report": "sdlc-studio/.local/lane/landed/lane-bg2081/BG2081-mutation-edits.json",
+  "digest": "fa86d3e2feb2cae1 at ec28df21e340",
+  "report": "BG2081-mutation-edits.json",
   "mutants": [
     {
-      "mutant": "drop-not-para-opaque",
+      "mutant": "a titled definition still takes a title line",
       "file": ".claude/skills/sdlc-studio/scripts/gate.py",
-      "old": "and prose == number - 1 and not para_opaque\n",
-      "new": "and prose == number - 1\n",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate.py::FencedLinesContainerTests::test_the_round_two_shapes_of_bg2057_keep_the_key_code",
+      "old": "if (definition_end < len(lines) and not titled\n",
+      "new": "if (definition_end < len(lines)\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate.py::FencedLinesContainerTests",
       "result": "killed",
       "answer": ""
     },
     {
-      "mutant": "drop-depth-eq-list-depth",
+      "mutant": "HTML block lines are read as markdown",
       "file": ".claude/skills/sdlc-studio/scripts/gate.py",
-      "old": "and list_column is not None and depth == list_depth and columns < list_column)\n        if rule and _EQUALS_RUN.match(content) and depth",
-      "new": "and list_column is not None and columns < list_column)\n        if rule and _EQUALS_RUN.match(content) and depth",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate.py::FencedLinesContainerTests::test_dropping_the_list_item_condition_of_lazy_equals_is_pinned",
+      "old": "        if in_html and not html_out:\n            prose = number",
+      "new": "        if False:\n            prose = number",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate.py::FencedLinesContainerTests",
       "result": "killed",
       "answer": ""
     },
     {
-      "mutant": "misread-always",
+      "mutant": "a non-1 item after a quote line sets misread",
       "file": ".claude/skills/sdlc-studio/scripts/gate.py",
-      "old": "misread = misread or not _ATX_HEADING.match(lines[number - 2])",
-      "new": "misread = True",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate.py::FencedLinesContainerTests::test_the_round_two_shapes_of_bg2057_keep_the_key_code",
-      "result": "killed",
-      "answer": ""
-    },
-    {
-      "mutant": "no-two-line-def",
-      "file": ".claude/skills/sdlc-studio/scripts/gate.py",
-      "old": "if one_line or two_lines:\n            definition_end",
-      "new": "if one_line:\n            definition_end",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate.py::FencedLinesContainerTests::test_a_definition_split_over_lines_ends_its_paragraph",
+      "old": "                                          or lines[number - 2].lstrip().startswith(\">\"))",
+      "new": "                                          or False)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate.py::FencedLinesContainerTests",
       "result": "killed",
       "answer": ""
     }

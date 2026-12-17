@@ -1,22 +1,67 @@
 {
   "unit": "BG2080",
-  "digest": "ead2cb60cb806732 at 69d90d625d4f",
+  "digest": "650b3ec3c3b26659 at ec28df21e340",
   "report": "sdlc-studio/.local/lane/landed/lane-bg2080/BG2080-mutation-edits.json",
   "mutants": [
     {
-      "mutant": "quote_left no longer ends the item",
+      "mutant": "width rule off",
       "file": ".claude/skills/sdlc-studio/scripts/gate.py",
-      "old": "fence or rule or comment or heading or quote_left)):",
-      "new": "fence or rule or comment or heading)):",
+      "old": "coded = width - marker >= 5",
+      "new": "coded = False",
       "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate.py::FencedLinesContainerTests",
       "result": "killed",
       "answer": ""
     },
     {
-      "mutant": "quote_left no longer lets code open",
+      "mutant": "empty item needs no paragraph again",
       "file": ".claude/skills/sdlc-studio/scripts/gate.py",
-      "old": "            if quote_left:\n                may_open_code = True\n",
-      "new": "",
+      "old": "empty_item = bool(rule and content.rstrip()",
+      "new": "empty_item = bool(rule and not in_paragraph and content.rstrip()",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate.py::FencedLinesContainerTests",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "quote guard back to indent only past three",
+      "file": ".claude/skills/sdlc-studio/scripts/gate.py",
+      "old": "if indent > held + 3:",
+      "new": "if indent > held + 3 and not any(level == depth and c > indent for c, level, _ in lists):",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate.py::FencedLinesContainerTests",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "empty item sibling not exempt from ending the list",
+      "file": ".claude/skills/sdlc-studio/scripts/gate.py",
+      "old": "and not (empty_item and depth == list_depth)",
+      "new": "and not (False and depth == list_depth)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate.py::FencedLinesContainerTests",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "coded first line not read as code",
+      "file": ".claude/skills/sdlc-studio/scripts/gate.py",
+      "old": "if coded:   # the item's first line is indented code",
+      "new": "if False:   # off",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate.py::FencedLinesContainerTests",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "no reread after leaving the nested item",
+      "file": ".claude/skills/sdlc-studio/scripts/gate.py",
+      "old": "if list_column is not None and columns >= list_column:\n                    # the line sits",
+      "new": "if False:\n                    # the line sits",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate.py::FencedLinesContainerTests",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "code line holds no paragraph off",
+      "file": ".claude/skills/sdlc-studio/scripts/gate.py",
+      "old": ") or coded   # indented code",
+      "new": ")   # indented code",
       "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate.py::FencedLinesContainerTests",
       "result": "killed",
       "answer": ""
