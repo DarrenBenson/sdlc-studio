@@ -1,6 +1,6 @@
 # BG2064: help/status.md still shows the old four-pillar Visual Dashboard example and a Code table that status.py dashboard no longer prints
 
-> **Status:** Open
+> **Status:** Fixed
 > **Severity:** Low
 > **Points:** 1
 > **Affects:** .claude/skills/sdlc-studio/help/status.md, .claude/skills/sdlc-studio/scripts/tests/test_status_dashboard.py, changelog.d/BG2064.md

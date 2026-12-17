@@ -1,0 +1,6 @@
+UNIT: BG2052
+BRIEF: eeca667c664d-32a962e6
+VERDICT: APPROVE
+ISSUES: [gap] the lane `--timeout` argparse help still says (default: 300) while LANE_VERIFY_TIMEOUT is now 900 (sprint.py:16795), so the user-facing text is stale and no test pins it\; [gap] AC2, AC3 and AC4 share one selector so only the single test discriminates them\; the mutants (ceiling reverted to 300 with the line kept, and the measured line deleted) both fail it and the sibling invariant test, so it does discriminate; [gap] lane_verify and the sibling runner keep a literal timeout: int = 300 signature default (sprint.py:4248, 4315) that the invariant does not cover
+BLOCKING: none
+RULINGS: Claim inventory: changelog 900 s, US1134 AC4 502 s and headroom 398 s are TRUE (match gate.py:2315-2316)\; the claim that the test pins the lane matching the gate is TRUE (both tests ran green at HEAD, red under both mutants). test_lane_accept.py passes with the ceiling read from sprint.LANE_VERIFY_TIMEOUT.

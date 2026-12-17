@@ -1,0 +1,6 @@
+UNIT: BG2077
+BRIEF: a4659b618dbe-797d4f35
+VERDICT: APPROVE
+ISSUES: [gap] an evidence suffix with nested parentheses ('x [new] (see a (b))') is still refused as unclassified\: _TAG_SUFFIX (critic.py:1982) allows no inner parentheses\, which fails closed and is unpinned; [gap] no test pins a multi-line leading finding whose later line is a trailing tag carrying an LC code (critic.py:2000 recursion path)\, though the executed result is correct
+BLOCKING: none
+RULINGS: AC2 CLOSED (executed: '[pre-existing] slow gate' then 'closed run ignored [new]' now records two findings\, one blocking\; base c96ce10 swallowed it). AC3 CLOSED (mutants dropping the leading-tag branch\, cutting on any line\, or cutting from line 0 each fail a named VerdictFormInvariantTests test). AC4 CLOSED (mutants emptying _TAG_SUFFIX or dropping the suffix in _lead_trailing_tag fail the LC/evidence test\; 'x [new] [LC-001] (a.py:1)' records as new). AC5 PASS (test_critic_record_shapes.py 24 passed). AC6 PASS and AC7 PASS (executed: 'x\; y' keeps one finding\, a following '[new] z' line keeps its tag). test_critic.py 245 passed. Claims in changelog.d/BG2077.md TRUE.

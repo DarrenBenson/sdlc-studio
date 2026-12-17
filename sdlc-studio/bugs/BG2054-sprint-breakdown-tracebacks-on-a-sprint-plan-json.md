@@ -1,6 +1,6 @@
 # BG2054: sprint breakdown tracebacks on a sprint-plan.json that is valid JSON but not an object
 
-> **Status:** Open
+> **Status:** Fixed
 > **Severity:** Low
 > **Points:** 1
 > **Affects:** .claude/skills/sdlc-studio/scripts/sprint.py, .claude/skills/sdlc-studio/scripts/tests/test_close_stop_rule.py, changelog.d/BG2054.md, .claude/skills/sdlc-studio/scripts/tests/test_sprint.py
@@ -31,12 +31,16 @@ Guard with `isinstance(plan, dict)` and treat anything else as no plan; pin it a
 
 - [ ] **AC1 (invariant)** No worklist reader tracebacks on a plan file it cannot use.
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_close_stop_rule.py::WorklistStopRuleTests::test_breakdown_on_a_plan_that_is_not_an_object_refuses_without_a_traceback
+  - **Verified:** yes (2026-12-17)
 - [ ] **AC2** The behaviour described is corrected: BG2030's `_reader_takes_low` calls `plan.get` on whatever `read_json` returns (sprint.py), so a sprint-plan.json holding `[]` makes `breakdown --worklist...
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_close_stop_rule.py::WorklistStopRuleTests::test_breakdown_on_a_plan_that_is_not_an_object_refuses_without_a_traceback
+  - **Verified:** yes (2026-12-17)
 - [ ] **AC3** Following the recorded steps no longer reproduces the defect: Write `[]` to sdlc-studio/.local/sprint-plan.json and run `sprint.py breakdown --worklist RPT0001`.
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_close_stop_rule.py::WorklistStopRuleTests::test_breakdown_on_a_plan_that_is_not_an_object_refuses_without_a_traceback
+  - **Verified:** yes (2026-12-17)
 - [ ] **AC4** The proposed fix lands, pinned by a test: Guard with `isinstance(plan, dict)` and treat anything else as no plan; pin it and a mixed-case report id.
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_close_stop_rule.py::WorklistStopRuleTests::test_breakdown_on_a_plan_that_is_not_an_object_refuses_without_a_traceback
+  - **Verified:** yes (2026-12-17)
 
 ## Revision History
 

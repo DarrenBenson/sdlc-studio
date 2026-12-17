@@ -1,0 +1,25 @@
+{
+  "unit": "BG2074",
+  "digest": "54a68d45a31033ce at 6d3d06730d8d",
+  "report": "sdlc-studio/.local/lane/landed/lane-bg2074/BG2074-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "AC5 names the removed key again",
+      "file": "sdlc-studio/stories/US1095-the-close-compares-the-run-s-priced-cost.md",
+      "old": "the close reads no configured baseline, and",
+      "new": "it compares against cost.baseline_per_point, and",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_close_cost_regression.py::DollarDocsTests::test_no_us1095_criterion_names_the_removed_key",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "AC5 drops the dollar baseline function",
+      "file": "sdlc-studio/stories/US1095-the-close-compares-the-run-s-priced-cost.md",
+      "old": "(`sprint_report.dollar_cost_baseline`)",
+      "new": "",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_close_cost_regression.py::DollarDocsTests::test_no_us1095_criterion_names_the_removed_key",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

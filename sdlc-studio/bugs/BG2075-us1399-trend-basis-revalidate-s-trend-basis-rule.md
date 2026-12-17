@@ -1,6 +1,6 @@
 # BG2075: US1399 trend basis: revalidate's `trend_basis_rule` line, `page_cost_marks`' value check and the annex's `yield_basis` row are unpinned or wrong
 
-> **Status:** Open
+> **Status:** Fixed
 > **Severity:** Low
 > **Points:** 2
 > **Affects:** .claude/skills/sdlc-studio/scripts/sprint_report.py, .claude/skills/sdlc-studio/scripts/tests/test_report_trend_basis.py, .claude/skills/sdlc-studio/reference-evidence-schema.md, .claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py, changelog.d/BG2075.md
@@ -36,12 +36,16 @@ Add a revalidate test over a page signed with and without the mark, a wrong-valu
 
 - [ ] **AC1 (invariant)** The annex states the `yield_basis` cell exactly as the page writes it, and every mutant the trend-basis tests name is caught.
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_report_trend_basis.py::TrendBasisTests
+  - **Verified:** yes (2026-12-17)
 - [ ] **AC2** Given a signed page filed with and without the `trend_basis` mark, when revalidate runs, then each revalidates and removing the rule line fails
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_report_trend_basis.py::TrendBasisTests::test_revalidate_reads_the_trend_basis_mark
+  - **Verified:** yes (2026-12-17)
 - [ ] **AC3** Given a mark at a value other than its stated one, when the trend is built, then it is not counted
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_report_trend_basis.py::TrendBasisTests::test_a_wrong_valued_mark_is_not_counted
+  - **Verified:** yes (2026-12-17)
 - [ ] **AC4** Given the annex row, when read, then it says an unrecorded basis wins on the first row and gives the full cell text
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_report_trend_basis.py::TrendBasisTests::test_the_annex_states_the_cell_as_written
+  - **Verified:** yes (2026-12-17)
 
 ## Revision History
 

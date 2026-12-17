@@ -1,0 +1,6 @@
+UNIT: BG2045
+BRIEF: 60a8f5608431-98ec4662
+VERDICT: APPROVE
+ISSUES: [gap] _local_state (tools/repo_writes.py:175-182) still walks and stats every file under .local/worktrees (whole lane checkouts) before _exempt drops each one\, so the exemption fixes the false refusal but not the walk cost\, and pruning the directory in dirnames would do both; [gap] AC2 is manual and its only cover is a synthetic temp-repo write\, so no test drives the real lane worktree path through the guard end to end
+BLOCKING: none
+RULINGS: Claim inventory: changelog prefix-exemption claim TRUE (repo_writes.py:84-90\, 125)\; comment that HARNESS_DIRS exempts only one named subdirectory not .local itself now covers two directories\, wording at repo_writes.py:68-70 still says one\, minor. Mutation: deleting the worktrees entry turned both new tests red (2 failed\, 17 passed otherwise)\; restored in my own detached worktree. Neighbour worktrees-notes.json still reported (prefix needs the slash). verify_ac dry run: pass=1 fail=0 manual=1. 19 targeted tests green.

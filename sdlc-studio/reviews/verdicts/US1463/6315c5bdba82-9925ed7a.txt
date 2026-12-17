@@ -1,0 +1,6 @@
+UNIT: US1463
+BRIEF: 6315c5bdba82-9925ed7a
+VERDICT: APPROVE
+ISSUES: [gap] the route printed by _close_gaps (lanes.py:2486) is unpinned: deleting that _say_gap_route call leaves test_story_gap_route.py green (mutant survived\, isolated run)\, and AC2 covers only the accept and hold paths so this is a test-thoroughness gap inside the story's own criteria\, repair in-round; [gap] test_review_brief_diff.py is changed by the unit (adds GAP ROUTE to the expected headings\, lines 331-368) but is not in US1463's Affects: add it to Affects
+BLOCKING: none
+RULINGS: Claim inventory: changelog, help/sprint.md and the GAP_ROUTE docstrings TRUE against code (the four rules and the bug-unchanged claim hold by execution). Mutants all killed except the one above: _hold_gaps route removed, accept route removed, route for bug, gap_route_block gate removed, default-file sentence added to help. test_story_gap_route.py 3 passed, test_review_brief_diff.py 7 passed.

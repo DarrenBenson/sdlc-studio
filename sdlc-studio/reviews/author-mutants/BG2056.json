@@ -1,0 +1,61 @@
+{
+  "unit": "BG2056",
+  "digest": "85d1748453637b79 at cb9a45eb6692",
+  "report": "sdlc-studio/.local/lane/landed/lane-bg2056/BG2056-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "drop the lazy-line exit guard in continues",
+      "file": ".claude/skills/sdlc-studio/scripts/gate.py",
+      "old": "and not (lazy_line == number - 1 and columns < lazy_column)   # a lazy line under the item's comment\n",
+      "new": "\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate.py::FencedLinesContainerTests::test_a_key_after_a_non_1_item_under_a_lazy_line_in_an_unclosed_comment_is_code",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "exit column ignores the item left",
+      "file": ".claude/skills/sdlc-studio/scripts/gate.py",
+      "old": "exit_column = list_column if in_comment else None",
+      "new": "exit_column = None",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate.py::FencedLinesContainerTests::test_a_key_after_a_non_1_item_under_a_lazy_line_in_an_unclosed_comment_is_code",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "any exit counts as lazy, not only a line left of the item",
+      "file": ".claude/skills/sdlc-studio/scripts/gate.py",
+      "old": "if exit_column is not None and not item and columns < exit_column:",
+      "new": "if exit_column is not None and not item:",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate.py::FencedLinesContainerTests::test_a_key_after_a_non_1_item_under_a_lazy_line_in_an_unclosed_comment_is_code",
+      "result": "survived",
+      "answer": "Equivalent: the next-line test `columns < lazy_column` still bounds the guard, and an exit line at or right of the item's column cannot end the comment."
+    },
+    {
+      "mutant": "exit-ending item lines count as lazy",
+      "file": ".claude/skills/sdlc-studio/scripts/gate.py",
+      "old": "if exit_column is not None and not item and columns < exit_column:",
+      "new": "if exit_column is not None and columns < exit_column:",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate.py::FencedLinesContainerTests::test_a_key_after_a_non_1_item_under_a_lazy_line_in_an_unclosed_comment_is_code",
+      "result": "survived",
+      "answer": "No shape separates it: a sibling item ending the comment already reads as code both ways, and the differential family over `- x` middles agrees with markdown-it either way."
+    },
+    {
+      "mutant": "guard applies to any later line",
+      "file": ".claude/skills/sdlc-studio/scripts/gate.py",
+      "old": "lazy_line == number - 1 and columns < lazy_column",
+      "new": "columns < lazy_column",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate.py::FencedLinesContainerTests::test_a_key_after_a_non_1_item_under_a_lazy_line_in_an_unclosed_comment_is_code",
+      "result": "survived",
+      "answer": "The only shape it changes (a stale lazy line before a later non-1 item) is one the reader already misses on the parent commit, outside this unit; no differential shape separates it."
+    },
+    {
+      "mutant": "guard drops the column test",
+      "file": ".claude/skills/sdlc-studio/scripts/gate.py",
+      "old": "lazy_line == number - 1 and columns < lazy_column",
+      "new": "lazy_line == number - 1",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate.py::FencedLinesContainerTests::test_a_key_after_a_non_1_item_under_a_lazy_line_in_an_unclosed_comment_is_code",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

@@ -1,6 +1,6 @@
 # BG2072: lane land question gate: empty Widen Affects, the home-lane isolated check, parenthetical paths and bulleted fields are unpinned or misread
 
-> **Status:** Open
+> **Status:** Fixed
 > **Severity:** Low
 > **Points:** 2
 > **Affects:** .claude/skills/sdlc-studio/scripts/lib/lanes.py, .claude/skills/sdlc-studio/scripts/tests/test_lane_land_question.py, changelog.d/US1460.md, changelog.d/BG2072.md
@@ -35,13 +35,17 @@ Strip list markers and bold from field keys, drop a trailing parenthetical from 
 ## Acceptance Criteria
 
 - [ ] **AC1 (invariant)** A question file's Sibling, Widen Affects and Answered-by fields are read the same however a builder formats them, and every refusal and answer path is pinned.
-  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_lane_land_question.py::QuestionGateTests
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_lane_land_question.py::LaneLandQuestionTests
+  - **Verified:** yes (2026-12-17)
 - [ ] **AC2** Given a question with an empty `Widen Affects:`, when land runs, then it refuses naming that the question names none
-  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_lane_land_question.py::QuestionGateTests::test_an_empty_widen_affects_refuses
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_lane_land_question.py::LaneLandQuestionTests::test_an_empty_widen_affects_refuses
+  - **Verified:** yes (2026-12-17)
 - [ ] **AC3** Given a path with a parenthetical note or a bulleted field line, when land runs after a full widening, then the question is answered
-  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_lane_land_question.py::QuestionGateTests::test_decorated_fields_and_paths_are_read
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_lane_land_question.py::LaneLandQuestionTests::test_decorated_fields_and_paths_are_read
+  - **Verified:** yes (2026-12-17)
 - [ ] **AC4** Given an Answered-by bug, when land runs, then the question file is kept under landed/
-  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_lane_land_question.py::QuestionGateTests::test_answered_by_keeps_the_question_file
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_lane_land_question.py::LaneLandQuestionTests::test_answered_by_keeps_the_question_file
+  - **Verified:** yes (2026-12-17)
 
 ## Revision History
 

@@ -1,0 +1,25 @@
+{
+  "unit": "BG2080",
+  "digest": "ead2cb60cb806732 at 69d90d625d4f",
+  "report": "sdlc-studio/.local/lane/landed/lane-bg2080/BG2080-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "quote_left no longer ends the item",
+      "file": ".claude/skills/sdlc-studio/scripts/gate.py",
+      "old": "fence or rule or comment or heading or quote_left)):",
+      "new": "fence or rule or comment or heading)):",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate.py::FencedLinesContainerTests",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "quote_left no longer lets code open",
+      "file": ".claude/skills/sdlc-studio/scripts/gate.py",
+      "old": "            if quote_left:\n                may_open_code = True\n",
+      "new": "",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate.py::FencedLinesContainerTests",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

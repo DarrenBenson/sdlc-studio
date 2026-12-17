@@ -1,0 +1,43 @@
+{
+  "unit": "BG2044",
+  "digest": "165f4027510d2bd0 at 6cef22c0e557",
+  "report": "sdlc-studio/.local/lane/landed/lane-bg2044/BG2044-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "index keyed by folder alone",
+      "file": ".claude/skills/sdlc-studio/scripts/validate.py",
+      "old": "key = (str(folder.resolve()), head.strip())",
+      "new": "key = (str(folder.resolve()), '')",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_validate_bug_reach.py::StrippedBugInvariantTests::test_one_history_read_serves_every_bug",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "newest add wins",
+      "file": ".claude/skills/sdlc-studio/scripts/validate.py",
+      "old": "for block in reversed(log.split(\"\\0\")):",
+      "new": "for block in log.split(\"\\0\"):",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_validate_bug_reach.py::StrippedBugInvariantTests::test_the_retitle_case_is_judged",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "upgrade page clause dropped",
+      "file": ".claude/skills/sdlc-studio/reference-upgrade.md",
+      "old": "now\nor in the text first committed under its id, so stripping both later does not lift it out.",
+      "new": "now.",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_validate_bug_reach.py::StrippedBugInvariantTests::test_the_upgrade_page_says_a_stripped_bug_stays_judged",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "log read per call",
+      "file": ".claude/skills/sdlc-studio/scripts/validate.py",
+      "old": "if key not in _FIRST_ADDS:",
+      "new": "if True:",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_validate_bug_reach.py::StrippedBugInvariantTests::test_one_history_read_serves_every_bug",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

@@ -1,0 +1,6 @@
+UNIT: BG2058
+BRIEF: 38ad196467c4-fb178375
+VERDICT: APPROVE
+ISSUES: [gap] the unit's commit 950f52c74 changes only test_gate.py and the changelog\; the behaviour was already fixed at the base by BG2057 and BG2056 (gate.py:1714-1718, `continues` decides by `in_paragraph`), so the changelog's "excuses no key line" reads as a new fix when it only pins one (changelog.d/BG2058.md:3)\; [gap] AC1 to AC4 share one Verify selector, so no criterion is exercised on its own; [gap] no markdown-it comparison is pinned (markdown_it is not installed here), so the CommonMark claim rests on the author's expected sets alone; [gap] the new test has no positive control for a 1 item directly under paragraph text (the `!= 1` guard at gate.py:1714 survives this test as a mutant but is killed by 8 other FencedLines tests)
+BLOCKING: none
+RULINGS: verify_ac dry run: 4 of 4 pass. Mutants applied and seen (LC-001): dropping `!= 1` survived this test only, killed elsewhere\; dropping `in_paragraph` failed 2 subtests\; dropping the `prose == number - 1` check failed 1\; swapping in a first-character-is-alphanumeric rule failed 36. Claim inventory: changelog sentence TRUE for each opening listed in the test (emphasis, code span, quoted word, `-->`, link). FencedLinesContainerTests all 27 pass.

@@ -1,52 +1,34 @@
 {
   "unit": "BG2065",
-  "digest": "f42fd03a46f6e556 at a6abe20cdadb",
+  "digest": "f8288503244f691e at 2aafa341408f",
   "report": "sdlc-studio/.local/lane/landed/lane-bg2065/BG2065-mutation-edits.json",
   "mutants": [
     {
-      "mutant": "split on splitlines again",
+      "mutant": "indent allowed again",
       "file": ".claude/skills/sdlc-studio/scripts/repo_map.py",
-      "old": "lines = re.split(r\"\\r\\n|\\r|\\n\", text)",
-      "new": "lines = text.splitlines()",
+      "old": "re.compile(r\"(?:import|from)\\s\")",
+      "new": "re.compile(r\"\\s*(?:import|from)\\s\")",
       "test": ".claude/skills/sdlc-studio/scripts/tests/test_repo_map_blast.py::BlastLineTests",
       "result": "killed",
       "answer": ""
     },
     {
-      "mutant": "drop comment filter",
+      "mutant": "drop py filter",
       "file": ".claude/skills/sdlc-studio/scripts/repo_map.py",
       "old": "and not (py and not _PY_IMPORT_LINE_RE.match(line))]",
       "new": "]",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_repo_map_blast.py::BlastLineTests",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_repo_map_blast.py::BlastLineTests::test_an_unparseable_caller_names_its_import_line",
       "result": "killed",
       "answer": ""
     },
     {
-      "mutant": "import regex accepts any line",
+      "mutant": "form feed splitlines",
       "file": ".claude/skills/sdlc-studio/scripts/repo_map.py",
-      "old": "re.compile(r\"\\s*(?:import|from)\\s\")",
-      "new": "re.compile(r\"\")",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_repo_map_blast.py::BlastLineTests",
+      "old": "lines = re.split(r\"\\r\\n|\\r|\\n\", text)",
+      "new": "lines = text.splitlines()",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_repo_map_blast.py::BlastLineTests::test_a_form_feed_does_not_shift_the_caller_line",
       "result": "killed",
       "answer": ""
-    },
-    {
-      "mutant": "keep trailing empty line",
-      "file": ".claude/skills/sdlc-studio/scripts/repo_map.py",
-      "old": "if lines and lines[-1] == \"\":",
-      "new": "if False:",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_repo_map.py::ReadLinesTests",
-      "result": "killed",
-      "answer": ""
-    },
-    {
-      "mutant": "lone CR not a newline",
-      "file": ".claude/skills/sdlc-studio/scripts/repo_map.py",
-      "old": "r\"\\r\\n|\\r|\\n\"",
-      "new": "r\"\\r\\n|\\n\"",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_repo_map_blast.py::BlastLineTests",
-      "result": "survived",
-      "answer": "equivalent: read_text uses universal newlines and already turns a lone CR into a newline before the split, so the CR alternative is redundant"
     }
   ]
 }

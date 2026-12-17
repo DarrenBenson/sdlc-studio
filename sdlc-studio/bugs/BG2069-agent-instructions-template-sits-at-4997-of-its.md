@@ -1,6 +1,6 @@
 # BG2069: Agent-instructions template sits at 4997 of its 5000 characters, and help/init.md still lists the old separate onboarding steps instead of start
 
-> **Status:** Open
+> **Status:** Fixed
 > **Severity:** Low
 > **Points:** 1
 > **Affects:** .claude/skills/sdlc-studio/templates/agent-instructions.md, .claude/skills/sdlc-studio/help/init.md, .claude/skills/sdlc-studio/scripts/tests/test_agent_instructions_budget.py, changelog.d/BG2069.md
@@ -34,10 +34,13 @@ Trim the template for headroom and have the onboarding list in help/init.md poin
 
 - [ ] **AC1 (invariant)** The agent-instructions template leaves headroom under its cap, and help/init.md onboarding names the same start step the template does.
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_agent_instructions_budget.py::BudgetTests
+  - **Verified:** yes (2026-12-17)
 - [ ] **AC2** Given the template, when its characters are counted, then it is at most 4,900 against the 5,000 cap
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_agent_instructions_budget.py::BudgetTests::test_the_template_keeps_headroom
+  - **Verified:** yes (2026-12-17)
 - [ ] **AC3** Given help/init.md, when the onboarding steps are read, then they name `/sdlc-studio start`
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_agent_instructions_budget.py::BudgetTests::test_init_onboarding_names_start
+  - **Verified:** yes (2026-12-17)
 
 ## Revision History
 

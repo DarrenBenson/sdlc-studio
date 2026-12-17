@@ -1,0 +1,25 @@
+{
+  "unit": "BG2045",
+  "digest": "d1f53a8947cc1684 at cfb4d8ef6320",
+  "report": "sdlc-studio/.local/lane/landed/lane-bg2045/BG2045-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "drop-worktrees-exempt",
+      "file": "tools/repo_writes.py",
+      "old": "    f\"{LOCAL_REL}/worktrees\",\n",
+      "new": "",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate.py::RepoWritesInvariantTests",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "exempt-prefix-loose",
+      "file": "tools/repo_writes.py",
+      "old": "f\"{LOCAL_REL}/worktrees\",\n",
+      "new": "f\"{LOCAL_REL}\",\n",
+      "test": "tools/tests/test_repo_writes.py::SnapshotTests::test_a_write_under_an_ignored_lane_worktree_is_exempt_beside_a_fixture_write",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

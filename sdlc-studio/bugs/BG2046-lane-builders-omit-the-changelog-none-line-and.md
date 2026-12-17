@@ -1,6 +1,6 @@
 # BG2046: lane builders omit the Changelog: none line and the Refs trailers, so their lands are refused on message-refs
 
-> **Status:** Open
+> **Status:** Fixed
 > **Severity:** Low
 > **Points:** 1
 > **Affects:** .claude/skills/sdlc-studio/scripts/sprint.py, .claude/skills/sdlc-studio/scripts/tests/test_lane_land.py, .claude/skills/sdlc-studio/scripts/tests/test_sprint.py, changelog.d/BG2046.md, .claude/skills/sdlc-studio/scripts/tests/test_lane_builder_brief.py
@@ -31,6 +31,7 @@ State both rules in the lane brief's commit-message section, or have lane land a
 
 - [ ] **AC1 (invariant)** A builder briefed by the lane writes a commit message the message-refs lane accepts
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_lane_builder_brief.py::CommitMessageInvariantTests
+  - **Verified:** yes (2026-12-17)
 - [ ] **AC2** the lane brief names the Changelog none line and the Refs trailer rule
   - **Verify:** manual sprint lane brief for a unit with no fragment in Affects shows both rules
 

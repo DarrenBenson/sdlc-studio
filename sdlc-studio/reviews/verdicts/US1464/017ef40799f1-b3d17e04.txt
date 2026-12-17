@@ -1,0 +1,6 @@
+UNIT: US1464
+BRIEF: 017ef40799f1-b3d17e04
+VERDICT: APPROVE
+ISSUES: [gap] the bug window's closing-instant branch is unpinned: mutating at_the_close=True to False at sprint_report.py:5990 (the call that counts yield_bugs_filed) leaves all 7 tests in test_sprint_report_review_yield.py green, so a bug stamped at the run's close instant dropping out of the count is not caught\; it sits inside AC1's own count and should be repaired in-round with a fixture bug stamped at the closing instant
+BLOCKING: none
+RULINGS: Claims inventory: changelog fragment, annex rows (three figures plus the review_yield_bugs mark at 1.11), prd/trd annex-version edits, docstrings and the EVIDENCE_SCHEMA_VERSION constant are TRUE against the code. Executed: 21 tests pass across test_sprint_report_review_yield.py, test_evidence_annex_pack.py, test_cost_dollars_lead.py and test_report_trend_basis.py. Mutants killed: per-unit to one place, change request counted as a bug, gaps counted as zero. AC1 to AC3 are met, including NOT MEASURED with no judged unit and a page signed under 1.10 re-deriving valid. Minor and not a finding: the annex diff re-wraps unrelated prose lines.

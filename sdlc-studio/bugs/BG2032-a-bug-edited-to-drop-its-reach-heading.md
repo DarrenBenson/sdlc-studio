@@ -1,6 +1,6 @@
 # BG2032: A bug edited to drop its Reach heading and invariant label escapes all three bug rules with no record
 
-> **Status:** Open
+> **Status:** Fixed
 > **Severity:** Low
 > **Points:** 1
 > **Affects:** .claude/skills/sdlc-studio/scripts/validate.py, .claude/skills/sdlc-studio/scripts/tests/test_validate_bug_reach.py, changelog.d/BG2032.md, .claude/skills/sdlc-studio/scripts/tests/test_validate.py

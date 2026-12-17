@@ -1,0 +1,43 @@
+{
+  "unit": "US1464",
+  "digest": "7bff105b66a85aee at 077e12f7e0d4",
+  "report": "sdlc-studio/.local/lane/landed/lane-us1464/US1464-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "bugs-drop-BG-filter",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
+      "old": "startswith(\"BG\"))",
+      "new": "startswith(\"CR\"))",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_report_review_yield.py",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "gaps-not-counted",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
+      "old": "f.get(\"kind\") == critic.KIND_GAP)",
+      "new": "f.get(\"kind\") != critic.KIND_GAP)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_report_review_yield.py",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "per-unit-places",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
+      "old": "f\"{bugs / len(judged):.2f}\"",
+      "new": "f\"{bugs / len(judged):.1f}\"",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_report_review_yield.py",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "schema-version",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
+      "old": "EVIDENCE_SCHEMA_VERSION = \"1.11\"",
+      "new": "EVIDENCE_SCHEMA_VERSION = \"1.10\"",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_report_review_yield.py",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

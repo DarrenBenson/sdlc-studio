@@ -1,0 +1,6 @@
+UNIT: BG2075
+BRIEF: e61d9fb8b373-5819300c
+VERDICT: APPROVE
+ISSUES: none
+BLOCKING: none
+RULINGS: Claim inventory all TRUE by execution. Mutants applied in a detached worktree and seen red: revalidate trend_basis_rule forced False, forced True, flags forced True, page_cost_marks by key, page_cost_marks by truthiness, annex first-row wording removed, annex cell shortened. All 6 tests in test_report_trend_basis.py pass unmutated. Worktree removed.

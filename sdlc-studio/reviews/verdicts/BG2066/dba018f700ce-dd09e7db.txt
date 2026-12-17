@@ -1,0 +1,6 @@
+UNIT: BG2066
+BRIEF: dba018f700ce-dd09e7db
+VERDICT: APPROVE
+ISSUES: [gap] the stamped branch accepts a bare stamp: a mutant that drops the Layout line and adds `evidence_schema: 1.0` to the still-flat pack passes, so AC1's "matches the layout evidence_pack.py writes now" is not pinned when stamped (test_evidence_annex_pack.py:96-100)\; mutants that drop the Layout line, reword it to "later layout", or add a grouped heading under the marker all go red; [gap] the Reach names the `release_cut.py` evidence-pack staleness check but AC2's test only reads the file and never calls it\; `_pack_refusal` still calls the 6.6.3 pack stale and says to write it again, with no word of the earlier-layout line, contradicting "kept as signed and was not rebuilt" in the marker and changelog.d/BG2066.md (release_cut.py:451-481); [pre-existing] `stale_release_records` refuses a tag at the base c5da8133e as well as at HEAD with the same stale-pack message for 6.6.3 (CHANGELOG.md last cut), so this diff neither caused nor cleared it (release_cut.py:476-480)
+BLOCKING: none
+RULINGS: Targeted suite test_evidence_annex_pack.py 7 passed in an isolated worktree at 3d7fc4f2a\; verify_ac run --id BG2066 --dry-run: ac=2 pass=2 fail=0. The diff touches only its three declared paths and does what AC1 and AC2 say literally.

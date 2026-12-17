@@ -1,0 +1,43 @@
+{
+  "unit": "BG2077",
+  "digest": "dbd4a5dcc82032dc at c214417b8546",
+  "report": "sdlc-studio/.local/lane/landed/lane-bg2077/BG2077-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "leading item never cut before a tag-ended line",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "if _TRAILING_TAG.match(ln.strip()) and ln.strip():",
+      "new": "if False:",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_critic_record_shapes.py::VerdictFormInvariantTests",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "leading-tag guard deleted",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "    if _ORIGIN_TAG.match(item):\n        lines = item.splitlines",
+      "new": "    if False:\n        lines = item.splitlines",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_critic_record_shapes.py::VerdictFormInvariantTests",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "suffix dropped from trailing tag",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "_TAG_SUFFIX = r\"(?:[ \\t]*(?:\\[LC-\\d+\\]|\\([^()\\n]*\\)))*\"",
+      "new": "_TAG_SUFFIX = r\"\"",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_critic_record_shapes.py::VerdictFormInvariantTests",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "suffix lost on lead",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "body = f\"{m.group('body').strip()} {m.group('suffix').strip()}\".strip()",
+      "new": "body = m.group('body').strip()",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_critic_record_shapes.py::VerdictFormInvariantTests",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

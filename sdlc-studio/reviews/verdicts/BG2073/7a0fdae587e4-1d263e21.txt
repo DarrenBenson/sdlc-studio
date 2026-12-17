@@ -1,0 +1,6 @@
+UNIT: BG2073
+BRIEF: 7a0fdae587e4-1d263e21
+VERDICT: APPROVE
+ISSUES: [gap] the `_usd_declared` stamped-dollar branch (loop_guard.py:222) is only pinned for a zero ceiling beside tokens and a zero ceiling alone\: mutating `bool(declared["spend_usd"]) or not declared.get("spend")` to `not declared.get("spend")` survives ReplanTests, since no case holds a non-zero `spend_usd` beside a token `spend`\; add that case expecting True
+BLOCKING: none
+RULINGS: Claim inventory TRUE: the refusal now prints unbounded for 0 (sprint.py:14448), resize carries spend_usd (run_state.py:3125), config is the before-value for an unstamped run. Mutants applied and killed (each seen red): the after-text printing $0.00, config default ignored, held ceiling ignored, resize dropping spend_usd, `_usd_declared` always True, and returning only the stamped value. The before-text `$0.00` mutant is unreachable (a before of 0 is unbounded and cannot be raised), so no test is owed. ReplanTests and the whole module pass (7 passed). Worktree removed, main checkout untouched.

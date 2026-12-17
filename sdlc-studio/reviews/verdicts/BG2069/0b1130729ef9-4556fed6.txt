@@ -1,0 +1,6 @@
+UNIT: BG2069
+BRIEF: 0b1130729ef9-4556fed6
+VERDICT: APPROVE
+ISSUES: [gap] the cut drops the template's own "Do not restate the doctrine\; record below only what this project adds." line (base c5da8133e templates/agent-instructions.md:21), so a filled AGENTS.md no longer tells its editor to add only project specifics\; the rule now lives only in help/init.md:255, which the agent reading AGENTS.md never loads, and no test pins either sentence; [gap] test_the_template_keeps_headroom opens with assertLessEqual(HEADROOM_CAP, 4_900), a constant compared with its own literal that can never fail (test_agent_instructions_budget.py:179)\; the real pin is the length check on the next line
+BLOCKING: none
+RULINGS: Template is 4,870 chars (AC2 holds, 130 headroom). The budget module passes 10/10, verify_ac dry-run reports 3/3 pass, and the neighbouring suites (test_init, test_validate, test_trunk_integration, test_lean_guided_stage_confirm, test_trunk_ci_wait_guidance) pass 308. Mutant applied once in an isolated worktree (the lessons recall step restored to help/init.md onboarding) turned test_init_onboarding_names_start red, then restored. The template and help/init.md now both name /sdlc-studio start as the single session-start step (AC1).

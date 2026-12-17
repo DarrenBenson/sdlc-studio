@@ -1,0 +1,6 @@
+UNIT: BG2058
+BRIEF: b19f82db9376-a453d73c
+VERDICT: APPROVE
+ISSUES: [gap] the unit's commit changes only test_gate.py and a fragment\: the behaviour came from BG2057 (gate.py:1717-1722, commit 10952d481), and at the base c5da8133 gate.py the new test fails 36 subtests, so the fragment's "Fixed" wording over-credits BG2058 (changelog.d/BG2058.md:3)\; [gap] AC1 to AC4 share one Verify selector so none is discriminated alone (advisory, brief line 55)\; [gap] no markdown-it oracle is installed in the venv, so the expected sets in the test rest on the author's reading of CommonMark, not on execution against markdown-it
+BLOCKING: none
+RULINGS: Claims inventory: the docstring and fragment claims are TRUE against the code. Mutants applied and seen red: dropping the prose==number-1 guard (1 subtest failed), swapping in a first-character isalnum check (36 failed), and restricting the number test to above 3 (24 failed). Suite FencedLinesContainerTests 29 passed. The worktree was clean afterwards.

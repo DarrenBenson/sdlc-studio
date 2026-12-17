@@ -1,6 +1,6 @@
 # BG2071: US1462 cost wording and tests: unpriced-as-$0 mutant survives, role table has no dollars column, reference-retro and sprint-report template still say 'priced cost'
 
-> **Status:** Open
+> **Status:** Fixed
 > **Severity:** Low
 > **Points:** 3
 > **Affects:** .claude/skills/sdlc-studio/scripts/lib/cost_anatomy.py, .claude/skills/sdlc-studio/scripts/tests/test_cost_anatomy_roles_by_model.py, .claude/skills/sdlc-studio/reference-retro.md, .claude/skills/sdlc-studio/templates/core/sprint-report.md, .claude/skills/sdlc-studio/scripts/tests/test_cost_anatomy.py, changelog.d/BG2071.md
@@ -36,12 +36,16 @@ Add a role with only an unpriced model asserting usd None and 'left out', add a 
 
 - [ ] **AC1 (invariant)** A role's cost is stated in dollars from priced models only, never counting an unpriced model as $0, and the docs describe the cost as dollars.
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_cost_anatomy_roles_by_model.py::RoleDollarsTests
+  - **Verified:** yes (2026-12-17)
 - [ ] **AC2** Given a role whose only model is unpriced, when the anatomy is built, then usd is None and the model is named as left out
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_cost_anatomy_roles_by_model.py::RoleDollarsTests::test_an_unpriced_role_is_none_not_zero
+  - **Verified:** yes (2026-12-17)
 - [ ] **AC3** Given the role table, when printed, then each role row carries its dollars
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_cost_anatomy_roles_by_model.py::RoleDollarsTests::test_role_table_has_a_dollars_column
+  - **Verified:** yes (2026-12-17)
 - [ ] **AC4** Given reference-retro.md and the sprint-report template, when read, then neither calls the cost a 'priced cost' in tokens
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_cost_anatomy_roles_by_model.py::RoleDollarsTests::test_docs_state_the_cost_in_dollars
+  - **Verified:** yes (2026-12-17)
 
 ## Revision History
 

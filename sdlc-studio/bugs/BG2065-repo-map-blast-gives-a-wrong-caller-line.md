@@ -1,6 +1,6 @@
 # BG2065: `repo_map` blast gives a wrong caller line for unparseable Python and for a file holding a form feed
 
-> **Status:** Open
+> **Status:** Fixed
 > **Severity:** Low
 > **Points:** 2
 > **Affects:** .claude/skills/sdlc-studio/scripts/repo_map.py, .claude/skills/sdlc-studio/scripts/tests/test_repo_map_blast.py, .claude/skills/sdlc-studio/scripts/tests/test_repo_map.py, changelog.d/BG2065.md
@@ -37,10 +37,13 @@ Read the lines with split('\n') (or pass the text itself to ast.parse) so ast an
 
 - [ ] **AC1 (invariant)** A blast-radius caller entry names the 1-based line of the import, counted in newlines only, for every Python file the map holds, parseable or not.
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_repo_map_blast.py::BlastLineTests
+  - **Verified:** yes (2026-12-17)
 - [ ] **AC2** Given a Python caller with a form feed above its import, when blast prints, then the Callers line is the import's own line
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_repo_map_blast.py::BlastLineTests::test_a_form_feed_does_not_shift_the_caller_line
+  - **Verified:** yes (2026-12-17)
 - [ ] **AC3** Given a Python caller that does not parse, with a comment naming the module above the import, when blast prints, then the line is the import's, not the comment's
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_repo_map_blast.py::BlastLineTests::test_an_unparseable_caller_names_its_import_line
+  - **Verified:** yes (2026-12-17)
 
 ## Revision History
 

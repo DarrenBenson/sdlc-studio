@@ -1,0 +1,43 @@
+{
+  "unit": "BG2075",
+  "digest": "d1e9a56014347e7b at 8bae25319463",
+  "report": "sdlc-studio/.local/lane/landed/lane-bg2075/BG2075-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "revalidate drops the trend_basis rule",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
+      "old": "                         trend_basis_rule=basis.get(TREND_BASIS_RULE) == TREND_BASIS_STATED,\n",
+      "new": "",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_report_trend_basis.py::TrendBasisTests::test_revalidate_reads_the_trend_basis_mark",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "page_cost_marks counts a mark by key",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
+      "old": "if rep.get(k) == stated)",
+      "new": "if k in rep)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_report_trend_basis.py::TrendBasisTests::test_a_wrong_valued_mark_is_not_counted",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "annex first-row rule reverted to dash",
+      "file": ".claude/skills/sdlc-studio/reference-evidence-schema.md",
+      "old": ", and that wins on the first row too;",
+      "new": ";",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_report_trend_basis.py::TrendBasisTests::test_the_annex_states_the_cell_as_written",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "annex cell shortened",
+      "file": ".claude/skills/sdlc-studio/reference-evidence-schema.md",
+      "old": "reads `unrecorded basis: filed before any cost rule mark, figure as filed`",
+      "new": "reads `unrecorded basis`",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_report_trend_basis.py::TrendBasisTests::test_the_annex_states_the_cell_as_written",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

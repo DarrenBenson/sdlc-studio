@@ -1,0 +1,34 @@
+{
+  "unit": "BG2052",
+  "digest": "96997872c861ed05 at c4a9003d5888",
+  "report": "sdlc-studio/.local/lane/landed/lane-bg2052/BG2052-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "drop-measured-line",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "#: measured: US1134::AC4 502 s in the v6.6.2 release gate, headroom 398 s\nLANE_VERIFY_TIMEOUT",
+      "new": "LANE_VERIFY_TIMEOUT",
+      "test": "tools/tests/test_lint_workflow_coverage.py::ReleaseGateCeilingTests::test_the_lane_land_ceiling_records_its_measurement",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "ceiling-back-to-300",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "LANE_VERIFY_TIMEOUT = 900",
+      "new": "LANE_VERIFY_TIMEOUT = 300",
+      "test": "tools/tests/test_lint_workflow_coverage.py::ReleaseGateCeilingTests::test_every_default_verify_ceiling_records_its_measurement",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "headroom-drift",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "headroom 398 s\nLANE",
+      "new": "headroom 399 s\nLANE",
+      "test": "tools/tests/test_lint_workflow_coverage.py::ReleaseGateCeilingTests::test_the_lane_land_ceiling_records_its_measurement",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

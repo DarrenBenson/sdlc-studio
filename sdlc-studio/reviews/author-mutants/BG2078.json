@@ -1,0 +1,61 @@
+{
+  "unit": "BG2078",
+  "digest": "e38fc37866a8a69c at 6a6587a91403",
+  "report": "sdlc-studio/.local/lane/landed/lane-bg2078/BG2078-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "heading-opens",
+      "file": ".claude/skills/sdlc-studio/scripts/gate.py",
+      "old": "heading = _ATX_HEADING.match(content) if opens else None",
+      "new": "heading = _ATX_HEADING.match(content) if shallow else None",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate.py::FencedLinesContainerTests",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "tab-after-marker",
+      "file": ".claude/skills/sdlc-studio/scripts/gate.py",
+      "old": "(?:\\s*$| *\\t| +(?:",
+      "new": "(?:\\s*$| +(?:",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate.py::FencedLinesContainerTests",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "break-run-1",
+      "file": ".claude/skills/sdlc-studio/scripts/gate.py",
+      "old": "([-*_])(?:[ \\t]*\\1){2,}[ \\t]*$)| {5})",
+      "new": "([-*_])(?:[ \\t]*\\1){1,}[ \\t]*$)| {5})",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate.py::FencedLinesContainerTests",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "bare-marker",
+      "file": ".claude/skills/sdlc-studio/scripts/gate.py",
+      "old": "            rule or bare or _BREAK_LINE",
+      "new": "            rule or _BREAK_LINE",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate.py::FencedLinesContainerTests",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "bare-quote-item",
+      "file": ".claude/skills/sdlc-studio/scripts/gate.py",
+      "old": "or item and content != inner and not inner.strip())",
+      "new": "or False)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate.py::FencedLinesContainerTests",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "bare-needs-open",
+      "file": ".claude/skills/sdlc-studio/scripts/gate.py",
+      "old": "bare = bool(may_open_code and _BARE_MARKER",
+      "new": "bare = bool(_BARE_MARKER",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate.py::FencedLinesContainerTests",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

@@ -1,41 +1,32 @@
 {
   "unit": "BG2064",
-  "digest": "b0e5813942f7e21d at 0f314deecc39",
+  "digest": "a91a84dbf628430d at c1dd06d45d66",
   "report": "sdlc-studio/.local/lane/landed/lane-bg2064/BG2064-mutation-edits.json",
   "mutants": [
     {
-      "mutant": "help example drops BUGS section",
+      "mutant": "help Reviews table restores PRD reviewed",
       "file": ".claude/skills/sdlc-studio/help/status.md",
-      "old": "BUGS / BACKLOG\n   Bugs: open=2",
-      "new": "BUGZ\n   Bugs: open=2",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_status_dashboard.py::HelpPageTests::test_help_example_matches_the_dashboard_sections",
+      "old": "| Review files | `sdlc-studio/reviews/RV*.md` | Count |",
+      "new": "| PRD reviewed | `sdlc-studio/reviews/RV*.md` | Count |",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_status_dashboard.py::HelpPageTests::test_help_tables_name_only_lines_the_dashboard_prints",
       "result": "killed",
       "answer": ""
     },
     {
-      "mutant": "example gains lint verdict",
+      "mutant": "help Requirements restores Count defined",
       "file": ".claude/skills/sdlc-studio/help/status.md",
-      "old": "   TRD: yes\n   Lint, type-check",
-      "new": "   TRD: yes\n   Lint: Passing\n   Lint, type-check",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_status_dashboard.py::HelpPageTests",
+      "old": "Exists (prints `Personas: yes` or `no`)",
+      "new": "Count defined",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_status_dashboard.py::HelpPageTests::test_help_tables_name_only_lines_the_dashboard_prints",
       "result": "killed",
       "answer": ""
     },
     {
-      "mutant": "code table regains Lint row",
+      "mutant": "help drops bugs subsection",
       "file": ".claude/skills/sdlc-studio/help/status.md",
-      "old": "| TRD | `sdlc-studio/trd.md` | Exists |\n",
-      "new": "| TRD | `sdlc-studio/trd.md` | Exists |\n| Lint | `ruff check` | Pass/Fail |\n",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_status_dashboard.py::HelpPageTests",
-      "result": "killed",
-      "answer": ""
-    },
-    {
-      "mutant": "example live line altered",
-      "file": ".claude/skills/sdlc-studio/help/status.md",
-      "old": "run project lint/type-check/coverage live; not derivable from files\n\nTESTS",
-      "new": "lint passes\n\nTESTS",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_status_dashboard.py::HelpPageTests",
+      "old": "### Bugs and backlog",
+      "new": "### Bugs list",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_status_dashboard.py::HelpPageTests::test_help_tables_name_only_lines_the_dashboard_prints",
       "result": "killed",
       "answer": ""
     }

@@ -1,6 +1,6 @@
 # BG2044: BG2032 did not converge in review: round 2 REJECT findings
 
-> **Status:** Open
+> **Status:** Fixed
 > **Severity:** Low
 > **Points:** 1
 > **Affects:** .claude/skills/sdlc-studio/scripts/validate.py, .claude/skills/sdlc-studio/scripts/tests/test_validate_bug_reach.py, changelog.d/BG2044.md, .claude/skills/sdlc-studio/scripts/tests/test_validate.py, .claude/skills/sdlc-studio/reference-upgrade.md
@@ -33,6 +33,7 @@ Fix each finding above, then deliver BG2032 again in a later run.
 
 - [ ] **AC1 (invariant)** Every finding the round 2 REJECT of BG2032 raised is closed on every path listed under Reach, not only where the reviewer saw it; each finding is its own criterion below
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_validate_bug_reach.py::StrippedBugInvariantTests
+  - **Verified:** yes (2026-12-17)
 - [ ] **AC2** The round 2 REJECT finding no longer holds: BLOCKING: [new] the third Reach path is still not covered: the bug reach rule paragraph still says `validate.py check` reports a bug "only when the bug is in the shape the current writers produce: it carries a `## Reach` heading or an `(invariant)` criterion" (.claude/skills/sdlc-studio/reference-upgrade.md:55-57). The repair makes that sentence false, because a stripped bug carrying neither is now reported when the text first committed under its id had that shape. The repair did not touch the file (its last commit is still 67569a9d9), and the bug's Affects (BG2032 line 6) still leaves it out. No decision in decisions.md rules it out of scope
   - **Verify:** manual - the independent review of the redelivery re-checks this finding
 - [ ] **AC3** The round 2 REJECT finding no longer holds: [new] the repair nearly doubles `validate.py check` on this repo, and the artefact `gate` lane runs that check on every commit: 9.5s to 9.7s at HEAD against 5.4s to 5.6s at eaf1d0197549 (each measured twice in an isolated worktree). `first_committed_text` dropped `-1`, so each call now walks the whole history (validate.py `first_committed_text` log call): 11 calls take 4.7s, about 0.43s each, and the cost grows with the number of open legacy bugs times the length of the history. One `git log --diff-filter=A --name-only` over the bugs folder per run, mapped to the oldest add for each id, would read the history once
@@ -43,8 +44,10 @@ Fix each finding above, then deliver BG2032 again in a later run.
   - **Verify:** manual - the independent review of the redelivery re-checks this finding
 - [ ] **AC6** BG2032 AC1 still passes: A bug written by the current writer stays judged by the reach, invariant and origin rules whatever is later removed from its body
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_validate_bug_reach.py::test_a_stripped_current_writer_bug_is_still_judged
+  - **Verified:** yes (2026-12-17)
 - [ ] **AC7** BG2032 AC2 still passes: A current-writer bug with its Reach heading, invariant label and Origin line removed is reported by validate.py check
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_validate_bug_reach.py::test_a_stripped_current_writer_bug_is_still_judged
+  - **Verified:** yes (2026-12-17)
 
 ## Revision History
 

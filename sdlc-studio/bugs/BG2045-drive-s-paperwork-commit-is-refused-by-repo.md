@@ -1,9 +1,9 @@
 # BG2045: drive's paperwork commit is refused by repo-writes while its own parallel builders write under the lane worktrees
 
-> **Status:** Open
+> **Status:** Fixed
 > **Severity:** Low
 > **Points:** 2
-> **Affects:** .claude/skills/sdlc-studio/scripts/gate.py, .claude/skills/sdlc-studio/scripts/sprint.py, .claude/skills/sdlc-studio/scripts/tests/test_gate.py, .claude/skills/sdlc-studio/scripts/tests/test_sprint.py, changelog.d/BG2045.md
+> **Affects:** .claude/skills/sdlc-studio/scripts/gate.py, .claude/skills/sdlc-studio/scripts/sprint.py, .claude/skills/sdlc-studio/scripts/tests/test_gate.py, .claude/skills/sdlc-studio/scripts/tests/test_sprint.py, tools/repo_writes.py, tools/tests/test_repo_writes.py, changelog.d/BG2045.md
 > **Origin:** pre-existing (2026-12-16)
 > **Created:** 2026-12-16
 > **Created-by:** sdlc-studio file
@@ -31,6 +31,7 @@ Have repo-writes ignore writes under sdlc-studio/.local/worktrees (ignored lane 
 
 - [ ] **AC1 (invariant)** A drive's own builders never cause its paperwork commit to be refused
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_gate.py::RepoWritesInvariantTests
+  - **Verified:** yes (2026-12-17)
 - [ ] **AC2** a write under an ignored lane worktree during the suite run does not fail repo-writes
   - **Verify:** manual repo-writes passes when only sdlc-studio/.local/worktrees changed during the suite run
 

@@ -1,6 +1,6 @@
 # BG2068: status.py start: not-run line can print in its own output, and the 12-hour window, future records and line order are unpinned
 
-> **Status:** Open
+> **Status:** Fixed
 > **Severity:** Low
 > **Points:** 2
 > **Affects:** .claude/skills/sdlc-studio/scripts/status.py, .claude/skills/sdlc-studio/scripts/tests/test_status_start.py, .claude/skills/sdlc-studio/help/status.md, .claude/skills/sdlc-studio/scripts/tests/test_status.py, changelog.d/BG2068.md
@@ -37,10 +37,13 @@ Have `cmd_start` pass a ran-now flag to the dashboard so its own output never na
 
 - [ ] **AC1 (invariant)** `status.py start` never prints the not-run line in its own output, whether or not its record could be written.
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_status_start.py::StartSessionRecordTests
+  - **Verified:** yes (2026-12-17)
 - [ ] **AC2** Given a root with no sdlc-studio directory, or an unwritable .local, when `status.py start` runs, then its output carries no not-run line
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_status_start.py::StartSessionRecordTests::test_start_output_never_carries_the_not_run_line
+  - **Verified:** yes (2026-12-17)
 - [ ] **AC3** Given no session id, when a record is 12 hours old, future-dated, or the line order is read, then the window, the future bound and the order after the ladder's step are each asserted
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_status_start.py::StartSessionRecordTests::test_window_boundary_future_record_and_line_order
+  - **Verified:** yes (2026-12-17)
 
 ## Revision History
 

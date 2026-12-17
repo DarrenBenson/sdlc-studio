@@ -1,9 +1,9 @@
 # BG2076: A landed lane still reads as in flight in the lane brief and the dashboard, and cost --anatomy puts every lane agent under other
 
-> **Status:** Open
+> **Status:** Fixed
 > **Severity:** Low
 > **Points:** 2
-> **Affects:** .claude/skills/sdlc-studio/scripts/lib/lanes.py, .claude/skills/sdlc-studio/scripts/sprint.py, .claude/skills/sdlc-studio/scripts/cost_anatomy.py, .claude/skills/sdlc-studio/scripts/tests/test_sprint.py, .claude/skills/sdlc-studio/scripts/tests/test_cost_anatomy.py, changelog.d/BG2076.md, .claude/skills/sdlc-studio/scripts/tests/test_lane_land_in_flight.py
+> **Affects:** .claude/skills/sdlc-studio/scripts/lib/lanes.py, .claude/skills/sdlc-studio/scripts/sprint.py, .claude/skills/sdlc-studio/scripts/lib/cost_anatomy.py, .claude/skills/sdlc-studio/scripts/lib/run_state.py, .claude/skills/sdlc-studio/scripts/tests/test_sprint.py, .claude/skills/sdlc-studio/scripts/tests/test_cost_anatomy.py, changelog.d/BG2076.md, .claude/skills/sdlc-studio/scripts/tests/test_lane_land_in_flight.py
 > **Origin:** gap (RUN-01M9ZQN0 goal panel, 2026-12-16)
 > **Evidence:** Goal panel of RUN-01M9ZQN0 (qa, engineering and product seats each reported it)
 > **Created:** 2026-12-16
@@ -35,8 +35,10 @@ Have `lane land` clear the unit's in-flight brief record the way `lane return` d
 
 - [ ] **AC1 (invariant)** A unit landed by `lane land` is never named as in flight or unreturned, and a lane agent's cost is counted under the role it was briefed for.
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_lane_land_in_flight.py::LandedLaneTests
+  - **Verified:** yes (2026-12-17)
 - [ ] **AC2** Given a unit landed by `sprint lane land` without a `lane return`, when `sprint lane brief` runs for another unit, then it does not name the landed unit as in flight or never returned
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_lane_land_in_flight.py::LandedLaneTests::test_a_landed_unit_is_not_in_flight
+  - **Verified:** yes (2026-12-17)
 
 ## Revision History
 

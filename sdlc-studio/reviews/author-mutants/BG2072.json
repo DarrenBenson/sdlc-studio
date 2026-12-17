@@ -1,0 +1,52 @@
+{
+  "unit": "BG2072",
+  "digest": "2c9d0915bdf0ae0c at a0f56eb0bf27",
+  "report": "sdlc-studio/.local/lane/landed/lane-bg2072/BG2072-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "key star strip dropped",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/lanes.py",
+      "old": "key = key.replace(\"*\", \"\").strip().strip(\"_\").strip()",
+      "new": "key = key.strip().strip(\"_\").strip()",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lane_land_question.py::LaneLandQuestionTests",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "key underscore strip dropped",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/lanes.py",
+      "old": "key = key.replace(\"*\", \"\").strip().strip(\"_\").strip()",
+      "new": "key = key.replace(\"*\", \"\").strip()",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lane_land_question.py::LaneLandQuestionTests",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "value bold strip dropped",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/lanes.py",
+      "old": "if value.startswith((\"**\", \"__\")):",
+      "new": "if False:",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lane_land_question.py::LaneLandQuestionTests",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "paren strip anywhere",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/lanes.py",
+      "old": "r\"\\s+\\([^)]*\\)\\s*(?=,|$)\"",
+      "new": "r\"\\s*\\([^)]*\\)\"",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lane_land_question.py::LaneLandQuestionTests",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "paren strip removed",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/lanes.py",
+      "old": "value = re.sub(r\"\\s+\\([^)]*\\)\\s*(?=,|$)\", \"\", value)",
+      "new": "pass",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lane_land_question.py::LaneLandQuestionTests",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

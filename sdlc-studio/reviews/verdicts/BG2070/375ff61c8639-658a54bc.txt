@@ -1,0 +1,6 @@
+UNIT: BG2070
+BRIEF: 375ff61c8639-658a54bc
+VERDICT: APPROVE
+ISSUES: [gap] the AC1 docstring in test_the_both_briefs_open_with_the_sprint_goal now runs past the line width after the BG2070 note was prepended (test_lane_builder_brief.py:509); [gap] the 400-cut test mocks critic.GOAL_LINE_MAX so it pins the byte ceiling only through the 1,300-byte margin (about 1,207 real vs 1,300)\; a slimmer margin would kill more mutants
+BLOCKING: none
+RULINGS: Ran GoalLineTests and BuilderBriefTests in a detached worktree (21 passed). Applied and saw red for GOAL_LINE_MAX 199 (2 failed), 201 (2 failed), 400 (3 failed) and the cut with no `...` (2 failed), then restored. Truncated blast note is covered by test_a_truncated_blast_note_fails_ac2. Changelog fragments match the ACs.

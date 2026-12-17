@@ -1,0 +1,6 @@
+UNIT: BG2074
+BRIEF: c12af40ac25f-844f5b47
+VERDICT: APPROVE
+ISSUES: none
+BLOCKING: none
+RULINGS: CLOSED: "[new] US1095 AC5" - AC5 at US1095:34 now states UNMEASURED under three signed dollar runs and names sprint_report.dollar_cost_baseline, and no baseline_per_point string remains in the story. The new test_no_us1095_criterion_names_the_removed_key was mutated (dollar_cost_baseline renamed in the story) and went red. CLOSED: the test class now sits before the main guard. Executed at 6d3d06730: test_close_cost_regression.py 11 passed. Nothing newly broken found.

@@ -1,0 +1,79 @@
+{
+  "unit": "BG2057",
+  "digest": "f2bdb68b98adab8d at 10952d481069",
+  "report": "sdlc-studio/.local/lane/landed/lane-bg2057/BG2057-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "lazy equals stays a break",
+      "file": ".claude/skills/sdlc-studio/scripts/gate.py",
+      "old": "        if lazy_equals:\n            rule = None",
+      "new": "        if False:\n            rule = None",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate.py::FencedLinesContainerTests",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "lazy equals still sets may_open_code",
+      "file": ".claude/skills/sdlc-studio/scripts/gate.py",
+      "old": "and not (lazy_equals or item and _EQUALS_RUN.match(inner))",
+      "new": "and not (item and _EQUALS_RUN.match(inner))",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate.py::FencedLinesContainerTests",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "item equals content is a break",
+      "file": ".claude/skills/sdlc-studio/scripts/gate.py",
+      "old": "and not (lazy_equals or item and _EQUALS_RUN.match(inner))",
+      "new": "and not (lazy_equals)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate.py::FencedLinesContainerTests",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "misread guard dropped",
+      "file": ".claude/skills/sdlc-studio/scripts/gate.py",
+      "old": "in_paragraph and not misread and list_column",
+      "new": "in_paragraph and list_column",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate.py::FencedLinesContainerTests",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "html blocks continues",
+      "file": ".claude/skills/sdlc-studio/scripts/gate.py",
+      "old": "shallow and not misshaped",
+      "new": "shallow and not unshaped",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate.py::FencedLinesContainerTests",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "link definition counts as prose",
+      "file": ".claude/skills/sdlc-studio/scripts/gate.py",
+      "old": " and not _LINK_DEFINITION.match(content):",
+      "new": ":",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate.py::FencedLinesContainerTests",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "every html line is bare",
+      "file": ".claude/skills/sdlc-studio/scripts/gate.py",
+      "old": " and not _BARE_HTML.match(line) for line",
+      "new": " for line",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate.py::FencedLinesContainerTests",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "equals needs no list item",
+      "file": ".claude/skills/sdlc-studio/scripts/gate.py",
+      "old": "and depth == list_depth and columns < list_column)\n        if lazy_equals",
+      "new": "and depth == list_depth)\n        if lazy_equals",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate.py::FencedLinesContainerTests",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

@@ -1,0 +1,6 @@
+UNIT: BG2054
+BRIEF: 09b70f8613f2-85e71d67
+VERDICT: APPROVE
+ISSUES: [gap] AC1-AC4 share one Verify selector so the one test carries all four\; it does discriminate (mutant dropping the isinstance guard at sprint.py:4923 was applied and the test went red)\; [gap] the same-file sibling reader of verify-report.json at sprint.py:2199 calls report.get on an unchecked read_json result so a non-object file likely raises (not executed to a traceback\; outside this bug's described path\; file separately)\; [gap] the mixed-case id assertion is a direct call on _reader_takes_low with a lowercase plan status only\; the CLI test passes the lowercase id but with a non-object plan so the case-folding branch is not exercised through breakdown
+BLOCKING: none
+RULINGS: Claim inventory - changelog fragment claims list, number and null read as no plan and mixed-case id still matches: TRUE (test covers [] null 3 and "x"\; the object case is pinned by the direct call). Targeted tests WorklistStopRuleTests: 3 passed. Worktree removed.

@@ -1,0 +1,6 @@
+UNIT: BG2047
+BRIEF: 5d107e525ee4-fb0e9af4
+VERDICT: APPROVE
+ISSUES: none
+BLOCKING: none
+RULINGS: "a trailing-tag finding on its own line after a LEADING-tagged finding" CLOSED: executed on main, a leading [pre-existing] then a line ending [new] gives two findings with their own tags, blocking 1, with and without a bullet dash, and a following [gap] line keeps its kind. The quoted-tag case ("[new] a quoted [gap]" with more text after it) stays one finding. Mutant deleting the leading-tag cut guard was applied and fails test_a_trailing_tag_line_after_a_leading_tagged_finding_keeps_its_own_tag. "[gap] mutant deleting the leading-tag guard" CLOSED by that same test. "[gap] a trailing tag followed by an LC code or evidence" CLOSED: both a tag then [LC-001] and a tag then (critic.py:12) are recorded with the suffix kept in the text. Emptying the suffix pattern and dropping the suffix from the rejoined text each fail test_a_trailing_tag_followed_by_an_lc_code_or_evidence_is_recorded. Escaped semicolon and new-line tag probes hold (AC2 and AC3). test_critic_record_shapes.py: 24 passed. verify_ac dry run: AC1 passes, AC2 and AC3 manual and hold on probe. All mutants applied in a detached worktree and restored.

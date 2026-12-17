@@ -1,6 +1,6 @@
 # BG2073: US1398 dollar ceiling: resize carry-over, spend early return and re-plan raise fallback untested, and the refusal prints unbounded as '$0.00'
 
-> **Status:** Open
+> **Status:** Fixed
 > **Severity:** Low
 > **Points:** 2
 > **Affects:** .claude/skills/sdlc-studio/scripts/sprint.py, .claude/skills/sdlc-studio/scripts/lib/run_state.py, .claude/skills/sdlc-studio/scripts/loop_guard.py, .claude/skills/sdlc-studio/scripts/tests/test_loop_guard_spend_usd.py, .claude/skills/sdlc-studio/scripts/tests/test_sprint.py, .claude/skills/sdlc-studio/scripts/tests/test_run_state.py, .claude/skills/sdlc-studio/scripts/tests/test_loop_guard.py, changelog.d/BG2073.md
@@ -35,12 +35,16 @@ Print 0 as 'unbounded', and pin the resize carry-over, the spend early return an
 
 - [ ] **AC1 (invariant)** A dollar ceiling is kept, judged and refused on the same way across resize and re-plan, and a refusal names an unbounded ceiling as unbounded.
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_loop_guard_spend_usd.py::ReplanTests
+  - **Verified:** yes (2026-12-17)
 - [ ] **AC2** Given a re-plan that lifts a dollar ceiling to 0, when it is refused, then the message says 'unbounded', not '$0.00'
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_loop_guard_spend_usd.py::ReplanTests::test_refusal_names_unbounded
+  - **Verified:** yes (2026-12-17)
 - [ ] **AC3** Given a resize, when it completes, then `spend_usd` is carried; given a run declaring tokens, then `_usd_declared` is False
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_loop_guard_spend_usd.py::ReplanTests::test_resize_carries_and_tokens_decide
+  - **Verified:** yes (2026-12-17)
 - [ ] **AC4** Given a run with no stamped dollar ceiling, when a re-plan is checked, then the config ceiling is the before-value
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_loop_guard_spend_usd.py::ReplanTests::test_config_ceiling_is_the_before_value
+  - **Verified:** yes (2026-12-17)
 
 ## Revision History
 

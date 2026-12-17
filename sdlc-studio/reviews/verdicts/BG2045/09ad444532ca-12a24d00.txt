@@ -1,0 +1,6 @@
+UNIT: BG2045
+BRIEF: 09ad444532ca-12a24d00
+VERDICT: APPROVE
+ISSUES: [gap] the diff declares gate.py\, sprint.py and test_sprint.py in Affects but changes none of them\, so the sprint.py drive-commit reach is covered only by the repo_writes unit tests\, not by a drive-level test; [gap] the exemption covers all of .local/worktrees (prefix with slash)\, and both tests pin it\, a mutant of the directory name or the slash boundary is killed by the tests
+BLOCKING: none
+RULINGS: Claims inventory: changelog and comment claims TRUE (exemption by prefix in HARNESS_DIRS\, applies to both git and .local halves via _exempt). Mutants run in a detached worktree: renaming worktrees to worktreesX and dropping the "/" boundary both failed the tests (killed). 19 tests pass in test_repo_writes and RepoWritesInvariantTests. verify_ac dry-run: AC1 pass\, AC2 manual.

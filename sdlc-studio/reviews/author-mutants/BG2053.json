@@ -1,0 +1,25 @@
+{
+  "unit": "BG2053",
+  "digest": "d62986056bc803a0 at 33a32b1f57df",
+  "report": "sdlc-studio/.local/lane/landed/lane-bg2053/BG2053-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "unparseable returns empty",
+      "file": ".claude/skills/sdlc-studio/scripts/gate.py",
+      "old": "    except ValueError:\n        return when\n    if parsed.tzinfo",
+      "new": "    except ValueError:\n        return ''\n    if parsed.tzinfo",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_review_current_sign_stamp.py::ReviewCurrentSignStampTests::test_an_unparseable_stamp_text_is_returned_unchanged",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "naive as non-utc",
+      "file": ".claude/skills/sdlc-studio/scripts/gate.py",
+      "old": "parsed.replace(tzinfo=timezone.utc)",
+      "new": "parsed.replace(tzinfo=timezone(__import__('datetime').timedelta(hours=1)))",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_review_current_sign_stamp.py::ReviewCurrentSignStampTests::test_a_stamp_with_no_offset_is_read_as_utc",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

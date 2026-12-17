@@ -1,0 +1,43 @@
+{
+  "unit": "BG2079",
+  "digest": "3a19d7c26dac75ad at b54f5cf539cb",
+  "report": "sdlc-studio/.local/lane/landed/lane-bg2079/BG2079-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "fallback heading moved back above Bugs",
+      "file": ".claude/skills/sdlc-studio/help/status.md",
+      "old": "**Stale detection (review workflow only; the dashboard prints no staleness):**\n\nAn artifact",
+      "new": "**Stale detection:**\n\nAn artifact needs staleness percent",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_status_dashboard.py::HelpPageTests::test_review_and_backlog_sections_claim_only_what_is_printed",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "restore dashboard percent claim",
+      "file": ".claude/skills/sdlc-studio/help/status.md",
+      "old": "The dashboard does not print this result; no weighted score is computed.",
+      "new": "Reported as which reviews exist and which are stale; no weighted score is computed.",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_status_dashboard.py::HelpPageTests::test_review_and_backlog_sections_claim_only_what_is_printed",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "discovery source vague",
+      "file": ".claude/skills/sdlc-studio/help/status.md",
+      "old": "| Discovery backlog | RFCs, change requests and issues under `sdlc-studio/` | Count of open items |",
+      "new": "| Discovery backlog | `sdlc-studio/` | Count |",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_status_dashboard.py::HelpPageTests::test_review_and_backlog_sections_claim_only_what_is_printed",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "restore --full flag",
+      "file": ".claude/skills/sdlc-studio/help/status.md",
+      "old": "/sdlc-studio status              # Dashboard (status.py dashboard)",
+      "new": "/sdlc-studio status --full       # Full refresh, updates cache",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_status_dashboard.py::HelpPageTests::test_help_documents_only_flags_the_dashboard_has",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

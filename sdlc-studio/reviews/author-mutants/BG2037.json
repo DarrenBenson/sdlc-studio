@@ -1,0 +1,61 @@
+{
+  "unit": "BG2037",
+  "digest": "c8f74194dd2147dc at 85fcd05ca985",
+  "report": "sdlc-studio/.local/lane/landed/lane-bg2037/BG2037-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "walk picks the first wave with any unfinished unit again",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/drive.py",
+      "old": "if any(sdlc_md.norm_id(u) not in blocked for u in left)), None)",
+      "new": "if any(True for u in left)), None)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_drive.py::HeldUnitWaveTests::test_a_held_unit_does_not_stall_the_walk_on_its_wave",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "all-held branch never taken",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/drive.py",
+      "old": "        held = [u for left in undone for u in left]\n        if not held:",
+      "new": "        held = [u for left in undone for u in left]\n        if True:",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_drive.py::HeldUnitWaveTests::test_every_unit_left_held_is_named_and_none_is_built",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "step counts held units as left",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/drive.py",
+      "old": "if not _status(root, u)[1] and sdlc_md.norm_id(u) not in blocked]",
+      "new": "if not _status(root, u)[1]]",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_drive.py::HeldUnitWaveTests::test_the_step_ends_a_wave_whose_only_unit_left_is_held",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "lane run never refuses a held unit",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "    if sdlc_md.norm_id(units[0]) in held:",
+      "new": "    if False:",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_drive.py::HeldUnitWaveTests::test_lane_run_refuses_a_unit_the_run_holds_blocked",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "wave end drops the held note",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/drive.py",
+      "old": "if sdlc_md.norm_id(u) in blocked and not _status(root, u)[1])",
+      "new": "if False)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_drive.py::HeldUnitWaveTests::test_the_step_ends_a_wave_whose_only_unit_left_is_held",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "walk builds held units of its wave",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/drive.py",
+      "old": "kept = [u for u in undone[index] if sdlc_md.norm_id(u) not in blocked]",
+      "new": "kept = [u for u in undone[index]]",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_drive.py::HeldUnitWaveTests::test_a_held_unit_does_not_stall_the_walk_on_its_wave",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

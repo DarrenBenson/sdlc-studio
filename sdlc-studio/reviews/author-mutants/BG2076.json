@@ -1,0 +1,16 @@
+{
+  "unit": "BG2076",
+  "digest": "d8e8438af603f9ff at 75aa020e7524",
+  "report": "sdlc-studio/.local/lane/landed/lane-bg2076/BG2076-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "landing does not clear the marker",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/lanes.py",
+      "old": "        _clear_in_flight(root_top, [u for lane in lanes_ for u in lane.units])\n",
+      "new": "",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lane_land_in_flight.py::LandedLaneTests",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

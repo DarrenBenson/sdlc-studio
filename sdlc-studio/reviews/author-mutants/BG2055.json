@@ -1,0 +1,16 @@
+{
+  "unit": "BG2055",
+  "digest": "d237c6c9cda4c8bf at ad93ec3fba17",
+  "report": "sdlc-studio/.local/lane/landed/lane-bg2055/BG2055-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "test_gate 1200 expectation weakened to 900",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_gate.py",
+      "old": "(\"1200\", 1200)",
+      "new": "(\"1200\", 900)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate.py::VerifyTimeoutOverrideTests::test_an_override_above_the_default_is_the_ceiling",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

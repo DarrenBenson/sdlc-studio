@@ -1,0 +1,34 @@
+{
+  "unit": "US1463",
+  "digest": "5ae710c92646203a at 27134877bdc4",
+  "report": "sdlc-studio/.local/lane/landed/lane-us1463/US1463-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "route-all-types",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "    if type_ != \"story\":\n        return \"\"\n    return (\"--- GAP ROUTE",
+      "new": "    if type_ == \"nothing\":\n        return \"\"\n    return (\"--- GAP ROUTE",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_story_gap_route.py::StoryBriefGapRouteTests",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "no-route-in-hold",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/lanes.py",
+      "old": "        _say(f\"  [gap] {gap}\")\n    _say_gap_route(root, unit)\n    close",
+      "new": "        _say(f\"  [gap] {gap}\")\n    close",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_story_gap_route.py::LaneAcceptGapRouteTests",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "route-for-bug",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/lanes.py",
+      "old": "    if hit and hit[1] == \"story\":",
+      "new": "    if hit:",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_story_gap_route.py::LaneAcceptGapRouteTests",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

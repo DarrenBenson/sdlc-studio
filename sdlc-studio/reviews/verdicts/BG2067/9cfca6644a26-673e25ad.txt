@@ -1,0 +1,6 @@
+UNIT: BG2067
+BRIEF: 9cfca6644a26-673e25ad
+VERDICT: APPROVE
+ISSUES: none
+BLOCKING: none
+RULINGS: Test-only unit (fdd49b32665a) plus its changelog fragment, so no behaviour changed. The module passes 7 of 7 in a detached worktree at main, and verify_ac run --id BG2067 --dry-run reports ac=4 pass=4 fail=0. I applied 14 mutants one at a time, each replacement asserted to occur once, with __pycache__ purged and the file restored in a finally. All 14 were killed. In evidence_pack.py: _issue_text always writing parentheses or writing empty ones (AC2), the no-delivery Changes block dropped, its sentence reworded or written always (AC3), and Criteria not ticked, Risk class, Second seat verdict and every class heading written always (AC4). In reference-evidence-schema.md: each conditional Written cell flipped to always, and the no-priority sentence reworded (AC1). The Reach covers _issue_text, the annex's evidence-pack heading and the test file, and all three are exercised. The left-out commit e521cea373e7 is BG2066's and outside this unit.

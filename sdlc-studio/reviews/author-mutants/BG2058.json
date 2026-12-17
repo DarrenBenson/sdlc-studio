@@ -1,0 +1,34 @@
+{
+  "unit": "BG2058",
+  "digest": "47be416178547bad at 950f52c748ab",
+  "report": "sdlc-studio/.local/lane/landed/lane-bg2058/BG2058-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "continues ignores prose line",
+      "file": ".claude/skills/sdlc-studio/scripts/gate.py",
+      "old": "and prose == number - 1 and in_paragraph and depth == quote_depth",
+      "new": "and in_paragraph and depth == quote_depth",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate.py::FencedLinesContainerTests::test_a_non_1_item_under_non_alphanumeric_paragraph_text_does_not_open_a_list",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "continues ignores open paragraph",
+      "file": ".claude/skills/sdlc-studio/scripts/gate.py",
+      "old": "and prose == number - 1 and in_paragraph and depth == quote_depth",
+      "new": "and prose == number - 1 and depth == quote_depth",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate.py::FencedLinesContainerTests::test_a_non_1_item_under_non_alphanumeric_paragraph_text_does_not_open_a_list",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "non-1 allowed to continue",
+      "file": ".claude/skills/sdlc-studio/scripts/gate.py",
+      "old": "int(number_of.group(1)) != 1 and shallow and not misshaped",
+      "new": "int(number_of.group(1)) != 1 and shallow and not misshaped and False",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate.py::FencedLinesContainerTests::test_a_non_1_item_under_non_alphanumeric_paragraph_text_does_not_open_a_list",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

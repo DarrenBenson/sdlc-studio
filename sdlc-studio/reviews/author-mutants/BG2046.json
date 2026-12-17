@@ -1,22 +1,31 @@
 {
   "unit": "BG2046",
-  "digest": "01b9e56faf42a5f1 at 1748f0747973",
+  "digest": "aae1a74d0b687a3b at ebf240e2c8d4",
   "report": "sdlc-studio/.local/lane/landed/lane-bg2046/BG2046-mutation-edits.json",
   "mutants": [
     {
-      "mutant": "fragment detection always false",
+      "mutant": "any changelog.d path counts as own fragment",
       "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
-      "old": "startswith(\"changelog.d/\") for a in affects or []",
-      "new": "startswith(\"zzz/\") for a in affects or []",
+      "old": "has_fragment = any(str(a).strip() in own for a in affects or [])",
+      "new": "has_fragment = any(str(a).strip().startswith('changelog.d/') for a in affects or [])",
       "test": ".claude/skills/sdlc-studio/scripts/tests/test_lane_builder_brief.py::CommitMessageInvariantTests",
       "result": "killed",
       "answer": ""
     },
     {
-      "mutant": "drop Refs rule",
+      "mutant": "own fragment never counted",
       "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
-      "old": "add one \"\n            f\"`Refs: <id>` trailer per id",
-      "new": "add one \"\n            f\"`Ref: <id>` trailer per id",
+      "old": "has_fragment = any(str(a).strip() in own for a in affects or [])",
+      "new": "has_fragment = False",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lane_builder_brief.py::CommitMessageInvariantTests",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "Refs trailer rule dropped from brief",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "f\"`Refs: <id>` trailer per id that owns",
+      "new": "f\"trailer per id that owns",
       "test": ".claude/skills/sdlc-studio/scripts/tests/test_lane_builder_brief.py::CommitMessageInvariantTests",
       "result": "killed",
       "answer": ""

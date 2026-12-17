@@ -1,0 +1,34 @@
+{
+  "unit": "BG2071",
+  "digest": "10f45770366695a1 at 7b2d5ad2b327",
+  "report": "sdlc-studio/.local/lane/landed/lane-bg2071/BG2071-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "finish usd or 0",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/cost_anatomy.py",
+      "old": "\"usd\": _role_usd(models),",
+      "new": "\"usd\": (_role_usd(models) or 0),",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_cost_anatomy_roles_by_model.py::RoleDollarsTests",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "header clause dropped",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/cost_anatomy.py",
+      "old": "(a model it does not price is left out, never $0; spend by role and model, below)",
+      "new": "(spend by role and model, below)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_cost_anatomy_roles_by_model.py::RoleDollarsTests",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "retro priced cost back",
+      "file": ".claude/skills/sdlc-studio/reference-retro.md",
+      "old": "the window's priced tokens from the harness",
+      "new": "the window's priced cost from the harness",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_cost_anatomy_roles_by_model.py::RoleDollarsTests",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

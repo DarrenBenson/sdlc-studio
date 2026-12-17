@@ -1,6 +1,6 @@
 # BG2067: US1252 annex-conformance test leaves three mutants alive: no-priority issue form, the no-delivery Changes row, conditional rows
 
-> **Status:** Open
+> **Status:** Fixed
 > **Severity:** Low
 > **Points:** 2
 > **Affects:** .claude/skills/sdlc-studio/scripts/tests/test_evidence_annex_pack.py, changelog.d/BG2067.md
@@ -35,12 +35,16 @@ Add an exact assertIn on the no-priority issue line, a no-delivery pack read aga
 
 - [ ] **AC1 (invariant)** Each claim the annex's evidence-pack tables make (issue form, always-written rows, conditional rows) fails the conformance test when the pack contradicts it.
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_evidence_annex_pack.py::PackAnnexGapTests
+  - **Verified:** yes (2026-12-17)
 - [ ] **AC2** Given an issue with no priority, when the pack is written, then its line has no parentheses, asserted exactly
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_evidence_annex_pack.py::PackAnnexGapTests::test_an_issue_without_a_priority_has_no_parentheses
+  - **Verified:** yes (2026-12-17)
 - [ ] **AC3** Given a pack for a release that delivers no units, when it is read against the annex, then the Changes row's no-delivery form is checked
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_evidence_annex_pack.py::PackAnnexGapTests::test_a_pack_with_no_delivery_conforms_to_the_annex
+  - **Verified:** yes (2026-12-17)
 - [ ] **AC4** Given a pack whose condition for a conditional row fails, when read against the annex, then the row is absent
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_evidence_annex_pack.py::PackAnnexGapTests::test_conditional_rows_are_absent_when_their_condition_fails
+  - **Verified:** yes (2026-12-17)
 
 ## Revision History
 

@@ -1,0 +1,43 @@
+{
+  "unit": "BG2069",
+  "digest": "245f5f71d1e9010f at b19ca1a2fb41",
+  "report": "sdlc-studio/.local/lane/landed/lane-bg2069/BG2069-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "cap raised",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_agent_instructions_budget.py",
+      "old": "HEADROOM_CAP = 4_900",
+      "new": "HEADROOM_CAP = 5_000",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_agent_instructions_budget.py::BudgetTests::test_the_template_keeps_headroom",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "template grown",
+      "file": ".claude/skills/sdlc-studio/templates/agent-instructions.md",
+      "old": "# {{PROJECT_NAME}} - Agent Instructions\n",
+      "new": "# {{PROJECT_NAME}} - Agent Instructions\nxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_agent_instructions_budget.py::BudgetTests::test_the_template_keeps_headroom",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "start step cut",
+      "file": ".claude/skills/sdlc-studio/help/init.md",
+      "old": "3. **`/sdlc-studio start`**",
+      "new": "3. **`/sdlc-studio begin`**",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_agent_instructions_budget.py::BudgetTests::test_init_onboarding_names_start",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "lessons recall restored",
+      "file": ".claude/skills/sdlc-studio/help/init.md",
+      "old": "Run it before substantive work",
+      "new": "Also `/sdlc-studio lessons recall`. Run it before substantive work",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_agent_instructions_budget.py::BudgetTests::test_init_onboarding_names_start",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

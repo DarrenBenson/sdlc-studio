@@ -1,0 +1,43 @@
+{
+  "unit": "BG2049",
+  "digest": "c8e63ee232c34b29 at 65e76c7403ef",
+  "report": "sdlc-studio/.local/lane/landed/lane-bg2049/BG2049-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "drop the left-of-content exemption in _quote_prefix_end",
+      "file": ".claude/skills/sdlc-studio/scripts/gate.py",
+      "old": "if indent > held + 3 and not left:",
+      "new": "if indent > held + 3:",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate.py::FencedLinesContainerTests::test_a_lone_marker_after_a_nested_list_opens_an_item_that_holds_code",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "drop the empty-item exemption",
+      "file": ".claude/skills/sdlc-studio/scripts/gate.py",
+      "old": "        if empty_item:\n            rule = None\n",
+      "new": "",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate.py::FencedLinesContainerTests::test_an_empty_item_after_a_heading_ends_nothing",
+      "result": "survived",
+      "answer": "Equivalent for the pinned shapes: the line `-` is not a list item (the item pattern needs content after the marker), so `rule = None` only changes what the line lets open next; the pinned reading comes from the empty_item guard on the list-ending branch, which a blank-line mutant of the same test kills."
+    },
+    {
+      "mutant": "read a second quote marker only at the first depth",
+      "file": ".claude/skills/sdlc-studio/scripts/gate.py",
+      "old": "        if indent > held + 3 and not left:",
+      "new": "        if indent > held + 3 and not left or depth:",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate.py::FencedLinesContainerTests::test_the_round_two_shapes_of_bg1989_read_as_markdown_it_reads_them",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a blank line after the empty item no longer ends it",
+      "file": ".claude/skills/sdlc-studio/scripts/gate.py",
+      "old": "and number < len(lines) and lines[number].strip() != \"\")",
+      "new": "and number < len(lines))",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate.py::FencedLinesContainerTests::test_an_empty_item_after_a_heading_ends_nothing",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

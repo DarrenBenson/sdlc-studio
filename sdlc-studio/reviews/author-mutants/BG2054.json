@@ -1,0 +1,16 @@
+{
+  "unit": "BG2054",
+  "digest": "cd98081d8a376e24 at 78a555e2da5d",
+  "report": "sdlc-studio/.local/lane/landed/lane-bg2054/BG2054-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "drop isinstance guard",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "    if not isinstance(plan, dict):\n        return False\n    return (plan.get(\"include_low\")",
+      "new": "    return (plan.get(\"include_low\")",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_close_stop_rule.py::WorklistStopRuleTests::test_breakdown_on_a_plan_that_is_not_an_object_refuses_without_a_traceback",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

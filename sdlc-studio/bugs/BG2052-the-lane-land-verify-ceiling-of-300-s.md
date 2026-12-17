@@ -1,9 +1,9 @@
 # BG2052: The lane-land verify ceiling of 300 s records no measurement, so a slow criterion reads red at landing
 
-> **Status:** Open
+> **Status:** Fixed
 > **Severity:** Low
 > **Points:** 2
-> **Affects:** .claude/skills/sdlc-studio/scripts/sprint.py, tools/tests/test_lint_workflow_coverage.py, changelog.d/BG2052.md, .claude/skills/sdlc-studio/scripts/tests/test_sprint.py
+> **Affects:** .claude/skills/sdlc-studio/scripts/sprint.py, tools/tests/test_lint_workflow_coverage.py, changelog.d/BG2052.md, .claude/skills/sdlc-studio/scripts/tests/test_sprint.py, .claude/skills/sdlc-studio/scripts/tests/test_lane_accept.py
 > **Origin:** pre-existing (2026-12)
 > **Evidence:** RUN-01M9Y2N9, BG1998 QA verdicts 6f2bae1a158e and efc3d284390b
 > **Created:** 2026-12-16

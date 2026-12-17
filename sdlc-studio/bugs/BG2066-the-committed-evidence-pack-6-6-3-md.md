@@ -1,6 +1,6 @@
 # BG2066: The committed evidence-pack-6.6.3.md predates the risk-class grouping and the `evidence_schema` stamp (stale since 583f3f92b)
 
-> **Status:** Open
+> **Status:** Fixed
 > **Severity:** Low
 > **Points:** 1
 > **Affects:** sdlc-studio/reports/evidence-pack-6.6.3.md, changelog.d/BG2066.md, .claude/skills/sdlc-studio/scripts/tests/test_evidence_annex_pack.py
@@ -34,8 +34,10 @@ Rebuild with `release_cut.py evidence-pack` for 6.6.3 at the release commit, or 
 
 - [ ] **AC1 (invariant)** The committed 6.6.3 evidence pack either matches the layout `evidence_pack.py` writes now or states that it is the earlier layout.
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_evidence_annex_pack.py::PackAnnexTests
+  - **Verified:** yes (2026-12-17)
 - [ ] **AC2** Given the committed 6.6.3 pack, when `release_cut.py evidence-pack` reports on it, then the pack is current or carries a line naming it as the earlier layout
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_evidence_annex_pack.py::PackAnnexTests::test_the_committed_663_pack_is_current_or_marked
+  - **Verified:** yes (2026-12-17)
 
 ## Revision History
 

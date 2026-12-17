@@ -1,0 +1,43 @@
+{
+  "unit": "BG2060",
+  "digest": "70166676b9a40b55 at 9068ac0f4dac",
+  "report": "sdlc-studio/.local/lane/landed/lane-bg2060/BG2060-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "no-note-out-of-batch",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "    elif state.get(\"outcome\") == run_state.RUNNING and uid not in (",
+      "new": "    elif False and uid not in (",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_critic.py::ReviewBaseForDroppedUnitTests",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "no-promote",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "            _promote_out_of_batch_base(root, args.id)",
+      "new": "            pass",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint.py::BatchReaddReviewBaseTests",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "reader-ignores-note",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "    for key in (run_state.REVIEW_BASE, OUT_OF_BATCH_BASE):",
+      "new": "    for key in (run_state.REVIEW_BASE,):",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_critic.py::ReviewBaseForDroppedUnitTests",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "count-after-row",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "st[OUT_OF_BATCH_BASE] = {**(st.get(OUT_OF_BATCH_BASE) or {}), uid: count}",
+      "new": "st[OUT_OF_BATCH_BASE] = {**(st.get(OUT_OF_BATCH_BASE) or {}), uid: count + 1}",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_critic.py::ReviewBaseForDroppedUnitTests",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

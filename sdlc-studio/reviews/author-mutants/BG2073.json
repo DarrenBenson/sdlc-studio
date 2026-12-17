@@ -1,0 +1,52 @@
+{
+  "unit": "BG2073",
+  "digest": "94085dad37f9a942 at bf85246c00db",
+  "report": "sdlc-studio/.local/lane/landed/lane-bg2073/BG2073-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "after-text prints $0.00",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "f\"to {usd(raised[1])}) with no decision",
+      "new": "f\"to ${raised[1]:,.2f}) with no decision",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_loop_guard_spend_usd.py::ReplanTests::test_refusal_names_unbounded",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "resize drops spend_usd",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/run_state.py",
+      "old": "new[\"spend_usd\"] = ap[\"spend_usd\"]",
+      "new": "pass",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_loop_guard_spend_usd.py::ReplanTests::test_resize_carries_and_tokens_decide",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "tokens beside zero dollar judged in dollars",
+      "file": ".claude/skills/sdlc-studio/scripts/loop_guard.py",
+      "old": "return bool(declared[\"spend_usd\"]) or not declared.get(\"spend\")",
+      "new": "return True",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_loop_guard_spend_usd.py::ReplanTests::test_resize_carries_and_tokens_decide",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "config default ignored",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/run_state.py",
+      "old": "before = float(default_usd or 0) if held is None else float(held)",
+      "new": "before = 0.0 if held is None else float(held)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_loop_guard_spend_usd.py::ReplanTests::test_config_ceiling_is_the_before_value",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "held ceiling ignored",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/run_state.py",
+      "old": "before = float(default_usd or 0) if held is None else float(held)",
+      "new": "before = float(default_usd or 0)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_loop_guard_spend_usd.py::ReplanTests::test_config_ceiling_is_the_before_value",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

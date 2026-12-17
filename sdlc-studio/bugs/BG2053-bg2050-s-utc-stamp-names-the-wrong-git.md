@@ -1,6 +1,6 @@
 # BG2053: BG2050's `_utc_stamp` names the wrong git version and leaves two branches unpinned
 
-> **Status:** Open
+> **Status:** Fixed
 > **Severity:** Low
 > **Points:** 1
 > **Affects:** .claude/skills/sdlc-studio/scripts/gate.py, .claude/skills/sdlc-studio/scripts/tests/test_review_current_sign_stamp.py, changelog.d/BG2053.md, .claude/skills/sdlc-studio/scripts/tests/test_gate.py

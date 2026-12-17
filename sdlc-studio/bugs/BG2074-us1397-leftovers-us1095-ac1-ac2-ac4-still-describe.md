@@ -1,6 +1,6 @@
 # BG2074: US1397 leftovers: US1095 AC1/AC2/AC4 still describe tokens, `cost.baseline_per_point` is a dead key, `run_dollars`' delegated branch is untested
 
-> **Status:** Open
+> **Status:** Fixed
 > **Severity:** Low
 > **Points:** 3
 > **Affects:** sdlc-studio/stories/US1095-the-close-compares-the-run-s-priced-cost.md, .claude/skills/sdlc-studio/reference-config.md, .claude/skills/sdlc-studio/templates/config-defaults.yaml, .claude/skills/sdlc-studio/scripts/retro.py, .claude/skills/sdlc-studio/reference-retro.md, .claude/skills/sdlc-studio/scripts/tests/test_close_cost_regression.py, .claude/skills/sdlc-studio/scripts/tests/test_retro.py, changelog.d/BG2074.md
@@ -38,12 +38,16 @@ Restate AC1, AC2 and AC4 in dollars, retire or re-document `cost.baseline_per_po
 
 - [ ] **AC1 (invariant)** The cost docs, config and story criteria state the baseline in dollars the close reads, and no key or function remains for a baseline nothing reads.
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_close_cost_regression.py::DollarDocsTests
+  - **Verified:** yes (2026-12-17)
 - [ ] **AC2** Given US1095 AC1, AC2 and AC4, when read, then each states dollars per point as its test asserts
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_close_cost_regression.py::DollarDocsTests::test_us1095_criteria_state_dollars
+  - **Verified:** yes (2026-12-17)
 - [ ] **AC3** Given reference-config.md and config-defaults.yaml, when read, then neither names `cost.baseline_per_point` as standing in for the close
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_close_cost_regression.py::DollarDocsTests::test_the_docs_and_config_state_the_dollar_baseline
+  - **Verified:** yes (2026-12-17)
 - [ ] **AC4** Given a run with delegated lane runs, when `run_dollars` prices it, then the delegated dollars are folded in
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_close_cost_regression.py::DollarDocsTests::test_run_dollars_folds_in_delegated_lane_runs
+  - **Verified:** yes (2026-12-17)
 
 ## Revision History
 

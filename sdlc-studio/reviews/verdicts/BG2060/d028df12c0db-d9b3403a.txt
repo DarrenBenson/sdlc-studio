@@ -1,0 +1,6 @@
+UNIT: BG2060
+BRIEF: d028df12c0db-d9b3403a
+VERDICT: APPROVE
+ISSUES: [gap] the once-only guard in `_mark_review_base` (critic.py, the `uid not in (state.get(OUT_OF_BATCH_BASE) or {})` clause) is unpinned: a mutant that overwrites the note on every out-of-batch record survived all three new tests, so a second out-of-batch verdict could move the base past the first\; [gap] the `outcome == RUNNING` guard on the out-of-batch note (critic.py `_mark_review_base`) is unpinned: dropping it survived all three new tests, so a closed or sealed run could gain a note with no test failing\; [gap] AC1 and AC2 share one selector and AC3 and AC4 share one selector\; each pair is exercised by the same test, though mutants removing the reader fallback (AC1/AC2) and removing the promote call (AC3/AC4) each failed exactly their own test.
+BLOCKING: none
+RULINGS: Claim inventory: changelog and docstrings TRUE (note under review_base_out_of_batch, readers use it meanwhile, batch add promotes it); verified by execution: no-run record is a no-op, REJECT then APPROVE out of batch notes base at the first row and the re-added unit reads approved. Mutants applied and seen red: no promote in sprint.py (test_sprint fails), readers ignoring OUT_OF_BATCH_BASE (test_critic fails). Targeted tests 3 passed. Worktree removed.

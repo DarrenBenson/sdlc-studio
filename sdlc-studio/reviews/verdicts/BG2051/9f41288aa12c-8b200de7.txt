@@ -1,0 +1,6 @@
+UNIT: BG2051
+BRIEF: 9f41288aa12c-8b200de7
+VERDICT: APPROVE
+ISSUES: [gap] nothing pins BG0792 AC1's prose: the fix is a wording change to a Fixed bug, and setting sdlc-studio/bugs/BG0792-us0940-ac1-s-own-verify-takes-about-three.md:26 back to "300 s, CI's measured figure" passes test_the_verify_ceiling_defaults_to_the_gate_host_figure, which asserts only gate.py's default (test_lean_release_verify_ceiling.py:51-55). AC2, AC3 and AC4 share that one selector, so none of them discriminates the criterion text this unit exists to correct [LC-051]
+BLOCKING: none
+RULINGS: AC1 (manual) read in a detached worktree of main: BG0792 AC1 now states the 900 s gate-host ceiling, names BG1998 as moving it from 300 s, and a revision row dated 2026-12-17 names BG1998 (BG0792:26, :40). The rename is complete: git grep finds the old name only in BG2051's own steps to reproduce and in historical review records, so no Verify line selects a missing test. The docstring no longer carries the stale explanation of the old name. The changelog fragment states what landed. BG0792's Summary and Notes still mention 300 s as dated history, which is correct. test_lean_release_verify_ceiling.py: 1 passed. verify_ac --dry-run: ac=4 pass=3 fail=0 manual=1. The worktree has been removed and the main checkout was not touched beyond this file.
