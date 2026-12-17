@@ -580,7 +580,10 @@ class GoalLineTests(_Isolated):
         self._goal(root, " ".join(["goal"] * 250))
         _build_map(root, 60)
         self.assertLessEqual(self._grown(root, bare), 1300)  # the real cut grows it ~1,207
-        with unittest.mock.patch.object(critic, "GOAL_LINE_MAX", 400):
+        # the brief reads the module `lanes` imports, which is not always the loader's copy
+        live = sys.modules.get("critic", critic)
+        with unittest.mock.patch.object(critic, "GOAL_LINE_MAX", 400), \
+                unittest.mock.patch.object(live, "GOAL_LINE_MAX", 400):
             self.assertGreater(self._grown(root, bare), 1300,
                                "a 400 cut passes the byte ceiling")
 
