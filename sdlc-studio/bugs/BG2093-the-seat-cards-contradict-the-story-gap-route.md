@@ -1,6 +1,6 @@
 # BG2093: The seat cards contradict the story gap route, and no persona card has ever been reviewed
 
-> **Status:** Open
+> **Status:** Fixed
 > **Severity:** Low
 > **Points:** 2
 > **Affects:** sdlc-studio/personas/seats/qa.md,sdlc-studio/personas/seats/engineering.md,sdlc-studio/personas/seats/product.md,.claude/skills/sdlc-studio/templates/personas/amigos/qa.md,.claude/skills/sdlc-studio/templates/personas/amigos/engineering.md,.claude/skills/sdlc-studio/templates/personas/amigos/product.md

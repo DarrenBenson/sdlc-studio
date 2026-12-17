@@ -1,0 +1,6 @@
+UNIT: BG2092
+BRIEF: 710d5475da55-3adfbe23
+VERDICT: APPROVE
+ISSUES: [gap] the repaired TRD/TSD rows (loop-state.json note in trd.md, SDLC_VERIFY_TIMEOUT 120/900 and the 17 subject and 16 reaches census in tsd.md) have no pinning test, so a later edit can revert them with the suite green\; the round 1 gap stands unchanged and does not hold the gate
+BLOCKING: none
+RULINGS: CLOSED: trd.md section 6 loop-state.json row now says the breaker writes no state and reads its axes from run state each time, matching loop_guard.py cmd_budget (loop_guard.py:361-371 run_state.read, no write) and the file docstring (loop_guard.py:14, 316-324). CLOSED: tsd.md now says verify_ac.py defaults SDLC_VERIFY_TIMEOUT to 120 (verify_ac.py:3020 DEFAULT_TIMEOUT) and the gate's release verify lane to 900 (gate.py:2399 VERIFY_TIMEOUT, 2444, 4334). CLOSED: tsd.md census head now reads 17 subject lines and 16 reaches lines, confirmed by counting the first 40 lines of scripts/tests/test_command_examples.py (17 test-census-subject, 16 test-selection reaches). The round 1 [gap] is unchanged (no pinning test), reported and not blocking. No docs-only repair introduced a new claim; I did not run verify_ac or any suite (light tier, doc-only repair).

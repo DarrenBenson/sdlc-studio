@@ -1,6 +1,6 @@
 # BG2092: The TRD and TSD lag the v6.7 delta: a shipped dollar ceiling is listed as not built
 
-> **Status:** Open
+> **Status:** Fixed
 > **Severity:** Low
 > **Points:** 3
 > **Affects:** sdlc-studio/trd.md,sdlc-studio/tsd.md,tools/test-noise-baseline.json
