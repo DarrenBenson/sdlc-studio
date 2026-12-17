@@ -896,6 +896,20 @@ class RootAnchoringTests(unittest.TestCase):
         self.assertFalse((self.root / "sdlc-studio" / ".local").exists())
 
 
+class ReadLinesTests(unittest.TestCase):
+    """BG2065: `_read_lines` counts newlines only, the lines ast counts."""
+
+    def test_form_feed_and_separators_are_not_line_breaks(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            (Path(tmp) / "a.py").write_bytes("a\x0cb\x0bc\u2028d\r\ne\rf\n".encode())
+            self.assertEqual(repo_map._read_lines(Path(tmp), "a.py"),
+                             ["a\x0cb\x0bc\u2028d", "e", "f"])
+
+    def test_a_missing_file_reads_as_no_lines(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            self.assertEqual(repo_map._read_lines(Path(tmp), "none.py"), [])
+
+
 class BlastParserTests(unittest.TestCase):
     """US1457: the `blast` verb is on the parser and `blast_note` is a callable for briefs."""
 

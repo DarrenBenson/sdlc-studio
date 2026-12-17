@@ -508,9 +508,15 @@ def _is_test_path(path: str) -> bool:
 
 def _read_lines(root: Path, rel: str) -> list[str]:
     try:
-        return (root / rel).read_text(encoding="utf-8", errors="ignore").splitlines()
+        text = (root / rel).read_text(encoding="utf-8", errors="ignore")
     except OSError:
         return []
+    # Newlines only (\n, \r\n, \r), the lines ast counts: str.splitlines() also splits on
+    # form feed, vertical tab and the Unicode separators, which shifts every later line.
+    lines = re.split(r"\r\n|\r|\n", text)
+    if lines and lines[-1] == "":
+        lines.pop()
+    return lines
 
 
 def _python_import_line(lines: list[str], target: str, basenames: dict) -> int:
@@ -532,13 +538,20 @@ def _python_import_line(lines: list[str], target: str, basenames: dict) -> int:
     return min(found, default=0)
 
 
+# A Python source line that opens with an import statement: the only lines an unparseable
+# file is scanned on, so a comment or docstring naming the module is never the import.
+_PY_IMPORT_LINE_RE = re.compile(r"\s*(?:import|from)\s")
+
+
 def _import_line(lines: list[str], imports: list[str], target: str, basenames: dict,
                  path: str = "") -> int:
     """The 1-based line of the first import in `lines` that resolves to `target`, else 1.
 
     A Python file is read through the ast, so a docstring or comment naming the module
-    beside an import word is never taken for the import."""
-    if path.endswith(".py"):
+    beside an import word is never taken for the import. A Python file the ast cannot parse is
+    scanned on lines opening `import` or `from` only; none found, the answer is 1."""
+    py = path.endswith(".py")
+    if py:
         line = _python_import_line(lines, target, basenames)
         if line:
             return line
@@ -549,7 +562,8 @@ def _import_line(lines: list[str], imports: list[str], target: str, basenames: d
         word = re.compile(r"\b" + re.escape(tail) + r"\b") if tail else None
         if word is None:
             continue
-        hits = [n for n, line in enumerate(lines, 1) if word.search(line)]
+        hits = [n for n, line in enumerate(lines, 1) if word.search(line)
+                and not (py and not _PY_IMPORT_LINE_RE.match(line))]
         for n in hits:
             if _IMPORT_WORD_RE.search(lines[n - 1]):
                 return n
