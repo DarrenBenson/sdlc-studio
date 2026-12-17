@@ -14445,8 +14445,9 @@ def cmd_plan(args: argparse.Namespace) -> int:
         if raised := run_state.replan_spend_usd_raise(
                 args.root, data["capacity"]["appetite"]["spend_usd"],
                 resolve_appetite(args.root)["spend_usd"]):
-            print(f"plan refused: the re-plan raises the open run's dollar spend (${raised[0]:,.2f} "
-                  f"to ${raised[1]:,.2f}) with no decision on the record. Re-plan within the "
+            usd = lambda v: f"${v:,.2f}" if v else "unbounded"   # 0 is unbounded, never $0.00
+            print(f"plan refused: the re-plan raises the open run's dollar spend ({usd(raised[0])} "
+                  f"to {usd(raised[1])}) with no decision on the record. Re-plan within the "
                   f"run's dollar ceiling, or start a fresh run", file=sys.stderr)
             return 2
     write = getattr(args, "write", False)

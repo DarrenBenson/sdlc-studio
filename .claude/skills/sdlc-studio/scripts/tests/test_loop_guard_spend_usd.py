@@ -246,5 +246,61 @@ class SpendUsdTests(unittest.TestCase):
         self.assertEqual((4, "tokens"), (rc, v["spend_unit"]), v)
 
 
+class ReplanTests(unittest.TestCase):
+    """BG2073: the dollar ceiling across resize and re-plan."""
+
+    def setUp(self) -> None:
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root = Path(tmp.name) / "proj"
+        (self.root / "sdlc-studio" / "stories").mkdir(parents=True)
+        (self.root / "sdlc-studio" / "stories" / "US0001-a-unit-in-flight.md").write_text(
+            STORY, encoding="utf-8")
+        env = mock.patch.dict(os.environ, {run_state.TRANSCRIPTS_ENV: str(Path(tmp.name) / "t")})
+        env.start()
+        self.addCleanup(env.stop)
+
+    _plan = SpendUsdTests._plan
+
+    def _open(self, appetite: dict) -> None:
+        run_state.open_run(str(self.root), batch=["US0001"], goal="g")
+        run_state.update(str(self.root), appetite=appetite)
+
+    def test_refusal_names_unbounded(self) -> None:
+        """AC2. A raise to 0 is refused naming unbounded; a raise between figures keeps dollars.
+        MUTANTS: the after-text printing `$0.00`; the before-text printing `$0.00`."""
+        rc, out = self._plan("--appetite-spend-usd", "5")
+        self.assertEqual(0, rc, out)
+        self.assertEqual((5.0, 0.0), run_state.replan_spend_usd_raise(self.root, 0.0))
+        rc, out = self._plan("--appetite-spend-usd", "0")
+        self.assertEqual(2, rc, out)
+        self.assertIn("($5.00 to unbounded)", out)
+        self.assertNotIn("$0.00", out)
+        self.assertEqual(5.0, run_state.read(self.root)["appetite"]["spend_usd"])
+
+    def test_resize_carries_and_tokens_decide(self) -> None:
+        """AC3. MUTANTS: the resize dropping `spend_usd`; `_usd_declared` returning True for a
+        run declaring tokens beside a zero dollar ceiling."""
+        self._open({"minutes": 60, "units": 3, "spend_usd": 5.0})
+        run_state.resize_appetite(self.root, units=4, reason="more")
+        self.assertEqual(5.0, run_state.read(self.root)["appetite"]["spend_usd"])
+        run_state.update(str(self.root), appetite={"minutes": 0, "units": 0, "spend": 700_000,
+                                                   "spend_usd": 0.0})
+        args = loop_guard.argparse.Namespace(appetite_spend_usd=None, appetite_spend=None)
+        self.assertFalse(loop_guard._usd_declared(self.root, args))
+        run_state.update(str(self.root), appetite={"minutes": 0, "units": 0, "spend_usd": 0.0})
+        self.assertTrue(loop_guard._usd_declared(self.root, args))
+
+    def test_config_ceiling_is_the_before_value(self) -> None:
+        """AC4. MUTANTS: the default ignored (before 0); the held ceiling ignored."""
+        self._open({"minutes": 0, "units": 0})
+        self.assertEqual((5.0, 50.0), run_state.replan_spend_usd_raise(self.root, 50.0, 5.0))
+        self.assertIsNone(run_state.replan_spend_usd_raise(self.root, 3.0, 5.0))
+        self.assertIsNone(run_state.replan_spend_usd_raise(self.root, 50.0, 0.0))
+        run_state.update(str(self.root), appetite={"minutes": 0, "units": 0, "spend_usd": 8.0})
+        self.assertIsNone(run_state.replan_spend_usd_raise(self.root, 6.0, 1.0))
+        self.assertEqual((8.0, 9.0), run_state.replan_spend_usd_raise(self.root, 9.0, 100.0))
+
+
 if __name__ == "__main__":
     unittest.main()
