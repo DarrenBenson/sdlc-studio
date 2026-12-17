@@ -6,6 +6,24 @@
 <!-- Per-project tier (this repo only). Cross-project wisdom is promoted to the
      skill's lessons/ folder ONLY once it clearly generalises - see help/lessons.md. -->
 
+## L-0511: Pin each corrected TRD, TSD and help-page claim with a test that greps for the sentence, as LC-051 and LC-068 already ask; all three doc…
+
+- **Added:** 2026-12-17
+- **Review-by:** 2027-03-17
+
+Pin each corrected TRD, TSD and help-page claim with a test that greps for the sentence, as LC-051 and LC-068 already ask; all three doc units shipped with that gap.
+
+Recorded from retro RETRO0181.
+
+## L-0510: Have `file_finding.py` write a Verify line (manual by default) under every criterion it generates, so a filed bug can be accepted without…
+
+- **Added:** 2026-12-17
+- **Review-by:** 2027-03-17
+
+Have `file_finding.py` write a Verify line (manual by default) under every criterion it generates, so a filed bug can be accepted without hand editing.
+
+Recorded from retro RETRO0181.
+
 ## L-0509: Let `lane run` run repairs (BG2085) so a repair's cost is measured like a build's
 
 - **Added:** 2026-12-17

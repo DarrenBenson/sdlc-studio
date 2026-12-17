@@ -1,0 +1,1003 @@
+{
+  "schema": 1,
+  "run_id": "RUN-01MA245S",
+  "started_at": "2026-12-17T13:52:12Z",
+  "ended_at": null,
+  "outcome": "running",
+  "goal": "done",
+  "batch": [
+    "BG2090",
+    "BG2091",
+    "BG2092",
+    "BG2093"
+  ],
+  "plan": null,
+  "handoff": null,
+  "session_token_baseline": {
+    "tokens": 19113591,
+    "source": "sha256:82264a40e690",
+    "at": "2026-12-17T13:52:12Z",
+    "harness": "claude",
+    "cache_read": 261715579,
+    "priced": 58828068,
+    "components": {
+      "input": 6948,
+      "output": 2260432,
+      "cache_write_5m": 16460027,
+      "cache_write_1h": 386184,
+      "cache_read": 261715579
+    },
+    "subagents": true,
+    "meter": "once-per-message, main thread and subagent transcripts, priced components",
+    "by_model": {
+      "claude-opus-5-5": {
+        "input": 3332,
+        "output": 1113722,
+        "cache_write_5m": 6592064,
+        "cache_write_1h": 386184,
+        "cache_read": 139204422
+      },
+      "claude-sonnet-5-5": {
+        "input": 3616,
+        "output": 1146710,
+        "cache_write_5m": 9867963,
+        "cache_write_1h": 0,
+        "cache_read": 122511157
+      }
+    }
+  },
+  "session_token_stamps": [
+    {
+      "tokens": 19113591,
+      "source": "sha256:82264a40e690",
+      "at": "2026-12-17T13:52:13Z",
+      "kind": "open",
+      "model": "mixed",
+      "harness": "claude",
+      "cache_read": 261715579,
+      "priced": 58828068,
+      "components": {
+        "input": 6948,
+        "output": 2260432,
+        "cache_write_5m": 16460027,
+        "cache_write_1h": 386184,
+        "cache_read": 261715579
+      },
+      "subagents": true,
+      "meter": "once-per-message, main thread and subagent transcripts, priced components",
+      "by_model": {
+        "claude-opus-5-5": {
+          "input": 3332,
+          "output": 1113722,
+          "cache_write_5m": 6592064,
+          "cache_write_1h": 386184,
+          "cache_read": 139204422
+        },
+        "claude-sonnet-5-5": {
+          "input": 3616,
+          "output": 1146710,
+          "cache_write_5m": 9867963,
+          "cache_write_1h": 0,
+          "cache_read": 122511157
+        }
+      }
+    },
+    {
+      "tokens": 19121880,
+      "source": "sha256:82264a40e690",
+      "at": "2026-12-17T13:52:42Z",
+      "kind": "unit-start",
+      "model": "mixed",
+      "harness": "claude",
+      "cache_read": 262266843,
+      "priced": 58905935,
+      "components": {
+        "input": 6962,
+        "output": 2262491,
+        "cache_write_5m": 16460027,
+        "cache_write_1h": 392400,
+        "cache_read": 262266843
+      },
+      "subagents": true,
+      "meter": "once-per-message, main thread and subagent transcripts, priced components",
+      "by_model": {
+        "claude-opus-5-5": {
+          "input": 3346,
+          "output": 1115781,
+          "cache_write_5m": 6592064,
+          "cache_write_1h": 392400,
+          "cache_read": 139755686
+        },
+        "claude-sonnet-5-5": {
+          "input": 3616,
+          "output": 1146710,
+          "cache_write_5m": 9867963,
+          "cache_write_1h": 0,
+          "cache_read": 122511157
+        }
+      }
+    },
+    {
+      "tokens": 19239646,
+      "source": "sha256:82264a40e690",
+      "at": "2026-12-17T13:57:44Z",
+      "kind": "unit-start",
+      "model": "mixed",
+      "harness": "claude",
+      "cache_read": 263562208,
+      "priced": 59216617,
+      "components": {
+        "input": 7000,
+        "output": 2268707,
+        "cache_write_5m": 16557356,
+        "cache_write_1h": 406583,
+        "cache_read": 263562208
+      },
+      "subagents": true,
+      "meter": "once-per-message, main thread and subagent transcripts, priced components",
+      "by_model": {
+        "claude-opus-5-5": {
+          "input": 3376,
+          "output": 1121120,
+          "cache_write_5m": 6592064,
+          "cache_write_1h": 406583,
+          "cache_read": 140992744
+        },
+        "claude-sonnet-5-5": {
+          "input": 3624,
+          "output": 1147587,
+          "cache_write_5m": 9965292,
+          "cache_write_1h": 0,
+          "cache_read": 122569464
+        }
+      }
+    },
+    {
+      "tokens": 19397879,
+      "source": "sha256:82264a40e690",
+      "at": "2026-12-17T14:03:16Z",
+      "kind": "unit-start",
+      "model": "mixed",
+      "harness": "claude",
+      "cache_read": 266574073,
+      "priced": 59831103,
+      "components": {
+        "input": 7080,
+        "output": 2293625,
+        "cache_write_5m": 16661143,
+        "cache_write_1h": 436031,
+        "cache_read": 266574073
+      },
+      "subagents": true,
+      "meter": "once-per-message, main thread and subagent transcripts, priced components",
+      "by_model": {
+        "claude-opus-5-5": {
+          "input": 3422,
+          "output": 1135276,
+          "cache_write_5m": 6592064,
+          "cache_write_1h": 436031,
+          "cache_read": 143294024
+        },
+        "claude-sonnet-5-5": {
+          "input": 3658,
+          "output": 1158349,
+          "cache_write_5m": 10069079,
+          "cache_write_1h": 0,
+          "cache_read": 123280049
+        }
+      }
+    },
+    {
+      "tokens": 19471981,
+      "source": "sha256:82264a40e690",
+      "at": "2026-12-17T14:04:11Z",
+      "kind": "unit-end",
+      "model": "mixed",
+      "harness": "claude",
+      "cache_read": 267892634,
+      "priced": 60102963,
+      "components": {
+        "input": 7122,
+        "output": 2304873,
+        "cache_write_5m": 16717012,
+        "cache_write_1h": 442974,
+        "cache_read": 267892634
+      },
+      "subagents": true,
+      "meter": "once-per-message, main thread and subagent transcripts, priced components",
+      "by_model": {
+        "claude-opus-5-5": {
+          "input": 3432,
+          "output": 1137445,
+          "cache_write_5m": 6592064,
+          "cache_write_1h": 442974,
+          "cache_read": 143803153
+        },
+        "claude-sonnet-5-5": {
+          "input": 3690,
+          "output": 1167428,
+          "cache_write_5m": 10124948,
+          "cache_write_1h": 0,
+          "cache_read": 124089481
+        }
+      }
+    },
+    {
+      "tokens": 19538693,
+      "source": "sha256:82264a40e690",
+      "at": "2026-12-17T14:09:15Z",
+      "kind": "unit-end",
+      "model": "mixed",
+      "harness": "claude",
+      "cache_read": 270403568,
+      "priced": 60499251,
+      "components": {
+        "input": 7164,
+        "output": 2317761,
+        "cache_write_5m": 16752815,
+        "cache_write_1h": 460953,
+        "cache_read": 270403568
+      },
+      "subagents": true,
+      "meter": "once-per-message, main thread and subagent transcripts, priced components",
+      "by_model": {
+        "claude-opus-5-5": {
+          "input": 3466,
+          "output": 1148131,
+          "cache_write_5m": 6592064,
+          "cache_write_1h": 460953,
+          "cache_read": 146178508
+        },
+        "claude-sonnet-5-5": {
+          "input": 3698,
+          "output": 1169630,
+          "cache_write_5m": 10160751,
+          "cache_write_1h": 0,
+          "cache_read": 124225060
+        }
+      }
+    },
+    {
+      "tokens": 19566603,
+      "source": "sha256:82264a40e690",
+      "at": "2026-12-17T14:09:42Z",
+      "kind": "unit-start",
+      "model": "mixed",
+      "harness": "claude",
+      "cache_read": 271054584,
+      "priced": 60613963,
+      "components": {
+        "input": 7176,
+        "output": 2320815,
+        "cache_write_5m": 16773294,
+        "cache_write_1h": 465318,
+        "cache_read": 271054584
+      },
+      "subagents": true,
+      "meter": "once-per-message, main thread and subagent transcripts, priced components",
+      "by_model": {
+        "claude-opus-5-5": {
+          "input": 3474,
+          "output": 1150924,
+          "cache_write_5m": 6592064,
+          "cache_write_1h": 465318,
+          "cache_read": 146785659
+        },
+        "claude-sonnet-5-5": {
+          "input": 3702,
+          "output": 1169891,
+          "cache_write_5m": 10181230,
+          "cache_write_1h": 0,
+          "cache_read": 124268925
+        }
+      }
+    },
+    {
+      "tokens": 19693317,
+      "source": "sha256:82264a40e690",
+      "at": "2026-12-17T14:15:24Z",
+      "kind": "unit-end",
+      "model": "mixed",
+      "harness": "claude",
+      "cache_read": 274783940,
+      "priced": 61227396,
+      "components": {
+        "input": 7250,
+        "output": 2339204,
+        "cache_write_5m": 16863992,
+        "cache_write_1h": 482871,
+        "cache_read": 274783940
+      },
+      "subagents": true,
+      "meter": "once-per-message, main thread and subagent transcripts, priced components",
+      "by_model": {
+        "claude-opus-5-5": {
+          "input": 3504,
+          "output": 1159803,
+          "cache_write_5m": 6592064,
+          "cache_write_1h": 482871,
+          "cache_read": 149231748
+        },
+        "claude-sonnet-5-5": {
+          "input": 3746,
+          "output": 1179401,
+          "cache_write_5m": 10271928,
+          "cache_write_1h": 0,
+          "cache_read": 125552192
+        }
+      }
+    },
+    {
+      "tokens": 19745066,
+      "source": "sha256:82264a40e690",
+      "at": "2026-12-17T14:16:06Z",
+      "kind": "unit-end",
+      "model": "mixed",
+      "harness": "claude",
+      "cache_read": 276597603,
+      "priced": 61503823,
+      "components": {
+        "input": 7280,
+        "output": 2345810,
+        "cache_write_5m": 16901626,
+        "cache_write_1h": 490350,
+        "cache_read": 276597603
+      },
+      "subagents": true,
+      "meter": "once-per-message, main thread and subagent transcripts, priced components",
+      "by_model": {
+        "claude-opus-5-5": {
+          "input": 3522,
+          "output": 1163741,
+          "cache_write_5m": 6592064,
+          "cache_write_1h": 490350,
+          "cache_read": 150806771
+        },
+        "claude-sonnet-5-5": {
+          "input": 3758,
+          "output": 1182069,
+          "cache_write_5m": 10309562,
+          "cache_write_1h": 0,
+          "cache_read": 125790832
+        }
+      }
+    },
+    {
+      "tokens": 19755870,
+      "source": "sha256:82264a40e690",
+      "at": "2026-12-17T14:23:31Z",
+      "kind": "report",
+      "model": "mixed",
+      "harness": "claude",
+      "cache_read": 278242741,
+      "priced": 61701210,
+      "components": {
+        "input": 7298,
+        "output": 2349571,
+        "cache_write_5m": 16901626,
+        "cache_write_1h": 497375,
+        "cache_read": 278242741
+      },
+      "subagents": true,
+      "meter": "once-per-message, main thread and subagent transcripts, priced components",
+      "by_model": {
+        "claude-opus-5-5": {
+          "input": 3540,
+          "output": 1167502,
+          "cache_write_5m": 6592064,
+          "cache_write_1h": 497375,
+          "cache_read": 152451909
+        },
+        "claude-sonnet-5-5": {
+          "input": 3758,
+          "output": 1182069,
+          "cache_write_5m": 10309562,
+          "cache_write_1h": 0,
+          "cache_read": 125790832
+        }
+      },
+      "cost_roles": {
+        "source": "ca5e8144-6c0d-5ed8-a8fb-2f6f5e62d2ce",
+        "subagent_files": 172,
+        "roles": [
+          {
+            "role": "orchestrator",
+            "agents": 1,
+            "calls": 100,
+            "priced": 1816239,
+            "share": 0.6321438341717882,
+            "split": {
+              "cache_read": 0.7293912964193529,
+              "cache_write": 0.12244095448467207,
+              "output": 0.14805322670417714
+            },
+            "first_context": 77596.0,
+            "avg_context": 133588.86,
+            "cache_writes": {
+              "growth": 111191,
+              "rewrite_5m": 0,
+              "rewrite_1h": 0
+            },
+            "models": [
+              {
+                "model": "claude-opus-5-5",
+                "tokens": 13412666,
+                "components": {
+                  "input": 208,
+                  "output": 53780,
+                  "cache_write_5m": 0,
+                  "cache_write_1h": 111191,
+                  "cache_read": 13247487
+                },
+                "priced": 1816239,
+                "usd": 4.6154574,
+                "unpriced": null
+              }
+            ]
+          },
+          {
+            "role": "builder",
+            "agents": 0,
+            "calls": 0,
+            "priced": 0,
+            "share": 0.0,
+            "split": null,
+            "first_context": null,
+            "avg_context": null,
+            "cache_writes": {
+              "growth": 0,
+              "rewrite_5m": 0,
+              "rewrite_1h": 0
+            },
+            "models": []
+          },
+          {
+            "role": "reviewer",
+            "agents": 0,
+            "calls": 0,
+            "priced": 0,
+            "share": 0.0,
+            "split": null,
+            "first_context": null,
+            "avg_context": null,
+            "cache_writes": {
+              "growth": 0,
+              "rewrite_5m": 0,
+              "rewrite_1h": 0
+            },
+            "models": []
+          },
+          {
+            "role": "repair",
+            "agents": 0,
+            "calls": 0,
+            "priced": 0,
+            "share": 0.0,
+            "split": null,
+            "first_context": null,
+            "avg_context": null,
+            "cache_writes": {
+              "growth": 0,
+              "rewrite_5m": 0,
+              "rewrite_1h": 0
+            },
+            "models": []
+          },
+          {
+            "role": "other",
+            "agents": 9,
+            "calls": 69,
+            "priced": 1056903,
+            "share": 0.3678561658282118,
+            "split": {
+              "cache_read": 0.310309860434245,
+              "cache_write": 0.5222793571691637,
+              "output": 0.1672764276200305
+            },
+            "first_context": 29219.11111111111,
+            "avg_context": 53933.565217391304,
+            "cache_writes": {
+              "growth": 441599,
+              "rewrite_5m": 0,
+              "rewrite_1h": 0
+            },
+            "models": [
+              {
+                "model": "claude-sonnet-5-5",
+                "tokens": 3756775,
+                "components": {
+                  "input": 142,
+                  "output": 35359,
+                  "cache_write_5m": 441599,
+                  "cache_write_1h": 0,
+                  "cache_read": 3279675
+                },
+                "priced": 1056903,
+                "usd": 1.785839,
+                "unpriced": null
+              }
+            ]
+          }
+        ],
+        "total": {
+          "agents": 10,
+          "calls": 169,
+          "priced": 2873142
+        },
+        "models": [
+          {
+            "model": "claude-opus-5-5",
+            "tokens": 13412666,
+            "components": {
+              "input": 208,
+              "output": 53780,
+              "cache_write_5m": 0,
+              "cache_write_1h": 111191,
+              "cache_read": 13247487
+            },
+            "priced": 1816239,
+            "usd": 4.6154574,
+            "unpriced": null
+          },
+          {
+            "model": "claude-sonnet-5-5",
+            "tokens": 3756775,
+            "components": {
+              "input": 142,
+              "output": 35359,
+              "cache_write_5m": 441599,
+              "cache_write_1h": 0,
+              "cache_read": 3279675
+            },
+            "priced": 1056903,
+            "usd": 1.785839,
+            "unpriced": null
+          }
+        ],
+        "model_total": {
+          "usd": 6.4012964000000006,
+          "unpriced_tokens": 0,
+          "unpriced": [],
+          "excludes": null
+        }
+      }
+    }
+  ],
+  "delegated_tokens": [
+    {
+      "tokens": 45769,
+      "agent": "lane-run-claude",
+      "note": "sprint lane run return (Fixed on an independent APPROVE (round 2))",
+      "provenance": "harness-output",
+      "recorded_at": "2026-12-17T14:04:14Z",
+      "unit": "BG2090",
+      "priced": 159336,
+      "components": {
+        "input": 24,
+        "output": 10713,
+        "cache_write_5m": 0,
+        "cache_write_1h": 35032,
+        "cache_read": 356832
+      },
+      "transcript": "sdlc-studio/.local/lane-runs/BG2090/20261217T135446752658Z-d65d8a45.json",
+      "by_model": {
+        "claude-sonnet-5-5": {
+          "input": 24,
+          "output": 10713,
+          "cache_write_5m": 0,
+          "cache_write_1h": 35032,
+          "cache_read": 356832
+        }
+      }
+    },
+    {
+      "tokens": 53728,
+      "agent": "lane-run-claude",
+      "note": "sprint lane run return (Fixed on an independent APPROVE (round 2))",
+      "provenance": "harness-output",
+      "recorded_at": "2026-12-17T14:09:16Z",
+      "unit": "BG2091",
+      "priced": 203418,
+      "components": {
+        "input": 36,
+        "output": 8860,
+        "cache_write_5m": 0,
+        "cache_write_1h": 44832,
+        "cache_read": 694177
+      },
+      "transcript": "sdlc-studio/.local/lane-runs/BG2091/20261217T135921450726Z-ad07480c.json",
+      "by_model": {
+        "claude-sonnet-5-5": {
+          "input": 36,
+          "output": 8860,
+          "cache_write_5m": 0,
+          "cache_write_1h": 44832,
+          "cache_read": 694177
+        }
+      }
+    },
+    {
+      "tokens": 63739,
+      "agent": "lane-run-claude",
+      "note": "sprint lane run return (Fixed on an independent APPROVE (round 2))",
+      "provenance": "harness-output",
+      "recorded_at": "2026-12-17T14:15:25Z",
+      "unit": "BG2092",
+      "priced": 242523,
+      "components": {
+        "input": 36,
+        "output": 14741,
+        "cache_write_5m": 0,
+        "cache_write_1h": 48962,
+        "cache_read": 708582
+      },
+      "transcript": "sdlc-studio/.local/lane-runs/BG2092/20261217T140514250902Z-9159e616.json",
+      "by_model": {
+        "claude-sonnet-5-5": {
+          "input": 36,
+          "output": 14741,
+          "cache_write_5m": 0,
+          "cache_write_1h": 48962,
+          "cache_read": 708582
+        }
+      }
+    },
+    {
+      "tokens": 25539,
+      "agent": "lane-run-claude",
+      "note": "sprint lane run return (Fixed on an independent APPROVE (round 1))",
+      "provenance": "harness-output",
+      "recorded_at": "2026-12-17T14:16:07Z",
+      "unit": "BG2093",
+      "priced": 76214,
+      "components": {
+        "input": 14,
+        "output": 3097,
+        "cache_write_5m": 0,
+        "cache_write_1h": 22428,
+        "cache_read": 158590
+      },
+      "transcript": "sdlc-studio/.local/lane-runs/BG2093/20261217T141013483390Z-418b4151.json",
+      "by_model": {
+        "claude-sonnet-5-5": {
+          "input": 14,
+          "output": 3097,
+          "cache_write_5m": 0,
+          "cache_write_1h": 22428,
+          "cache_read": 158590
+        }
+      }
+    }
+  ],
+  "reopened": [],
+  "batch_changes": [],
+  "rulings": [],
+  "base_ref": "26be8b7df989ce9d07e43569cb3661ccb7ab925b",
+  "git_identity": {
+    "route": [
+      "sha256:0095c099b6f7",
+      "sha256:f4b5e73d75d8"
+    ],
+    "name": "Darren Benson",
+    "email": "darren.benson@deskpoint.com",
+    "file": "sha256:f4b5e73d75d8"
+  },
+  "preplan_reconcile": {
+    "drift": 0,
+    "kinds": [],
+    "at": "2026-12-17T13:50:37Z"
+  },
+  "appetite": {
+    "units": 64,
+    "minutes": 5760.0,
+    "standing_units": 64,
+    "standing_minutes": 5760.0,
+    "over_appetite": false,
+    "spend": 0,
+    "standing_spend": 0,
+    "over_spend": false,
+    "spend_usd": 0.0
+  },
+  "plan_digest": "sha256:331abd5bca66999ecb2c6e66dc15320b5de5025526e42e1991fa66f45b28007a",
+  "sprint_goal": "v6.7 ships with no Medium bugs: blast-radius notes admit a stale map, and the docs match the release",
+  "sprint_goal_review": {
+    "reviewed": false,
+    "status": "not read",
+    "skipped": null,
+    "seats": [],
+    "goal": "v6.7 ships with no Medium bugs: blast-radius notes admit a stale map, and the docs match the release",
+    "shipped_seats": false,
+    "available_seats": [
+      "engineering",
+      "product",
+      "qa"
+    ],
+    "rounds": 46,
+    "objected": false,
+    "objections": [],
+    "reviewed_goal": "Open bugs fall below twenty with none at Medium or above, and a v6.7 bar holds the release to it",
+    "reason": "the recorded review is of a different goal ('Open bugs fall below twenty with none at Medium or above, and a v6.7 bar holds the release to it'), so it says nothing about this one"
+  },
+  "reachable_end_state": {
+    "state": "Fixed",
+    "types": [
+      "bug"
+    ],
+    "basis": "the `done` rung's own terminal for each type present is: Fixed"
+  },
+  "plan_snapshot": {
+    "units": {
+      "BG2090": {
+        "planned_points": 3,
+        "forecast_tokens": 616128,
+        "forecast_minutes": 101.6,
+        "forecast_priced": 2276940,
+        "forecast_usd": 9.1078,
+        "forecast_span_minutes": 40.6,
+        "added": false
+      },
+      "BG2091": {
+        "planned_points": 3,
+        "forecast_tokens": 616128,
+        "forecast_minutes": 101.6,
+        "forecast_priced": 2276940,
+        "forecast_usd": 9.1078,
+        "forecast_span_minutes": 40.6,
+        "added": false
+      },
+      "BG2092": {
+        "planned_points": 3,
+        "forecast_tokens": 616128,
+        "forecast_minutes": 101.6,
+        "forecast_priced": 2276940,
+        "forecast_usd": 9.1078,
+        "forecast_span_minutes": 40.6,
+        "added": false
+      },
+      "BG2093": {
+        "planned_points": 2,
+        "forecast_tokens": 410752,
+        "forecast_minutes": 67.7,
+        "forecast_priced": 1517960,
+        "forecast_usd": 6.0718,
+        "forecast_span_minutes": 27.0,
+        "added": false
+      }
+    },
+    "rates": {
+      "tokens_per_point": {
+        "value": 205376,
+        "source": "velocity-record"
+      },
+      "minutes_per_point": {
+        "value": 33.85,
+        "source": "measured on the newest rows, which name no single model: 5 row(s) newer than RETRO0162 outrank the rows up to it: median of RETRO0163, RETRO0164, RETRO0167, RETRO0169, RETRO0170"
+      },
+      "priced_per_point": {
+        "value": 758980,
+        "retros": [
+          "RETRO0175",
+          "RETRO0176",
+          "RETRO0177",
+          "RETRO0179",
+          "RETRO0180"
+        ],
+        "source": "measured: median priced per point of RETRO0175, RETRO0176, RETRO0177, RETRO0179, RETRO0180"
+      },
+      "usd_per_million": {
+        "value": 4.0,
+        "model": "claude-opus-5-5",
+        "effective": "2026-11-30",
+        "price_effective": "2026-11-06",
+        "source": "claude-opus-5-5's input price per million, price table effective 2026-11-30 (entry dated 2026-11-06)"
+      },
+      "points_per_elapsed_hour": {
+        "value": 4.437,
+        "reports": [
+          "RPT0061",
+          "RPT0062",
+          "RPT0063",
+          "RPT0064",
+          "RPT0065"
+        ],
+        "source": "measured: median points per elapsed hour of RPT0061, RPT0062, RPT0063, RPT0064, RPT0065"
+      }
+    }
+  },
+  "token_forecast": 2259136,
+  "lanes_in_flight": [],
+  "lane_seats": {
+    "BG2090": "engineering",
+    "BG2091": "engineering",
+    "BG2092": "engineering",
+    "BG2093": "engineering"
+  },
+  "unit_actuals": {
+    "BG2090": {
+      "minutes": 11.48,
+      "tokens": 350101,
+      "started_at": "2026-12-17T13:52:42Z",
+      "start_tokens": 8289,
+      "open": false,
+      "start_source": "sha256:82264a40e690",
+      "start_meter": "once-per-message, main thread and subagent transcripts, priced components"
+    },
+    "BG2091": {
+      "minutes": 11.52,
+      "tokens": 299047,
+      "started_at": "2026-12-17T13:57:44Z",
+      "start_tokens": 126055,
+      "open": false,
+      "start_source": "sha256:82264a40e690",
+      "start_meter": "once-per-message, main thread and subagent transcripts, priced components"
+    },
+    "BG2092": {
+      "minutes": 12.13,
+      "tokens": 295438,
+      "started_at": "2026-12-17T14:03:16Z",
+      "start_tokens": 284288,
+      "open": false,
+      "start_source": "sha256:82264a40e690",
+      "start_meter": "once-per-message, main thread and subagent transcripts, priced components"
+    },
+    "BG2093": {
+      "minutes": 6.4,
+      "tokens": 178463,
+      "started_at": "2026-12-17T14:09:42Z",
+      "start_tokens": 453012,
+      "open": false,
+      "start_source": "sha256:82264a40e690",
+      "start_meter": "once-per-message, main thread and subagent transcripts, priced components"
+    }
+  },
+  "review_base": {
+    "BG2090": 0,
+    "BG2091": 0,
+    "BG2092": 0,
+    "BG2093": 0
+  },
+  "sprint_goal_verdict": {
+    "verdict": "achieved",
+    "note": "BG2090 (the only Medium) is Fixed on two independent approvals, so the blast note now says when its map is stale; BG2091-BG2093 bring the PRD, help pages, TRD, TSD and seat cards in line with the release, and known_issues bar reads 18 open, none at Medium or above"
+  },
+  "scaffolded_retro": "RETRO0181",
+  "close_attempts": [
+    {
+      "at": "2026-12-17T14:19:01Z",
+      "outstanding": 1,
+      "stages": [
+        "checklist"
+      ]
+    },
+    {
+      "at": "2026-12-17T14:24:52Z",
+      "outstanding": 0,
+      "stages": []
+    }
+  ],
+  "close_known_issues": [
+    {
+      "source": "cache-read",
+      "retro": "RETRO0181",
+      "role": "other",
+      "share": 31.0,
+      "mean": 46.4,
+      "change": -15.4,
+      "reports": [
+        "RPT0061",
+        "RPT0062",
+        "RPT0063",
+        "RPT0064",
+        "RPT0065"
+      ],
+      "detail": "RETRO0181: other's cache-read share 31.0% is 15.4 points below its mean 46.4% over 5 signed page(s) (RPT0061, RPT0062, RPT0063, RPT0064, RPT0065), more than 10. The retro names other under `## Cost`"
+    }
+  ],
+  "close_goal_judgement": {
+    "panel": "UNANSWERED over 2 clause(s), 3 seat(s), no seat matched the author; UNANSWERED (3 seat(s) silent): blast-radius notes admit a stale map; UNANSWERED (3 seat(s) silent): the docs match the release",
+    "defects": "0 BLOCKING, 18 leavable",
+    "blocking": [],
+    "caller_check": "2 unit(s) of 4 ship a mechanism with no named caller"
+  },
+  "persona_learnings_listed": [],
+  "close_output": [
+    "sdlc-studio/retros/RETRO0181-v6-7-ships-with-no-medium-bugs-blast.md"
+  ],
+  "close_not_measured": [],
+  "close_readiness": {
+    "ready": false,
+    "items": [
+      {
+        "id": "goal-judged",
+        "state": "not-run"
+      }
+    ],
+    "ids": [
+      "goal-judged"
+    ],
+    "count": 1,
+    "line": "NOT READY TO SIGN: 1 item(s): goal-judged"
+  },
+  "close_tree": "d261d8a35e2af42811f15437753e2bdf4d27b9d3",
+  "retro": "RETRO0181",
+  "report_gate_clear": [
+    "BG2090",
+    "BG2091",
+    "BG2092",
+    "BG2093"
+  ],
+  "verified_sha": "c2be92dc0e0c1b23b55c7c347756f412ae98e6c5",
+  "ci_runs": {
+    "source": "gh run list",
+    "runs": []
+  },
+  "review_rows": {
+    "BG2090": [
+      "a192e02e640d4eba",
+      "b5baccb3ad2e491c"
+    ],
+    "BG2091": [
+      "fe74058104fbd9f2",
+      "c0651c8fb08febaf"
+    ],
+    "BG2092": [
+      "915063ea898d71c1",
+      "a5ecd9067353d6ee"
+    ],
+    "BG2093": [
+      "acf27db82d21b905"
+    ]
+  },
+  "report_discharged": [],
+  "solution_review_rows": {
+    "BG2090": [],
+    "BG2091": [],
+    "BG2092": [],
+    "BG2093": []
+  },
+  "lane_yield": {
+    "rows": [
+      {
+        "lane": "gate",
+        "refusals": 0,
+        "catches": 0,
+        "paperwork": 0,
+        "verdict": "delete candidate: 11 refusal(s) over 3 runs and no candidate catch"
+      },
+      {
+        "lane": "markdown",
+        "refusals": 0,
+        "catches": 0,
+        "paperwork": 0,
+        "verdict": "1 candidate catch(es) over 3 runs"
+      },
+      {
+        "lane": "message-refs",
+        "refusals": 2,
+        "catches": 0,
+        "paperwork": 2,
+        "verdict": "delete candidate: 2 refusal(s) over 3 runs and no candidate catch"
+      },
+      {
+        "lane": "repo-writes",
+        "refusals": 0,
+        "catches": 0,
+        "paperwork": 0,
+        "verdict": "6 candidate catch(es) over 3 runs"
+      },
+      {
+        "lane": "unit-tests",
+        "refusals": 0,
+        "catches": 0,
+        "paperwork": 0,
+        "verdict": "1 candidate catch(es) over 3 runs"
+      }
+    ],
+    "in_run": 2,
+    "skipped": 0
+  },
+  "report": "RPT0067",
+  "report_fingerprint": "d0cf0d349d14d2cd",
+  "report_window_end": "2026-12-17T14:23:47Z",
+  "evidence_schema": "1.11"
+}

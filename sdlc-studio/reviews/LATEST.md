@@ -1,7 +1,7 @@
 # RV0032 - Unified Review - before the v6.6.3 tag
 
 <!-- close-status:begin -->
-> **RUN-01MA0PHX closed, awaiting signature (goal verdict: achieved).** 40 unit(s) in the batch. **The run signature is OWED and is the operator's** - `sprint sign` seals the batch in one signature.
+> **RUN-01MA245S closed, awaiting signature (goal verdict: achieved).** 4 unit(s) in the batch. **The run signature is OWED and is the operator's** - `sprint sign` seals the batch in one signature.
 > Stamped by `sprint close` - edit the prose below, not this block.
 <!-- close-status:end -->
 

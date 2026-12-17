@@ -190,3 +190,4 @@ lessons are promoted to the skill tier via `lessons add --global`. Template:
 | [RETRO-0178](RETRO0178-every-open-bug-is-fixed-leaving-the-v6.md) | Every open bug is fixed, leaving the v6.7 release a clean base for its three CRs | 2026-12-16 | -- | -- |
 | [RETRO-0179](RETRO0179-agents-start-sessions-from-one-dashboard-lane-briefs.md) | Agents start sessions from one dashboard, lane briefs carry the goal and cap hand-backs, and run costs lead in dollars | 2026-12-16 | -- | -- |
 | [RETRO-0180](RETRO0180-open-bugs-fall-below-twenty-with-none-at.md) | Open bugs fall below twenty with none at Medium or above, and a v6.7 bar holds the release to it | 2026-12-17 | -- | -- |
+| [RETRO-0181](RETRO0181-v6-7-ships-with-no-medium-bugs-blast.md) | v6.7 ships with no Medium bugs: blast-radius notes admit a stale map, and the docs match the release | 2026-12-17 | -- | -- |
