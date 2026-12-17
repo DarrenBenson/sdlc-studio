@@ -6569,6 +6569,17 @@ class FencedLinesContainerTests(unittest.TestCase):
             with self.subTest(block):
                 self._assert_code(block, block.count("\n"))
 
+    def test_a_key_after_a_non_1_item_under_a_lazy_line_in_an_unclosed_comment_is_code(self) -> None:
+        """BG2056: the line that ends an unclosed comment with its list item is no paragraph for
+        the non-1 rule, so `2) ## h` opens a list and the key seven columns in is code."""
+        for block in ("- <!-- c\ntext\n2) ## h\n       Verified: {}\n",
+                      "- <!-- c\ntext\n2) # h\n       Verified: {}\n"):
+            with self.subTest(block):
+                self._assert_code(block, block.count("\n"))
+        # controls: a closed comment leaves `text` a paragraph, so the non-1 item stays text
+        block = "- <!-- c -->\ntext\n2) ## h\n       Verified: {}\n"
+        self.assertNotIn(block.count("\n"), gate._fenced_lines(block.format("yes")))
+
     def test_the_lazy_guard_reads_only_a_paragraph_line(self) -> None:
         # BG1971: only a paragraph line has a lazy continuation. After a quoted heading, break
         # or code line, a shallower line ends the quote, so the next `>` opens a new one in

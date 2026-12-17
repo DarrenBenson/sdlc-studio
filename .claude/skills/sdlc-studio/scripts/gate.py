@@ -1626,6 +1626,7 @@ def _fenced_lines(text: str) -> set[int]:
     doubt = unshaped       # the open items may not be CommonMark's, so none is restored
     misread = False        # a list not starting at 1 has opened under a non-blank line
     for number, line in enumerate(lines, 1):
+        after_comment = False   # this line ended an unclosed comment: it is no paragraph for the non-1 rule
         if opener or in_comment:
             inside, kept, left_item, i = _container_holds(line, block_in)
             if inside and opener:
@@ -1640,6 +1641,7 @@ def _fenced_lines(text: str) -> set[int]:
                 in_comment = "-->" not in line[i:]
                 may_open_code = True
                 continue
+            after_comment = in_comment
             opener, in_comment = "", False   # the line ends the block's container: read afresh
             may_open_code = True
             while list_column is not None and list_depth > kept:
@@ -1786,7 +1788,8 @@ def _fenced_lines(text: str) -> set[int]:
                 continue
             content = rest
         # an item's own first line counts by its content after the marker
-        if continues or shallow and not _ORDERED.match(content) and not _LINK_DEFINITION.match(content):
+        if (continues or shallow and not _ORDERED.match(content)
+                and not _LINK_DEFINITION.match(content)) and not after_comment:
             prose = number
         # an item's content may itself be a break or a heading, inside quote markers it opened
         inner = content[_QUOTE_PREFIX.match(content).end():] if item else content
