@@ -23,8 +23,8 @@ Split the AC1 check so no single verifier exceeds the default (one criterion per
 
 ## Acceptance Criteria
 
-- [ ] **AC1** Given no `SDLC_VERIFY_TIMEOUT` in the environment, when the verify lane runs, then its per-verifier ceiling is 300 s, CI's measured figure, and an explicit positive `SDLC_VERIFY_TIMEOUT` still wins. Fails on: HEAD's 120 s default, under which US0940 AC1's 177 s verifier read red on the v6.0.0-rc.1 release commit
-  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_lean_release_verify_ceiling.py::ReleaseVerifyCeilingTests::test_the_verify_ceiling_defaults_to_ci_s_figure
+- [ ] **AC1** Given no `SDLC_VERIFY_TIMEOUT` in the environment, when the verify lane runs, then its per-verifier ceiling is 900 s, the gate host's measured figure (BG1998 moved it from 300 s, CI's figure), and an explicit positive `SDLC_VERIFY_TIMEOUT` still wins. Fails on: HEAD's 120 s default, under which US0940 AC1's 177 s verifier read red on the v6.0.0-rc.1 release commit
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_lean_release_verify_ceiling.py::ReleaseVerifyCeilingTests::test_the_verify_ceiling_defaults_to_the_gate_host_figure
   - **Verified:** yes (2026-09-27)
 
 ## Notes
@@ -37,3 +37,4 @@ Split the AC1 check so no single verifier exceeds the default (one criterion per
 | --- | --- | --- |
 | 2026-09-26 | sdlc-studio | Filed |
 | 2026-09-27 | sdlc-studio v6 planning | Groomed for Sprint 6: raise the default to 300 s; Affects moved from the US0940 test to gate.py |
+| 2026-12-17 | sdlc-studio | BG2051: AC1 re-ruled from 300 s to the 900 s gate-host ceiling BG1998 set; Verify test renamed to what it asserts |
