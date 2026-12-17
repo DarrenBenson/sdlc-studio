@@ -1,6 +1,6 @@
 # EP0416: v6.7.0: ship the v6.7 bug sweep, the session-start digest and the dollar spend axis to every project
 
-> **Status:** Draft
+> **Status:** Done
 > **Created:** 2026-12-17
 > **Created-by:** sdlc-studio new
 > **Raised-by:** sdlc-studio; agent; v1

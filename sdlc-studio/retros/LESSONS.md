@@ -6,6 +6,24 @@
 <!-- Per-project tier (this repo only). Cross-project wisdom is promoted to the
      skill's lessons/ folder ONLY once it clearly generalises - see help/lessons.md. -->
 
+## L-0513: Let the lane builder write version homes under `.claude/` for a cut unit, or have the cut brief name them as the orchestrator's edits, so…
+
+- **Added:** 2026-12-17
+- **Review-by:** 2027-03-17
+
+Let the lane builder write version homes under `.claude/` for a cut unit, or have the cut brief name them as the orchestrator's edits, so the builder does not stop at AC1.
+
+Recorded from retro RETRO0182.
+
+## L-0512: Answer the goal panel with the seats at close, before `sprint close --retro`, as part of the close checklist rather than at signing
+
+- **Added:** 2026-12-17
+- **Review-by:** 2027-03-17
+
+Answer the goal panel with the seats at close, before `sprint close --retro`, as part of the close checklist rather than at signing.
+
+Recorded from retro RETRO0182.
+
 ## L-0511: Pin each corrected TRD, TSD and help-page claim with a test that greps for the sentence, as LC-051 and LC-068 already ask; all three doc…
 
 - **Added:** 2026-12-17

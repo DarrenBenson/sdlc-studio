@@ -2,6 +2,8 @@
 
 Rolling digest of still-valid project lessons, read at sprint start. The full log with closed entries lives in the project tier (`sdlc-studio/retros/LESSONS.md`); regenerate this with `lessons summary`.
 
+- **L-0513: Let the lane builder write version homes under `.claude/` for a cut unit, or have the cut brief name them as the orchestrator's edits, so…**
+- **L-0512: Answer the goal panel with the seats at close, before `sprint close --retro`, as part of the close checklist rather than at signing**
 - **L-0511: Pin each corrected TRD, TSD and help-page claim with a test that greps for the sentence, as LC-051 and LC-068 already ask; all three doc…**
 - **L-0510: Have `file_finding.py` write a Verify line (manual by default) under every criterion it generates, so a filed bug can be accepted without…**
 - **L-0509: Let `lane run` run repairs (BG2085) so a repair's cost is measured like a build's**
