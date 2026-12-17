@@ -6615,9 +6615,45 @@ class FencedLinesContainerTests(unittest.TestCase):
                       "- <!-- c\ntext\n2) # h\n       Verified: {}\n"):
             with self.subTest(block):
                 self._assert_code(block, block.count("\n"))
+        # a comment that a line ends without being a lazy line left of the item keeps the rule:
+        # the non-1 item three columns in is paragraph text, and the key after a blank is code
+        for block in ("- <!-- c\nb\n   2) ## h\n\n       Verified: {}\n",
+                      "* <!--\n- x\n   2) ## h\n\n        Verified: {}\n",
+                      "* <!--\n-->\n   2) ## h\n\n       Verified: {}\n"):
+            with self.subTest(block):
+                self._assert_code(block, block.count("\n"))
         # controls: a closed comment leaves `text` a paragraph, so the non-1 item stays text
         block = "- <!-- c -->\ntext\n2) ## h\n       Verified: {}\n"
         self.assertNotIn(block.count("\n"), gate._fenced_lines(block.format("yes")))
+
+    def test_comment_led_lazy_line_shapes_read_as_markdown_it_reads_them(self) -> None:
+        """Differential over items opening an unclosed comment, one or two middle lines (lazy text,
+        a sibling item, a non-1 item at either indent) and a key: markdown-it code is code here."""
+        import itertools  # noqa: PLC0415 - only this test builds the product
+        import subprocess  # noqa: PLC0415 - only this test leaves the process
+        top = subprocess.run(["git", "rev-parse", "--git-common-dir"], capture_output=True,
+                             text=True, env=gitutil.git_env(), cwd=Path(__file__).parent)
+        common = Path(top.stdout.strip()).resolve().parent if top.returncode == 0 else Path(".")
+        roots = [p for p in (*Path(__file__).resolve().parents, common)
+                 if (p / "node_modules" / "markdown-it").is_dir()]
+        node = _shutil.which("node")
+        if not node or not roots:
+            self.skipTest("node or markdown-it is not installed")
+        middles = ("b", "text", "- x", "2) ## h", "   2) ## h", "2) # h", "")
+        keys = ("     Verified: x", "        Verified: x")
+        shapes = sorted({"\n".join([first, *mid, key])
+                         for first in ("- <!-- c", "* <!--", "1. <!-- c") for key in keys
+                         for n in (1, 2) for mid in itertools.product(middles, repeat=n)})
+        script = ("const MD=require(process.argv[1]+'/node_modules/markdown-it');const md=new MD();"
+                  "const t=JSON.parse(require('fs').readFileSync(0,'utf8'));"
+                  "console.log(JSON.stringify(t.map(x=>{const s=[];for(const k of md.parse(x,{}))"
+                  "if(k.type==='code_block'||k.type==='fence')for(let i=k.map[0];i<k.map[1];i++)"
+                  "s.push(i+1);return s;})))")
+        done = subprocess.run([node, "-e", script, str(roots[0])], input=json.dumps(shapes),
+                              capture_output=True, text=True, check=True, timeout=120)
+        failed = [t for t, code in zip(shapes, json.loads(done.stdout))
+                  if len(t.split("\n")) in code and len(t.split("\n")) not in gate._fenced_lines(t)]
+        self.assertEqual([], failed[:5])
 
     def test_the_lazy_guard_reads_only_a_paragraph_line(self) -> None:
         # BG1971: only a paragraph line has a lazy continuation. After a quoted heading, break

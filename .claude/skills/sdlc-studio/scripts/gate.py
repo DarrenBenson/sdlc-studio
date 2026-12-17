@@ -1627,8 +1627,9 @@ def _fenced_lines(text: str) -> set[int]:
     prose = 0              # the number of the last line taken as paragraph text
     doubt = unshaped       # the open items may not be CommonMark's, so none is restored
     misread = False        # a list not starting at 1 has opened under a non-blank line
+    lazy_line, lazy_column = 0, 0   # the last lazy text line that ended an item's unclosed comment
     for number, line in enumerate(lines, 1):
-        after_comment = False   # this line ended an unclosed comment: it is no paragraph for the non-1 rule
+        exit_column = None   # the content column of the item whose unclosed comment this line ended
         if opener or in_comment:
             inside, kept, left_item, i = _container_holds(line, block_in)
             if inside and opener:
@@ -1643,7 +1644,7 @@ def _fenced_lines(text: str) -> set[int]:
                 in_comment = "-->" not in line[i:]
                 may_open_code = True
                 continue
-            after_comment = in_comment
+            exit_column = list_column if in_comment else None
             opener, in_comment = "", False   # the line ends the block's container: read afresh
             may_open_code = True
             while list_column is not None and list_depth > kept:
@@ -1717,6 +1718,7 @@ def _fenced_lines(text: str) -> set[int]:
         continues = bool(
             not fence and number_of and int(number_of.group(1)) != 1 and shallow and not misshaped
             and prose == number - 1 and in_paragraph and depth == quote_depth
+            and not (lazy_line == number - 1 and columns < lazy_column)   # a lazy line under the item's comment
             and (list_column is None or depth == list_depth and columns >= list_column))
         if continues:   # it cannot interrupt the paragraph, so it opens no list
             item = None
@@ -1790,9 +1792,10 @@ def _fenced_lines(text: str) -> set[int]:
                 continue
             content = rest
         # an item's own first line counts by its content after the marker
-        if (continues or shallow and not _ORDERED.match(content)
-                and not _LINK_DEFINITION.match(content)) and not after_comment:
+        if continues or shallow and not _ORDERED.match(content) and not _LINK_DEFINITION.match(content):
             prose = number
+            if exit_column is not None and not item and columns < exit_column:
+                lazy_line, lazy_column = number, exit_column
         # an item's content may itself be a break or a heading, inside quote markers it opened
         inner = content[_QUOTE_PREFIX.match(content).end():] if item else content
         # a lone marker opening a block (an empty item) or an empty quote on an item's own line
