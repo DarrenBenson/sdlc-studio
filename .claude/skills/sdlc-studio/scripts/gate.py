@@ -1396,6 +1396,11 @@ _ORDERED = re.compile(r"^(\d{1,9})[.)](?:[ \t]|$)")
 _BREAK_LINE = re.compile(r"^(?:=+|-+|(?:-[ \t]*){3,}|(?:\*[ \t]*){3,}|(?:_[ \t]*){3,})[ \t]*$")
 
 
+#: Three or more of one of `-`, `*` or `_`, spaces allowed between them: a thematic break, which
+#: needs no paragraph above it, unlike a setext underline.
+_THEMATIC = re.compile(r"^(?:(?:-[ \t]*){3,}|(?:\*[ \t]*){3,}|(?:_[ \t]*){3,})$")
+
+
 def _indent_columns(text: str) -> tuple[int, str]:
     """The columns of `text`'s leading spaces and tabs (a tab runs to the next multiple of
     four), and the text after them."""
@@ -1494,6 +1499,27 @@ def _container_holds(line: str, containers: list[int]) -> tuple[bool, int, bool,
         while _column(line, i) - start < width:
             i += 1
     return True, kept, False, i
+
+
+def _quote_prefix_end(line: str, lists: "list[tuple[int, int, list[int]]]",
+                      limit: int = 99) -> int:
+    """Where the blockquote markers opening `line` end. A marker may sit up to three columns
+    past the content column of an open list item at its own quote depth (`lists`, each a
+    content column, its quote depth and the items around it), not only past column 0, so a
+    line indented to an outer item's content that adds quote markers still carries them. It
+    stops after `limit` markers."""
+    i = depth = 0
+    while True:
+        j = i
+        while j < len(line) and line[j] in " \t":
+            j += 1
+        if depth >= limit or line[j:j + 1] != ">":
+            return i
+        indent = _column(line, j) - _column(line, i)
+        held = max((c for c, level, _ in lists if level == depth and c <= indent), default=0)
+        if indent > held + 3:
+            return i
+        i, depth = j + 1 + (line[j + 1:j + 2] == " "), depth + 1
 
 
 def _fence_closes(line: str, i: int, opener: str) -> bool:
@@ -1616,14 +1642,13 @@ def _fenced_lines(text: str) -> set[int]:
                     list_column = outer.pop()
                 else:
                     list_column, list_depth, outer = holding.pop() if holding else (None, 0, [])
-        prefix = _QUOTE_PREFIX.match(line).end()
+        lists_now = [*holding, (list_column, list_depth, outer)] if list_column is not None else []
+        prefix = _quote_prefix_end(line, lists_now)
         depth = line[:prefix].count(">")
         in_item = list_column is not None and depth > list_depth
         kept = list_depth if in_item else 0
         if depth > kept:   # a first new `>` four columns past its container is not a marker
-            inner = 0
-            for _ in range(kept):
-                inner = _QUOTE_MARKER.match(line, inner).end()
+            inner = _quote_prefix_end(line, lists_now, kept)
             gap = _column(line, line.index(">", inner)) - _column(line, inner)
             if gap >= (list_column if in_item else 0) + 4:
                 prefix, depth = inner, kept
@@ -1632,9 +1657,7 @@ def _fenced_lines(text: str) -> set[int]:
         for n, (column, level, _) in enumerate(lists):
             if depth <= level:
                 break
-            inner = 0
-            for _ in range(level):
-                inner = _QUOTE_MARKER.match(line, inner).end()
+            inner = _quote_prefix_end(line, lists, level)
             if _quoted_indent(line, inner)[0] < column:
                 holding = lists[:n]
                 list_column, list_depth, outer = holding.pop() if holding else (None, 0, [])
@@ -1663,6 +1686,16 @@ def _fenced_lines(text: str) -> set[int]:
         # text; with an `_UNFOLLOWED` line `held` may be wrong, so it still counts (fail closed)
         opens = shallow or unfollowed
         rule = _BREAK_LINE.match(content) if opens else None
+        if (rule and in_paragraph and list_column is not None and depth == list_depth
+                and columns < list_column
+                and not _THEMATIC.match(content)):
+            rule = None   # left of the item's content a bare `-` or `=` run underlines nothing
+        # with no paragraph above, a lone marker is an empty list item, a sibling that ends nothing
+        empty_item = bool(rule and not in_paragraph and content.rstrip() in ("-", "+", "*")
+                          and list_column == columns + 2   # one column past its marker
+                          and number < len(lines) and lines[number].strip() != "")   # a blank ends it
+        if empty_item:
+            rule = None
         heading = _ATX_HEADING.match(content) if opens else None
         item = _LIST_ITEM.match(content) if shallow and not rule else None
         comment = content.startswith("<!--")
@@ -1678,6 +1711,7 @@ def _fenced_lines(text: str) -> set[int]:
             quote_depth = depth
         if (list_column is not None and item is None
                 and (depth < list_depth or depth == list_depth and columns < list_column)
+                and not (empty_item and depth == list_depth)
                 and (not in_paragraph or fence or rule or comment or heading)):
             while list_column is not None and depth < list_depth:
                 list_column, list_depth, outer = holding.pop() if holding else (None, 0, [])
@@ -1691,6 +1725,9 @@ def _fenced_lines(text: str) -> set[int]:
         base = list_column if list_column is not None and depth <= list_depth else 0
         if columns >= base + 4 and may_open_code:
             fenced.add(number)
+            if fence and ">" in line[:fence.start(1)]:   # markdown-it may read this quoted line as a fence opener: hold it too
+                opener = fence.group(1)
+                block_in = _block_container(line, fence.start(1), base, ())
             continue
         # the open items whose content holds this line's further quote markers
         lists = [*holding, (list_column, list_depth, outer)] if list_column is not None else []

@@ -6597,6 +6597,32 @@ class FencedLinesContainerTests(unittest.TestCase):
                 self.assertNotIn(block.count("\n"), gate._fenced_lines(block.format("yes")))
                 self.assertTrue(self._excused(block), f"a prose key was not excused: {block!r}")
 
+    def test_the_round_two_shapes_of_bg1989_read_as_markdown_it_reads_them(self) -> None:
+        # BG2049. Each key line is an indented code block or fence content in markdown-it
+        # (commonmark), so it is never excused; a second quote marker after the inner item, past
+        # the outer item's content column, adds to the quote depth the way a first one does.
+        fence = "`" * 3
+        for block in (f"- a\n  > - {fence}\n    > >     Verified: {{}}\n",
+                      f"- a\n  >- {fence}\n    >>     Verified: {{}}\n",
+                      "- a\n  >- <!--\n    >>     Verified: {}\n",
+                      f"- >\n  >- {fence}\n    >>     Verified: {{}}\n",
+                      "- a\n  >- <!--\n    >>>     Verified: {}\n",
+                      ">y\n    #\n    >~~~\n>Verified: {}\n",
+                      ">->\n    -\n    >~~~\n>Verified: {}\n"):
+            with self.subTest(block):
+                self.assertIn(block.count("\n"), gate._fenced_lines(block.format("yes")))
+                self.assertFalse(self._excused(block), f"a code key was excused: {block!r}")
+
+    def test_an_empty_item_after_a_heading_ends_nothing(self) -> None:
+        # BG2049: `-\t# h`, then an empty sibling item, then a line in its content, is prose in
+        # markdown-it. Controls: a blank line after the empty item ends it, so code opens there.
+        for block in ("-\t# h\n  - \n    Verified: {}\n", "-\ta\n  - \n    Verified: {}\n",
+                      "-   # h\n  - \n    Verified: {}\n"):
+            with self.subTest(block):
+                self.assertNotIn(block.count("\n"), gate._fenced_lines(block.format("yes")))
+                self.assertTrue(self._excused(block), f"a prose key was not excused: {block!r}")
+        self.assertIn(4, gate._fenced_lines("-\t# h\n  - \n\n    Verified: yes\n"))
+
     def test_a_block_ends_with_the_container_it_opened_in(self) -> None:
         # Each key line is code in CommonMark, bar one shape below: an HTML comment or a fence
         # ends with the list item or blockquote it opened in, a line after a non-paragraph block
