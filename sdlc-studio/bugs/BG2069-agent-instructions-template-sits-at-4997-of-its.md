@@ -33,6 +33,7 @@ Trim the template for headroom and have the onboarding list in help/init.md poin
 ## Acceptance Criteria
 
 - [ ] **AC1 (invariant)** The agent-instructions template leaves headroom under its cap, and help/init.md onboarding names the same start step the template does.
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_agent_instructions_budget.py::BudgetTests
 - [ ] **AC2** Given the template, when its characters are counted, then it is at most 4,900 against the 5,000 cap
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_agent_instructions_budget.py::BudgetTests::test_the_template_keeps_headroom
 - [ ] **AC3** Given help/init.md, when the onboarding steps are read, then they name `/sdlc-studio start`

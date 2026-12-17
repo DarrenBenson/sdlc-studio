@@ -35,6 +35,7 @@ Add a role with only an unpriced model asserting usd None and 'left out', add a 
 ## Acceptance Criteria
 
 - [ ] **AC1 (invariant)** A role's cost is stated in dollars from priced models only, never counting an unpriced model as $0, and the docs describe the cost as dollars.
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_cost_anatomy_roles_by_model.py::RoleDollarsTests
 - [ ] **AC2** Given a role whose only model is unpriced, when the anatomy is built, then usd is None and the model is named as left out
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_cost_anatomy_roles_by_model.py::RoleDollarsTests::test_an_unpriced_role_is_none_not_zero
 - [ ] **AC3** Given the role table, when printed, then each role row carries its dollars

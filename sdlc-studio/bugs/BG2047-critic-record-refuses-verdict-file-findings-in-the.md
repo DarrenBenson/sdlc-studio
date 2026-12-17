@@ -3,7 +3,7 @@
 > **Status:** Open
 > **Severity:** Low
 > **Points:** 2
-> **Affects:** .claude/skills/sdlc-studio/scripts/critic.py, .claude/skills/sdlc-studio/scripts/tests/test_critic.py, changelog.d/BG2047.md
+> **Affects:** .claude/skills/sdlc-studio/scripts/critic.py, .claude/skills/sdlc-studio/scripts/tests/test_critic.py, changelog.d/BG2047.md, .claude/skills/sdlc-studio/scripts/tests/test_critic_record_shapes.py
 > **Origin:** pre-existing (2026-12-16)
 > **Distinct-from:** BG1029
 > **Created:** 2026-12-16
@@ -31,6 +31,7 @@ Parse a finding that starts on a new line after ';', honour '\;' in a verdict fi
 ## Acceptance Criteria
 
 - [ ] **AC1 (invariant)** A verdict written in the form the refusal message recommends is recorded
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_critic_record_shapes.py::VerdictFormInvariantTests
 - [ ] **AC2** an escaped semicolon in a verdict file keeps one finding
   - **Verify:** manual record a verdict file with 'x\; y' and a newline-separated finding and see both accepted
 - [ ] **AC3** a finding on a new line after a semicolon keeps its tag

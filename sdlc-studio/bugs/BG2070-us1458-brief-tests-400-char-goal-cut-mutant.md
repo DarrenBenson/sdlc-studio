@@ -34,6 +34,7 @@ Size the AC3 goal and bound so a 400 cut fails, add exact 200 and 201 character 
 ## Acceptance Criteria
 
 - [ ] **AC1 (invariant)** Each mutant a US1458 test docstring claims to catch fails that test, and the goal cut is pinned at exactly 200 characters.
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_lane_builder_brief.py::GoalLineTests
 - [ ] **AC2** Given goals of 200 and 201 characters, when a brief opens, then the 200 is whole and the 201 ends in '...' at 200
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_lane_builder_brief.py::GoalLineTests::test_the_cut_is_exactly_200_characters
 - [ ] **AC3** Given a goal cut at 400, when the byte-ceiling test runs, then it fails

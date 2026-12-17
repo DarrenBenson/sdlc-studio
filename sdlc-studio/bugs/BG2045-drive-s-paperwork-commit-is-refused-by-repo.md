@@ -30,6 +30,7 @@ Have repo-writes ignore writes under sdlc-studio/.local/worktrees (ignored lane 
 ## Acceptance Criteria
 
 - [ ] **AC1 (invariant)** A drive's own builders never cause its paperwork commit to be refused
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_gate.py::RepoWritesInvariantTests
 - [ ] **AC2** a write under an ignored lane worktree during the suite run does not fail repo-writes
   - **Verify:** manual repo-writes passes when only sdlc-studio/.local/worktrees changed during the suite run
 

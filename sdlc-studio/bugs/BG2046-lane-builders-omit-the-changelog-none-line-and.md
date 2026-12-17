@@ -3,7 +3,7 @@
 > **Status:** Open
 > **Severity:** Low
 > **Points:** 1
-> **Affects:** .claude/skills/sdlc-studio/scripts/sprint.py, .claude/skills/sdlc-studio/scripts/tests/test_lane_land.py, .claude/skills/sdlc-studio/scripts/tests/test_sprint.py, changelog.d/BG2046.md
+> **Affects:** .claude/skills/sdlc-studio/scripts/sprint.py, .claude/skills/sdlc-studio/scripts/tests/test_lane_land.py, .claude/skills/sdlc-studio/scripts/tests/test_sprint.py, changelog.d/BG2046.md, .claude/skills/sdlc-studio/scripts/tests/test_lane_builder_brief.py
 > **Origin:** pre-existing (2026-12-16)
 > **Created:** 2026-12-16
 > **Created-by:** sdlc-studio file
@@ -30,6 +30,7 @@ State both rules in the lane brief's commit-message section, or have lane land a
 ## Acceptance Criteria
 
 - [ ] **AC1 (invariant)** A builder briefed by the lane writes a commit message the message-refs lane accepts
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_lane_builder_brief.py::CommitMessageInvariantTests
 - [ ] **AC2** the lane brief names the Changelog none line and the Refs trailer rule
   - **Verify:** manual sprint lane brief for a unit with no fragment in Affects shows both rules
 

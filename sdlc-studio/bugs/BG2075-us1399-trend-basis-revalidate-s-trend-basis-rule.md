@@ -35,6 +35,7 @@ Add a revalidate test over a page signed with and without the mark, a wrong-valu
 ## Acceptance Criteria
 
 - [ ] **AC1 (invariant)** The annex states the `yield_basis` cell exactly as the page writes it, and every mutant the trend-basis tests name is caught.
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_report_trend_basis.py::TrendBasisTests
 - [ ] **AC2** Given a signed page filed with and without the `trend_basis` mark, when revalidate runs, then each revalidates and removing the rule line fails
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_report_trend_basis.py::TrendBasisTests::test_revalidate_reads_the_trend_basis_mark
 - [ ] **AC3** Given a mark at a value other than its stated one, when the trend is built, then it is not counted

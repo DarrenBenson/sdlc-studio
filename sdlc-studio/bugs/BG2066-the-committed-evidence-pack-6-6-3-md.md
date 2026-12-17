@@ -3,7 +3,7 @@
 > **Status:** Open
 > **Severity:** Low
 > **Points:** 1
-> **Affects:** sdlc-studio/reports/evidence-pack-6.6.3.md, changelog.d/BG2066.md
+> **Affects:** sdlc-studio/reports/evidence-pack-6.6.3.md, changelog.d/BG2066.md, .claude/skills/sdlc-studio/scripts/tests/test_evidence_annex_pack.py
 > **Origin:** pre-existing (583f3f92b (US1251), 2026-12-16)
 > **Evidence:** QA findings of sprint run RUN-01M9ZQN0 (non-blocking), each read against the code before filing
 > **Created:** 2026-12-16
@@ -33,6 +33,7 @@ Rebuild with `release_cut.py evidence-pack` for 6.6.3 at the release commit, or 
 ## Acceptance Criteria
 
 - [ ] **AC1 (invariant)** The committed 6.6.3 evidence pack either matches the layout `evidence_pack.py` writes now or states that it is the earlier layout.
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_evidence_annex_pack.py::PackAnnexTests
 - [ ] **AC2** Given the committed 6.6.3 pack, when `release_cut.py evidence-pack` reports on it, then the pack is current or carries a line naming it as the earlier layout
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_evidence_annex_pack.py::PackAnnexTests::test_the_committed_663_pack_is_current_or_marked
 

@@ -36,6 +36,7 @@ Have `cmd_start` pass a ran-now flag to the dashboard so its own output never na
 ## Acceptance Criteria
 
 - [ ] **AC1 (invariant)** `status.py start` never prints the not-run line in its own output, whether or not its record could be written.
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_status_start.py::StartSessionRecordTests
 - [ ] **AC2** Given a root with no sdlc-studio directory, or an unwritable .local, when `status.py start` runs, then its output carries no not-run line
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_status_start.py::StartSessionRecordTests::test_start_output_never_carries_the_not_run_line
 - [ ] **AC3** Given no session id, when a record is 12 hours old, future-dated, or the line order is read, then the window, the future bound and the order after the ladder's step are each asserted

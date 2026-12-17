@@ -34,6 +34,7 @@ Print 0 as 'unbounded', and pin the resize carry-over, the spend early return an
 ## Acceptance Criteria
 
 - [ ] **AC1 (invariant)** A dollar ceiling is kept, judged and refused on the same way across resize and re-plan, and a refusal names an unbounded ceiling as unbounded.
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_loop_guard_spend_usd.py::ReplanTests
 - [ ] **AC2** Given a re-plan that lifts a dollar ceiling to 0, when it is refused, then the message says 'unbounded', not '$0.00'
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_loop_guard_spend_usd.py::ReplanTests::test_refusal_names_unbounded
 - [ ] **AC3** Given a resize, when it completes, then `spend_usd` is carried; given a run declaring tokens, then `_usd_declared` is False

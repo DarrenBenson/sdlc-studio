@@ -37,6 +37,7 @@ Restate AC1, AC2 and AC4 in dollars, retire or re-document `cost.baseline_per_po
 ## Acceptance Criteria
 
 - [ ] **AC1 (invariant)** The cost docs, config and story criteria state the baseline in dollars the close reads, and no key or function remains for a baseline nothing reads.
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_close_cost_regression.py::DollarDocsTests
 - [ ] **AC2** Given US1095 AC1, AC2 and AC4, when read, then each states dollars per point as its test asserts
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_close_cost_regression.py::DollarDocsTests::test_us1095_criteria_state_dollars
 - [ ] **AC3** Given reference-config.md and config-defaults.yaml, when read, then neither names `cost.baseline_per_point` as standing in for the close

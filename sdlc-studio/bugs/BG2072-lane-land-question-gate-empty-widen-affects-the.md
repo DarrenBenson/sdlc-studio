@@ -35,6 +35,7 @@ Strip list markers and bold from field keys, drop a trailing parenthetical from 
 ## Acceptance Criteria
 
 - [ ] **AC1 (invariant)** A question file's Sibling, Widen Affects and Answered-by fields are read the same however a builder formats them, and every refusal and answer path is pinned.
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_lane_land_question.py::QuestionGateTests
 - [ ] **AC2** Given a question with an empty `Widen Affects:`, when land runs, then it refuses naming that the question names none
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_lane_land_question.py::QuestionGateTests::test_an_empty_widen_affects_refuses
 - [ ] **AC3** Given a path with a parenthetical note or a bulleted field line, when land runs after a full widening, then the question is answered

@@ -34,6 +34,7 @@ Replace the example with the layout `render_dashboard` prints, reword the Code s
 ## Acceptance Criteria
 
 - [ ] **AC1 (invariant)** help/status.md shows only figures and sections that `status.py dashboard` prints.
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_status_dashboard.py::HelpPageTests
 - [ ] **AC2** Given help/status.md, when its Visual Dashboard example and Code table are read, then neither shows a lint verdict, TODO count or coverage figure that `status.py dashboard` does not print, and the example's section headings equal the tool's
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_status_dashboard.py::HelpPageTests::test_help_example_matches_the_dashboard_sections
 
