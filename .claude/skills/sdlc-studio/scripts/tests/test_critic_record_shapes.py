@@ -402,6 +402,21 @@ class VerdictFormInvariantTests(unittest.TestCase):
             critic.parse_verdict_block(text)[1]))
         self.assertEqual(1, len(critic.blocking_findings(critic.parse_verdict_block(text)[1])))
 
+    def test_trailing_tag_findings_on_their_own_lines_keep_their_own_tags(self) -> None:
+        for sep in ("\n", "\n- ", "\n* "):
+            text = ("VERDICT: REJECT\nISSUES: gate skips closed run (a.py:1) [new]" + sep
+                    + "slow gate (b.py:2) [pre-existing]\nBLOCKING: gate skips closed run "
+                    "(a.py:1) [new]\n")
+            got = self._parse(text)
+            self.assertEqual([("new", "gate skips closed run (a.py:1)"),
+                              ("pre-existing", "slow gate (b.py:2)")],
+                             [(f["origin"], f["text"]) for f in got], repr(sep))
+            self.assertEqual(1, len(critic.blocking_findings(critic.parse_verdict_block(text)[1])))
+
+    def test_a_blocking_label_survives_a_trailing_tag(self) -> None:
+        self.assertEqual("BLOCKING: [new] x", critic._lead_trailing_tag("BLOCKING: x [new]"))
+        self.assertEqual("[new] x", critic._lead_trailing_tag("x [new]"))
+
     def test_a_tag_inside_a_leading_tagged_finding_is_left_alone(self) -> None:
         got = self._parse("VERDICT: REJECT\nISSUES: [new] the parser reads a [gap]\n"
                           "BLOCKING: none\n")

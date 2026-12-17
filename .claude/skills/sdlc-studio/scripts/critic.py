@@ -1972,7 +1972,8 @@ def _split_block_findings(text: str) -> list[str]:
     """
     out: list[str] = []
     for segment in _tag_led_segments(text or ""):
-        out.extend(_lead_trailing_tag(f) for f in _split_within_finding(segment))
+        for f in _split_within_finding(segment):
+            out.extend(_lead_trailing_tag(g) for g in _split_after_trailing_tag(f))
     return out
 
 
@@ -1981,6 +1982,25 @@ def _split_block_findings(text: str) -> list[str]:
 _TRAILING_TAG = re.compile(
     r"^(?P<label>\s*BLOCKING\s*:\s*)?(?P<body>.*?)\s*(?P<tag>\[\s*(?:regression|new|pre[- ]existing"
     r"|gap)\s*\])\s*[.]?\s*\Z", re.IGNORECASE | re.DOTALL)
+
+
+_TAG_ENDED_LINE = re.compile(
+    r"(?P<head>\[\s*(?:regression|new|pre[- ]existing|gap)\s*\][ \t]*[.]?)[ \t]*\r?\n",
+    re.IGNORECASE)
+
+
+def _split_after_trailing_tag(item: str) -> list[str]:
+    """`item` cut after each line that ENDS in an origin tag, so a trailing-tag finding on its
+    own line stays its own finding and keeps its own tag. An item that opens with a tag is
+    left whole."""
+    if _ORIGIN_TAG.match(item):
+        return [item]
+    out, start = [], 0
+    for m in _TAG_ENDED_LINE.finditer(item):
+        out.append(item[start:m.end("head")])
+        start = m.end()
+    out.append(item[start:])
+    return [_LEADING_BULLET.sub("", p.strip()) for p in out if p.strip()]
 
 
 def _lead_trailing_tag(item: str) -> str:
