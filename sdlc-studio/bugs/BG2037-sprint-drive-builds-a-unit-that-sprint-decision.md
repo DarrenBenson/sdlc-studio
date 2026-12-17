@@ -32,7 +32,7 @@ Have drive skip a unit listed in the run's `blocked_units`, printing that it is 
 - [ ] **AC1 (invariant)** No command that starts a unit's build starts one the run holds Blocked
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_sprint_drive.py::SprintDriveTests::test_drive_starts_no_build_for_a_unit_the_run_holds_blocked
   - **Verified:** yes (2026-12-17)
-- [ ] **AC2** The behaviour described is corrected: RUN-01M9Y2N9 deferred BG1945 with `sprint decision defer --block` (it waits on CR0786's ruling, and the run state lists it in `blocked_units`), but `sprint...
+- [ ] **AC2** The behaviour described is corrected: RUN-01M9Y2N9 deferred BG1945 with `sprint decision defer --block` (it waits on CR0786's ruling, and the run state lists it in `blocked_units`), but `sprint...`
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_sprint_drive.py::SprintDriveTests::test_drive_starts_no_build_for_a_unit_the_run_holds_blocked
   - **Verified:** yes (2026-12-17)
 - [ ] **AC3** Following the recorded steps no longer reproduces the defect: Defer a unit with sprint decision defer --block, then run sprint drive --harness claude on the wave holding it
