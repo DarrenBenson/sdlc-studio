@@ -76,48 +76,49 @@ options:
 
 ## Visual Dashboard
 
-The status command displays an at-a-glance dashboard with four pillars:
+`status.py dashboard` prints the sections below, each from the `pillars` census. The example
+shows the layout; the numbers are illustrative.
 
 ```text
-══════════════════════════════════════════════════════════
-                      SDLC STATUS
-══════════════════════════════════════════════════════════
+Run:          no run open
+==========================================================
+                       SDLC STATUS
+==========================================================
 
-📋 REQUIREMENTS (PRD Status)
-   ✅ PRD: 14 features defined
-   ✅ Personas: 4 documented
-   ⚠️ Epics: 3 (67% ready+, 1 Draft)
-   ✅ Stories: 12 (100% done)
+REQUIREMENTS
+   PRD: yes
+   Personas: yes
+   Epics: 3 (67% ready+)
+   Stories: 12 (100% done)
 
-💻 CODE (TRD Status)
-   ✅ TRD: Architecture documented
-   ✅ Lint: Passing
-   ⚠️ TODOs: 5 remaining
+CODE
+   TRD: yes
+   Lint, type-check, coverage: run project lint/type-check/coverage live; not derivable from files
 
-🧪 TESTS (TSD Status)
-   ✅ Backend (1,027 tests):        ▓▓▓▓▓▓▓▓▓░ 90%
-   ✅ Frontend:                     ▓▓▓▓▓▓▓▓▓░ 90%
-   ✅ E2E (7/7 features):           ▓▓▓▓▓▓▓▓▓▓ 100%
+TESTS
+   TSD: yes
+   Test specs: 2
+   Stories with unverified ACs: 0
 
-🔍 REVIEWS
-   ✅ PRD: Reviewed (2026-01-15)
-   ✅ TRD: Reviewed (2026-01-18)
-   ⚠️ EP0001: 3 stories changed since review
-   ⚠️ EP0002: 1 critical finding unaddressed
-   ✅ EP0003: Reviewed (2026-01-26)
+REVIEWS
+   Review files: 2
+   Latest: yes
 
-──────────────────────────────────────────────────────────
-📌 NEXT STEPS
-   1. ⚠️ Complete Epic EP0003 → unblocks 4 stories
-   2. ⚠️ Clear 5 TODOs in backend/
-   3. ⚠️ Review EP0001 (stories changed)
-   4. ❌ Add CI/CD pipeline (gap identified in TSD)
+BUGS / BACKLOG
+   Bugs: open=2 fixed=1 total=3
+   Discovery backlog: 4
+   Delivery backlog: 5
 
-▶️ SUGGESTED: /sdlc-studio epic review --epic EP0001
-══════════════════════════════════════════════════════════
+----------------------------------------------------------
+NEXT STEPS
+   story plan / story implement - pipeline seeded; pick the next Ready story (judgment)
+   /sdlc-studio start (script form: status.py start) - not run this session
+
+SUGGESTED: /sdlc-studio story plan / story implement
+==========================================================
 ```
 
-## Four Pillars
+## Pillars
 
 ### 📋 Requirements (PRD Status)
 
@@ -137,25 +138,22 @@ Tracks specification completeness:
 
 ### 💻 Code (TRD Status)
 
-Tracks implementation quality:
+Tracks the TRD only. Lint, type-check and coverage are not derivable from files, so the
+dashboard prints one line saying to run them live and shows no verdict, TODO count or coverage figure:
 
 | Metric | Source | Calculation |
 | --- | --- | --- |
 | TRD | `sdlc-studio/trd.md` | Exists |
-| Lint | `ruff check` / `npm run lint` | Pass/Fail |
-| TODOs | Grep source directories | Count of TODO/FIXME |
-| Type check | `mypy` / `tsc --noEmit` | Pass/Fail (if configured) |
 
 ### 🧪 Tests (TSD Status)
 
-Tracks test coverage and quality:
+Tracks the test specification and verification census; no coverage percentage is printed:
 
 | Metric | Source | Calculation |
 | --- | --- | --- |
 | TSD | `sdlc-studio/tsd.md` | Exists |
-| Backend coverage | `.coverage` or TSD | Actual % vs 90% target |
-| Frontend coverage | `coverage/lcov.info` or TSD | Actual % vs 90% target |
-| E2E features | `e2e/*.spec.ts` | Spec files vs features |
+| Test specs | `sdlc-studio/test-specs/TS*.md` | Count |
+| Unverified ACs | `.local/verify-report.json` | Stories with failed, stale or manual ACs |
 
 ### 🔍 Reviews
 
@@ -193,44 +191,14 @@ An artifact needs re-review when:
 - Code files modified since last review (stories)
 - No review exists
 
-**Findings indicators:**
-
-| Indicator | Meaning |
-| --- | --- |
-| ✅ Reviewed (date) | Reviewed and current |
-| ⚠️ N stories changed | Stories modified since epic review |
-| ⚠️ N critical findings | Unaddressed critical issues |
-| ❌ Never reviewed | No review record exists |
-
-## Status Indicators
-
-| Indicator | Meaning |
-| --- | --- |
-| ✅ | Complete / Passing / On target |
-| ⚠️ | Partial / Warning / Below target |
-| ❌ | Missing / Failing / Critical gap |
-
-## Progress Bars
-
-Progress bars use 10 characters, right-aligned with percentage:
-
-```text
-▓▓▓▓▓▓▓▓▓▓ 100%
-▓▓▓▓▓▓▓▓▓░ 90%
-▓▓▓▓▓▓▓▓░░ 80%
-▓▓▓▓▓░░░░░ 50%
-░░░░░░░░░░ 0%
-```
-
 ## Next Steps Prioritisation
 
 Next steps are prioritised by impact:
 
 1. **Missing foundations** - PRD, TRD, TSD not created
 2. **Blocking items** - Epics blocking stories, failing tests
-3. **Below-target coverage** - Coverage under 90%
-4. **Quality issues** - Lint failures, TODOs
-5. **Automation gaps** - Test specs without automation
+3. **Pipeline work** - the next Ready story
+4. **Session start** - `/sdlc-studio start` not yet run
 
 ## Suggested Command
 
@@ -278,12 +246,8 @@ SDLC: epics 3 (67% ready+), stories 12 (100% done) | TRD yes | TSD no | reviews 
 
 | Data | Primary Source | Fallback |
 | --- | --- | --- |
-| Coverage % | `.coverage`, `coverage/lcov.info` | Parse from TSD |
-| Lint status | Run lint command | Skip if no config |
-| TODO count | Grep source dirs | Show "unknown" |
 | Feature count | Parse PRD headings | Count "##" sections |
-
-**Note:** Coverage data may be stale if tests haven't run recently. The dashboard will indicate when coverage data is older than source file changes.
+| Census counts | `sdlc-studio/` artefact files | Show "unknown" |
 
 ## When to Use
 
@@ -305,7 +269,7 @@ Cache location: `sdlc-studio/.local/status-cache.json`
 
 **When to use `--full`:**
 
-- After running tests or lint
+- After running tests
 - After significant code changes
 - When cache is stale (more than a few hours old)
 
@@ -316,10 +280,7 @@ Cache location: `sdlc-studio/.local/status-cache.json`
 
 **Quick mode caches:**
 
-- Lint results (slow command execution)
-- TODO counts (slow grep across codebase)
-- Coverage percentages (slow parsing)
-- Test counts (slow parsing)
+- Artefact census counts
 
 ## Index Reconciliation
 

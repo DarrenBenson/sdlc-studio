@@ -203,5 +203,50 @@ class DashboardSuggestedStepTests(unittest.TestCase):
         self.assertIn("sprint sign", text)
 
 
+class HelpPageTests(unittest.TestCase):
+    """BG2064: help/status.md shows only what `status.py dashboard` prints."""
+
+    @staticmethod
+    def _page() -> str:
+        return (SKILL / "help" / "status.md").read_text(encoding="utf-8")
+
+    def _example(self) -> str:
+        page = self._page()
+        start = page.index("## Visual Dashboard")
+        m = re.search(r"```text\n(.*?)```", page[start:], re.S)
+        assert m
+        return m.group(1)
+
+    def test_help_example_matches_the_dashboard_sections(self) -> None:
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            _tree(root)
+            _, out = _run("dashboard", "--root", str(root))
+        def heads(text: str) -> list[str]:
+            return [ln.strip() for ln in text.splitlines()
+                    if ln.strip() in SECTIONS]
+        self.assertEqual(SECTIONS, heads(out))
+        self.assertEqual(heads(out), heads(self._example()))
+
+    def test_help_example_shows_no_lint_todo_or_coverage_figure(self) -> None:
+        ex = self._example()
+        self.assertNotRegex(ex, r"(?i)passing|todos?:|\d+%\s*$|▓|░|tests\)")
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            _tree(root)
+            _, out = _run("dashboard", "--root", str(root))
+        code = re.search(r"CODE\n(.*?)\n\n", out, re.S)
+        assert code
+        self.assertIn(code.group(1).splitlines()[-1].strip(), ex)
+
+    def test_help_code_table_lists_only_the_trd(self) -> None:
+        page = self._page()
+        start = page.index("### 💻 Code (TRD Status)")
+        sec = page[start:page.index("### 🧪", start)]
+        self.assertNotRegex(sec, r"\| (Lint|TODOs|Type check) \|")
+        self.assertIn("| TRD |", sec)
+        self.assertIn("run them live", sec.replace("\n", " "))
+
+
 if __name__ == "__main__":
     unittest.main()
