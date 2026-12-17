@@ -7,7 +7,7 @@
 | Status | Count |
 | --- | --- |
 | Proposed | 0 |
-| Draft | 168 |
+| Draft | 169 |
 | Ready | 0 |
 | Planned | 0 |
 | In Progress | 0 |
@@ -17,7 +17,7 @@
 | Deferred | 0 |
 | Superseded | 97 |
 | Blocked | 0 |
-| **Total** | **1464** |
+| **Total** | **1465** |
 
 ## All Stories
 
@@ -252,6 +252,7 @@
 | [US1462](US1462-the-retro-s-cost-paragraph-and-sprint-cost.md) | The retro's cost paragraph and sprint cost --anatomy lead with price-table dollars and label the weighted figure a comparison unit | Done | EP0394 | 2026-12-16 | 2026-12-16 |
 | [US1463](US1463-a-story-review-routes-each-non-blocking-gap.md) | A story review routes each non-blocking gap: repaired in-round, recorded once, or filed only as a user-facing defect | Done | EP0415 | 2026-12-17 | 2026-12-17 |
 | [US1464](US1464-the-run-report-states-the-bugs-its-reviews.md) | The run report states the bugs its reviews filed per unit judged and the gaps left recorded | Done | EP0415 | 2026-12-17 | 2026-12-17 |
+| [US1465](US1465-cut-v6-7-0.md) | Cut v6.7.0 | Draft | EP0416 | 2026-12-17 | 2026-12-17 |
 
 ## Archived Releases
 
