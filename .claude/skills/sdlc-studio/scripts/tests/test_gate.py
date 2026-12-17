@@ -6288,6 +6288,21 @@ class FencedLinesContainerTests(unittest.TestCase):
         return CloseOwnedKeyTests._changed(self, self.HEAD + block.format("no"),
                                            self.HEAD + block.format("yes"))
 
+    def test_a_non_one_item_under_symbol_led_text_is_paragraph_text(self) -> None:
+        """BG2057 AC2/AC3: text opening with a symbol is still paragraph text, so a non-1 item
+        under it opens no list and the five-column key stays code, nested or not."""
+        for first in ("*e*", "`x`", '"w"', "-->"):
+            for body in ("2) a\n\n     Verified: x",
+                         "2) a\n   2) ## h\nb\n\n     Verified: x"):
+                with self.subTest(first=first, body=body):
+                    text = first + "\n" + body
+                    self.assertIn(len(text.split("\n")), gate._fenced_lines(text))
+
+    def test_the_round_one_shape_stays_code(self) -> None:
+        """BG2057 control: the four-leading-space shape of BG2000's round 1 still reads as code."""
+        text = "- b\n3. b\n   2) ## h\ntext\n2) ## h\n        Verified: x"
+        self.assertIn(6, gate._fenced_lines(text))
+
     def _assert_code(self, block: str, key_line: int) -> None:
         self.assertIn(key_line, gate._fenced_lines(block.format("yes")), repr(block))
         self.assertFalse(self._excused(block), f"a key read as code was excused: {block!r}")
