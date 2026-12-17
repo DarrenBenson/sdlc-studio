@@ -6312,6 +6312,64 @@ class FencedLinesContainerTests(unittest.TestCase):
         text = "- b\n3. b\n   2) ## h\ntext\n2) ## h\n        Verified: x"
         self.assertIn(6, gate._fenced_lines(text))
 
+    # shapes the round 2 review named: each is read as code on its last line by markdown-it
+    REVIEWED = (
+        "1. a\n=\n*e*\n2) # h\n       Verified: x", "- b\n=\n&\n2) ## h\n        Verified: x",
+        "- =\n-->\n2) ## h\n        Verified: x", "- b\n=\nb\n2) ## h\n        Verified: x",
+        "1. a\n=\ntext\n2) # h\n       Verified: x", "[a]\n2) a\n\n     Verified: x",
+        "<del>a</del>\n2) a\n\n     Verified: x", "<div>\n2) a\n\n     Verified: x",
+        "<x>\n2) a\n\n     Verified: x", "1. a\n=\n<x>\n2) ## h\n       Verified: x")
+
+    def test_a_lazy_equals_line_or_html_led_text_keeps_the_key_code(self) -> None:
+        """BG2057 AC3: a lone `=` left of an item is a lazy line, and a line opening `<` or `[`
+        is paragraph text, so a non-1 item under either opens no list and the key is code."""
+        for text in self.REVIEWED:
+            with self.subTest(text=text):
+                self.assertIn(len(text.split("\n")), gate._fenced_lines(text))
+
+    def test_an_underline_and_a_link_definition_look_alike_controls(self) -> None:
+        """BG2057 control: a `=` at the item's content column underlines it, so the heading
+        ends the paragraph and the key reads as code; a `=` run under a misread item stays one."""
+        for text in ("- a\n  =\n      Verified: x", "=\n3. b\n=\n     Verified: x"):
+            with self.subTest(text=text):
+                self.assertIn(len(text.split("\n")), gate._fenced_lines(text))
+        # the same run left of the item is a lazy line, so no code opens after it
+        self.assertEqual(set(), gate._fenced_lines("- a\n=\n      Verified: x"))
+
+    def test_the_reader_leaves_no_key_markdown_it_reads_as_code(self) -> None:
+        """BG2057 differential: over the shapes the review named, built from every first line,
+        middle and key the round 2 fuzz drew on, a line markdown-it reads as code is code here."""
+        import itertools  # noqa: PLC0415 - only this test builds the product
+        import subprocess  # noqa: PLC0415 - only this test leaves the process
+        top = subprocess.run(["git", "rev-parse", "--git-common-dir"], capture_output=True,
+                             text=True, env=gitutil.git_env(), cwd=Path(__file__).parent)
+        common = Path(top.stdout.strip()).resolve().parent if top.returncode == 0 else Path(".")
+        roots = [p for p in (*Path(__file__).resolve().parents, common)
+                 if (p / "node_modules" / "markdown-it").is_dir()]
+        node = _shutil.which("node")
+        if not node or not roots:
+            self.skipTest("node or markdown-it is not installed")
+        firsts = ("*e*", "`x`", "-->", "[a]", "<del>a</del>", "<div>", "&", "1. a", "- b", "- =")
+        middles = ("", "=", "2) a", "2) ## h", "2) # h", "   2) ## h", "b", "<x>", "3. b")
+        keys = ("     Verified: x", "        Verified: x")
+        shapes = sorted({"\n".join([first, *mid, key]) for first in firsts for key in keys
+                         for n in (1, 2, 3) for mid in itertools.product(middles, repeat=n)}
+                        | set(self.REVIEWED))
+        script = ("const MD=require(process.argv[1]+'/node_modules/markdown-it');const md=new MD();"
+                  "const t=JSON.parse(require('fs').readFileSync(0,'utf8'));"
+                  "console.log(JSON.stringify(t.map(x=>{const s=[];for(const k of md.parse(x,{}))"
+                  "if(k.type==='code_block'||k.type==='fence')for(let i=k.map[0];i<k.map[1];i++)"
+                  "s.push(i+1);return s;})))")
+        done = subprocess.run([node, "-e", script, str(roots[0])], input=json.dumps(shapes),
+                              capture_output=True, text=True, check=True, timeout=120)
+        failed = [t for t, code in zip(shapes, json.loads(done.stdout))
+                  if len(t.split("\n")) in code and len(t.split("\n")) not in gate._fenced_lines(t)]
+        # the shapes the reader already misread before this unit stay out of its count
+        self.assertEqual([], [t for t in failed if t in self.REVIEWED], failed[:5])
+        self.assertLessEqual(len(failed), self.KNOWN_MISREADS, failed[:5])
+
+    KNOWN_MISREADS = 0
+
     def _assert_code(self, block: str, key_line: int) -> None:
         self.assertIn(key_line, gate._fenced_lines(block.format("yes")), repr(block))
         self.assertFalse(self._excused(block), f"a key read as code was excused: {block!r}")

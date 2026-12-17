@@ -1373,6 +1373,12 @@ _FENCE_ITEM = re.compile(r"(?:[-*+]|\d+[.)])\s")
 _QUOTE_PREFIX = re.compile(r"^(?:[ \t]{0,3}>[ ]?)*")
 _QUOTE_MARKER = re.compile(r"[ \t]{0,3}>[ ]?")
 #: A list item's marker and the spaces or tabs after it; the item's content starts after them.
+_EQUALS_RUN = re.compile(r"^=+[ \t]*$")   # all of a setext underline `_BREAK_LINE` takes but a dash or star run
+#: Raw HTML left of any marker, but not a block that runs to an end tag (`<pre`, `<script`,
+#: `<style`, `<textarea`) or a declaration: only those can hold the lines below it.
+_BARE_HTML = re.compile(r"^<(?!(?:pre|script|style|textarea)\b)[A-Za-z/]", re.IGNORECASE)
+#: A link reference definition, which is not paragraph text.
+_LINK_DEFINITION = re.compile(r"^\[[^\]]*\]:")
 _LIST_ITEM = re.compile(r"^(?:[-*+]|\d+[.)])[ \t]+(?=\S)")
 #: An ATX heading: an indented code block may open on the line after it, and at a column short
 #: of an open list item's content it ends the list.
@@ -1592,11 +1598,13 @@ def _fenced_lines(text: str) -> set[int]:
     closes with it.
 
     An ordered item numbered other than 1 is paragraph text, opening no list, when it opens no
-    fence and the line above is paragraph text (any line but one opening `<` or `[`, a break, a heading or a list item) in the same list
+    fence and the line above is paragraph text (any line but a break, a heading, a link definition or a list item) in the same list
     item and blockquote (a list item's own first line counts, by its content after the marker), and no line of the text matches `_UNFOLLOWED`. A fence or comment ended by a
     line left of its list item's content column leaves open the items that item is nested in
     whose content column the line reaches, unless a line matches `_UNFOLLOWED` or a list not
-    starting at 1 has opened under a non-blank line."""
+    starting at 1 has opened under a non-blank line. A run of `=` is an underline only at or right of
+    the content column of the item above it; left of it, or as an item's own content, it is
+    paragraph text."""
     fenced: set[int] = set()
     opener = ""
     block_in: list[int] = []   # the containers of the open fence or comment (`_block_container`)
@@ -1610,9 +1618,13 @@ def _fenced_lines(text: str) -> set[int]:
     quote_depth = 0        # the blockquote markers the lines read so far leave open
     lines = text.split("\n")
     unshaped = any(_UNFOLLOWED.match(line) for line in lines)
+    # a bare HTML line is an unshaped line but cannot move a container, so it leaves the
+    # paragraph rule on
+    misshaped = any(_UNFOLLOWED.match(line) and not _BARE_HTML.match(line) for line in lines)
     unfollowed = unshaped or any(_NUMBERED_ITEM.match(line) for line in lines)
     prose = 0              # the number of the last line taken as paragraph text
     doubt = unshaped       # the open items may not be CommonMark's, so none is restored
+    misread = False        # a list not starting at 1 has opened under a non-blank line
     for number, line in enumerate(lines, 1):
         if opener or in_comment:
             inside, kept, left_item, i = _container_holds(line, block_in)
@@ -1689,12 +1701,17 @@ def _fenced_lines(text: str) -> set[int]:
                           and number < len(lines) and lines[number].strip() != "")   # a blank ends it
         if empty_item:
             rule = None
+        lazy_equals = bool(
+            rule and _EQUALS_RUN.match(content) and in_paragraph and not misread and list_column is not None
+            and depth == list_depth and columns < list_column)
+        if lazy_equals:
+            rule = None   # left of the item, a run of `=` is a lazy line, not an underline
         heading = _ATX_HEADING.match(content) if opens else None
         item = _LIST_ITEM.match(content) if shallow and not rule else None
         comment = content.startswith("<!--")
         number_of = _ORDERED.match(content)
         continues = bool(
-            not fence and number_of and int(number_of.group(1)) != 1 and shallow and not unshaped
+            not fence and number_of and int(number_of.group(1)) != 1 and shallow and not misshaped
             and prose == number - 1 and in_paragraph and depth == quote_depth
             and (list_column is None or depth == list_depth and columns >= list_column))
         if continues:   # it cannot interrupt the paragraph, so it opens no list
@@ -1732,7 +1749,7 @@ def _fenced_lines(text: str) -> set[int]:
             if ((list_column is None or depth > list_depth)
                     and number_of and int(number_of.group(1)) != 1
                     and number > 1 and lines[number - 2].strip()):
-                doubt = True
+                doubt = misread = True
             if list_column is not None and depth > list_depth:
                 holding, outer = [*holding, (list_column, list_depth, outer)], []
             nested = list_column is not None and depth == list_depth and columns >= list_column
@@ -1769,14 +1786,14 @@ def _fenced_lines(text: str) -> set[int]:
                 continue
             content = rest
         # an item's own first line counts by its content after the marker
-        # a line opening `<` (an HTML block) or `[` (a link definition) may not be paragraph text
-        if continues or shallow and not _ORDERED.match(content) and content[:1] not in "<[" and not (
-                rule or heading or _BREAK_LINE.match(content)):
+        if continues or shallow and not _ORDERED.match(content) and not _LINK_DEFINITION.match(content):
             prose = number
         # an item's content may itself be a break or a heading, inside quote markers it opened
         inner = content[_QUOTE_PREFIX.match(content).end():] if item else content
         may_open_code = bool((shallow or unfollowed) and (
-            rule or _BREAK_LINE.match(inner) or _ATX_HEADING.match(inner)))
+            rule or _BREAK_LINE.match(inner)
+            and not (lazy_equals or item and _EQUALS_RUN.match(inner))
+            or _ATX_HEADING.match(inner)))
     return fenced
 
 #: The field whose carve-out is DIRECTIONAL. Every other close-owned field above is a stamp
