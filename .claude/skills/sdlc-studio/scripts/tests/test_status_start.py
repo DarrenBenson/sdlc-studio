@@ -231,6 +231,44 @@ class StartSessionRecordTests(unittest.TestCase):
         self._write(self._stamp(0, "S1"))
         self.assertNotIn("could not be read", _go(self.root, env, "dashboard").stdout)
 
+    def test_start_output_never_carries_the_not_run_line(self) -> None:
+        import shutil
+        env = _env(SDLC_STUDIO_SESSION_ID="S1")
+        bare = Path(self.tmp.name) / "bare"
+        bare.mkdir()
+        res = _go(bare, env, "start")
+        self.assertEqual(res.returncode, 0, res.stderr)
+        self.assertNotIn(NOT_RUN, res.stdout)
+        shutil.rmtree(self.root / "sdlc-studio" / ".local", ignore_errors=True)
+        local = self.root / "sdlc-studio" / ".local"
+        local.mkdir()
+        local.chmod(0o500)
+        self.addCleanup(local.chmod, 0o700)
+        res = _go(self.root, env, "start")
+        self.assertEqual(res.returncode, 0, res.stderr)
+        self.assertNotIn(NOT_RUN, res.stdout)
+        if not self.record.exists():
+            self.assertIn("start record not written", res.stderr)
+
+    def test_window_boundary_future_record_and_line_order(self) -> None:
+        env = _env()
+        self._write(self._stamp(11.99, "ANY"))
+        self.assertNotIn(NOT_RUN, _go(self.root, env, "dashboard").stdout)
+        self._write(self._stamp(12.01, "ANY"))
+        self.assertIn(NOT_RUN, _go(self.root, env, "dashboard").stdout)
+        self._write(self._stamp(-1, "ANY"))
+        self.assertIn(NOT_RUN, _go(self.root, env, "dashboard").stdout)
+        self._write(self._stamp(13, "ANY"))
+        dash = _go(self.root, env, "dashboard").stdout
+        lines = dash.splitlines()
+        step = next(i for i, ln in enumerate(lines) if "NEXT STEPS" in ln)
+        note = next(i for i, ln in enumerate(lines) if NOT_RUN in ln)
+        sugg = next(i for i, ln in enumerate(lines) if "SUGGESTED" in ln)
+        self.assertLess(step, note)
+        self.assertLess(note, sugg)
+        start = _go(self.root, env, "start").stdout
+        self.assertNotIn(NOT_RUN, start)
+
 
 class StartCommandSurfaceTests(unittest.TestCase):
     def test_start_is_catalogued_with_a_help_page(self) -> None:

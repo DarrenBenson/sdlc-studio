@@ -28,14 +28,14 @@ SDLC Studio is model-invoked - say it in plain language:
 > type-check / coverage yourself - the page says so. `pillars --format json` stays for tools;
 > its last key, `rendered_by`, names this template and `status.py dashboard` as the form to relay,
 > so never render the JSON yourself.
+>
+> If `sdlc-studio/rfcs/` exists, optionally surface a one-line **Design Exploration** count under Requirements (e.g. `🧭 RFCs: 1 Draft, 0 In Review` – open design questions awaiting a decision). RFCs are pre-CR exploration and do not gate pipeline health; the line is informational only.
 
 `status.py start` records its last run in `sdlc-studio/.local/start-last-run.json` (session id and
 UTC time), and until it has run this session the dashboard's NEXT STEPS names `/sdlc-studio start`
 (script form `status.py start`) as not run. The session is `SDLC_STUDIO_SESSION_ID`, else
 `CLAUDE_CODE_SESSION_ID`, else any record under 12 hours old. A record that cannot be read reads as
-not run, and the line says so. `--brief` is unchanged.
->
-> If `sdlc-studio/rfcs/` exists, optionally surface a one-line **Design Exploration** count under Requirements (e.g. `🧭 RFCs: 1 Draft, 0 In Review` – open design questions awaiting a decision). RFCs are pre-CR exploration and do not gate pipeline health; the line is informational only.
+not run, and the line says so. `--brief` is unchanged. `status.py start`'s own digest never carries the line, whether or not its record could be written.
 
 ## Usage
 

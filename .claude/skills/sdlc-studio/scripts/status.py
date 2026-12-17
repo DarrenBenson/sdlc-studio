@@ -915,13 +915,16 @@ def _start_owed(root: Path) -> list[str]:
 
 
 def _start_dashboard(root: Path) -> str:
-    """The text `status.py dashboard` prints, or a line naming why it could not be read."""
+    """The text `status.py dashboard` prints, or a line naming why it could not be read.
+
+    Called only from `start`, which is running now, so the page carries no not-run line
+    whether or not the record could be written."""
     try:
         run = open_run(root)
         with sdlc_md.corpus_cache():
             data = gather(root, run=run)
             return render_dashboard(data, compute_hint(data, root), run, signing_steps(root),
-                                    start_note=start_not_run_note(root))
+                                    start_note=None)
     except Exception as exc:  # noqa: BLE001 - one unreadable source must not end the digest
         return f"dashboard unreadable: {exc}"
 
@@ -990,8 +993,8 @@ def render_start(root: Path) -> str:
 def cmd_start(args: argparse.Namespace) -> int:
     """Print the session-start digest; always exits 0, and rerunning prints the same text.
 
-    Writes only the last-run record, and before drawing the dashboard, so the digest never
-    carries the not-run line."""
+    Writes only the last-run record, and and its own dashboard is drawn without the not-run
+    line, so the digest never carries it, written record or not."""
     root = Path(args.root).resolve()
     try:
         write_start_record(root)
