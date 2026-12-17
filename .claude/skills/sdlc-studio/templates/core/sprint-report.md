@@ -351,6 +351,9 @@ regression named again after a failed repair does not count twice.
 - Verdict rows per judged unit: {{yield_rounds_per_unit}}
 - REJECTs: {{yield_rejections}}, of which {{yield_rejections_regression}} name a [regression], {{yield_rejections_new}} a [new] marked BLOCKING and {{yield_rejections_gap}} a [gap]
 - Units whose REJECTs named a [regression]: {{yield_regressions_caught}} of {{yield_units}}, {{yield_regressions_per_hundred}} per hundred judged units
+<!-- when: yield_bugs_rule -->
+- Bugs the run filed: {{yield_bugs_filed}}, {{yield_bugs_per_unit}} per judged unit; gaps left recorded rather than filed: {{yield_gaps_recorded}}
+<!-- end -->
 
 This run's dollars per point beside {{yield_cost_basis}}. Each earlier figure is shown as its page
 filed it, under that run's own meter and price table, and is never re-priced, so part of a

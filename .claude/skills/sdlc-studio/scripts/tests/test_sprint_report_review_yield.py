@@ -163,7 +163,7 @@ class ReviewYieldTests(unittest.TestCase):
         with unittest.mock.patch.object(sr, "_estimates_section",
                                         priced_estimates(sr._estimates_section)):
             filed, md, html = self._file(self.root)
-        self.assertEqual("1.10", filed["evidence_schema"])
+        self.assertEqual("1.11", filed["evidence_schema"])
         keys = [s["key"] for s in filed["sections"]]
         self.assertEqual(keys.index("solution_review") + 1, keys.index("review_yield"))
         sec = section(filed)
@@ -172,6 +172,8 @@ class ReviewYieldTests(unittest.TestCase):
                           "yield_rejections": 6, "yield_rejections_regression": 3,
                           "yield_rejections_new": 2, "yield_rejections_gap": 1,
                           "yield_regressions_caught": 2, "yield_regressions_per_hundred": "28.6",
+                          "yield_bugs_filed": 0, "yield_bugs_per_unit": "0.00",
+                          "yield_gaps_recorded": 2,
                           "yield_cost_basis": "the 5 most recent runs signed before this page "
                                               "was generated whose latest such page states a "
                                               "dollars per point, the run's own pages left out"},
@@ -314,6 +316,115 @@ class ReviewYieldTests(unittest.TestCase):
         self.assertEqual(["RPT0041", "this page"],
                          [r["yield_report"]["value"] for r in sec["rows"]])
         self.assertTrue(got["yield_cost_basis"].endswith("; only 1 was found"))
+
+
+#: US1464. Four judged units and three `[gap]` findings: two on one APPROVE, one on a REJECT
+#: that also names a `[new]`. The REJECT's `[pre-existing]` carries no gap.
+BUG_ROWS = (("US0101", "REJECT", "BLOCKING: [new] the total is wrong (x.py:9); [gap] the "
+                                 "docstring has no test (x.py:12)"),
+            ("US0101", "APPROVE", "[gap] the help line is unpinned (h.md:4); [gap] the "
+                                  "changelog omits it (c.md:1)"),
+            ("US0102", "APPROVE", "none"),
+            ("US0103", "REJECT", "[pre-existing] the old parser is slow (z.py:1)"),
+            ("US0104", "APPROVE", "none"))
+INSIDE, OUTSIDE = "2026-09-15T06:00:00Z", "2026-09-14T06:00:00Z"
+MARK = "review_yield_bugs"
+MARK_VALUE = "bugs-filed-per-judged-unit-and-gaps-recorded"
+GAP_LINE = ("Bugs the run filed: {bugs}, {per} per judged unit; gaps left recorded rather "
+            "than filed: {gaps}")
+
+
+class BugsFiledPerUnitTests(unittest.TestCase):
+    """US1464: the Review yield states the bugs the run filed per judged unit, and the gaps."""
+
+    def setUp(self) -> None:
+        self.tmp = tempfile.mkdtemp(prefix="yield-bugs-")
+        self.addCleanup(shutil.rmtree, self.tmp, True)
+        self.root = Path(self.tmp) / "repo"
+        self.root.mkdir()
+        tsr.fixture_run(self.root)
+
+    def _artefact(self, kind: str, uid: str, status: str, stamp: str) -> None:
+        d = self.root / "sdlc-studio" / kind
+        d.mkdir(parents=True, exist_ok=True)
+        (d / f"{uid}-x.md").write_text(
+            f"# {uid}: x\n\n> **Status:** {status}\n> **Raised-in-batch:** {stamp}\n",
+            encoding="utf-8")
+
+    def _page(self, rows=BUG_ROWS, **rules) -> tuple[dict, str, str]:
+        write_ledger(self.root, rows)
+        rid = sr.file_report(self.root, sr.build_report(self.root, tsr.FIX_RETRO, as_of=AS_OF,
+                                                        **rules))
+        filed = sr.read_report(self.root, rid)
+        twin = sr._twin_path(self.root, filed).read_text(encoding="utf-8")
+        return filed, " ".join(twin.split()), " ".join(sr.render_html(filed).split())
+
+    def _filed_in_the_run(self) -> None:
+        """Two bugs filed in the run (one Fixed, one Open), a change request, and a bug filed
+        the day before, which no count may take."""
+        self._artefact("bugs", "BG9001", "Fixed", f"batch {INSIDE}")
+        self._artefact("bugs", "BG9002", "Open", f"none open {INSIDE}")
+        self._artefact("bugs", "BG9003", "Open", f"none open {OUTSIDE}")
+        self._artefact("change-requests", "CR9001", "Proposed", f"none open {INSIDE}")
+
+    def test_the_yield_states_bugs_filed_per_judged_unit(self) -> None:
+        """AC1. MUTANTS: the Fixed bug dropped from the count; the change request counted; a
+        bug raised before the window counted; the per-unit figure over every ledger unit or
+        to one place; no judged unit read as 0; the line missing from the twin or the page."""
+        self._filed_in_the_run()
+        filed, md, html = self._page()
+        figs = values(section(filed))
+        self.assertEqual(4, figs["yield_units"])
+        self.assertEqual(2, figs["yield_bugs_filed"])
+        self.assertEqual("0.50", figs["yield_bugs_per_unit"])
+        self.assertEqual(MARK_VALUE, filed[MARK])
+        line = GAP_LINE.format(bugs=2, per="0.50", gaps=3)
+        self.assertIn(line, md)
+        self.assertIn(line, html)
+        self.assertLess(md.index("Units whose REJECTs named"), md.index(line))
+        # No judged unit: both read NOT MEASURED, never 0.
+        write_ledger(self.root, ())
+        rid = sr.file_report(self.root, sr.build_report(self.root, tsr.FIX_RETRO, as_of=AS_OF))
+        none = section(sr.read_report(self.root, rid))["figures"]
+        for key in ("yield_bugs_filed", "yield_bugs_per_unit", "yield_gaps_recorded"):
+            self.assertEqual(NM, none[key]["value"], key)
+            self.assertTrue(none[key]["reason"], key)
+
+    def test_the_yield_states_the_gaps_recorded(self) -> None:
+        """AC2. MUTANTS: gaps read from REJECT rows only (1); from APPROVE rows only (2); a
+        row counted once whatever its findings (2); the `[pre-existing]` item counted."""
+        self._filed_in_the_run()
+        filed, md, html = self._page()
+        self.assertEqual(3, values(section(filed))["yield_gaps_recorded"])
+        self.assertEqual(LEDGER, section(filed)["figures"]["yield_gaps_recorded"]["source"])
+        for text in (md, html):
+            self.assertIn("gaps left recorded rather than filed: 3", text)
+
+    def test_a_page_signed_before_the_figures_re_derives_as_signed(self) -> None:
+        """AC3. MUTANTS: the figures stated whatever the page's mark; the mark read from the
+        wrong key; the version left at 1.10; the annex missing a figure or the mark."""
+        self._filed_in_the_run()
+        old, old_md, old_html = self._page(yield_bugs_rule=False)
+        self.assertNotIn(MARK, old)
+        figs = section(old)["figures"]
+        for key in ("yield_bugs_filed", "yield_bugs_per_unit", "yield_gaps_recorded"):
+            self.assertNotIn(key, figs)
+        self.assertNotIn("Bugs the run filed", old_md)
+        self.assertNotIn("Bugs the run filed", old_html)
+        self.assertEqual(old_md, " ".join(sr.render_markdown(old).split()))
+        check = sr.revalidate(self.root, old["report_id"])
+        self.assertNotIn("yield_bugs", " ".join(map(str, check.get("changes") or [])))
+        self.assertTrue(check["valid"], check.get("changes"))
+        self.assertEqual("1.11", sr.EVIDENCE_SCHEMA_VERSION)
+        annex = (Path(sr.__file__).resolve().parents[1] / "reference-evidence-schema.md"
+                 ).read_text(encoding="utf-8")
+        for key in ("yield_bugs_filed", "yield_bugs_per_unit", "yield_gaps_recorded"):
+            self.assertRegex(annex, rf"\| `review_yield` \| `figures` \| `{key}` \|")
+        self.assertRegex(annex, rf"\| `{MARK}` \| rule mark \| `{MARK_VALUE}` \|")
+        # A page that carries the mark re-derives as signed too.
+        new, *_ = self._page()
+        check = sr.revalidate(self.root, new["report_id"])
+        self.assertTrue(check["valid"], check.get("changes"))
 
 
 if __name__ == "__main__":

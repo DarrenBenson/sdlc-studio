@@ -5676,6 +5676,13 @@ _BLOCKING_LABEL = re.compile(r"^\s*BLOCKING\s*:", re.IGNORECASE)
 #: forecast clause, which names a price table later in its text, is not one.
 _QUALIFIER = re.compile(r"(?:price table effective|a lower bound)\b")
 YIELD_REGRESSION, YIELD_NEW, YIELD_GAP = "regression", "new", "gap"
+#: US1464. The envelope mark of a page whose Review yield states the bugs the run filed per
+#: judged unit and the gaps its verdict rows left recorded. A page filed before it carries none
+#: of the three figures and is re-derived without them.
+YIELD_BUGS_RULE = "review_yield_bugs"
+YIELD_BUGS_STATED = "bugs-filed-per-judged-unit-and-gaps-recorded"
+#: The figures that mark adds, each NOT MEASURED (never 0) where the run has no judged unit.
+YIELD_BUGS_FIGURES = ("yield_bugs_filed", "yield_bugs_per_unit", "yield_gaps_recorded")
 
 
 def _yield_kinds(issues: str) -> set[str]:
@@ -5867,6 +5874,33 @@ def _cost_line(root, run_id: str | None, before: str, estimates: dict, state_rel
     return fig("cost_line", text, source)
 
 
+def _yield_bug_counts(judged: list[dict], filed: list[str] | None, vrel: str,
+                      state_rel: str) -> dict:
+    """The three `YIELD_BUGS_FIGURES` over `judged`. The bugs are the `BG` ids among `filed`,
+    the findings the run raised (`_open_findings`), counted whatever their status, so a bug
+    fixed in the run still counts and a change request never does; per unit, to two places. The
+    gaps are the `[gap]` findings in every counted verdict row of a judged unit, APPROVE or
+    REJECT, each finding once (`critic.parse_findings`). With no judged unit each reads NOT
+    MEASURED, as does the bug pair where the run records no start time."""
+    import critic  # noqa: PLC0415 - deferred sibling, as elsewhere in this module
+    if not judged:
+        why = "no unit was judged by the delivery review in the run"
+        return {k: unmeasured(k, vrel, why) for k in YIELD_BUGS_FIGURES}
+    gaps = sum(1 for u in judged for issues in u["issues"] or []
+               for f in critic.parse_findings(issues) if f.get("kind") == critic.KIND_GAP)
+    out = {"yield_gaps_recorded": fig("yield_gaps_recorded", gaps, vrel)}
+    if filed is None:
+        why = "the run records no start time, so no bug can be placed in it"
+        out.update({k: unmeasured(k, state_rel, why)
+                    for k in ("yield_bugs_filed", "yield_bugs_per_unit")})
+        return out
+    bugs = sum(1 for uid in filed if sdlc_md.norm_id(uid).startswith("BG"))
+    out["yield_bugs_filed"] = fig("yield_bugs_filed", bugs, state_rel)
+    out["yield_bugs_per_unit"] = fig("yield_bugs_per_unit", f"{bugs / len(judged):.2f}",
+                                     state_rel)
+    return out
+
+
 def _yield_counts(judged: list[dict], vrel: str) -> dict:
     """The yield figures over `judged`, the units with one or more counted verdict rows."""
     import critic  # noqa: PLC0415 - deferred sibling, as elsewhere in this module
@@ -5926,7 +5960,8 @@ def _yield_cost_row(run: str, report: str, signed: str, figure: dict, qualifiers
 
 def _review_yield_section(root: Path, run_id: str | None, state_rel: str, ledger: list[dict],
                           estimates: dict, before: str, basis_rule: bool = False,
-                          own_marks: tuple[str, ...] = ()) -> dict:
+                          own_marks: tuple[str, ...] = (),
+                          bugs_window: tuple | None = None) -> dict:
     """What the run's review spend bought. Over the units the delivery review judged in the run
     (a unit with one or more verdict rows counted, as the Delivered table counts them): verdict
     rows per unit, one per seat per round, to two places; the REJECT rows, and those naming each
@@ -5936,7 +5971,9 @@ def _review_yield_section(root: Path, run_id: str | None, state_rel: str, ledger
     them, the earlier runs' dollars per point from `dollars_per_point_baseline` and this run's
     as its Estimates state it, each with the qualifiers its page filed with the figure. Under
     `basis_rule` (`TREND_BASIS_RULE`) each row also carries `basis_mark`: this page's cost rule
-    marks are `own_marks`, an earlier page's are its own (`page_cost_marks`)."""
+    marks are `own_marks`, an earlier page's are its own (`page_cost_marks`). Under
+    `bugs_window`, `(state, start, end)` (`YIELD_BUGS_RULE`), the section also states the bugs
+    the run filed per judged unit and the gaps recorded (`_yield_bug_counts`)."""
     import critic  # noqa: PLC0415 - deferred sibling, as elsewhere in this module
     vrel = _rel(root, critic.verdicts_path(root, "delivery"))
     judged = [u for u in ledger if u["rounds"]]
@@ -5947,6 +5984,11 @@ def _review_yield_section(root: Path, run_id: str | None, state_rel: str, ledger
         why = (_YIELD_NO_ROWS if any(u["rounds"] is not None for u in ledger)
                else f"no verdict ledger at {vrel}")
         figures.update({k: unmeasured(k, vrel, why) for k in YIELD_FIGURES})
+    if bugs_window is not None:
+        bstate, bstart, bend = bugs_window
+        filed = _open_findings(root, {"started_at": bstart, "ended_at": bend,
+                                      "run_id": bstate.get("run_id")}, at_the_close=True)[0]
+        figures.update(_yield_bug_counts(judged, filed, vrel, state_rel))
     earlier = dollars_per_point_baseline(root, run_id, before)
     found = ("" if len(earlier) == YIELD_COST_RUNS else
              "; none was found" if not earlier else
@@ -6105,7 +6147,7 @@ PORTABLE_PATHS = "record_paths"
 #: The evidence annex version a page is filed under, as `reference-evidence-schema.md`'s masthead
 #: states it, stamped on the envelope as `run_state.EVIDENCE_SCHEMA`. A page filed before the
 #: stamp carries none and is re-derived without one. An envelope field, never a figure.
-EVIDENCE_SCHEMA_VERSION = "1.10"
+EVIDENCE_SCHEMA_VERSION = "1.11"
 
 #: The envelope mark of a page whose tokens ratio is withheld unless every delivered unit's
 #: delegated spend was supplied (`_tokens_ratio_withheld`). A page filed before the rule carries
@@ -6320,7 +6362,7 @@ def build_report(root, retro_id: str, as_of: str | None = None,
                  unit_id_rule: bool = True, harness_rule: bool = True,
                  origin_rule: bool = True, reject_rule: bool = True,
                  built_checklist: dict | None = None, cost_lead_rule: bool = True,
-                 trend_basis_rule: bool = True) -> dict:
+                 trend_basis_rule: bool = True, yield_bugs_rule: bool = True) -> dict:
     """The report of record for `retro_id`'s run: every figure derived, every figure sourced.
 
     Read-only. Raises `ReportError` when the run cannot be reported honestly - no sprint goal
@@ -6372,6 +6414,8 @@ def build_report(root, retro_id: str, as_of: str | None = None,
     passes whether the filed page's `cost_roles` section carries it.
     `solution_review_rule` sets the units that took a solution review beside those that took
     none, after Calibration; a re-derivation passes whether the page carries it too.
+    `yield_bugs_rule` adds the bugs filed per judged unit and the gaps recorded to the Review
+    yield (`YIELD_BUGS_RULE`); a re-derivation passes whether the page carries the mark.
     `trend_basis_rule` marks the Review yield rows whose cost rule marks changed
     (`TREND_BASIS_RULE`). `cost_lead_rule` leads the Estimates with the dollars and puts the cost line under the
     verdict (`COST_LEAD_RULE`); a re-derivation passes whether the page carries the mark.
@@ -6538,7 +6582,8 @@ def build_report(root, retro_id: str, as_of: str | None = None,
                 (USD_RULE, usd_rule),
                 (LANE_DOLLARS_RULE, lane_dollars_rule and prices_rule and usd_rule),
                 (MIXED_DOLLARS_RULE, mixed_dollars_rule and harness_billing_rule and usd_rule),
-                (COST_LEAD_RULE, cost_lead_rule)) if on))
+                (COST_LEAD_RULE, cost_lead_rule)) if on),
+            (state, state.get("started_at"), _iso(f_end)) if yield_bugs_rule else None)
         if review_yield_rule else None,
         _rulings_section(state, state_rel),
         # Bounded by the run's own window, like DORA: a decision taken after it cannot move a
@@ -6594,7 +6639,9 @@ def build_report(root, retro_id: str, as_of: str | None = None,
               **({COST_FORECAST_RULE: COST_FORECAST_STATED} if cost_forecast_rule else {}),
               **({EFFORT_RULE: EFFORT_STATED} if effort_rule else {}),
               **({COST_LEAD_RULE: COST_LEAD_STATED} if cost_lead_rule else {}),
-              **({TREND_BASIS_RULE: TREND_BASIS_STATED} if trend_basis_rule else {})}
+              **({TREND_BASIS_RULE: TREND_BASIS_STATED} if trend_basis_rule else {}),
+              **({YIELD_BUGS_RULE: YIELD_BUGS_STATED}
+                 if yield_bugs_rule and review_yield_rule else {})}
     _refuse_sourceless(report, root)
     report["fingerprint"] = fingerprint(report)
     return report
@@ -7415,6 +7462,8 @@ def render_context(report: dict, revalidation: dict | None = None,
     # The Review yield Basis column follows the page's own mark: a page filed before it keeps
     # the six columns it was signed with.
     flags["trend_basis_rule"] = report.get(TREND_BASIS_RULE) == TREND_BASIS_STATED
+    # The yield's bugs and gaps line follows the page's own mark.
+    flags["yield_bugs_rule"] = report.get(YIELD_BUGS_RULE) == YIELD_BUGS_STATED
     scope["report_fingerprint"] = report.get("fingerprint") or "unsigned"
     sig = report.get("signature") or {}
     if sig.get("principal"):
@@ -8019,6 +8068,7 @@ def revalidate(root, report_id: str, record: dict | None = None) -> dict:
                          effort_rule=basis.get(EFFORT_RULE) == EFFORT_STATED,
                          cost_lead_rule=basis.get(COST_LEAD_RULE) == COST_LEAD_STATED,
                          trend_basis_rule=basis.get(TREND_BASIS_RULE) == TREND_BASIS_STATED,
+                         yield_bugs_rule=basis.get(YIELD_BUGS_RULE) == YIELD_BUGS_STATED,
                          cache_trend_rule=bool(_section_of(basis, "cache_read_trend")),
                          roles_models_rule="roles_models" in (
                              _section_of(basis, "cost_roles").get("figures") or {}
