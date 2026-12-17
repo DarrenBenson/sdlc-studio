@@ -158,6 +158,23 @@ class CostAnatomyTests(meter._Case):
         self.assertEqual(0, rc, out + err)
         return json.loads(out)
 
+    def test_a_hand_spawned_lane_agent_is_counted_under_the_role_its_brief_gave_it(self) -> None:
+        """BG2076. A subagent no delegated record names, whose first prompt is a lane brief, is a
+        builder; one whose prompt carries the repair section is a repair. Neither is `other`."""
+        ws = self._session()
+        brief = ("Obligations on this lane:\n  - x\n  Hand in, under sdlc-studio/.local/lane/ "
+                 "at the project root:")
+        tx = ws.tx
+        tx._append(tx.subagents / "agent-h1.jsonl",
+                   [_prompt(brief), _assistant("msg_h1", REVIEW_Q4, [{"type": "text"}])])
+        tx._append(tx.subagents / "agent-h2.jsonl",
+                   [_prompt(brief + "\n--- REPAIR: what this repair of US0101 answers ---"),
+                    _assistant("msg_h2", REVIEW_Q3, [{"type": "text"}])])
+        by_role = {r["role"]: r for r in self._json(ws)["roles"]}
+        self.assertEqual(2, by_role["builder"]["agents"])
+        self.assertEqual(2, by_role["repair"]["agents"])
+        self.assertEqual(2, by_role["other"]["agents"])
+
     def test_per_role_rows_from_lane_records(self) -> None:
         """AC1. MUTANTS: a message counted at its first, partial usage record (main's msg_main_2
         at output 120, b7's msg_b7_x at 90); a message counted once per record (msg_b7_x has

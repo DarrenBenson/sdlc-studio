@@ -1013,6 +1013,19 @@ def _unbrief(root_top: Path, unit: str, why: str) -> None:
     sdlc_md.atomic_write(root_top / BRIEFS / NO_BRIEF.format(unit=unit), why + "\n")
 
 
+def _clear_in_flight(root_top: Path, units: list[str]) -> None:
+    """A landed unit is no longer briefed-and-unreturned: clear its in-flight marker the way
+    `lane return` does (`run_state.record_lane_return`). An unreadable run state is said, not
+    raised, since the commit has landed and the marker is only a warning."""
+    from lib import run_state  # noqa: PLC0415 - only a landing reads the run
+    for unit in units:
+        try:
+            run_state.record_lane_return(root_top, unit)
+        except (OSError, ValueError, run_state.RunStateError) as exc:
+            _say(f"{unit}'s in-flight marker could not be cleared ({type(exc).__name__}: {exc}); "
+                 f"`lane brief` may still name it as never returned", err=True)
+
+
 def _price(root_top: Path, name: str, units: list[str], price) -> None:
     """Step 8: from an `agent-<id>` worktree, each unit's return priced from that agent's
     transcript by `price(root, units, agent id)`, which answers each unit with (priced, what it
@@ -1709,6 +1722,7 @@ def _steps(root_top: Path, lanes_: list[_Lane], record: dict, author: str | None
                             f"{carrier.top}. Re-run lane land once that is cleared:\n"
                             f"{_tail(ff.stdout + ff.stderr)}")
         record["commit"] = _git(root_top, "rev-parse", "HEAD").stdout.strip()
+        _clear_in_flight(root_top, [u for lane in lanes_ for u in lane.units])
         short = _git(root_top, "rev-parse", "--short", "HEAD").stdout.strip()
         _say(f"{target} fast-forwarded to {short}")
         return True

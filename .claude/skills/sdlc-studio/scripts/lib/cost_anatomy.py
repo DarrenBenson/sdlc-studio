@@ -570,6 +570,23 @@ def orchestrator_budget(repo_root) -> int:
             else ORCHESTRATOR_CONTEXT_BUDGET)
 
 
+#: The sections `sprint lane brief` prints that no other prompt carries, and the one a repair's
+#: brief adds.
+LANE_BRIEF_MARKS = ("Obligations on this lane:", "Hand in, under ")
+REPAIR_MARK = "--- REPAIR: what this repair of "
+
+
+def spawned_lane_role(path: Path) -> str | None:
+    """The role a lane agent was briefed for, read from its first prompt: `repair` when it
+    carries `lane brief`'s repair section, `builder` when it carries every section of the lane
+    brief, else None. Read for a subagent no delegated record names, as a hand-spawned
+    general-purpose agent landed with `lane land` has none; wording is never read."""
+    prompt = _first_prompt(path)
+    if not all(mark in prompt for mark in LANE_BRIEF_MARKS):
+        return None
+    return REPAIR if REPAIR_MARK in prompt else BUILDER
+
+
 def build(main: Path, subagents: list[Path], roles: dict[str, str],
           window: dict | None = None, budget: int | None = None, table=None) -> dict:
     """The anatomy of the session whose transcript is `main`, its subagents' transcripts
@@ -581,7 +598,8 @@ def build(main: Path, subagents: list[Path], roles: dict[str, str],
     budget, or when no subagent the window counts can be judged. Each role's `cache_writes` sums
     its agents' splits (`_cache_writes`), None when any one of them is None. RAISES
     `AnatomyError` on a transcript the meter would refuse. A subagent no record in `roles` names
-    is a reviewer when its own transcript records a review (`spawned_reviewer`), else `other`.
+    is a reviewer when its own transcript records a review (`spawned_reviewer`), a builder or
+    repair when its first prompt is a lane brief (`spawned_lane_role`), else `other`.
     `table` (`run_state.price_table`) prices each role's models; without one every model is
     unpriced."""
     rows = {r: _row(r) for r in ROLES}
@@ -616,6 +634,8 @@ def build(main: Path, subagents: list[Path], roles: dict[str, str],
         role = ORCHESTRATOR if side == "main" else roles.get(key or "", OTHER)
         if role == OTHER and side == "subagents" and spawned_reviewer(path):
             role = REVIEWER
+        if role == OTHER and side == "subagents":
+            role = spawned_lane_role(path) or OTHER
         agent = path.stem if side == "subagents" else "session"
         comps, contexts, booked, by_model = _usage_of(path, records, seen, largest)
         writes = _cache_writes(every, booked)
