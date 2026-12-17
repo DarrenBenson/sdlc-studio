@@ -158,7 +158,7 @@ a report hold is recorded in run state `close_known_issues`, one row each, and h
 report; the close carries it and sign refuses it. `close --dry-run` previews what the close
 carries, a failing chain step, a failing gate lane, an uncovered unit, a stop-ship ruling or an
 unfinished unit, as a `note ..., carried to the report` line, and states the checklist items the
-close files. It prints `close refused: ...` and exits 2 only where the close stops before its chain: no run
+close files. It says STOP, and exits non-zero, only where the close stops before its chain: no run
 state, no sprint goal, a retro unnamed or not
 found, an unjudged goal, or an identity or batch-repair refusal. A
 unit status, Done-gate or installed-copy row is a `note` the close does not stop on. A step the

@@ -3,7 +3,7 @@
 > **Status:** Open
 > **Severity:** Low
 > **Points:** 3
-> **Affects:** sdlc-studio/prd.md,.claude/skills/sdlc-studio/help/sprint.md,.claude/skills/sdlc-studio/help/status.md,.claude/skills/sdlc-studio/help/repo-map.md,.claude/skills/sdlc-studio/help/start.md,.claude/skills/sdlc-studio/reference-sprint.md
+> **Affects:** sdlc-studio/prd.md,.claude/skills/sdlc-studio/help/sprint.md,.claude/skills/sdlc-studio/help/status.md,.claude/skills/sdlc-studio/help/repo-map.md,.claude/skills/sdlc-studio/help/start.md,.claude/skills/sdlc-studio/reference-sprint.md, changelog.d/BG2091.md
 > **Origin:** gap (v6.7 runs 1-3)
 > **Evidence:** sdlc-studio/reviews/RV0033 PRD leg
 > **Created:** 2026-12-17

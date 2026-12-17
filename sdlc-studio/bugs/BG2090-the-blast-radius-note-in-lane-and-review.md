@@ -1,6 +1,6 @@
 # BG2090: The blast radius note in lane and review briefs reads a repo map nothing refreshes and never states its age
 
-> **Status:** Open
+> **Status:** Fixed
 > **Severity:** Medium
 > **Points:** 3
 > **Affects:** .claude/skills/sdlc-studio/scripts/repo_map.py,.claude/skills/sdlc-studio/scripts/tests/test_repo_map_blast.py, .claude/skills/sdlc-studio/scripts/tests/test_repo_map.py, changelog.d/BG2090.md
@@ -34,12 +34,16 @@ Stamp the note with the map's `generated_at` and commit, and when the map predat
 
 - [ ] **AC1 (invariant)** A blast radius note never presents a caller set read from a map older than the tree it describes without saying so.
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_repo_map_blast.py
+  - **Verified:** yes (2026-12-17)
 - [ ] **AC2** The behaviour described is corrected: The Blast radius section of the lane brief and of every review brief is built from sdlc-studio/.local/repo-map.json, which only a hand-run `repo_map.py build`...
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_repo_map_blast.py::StaleMapTests
+  - **Verified:** yes (2026-12-17)
 - [ ] **AC3** Following the recorded steps no longer reproduces the defect: Build the map in a scratch project, commit a new module importing a unit's Affects file, then run `repo_map.py blast --unit <id>`: the new caller is missing...
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_repo_map_blast.py::StaleMapTests
+  - **Verified:** yes (2026-12-17)
 - [ ] **AC4** The proposed fix lands, pinned by a test: Stamp the note with the map's `generated_at` and commit, and when the map predates the newest commit touching the unit's Affects or their importers, say the...
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_repo_map_blast.py::StaleMapTests
+  - **Verified:** yes (2026-12-17)
 
 ## Revision History
 

@@ -1,49 +1,58 @@
 {
   "unit": "BG2090",
-  "digest": "dc9e63448329e3c3 at 6bcfd7b56900",
-  "report": "sdlc-studio/.local/lane/landed/lane-bg2090/BG2090-mutation-edits.json",
+  "digest": "5a13a099c34dc42a at 1609f393e535",
+  "report": "BG2090-r2-mut.json",
   "mutants": [
+    {
+      "mutant": "drop the imports-changed rule",
+      "file": ".claude/skills/sdlc-studio/scripts/repo_map.py",
+      "old": "                         or _imports_now(root, c) != imports.get(c))",
+      "new": "                         or False)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_repo_map_blast.py",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "drop the near rule",
+      "file": ".claude/skills/sdlc-studio/scripts/repo_map.py",
+      "old": "if c in near or c not in files",
+      "new": "if False or c not in files",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_repo_map_blast.py",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "drop the not-in-map rule",
+      "file": ".claude/skills/sdlc-studio/scripts/repo_map.py",
+      "old": "if c in near or c not in files\n",
+      "new": "if c in near or False\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_repo_map_blast.py",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "naive stamp stays naive",
+      "file": ".claude/skills/sdlc-studio/scripts/repo_map.py",
+      "old": "when.replace(tzinfo=timezone.utc)",
+      "new": "when",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_repo_map_blast.py",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "no importer widening",
+      "file": ".claude/skills/sdlc-studio/scripts/repo_map.py",
+      "old": "                near |= dependents_index(imports).get(a, set())",
+      "new": "                pass",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_repo_map_blast.py",
+      "result": "killed",
+      "answer": ""
+    },
     {
       "mutant": "never stale on diff",
       "file": ".claude/skills/sdlc-studio/scripts/repo_map.py",
       "old": "            if hit:\n",
       "new": "            if False:\n",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_repo_map_blast.py",
-      "result": "killed",
-      "answer": ""
-    },
-    {
-      "mutant": "drop new-file rule",
-      "file": ".claude/skills/sdlc-studio/scripts/repo_map.py",
-      "old": "if c in near or c not in files)",
-      "new": "if c in near)",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_repo_map_blast.py",
-      "result": "killed",
-      "answer": ""
-    },
-    {
-      "mutant": "drop commit stamp",
-      "file": ".claude/skills/sdlc-studio/scripts/repo_map.py",
-      "old": "        \"commit\": _git_out(root, \"rev-parse\", \"HEAD\"),\n",
-      "new": "",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_repo_map_blast.py",
-      "result": "killed",
-      "answer": ""
-    },
-    {
-      "mutant": "no OSError catch",
-      "file": ".claude/skills/sdlc-studio/scripts/repo_map.py",
-      "old": "except (OSError, ValueError) as exc:\n        raise BlastRefused(f\"the blast",
-      "new": "except KeyError as exc:\n        raise BlastRefused(f\"the blast",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_repo_map_blast.py",
-      "result": "killed",
-      "answer": ""
-    },
-    {
-      "mutant": "time fallback never newer",
-      "file": ".claude/skills/sdlc-studio/scripts/repo_map.py",
-      "old": "                         > datetime.fromisoformat",
-      "new": "                         < datetime.fromisoformat",
       "test": ".claude/skills/sdlc-studio/scripts/tests/test_repo_map_blast.py",
       "result": "killed",
       "answer": ""
