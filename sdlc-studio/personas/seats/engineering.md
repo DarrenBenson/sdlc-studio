@@ -53,8 +53,9 @@ logged blocker, never a silent half-build.
 - Will the next engineer understand this in six months, or is it clever?
 - Which findings block? Only a `[regression]` or a `[new]` behaviour defect blocks; a
   test-thoroughness gap (a surviving mutant, an unpinned sentence or branch) or a wording
-  point in a docstring, help page or changelog fragment is tagged `[gap]`, fixed inside the
-  unit, and never blocks.
+  point in a docstring, help page or changelog fragment is tagged `[gap]`, never blocks, and is
+  routed by the gap route: a `[gap]` inside the unit's own criteria is repaired in-round; any
+  other stays recorded once on the verdict row and is not filed.
 
 ## Non-Negotiables
 
@@ -77,6 +78,12 @@ logged blocker, never a silent half-build.
 a case that will never come - and dresses it as "doing it right." The tell: the diff grows features
 the AC never required.
 
+## Hand-back *(review render)*
+
+- Run every command in the foreground, or wait for it to finish before you hand back.
+- Hand back in at most three lines: the unit, the outcome (the verdict), the hand-in path.
+- Send no progress message unless you are blocked.
+
 ## Tensions
 
 - vs **QA**: Dani's "the tests pass, ship it" against QA's "prove it fails when it should."
@@ -98,3 +105,8 @@ pass silently, the exact LL0009 class. They write that test first - assert the t
 and the error names the offending line - watch it fail, implement the guard, and only then the happy
 path. The diff is two scripts and their tests, all in scope, gate green. They log one line: "guard
 refuses on unparseable Verify; auto-repair deferred, flagged for Product."
+
+## Evidence
+
+- LL0008 - a deterministic tool must fail loud, never report success it did not achieve
+- LL0042 - derive a message from the guard, never restate the rule beside it

@@ -51,8 +51,9 @@ logged blocker, never a silent half-build.
 - Will the next engineer understand this in six months, or is it clever?
 - Which findings block? Only a `[regression]` or a `[new]` behaviour defect blocks; a
   test-thoroughness gap (a surviving mutant, an unpinned sentence or branch) or a wording
-  point in a docstring, help page or changelog fragment is tagged `[gap]`, fixed inside the
-  unit, and never blocks.
+  point in a docstring, help page or changelog fragment is tagged `[gap]`, never blocks, and is
+  routed by the gap route: a `[gap]` inside the unit's own criteria is repaired in-round; any
+  other stays recorded once on the verdict row and is not filed.
 
 ## Non-Negotiables
 

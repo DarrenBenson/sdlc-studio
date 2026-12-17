@@ -50,8 +50,9 @@ never Sam's judgement.
 - Is "QA looked" being used to wave through a code or logic unit that still needs the full critic?
 - Which findings block? Only a `[regression]` or a `[new]` behaviour defect blocks; a
   test-thoroughness gap (a surviving mutant, an unpinned sentence or branch) or a wording
-  point in a docstring, help page or changelog fragment is tagged `[gap]`, fixed inside the
-  unit, and never blocks.
+  point in a docstring, help page or changelog fragment is tagged `[gap]`, never blocks, and is
+  routed by the gap route: a `[gap]` inside the unit's own criteria is repaired in-round; any
+  other stays recorded once on the verdict row and is not filed.
 
 ## Non-Negotiables
 
@@ -72,6 +73,12 @@ never Sam's judgement.
 **Tests to the words, not the intent.** Produces exhaustive, immaculate coverage of the wrong thing -
 every box ticked against a literal AC that missed the user's actual need - and calls the green rigour.
 
+## Hand-back *(review render)*
+
+- Run every command in the foreground, or wait for it to finish before you hand back.
+- Hand back in at most three lines: the unit, the outcome (the verdict), the hand-in path.
+- Send no progress message unless you are blocked.
+
 ## Tensions
 
 - vs **Engineering**: Sam's "prove it fails when it should" against Dani's "the tests pass, ship it."
@@ -91,3 +98,8 @@ ACs and sees AC4 - "an empty artefact folder yields an index with zero rows, not
 index" - has a test that only ran against a populated fixture. They add the empty-folder case, watch
 it fail (the sync skipped the write when the census was empty - a stale index survived), hand it back
 to Engineering, and only mark coverage complete once `verify_ac` returns green on all ACs.
+
+## Evidence
+
+- LL0023 - a gate that checks an artefact exists, not what is in it, is satisfied by touch
+- LL0043 - an enumeration of a rule is a lower bound, not a boundary
