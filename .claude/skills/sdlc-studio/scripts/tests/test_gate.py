@@ -6437,6 +6437,30 @@ class FencedLinesContainerTests(unittest.TestCase):
             with self.subTest(control=block):
                 self.assertEqual(set(), gate._fenced_lines(block.format("yes")), repr(block))
 
+    def test_an_empty_item_or_empty_quote_holds_no_paragraph_for_the_next_line(self) -> None:
+        # BG2078: an empty item ending a quote, or an empty quote on an item's own line, holds
+        # no paragraph, so the next line is not lazy and a key four columns past it is code
+        for block in ("> 1.\n    Verified: {}\n", "> *\n    Verified: {}\n", "> +\n    Verified: {}\n",
+                      "> 2)\n    Verified: {}\n", "- >\n      Verified: {}\n",
+                      "1. >\n       Verified: {}\n", "- > >\n      Verified: {}\n"):
+            with self.subTest(block):
+                self._assert_code(block, block.count("\n"))
+        # Controls: a marker inside a paragraph is lazy text, and an item with content holds one
+        for block in ("> text\n> 1.\n    Verified: {}\n", "- > a\n      Verified: {}\n",
+                      "> 1. a\n    Verified: {}\n"):
+            with self.subTest(control=block):
+                self.assertEqual(set(), gate._fenced_lines(block.format("yes")), repr(block))
+
+    def test_setext_underline_and_two_dash_runs_are_not_item_breaks(self) -> None:
+        # BG2078: `- ===` is an item holding paragraph text, so a key four columns past it is
+        # no code; a two-character run is not a thematic break either (`{2,}` not `{1,}`)
+        for block in ("- ===\n    Verified: {}\n", "- =\n    Verified: {}\n",
+                      "1. ==\n    Verified: {}\n", "text\n- ===\n    Verified: {}\n",
+                      "- --\n  k: y\n    # h\n    k: {}\n---\n"):
+            with self.subTest(block):
+                self.assertEqual(set(), gate._fenced_lines(block.format("yes")), repr(block))
+        self.assertIsNone(gate._UNFOLLOWED.match("- --"))
+
     def test_a_break_ends_the_list_it_follows(self) -> None:
         # a thematic break left of an item's content ends the item, so the key is code from
         # column 0, not four columns past the item's content

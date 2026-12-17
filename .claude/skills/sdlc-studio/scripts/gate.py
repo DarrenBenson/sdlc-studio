@@ -1392,6 +1392,8 @@ _UNFOLLOWED = re.compile(
     r"^[\s>]*(?:(?:[-*+]|\d+[.)])(?:\s*$| *\t| +(?:(?:[-*+]|\d+[.)])(?:\s|$)|>|([-*_])(?:[ \t]*\1){2,}[ \t]*$)| {5})"
     r"|(?:(?:[-*+]|\d+[.)])[ \t]+)?<(?:[A-Za-z/?]|![A-Z\[]))"
     r"|^[ >]*?(?:\t| {4})[ \t]*(?:```|~~~|<!--|>)")
+#: A line holding only a list marker: an empty item.
+_BARE_MARKER = re.compile(r"^(?:[-*+]|\d+[.)])[ \t]*$")
 #: A list item numbered other than 1: for the indent test, a shape not followed, as `_UNFOLLOWED`.
 _NUMBERED_ITEM = re.compile(r"^[\s>]*(?!1[.)])\d+[.)][ \t]")
 #: The number of an ordered list marker: only a list starting at 1 interrupts a paragraph.
@@ -1793,8 +1795,12 @@ def _fenced_lines(text: str) -> set[int]:
             prose = number
         # an item's content may itself be a break or a heading, inside quote markers it opened
         inner = content[_QUOTE_PREFIX.match(content).end():] if item else content
+        # a lone marker opening a block (an empty item) or an empty quote on an item's own line
+        # holds no paragraph, so a line after it that is not in it may be code
+        bare = bool(may_open_code and _BARE_MARKER.match(inner)
+                    or item and content != inner and not inner.strip())
         may_open_code = bool((shallow or unfollowed) and (
-            rule or _BREAK_LINE.match(inner)
+            rule or bare or _BREAK_LINE.match(inner)
             and not (lazy_equals or item and _EQUALS_RUN.match(inner))
             or _ATX_HEADING.match(inner)))
     return fenced
