@@ -70,7 +70,7 @@ every Source it pooled, so a rate taken across two bases is never read as one fi
    read refuses by name. A unit the field names that the batch does not is left as written.
 
 `retro.py cost-baseline add --retro RETROxxxx --since <iso> --until <iso>` records a past run
-in `sdlc-studio/retros/COST-BASELINE.md`, once: the window's priced cost from the harness
+in `sdlc-studio/retros/COST-BASELINE.md`, once: the window's priced tokens from the harness
 transcripts by the meter's own reader, its points, cost per point and weights. It never writes
 VELOCITY.md, and a window holding no transcript record is refused with nothing written.
 

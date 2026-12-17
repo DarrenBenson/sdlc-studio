@@ -228,8 +228,31 @@ class RoleDollarsTests(meter._Case):
             encoding="utf-8").split())
         self.assertIn("run's cost in dollars below its unit table", retro)
         self.assertNotIn("run's priced cost below", retro)
-        self.assertNotIn("share of the role's priced cost", tmpl)
-        self.assertIn("share of the role's priced tokens", tmpl)
+        # every other use of the phrase is the legacy `**Priced cost:` opener, capitalised
+        self.assertNotIn("priced cost", retro)
+        self.assertIn("the window's priced tokens from the harness", retro)
+        # the template's older-page sentence is signed-page text and stays as it was
+        self.assertIn("share of the role's priced cost; context is", tmpl)
+        self.assertEqual(1, tmpl.count("share of the role's priced cost"))
+
+    def test_an_anatomy_built_over_only_unpriced_models_has_no_dollars(self) -> None:
+        """AC2. MUTANT: `_finish` writing `_role_usd(models) or 0` into a built row."""
+        ws = self.workspace()
+        ws.open()
+        sub = ws.tx.subagents
+        ws.tx._append(sub / "agent-b7.jsonl", [_prompt("Build US0101."),
+                                              _message("msg_b7", BUILD_B7, UNKNOWN)])
+        rc, out = ws.lane("return", "--units", "US0101", "--agent", "b7")
+        self.assertEqual(0, rc, out)
+        got = self._json(ws)
+        builder = next(r for r in got["roles"] if r["role"] == "builder")
+        self.assertEqual([UNKNOWN], [m["model"] for m in builder["models"]])
+        self.assertIsNone(builder["usd"])
+        text = _cli(ws)
+        line = next(ln for ln in text.splitlines() if ln.startswith("builder "))
+        self.assertEqual("not available", " ".join(line.split()[1:3]))
+        self.assertNotIn("$0.00", line)
+        self.assertIn("a model it does not price is left out, never $0", " ".join(text.split()))
 
 
 if __name__ == "__main__":
