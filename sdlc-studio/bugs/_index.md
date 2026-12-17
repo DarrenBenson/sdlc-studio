@@ -6,14 +6,14 @@
 
 | Status | Count |
 | --- | --- |
-| Open | 14 |
+| Open | 21 |
 | In Progress | 0 |
 | Fixed | 1593 |
 | Verified | 0 |
 | Closed | 88 |
 | Won't Fix | 334 |
 | Superseded | 59 |
-| **Total** | **2088** |
+| **Total** | **2095** |
 
 ## All Bugs
 
@@ -342,6 +342,13 @@
 | [BG2087](BG2087-a-retired-config-key-or-a-new-test.md) | A retired config key or a new test module reaches only the push gate before its coupled edits are checked | Open | Low | 2026-12-17 | 2026-12-17 |
 | [BG2088](BG2088-three-shipped-pages-over-claim-status-integrity-section.md) | Three shipped pages over-claim: status INTEGRITY section, upgrade exceptions, report dollars | Open | Low | 2026-12-17 | 2026-12-17 |
 | [BG2089](BG2089-release-cut-py-calls-a-signed-6-6.md) | `release_cut.py` calls a signed 6.6.3 evidence pack stale and tells the operator to rebuild it | Open | Low | 2026-12-17 | 2026-12-17 |
+| [BG2090](BG2090-the-blast-radius-note-in-lane-and-review.md) | The blast radius note in lane and review briefs reads a repo map nothing refreshes and never states its age | Open | Medium | 2026-12-17 | 2026-12-17 |
+| [BG2091](BG2091-the-prd-and-five-help-pages-lag-the.md) | The PRD and five help pages lag the v6.7 delta | Open | Low | 2026-12-17 | 2026-12-17 |
+| [BG2092](BG2092-the-trd-and-tsd-lag-the-v6-7.md) | The TRD and TSD lag the v6.7 delta: a shipped dollar ceiling is listed as not built | Open | Low | 2026-12-17 | 2026-12-17 |
+| [BG2093](BG2093-the-seat-cards-contradict-the-story-gap-route.md) | The seat cards contradict the story gap route, and no persona card has ever been reviewed | Open | Low | 2026-12-17 | 2026-12-17 |
+| [BG2094](BG2094-dollar-cost-reporting-mixes-cost-bases-hides-a.md) | Dollar cost reporting mixes cost bases, hides a partly priced role and offers no on-record raise of a dollar ceiling | Open | Low | 2026-12-17 | 2026-12-17 |
+| [BG2095](BG2095-answered-by-releases-a-lane-question-on-any.md) | Answered-by releases a lane question on any bug id, the unit's own included | Open | Low | 2026-12-17 | 2026-12-17 |
+| [BG2096](BG2096-three-constants-are-copied-across-files-with-only.md) | Three constants are copied across files with only a comment to keep them in step | Open | Low | 2026-12-17 | 2026-12-17 |
 
 ## Archived Releases
 

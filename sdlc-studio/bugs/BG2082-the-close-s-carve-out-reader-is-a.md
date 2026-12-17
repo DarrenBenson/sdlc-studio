@@ -2,7 +2,7 @@
 
 > **Status:** Open
 > **Severity:** Low
-> **Points:** 8
+> **Points:** 5
 > **Affects:** .claude/skills/sdlc-studio/scripts/gate.py,.claude/skills/sdlc-studio/scripts/tests/test_gate.py
 > **Origin:** pre-existing (2026-12 (the carve-out since BG1927))
 > **Evidence:** sdlc-studio/reviews/verdicts/BG2081/2d5deb34bd20-6c0c8b26.txt; verdicts/BG2080/52a6fc0ae097-e8349ac5.txt

@@ -1,6 +1,6 @@
 # Review Index
 
-**Last Updated:** 2026-12-15
+**Last Updated:** 2026-12-17
 
 Repository and artefact reviews, one per review pass (a unified review, an
 adversarial audit, or a periodic repository review). The report holds the
@@ -43,3 +43,4 @@ The volatile project-state pointer lives in `LATEST.md` (not a numbered review).
 | [RV-0030](RV0030-five-leg-review-before-the-v6-6-1.md) | Five-leg review before the v6.6.1 tag | 2026-12-09 |
 | [RV-0031](RV0031-five-leg-review-before-the-v6-6-2.md) | Five-leg review before the v6.6.2 tag | 2026-12-14 |
 | [RV-0032](RV0032-five-leg-review-before-the-v6-6-3.md) | Five-leg review before the v6.6.3 tag | 2026-12-15 |
+| [RV-0033](RV0033-five-leg-review-before-the-v6-7-0.md) | Five-leg review before the v6.7.0 tag | 2026-12-17 |
