@@ -1722,10 +1722,14 @@ def _fenced_lines(text: str) -> set[int]:
         if not (depth < quote_depth and in_paragraph
                 and not (item or fence or rule or comment or heading)):
             quote_depth = depth
+        # a quote marker too far in to count, left of an open item's content, ends the item and its
+        # paragraph, and is then read at the container around the item, where it may open code
+        quote_left = bool(content.startswith(">") and list_column is not None
+                          and depth == list_depth and columns < list_column)
         if (list_column is not None and item is None
                 and (depth < list_depth or depth == list_depth and columns < list_column)
                 and not (empty_item and depth == list_depth)
-                and (not in_paragraph or fence or rule or comment or heading)):
+                and (not in_paragraph or fence or rule or comment or heading or quote_left)):
             while list_column is not None and depth < list_depth:
                 list_column, list_depth, outer = holding.pop() if holding else (None, 0, [])
             if list_column is not None and depth == list_depth and columns < list_column:
@@ -1735,6 +1739,8 @@ def _fenced_lines(text: str) -> set[int]:
                     list_column = outer.pop()
                 else:
                     list_column, list_depth, outer = holding.pop() if holding else (None, 0, [])
+            if quote_left:
+                may_open_code = True
         base = list_column if list_column is not None and depth <= list_depth else 0
         if columns >= base + 4 and may_open_code:
             fenced.add(number)

@@ -6788,6 +6788,53 @@ class FencedLinesContainerTests(unittest.TestCase):
             with self.subTest(block):
                 self.assertNotIn(block.count("\n"), gate._fenced_lines(block.format("yes")))
 
+    def test_a_quote_line_four_columns_in_left_of_an_item_ends_it_and_is_code(self) -> None:
+        # A quote line indented four or more columns, left of an open item's content column, ends
+        # the item and its paragraph; read at the container around it, it is an indented code
+        # block (in markdown-it, tab-indented or space-indented alike), so a key after it is code.
+        for block in ("   - a\n    >\n\tVerified: {}\n", "  1. a\n\t> \t\n     - Verified: {}\n",
+                      "   - a\n    > \n\tVerified: {}\n", "  1. a\n\t>\n     - Verified: {}\n"):
+            with self.subTest(block):
+                self.assertIn(block.count("\n"), gate._fenced_lines(block.format("yes")))
+                self.assertFalse(self._excused(block), f"a code key was excused: {block!r}")
+        # Controls: one to three columns in, the line is a quote inside the item's own container
+        for block in ("   - a\n  >\n\tVerified: {}\n", "   - a\n >\n      Verified: {}\n"):
+            with self.subTest(control=block):
+                self.assertNotIn(2, gate._fenced_lines(block.format("yes")))
+
+    def test_a_quote_line_left_of_an_item_reads_as_markdown_it_reads_it(self) -> None:
+        """Differential: over item openers, quote lines (spaces and tabs, one or two markers) and
+        keys, a line markdown-it reads as code is code here."""
+        import itertools  # noqa: PLC0415 - only this test builds the product
+        import subprocess  # noqa: PLC0415 - only this test leaves the process
+        top = subprocess.run(["git", "rev-parse", "--git-common-dir"], capture_output=True,
+                             text=True, env=gitutil.git_env(), cwd=Path(__file__).parent)
+        common = Path(top.stdout.strip()).resolve().parent if top.returncode == 0 else Path(".")
+        roots = [p for p in (*Path(__file__).resolve().parents, common)
+                 if (p / "node_modules" / "markdown-it").is_dir()]
+        node = _shutil.which("node")
+        if not node or not roots:
+            self.skipTest("node or markdown-it is not installed")
+        shapes = sorted({"\n".join([first, quote, *rest]) + "\n"
+                         for first in ("   - a", "  1. a", "- a", "1. a", "  - a")
+                         for quote in ("    >", "\t>", "\t> \t", "    > ", "     >", "  >",
+                                       "    >>", "\t>>")
+                         for rest in itertools.chain(*(itertools.product(
+                             ("", "\tVerified: {}", "     - Verified: {}", "    Verified: {}",
+                              "      Verified: {}"), repeat=n) for n in (1, 2)))
+                         if rest[-1]})
+        script = ("const MD=require(process.argv[1]+'/node_modules/markdown-it');const md=new MD();"
+                  "const t=JSON.parse(require('fs').readFileSync(0,'utf8'));"
+                  "console.log(JSON.stringify(t.map(x=>{const s=[];for(const k of md.parse(x,{}))"
+                  "if(k.type==='code_block'||k.type==='fence')for(let i=k.map[0];i<k.map[1];i++)"
+                  "s.push(i+1);return s;})))")
+        done = subprocess.run([node, "-e", script, str(roots[0])], input=json.dumps(shapes),
+                              capture_output=True, text=True, check=True, timeout=120)
+        failed = [t for t, code in zip(shapes, json.loads(done.stdout))
+                  if any(n in code and n not in gate._fenced_lines(t) and t.split("\n")[n - 1]
+                         for n in range(2, len(t.split("\n"))))]   # a blank line inside code is moot
+        self.assertEqual([], failed[:5])
+
     def test_a_second_quote_marker_after_an_inner_item_still_reads_as_code(self) -> None:
         # BG2080: a fence or comment opened on a list item inside a quote inside an outer item,
         # then a line that adds a second quote marker and four columns, is code in markdown-it.
