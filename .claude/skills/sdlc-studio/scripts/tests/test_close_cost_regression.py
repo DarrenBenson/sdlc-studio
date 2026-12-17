@@ -437,10 +437,6 @@ class CostIssueHandOverTests(_Case):
             self.assertEqual(not stops, "cycle 1 closed and archived" in said, said)
 
 
-if __name__ == "__main__":
-    unittest.main()
-
-
 class DollarDocsTests(_Case):
     """BG2074: what US1397 left behind. The criteria, the config and the docs state the baseline
     the close reads, in dollars, and `run_dollars` prices a lane run."""
@@ -460,6 +456,17 @@ class DollarDocsTests(_Case):
                 for stale in ("priced-per-point", "priced tokens", "configured baseline",
                               "priced cell", "priced runs"):
                     self.assertNotIn(stale, ac)
+
+    def test_no_us1095_criterion_names_the_removed_key(self) -> None:
+        """AC1. MUTANTS: any US1095 criterion or note naming `cost.baseline_per_point`, or AC5
+        naming a configured baseline as the close's basis."""
+        text = next((self.ROOT.parents[2] / "sdlc-studio" / "stories").glob("US1095-*.md")
+                    ).read_text(encoding="utf-8")
+        self.assertNotIn("baseline_per_point", text)
+        import re  # noqa: PLC0415
+        ac5 = re.search(r"^- \*\*AC5:\*\*(.*)$", text, re.MULTILINE).group(1)
+        self.assertIn("dollar_cost_baseline", ac5)
+        self.assertNotIn("configured baseline as", ac5)
 
     def test_the_docs_and_config_state_the_dollar_baseline(self) -> None:
         """AC1 and AC3. MUTANTS: `cost.baseline_per_point` back in the defaults or the reference;
@@ -494,3 +501,7 @@ class DollarDocsTests(_Case):
         each = usd._dollars(model, parts)
         self.assertAlmostEqual(each, alone["usd"])
         self.assertAlmostEqual(2 * each, both["usd"], msg=both)
+
+
+if __name__ == "__main__":
+    unittest.main()
