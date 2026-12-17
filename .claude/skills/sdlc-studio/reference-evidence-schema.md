@@ -328,7 +328,7 @@ The keys of each row, by the list the row sits in (**In**).
 | `review_yield` | `rows` | `yield_signed` | The page's signing date, or `not signed`. |
 | `review_yield` | `rows` | `yield_usd_per_point` | Its Estimates Dollars per point as that page filed it, never re-priced. |
 | `review_yield` | `rows` | `yield_qualifiers` | The clauses of that figure's basis beginning `price table effective` or `a lower bound`, else `none stated`. |
-| `review_yield` | `rows` | `yield_basis` | Under `trend_basis`: `-` on the first row and on a row whose cost rule marks equal the row above's; else `basis changed` naming the marks added and dropped; a page with none of `usd_cost`, `lane_run_dollars`, `mixed_harness_dollars`, `dollar_cost_lead` reads `unrecorded basis`. |
+| `review_yield` | `rows` | `yield_basis` | Under `trend_basis`: a page with none of `usd_cost`, `lane_run_dollars`, `mixed_harness_dollars`, `dollar_cost_lead` reads `unrecorded basis: filed before any cost rule mark, figure as filed`, and that wins on the first row too; else `-` on the first row and on a row whose cost rule marks equal the row above's; else `basis changed` naming the marks added and dropped. |
 | `review_yield` | `rows` | `yield_source` | The page the figure was read from, or `this page's Estimates`. |
 | `waivers` | `rows` | `waiver_id` | The waiver's decision, or the overridden unit. |
 | `waivers` | `rows` | `waiver_subject` | What it stood down. |

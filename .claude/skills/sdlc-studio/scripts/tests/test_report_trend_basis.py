@@ -18,6 +18,8 @@ import unittest.mock
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "lib"))
+import gitutil  # noqa: E402
 import test_sprint_report_review_yield as ry  # noqa: E402 - the fixture run and page writers
 
 sr, tsr = ry.sr, ry.tsr
@@ -70,8 +72,8 @@ class TrendBasisTests(unittest.TestCase):
     def test_a_row_on_a_new_cost_basis_is_marked_and_names_the_change(self) -> None:
         """AC1. MUTANTS: the cell empty or `-` on a changed row; a mark on a row whose marks
         equal the row above's (RPT0002); the comparison against the first row, not the row above;
-        the dropped marks left out of the cell, or the added ones; the marks compared as ordered
-        tuples; the control page (filed without the mark) gaining the column or the key."""
+        the dropped marks left out of the cell, or the added ones; the control page (filed without
+        the mark) gaining the column or the key."""
         page(self.root, "RPT0001", 1, "RUN-A", "$1.00", [USD])
         page(self.root, "RPT0002", 2, "RUN-B", "$2.00", [USD])
         page(self.root, "RPT0003", 3, "RUN-C", "$3.00", [LEAD, USD])
@@ -147,6 +149,45 @@ class TrendBasisTests(unittest.TestCase):
                          annex)
         self.assertIsNotNone(rule, "the rule mark and its value are listed")
         self.assertIn("yield_basis", rule[1])
+
+    def test_revalidate_reads_the_trend_basis_mark(self) -> None:
+        """AC2. MUTANTS: the `trend_basis_rule` line dropped from `revalidate`'s re-derivation
+        (a page signed with the mark re-derives without the column); the rule passed true for a
+        page signed without the mark (a page that re-derives with a column it never had)."""
+        for cmd in (["init", "-q", "."], ["config", "user.email", "t@example.com"],
+                    ["config", "user.name", "t"], ["add", "-A"],
+                    ["-c", "commit.gpgsign=false", "commit", "-qm", "the delivered batch"]):
+            gitutil.git(cmd, self.root, check=False)
+        for rules in ({}, {"trend_basis_rule": False}):
+            filed, _md, _html = self._file(**rules)
+            self.assertEqual("trend_basis" in filed, not rules)
+            with unittest.mock.patch.object(sr, "_estimates_section",
+                                            ry.priced_estimates(sr._estimates_section)):
+                v = sr.revalidate(self.root, filed["report_id"])
+            self.assertTrue(v["valid"], f"{rules or 'with the mark'}: {v.get('moved')}")
+
+    def test_a_wrong_valued_mark_is_not_counted(self) -> None:
+        """AC3. MUTANTS: `page_cost_marks` counting a mark by its key, not its stated value."""
+        page(self.root, "RPT0001", 1, "RUN-A", "$1.00", [USD])
+        page(self.root, "RPT0002", 2, "RUN-B", "$2.00", [(USD[0], "some-other-value")])
+        filed, _md, _html = self._file()
+        rows = ry.section(filed)["rows"]
+        self.assertEqual([NONE_ABOVE, UNRECORDED],
+                         [r["yield_basis"]["value"] for r in rows[:2]])
+        self.assertEqual((USD[0],), sr.page_cost_marks({USD[0]: USD[1]}))
+        self.assertEqual((), sr.page_cost_marks({USD[0]: "some-other-value"}))
+
+    def test_the_annex_states_the_cell_as_written(self) -> None:
+        """AC4. MUTANTS: the first-row rule left as `-`; the cell text shortened to
+        `unrecorded basis`."""
+        row = re.search(r"\| `review_yield` \| `rows` \| `yield_basis` \| (.+) \|",
+                        ANNEX.read_text(encoding="utf-8"))
+        self.assertIsNotNone(row)
+        cell = " ".join(row[1].split())
+        self.assertIn(f"`{UNRECORDED}`", cell)
+        self.assertIn("wins on the first row", cell)
+        self.assertLess(cell.index("wins on the first row"), cell.index("`-` on the first row"),
+                        "an unrecorded basis is stated before the `-` rule it overrides")
 
 
 if __name__ == "__main__":
