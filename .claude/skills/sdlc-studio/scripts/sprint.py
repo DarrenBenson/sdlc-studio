@@ -16792,7 +16792,7 @@ def build_parser() -> argparse.ArgumentParser:
                          "session's subagents directory is read once per message and its priced "
                          "cost recorded on the unit's delegated record; optional")
     ln.add_argument("--timeout", type=_lane_positive_int, default=None,
-                    help="(return, accept) per-verifier timeout in seconds (default: 300); "
+                    help=f"(return, accept) per-verifier timeout in seconds (default: {LANE_VERIFY_TIMEOUT}); "
                          "(run) the CLI session's timeout in seconds (default: 3600)")
     ln.add_argument("--worktree", action="append", default=None,
                     help="(land) a builder's worktree, holding its staged change and the "

@@ -389,6 +389,14 @@ def _tsd_with_levels(root: Path, *paths: str) -> None:
 
 
 class CliTests(unittest.TestCase):
+    def test_lane_help_states_the_lane_verify_timeout_it_uses(self) -> None:
+        """MUTANT: the help's default left at a literal that no longer matches the ceiling."""
+        mod = _load()
+        out = subprocess.run([sys.executable, str(SCRIPT), "lane", "--help"],
+                             capture_output=True, text=True, timeout=60, check=False).stdout
+        flat = " ".join(out.split())
+        self.assertIn(f"per-verifier timeout in seconds (default: {mod.LANE_VERIFY_TIMEOUT})", flat)
+
     def test_plan_json(self) -> None:
         with tempfile.TemporaryDirectory() as d:
             root = Path(d)
