@@ -11,7 +11,7 @@ The v6.7.0 minor release: D0732's runs (RUN-01M9ZQN0 and earlier v6.7 runs, RUN-
 
 ## Story Breakdown
 
-- [ ] [US1465: Cut v6.7.0](../stories/US1465-cut-v6-7-0.md)
+- [x] [US1465: Cut v6.7.0](../stories/US1465-cut-v6-7-0.md)
 
 ## Revision History
 

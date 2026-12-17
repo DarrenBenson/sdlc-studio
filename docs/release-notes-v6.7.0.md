@@ -15,9 +15,10 @@ the "Upgrading from 6.6.3" section below is the whole path; from an earlier rele
 The 6.6.3 cut left 49 Low findings for the next planned sweep. Four signed runs since then worked
 that backlog down and shipped the 6.7 features: RUN-01M9Y2N9 (RPT0064) swept the bugs, RUN-01M9ZQN0
 (RPT0065) delivered the session-start digest, the lane brief changes and the dollar cost work,
-RUN-01MA0PHX (RPT0066) brought the open bugs to 14, all Low, and RUN-01MA245S (RPT0067) made the
-blast-radius note say when its repo map is stale and brought the specifications and help pages
-into line with the v6.7 commands. The release record also lists RPT0062, the report of the 6.6.3
+RUN-01MA0PHX (RPT0066) brought the open bugs to 14, all Low, at its close, and RUN-01MA245S
+(RPT0067) fixed the one Medium the release review then found, making the blast-radius note say
+when its repo map is stale, and brought the specifications and help pages into line with the v6.7
+commands. Findings filed by that review and since leave 19 open at the cut, all Low (below). The release record also lists RPT0062, the report of the 6.6.3
 cut run, and RPT0063, the report of RUN-01M9WXY2 (BG2035's evidence-pack fix): both were signed
 after the 6.6.3 cut was written.
 
@@ -80,7 +81,7 @@ Reinstall, then carry each project across:
 ```bash
 curl -fsSL https://raw.githubusercontent.com/DarrenBenson/sdlc-studio/main/install.sh | bash
 python3 "$CLAUDE_SKILL_DIR/scripts/migrate.py"            # dry run: lists what it would change, writes nothing
-python3 "$CLAUDE_SKILL_DIR/scripts/migrate.py" --apply    # restamps sdlc-studio/.version
+python3 "$CLAUDE_SKILL_DIR/scripts/migrate.py" --apply    # restamps sdlc-studio/.version and removes cost.baseline_per_point
 ```
 
 **Breaking: `cost.baseline_per_point` is retired (BG2074).** No code read it: the close compares
