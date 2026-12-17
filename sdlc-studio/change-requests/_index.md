@@ -1,12 +1,12 @@
 # Change Request Index
 
-**Last Updated:** 2026-12-16
+**Last Updated:** 2026-12-17
 
 ## Summary
 
 | Status | Count |
 | --- | --- |
-| Proposed | 9 |
+| Proposed | 10 |
 | Approved | 0 |
 | In Progress | 62 |
 | Complete | 591 |
@@ -14,7 +14,7 @@
 | Deferred | 16 |
 | Superseded | 76 |
 | Blocked | 0 |
-| **Total** | **791** |
+| **Total** | **792** |
 
 ## All Changes
 
@@ -127,6 +127,7 @@
 | [CR-0789](CR0789-spike-a-shared-test-workspace-builder-judged-by.md) | Spike: a shared test-workspace builder, judged by replaying five fixed bugs before and after | Proposed | Medium | Improvement | 2026-12-14 | -- |
 | [CR-0790](CR0790-leaner-orchestration-capped-hand-backs-a-blast-radius.md) | Leaner orchestration: capped hand-backs, a blast-radius note and sprint goal in every brief, and a QUESTION outcome for builders | Complete | Medium | Improvement | 2026-12-14 | EP0414 |
 | [CR-0791](CR0791-prevent-or-retire-lesson-lc-033-a-bug.md) | Prevent or retire lesson LC-033 (a bug groomed for a lane names its fragment) | Proposed | Medium | Improvement | 2026-12-16 | -- |
+| [CR-0792](CR0792-write-tests-that-are-cheap-to-run-at.md) | Write tests that are cheap to run at release: narrow Verify selectors at authoring, a test budget at refine, a changed-only release verify with a periodic full run, solo retry of reds, CI reuse, and load-tolerant tests | Proposed | High | Improvement | 2026-12-17 | -- |
 
 ## Archived Releases
 
