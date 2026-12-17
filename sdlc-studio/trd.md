@@ -729,7 +729,7 @@ closing a record still running `blocked`; `sprint.py boundary --strict` adds ori
 The row checks cannot read these, since a subprocess writes them, or their path or name is built
 at run time:
 
-- `loop-state.json`: `loop_guard.py`'s attempts and failure signatures, which the handoff reads, and the file the appetite breaker persists its minutes, units, token and dollar axes to.
+- `loop-state.json`: `loop_guard.py`'s attempts and failure signatures, which the handoff reads. The appetite breaker writes no state here: `loop_guard.py budget` reads its minutes, units, token and dollar axes from the run state each time.
 - `mutation-inflight.json`: the original bytes of the mutant `mutation.py` has applied.
 - `coverage/<unit>.coverage`: the line data of a `verify_ac.py run --coverage`.
 - `worktrees/lane-<unit>/`: a lane's git worktree (`lib/lanes.py`).

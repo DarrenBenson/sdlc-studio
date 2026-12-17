@@ -806,7 +806,7 @@ all its rows, and from the sprint report's DORA row, which counts push-triggered
 
 ## Differential and push-stage mechanisms
 
-`test_gate.py` holds differential tests that judge `_fenced_lines` against markdown-it (CommonMark preset) as an oracle. They need `node` and `node_modules/markdown-it`, which CI's `npm ci` supplies, and they `skipTest` when either is absent, so a clone without `node_modules` runs them as skipped, not failed. `verify_ac.py` bounds each criterion command by `SDLC_VERIFY_TIMEOUT` (900 seconds by default, BG1998, BG2055). `sprint.py lane land` asks the gate host for its own lock before it commits (BG2006). The census head of `test_command_examples.py` (17 subject lines and 17 `reaches` lines) sits at the 40-line head BG1972 pinned, so the next help page with an example needs the head widened first.
+`test_gate.py` holds differential tests that judge `_fenced_lines` against markdown-it (CommonMark preset) as an oracle. They need `node` and `node_modules/markdown-it`, which CI's `npm ci` supplies, and they `skipTest` when either is absent, so a clone without `node_modules` runs them as skipped, not failed. `verify_ac.py` bounds each criterion command by `SDLC_VERIFY_TIMEOUT` (120 seconds by default; the gate's release verify lane defaults it to 900, BG1998, BG2055). `sprint.py lane land` asks the gate host for its own lock before it commits (BG2006). The census head of `test_command_examples.py` (17 subject lines and 16 `reaches` lines) sits at the 40-line head BG1972 pinned, so the next help page with an example needs the head widened first.
 
 ## Tools and Infrastructure
 
