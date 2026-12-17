@@ -1,7 +1,7 @@
 # Technical Requirements Document
 
 **Project:** SDLC Studio
-**Version:** 6.6.3
+**Version:** 6.7.0
 **Status:** Draft
 **Last Updated:** 2026-12-17
 **PRD Reference:** [PRD](./prd.md)
@@ -34,7 +34,7 @@ shared library, the data architecture (markdown artifacts plus JSON state, and t
 two id eras), the gate architecture, soft runtime dependencies, tool-neutral
 portability, and the architectural decisions (ADRs).
 
-Coverage: v6.6.3 as cut, plus the 6.7 work on `main` since. The document version
+Coverage: v6.7.0 as cut, plus the 6.8 work on `main` since. The document version
 tracks the product version; it is not itself a release artefact.
 
 Not covered: the per-command process flows (these live in the `reference-*.md`
@@ -1882,6 +1882,7 @@ touches the component. The constraints below span components.
 | 2026-12-16 | 6.6.3 | BG1985: ADR-016 scopes the single-seat re-review brief to units below the top risk class and states that a top-risk-class repair is briefed to every seat that judged the delivery (BG1753); §10's cost model adds a lane run's totals over every meter, a subagent-holding one included (BG1738, BG1919); the 6.6.2 row names US1438's spend-corrections ledger and BG1753's change to the review design |
 | 2026-12-16 | 6.6.3 | BG1999: the `.local` table adds `seat-holds.jsonl`, `seat-parallel.jsonl`, `review-runs/<unit>/<session>.json`, the seat repair briefs `briefs/<unit>-<seat>-seat.txt`, the `.out` beside each lane record, and the other paths shipped scripts write there with no row: `drive/lanes.json`, `drive/prompts/<name>`, `run-archive/<run>.json`, `agents.jsonl`, `digests.json`, `github-sync-state.json`, `lesson-violations.jsonl`, `migrate-map.json`, `reconcile-report.json`, `epic-state.json`, `reports/<report>.html`, `test-execution.json`, `triage-session.json`, `lane-check-yield.json`, `onboarding.json`, `mutation-window.json`, `release-gate-green.json` and `allocation.lock`; the list below it adds `loop-state.json`, `mutation-inflight.json`, `coverage/<unit>.coverage`, `worktrees/lane-<unit>/`, `verify-report.dry-run.json` and both report `.lock` files; the paragraph below names the writer-to-row check, its exemptions and what it cannot find |
 | 2026-12-17 | 6.6.3 | BG2092: ADR-015 and §13 record the dollar spend axis (US1396 to US1398), §10 the price table and cost anatomy, §6 the run-state fields, the lane QUESTION hold, validate's first-commit shape rule, `repo_map.py blast`, the dashboard and start, and the report's new marks and rows (RV0033 TRD-1 to TRD-8); the Version stays 6.6.3 until the cut moves it |
+| 2026-12-17 | 6.7.0 | US1465: the release cut. The Version field reads 6.7.0 and the Coverage line v6.7.0 as cut, plus the 6.8 work on `main`; 6.7.0's design change is ADR-015's dollar spend axis, recorded under BG2092 |
 
 ---
 

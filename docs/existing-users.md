@@ -49,6 +49,26 @@ pre-release as equal to its final release, so it never offers you the final. Lat
 a pre-release below its final, so this happens once. Then run `migrate --apply` again: it restamps
 `sdlc-studio/.version` with the version you now run.
 
+### From 6.6.3 to 6.7.0
+
+A project on 6.6.3 reinstalls, runs `migrate` (the dry run, which writes nothing) and then
+`migrate --apply`, which restamps `sdlc-studio/.version`. The rest of this list is what 6.7.0
+changes for a project's config, sessions and runs
+([the 6.7.0 release notes](release-notes-v6.7.0.md)).
+
+1. **Breaking: `cost.baseline_per_point` is retired.** No code read it: the close compares the
+   run's dollars per point with the median of earlier signed runs' pages and reads UNMEASURED
+   under three. `migrate` reports a `.config.yaml` that still sets it, and `migrate --apply`
+   removes it.
+2. **New config key: `appetite.spend_usd`.** It sets a run's spend ceiling in US dollars, as
+   `sprint plan --appetite-spend-usd N` does for one run; unset, the run has no dollar ceiling.
+   The breaker warns at 75 and 95 per cent and stops at the ceiling. The token appetite
+   (`appetite.spend`) is judged as before.
+3. **Start each session with `/sdlc-studio start`.** `status.py start` prints one digest of the
+   owed reviews, the dashboard, the hint, the top live lessons and the drift count.
+4. **A builder that returns QUESTION holds its unit.** `sprint lane land` refuses the unit, with
+   exit 2, until `.sdlc-hand-in/<unit>-question.md` is answered.
+
 ### From 6.6.2 to 6.6.3
 
 A project on 6.6.2 reinstalls, runs `migrate` (the dry run, which writes nothing) and then

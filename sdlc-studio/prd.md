@@ -1,7 +1,7 @@
 # Product Requirements Document
 
 **Project:** SDLC Studio
-**Version:** 6.6.3
+**Version:** 6.7.0
 **Last Updated:** 2026-12-17
 **Status:** Generated (brownfield extraction; epics/stories validated and closed out 2026-07-09, commit 841471e)
 
@@ -11,7 +11,7 @@
 > tests validate the spec against the implementation. Confidence markers and
 > status values are defined at the foot of this document.
 >
-> **Coverage:** v6.6.3 as cut, plus the 6.7 work on `main` since. The v6 line
+> **Coverage:** v6.7.0 as cut, plus the 6.8 work on `main` since. The v6 line
 > covers the refusal gates (the breakdown gate, the executable-criteria gate on
 > Done, the vacuous-verifier refusal), one independent review per unit and one
 > signature per run (`sprint sign`), the cost work that made the gate cheap enough
@@ -224,7 +224,7 @@ importing it.
 
 ## 3. Feature Inventory
 
-Baseline: v6.6.3 as cut, plus the 6.7 work on `main` (the skill is in production
+Baseline: v6.7.0 as cut, plus the 6.8 work on `main` (the skill is in production
 use); each row's Status column gives its feature's state. Confidence **[HIGH]**
 unless noted – extracted directly from source. The Epic column maps each feature to
 its owning epic (see `sdlc-studio/epics/`); a few rows delivered before the
@@ -927,6 +927,7 @@ none.
 | 2026-12-16 | 6.7.0 | `status.py start` record (US1454, 15a3c34d): the Performance NFR says `status.py` writes only `start`'s last-run record, and the Environment Variables table names `SDLC_STUDIO_SESSION_ID`, which `start` and the dashboard read |
 | 2026-12-17 | 6.7.0 | Evidence annex version (US1464): the Evidence annex and committed run record row cites the annex at version 1.11, which lists the Review yield figures `yield_bugs_filed`, `yield_bugs_per_unit` and `yield_gaps_recorded` |
 | 2026-12-17 | 6.7.0 | PRD truth repairs (BG2091, RV0033 PRD-1 to PRD-8): the Feature Inventory gains rows for the session-start digest, the blast-radius note and the lane QUESTION, GAP ROUTE and hand-back; the run appetite, capacity and configuration rows name the dollar spend axis (`--appetite-spend-usd`, `appetite.spend_usd`); the help pages for sprint, status, repo map and start state what the commands print |
+| 2026-12-17 | 6.7.0 | Release cut (US1465): the Version field, the Coverage note and the Feature Inventory baseline read v6.7.0 as cut, plus the 6.8 work on `main` |
 
 ---
 

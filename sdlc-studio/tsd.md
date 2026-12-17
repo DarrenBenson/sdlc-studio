@@ -1,7 +1,7 @@
 # Test Strategy Document
 
 > **Project:** SDLC Studio
-> **Version:** 6.6.3
+> **Version:** 6.7.0
 > **Last Updated:** 2026-12-17
 > **Status:** In Progress
 >
@@ -14,7 +14,7 @@
 > Consistent with PRD section 5 (Non-Functional Requirements) and section 10
 > (Quality Assessment), and with the TRD component and script inventory.
 >
-> **Coverage:** v6.6.3 as cut, plus the 6.7 work on `main` since. The
+> **Coverage:** v6.7.0 as cut, plus the 6.8 work on `main` since. The
 > document version tracks the product version; it is not itself a release artefact.
 
 ---
@@ -937,6 +937,7 @@ one is set (see Pipeline Stages), whose `full-suite` lane runs both suites once,
 | 2026-12-15 | US1447 | The release cut: the header's Version moves to 6.6.3 and its Coverage baseline to v6.6.3, with the 6.7 work on `main` beside it |
 | 2026-12-16 | BG1988 | Records the 6.6.2 changes no row named: BG1874 named the per-behaviour module convention in Test Organisation and the census's attribution order, the file-name match before a unit's Affects; BG1878 said the file-name match wins even where a unit's Affects names the file beside another script; BG1955 added the `test-selection: reaches` header to the commit-message stage's test selection and said the census's attribution does not read it; BG1961 reworded what the `reaches` header names: a script a module drives through a helper of its own that is not a loader pattern the selector reads, in place of a subprocess named in a variable |
 | 2026-12-17 | BG2092 | Records the markdown-it differential tests and their node dependency, `SDLC_VERIFY_TIMEOUT`, the gate-host lock, the noise guard's every-module rule and the census head's limit; the orphan `test_handoff_line` noise entry is dropped (RV0033 TSD-1, TSD-4, TSD-5) |
+| 2026-12-17 | US1465 | The release cut: the header's Version moves to 6.7.0 and its Coverage baseline to v6.7.0, with the 6.8 work on `main` beside it |
 
 ---
 
