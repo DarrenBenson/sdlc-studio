@@ -1,6 +1,6 @@
 # BG2091: The PRD and five help pages lag the v6.7 delta
 
-> **Status:** Open
+> **Status:** Fixed
 > **Severity:** Low
 > **Points:** 3
 > **Affects:** sdlc-studio/prd.md,.claude/skills/sdlc-studio/help/sprint.md,.claude/skills/sdlc-studio/help/status.md,.claude/skills/sdlc-studio/help/repo-map.md,.claude/skills/sdlc-studio/help/start.md,.claude/skills/sdlc-studio/reference-sprint.md, changelog.d/BG2091.md
@@ -36,8 +36,11 @@ Add the PRD inventory rows and the dollar spend axis, correct each help page, an
 - [ ] **AC1 (invariant)** Every sentence the PRD and help pages state about a shipped command's flags and output is true of the command at the tag.
   - **Verify:** manual - read the PRD and each help page beside the command it describes at the tag (RV0033 PRD leg)
 - [ ] **AC2** The behaviour described is corrected: RV0033 PRD-1 to PRD-8: the PRD has no inventory row for the session-start digest and dashboard rework (US1449-US1455), `repo_map` blast and the brief blast...
+  - **Verify:** manual - the independent review reads each corrected PRD row and help sentence beside the command it describes
 - [ ] **AC3** Following the recorded steps no longer reproduces the defect: Read each page beside the command it describes (RV0033 PRD leg).
+  - **Verify:** manual - the independent review reads each corrected PRD row and help sentence beside the command it describes
 - [ ] **AC4** The proposed fix lands, pinned by a test: Add the PRD inventory rows and the dollar spend axis, correct each help page, and bump the PRD's Last Updated and revision history.
+  - **Verify:** manual - the independent review reads each corrected PRD row and help sentence beside the command it describes
 
 ## Revision History
 

@@ -34,8 +34,11 @@ Rewrite ADR-015's consequence and section 13 for the dollar axis, add the missin
 - [ ] **AC1 (invariant)** The TRD and TSD describe every tracked record, gate lane and test mechanism the release ships, and claim none it does not.
   - **Verify:** manual - read trd.md and tsd.md beside the v6.7 delta (RV0033 TRD and TSD legs)
 - [ ] **AC2** The behaviour described is corrected: RV0033 TRD-1 to TRD-8 and TSD-1, TSD-4, TSD-5: trd.md section 13 and ADR-015 say a dollar spend ceiling is not built and the appetite is counted in tokens, but...
+  - **Verify:** manual - the independent review reads trd.md and tsd.md beside the v6.7 delta and checks each added row
 - [ ] **AC3** Following the recorded steps no longer reproduces the defect: Read trd.md and tsd.md beside the delta (RV0033 TRD and TSD legs).
+  - **Verify:** manual - the independent review reads trd.md and tsd.md beside the v6.7 delta and checks each added row
 - [ ] **AC4** The proposed fix lands, pinned by a test: Rewrite ADR-015's consequence and section 13 for the dollar axis, add the missing rows, bump version and revision history; add the differential tests and their...
+  - **Verify:** manual - the independent review reads trd.md and tsd.md beside the v6.7 delta and checks each added row
 
 ## Revision History
 
