@@ -3953,7 +3953,7 @@ def _owned_columns(repo_root: Path | str) -> frozenset:
     writer and this blunt one, with the blunt one running second."""
     try:
         from lib import conventions  # noqa: PLC0415
-        aliases = {str(c).strip().lower() for c in conventions.status_column(repo_root) or ()}
+        aliases = {str(c).strip().lower() for c in conventions.status_aliases(repo_root) or ()}
     except Exception as exc:  # noqa: BLE001 - a conventions read must never break a sync
         sdlc_md.debug("reconcile._owned_columns", exc)
         aliases = set()

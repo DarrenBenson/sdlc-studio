@@ -6622,6 +6622,40 @@ class StatusAliasRowTests(unittest.TestCase):
             self.assertEqual(4, len(sdlc_md.table_cells(row)))
 
 
+class StatusAliasColumnTests(unittest.TestCase):
+    """BG2038: `_owned_columns` called a `conventions.status_column` that never existed, the
+    error was swallowed, and a status alias column beside a literal Status was projected."""
+
+    def _root(self, d: str) -> Path:
+        root = Path(d)
+        (root / "sdlc-studio").mkdir()
+        (root / "sdlc-studio" / ".config.yaml").write_text(
+            "conventions:\n  status_column: [State]\n", encoding="utf-8")
+        crs = root / "sdlc-studio" / "change-requests"
+        crs.mkdir()
+        (crs / "CR0001-t.md").write_text(
+            "# CR-0001: t\n\n> **Status:** Proposed\n> **State:** Hacked\n", encoding="utf-8")
+        (crs / "_index.md").write_text(
+            "# I\n\n| ID | Title | Status | State |\n| --- | --- | --- | --- |\n"
+            "| [CR0001](CR0001-t.md) | t | Proposed | Keep |\n", encoding="utf-8")
+        return root
+
+    def test_a_status_alias_column_is_never_projected_into(self) -> None:
+        try:
+            import yaml  # noqa: F401
+        except ImportError:
+            self.skipTest("PyYAML absent")
+        with tempfile.TemporaryDirectory() as d:
+            root = self._root(d)
+            self.assertIn("state", reconcile._owned_columns(root))
+            self.assertIn("status", reconcile._owned_columns(root))
+            reconcile.project_fields(root, dry_run=False)
+            text = (root / "sdlc-studio" / "change-requests" / "_index.md").read_text(
+                encoding="utf-8")
+            self.assertIn("| Keep |", text)
+            self.assertNotIn("Hacked", text)
+
+
 class SameDepSetStrictSubsetTests(unittest.TestCase):
     """A held cell that names only part of the expected set, or more than it, is not the same
     set, so `apply` does not read it as a spelling difference."""
