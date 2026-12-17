@@ -145,6 +145,19 @@ class SnapshotTests(unittest.TestCase):
         self.assertEqual([("created", "sdlc-studio/.local/mutation-runs.json")],
                          self._round(write))
 
+    def test_a_write_under_an_ignored_lane_worktree_is_exempt_beside_a_fixture_write(
+            self) -> None:
+        """Drive's parallel builders write under `.local/worktrees` while the paperwork
+        commit's suite runs. Those are not findings; a neighbour in `.local/` still is."""
+        def write(r: Path) -> None:
+            wt = r / "sdlc-studio" / ".local" / "worktrees" / "lane-x" / "src"
+            wt.mkdir(parents=True)
+            (wt / "a.py").write_text("x\n", encoding="utf-8")
+            (r / "sdlc-studio" / ".local" / "worktrees-notes.json").write_text(
+                "{}\n", encoding="utf-8")
+        self.assertEqual([("created", "sdlc-studio/.local/worktrees-notes.json")],
+                         self._round(write))
+
     def test_the_durations_record_the_unit_tests_lane_writes_is_exempt_beside_a_fixture_write(
             self) -> None:
         """A clone with no gate host runs the suites, and so `gate.record_durations`, inside the

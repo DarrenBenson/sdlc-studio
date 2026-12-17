@@ -9,6 +9,7 @@ import json
 import os
 import re
 import shutil as _shutil
+import subprocess
 import sys
 import tempfile
 from pathlib import Path
@@ -6898,6 +6899,34 @@ class FencedLinesContainerTests(unittest.TestCase):
         # does not excuse a key there (after a blank line: after paragraph text it is a lazy line)
         self.assertEqual({1, 2}, gate._fenced_lines("\t> x\n\t> Verified: yes\n"))
         self._assert_code("\n\t> x\n\t> Verified: {}\n", 3)
+
+
+class RepoWritesInvariantTests(unittest.TestCase):
+    """The repo-writes lane must not read a drive's own parallel builders as strays."""
+
+    def test_a_write_under_an_ignored_lane_worktree_is_not_a_difference(self) -> None:
+        tools = str(REPO / "tools")
+        if not (REPO / "tools" / "repo_writes.py").is_file():
+            self.skipTest("no tools/repo_writes.py in an installed copy")
+        sys.path.insert(0, tools)
+        try:
+            import repo_writes
+        finally:
+            sys.path.remove(tools)
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            subprocess.run(["git", "init", "-q", str(root)], check=True, env=gitutil.git_env())
+            local = root / "sdlc-studio" / ".local"
+            local.mkdir(parents=True)
+            before = repo_writes.snapshot(root)
+            lane = local / "worktrees" / "lane-x" / "src"
+            lane.mkdir(parents=True)
+            (lane / "a.py").write_text("x\n", encoding="utf-8")
+            self.assertEqual([], repo_writes.differences(before, repo_writes.snapshot(root)))
+            (local / "stray.json").write_text("{}\n", encoding="utf-8")
+            self.assertEqual(
+                {("created", "sdlc-studio/.local/stray.json")},
+                set(repo_writes.differences(before, repo_writes.snapshot(root))))
 
 
 if __name__ == "__main__":

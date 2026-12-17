@@ -81,7 +81,13 @@ HARNESS_PATHS = (
 #: the one place this guard exempts by PREFIX rather than by name. Enumerating them is not
 #: possible: the filenames carry the run's own identity, so there is nothing to list in advance.
 #: Kept to subdirectories the harness alone writes, never `.local/` itself.
-HARNESS_DIRS = (f"{LOCAL_REL}/suite-logs",)
+HARNESS_DIRS = (
+    f"{LOCAL_REL}/suite-logs",
+    # Ignored lane worktrees: `sprint drive` runs parallel builders there while its paperwork
+    # commit's suite runs. A build tree the builders own, so a write under it is
+    # never a stray of the suite.
+    f"{LOCAL_REL}/worktrees",
+)
 
 #: Git variables a hook inherits, pointing at the index of whatever invoked it. Dropped so both
 #: halves of the comparison read the same repository the same way: the snapshot is taken from
