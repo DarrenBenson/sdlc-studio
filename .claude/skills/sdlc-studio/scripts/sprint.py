@@ -4094,6 +4094,23 @@ def lane_home_isolated(text: str) -> bool:
     return raw.strip().strip("`").strip().lower() == LANE_HOME
 
 
+def _commit_message_rules(uid: str, affects) -> list[str]:
+    """BG2046: the two commit-message rules the message-refs lane enforces, stated in the brief.
+
+    A unit whose Affects name no `changelog.d/` fragment needs a `Changelog: none - <reason>`
+    line; a message whose subject names a second work-item id needs a `Refs: <id>` trailer (or
+    `Mentions: <id>`) per id, or `lane land` is refused.
+    """
+    has_fragment = any(str(a).strip().startswith("changelog.d/") for a in affects or [])
+    changelog = (f"stage changelog.d/{uid}.md, its Affects fragment" if has_fragment else
+                 f"{uid} names no changelog.d fragment in its Affects, so end the message with "
+                 f"the line `Changelog: none - <reason>`")
+    return [f"    Commit message rules (the message-refs lane refuses a land without them): "
+            f"{changelog}; and when the message names any other work-item id, add one "
+            f"`Refs: <id>` trailer per id that owns a staged file, or `Mentions: <id>` for an "
+            f"id that owns none."]
+
+
 def _claim_surface_rules(required: list[str], affects: list[str]) -> str:
     """One line on the claim surfaces the record accepts for this unit, from the same
     `critic.claim_surfaces` result the surface list is read from: a fragment the Affects names
@@ -4171,6 +4188,7 @@ def _lane_builder_commands(uid: str, affects: list[str], points: int | None = No
              + (f"; each mutant's test: {test_rule}, {', '.join(tests)}" if tests else ""),
              f"    {LANE_HAND_IN}/commit-msg.txt - the commit message, naming {uid} in its "
              f"subject, written last",
+             *_commit_message_rules(uid, affects),
              _claim_surface_rules(required, affects),
              f"  Before handing back, stage your changes and run `python3 "
              f"{SKILL_ROOT / 'scripts'}/gate.py --root . --suite-decision --staged`, the "

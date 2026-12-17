@@ -559,6 +559,26 @@ DELIVER_ROWS = (
 )
 
 
+class CommitMessageInvariantTests(_Isolated):
+    """BG2046: the brief states the two rules the message-refs lane enforces on a commit message."""
+
+    def test_no_fragment_unit_gets_the_changelog_none_line_and_refs_rule(self):
+        with tempfile.TemporaryDirectory() as d:
+            root = _project(d)
+            out = _brief(root, "US0101")
+        self.assertIn("Changelog: none - <reason>", out)
+        self.assertIn("`Refs: <id>` trailer per id", out)
+        self.assertIn("`Mentions: <id>`", out)
+
+    def test_fragment_unit_is_told_to_stage_its_fragment_instead(self):
+        with tempfile.TemporaryDirectory() as d:
+            root = _project(d)
+            out = _brief(root, "US0102")
+        self.assertIn("stage changelog.d/US0102.md", out)
+        self.assertNotIn("end the message with the line `Changelog: none", out)
+        self.assertIn("`Refs: <id>` trailer per id", out)
+
+
 class BuilderRunbookTests(unittest.TestCase):
 
     def test_the_deliver_table_builds_each_unit_in_a_fresh_agent(self) -> None:
