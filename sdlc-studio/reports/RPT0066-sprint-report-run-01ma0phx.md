@@ -183,7 +183,7 @@ size, plan and added together: 65.
 
 | Signed by | Date | Fingerprint signed |
 | --- | --- | --- |
-| not yet signed | not yet signed | not yet signed |
+| Darren Benson (entered under delegation, authorised by decision D0733) | 2026-12-17T15:27:53Z | 8745c9bb88f3bc94 |
 
 Signing records the principal, the date and this report's fingerprint against RUN-01MA0PHX.
 
