@@ -506,7 +506,7 @@ class BuilderBriefTests(_Isolated):
         run_state.update(root, sprint_goal=goal)
 
     def test_both_briefs_open_with_the_sprint_goal(self) -> None:
-        """AC1. MUTANTS: the goal line moved below the first line of either brief; the goal's
+        """AC1 (BG2070: the 200 boundary is pinned by the exact-200 test below). MUTANTS: the goal line moved below the first line of either brief; the goal's
         whitespace left uncollapsed; the cut at 200 characters dropped or its `...` left off; the
         no-goal line dropped from either brief."""
         root = _project(self._tmp.name)
@@ -545,6 +545,60 @@ class BuilderBriefTests(_Isolated):
         grown = len(full.encode("utf-8")) - len(bare.encode("utf-8"))
         self.assertLessEqual(grown, 1600, f"the goal and note add {grown} bytes")
         self.assertLess(len(full.encode("utf-8")), lanes.BRIEF_MAX_BYTES)
+
+
+class GoalLineTests(_Isolated):
+    """Pins on the goal cut and blast note the goal-line tests above claim to catch."""
+
+    def _goal(self, root: Path, goal: str | None) -> None:
+        run_state.update(root, sprint_goal=goal)
+
+    def _grown(self, root: Path, bare: int) -> int:
+        return len(_brief(root, "US0102").encode("utf-8")) - bare
+
+    def test_the_cut_is_exactly_200_characters(self) -> None:
+        """AC2. MUTANTS: the cut at 199 or 201 characters, or at 200 with no `...`."""
+        root = _project(self._tmp.name)
+        whole = "a" * 100 + " " + "b" * 99                  # 200 characters
+        over = "a" * 100 + " " + "b" * 100                  # 201 characters
+        self.assertEqual((200, 201), (len(whole), len(over)))
+        for name, make in (("lane", lambda: _brief(root, "US0102")),
+                           ("review", lambda: _review_brief(root, "US0102"))):
+            self._goal(root, whole)
+            self.assertEqual("Sprint goal: " + whole, make().splitlines()[0], name)
+            self._goal(root, over)
+            cut = make().splitlines()[0][len("Sprint goal: "):]
+            self.assertEqual(200, len(cut), name)
+            self.assertEqual(over[:197] + "...", cut, name)
+
+    def test_a_400_cut_breaks_the_byte_ceiling(self) -> None:
+        """AC3. MUTANT: the goal cut at 400 characters. A goal and a full note grow the brief
+        under 1,300 bytes at the real cut (inside the story's 1,600), and with the cut at 400 they
+        do not."""
+        root = _project(self._tmp.name)
+        bare = len(_brief(root, "US0102").encode("utf-8"))
+        self._goal(root, " ".join(["goal"] * 250))
+        _build_map(root, 60)
+        self.assertLessEqual(self._grown(root, bare), 1300)  # the real cut grows it ~1,207
+        with unittest.mock.patch.object(critic, "GOAL_LINE_MAX", 400):
+            self.assertGreater(self._grown(root, bare), 1300,
+                               "a 400 cut passes the byte ceiling")
+
+    def test_a_truncated_blast_note_fails_ac2(self) -> None:
+        """AC4. MUTANT: a blast note cut short in either brief. Both briefs must carry the whole
+        note `repo_map.blast_note` returns, and a brief built on a cut note does not."""
+        root = _project(self._tmp.name)
+        _build_map(root, 60)
+        repo_map = loader.load_script("repo_map")
+        note = repo_map.blast_note(root, "US0102").rstrip()
+        for name, make in (("lane", lambda: _brief(root, "US0102")),
+                           ("review", lambda: _review_brief(root, "US0102"))):
+            self.assertIn(note, make(), name)
+            real = repo_map.blast_note
+            with unittest.mock.patch.object(
+                    sys.modules["repo_map"], "blast_note",
+                    lambda r, u, _real=real: _real(r, u)[:len(note) // 2]):
+                self.assertNotIn(note, make(), f"{name}: a cut note passes the whole-note check")
 
 
 #: The rows the deliver table must hold, as (Do, Command, Instead of) cells.
