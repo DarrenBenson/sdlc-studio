@@ -1,8 +1,6 @@
 # Sprint Report: RUN-01MA0PHX
 
-NOT READY TO SIGN: 2 item(s): goal-judged, known-issues
-
-Answer each, or waive it on the record: `decisions.py waive --subject rule:sprint-checklist:<item> --rationale '<why>' --authorised-by '<the operator>'`.
+READY TO SIGN
 
 ## Goal
 
@@ -10,10 +8,10 @@ Open bugs fall below twenty with none at Medium or above, and a v6.7 bar holds t
 
 **Verdict: Judged achieved** - Open bugs stand at 14, all Low, under the v6.7 bar of fewer than 20 with none at Medium or above; the bar is in tools/known_issues.py BARS and known_issues.py bar reports it met. Two carve-out carries (BG2080, BG2081) stay open, held under BG2082.
 
-**Cost:** $18.89, $0.2907 per point; previous signed run RUN-01M9ZQN0: $66.17, $1.10 per point
+**Cost:** $18.89, $0.2907 per point; previous signed run RUN-01MA245S: $7.57, $0.6884 per point
 
-> **Run:** 2026-12-17T00:23:52Z to 2026-12-17T12:35:38Z (12.2h)
-> **Verified on:** 46c4382b0e8cd8582cec358023ed70c38f866538   **Fingerprint:** 130c146a8ab78606
+> **Run:** 2026-12-17T00:23:52Z to 2026-12-17T15:11:45Z (14.8h)
+> **Verified on:** 04f9affbfd7500a7cbbfed9d9e034c304ee7102c   **Fingerprint:** 8745c9bb88f3bc94
 
 ## Estimates
 
@@ -26,12 +24,12 @@ line with no ratio. Ratio is actual over forecast.
 | --- | --- | --- | --- | --- |
 | Points | 65 | 65 | 1.0x | 38 of 38 delivered unit(s) |
 | Minutes | 1930.3 | 2326.1 | 1.21x | measured active minutes (spans or agent minutes) against their forecast, over the 33 of 40 unit(s) planned or added and not dropped that carry both |
-| Wall-clock span | 904.9 | 731.8 | 0.81x | the run's minutes, start to end, so waiting counts; never compared with the Minutes row's active work; forecast: the plan's points over points per elapsed hour (measured: median points per elapsed hour of RPT0061, RPT0062, RPT0063, RPT0064, RPT0065), never the active-minutes forecast, which the Minutes row compares; forecasts are descriptive: each is the plan's points times a rate measured from earlier runs, and no ratio refuses or warns |
-| Dollar cost | $409.92 | $18.89 | 0.05x | estimated US dollars: each model's own components in the Priced (comparison unit) row times that model's list prices; price table effective 2026-11-30; covers 20.4% of the priced tokens; not priced, and never counted as $0: mixed (79.6% of the priced tokens); adds the totals of 50 delegated agent(s) read from their own transcripts, each model at its own prices; not priced, and never counted as $0: 9 supplied delegated total(s) with no token price (no per-model split, or a plan billed by request) (BG2047 build lane: 61,367 tokens; BG2048 build lane: 82,741 tokens; BG2064 build lane: 60,666 tokens; BG2065 build lane: 56,415 tokens; BG2046 build lane: 90,000 tokens; BG2071 build lane: 63,506 tokens; BG2037 build lane: 88,917 tokens; BG2057 build lane: 150,000 tokens; BG2049 build lane: 150,000 tokens), so the dollars leave 803,612 tokens unpriced; forecast: the plan's priced forecast at claude-opus-5-5's input price per million, price table effective 2026-11-30 |
+| Wall-clock span | 904.9 | 887.9 | 0.98x | the run's minutes, start to end, so waiting counts; never compared with the Minutes row's active work; forecast: the plan's points over points per elapsed hour (measured: median points per elapsed hour of RPT0061, RPT0062, RPT0063, RPT0064, RPT0065), never the active-minutes forecast, which the Minutes row compares; forecasts are descriptive: each is the plan's points times a rate measured from earlier runs, and no ratio refuses or warns |
+| Dollar cost | $409.92 | $18.89 | 0.05x | estimated US dollars: each model's own components in the Priced (comparison unit) row times that model's list prices; price table effective 2026-11-30; covers 16.1% of the priced tokens; not priced, and never counted as $0: mixed (83.9% of the priced tokens); adds the totals of 50 delegated agent(s) read from their own transcripts, each model at its own prices; not priced, and never counted as $0: 9 supplied delegated total(s) with no token price (no per-model split, or a plan billed by request) (BG2047 build lane: 61,367 tokens; BG2048 build lane: 82,741 tokens; BG2064 build lane: 60,666 tokens; BG2065 build lane: 56,415 tokens; BG2046 build lane: 90,000 tokens; BG2071 build lane: 63,506 tokens; BG2037 build lane: 88,917 tokens; BG2057 build lane: 150,000 tokens; BG2049 build lane: 150,000 tokens), so the dollars leave 803,612 tokens unpriced; forecast: the plan's priced forecast at claude-opus-5-5's input price per million, price table effective 2026-11-30 |
 | Dollars per point | $6.12 | $0.2907 | 0.05x | the Dollar cost row over the 65 point(s) of the 38 delivered unit(s); price table effective 2026-11-30; forecast: the plan's priced forecast at claude-opus-5-5's input price per million, price table effective 2026-11-30 |
-| Priced (comparison unit) | 102,480,587 | 46,166,942 | 0.45x | priced input-equivalent tokens, a fixed-weight comparison unit, not the run's cost, each component times its weight: input + output + cache write 10,220,390 (input 4,580 x1, output 1,279,233 x5, cache write 5m 6,635,974 x1.25, cache write 1h 2,300,603 x2, cache read 268,700,236 x0.1); the Tokens row adds the 3,049,160 supplied by 59 delegated agent(s) to that sum, outside this priced figure; read from the main thread only, once per message - a lower bound, since a subagent's transcript was not read; forecast: the plan's points times its priced per point rate (measured: median priced per point of RETRO0174, RETRO0175, RETRO0176, RETRO0177, RETRO0179) |
-| Tokens | 13,760,192 | 12,175,023 | NOT MEASURED - withheld - delegated spend not measured for every unit: BG1971, BG1993, BG2031, BG2032 supplied no agent total, so the actual undercounts the work the forecast covers; each lane records its builder's total with `sprint lane return --tokens N` | the whole run: forecast over 40 of 40 unit(s) planned or added and not dropped; actual is the main-thread meter plus 59 delegated agent(s)' reported totals, split in the appendix |
-| Priced per point | 1,529,561 | 710,261 | 0.46x | the Priced (comparison unit) row over the 65 point(s) of the 38 delivered unit(s), in priced input-equivalent tokens per point; forecast: the plan's points times its priced per point rate (measured: median priced per point of RETRO0174, RETRO0175, RETRO0176, RETRO0177, RETRO0179) |
+| Priced (comparison unit) | 102,480,587 | 60,497,498 | 0.59x | priced input-equivalent tokens, a fixed-weight comparison unit, not the run's cost, each component times its weight: input + output + cache write 11,983,925 (input 6,206 x1, output 1,618,947 x5, cache write 5m 7,788,264 x1.25, cache write 1h 2,570,508 x2, cache read 375,202,106 x0.1); the Tokens row adds the 3,049,160 supplied by 59 delegated agent(s) to that sum, outside this priced figure; read from the main thread only, once per message - a lower bound, since a subagent's transcript was not read; the meter was re-read at the close of 2026-12-17T15:10:51Z, after the run was reopened at 2026-12-17T15:00:15Z, so this figure runs from the run's open to that close; forecast: the plan's points times its priced per point rate (measured: median priced per point of RETRO0174, RETRO0175, RETRO0176, RETRO0177, RETRO0179) |
+| Tokens | 13,760,192 | 13,490,978 | NOT MEASURED - withheld - delegated spend not measured for every unit: BG1971, BG1993, BG2031, BG2032 supplied no agent total, so the actual undercounts the work the forecast covers; each lane records its builder's total with `sprint lane return --tokens N` | the whole run: forecast over 40 of 40 unit(s) planned or added and not dropped; actual is the main-thread meter plus 59 delegated agent(s)' reported totals, split in the appendix |
+| Priced per point | 1,529,561 | 930,731 | 0.61x | the Priced (comparison unit) row over the 65 point(s) of the 38 delivered unit(s), in priced input-equivalent tokens per point; forecast: the plan's points times its priced per point rate (measured: median priced per point of RETRO0174, RETRO0175, RETRO0176, RETRO0177, RETRO0179) |
 
 Each cell names its source. A figure labelled agent minutes or agent tokens sums the agent
 totals tagged to that unit; an unlabelled one is measured over the unit's own open span. The
@@ -143,16 +141,14 @@ size, plan and added together: 65.
 
 ## Known issues handed over
 
-10 open finding(s) raised in the run, 12 close gap(s), 2 carried unit(s); 12 handed to the next run, 12 Low left in the backlog for the next planned sweep. Filed bugs by origin: regression 2, gap 8, pre-existing 3, unrecorded 0.
+14 open finding(s) raised in the run, 10 close gap(s), 2 carried unit(s); 10 handed to the next run, 16 Low left in the backlog for the next planned sweep. Filed bugs by origin: regression 3, gap 14, pre-existing 4, unrecorded 0.
 
 ### For the next run
 
 | Issue | Priority | Detail |
 | --- | --- | --- |
 | review-coverage | close gap | 2 unit(s) in this batch are covered by NO independent review: BG1989, BG2000 |
-| checklist | close gap | known-issues: Known issues carried, each with its stop-ship ruling - 11 unruled, 0 malformed row(s) |
-| checklist | close gap | known-issues: 2 batch unit(s) the run cannot end over: BG1989 (Open) - unanswered delivery REJECT + unfinished and not ruled in RETRO0180's carried table - findings NONE filed; BG2000 (Open) - unanswered delivery REJECT + unfinished and not ruled in RETRO0180's carried table - findings NONE filed |
-| gate | close gap | review-current: reviews/LATEST.md is stale - 154 artefact(s) changed since the last review (BG0646, BG0792, BG1930, BG1945, BG1962, BG1968, BG1971, BG1972, BG1974, BG1975 (+144 more)); run `review` before closing (2 further artefact(s) changed only in close bookkeeping and are not counted) |
+| checklist | close gap | known-issues: 2 batch unit(s) the run cannot end over: BG1989 (Open) - unanswered delivery REJECT - findings NONE filed; BG2000 (Open) - unanswered delivery REJECT - findings NONE filed |
 | unpriced | close gap | BG1971: its cost is NOT MEASURED - no agent returned for it was priced from its own transcript; price one with `sprint.py lane return --units BG1971 --agent A` |
 | unpriced | close gap | BG1989: its cost is NOT MEASURED - no agent returned for it was priced from its own transcript; price one with `sprint.py lane return --units BG1989 --agent A` |
 | unpriced | close gap | BG1993: its cost is NOT MEASURED - no agent returned for it was priced from its own transcript; price one with `sprint.py lane return --units BG1993 --agent A` |
@@ -160,22 +156,26 @@ size, plan and added together: 65.
 | unpriced | close gap | BG2031: its cost is NOT MEASURED - no agent returned for it was priced from its own transcript; price one with `sprint.py lane return --units BG2031 --agent A` |
 | unpriced | close gap | BG2032: its cost is NOT MEASURED - no agent returned for it was priced from its own transcript; price one with `sprint.py lane return --units BG2032 --agent A` |
 | report-hold:terminal-gate | close gap | 2 batch unit(s) whose terminal gate is UNMET - BG1989: BG1989 -> Fixed blocked (1 requirement(s), all listed): BG1989 carries an unanswered delivery REJECT (qa-seat-BG1989-claude (qa)'s REJECT of 2026-12-16; qa-seat-BG1989-claude (qa)'s REJECT of 2026-12-16): 8 finding(s) outstanding - the recorded shape still excuses a key when the quote's nested list item opens its fence on a continuation line: `- # h\n  > - x\n  >   ```\n>   ~~~\n> Verified: yes\n> ~~~\n` and the smaller `- a\n  > - x\n  >   ```\n>   ```\n> Verified: yes\n` read the key as code in markdown-it commonmark, but `_fenced_lines` reads prose and `_excused` returns True at head. The item line `> - x` (whitespace-padded) has more quote markers than the outer item, so `nested` is False, `outer` is emptied and `list_column` overwritten (gate.py:1639-1640), the fence's `block_in` lacks the outer item, and the unindented `>` line stays inside the fence. The same holds for an HTML comment (`- a\n  > - x\n  >   <!--\n>   ```\n> Verified: yes\n`) and for `- a\n  > - x\n>   ```\n> Verified: yes\n`. The fix covers only the opener on the item's own line or in a quote with no list of its own, and no test has a list item inside the quote with the opener on a later line. The base reads these the same way, so this diff did not cause it; it is tagged new under the brief's reach rule, as an uncovered path of this unit's own defect; counting a tab after a list marker by columns makes `-\t# h\n  - \n    Verified: yes\n` and `-\ta\n  - \n    Verified: yes\n` read the last line as code, where the base and markdown-it read prose (gate.py:1641-1642). It fails closed (a genuine close is refused, never excused) and the space-indented spelling `-   # h` already over-reads at the base because an empty list item is not recognised, so it is not held; the changelog sentence "A fence or HTML comment opened in such a quote now ends with the list item" is false when the quote holds a list of its own (changelog.d/BG1989.md:3); AC1's alternative record is absent: the bug file holds neither the rebuilt shape nor the variants tried (BG1989 bug file, Acceptance Criteria) .... A REJECT has two exits: a round-2 APPROVE from the reviewer who rejected, or carrying the unit at the review cap: that reviewer's round-2 REJECT, recorded in the open run, files the findings as a bug and drops the unit from the batch, so the run closes without it. A carried unit is still refused Done: it is delivered again in a later run and reaches Done on an APPROVE from the reviewer who rejected it (the same reviewer id), which the review cap admits however many rounds that run recorded. A ruling in a retro's `Known issues carried` table does not discharge it, and a `--force` waiver is recorded in the artefact's `Forced-override` field. Override with --force.; BG2000: BG2000 -> Fixed blocked (1 requirement(s), all listed): BG2000 carries an unanswered delivery REJECT (qa-seat-BG2000-claude (qa)'s REJECT of 2026-12-16; qa-seat-BG2000-claude (qa)'s REJECT of 2026-12-16): 7 finding(s) outstanding - the new paragraph-continuation rule excuses a key CommonMark reads as code once the reader has already misplaced its containers: `1. a\n   2. ## h\n  x\n2. ## h\n         Verified: x` (and the `)` form) is excused at HEAD and refused at the base ref, while markdown-it and micromark both read line 5 as an indented code block in the second item. The reader takes the nested `2. ## h` as an item, because the item's own first line `1. a` never sets `prose` (the `not number_of` guard at gate.py:1739 tests the marker line, not its content), so the heading lets the col-2 `x` close every list, and the col-0 `2. ## h` then satisfies `continues` (gate.py:1668-1671) as paragraph text and opens no item. At the base the `_NUMBERED_ITEM` shape was only an indent-test waiver and the item opened. A differential fuzz (head vs base vs CommonMark, 120k shapes) found this family as the only fail-open change, a second instance being (opening with four spaces) `- b\n3. b\n   2) ## h\ntext\n2) ## h\n        Verified: x`. It contradicts the fragment's own claim that where the reader cannot tell it still reads the line as code (changelog.d/BG2000.md:5); the `in_paragraph` guard of `continues` is unpinned: dropping it (gate.py:1670) passes FencedLinesContainerTests and CloseOwned tests, yet makes (opening with three spaces) `2) ## h\n     Verified: x` at document start excused where CommonMark reads code, so a later edit can drop it green; the sibling filter `outer = [c for c in outer if c <= columns]` (gate.py:1712) is unpinned: replacing it with a no-op survives, yet excuses (opening with two spaces) `x\n  - b\n    - b\n   - ~~~\n    Verified: x` (CommonMark: code); the docstring (gate.py:1569-1571) says a non-1 item continues when the line above is paragraph text starting with a letter or digit in the same item, but a list item's own first line (`1) a`) is never counted as that text, so `1) a\n   2) ## h` still opens a nested list, against CommonMark .... A REJECT has two exits: a round-2 APPROVE from the reviewer who rejected, or carrying the unit at the review cap: that reviewer's round-2 REJECT, recorded in the open run, files the findings as a bug and drops the unit from the batch, so the run closes without it. A carried unit is still refused Done: it is delivered again in a later run and reaches Done on an APPROVE from the reviewer who rejected it (the same reviewer id), which the review cap admits however many rounds that run recorded. A ruling in a retro's `Known issues carried` table does not discharge it, and a `--force` waiver is recorded in the artefact's `Forced-override` field. Override with --force. |
-| report-hold:unanswered-review | close gap | 2 batch unit(s) whose review is unanswered - BG1989: Open - unanswered delivery REJECT + unfinished and not ruled in RETRO0180's carried table; BG2000: Open - unanswered delivery REJECT + unfinished and not ruled in RETRO0180's carried table |
+| report-hold:unanswered-review | close gap | 2 batch unit(s) whose review is unanswered - BG1989: Open - unanswered delivery REJECT; BG2000: Open - unanswered delivery REJECT |
 
 ### Low, left in the backlog for the next planned sweep
 
 | Issue | Priority | Detail |
 | --- | --- | --- |
-| BG2080 | Low | BG2049 did not converge in review: round 2 REJECT findings |
-| BG2081 | Low | BG2057 did not converge in review: round 2 REJECT findings |
-| BG2082 | Low | The close's carve-out reader is a hand-rolled CommonMark reader that does not converge: a fuzz still finds fail-open shapes |
-| BG2083 | Low | A hand batch drop of a unit carried at the review cap lets transition set Fixed move it without the carry reason |
-| BG2084 | Low | lane run and lane return misread a unit's landing state |
-| BG2085 | Low | lane run cannot run a repair: it renders only the first-build brief, so repair cost is unmeasured |
-| BG2086 | Low | The carry and rejoinder paperwork trips its own refusals |
-| BG2087 | Low | A retired config key or a new test module reaches only the push gate before its coupled edits are checked |
-| BG2088 | Low | Three shipped pages over-claim: status INTEGRITY section, upgrade exceptions, report dollars |
-| BG2089 | Low | `release_cut.py` calls a signed 6.6.3 evidence pack stale and tells the operator to rebuild it |
+| BG2080 | Low | BG2049 did not converge in review: round 2 REJECT findings - not-stop-ship, ruled by Claude (orchestrator) |
+| BG2081 | Low | BG2057 did not converge in review: round 2 REJECT findings - not-stop-ship, ruled by Claude (orchestrator) |
+| BG2082 | Low | The close's carve-out reader is a hand-rolled CommonMark reader that does not converge: a fuzz still finds fail-open shapes - not-stop-ship, ruled by Claude (orchestrator) |
+| BG2083 | Low | A hand batch drop of a unit carried at the review cap lets transition set Fixed move it without the carry reason - not-stop-ship, ruled by Claude (orchestrator) |
+| BG2084 | Low | lane run and lane return misread a unit's landing state - not-stop-ship, ruled by Claude (orchestrator) |
+| BG2085 | Low | lane run cannot run a repair: it renders only the first-build brief, so repair cost is unmeasured - not-stop-ship, ruled by Claude (orchestrator) |
+| BG2086 | Low | The carry and rejoinder paperwork trips its own refusals - not-stop-ship, ruled by Claude (orchestrator) |
+| BG2087 | Low | A retired config key or a new test module reaches only the push gate before its coupled edits are checked - not-stop-ship, ruled by Claude (orchestrator) |
+| BG2088 | Low | Three shipped pages over-claim: status INTEGRITY section, upgrade exceptions, report dollars - not-stop-ship, ruled by Claude (orchestrator) |
+| BG2089 | Low | `release_cut.py` calls a signed 6.6.3 evidence pack stale and tells the operator to rebuild it - not-stop-ship, ruled by Claude (orchestrator) |
+| BG2094 | Low | Dollar cost reporting mixes cost bases, hides a partly priced role and offers no on-record raise of a dollar ceiling - not-stop-ship, ruled by Claude (orchestrator) |
+| BG2095 | Low | Answered-by releases a lane question on any bug id, the unit's own included - not-stop-ship, ruled by Claude (orchestrator) |
+| BG2096 | Low | Three constants are copied across files with only a comment to keep them in step - not-stop-ship, ruled by Claude (orchestrator) |
+| BG2097 | Low | reference-reconcile.md says status reads reconcile-state.json and prints a reconcile line, but no script reads that file - not-stop-ship, ruled by Claude (orchestrator) |
 | BG1989 | carried unit | planned and not delivered by this run |
 | BG2000 | carried unit | planned and not delivered by this run |
 
@@ -197,8 +197,8 @@ close refuses on none of them; they are here for the signer to weigh.
 
 | Item | Ruling | Detail |
 | --- | --- | --- |
-| sprint goal | goal panel | UNANSWERED over 2 clause(s), 3 seat(s), no seat matched the author; UNANSWERED (3 seat(s) silent): Open bugs fall below twenty with none at Medium or above; UNANSWERED (3 seat(s) silent): a v6.7 bar holds the release to it |
-| open defects | defects vs goal | 0 BLOCKING, 14 leavable |
+| sprint goal | goal panel | partial over 2 clause(s), 3 seat(s), no seat matched the author; partial: Open bugs fall below twenty with none at Medium or above; partial: a v6.7 bar holds the release to it |
+| open defects | defects vs goal | 0 BLOCKING, 18 leavable |
 | batch | caller-check | 40 unit(s) of 40 ship a mechanism with no named caller |
 
 ### Tokens by model
@@ -206,13 +206,13 @@ close refuses on none of them; they are here for the signer to weigh.
 | Model | Tokens |
 | --- | --- |
 | claude-sonnet-5-5 | 848,605 |
-| mixed | 8,277,258 |
+| mixed | 9,593,213 |
 
-Total 12,175,023, of which delegated 3,049,160. Coverage: 24 session(s);
+Total 13,490,978, of which delegated 3,049,160. Coverage: 24 session(s);
 read from stamps, with the opening reading taken from the legacy session_token_baseline this run predates the open stamp.
 
 **Effort.** The reasoning effort each unit's agents were dispatched at, as the plan this run was
-opened from stamped it: builder inherit (40 units); reviewer inherit (40 units).
+opened from stamped it: builder NOT MEASURED - the plan on disk is not the plan the run record names (sha256:608ac4da4e9c40340ff9a2a9c7028e1fa16b6af33e813bcb29c2fd0c7f29b253); reviewer NOT MEASURED - the plan on disk is not the plan the run record names (sha256:608ac4da4e9c40340ff9a2a9c7028e1fa16b6af33e813bcb29c2fd0c7f29b253).
 
 **Prices.** Each model the Dollar cost row priced, at the prices this page was filed with (its
 own price table), in US dollars per million tokens, beside that model's dollars.
@@ -222,18 +222,18 @@ own price table), in US dollars per million tokens, beside that model's dollars.
 | claude-sonnet-5-5 | $2.00 | $10.00 | $2.50 | $4.00 | $0.10 | 2026-11-06 | <https://platform.claude.com/docs/en/about-claude/pricing> (Model pricing table, read 2026-11-06) | $18.89 |
 
 **Cost by role.** The session's spend by role, each cell as `sprint cost --anatomy` prints it,
-from ca5e8144-6c0d-5ed8-a8fb-2f6f5e62d2ce, 158 subagent transcript(s); total agents 80, calls 1,448, priced 24,196,345; $57.94 in dollars, no unpriced model's tokens excluded. Priced in input-equivalent tokens; split is each
+from ca5e8144-6c0d-5ed8-a8fb-2f6f5e62d2ce, 175 subagent transcript(s); total agents 97, calls 1,931, priced 33,789,520; $77.68 in dollars, no unpriced model's tokens excluded. Priced in input-equivalent tokens; split is each
 part's share of the role's weighted comparison figure; context is input + cache write + cache read per call.
 
 | Role | Agents | Calls | Priced tokens | Share | Cache read | Cache write | Output | First context | Avg context |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| orchestrator | 1 | 190 | 4,491,383 | 18.6% | 76.3% | 12.0% | 11.8% | 365,866 | 181,667 |
+| orchestrator | 1 | 414 | 10,120,445 | 30.0% | 77.7% | 11.2% | 11.1% | 365,866 | 191,320 |
 | builder | 0 | 0 | 0 | 0.0% | not available | not available | not available | not available | not available |
 | reviewer | 0 | 0 | 0 | 0.0% | not available | not available | not available | not available | not available |
 | repair | 0 | 0 | 0 | 0.0% | not available | not available | not available | not available | not available |
-| other | 79 | 1,258 | 19,704,962 | 81.4% | 36.4% | 42.1% | 21.5% | 29,120 | 62,242 |
+| other | 96 | 1,517 | 23,669,075 | 70.0% | 38.0% | 41.1% | 20.9% | 29,097 | 64,433 |
 
-**Spend by role and model.** orchestrator on claude-opus-5-5: 34,622,585 tokens, $11.12; other on claude-opus-5-5: 36,290,214 tokens, $29.16; other on claude-sonnet-5-5: 42,858,780 tokens, $17.66.
+**Spend by role and model.** orchestrator on claude-opus-5-5: 79,431,964 tokens, $24.75; other on claude-opus-5-5: 36,290,214 tokens, $29.16; other on claude-sonnet-5-5: 62,442,235 tokens, $23.76.
 
 **Cache-read trend.** Each role's cache-read share in this run, as the Cost by role table states
 it, beside its mean over the 5 most recent pages signed before this page was generated that state the role's share, the run's own pages left out. The change is in percentage points; a role no earlier
@@ -241,11 +241,11 @@ page measures reads not available, never 0.
 
 | Role | This run | Earlier mean | Change | Runs averaged | Pages averaged |
 | --- | --- | --- | --- | --- | --- |
-| orchestrator | 76.3% | 82.5% | -6.2 points | 5 | RPT0061, RPT0062, RPT0063, RPT0064, RPT0065 |
+| orchestrator | 77.7% | 80.7% | -3.0 points | 5 | RPT0062, RPT0063, RPT0064, RPT0065, RPT0067 |
 | builder | not available | 50.4% | not available - this run's closing reading states no cache-read share for this role | 5 | RPT0051, RPT0052, RPT0057, RPT0058, RPT0061 |
 | reviewer | not available | 41.0% | not available - this run's closing reading states no cache-read share for this role | 5 | RPT0047, RPT0049, RPT0050, RPT0051, RPT0052 |
 | repair | not available | 48.3% | not available - this run's closing reading states no cache-read share for this role | 5 | RPT0047, RPT0048, RPT0050, RPT0052, RPT0061 |
-| other | 36.4% | 46.4% | -10.0 points | 5 | RPT0061, RPT0062, RPT0063, RPT0064, RPT0065 |
+| other | 38.0% | 42.6% | -4.6 points | 5 | RPT0062, RPT0063, RPT0064, RPT0065, RPT0067 |
 
 **Cache writes by role.** Each role's cache writes at the run's closing reading, in tokens, split
 into growth and re-writes after expiry: growth is a call's cache write within its kind's lifetime of the call before it in its transcript (300 seconds for cache_write_5m, 3,600 seconds for cache_write_1h), and a re-write follows a longer gap and counts the call's whole write, so it overstates by one turn. The re-write share is the role's
@@ -255,20 +255,20 @@ wrote no cache reads not available, never 0.
 
 | Role | Growth | Re-written after five-minute expiry | Re-written after one-hour expiry | Re-write share |
 | --- | --- | --- | --- | --- |
-| orchestrator | 268,438 | 0 | 0 | 0.0% |
+| orchestrator | 564,528 | 0 | 0 | 0.0% |
 | builder | 0 | 0 | 0 | not available - this role wrote no cache |
 | reviewer | 0 | 0 | 0 | not available - this role wrote no cache |
 | repair | 0 | 0 | 0 | not available - this role wrote no cache |
-| other | 4,937,062 | 1,698,912 | 0 | 25.6% |
+| other | 6,089,352 | 1,698,912 | 0 | 21.8% |
 
 ### DORA
 
 | Key | This run | Mapping | Elite band | Derived from |
 | --- | --- | --- | --- | --- |
-| Deployment frequency | 73 | a push to main IS the deployment in this trunk-based repository: there is no separate deploy step, and CI on that commit is what decides whether the change stood up; with no forge run data a deployment is counted as a commit on main inside the run window | on demand | git history - 73 commit(s) on main inside the run window |
-| Lead time for changes | 11h 50m | the span from the run's first commit on main to its last - per-commit lead time is not derived, because the work is committed locally and pushed in batches | under a day | git history - first to last of 73 commit(s) |
-| Change failure rate | NOT MEASURED - no forge run data | a push to main IS the deployment in this trunk-based repository: there is no separate deploy step, and CI on that commit is what decides whether the change stood up; the rate is the share of push-triggered CI runs on main that concluded failure or timed out - a cancelled or skipped run is not a failed deployment | 0-15% | no push-triggered CI run is readable for this run window |
-| Time to restore | NOT MEASURED - no forge run data | per red streak on main, in creation order, the span from its first failure's conclusion to the conclusion of the first push-triggered run created after it that concluded success, floored at zero; the median over the window's restored streaks, or not restored while the window's last streak is still red | under an hour | no push-triggered CI run is readable for this run window |
+| Deployment frequency | 3 | a push to main IS the deployment in this trunk-based repository: there is no separate deploy step, and CI on that commit is what decides whether the change stood up | on demand | forge runs 50067363444/50059722988/50057667487 - 3 push-triggered run(s) on main in the run window |
+| Lead time for changes | 14h 33m | the span from the run's first commit on main to its last - per-commit lead time is not derived, because the work is committed locally and pushed in batches | under a day | git history - first to last of 92 commit(s) |
+| Change failure rate | 33% | a push to main IS the deployment in this trunk-based repository: there is no separate deploy step, and CI on that commit is what decides whether the change stood up; the rate is the share of push-triggered CI runs on main that concluded failure or timed out - a cancelled or skipped run is not a failed deployment | 0-15% | forge runs 50067363444/50059722988/50057667487 - 3 deployment(s); 1 failed on 3214980d9e431bcb97931e85d4045f84aecac41c |
+| Time to restore | 0h 10m | per red streak on main, in creation order, the span from its first failure's conclusion to the conclusion of the first push-triggered run created after it that concluded success, floored at zero; the median over the window's restored streaks, or not restored while the window's last streak is still red | under an hour | forge runs 50057667487/50059722988 - each red streak on main restored by the first push-triggered run created after its first failure that concluded success |
 
 ### Release change failure rate
 
@@ -295,7 +295,7 @@ regression named again after a failed repair does not count twice.
 - Verdict rows per judged unit: 1.48
 - REJECTs: 17, of which 6 name a [regression], 14 a [new] marked BLOCKING and 14 a [gap]
 - Units whose REJECTs named a [regression]: 4 of 40, 10.0 per hundred judged units
-- Bugs the run filed: 13, 0.33 per judged unit; gaps left recorded rather than filed: 102
+- Bugs the run filed: 21, 0.53 per judged unit; gaps left recorded rather than filed: 102
 
 This run's dollars per point beside the 5 most recent runs signed before this page was generated whose latest such page states a dollars per point, the run's own pages left out. Each earlier figure is shown as its page
 filed it, under that run's own meter and price table, and is never re-priced, so part of a
@@ -303,11 +303,11 @@ difference can be measurement.
 
 | Run | Report | Signed | Dollars per point | Qualifiers | Basis | Source |
 | --- | --- | --- | --- | --- | --- | --- |
-| RUN-01M9T50K | RPT0061 | 2026-12-15 | $4.50 | price table effective 2026-11-30 | - | sdlc-studio/reports/RPT0061.json |
 | RUN-01M9WQJZ | RPT0062 | 2026-12-15 | $1.99 | price table effective 2026-11-30 | - | sdlc-studio/reports/RPT0062.json |
 | RUN-01M9WXY2 | RPT0063 | 2026-12-15 | $4.05 | price table effective 2026-11-30 | - | sdlc-studio/reports/RPT0063.json |
 | RUN-01M9Y2N9 | RPT0064 | 2026-12-16 | $1.81 | price table effective 2026-11-30 | - | sdlc-studio/reports/RPT0064.json |
 | RUN-01M9ZQN0 | RPT0065 | 2026-12-16 | $1.10 | price table effective 2026-11-30 | basis changed: added dollar_cost_lead | sdlc-studio/reports/RPT0065.json |
+| RUN-01MA245S | RPT0067 | 2026-12-17 | $0.6884 | price table effective 2026-11-30 | - | sdlc-studio/reports/RPT0067.json |
 | this run | this page | not signed | $0.2907 | price table effective 2026-11-30 | - | this page's Estimates |
 
 ### Rulings
@@ -323,13 +323,14 @@ precedent; the operator ruled 0 time(s).
 
 ### Lane yield
 
-10 refusal(s) in this run. A refusal is a candidate catch when the next commit changed code or a test from what was refused, paperwork when it changed only artefacts, baselines, indexes or docs, and pending until a commit follows it. The tally is the closing clone's refusal log as the close read it. A measure, not a gate: listing a lane for deletion refuses nothing and
+14 refusal(s) in this run. A refusal is a candidate catch when the next commit changed code or a test from what was refused, paperwork when it changed only artefacts, baselines, indexes or docs, and pending until a commit follows it. The tally is the closing clone's refusal log as the close read it. A measure, not a gate: listing a lane for deletion refuses nothing and
 files nothing.
 
 | Lane | Refusals | Candidate catches | Paperwork | Last three runs |
 | --- | --- | --- | --- | --- |
-| gate | 2 | 0 | 2 | delete candidate: 15 refusal(s) over 3 runs and no candidate catch |
+| gate | 3 | 0 | 3 | delete candidate: 16 refusal(s) over 3 runs and no candidate catch |
 | markdown | 1 | 1 | 0 | 1 candidate catch(es) over 3 runs |
+| message-refs | 3 | 1 | 2 | 1 candidate catch(es) over 3 runs |
 | repo-writes | 6 | 5 | 1 | 9 candidate catch(es) over 3 runs |
 | unit-tests | 1 | 1 | 0 | 1 candidate catch(es) over 3 runs |
 

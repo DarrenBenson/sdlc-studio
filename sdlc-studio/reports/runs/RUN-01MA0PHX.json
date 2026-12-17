@@ -3956,6 +3956,252 @@
           "excludes": null
         }
       }
+    },
+    {
+      "tokens": 10442301,
+      "priced": 29850183,
+      "components": {
+        "input": 3472,
+        "output": 1173716,
+        "cache_write_5m": 9265113,
+        "cache_write_1h": 0,
+        "cache_read": 123967397
+      },
+      "subagents": true,
+      "meter": "once-per-message, main thread and subagent transcripts, priced components",
+      "by_model": {
+        "claude-sonnet-5-5": {
+          "input": 1850,
+          "output": 594845,
+          "cache_write_5m": 5623641,
+          "cache_write_1h": 0,
+          "cache_read": 69691417
+        },
+        "claude-opus-5-5": {
+          "input": 1622,
+          "output": 578871,
+          "cache_write_5m": 3641472,
+          "cache_write_1h": 0,
+          "cache_read": 54275980
+        }
+      },
+      "source": "sha256:82264a40e690",
+      "at": "2026-12-17T00:23:52Z",
+      "kind": "window-open"
+    },
+    {
+      "tokens": 20013632,
+      "source": "sha256:82264a40e690",
+      "at": "2026-12-17T15:10:51Z",
+      "kind": "report",
+      "model": "mixed",
+      "harness": "claude",
+      "cache_read": 293071868,
+      "priced": 63696408,
+      "components": {
+        "input": 7480,
+        "output": 2386490,
+        "cache_write_5m": 17053377,
+        "cache_write_1h": 566285,
+        "cache_read": 293071868
+      },
+      "subagents": true,
+      "meter": "once-per-message, main thread and subagent transcripts, priced components",
+      "by_model": {
+        "claude-opus-5-5": {
+          "input": 3674,
+          "output": 1195243,
+          "cache_write_5m": 6592064,
+          "cache_write_1h": 566285,
+          "cache_read": 166374246
+        },
+        "claude-sonnet-5-5": {
+          "input": 3806,
+          "output": 1191247,
+          "cache_write_5m": 10461313,
+          "cache_write_1h": 0,
+          "cache_read": 126697622
+        }
+      },
+      "cost_roles": {
+        "source": "ca5e8144-6c0d-5ed8-a8fb-2f6f5e62d2ce",
+        "subagent_files": 175,
+        "roles": [
+          {
+            "role": "orchestrator",
+            "agents": 1,
+            "calls": 414,
+            "priced": 10120445,
+            "share": 0.2995143168651108,
+            "split": {
+              "cache_read": 0.7770538657955797,
+              "cache_write": 0.11156189719174985,
+              "output": 0.11130044622743153
+            },
+            "first_context": 365866.0,
+            "avg_context": 191320.4879227053,
+            "cache_writes": {
+              "growth": 564528,
+              "rewrite_5m": 0,
+              "rewrite_1h": 0
+            },
+            "models": [
+              {
+                "model": "claude-opus-5-5",
+                "tokens": 79431964,
+                "components": {
+                  "input": 848,
+                  "output": 225282,
+                  "cache_write_5m": 0,
+                  "cache_write_1h": 564528,
+                  "cache_read": 78641306
+                },
+                "priced": 10120445,
+                "usd": 24.753517200000005,
+                "unpriced": null
+              }
+            ]
+          },
+          {
+            "role": "builder",
+            "agents": 0,
+            "calls": 0,
+            "priced": 0,
+            "share": 0.0,
+            "split": null,
+            "first_context": null,
+            "avg_context": null,
+            "cache_writes": {
+              "growth": 0,
+              "rewrite_5m": 0,
+              "rewrite_1h": 0
+            },
+            "models": []
+          },
+          {
+            "role": "reviewer",
+            "agents": 0,
+            "calls": 0,
+            "priced": 0,
+            "share": 0.0,
+            "split": null,
+            "first_context": null,
+            "avg_context": null,
+            "cache_writes": {
+              "growth": 0,
+              "rewrite_5m": 0,
+              "rewrite_1h": 0
+            },
+            "models": []
+          },
+          {
+            "role": "repair",
+            "agents": 0,
+            "calls": 0,
+            "priced": 0,
+            "share": 0.0,
+            "split": null,
+            "first_context": null,
+            "avg_context": null,
+            "cache_writes": {
+              "growth": 0,
+              "rewrite_5m": 0,
+              "rewrite_1h": 0
+            },
+            "models": []
+          },
+          {
+            "role": "other",
+            "agents": 96,
+            "calls": 1517,
+            "priced": 23669075,
+            "share": 0.7004856831348891,
+            "split": {
+              "cache_read": 0.3800486103489527,
+              "cache_write": 0.41131011494403513,
+              "output": 0.20850793616350474
+            },
+            "first_context": 29097.40625,
+            "avg_context": 64433.36255767963,
+            "cache_writes": {
+              "growth": 6089352,
+              "rewrite_5m": 1698912,
+              "rewrite_1h": 0
+            },
+            "models": [
+              {
+                "model": "claude-opus-5-5",
+                "tokens": 36290214,
+                "components": {
+                  "input": 1200,
+                  "output": 390636,
+                  "cache_write_5m": 2950592,
+                  "cache_write_1h": 0,
+                  "cache_read": 32947786
+                },
+                "priced": 8937399,
+                "usd": 29.160037199999998,
+                "unpriced": null
+              },
+              {
+                "model": "claude-sonnet-5-5",
+                "tokens": 62442235,
+                "components": {
+                  "input": 1956,
+                  "output": 596402,
+                  "cache_write_5m": 4837672,
+                  "cache_write_1h": 0,
+                  "cache_read": 57006205
+                },
+                "priced": 14731676,
+                "usd": 23.7627325,
+                "unpriced": null
+              }
+            ]
+          }
+        ],
+        "total": {
+          "agents": 97,
+          "calls": 1931,
+          "priced": 33789520
+        },
+        "models": [
+          {
+            "model": "claude-opus-5-5",
+            "tokens": 115722178,
+            "components": {
+              "input": 2048,
+              "output": 615918,
+              "cache_write_5m": 2950592,
+              "cache_write_1h": 564528,
+              "cache_read": 111589092
+            },
+            "priced": 19057843,
+            "usd": 53.9135544,
+            "unpriced": null
+          },
+          {
+            "model": "claude-sonnet-5-5",
+            "tokens": 62442235,
+            "components": {
+              "input": 1956,
+              "output": 596402,
+              "cache_write_5m": 4837672,
+              "cache_write_1h": 0,
+              "cache_read": 57006205
+            },
+            "priced": 14731676,
+            "usd": 23.7627325,
+            "unpriced": null
+          }
+        ],
+        "model_total": {
+          "usd": 77.67628690000001,
+          "unpriced_tokens": 0,
+          "unpriced": [],
+          "excludes": null
+        }
+      }
     }
   ],
   "delegated_tokens": [
@@ -5341,7 +5587,16 @@
       }
     }
   ],
-  "reopened": [],
+  "reopened": [
+    {
+      "at": "2026-12-17T15:00:15Z",
+      "run_id": "RUN-01MA0PHX",
+      "from_outcome": "running",
+      "was_ended_at": null,
+      "report": "RPT0066",
+      "reason": "Answer the goal panel (three seats judge each clause) and rule the carried known issues, which the close left unanswered, so RPT0066 can be signed under D0733 as Darren approved on 2026-12-17 14:42 UTC"
+    }
+  ],
   "batch_changes": [
     {
       "action": "drop",
@@ -6376,6 +6631,25 @@
         "review-coverage",
         "status"
       ]
+    },
+    {
+      "at": "2026-12-17T15:02:57Z",
+      "outstanding": 6,
+      "stages": [
+        "checklist",
+        "gate",
+        "review-coverage",
+        "status"
+      ]
+    },
+    {
+      "at": "2026-12-17T15:14:41Z",
+      "outstanding": 4,
+      "stages": [
+        "checklist",
+        "review-coverage",
+        "status"
+      ]
     }
   ],
   "close_known_issues": [
@@ -6385,15 +6659,7 @@
     },
     {
       "source": "checklist",
-      "detail": "known-issues: Known issues carried, each with its stop-ship ruling - 11 unruled, 0 malformed row(s)"
-    },
-    {
-      "source": "checklist",
-      "detail": "known-issues: 2 batch unit(s) the run cannot end over: BG1989 (Open) - unanswered delivery REJECT + unfinished and not ruled in RETRO0180's carried table - findings NONE filed; BG2000 (Open) - unanswered delivery REJECT + unfinished and not ruled in RETRO0180's carried table - findings NONE filed"
-    },
-    {
-      "source": "gate",
-      "detail": "review-current: reviews/LATEST.md is stale - 154 artefact(s) changed since the last review (BG0646, BG0792, BG1930, BG1945, BG1962, BG1968, BG1971, BG1972, BG1974, BG1975 (+144 more)); run `review` before closing (2 further artefact(s) changed only in close bookkeeping and are not counted)"
+      "detail": "known-issues: 2 batch unit(s) the run cannot end over: BG1989 (Open) - unanswered delivery REJECT - findings NONE filed; BG2000 (Open) - unanswered delivery REJECT - findings NONE filed"
     },
     {
       "source": "unpriced",
@@ -6425,12 +6691,12 @@
     },
     {
       "source": "report-hold:unanswered-review",
-      "detail": "2 batch unit(s) whose review is unanswered - BG1989: Open - unanswered delivery REJECT + unfinished and not ruled in RETRO0180's carried table; BG2000: Open - unanswered delivery REJECT + unfinished and not ruled in RETRO0180's carried table"
+      "detail": "2 batch unit(s) whose review is unanswered - BG1989: Open - unanswered delivery REJECT; BG2000: Open - unanswered delivery REJECT"
     }
   ],
   "close_goal_judgement": {
-    "panel": "UNANSWERED over 2 clause(s), 3 seat(s), no seat matched the author; UNANSWERED (3 seat(s) silent): Open bugs fall below twenty with none at Medium or above; UNANSWERED (3 seat(s) silent): a v6.7 bar holds the release to it",
-    "defects": "0 BLOCKING, 14 leavable",
+    "panel": "partial over 2 clause(s), 3 seat(s), no seat matched the author; partial: Open bugs fall below twenty with none at Medium or above; partial: a v6.7 bar holds the release to it",
+    "defects": "0 BLOCKING, 18 leavable",
     "blocking": [],
     "caller_check": "40 unit(s) of 40 ship a mechanism with no named caller"
   },
@@ -6440,25 +6706,13 @@
   ],
   "close_not_measured": [],
   "close_readiness": {
-    "ready": false,
-    "items": [
-      {
-        "id": "goal-judged",
-        "state": "not-run"
-      },
-      {
-        "id": "known-issues",
-        "state": "unanswered"
-      }
-    ],
-    "ids": [
-      "goal-judged",
-      "known-issues"
-    ],
-    "count": 2,
-    "line": "NOT READY TO SIGN: 2 item(s): goal-judged, known-issues"
+    "ready": true,
+    "items": [],
+    "ids": [],
+    "count": 0,
+    "line": "READY TO SIGN"
   },
-  "close_tree": "44b75fba174d176d728222f15241310aeff4fb2e",
+  "close_tree": "5b521d5eb8c1ba3288cae775ee0f8f8c7ab2a189",
   "retro": "RETRO0180",
   "report_gate_clear": [
     "BG1971",
@@ -6500,10 +6754,41 @@
     "US1463",
     "US1464"
   ],
-  "verified_sha": "46c4382b0e8cd8582cec358023ed70c38f866538",
+  "verified_sha": "04f9affbfd7500a7cbbfed9d9e034c304ee7102c",
   "ci_runs": {
     "source": "gh run list",
-    "runs": []
+    "runs": [
+      {
+        "conclusion": "success",
+        "createdAt": "2026-12-17T13:45:53Z",
+        "databaseId": 50067363444,
+        "event": "push",
+        "headBranch": "main",
+        "headSha": "02c7823bf36d966bbb4f1c77eba2a74c2dd61703",
+        "updatedAt": "2026-12-17T13:57:06Z",
+        "workflowName": "Lint"
+      },
+      {
+        "conclusion": "success",
+        "createdAt": "2026-12-17T13:05:52Z",
+        "databaseId": 50059722988,
+        "event": "push",
+        "headBranch": "main",
+        "headSha": "daf586717b318acba9306b60ef8305fdb56066e8",
+        "updatedAt": "2026-12-17T13:15:42Z",
+        "workflowName": "Lint"
+      },
+      {
+        "conclusion": "failure",
+        "createdAt": "2026-12-17T12:54:49Z",
+        "databaseId": 50057667487,
+        "event": "push",
+        "headBranch": "main",
+        "headSha": "3214980d9e431bcb97931e85d4045f84aecac41c",
+        "updatedAt": "2026-12-17T13:04:46Z",
+        "workflowName": "Lint"
+      }
+    ]
   },
   "review_rows": {
     "BG2048": [
@@ -6697,16 +6982,23 @@
     "rows": [
       {
         "lane": "gate",
-        "refusals": 2,
+        "refusals": 3,
         "catches": 0,
-        "paperwork": 2,
-        "verdict": "delete candidate: 15 refusal(s) over 3 runs and no candidate catch"
+        "paperwork": 3,
+        "verdict": "delete candidate: 16 refusal(s) over 3 runs and no candidate catch"
       },
       {
         "lane": "markdown",
         "refusals": 1,
         "catches": 1,
         "paperwork": 0,
+        "verdict": "1 candidate catch(es) over 3 runs"
+      },
+      {
+        "lane": "message-refs",
+        "refusals": 3,
+        "catches": 1,
+        "paperwork": 2,
         "verdict": "1 candidate catch(es) over 3 runs"
       },
       {
@@ -6724,11 +7016,15 @@
         "verdict": "1 candidate catch(es) over 3 runs"
       }
     ],
-    "in_run": 10,
+    "in_run": 14,
     "skipped": 0
   },
   "report": "RPT0066",
-  "report_fingerprint": "130c146a8ab78606",
-  "report_window_end": "2026-12-17T12:35:38Z",
+  "report_fingerprint": "8745c9bb88f3bc94",
+  "report_window_end": "2026-12-17T15:11:45Z",
+  "meter_reread_after_reopen": {
+    "reopened_at": "2026-12-17T15:00:15Z",
+    "read_at": "2026-12-17T15:10:51Z"
+  },
   "evidence_schema": "1.11"
 }
