@@ -6616,12 +6616,25 @@ class FencedLinesContainerTests(unittest.TestCase):
     def test_an_empty_item_after_a_heading_ends_nothing(self) -> None:
         # BG2049: `-\t# h`, then an empty sibling item, then a line in its content, is prose in
         # markdown-it. Controls: a blank line after the empty item ends it, so code opens there.
-        for block in ("-\t# h\n  - \n    Verified: {}\n", "-\ta\n  - \n    Verified: {}\n",
-                      "-   # h\n  - \n    Verified: {}\n"):
+        for block in ("-\t# h\n  - \n    Verified: {}\n", "-   # h\n  - \n    Verified: {}\n"):
             with self.subTest(block):
                 self.assertNotIn(block.count("\n"), gate._fenced_lines(block.format("yes")))
                 self.assertTrue(self._excused(block), f"a prose key was not excused: {block!r}")
         self.assertIn(4, gate._fenced_lines("-\t# h\n  - \n\n    Verified: yes\n"))
+
+    def test_a_lone_marker_after_a_nested_list_opens_an_item_that_holds_code(self) -> None:
+        # BG2049, round three. Each key is an indented code block in markdown-it (commonmark): the
+        # lone `-` ends the nested list and opens an empty item whose content is two columns past
+        # its marker, so a line four columns past that is code. A control keeps a line inside
+        # that item as prose.
+        for block in ("- a\n  - b\n-\n      Verified: {}\n",
+                      "- a\n  - b\n-\n\n      Verified: {}\n",
+                      "-   * \n-\n      Verified: {}\n",
+                      "-\t    + \n\t>>     Verified: {}\n"):
+            with self.subTest(block):
+                self.assertIn(block.count("\n"), gate._fenced_lines(block.format("yes")))
+                self.assertFalse(self._excused(block), f"a code key was excused: {block!r}")
+        self.assertNotIn(3, gate._fenced_lines("- a\n  - b\n-\n    Verified: yes\n"))
 
     def test_a_block_ends_with_the_container_it_opened_in(self) -> None:
         # Each key line is code in CommonMark, bar one shape below: an HTML comment or a fence

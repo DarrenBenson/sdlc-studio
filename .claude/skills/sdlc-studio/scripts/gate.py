@@ -1396,11 +1396,6 @@ _ORDERED = re.compile(r"^(\d{1,9})[.)](?:[ \t]|$)")
 _BREAK_LINE = re.compile(r"^(?:=+|-+|(?:-[ \t]*){3,}|(?:\*[ \t]*){3,}|(?:_[ \t]*){3,})[ \t]*$")
 
 
-#: Three or more of one of `-`, `*` or `_`, spaces allowed between them: a thematic break, which
-#: needs no paragraph above it, unlike a setext underline.
-_THEMATIC = re.compile(r"^(?:(?:-[ \t]*){3,}|(?:\*[ \t]*){3,}|(?:_[ \t]*){3,})$")
-
-
 def _indent_columns(text: str) -> tuple[int, str]:
     """The columns of `text`'s leading spaces and tabs (a tab runs to the next multiple of
     four), and the text after them."""
@@ -1517,7 +1512,9 @@ def _quote_prefix_end(line: str, lists: "list[tuple[int, int, list[int]]]",
             return i
         indent = _column(line, j) - _column(line, i)
         held = max((c for c, level, _ in lists if level == depth and c <= indent), default=0)
-        if indent > held + 3:
+        # a marker left of an open item's content column is not that item's content, and ends it
+        left = any(level == depth and c > indent for c, level, _ in lists)
+        if indent > held + 3 and not left:
             return i
         i, depth = j + 1 + (line[j + 1:j + 2] == " "), depth + 1
 
@@ -1686,10 +1683,6 @@ def _fenced_lines(text: str) -> set[int]:
         # text; with an `_UNFOLLOWED` line `held` may be wrong, so it still counts (fail closed)
         opens = shallow or unfollowed
         rule = _BREAK_LINE.match(content) if opens else None
-        if (rule and in_paragraph and list_column is not None and depth == list_depth
-                and columns < list_column
-                and not _THEMATIC.match(content)):
-            rule = None   # left of the item's content a bare `-` or `=` run underlines nothing
         # with no paragraph above, a lone marker is an empty list item, a sibling that ends nothing
         empty_item = bool(rule and not in_paragraph and content.rstrip() in ("-", "+", "*")
                           and list_column == columns + 2   # one column past its marker
