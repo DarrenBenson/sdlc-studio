@@ -59,6 +59,7 @@ import lessons  # noqa: E402  (sibling - the still-valid lessons digest carried 
 import reconcile  # noqa: E402  (sibling - reconcile before plan)
 import telemetry  # noqa: E402  (sibling - the forecast log the plan records its prediction in)
 import blocker_sweep  # noqa: E402  (sibling - blocker sweep before plan)
+import changelog  # noqa: E402  (sibling - the fragment spellings the message-refs lane accepts)
 
 
 PRIORITY_FIELD = {"bug": "Severity", "cr": "Priority", "story": "Priority"}
@@ -4097,16 +4098,18 @@ def lane_home_isolated(text: str) -> bool:
 def _commit_message_rules(uid: str, affects) -> list[str]:
     """BG2046: the two commit-message rules the message-refs lane enforces, stated in the brief.
 
-    A unit whose Affects name no `changelog.d/` fragment needs a `Changelog: none - <reason>`
-    line; a message whose subject names a second work-item id needs a `Refs: <id>` trailer (or
+    A unit whose Affects name no `changelog.d/<uid>.md` fragment of its own (another unit's
+    fragment does not count) needs a `Changelog: none - <reason>` line when it stages code; a
+    message whose subject names a second work-item id needs a `Refs: <id>` trailer (or
     `Mentions: <id>`) per id, or `lane land` is refused.
     """
-    has_fragment = any(str(a).strip().startswith("changelog.d/") for a in affects or [])
-    changelog = (f"stage changelog.d/{uid}.md, its Affects fragment" if has_fragment else
-                 f"{uid} names no changelog.d fragment in its Affects, so end the message with "
+    own = set(changelog.fragment_names(uid))
+    has_fragment = any(str(a).strip() in own for a in affects or [])
+    rule = (f"stage changelog.d/{uid}.md, its Affects fragment" if has_fragment else
+                 f"{uid} names no changelog.d/{uid}.md fragment in its Affects, so end the message with "
                  f"the line `Changelog: none - <reason>`")
     return [f"    Commit message rules (the message-refs lane refuses a land without them): "
-            f"{changelog}; and when the message names any other work-item id, add one "
+            f"{rule}; and when the subject names any other work-item id, add one "
             f"`Refs: <id>` trailer per id that owns a staged file, or `Mentions: <id>` for an "
             f"id that owns none."]
 

@@ -578,6 +578,52 @@ class CommitMessageInvariantTests(_Isolated):
         self.assertNotIn("end the message with the line `Changelog: none", out)
         self.assertIn("`Refs: <id>` trailer per id", out)
 
+    def test_another_units_fragment_in_affects_is_not_the_units_own(self):
+        """MUTANT: the fragment test reads any `changelog.d/` path, the shipped fault."""
+        with tempfile.TemporaryDirectory() as d:
+            root = _project(d, {"US0101": "src/other.py",
+                                "US0102": "src/app.py, tests/test_app.py, changelog.d/US0001.md"})
+            out = _brief(root, "US0102")
+        self.assertIn("Changelog: none - <reason>", out)
+        self.assertNotIn("stage changelog.d/US0102.md", out)
+
+    def _message_refs(self, root: Path, staged: list[str], message: str) -> list[str]:
+        """What the message-refs check answers for `message` with `staged` in the index."""
+        changelog = loader.load_script("changelog")
+        (root / "changelog.d").mkdir(exist_ok=True)
+        gitutil.git(["init", "-q", "-b", "main"], root)
+        for rel in staged:
+            path = root / rel
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text("x = 2\n", encoding="utf-8")
+        gitutil.git(["add", "--", *staged], root)
+        return changelog.required(root, message)
+
+    def test_a_message_the_brief_asks_for_passes_message_refs(self):
+        """AC1 by execution: each briefed shape, run through the check the land applies."""
+        cases = (
+            ("US0101", {"US0101": "src/other.py"}, ["src/other.py"],
+             "fix(US0101): x\n\nChangelog: none - no user-visible change\n"),
+            ("US0102", {"US0102": "src/app.py, changelog.d/US0001.md"}, ["src/app.py"],
+             "fix(US0102): x\n\nChangelog: none - no user-visible change\n"),
+            ("US0102", {"US0102": "src/app.py, changelog.d/US0102.md"},
+             ["src/app.py", "changelog.d/US0102.md"], "fix(US0102): x\n"),
+        )
+        for uid, affects, staged, message in cases:
+            with self.subTest(uid=uid, affects=affects), tempfile.TemporaryDirectory() as d:
+                root = _project(d, {"US0101": "src/other.py", "US0102": "src/app.py", **affects})
+                brief = _brief(root, uid)
+                self.assertIn(f"stage changelog.d/{uid}.md" if "changelog.d/US0102.md"
+                              in affects[uid] else "Changelog: none - <reason>", brief)
+                self.assertEqual([], self._message_refs(root, staged, message))
+
+    def test_the_message_the_shipped_fault_asked_for_is_refused(self):
+        """The foreign-fragment brief once said to stage a file the unit does not own."""
+        with tempfile.TemporaryDirectory() as d:
+            root = _project(d)
+            faults = self._message_refs(root, ["src/app.py"], "fix(US0102): x\n")
+        self.assertTrue(any("changelog.d/US0102.md" in f for f in faults), faults)
+
 
 class BuilderRunbookTests(unittest.TestCase):
 

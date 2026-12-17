@@ -201,6 +201,16 @@ class LaneLandTests(_LaneFixture):
 
     # -- the criteria ---------------------------------------------------------------------
 
+    def test_a_brief_shaped_message_with_the_changelog_none_line_lands_intact(self) -> None:
+        """BG2046: the message the lane brief asks for (subject naming the unit, a
+        `Changelog: none - <reason>` trailer) is accepted and committed as written."""
+        self._stage("src/a.py", "A = 2\n")
+        self._hand_in(message=f"feat({A}): a is two\n\nChangelog: none - no user-visible change")
+        r = self._land(A)
+        self.assertEqual(0, r.returncode, r.stdout + r.stderr)
+        body = _git(self.root, "log", "-1", "--format=%B")
+        self.assertIn("Changelog: none - no user-visible change", body)
+
     def test_a_staged_lane_is_committed_rebased_and_fast_forwarded(self) -> None:
         moved = self._move_main("src/b.py", "B = 2\n")
         self._stage("src/a.py", "A = 2\n")
