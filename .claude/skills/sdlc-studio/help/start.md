@@ -14,8 +14,9 @@ Related: status.md, hint.md, lessons.md, reconcile.md
 | "Catch me up" | `/sdlc-studio start` |
 
 > **Deterministic helper.** Run `python3 "$CLAUDE_SKILL_DIR/scripts/status.py" start` and relay
-> the printed text as it stands. It is read-only: it applies no drift fix, writes no lessons
-> ranking and changes no tracked file, so running it twice prints the same digest.
+> the printed text as it stands. It applies no drift fix, writes no lessons
+> ranking and changes no tracked file; its one write is `sdlc-studio/.local/start-last-run.json` (session id and
+> UTC time, untracked), so running it twice prints the same digest.
 
 One digest, each part under its own heading and in this order:
 

@@ -31,6 +31,7 @@ during `code plan`.
 /sdlc-studio repo map query --story "auth flow"      # Free-text query
 /sdlc-studio repo map query --story US0001 --top 25  # Widen the result set
 /sdlc-studio repo map stats                          # Index size and top hubs
+/sdlc-studio repo map blast --unit BG0001            # A unit's blast-radius note
 ```
 
 Each slash command maps to a `python3 "$CLAUDE_SKILL_DIR/scripts/repo_map.py" <subcommand>`
@@ -141,6 +142,23 @@ top hubs (by in_degree):
     28  src/api/router.ts
 ```
 
+### blast
+
+Print the blast-radius note for a story or bug: the callers, entry points,
+shipped docs and pinning tests of the files its `Affects` names.
+
+**Usage:**
+
+```text
+/sdlc-studio repo map blast --unit BG0001
+/sdlc-studio repo map blast --unit US0001 --map /custom/path/repo-map.json
+```
+
+The note's second line stamps the map (`Map: generated_at ..., commit ...`). When
+HEAD is newer than the map, or the map names no commit, it adds a `STALE MAP`
+line: the callers may omit newer importers, so run `build` and re-run `blast`.
+A map or unit that cannot be read exits 2 and prints no note.
+
 ## Arguments
 
 ### build
@@ -159,6 +177,13 @@ top hubs (by in_degree):
 | `--map <path>` | Repo map JSON path | sdlc-studio/.local/repo-map.json |
 | `--top <n>` | Number of results | 15 |
 | `--format text\|json` | Output format (`plain` is a back-compat alias for `text`) | text |
+
+### blast
+
+| Flag | Effect | Default |
+| --- | --- | --- |
+| `--unit <id>` | Story or bug id whose Affects to trace | required |
+| `--map <path>` | Repo map JSON path | sdlc-studio/.local/repo-map.json |
 
 ### stats
 

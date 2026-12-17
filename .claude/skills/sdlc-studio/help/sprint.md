@@ -158,7 +158,7 @@ a report hold is recorded in run state `close_known_issues`, one row each, and h
 report; the close carries it and sign refuses it. `close --dry-run` previews what the close
 carries, a failing chain step, a failing gate lane, an uncovered unit, a stop-ship ruling or an
 unfinished unit, as a `note ..., carried to the report` line, and states the checklist items the
-close files. It says STOP, and exits non-zero, only where the close stops before its chain: no run
+close files. It prints `close refused: ...` and exits 2 only where the close stops before its chain: no run
 state, no sprint goal, a retro unnamed or not
 found, an unjudged goal, or an identity or batch-repair refusal. A
 unit status, Done-gate or installed-copy row is a `note` the close does not stop on. A step the
@@ -543,8 +543,10 @@ falls back to `warn`.
 ### Appetite: the circuit breaker
 
 The appetite is resolved once at plan time and stamped on the run. It is set by
-`--appetite-minutes`, `--appetite-units` and `--appetite-spend` on `plan`, and zero on an axis
-means unbounded. Spend is counted in priced input-equivalent tokens; a later edit to
+`--appetite-minutes`, `--appetite-units`, `--appetite-spend` and `--appetite-spend-usd` on `plan`, and zero on an axis
+means unbounded. Spend is counted in priced input-equivalent tokens, or in price-table dollars when a dollar ceiling
+(`--appetite-spend-usd`, else config `appetite.spend_usd`) is set; a negative dollar ceiling is refused (exit 2) and a model the
+table does not price leaves the dollar axis unjudged, never $0. A later edit to
 `.config.yaml` does not move the ceiling `loop_guard budget` reads from the run.
 
 Without the flag, `appetite.spend`, else `capacity.spend`, sets the spend ceiling; both ship at 0,

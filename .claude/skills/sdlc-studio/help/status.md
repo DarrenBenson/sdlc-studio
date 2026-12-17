@@ -294,23 +294,14 @@ Without reconciliation, indexes drift over time as artifacts are created during 
 
 ## Reconcile Recommendation Line {#reconcile-recommendation}
 
-`/sdlc-studio status` reads `sdlc-studio/.local/reconcile-state.json` and emits a one-line recommendation when one or more reconcile-cadence triggers fired since the last reconcile. Triggers are defined in `reference-reconcile.md#cadence-triggers`:
+`status` prints no reconcile recommendation. The cadence triggers in `reference-reconcile.md#cadence-triggers` are advice for the operator, not a line the dashboard emits:
 
 - Epic close (`Status → Done`)
 - Ship event (tagged release / merge to main)
 - CR `action` (CR → Epic+Stories generation)
 - More than 7 days since last reconcile
 
-When any trigger is open, status appends:
-
-```text
-ℹ️  Reconcile recommended because: epic EP0042 closed, v3.55.3 shipped (2 triggers since last reconcile)
-   Run: /sdlc-studio reconcile
-```
-
-The recommendation is advisory – it doesn't block any other workflow. Reconcile is cheap and idempotent; running it more often than strictly necessary is harmless. The cost of skipping a recommended reconcile is silent drift that surfaces later as a review finding or, worse, an inconsistent ship.
-
-If `reconcile-state.json` does not exist (project hasn't yet adopted the cadence triggers), the recommendation line is suppressed and no error is emitted.
+What the commands do print is the drift count: `status.py start` ends its digest with the item count `reconcile.py detect` reports (`drift unreadable` with the reason when detect fails, never 0). Run `/sdlc-studio reconcile` when a trigger has fired or that count is not 0. Reconcile is cheap and idempotent; running it more often than strictly necessary is harmless, and skipping it leaves silent drift that surfaces later as a review finding or an inconsistent ship.
 
 A persistent `count-mismatch` that `reconcile apply` does not clear is usually an
 out-of-vocab status: the finding names the offending status, its artifacts, and the
