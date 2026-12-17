@@ -390,6 +390,16 @@ class BugsFiledPerUnitTests(unittest.TestCase):
             self.assertEqual(NM, none[key]["value"], key)
             self.assertTrue(none[key]["reason"], key)
 
+    def test_a_bug_the_close_files_at_its_closing_instant_is_counted(self) -> None:
+        """AC1. MUTANT: the window read half-open, so a bug this run's close stamps at the
+        window's closing instant (`<run id> close, <end>`) drops out of the count."""
+        self._filed_in_the_run()
+        self._artefact("bugs", "BG9004", "Open", f"{tsr.FIX_RUN} close, 2026-09-15T13:00:00Z")
+        filed, _md, _html = self._page()
+        figs = values(section(filed))
+        self.assertEqual(3, figs["yield_bugs_filed"])
+        self.assertEqual("0.75", figs["yield_bugs_per_unit"])
+
     def test_the_yield_states_the_gaps_recorded(self) -> None:
         """AC2. MUTANTS: gaps read from REJECT rows only (1); from APPROVE rows only (2); a
         row counted once whatever its findings (2); the `[pre-existing]` item counted."""
