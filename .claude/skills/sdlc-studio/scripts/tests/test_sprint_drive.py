@@ -258,6 +258,21 @@ class SprintDriveTests(_DriveFixture):
         self.assertIn(f"wave 1 of 1 ended, {drive.WAVE_END}", out)
         self.assertIn(f"  {A}: Done", out)
 
+    def test_drive_starts_no_build_for_a_unit_the_run_holds_blocked(self) -> None:
+        state = run_state.read(self.root)
+        with unittest.mock.patch.dict(os.environ, self.env, clear=True):
+            run_state.write(self.root, {**state, "blocked_units": [A.lower()]})
+        rc, out, err = self.drive()
+        self.assertEqual(0, rc, out + err)
+        self.assertIn(f"{A}: held for a decision", out)
+        self.assertEqual([], self.sessions(), "a build session started for a held unit")
+        self.assertEqual(self.STATUS, self.status_at(A))
+        # the step path briefs no held unit either
+        record: dict = {}
+        said = drive._next_prompt(self.root, A, run_state.read(self.root), record)  # noqa: SLF001
+        self.assertEqual({}, record)
+        self.assertIn("held for a decision", " ".join(said))
+
     def test_a_refused_step_stops_the_walk_with_a_decision_record(self) -> None:
         self.refuse.write_text("on\n", encoding="utf-8")
         rc, out, err = self.drive()

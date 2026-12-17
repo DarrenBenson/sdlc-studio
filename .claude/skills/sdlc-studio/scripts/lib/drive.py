@@ -268,6 +268,12 @@ def waves(root: Path, state: dict) -> list[list[str]]:
     return planned + ([rest] if rest else [])
 
 
+def held_units(state: dict) -> set[str]:
+    """The units the run holds Blocked for a decision (`sprint decision defer --block` lists them
+    in the run state's `blocked_units`), by normalised id: no build of one is started."""
+    return {sdlc_md.norm_id(str(u)) for u in state.get("blocked_units") or []}
+
+
 def _open_run(root: Path) -> dict:
     state = run_state.read(root)
     if state.get("outcome") != run_state.RUNNING or not state.get("run_id"):
@@ -690,7 +696,17 @@ def walk(root: Path | str, harness: str, model: str | None = None,
               f"status; nothing is left to drive")
         return 0
     wave = every[index]
-    w = _Wave(root, harness, model, timeout, [u for u in wave if not _finished(root, u)])
+    blocked = held_units(state)
+    kept = [u for u in wave if not _finished(root, u)]
+    held = [u for u in kept if sdlc_md.norm_id(u) in blocked]
+    for unit in held:
+        print(f"{unit}: held for a decision (`blocked_units`); no build is started")
+    kept = [u for u in kept if u not in held]
+    if not kept:
+        print(f"drive: every unit left in wave {index + 1} is held for a decision; "
+              f"`sprint.py decision` lists them")
+        return 0
+    w = _Wave(root, harness, model, timeout, kept)
     w.say(f"drive: wave {index + 1} of {len(every)}: {', '.join(w.order)} ({harness})")
     never = _run_wave(w)
     for unit in w.order:
@@ -1053,10 +1069,13 @@ def _next_prompt(root: Path, unit: str, state: dict, record: dict,
                              if (record.get(sdlc_md.norm_id(u)) or {}).get("stage")
                              in ("build", "repair")])
     taken = _taken(root, state)
+    blocked = held_units(state)
     fresh = [u for u in left if sdlc_md.norm_id(u) not in record
+             and sdlc_md.norm_id(u) not in blocked
              and sdlc_md.norm_id(u) not in taken and not (_affects(root, u) & building)]
     if not fresh:
         said = {sdlc_md.norm_id(u): (record.get(sdlc_md.norm_id(u)) or {}).get("stage")
+                or ("held for a decision" if sdlc_md.norm_id(u) in blocked else None)
                 or taken.get(sdlc_md.norm_id(u), "not started") for u in left}
         return [f"wave {k + 1} of {len(every)} waits on "
                 + ", ".join(f"{u} ({said[sdlc_md.norm_id(u)]})" for u in left)
