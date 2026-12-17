@@ -368,11 +368,24 @@ def compute_in_degree(entries: dict[str, FileEntry]) -> None:
                     entries[cand].in_degree += 1
 
 
+def _git_out(root: Path, *argv: str) -> str | None:
+    """Stdout of `git -C root argv`, stripped, or None when git fails or the root is no checkout.
+    The GIT_* variables a hook exports are dropped so the root's own checkout answers."""
+    env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
+    try:
+        proc = subprocess.run(["git", "-C", str(root), *argv], capture_output=True, text=True,
+                              check=False, timeout=60, env=env)
+    except (OSError, subprocess.SubprocessError, ValueError):
+        return None
+    return proc.stdout.strip() if proc.returncode == 0 else None
+
+
 def write_index(entries: dict[str, FileEntry], out_path: Path, root: Path) -> None:
     """Serialise the index to JSON at out_path."""
     data = {
         "version": 1,
         "generated_at": sdlc_md.now_iso8601(),
+        "commit": _git_out(root, "rev-parse", "HEAD"),
         "root": str(root.resolve()),
         "files": {path: entry.to_dict() for path, entry in entries.items()},
     }
@@ -666,8 +679,9 @@ def blast_entries(root: Path, files: dict, affects: list[str]) -> dict[str, list
     }
 
 
-def _render_blast(unit: str, groups: dict[str, list[tuple[str, int]]], keep: dict[str, int]) -> str:
-    lines = [f"Blast radius for {unit}"]
+def _render_blast(unit: str, groups: dict[str, list[tuple[str, int]]], keep: dict[str, int],
+                  stamp: str = "") -> str:
+    lines = [f"Blast radius for {unit}"] + stamp.splitlines()
     for name in BLAST_GROUPS:
         entries = groups[name]
         lines.append(f"{name}:")
@@ -681,10 +695,11 @@ def _render_blast(unit: str, groups: dict[str, list[tuple[str, int]]], keep: dic
     return "\n".join(lines) + "\n"
 
 
-def format_blast(unit: str, groups: dict[str, list[tuple[str, int]]]) -> str:
+def format_blast(unit: str, groups: dict[str, list[tuple[str, int]]], stamp: str = "") -> str:
     """The note: each group's first entries in path order, as many as fit 300 tokens, the
     rest counted as `and N more`; an empty group reads `none found`. Entries are added one
-    group at a time in turn, so a long group cannot starve the others."""
+    group at a time in turn, so a long group cannot starve the others. The map `stamp`
+    sits under the heading and counts against the same cap."""
     from lib import resume_brief  # noqa: PLC0415 - only the note needs the estimator
     keep = {name: 0 for name in BLAST_GROUPS}
     open_groups = [n for n in BLAST_GROUPS if groups[n]]
@@ -694,17 +709,71 @@ def format_blast(unit: str, groups: dict[str, list[tuple[str, int]]]) -> str:
                 open_groups.remove(name)
                 continue
             keep[name] += 1
-            if resume_brief.estimate_tokens(_render_blast(unit, groups, keep)) > BLAST_TOKEN_CAP:
+            if resume_brief.estimate_tokens(_render_blast(unit, groups, keep, stamp)) > BLAST_TOKEN_CAP:
                 keep[name] -= 1
                 open_groups.remove(name)
-    return _render_blast(unit, groups, keep)
+    return _render_blast(unit, groups, keep, stamp)
+
+
+def map_stamp(root: Path, data: dict, affects: list[str]) -> str:
+    """The lines that date the map a note was read from, and say so when it is older
+    than the tree. Stale means a commit after the map's own touched an Affects file, one of
+    its importers, or a file the map does not hold (a new importer cannot be named by the map).
+    A map that records no commit is judged by HEAD's commit time against `generated_at`; where
+    git cannot answer, the note says the age could not be checked."""
+    gen = data.get("generated_at") or "unknown"
+    commit = data.get("commit") if isinstance(data.get("commit"), str) else None
+    lines = [f"Map: generated_at {gen}, commit {commit[:12] if commit else 'not recorded'}"]
+    files = data["files"]
+    head = _git_out(root, "rev-parse", "HEAD")
+    stale: str | None = None
+    if head is None:
+        lines.append("Map age: not checked (no git checkout to compare); read the callers as"
+                     " of the map's date.")
+    elif commit == head:
+        return "\n".join(lines) + "\n"
+    else:
+        changed = _git_out(root, "diff", "--name-only", "--no-renames", f"{commit}..{head}") \
+            if commit else None
+        if changed is not None:
+            imports = {p: list((e or {}).get("imports") or []) for p, e in files.items()}
+            near = set(affects)
+            for a in affects:
+                near |= dependents_index(imports).get(a, set())
+            hit = sorted(c for c in changed.splitlines() if c in near or c not in files)
+            if hit:
+                stale = f"{len(hit)} file(s) changed since the map's commit, e.g. {hit[0]}"
+        else:
+            when = _git_out(root, "log", "-1", "--format=%cI", "HEAD")
+            try:
+                from datetime import datetime  # noqa: PLC0415
+                newer = (when is not None and datetime.fromisoformat(when.replace("Z", "+00:00"))
+                         > datetime.fromisoformat(str(gen).replace("Z", "+00:00")))
+            except ValueError:
+                newer = True
+            if newer:
+                stale = "HEAD is newer than the map and the map names no commit to diff from"
+    if stale:
+        lines.append(f"STALE MAP: the map is older than HEAD ({stale}). The caller set below may"
+                     " omit newer importers and read `none found` for groups it cannot see:"
+                     " run `repo_map.py build` and re-run `repo_map.py blast`.")
+    return "\n".join(lines) + "\n"
 
 
 def blast_note(root: Path | str, unit: str, map_path: Path | str | None = None) -> str:
     """The blast-radius note for `unit`, for a caller that briefs an agent (US1458) as well as
-    the `blast` verb. Raises `BlastRefused` for a missing or unreadable map, a unit the project
-    holds no artefact for, or a unit declaring no Affects."""
+    the `blast` verb. It opens with the map's `generated_at` and commit, and says so when the map
+    is older than the tree. Raises only `BlastRefused`: a missing or unreadable map (OSError and
+    ValueError included), a unit the project holds no artefact for, or no Affects."""
     root = Path(root)
+    try:
+        return _blast_note(root, unit, map_path)
+    except (OSError, ValueError) as exc:
+        raise BlastRefused(f"the blast note could not be built: {exc}. Run `repo_map.py build`"
+                           " to rewrite the map.") from exc
+
+
+def _blast_note(root: Path, unit: str, map_path: Path | str | None) -> str:
     mp = verify_ac.under_root(root, str(map_path or DEFAULT_MAP))
     if not mp.exists():
         raise BlastRefused(f"repo map not found at {mp}. Run `repo_map.py build` first.")
@@ -717,7 +786,8 @@ def blast_note(root: Path | str, unit: str, map_path: Path | str | None = None) 
     affects = sdlc_md.affects_files(sdlc_md.read_text_safe(Path(hit[0])))
     if not affects:
         raise BlastRefused(f"{unit} declares no Affects: declare the files it changes first.")
-    return format_blast(unit, blast_entries(root, data["files"], affects))
+    groups = blast_entries(root, data["files"], affects)
+    return format_blast(unit, groups, map_stamp(root, data, affects))
 
 
 def cmd_blast(args: argparse.Namespace) -> int:

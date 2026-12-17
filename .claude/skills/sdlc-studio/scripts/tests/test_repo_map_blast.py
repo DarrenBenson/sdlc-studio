@@ -61,3 +61,108 @@ class BlastLineTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class StaleMapTests(unittest.TestCase):
+    """BG2090: a note names the map's age and says so when a newer commit outdates its callers."""
+
+    def _git(self, root: Path, *argv: str) -> None:
+        import os
+        import subprocess
+        env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
+        env.update(GIT_AUTHOR_NAME="t", GIT_AUTHOR_EMAIL="t@e", GIT_COMMITTER_NAME="t",
+                   GIT_COMMITTER_EMAIL="t@e", HOME=str(root))
+        subprocess.run(["git", "-C", str(root), *argv], check=True, capture_output=True, env=env)
+
+    def _project(self, root: Path) -> None:
+        (root / "sdlc-studio" / "bugs").mkdir(parents=True)
+        (root / "sdlc-studio" / "bugs" / "BG9001-x.md").write_text(
+            "# BG9001: x\n\n> **Status:** Open\n> **Affects:** target.py\n")
+        (root / "target.py").write_text("X = 1\n")
+        (root / "a.py").write_text("import target\n")
+        self._git(root, "init", "-q")
+        self._git(root, "add", "-A")
+        self._git(root, "commit", "-qm", "one")
+        repo_map.cmd_build(repo_map.build_parser().parse_args(["build", "--root", str(root)]))
+
+    def test_a_fresh_map_is_stamped_and_not_called_stale(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            self._project(root)
+            note = repo_map.blast_note(root, "BG9001")
+        self.assertIn("Map: generated_at 20", note)
+        self.assertIn("commit ", note)
+        self.assertNotIn("STALE", note)
+        self.assertIn("a.py:1", note)
+
+    def test_a_new_importer_committed_after_the_map_says_the_map_is_stale(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            self._project(root)
+            (root / "b.py").write_text("import target\n")
+            self._git(root, "add", "-A")
+            self._git(root, "commit", "-qm", "two")
+            note = repo_map.blast_note(root, "BG9001")
+        self.assertIn("STALE MAP", note)
+        self.assertIn("repo_map.py build", note)
+        self.assertIn("b.py", note)
+
+    def test_a_commit_of_a_file_the_map_lacks_is_stale(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            self._project(root)
+            (root / "notes.txt").write_text("x\n")
+            (root / "a.py").write_text("import target\n")  # same importer, but touched
+            self._git(root, "add", "notes.txt")
+            self._git(root, "commit", "-qm", "two")
+            note = repo_map.blast_note(root, "BG9001")
+        self.assertIn("STALE MAP", note)  # notes.txt is not in the map: a possible new importer
+
+    def test_a_map_naming_no_commit_is_judged_by_time(self) -> None:
+        import json
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            self._project(root)
+            mp = root / "sdlc-studio" / ".local" / "repo-map.json"
+            data = json.loads(mp.read_text())
+            data.pop("commit")
+            data["generated_at"] = "2000-01-01T00:00:00Z"
+            mp.write_text(json.dumps(data))
+            note = repo_map.blast_note(root, "BG9001")
+        self.assertIn("commit not recorded", note)
+        self.assertIn("STALE MAP", note)
+
+    def test_no_checkout_says_the_age_was_not_checked(self) -> None:
+        import json
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            self._project(root)
+            import shutil
+            shutil.rmtree(root / ".git")
+            note = repo_map.blast_note(root, "BG9001")
+            self.assertIn("Map age: not checked", note)
+            (root / "sdlc-studio" / ".local" / "repo-map.json").write_text("[1]")
+            with self.assertRaises(repo_map.BlastRefused):
+                repo_map.blast_note(root, "BG9001")
+
+    def test_an_unreadable_map_is_a_refusal_not_a_crash(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            self._project(root)
+            from unittest import mock
+            for exc in (OSError("disk"), ValueError("bad")):
+                with mock.patch.object(repo_map.sdlc_md, "read_json", side_effect=exc):
+                    with self.assertRaises(repo_map.BlastRefused):
+                        repo_map.blast_note(root, "BG9001")
+
+    def test_the_brief_section_carries_the_stale_line(self) -> None:
+        import critic
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            self._project(root)
+            (root / "b.py").write_text("import target\n")
+            self._git(root, "add", "-A")
+            self._git(root, "commit", "-qm", "two")
+            section = critic.blast_section(root, "BG9001")
+        self.assertTrue(section.startswith("Blast radius\n"))
+        self.assertIn("STALE MAP", section)
