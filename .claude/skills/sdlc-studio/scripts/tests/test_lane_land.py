@@ -1533,13 +1533,18 @@ class _PricedFixture(_LaneFixture):
         self.home = base / "home"
         self.tx = meter._Transcripts(self.home / ".claude" / "projects"
                                      / run_state.harness_project_slug(self.root))
-        # the orchestrating session's own transcript, whose subagents directory holds the builder's
-        meter._Transcripts._append(self.tx.main, self.tx._records("msg_main", meter.MAIN_1, None,
-                                                                  str(self.root)))
         (base / "no-transcripts").mkdir()
         with unittest.mock.patch.dict(os.environ,
                                       {run_state.TRANSCRIPTS_ENV: str(base / "no-transcripts")}):
             run_state.open_run(self.root, batch=[A, B], goal="g")
+        # the orchestrating session's own transcript, whose subagents directory holds the builder's.
+        # BG2036: written AFTER the run opens and stamped at or past its floor, since the land reads
+        # a transcript as the live session only when last written since `started_at` (to the second)
+        meter._Transcripts._append(self.tx.main, self.tx._records("msg_main", meter.MAIN_1, None,
+                                                                  str(self.root)))
+        floor, _since = run_state._live_floor(self.root)
+        live = max(time.time(), floor + 1)
+        os.utime(self.tx.main, (live, live))
         self.builder = self.tx.subagents / f"agent-{self.AGENT}.jsonl"
 
     def _env(self) -> dict:
@@ -1607,6 +1612,20 @@ class LandPricesTheBuilderTests(_PricedFixture):
         self.assertEqual([], self._returns())
         self.assertIn(f"{A}'s return UNPRICED: ", r.stderr)
         self.assertIn(f"agent-{self.AGENT}.jsonl in {self.tx.subagents}", r.stderr)
+
+    def test_a_lane_of_several_units_prices_its_transcript_the_same_on_every_run(self) -> None:
+        """BG2036. The fixture's session transcript is live (last written at or after the open
+        run's floor) however long the run took to open, so the land always finds it. MUTANT: the
+        transcript written before the run opens, aged to just before the floor, so no session is
+        found and no return is priced."""
+        floor, _since = run_state._live_floor(self.root)
+        self.assertGreaterEqual(self.tx.main.stat().st_mtime, floor)
+        with unittest.mock.patch.dict(os.environ, {k: v for k, v in self._env().items()
+                                                   if k in ("HOME", "CLAUDE_CONFIG_DIR",
+                                                            "XDG_DATA_HOME")}):
+            main, _d, why = run_state.resolve_session(self.root, None, {})
+        self.assertEqual(self.tx.main, main, why)
+        self.test_a_lane_of_several_units_splits_its_one_transcript_by_points()
 
     def test_a_lane_of_several_units_splits_its_one_transcript_by_points(self) -> None:
         """One builder's transcript for a lane of two units of 2 points each is split between
