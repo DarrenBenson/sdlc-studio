@@ -857,8 +857,8 @@
     "BG2093": 0
   },
   "sprint_goal_verdict": {
-    "verdict": "achieved",
-    "note": "BG2090 (the only Medium) is Fixed on two independent approvals, so the blast note now says when its map is stale; BG2091-BG2093 bring the PRD, help pages, TRD, TSD and seat cards in line with the release, and known_issues bar reads 18 open, none at Medium or above"
+    "verdict": "partial",
+    "note": "No Medium remains and the blast note says when its map is stale (BG2090, two seats approved); the docs units fixed what RV0033 named, but BG2097 (Low) shows a reference page still describes a reader that does not exist, so the docs clause is partial"
   },
   "scaffolded_retro": "RETRO0181",
   "close_attempts": [
@@ -871,6 +871,11 @@
     },
     {
       "at": "2026-12-17T14:24:52Z",
+      "outstanding": 0,
+      "stages": []
+    },
+    {
+      "at": "2026-12-17T14:47:27Z",
       "outstanding": 0,
       "stages": []
     }
@@ -894,7 +899,7 @@
     }
   ],
   "close_goal_judgement": {
-    "panel": "UNANSWERED over 2 clause(s), 3 seat(s), no seat matched the author; UNANSWERED (3 seat(s) silent): blast-radius notes admit a stale map; UNANSWERED (3 seat(s) silent): the docs match the release",
+    "panel": "partial over 2 clause(s), 3 seat(s), no seat matched the author; achieved: blast-radius notes admit a stale map; partial: the docs match the release",
     "defects": "0 BLOCKING, 18 leavable",
     "blocking": [],
     "caller_check": "2 unit(s) of 4 ship a mechanism with no named caller"
@@ -905,20 +910,13 @@
   ],
   "close_not_measured": [],
   "close_readiness": {
-    "ready": false,
-    "items": [
-      {
-        "id": "goal-judged",
-        "state": "not-run"
-      }
-    ],
-    "ids": [
-      "goal-judged"
-    ],
-    "count": 1,
-    "line": "NOT READY TO SIGN: 1 item(s): goal-judged"
+    "ready": true,
+    "items": [],
+    "ids": [],
+    "count": 0,
+    "line": "READY TO SIGN"
   },
-  "close_tree": "d261d8a35e2af42811f15437753e2bdf4d27b9d3",
+  "close_tree": "fde7073924532c2244374a4edda3e5dd8a99ce5b",
   "retro": "RETRO0181",
   "report_gate_clear": [
     "BG2090",
@@ -926,7 +924,7 @@
     "BG2092",
     "BG2093"
   ],
-  "verified_sha": "c2be92dc0e0c1b23b55c7c347756f412ae98e6c5",
+  "verified_sha": "9600f0c0c0d3700950b307de2acdc30f8a0456ab",
   "ci_runs": {
     "source": "gh run list",
     "runs": []
@@ -997,7 +995,7 @@
     "skipped": 0
   },
   "report": "RPT0067",
-  "report_fingerprint": "d0cf0d349d14d2cd",
+  "report_fingerprint": "5ba6cbb42fcaf7fd",
   "report_window_end": "2026-12-17T14:23:47Z",
   "evidence_schema": "1.11"
 }

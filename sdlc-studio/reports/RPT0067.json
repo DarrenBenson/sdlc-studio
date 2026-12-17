@@ -4,7 +4,7 @@
   "report_id": "RPT0067",
   "run_id": "RUN-01MA245S",
   "retro_id": "RETRO0181",
-  "generated_at": "2026-12-17T14:29:18Z",
+  "generated_at": "2026-12-17T14:51:56Z",
   "window_end": "2026-12-17T14:23:47Z",
   "signature": null,
   "sections": [
@@ -19,12 +19,12 @@
         },
         "goal_verdict": {
           "key": "goal_verdict",
-          "value": "Judged achieved",
+          "value": "Judged partial",
           "source": "sdlc-studio/reports/runs/RUN-01MA245S.json"
         },
         "goal_verdict_note": {
           "key": "goal_verdict_note",
-          "value": "BG2090 (the only Medium) is Fixed on two independent approvals, so the blast note now says when its map is stale; BG2091-BG2093 bring the PRD, help pages, TRD, TSD and seat cards in line with the release, and known_issues bar reads 18 open, none at Medium or above",
+          "value": "No Medium remains and the blast note says when its map is stale (BG2090, two seats approved); the docs units fixed what RV0033 named, but BG2097 (Low) shows a reference page still describes a reader that does not exist, so the docs clause is partial",
           "source": "sdlc-studio/reports/runs/RUN-01MA245S.json"
         },
         "run_id": {
@@ -49,7 +49,7 @@
         },
         "verified_sha": {
           "key": "verified_sha",
-          "value": "c2be92dc0e0c1b23b55c7c347756f412ae98e6c5",
+          "value": "9600f0c0c0d3700950b307de2acdc30f8a0456ab",
           "source": "sdlc-studio/reports/runs/RUN-01MA245S.json"
         },
         "cost_line": {
@@ -729,7 +729,7 @@
           },
           "judged_detail": {
             "key": "judged_detail",
-            "value": "UNANSWERED over 2 clause(s), 3 seat(s), no seat matched the author; UNANSWERED (3 seat(s) silent): blast-radius notes admit a stale map; UNANSWERED (3 seat(s) silent): the docs match the release",
+            "value": "partial over 2 clause(s), 3 seat(s), no seat matched the author; achieved: blast-radius notes admit a stale map; partial: the docs match the release",
             "source": "sdlc-studio/reports/runs/RUN-01MA245S.json"
           }
         },
@@ -1543,7 +1543,7 @@
           },
           "dora_value": {
             "key": "dora_value",
-            "value": 9,
+            "value": 10,
             "source": "git log"
           },
           "dora_mapping": {
@@ -1558,7 +1558,7 @@
           },
           "dora_source": {
             "key": "dora_source",
-            "value": "git history - 9 commit(s) on main inside the run window",
+            "value": "git history - 10 commit(s) on main inside the run window",
             "source": "git log"
           }
         },
@@ -1570,7 +1570,7 @@
           },
           "dora_value": {
             "key": "dora_value",
-            "value": "0h 20m",
+            "value": "0h 34m",
             "source": "git log"
           },
           "dora_mapping": {
@@ -1585,7 +1585,7 @@
           },
           "dora_source": {
             "key": "dora_source",
-            "value": "git history - first to last of 9 commit(s)",
+            "value": "git history - first to last of 10 commit(s)",
             "source": "git log"
           }
         },
@@ -2025,39 +2025,16 @@
       "figures": {
         "waivers_note": {
           "key": "waivers_note",
-          "value": "1 gate(s) were not holding when this page was derived",
+          "value": "no gate stood down for this seal - the log was read and carries no accepted waiver dated inside this report's window",
           "source": "sdlc-studio/decisions.md"
         },
         "waivers_count": {
           "key": "waivers_count",
-          "value": 1,
+          "value": 0,
           "source": "sdlc-studio/decisions.md"
         }
       },
-      "rows": [
-        {
-          "waiver_id": {
-            "key": "waiver_id",
-            "value": "D0533",
-            "source": "sdlc-studio/decisions.md"
-          },
-          "waiver_subject": {
-            "key": "waiver_subject",
-            "value": "rule:sprint-checklist:goal-seat-reviewed",
-            "source": "sdlc-studio/decisions.md"
-          },
-          "waiver_reason": {
-            "key": "waiver_reason",
-            "value": "Run seventeen's goal was never seat-reviewed before the plan: the review on record was of an earlier run's goal, and sprint plan printed advice and opened the run (BG1601). The window closed at the plan, so the operator authorised this waiver on 2026-11-18 to record the process failure; it is not a judgement that the review was unneeded. [kind: expired] [authorised by: Darren Benson]",
-            "source": "sdlc-studio/decisions.md"
-          },
-          "waiver_date": {
-            "key": "waiver_date",
-            "value": "2026-11-18T19:22:52+00:00",
-            "source": "sdlc-studio/decisions.md"
-          }
-        }
-      ],
+      "rows": [],
       "not_measured": null
     },
     {
@@ -3601,7 +3578,7 @@
       "not_measured": null
     }
   ],
-  "findings_window_end": "2026-12-17T14:29:18Z",
+  "findings_window_end": "2026-12-17T14:51:56Z",
   "record_paths": "portable",
   "token_ratio": "every-delivered-unit-delegated",
   "restore_pairing": "next-success-after-failure",
@@ -4071,19 +4048,12 @@
   "dollar_cost_lead": "dollars-lead-weighted-is-comparison",
   "trend_basis": "marks-where-the-cost-basis-changed",
   "review_yield_bugs": "bugs-filed-per-judged-unit-and-gaps-recorded",
-  "fingerprint": "d0cf0d349d14d2cd",
+  "fingerprint": "5ba6cbb42fcaf7fd",
   "readiness": {
-    "ready": false,
-    "items": [
-      {
-        "id": "goal-judged",
-        "state": "not-run"
-      }
-    ],
-    "ids": [
-      "goal-judged"
-    ],
-    "count": 1,
-    "line": "NOT READY TO SIGN: 1 item(s): goal-judged"
+    "ready": true,
+    "items": [],
+    "ids": [],
+    "count": 0,
+    "line": "READY TO SIGN"
   }
 }

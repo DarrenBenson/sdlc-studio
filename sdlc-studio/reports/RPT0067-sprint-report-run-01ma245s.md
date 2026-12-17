@@ -1,19 +1,17 @@
 # Sprint Report: RUN-01MA245S
 
-NOT READY TO SIGN: 1 item(s): goal-judged
-
-Answer each, or waive it on the record: `decisions.py waive --subject rule:sprint-checklist:<item> --rationale '<why>' --authorised-by '<the operator>'`.
+READY TO SIGN
 
 ## Goal
 
 v6.7 ships with no Medium bugs: blast-radius notes admit a stale map, and the docs match the release
 
-**Verdict: Judged achieved** - BG2090 (the only Medium) is Fixed on two independent approvals, so the blast note now says when its map is stale; BG2091-BG2093 bring the PRD, help pages, TRD, TSD and seat cards in line with the release, and known_issues bar reads 18 open, none at Medium or above
+**Verdict: Judged partial** - No Medium remains and the blast note says when its map is stale (BG2090, two seats approved); the docs units fixed what RV0033 named, but BG2097 (Low) shows a reference page still describes a reader that does not exist, so the docs clause is partial
 
 **Cost:** $7.57, $0.6884 per point; previous signed run RUN-01M9ZQN0: $66.17, $1.10 per point
 
 > **Run:** 2026-12-17T13:52:12Z to 2026-12-17T14:23:47Z (0.5h)
-> **Verified on:** c2be92dc0e0c1b23b55c7c347756f412ae98e6c5   **Fingerprint:** d0cf0d349d14d2cd
+> **Verified on:** 9600f0c0c0d3700950b307de2acdc30f8a0456ab   **Fingerprint:** 5ba6cbb42fcaf7fd
 
 ## Estimates
 
@@ -101,7 +99,7 @@ close refuses on none of them; they are here for the signer to weigh.
 
 | Item | Ruling | Detail |
 | --- | --- | --- |
-| sprint goal | goal panel | UNANSWERED over 2 clause(s), 3 seat(s), no seat matched the author; UNANSWERED (3 seat(s) silent): blast-radius notes admit a stale map; UNANSWERED (3 seat(s) silent): the docs match the release |
+| sprint goal | goal panel | partial over 2 clause(s), 3 seat(s), no seat matched the author; achieved: blast-radius notes admit a stale map; partial: the docs match the release |
 | open defects | defects vs goal | 0 BLOCKING, 18 leavable |
 | batch | caller-check | 2 unit(s) of 4 ship a mechanism with no named caller |
 
@@ -169,8 +167,8 @@ wrote no cache reads not available, never 0.
 
 | Key | This run | Mapping | Elite band | Derived from |
 | --- | --- | --- | --- | --- |
-| Deployment frequency | 9 | a push to main IS the deployment in this trunk-based repository: there is no separate deploy step, and CI on that commit is what decides whether the change stood up; with no forge run data a deployment is counted as a commit on main inside the run window | on demand | git history - 9 commit(s) on main inside the run window |
-| Lead time for changes | 0h 20m | the span from the run's first commit on main to its last - per-commit lead time is not derived, because the work is committed locally and pushed in batches | under a day | git history - first to last of 9 commit(s) |
+| Deployment frequency | 10 | a push to main IS the deployment in this trunk-based repository: there is no separate deploy step, and CI on that commit is what decides whether the change stood up; with no forge run data a deployment is counted as a commit on main inside the run window | on demand | git history - 10 commit(s) on main inside the run window |
+| Lead time for changes | 0h 34m | the span from the run's first commit on main to its last - per-commit lead time is not derived, because the work is committed locally and pushed in batches | under a day | git history - first to last of 10 commit(s) |
 | Change failure rate | NOT MEASURED - no forge run data | a push to main IS the deployment in this trunk-based repository: there is no separate deploy step, and CI on that commit is what decides whether the change stood up; the rate is the share of push-triggered CI runs on main that concluded failure or timed out - a cancelled or skipped run is not a failed deployment | 0-15% | no push-triggered CI run is readable for this run window |
 | Time to restore | NOT MEASURED - no forge run data | per red streak on main, in creation order, the span from its first failure's conclusion to the conclusion of the first push-triggered run created after it that concluded success, floored at zero; the median over the window's restored streaks, or not restored while the window's last streak is still red | under an hour | no push-triggered CI run is readable for this run window |
 
@@ -221,9 +219,7 @@ precedent; the operator ruled 0 time(s).
 
 ### Waivers in force
 
-1 gate(s) were not holding when this page was derived
-
-- **D0533** - rule:sprint-checklist:goal-seat-reviewed (2026-11-18T19:22:52+00:00): Run seventeen's goal was never seat-reviewed before the plan: the review on record was of an earlier run's goal, and sprint plan printed advice and opened the run (BG1601). The window closed at the plan, so the operator authorised this waiver on 2026-11-18 to record the process failure; it is not a judgement that the review was unneeded. [kind: expired] [authorised by: Darren Benson]
+no gate stood down for this seal - the log was read and carries no accepted waiver dated inside this report's window
 
 ### Lane yield
 
