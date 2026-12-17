@@ -15,7 +15,7 @@ ran in, so the table cannot show it; CR0743 adds that record.
 ## The runs
 
 <!-- BEGIN GENERATED -->
-The newest report this page covers is RPT0063, signed at 2026-12-15T14:04:04Z.
+The newest report this page covers is RPT0068, signed at 2026-12-17T16:12:34Z.
 
 Each column reads one field of the report its row names:
 
@@ -30,6 +30,11 @@ Each column reads one field of the report its row names:
 
 | Run | Report | Goal verdict | Verdict note | Dollars per point | Model | Hours to signature | Signed by |
 | --- | --- | --- | --- | --- | --- | --- | --- |
+| RUN-01MA2AYC | RPT0068 | Judged achieved | - | $2.29 | claude-opus-5-5, claude-sonnet-5-5 | 0.0 | Darren Benson (entered under delegation, authorised by decision D0733) |
+| RUN-01MA0PHX | RPT0066 | Judged achieved | - | $0.2907 | claude-sonnet-5-5 | 0.1 | Darren Benson (entered under delegation, authorised by decision D0733) |
+| RUN-01MA245S | RPT0067 | Judged partial | No Medium remains and the blast note says when its map is stale (BG2090, two seats approved); the docs units fixed what RV0033 named, but BG2097 (Low) shows a reference page still describes a reader that does not exist, so the docs clause is partial | $0.6884 | claude-opus-5-5, claude-sonnet-5-5 | 0.1 | Darren Benson (entered under delegation, authorised by decision D0733) |
+| RUN-01M9ZQN0 | RPT0065 | Judged achieved | - | $1.10 | claude-opus-5-5, claude-sonnet-5-5 | 0.0 | Darren Benson (entered under delegation, authorised by decision D0733) |
+| RUN-01M9Y2N9 | RPT0064 | Judged partial | Every unit the batch still holds reached its terminal status on an independent review, but seven planned bugs were carried at the review cap (BG1971, BG1989, BG1993, BG2000, BG2031, BG2032 and BG1945, as BG2048, BG2049, BG2040, BG2057, BG2059, BG2044 and BG2062) and the run's reviews filed new Low findings, so 27 bugs stay open: the base is cleaner, not clean. | $1.81 | claude-opus-5-5, claude-sonnet-5-5 | 0.1 | Darren Benson (entered under delegation, authorised by decision D0733) |
 | RUN-01M9WXY2 | RPT0063 | Judged achieved | - | $4.05 | claude-opus-5-5 | 0.0 | Darren Benson (entered under delegation, authorised by decision D0731) |
 | RUN-01M9WQJZ | RPT0062 | Judged partial | All seven units delivered on independent APPROVE and v6.6.3 is cut with 49 open findings, all Low, disclosed; the goal is met only when the tag is published, which follows the close | $1.99 | claude-opus-5-5 | 0.1 | Darren Benson (entered under delegation, authorised by decision D0730) |
 | RUN-01M9T50K | RPT0061 | Judged achieved | - | $4.50 | claude-opus-5-5, claude-sonnet-5-5 | 0.1 | Darren Benson (entered under delegation, authorised by decision D0729) |
