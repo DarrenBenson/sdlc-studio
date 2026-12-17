@@ -28,7 +28,7 @@ SEATS = ("engineering", "product", "qa")
 
 def _brief(root: Path, unit: str, seat: str) -> str:
     out = io.StringIO()
-    with contextlib.redirect_stdout(out):
+    with contextlib.redirect_stdout(out), contextlib.redirect_stderr(io.StringIO()):
         rc = critic.main(["brief", "--unit", unit, "--seat", seat, "--root", str(root)])
     assert rc == 0, (unit, seat)
     return out.getvalue()

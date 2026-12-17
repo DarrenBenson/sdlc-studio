@@ -292,9 +292,11 @@ class HelpPageTests(unittest.TestCase):
         self.assertNotIn("status --full", page)
         self.assertNotIn("status-cache", page)
         self.assertNotIn("## Caching", page)
-        with self.assertRaises(SystemExit) as ctx:
+        err = io.StringIO()
+        with self.assertRaises(SystemExit) as ctx, contextlib.redirect_stderr(err):
             _run("dashboard", "--full")
         self.assertEqual(2, ctx.exception.code)
+        self.assertIn("--full", err.getvalue())
 
 
 if __name__ == "__main__":

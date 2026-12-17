@@ -12,7 +12,9 @@ repository.
 # test-census-subject: .claude/skills/sdlc-studio/scripts/lib/sdlc_md.py
 from __future__ import annotations
 
+import contextlib
 import importlib
+import io
 import json
 import re
 import subprocess
@@ -90,8 +92,9 @@ class IdDisplayTests(unittest.TestCase):
 
             _open_run(root, [key])
             critic = importlib.import_module("critic")
-            bug = critic.carry_at_cap(root, UNIT, {"round": 2, "reviewer": "qa seat",
-                                                   "issues": "[new] it does not work"})
+            with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+                bug = critic.carry_at_cap(root, UNIT, {"round": 2, "reviewer": "qa seat",
+                                                       "issues": "[new] it does not work"})
             self.assertTrue(bug, "premise: the open run held the unit, so it was carried")
             found = next((root / "sdlc-studio" / "bugs").glob("BG*.md"))
             title = found.read_text(encoding="utf-8").splitlines()[0]
