@@ -538,9 +538,10 @@ def _python_import_line(lines: list[str], target: str, basenames: dict) -> int:
     return min(found, default=0)
 
 
-# A Python source line that opens with an import statement: the only lines an unparseable
-# file is scanned on, so a comment or docstring naming the module is never the import.
-_PY_IMPORT_LINE_RE = re.compile(r"\s*(?:import|from)\s")
+# A Python source line that opens with an import statement at column 0, as the extractor
+# that recorded the edge reads it: the only lines an unparseable file is scanned on, so an
+# indented docstring usage line or a comment naming the module is never the import.
+_PY_IMPORT_LINE_RE = re.compile(r"(?:import|from)\s")
 
 
 def _import_line(lines: list[str], imports: list[str], target: str, basenames: dict,

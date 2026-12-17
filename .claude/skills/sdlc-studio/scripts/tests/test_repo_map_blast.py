@@ -42,11 +42,18 @@ class BlastLineTests(unittest.TestCase):
         self.assertEqual(self._line("x = (\r\ry = 1\rimport target\r"), 4)
 
     def test_an_unparseable_caller_names_its_import_line(self) -> None:
-        src = "# target is imported below\nx = (\nimport target\n"
+        src = "# import target below\nx = (\nimport target\n"
         self.assertEqual(self._line(src), 3)
 
     def test_an_unparseable_caller_with_a_form_feed(self) -> None:
         self.assertEqual(self._line("# target\n\x0c\nimport target\nx = (\n"), 3)
+
+    def test_an_unparseable_caller_skips_an_indented_docstring_usage_line(self) -> None:
+        src = '"""Usage:\n\n    from target import X\n"""\nx = (\nimport target\n'
+        self.assertEqual(self._line(src), 6)
+
+    def test_an_unparseable_caller_does_not_take_an_indented_import(self) -> None:
+        self.assertEqual(self._line("x = (\n    import target\n"), 1)
 
     def test_an_unparseable_caller_skips_a_from_comment_line(self) -> None:
         self.assertEqual(self._line("# from target\ndef (:\nfrom target import X\n"), 3)
