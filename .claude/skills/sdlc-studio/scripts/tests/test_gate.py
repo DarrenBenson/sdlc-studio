@@ -5678,6 +5678,15 @@ class VerifyTimeoutOverrideTests(unittest.TestCase):
             os.environ.pop("SDLC_VERIFY_TIMEOUT", None)
             self.assertGreaterEqual(gate._verify_timeout() * 4, 502 * 5)
 
+    def test_an_override_above_the_default_is_the_ceiling(self) -> None:
+        """BG2055. Every other override here is under the 900 s default. MUTANT: `min()` of the
+        override and the default caps a slower machine's raise and survives them all."""
+        gate = _load()
+        for value, want in (("1200", 1200), ("901", 901), ("600", 600), ("1", 1)):
+            with self.subTest(value=value), mock.patch.dict(os.environ):
+                os.environ["SDLC_VERIFY_TIMEOUT"] = value
+                self.assertEqual(gate._verify_timeout(), want)
+
     def test_the_release_lane_hands_the_override_to_a_verifier(self) -> None:
         """MUTANTS: read the override into a local in `main()` that the release registry's
         lambda never passes, so the lane keeps the 120 s default; read it from

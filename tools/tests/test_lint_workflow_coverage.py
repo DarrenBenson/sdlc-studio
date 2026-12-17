@@ -239,6 +239,20 @@ class ReleaseGateCeilingTests(unittest.TestCase):
                                          if isinstance(n, ast.Name)],
                       "the measured constant is not the default the release lane reads")
 
+    def test_the_measured_line_names_a_criterion_that_exists(self) -> None:
+        """BG2055. The criterion and run in the measured line were free text. MUTANT: name a
+        criterion no story or bug carries (a typo, a deleted story)."""
+        _, measured = _release_ceiling(GATE.read_text(encoding="utf-8"))
+        self.assertEqual(len(measured), 1)
+        criterion = measured[0][0]
+        owner, ac = criterion.split("::")
+        kind = "bugs" if owner.startswith("BG") else "stories"
+        files = list((REPO / "sdlc-studio" / kind).glob(f"{owner}-*.md"))
+        self.assertEqual(len(files), 1, f"{criterion}: no single {owner} file in {kind}")
+        text = files[0].read_text(encoding="utf-8")
+        self.assertRegex(text, rf"(?m)^(?:### |- (?:\[[ x]\] )?\*\*){ac}\b",
+                         f"{owner} carries no {ac}")
+
     def test_the_documented_ceilings_match_the_constant(self) -> None:
         """MUTANTS: the PRD row or the shipped workflow template keeps a superseded figure."""
         ceiling, _ = _release_ceiling(GATE.read_text(encoding="utf-8"))

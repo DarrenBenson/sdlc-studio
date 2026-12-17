@@ -239,6 +239,20 @@ class RemoteReleaseGateTests(unittest.TestCase):
                 self.assertIn(carried, r.stderr)
         self.assertFalse((fx.tmp / "nowhere").exists(), "the host side acted on a refused setting")
 
+    def test_an_override_above_the_default_reaches_the_release_gate(self) -> None:
+        """BG2055. The template tells a slower machine to raise SDLC_VERIFY_TIMEOUT, so a value
+        above the 900 s default must arrive as itself. MUTANT: `_verify_timeout` capped at the
+        default, which every override below 900 leaves green."""
+        fx = self.fx
+        sha = fx.head()
+        r = fx.release(sha, SDLC_VERIFY_TIMEOUT="1200")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        host = fx.last_run(on_host=True)
+        self.assertEqual(fx.local_release(SDLC_VERIFY_TIMEOUT="1200").returncode, 0)
+        self.assertEqual(fx.last_run(on_host=False)["reads"]["timeout"], 1200)
+        self.assertEqual(host["reads"]["timeout"], 1200, "the host capped the override")
+        self.assertEqual(host["child_env"]["SDLC_VERIFY_TIMEOUT"], "1200")
+
     def test_green_is_recorded_only_for_the_sha_the_host_passed(self) -> None:
         """AC3. Mutants: green is recorded before the exit is read, or on any exit, or for HEAD
         rather than <sha>, or for <sha> as typed rather than the commit it names; a connection
