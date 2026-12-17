@@ -6307,6 +6307,21 @@ class FencedLinesContainerTests(unittest.TestCase):
                     text = first + "\n" + body
                     self.assertIn(len(text.split("\n")), gate._fenced_lines(text))
 
+    def test_a_non_1_item_under_non_alphanumeric_paragraph_text_does_not_open_a_list(self) -> None:
+        """BG2058: whether a paragraph is open, not the first character above, decides it. Under
+        emphasis, a code span, a quoted word, a comment-close line or a link, `2) a`, a blank and
+        a five-column key leaves the key code, as CommonMark reads it; under a break or a 1 item
+        the item opens a list and the key is item content."""
+        for first in ("*e*", "_e_", "**b**", "`c`", "`c` x", '"q"', "'q'", "-->", "--> x",
+                      "[l](u)", "~x~", "!x"):
+            for number in ("2)", "3.", "7)"):
+                with self.subTest(first=first, number=number):
+                    text = f"{first}\n{number} a\n\n     key: v"
+                    self.assertEqual(gate._fenced_lines(text), {4})
+        for above in ("***", "1) a", "# h", "[a]: u"):
+            with self.subTest(above=above):
+                self.assertNotIn(4, gate._fenced_lines(f"{above}\n2) a\n\n     key: v"))
+
     def test_the_round_one_shape_stays_code(self) -> None:
         """BG2057 control: the four-leading-space shape of BG2000's round 1 still reads as code."""
         text = "- b\n3. b\n   2) ## h\ntext\n2) ## h\n        Verified: x"
