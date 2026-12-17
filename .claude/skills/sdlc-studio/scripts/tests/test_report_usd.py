@@ -279,7 +279,10 @@ class ReportUsdTests(meter._Case):
         for text in out.getvalue().splitlines():
             cells = text.split()
             if cells and cells[0] in ("orchestrator", "builder", "reviewer", "repair", "other"):
-                printed[cells[0]] = [" ".join(cells[1:])]
+                # The anatomy leads each role with its dollars, which the page's role table
+                # states in its own column set; the shared columns follow it.
+                lead = 3 if cells[1:3] == ["not", "available"] else 2
+                printed[cells[0]] = [" ".join(cells[lead:])]
         sec = next(s for s in page["sections"] if s["key"] == "cost_roles")
         self.assertIsNone(sec.get("not_measured"), sec)
         keys = [k for k, _n, _kind in self.sr.ROLE_COLUMNS]
