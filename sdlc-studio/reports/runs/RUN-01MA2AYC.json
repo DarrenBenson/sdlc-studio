@@ -2,8 +2,8 @@
   "schema": 1,
   "run_id": "RUN-01MA2AYC",
   "started_at": "2026-12-17T15:33:56Z",
-  "ended_at": null,
-  "outcome": "running",
+  "ended_at": "2026-12-17T16:12:34Z",
+  "outcome": "goal-reached",
   "goal": "done",
   "batch": [
     "US1465"
@@ -641,5 +641,15 @@
   "report": "RPT0068",
   "report_fingerprint": "1622f5e4052e2409",
   "report_window_end": "2026-12-17T16:05:57Z",
+  "unanswered": [],
+  "unanswered_rulings_from": "RETRO0182",
+  "signature": {
+    "principal": "Darren Benson",
+    "signed_at": "2026-12-17T16:12:34Z",
+    "report": "RPT0068",
+    "fingerprint": "1622f5e4052e2409",
+    "delegated": true,
+    "decision": "D0733"
+  },
   "evidence_schema": "1.11"
 }
