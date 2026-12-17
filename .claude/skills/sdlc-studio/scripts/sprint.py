@@ -11113,7 +11113,11 @@ def _lane_land_price(root: Path, units: list[str], agent: str) -> dict[str, tupl
 
 
 #: `lane return` and `lane accept`'s per-verifier timeout in seconds when `--timeout` is not given.
-LANE_VERIFY_TIMEOUT = 300
+#: It is the release gate's ceiling (gate.py `VERIFY_TIMEOUT`) and records the same measurement,
+#: because a criterion that outlives a lane ceiling reads red like a regression. Re-measure and
+#: rewrite the line below with the gate's when either moves.
+#: measured: US1134::AC4 502 s in the v6.6.2 release gate, headroom 398 s
+LANE_VERIFY_TIMEOUT = 900
 
 
 def _lane_run_refusal(args: argparse.Namespace, units: list[str]) -> str | None:

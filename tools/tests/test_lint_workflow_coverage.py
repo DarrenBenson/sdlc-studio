@@ -16,6 +16,7 @@ import yaml
 REPO = Path(__file__).resolve().parents[2]
 WORKFLOW = REPO / ".github" / "workflows" / "lint.yml"
 GATE = REPO / ".claude" / "skills" / "sdlc-studio" / "scripts" / "gate.py"
+SPRINT = REPO / ".claude" / "skills" / "sdlc-studio" / "scripts" / "sprint.py"
 BASELINE = REPO / "tools" / "verify-corpus-baseline.txt"
 BUGS = REPO / "sdlc-studio" / "bugs"
 CORPUS_JOB = "corpus-verify"
@@ -205,11 +206,11 @@ _MEASURED = re.compile(r"^#: measured: ([A-Z]{2}\d{4}::AC\d+) (\d+) s in (\S.*),
                        r"headroom (\d+) s$")
 
 
-def _release_ceiling(source: str) -> tuple[int, list]:
-    """`(VERIFY_TIMEOUT, the measured lines in the comment block directly above it)`."""
+def _release_ceiling(source: str, name: str = "VERIFY_TIMEOUT") -> tuple[int, list]:
+    """`(name's value, the measured lines in the comment block directly above it)`."""
     lines = source.splitlines()
-    at = [i for i, ln in enumerate(lines) if re.match(r"VERIFY_TIMEOUT = \d+$", ln)]
-    assert len(at) == 1, f"expected one VERIFY_TIMEOUT assignment: {at}"
+    at = [i for i, ln in enumerate(lines) if re.match(rf"{name} = \d+$", ln)]
+    assert len(at) == 1, f"expected one {name} assignment: {at}"
     found, i = [], at[0] - 1
     while i >= 0 and lines[i].startswith("#"):
         match = _MEASURED.match(lines[i])
@@ -238,6 +239,28 @@ class ReleaseGateCeilingTests(unittest.TestCase):
         self.assertIn("VERIFY_TIMEOUT", [n.id for n in ast.walk(fallback)
                                          if isinstance(n, ast.Name)],
                       "the measured constant is not the default the release lane reads")
+
+    def test_the_lane_land_ceiling_records_its_measurement(self) -> None:
+        """BG2052. sprint.py's LANE_VERIFY_TIMEOUT held lane criteria to 300 s with no measurement.
+        MUTANTS: drop its measured line; change the ceiling and leave the line; let it drift
+        from the gate's ceiling or measurement."""
+        gate_ceiling, gate_measured = _release_ceiling(GATE.read_text(encoding="utf-8"))
+        ceiling, measured = _release_ceiling(SPRINT.read_text(encoding="utf-8"),
+                                             "LANE_VERIFY_TIMEOUT")
+        self.assertEqual(len(measured), 1, "one `measured:` line sits beside LANE_VERIFY_TIMEOUT")
+        _, seconds, _, headroom = measured[0]
+        self.assertEqual(int(seconds) + int(headroom), ceiling)
+        self.assertGreaterEqual(int(headroom) * 4, int(seconds))
+        self.assertEqual(ceiling, gate_ceiling, "the lane ceiling is derived from the gate's")
+        self.assertEqual(measured, gate_measured)
+
+    def test_every_default_verify_ceiling_records_its_measurement(self) -> None:
+        """BG2052. Each default per-verifier ceiling in the gate and the sprint lane carries one
+        measured line that its own seconds-plus-headroom sum equals."""
+        for path, name in ((GATE, "VERIFY_TIMEOUT"), (SPRINT, "LANE_VERIFY_TIMEOUT")):
+            ceiling, measured = _release_ceiling(path.read_text(encoding="utf-8"), name)
+            self.assertEqual(len(measured), 1, f"{name} has no single measured line")
+            self.assertEqual(int(measured[0][1]) + int(measured[0][3]), ceiling, name)
 
     def test_the_measured_line_names_a_criterion_that_exists(self) -> None:
         """BG2055. The criterion and run in the measured line were free text. MUTANT: name a
