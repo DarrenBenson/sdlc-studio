@@ -2584,6 +2584,17 @@ def carried_notice(unit: str, bug: str) -> str:
             f"unit leaves the open run's batch so the run continues")
 
 
+def carry_by_hand(unit: str) -> str:
+    """The instruction for a carry that failed: file the findings as a bug, then drop the unit
+    with the exact reason `carried_by` honours (`CARRIED_REASON: <bug>`, the bug on disk). Any
+    other reason leaves `carried_by` None, so the batch no longer holds the unit and it reads
+    approved."""
+    return (f"file its findings as a bug, then drop the unit from the batch with "
+            f"`sprint.py batch drop {sdlc_md.norm_id(unit)} --reason "
+            f"'{CARRIED_REASON}: <bug id>'` (that exact reason, with the bug on disk; "
+            f"any other reason does not carry it)")
+
+
 def _carry_if_capped(repo_root: Path | str, unit: str, verdict: str, path: Path,
                      rounds: list[dict] | None = None) -> str | None:
     """Carry `unit` when the delivery verdict just written is a REJECT at the cap: the bug's
@@ -2599,8 +2610,7 @@ def _carry_if_capped(repo_root: Path | str, unit: str, verdict: str, path: Path,
         raise CarryFailed(
             f"{sdlc_md.norm_id(unit)}'s round {rounds_spent(rounds)} REJECT WAS written to {path}, but "
             f"carrying it at the review cap failed: {exc}. The unit stays in the open run's "
-            f"batch with that REJECT unanswered: file its findings as a bug and drop it from "
-            f"the batch (`sprint batch drop`) by hand") from exc
+            f"batch with that REJECT unanswered: {carry_by_hand(unit)}") from exc
 
 
 #: What the notice of a discharged carry says the unit does, word for word in the review page.

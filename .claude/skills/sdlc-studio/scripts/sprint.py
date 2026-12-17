@@ -8082,8 +8082,7 @@ def _accept_outside_reach(root, unit: str, verdict, rc: int, timeout: int,
     if uncarried:
         print(f"{shown}: NOT moved to {target}: its REJECT is at the review cap and the unit "
               f"was not carried (the carry failed), so that REJECT is not read as covering it. "
-              f"Carry it by hand: file its findings as a bug and drop the unit from the open "
-              f"run's batch (`sprint batch drop`)", file=sys.stderr)
+              f"Carry it by hand: {critic.carry_by_hand(unit)}", file=sys.stderr)
         return 1
     if critic.coverage_state(root, unit) != critic.COVERAGE_APPROVED:
         return rc

@@ -346,7 +346,7 @@ class CarriedAtCapTests(AcceptFixture, unittest.TestCase):
         self.assertEqual(1, len(self._rows(BUG)), "premise: the REJECT row was written")
         # critic's own CarryFailed text also says `sprint batch drop`: pin the sprint line itself
         line = next((ln for ln in err.splitlines() if "NOT moved to Fixed" in ln), "")
-        self.assertIn("sprint batch drop", line)
+        self.assertIn("sprint.py batch drop BG0001 --reason", line)
         self.assertIn("the carry failed", line)
         self.assertNotIn("to file:", out)
         self.assertNotIn("transition.py set", self._scripts())
@@ -388,6 +388,73 @@ class CarriedAtCapTests(AcceptFixture, unittest.TestCase):
             critic.carried_by(self.root, BUG)
         self.assertTrue(critic._carried_or_unreadable(self.root, BUG))
         self.assertEqual(critic.COVERAGE_UNREVIEWED, critic.coverage_state(self.root, BUG))
+
+
+class CapRejectInvariantTests(AcceptFixture, unittest.TestCase):
+    """BG2031's invariant after a `CarryFailed` cap REJECT: the unit moves by no route, the
+    carry instruction names the one drop reason that carries it, and the close's stop-ship
+    predicate (`sprint.unanswered_units`) holds it."""
+
+    _record = OutsideReachTests._record
+    _set_fixed = OutsideReachTests._set_fixed
+    _open = CarriedAtCapTests._open
+    _failing_carry = CarriedAtCapTests._failing_carry
+
+    def _failed_carry(self) -> str:
+        """Run a cap REJECT whose carry fails; the sprint line's stderr, the unit In Progress."""
+        self._open(1)
+        rc, out, err = self._accept(BUG, PRE_ONLY, "--author", "bug-builder",
+                                    stub=lambda *a, **k: self._failing_carry(*a, **k))
+        self.assertEqual(1, rc, out + err)
+        self.assertIsNone(critic.carried_by(self.root, BUG), "premise: the carry failed")
+        self.assertEqual("In Progress", _status(self.root, BUG))
+        return err
+
+    def test_the_printed_carry_instruction_carries_and_the_unit_still_does_not_move(self) -> None:
+        """MUTANTS: the instruction naming no reason, or a reason other than
+        `critic.CARRIED_REASON` (the hand drop leaves `carried_by` None and the unit reads
+        approved); the reason placeholder left unfilled."""
+        err = self._failed_carry()
+        line = next(ln for ln in err.splitlines() if "NOT moved to Fixed" in ln)
+        found = re.search(r"--reason '([^']+)'", line)
+        self.assertIsNotNone(found, line)
+        reason = found.group(1).replace("<bug id>", "BG0999")
+        self.assertTrue(reason.startswith(f"{critic.CARRIED_REASON}: "), reason)
+        _bug(self.root, "BG0999", "")
+        out, errs = io.StringIO(), io.StringIO()
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(errs):
+            rc = sprint.main(["batch", "drop", BUG, "--reason", reason,
+                              "--root", str(self.root)])
+        self.assertEqual(0, rc, out.getvalue() + errs.getvalue())
+        self.assertEqual("BG0999", critic.carried_by(self.root, BUG))
+        self.assertEqual(critic.COVERAGE_UNREVIEWED, critic.coverage_state(self.root, BUG))
+        moved = self._set_fixed()
+        self.assertNotEqual(0, moved.returncode, moved.stdout + moved.stderr)
+        self.assertEqual("In Progress", _status(self.root, BUG))
+
+    def test_critics_carry_failed_text_names_the_same_reason(self) -> None:
+        """MUTANT: `critic._carry_if_capped`'s CarryFailed text back to the bare
+        `sprint batch drop` wording."""
+        text = critic.carry_by_hand(BUG)
+        self.assertIn(f"--reason '{critic.CARRIED_REASON}: ", text)
+        with unittest.mock.patch.object(critic, "carry_at_cap",
+                                        side_effect=RuntimeError("down")):
+            self._open(1)
+            self._record(PRE_ONLY)
+        rounds = critic.delivery_rounds(self.root, BUG)
+        with unittest.mock.patch.object(critic, "carry_at_cap",
+                                        side_effect=RuntimeError("down")):
+            with self.assertRaises(critic.CarryFailed) as caught:
+                critic._carry_if_capped(self.root, BUG, "REJECT", Path("v.txt"), rounds)
+        self.assertIn(f"--reason '{critic.CARRIED_REASON}: ", str(caught.exception))
+
+    def test_the_close_stop_ship_predicate_holds_a_carry_failed_unit(self) -> None:
+        """AC3. MUTANT: `carry_owed_unmet` always False (the predicate reads the unit
+        answered, so the close would let it ship)."""
+        self._failed_carry()
+        state = run_state.read(self.root)
+        held = sprint.unanswered_units(self.root, state)["unanswered"]
+        self.assertIn(BUG, [u["unit"] for u in held], held)
 
 
 ENGINEER = "agent-x (engineering)"
