@@ -28,6 +28,8 @@ import init  # noqa: E402
 
 #: The ceiling, in characters, of the whole template file as shipped (10,892 before US1130).
 CAP = 5_000
+#: BG2069: headroom held under the cap so one edit does not refuse.
+HEADROOM_CAP = 4_900
 #: Each gate the `## Non-negotiable gates` section states, by its whole rule sentence rather than
 #: its heading or opt-out alone, so a gate whose rule is cut or reworded while its heading stays
 #: fails here (qa-seat-US1130-r1 round 1). Matched with runs of whitespace folded to one space.
@@ -167,6 +169,24 @@ class AgentInstructionsBudgetTests(unittest.TestCase):
         for s in named:
             self.assertNotRegex(s, r"(?<!not )\benforced\b|\benforces\b|\bis applied\b", s)
         self.assertRegex(flat, r"claude\.ai connector[^.]* may not be switchable per project")
+
+
+class BudgetTests(AgentInstructionsBudgetTests):
+    """BG2069: the headroom and onboarding pins; the earlier tests run again here by inheritance."""
+
+    def test_the_template_keeps_headroom(self) -> None:
+        """BG2069 AC2. MUTANTS: the template grown past 4,900 characters."""
+        self.assertLessEqual(HEADROOM_CAP, 4_900)
+        n = len(TEMPLATE.read_text(encoding="utf-8"))
+        self.assertLessEqual(n, HEADROOM_CAP, f"the template is {n:,} chars")
+
+    def test_init_onboarding_names_start(self) -> None:
+        """BG2069 AC3. MUTANTS: the start step cut from the onboarding list, or the old separate
+        lessons-recall step restored."""
+        text = (SKILL / "help" / "init.md").read_text(encoding="utf-8")
+        sec = _section(text, "## Onboarding an agent to this project")
+        self.assertIn("`/sdlc-studio start`", sec)
+        self.assertNotIn("`/sdlc-studio lessons recall`", sec)
 
 
 if __name__ == "__main__":

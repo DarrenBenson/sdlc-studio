@@ -1,12 +1,12 @@
 <!--
 Template: Agent Instructions (tool-neutral). Save as AGENTS.md at the root; Claude
 Code imports it from a one-line CLAUDE.md (agent-instructions.CLAUDE.md). Fill every
-{{placeholder}}, delete this comment. Keep it short.
+{{placeholder}}, delete this comment.
 -->
 # {{PROJECT_NAME}} - Agent Instructions
 
-{{One sentence: what this project is and does.}} This file is the single source of truth
-for how to work here; tool-specific files point to it.
+{{One sentence: what this project is and does.}} This file is the source of truth for
+how to work here.
 
 ## Operating doctrine
 
@@ -17,8 +17,6 @@ context compaction or reset (`/compact`, `/clear`, a fresh session), take one st
 `/sdlc-studio start`, or `python3 <skill>/scripts/status.py start` where slash commands are not
 available. It prints what `sdlc-studio/reviews/LATEST.md` left owed, the dashboard and next step,
 the top lessons, and points at `<skill>/reference-doctrine.md`, the operating rules.
-
-Do not restate the doctrine; record below only what this project adds.
 
 ## Non-negotiable gates
 
