@@ -3525,12 +3525,11 @@ COST_BASELINE_FILE = "sdlc-studio/retros/COST-BASELINE.md"
 #: A run whose priced cost per point is over this multiple of its baseline is a close known
 #: issue, and its retro must name the cause. Over, not at: a run at exactly 1.5 x is not flagged.
 COST_REGRESSION_RATIO = 1.5
-#: Below this many priced runs no median is formed, and the configured baseline stands in.
+#: Below this many priced runs no median is formed, and the close reads UNMEASURED (the dollar
+#: baseline, `sprint_report.dollar_cost_baseline`, has no configured stand-in).
 COST_MIN_RUNS = 3
 #: The most recent priced runs the median is taken over.
 COST_WINDOW = RATE_WINDOW
-#: The key of that configured baseline. Its shipped value lives in config-defaults.yaml alone.
-COST_BASELINE_KEY = "cost.baseline_per_point"
 #: The retro section a flagged run's cause is named in, and the close known issue's source.
 COST_SECTION = "Cost"
 COST_ISSUE = "cost"
@@ -3587,47 +3586,6 @@ def priced_runs(root, exclude: str | None = None) -> list[dict]:
     skip = sdlc_md.norm_id(exclude).upper() if exclude else None
     return sorted((r for rid, r in runs.items() if rid != skip),
                   key=lambda r: _retro_index(r["id"]))
-
-
-def _configured_baseline(root) -> tuple[int | None, str]:
-    """`cost.baseline_per_point` as a whole number, or None and why it is not one."""
-    import config  # noqa: PLC0415 - deferred sibling: only the cost check reads the config
-    raw = config.get(root, COST_BASELINE_KEY)
-    # YAML reads a bare `off` as False, and a quoted one stays text: both mean off.
-    if raw is False or (isinstance(raw, str) and raw.strip().lower() == "off"):
-        return None, f"`{COST_BASELINE_KEY}` is off"
-    if raw is None:
-        return None, f"no `{COST_BASELINE_KEY}` is configured"
-    if isinstance(raw, bool) or not isinstance(raw, int) or raw < 1:
-        return None, (f"`{COST_BASELINE_KEY}` is {raw!r}, not a whole number of priced tokens per "
-                      f"point, so it is ignored")
-    return raw, ""
-
-
-def cost_baseline(root, exclude: str | None = None) -> dict:
-    """THE BASELINE the close, `validate`'s demand and the plan's budget all read.
-
-    `{per_point, kind, retros, runs, basis}`. With COST_MIN_RUNS or more priced runs
-    (`priced_runs`), the median of the COST_WINDOW most recent, `kind` "median", and `retros`
-    the runs it was taken over. With fewer, the configured `cost.baseline_per_point`, `kind`
-    "configured", named in `basis`. With that off, unset or unreadable, `per_point` None and
-    `kind` "unmeasured", and `basis` says how many priced runs there are and that COST_MIN_RUNS
-    are needed."""
-    runs = priced_runs(root, exclude)
-    if len(runs) >= COST_MIN_RUNS:
-        pick = runs[-COST_WINDOW:]
-        ids = [r["id"] for r in pick]
-        return {"per_point": statistics.median(r["per_point"] for r in pick), "kind": "median",
-                "retros": ids, "runs": len(runs),
-                "basis": f"the median of the {len(pick)} most recent priced runs "
-                         f"({', '.join(ids)})"}
-    value, why = _configured_baseline(root)
-    count = f"{len(runs)} priced run(s), and {COST_MIN_RUNS} are needed for a median"
-    if value is None:
-        return {"per_point": None, "kind": "unmeasured", "retros": [], "runs": len(runs),
-                "basis": f"{count}; {why}"}
-    return {"per_point": value, "kind": "configured", "retros": [], "runs": len(runs),
-            "basis": f"the configured baseline `{COST_BASELINE_KEY}` ({count})"}
 
 
 def cost_issue(root, retro_id: str) -> dict | None:

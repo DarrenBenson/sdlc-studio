@@ -317,14 +317,9 @@ class PlanBudgetTests(_Case):
 
 class CloseCostBaselineTests(_Case):
     def test_fewer_than_three_runs_are_unmeasured_whatever_is_configured(self) -> None:
-        """AC5. MUTANTS: the configured token baseline standing in below three runs (the project's
+        """AC5 (and BG2074: no configured key is left to stand in). MUTANTS: the configured token baseline standing in below three runs (the project's
         1,000,000 would flag a $6.40 run); a median over two pages; UNMEASURED left unexplained;
         a configured `off` changing the line."""
-        import yaml  # noqa: PLC0415 - the config's own reader, as the loader uses it
-        config = meter._live("config")
-        shipped = yaml.safe_load(config.DEFAULTS_PATH.read_text(encoding="utf-8"))["cost"][
-            "baseline_per_point"]
-        self.assertTrue(isinstance(shipped, int), shipped)   # still the token baseline's own key
         why = ("$6.40 per gate-cleared point ($25.60 over 4 point(s)); against its baseline "
                "UNMEASURED - 2 earlier signed run(s) state a Dollars per point, and 3 are "
                "needed for a median, so no cost issue is recorded")
@@ -444,3 +439,58 @@ class CostIssueHandOverTests(_Case):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class DollarDocsTests(_Case):
+    """BG2074: what US1397 left behind. The criteria, the config and the docs state the baseline
+    the close reads, in dollars, and `run_dollars` prices a lane run."""
+
+    ROOT = Path(__file__).resolve().parents[2]
+
+    def test_us1095_criteria_state_dollars(self) -> None:
+        """AC2. MUTANTS: AC1, AC2 or AC4 restated in priced tokens or a VELOCITY priced cell; AC4
+        naming a configured baseline; a criterion that states no dollars."""
+        import re  # noqa: PLC0415
+        text = next((self.ROOT.parents[2] / "sdlc-studio" / "stories").glob("US1095-*.md")
+                    ).read_text(encoding="utf-8")
+        for n in (1, 2, 4):
+            ac = re.search(rf"^- \*\*AC{n}:\*\*(.*)$", text, re.MULTILINE).group(1)
+            with self.subTest(ac=n):
+                self.assertRegex(ac, r"Dollars per point|dollars")
+                for stale in ("priced-per-point", "priced tokens", "configured baseline",
+                              "priced cell", "priced runs"):
+                    self.assertNotIn(stale, ac)
+
+    def test_the_docs_and_config_state_the_dollar_baseline(self) -> None:
+        """AC1 and AC3. MUTANTS: `cost.baseline_per_point` back in the defaults or the reference;
+        the reference silent on the dollar baseline; `retro.cost_baseline` or its key back."""
+        key = "baseline_per_point"
+        for rel in ("reference-config.md", "templates/config-defaults.yaml"):
+            self.assertNotIn(key, (self.ROOT / rel).read_text(encoding="utf-8"), rel)
+        config = (self.ROOT / "reference-config.md").read_text(encoding="utf-8")
+        self.assertIn("`sprint_report.dollar_cost_baseline`", config)
+        self.assertIn("UNMEASURED", config)
+        for name in ("cost_baseline", "_configured_baseline", "COST_BASELINE_KEY"):
+            self.assertFalse(hasattr(self.retro, name), name)
+        self.assertTrue(callable(self.retro.priced_runs))   # the live history reader stays
+        sprint_report = meter._live("sprint_report")
+        self.assertTrue(callable(sprint_report.dollar_cost_baseline))
+
+    def test_run_dollars_folds_in_delegated_lane_runs(self) -> None:
+        """AC4. MUTANTS: the delegated branch dropped from `run_dollars`; a lane run priced from
+        its token count at a guessed rate; a lane run folded in only without a main-thread
+        split. The control: the same run with no lane run prices the meter alone."""
+        sr = meter._live("sprint_report")
+        lanes = meter._live("lib.lanes")
+        root = self.tmp / "dollars" / "repo"
+        root.mkdir(parents=True)
+        parts = meter._parts(WORK)
+        model = usd.OPUS
+        run = {"by_model": {model: dict(parts)}, "tokens": 1_000, "includes_subagents": True}
+        lane = {"agent": "lane-run", "unit": "US0102", "tokens": 500,
+                "provenance": lanes.HARNESS_OUTPUT, self.rs.BY_MODEL: {model: dict(parts)}}
+        alone = sr.run_dollars(root, {self.rs.DELEGATED: []}, run, today=dt.date.today())
+        both = sr.run_dollars(root, {self.rs.DELEGATED: [lane]}, run, today=dt.date.today())
+        each = usd._dollars(model, parts)
+        self.assertAlmostEqual(each, alone["usd"])
+        self.assertAlmostEqual(2 * each, both["usd"], msg=both)
