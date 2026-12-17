@@ -1,6 +1,6 @@
 # BG2062: BG1945 did not pass its full-tier review: the close preview says CLEAN and STOP in one pass, and a test still calls a carried step a refusal
 
-> **Status:** Open
+> **Status:** Fixed
 > **Severity:** Low
 > **Points:** 3
 > **Affects:** .claude/skills/sdlc-studio/scripts/sprint.py, .claude/skills/sdlc-studio/scripts/tests/test_sprint.py, .claude/skills/sdlc-studio/scripts/tests/test_close_dry_run_nonblocking.py, changelog.d/BG2062.md
@@ -31,12 +31,16 @@ Fold the identity and batch-repair stops into `close_dry_run`'s result so `clean
 
 - [ ] **AC1 (invariant)** A close preview that says STOP never also says every prerequisite is met or the dry run is clean.
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_close_dry_run_nonblocking.py::CloseDryRunStopTests::test_a_stop_preview_is_never_also_clean
+  - **Verified:** yes (2026-12-17)
 - [ ] **AC2** The behaviour described is corrected: BG1945 reached Fixed on a light-tier round-two APPROVE, but its Affects were widened after that review, so its risk band needs a full-tier review, and the...
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_close_dry_run_nonblocking.py::CloseDryRunStopTests::test_a_stop_preview_is_never_also_clean
+  - **Verified:** yes (2026-12-17)
 - [ ] **AC3** Following the recorded steps no longer reproduces the defect: Run `sprint.py close --dry-run` on a fixture whose git identity changed since the plan: the output says CLEAN and then STOP, exit 1.
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_close_dry_run_nonblocking.py::CloseDryRunStopTests::test_identity_change_stop_is_not_reported_clean
+  - **Verified:** yes (2026-12-17)
 - [ ] **AC4** The proposed fix lands, pinned by a test: Fold the identity and batch-repair stops into `close_dry_run`'s result so `clean` is false and the prerequisites line does not claim them met; re-rule the...
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_sprint.py::InertVerifierRepairTests::test_no_action_step_refuses_so_every_step_is_evaluated
+  - **Verified:** yes (2026-12-17)
 
 ## Revision History
 

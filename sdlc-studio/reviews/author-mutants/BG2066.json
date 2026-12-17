@@ -1,0 +1,25 @@
+{
+  "unit": "BG2066",
+  "digest": "56dd79b3249a6472 at e521cea373e7",
+  "report": "sdlc-studio/.local/lane/landed/lane-bg2066/BG2066-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "marker text removed",
+      "file": "sdlc-studio/reports/evidence-pack-6.6.3.md",
+      "old": "this pack is the earlier layout",
+      "new": "this pack is a layout",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_evidence_annex_pack.py::PackAnnexTests::test_the_committed_663_pack_is_current_or_marked",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "marker prefix changed",
+      "file": "sdlc-studio/reports/evidence-pack-6.6.3.md",
+      "old": "Layout: this pack",
+      "new": "Note: this pack",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_evidence_annex_pack.py::PackAnnexTests",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

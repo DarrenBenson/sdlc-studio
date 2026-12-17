@@ -3,7 +3,7 @@
 > **Status:** Open
 > **Severity:** Low
 > **Points:** 2
-> **Affects:** .claude/skills/sdlc-studio/scripts/sprint.py, .claude/skills/sdlc-studio/scripts/tests/test_sprint_drive.py, .claude/skills/sdlc-studio/scripts/tests/test_sprint.py, changelog.d/BG2037.md
+> **Affects:** .claude/skills/sdlc-studio/scripts/sprint.py, .claude/skills/sdlc-studio/scripts/tests/test_sprint_drive.py, .claude/skills/sdlc-studio/scripts/tests/test_sprint.py, changelog.d/BG2037.md, .claude/skills/sdlc-studio/scripts/lib/drive.py
 > **Origin:** gap (sprint drive)
 > **Created:** 2026-12-16
 > **Created-by:** sdlc-studio file

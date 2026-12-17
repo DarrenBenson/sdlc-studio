@@ -1,0 +1,43 @@
+{
+  "unit": "BG2047",
+  "digest": "b8a98b2875961822 at c96ce10fafdd",
+  "report": "sdlc-studio/.local/lane/landed/lane-bg2047/BG2047-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "drop BLOCKING label",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "return f\"{m.group('label') or ''}{m.group('tag')} {m.group('body').strip()}\"",
+      "new": "return f\"{m.group('tag')} {m.group('body').strip()}\"",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_critic_record_shapes.py::VerdictFormInvariantTests",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "no split after trailing tag",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "for m in _TAG_ENDED_LINE.finditer(item):",
+      "new": "for m in []:",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_critic_record_shapes.py::VerdictFormInvariantTests",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "lead trailing tag no-op",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "    m = _TRAILING_TAG.match(item)\n    if not m",
+      "new": "    m = None\n    if not m",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_critic_record_shapes.py::VerdictFormInvariantTests",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "newline not a segment cut",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "if text[i] in \";\\n\" and _FINDING_START",
+      "new": "if text[i] in \";\" and _FINDING_START",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_critic_record_shapes.py::VerdictFormInvariantTests",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

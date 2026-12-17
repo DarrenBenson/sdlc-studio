@@ -1,0 +1,25 @@
+{
+  "unit": "BG2051",
+  "digest": "80b9f424ac1cc2ce at cbc3435bcf9a",
+  "report": "sdlc-studio/.local/lane/landed/lane-bg2051/BG2051-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "assert 900 becomes 300",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_lean_release_verify_ceiling.py",
+      "old": "[900]",
+      "new": "[300]",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lean_release_verify_ceiling.py::ReleaseVerifyCeilingTests::test_the_verify_ceiling_defaults_to_the_gate_host_figure",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "override expectation 45 becomes 46",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_lean_release_verify_ceiling.py",
+      "old": "[45], self._ceilings",
+      "new": "[46], self._ceilings",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lean_release_verify_ceiling.py::ReleaseVerifyCeilingTests::test_the_verify_ceiling_defaults_to_the_gate_host_figure",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

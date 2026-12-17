@@ -3,7 +3,7 @@
 > **Status:** Open
 > **Severity:** Low
 > **Points:** 1
-> **Affects:** .claude/skills/sdlc-studio/scripts/validate.py, .claude/skills/sdlc-studio/scripts/tests/test_validate_bug_reach.py, changelog.d/BG2044.md, .claude/skills/sdlc-studio/scripts/tests/test_validate.py
+> **Affects:** .claude/skills/sdlc-studio/scripts/validate.py, .claude/skills/sdlc-studio/scripts/tests/test_validate_bug_reach.py, changelog.d/BG2044.md, .claude/skills/sdlc-studio/scripts/tests/test_validate.py, .claude/skills/sdlc-studio/reference-upgrade.md
 > **Origin:** gap (BG2032)
 > **Created:** 2026-12-16
 > **Created-by:** sdlc-studio file

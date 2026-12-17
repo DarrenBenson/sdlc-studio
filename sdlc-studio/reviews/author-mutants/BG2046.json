@@ -1,0 +1,25 @@
+{
+  "unit": "BG2046",
+  "digest": "01b9e56faf42a5f1 at 1748f0747973",
+  "report": "sdlc-studio/.local/lane/landed/lane-bg2046/BG2046-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "fragment detection always false",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "startswith(\"changelog.d/\") for a in affects or []",
+      "new": "startswith(\"zzz/\") for a in affects or []",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lane_builder_brief.py::CommitMessageInvariantTests",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "drop Refs rule",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "add one \"\n            f\"`Refs: <id>` trailer per id",
+      "new": "add one \"\n            f\"`Ref: <id>` trailer per id",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lane_builder_brief.py::CommitMessageInvariantTests",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

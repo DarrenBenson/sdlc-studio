@@ -1,6 +1,6 @@
 # BG2036: `test_lane_land`'s several-units transcript split test flaked on CI: land exited 0 but priced no return
 
-> **Status:** Open
+> **Status:** Fixed
 > **Severity:** Low
 > **Points:** 1
 > **Affects:** .claude/skills/sdlc-studio/scripts/tests/test_lane_land.py, .claude/skills/sdlc-studio/scripts/lib/lanes.py, changelog.d/BG2036.md
@@ -32,12 +32,16 @@ Find what the land's transcript pricing reads that differs between runs (transcr
 
 - [ ] **AC1 (invariant)** A land test that prices a builder transcript passes or fails the same way on every run
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_lane_land.py::LandPricesTheBuilderTests::test_a_lane_of_several_units_prices_its_transcript_the_same_on_every_run
+  - **Verified:** yes (2026-12-17)
 - [ ] **AC2** The behaviour described is corrected: `LandPricesTheBuilderTests.test_a_lane_of_several_units_splits_its_one_transcript_by_points` failed in CI run 49681561385 (commit 509504953, skill-suite shard...
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_lane_land.py::LandPricesTheBuilderTests::test_a_lane_of_several_units_prices_its_transcript_the_same_on_every_run
+  - **Verified:** yes (2026-12-17)
 - [ ] **AC3** Following the recorded steps no longer reproduces the defect: Run the skill suite's shard 2 on CI under coverage; the test fails intermittently with 'AssertionError: 1 != 0' at `test_lane_land.py`:1625
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_lane_land.py::LandPricesTheBuilderTests::test_a_lane_of_several_units_prices_its_transcript_the_same_on_every_run
+  - **Verified:** yes (2026-12-17)
 - [ ] **AC4** The proposed fix lands, pinned by a test: Find what the land's transcript pricing reads that differs between runs (transcript lookup, clock or parallel-worker state) and make the fixture deterministic
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_lane_land.py::LandPricesTheBuilderTests::test_a_lane_of_several_units_prices_its_transcript_the_same_on_every_run
+  - **Verified:** yes (2026-12-17)
 
 ## Revision History
 

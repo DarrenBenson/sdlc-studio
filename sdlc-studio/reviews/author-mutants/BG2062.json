@@ -1,0 +1,43 @@
+{
+  "unit": "BG2062",
+  "digest": "475c591331097f24 at 32b69c0da47b",
+  "report": "sdlc-studio/.local/lane/landed/lane-bg2062/BG2062-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "drop identity stop from the result",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "(\"git-identity\", lambda: _identity_refusal(root, \"close\"))",
+      "new": "(\"git-identity\", lambda: None)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_close_dry_run_nonblocking.py::CloseDryRunStopTests::test_identity_change_stop_is_not_reported_clean",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "drop batch-repair stop from the result",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "lambda: _refuse_batch_repair(root, live_state, \"close\")",
+      "new": "lambda: None",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_close_dry_run_nonblocking.py::CloseDryRunStopTests::test_a_stop_preview_is_never_also_clean",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "stops recorded as advisory",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "            note(stop_name, \"refuse\", stop)",
+      "new": "            note(stop_name, \"advisory\", stop)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_close_dry_run_nonblocking.py::CloseDryRunStopTests::test_a_stop_preview_is_never_also_clean",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "action step loop breaks on refusal",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "                    note(step, \"carried\", detail, remedy)\n",
+      "new": "                    note(step, \"refuse\", detail, remedy)\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint.py::InertVerifierRepairTests::test_no_action_step_refuses_so_every_step_is_evaluated",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

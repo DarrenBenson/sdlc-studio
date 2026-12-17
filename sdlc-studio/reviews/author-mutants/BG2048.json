@@ -1,0 +1,61 @@
+{
+  "unit": "BG2048",
+  "digest": "2296193a6c5f72b1 at fe653872cf6b",
+  "report": "sdlc-studio/.local/lane/landed/lane-bg2048/BG2048-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "item-test-not-rule",
+      "file": ".claude/skills/sdlc-studio/scripts/gate.py",
+      "old": "if shallow and not rule else None",
+      "new": "if shallow else None",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate.py::FencedLinesContainerTests",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "list-end-rule",
+      "file": ".claude/skills/sdlc-studio/scripts/gate.py",
+      "old": "and (not in_paragraph or fence or rule or comment or heading)):",
+      "new": "and (not in_paragraph or fence or comment or heading)):",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate.py::FencedLinesContainerTests",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "quote-guard-heading",
+      "file": ".claude/skills/sdlc-studio/scripts/gate.py",
+      "old": "and not (item or fence or rule or comment or heading)):\n            quote_depth = depth",
+      "new": "and not (item or fence or rule or comment)):\n            quote_depth = depth",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate.py::FencedLinesContainerTests",
+      "result": "survived",
+      "answer": "equivalent: a heading always leaves the next line unable to be paragraph text, so quote_depth is reset on the next line either way; an exhaustive search of every three- to five-line combination of the shapes tried found no text where the result differs"
+    },
+    {
+      "mutant": "item-content-break",
+      "file": ".claude/skills/sdlc-studio/scripts/gate.py",
+      "old": "rule or _BREAK_LINE.match(inner) or _ATX_HEADING.match(inner)))",
+      "new": "rule or _ATX_HEADING.match(inner)))",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate.py::FencedLinesContainerTests",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "item-content-heading",
+      "file": ".claude/skills/sdlc-studio/scripts/gate.py",
+      "old": "rule or _BREAK_LINE.match(inner) or _ATX_HEADING.match(inner)))",
+      "new": "rule or _BREAK_LINE.match(inner)))",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate.py::FencedLinesContainerTests",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "item-quote-strip",
+      "file": ".claude/skills/sdlc-studio/scripts/gate.py",
+      "old": "inner = content[_QUOTE_PREFIX.match(content).end():] if item else content",
+      "new": "inner = content",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate.py::FencedLinesContainerTests",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

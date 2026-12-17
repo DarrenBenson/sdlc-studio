@@ -1,0 +1,34 @@
+{
+  "unit": "BG2068",
+  "digest": "bdadfbec7729762a at 34a01f1e86bc",
+  "report": "sdlc-studio/.local/lane/landed/lane-bg2068/BG2068-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "start passes note",
+      "file": ".claude/skills/sdlc-studio/scripts/status.py",
+      "old": "start_note=None)\n    except Exception as exc:  # noqa: BLE001 - one unreadable source",
+      "new": "start_note=start_not_run_note(root))\n    except Exception as exc:  # noqa: BLE001 - one unreadable source",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_status_start.py::StartSessionRecordTests::test_start_output_never_carries_the_not_run_line",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "future bound dropped",
+      "file": ".claude/skills/sdlc-studio/scripts/status.py",
+      "old": "ran = timedelta(0) <= datetime.now",
+      "new": "ran = datetime.now",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_status_start.py::StartSessionRecordTests::test_window_boundary_future_record_and_line_order",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "window widened",
+      "file": ".claude/skills/sdlc-studio/scripts/status.py",
+      "old": "START_WINDOW = timedelta(hours=12)",
+      "new": "START_WINDOW = timedelta(hours=13)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_status_start.py::StartSessionRecordTests::test_window_boundary_future_record_and_line_order",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

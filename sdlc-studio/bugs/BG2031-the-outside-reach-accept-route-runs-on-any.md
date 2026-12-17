@@ -1,6 +1,6 @@
 # BG2031: The outside-reach accept route runs on any lanes.accept failure, so a CarryFailed cap REJECT can move the unit
 
-> **Status:** Open
+> **Status:** Fixed
 > **Severity:** Low
 > **Points:** 1
 > **Affects:** .claude/skills/sdlc-studio/scripts/sprint.py, .claude/skills/sdlc-studio/scripts/tests/test_brief_reach.py, changelog.d/BG2031.md, .claude/skills/sdlc-studio/scripts/tests/test_sprint.py, .claude/skills/sdlc-studio/scripts/critic.py, .claude/skills/sdlc-studio/scripts/tests/test_critic_carry.py, .claude/skills/sdlc-studio/scripts/tests/test_transition.py

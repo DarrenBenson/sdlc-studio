@@ -1,19 +1,19 @@
 # Bug Index
 
-**Last Updated:** 2026-12-16
+**Last Updated:** 2026-12-17
 
 ## Summary
 
 | Status | Count |
 | --- | --- |
-| Open | 40 |
+| Open | 35 |
 | In Progress | 0 |
-| Fixed | 1554 |
+| Fixed | 1561 |
 | Verified | 0 |
 | Closed | 88 |
 | Won't Fix | 334 |
 | Superseded | 59 |
-| **Total** | **2075** |
+| **Total** | **2077** |
 
 ## All Bugs
 
@@ -245,7 +245,7 @@
 | [BG1990](BG1990-a-test-gate-comment-says-an-item-comment.md) | A `test_gate` comment says an item comment ended by a blank line is CommonMark, where only markdown-it reads it so | Fixed | Low | 2026-12-14 | 2026-12-14 |
 | [BG1991](BG1991-review-prep-counts-a-persona-unused-when-its.md) | `review_prep` counts a persona unused when its display name wraps across a line or holds doubled spaces | Fixed | Low | 2026-12-14 | 2026-12-14 |
 | [BG1992](BG1992-us1362-and-us1438-still-cast-abena-osei-in.md) | US1362 and US1438 still cast Abena Osei in roles her card does not give her, and BG1977 item 1 is already met | Fixed | Low | 2026-12-14 | 2026-12-14 |
-| [BG1993](BG1993-a-triaged-bug-can-reach-fixed-with-its.md) | A triaged bug can reach Fixed with its triage scaffold lines unreplaced | Open | Low | 2026-12-14 | 2026-12-14 |
+| [BG1993](BG1993-a-triaged-bug-can-reach-fixed-with-its.md) | A triaged bug can reach Fixed with its triage scaffold lines unreplaced | Fixed | Low | 2026-12-14 | 2026-12-14 |
 | [BG1994](BG1994-an-eval-fixture-still-teaches-the-bug-command.md) | An eval fixture still teaches the bug command without summary, steps or fix, and the doc test that pins them scans only top-level docs | Fixed | Low | 2026-12-14 | 2026-12-14 |
 | [BG1995](BG1995-a-second-force-override-leaves-the-first-message.md) | A second --force override leaves the first message's tail in the Forced-override field | Fixed | Low | 2026-12-14 | 2026-12-14 |
 | [BG1996](BG1996-us1439-ac1-checks-six-of-the-138-folded.md) | US1439 AC1 checks six of the 138 folded fragments | Fixed | Low | 2026-12-14 | 2026-12-14 |
@@ -283,14 +283,14 @@
 | [BG2028](BG2028-reach-invariant-and-origin-flags-are-accepted-on.md) | Reach, invariant and origin flags are accepted on a CR and silently dropped | Fixed | Low | 2026-12-15 | 2026-12-15 |
 | [BG2029](BG2029-a-multi-line-reach-list-item-lands-raw.md) | A multi-line reach list item lands raw in the body and can forge a heading | Fixed | Low | 2026-12-15 | 2026-12-15 |
 | [BG2030](BG2030-breakdown-and-goal-review-brief-re-derive-a.md) | breakdown and goal-review brief re-derive a worklist without --include-low, and the brief tracebacks on an all-Low report | Fixed | Low | 2026-12-15 | 2026-12-15 |
-| [BG2031](BG2031-the-outside-reach-accept-route-runs-on-any.md) | The outside-reach accept route runs on any lanes.accept failure, so a CarryFailed cap REJECT can move the unit | Open | Low | 2026-12-15 | 2026-12-15 |
+| [BG2031](BG2031-the-outside-reach-accept-route-runs-on-any.md) | The outside-reach accept route runs on any lanes.accept failure, so a CarryFailed cap REJECT can move the unit | Fixed | Low | 2026-12-15 | 2026-12-15 |
 | [BG2032](BG2032-a-bug-edited-to-drop-its-reach-heading.md) | A bug edited to drop its Reach heading and invariant label escapes all three bug rules with no record | Open | Low | 2026-12-15 | 2026-12-15 |
 | [BG2033](BG2033-the-test-noise-budget-has-one-line-of.md) | The test-noise budget has one line of margin and no zero entries for CR0787's new modules | Fixed | Low | 2026-12-15 | 2026-12-15 |
 | [BG2034](BG2034-the-6-6-3-upgrade-notes-state-the.md) | The 6.6.3 upgrade notes state the bug reach rule by filing date and miscount CR0787's items | Fixed | Low | 2026-12-15 | 2026-12-15 |
 | [BG2035](BG2035-the-evidence-pack-refuses-a-report-whose-run.md) | The evidence pack refuses a report whose run was reopened and signed again | Fixed | Medium | 2026-12-15 | 2026-12-15 |
-| [BG2036](BG2036-test-lane-land-s-several-units-transcript-split.md) | `test_lane_land`'s several-units transcript split test flaked on CI: land exited 0 but priced no return | Open | Low | 2026-12-16 | 2026-12-16 |
+| [BG2036](BG2036-test-lane-land-s-several-units-transcript-split.md) | `test_lane_land`'s several-units transcript split test flaked on CI: land exited 0 but priced no return | Fixed | Low | 2026-12-16 | 2026-12-16 |
 | [BG2037](BG2037-sprint-drive-builds-a-unit-that-sprint-decision.md) | sprint drive builds a unit that sprint decision defer --block holds Blocked | Open | Low | 2026-12-16 | 2026-12-16 |
-| [BG2038](BG2038-reconcile-owned-columns-calls-conventions-status-column-which.md) | `reconcile._owned_columns` calls `conventions.status_column`, which has never existed, so status aliases are never kept out of field projection | Open | Low | 2026-12-16 | 2026-12-16 |
+| [BG2038](BG2038-reconcile-owned-columns-calls-conventions-status-column-which.md) | `reconcile._owned_columns` calls `conventions.status_column`, which has never existed, so status aliases are never kept out of field projection | Fixed | Low | 2026-12-16 | 2026-12-16 |
 | [BG2039](BG2039-bg2026-re-created-changelog-d-bg2002-md-after.md) | BG2026 re-created changelog.d/BG2002.md after v6.6.3 consumed it, so the release-notes test reports a pending fragment | Fixed | Medium | 2026-12-16 | 2026-12-16 |
 | [BG2040](BG2040-bg1993-did-not-converge-in-review-round-2.md) | BG1993 did not converge in review: round 2 REJECT findings | Fixed | Low | 2026-12-16 | 2026-12-16 |
 | [BG2041](BG2041-bg1987-s-selection-headers-make-a-help-page.md) | BG1987's selection headers make a help page that no test reads select a test module, so `test_precommit_selection` is red | Fixed | Medium | 2026-12-16 | 2026-12-16 |
@@ -311,10 +311,10 @@
 | [BG2056](BG2056-the-carve-out-reader-excuses-a-key-after.md) | The carve-out reader excuses a key after a non-1 item that follows a lazy line under an unclosed comment item | Open | Low | 2026-12-16 | 2026-12-16 |
 | [BG2057](BG2057-bg2000-did-not-converge-in-review-round-2.md) | BG2000 did not converge in review: round 2 REJECT findings | Open | Low | 2026-12-16 | 2026-12-16 |
 | [BG2058](BG2058-the-carve-out-reader-opens-a-non-1.md) | The carve-out reader opens a non-1 ordered list under paragraph text that does not start with a letter or digit | Open | Low | 2026-12-16 | 2026-12-16 |
-| [BG2059](BG2059-bg2031-did-not-converge-in-review-round-2.md) | BG2031 did not converge in review: round 2 REJECT findings | Open | Low | 2026-12-16 | 2026-12-16 |
+| [BG2059](BG2059-bg2031-did-not-converge-in-review-round-2.md) | BG2031 did not converge in review: round 2 REJECT findings | Fixed | Low | 2026-12-16 | 2026-12-16 |
 | [BG2060](BG2060-a-unit-reviewed-while-dropped-from-the-batch.md) | A unit reviewed while dropped from the batch and then re-added reads unreviewed at the close | Open | Low | 2026-12-16 | 2026-12-16 |
-| [BG2061](BG2061-bg1971-re-created-the-shipped-bg1927-fragment-and.md) | BG1971 re-created the shipped BG1927 fragment, and no check stops a consumed fragment coming back | Open | Low | 2026-12-16 | 2026-12-16 |
-| [BG2062](BG2062-bg1945-did-not-pass-its-full-tier-review.md) | BG1945 did not pass its full-tier review: the close preview says CLEAN and STOP in one pass, and a test still calls a carried step a refusal | Open | Low | 2026-12-16 | 2026-12-16 |
+| [BG2061](BG2061-bg1971-re-created-the-shipped-bg1927-fragment-and.md) | BG1971 re-created the shipped BG1927 fragment, and no check stops a consumed fragment coming back | Fixed | Low | 2026-12-16 | 2026-12-16 |
+| [BG2062](BG2062-bg1945-did-not-pass-its-full-tier-review.md) | BG1945 did not pass its full-tier review: the close preview says CLEAN and STOP in one pass, and a test still calls a carried step a refusal | Fixed | Low | 2026-12-16 | 2026-12-16 |
 | [BG2063](BG2063-an-older-signed-sprint-report-no-longer-re.md) | An older signed sprint report no longer re-renders to its twin after the Cost by role lede rewording | Fixed | Medium | 2026-12-16 | 2026-12-16 |
 | [BG2064](BG2064-help-status-md-still-shows-the-old-four.md) | help/status.md still shows the old four-pillar Visual Dashboard example and a Code table that status.py dashboard no longer prints | Open | Low | 2026-12-16 | 2026-12-16 |
 | [BG2065](BG2065-repo-map-blast-gives-a-wrong-caller-line.md) | `repo_map` blast gives a wrong caller line for unparseable Python and for a file holding a form feed | Open | Low | 2026-12-16 | 2026-12-16 |
@@ -329,6 +329,8 @@
 | [BG2074](BG2074-us1397-leftovers-us1095-ac1-ac2-ac4-still-describe.md) | US1397 leftovers: US1095 AC1/AC2/AC4 still describe tokens, `cost.baseline_per_point` is a dead key, `run_dollars`' delegated branch is untested | Open | Low | 2026-12-16 | 2026-12-16 |
 | [BG2075](BG2075-us1399-trend-basis-revalidate-s-trend-basis-rule.md) | US1399 trend basis: revalidate's `trend_basis_rule` line, `page_cost_marks`' value check and the annex's `yield_basis` row are unpinned or wrong | Open | Low | 2026-12-16 | 2026-12-16 |
 | [BG2076](BG2076-a-landed-lane-still-reads-as-in-flight.md) | A landed lane still reads as in flight in the lane brief and the dashboard, and cost --anatomy puts every lane agent under other | Open | Low | 2026-12-16 | 2026-12-16 |
+| [BG2077](BG2077-bg2047-did-not-converge-in-review-round-2.md) | BG2047 did not converge in review: round 2 REJECT findings | Open | Low | 2026-12-17 | 2026-12-17 |
+| [BG2078](BG2078-bg2048-did-not-converge-in-review-round-2.md) | BG2048 did not converge in review: round 2 REJECT findings | Open | Low | 2026-12-17 | 2026-12-17 |
 
 ## Archived Releases
 

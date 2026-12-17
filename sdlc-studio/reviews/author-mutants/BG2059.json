@@ -1,0 +1,34 @@
+{
+  "unit": "BG2059",
+  "digest": "80769cb8f8f45fde at 31fee8bbd945",
+  "report": "sdlc-studio/.local/lane/landed/lane-bg2059/BG2059-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "carry instruction names a non-carrying reason",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "f\"'{CARRIED_REASON}: <bug id>'` (that exact",
+      "new": "f\"'carried by hand: <bug id>'` (that exact",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_brief_reach.py::CapRejectInvariantTests",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "sprint line drops the carry instruction",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "Carry it by hand: {critic.carry_by_hand(unit)}\"",
+      "new": "Carry it by hand: file a bug and drop it\"",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_brief_reach.py::CapRejectInvariantTests",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "carry_owed_unmet always False",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "    rows = delivery_rounds(repo_root, unit)\n    if not rows or rounds_spent(rows) < review_ceiling(repo_root):\n        return False\n    return run_state.batch_holds",
+      "new": "    return False\n    rows = delivery_rounds(repo_root, unit)\n    if not rows or rounds_spent(rows) < review_ceiling(repo_root):\n        return False\n    return run_state.batch_holds",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_brief_reach.py::test_a_carry_failed_cap_reject_moves_the_unit_by_no_route",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

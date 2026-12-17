@@ -1,6 +1,6 @@
 # BG1993: A triaged bug can reach Fixed with its triage scaffold lines unreplaced
 
-> **Status:** Open
+> **Status:** Fixed
 > **Severity:** Low
 > **Points:** 2
 > **Affects:** .claude/skills/sdlc-studio/scripts/triage.py, .claude/skills/sdlc-studio/scripts/validate.py, .claude/skills/sdlc-studio/scripts/tests/test_triage_scaffold.py, changelog.d/BG1993.md, .claude/skills/sdlc-studio/scripts/tests/test_validate.py, .claude/skills/sdlc-studio/scripts/transition.py

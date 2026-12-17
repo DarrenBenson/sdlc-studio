@@ -1,0 +1,16 @@
+{
+  "unit": "BG2061",
+  "digest": "4222ede797b23046 at 064c96888e5c",
+  "report": "sdlc-studio/.local/lane/landed/lane-bg2061/BG2061-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "released set empty",
+      "file": "tools/tests/test_lean_release_notes.py",
+      "old": "return set(re.findall(r\"\\b[A-Z]{2,3}\\d{3,5}\\b\", \"\\n\".join(released)))",
+      "new": "return set()",
+      "test": "tools/tests/test_lean_release_notes.py::ConsumedFragmentTests::test_the_check_sees_a_consumed_unit",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

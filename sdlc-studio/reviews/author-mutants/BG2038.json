@@ -1,0 +1,16 @@
+{
+  "unit": "BG2038",
+  "digest": "91755e96bf09d50b at 9e2f8fcec72c",
+  "report": "sdlc-studio/.local/lane/landed/lane-bg2038/BG2038-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "revert to the undefined status_column call",
+      "file": ".claude/skills/sdlc-studio/scripts/reconcile.py",
+      "old": "conventions.status_aliases(repo_root) or ()",
+      "new": "conventions.status_column(repo_root) or ()",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_reconcile.py::StatusAliasColumnTests::test_a_status_alias_column_is_never_projected_into",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

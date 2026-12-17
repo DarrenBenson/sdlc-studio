@@ -1,0 +1,16 @@
+{
+  "unit": "BG2036",
+  "digest": "7145a97dc1d99223 at 27cf27481ede",
+  "report": "sdlc-studio/.local/lane/landed/lane-bg2036/BG2036-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "transcript aged to just before the run floor",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_lane_land.py",
+      "old": "live = max(time.time(), floor + 1)",
+      "new": "live = floor - 1",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lane_land.py::LandPricesTheBuilderTests::test_a_lane_of_several_units_prices_its_transcript_the_same_on_every_run",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}
