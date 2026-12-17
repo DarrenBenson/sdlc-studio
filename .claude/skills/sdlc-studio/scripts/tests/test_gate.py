@@ -6873,7 +6873,8 @@ class FencedLinesContainerTests(unittest.TestCase):
         if not node or not roots:
             self.skipTest("node or markdown-it is not installed")
         shapes = sorted({"\n".join([first, quote, *rest]) + "\n"
-                         for first in ("   - a", "  1. a", "- a", "1. a", "  - a")
+                         for first in ("   - a", "  1. a", "- a", "1. a", "  - a",
+                                       "1.     - ", "-     > ", "-\t    - ", "1.     a", "-      a")
                          for quote in ("    >", "\t>", "\t> \t", "    > ", "     >", "  >",
                                        "    >>", "\t>>")
                          for rest in itertools.chain(*(itertools.product(
@@ -6891,6 +6892,23 @@ class FencedLinesContainerTests(unittest.TestCase):
                   if any(n in code and n not in gate._fenced_lines(t) and t.split("\n")[n - 1]
                          for n in range(2, len(t.split("\n"))))]   # a blank line inside code is moot
         self.assertEqual([], failed[:5])
+
+    def test_five_spaces_after_a_marker_make_the_first_line_code_and_the_item_start_one_past(self) -> None:
+        # Five or more columns after a marker: the content starts one column past it and the rest
+        # is an indented code block, so a quote opens nothing in it. Each key is code in
+        # markdown-it (commonmark). Controls: with prose there, or four spaces, it is not code.
+        for block in ("1.     - \n     -     > \n\t>>     Verified: {}\n",
+                      "1.     > - \n    -     > Verified: {}\n",
+                      "-\t    - \n- \n   - \n    -      >Verified: {}\n",
+                      "-     a\n      Verified: {}\n"):
+            with self.subTest(block):
+                self.assertIn(block.count("\n"), gate._fenced_lines(block.format("yes")))
+                self.assertFalse(self._excused(block), f"a code key was excused: {block!r}")
+        for block in ("-\ta\n  - \n    Verified: {}\n", "-     a\n   - b\n     Verified: {}\n",
+                      "-    a\n     Verified: {}\n"):
+            with self.subTest(control=block):
+                self.assertNotIn(block.count("\n"), gate._fenced_lines(block.format("yes")))
+                self.assertTrue(self._excused(block), f"a prose key was not excused: {block!r}")
 
     def test_a_second_quote_marker_after_an_inner_item_still_reads_as_code(self) -> None:
         # BG2080: a fence or comment opened on a list item inside a quote inside an outer item,

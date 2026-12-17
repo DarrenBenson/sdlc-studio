@@ -1644,6 +1644,7 @@ def _fenced_lines(text: str) -> set[int]:
     misread = False        # a list not starting at 1 has opened under a non-blank line
     lazy_line, lazy_column = 0, 0   # the last lazy text line that ended an item's unclosed comment
     for number, line in enumerate(lines, 1):
+        coded = False   # the line is an item whose first line is indented code
         exit_column = None   # the content column of the item whose unclosed comment this line ended
         if opener or in_comment:
             inside, kept, left_item, i = _container_holds(line, block_in)
@@ -1776,6 +1777,12 @@ def _fenced_lines(text: str) -> set[int]:
                     list_column, list_depth, outer = holding.pop() if holding else (None, 0, [])
             if quote_left:
                 may_open_code = True
+                if list_column is not None and columns >= list_column:
+                    # the line sits in the item around the one it left, whose content holds its markers
+                    now = [*holding, (list_column, list_depth, outer)]
+                    prefix = _quote_prefix_end(line, now)
+                    depth = line[:prefix].count(">")
+                    columns, content = _quoted_indent(line, prefix)
         base = list_column if list_column is not None and depth <= list_depth else 0
         if columns >= base + 4 and may_open_code:
             fenced.add(number)
@@ -1811,7 +1818,8 @@ def _fenced_lines(text: str) -> set[int]:
             at = len(line) - len(content)
             width = _column(line, at + item.end()) - _column(line, at)   # a tab counts columns
             marker = len(content.split(None, 1)[0])
-            if width - marker >= 5:   # five or more columns after the marker: the content starts one past it
+            coded = width - marker >= 5   # five or more columns after the marker: the content is code
+            if coded:   # the content starts one past the marker, and the rest is an indented code block
                 width = marker + 1
             list_column, list_depth = columns + width, depth
         if fence:
@@ -1830,6 +1838,9 @@ def _fenced_lines(text: str) -> set[int]:
             continue
         if item and not fence:
             rest = content[item.end():]   # a quote opened on the item's own line stays open
+            if coded:   # the item's first line is indented code: no quote, comment or break opens in it
+                rest = "    " + rest
+                fenced.add(number)
             quote_depth = depth + rest[:_QUOTE_PREFIX.match(rest).end()].count(">")
             if rest.startswith("<!--"):   # the item opens with an HTML comment
                 in_comment = "-->" not in rest[4:]
@@ -1874,7 +1885,7 @@ def _fenced_lines(text: str) -> set[int]:
             and not (lazy_equals or item and _EQUALS_RUN.match(inner)
                      or _EQUALS_RUN.match(inner) and not in_paragraph)   # no paragraph to underline
             or _ATX_HEADING.match(inner)
-            or one_line or in_tail))
+            or one_line or in_tail)) or coded   # indented code is no paragraph to continue
     return fenced
 
 #: The field whose carve-out is DIRECTIONAL. Every other close-owned field above is a stamp
