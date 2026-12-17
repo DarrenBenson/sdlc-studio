@@ -1380,13 +1380,17 @@ _BARE_HTML = re.compile(r"^<(?!(?:pre|script|style|textarea)\b)[A-Za-z/]", re.IG
 #: A link reference definition, which is not paragraph text.
 #: Only a valid one is: a label, a destination and an optional title, all on the line. Anything
 #: else (`[a]:`, `[a]: <`, `[a]: b c d`) is paragraph text, which is the safe reading.
-_DEFINITION_TAIL = (r"(?:<[^<>]*>|[^\s<>]\S*)[ \t]*(?:\"[^\"]*\"|'[^']*'|\([^)]*\))?[ \t]*$")
+_DEFINITION_TAIL = (r"(?:<[^<>]*>|[^\s<>]\S*)[ \t]*(?P<title>\"[^\"]*\"|'[^']*'|\([^)]*\))?[ \t]*$")
+#: A line that opens an HTML block which runs to the next blank line: a tag alone on the line, or
+#: a block-level `<div`; every line to the blank is raw HTML, whatever markers it shows.
+_HTML_BLOCK_OPEN = re.compile(r"^(?:<(?!(?:pre|script|style|textarea)\b)[A-Za-z/][^<>]*>[ \t]*$|<(?:div|p|ul|ol|table|section|blockquote)\b)", re.IGNORECASE)
 _LINK_DEFINITION = re.compile(r"^\[[^\]\s][^\]]*\]:[ \t]*" + _DEFINITION_TAIL)
 #: A definition whose destination is on the next line, and that destination line.
 _LINK_LABEL = re.compile(r"^\[[^\]\s][^\]]*\]:[ \t]*$")
 _DEFINITION_LINE = re.compile(r"^[ \t]*" + _DEFINITION_TAIL)
 #: A title alone on the line after a definition, which belongs to it.
 _TITLE_LINE = re.compile(r"^[ \t]*(?:\"[^\"]*\"|'[^']*'|\([^)]*\))[ \t]*$")
+_LIST_MARKER = re.compile(r"^[ ]{0,3}(?:(?:[-*+]|\d+[.)])[ \t]+)?")   # an item marker the line opens with
 _LIST_ITEM = re.compile(r"^(?:[-*+]|\d+[.)])[ \t]+(?=\S)")
 #: An ATX heading: an indented code block may open on the line after it, and at a column short
 #: of an open list item's content it ends the list.
@@ -1628,9 +1632,11 @@ def _fenced_lines(text: str) -> set[int]:
     unshaped = any(_UNFOLLOWED.match(line) for line in lines)
     # a bare HTML line is an unshaped line but cannot move a container, so it leaves the
     # paragraph rule on
-    misshaped = any(_UNFOLLOWED.match(line) and not _BARE_HTML.match(line) for line in lines)
+    misshaped = any(_UNFOLLOWED.match(line) and not _BARE_HTML.match(_LIST_MARKER.sub("", line))
+                    for line in lines)
     unfollowed = unshaped or any(_NUMBERED_ITEM.match(line) for line in lines)
     quote_equals = False   # a lone `=` line has ended a blockquote
+    html_block = -1        # the quote depth of an HTML block open to the next blank line, or -1
     para_opaque = False    # the paragraph above opened with HTML, which may end before a lazy line
     definition_end = -1    # the number of the line that ends a link definition opened above it
     prose = -1             # the number of the last line taken as paragraph text
@@ -1691,11 +1697,22 @@ def _fenced_lines(text: str) -> set[int]:
             may_open_code = True
         columns, content = _quoted_indent(line, prefix)
         if not content:
+            html_block = -1
             quote_depth = depth
             may_open_code = True
             while list_column is not None and depth < list_depth:
                 list_column, list_depth, outer = holding.pop() if holding else (None, 0, [])
             continue
+        # a line of an HTML block still open: a quote marker on it is HTML text, not a quote
+        in_html = html_block >= 0 and depth >= html_block
+        html_out = (in_html and list_column is not None and list_depth == html_block
+                    and _column(line, len(line) - len(line.lstrip())) < list_column)   # left of its item
+        if in_html and not html_out:
+            prose = number   # raw HTML to the blank line: it opens and ends nothing
+            continue
+        if html_out:   # not HTML text, nor lazy: the item ends, and a new paragraph may start
+            in_paragraph, prose = False, -1
+        html_block = -1
         m = _FENCE_OPEN.match(line)
         fence = m if m and not (m.group(1)[0] == "`" and "`" in line[m.end():]) else None
         held = 0   # the content column of the list item the line sits in, if any
@@ -1747,7 +1764,7 @@ def _fenced_lines(text: str) -> set[int]:
         if (list_column is not None and item is None
                 and (depth < list_depth or depth == list_depth and columns < list_column)
                 and not (empty_item and depth == list_depth)
-                and (not in_paragraph or fence or rule or comment or heading or quote_left)):
+                and (not in_paragraph or html_out or fence or rule or comment or heading or quote_left)):
             while list_column is not None and depth < list_depth:
                 list_column, list_depth, outer = holding.pop() if holding else (None, 0, [])
             if list_column is not None and depth == list_depth and columns < list_column:
@@ -1777,7 +1794,11 @@ def _fenced_lines(text: str) -> set[int]:
                     and number_of and int(number_of.group(1)) != 1
                     and number > 1 and lines[number - 2].strip()):
                 doubt = True
-                misread = misread or not _ATX_HEADING.match(lines[number - 2])   # under a heading it is a real item
+                # under a heading, a link definition, or a line that left a quote (markdown-it ends the
+                # quote), it is a real item
+                misread = misread or not (_ATX_HEADING.match(lines[number - 2])
+                                          or definition_end == number - 1
+                                          or lines[number - 2].lstrip().startswith(">"))
             if list_column is not None and depth > list_depth:
                 holding, outer = [*holding, (list_column, list_depth, outer)], []
             nested = list_column is not None and depth == list_depth and columns >= list_column
@@ -1821,18 +1842,24 @@ def _fenced_lines(text: str) -> set[int]:
         defined = bool(not continues and shallow and (item or not in_paragraph)
                        and not _ORDERED.match(content) and not fence)
         in_tail = number <= definition_end   # the destination or title line of a definition
-        one_line = defined and bool(_LINK_DEFINITION.match(content))
-        two_lines = (defined and not item and bool(_LINK_LABEL.match(content))
-                     and number < len(lines) and bool(_DEFINITION_LINE.match(lines[number])))
+        one_def = _LINK_DEFINITION.match(content) if defined else None
+        one_line = bool(one_def)
+        next_def = _DEFINITION_LINE.match(lines[number]) if number < len(lines) else None
+        two_lines = bool(defined and not item and _LINK_LABEL.match(content) and next_def)
         if one_line or two_lines:
             definition_end = number + two_lines
-            if definition_end < len(lines) and _TITLE_LINE.match(lines[definition_end]):
+            # a title already on the definition leaves no title for the line after it
+            titled = (one_def or next_def).group("title") if two_lines or one_def else None
+            if (definition_end < len(lines) and not titled
+                    and _TITLE_LINE.match(lines[definition_end])):
                 definition_end += 1
         # an item's own first line counts by its content after the marker
         if continues or shallow and not _ORDERED.match(content) and not one_line and not two_lines \
                 and not in_tail:
             if prose != number - 1:   # a new paragraph: does HTML open it
                 para_opaque = content.startswith("<")
+                if _HTML_BLOCK_OPEN.match(content):
+                    html_block = depth
             prose = number
             if exit_column is not None and not item and columns < exit_column:
                 lazy_line, lazy_column = number, exit_column

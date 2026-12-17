@@ -6343,6 +6343,20 @@ class FencedLinesContainerTests(unittest.TestCase):
             with self.subTest(text=text):
                 self.assertIn(len(text.split("\n")), gate._fenced_lines(text))
 
+    def test_a_second_title_a_quote_ended_item_and_an_html_block_keep_the_key_code(self) -> None:
+        """A definition holds one title, so a title-shaped line after a titled one is paragraph
+        text a `=` underlines; a non-1 item right after a quote or a definition is a real item
+        whose lazy `=` is no underline; and the raw lines of an HTML block, opened bare or under an
+        item, open no item and end the item only left of its content."""
+        for text in ("[a]: b 'c'\n(a)\n=\n    Verified: x", "> q\n2) a\n=\n   =\n       Verified: x",
+                     "> q\n3. b\n=\n   =\n       Verified: x",
+                     "[a]: b 'c'\n2) a\n=\n   =\n        Verified: x",
+                     "- <x>\n  > q\n=\n   =\n      Verified: x",
+                     "- <x>\n   2) ## h\n=\n   =\n        Verified: x",
+                     "<div>\n   2) a\n\n     Verified: x"):
+            with self.subTest(text=text):
+                self.assertIn(len(text.split("\n")), gate._fenced_lines(text))
+
     def test_an_underline_and_a_link_definition_look_alike_controls(self) -> None:
         """BG2057 control: a `=` at the item's content column underlines it, so the heading
         ends the paragraph and the key reads as code; a `=` run under a misread item stays one."""
@@ -6366,9 +6380,9 @@ class FencedLinesContainerTests(unittest.TestCase):
         if not node or not roots:
             self.skipTest("node or markdown-it is not installed")
         firsts = ("*e*", "`x`", "-->", "[a]", "<del>a</del>", "<div>", "&", "1. a", "- b", "- =",
-                  "- [a]: b", "[a]:", "[a]: <", "[a]: b c d", "> q")
+                  "- [a]: b", "[a]:", "[a]: <", "[a]: b c d", "> q", "> - a", "[a]: b 'c'", "- <x>")
         middles = ("", "=", "  =", "2) a", "2) ## h", "2) # h", "   2) ## h", "b", "text", "(a)",
-                   "<x>", "3. b")
+                   "<x>", "3. b", "   =", "  > q")
         keys = ("     Verified: x", "        Verified: x")
         shapes = sorted({"\n".join([first, *mid, key]) for first in firsts for key in keys
                          for n in (1, 2, 3) for mid in itertools.product(middles, repeat=n)}
@@ -6383,11 +6397,10 @@ class FencedLinesContainerTests(unittest.TestCase):
                               capture_output=True, text=True, check=True, timeout=120)
         failed = [t for t, code in zip(shapes, json.loads(done.stdout))
                   if len(t.split("\n")) in code and len(t.split("\n")) not in gate._fenced_lines(t)]
-        # an HTML block is the family BG2057 left open, so a shape with one is not counted here
-        failed = [t for t in failed if "<" not in t]
         # markdown-it lets a non-1 numbered item interrupt the paragraph a lazy definition title
-        # leaves in an item, which CommonMark does not, so the reader's reading is the right one
-        failed = [t for t in failed if not t.startswith("- [a]: b\n(a)\n  =\n2) ")]
+        # leaves in an item, which CommonMark does not, so the reader's reading is the right one;
+        # that is the only shape family excluded, and HTML-opened shapes are counted
+        failed = [t for t in failed if not re.match(r"- \[a\]: b\n\(a\)\n {2,3}=\n2\) ", t)]
         self.assertLessEqual(len(failed), self.KNOWN_MISREADS, failed[:5])
 
     KNOWN_MISREADS = 0
