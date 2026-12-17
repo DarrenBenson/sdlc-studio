@@ -123,6 +123,8 @@ class GapsOwedTests(AcceptFixture, unittest.TestCase):
         self.assertIn(f"no commit names {GREEN} since the hold ({hold[:12]})", out)
         for text in GAP_TEXTS:
             self.assertIn(f"  [gap] {text}", out)
+        # a story's owed gaps carry the route on this path too, after the gaps
+        self.assertGreater(out.index("Route for each gap"), out.rindex("  [gap] "))
         self.assertEqual(self.calls, [])
         # (2) the review's paperwork commit names the unit and changes no declared file
         paper = self._commit(f"docs({GREEN}): record the review")
