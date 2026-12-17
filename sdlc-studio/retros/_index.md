@@ -1,6 +1,6 @@
 # Retro Index
 
-**Last Updated:** 2026-12-16
+**Last Updated:** 2026-12-17
 
 Sprint retrospectives, one per work batch (a manual sprint, a `review`, or an
 `autosprint`). Written at the close (the sprint review + retro), read at the start
@@ -189,3 +189,4 @@ lessons are promoted to the skill tier via `lessons add --global`. Template:
 | [RETRO-0177](RETRO0177-run-01m9wxy2-a-reopened-and-re-signed-run.md) | RUN-01M9WXY2: a reopened and re-signed run ships in the evidence pack | 2026-12-15 | -- | -- |
 | [RETRO-0178](RETRO0178-every-open-bug-is-fixed-leaving-the-v6.md) | Every open bug is fixed, leaving the v6.7 release a clean base for its three CRs | 2026-12-16 | -- | -- |
 | [RETRO-0179](RETRO0179-agents-start-sessions-from-one-dashboard-lane-briefs.md) | Agents start sessions from one dashboard, lane briefs carry the goal and cap hand-backs, and run costs lead in dollars | 2026-12-16 | -- | -- |
+| [RETRO-0180](RETRO0180-open-bugs-fall-below-twenty-with-none-at.md) | Open bugs fall below twenty with none at Medium or above, and a v6.7 bar holds the release to it | 2026-12-17 | -- | -- |

@@ -6,11 +6,11 @@
 
 | Status | Count |
 | --- | --- |
-| Draft | 63 |
+| Draft | 62 |
 | Ready | 0 |
 | Approved | 0 |
 | In Progress | 4 |
-| Done | 309 |
+| Done | 310 |
 | Superseded | 39 |
 | **Total** | **415** |
 
@@ -111,7 +111,7 @@
 | [EP0412](EP0412-status-prints-the-finished-dashboard-for-an-agent.md) | status prints the finished dashboard for an agent to relay | Done | 4 | -- | 2026-12-16 | 2026-12-16 |
 | [EP0413](EP0413-one-re-runnable-start-of-work-command-prints.md) | One re-runnable start-of-work command prints the session digest | Done | 3 | -- | 2026-12-16 | 2026-12-16 |
 | [EP0414](EP0414-leaner-orchestration-capped-hand-backs-a-blast-radius.md) | Leaner orchestration: capped hand-backs, a blast-radius note and goal in every brief, and a QUESTION outcome | Done | 6 | -- | 2026-12-16 | 2026-12-16 |
-| [EP0415](EP0415-a-story-review-routes-its-non-blocking-gaps.md) | A story review routes its non-blocking gaps instead of filing them as bugs | Draft | 2 | -- | 2026-12-17 | 2026-12-17 |
+| [EP0415](EP0415-a-story-review-routes-its-non-blocking-gaps.md) | A story review routes its non-blocking gaps instead of filing them as bugs | Done | 2 | -- | 2026-12-17 | 2026-12-17 |
 
 ## Archived Releases
 

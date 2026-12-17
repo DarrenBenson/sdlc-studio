@@ -8,8 +8,8 @@
 | --- | --- |
 | Proposed | 9 |
 | Approved | 0 |
-| In Progress | 63 |
-| Complete | 591 |
+| In Progress | 62 |
+| Complete | 592 |
 | Rejected | 37 |
 | Deferred | 16 |
 | Superseded | 76 |
@@ -127,7 +127,7 @@
 | [CR-0789](CR0789-spike-a-shared-test-workspace-builder-judged-by.md) | Spike: a shared test-workspace builder, judged by replaying five fixed bugs before and after | Proposed | Medium | Improvement | 2026-12-14 | -- |
 | [CR-0790](CR0790-leaner-orchestration-capped-hand-backs-a-blast-radius.md) | Leaner orchestration: capped hand-backs, a blast-radius note and sprint goal in every brief, and a QUESTION outcome for builders | Complete | Medium | Improvement | 2026-12-14 | EP0414 |
 | [CR-0791](CR0791-prevent-or-retire-lesson-lc-033-a-bug.md) | Prevent or retire lesson LC-033 (a bug groomed for a lane names its fragment) | Proposed | Medium | Improvement | 2026-12-16 | -- |
-| [CR-0792](CR0792-extend-cr0787-s-filing-rules-to-story-reviews.md) | Extend CR0787's filing rules to story reviews so a non-blocking gap is not filed as a bug | In Progress | Medium | Improvement | 2026-12-17 | EP0415 |
+| [CR-0792](CR0792-extend-cr0787-s-filing-rules-to-story-reviews.md) | Extend CR0787's filing rules to story reviews so a non-blocking gap is not filed as a bug | Complete | Medium | Improvement | 2026-12-17 | EP0415 |
 
 ## Archived Releases
 

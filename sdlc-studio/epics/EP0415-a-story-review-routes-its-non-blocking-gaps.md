@@ -1,6 +1,6 @@
 # EP0415: A story review routes its non-blocking gaps instead of filing them as bugs
 
-> **Status:** Draft
+> **Status:** Done
 > **Derived Point Total:** 5
 > **Parent:** CR0792
 > **Created:** 2026-12-17

@@ -1,10 +1,37 @@
 # Project Lessons
 
-**Last Updated:** 2026-12-16
+**Last Updated:** 2026-12-17
 
 <!-- Append new entries at the top. Keep each entry under 10 lines. -->
 <!-- Per-project tier (this repo only). Cross-project wisdom is promoted to the
      skill's lessons/ folder ONLY once it clearly generalises - see help/lessons.md. -->
+
+## L-0509: Let `lane run` run repairs (BG2085) so a repair's cost is measured like a build's
+
+- **Added:** 2026-12-17
+- **Review-by:** 2027-03-17
+
+Let `lane run` run repairs (BG2085) so a repair's cost is measured like a build's.
+
+Recorded from retro RETRO0180.
+
+## L-0508: Give lane builders the claims-file contract in the brief itself (one-word rulings, the surface list) and make the hand-in check it, so a…
+
+- **Added:** 2026-12-17
+- **Review-by:** 2027-03-17
+
+Give lane builders the claims-file contract in the brief itself (one-word rulings, the surface list) and make the hand-in check it, so a land is not refused for a malformed self-check.
+
+Recorded from retro RETRO0180.
+
+## L-0507: Plan BG2082 first in the next run and retire the hand reader's shape tests behind a markdown-it differential that runs in the suite
+
+- **Added:** 2026-12-17
+- **Review-by:** 2027-03-17
+
+Plan BG2082 first in the next run and retire the hand reader's shape tests behind a markdown-it differential that runs in the suite.
+
+Recorded from retro RETRO0180.
 
 ## L-0506: Try one PRD Changelog row per run instead of one per unit, since adjacent rows from parallel lanes conflicted on replay (US1399)
 

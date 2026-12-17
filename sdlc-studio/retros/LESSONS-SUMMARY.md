@@ -2,6 +2,9 @@
 
 Rolling digest of still-valid project lessons, read at sprint start. The full log with closed entries lives in the project tier (`sdlc-studio/retros/LESSONS.md`); regenerate this with `lessons summary`.
 
+- **L-0509: Let `lane run` run repairs (BG2085) so a repair's cost is measured like a build's**
+- **L-0508: Give lane builders the claims-file contract in the brief itself (one-word rulings, the surface list) and make the hand-in check it, so a…**
+- **L-0507: Plan BG2082 first in the next run and retire the hand reader's shape tests behind a markdown-it differential that runs in the suite**
 - **L-0506: Try one PRD Changelog row per run instead of one per unit, since adjacent rows from parallel lanes conflicted on replay (US1399)**
 - **L-0505: Try having `lane land` clear a landed unit's in-flight record and attribute hand-spawned lane agents to their briefed role (BG2076)**
 - **L-0504: Try having `lane land` select the spec tests (test_lean_prd_refresh, test_lean_v61_review_residue, test_test_noise) whenever a unit adds a…**

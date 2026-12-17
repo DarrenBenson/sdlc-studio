@@ -1,6 +1,6 @@
 # CR-0792: Extend CR0787's filing rules to story reviews so a non-blocking gap is not filed as a bug
 
-> **Status:** In Progress
+> **Status:** Complete
 > **Decomposed-into:** EP0415
 > **Priority:** Medium
 > **Type:** Improvement
