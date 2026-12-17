@@ -1,0 +1,52 @@
+{
+  "unit": "BG2090",
+  "digest": "dc9e63448329e3c3 at 6bcfd7b56900",
+  "report": "sdlc-studio/.local/lane/landed/lane-bg2090/BG2090-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "never stale on diff",
+      "file": ".claude/skills/sdlc-studio/scripts/repo_map.py",
+      "old": "            if hit:\n",
+      "new": "            if False:\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_repo_map_blast.py",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "drop new-file rule",
+      "file": ".claude/skills/sdlc-studio/scripts/repo_map.py",
+      "old": "if c in near or c not in files)",
+      "new": "if c in near)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_repo_map_blast.py",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "drop commit stamp",
+      "file": ".claude/skills/sdlc-studio/scripts/repo_map.py",
+      "old": "        \"commit\": _git_out(root, \"rev-parse\", \"HEAD\"),\n",
+      "new": "",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_repo_map_blast.py",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "no OSError catch",
+      "file": ".claude/skills/sdlc-studio/scripts/repo_map.py",
+      "old": "except (OSError, ValueError) as exc:\n        raise BlastRefused(f\"the blast",
+      "new": "except KeyError as exc:\n        raise BlastRefused(f\"the blast",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_repo_map_blast.py",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "time fallback never newer",
+      "file": ".claude/skills/sdlc-studio/scripts/repo_map.py",
+      "old": "                         > datetime.fromisoformat",
+      "new": "                         < datetime.fromisoformat",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_repo_map_blast.py",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

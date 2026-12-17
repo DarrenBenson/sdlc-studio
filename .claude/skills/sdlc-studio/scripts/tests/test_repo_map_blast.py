@@ -59,12 +59,9 @@ class BlastLineTests(unittest.TestCase):
         self.assertEqual(self._line("# from target\ndef (:\nfrom target import X\n"), 3)
 
 
-if __name__ == "__main__":
-    unittest.main()
-
 
 class StaleMapTests(unittest.TestCase):
-    """BG2090: a note names the map's age and says so when a newer commit outdates its callers."""
+    """A note names the map's age and says so when a newer commit outdates its callers."""
 
     def _git(self, root: Path, *argv: str) -> None:
         import os
@@ -100,7 +97,7 @@ class StaleMapTests(unittest.TestCase):
             root = Path(tmp)
             self._project(root)
             (root / "b.py").write_text("import target\n")
-            self._git(root, "add", "-A")
+            self._git(root, "add", "b.py")
             self._git(root, "commit", "-qm", "two")
             note = repo_map.blast_note(root, "BG9001")
         self.assertIn("STALE MAP", note)
@@ -161,8 +158,65 @@ class StaleMapTests(unittest.TestCase):
             root = Path(tmp)
             self._project(root)
             (root / "b.py").write_text("import target\n")
-            self._git(root, "add", "-A")
+            self._git(root, "add", "b.py")
             self._git(root, "commit", "-qm", "two")
             section = critic.blast_section(root, "BG9001")
         self.assertTrue(section.startswith("Blast radius\n"))
         self.assertIn("STALE MAP", section)
+
+    def _commit(self, root: Path, rel: str, text: str) -> str:
+        (root / rel).write_text(text)
+        self._git(root, "add", rel)
+        self._git(root, "commit", "-qm", f"touch {rel}")
+        return repo_map.blast_note(root, "BG9001")
+
+    def test_a_commit_to_the_affects_file_alone_says_stale(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            self._project(root)
+            note = self._commit(root, "target.py", "X = 2\n")
+        self.assertIn("STALE MAP", note)
+        self.assertIn("e.g. target.py", note)
+
+    def test_a_commit_to_a_mapped_importer_alone_says_stale(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            self._project(root)
+            note = self._commit(root, "a.py", "import target\nY = 1\n")
+        self.assertIn("STALE MAP", note)
+        self.assertIn("e.g. a.py", note)
+
+    def test_a_mapped_file_that_starts_importing_the_affects_file_says_stale(self) -> None:
+        """The map holds c.py with no import; c.py then imports target, and no other file moves."""
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "c.py").write_text("Z = 1\n")
+            self._project(root)
+            note = self._commit(root, "c.py", "import target\n")
+        self.assertIn("STALE MAP", note)
+        self.assertIn("e.g. c.py", note)
+
+    def test_an_unrelated_mapped_edit_with_the_same_imports_is_not_stale(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "c.py").write_text("import os\nZ = 1\n")
+            self._project(root)
+            note = self._commit(root, "c.py", "import os\nZ = 2\n")
+        self.assertNotIn("STALE", note)
+
+    def test_a_naive_generated_at_is_read_as_utc_not_refused(self) -> None:
+        import json
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            self._project(root)
+            mp = root / "sdlc-studio" / ".local" / "repo-map.json"
+            data = json.loads(mp.read_text())
+            data.pop("commit")
+            data["generated_at"] = "2000-01-01T00:00:00"
+            mp.write_text(json.dumps(data))
+            note = repo_map.blast_note(root, "BG9001")
+        self.assertIn("STALE MAP", note)
+
+
+if __name__ == "__main__":
+    unittest.main()

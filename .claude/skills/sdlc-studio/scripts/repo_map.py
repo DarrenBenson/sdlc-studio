@@ -30,6 +30,7 @@ import subprocess
 import sys
 import time
 from dataclasses import dataclass, field
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Iterable
 
@@ -715,10 +716,33 @@ def format_blast(unit: str, groups: dict[str, list[tuple[str, int]]], stamp: str
     return _render_blast(unit, groups, keep, stamp)
 
 
+def _aware(stamp: str) -> datetime:
+    """An ISO 8601 time as an aware datetime; a stamp with no offset is read as UTC, so a naive
+    `generated_at` compares with git's offset time instead of raising TypeError."""
+    when = datetime.fromisoformat(stamp.replace("Z", "+00:00"))
+    return when if when.tzinfo else when.replace(tzinfo=timezone.utc)
+
+
+def _imports_now(root: Path, rel: str) -> list[str] | None:
+    """The imports `rel` holds on disk, read by the parser `build` uses; None for a file `build`
+    would not index or cannot read."""
+    language = SUPPORTED_EXTENSIONS.get(Path(rel).suffix.lower())
+    parser = LANGUAGE_PARSERS.get(language) if language else None
+    if parser is None:
+        return None
+    try:
+        text = (root / rel).read_text(encoding="utf-8", errors="ignore")
+    except OSError:
+        return None
+    return list(parser(text)[1])
+
+
 def map_stamp(root: Path, data: dict, affects: list[str]) -> str:
     """The lines that date the map a note was read from, and say so when it is older
     than the tree. Stale means a commit after the map's own touched an Affects file, one of
-    its importers, or a file the map does not hold (a new importer cannot be named by the map).
+    its importers, a file the map does not hold (a new importer cannot be named by the map), or
+    a file the map holds whose imports now differ from the ones it recorded (an existing file
+    that has started importing an Affects file).
     A map that records no commit is judged by HEAD's commit time against `generated_at`; where
     git cannot answer, the note says the age could not be checked."""
     gen = data.get("generated_at") or "unknown"
@@ -740,15 +764,14 @@ def map_stamp(root: Path, data: dict, affects: list[str]) -> str:
             near = set(affects)
             for a in affects:
                 near |= dependents_index(imports).get(a, set())
-            hit = sorted(c for c in changed.splitlines() if c in near or c not in files)
+            hit = sorted(c for c in changed.splitlines() if c in near or c not in files
+                         or _imports_now(root, c) != imports.get(c))
             if hit:
                 stale = f"{len(hit)} file(s) changed since the map's commit, e.g. {hit[0]}"
         else:
             when = _git_out(root, "log", "-1", "--format=%cI", "HEAD")
             try:
-                from datetime import datetime  # noqa: PLC0415
-                newer = (when is not None and datetime.fromisoformat(when.replace("Z", "+00:00"))
-                         > datetime.fromisoformat(str(gen).replace("Z", "+00:00")))
+                newer = when is not None and _aware(when) > _aware(str(gen))
             except ValueError:
                 newer = True
             if newer:
