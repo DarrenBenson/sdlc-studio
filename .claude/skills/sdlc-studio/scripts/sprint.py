@@ -10587,6 +10587,25 @@ def _cmd_batch_swap(args: argparse.Namespace, root: Path) -> int:
     return 0
 
 
+def _promote_out_of_batch_base(root, unit_id) -> None:
+    """Fix the REVIEW_BASE of a unit re-added to the batch at the row count `critic.py record`
+    noted when it first wrote a verdict for the unit while the run did not hold it, so that
+    verdict is the current delivery's. A no-op with no note, or a base already fixed."""
+    uid = sdlc_md.norm_id(unit_id)
+    key = "review_base_out_of_batch"
+
+    def apply(state: dict) -> dict:
+        noted = (state.get(key) or {}).get(uid)
+        if isinstance(noted, int) and uid not in (state.get(run_state.REVIEW_BASE) or {}):
+            state[run_state.REVIEW_BASE] = {**(state.get(run_state.REVIEW_BASE) or {}),
+                                            uid: noted}
+        return state
+
+    state = run_state.read(root) or {}
+    if (state.get(key) or {}).get(uid) is not None:
+        run_state._mutate(root, apply)
+
+
 def cmd_batch(args: argparse.Namespace) -> int:
     """`sprint batch drop/add`: mutate an OPEN run's approved batch.
 
@@ -10640,6 +10659,7 @@ def cmd_batch(args: argparse.Namespace) -> int:
             state = run_state.drop_from_batch(root, args.id, reason=args.reason)
         else:
             state = run_state.add_to_batch(root, args.id, reason=args.reason)
+            _promote_out_of_batch_base(root, args.id)
     except run_state.RunStateError as exc:
         print(f"sprint batch {action}: {exc}", file=sys.stderr)
         return 1

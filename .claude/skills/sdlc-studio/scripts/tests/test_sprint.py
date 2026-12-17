@@ -19561,5 +19561,35 @@ class SealUnitsV3SpellingTests(unittest.TestCase):
                 check()
 
 
+class BatchReaddReviewBaseTests(unittest.TestCase):
+    """`sprint batch add` re-admitting a unit whose verdict was recorded while it was out."""
+
+    def test_close_dry_run_after_a_batch_re_add_reports_the_unit_reviewed(self) -> None:
+        """MUTANT: add_to_batch promotes no base. The unit is covered by no review at close.
+        The earlier delivery's APPROVE, recorded before the run, stays uncovered (control)."""
+        import critic
+        mod = _load()
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            mod.run_state.open_run(str(root), batch=["US0001", "US0002"], goal="g")
+            for uid in ("US0001", "US0002"):
+                (root / "sdlc-studio" / "stories").mkdir(parents=True, exist_ok=True)
+                (root / "sdlc-studio" / "stories" / f"{uid}-x.md").write_text(
+                    f"# {uid}: x\n\n> **Status:** Ready\n> **Points:** 1\n", encoding="utf-8")
+            argv = ["--root", str(root)]
+            buf = io.StringIO()
+            with contextlib.redirect_stdout(buf), contextlib.redirect_stderr(buf):
+                self.assertEqual(mod.main(["batch", "drop", "US0002", "--reason", "manual lane",
+                                           *argv]), 0)
+                critic.record_verdict(root, "US0002", "APPROVE", "qa-seat", "builder", "none",
+                                      "delivery", "abcdef123456")
+                self.assertEqual(mod.main(["batch", "add", "US0002", "--reason", "back",
+                                           *argv]), 0)
+            state = mod.run_state.read(str(root))
+            self.assertEqual(state[mod.run_state.REVIEW_BASE].get("US0002"), 0)
+            self.assertNotIn("US0002", mod.uncovered_units(root, ["US0002"]))
+            self.assertIn("US0001", mod.uncovered_units(root, ["US0001"]))
+
+
 if __name__ == "__main__":
     unittest.main()

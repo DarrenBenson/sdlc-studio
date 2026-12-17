@@ -1196,10 +1196,10 @@ def delivery_rounds(repo_root: Path | str, unit: str, state: dict | None = None)
     # A caller holding a run's own record (the report of a sealed run) counts against THAT
     # run's base whether or not it is still open: a figure that moved when the run sealed would
     # invalidate the very page the seal signs.
-    given = state is not None and uid in ((state or {}).get(run_state.REVIEW_BASE) or {})
+    given = state is not None and _review_base(state, uid) is not None
     state = state if state is not None else (run_state.read(repo_root) or {})
     if given or run_state.batch_holds(state, uid):
-        base = (state.get(run_state.REVIEW_BASE) or {}).get(uid)
+        base = _review_base(state, uid)
         rows = [r for r in rows[base:] if not is_superseded(r)] if isinstance(base, int) else []
         return _numbered_rounds(repo_root, rows, ruled=True)
     else:
@@ -1237,14 +1237,38 @@ def _numbered_rounds(repo_root: Path | str, rows: list[dict], ruled: bool = Fals
     return out
 
 
+#: Per unit, the row count when a verdict was first recorded for it while an open run did NOT
+#: hold it (dropped from the batch, to be re-added): `sprint batch add` promotes it to the
+#: unit's REVIEW_BASE, and the readers use it meanwhile, so that verdict still covers the unit.
+OUT_OF_BATCH_BASE = "review_base_out_of_batch"
+
+
+def _review_base(state: dict, uid: str):
+    """`uid`'s fixed REVIEW_BASE in `state`, else the base noted while the open run did not hold
+    it, else None. The second is read only while the run holds the unit, as the first is."""
+    for key in (run_state.REVIEW_BASE, OUT_OF_BATCH_BASE):
+        bases = (state or {}).get(key)
+        if isinstance(bases, dict) and uid in bases:
+            return bases[uid]
+    return None
+
+
 def _mark_review_base(repo_root: Path | str, unit: str) -> None:
     """Fix `unit`'s REVIEW_BASE at its row count now, before its first review in the open run
-    holding it. A no-op outside such a run, or once the base is fixed."""
+    holding it. In an open run that does not hold it (dropped, and may be re-added) the count is
+    noted under `OUT_OF_BATCH_BASE` instead, once. A no-op with no open run, or once fixed."""
     uid = sdlc_md.norm_id(unit)
     state = run_state.read(repo_root) or {}
-    if run_state.batch_holds(state, uid) and uid not in (state.get(run_state.REVIEW_BASE) or {}):
-        run_state.mark_review_base(repo_root, uid, sum(
-            1 for r in read_verdicts(repo_root) if sdlc_md.norm_id(r.get("unit", "")) == uid))
+    count = sum(1 for r in read_verdicts(repo_root) if sdlc_md.norm_id(r.get("unit", "")) == uid)
+    if run_state.batch_holds(state, uid):
+        if _review_base(state, uid) is None:
+            run_state.mark_review_base(repo_root, uid, count)
+    elif state.get("outcome") == run_state.RUNNING and uid not in (
+            state.get(OUT_OF_BATCH_BASE) or {}):
+        def note(st: dict) -> dict:
+            st[OUT_OF_BATCH_BASE] = {**(st.get(OUT_OF_BATCH_BASE) or {}), uid: count}
+            return st
+        run_state._mutate(repo_root, note)
 
 
 def review_rounds(repo_root: Path | str, unit: str, state: dict | None = None) -> int:
@@ -1337,8 +1361,7 @@ def _delivery_base(repo_root: Path | str, unit: str) -> int | None:
         return 0
     if not run_state.batch_holds(state, unit):
         return 0
-    bases = state.get(run_state.REVIEW_BASE)
-    base = bases.get(sdlc_md.norm_id(unit)) if isinstance(bases, dict) else None
+    base = _review_base(state, sdlc_md.norm_id(unit))
     return base if isinstance(base, int) else None
 
 
@@ -3136,7 +3159,7 @@ def cited_lessons(repo_root: Path | str, state: dict) -> list[tuple[str, str, st
     found: dict[tuple[str, str], list[str]] = {}
     for unit in (state or {}).get("batch") or []:
         uid = sdlc_md.norm_id(unit)
-        if uid not in ((state or {}).get(run_state.REVIEW_BASE) or {}):
+        if _review_base(state or {}, uid) is None:
             continue
         for row in delivery_rounds(repo_root, uid, state):
             if str(row.get("verdict") or "").upper() != REJECT:

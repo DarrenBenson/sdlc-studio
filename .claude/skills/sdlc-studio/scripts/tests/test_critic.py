@@ -5173,5 +5173,56 @@ class SprintGoalLineUnitTests(unittest.TestCase):
             self.assertIn("repo_map.py build", text)
 
 
+class ReviewBaseForDroppedUnitTests(unittest.TestCase):
+    """A verdict recorded while an open run did not hold the unit still covers it once the unit
+    is back in the batch."""
+
+    def _state(self, root, batch):
+        from lib import run_state
+        p = root / "sdlc-studio" / ".local" / "run-state.json"
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_text(json.dumps({"schema": 1, "run_id": "RUN-TEST01", "outcome": "running",
+                                 "started_at": "2026-12-16T00:00:00Z", "batch": batch,
+                                 "batch_changes": []}), encoding="utf-8")
+        return run_state
+
+    def test_a_verdict_recorded_while_the_unit_was_out_of_the_batch_covers_it_at_close(self) -> None:
+        """MUTANT: note no base for a unit the run does not hold. The unit reads unreviewed once
+        it is back in the batch. Control: a unit the run held when it was recorded."""
+        mod = _load()
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            run_state = self._state(root, ["US0001"])
+            mod.record_verdict(root, "US0002", "APPROVE", "qa-seat", "builder", "none",
+                               "delivery", "abcdef123456")
+            mod.record_verdict(root, "US0001", "APPROVE", "qa-seat", "builder", "none",
+                               "delivery", "abcdef123456")
+            state = run_state.read(root)
+            self.assertNotIn("US0002", state.get(run_state.REVIEW_BASE) or {})
+            state["batch"] = ["US0001", "US0002"]          # the re-add
+            (root / "sdlc-studio" / ".local" / "run-state.json").write_text(
+                json.dumps(state), encoding="utf-8")
+            for unit in ("US0001", "US0002"):
+                self.assertEqual(mod.coverage_state(root, unit), mod.COVERAGE_APPROVED, unit)
+
+    def test_a_delivery_before_the_drop_is_not_carried_into_the_run(self) -> None:
+        """MUTANT: note the base after the verdict row is written. An earlier delivery's APPROVE
+        recorded before the run read as this run's; the base is the count before the first row
+        recorded out of the batch."""
+        mod = _load()
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            mod.record_verdict(root, "US0002", "APPROVE", "qa-seat", "builder", "none",
+                               "delivery", "abcdef123456")           # an earlier delivery
+            run_state = self._state(root, ["US0001"])
+            mod._mark_review_base(root, "US0002")                    # next review, out of batch
+            self.assertEqual(run_state.read(root)[mod.OUT_OF_BATCH_BASE], {"US0002": 1})
+            state = run_state.read(root)
+            state["batch"] = ["US0001", "US0002"]
+            (root / "sdlc-studio" / ".local" / "run-state.json").write_text(
+                json.dumps(state), encoding="utf-8")
+            self.assertNotEqual(mod.coverage_state(root, "US0002"), mod.COVERAGE_APPROVED)
+
+
 if __name__ == "__main__":
     unittest.main()
