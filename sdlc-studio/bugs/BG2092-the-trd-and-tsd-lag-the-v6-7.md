@@ -3,7 +3,7 @@
 > **Status:** Fixed
 > **Severity:** Low
 > **Points:** 3
-> **Affects:** sdlc-studio/trd.md,sdlc-studio/tsd.md,tools/test-noise-baseline.json
+> **Affects:** sdlc-studio/trd.md,sdlc-studio/tsd.md,tools/test-noise-baseline.json, tools/tests/test_lean_specs_v65.py, changelog.d/BG2092.md
 > **Origin:** gap (v6.7 runs 1-3)
 > **Evidence:** sdlc-studio/reviews/RV0033 TRD and TSD legs
 > **Created:** 2026-12-17

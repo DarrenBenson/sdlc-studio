@@ -757,7 +757,7 @@ class SpecsV65Tests(unittest.TestCase):
         self.assertEqual(list(range(1, len(numbers) + 1)), [int(n) for n in numbers])
         self.assertEqual(14, numbers.index("015") if "015" in numbers else None)
         self.assertRegex(body, r"(?m)^### ADR-015: The spend appetite stops a run, counted in "
-                               r"priced input-equivalent tokens$")
+                               r"priced input-equivalent tokens(?: or in dollars)?$")
         adr = _flat(trd_refresh._adr(body, "015"))  # noqa: SLF001
         self.assertRegex(adr, r"\*\*Status:\*\* Accepted \(D0637\b")
         self.assertTrue(trd_refresh._accepted("D0637"))  # noqa: SLF001
@@ -771,7 +771,7 @@ class SpecsV65Tests(unittest.TestCase):
                          (unread["exhausted"], unread["reason"], unread["spend_unread"]))
         self.assertFalse(loop_guard.budget_verdict(0, 0, 10.0, 0, appetite_spend=100, spend=None,
                                                    spend_unread="no meter")["exhausted"])
-        for phrase in ("*A ceiling in dollars.*", "*Failing closed:*",
+        for phrase in ("*A ceiling in dollars", "*Failing closed:*",
                        "*Reusing `capacity.tokens`* as the ceiling",
                        "counted in priced input-equivalent tokens, not dollars",
                        "The reading is a lower bound, so the breaker can fire late but never early.",
