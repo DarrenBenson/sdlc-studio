@@ -233,6 +233,64 @@ class _DriveFixture(unittest.TestCase):
         return lines[start:]
 
 
+class HeldUnitWaveTests(_DriveFixture):
+    """A held unit in a wave with a buildable unit, and in a wave before one."""
+
+    UNITS = {A: ["src/a.py"], B: ["src/b.py"], C: ["src/c.py"]}
+    WAVES = [[A, B], [C]]
+
+    def hold(self, *units: str) -> None:
+        state = run_state.read(self.root)
+        with unittest.mock.patch.dict(os.environ, self.env, clear=True):
+            run_state.write(self.root, {**state, "blocked_units": list(units)})
+
+    def built(self) -> list[str]:
+        return [s["unit"] for s in self.sessions() if s["role"] == "build"]
+
+    def test_a_held_unit_does_not_stall_the_walk_on_its_wave(self) -> None:
+        self.hold(A.lower())
+        rc, out, err = self.drive()
+        self.assertEqual(0, rc, out + err)
+        self.assertEqual({B}, set(self.built()))
+        self.assertIn(f"{A}: held for a decision", out)
+        self.assertIn("wave 1 of 2 ended", out)
+        self.assertEqual("Ready", self.status_at(A))
+        rc, out, err = self.drive()
+        self.assertEqual(0, rc, out + err)
+        self.assertIn("drive: wave 2 of 2", out)
+        self.assertEqual({B, C}, set(self.built()))
+        self.assertEqual("Done", self.status_at(C))
+        self.assertEqual("Ready", self.status_at(A))
+
+    def test_every_unit_left_held_is_named_and_none_is_built(self) -> None:
+        self.hold(A, B, C)
+        rc, out, err = self.drive()
+        self.assertEqual(0, rc, out + err)
+        self.assertEqual([], self.sessions())
+        for unit in (A, B, C):
+            self.assertIn(f"{unit}: held for a decision", out)
+        self.assertIn("every unit left in the open run is held for a decision", out)
+        self.assertIn("`sprint.py decision list`", out)
+        self.assertNotIn("every wave has ended", out)
+
+    def test_the_step_ends_a_wave_whose_only_unit_left_is_held(self) -> None:
+        self.hold(A)
+        story = self.root / "sdlc-studio" / "stories" / f"{B}-drive.md"
+        story.write_text(story.read_text(encoding="utf-8").replace(
+            "**Status:** Ready", "**Status:** Done"), encoding="utf-8")
+        said = drive._next_prompt(self.root, B, run_state.read(self.root), {})  # noqa: SLF001
+        text = " ".join(said)
+        self.assertIn("wave 1 of 2 has ended", text)
+        self.assertIn(f"{A} is held for a decision", text)
+
+    def test_lane_run_refuses_a_unit_the_run_holds_blocked(self) -> None:
+        self.hold(A.lower())
+        rc, out, err = self.run_sprint("lane", "run", "--harness", "claude", "--units", A)
+        self.assertEqual(2, rc, out + err)
+        self.assertIn(f"{A} is held for a decision", err)
+        self.assertEqual([], self.sessions())
+
+
 class SprintDriveTests(_DriveFixture):
 
     def test_a_clean_unit_is_driven_from_build_to_paperwork(self) -> None:

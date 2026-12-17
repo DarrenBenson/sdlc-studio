@@ -11131,6 +11131,13 @@ def _lane_run_refusal(args: argparse.Namespace, units: list[str]) -> str | None:
     binary = lanes.BINARIES[args.harness]
     if shutil.which(binary) is None:
         return f"{binary} is not on PATH, so no {args.harness} lane can run"
+    from lib import drive  # noqa: PLC0415 - only a lane run needs it
+    held = _lane_run_state("held_units", lambda: drive.held_units(run_state.read(args.root)),
+                           set(), "the run state could not be read, so whether the unit is held "
+                           "for a decision is UNKNOWN")
+    if sdlc_md.norm_id(units[0]) in held:
+        return (f"{units[0]} is held for a decision (`blocked_units`, shown by `sprint decision "
+                f"list`), so no build is started; resolve it first")
     return None
 
 

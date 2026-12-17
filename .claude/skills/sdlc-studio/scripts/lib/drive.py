@@ -270,7 +270,8 @@ def waves(root: Path, state: dict) -> list[list[str]]:
 
 def held_units(state: dict) -> set[str]:
     """The units the run holds Blocked for a decision (`sprint decision defer --block` lists them
-    in the run state's `blocked_units`), by normalised id: no build of one is started."""
+    in the run state's `blocked_units`), by normalised id: `sprint drive` and its step start and
+    brief no build of one, and `sprint lane run` refuses one."""
     return {sdlc_md.norm_id(str(u)) for u in state.get("blocked_units") or []}
 
 
@@ -689,23 +690,26 @@ def walk(root: Path | str, harness: str, model: str | None = None,
     except _Refused as exc:
         print(f"sprint drive: {exc}", file=sys.stderr)
         return 2
-    index = next((n for n, wave in enumerate(every)
-                  if any(not _finished(root, u) for u in wave)), None)
+    blocked = held_units(state)
+    undone = [[u for u in wave if not _finished(root, u)] for wave in every]
+    index = next((n for n, left in enumerate(undone)
+                  if any(sdlc_md.norm_id(u) not in blocked for u in left)), None)
     if index is None:
-        print(f"drive: every unit of the open run's {len(every)} wave(s) is at a terminal "
-              f"status; nothing is left to drive")
+        held = [u for left in undone for u in left]
+        if not held:
+            print(f"drive: every unit of the open run's {len(every)} wave(s) is at a terminal "
+                  f"status; nothing is left to drive")
+            return 0
+        for unit in held:
+            print(f"{unit}: held for a decision (`blocked_units`); no build is started")
+        print("drive: every unit left in the open run is held for a decision; "
+              "`sprint.py decision list` lists them")
         return 0
     wave = every[index]
-    blocked = held_units(state)
-    kept = [u for u in wave if not _finished(root, u)]
-    held = [u for u in kept if sdlc_md.norm_id(u) in blocked]
-    for unit in held:
-        print(f"{unit}: held for a decision (`blocked_units`); no build is started")
-    kept = [u for u in kept if u not in held]
-    if not kept:
-        print(f"drive: every unit left in wave {index + 1} is held for a decision; "
-              f"`sprint.py decision` lists them")
-        return 0
+    kept = [u for u in undone[index] if sdlc_md.norm_id(u) not in blocked]
+    for unit in undone[index]:
+        if sdlc_md.norm_id(unit) in blocked:
+            print(f"{unit}: held for a decision (`blocked_units`); no build is started")
     w = _Wave(root, harness, model, timeout, kept)
     w.say(f"drive: wave {index + 1} of {len(every)}: {', '.join(w.order)} ({harness})")
     never = _run_wave(w)
@@ -1055,7 +1059,8 @@ def _next_prompt(root: Path, unit: str, state: dict, record: dict,
     if k is None:
         return [f"{unit} is in no wave of the open run, so no next unit is named"]
     wave = every[k]
-    left = [u for u in wave if not _status(root, u)[1]]
+    blocked = held_units(state)
+    left = [u for u in wave if not _status(root, u)[1] and sdlc_md.norm_id(u) not in blocked]
     if not left:
         more = k + 1 < len(every)
         said, handed = _handover(root, k + 1, cannot_restart) if more else ([], False)
@@ -1063,19 +1068,20 @@ def _next_prompt(root: Path, unit: str, state: dict, record: dict,
                "the next wave starts in a fresh context with `sprint.py resume`" if handed
                else "the next wave starts in this context")
         ended = [f"wave {k + 1} of {len(every)} has ended: "
-                 + "; ".join(f"{u} {_status(root, u)[0]}" for u in wave) + f". {nxt}"]
+                 + "; ".join(f"{u} {_status(root, u)[0]}" for u in wave)
+                 + "".join(f"; {u} is held for a decision" for u in wave
+                           if sdlc_md.norm_id(u) in blocked and not _status(root, u)[1])
+                 + f". {nxt}"]
         return said + ended
     building = set().union(*[_affects(root, u) for u in left
                              if (record.get(sdlc_md.norm_id(u)) or {}).get("stage")
                              in ("build", "repair")])
     taken = _taken(root, state)
-    blocked = held_units(state)
     fresh = [u for u in left if sdlc_md.norm_id(u) not in record
              and sdlc_md.norm_id(u) not in blocked
              and sdlc_md.norm_id(u) not in taken and not (_affects(root, u) & building)]
     if not fresh:
         said = {sdlc_md.norm_id(u): (record.get(sdlc_md.norm_id(u)) or {}).get("stage")
-                or ("held for a decision" if sdlc_md.norm_id(u) in blocked else None)
                 or taken.get(sdlc_md.norm_id(u), "not started") for u in left}
         return [f"wave {k + 1} of {len(every)} waits on "
                 + ", ".join(f"{u} ({said[sdlc_md.norm_id(u)]})" for u in left)
