@@ -1,5 +1,7 @@
 # Evidence pack: release 6.6.3
 
+Layout: this pack is the earlier layout, written before the risk-class grouping (US1251) and the `evidence_schema` stamp (US1252). It is kept as signed and was not rebuilt.
+
 Built by `release_cut.py evidence-pack` from the records committed at `7e59dadd5987`, over the signed reports RPT0060, RPT0061, RPT0062, RPT0063. Uncommitted edits and the tool's local state are not read.
 
 Passed criteria are each unit's ticked criteria and their Verify lines, as its committed file holds them. A verify run is recorded only in local state, which is not a committed record, so this pack does not read one.

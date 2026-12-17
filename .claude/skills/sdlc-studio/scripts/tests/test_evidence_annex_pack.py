@@ -88,6 +88,17 @@ def pack_labels(pack: str) -> tuple[set[str], set[str]]:
 
 
 class PackAnnexTests(unittest.TestCase):
+    def test_the_committed_663_pack_is_current_or_marked(self) -> None:
+        """AC1, AC2. MUTANTS: the marker line removed; the stamp and the marker both absent."""
+        pack = (SCRIPTS.parent.parent.parent.parent / "sdlc-studio" / "reports"
+                / "evidence-pack-6.6.3.md").read_text(encoding="utf-8")
+        stamped = re.search(r"(?m)^evidence_schema: \d+\.\d+$", pack) is not None
+        marked = re.search(r"(?m)^Layout: this pack is the earlier layout\b", pack) is not None
+        self.assertTrue(stamped or marked, "the 6.6.3 pack carries neither the stamp nor a line "
+                                           "naming it as the earlier layout")
+        if not stamped:
+            self.assertNotRegex(pack, r"(?m)^## (High|Elevated|Standard)-risk changes$")
+
     def test_a_written_pack_conforms_to_the_annex(self) -> None:
         """AC1. MUTANTS: a label or heading the annex lacks; a row no pack carries."""
         rows = annex_rows()
