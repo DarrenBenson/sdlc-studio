@@ -49,9 +49,9 @@ def pattern(label: str) -> re.Pattern:
     return re.compile("^" + re.sub(r"<[^>]*>", ".+", re.escape(label)) + "$")
 
 
-def written(root: Path, ticked_all: bool = False, known=()) -> str:
+def written(root: Path, ticked_all: bool = False, known=(), units=UNITS) -> str:
     gitutil.git(["init", "-q"], root)
-    for unit, klass, title in UNITS:
+    for unit, klass, title in units:
         text = unit_file(unit, title)
         if klass:
             text = text.replace("> **Points:** 1\n", f"> **Points:** 1\n> **Risk-class:** {klass}\n")
@@ -60,7 +60,7 @@ def written(root: Path, ticked_all: bool = False, known=()) -> str:
         write(root, f"sdlc-studio/stories/{unit}-unit.md", text)
     write(root, LEDGER, LEDGER_HEAD + verdict_row("US0002", "APPROVE", "qa-seat", "b", "2026-11-02"))
     seal(root, report("RPT0001", [(u, f"sdlc-studio/stories/{u}-unit.md", 1, "delivered")
-                                  for u, _, _ in UNITS], signature("RPT0001"), known))
+                                  for u, _, _ in units], signature("RPT0001"), known))
     gitutil.git(["add", "-A"], root)
     gitutil.git(["commit", "-q", "-m", "fixture"], root)
     proc = run_pack(root, "RPT0001")
@@ -156,6 +156,62 @@ class PackAnnexTests(unittest.TestCase):
         heading = heading[:heading.index("\n| ")]
         self.assertRegex(" ".join(heading.split()),
                          r"a pack written before the stamp carries none and still reads")
+
+
+class PackAnnexGapTests(unittest.TestCase):
+    """BG2067: the annex's issue form, its Changes row and its conditional rows each bind the pack."""
+
+    def written(self, **kwargs) -> str:
+        with tempfile.TemporaryDirectory() as d:
+            return written(Path(d), **kwargs)
+
+    def test_an_issue_without_a_priority_has_no_parentheses(self) -> None:
+        """AC2. MUTANTS: `_issue_text` keeping empty parentheses for a missing priority."""
+        pack = self.written(known=(("BG0010", "", "One with no priority"),
+                                   ("BG0011", "P3", "One with a priority")))
+        lines = pack.splitlines()
+        self.assertIn("- BG0010: One with no priority.", lines)
+        self.assertIn("- BG0011 (P3): One with a priority.", lines)
+        self.assertFalse([ln for ln in lines if ln.startswith("- BG0010") and "(" in ln])
+        annex = " ".join(ANNEX.read_text(encoding="utf-8").split())
+        self.assertIn("`- <id> (<priority>): <detail>.`, with the priority and its parentheses left out "
+                      "when none is recorded", annex)
+
+    def test_a_pack_with_no_delivery_conforms_to_the_annex(self) -> None:
+        """AC3. MUTANTS: the `## Changes` row dropped or its condition changed; the heading unwritten."""
+        rows = {span: always for spans, always in annex_rows() for span in spans}
+        self.assertEqual(rows.get("## Changes"), "when no unit was delivered")
+        pack = self.written(units=())
+        heads, labels = pack_labels(pack)
+        self.assertIn("## Changes", heads)
+        self.assertIn("The named reports record no delivered unit.", pack.splitlines())
+        for found in sorted(heads | labels):
+            self.assertTrue(any(pattern(span).match(found) for span in rows),
+                            f"the pack carries {found!r}, a row the annex lacks")
+        for span in ("# Evidence pack: release <version>", "evidence_schema",
+                     "## Known issues not tied to one change", "## Accountability"):
+            self.assertEqual(rows[span], "always")
+            self.assertTrue(any(pattern(span).match(f) for f in heads | labels), span)
+        self.assertFalse([h for h in heads if h.startswith(("### ", "## High", "## Elevated", "## Standard"))])
+
+    def test_conditional_rows_are_absent_when_their_condition_fails(self) -> None:
+        """AC4. MUTANTS: a conditional row written always; a conditional Written cell changed to always."""
+        rows = {span: always for spans, always in annex_rows() for span in spans}
+        conditional = {"## High-risk changes": "when the class has a change",
+                       "## Elevated-risk changes": "when the class has a change",
+                       "## Changes": "when no unit was delivered",
+                       "Criteria not ticked": "when one is unticked",
+                       "Risk class": "when no class is recorded",
+                       "Second seat verdict": "for a high-risk unit"}
+        for span, cell in conditional.items():
+            self.assertEqual(rows.get(span), cell, f"the annex row for {span!r}")
+        pack = self.written(ticked_all=True, units=(("US0001", "standard", "A standard change"),))
+        heads, labels = pack_labels(pack)
+        for span in conditional:
+            self.assertFalse(any(pattern(span).match(f) for f in heads | labels),
+                             f"{span!r} is written though its condition fails")
+        self.assertIn("## Standard-risk changes", heads)
+        self.assertEqual(rows["## Standard-risk changes"], "when the class has a change")
 
 
 if __name__ == "__main__":
