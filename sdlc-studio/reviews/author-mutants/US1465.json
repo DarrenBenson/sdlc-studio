@@ -1,0 +1,115 @@
+{
+  "unit": "US1465",
+  "digest": "a78ae504d36e52de at 86a9687b728a",
+  "report": "sdlc-studio/.local/lane/landed/lane-us1465/US1465-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "floor lowered to 6.6.3",
+      "file": "tools/tests/test_lean_release_cut_v670.py",
+      "old": "FLOOR = (6, 7, 0)",
+      "new": "FLOOR = (6, 6, 3)",
+      "test": "tools/tests/test_lean_release_cut_v670.py::ReleaseCutTests::test_every_version_home_and_the_section_name_670",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "record count accepts doubles",
+      "file": "tools/tests/test_lean_release_cut_v670.py",
+      "old": "    if len(cut) != 1:\n",
+      "new": "    if len(cut) < 1:\n",
+      "test": "tools/tests/test_lean_release_cut_v670.py::ReleaseCutTests::test_every_version_home_and_the_section_name_670",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "pending fragment ignored",
+      "file": "tools/tests/test_lean_release_cut_v670.py",
+      "old": "        if unit in pending:\n",
+      "new": "        if unit in ():\n",
+      "test": "tools/tests/test_lean_release_cut_v670.py::ReleaseCutTests::test_every_version_home_and_the_section_name_670",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "unreleased entry ignored",
+      "file": "tools/tests/test_lean_release_cut_v670.py",
+      "old": "    if not top or changelog[top.end():nxt].strip():",
+      "new": "    if not top:",
+      "test": "tools/tests/test_lean_release_cut_v670.py::ReleaseCutTests::test_every_version_home_and_the_section_name_670",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "lead read from the whole notes",
+      "file": "tools/tests/test_lean_release_cut_v670.py",
+      "old": "if _flat(LEAD) not in _flat(notes.split(\"\\n## \", 1)[0]):",
+      "new": "if _flat(LEAD) not in _flat(notes):",
+      "test": "tools/tests/test_lean_release_cut_v670.py::ReleaseCutTests::test_the_notes_and_pins_name_670",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "upgrade order unchecked",
+      "file": "tools/tests/test_lean_release_cut_v670.py",
+      "old": "problems = [] if froms[at + 1:at + 2] == [\"From 6.6.2 to 6.6.3\"] else \\",
+      "new": "problems = [] if True else \\",
+      "test": "tools/tests/test_lean_release_cut_v670.py::ReleaseCutTests::test_the_notes_and_pins_name_670",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "count line doubles accepted",
+      "file": "tools/tests/test_lean_release_cut_v670.py",
+      "old": "    if len(NOTES_COUNT.findall(notes)) != 1:",
+      "new": "    if len(NOTES_COUNT.findall(notes)) < 1:",
+      "test": "tools/tests/test_lean_release_cut_v670.py::ReleaseCutTests::test_the_notes_and_pins_name_670",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "any unit row accepted",
+      "file": "tools/tests/test_lean_release_cut_v670.py",
+      "old": "\\bUS1465\\b",
+      "new": "\\bUS\\d+\\b",
+      "test": "tools/tests/test_lean_release_cut_v670.py::ReleaseCutTests::test_the_specs_read_670",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "coverage count unchecked",
+      "file": "tools/tests/test_lean_release_cut_v670.py",
+      "old": "        if len(found) != 1 or _core(found[0][0]) < FLOOR:",
+      "new": "        if not found or _core(found[0][0]) < FLOOR:",
+      "test": "tools/tests/test_lean_release_cut_v670.py::ReleaseCutTests::test_the_specs_read_670",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "breaking phrase dropped from the pins",
+      "file": "tools/tests/test_lean_release_cut_v670.py",
+      "old": "BOTH_SAY = (\"Breaking: `cost.baseline_per_point` is retired\", ",
+      "new": "BOTH_SAY = (",
+      "test": "tools/tests/test_lean_release_cut_v670.py::ReleaseCutTests::test_the_notes_and_pins_name_670",
+      "result": "survived",
+      "answer": "equivalent for the Breaking sentence: breaking_problems reads each retired key from the CHANGELOG's Breaking list and requires `Breaking: <key>` on both pages, and its own mutant (breaking key read nowhere) is killed"
+    },
+    {
+      "mutant": "breaking key read nowhere",
+      "file": "tools/tests/test_lean_release_cut_v670.py",
+      "old": "            if f\"Breaking: `{key}`\" not in text:",
+      "new": "            if False:",
+      "test": "tools/tests/test_lean_release_cut_v670.py::ReleaseCutTests::test_the_notes_and_pins_name_670",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "breaking list read empty",
+      "file": "tools/tests/test_lean_release_cut_v670.py",
+      "old": "    if not keys:\n        return [\"the 6.7.0 section's Breaking list names no retired key\"]",
+      "new": "    if not keys:\n        return []",
+      "test": "tools/tests/test_lean_release_cut_v670.py::ReleaseCutTests::test_the_notes_and_pins_name_670",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

@@ -106,7 +106,7 @@ Every open finding this release ships is listed by id on [the disclosure page](k
 which `tools/known_issues.py write` generates from the bug corpus at the cut, together with the
 count below, so the two cannot disagree. None is Medium or above.
 
-**v6.7.0 discloses 18 open defects: 0 Medium, 18 Low.**
+**v6.7.0 discloses 19 open defects: 0 Medium, 19 Low.**
 
 ## Sources
 

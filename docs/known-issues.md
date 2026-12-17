@@ -67,8 +67,9 @@ buy honestly.
 | `BG2095` | Low | Answered-by releases a lane question on any bug id, the unit's own included |
 | `BG2096` | Low | Three constants are copied across files with only a comment to keep them in step |
 | `BG2097` | Low | reference-reconcile.md says status reads reconcile-state.json and prints a reconcile line, but no script reads that file |
+| `BG2098` | Low | Re-closing a report moves its row to the end of the reports index, out of id order |
 
-18 findings: 0 Medium, 18 Low.
+19 findings: 0 Medium, 19 Low.
 
 ## Not carried
 
