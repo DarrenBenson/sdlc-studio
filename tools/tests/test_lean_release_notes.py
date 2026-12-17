@@ -273,3 +273,24 @@ class FrozenNotesTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class ConsumedFragmentTests(unittest.TestCase):
+    """BG2061: a cut deletes the fragments it folds, so a fragment named for a unit that a
+    released section already carries was re-created after its cut."""
+
+    @staticmethod
+    def _released_units(text: str) -> set[str]:
+        import re
+        released = [s for s in re.split(r"(?m)^## ", text)[1:]
+                    if not s.lower().startswith("[unreleased]")]
+        return set(re.findall(r"\b[A-Z]{2,3}\d{3,5}\b", "\n".join(released)))
+
+    def test_no_pending_fragment_names_a_unit_a_released_section_carries(self) -> None:
+        pending = sorted(p.stem for p in (REPO / "changelog.d").glob("*.md"))
+        carried = self._released_units((REPO / "CHANGELOG.md").read_text(encoding="utf-8"))
+        self.assertEqual([s for s in pending if s in carried], [])
+
+    def test_the_check_sees_a_consumed_unit(self) -> None:
+        text = "## [Unreleased]\n\n- (BG9) x\n\n## [1.0.0] - d\n\n- fix (BG1927)\n"
+        self.assertEqual(self._released_units(text), {"BG1927"})
