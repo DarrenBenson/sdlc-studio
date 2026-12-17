@@ -6451,6 +6451,14 @@ class FencedLinesContainerTests(unittest.TestCase):
             with self.subTest(control=block):
                 self.assertEqual(set(), gate._fenced_lines(block.format("yes")), repr(block))
 
+    def test_a_top_level_empty_item_does_not_open_code_for_the_next_line(self) -> None:
+        # an empty numbered item outside any quote is read as before: no code on the key line,
+        # which markdown-it also reads as no code; the bullet form is a control of current reading
+        for block in ("1.\n    Verified: {}\n", "1.\n     Verified: {}\n"):
+            with self.subTest(block):
+                self.assertEqual(set(), gate._fenced_lines(block.format("yes")), repr(block))
+        self.assertEqual({2}, gate._fenced_lines("-\n    Verified: yes\n"))
+
     def test_setext_underline_and_two_dash_runs_are_not_item_breaks(self) -> None:
         # BG2078: `- ===` is an item holding paragraph text, so a key four columns past it is
         # no code; a two-character run is not a thematic break either (`{2,}` not `{1,}`)

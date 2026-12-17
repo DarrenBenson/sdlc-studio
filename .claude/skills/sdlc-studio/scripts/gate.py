@@ -1798,9 +1798,9 @@ def _fenced_lines(text: str) -> set[int]:
                 lazy_line, lazy_column = number, exit_column
         # an item's content may itself be a break or a heading, inside quote markers it opened
         inner = content[_QUOTE_PREFIX.match(content).end():] if item else content
-        # a lone marker opening a block (an empty item) or an empty quote on an item's own line
+        # a lone marker ending a quote (an empty item) or an empty quote on an item's own line
         # holds no paragraph, so a line after it that is not in it may be code
-        bare = bool(may_open_code and _BARE_MARKER.match(inner)
+        bare = bool(may_open_code and depth and _BARE_MARKER.match(inner)
                     or item and content != inner and not inner.strip())
         may_open_code = bool((shallow or unfollowed) and (
             rule or bare or _BREAK_LINE.match(inner)
