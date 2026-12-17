@@ -110,6 +110,13 @@ class ReviewCurrentSignStampTests(unittest.TestCase):
                                                     "2020-05-01T05:30:00-05:00"),
                          "2020-05-01T10:30:00Z")
 
+    def test_an_unparseable_stamp_text_is_returned_unchanged(self) -> None:
+        self.assertEqual(gate._utc_stamp("not a date"), "not a date")
+        self.assertEqual(gate._utc_stamp(""), "")
+
+    def test_a_stamp_with_no_offset_is_read_as_utc(self) -> None:
+        self.assertEqual(gate._utc_stamp("2020-05-01T00:00:00"), "2020-05-01T00:00:00Z")
+
     def test_the_commit_date_not_the_author_date_dates_the_anchor(self) -> None:
         root = Path(self.enterContext(tempfile.TemporaryDirectory()))
         gitutil.git(["init", "-q"], root)

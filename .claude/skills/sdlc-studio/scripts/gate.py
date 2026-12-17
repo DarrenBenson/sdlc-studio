@@ -1996,10 +1996,10 @@ def _anchor_prose_commit(root: Path, path: Path) -> tuple[str, str]:
 def _utc_stamp(when: str) -> str:
     """BG2050: `%cI` as `YYYY-MM-DDTHH:MM:SSZ` in UTC, whichever way git spells a zero offset.
 
-    Git before 2.44 prints a UTC date as `+00:00`, later git as `Z`, and a non-UTC date with its
-    own offset; each is converted to the same instant in UTC. Unparseable text is returned as it came.
+    Git before 2.45 prints a UTC date as `+00:00`; git 2.45 and later print `Z` (RelNotes 2.45.0,
+    iso-strict UTC as Z). A non-UTC date keeps its own offset; each is converted to the same instant
+    in UTC. Text with no offset is read as UTC. Unparseable text is returned as it came.
     """
-    from datetime import datetime, timezone  # noqa: PLC0415 - as elsewhere in this module
     text = when.strip()
     try:
         parsed = datetime.fromisoformat(text[:-1] + "+00:00" if text.endswith("Z") else text)
