@@ -30,12 +30,17 @@ Replace the row in place when it exists, or insert it in report-id order, and pi
 ## Acceptance Criteria
 
 - [ ] **AC1 (invariant)** The reports index lists each report once, in id order, however often or late a report is re-filed.
-- [ ] **AC2** The behaviour described is corrected: `sprint_report._sync_report_index` removes a report's existing row and appends the new row at the end of sdlc-studio/reports/_index.md.
-- [ ] **AC3** Following the recorded steps no longer reproduces the defect: Close and file RPT000A, then RPT000B; reopen and re-close the run of RPT000A: its row now follows RPT000B in reports/_index.md.
-- [ ] **AC4** The proposed fix lands, pinned by a test: Replace the row in place when it exists, or insert it in report-id order, and pin a re-close of an older report with a test.
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py::ReportIndexTests::test_the_index_lists_each_report_once_in_id_order_after_any_refile
+- [ ] **AC2** The behaviour described is corrected: `sprint_report._sync_report_index` replaces a report's existing row in place (or inserts it in report-id order) rather than appending it at the end of sdlc-studio/reports/_index.md.
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py::ReportIndexTests::test_sync_replaces_an_existing_row_in_place
+- [ ] **AC3** Following the recorded steps no longer reproduces the defect: close and file RPT000A, then RPT000B; reopen and re-close the run of RPT000A: its row still precedes RPT000B in reports/_index.md.
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py::ReportIndexTests::test_reclosing_an_older_report_keeps_its_row_before_a_newer_one
+- [ ] **AC4** The proposed fix lands, pinned by a test: a report filed for the first time is still added in id order (positive control).
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py::ReportIndexTests::test_a_new_report_is_added_in_id_order
 
 ## Revision History
 
 | Date | Author | Change |
 | --- | --- | --- |
 | 2026-12-17 | sdlc-studio | Filed |
+| 2026-12-18 | Claude (grooming) | Groomed: a Verify line under each criterion; criteria tightened from the bug body |

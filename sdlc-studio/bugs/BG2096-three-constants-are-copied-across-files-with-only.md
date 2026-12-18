@@ -33,12 +33,17 @@ Import `gate.VERIFY_TIMEOUT` (honouring its override) and `critic.OUT_OF_BATCH_B
 ## Acceptance Criteria
 
 - [ ] **AC1 (invariant)** Each of these values has one definition, or a test fails when the copies differ.
-- [ ] **AC2** The behaviour described is corrected: RV0033 CODE-6: the lane's verifier timeout (sprint.py `LANE_VERIFY_TIMEOUT`) copies gate.py `VERIFY_TIMEOUT` and ignores `SDLC_VERIFY_TIMEOUT`; the...
-- [ ] **AC3** Following the recorded steps no longer reproduces the defect: Change one copy of each and run the suite: nothing fails.
-- [ ] **AC4** The proposed fix lands, pinned by a test: Import `gate.VERIFY_TIMEOUT` (honouring its override) and `critic.OUT_OF_BATCH_BASE`, and pin `GATE_DIR` against remote-gate.sh in a test.
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_sprint.py::SharedConstantsTests
+- [ ] **AC2** The behaviour described is corrected: the lane's verifier timeout is gate.py's `VERIFY_TIMEOUT` and honours `SDLC_VERIFY_TIMEOUT` as gate.py does; sprint.py holds no second copy.
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_sprint.py::SharedConstantsTests::test_lane_verify_timeout_is_gates_and_honours_sdlc_verify_timeout
+- [ ] **AC3** Following the recorded steps no longer reproduces the defect: the out-of-batch base key is spelt once (`critic.OUT_OF_BATCH_BASE`) and sprint.py reads it from there, so changing one spelling cannot pass the suite.
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_sprint.py::SharedConstantsTests::test_out_of_batch_base_key_is_critics_constant
+- [ ] **AC4** The proposed fix lands, pinned by a test: lib/lanes.py's gate-host probe directory equals `GATE_DIR` in tools/remote-gate.sh, read from the script.
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_lane_land_gate_host_busy.py::LaneLandGateHostBusyTests::test_gate_host_probe_dir_matches_remote_gate_sh_gate_dir
 
 ## Revision History
 
 | Date | Author | Change |
 | --- | --- | --- |
 | 2026-12-17 | Claude (RV0033 five-leg review) | Filed |
+| 2026-12-18 | Claude (grooming) | Groomed: a Verify line under each criterion; criteria tightened from the bug body |

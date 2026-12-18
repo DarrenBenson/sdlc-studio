@@ -31,12 +31,19 @@ lane run refuses a unit landed or Fixed in the open run; lane return requires th
 ## Acceptance Criteria
 
 - [ ] **AC1 (invariant)** lane run builds only a unit with no landed delivery outstanding, and lane return reports and prices only the landed delivery of the latest brief.
-- [ ] **AC2** The behaviour described is corrected: `sprint.py lane run` starts a fresh build for a unit already landed and accepted this run (BG2070, BG2052).
-- [ ] **AC3** Following the recorded steps no longer reproduces the defect: Land and accept a unit, then `sprint.py lane run --units <unit>`: a new build starts.
-- [ ] **AC4** The proposed fix lands, pinned by a test: lane run refuses a unit landed or Fixed in the open run; lane return requires the landed commit of the latest brief and prices from the latest lane-run record...
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_lane_return.py::LaneReturnLandingStateTests::test_lane_return_reports_only_the_latest_briefs_landed_delivery
+- [ ] **AC2** The behaviour described is corrected: `sprint.py lane run` refuses a unit already landed and accepted, or Fixed, in the open run, naming the landing, instead of starting a fresh build (BG2070, BG2052).
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_sprint.py::LaneRunLandingStateTests::test_lane_run_refuses_a_unit_landed_or_fixed_in_the_open_run
+- [ ] **AC3** Following the recorded steps no longer reproduces the defect: after a unit's repair land is refused, `lane return --units <unit>` refuses to return it (it requires the landed commit of the latest brief), where today it returns (BG2049).
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_lane_return.py::LaneReturnLandingStateTests::test_lane_return_refuses_a_unit_whose_latest_repair_land_was_refused
+- [ ] **AC4** The proposed fix lands, pinned by a test: lane return prices a unit from its latest lane-run record, not a first no-op one (BG2044).
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_lane_return.py::LaneReturnLandingStateTests::test_lane_return_prices_from_the_latest_lane_run_record
+- [ ] **AC5** Widening a unit's Affects clears its answered lane question file, so a later lane run builds rather than staging nothing and exiting 0 (BG2045).
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_sprint.py::LaneRunLandingStateTests::test_widening_affects_clears_an_answered_question_file
 
 ## Revision History
 
 | Date | Author | Change |
 | --- | --- | --- |
 | 2026-12-17 | Claude (run 3 close) | Filed |
+| 2026-12-18 | Claude (grooming) | Groomed: a Verify line under each criterion; criteria tightened from the bug body |

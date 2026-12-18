@@ -3,7 +3,7 @@
 > **Status:** Open
 > **Severity:** Low
 > **Points:** 2
-> **Affects:** .claude/skills/sdlc-studio/scripts/help/status.md,.claude/skills/sdlc-studio/scripts/reference-upgrade.md,.claude/skills/sdlc-studio/scripts/tests/test_status_dashboard.py
+> **Affects:** .claude/skills/sdlc-studio/help/status.md,.claude/skills/sdlc-studio/reference-upgrade.md,.claude/skills/sdlc-studio/templates/core/sprint-report.md,.claude/skills/sdlc-studio/scripts/tests/test_status_dashboard.py
 > **Origin:** pre-existing (v1.4.0 to run 3)
 > **Evidence:** BG2064 rejoinder, BG2044 and BG2071 verdicts
 > **Created:** 2026-12-17
@@ -17,9 +17,9 @@ help/status.md:285-292 says the dashboard gains an INTEGRITY section status.py h
 
 ## Reach
 
-- .claude/skills/sdlc-studio/scripts/help/status.md
-- .claude/skills/sdlc-studio/scripts/reference-upgrade.md
-- .claude/skills/sdlc-studio/scripts/templates/sprint-report.md
+- .claude/skills/sdlc-studio/help/status.md
+- .claude/skills/sdlc-studio/reference-upgrade.md
+- .claude/skills/sdlc-studio/templates/core/sprint-report.md
 
 ## Steps to Reproduce
 
@@ -32,12 +32,17 @@ Correct each page and pin the corrected sentence with a test.
 ## Acceptance Criteria
 
 - [ ] **AC1 (invariant)** Every sentence these pages state about a command's output is true of the command.
-- [ ] **AC2** The behaviour described is corrected: help/status.md:285-292 says the dashboard gains an INTEGRITY section status.py has never printed (since v1.4.0) and contradicts its own line 268...
-- [ ] **AC3** Following the recorded steps no longer reproduces the defect: Read each page beside the code it describes.
-- [ ] **AC4** The proposed fix lands, pinned by a test: Correct each page and pin the corrected sentence with a test.
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_status_dashboard.py::HelpPageTests::test_the_page_names_no_dashboard_section_status_py_does_not_print
+- [ ] **AC2** The behaviour described is corrected: help/status.md no longer says the dashboard gains an INTEGRITY section (status.py has printed none since v1.4.0), so it no longer contradicts its own statement that index reconciliation is not part of `status.py dashboard`.
+  - **Verify:** shell ! grep -q 'INTEGRITY' .claude/skills/sdlc-studio/help/status.md
+- [ ] **AC3** Following the recorded steps no longer reproduces the defect: reference-upgrade.md's bug reach rule, where it says stripping both later 'does not lift it out', names the exceptions changelog.d/BG2032.md shipped: a stripped bug no commit has added yet, and a bug at or before `conformance.adopt_after`.
+  - **Verify:** shell grep -qiE 'no commit has (yet )?added|not yet (been )?committed' .claude/skills/sdlc-studio/reference-upgrade.md
+- [ ] **AC4** The proposed fix lands, pinned by a test: the sprint-report template and the shipped BG2071 changelog entry agree: the template states a Dollars column, as the entry claims.
+  - **Verify:** shell grep -q '| Unit | Dollars |' .claude/skills/sdlc-studio/templates/core/sprint-report.md
 
 ## Revision History
 
 | Date | Author | Change |
 | --- | --- | --- |
 | 2026-12-17 | Claude (run 3 close) | Filed |
+| 2026-12-18 | Claude (grooming) | Groomed: a Verify line under each criterion; criteria tightened from the bug body |

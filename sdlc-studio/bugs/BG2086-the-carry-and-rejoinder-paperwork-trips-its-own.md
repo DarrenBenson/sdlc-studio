@@ -30,13 +30,18 @@ End the BRIEF line; write a manual Verify line under the carry's AC1; brief --re
 
 ## Acceptance Criteria
 
-- [ ] **AC1 (invariant)** Every brief and bug the carry flow writes is accepted by the record and accept steps that read it, unedited.
-- [ ] **AC2** The behaviour described is corrected: Three defects in the cap-carry flow: `critic.py brief --rejoinder` prints `BRIEF: <stem>` with no trailing newline, so it runs into the self-check header and...
-- [ ] **AC3** Following the recorded steps no longer reproduces the defect: Carry a unit at the cap and brief its rejoinder: read the BRIEF line.
-- [ ] **AC4** The proposed fix lands, pinned by a test: End the BRIEF line; write a manual Verify line under the carry's AC1; brief --rejoinder names (or refuses all but) the seat whose REJECT was carried.
+- [ ] **AC1 (invariant)** Every brief and bug the carry flow writes is accepted, unedited, by the record and accept steps that read it.
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_critic.py::RejoinderTests::test_the_carry_flows_brief_and_bug_are_accepted_unedited
+- [ ] **AC2** The behaviour described is corrected: `critic.py brief --rejoinder` ends its `BRIEF: <stem>` line with a newline, so the stem stands alone on its line and does not run into the self-check header.
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_critic.py::RejoinderTests::test_rejoinder_brief_line_ends_with_a_newline
+- [ ] **AC3** Following the recorded steps no longer reproduces the defect: the carry bug's AC1 (invariant) carries a `manual` Verify line as written, so lane accept takes the carry's APPROVE without a hand edit.
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_critic.py::CarryBugAffectsTests::test_the_carry_bugs_invariant_criterion_carries_a_verify_line
+- [ ] **AC4** The proposed fix lands, pinned by a test: `brief --rejoinder` names, or refuses all but, the seat whose REJECT was carried, so a QA rejoinder brief for an engineering-seat carry (the BG2048 shape) is refused at brief time rather than stranded at record.
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_critic.py::RejoinderTests::test_rejoinder_brief_refuses_a_seat_other_than_the_carried_rejects
 
 ## Revision History
 
 | Date | Author | Change |
 | --- | --- | --- |
 | 2026-12-17 | Claude (run 3 close) | Filed |
+| 2026-12-18 | Claude (grooming) | Groomed: a Verify line under each criterion; criteria tightened from the bug body |
