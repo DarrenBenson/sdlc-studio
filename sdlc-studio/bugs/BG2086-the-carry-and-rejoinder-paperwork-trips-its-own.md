@@ -3,7 +3,7 @@
 > **Status:** Open
 > **Severity:** Low
 > **Points:** 3
-> **Affects:** .claude/skills/sdlc-studio/scripts/critic.py,.claude/skills/sdlc-studio/scripts/tests/test_critic.py
+> **Affects:** .claude/skills/sdlc-studio/scripts/critic.py,.claude/skills/sdlc-studio/scripts/tests/test_critic.py, changelog.d/BG2086.md
 > **Origin:** gap (run 3 (RUN-01MA0PHX))
 > **Evidence:** BG2031-qa.txt:642; BG2077-BG2079 accepts; stranded BG2048 QA verdict
 > **Created:** 2026-12-17

@@ -3,7 +3,7 @@
 > **Status:** Open
 > **Severity:** Low
 > **Points:** 2
-> **Affects:** .claude/skills/sdlc-studio/help/status.md,.claude/skills/sdlc-studio/reference-upgrade.md,.claude/skills/sdlc-studio/templates/core/sprint-report.md,.claude/skills/sdlc-studio/scripts/tests/test_status_dashboard.py
+> **Affects:** .claude/skills/sdlc-studio/help/status.md,.claude/skills/sdlc-studio/reference-upgrade.md,.claude/skills/sdlc-studio/templates/core/sprint-report.md,.claude/skills/sdlc-studio/scripts/tests/test_status_dashboard.py, changelog.d/BG2088.md
 > **Origin:** pre-existing (v1.4.0 to run 3)
 > **Evidence:** BG2064 rejoinder, BG2044 and BG2071 verdicts
 > **Created:** 2026-12-17

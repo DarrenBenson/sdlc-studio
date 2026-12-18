@@ -3,7 +3,7 @@
 > **Status:** Open
 > **Severity:** Low
 > **Points:** 1
-> **Affects:** .claude/skills/sdlc-studio/scripts/sprint_report.py, .claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py
+> **Affects:** .claude/skills/sdlc-studio/scripts/sprint_report.py, .claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py, changelog.d/BG2098.md
 > **Origin:** pre-existing (RUN-01MA0PHX re-close (2026-12-17), push gate on c9646f141)
 > **Evidence:** push gate red on c9646f141: `tools/tests/test_lean_delegated_reports_disclosed.py`
 > **Created:** 2026-12-17

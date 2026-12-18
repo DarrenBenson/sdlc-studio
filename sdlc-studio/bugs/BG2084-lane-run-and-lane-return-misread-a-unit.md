@@ -3,7 +3,7 @@
 > **Status:** Open
 > **Severity:** Low
 > **Points:** 5
-> **Affects:** .claude/skills/sdlc-studio/scripts/lib/lanes.py,.claude/skills/sdlc-studio/scripts/sprint.py,.claude/skills/sdlc-studio/scripts/tests/test_lane_return.py, .claude/skills/sdlc-studio/scripts/tests/test_sprint.py
+> **Affects:** .claude/skills/sdlc-studio/scripts/lib/lanes.py,.claude/skills/sdlc-studio/scripts/sprint.py,.claude/skills/sdlc-studio/scripts/tests/test_lane_return.py, .claude/skills/sdlc-studio/scripts/tests/test_sprint.py, changelog.d/BG2084.md
 > **Origin:** gap (run 3 (RUN-01MA0PHX))
 > **Evidence:** $S/close3-findings.txt tooling notes; sched3-status.jsonl
 > **Created:** 2026-12-17

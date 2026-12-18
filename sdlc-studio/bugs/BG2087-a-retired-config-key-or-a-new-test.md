@@ -3,7 +3,7 @@
 > **Status:** Open
 > **Severity:** Low
 > **Points:** 3
-> **Affects:** .claude/skills/sdlc-studio/scripts/gate.py,.claude/skills/sdlc-studio/scripts/tests/test_gate.py
+> **Affects:** .claude/skills/sdlc-studio/scripts/gate.py,.claude/skills/sdlc-studio/scripts/tests/test_gate.py, changelog.d/BG2087.md
 > **Origin:** gap (run 3 (RUN-01MA0PHX))
 > **Evidence:** push5.log, push6.log, push7.log
 > **Created:** 2026-12-17

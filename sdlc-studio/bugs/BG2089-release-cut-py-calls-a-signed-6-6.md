@@ -3,7 +3,7 @@
 > **Status:** Open
 > **Severity:** Low
 > **Points:** 2
-> **Affects:** .claude/skills/sdlc-studio/scripts/release_cut.py,.claude/skills/sdlc-studio/scripts/tests/test_release_cut.py
+> **Affects:** .claude/skills/sdlc-studio/scripts/release_cut.py,.claude/skills/sdlc-studio/scripts/tests/test_release_cut.py, changelog.d/BG2089.md
 > **Origin:** pre-existing (BG2066)
 > **Evidence:** BG2066 verdict (run 3)
 > **Created:** 2026-12-17

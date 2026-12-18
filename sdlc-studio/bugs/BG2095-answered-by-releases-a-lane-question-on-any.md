@@ -3,7 +3,7 @@
 > **Status:** Open
 > **Severity:** Low
 > **Points:** 2
-> **Affects:** .claude/skills/sdlc-studio/scripts/lib/lanes.py,.claude/skills/sdlc-studio/scripts/tests/test_lane_land_question.py
+> **Affects:** .claude/skills/sdlc-studio/scripts/lib/lanes.py,.claude/skills/sdlc-studio/scripts/tests/test_lane_land_question.py, changelog.d/BG2095.md
 > **Origin:** gap (US1460)
 > **Evidence:** sdlc-studio/reviews/RV0033 CODE-4
 > **Created:** 2026-12-17

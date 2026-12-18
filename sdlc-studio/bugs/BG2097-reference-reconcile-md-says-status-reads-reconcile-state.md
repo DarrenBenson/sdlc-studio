@@ -3,7 +3,7 @@
 > **Status:** Open
 > **Severity:** Low
 > **Points:** 1
-> **Affects:** .claude/skills/sdlc-studio/reference-reconcile.md
+> **Affects:** .claude/skills/sdlc-studio/reference-reconcile.md, changelog.d/BG2097.md
 > **Origin:** pre-existing (BG2091 QA review (RUN-01MA245S))
 > **Evidence:** sdlc-studio/reviews/verdicts/BG2091/57d1f311cc21-0eda1097.txt
 > **Created:** 2026-12-17
