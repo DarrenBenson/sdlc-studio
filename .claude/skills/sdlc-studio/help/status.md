@@ -279,14 +279,8 @@ Index reconciliation (not part of `status.py dashboard`, which has only `--root`
 
 ### Output format
 
-If issues are found, add an INTEGRITY section to the dashboard:
-
-```text
-🔗 INTEGRITY                        ⚠️ Issues found
-   ⚠️ 3 plans missing from index
-   ⚠️ 2 test specs with stale status (story Done, spec Draft)
-   ⚠️ 1 ID collision (PL0184)
-```
+`status.py dashboard` prints no section for these checks. Run `/sdlc-studio reconcile` to
+report and repair index drift; see `reference-reconcile.md`.
 
 ### Why this matters
 

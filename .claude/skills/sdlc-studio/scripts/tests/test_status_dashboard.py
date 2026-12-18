@@ -298,6 +298,58 @@ class HelpPageTests(unittest.TestCase):
         self.assertEqual(2, ctx.exception.code)
         self.assertIn("--full", err.getvalue())
 
+    def test_the_page_names_no_dashboard_section_status_py_does_not_print(self) -> None:
+        """BG2088 AC1, AC2: every dashboard section the page shows or says the dashboard
+        gains is one `status.py dashboard` prints; INTEGRITY has not been one since v1.4.0.
+        MUTANT: restore the INTEGRITY example or its 'add an INTEGRITY section' line."""
+        page = self._page()
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            _tree(root, run=True)
+            _, out = _run("dashboard", "--root", str(root))
+        claimed = set(re.findall(r"\b([A-Z][A-Z /]*[A-Z]) section\b", page))
+        for block in re.findall(r"```text\n(.*?)```", page, re.S):
+            for ln in block.splitlines():
+                m = re.match(r"^[^\w]*([A-Z][A-Z /]{2,}[A-Z])(?:\s{2,}|$)", ln.strip())
+                if m:
+                    claimed.add(m.group(1).strip())
+        self.assertIn("SDLC STATUS", claimed)
+        for name in sorted(claimed):
+            self.assertIn(name, out, f"the page names a {name} section the dashboard never prints")
+        self.assertNotIn("INTEGRITY", out)
+        start = page.index("## Index Reconciliation")
+        recon = page[start:page.index("\n## ", start)]
+        self.assertIn("not part of `status.py dashboard`", recon)
+        self.assertIn("/sdlc-studio reconcile", recon)
+
+
+class ShippedPageClaimTests(unittest.TestCase):
+    """BG2088: two more shipped pages state only what their command does."""
+
+    def test_upgrade_reach_rule_names_both_exceptions(self) -> None:
+        """AC3: the 'does not lift it out' sentence names the two exceptions BG2032 shipped.
+        MUTANT: drop either exception from the bug reach rule paragraph."""
+        text = (SKILL / "reference-upgrade.md").read_text(encoding="utf-8")
+        start = text.index("**The bug reach rule.**")
+        para = " ".join(text[start:text.index("\n\n", start)].split())
+        self.assertIn("so stripping both later does not lift it out", para)
+        tail = para[para.index("does not lift it out"):]
+        self.assertRegex(tail, r"^does not lift it out, except a stripped bug no commit has "
+                               r"added yet")
+        self.assertRegex(tail, r"a bug at or before `conformance\.adopt_after`")
+
+    def test_report_template_states_a_dollars_column_the_report_fills(self) -> None:
+        """AC4: the template's per-unit table has the Dollars column BG2071 claims, filled
+        by the `eu_usd` figure sprint_report.py writes.
+        MUTANT: drop the Dollars column from either priced-unit table."""
+        tpl = (SKILL / "templates" / "core" / "sprint-report.md").read_text(encoding="utf-8")
+        heads = re.findall(r"^\| Unit \| Dollars \|.*$", tpl, re.M)
+        self.assertEqual(2, len(heads), heads)
+        rows = re.findall(r"^\| \{\{unit_id\}\} \| \{\{eu_usd\}\} \|.*$", tpl, re.M)
+        self.assertEqual(2, len(rows), rows)
+        src = (SCRIPTS / "sprint_report.py").read_text(encoding="utf-8")
+        self.assertIn('"eu_usd"', src)
+
 
 if __name__ == "__main__":
     unittest.main()
