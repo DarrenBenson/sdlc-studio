@@ -1361,532 +1361,114 @@ def _close_owned_key(line: str) -> "re.Match[str] | None":
     return m
 
 
-#: A fence opens after any run of blockquote markers, indentation and list markers (a dash,
-#: star or plus, or a number with `.` or `)`), each list marker followed by a space. It closes
-#: only in its own container (see `_container_holds`), as a closing fence cannot carry a list marker.
-_FENCE_OPEN = re.compile(r"^(?:[>\s]|(?:[-*+]|\d+[.)])\s)*(`{3,}|~{3,})")
-#: A closing fence: the fence characters and nothing after them but spaces or tabs.
-_FENCE_CLOSE = re.compile(r"(`{3,}|~{3,})[ \t]*$")
-#: A list marker and the space after it, as `_FENCE_OPEN` allows one before a fence.
-_FENCE_ITEM = re.compile(r"(?:[-*+]|\d+[.)])\s")
-#: The blockquote markers before a line's content, each with the one space it may carry.
-_QUOTE_PREFIX = re.compile(r"^(?:[ \t]{0,3}>[ ]?)*")
-_QUOTE_MARKER = re.compile(r"[ \t]{0,3}>[ ]?")
-#: A list item's marker and the spaces or tabs after it; the item's content starts after them.
-_EQUALS_RUN = re.compile(r"^=+[ \t]*$")   # all of a setext underline `_BREAK_LINE` takes but a dash or star run
-#: Raw HTML left of any marker, but not a block that runs to an end tag (`<pre`, `<script`,
-#: `<style`, `<textarea`) or a declaration: only those can hold the lines below it.
-_BARE_HTML = re.compile(r"^<(?!(?:pre|script|style|textarea)\b)[A-Za-z/]", re.IGNORECASE)
-#: A link reference definition, which is not paragraph text.
-#: Only a valid one is: a label, a destination and an optional title, all on the line. Anything
-#: else (`[a]:`, `[a]: <`, `[a]: b c d`) is paragraph text, which is the safe reading.
-_DEFINITION_TAIL = (r"(?:<[^<>]*>|[^\s<>]\S*)[ \t]*(?P<title>\"[^\"]*\"|'[^']*'|\([^)]*\))?[ \t]*$")
-#: A line that opens an HTML block which runs to the next blank line: a tag alone on the line, or
-#: a block-level `<div`; every line to the blank is raw HTML, whatever markers it shows.
-_HTML_BLOCK_OPEN = re.compile(r"^(?:<(?!(?:pre|script|style|textarea)\b)[A-Za-z/][^<>]*>[ \t]*$|<(?:div|p|ul|ol|table|section|blockquote)\b)", re.IGNORECASE)
-_LINK_DEFINITION = re.compile(r"^\[[^\]\s][^\]]*\]:[ \t]*" + _DEFINITION_TAIL)
-#: A definition whose destination is on the next line, and that destination line.
-_LINK_LABEL = re.compile(r"^\[[^\]\s][^\]]*\]:[ \t]*$")
-_DEFINITION_LINE = re.compile(r"^[ \t]*" + _DEFINITION_TAIL)
-#: A title alone on the line after a definition, which belongs to it.
-_TITLE_LINE = re.compile(r"^[ \t]*(?:\"[^\"]*\"|'[^']*'|\([^)]*\))[ \t]*$")
-_LIST_MARKER = re.compile(r"^[ ]{0,3}(?:(?:[-*+]|\d+[.)])[ \t]+)?")   # an item marker the line opens with
-_LIST_ITEM = re.compile(r"^(?:[-*+]|\d+[.)])[ \t]+(?=\S)")
-#: An ATX heading: an indented code block may open on the line after it, and at a column short
-#: of an open list item's content it ends the list.
-_ATX_HEADING = re.compile(r"^#{1,6}(?:\s|$)")
-#: A line opening a shape `_fenced_lines` does not follow, so it may misplace the containers of
-#: the lines after it: a list item that is empty, opens with another list marker, a blockquote or
-#: a thematic break, has a tab or five or more spaces after its marker; raw HTML other than a
-#: comment, alone or as an item's content; or a fence, `<!--` or quote marker indented by a tab or
-#: by four or more spaces.
-_UNFOLLOWED = re.compile(
-    r"^[\s>]*(?:(?:[-*+]|\d+[.)])(?:\s*$| *\t| +(?:(?:[-*+]|\d+[.)])(?:\s|$)|>|([-*_])(?:[ \t]*\1){2,}[ \t]*$)| {5})"
-    r"|(?:(?:[-*+]|\d+[.)])[ \t]+)?<(?:[A-Za-z/?]|![A-Z\[]))"
-    r"|^[ >]*?(?:\t| {4})[ \t]*(?:```|~~~|<!--|>)")
-#: A line holding only a list marker: an empty item.
-_BARE_MARKER = re.compile(r"^(?:[-*+]|\d+[.)])[ \t]*$")
-#: A list item numbered other than 1: for the indent test, a shape not followed, as `_UNFOLLOWED`.
-_NUMBERED_ITEM = re.compile(r"^[\s>]*(?!1[.)])\d+[.)][ \t]")
-#: The number of an ordered list marker: only a list starting at 1 interrupts a paragraph.
-_ORDERED = re.compile(r"^(\d{1,9})[.)](?:[ \t]|$)")
-#: A thematic break (three or more of one of `-`, `*` or `_`, spaces allowed between them) or a
-#: setext heading's underline (a run of `=` or of `-`): either lets an indented code block open
-#: on the next line.
-_BREAK_LINE = re.compile(r"^(?:=+|-+|(?:-[ \t]*){3,}|(?:\*[ \t]*){3,}|(?:_[ \t]*){3,})[ \t]*$")
+#: The block tokens markdown-it-py's commonmark preset emits whose lines are code to the
+#: carve-out: a fenced code block, an indented one and a raw HTML block.
+_CODE_TOKENS = frozenset({"fence", "code_block", "html_block"})
+#: The containers and indentation a block may open after: whitespace, blockquote markers and
+#: list markers (a dash, star or plus, or a number with `.` or `)`, then whitespace or the end).
+_BLOCK_PREFIX = re.compile(r"^(?:[ \t>]|(?:[-*+]|\d+[.)])(?=[ \t]|$))*")
+#: A fence opener as CommonMark reads one: a backtick fence's info string holds no backtick.
+_FENCE_OPENER = re.compile(r"^(?:(`{3,})[^`]*|(~{3,}).*)$")
+#: A closing fence at the margin: up to three spaces, the run, then only spaces or tabs.
+_FENCE_CLOSER = re.compile(r"^ {0,3}(`{3,}|~{3,})[ \t]*$")
+#: A raw HTML block that runs past a blank line (CommonMark kinds 1 to 5), and its end mark.
+_HTML_RUNS = (
+    (re.compile(r"^<(?:pre|script|style|textarea)(?:[\s>]|$)", re.IGNORECASE),
+     re.compile(r"</(?:pre|script|style|textarea)>", re.IGNORECASE)),
+    (re.compile(r"^<!--"), re.compile(r"-->")),
+    (re.compile(r"^<\?"), re.compile(r"\?>")),
+    (re.compile(r"^<!\[CDATA\["), re.compile(r"\]\]>")),
+    (re.compile(r"^<![A-Za-z]"), re.compile(r">")),
+)
 
 
-def _indent_columns(text: str) -> tuple[int, str]:
-    """The columns of `text`'s leading spaces and tabs (a tab runs to the next multiple of
-    four), and the text after them."""
-    columns = 0
-    for i, ch in enumerate(text):
-        if ch == " ":
-            columns += 1
-        elif ch == "\t":
-            columns += 4 - columns % 4
-        else:
-            return columns, text[i:]
-    return columns, ""
+def _markdown_it_code_lines(text: str) -> "set[int] | None":
+    """The 1-based lines markdown-it-py's commonmark preset reads as code (`_CODE_TOKENS`),
+    taken from each token's `map`; None when markdown-it-py is not installed."""
+    try:
+        from markdown_it import MarkdownIt  # noqa: PLC0415 - optional; absent, the stdlib reader runs
+    except ImportError:
+        return None
+    lines: set[int] = set()
+    for token in MarkdownIt("commonmark").parse(text):
+        if token.type in _CODE_TOKENS and token.map:
+            lines.update(range(token.map[0] + 1, token.map[1] + 1))
+    return lines
 
 
-def _quoted_indent(line: str, start: int) -> tuple[int, str]:
-    """The indent columns and the text after them of `line[start:]`, `start` being the end of
-    some quote markers. Tab stops count from the start of the line, and a tab straight after a
-    `>` gives one column to that marker, as its optional space does."""
-    column = 0
-    for ch in line[:start]:
-        column += 4 - column % 4 if ch == "\t" else 1
-    begin, i = column, start
-    while i < len(line) and line[i] in " \t":
-        column += 4 - column % 4 if line[i] == "\t" else 1
-        i += 1
-    columns = column - begin
-    if line[start - 1:start] == ">" and line[start:start + 1] == "\t":
-        columns -= 1
-    return columns, line[i:]
+def _stdlib_code_lines(text: str) -> set[int]:
+    """A fail-closed stand-in for `_markdown_it_code_lines` when markdown-it-py is absent: a
+    superset of the lines that reads as code, so no key it reads as code is excused here.
 
-
-def _column(line: str, end: int) -> int:
-    """The column `line[end:]` starts at, a tab running to the next multiple of four."""
-    column = 0
-    for ch in line[:end]:
-        column += 4 - column % 4 if ch == "\t" else 1
-    return column
-
-
-def _block_container(line: str, end: int, base: int,
-                     around: "tuple[tuple[int, int], ...]" = ()) -> list[int]:
-    """The containers a fence or HTML comment opening at `line[end:]` sits in, outermost first:
-    0 for a blockquote marker, and for a list item the columns its content sits past the
-    container holding it. A line that holds no list marker after its last quote marker sits in
-    the open list item when `base` (that item's content column, counted after the quote
-    markers) is not 0; the caller passes 0 for a line that opens a list item itself. `around`
-    holds the (content column, quote markers) of each list item whose content holds further
-    quote markers of this line, outermost first, so each item goes outside those markers."""
-    containers: list[int] = []
-    i, start = 0, 0
-    while True:
-        j = i
-        while j < end and line[j] in " \t":
-            j += 1
-        if j < end and line[j] == ">":
-            containers.append(0)
-            i = start = j + 1 + (line[j + 1:j + 2] == " ")
+    It follows only what it can place exactly: a fence opened at the margin (no container
+    marker and at most one space, so no list item or blockquote holds it) to its closing fence,
+    and an HTML block opened at the margin that runs past blank lines, to its end mark. A line
+    that may be indented code (a tab, or four or more spaces in a row, among its leading
+    whitespace and container markers) is code, and so is every line of an HTML block that ends
+    at a blank line, up to that blank. Any other fence opener, or an HTML block that runs past
+    blank lines opened inside a container or inside an HTML block that ends at a blank line, is
+    a shape this cannot place: every line from it to the end of the text is code, so the close
+    refuses each key there rather than excuse it.
+    """
+    lines = text.split("\n")
+    code: set[int] = set()
+    fence: "tuple[str, int] | None" = None   # the open margin fence's character and length
+    html_end: "re.Pattern[str] | None" = None   # the end mark of an open margin HTML block
+    to_blank = False   # inside an HTML block that ends at the next blank line
+    for number, line in enumerate(lines, start=1):
+        if fence is not None:
+            code.add(number)
+            closer = _FENCE_CLOSER.match(line)
+            if closer and closer.group(1)[0] == fence[0] and len(closer.group(1)) >= fence[1]:
+                fence = None
             continue
-        m = _FENCE_ITEM.match(line, j)
-        if m is None or j >= end:
-            break
-        k = m.end()
-        while k < end and line[k] in " \t":
-            k += 1
-        containers.append(_column(line, k) - _column(line, start))
-        i = start = k
-    if base and (not containers or containers[-1] == 0):
-        containers.append(base)
-    for column, depth in reversed(around):   # innermost first keeps the outer indexes true
-        containers.insert(depth, column)
-    return containers
-
-
-def _container_holds(line: str, containers: list[int]) -> tuple[bool, int, bool, int]:
-    """Whether `line` stays inside `containers` (see `_block_container`), how many of their
-    quote markers it kept, whether a list item is the container it left, and where its text
-    past the containers starts.
-
-    The line stays inside when it carries each container's blockquote marker and, unless it is
-    blank from there on, the indent of each list item's content; otherwise it ends that
-    container, and any fence or HTML comment opened in it."""
-    i = kept = 0
-    for n, width in enumerate(containers):
-        if width == 0:
-            m = _QUOTE_MARKER.match(line, i)
-            if m is None:
-                return False, kept, False, i
-            i, kept = m.end(), kept + 1
+        if html_end is not None:
+            code.add(number)
+            if html_end.search(line):
+                html_end = None
             continue
-        columns, content = _quoted_indent(line, i)
-        if not content:   # a blank line stays in the item, not in a quote inside it
-            return 0 not in containers[n + 1:], kept, False, i
-        if columns < width:
-            return False, kept, True, i
-        start = _column(line, i)
-        while _column(line, i) - start < width:
-            i += 1
-    return True, kept, False, i
-
-
-def _quote_prefix_end(line: str, lists: "list[tuple[int, int, list[int]]]",
-                      limit: int = 99) -> int:
-    """Where the blockquote markers opening `line` end. A marker may sit up to three columns
-    past the content column of an open list item at its own quote depth (`lists`, each a
-    content column, its quote depth and the items around it), not only past column 0, so a
-    line indented to an outer item's content that adds quote markers still carries them. It
-    stops after `limit` markers."""
-    i = depth = 0
-    while True:
-        j = i
-        while j < len(line) and line[j] in " \t":
-            j += 1
-        if depth >= limit or line[j:j + 1] != ">":
-            return i
-        indent = _column(line, j) - _column(line, i)
-        held = max((c for c, level, _ in lists if level == depth and c <= indent), default=0)
-        if indent > held + 3:
-            return i
-        i, depth = j + 1 + (line[j + 1:j + 2] == " "), depth + 1
-
-
-def _fence_closes(line: str, i: int, opener: str) -> bool:
-    """Whether `line[i:]`, the text past a fence's containers, closes the fence `opener`:
-    indented less than four columns, it holds only a run of the opener's character at least as
-    long as the opener, so a fence line inside a further blockquote is content of the fence."""
-    columns, content = _quoted_indent(line, i)
-    m = _FENCE_CLOSE.match(content)
-    return bool(content and m and columns < 4 and m.group(1)[0] == opener[0]
-                and len(m.group(1)) >= len(opener))
+        if not line.strip():
+            to_blank = False
+            continue
+        prefix = _BLOCK_PREFIX.match(line).group(0)
+        content = line[len(prefix):]
+        margin = prefix in ("", " ")   # no container, and less indent than a list item holds
+        opener = _FENCE_OPENER.match(content.rstrip())
+        runs = next((end for start, end in _HTML_RUNS if start.match(content)), None)
+        one_line = runs is not None and bool(runs.search(content))
+        if one_line:
+            runs = None   # it ends on its own line
+        if (opener or runs is not None) and (to_blank or not margin):
+            code.update(range(number, len(lines) + 1))   # a shape this cannot place
+            return code
+        if "\t" in prefix or "    " in prefix:
+            code.add(number)   # it may be indented code
+        if opener:
+            code.add(number)
+            run = opener.group(1) or opener.group(2)
+            fence = run[0], len(run)
+        elif runs is not None:
+            code.add(number)
+            html_end = runs
+        elif one_line:
+            code.add(number)   # an HTML block whose end mark is on its own line ends there
+        elif to_blank or content.startswith("<"):
+            code.add(number)
+            to_blank = True
+    return code
 
 
 def _fenced_lines(text: str) -> set[int]:
-    """The 1-based numbers of the lines of `text` this reads as inside a code block: a fenced
-    one, counting its opening and closing fence lines, or an indented one. It approximates
-    CommonMark for the shapes below, and reads no other block structure.
+    """The 1-based numbers of the lines of `text` read as inside code: a fenced code block
+    (its fence lines included), an indented one, or a raw HTML block.
 
-    A fence may open on a list-item line or inside a blockquote (see `_FENCE_OPEN`), so its
-    closing fence may be indented. A backtick fence's opener carries no further backtick on its
-    line, so a line that opens with an inline span such as three backticks, `x` and three
-    backticks again opens no fence. A fence closes on the same character at least as long as
-    its opener, with no info string, in the opener's own container (`_container_holds`): a fence
-    line inside more quote markers is fence content. A line outside that container (fewer quote
-    markers, or left of the list item's content column) ends the fence, and is then read afresh
-    as a line on which an indented code block may open; a fence never closed or ended runs to
-    the end of the text.
-
-    An indented code block is a line indented four or more columns past the content column of
-    the open list item (column 0 when no list is open), counted after any blockquote markers.
-    It opens only on the first line of the text or after a blank line, an ATX heading, a
-    thematic break or setext underline (`_BREAK_LINE`), any line of an HTML comment (from a
-    line opening `<!--`, or a list item's line whose content opens `<!--`, to the line holding
-    `-->`, or to the line before one that ends the blockquote or list item the comment opened
-    in, as a fence ends, or before a blank line when it opened directly in a list item), a list item's line whose content is an ATX heading, a closing fence or
-    another indented code line; after any other line it continues that line's paragraph instead. A line that opens
-    a blockquote also lets a block open inside that quote: it carries more quote markers than
-    the blockquote left open by the lines above it, which include any quote opened after a list
-    item's marker on the item's own line. A line with fewer markers than that open quote, read
-    after a line that lets no block open, is a lazy continuation of that line's paragraph and
-    leaves the quote open, unless it is a list item (as below), a fence opener, a thematic
-    break or setext underline, an ATX heading or a line opening `<!--`; a blank line or a line
-    inside an HTML comment leaves only its own markers open. Inside a blockquote
-    with more markers than the open list item, the indent is counted from the quote's content,
-    not from the item's content column. Columns count tab stops from the start of the line,
-    and a tab straight after a `>` gives that marker one column, as its optional space does.
-    An ATX heading, thematic break or setext underline counts as one only on a line indented
-    less than four columns past the content column of the list item it sits in (column 0 when
-    none): one indented further is code or paragraph text, so after a paragraph it neither ends
-    a list or quote nor lets code open on the next line. In a text holding a line that
-    matches `_UNFOLLOWED` or `_NUMBERED_ITEM` anywhere, the indent is not tested, so such a line
-    counts however far it is indented. That usually reads more code, but not always: a look-alike
-    the switch counts ends the paragraph, so a fence opener indented four columns after it reads as
-    indented code and opens no fence, which reads less code than before. A fence opener or a
-    line opening `<!--` indented that far after a paragraph is still read as one, which reads more
-    code than CommonMark does.
-
-    A list item's line, indented less than four columns past the content column of the list
-    item it sits in (the open one, or, for a line left of that one's content column, the
-    nearest item it is nested in; column 0 when none is open, or when the line sits in more or
-    fewer quote markers than that item), opens a list at its content column, inside as many
-    blockquote markers as it carries, and a fence on that line opens inside that item.
-    A list-looking line indented further is code or paragraph text, not an item. The list ends
-    on a blank line with fewer quote markers than that. It also ends on a non-blank line that is
-    not a list item and sits left of the content column or inside fewer quote markers, when that
-    line follows a line after which an indented code block may open (above), or is itself an
-    ATX heading, a fence opener, a thematic break or setext underline, or a line opening `<!--`.
-    A list item nested in another hands back to that item when it ends on a line at or right
-    of that item's content column. A line with more quote markers than the list item also ends
-    the list when the first of those extra markers sits left of the content column, its indent
-    counted after the list item's own quote markers, as a blockquote may interrupt the item's
-    paragraph; it ends it even when nothing follows the marker, and any blockquote opened inside
-    the item
-    closes with it.
-
-    An ordered item numbered other than 1 is paragraph text, opening no list, when it opens no
-    fence and the line above is paragraph text (any line but a break, a heading, a link definition or a list item) in the same list
-    item and blockquote (a list item's own first line counts, by its content after the marker), and no line of the text matches `_UNFOLLOWED`. A fence or comment ended by a
-    line left of its list item's content column leaves open the items that item is nested in
-    whose content column the line reaches, unless a line matches `_UNFOLLOWED` or a list not
-    starting at 1 has opened under a non-blank line. A run of `=` is an underline only at or right of
-    the content column of the item above it; left of it, or as an item's own content, it is
-    paragraph text."""
-    fenced: set[int] = set()
-    opener = ""
-    block_in: list[int] = []   # the containers of the open fence or comment (`_block_container`)
-    in_comment = False
-    list_column: int | None = None   # content column of the open list item, if any
-    list_depth = 0                   # the blockquote markers that list item sits in
-    outer: list[int] = []            # content columns of the items the open one is nested in
-    # the (list_column, list_depth, outer) of each list whose item holds the open list's quote
-    holding: list[tuple[int, int, list[int]]] = []
-    may_open_code = True   # the previous line lets an indented block open; a code line keeps it
-    quote_depth = 0        # the blockquote markers the lines read so far leave open
-    lines = text.split("\n")
-    unshaped = any(_UNFOLLOWED.match(line) for line in lines)
-    # a bare HTML line is an unshaped line but cannot move a container, so it leaves the
-    # paragraph rule on
-    misshaped = any(_UNFOLLOWED.match(line) and not _BARE_HTML.match(_LIST_MARKER.sub("", line))
-                    for line in lines)
-    unfollowed = unshaped or any(_NUMBERED_ITEM.match(line) for line in lines)
-    quote_equals = False   # a lone `=` line has ended a blockquote
-    html_block = -1        # the quote depth of an HTML block open to the next blank line, or -1
-    para_opaque = False    # the paragraph above opened with HTML, which may end before a lazy line
-    definition_end = -1    # the number of the line that ends a link definition opened above it
-    prose = -1             # the number of the last line taken as paragraph text
-    doubt = unshaped       # the open items may not be CommonMark's, so none is restored
-    misread = False        # a list not starting at 1 has opened under a non-blank line
-    lazy_line, lazy_column = 0, 0   # the last lazy text line that ended an item's unclosed comment
-    for number, line in enumerate(lines, 1):
-        coded = False   # the line is an item whose first line is indented code
-        exit_column = None   # the content column of the item whose unclosed comment this line ended
-        if opener or in_comment:
-            inside, kept, left_item, i = _container_holds(line, block_in)
-            if inside and opener:
-                fenced.add(number)
-                if _fence_closes(line, i, opener):   # the closing fence is a code line
-                    opener = ""
-                    may_open_code = True
-                continue
-            # a comment holds a non-blank line, and a blank one unless it opened in a list item
-            if inside and (line[i:].strip() or not any(block_in) or block_in[-1] == 0):
-                quote_depth = line[:_QUOTE_PREFIX.match(line).end()].count(">")
-                in_comment = "-->" not in line[i:]
-                may_open_code = True
-                continue
-            exit_column = list_column if in_comment else None
-            opener, in_comment = "", False   # the line ends the block's container: read afresh
-            may_open_code = True
-            while list_column is not None and list_depth > kept:
-                # the list item that held the block ended with it
-                list_column, list_depth, outer = holding.pop() if holding else (None, 0, [])
-            if list_column is not None and left_item and list_depth == kept:
-                if outer and not doubt:
-                    # the items around it stay open; the reading below drops those also left
-                    list_column = outer.pop()
-                else:
-                    list_column, list_depth, outer = holding.pop() if holding else (None, 0, [])
-        lists_now = [*holding, (list_column, list_depth, outer)] if list_column is not None else []
-        prefix = _quote_prefix_end(line, lists_now)
-        depth = line[:prefix].count(">")
-        in_item = list_column is not None and depth > list_depth
-        kept = list_depth if in_item else 0
-        if depth > kept:   # a first new `>` four columns past its container is not a marker
-            inner = _quote_prefix_end(line, lists_now, kept)
-            gap = _column(line, line.index(">", inner)) - _column(line, inner)
-            if gap >= (list_column if in_item else 0) + 4:
-                prefix, depth = inner, kept
-        # a quote marker left of an item's content column ends that item and those inside it
-        lists = [*holding, (list_column, list_depth, outer)] if list_column is not None else []
-        for n, (column, level, _) in enumerate(lists):
-            if depth <= level:
-                break
-            inner = _quote_prefix_end(line, lists, level)
-            if _quoted_indent(line, inner)[0] < column:
-                holding = lists[:n]
-                list_column, list_depth, outer = holding.pop() if holding else (None, 0, [])
-                quote_depth = min(quote_depth, level)
-                break
-        in_paragraph = not may_open_code
-        if depth > quote_depth:
-            may_open_code = True
-        columns, content = _quoted_indent(line, prefix)
-        if not content:
-            html_block = -1
-            quote_depth = depth
-            may_open_code = True
-            while list_column is not None and depth < list_depth:
-                list_column, list_depth, outer = holding.pop() if holding else (None, 0, [])
-            continue
-        # a line of an HTML block still open: a quote marker on it is HTML text, not a quote
-        in_html = html_block >= 0 and depth >= html_block
-        html_out = (in_html and list_column is not None and list_depth == html_block
-                    and _column(line, len(line) - len(line.lstrip())) < list_column)   # left of its item
-        if in_html and not html_out:
-            prose = number   # raw HTML to the blank line: it opens and ends nothing
-            continue
-        if html_out:   # not HTML text, nor lazy: the item ends, and a new paragraph may start
-            in_paragraph, prose = False, -1
-        html_block = -1
-        m = _FENCE_OPEN.match(line)
-        fence = m if m and not (m.group(1)[0] == "`" and "`" in line[m.end():]) else None
-        held = 0   # the content column of the list item the line sits in, if any
-        lists = [*holding, (list_column, list_depth, outer)] if list_column is not None else []
-        for column, level, columns_out in lists:   # the list at this line's quote depth
-            if level == depth:
-                held = column if columns >= column else max(
-                    (c for c in columns_out if c <= columns), default=0)
-        shallow = columns < held + 4
-        # a heading or break look-alike four or more columns past that is code or paragraph
-        # text; with an `_UNFOLLOWED` line `held` may be wrong, so it still counts (fail closed)
-        opens = shallow or unfollowed
-        rule = _BREAK_LINE.match(content) if opens else None
-        # a lone marker one column short of an open item's content is an empty sibling item, which
-        # ends nothing and is no underline, with a paragraph above it in that item or without
-        empty_item = bool(rule and content.rstrip() in ("-", "+", "*")
-                          and list_column == columns + 2   # one column past its marker
-                          and number < len(lines) and lines[number].strip() != "")   # a blank ends it
-        # a lone `=` is a lazy line only under paragraph text that an HTML block did not open
-        # (`para_opaque`), left of the open item
-        lazy_equals = bool(
-            rule and _EQUALS_RUN.match(content) and in_paragraph and not misread
-            and prose == number - 1 and not para_opaque
-            and list_column is not None and depth == list_depth and columns < list_column)
-        if rule and _EQUALS_RUN.match(content) and depth < quote_depth and not lazy_equals:
-            quote_equals = True   # markdown-it reads what follows a lone `=` ending a quote as a list
-        if rule and _EQUALS_RUN.match(content) and not in_paragraph:
-            rule = None   # with no paragraph above, a run of `=` is paragraph text, not an underline
-        if lazy_equals:
-            rule = None   # left of the item, a run of `=` is a lazy line, not an underline
-        heading = _ATX_HEADING.match(content) if opens else None
-        item = _LIST_ITEM.match(content) if shallow and not rule else None
-        comment = content.startswith("<!--")
-        number_of = _ORDERED.match(content)
-        continues = bool(
-            not fence and number_of and int(number_of.group(1)) != 1 and shallow and not misshaped
-            and prose == number - 1 and in_paragraph and depth == quote_depth and not quote_equals
-            and not (lazy_line == number - 1 and columns < lazy_column)   # a lazy line under the item's comment
-            and (list_column is None or depth == list_depth and columns >= list_column))
-        if continues:   # it cannot interrupt the paragraph, so it opens no list
-            item = None
-        if not (depth < quote_depth and in_paragraph
-                and not (item or fence or rule or comment or heading)):
-            quote_depth = depth
-        # a quote marker too far in to count, left of an open item's content, ends the item and its
-        # paragraph, and is then read at the container around the item, where it may open code
-        quote_left = bool(content.startswith(">") and list_column is not None
-                          and depth == list_depth and columns < list_column)
-        if (list_column is not None and item is None
-                and (depth < list_depth or depth == list_depth and columns < list_column)
-                and not (empty_item and depth == list_depth)
-                and (not in_paragraph or html_out or fence or rule or comment or heading or quote_left)):
-            while list_column is not None and depth < list_depth:
-                list_column, list_depth, outer = holding.pop() if holding else (None, 0, [])
-            if list_column is not None and depth == list_depth and columns < list_column:
-                while outer and columns < outer[-1]:
-                    outer.pop()
-                if outer:
-                    list_column = outer.pop()
-                else:
-                    list_column, list_depth, outer = holding.pop() if holding else (None, 0, [])
-            if quote_left:
-                may_open_code = True
-                if list_column is not None and columns >= list_column:
-                    # the line sits in the item around the one it left, whose content holds its markers
-                    now = [*holding, (list_column, list_depth, outer)]
-                    prefix = _quote_prefix_end(line, now)
-                    depth = line[:prefix].count(">")
-                    columns, content = _quoted_indent(line, prefix)
-        base = list_column if list_column is not None and depth <= list_depth else 0
-        if columns >= base + 4 and may_open_code:
-            fenced.add(number)
-            if fence and ">" in line[:fence.start(1)]:   # markdown-it may read this quoted line as a fence opener: hold it too
-                opener = fence.group(1)
-                block_in = _block_container(line, fence.start(1), base, ())
-            continue
-        # the open items whose content holds this line's further quote markers
-        lists = [*holding, (list_column, list_depth, outer)] if list_column is not None else []
-        around = tuple((column, level) for column, level, _ in lists if level < depth)
-        if item:   # a fence on the item's line is the item's first content
-            while list_column is not None and depth < list_depth:
-                list_column, list_depth, outer = holding.pop() if holding else (None, 0, [])
-            # a list not starting at 1, opened under a line of text, may be paragraph text
-            if ((list_column is None or depth > list_depth)
-                    and number_of and int(number_of.group(1)) != 1
-                    and number > 1 and lines[number - 2].strip()):
-                doubt = True
-                # under a heading, a link definition, or a line that left a quote (markdown-it ends the
-                # quote), it is a real item
-                misread = misread or not (_ATX_HEADING.match(lines[number - 2])
-                                          or definition_end == number - 1
-                                          or lines[number - 2].lstrip().startswith(">"))
-            if list_column is not None and depth > list_depth:
-                holding, outer = [*holding, (list_column, list_depth, outer)], []
-            nested = list_column is not None and depth == list_depth and columns >= list_column
-            if nested:
-                outer = [*outer, list_column]
-            elif depth != list_depth or doubt:   # with no list open, `outer` is already empty
-                outer = []
-            else:   # a sibling of a nested item stays inside the items around it
-                outer = [c for c in outer if c <= columns]
-            at = len(line) - len(content)
-            width = _column(line, at + item.end()) - _column(line, at)   # a tab counts columns
-            marker = len(content.split(None, 1)[0])
-            coded = width - marker >= 5   # five or more columns after the marker: the content is code
-            if coded:   # the content starts one past the marker, and the rest is an indented code block
-                width = marker + 1
-            list_column, list_depth = columns + width, depth
-        if fence:
-            opener = fence.group(1)
-            # quote markers indented too far to count in `depth` sit in the open item too
-            if (not item and list_column is not None and depth == list_depth
-                    and line[:fence.start(1)].count(">") > depth):
-                around, base = (*around, (list_column, list_depth)), 0
-            block_in = _block_container(line, fence.start(1), 0 if item else base, around)
-            fenced.add(number)
-            continue
-        if comment:
-            in_comment = "-->" not in content[4:]
-            block_in = _block_container(line, len(line) - len(content), base, around)
-            may_open_code = True
-            continue
-        if item and not fence:
-            rest = content[item.end():]   # a quote opened on the item's own line stays open
-            if coded:   # the item's first line is indented code: no quote, comment or break opens in it
-                rest = "    " + rest
-                fenced.add(number)
-            quote_depth = depth + rest[:_QUOTE_PREFIX.match(rest).end()].count(">")
-            if rest.startswith("<!--"):   # the item opens with an HTML comment
-                in_comment = "-->" not in rest[4:]
-                block_in = _block_container(line, len(line) - len(rest), 0, around)
-                may_open_code = True
-                continue
-            content = rest
-        # a link definition ends its paragraph, so it is not paragraph text and no lazy line can
-        # follow it; it cannot interrupt a paragraph, and one split over two lines needs both
-        defined = bool(not continues and shallow and (item or not in_paragraph)
-                       and not _ORDERED.match(content) and not fence)
-        in_tail = number <= definition_end   # the destination or title line of a definition
-        one_def = _LINK_DEFINITION.match(content) if defined else None
-        one_line = bool(one_def)
-        next_def = _DEFINITION_LINE.match(lines[number]) if number < len(lines) else None
-        two_lines = bool(defined and not item and _LINK_LABEL.match(content) and next_def)
-        if one_line or two_lines:
-            definition_end = number + two_lines
-            # a title already on the definition leaves no title for the line after it
-            titled = (one_def or next_def).group("title") if two_lines or one_def else None
-            if (definition_end < len(lines) and not titled
-                    and _TITLE_LINE.match(lines[definition_end])):
-                definition_end += 1
-        # an item's own first line counts by its content after the marker
-        if continues or shallow and not _ORDERED.match(content) and not one_line and not two_lines \
-                and not in_tail:
-            if prose != number - 1:   # a new paragraph: does HTML open it
-                para_opaque = content.startswith("<")
-                if _HTML_BLOCK_OPEN.match(content):
-                    html_block = depth
-            prose = number
-            if exit_column is not None and not item and columns < exit_column:
-                lazy_line, lazy_column = number, exit_column
-        # an item's content may itself be a break or a heading, inside quote markers it opened
-        inner = content[_QUOTE_PREFIX.match(content).end():] if item else content
-        # a lone marker ending a quote (an empty item) or an empty quote on an item's own line
-        # holds no paragraph, so a line after it that is not in it may be code
-        bare = bool(may_open_code and depth and _BARE_MARKER.match(inner)
-                    or item and content != inner and not inner.strip())
-        may_open_code = bool((shallow or unfollowed) and (
-            rule or bare or _BREAK_LINE.match(inner)
-            and not (lazy_equals or item and _EQUALS_RUN.match(inner)
-                     or _EQUALS_RUN.match(inner) and not in_paragraph)   # no paragraph to underline
-            or _ATX_HEADING.match(inner)
-            or one_line or in_tail)) or coded   # indented code is no paragraph to continue
-    return fenced
+    Where markdown-it-py is installed, the lines are the ones its commonmark preset reads as
+    `_CODE_TOKENS`, taken from each token's `map`; no hand-rolled rule decides them. Where it is
+    absent, `_stdlib_code_lines` reads a superset of those lines, failing closed: a key in a
+    shape it cannot place is read as code, so the close refuses it rather than excuse it.
+    """
+    lines = _markdown_it_code_lines(text)
+    return _stdlib_code_lines(text) if lines is None else lines
 
 #: The field whose carve-out is DIRECTIONAL. Every other close-owned field above is a stamp
 #: the close adds; `Status` is the one whose meaning depends entirely on which way it moved.

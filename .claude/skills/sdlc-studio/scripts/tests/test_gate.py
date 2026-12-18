@@ -3621,10 +3621,16 @@ class CloseOwnedKeyTests(unittest.TestCase):
             with self.subTest(opener=opener):
                 inside = re.sub(r"[^>]", " ", opener[:-3])
                 body = "{}\n" + inside + "Verified: {}\n" + inside + "```\n"
-                self.assertFalse(self._changed(self.HEAD + body.format(opener, "no"),
+                # a list numbered other than 1 cannot interrupt HEAD's closing paragraph, so to
+                # markdown-it `2) ```` and the key under it are paragraph text: a field (BG2082)
+                self.assertEqual(_MARKDOWN_IT_PY and opener == "2) ```",
+                                 self._changed(self.HEAD + body.format(opener, "no"),
                                                self.HEAD + body.format(opener, "yes")))
-                # the indented closer closes it: a genuine stamp after is a field again
-                self.assertTrue(self._changed(
+                # the indented closer closes it: a genuine stamp after is a field again where
+                # markdown-it-py places it; without it, a fence in a container is a shape the
+                # stdlib reader cannot place, so the stamp after it is refused (BG2082); after
+                # the paragraph `2) ```` the indented ``` opens a fence holding the stamp
+                self.assertEqual(_MARKDOWN_IT_PY and opener != "2) ```", self._changed(
                     self.HEAD + body.format(opener, "x") + "> **Verified:** no\n",
                     self.HEAD + body.format(opener, "x") + "> **Verified:** yes\n"))
         # a list marker is not a closer: inside a fence it does not end it
@@ -3634,8 +3640,9 @@ class CloseOwnedKeyTests(unittest.TestCase):
         # a fence inside a blockquote
         self.assertFalse(self._changed(self.HEAD + "> ```\n> Verified: no\n> ```\n",
                                        self.HEAD + "> ```\n> Verified: yes\n> ```\n"))
-        # and its quoted closer closes it
-        self.assertTrue(self._changed(
+        # and its quoted closer closes it (where markdown-it-py reads it; the stdlib reader
+        # cannot place a fence in a quote, so it refuses every key after one, BG2082)
+        self.assertEqual(_MARKDOWN_IT_PY, self._changed(
             self.HEAD + "> ```\n> code\n> ```\n> **Verified:** no\n",
             self.HEAD + "> ```\n> code\n> ```\n> **Verified:** yes\n"))
         # two tildes are strikethrough, not a fence: a stamp after them is still a field
@@ -3802,7 +3809,9 @@ class FenceContainerBoundaryTests(unittest.TestCase):
                 "> - para\n      1. item\n>   >     x\n  >     Verified: {}\n",
         }.items():
             with self.subTest(name):
-                self.assertTrue(self._excused(block), name)
+                # a field where markdown-it-py reads it; without it, each is a line that may be
+                # indented code to the stdlib reader, so it fails closed and refuses it (BG2082)
+                self.assertEqual(_MARKDOWN_IT_PY, self._excused(block), name)
 
 
 class GateBudgetTests(unittest.TestCase):
@@ -6277,702 +6286,671 @@ class NonBlankListCloseConditionTests(unittest.TestCase):
     quote markers whatever its indent; a four-column line after it is then code at column 0."""
 
     def test_each_closing_condition_frees_a_later_code_line(self) -> None:
+        # markdown-it's reading (an HTML block is code, BG2082); without markdown-it-py the
+        # stdlib reader reads a superset of it, failing closed
         for label, text, want in (
                 ("fence", "- a\n```\nx\n```\n    code", {2, 3, 4, 5}),
-                ("comment", "- a\n<!-- c -->\n    code", {3}),
-                ("fewer quote markers", "> - a\n      <!-- c -->\n    code", {3}),
+                ("comment", "- a\n<!-- c -->\n    code", {2, 3}),
+                ("fewer quote markers", "> - a\n      <!-- c -->\n    code", set()),
                 ("a continuation keeps it open", "- a\n  b\n    code", set())):
             with self.subTest(label):
-                self.assertEqual(gate._fenced_lines(text), want)
+                got = gate._fenced_lines(text)
+                self.assertEqual(want, got) if _MARKDOWN_IT_PY else self.assertLessEqual(want, got)
 
 
-class FencedLinesContainerTests(unittest.TestCase):
-    """A list item whose first line is an ATX heading or an HTML comment lets an indented code
-    block open on the next line, and a fence closes only on a fence line in its own container:
-    a fence line in another container is content, or ends the container and is read afresh."""
+#: The shapes the hand-rolled reader's tests pinned, by the test that
+#: pinned them; shipped bugs' Verify lines name those tests, so each keeps its name and reads
+#: its shapes through markdown-it since BG2082. The empty name holds the other tests' shapes.
+_PINNED_SHAPES_BY_TEST = {
+    'test_a_block_ends_with_the_container_it_opened_in': (
+        '\t> x\n\t> Verified: yes\n',
+        '\n\t> x\n\t> Verified: yes\n',
+        '\n   2) ~~~\n\t> Verified: yes\n',
+        '\n2) ## h\n   > key\n  >     Verified: yes\n',
+        '- <!-- c\n\n      Verified: yes\n  -->\n',
+        '- <!-- c\n\n```\nVerified: yes\n```\n',
+        '- <!-- c\n  ```\n  Verified: yes\n  -->\n',
+        '- <!-- c\n# h\n    Verified: yes\n',
+        '- <!-- c\n```\nVerified: yes\n```\n',
+        '- ```\n  ```\nx\n\n    Verified: yes\n',
+        '- ```\n  x\ny\n\n    Verified: yes\n',
+        '- a\n  ```\n  Verified: yes\n  ```\n',
+        '- a\n  ```\n  x\n```\nVerified: yes\n',
+        '- a\n- > ```\n  > Verified: yes\n  > ```\n',
+        '1. <!-- note\n2. item\n\n       Verified: yes\n',
+        '> - a\n>   - <!-- c -->\n> x\n>\n>      Verified: yes\n',
+        '> 1. ```\n>    ```\n    - Verified: yes\n',
+        '> <!-- c\n\n    Verified: yes\n',
+        '> <!-- c\n>\n>     Verified: yes\n> -->\n',
+    ),
+    'test_a_continuation_needs_paragraph_text_and_a_sibling_stays_in_its_items': (
+        '   2) ## h\n    - b\n    Verified: yes\n',
+        '   2) ## h\n    Verified: yes\n',
+        '1) a\n    - b\n  2) ## h\n    - b\n      Verified: yes\n',
+        '2) ## h\n   > key\n  >     Verified: yes\n',
+        'x\n  - b\n    - b\n   - ~~~\n    Verified: yes\n',
+    ),
+    'test_a_fence_closes_only_in_its_own_container': (
+        '- ```\n  a\n```\nVerified: yes\n',
+        '> - ```\n>   a\n> ```\n> Verified: yes\n',
+        '> > ```\n> ```\n> Verified: yes\n',
+        '> ```\n> a\n```\nVerified: yes\n',
+        '> ~~~\n~~~\nVerified: yes\n',
+        '```\n    ```\nVerified: yes\n',
+    ),
+    'test_a_key_after_a_non_1_item_under_a_lazy_line_in_an_unclosed_comment_is_code': (
+        '* <!--\n- x\n   2) ## h\n\n        Verified: yes\n',
+        '* <!--\n-->\n   2) ## h\n\n       Verified: yes\n',
+        '- <!-- c\nb\n   2) ## h\n\n       Verified: yes\n',
+        '- <!-- c\ntext\n2) # h\n       Verified: yes\n',
+        '- <!-- c\ntext\n2) ## h\n       Verified: yes\n',
+        '- <!-- c -->\ntext\n2) ## h\n       Verified: yes\n',
+    ),
+    'test_a_list_inside_a_quote_does_not_replace_the_item_holding_it': (
+        '- # h\n  > - x\n  >   ```\n>   ~~~\n> Verified: yes\n> ~~~\n',
+        '- a\n   >- x\n  \n     > ```\n  >    Verified: yes\n',
+        '- a\n   >- x\n  >   >- ```\n  > >   >- y\n>       - x\n> >     Verified: yes\n',
+        '- a\n  > - ```\n    ```\n  Verified: yes\n',
+        '- a\n  > - b\n  > > - c\n  > >   ```\n>   ```\n> Verified: yes\n',
+        '- a\n  > - x\n  >     > ```\n>   > ```\n> > Verified: yes\n',
+        '- a\n  > - x\n  >   <!--\n>   ```\n> Verified: yes\n',
+        '- a\n  > - x\n  >   ```\n>   ```\n> Verified: yes\n',
+        '- a\n  > - x\n>   ```\n> Verified: yes\n',
+        '- a\n  > - y\n    >a\n- x\n  > ```\n  >~~~\n>   Verified: yes\n',
+        '- a\n  > >- y\n- y\n  >```\n  >Verified: yes\n',
+        '- a\n  >- ```\n    Verified: yes\n',
+        '- a\n  >- a\n\n    Verified: yes\n',
+        '- a\n  >- a\n  >> a\n> >     Verified: yes\n',
+        '- a\n  >- x\n    # h\n      Verified: yes\n',
+        '- a\n  >- x\n  >   ```\n>    Verified: yes\n',
+        '- a\n  >- y\n    - a\n      >```\n       Verified: yes\n',
+        '- a\n  >- y\n  >   > - ```\n  > >~~~\n> > - y\n    Verified: yes\n',
+        '- a\n  >- y\n  >  >\n    Verified: yes\n',
+        '- a\n  >- y\n  >- <!--\n>     Verified: yes\n',
+        '- a\n  >- y\n  >```\n>Verified: yes\n',
+        '- a\n  >- y\n>     Verified: yes\n',
+        '- a\n  >1. x\n  ><!--\n>       Verified: yes\n',
+        '- a\n  >>- a\n><!--\n>     Verified: yes\n',
+        '> - a\n<!--\n>     Verified: yes\n',
+        '> - a\n~~~\nVerified: yes\n',
+    ),
+    'test_a_lone_marker_after_a_nested_list_opens_an_item_that_holds_code': (
+        '-\t    + \n\t>>     Verified: yes\n',
+        '-   * \n-\n      Verified: yes\n',
+        '- a\n  - b\n-\n\n      Verified: yes\n',
+        '- a\n  - b\n-\n      Verified: yes\n',
+        '- a\n  - b\n-\n    Verified: yes\n',
+    ),
+    'test_a_nested_items_fence_ends_with_that_item': (
+        '*e*\n2. b\n   - ~~~\n    Verified: yes\n',
+        '- a\n\n   - <!-- c\n    Verified: yes\n',
+        '- a\n\n   - ~~~\n\n      Verified: yes\n',
+        '- a\n\n   - ~~~\n    Verified: yes\n',
+        '- a\n\n  - b\n\n    - ~~~\n   Verified: yes\n',
+        '- a\n\n  - b\n\n> q\n\n   - ~~~\n    Verified: yes\n',
+        '- a\n\n  - b\n\nc\n\n- ~~~\n\n    Verified: yes\n',
+        '- a\n\n  - b\n   - ~~~\n    Verified: yes\n',
+        '- ~~~\n\n    Verified: yes\n',
+        '> - a\n>\n>    - ~~~\n>     Verified: yes\n',
+    ),
+    'test_a_non_1_item_under_non_alphanumeric_paragraph_text_does_not_open_a_list': (
+        '\n2) a\n\n     key: v',
+        ' a\n\n     key: v',
+    ),
+    'test_a_numbered_heading_item_does_not_interrupt_a_paragraph': (
+        '\n[r]: /u\n2) ## h\n       Verified: yes\n',
+        '    - b\n3. b\n   2) ## h\ntext\n2) ## h\n        Verified: yes\n',
+        '# t\n2) ## h\n       Verified: yes\n',
+        '-\n  a\n2) ## h\n       Verified: yes\n',
+        '- a\n  2) ## h\n         Verified: yes\n',
+        '- a\nb\n2) ## h\n       Verified: yes\n',
+        '- b\n3. b\n   2) ## h\ntext\n2) ## h\n        Verified: yes\n',
+        '1) a\n   2) ## h\n         Verified: yes\n',
+        '1) a\n   2) ## h\n  x\n2) ## h\n         Verified: yes\n',
+        '1.\n2. ## h\n       Verified: yes\n',
+        '1. a\n   2. ## h\n         Verified: yes\n',
+        '1. a\n   2. ## h\n  x\n2. ## h\n         Verified: yes\n',
+        '1. a\n2. ## h\n       Verified: yes\n',
+        '<pre>\na</pre>\n2) ## h\n       Verified: yes\n',
+        '> a\n2) ## h\n       Verified: yes\n',
+        '> a\nb\n2) ## h\n       Verified: yes\n',
+        '> text\n> 2) ## h\n>        Verified: yes\n',
+        'text\n\n2) ## h\n       Verified: yes\n',
+        'text\n1) ## h\n       Verified: yes\n',
+        'text\n10. # h\n        Verified: yes\n',
+        'text\n2) ## h\n       Verified: yes\n',
+        'text\n2) ## h\n3) ## i\n       Verified: yes\n',
+        'text\n> 2) ## h\n>        Verified: yes\n',
+    ),
+    'test_a_quote_inside_a_list_item_keeps_the_item_as_its_container': (
+        '-\t# h\n  >```\n  > ~~~\n> Verified: yes\n',
+        '- # h\n  > ```\n> ```\n> Verified: yes\n',
+        '- a\n    > ```\n  > x\n  > Verified: yes\n',
+        '- a\n  > - <!--\n>   ```\n> Verified: yes\n',
+        '- a\n  > - <!--\n> ```\n> Verified: yes\n',
+        '- a\n  > <!--\n  >\n  > ```\n  > Verified: yes\n',
+        '- a\n  > <!--\n> ```\n> Verified: yes\n',
+        '- a\n  > ```\n\n  > Verified: yes\n',
+        '> - a\n>   > ```\n>   > Verified: yes\n',
+        '> - a\n>   > ```\n> ```\n> Verified: yes\n',
+    ),
+    'test_a_quoted_fence_line_does_not_close_a_top_level_fence': (
+        '- ```\n  > ```\n  Verified: yes\n',
+        '> ```\n> > ```\n> Verified: yes\n',
+        '```\n> ```\nVerified: yes\n',
+        '~~~\n> ~~~\nVerified: yes\n',
+    ),
+    'test_a_same_container_close_still_ends_the_fence': (
+        '- ```\n  a\n  ```\n  Verified: yes\n',
+        '- ```\n  a\nVerified: yes\n',
+        '> ```\n>   ```\n> Verified: yes\n',
+        '> ```\n> a\n> ```\n> Verified: yes\n',
+        '> ```\n> a\nVerified: yes\n',
+        '```\na\n```\nVerified: yes\n',
+    ),
+    'test_an_empty_item_after_a_heading_ends_nothing': (
+        '-\t# h\n  - \n\n    Verified: yes\n',
+        '-\t# h\n  - \n    Verified: yes\n',
+        '-\ta\n  - \n    Verified: yes\n',
+        '-   # h\n  - \n    Verified: yes\n',
+    ),
+    'test_an_indented_heading_or_break_look_alike_lets_no_code_open': (
+        '- a\n      # h\n      Verified: yes\n',
+        '- a\n      ***\n      Verified: yes\n',
+        '- a\n     # h\n      Verified: yes\n',
+        '1.   a\n    # h\n\n     Verified: yes\n',
+        '1.   a\n    ---\n\n     Verified: yes\n',
+        '> text\n    # h\n    Verified: yes\n',
+        '> text\n    # h\n>     Verified: yes\n',
+        '> text\n    ---\n    Verified: yes\n',
+        '> text\n    ---\n>     Verified: yes\n',
+        '> text\n>     # h\n>     Verified: yes\n',
+        'text\n\t# h\n\tVerified: yes\n',
+        'text\n    # h\n    Verified: yes\n',
+        'text\n    ***\n    Verified: yes\n',
+        'text\n    ---\n    Verified: yes\n',
+        'text\n    ===\n    Verified: yes\n',
+        'text\n   # h\n    Verified: yes\n',
+        'text\n   ---\n    Verified: yes\n',
+    ),
+    'test_an_item_opening_with_a_heading_or_comment_lets_code_open': (
+        '* ## h\n      Verified: yes\n',
+        '- # h\n      Verified: yes\n',
+        '- # h\n     Verified: yes\n',
+        '- <!-- c\n  d -->\n      Verified: yes\n',
+        '- <!-- c -->\n      Verified: yes\n',
+        '- h\n      Verified: yes\n',
+        '1. # h\n       Verified: yes\n',
+        '1. # h\n      Verified: yes\n',
+        '1. <!-- c -->\n       Verified: yes\n',
+    ),
+    'test_an_unfollowed_shape_keeps_the_indent_untested': (
+        '   - a\n\t> q\n>     ---\n>     Verified: yes\n',
+        '-\ta\n  # h\n    Verified: no\n       # h\n       Verified: yes\n',
+        '-      a\n    # h\n      Verified: yes\n',
+        '- ***\n       # h\n       Verified: yes\n',
+        '- <div>\n       ---\nVerified: no\n\n    Verified: yes\n',
+        '1.\n       ---\n       Verified: yes\n',
+        '1.\n    # h\n       Verified: yes\n',
+        '10. text\\\n2. | a |\n  --\n[a]: /u\n\t--\n       --\n      ***\n       Verified: yes\n',
+        '100.\n      # h\n    Verified: yes\n',
+        '2)\n    ---\n       Verified: yes\n',
+        '> 1.\n    # h\n>     Verified: yes\n',
+        'text\n       ---\n    ```\n```\nVerified: yes\n',
+        'text\n    ---\n    <!-- c\n```\nVerified: yes\n',
+    ),
+    'test_the_lazy_guard_reads_only_a_paragraph_line': (
+        '>     code\nplain\n>     Verified: yes\n',
+        '> # h\nplain\n>     Verified: yes\n',
+        '> ---\nplain\n>     Verified: yes\n',
+        '> > # h\nplain\n> >     Verified: yes\n',
+        '> text\nplain\n>     Verified: yes\n',
+    ),
+    'test_the_round_two_shapes_of_bg1989_read_as_markdown_it_reads_them': (
+        '\n    > >     Verified: yes\n',
+        '\n    >>     Verified: yes\n',
+        '- a\n  >- <!--\n    >>     Verified: yes\n',
+        '- a\n  >- <!--\n    >>>     Verified: yes\n',
+        '>->\n    -\n    >~~~\n>Verified: yes\n',
+        '>y\n    #\n    >~~~\n>Verified: yes\n',
+    ),
+    '': (
+        '\n\ntext\n    # h\n    Verified: yes\n',
+        '   - a\n    >\n\tVerified: yes\n',
+        '   - a\n    > \n\tVerified: yes\n',
+        '   - a\n  >\n\tVerified: yes\n',
+        '   - a\n >\n      Verified: yes\n',
+        '  -    - \n     - \n    > Verified: yes\n',
+        '  -   - \n     >>Verified: yes\n',
+        '  -   - \n    > Verified: yes\n',
+        '  1. a\n\t>\n     - Verified: yes\n',
+        '  1. a\n\t> \t\n     - Verified: yes\n',
+        '# h\n10) a\n=\n(a)\n   2) ## h\n    Verified: x',
+        '# h\n10) a\n=\nb\n   2) ## h\n    Verified: x',
+        '-\t    + \n\t>>     Verified: yes\n',
+        '-\t    - \n- \n   - \n    -      >Verified: yes\n',
+        '-\ta\n  - \n    Verified: yes\n',
+        '-\n    Verified: yes\n',
+        '-     a\n      Verified: yes\n',
+        '-     a\n     # h\n      Verified: yes\n',
+        '-     a\n    # h\n      Verified: yes\n',
+        '-     a\n   - b\n     Verified: yes\n',
+        '-    a\n     Verified: yes\n',
+        '-   - \n     >>Verified: yes\n',
+        '-   - \n    > Verified: yes\n',
+        '- ***\n      Verified: yes\n',
+        '- ***\n     Verified: yes\n',
+        '- - -\n    Verified: yes\n',
+        '- <x>\n   2) ## h\n=\n   =\n        Verified: x',
+        '- <x>\n  > q\n=\n   =\n      Verified: x',
+        '- <x>\n=\n\n    Verified: x',
+        '- =\n    Verified: yes\n',
+        '- =\n-->\n2) ## h\n        Verified: x',
+        '- ===\n    Verified: yes\n',
+        '- >\n      Verified: yes\n',
+        '- >\n  >- ```\n    >>     Verified: yes\n',
+        '- > # h\n      Verified: yes\n',
+        '- > >\n      Verified: yes\n',
+        '- > > # h\n      Verified: yes\n',
+        '- > a\n      Verified: yes\n',
+        '- [a]: b\n=\n\n     Verified: x',
+        '- a\n      Verified: yes\n',
+        '- a\n  =\n      Verified: x',
+        '- a\n  > - ```\n    > >     Verified: yes\n',
+        '- a\n  >- <!--\n    >>     Verified: yes\n',
+        '- a\n  >- ```\n    >>     Verified: yes\n',
+        '- a\n- - -\n    Verified: yes\n',
+        '- a\n---\n    Verified: yes\n',
+        '- a\n=\n      Verified: x',
+        '- b\n3. b\n   2) ## h\ntext\n2) ## h\n        Verified: x',
+        '- b\n=\n&\n2) ## h\n        Verified: x',
+        '- b\n=\nb\n2) ## h\n        Verified: x',
+        '1.\n     Verified: yes\n',
+        '1.\n    Verified: yes\n',
+        '1.     - \n     -     > \n\t>>     Verified: yes\n',
+        '1.     > - \n    -     > Verified: yes\n',
+        '1. ***\n       Verified: yes\n',
+        '1. ==\n    Verified: yes\n',
+        '1. >\n       Verified: yes\n',
+        '1. a\n=\n*e*\n2) # h\n       Verified: x',
+        '1. a\n=\n<x>\n2) ## h\n       Verified: x',
+        '1. a\n=\ntext\n2) # h\n       Verified: x',
+        '2) a\n\n     Verified: x',
+        '2) a\n   2) ## h\nb\n\n     Verified: x',
+        '<del>a</del>\n2) a\n\n     Verified: x',
+        '<div>\n   2) a\n\n     Verified: x',
+        '<div>\n2) a\n\n     Verified: x',
+        '<x>\n2) a\n\n     Verified: x',
+        '=\n3. b\n=\n     Verified: x',
+        '> *\n    Verified: yes\n',
+        '> +\n    Verified: yes\n',
+        '> - ***\n>       Verified: yes\n',
+        '> - a\n=\n      Verified: x',
+        '> 1.\n    Verified: yes\n',
+        '> 1. a\n    Verified: yes\n',
+        '> 2)\n    Verified: yes\n',
+        '> q\n  =\n&\n2) ## h\n       Verified: x',
+        '> q\n  =\n*e*\n2) ## h\n       Verified: x',
+        '> q\n  =\n`x`\n2) ## h\n       Verified: x',
+        '> q\n  =\ntext\n2) ## h\n       Verified: x',
+        '> q\n2) a\n=\n   =\n       Verified: x',
+        '> q\n3. b\n=\n   =\n       Verified: x',
+        '> q\n=\n\n    Verified: x',
+        '> text\n> 1.\n    Verified: yes\n',
+        '>->\n    -\n    >~~~\n>Verified: yes\n',
+        '>y\n    #\n    >~~~\n>Verified: yes\n',
+        'Differential over items opening an unclosed comment, one or two middle lines (lazy text,\n        a sibling item, a non-1 item at either indent) and a key: markdown-it code is code here.',
+        '[a]\n2) a\n\n     Verified: x',
+        '[a]:\n2) a\n\n     Verified: x',
+        '[a]:\nb\n     Verified: x',
+        '[a]:\nb\n(a)\n     Verified: x',
+        '[a]: <\n2) a\n\n     Verified: x',
+        '[a]: b\n(a)\n     Verified: x',
+        "[a]: b 'c'\n(a)\n=\n    Verified: x",
+        "[a]: b 'c'\n2) a\n=\n   =\n        Verified: x",
+        '[a]: b c d\n     Verified: x',
+        '[a]: b c d\n2) a\n\n     Verified: x',
+        'text\n    ---\n    Verified: yes\n\n',
+        'text\n- ===\n    Verified: yes\n',
+    ),
+}
+_PINNED_SHAPES = tuple(sorted({s for group in _PINNED_SHAPES_BY_TEST.values() for s in group}))
 
-    HEAD = CloseOwnedKeyTests.HEAD
-    KEY = HEAD.count("\n") + 1   # the block's first line number once appended to HEAD
 
-    def _excused(self, block: str) -> bool:
-        return CloseOwnedKeyTests._changed(self, self.HEAD + block.format("no"),
-                                           self.HEAD + block.format("yes"))
+#: Whether markdown-it-py is installed here: the carve-out reads with it when it is, and fails
+#: closed through the stdlib reader when it is not (BG2082).
+_MARKDOWN_IT_PY = importlib.util.find_spec("markdown_it") is not None
 
-    def test_a_non_one_item_under_symbol_led_text_is_paragraph_text(self) -> None:
-        """BG2057 AC2/AC3: text opening with a symbol is still paragraph text, so a non-1 item
-        under it opens no list and the five-column key stays code, nested or not."""
-        for first in ("*e*", "`x`", '"w"', "-->"):
-            for body in ("2) a\n\n     Verified: x",
-                         "2) a\n   2) ## h\nb\n\n     Verified: x"):
-                with self.subTest(first=first, body=body):
-                    text = first + "\n" + body
-                    self.assertIn(len(text.split("\n")), gate._fenced_lines(text))
+#: The commonmark block tokens the carve-out reads as code.
+_CODE_TOKEN_TYPES = ("fence", "code_block", "html_block")
 
-    def test_a_non_1_item_under_non_alphanumeric_paragraph_text_does_not_open_a_list(self) -> None:
-        """BG2058: whether a paragraph is open, not the first character above, decides it. Under
-        emphasis, a code span, a quoted word, a comment-close line or a link, `2) a`, a blank and
-        a five-column key leaves the key code, as CommonMark reads it; under a break or a 1 item
-        the item opens a list and the key is item content."""
-        for first in ("*e*", "_e_", "**b**", "`c`", "`c` x", '"q"', "'q'", "-->", "--> x",
-                      "[l](u)", "~x~", "!x"):
-            for number in ("2)", "3.", "7)"):
-                with self.subTest(first=first, number=number):
-                    text = f"{first}\n{number} a\n\n     key: v"
-                    self.assertEqual(gate._fenced_lines(text), {4})
-        for above in ("***", "1) a", "# h", "[a]: u"):
-            with self.subTest(above=above):
-                self.assertNotIn(4, gate._fenced_lines(f"{above}\n2) a\n\n     key: v"))
 
-    def test_the_round_one_shape_stays_code(self) -> None:
-        """BG2057 control: the four-leading-space shape of BG2000's round 1 still reads as code."""
-        text = "- b\n3. b\n   2) ## h\ntext\n2) ## h\n        Verified: x"
-        self.assertIn(6, gate._fenced_lines(text))
+def _commonmark_tokens(shapes: "list[str]") -> "dict[str, list[tuple[str, tuple[int, int]]]] | None":
+    """Each shape's block tokens (type and line `map`) under markdown-it's commonmark preset:
+    markdown-it-py where it is installed, else the JavaScript markdown-it the repository's
+    `package.json` installs, run once over every shape; None when neither is here."""
+    shapes = sorted(set(shapes))
+    if _MARKDOWN_IT_PY:
+        from markdown_it import MarkdownIt  # noqa: PLC0415 - optional, present on this branch
+        md = MarkdownIt("commonmark")
+        return {s: [(t.type, tuple(t.map)) for t in md.parse(s) if t.map] for s in shapes}
+    # this checkout and the working directory, and for a linked worktree (a `.git` file naming
+    # `<main>/.git/worktrees/<name>`) the main checkout, where `npm ci` put node_modules
+    places = [*Path(__file__).resolve().parents, Path.cwd().resolve(), *Path.cwd().resolve().parents]
+    for place in list(places):
+        marker = place / ".git"
+        if marker.is_file():
+            named = re.match(r"gitdir:\s*(\S+)", marker.read_text(encoding="utf-8", errors="replace"))
+            if named and len(Path(named.group(1)).parents) > 2:
+                places.append((place / named.group(1)).resolve().parents[2])
+    roots = [p for p in places if (p / "node_modules" / "markdown-it").is_dir()]
+    node = _shutil.which("node")
+    # a copy of the tree with no node_modules above it (the mutation runner's scratch copy)
+    # still finds markdown-it through NODE_PATH or node's global folders
+    if not node or not roots and subprocess.run(
+            [node, "-e", "require('markdown-it')"], capture_output=True, timeout=60).returncode:
+        return None
+    script = ("const p=process.argv[1];"
+              "const MD=require(p?p+'/node_modules/markdown-it':'markdown-it');"
+              "const md=new MD('commonmark');"
+              "const t=JSON.parse(require('fs').readFileSync(0,'utf8'));"
+              "console.log(JSON.stringify(t.map(x=>md.parse(x,{}).filter(k=>k.map)"
+              ".map(k=>[k.type,k.map]))))")
+    where = str(roots[0]) if roots else ""
+    done = subprocess.run([node, "-e", script, where], input=json.dumps(shapes),
+                          capture_output=True, text=True, check=True, timeout=300)
+    return {s: [(k, tuple(m)) for k, m in toks]
+            for s, toks in zip(shapes, json.loads(done.stdout))}
 
-    # shapes the round 2 review named: each is read as code on its last line by markdown-it
-    REVIEWED = (
-        "1. a\n=\n*e*\n2) # h\n       Verified: x", "- b\n=\n&\n2) ## h\n        Verified: x",
-        "- =\n-->\n2) ## h\n        Verified: x", "- b\n=\nb\n2) ## h\n        Verified: x",
-        "1. a\n=\ntext\n2) # h\n       Verified: x", "[a]\n2) a\n\n     Verified: x",
-        "<del>a</del>\n2) a\n\n     Verified: x", "<div>\n2) a\n\n     Verified: x",
-        "<x>\n2) a\n\n     Verified: x", "1. a\n=\n<x>\n2) ## h\n       Verified: x")
 
-    def test_a_lazy_equals_line_or_html_led_text_keeps_the_key_code(self) -> None:
-        """BG2057 AC3: a lone `=` left of an item is a lazy line, and a line opening `<` or `[`
-        is paragraph text, so a non-1 item under either opens no list and the key is code."""
-        for text in self.REVIEWED:
-            with self.subTest(text=text):
-                self.assertIn(len(text.split("\n")), gate._fenced_lines(text))
+def _code_of(tokens: "list[tuple[str, tuple[int, int]]]") -> "set[int]":
+    """The 1-based lines `tokens` hold in a code token."""
+    return {n for kind, (a, b) in tokens if kind in _CODE_TOKEN_TYPES for n in range(a + 1, b + 1)}
 
-    def test_a_second_title_a_quote_ended_item_and_an_html_block_keep_the_key_code(self) -> None:
-        """A definition holds one title, so a title-shaped line after a titled one is paragraph
-        text a `=` underlines; a non-1 item right after a quote or a definition is a real item
-        whose lazy `=` is no underline; and the raw lines of an HTML block, opened bare or under an
-        item, open no item and end the item only left of its content."""
-        for text in ("[a]: b 'c'\n(a)\n=\n    Verified: x", "> q\n2) a\n=\n   =\n       Verified: x",
-                     "> q\n3. b\n=\n   =\n       Verified: x",
-                     "[a]: b 'c'\n2) a\n=\n   =\n        Verified: x",
-                     "- <x>\n  > q\n=\n   =\n      Verified: x",
-                     "- <x>\n   2) ## h\n=\n   =\n        Verified: x",
-                     "<div>\n   2) a\n\n     Verified: x"):
-            with self.subTest(text=text):
-                self.assertIn(len(text.split("\n")), gate._fenced_lines(text))
 
-    def test_an_underline_and_a_link_definition_look_alike_controls(self) -> None:
-        """BG2057 control: a `=` at the item's content column underlines it, so the heading
-        ends the paragraph and the key reads as code; a `=` run under a misread item stays one."""
-        for text in ("- a\n  =\n      Verified: x", "=\n3. b\n=\n     Verified: x"):
-            with self.subTest(text=text):
-                self.assertIn(len(text.split("\n")), gate._fenced_lines(text))
-        # the same run left of the item is a lazy line, so no code opens after it
-        self.assertEqual(set(), gate._fenced_lines("- a\n=\n      Verified: x"))
+class _Token:
+    """A block token as markdown-it-py gives one: its type and its line map."""
 
-    def test_the_reader_leaves_no_key_markdown_it_reads_as_code(self) -> None:
-        """BG2057 differential: over the shapes the review named, built from every first line,
-        middle and key the round 2 fuzz drew on, a line markdown-it reads as code is code here."""
-        import itertools  # noqa: PLC0415 - only this test builds the product
-        import subprocess  # noqa: PLC0415 - only this test leaves the process
-        top = subprocess.run(["git", "rev-parse", "--git-common-dir"], capture_output=True,
-                             text=True, env=gitutil.git_env(), cwd=Path(__file__).parent)
-        common = Path(top.stdout.strip()).resolve().parent if top.returncode == 0 else Path(".")
-        roots = [p for p in (*Path(__file__).resolve().parents, common)
-                 if (p / "node_modules" / "markdown-it").is_dir()]
-        node = _shutil.which("node")
-        if not node or not roots:
-            self.skipTest("node or markdown-it is not installed")
-        firsts = ("*e*", "`x`", "-->", "[a]", "<del>a</del>", "<div>", "&", "1. a", "- b", "- =",
-                  "- [a]: b", "[a]:", "[a]: <", "[a]: b c d", "> q", "> - a", "[a]: b 'c'", "- <x>")
-        middles = ("", "=", "  =", "2) a", "2) ## h", "2) # h", "   2) ## h", "b", "text", "(a)",
-                   "<x>", "3. b", "   =", "  > q")
-        keys = ("     Verified: x", "        Verified: x")
-        shapes = sorted({"\n".join([first, *mid, key]) for first in firsts for key in keys
-                         for n in (1, 2, 3) for mid in itertools.product(middles, repeat=n)}
-                        | set(self.REVIEWED))
-        # the commonmark preset, which has HTML on, is the oracle; the default preset is not
-        script = ("const MD=require(process.argv[1]+'/node_modules/markdown-it');const md=new MD('commonmark');"
-                  "const t=JSON.parse(require('fs').readFileSync(0,'utf8'));"
-                  "console.log(JSON.stringify(t.map(x=>{const s=[];for(const k of md.parse(x,{}))"
-                  "if(k.type==='code_block'||k.type==='fence')for(let i=k.map[0];i<k.map[1];i++)"
-                  "s.push(i+1);return s;})))")
-        done = subprocess.run([node, "-e", script, str(roots[0])], input=json.dumps(shapes),
-                              capture_output=True, text=True, check=True, timeout=120)
-        failed = [t for t, code in zip(shapes, json.loads(done.stdout))
-                  if len(t.split("\n")) in code and len(t.split("\n")) not in gate._fenced_lines(t)]
-        # markdown-it lets a non-1 numbered item interrupt the paragraph a lazy definition title
-        # leaves in an item, which CommonMark does not, so the reader's reading is the right one;
-        # that is the only shape family excluded, and HTML-opened shapes are counted
-        failed = [t for t in failed if not re.match(r"- \[a\]: b\n\(a\)\n {2,3}=\n2\) ", t)]
-        self.assertLessEqual(len(failed), self.KNOWN_MISREADS, failed[:5])
+    def __init__(self, kind: str, span: "tuple[int, int] | None") -> None:
+        self.type, self.map = kind, list(span) if span else None
 
-    KNOWN_MISREADS = 0
 
-    # the round 2 shapes, each a key markdown-it (commonmark) reads as code
-    ROUND_TWO = (
-        "# h\n10) a\n=\n(a)\n   2) ## h\n    Verified: x", "> q\n  =\n*e*\n2) ## h\n       Verified: x",
-        "> q\n  =\n`x`\n2) ## h\n       Verified: x", "> q\n  =\n&\n2) ## h\n       Verified: x",
-        "- [a]: b\n=\n\n     Verified: x", "- <x>\n=\n\n    Verified: x",
-        "[a]:\n2) a\n\n     Verified: x", "[a]: <\n2) a\n\n     Verified: x",
-        "[a]: b c d\n2) a\n\n     Verified: x", "> q\n  =\ntext\n2) ## h\n       Verified: x",
-        "# h\n10) a\n=\nb\n   2) ## h\n    Verified: x")
+def _markdown_it_module(tokens: "dict[str, list[tuple[str, tuple[int, int]]]]",
+                        presets: "list[str] | None" = None) -> "types.ModuleType":
+    """A `markdown_it` module whose `MarkdownIt(preset).parse(text)` returns the tokens
+    recorded for `text`, recording each preset asked for in `presets`."""
+    import types  # noqa: PLC0415 - only the stand-in module needs it
+    module = types.ModuleType("markdown_it")
 
-    def test_the_round_two_shapes_of_bg2057_keep_the_key_code(self) -> None:
-        """a lone `=` is a lazy line only under paragraph text in a list item
-        left of its column; a valid link definition only is one; a heading above `10) a` leaves it
-        a real item; a `=` that ends a quote leaves the numbered item below it a list item."""
-        for text in self.ROUND_TWO:
-            with self.subTest(text=text):
-                self.assertIn(len(text.split("\n")), gate._fenced_lines(text))
+    class MarkdownIt:
+        def __init__(self, preset: str = "default") -> None:
+            if presets is not None:
+                presets.append(preset)
 
-    def test_a_definition_split_over_lines_ends_its_paragraph(self) -> None:
-        """A destination or title on the line after a definition belongs to it, so the key under
-        it is code; a definition that is no definition is text, and a key under it is not."""
-        for text in ("[a]:\nb\n     Verified: x", "[a]: b\n(a)\n     Verified: x",
-                     "[a]:\nb\n(a)\n     Verified: x"):
-            with self.subTest(text=text):
-                self.assertIn(len(text.split("\n")), gate._fenced_lines(text))
-        self.assertEqual(set(), gate._fenced_lines("[a]: b c d\n     Verified: x"))
+        def parse(self, text: str) -> "list[_Token]":
+            return [_Token(kind, span) for kind, span in tokens[text]]
 
-    def test_a_lazy_equals_stays_a_lazy_line_control(self) -> None:
-        """Control: a lone `=` under a paragraph item stays a lazy line, so no key opens."""
-        self.assertEqual(set(), gate._fenced_lines("- a\n=\n      Verified: x"))
+    module.MarkdownIt = MarkdownIt
+    return module
 
-    def test_dropping_the_list_item_condition_of_lazy_equals_is_pinned(self) -> None:
-        """a `=` under a quote with no list open is no lazy line, so the quote ends at
-        it and the key stays code (the shape the `depth == list_depth` mutant would change)."""
-        for text in ("> - a\n=\n      Verified: x", "> q\n=\n\n    Verified: x"):
-            with self.subTest(text=text):
-                self.assertIn(len(text.split("\n")), gate._fenced_lines(text))
 
-    def _assert_code(self, block: str, key_line: int) -> None:
-        self.assertIn(key_line, gate._fenced_lines(block.format("yes")), repr(block))
-        self.assertFalse(self._excused(block), f"a key read as code was excused: {block!r}")
+def _key_lines(text: str) -> "list[int]":
+    """The 1-based lines of `text` that carry a close-owned key, the only lines the close asks
+    `_fenced_lines` about."""
+    return [n for n, line in enumerate(text.split("\n"), start=1)
+            if gate._close_owned_key(line.strip())]
 
-    def test_an_item_opening_with_a_heading_or_comment_lets_code_open(self) -> None:
-        for block in ("- # h\n      Verified: {}\n", "1. # h\n       Verified: {}\n",
-                      "* ## h\n      Verified: {}\n", "- <!-- c -->\n      Verified: {}\n",
-                      "1. <!-- c -->\n       Verified: {}\n",
-                      "- <!-- c\n  d -->\n      Verified: {}\n"):
-            with self.subTest(block):
-                self._assert_code(block, block.count("\n"))
-        # Controls: an item opening with paragraph text, or a line short of four columns past
-        # the content, holds no code.
-        for block in ("- h\n      Verified: {}\n", "- # h\n     Verified: {}\n",
-                      "1. # h\n      Verified: {}\n"):
-            with self.subTest(control=block):
-                self.assertEqual(set(), gate._fenced_lines(block.format("yes")), repr(block))
-                self.assertTrue(self._excused(block), repr(block))
 
-    def test_an_item_opening_with_emphasis_is_not_an_unfollowed_shape(self) -> None:
-        # BG2048: `- **Verify:** x` opens with emphasis, not a nested marker, so the text is
-        # read in full and a look-alike four columns in is paragraph text, not code
-        for item in ("- **Verify:** pytest x", "- **Given** x", "* **AC1:** x", "1. **Verify:** x",
-                     "- *a*", "- _a_", "- ***bold***"):
-            self.assertIsNone(gate._UNFOLLOWED.match(item), item)
-            for block in ("text\n    ---\n    Verified: {}\n\n" + item + "\n",
-                          item + "\n\ntext\n    # h\n    Verified: {}\n"):
-                with self.subTest(block):
-                    self.assertEqual(set(), gate._fenced_lines(block.format("yes")), repr(block))
-                    self.assertTrue(self._excused(block), repr(block))
-        # Controls: a real nested marker, quote or thematic break stays unfollowed
-        for item in ("- - a", "- 2. a", "- > q", "- ***", "- ---", "- _ _ _", "-     a"):
-            self.assertIsNotNone(gate._UNFOLLOWED.match(item), item)
+#: The shapes each bug BG2082 closes recorded, from its reproduction and the review verdicts it
+#: names: fail-open (a key markdown-it reads as code that the hand-rolled reader excused), save
+#: BG2000's two, which that reader over-read as code.
+_CLOSED_BUG_SHAPES = {
+    "BG1989": ("- # h\n  > - > ```\n> ~~~\n> Verified: {}\n> ~~~\n",
+               "- # h\n  > - ```\n> ~~~\n> Verified: {}\n> ~~~\n"),
+    "BG2000": ("text\n2) ## h\n       Verified: yes\n", "- a\n\n   - ~~~\n    Verified: x\n"),
+    "BG2049": ("- a\n  > - ```\n    > >     Verified: {}\n", "- a\n  >- ```\n    >>     Verified: {}\n",
+               "- a\n  >- <!--\n    >>     Verified: {}\n", "- >\n  >- ```\n    >>     Verified: {}\n",
+               ">y\n    #\n    >~~~\n>Verified: {}\n", ">->\n    -\n    >~~~\n>Verified: {}\n",
+               "-\t# h\n  - \n    Verified: yes\n", "-\ta\n  - \n    Verified: yes\n"),
+    "BG2057": ("*e*\n2) a\n   2) ## h\nb\n\n     Verified: x",
+               "- b\n3. b\n   2) ## h\ntext\n2) ## h\n        Verified: x", "*e*\n2) a\n\n     Verified: x"),
+    "BG2080": ("-   - \n    > Verified: {}\n", "-    - \n     - \n    > Verified: {}\n",
+               "-   - \n     >>Verified: {}\n", "-\ta\n  - \n    Verified: yes\n",
+               "-   a\n  +\n\t>>Verified: {}\n"),
+    "BG2081": ("# h\n10) a\n=\n(a)\n   2) ## h\n    Verified: x", "> q\n  =\n*e*\n2) ## h\n       Verified: x",
+               "- [a]: b\n=\n\n     Verified: x", "- <x>\n=\n\n    Verified: x", "[a]:\n2) a\n\n     Verified: x",
+               "[a]: <\n2) a\n\n     Verified: x", "[a]: b c d\n2) a\n\n     Verified: x",
+               "> q\n  =\ntext\n2) ## h\n       Verified: x", "# h\n10) a\n=\nb\n   2) ## h\n    Verified: x",
+               "<pre>\n2) a\n\n     Verified: x", "<!-- c -->\n2) a\n\n     Verified: x"),
+}
 
-    def test_an_item_holding_a_break_or_a_quoted_heading_lets_code_open(self) -> None:
-        # an item whose own content is a thematic break, or a quote holding a heading, has no
-        # paragraph open, so a key four columns past its content is code
-        for block in ("- ***\n      Verified: {}\n", "1. ***\n       Verified: {}\n",
-                      "- > # h\n      Verified: {}\n", "- > > # h\n      Verified: {}\n",
-                      "> - ***\n>       Verified: {}\n"):
-            with self.subTest(block):
-                self._assert_code(block, block.count("\n"))
-        # a break that is a break, not an item, still lets code open after it
-        for block in ("- - -\n    Verified: {}\n", "- a\n- - -\n    Verified: {}\n"):
-            with self.subTest(block):
-                self._assert_code(block, block.count("\n"))
-        # Controls: paragraph text in the item, or a key short of four columns, holds no code
-        for block in ("- a\n      Verified: {}\n", "- > a\n      Verified: {}\n",
-                      "- ***\n     Verified: {}\n"):
-            with self.subTest(control=block):
-                self.assertEqual(set(), gate._fenced_lines(block.format("yes")), repr(block))
 
-    def test_an_empty_item_or_empty_quote_holds_no_paragraph_for_the_next_line(self) -> None:
-        # BG2078: an empty item ending a quote, or an empty quote on an item's own line, holds
-        # no paragraph, so the next line is not lazy and a key four columns past it is code
-        for block in ("> 1.\n    Verified: {}\n", "> *\n    Verified: {}\n", "> +\n    Verified: {}\n",
-                      "> 2)\n    Verified: {}\n", "- >\n      Verified: {}\n",
-                      "1. >\n       Verified: {}\n", "- > >\n      Verified: {}\n"):
-            with self.subTest(block):
-                self._assert_code(block, block.count("\n"))
-        # Controls: a marker inside a paragraph is lazy text, and an item with content holds one
-        for block in ("> text\n> 1.\n    Verified: {}\n", "- > a\n      Verified: {}\n",
-                      "> 1. a\n    Verified: {}\n"):
-            with self.subTest(control=block):
-                self.assertEqual(set(), gate._fenced_lines(block.format("yes")), repr(block))
+def _fuzz_shapes(count: int = 12000, seed: int = 2082) -> "list[str]":
+    """List, quote, fence, HTML and setext shapes ending in a `Verified:` key: every first line,
+    middle and key once, then `count` drawn at random from the same parts, seeded."""
+    import itertools  # noqa: PLC0415 - only the fuzz builds the product
+    import random  # noqa: PLC0415 - only the fuzz draws
+    firsts = ("- a", "1. a", "2) a", "> q", "> - a", "- > q", "<div>", "<!--", "<!-- c -->", "<pre>",
+              "```", "~~~", "  ```", " ```", "- ```", "> ```", "para", "-", "*\ta", "-\ta", "  - b",
+              "<x>", "[a]: b", "# h", "---", "=", "   =", "<?", "<!X", "<![CDATA[", "\t```", "    ```",
+              "-   a", "  +", "1.  a", ">", "> > q", "    code", "\tcode", "```x`", "````", "*e*")
+    middles = ("", "b", "  b", "    b", "```", "~~~", "  ```", "-->", "</pre>", "?>", ">", "]]>",
+               "  > q", "=", "---", "- c", "  - c", "<div>", "\t", "> ", "````", "   ```", " ~~~",
+               "2) ## h", "   2) ## h")
+    keys = ("Verified: x", "> **Status:** Done", "- **Verified:** y", "  - **Verified:** y",
+            "    Verified: x", "     Verified: x", "\tVerified: x", ">\t>>Verified: {}",
+            ">     Verified: x", "-     Verified: x", "        Verified: x", "  > Verified: x",
+            "1.     Verified: x")
+    shapes = {"\n".join(parts) for parts in itertools.product(firsts, middles, keys)}
+    rng = random.Random(seed)
+    while len(shapes) < len(firsts) * len(middles) * len(keys) + count:
+        body = [rng.choice(middles + firsts) for _ in range(rng.randint(0, 4))]
+        shapes.add("\n".join([rng.choice(firsts), *body, rng.choice(keys)]))
+    return sorted(shapes)
 
-    def test_a_top_level_empty_item_does_not_open_code_for_the_next_line(self) -> None:
-        # an empty numbered item outside any quote is read as before: no code on the key line,
-        # which markdown-it also reads as no code; the bullet form is a control of current reading
-        for block in ("1.\n    Verified: {}\n", "1.\n     Verified: {}\n"):
-            with self.subTest(block):
-                self.assertEqual(set(), gate._fenced_lines(block.format("yes")), repr(block))
-        self.assertEqual({2}, gate._fenced_lines("-\n    Verified: yes\n"))
 
-    def test_setext_underline_and_two_dash_runs_are_not_item_breaks(self) -> None:
-        # BG2078: `- ===` is an item holding paragraph text, so a key four columns past it is
-        # no code; a two-character run is not a thematic break either (`{2,}` not `{1,}`)
-        for block in ("- ===\n    Verified: {}\n", "- =\n    Verified: {}\n",
-                      "1. ==\n    Verified: {}\n", "text\n- ===\n    Verified: {}\n",
-                      "- --\n  k: y\n    # h\n    k: {}\n---\n"):
-            with self.subTest(block):
-                self.assertEqual(set(), gate._fenced_lines(block.format("yes")), repr(block))
-        self.assertIsNone(gate._UNFOLLOWED.match("- --"))
+class _CommonMarkOracle:
+    """The markdown-it oracle the carve-out's tests judge `_fenced_lines` against."""
 
-    def test_a_break_ends_the_list_it_follows(self) -> None:
-        # a thematic break left of an item's content ends the item, so the key is code from
-        # column 0, not four columns past the item's content
-        for block in ("- a\n---\n    Verified: {}\n", "- a\n- - -\n    Verified: {}\n"):
-            with self.subTest(block):
-                self._assert_code(block, block.count("\n"))
 
-    def test_each_unfollowed_branch_of_the_carve_out_is_pinned(self) -> None:
-        # a heading look-alike counts under an unfollowed line wherever `held` may be wrong
-        for block in ("-     a\n    # h\n      Verified: {}\n", "-     a\n     # h\n      Verified: {}\n"):
-            with self.subTest(block):
-                self._assert_code(block, block.count("\n"))
-        # a tab after the marker is an unfollowed shape, so the look-alike still counts
-        block = "*\ta\n\ntext\n    # h\n    # h\n"
-        self.assertTrue(gate._UNFOLLOWED.match("*\ta"))
-        self.assertIn(5, gate._fenced_lines(block))
+    def _tokens(self, shapes: "list[str]") -> "dict[str, list[tuple[str, tuple[int, int]]]]":
+        tokens = _commonmark_tokens(shapes)
+        if tokens is None:
+            self.skipTest("neither markdown-it-py nor node with markdown-it is installed")
+        return tokens
 
-    def test_a_fence_closes_only_in_its_own_container(self) -> None:
-        # the last shape: a fence line four columns past its container is content, not a close
-        for block in ("> ```\n> a\n```\nVerified: {}\n", "> ~~~\n~~~\nVerified: {}\n",
-                      "> > ```\n> ```\n> Verified: {}\n", "- ```\n  a\n```\nVerified: {}\n",
-                      "> - ```\n>   a\n> ```\n> Verified: {}\n",
-                      "```\n    ```\nVerified: {}\n"):
-            with self.subTest(block):
-                self._assert_code(block, block.count("\n"))
+    @contextlib.contextmanager
+    def _installed(self, tokens):
+        """markdown-it-py as installed: the real module where it is, otherwise one returning
+        markdown-it's own tokens for each shape."""
+        if _MARKDOWN_IT_PY:
+            yield
+            return
+        with mock.patch.dict(sys.modules, {"markdown_it": _markdown_it_module(tokens)}):
+            yield
 
-    def _assert_prose(self, block: str) -> None:
-        self.assertEqual(set(), gate._fenced_lines(block.format("yes")), repr(block))
-        self.assertTrue(self._excused(block), f"a prose key was not excused: {block!r}")
+    def _fail_open(self, tokens) -> "list[str]":
+        """The shapes holding a key markdown-it reads as code that `_fenced_lines` excuses."""
+        return [s for s, toks in tokens.items()
+                if (set(_key_lines(s)) & _code_of(toks)) - gate._fenced_lines(s)]
 
-    def test_a_numbered_heading_item_does_not_interrupt_a_paragraph(self) -> None:
-        # BG2000: only a list starting at 1 interrupts a paragraph
-        for block in ("text\n2) ## h\n       Verified: {}\n", "text\n10. # h\n        Verified: {}\n",
-                      "text\n2) ## h\n3) ## i\n       Verified: {}\n",
-                      "> text\n> 2) ## h\n>        Verified: {}\n",
-                      "- a\n  2) ## h\n         Verified: {}\n"):
-            with self.subTest(block):
-                self._assert_prose(block)
-        # Controls: the item opens, and the key is code, where no paragraph of its own container
-        # is above it, or the reader cannot tell
-        for block in ("text\n1) ## h\n       Verified: {}\n", "text\n\n2) ## h\n       Verified: {}\n",
-                      "# t\n2) ## h\n       Verified: {}\n", "1. a\n2. ## h\n       Verified: {}\n",
-                      "- a\nb\n2) ## h\n       Verified: {}\n", "> a\n2) ## h\n       Verified: {}\n",
-                      "> a\nb\n2) ## h\n       Verified: {}\n", "text\n> 2) ## h\n>        Verified: {}\n",
-                      "1.\n2. ## h\n       Verified: {}\n", "-\n  a\n2) ## h\n       Verified: {}\n",
-                      "<pre>\na</pre>\n2) ## h\n       Verified: {}\n",
-                      "\n[r]: /u\n2) ## h\n       Verified: {}\n"):   # a definition cannot interrupt text
-            with self.subTest(control=block):
-                self._assert_code(block, block.count("\n"))
-        # BG2000 repair: an item's own first line is paragraph text, so a nested `2) ## h` under it
-        # opens no list; where an earlier numbered item was misplaced, the key stays code
-        for block in ("1) a\n   2) ## h\n         Verified: {}\n", "1. a\n   2. ## h\n         Verified: {}\n"):
-            with self.subTest(block):
-                self._assert_prose(block)
-        for block in ("1. a\n   2. ## h\n  x\n2. ## h\n         Verified: {}\n",
-                      "1) a\n   2) ## h\n  x\n2) ## h\n         Verified: {}\n",
-                      "    - b\n3. b\n   2) ## h\ntext\n2) ## h\n        Verified: {}\n",
-                      "- b\n3. b\n   2) ## h\ntext\n2) ## h\n        Verified: {}\n"):
-            with self.subTest(control=block):
-                self._assert_code(block, block.count("\n"))
+    def _both_ways(self, tokens) -> "dict[str, list[str]]":
+        with self._installed(tokens):
+            installed = self._fail_open(tokens)
+        with mock.patch.dict(sys.modules, {"markdown_it": None}):
+            absent = self._fail_open(tokens)
+        return {"installed": installed, "absent": absent}
 
-    def test_a_continuation_needs_paragraph_text_and_a_sibling_stays_in_its_items(self) -> None:
-        # the line above must be paragraph text: at document start a `2)` heading item opens
-        # and the next line is code; a sibling not reaching the nested item's column drops it
-        for block in ("   2) ## h\n    Verified: {}\n", "   2) ## h\n    - b\n    Verified: {}\n",
-                      # the container-table row at document start (the blank-line row sits beside it)
-                      "2) ## h\n   > key\n  >     Verified: {}\n"):
-            with self.subTest(block):
-                self.assertIn(block.count("\n"), gate._fenced_lines(block.format("yes")), repr(block))
-        for block in ("x\n  - b\n    - b\n   - ~~~\n    Verified: {}\n",
-                      "1) a\n    - b\n  2) ## h\n    - b\n      Verified: {}\n"):
-            with self.subTest(block):
-                self.assertIn(block.count("\n"), gate._fenced_lines(block.format("yes")), repr(block))
+    def _reads_as_commonmark(self, shapes) -> None:
+        """Installed, `_fenced_lines` reads each of `shapes` exactly as markdown-it does;
+        absent, it excuses no key markdown-it reads as code."""
+        tokens = self._tokens(list(shapes))
+        self.assertEqual({"installed": [], "absent": []}, self._both_ways(tokens))
+        with self._installed(tokens):
+            for shape, toks in tokens.items():
+                self.assertEqual(_code_of(toks), gate._fenced_lines(shape), repr(shape))
 
-    def test_a_nested_items_fence_ends_with_that_item(self) -> None:
-        # BG2000: a line left of the nested item but inside the outer one stays in the outer item
-        for block in ("- a\n\n   - ~~~\n    Verified: {}\n", "- a\n\n  - b\n   - ~~~\n    Verified: {}\n",
-                      "- a\n\n  - b\n\n    - ~~~\n   Verified: {}\n",
-                      "- a\n\n   - <!-- c\n    Verified: {}\n",
-                      "> - a\n>\n>    - ~~~\n>     Verified: {}\n"):
-            with self.subTest(block):
-                key = block.count("\n")
-                self.assertNotIn(key, gate._fenced_lines(block.format("yes")), repr(block))
-                self.assertTrue(self._excused(block), f"a prose key was not excused: {block!r}")
-        # Controls: four columns past the outer item, or past column 0 once every item ended
-        for block in ("- a\n\n   - ~~~\n\n      Verified: {}\n", "- ~~~\n\n    Verified: {}\n",
-                      "- a\n\n  - b\n\nc\n\n- ~~~\n\n    Verified: {}\n",
-                      "- a\n\n  - b\n\n> q\n\n   - ~~~\n    Verified: {}\n",
-                      # a list not starting at 1 under a line of text may be that text
-                      "*e*\n2. b\n   - ~~~\n    Verified: {}\n"):
-            with self.subTest(control=block):
-                self._assert_code(block, block.count("\n"))
 
-    def test_an_indented_heading_or_break_look_alike_lets_no_code_open(self) -> None:
-        # BG1971: four or more columns past its container, `# h`, `---`, `***` or `===` after a
-        # paragraph continues it, as CommonMark reads it, so the key line after it is prose; a
-        # lazy quote line and a list item's paragraph read the same way
-        for block in ("text\n    # h\n    Verified: {}\n", "text\n    ---\n    Verified: {}\n",
-                      "text\n    ***\n    Verified: {}\n", "text\n    ===\n    Verified: {}\n",
-                      "text\n\t# h\n\tVerified: {}\n", "> text\n>     # h\n>     Verified: {}\n",
-                      "> text\n    ---\n    Verified: {}\n",
-                      "> text\n    # h\n    Verified: {}\n",
-                      "- a\n      # h\n      Verified: {}\n",
-                      "- a\n      ***\n      Verified: {}\n",
-                      # a lazy look-alike leaves the quote open, so the next `>` opens no new one
-                      "> text\n    ---\n>     Verified: {}\n", "> text\n    # h\n>     Verified: {}\n"):
-            with self.subTest(block):
-                self.assertEqual(set(), gate._fenced_lines(block.format("yes")), repr(block))
-                self.assertTrue(self._excused(block), f"a prose key was not excused: {block!r}")
-        # nor does one left of a list item's content end the item: the key after the blank
-        # line is the item's own paragraph
-        for block in ("1.   a\n    # h\n\n     Verified: {}\n",
-                      "1.   a\n    ---\n\n     Verified: {}\n"):
-            with self.subTest(block):
-                self.assertEqual(set(), gate._fenced_lines(block.format("yes")), repr(block))
-                self.assertTrue(self._excused(block), f"a prose key was not excused: {block!r}")
-        # Controls: indented less than four columns, the heading or break is one, and the key
-        # line after it is code.
-        for block in ("text\n   # h\n    Verified: {}\n", "text\n   ---\n    Verified: {}\n",
-                      "- a\n     # h\n      Verified: {}\n"):
-            with self.subTest(control=block):
-                self.assertEqual({3}, gate._fenced_lines(block.format("yes")), repr(block))
-                self._assert_code(block, 3)
+class FencedLinesCommonMarkTests(_CommonMarkOracle, unittest.TestCase):
+    """BG2082: the carve-out takes its code lines from markdown-it-py's commonmark preset where
+    it is installed, and fails closed through a stdlib reader where it is not. A key the close
+    excuses (a key line `_fenced_lines` leaves out) is one markdown-it reads as prose."""
 
-    def test_an_unfollowed_shape_keeps_the_indent_untested(self) -> None:
-        # BG1971: where the text holds a shape the reader does not follow (`gate._UNFOLLOWED`),
-        # its idea of a line's container may be wrong, so an indented look-alike still counts.
-        # CommonMark reads each key line here as code.
-        for block in (
-                # empty items
-                "1.\n    # h\n       Verified: {}\n", "100.\n      # h\n    Verified: {}\n",
-                "2)\n    ---\n       Verified: {}\n", "> 1.\n    # h\n>     Verified: {}\n",
-                "1.\n       ---\n       Verified: {}\n",
-                # a tab after a marker, a break as an item's content, five spaces after one
-                "-\ta\n  # h\n    Verified: no\n       # h\n       Verified: {}\n",
-                "- ***\n       # h\n       Verified: {}\n",
-                "-      a\n    # h\n      Verified: {}\n",
-                # an item numbered other than 1, raw HTML
-                "10. text\\\n2. | a |\n  --\n[a]: /u\n\t--\n       --\n      ***\n       Verified: {}\n",
-                "- <div>\n       ---\nVerified: no\n\n    Verified: {}\n",
-                # a fence, comment or quote marker indented four columns
-                "text\n       ---\n    ```\n```\nVerified: {}\n",
-                "text\n    ---\n    <!-- c\n```\nVerified: {}\n",
-                "   - a\n\t> q\n>     ---\n>     Verified: {}\n"):
-            with self.subTest(block):
-                self._assert_code(block, block.count("\n"))
+    def test_every_excused_key_is_code_to_markdown_it(self) -> None:
+        """AC1: over every shape the reader's history pinned, the six bugs' shapes and the
+        repository's own stories and bugs, each key `_fenced_lines` leaves out is prose to
+        markdown-it, with markdown-it-py installed and with it absent."""
+        root = Path(__file__).resolve().parents[5]
+        docs = [p.read_text(encoding="utf-8") for p in sorted(
+            (root / "sdlc-studio" / "bugs").glob("BG20*.md"))][:80]
+        shapes = [*_PINNED_SHAPES, *docs,
+                  *(s.replace("{}", "yes") for group in _CLOSED_BUG_SHAPES.values() for s in group)]
+        tokens = self._tokens(shapes)
+        self.assertTrue(any(set(_key_lines(s)) & _code_of(t) for s, t in tokens.items()),
+                        "the corpus holds no key markdown-it reads as code")
+        for mode, failed in self._both_ways(tokens).items():
+            with self.subTest(mode=mode):
+                self.assertEqual([], failed)
 
-    def test_a_key_after_a_non_1_item_under_a_lazy_line_in_an_unclosed_comment_is_code(self) -> None:
-        """BG2056: the line that ends an unclosed comment with its list item is no paragraph for
-        the non-1 rule, so `2) ## h` opens a list and the key seven columns in is code."""
-        for block in ("- <!-- c\ntext\n2) ## h\n       Verified: {}\n",
-                      "- <!-- c\ntext\n2) # h\n       Verified: {}\n"):
-            with self.subTest(block):
-                self._assert_code(block, block.count("\n"))
-        # a comment that a line ends without being a lazy line left of the item keeps the rule:
-        # the non-1 item three columns in is paragraph text, and the key after a blank is code
-        for block in ("- <!-- c\nb\n   2) ## h\n\n       Verified: {}\n",
-                      "* <!--\n- x\n   2) ## h\n\n        Verified: {}\n",
-                      "* <!--\n-->\n   2) ## h\n\n       Verified: {}\n"):
-            with self.subTest(block):
-                self._assert_code(block, block.count("\n"))
-        # controls: a closed comment leaves `text` a paragraph, so the non-1 item stays text
-        block = "- <!-- c -->\ntext\n2) ## h\n       Verified: {}\n"
-        self.assertNotIn(block.count("\n"), gate._fenced_lines(block.format("yes")))
+    def test_code_lines_come_from_the_markdown_it_token_map(self) -> None:
+        """AC2: with markdown-it-py installed, the code lines are the commonmark preset's
+        fence, code_block and html_block tokens' maps, and no hand-rolled rule decides them."""
+        presets: "list[str]" = []
+        text = "```\nVerified: a\n```\n    Verified: b\n<div>\nVerified: c\n\npara\n"
+        made_up = {text: [("paragraph_open", (7, 8)), ("fence", (5, 6)), ("code_block", (0, 1)),
+                          ("html_block", (2, 4)), ("heading_open", (6, 7)), ("inline", (7, 8))]}
+        with mock.patch.dict(sys.modules, {"markdown_it": _markdown_it_module(made_up, presets)}):
+            # the map decides, even where it contradicts the text: no rule of gate's own reads it
+            self.assertEqual({1, 3, 4, 6}, gate._fenced_lines(text))
+        self.assertEqual(["commonmark"], presets)
+        with mock.patch.dict(sys.modules, {"markdown_it": _markdown_it_module({text: []})}):
+            self.assertEqual(set(), gate._fenced_lines(text))
+        for gone in ("_container_holds", "_block_container", "_quote_prefix_end", "_UNFOLLOWED",
+                     "_FENCE_OPEN", "_BREAK_LINE", "_HTML_BLOCK_OPEN", "_EQUALS_RUN"):
+            self.assertFalse(hasattr(gate, gone), gone)
+        # against the real preset: exactly its code lines, html_block included
+        tokens = self._tokens([text, *_PINNED_SHAPES[:60]])
+        with self._installed(tokens):
+            for shape, toks in tokens.items():
+                self.assertEqual(_code_of(toks), gate._fenced_lines(shape), repr(shape))
+        self.assertEqual({1, 2, 3, 4, 5, 6}, _code_of(tokens[text]))
 
-    def test_comment_led_lazy_line_shapes_read_as_markdown_it_reads_them(self) -> None:
-        """Differential over items opening an unclosed comment, one or two middle lines (lazy text,
-        a sibling item, a non-1 item at either indent) and a key: markdown-it code is code here."""
-        import itertools  # noqa: PLC0415 - only this test builds the product
-        import subprocess  # noqa: PLC0415 - only this test leaves the process
-        top = subprocess.run(["git", "rev-parse", "--git-common-dir"], capture_output=True,
-                             text=True, env=gitutil.git_env(), cwd=Path(__file__).parent)
-        common = Path(top.stdout.strip()).resolve().parent if top.returncode == 0 else Path(".")
-        roots = [p for p in (*Path(__file__).resolve().parents, common)
-                 if (p / "node_modules" / "markdown-it").is_dir()]
-        node = _shutil.which("node")
-        if not node or not roots:
-            self.skipTest("node or markdown-it is not installed")
-        middles = ("b", "text", "- x", "2) ## h", "   2) ## h", "2) # h", "")
-        keys = ("     Verified: x", "        Verified: x")
-        shapes = sorted({"\n".join([first, *mid, key])
-                         for first in ("- <!-- c", "* <!--", "1. <!-- c") for key in keys
-                         for n in (1, 2) for mid in itertools.product(middles, repeat=n)})
-        script = ("const MD=require(process.argv[1]+'/node_modules/markdown-it');const md=new MD();"
-                  "const t=JSON.parse(require('fs').readFileSync(0,'utf8'));"
-                  "console.log(JSON.stringify(t.map(x=>{const s=[];for(const k of md.parse(x,{}))"
-                  "if(k.type==='code_block'||k.type==='fence')for(let i=k.map[0];i<k.map[1];i++)"
-                  "s.push(i+1);return s;})))")
-        done = subprocess.run([node, "-e", script, str(roots[0])], input=json.dumps(shapes),
-                              capture_output=True, text=True, check=True, timeout=120)
-        failed = [t for t, code in zip(shapes, json.loads(done.stdout))
-                  if len(t.split("\n")) in code and len(t.split("\n")) not in gate._fenced_lines(t)]
-        self.assertEqual([], failed[:5])
+    def test_differential_fuzz_against_markdown_it_finds_no_fail_open_shape(self) -> None:
+        """AC3: the recorded steps, a fuzz of list, quote, fence, HTML and setext shapes ending
+        in a key, read by markdown-it and by `_fenced_lines`, finds no fail-open shape."""
+        tokens = self._tokens(_fuzz_shapes())
+        self.assertTrue(sum(bool(set(_key_lines(s)) & _code_of(t)) for s, t in tokens.items()) > 1000,
+                        "the fuzz drew too few keys markdown-it reads as code to judge")
+        for mode, failed in self._both_ways(tokens).items():
+            with self.subTest(mode=mode):
+                self.assertEqual([], failed[:5])
 
-    def test_the_lazy_guard_reads_only_a_paragraph_line(self) -> None:
-        # BG1971: only a paragraph line has a lazy continuation. After a quoted heading, break
-        # or code line, a shallower line ends the quote, so the next `>` opens a new one in
-        # which an indented key is code; after a quoted paragraph the same lines continue it.
-        # Each expected set is what CommonMark reads.
-        for block, code in (("> # h\nplain\n>     Verified: {}\n", {3}),
-                            ("> ---\nplain\n>     Verified: {}\n", {3}),
-                            (">     code\nplain\n>     Verified: {}\n", {1, 3}),
-                            ("> > # h\nplain\n> >     Verified: {}\n", {3}),
-                            ("> text\nplain\n>     Verified: {}\n", set())):
-            with self.subTest(block):
-                self.assertEqual(code, gate._fenced_lines(block.format("yes")), repr(block))
-                self.assertEqual(not code, self._excused(block), repr(block))
+    def test_without_markdown_it_the_reader_excuses_no_key_it_cannot_place(self) -> None:
+        """AC4: without markdown-it-py, a key after a shape the stdlib reader cannot place is
+        read as code, so the close refuses it; a key it can place is still read exactly."""
+        unplaced = ("- ```\n  x\n  ```\n> **Verified:** {}\n", "> ```\n> x\n> ```\n> **Verified:** {}\n",
+                    "  ```\n  x\n  ```\nVerified: {}\n", "- <pre>\n\n</pre>\nVerified: {}\n",
+                    "<div>\n```\n\nVerified: {}\n```\n", "<div>\n```\n\n```\n\nVerified: {}\n",
+                    "-   a\n  +\n\t>>Verified: {}\n",
+                    "- a\n\n      Verified: {}\n")
+        placed_code = ("```\nVerified: {}\n```\n", "~~~md\n> **Verified:** {}\n~~~\n",
+                       "<!--\n\nVerified: {}\n-->\n", "    Verified: {}\n")
+        placed_prose = ("```\nx\n```\n> **Verified:** {}\n", "<!-- c -->\n> **Status:** {}\n",
+                        "- a\n  - **Verified:** {}\n", "> **Verified:** {}\n")
+        head = CloseOwnedKeyTests.HEAD
+        with mock.patch.dict(sys.modules, {"markdown_it": None}):
+            self.assertIsNone(gate._markdown_it_code_lines("x"))
+            for shape in unplaced + placed_code:
+                with self.subTest(shape=shape):
+                    text = shape.format("no")
+                    self.assertIn(_key_lines(text)[-1], gate._fenced_lines(text))
+                    # refused at the close, never excused
+                    self.assertFalse(CloseOwnedKeyTests._changed(
+                        self, head + shape.format("no"), head + shape.format("yes")))
+            for shape in placed_prose:   # positive control: a placed key is still a field
+                with self.subTest(shape=shape):
+                    text = shape.format("no")
+                    self.assertNotIn(_key_lines(text)[-1], gate._fenced_lines(text))
+            self.assertTrue(CloseOwnedKeyTests._changed(
+                self, head + placed_prose[0].format("no"), head + placed_prose[0].format("yes")))
 
-    def test_a_quoted_fence_line_does_not_close_a_top_level_fence(self) -> None:
-        for block in ("```\n> ```\nVerified: {}\n", "~~~\n> ~~~\nVerified: {}\n",
-                      "> ```\n> > ```\n> Verified: {}\n", "- ```\n  > ```\n  Verified: {}\n"):
-            with self.subTest(block):
-                self._assert_code(block, block.count("\n"))
+    def test_the_shapes_of_bg1989_bg2000_bg2049_bg2057_bg2080_bg2081_are_closed(self) -> None:
+        """AC5: each bug's recorded shape: no key markdown-it reads as code is excused, with
+        markdown-it-py installed and absent; installed, the reading is markdown-it's exactly."""
+        shapes = {bug: [s.replace("{}", "yes") for s in group]
+                  for bug, group in _CLOSED_BUG_SHAPES.items()}
+        tokens = self._tokens([s for group in shapes.values() for s in group])
+        for bug, group in shapes.items():
+            with self.subTest(bug=bug):
+                mine = {s: tokens[s] for s in group}
+                self.assertEqual({"installed": [], "absent": []}, self._both_ways(mine))
+                with self._installed(mine):
+                    for s in group:
+                        self.assertEqual(_code_of(mine[s]), gate._fenced_lines(s), repr(s))
+        # the recorded fail-open shapes are code to markdown-it, so the pins are not vacuous
+        for bug in ("BG1989", "BG2049", "BG2057", "BG2080", "BG2081"):
+            with self.subTest(oracle=bug):
+                self.assertTrue(any(set(_key_lines(s)) & _code_of(tokens[s]) for s in shapes[bug]))
 
-    def test_a_same_container_close_still_ends_the_fence(self) -> None:
-        # the last two shapes: a line outside the fence's blockquote or list item ends the
-        # fence unclosed, so the key after it is prose, as CommonMark reads it
-        for block in ("```\na\n```\nVerified: {}\n", "> ```\n> a\n> ```\n> Verified: {}\n",
-                      "> ```\n>   ```\n> Verified: {}\n", "- ```\n  a\n  ```\n  Verified: {}\n",
-                      "> ```\n> a\nVerified: {}\n", "- ```\n  a\nVerified: {}\n"):
-            with self.subTest(block):
-                key = block.count("\n")
-                self.assertNotIn(key, gate._fenced_lines(block.format("yes")), repr(block))
-                self.assertTrue(self._excused(block), f"a prose key was not excused: {block!r}")
 
-    def test_a_quote_inside_a_list_item_keeps_the_item_as_its_container(self) -> None:
-        # BG1989: a fence or comment opened in a quote inside a list item ends with the item,
-        # so the unindented `>` opens a new quote whose fence makes the key code
-        for block in ("- # h\n  > ```\n> ```\n> Verified: {}\n",
-                      "> - a\n>   > ```\n> ```\n> Verified: {}\n",
-                      "- a\n    > ```\n  > x\n  > Verified: {}\n",    # quote 4 columns in
-                      "-\t# h\n  >```\n  > ~~~\n> Verified: {}\n",    # a tab after the marker
-                      "- a\n  > <!--\n> ```\n> Verified: {}\n",
-                      "- a\n  > - <!--\n> ```\n> Verified: {}\n",
-                      "- a\n  > - <!--\n>   ```\n> Verified: {}\n",
-                      "> - a\n>   > ```\n>   > Verified: {}\n"):    # the item sits in a quote
-            with self.subTest(block):
-                self._assert_code(block, block.count("\n"))
-        # Controls: a blank line ends the fence's quote but not a comment a `>` line carries on.
-        for block in ("- a\n  > ```\n\n  > Verified: {}\n",
-                      "- a\n  > <!--\n  >\n  > ```\n  > Verified: {}\n"):
-            with self.subTest(control=block):
-                self.assertNotIn(block.count("\n"), gate._fenced_lines(block.format("yes")))
-                self.assertTrue(self._excused(block), f"a prose key was not excused: {block!r}")
-
-    def test_a_list_inside_a_quote_does_not_replace_the_item_holding_it(self) -> None:
-        # BG1989: the outer item stays a container, and comes back when the inner list ends.
-        # Each key line is code in CommonMark, then each is prose.
-        for block in ("- # h\n  > - x\n  >   ```\n>   ~~~\n> Verified: {}\n> ~~~\n",
-                      "- a\n  > - x\n  >   ```\n>   ```\n> Verified: {}\n",
-                      "- a\n  > - x\n  >   <!--\n>   ```\n> Verified: {}\n",
-                      "- a\n  > - x\n>   ```\n> Verified: {}\n",
-                      "- a\n  > - b\n  > > - c\n  > >   ```\n>   ```\n> Verified: {}\n",
-                      "- a\n  > - x\n  >     > ```\n>   > ```\n> > Verified: {}\n",
-                      "- a\n  >- y\n  >- <!--\n>     Verified: {}\n",
-                      "- a\n   >- x\n  >   >- ```\n  > >   >- y\n>       - x\n> >     Verified: {}\n",
-                      "- a\n  > - ```\n    ```\n  Verified: {}\n",
-                      "- a\n  >- a\n  >> a\n> >     Verified: {}\n",
-                      "- a\n  >- y\n>     Verified: {}\n",
-                      "- a\n   >- x\n  \n     > ```\n  >    Verified: {}\n",
-                      "> - a\n~~~\nVerified: {}\n",
-                      "- a\n  >1. x\n  ><!--\n>       Verified: {}\n",
-                      "- a\n  > >- y\n- y\n  >```\n  >Verified: {}\n",
-                      "- a\n  >- x\n    # h\n      Verified: {}\n"):
-            with self.subTest(block):
-                self._assert_code(block, block.rstrip("~\n> ").count("\n") + 1)
-        for block in ("- a\n  >- x\n  >   ```\n>    Verified: {}\n",
-                      "- a\n  >- y\n  >   > - ```\n  > >~~~\n> > - y\n    Verified: {}\n",
-                      "- a\n  >- ```\n    Verified: {}\n",
-                      "- a\n  >- y\n  >  >\n    Verified: {}\n",
-                      "- a\n  >>- a\n><!--\n>     Verified: {}\n",
-                      "- a\n  >- a\n\n    Verified: {}\n",
-                      "> - a\n<!--\n>     Verified: {}\n",
-                      "- a\n  >- y\n  >```\n>Verified: {}\n",
-                      "- a\n  > - y\n    >a\n- x\n  > ```\n  >~~~\n>   Verified: {}\n",
-                      "- a\n  >- y\n    - a\n      >```\n       Verified: {}\n"):
-            with self.subTest(control=block):
-                self.assertNotIn(block.count("\n"), gate._fenced_lines(block.format("yes")))
-                self.assertTrue(self._excused(block), f"a prose key was not excused: {block!r}")
-
-    def test_the_round_two_shapes_of_bg1989_read_as_markdown_it_reads_them(self) -> None:
-        # BG2049. Each key line is an indented code block or fence content in markdown-it
-        # (commonmark), so it is never excused; a second quote marker after the inner item, past
-        # the outer item's content column, adds to the quote depth the way a first one does.
-        fence = "`" * 3
-        for block in (f"- a\n  > - {fence}\n    > >     Verified: {{}}\n",
-                      f"- a\n  >- {fence}\n    >>     Verified: {{}}\n",
-                      "- a\n  >- <!--\n    >>     Verified: {}\n",
-                      f"- >\n  >- {fence}\n    >>     Verified: {{}}\n",
-                      "- a\n  >- <!--\n    >>>     Verified: {}\n",
-                      ">y\n    #\n    >~~~\n>Verified: {}\n",
-                      ">->\n    -\n    >~~~\n>Verified: {}\n"):
-            with self.subTest(block):
-                self.assertIn(block.count("\n"), gate._fenced_lines(block.format("yes")))
-                self.assertFalse(self._excused(block), f"a code key was excused: {block!r}")
-
-    def test_an_empty_item_after_a_heading_ends_nothing(self) -> None:
-        # BG2049: `-\t# h`, then an empty sibling item, then a line in its content, is prose in
-        # markdown-it. Controls: a blank line after the empty item ends it, so code opens there.
-        for block in ("-\t# h\n  - \n    Verified: {}\n", "-   # h\n  - \n    Verified: {}\n",
-                      "-\ta\n  - \n    Verified: {}\n"):   # an empty sibling item after text too
-            with self.subTest(block):
-                self.assertNotIn(block.count("\n"), gate._fenced_lines(block.format("yes")))
-                self.assertTrue(self._excused(block), f"a prose key was not excused: {block!r}")
-        self.assertIn(4, gate._fenced_lines("-\t# h\n  - \n\n    Verified: yes\n"))
-
-    def test_a_quote_line_four_columns_in_after_an_empty_nested_item_is_code(self) -> None:
-        # BG2080: an empty nested item, then a quote line indented four or more columns, is an
-        # indented code block in markdown-it (no paragraph to continue). Controls: the same
-        # line one column in (the item's own content) is a quote, so prose.
-        for block in ("  -   - \n    > Verified: {}\n", "  -    - \n     - \n    > Verified: {}\n",
-                      "  -   - \n     >>Verified: {}\n", "-\t    + \n\t>>     Verified: {}\n"):
-            with self.subTest(block):
-                self.assertIn(block.count("\n"), gate._fenced_lines(block.format("yes")))
-                self.assertFalse(self._excused(block), f"a code key was excused: {block!r}")
-        for block in ("-   - \n    > Verified: {}\n", "-   - \n     >>Verified: {}\n"):
-            with self.subTest(block):
-                self.assertNotIn(block.count("\n"), gate._fenced_lines(block.format("yes")))
-
-    def test_a_quote_line_four_columns_in_left_of_an_item_ends_it_and_is_code(self) -> None:
-        # A quote line indented four or more columns, left of an open item's content column, ends
-        # the item and its paragraph; read at the container around it, it is an indented code
-        # block (in markdown-it, tab-indented or space-indented alike), so a key after it is code.
-        for block in ("   - a\n    >\n\tVerified: {}\n", "  1. a\n\t> \t\n     - Verified: {}\n",
-                      "   - a\n    > \n\tVerified: {}\n", "  1. a\n\t>\n     - Verified: {}\n"):
-            with self.subTest(block):
-                self.assertIn(block.count("\n"), gate._fenced_lines(block.format("yes")))
-                self.assertFalse(self._excused(block), f"a code key was excused: {block!r}")
-        # Controls: one to three columns in, the line is a quote inside the item's own container
-        for block in ("   - a\n  >\n\tVerified: {}\n", "   - a\n >\n      Verified: {}\n"):
-            with self.subTest(control=block):
-                self.assertNotIn(2, gate._fenced_lines(block.format("yes")))
-
-    def test_a_quote_line_left_of_an_item_reads_as_markdown_it_reads_it(self) -> None:
-        """Differential: over item openers, quote lines (spaces and tabs, one or two markers) and
-        keys, a line markdown-it reads as code is code here."""
-        import itertools  # noqa: PLC0415 - only this test builds the product
-        import subprocess  # noqa: PLC0415 - only this test leaves the process
-        top = subprocess.run(["git", "rev-parse", "--git-common-dir"], capture_output=True,
-                             text=True, env=gitutil.git_env(), cwd=Path(__file__).parent)
-        common = Path(top.stdout.strip()).resolve().parent if top.returncode == 0 else Path(".")
-        roots = [p for p in (*Path(__file__).resolve().parents, common)
-                 if (p / "node_modules" / "markdown-it").is_dir()]
-        node = _shutil.which("node")
-        if not node or not roots:
-            self.skipTest("node or markdown-it is not installed")
-        shapes = sorted({"\n".join([first, quote, *rest]) + "\n"
-                         for first in ("   - a", "  1. a", "- a", "1. a", "  - a",
-                                       "1.     - ", "-     > ", "-\t    - ", "1.     a", "-      a")
-                         for quote in ("    >", "\t>", "\t> \t", "    > ", "     >", "  >",
-                                       "    >>", "\t>>")
-                         for rest in itertools.chain(*(itertools.product(
-                             ("", "\tVerified: {}", "     - Verified: {}", "    Verified: {}",
-                              "      Verified: {}"), repeat=n) for n in (1, 2)))
-                         if rest[-1]})
-        script = ("const MD=require(process.argv[1]+'/node_modules/markdown-it');const md=new MD();"
-                  "const t=JSON.parse(require('fs').readFileSync(0,'utf8'));"
-                  "console.log(JSON.stringify(t.map(x=>{const s=[];for(const k of md.parse(x,{}))"
-                  "if(k.type==='code_block'||k.type==='fence')for(let i=k.map[0];i<k.map[1];i++)"
-                  "s.push(i+1);return s;})))")
-        done = subprocess.run([node, "-e", script, str(roots[0])], input=json.dumps(shapes),
-                              capture_output=True, text=True, check=True, timeout=120)
-        failed = [t for t, code in zip(shapes, json.loads(done.stdout))
-                  if any(n in code and n not in gate._fenced_lines(t) and t.split("\n")[n - 1]
-                         for n in range(2, len(t.split("\n"))))]   # a blank line inside code is moot
-        self.assertEqual([], failed[:5])
-
-    def test_five_spaces_after_a_marker_make_the_first_line_code_and_the_item_start_one_past(self) -> None:
-        # Five or more columns after a marker: the content starts one column past it and the rest
-        # is an indented code block, so a quote opens nothing in it. Each key is code in
-        # markdown-it (commonmark). Controls: with prose there, or four spaces, it is not code.
-        for block in ("1.     - \n     -     > \n\t>>     Verified: {}\n",
-                      "1.     > - \n    -     > Verified: {}\n",
-                      "-\t    - \n- \n   - \n    -      >Verified: {}\n",
-                      "-     a\n      Verified: {}\n"):
-            with self.subTest(block):
-                self.assertIn(block.count("\n"), gate._fenced_lines(block.format("yes")))
-                self.assertFalse(self._excused(block), f"a code key was excused: {block!r}")
-        for block in ("-\ta\n  - \n    Verified: {}\n", "-     a\n   - b\n     Verified: {}\n",
-                      "-    a\n     Verified: {}\n"):
-            with self.subTest(control=block):
-                self.assertNotIn(block.count("\n"), gate._fenced_lines(block.format("yes")))
-                self.assertTrue(self._excused(block), f"a prose key was not excused: {block!r}")
-
-    def test_a_second_quote_marker_after_an_inner_item_still_reads_as_code(self) -> None:
-        # BG2080: a fence or comment opened on a list item inside a quote inside an outer item,
-        # then a line that adds a second quote marker and four columns, is code in markdown-it.
-        for block in ("- a\n  > - ```\n    > >     Verified: {}\n",
-                      "- a\n  >- ```\n    >>     Verified: {}\n",
-                      "- a\n  >- <!--\n    >>     Verified: {}\n",
-                      "- >\n  >- ```\n    >>     Verified: {}\n",
-                      ">y\n    #\n    >~~~\n>Verified: {}\n",
-                      ">->\n    -\n    >~~~\n>Verified: {}\n"):
-            with self.subTest(block):
-                self.assertIn(block.count("\n"), gate._fenced_lines(block.format("yes")))
-                self.assertFalse(self._excused(block), f"a code key was excused: {block!r}")
-
-    def test_a_lone_marker_after_a_nested_list_opens_an_item_that_holds_code(self) -> None:
-        # BG2049, round three. Each key is an indented code block in markdown-it (commonmark): the
-        # lone `-` ends the nested list and opens an empty item whose content is two columns past
-        # its marker, so a line four columns past that is code. A control keeps a line inside
-        # that item as prose.
-        for block in ("- a\n  - b\n-\n      Verified: {}\n",
-                      "- a\n  - b\n-\n\n      Verified: {}\n",
-                      "-   * \n-\n      Verified: {}\n",
-                      "-\t    + \n\t>>     Verified: {}\n"):
-            with self.subTest(block):
-                self.assertIn(block.count("\n"), gate._fenced_lines(block.format("yes")))
-                self.assertFalse(self._excused(block), f"a code key was excused: {block!r}")
-        self.assertNotIn(3, gate._fenced_lines("- a\n  - b\n-\n    Verified: yes\n"))
+class FencedLinesContainerTests(_CommonMarkOracle, unittest.TestCase):
+    """The tests that pinned the hand-rolled reader, kept under their names for the shipped
+    bugs whose Verify lines run them: since BG2082 each reads its own pinned shapes as
+    markdown-it does (`_PINNED_SHAPES_BY_TEST`)."""
 
     def test_a_block_ends_with_the_container_it_opened_in(self) -> None:
-        # Each key line is code in CommonMark, bar one shape below: an HTML comment or a fence
-        # ends with the list item or blockquote it opened in, a line after a non-paragraph block
-        # is not a lazy continuation, and a fence on an item's own line sits in that item, not
-        # the one before.
-        # The exception is `- <!-- c`, a blank line, then a six-space key: the reference there
-        # is markdown-it, which ends the item's comment at the blank line. The spec text does
-        # not settle it, and reading the key as code fails closed. A quoted comment differs: a
-        # quoted blank (`>`) holds it, as the `> <!-- c` control below shows.
-        for block, key in (
-                ("- <!-- c\n```\nVerified: {}\n```\n", 3),
-                ("- <!-- c\n\n```\nVerified: {}\n```\n", 4),
-                ("- <!-- c\n\n      Verified: {}\n  -->\n", 3),
-                ("1. <!-- note\n2. item\n\n       Verified: {}\n", 4),
-                ("- <!-- c\n# h\n    Verified: {}\n", 3),
-                ("> <!-- c\n\n    Verified: {}\n", 3),
-                ("- a\n- > ```\n  > Verified: {}\n  > ```\n", 3),
-                ("> - a\n>   - <!-- c -->\n> x\n>\n>      Verified: {}\n", 5),
-                ("> 1. ```\n>    ```\n    - Verified: {}\n", 3),
-                ("- ```\n  x\ny\n\n    Verified: {}\n", 5),
-                ("- a\n  ```\n  x\n```\nVerified: {}\n", 5),
-                ("- ```\n  ```\nx\n\n    Verified: {}\n", 5),
-                ("\n2) ## h\n   > key\n  >     Verified: {}\n", 4),
-                ("\n   2) ~~~\n\t> Verified: {}\n", 3)):
-            with self.subTest(block):
-                self._assert_code(block, key)
-        # Controls: a comment or fence still holds the lines inside its own container.
-        for block, key in (("- <!-- c\n  ```\n  Verified: {}\n  -->\n", 3),
-                           ("> <!-- c\n>\n>     Verified: {}\n> -->\n", 3)):
-            with self.subTest(control=block):
-                self.assertNotIn(key, gate._fenced_lines(block.format("yes")), repr(block))
-        self.assertEqual({2, 3, 4}, gate._fenced_lines("- a\n  ```\n  Verified: yes\n  ```\n"))
-        # a first `>` four columns in is indented code, not a blockquote marker, and the carve-out
-        # does not excuse a key there (after a blank line: after paragraph text it is a lazy line)
-        self.assertEqual({1, 2}, gate._fenced_lines("\t> x\n\t> Verified: yes\n"))
-        self._assert_code("\n\t> x\n\t> Verified: {}\n", 3)
+        self._reads_as_commonmark(_PINNED_SHAPES_BY_TEST['test_a_block_ends_with_the_container_it_opened_in'])
+
+    def test_a_continuation_needs_paragraph_text_and_a_sibling_stays_in_its_items(self) -> None:
+        self._reads_as_commonmark(_PINNED_SHAPES_BY_TEST['test_a_continuation_needs_paragraph_text_and_a_sibling_stays_in_its_items'])
+
+    def test_a_fence_closes_only_in_its_own_container(self) -> None:
+        self._reads_as_commonmark(_PINNED_SHAPES_BY_TEST['test_a_fence_closes_only_in_its_own_container'])
+
+    def test_a_key_after_a_non_1_item_under_a_lazy_line_in_an_unclosed_comment_is_code(self) -> None:
+        self._reads_as_commonmark(_PINNED_SHAPES_BY_TEST['test_a_key_after_a_non_1_item_under_a_lazy_line_in_an_unclosed_comment_is_code'])
+
+    def test_a_list_inside_a_quote_does_not_replace_the_item_holding_it(self) -> None:
+        self._reads_as_commonmark(_PINNED_SHAPES_BY_TEST['test_a_list_inside_a_quote_does_not_replace_the_item_holding_it'])
+
+    def test_a_lone_marker_after_a_nested_list_opens_an_item_that_holds_code(self) -> None:
+        self._reads_as_commonmark(_PINNED_SHAPES_BY_TEST['test_a_lone_marker_after_a_nested_list_opens_an_item_that_holds_code'])
+
+    def test_a_nested_items_fence_ends_with_that_item(self) -> None:
+        self._reads_as_commonmark(_PINNED_SHAPES_BY_TEST['test_a_nested_items_fence_ends_with_that_item'])
+
+    def test_a_non_1_item_under_non_alphanumeric_paragraph_text_does_not_open_a_list(self) -> None:
+        self._reads_as_commonmark(_PINNED_SHAPES_BY_TEST['test_a_non_1_item_under_non_alphanumeric_paragraph_text_does_not_open_a_list'])
+
+    def test_a_numbered_heading_item_does_not_interrupt_a_paragraph(self) -> None:
+        self._reads_as_commonmark(_PINNED_SHAPES_BY_TEST['test_a_numbered_heading_item_does_not_interrupt_a_paragraph'])
+
+    def test_a_quote_inside_a_list_item_keeps_the_item_as_its_container(self) -> None:
+        self._reads_as_commonmark(_PINNED_SHAPES_BY_TEST['test_a_quote_inside_a_list_item_keeps_the_item_as_its_container'])
+
+    def test_a_quoted_fence_line_does_not_close_a_top_level_fence(self) -> None:
+        self._reads_as_commonmark(_PINNED_SHAPES_BY_TEST['test_a_quoted_fence_line_does_not_close_a_top_level_fence'])
+
+    def test_a_same_container_close_still_ends_the_fence(self) -> None:
+        self._reads_as_commonmark(_PINNED_SHAPES_BY_TEST['test_a_same_container_close_still_ends_the_fence'])
+
+    def test_an_empty_item_after_a_heading_ends_nothing(self) -> None:
+        self._reads_as_commonmark(_PINNED_SHAPES_BY_TEST['test_an_empty_item_after_a_heading_ends_nothing'])
+
+    def test_an_indented_heading_or_break_look_alike_lets_no_code_open(self) -> None:
+        self._reads_as_commonmark(_PINNED_SHAPES_BY_TEST['test_an_indented_heading_or_break_look_alike_lets_no_code_open'])
+
+    def test_an_item_opening_with_a_heading_or_comment_lets_code_open(self) -> None:
+        self._reads_as_commonmark(_PINNED_SHAPES_BY_TEST['test_an_item_opening_with_a_heading_or_comment_lets_code_open'])
+
+    def test_an_unfollowed_shape_keeps_the_indent_untested(self) -> None:
+        self._reads_as_commonmark(_PINNED_SHAPES_BY_TEST['test_an_unfollowed_shape_keeps_the_indent_untested'])
+
+    def test_the_lazy_guard_reads_only_a_paragraph_line(self) -> None:
+        self._reads_as_commonmark(_PINNED_SHAPES_BY_TEST['test_the_lazy_guard_reads_only_a_paragraph_line'])
+
+    def test_the_round_two_shapes_of_bg1989_read_as_markdown_it_reads_them(self) -> None:
+        self._reads_as_commonmark(_PINNED_SHAPES_BY_TEST['test_the_round_two_shapes_of_bg1989_read_as_markdown_it_reads_them'])
 
 
 class RepoWritesInvariantTests(unittest.TestCase):

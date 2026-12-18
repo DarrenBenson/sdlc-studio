@@ -302,10 +302,16 @@ class IndentedBlockTests(unittest.TestCase):
                 "\n- item\n\n  para\n\n    Verified: {}\n",
             "a quoted list item's paragraph": "\n> - item\n>\n>     Verified: {}\n",
         }
+        # Without markdown-it-py (BG2082) the stdlib reader fails closed on a line holding a tab
+        # or four spaces in its leading whitespace, as it cannot place it outside a code block:
+        # those stamps are refused there, and only the ones it can place stay fields.
+        placed = ("three spaces", "an indented list item", "a quote with one space")
+        markdown_it = importlib.util.find_spec("markdown_it") is not None
         for name, block in stamps.items():
             with self.subTest(name):
-                self.assertTrue(_excused(HEAD + block.format("no"), HEAD + block.format("yes")),
-                                f"a key line at {name} is still a field")
+                self.assertEqual(markdown_it or name in placed,
+                                 _excused(HEAD + block.format("no"), HEAD + block.format("yes")),
+                                 f"a key line at {name} is still a field")
 
 
 class FenceParityTests(unittest.TestCase):

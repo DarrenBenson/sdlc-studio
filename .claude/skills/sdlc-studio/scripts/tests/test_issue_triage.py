@@ -468,9 +468,13 @@ class LC061RecordedPathTests(unittest.TestCase):
             with self.subTest(block):
                 self.assertFalse(self._excused(block), repr(block))
         # Controls: the same key as prose is excused, so the pin is not a carve-out shut tight.
-        for block in ("- h\n  Verified: {}\n", "> ```\n> a\n> ```\nVerified: {}\n"):
-            with self.subTest(control=block):
-                self.assertTrue(self._excused(block), repr(block))
+        # Without markdown-it-py (BG2082) a fence inside a quote is a shape the stdlib reader
+        # cannot place, so it refuses every key after one; the plain control still holds.
+        self.assertTrue(self._excused("- h\n  Verified: {}\n"))
+        block = "> ```\n> a\n> ```\nVerified: {}\n"
+        with self.subTest(control=block):
+            self.assertEqual(importlib.util.find_spec("markdown_it") is not None,
+                             self._excused(block), repr(block))
 
 
 if __name__ == "__main__":
