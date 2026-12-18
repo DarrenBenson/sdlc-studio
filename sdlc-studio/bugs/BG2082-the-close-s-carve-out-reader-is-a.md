@@ -3,7 +3,7 @@
 > **Status:** Open
 > **Severity:** Low
 > **Points:** 5
-> **Affects:** .claude/skills/sdlc-studio/scripts/gate.py,.claude/skills/sdlc-studio/scripts/tests/test_gate.py, changelog.d/BG2082.md
+> **Affects:** .claude/skills/sdlc-studio/scripts/gate.py,.claude/skills/sdlc-studio/scripts/tests/test_gate.py, changelog.d/BG2082.md, .claude/skills/sdlc-studio/scripts/tests/test_gate_close_owned_git_config.py, .claude/skills/sdlc-studio/scripts/tests/test_issue_triage.py
 > **Origin:** pre-existing (2026-12 (the carve-out since BG1927))
 > **Evidence:** sdlc-studio/reviews/verdicts/BG2081/2d5deb34bd20-6c0c8b26.txt; verdicts/BG2080/52a6fc0ae097-e8349ac5.txt
 > **Created:** 2026-12-17
