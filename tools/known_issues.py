@@ -72,6 +72,11 @@ _HEADING = re.compile(r"^# (BG-?\d+): (.+)$", re.M)
 #: to know which bar the list in front of them serves. A new bar is a new first row; the rows
 #: below it never change.
 BARS = (
+    ((6, 8), "v6.8", BARRED + ("Medium",), 10, """\
+**Fewer than 10 open bugs at the tag, and none at Medium or above.** The bar tightens from
+v6.7's twenty (D0735). A finding either reaches a terminal status or ships open at Low
+severity, listed below by id.
+"""),
     ((6, 7), "v6.7", BARRED + ("Medium",), 20, """\
 **Fewer than 20 open bugs at the tag, and none at Medium or above.** The bar tightens from
 v6.5's fifty. A finding either reaches a terminal status or ships open at Low severity,
