@@ -232,6 +232,86 @@ class EvidencePackVerbTests(unittest.TestCase):
         self.assertIn("evidence-pack refused", err.getvalue())
         self.assertIn("../6.4.0", err.getvalue())
 
+    #: The line BG2066 wrote into the committed 6.6.3 pack, naming it as kept as signed.
+    LAYOUT = ("Layout: this pack is the earlier layout, written before the risk-class grouping "
+              "(US1251) and the `evidence_schema` stamp (US1252). It is kept as signed and was "
+              "not rebuilt.\n\n")
+
+    def _stale_pack(self, *, stamped: bool) -> tuple[Path, str]:
+        """BG2089. A committed project whose 6.4.0 pack was built, then (when `stamped`) given
+        BG2066's layout line, and whose summarised story then changed, so the pack no longer
+        reads as its reports rebuild; (root, the full sha of that last commit)."""
+        _confine(self)
+        d = tempfile.TemporaryDirectory(prefix="release_pack_")
+        self.addCleanup(d.cleanup)
+        root = Path(d.name)
+        epb.project(root)
+        epb.write(root, "CHANGELOG.md", CUT_CHANGELOG)
+        r = _cli(SCRIPT, root, "evidence-pack", "--version", "6.4.0", "--reports",
+                 "RPT0001,RPT0002")
+        self.assertEqual(0, r.returncode, r.stdout + r.stderr)
+        if stamped:
+            pack = root / PACK
+            title, rest = pack.read_text(encoding="utf-8").split("\n\n", 1)
+            pack.write_text(f"{title}\n\n{self.LAYOUT}{rest}", encoding="utf-8")
+        _commit(root, "the pack")
+        story = root / epb.S1
+        story.write_text(story.read_text(encoding="utf-8").replace(
+            "# US0001: Widgets carry a colour", "# US0001: Widgets carry a colour and a size"),
+            encoding="utf-8")
+        return root, _commit(root, "a summarised record changes after the pack")
+
+    def test_a_signed_stamped_pack_is_never_reported_stale(self) -> None:
+        """BG2089 AC1. A pack carrying BG2066's layout line is kept as signed: neither the pack
+        check nor the release cut's staleness list (what `tag-check` refuses on) names it, though
+        its records changed after it. MUTANT: the layout line not read."""
+        rc = _load()
+        root, sha = self._stale_pack(stamped=True)
+        self.assertIsNone(rc._pack_refusal(root, sha, "6.4.0"))
+        self.assertEqual([], [x for x in rc.stale_release_records(root, sha) if PACK in x])
+
+    def test_pack_refusal_reads_the_layout_stamp_and_leaves_a_signed_pack_alone(self) -> None:
+        """BG2089 AC2. The layout line is read from the pack's head only, as BG2066's test reads
+        it at a line start: a signed pack gets no refusal and no rebuild advice, and the same
+        words quoted in the body, or indented, exempt nothing. MUTANTS: the stamp searched in
+        the whole pack; the line-start anchor dropped."""
+        rc = _load()
+        root, sha = self._stale_pack(stamped=True)
+        self.assertIsNone(rc._pack_refusal(root, sha, "6.4.0"))
+        pack = (root / PACK).read_text(encoding="utf-8")
+        for moved in (pack.replace(self.LAYOUT, "") + "\n" + self.LAYOUT,
+                      pack.replace(self.LAYOUT, "  " + self.LAYOUT)):
+            (root / PACK).write_text(moved, encoding="utf-8")
+            moved_sha = _commit(root, "the layout line moved")
+            refusal = rc._pack_refusal(root, moved_sha, "6.4.0")
+            self.assertIsNotNone(refusal, "a layout line outside the head exempted the pack")
+            self.assertIn("write it again with `release_cut.py evidence-pack", refusal)
+
+    def test_the_committed_6_6_3_pack_is_not_reported_stale(self) -> None:
+        """BG2089 AC3. The recorded steps: the pack check against this repository's committed
+        6.6.3 pack, at HEAD, reports nothing stale. MUTANT: the layout line not read."""
+        rc = _load()
+        _confine(self)
+        repo = SCRIPT.parents[4]
+        rel = "sdlc-studio/reports/evidence-pack-6.6.3.md"
+        if not (repo / rel).is_file():
+            self.skipTest("not run from the sdlc-studio repository")
+        sha = _git(repo, "rev-parse", "HEAD")
+        self.assertIsNone(rc._pack_refusal(repo, sha, "6.6.3"))
+
+    def test_an_unstamped_stale_pack_is_still_refused(self) -> None:
+        """BG2089 AC4, the positive control. Without the layout line, a pack whose records
+        changed after it is refused as stale with the command that rebuilds it. MUTANT: every
+        pack left alone."""
+        rc = _load()
+        root, sha = self._stale_pack(stamped=False)
+        refusal = rc._pack_refusal(root, sha, "6.4.0")
+        self.assertIsNotNone(refusal)
+        self.assertIn(f"{PACK} was built before the records it summarises last changed", refusal)
+        self.assertIn("`release_cut.py evidence-pack --version 6.4.0 --reports RPT0001,RPT0002`",
+                      refusal)
+        self.assertEqual(1, len([x for x in rc.stale_release_records(root, sha) if PACK in x]))
+
 
 class ForgeCiTests(unittest.TestCase):
     """BG0576. Both v5 tags were cut over a CI that had been red for two days, because the tag

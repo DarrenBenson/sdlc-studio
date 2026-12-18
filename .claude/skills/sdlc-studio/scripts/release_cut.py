@@ -367,6 +367,9 @@ _PACK_BUILT_AT_RE = re.compile(r"(records committed at `)[0-9a-f]+(`)")
 #: The pack's `evidence_schema` stamp line. A pack written before the stamp carries none and
 #: still reads, so the line is set aside from both sides of the staleness comparison (US1252).
 _PACK_STAMP_RE = re.compile(r"(?m)^evidence_schema: \d+\.\d+\n\n")
+#: The layout line BG2066 wrote into a pack kept as signed rather than rebuilt (the 6.6.3 pack),
+#: read at a line start as its own test reads it. Such a pack is left alone.
+_PACK_LAYOUT_RE = re.compile(r"(?m)^Layout: this pack is the earlier layout\b")
 
 
 class UnreadableRecord(Exception):
@@ -450,7 +453,8 @@ def _evidence_page_refusal(page: str, reports: list[dict]) -> str | None:
 
 def _pack_refusal(root: Path, sha: str, version: str) -> str | None:
     """Why the committed evidence pack for `version` is missing or stale, or None when it is the
-    pack its own named reports rebuild to from the records at `sha`."""
+    pack its own named reports rebuild to from the records at `sha`, or a pack whose head
+    carries the layout line marking it as kept as signed."""
     import evidence_pack  # noqa: PLC0415 - lazy: only a cut release with signed reports reads it
     rel = evidence_pack.pack_rel(version)
     write = (f"`release_cut.py evidence-pack --version {version} --reports <the signed reports "
@@ -459,6 +463,11 @@ def _pack_refusal(root: Path, sha: str, version: str) -> str | None:
     if pack is None:
         return (f"release {version} has no evidence pack at {rel} - write it with {write}, "
                 f"commit it, and tag that commit")
+    # A pack whose head carries the layout line is kept as signed, so it is never rebuilt to
+    # compare: only the head (above the first section) is read, so a body that quotes the line
+    # exempts nothing.
+    if _PACK_LAYOUT_RE.search(pack.split("\n## ", 1)[0]):
+        return None
     named = _PACK_REPORTS_RE.search(pack)
     if not named:
         return (f"{rel} names no signed reports in its header, so it cannot be rebuilt to "
