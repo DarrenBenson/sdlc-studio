@@ -1042,6 +1042,156 @@ class RejoinderTests(unittest.TestCase):
                                "--rejoinder", str(bad), "--root", str(root)])
             self.assertEqual(rc, 2)
 
+    # BG2086: the carry flow's own paperwork, read by the steps that consume it unedited.
+
+    def _carried(self, mod, root: Path) -> tuple[str, Path]:
+        """US0001 carried at the cap on two REJECTs from the engineering seat, recorded under
+        the seat's own signature as a lane records it: (its reviewer, the carry bug's file)."""
+        from lib import run_state  # noqa: PLC0415 - the open run the carry drops from
+        (root / "transcripts").mkdir(parents=True)
+        env = unittest.mock.patch.dict("os.environ",
+                                       {run_state.TRANSCRIPTS_ENV: str(root / "transcripts")})
+        env.start()
+        self.addCleanup(env.stop)
+        (root / "sdlc-studio" / "stories").mkdir(parents=True)
+        (root / "sdlc-studio" / "stories" / "US0001-a-unit.md").write_text(
+            "# US0001: a unit\n\n> **Status:** Review\n> **Epic:** EP0001\n> **Points:** 2\n"
+            "> **Affects:** src/unit.py, changelog.d/US0001.md\n\n## Acceptance Criteria\n\n"
+            "- [ ] **AC1** the parser keeps every row\n"
+            "  - **Verify:** shell true\n", encoding="utf-8")
+        (root / "src").mkdir()
+        (root / "src" / "unit.py").write_text("x = 1\n", encoding="utf-8")
+        (root / "sdlc-studio" / ".config.yaml").write_text(
+            "review:\n  require_brief_provenance: false\n", encoding="utf-8")
+        run_state.open_run(root, batch=["US0001", "US0002"], goal="g")
+        reviewer = mod.seat_signature(root, "engineering")
+        for issues in ("[new] the parser drops a row", "[new] the parser still drops a row"):
+            with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+                rc = mod.main(["record", "--unit", "US0001", "--verdict", "REJECT",
+                               "--reviewer", reviewer, "--author", "builder",
+                               "--issues", issues, "--root", str(root)])
+            self.assertEqual(0, rc)
+        bugs = list((root / "sdlc-studio" / "bugs").glob("BG*.md"))
+        self.assertEqual(1, len(bugs), "premise: the carry filed no bug")
+        return reviewer, bugs[0]
+
+    def _brief_on_one_stream(self, mod, argv: list[str]) -> tuple[int, str]:
+        """Run `critic.py brief` with stdout and stderr on ONE stream, as `2>&1` into a file
+        puts them: stdout buffered as Python buffers a pipe, stderr written straight through."""
+        log: list[bytes] = []
+
+        class _Sink(io.RawIOBase):
+            def writable(self) -> bool:
+                return True
+
+            def write(self, b) -> int:
+                log.append(bytes(b))
+                return len(b)
+
+        out = io.TextIOWrapper(io.BufferedWriter(_Sink(), 8192), encoding="utf-8")
+        err = io.TextIOWrapper(_Sink(), encoding="utf-8", write_through=True)
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+            rc = mod.main(argv)
+        out.flush()
+        err.flush()
+        return rc, b"".join(log).decode("utf-8")
+
+    def test_rejoinder_brief_line_ends_with_a_newline(self) -> None:
+        """AC2. The BRIEF line of a rejoinder brief (well past one 8 KiB buffer, as a real one
+        is) stands alone on its line, the self-check header opening the next.
+        MUTANT: the brief printed with a separate, buffered line end."""
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            self._workspace(root)
+            story = root / "sdlc-studio" / "stories" / "US0101-widget.md"
+            story.write_text(story.read_text(encoding="utf-8")
+                             + "".join(f"\n### AC{n}: the widget frobnicates case {n} "
+                                       f"{'x' * 120}\n- **Verify:** shell echo {n}\n"
+                                       for n in range(2, 80)), encoding="utf-8")
+            prior = root / "prior.txt"
+            prior.write_text(self.PRIOR, encoding="utf-8")
+            mod = _load()
+            rc, said = self._brief_on_one_stream(mod, [
+                "brief", "--unit", "US0101", "--seat", "qa", "--rejoinder", str(prior),
+                "--root", str(root)])
+            self.assertEqual(0, rc, said[-2000:])
+            self.assertGreater(len(said), 8192, "premise: the brief fits one buffer")
+            line = re.search(r"^(\S+)\nUNIT: US0101\nBRIEF: (\S+)$", said, re.M)
+            self.assertIsNotNone(line, said[-3000:])
+            self.assertEqual(Path(line.group(1)).stem, line.group(2))
+            self.assertRegex(said, r"(?m)^--- AUTHOR SELF-CHECK")
+
+    def test_rejoinder_brief_refuses_a_seat_other_than_the_carried_rejects(self) -> None:
+        """AC4. On a unit carried on the engineering seat's REJECT, a qa rejoinder brief (the
+        BG2048 shape) is refused at brief time naming the seat; the engineering seat is not.
+        MUTANT: the check dropped; the seat compared against the briefed seat itself."""
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            mod = _load()
+            self._carried(mod, root)
+            prior = root / "prior.txt"
+            prior.write_text(self.PRIOR, encoding="utf-8")
+            for how in (["--rejoinder"], ["--rejoinder", str(prior)]):
+                with self.subTest(how=how):
+                    err = io.StringIO()
+                    with contextlib.redirect_stdout(io.StringIO()) as out, \
+                            contextlib.redirect_stderr(err):
+                        rc = mod.main(["brief", "--unit", "US0001", "--seat", "qa", *how,
+                                       "--root", str(root)])
+                    self.assertEqual(2, rc, err.getvalue())
+                    self.assertEqual("", out.getvalue())
+                    self.assertIn("engineering", err.getvalue())
+                    self.assertIn("carried", err.getvalue())
+            self.assertIsNone(mod.carried_rejoinder_refusal(root, "US0001", "engineering"))
+            self.assertIsNotNone(mod.carried_rejoinder_refusal(root, "US0001", "qa"))
+            # an engineering REJECT on a unit NOT carried binds no seat at brief time
+            (root / "sdlc-studio" / "stories" / "US0002-b-unit.md").write_text(
+                "# US0002: b unit\n\n> **Status:** Review\n> **Epic:** EP0001\n"
+                "> **Points:** 2\n> **Affects:** src/unit.py\n\n## Acceptance Criteria\n\n"
+                "- [ ] **AC1** works\n  - **Verify:** shell true\n", encoding="utf-8")
+            with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+                self.assertEqual(0, mod.main([
+                    "record", "--unit", "US0002", "--verdict", "REJECT", "--reviewer",
+                    mod.seat_signature(root, "engineering"), "--author", "builder",
+                    "--issues", "[new] a defect", "--root", str(root)]))
+            self.assertIsNone(mod.carried_rejoinder_refusal(root, "US0002", "qa"))
+
+    def test_the_carry_flows_brief_and_bug_are_accepted_unedited(self) -> None:
+        """AC1 (invariant). The carry bug passes the criteria run `lane accept` makes, and the
+        rejoinder brief's BRIEF line, verdict file and record command, used as printed, record
+        the carry's discharging APPROVE. MUTANT: the invariant's Verify line not written; the
+        BRIEF line left unterminated."""
+        import verify_ac  # noqa: PLC0415 - the criteria run `lane accept` makes
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            mod = _load()
+            _reviewer, bug = self._carried(mod, root)
+            blocks = verify_ac.criteria_blocks(bug.read_text(encoding="utf-8"))
+            self.assertTrue(blocks)
+            self.assertEqual([], [b for b in blocks if not str(b.verifier or "").strip()])
+            with contextlib.redirect_stdout(io.StringIO()) as out, \
+                    contextlib.redirect_stderr(io.StringIO()):
+                ran = verify_ac.main(["--root", str(root), "run", "--id", bug.name[:6],
+                                      "--dry-run"])
+            self.assertEqual(0, ran, out.getvalue())
+            self.assertIn("unspecified=0", out.getvalue())
+            rc, said = self._brief_on_one_stream(mod, [
+                "brief", "--unit", "US0001", "--seat", "engineering", "--rejoinder",
+                "--root", str(root)])
+            self.assertEqual(0, rc, said[-2000:])
+            head = re.search(r"^(/\S+)\nUNIT: (\S+)\nBRIEF: (\S+)$", said, re.M)
+            self.assertIsNotNone(head, said[-3000:])
+            Path(head.group(1)).write_text(
+                f"UNIT: {head.group(2)}\nBRIEF: {head.group(3)}\nVERDICT: APPROVE\n"
+                "ISSUES: none\nBLOCKING: none\n", encoding="utf-8")
+            cmd = re.search(r"record the verdict with:  critic\.py (record .*)$", said, re.M)
+            self.assertIsNotNone(cmd, said[-3000:])
+            import shlex  # noqa: PLC0415
+            err = io.StringIO()
+            with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(err):
+                rc = mod.main([*shlex.split(cmd.group(1)), "--root", str(root)])
+            self.assertEqual(0, rc, err.getvalue())
+
 
 class RejoinderProbeTests(unittest.TestCase):
     """CR0329: the re-run-your-mutants demand is structural - the lesson from the
@@ -4867,6 +5017,23 @@ class CarryBugAffectsTests(unittest.TestCase):
                 self.assertEqual(
                     ", ".join([self.OTHERS[0], shown + kept, self.OTHERS[1]]), affects)
                 self.assertNotIn(self.UNIT, affects)
+
+    def test_the_carry_bugs_invariant_criterion_carries_a_verify_line(self) -> None:
+        """BG2086 AC3. The carry bug's AC1 (invariant) is filed with a `manual` Verify line,
+        so `lane accept` takes the carry's APPROVE without a hand edit; every other criterion
+        keeps its own. MUTANT: the line not written; written under the wrong criterion."""
+        bug, _ = self._carry(self.OTHERS)
+        path = next((self.tmp / "ws" / "sdlc-studio" / "bugs").glob(f"{bug}*.md"))
+        text = path.read_text(encoding="utf-8")
+        inv = re.search(r"^- \[ \] \*\*AC1 \(invariant\)\*\*[^\n]*\n  - \*\*Verify:\*\* (.+)$",
+                        text, re.M)
+        self.assertIsNotNone(inv, text)
+        self.assertTrue(inv.group(1).startswith("manual"), inv.group(1))
+        self.assertEqual(1, text.count(inv.group(0)))
+        import verify_ac  # noqa: PLC0415 - the criteria reader `lane accept` runs
+        blocks = verify_ac.criteria_blocks(text)
+        self.assertGreater(len(blocks), 1)
+        self.assertEqual([], [b for b in blocks if not str(b.verifier or "").strip()])
 
     def test_only_the_exact_fragment_of_the_unit_is_replaced(self) -> None:
         """A path that merely contains the unit's fragment path, or a longer id sharing its

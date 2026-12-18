@@ -2787,6 +2787,29 @@ def _own_the_fragment(path: str | None, unit: str, bug: str) -> None:
     sdlc_md.atomic_write(file, text[:line.start(2)] + "".join(swapped) + text[line.end(2):])
 
 
+#: The Verify line the carry bug's invariant criterion is filed with: no command checks it, so
+#: `lane accept` would otherwise read it as unspecified and refuse the carry's APPROVE.
+CARRIED_INVARIANT_CHECK = ("manual - the independent review of the redelivery re-checks every "
+                           "finding on every Reach path")
+
+
+def _verify_the_invariant(path: str | None) -> None:
+    """Give the carry bug's `AC1 (invariant)` criterion its `manual` Verify line
+    (`CARRIED_INVARIANT_CHECK`), under it, when the filed bug carries none there. The filer
+    pairs Verify lines with the authored criteria only, so the invariant it writes first has
+    none of its own."""
+    if not path:
+        return
+    file = Path(path)
+    text = sdlc_md.read_text_safe(file)
+    inv = re.search(r"^- \[ \] \*\*AC1 \(invariant\)\*\*[^\n]*\n(?!  - \*\*Verify:\*\*)",
+                    text, re.MULTILINE)
+    if not inv:
+        return
+    sdlc_md.atomic_write(file, text[:inv.end()] + f"  - **Verify:** {CARRIED_INVARIANT_CHECK}\n"
+                         + text[inv.end():])
+
+
 def carry_at_cap(repo_root: Path | str, unit: str, row: dict) -> str | None:
     """File the findings of a REJECT recorded at the cap as a bug, and drop the unit from the
     open run's batch naming it. Returns the bug id, or None when no open run holds the unit:
@@ -2848,6 +2871,7 @@ def carry_at_cap(repo_root: Path | str, unit: str, row: dict) -> str | None:
     }, counted=False)  # a review outcome, not a new finding: outside the triage session cap
     bug = res["id"]
     _own_the_fragment(res.get("path"), disp, bug)
+    _verify_the_invariant(res.get("path"))
     fp = _brief_key(row)
     judged = str(((_noted_row(repo_root, uid, fp) if fp else None) or {}).get("commit") or "")
     run_state.drop_from_batch(repo_root, uid, f"{CARRIED_REASON}: {bug}",
@@ -6248,6 +6272,32 @@ def repair_scope(root: Path | str, unit: str, seat: str) -> dict | None:
     return {"row": row, "since": since, "round": row.get("round"), "regression": regression}
 
 
+def carried_rejoinder_refusal(root: Path | str, unit: str, seat: str) -> str | None:
+    """Why a rejoinder brief of `unit` to `seat` is refused, or None. On a unit carried at the
+    review cap (`carried_by`), `round_refusal` records one verdict past the cap: an APPROVE from
+    a reviewer whose REJECT the carry left unanswered. A re-review briefed to any other seat
+    could only be refused at record, so it is refused here, naming the seats that can answer.
+    None for a unit not carried, with no such REJECT, or whose rejecting reviewer stands in no
+    seat this project or the seat vocabulary names, since then no seat can be compared."""
+    import persona_resolve  # noqa: PLC0415 - sibling; the seat vocabulary
+    uid = sdlc_md.norm_id(unit)
+    bug = carried_by(root, uid)
+    if not bug:
+        return None
+    owed = [str(r.get("reviewer") or "") for r in
+            _unanswered_rejects(_live_verdict_rows(root, uid, "delivery"), root)]
+    seats = {verdict_seat(root, who) for who in owed}
+    known = {s for s in seats if s in persona_resolve.SEATS
+             or any(s == role for role, _ in _declared_reviewers(root))}
+    if not owed or seats != known or seat.strip().lower() in seats:
+        return None
+    names = ", ".join(sorted(seats))
+    return (f"{uid} was {CARRIED_REASON} ({bug} holds the findings) on a REJECT from the "
+            f"{names} seat, and the one verdict past the cap it records is that seat's APPROVE, "
+            f"so a re-review by the {seat} seat would be refused at record; brief the {names} "
+            f"seat with --rejoinder")
+
+
 def rejoinder_tier(root: Path | str, unit: str, seat: str) -> tuple[str, str | None]:
     """`(tier, how)` for a re-review given no `--tier`, `how` being the footer's words for where
     the tier came from, or None for the band's.
@@ -6949,7 +6999,13 @@ def _print_with_verdict_file(root: Path | str, unit: str, text: str, fp: str) ->
     which stays byte-identical so `neutrality_violations` still strips it exactly. Returns the
     issued path."""
     path = issue_verdict_file(root, unit, fp)
-    print(f"{text}\n\n{verdict_file_section(path, sdlc_md.display_id(root, unit), path.stem)}")
+    # One write holding its own line end, flushed before anything reaches stderr: `print` writes
+    # the end apart, and a brief longer than the stream's buffer goes straight through while
+    # that end waits in the buffer, so on one stream (`2>&1`) the BRIEF line ran into the
+    # self-check header the verb writes next.
+    sys.stdout.write(f"{text}\n\n"
+                     f"{verdict_file_section(path, sdlc_md.display_id(root, unit), path.stem)}\n")
+    sys.stdout.flush()
     return path
 
 
@@ -7000,6 +7056,10 @@ def cmd_brief(args: argparse.Namespace) -> int:
         if not rejoinder and scope:
             rejoinder, plain = LEDGER_REJOINDER, True
         if rejoinder:
+            # refused before anything prints: on a carried unit only the carried REJECT's seat
+            # can record the re-review, so a brief to any other seat is a verdict stranded
+            if why := carried_rejoinder_refusal(args.root, args.unit, args.seat):
+                raise ValueError(why)
             src, rebuilt, quoted = rejoinder, False, None
             if src == LEDGER_REJOINDER:
                 # chosen from the ledger before anything prints: no REJECT is a refusal
