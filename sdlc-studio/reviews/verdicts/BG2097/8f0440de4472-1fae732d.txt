@@ -1,0 +1,6 @@
+UNIT: BG2097
+BRIEF: 8f0440de4472-1fae732d
+VERDICT: APPROVE
+ISSUES: none
+BLOCKING: none
+RULINGS: verify_ac dry-run 4/4 pass; no skill page or script names reconcile-state; cadence table kept; reference-reconcile.md and help/status.md#reconcile-recommendation agree; drift-count claim matches status.py _start_drift and help/status.md:298; reading-guide line counts (458, 439-453) match the file.

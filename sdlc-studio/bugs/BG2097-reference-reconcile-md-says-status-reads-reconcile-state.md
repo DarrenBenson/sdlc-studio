@@ -1,6 +1,6 @@
 # BG2097: reference-reconcile.md says status reads reconcile-state.json and prints a reconcile line, but no script reads that file
 
-> **Status:** Open
+> **Status:** Fixed
 > **Severity:** Low
 > **Points:** 1
 > **Affects:** .claude/skills/sdlc-studio/reference-reconcile.md, changelog.d/BG2097.md
@@ -32,12 +32,16 @@ Either remove the reconcile-state.json paragraph and schema from reference-recon
 
 - [ ] **AC1 (invariant)** A reference page describes only mechanisms a shipped script implements: no skill page names reconcile-state.json unless a shipped script (outside tests) reads it.
   - **Verify:** shell test -z "$(grep -rl --include=*.md 'reconcile-state' .claude/skills/sdlc-studio)" || grep -rlq --include=*.py --exclude-dir=tests 'reconcile-state' .claude/skills/sdlc-studio/scripts
+  - **Verified:** yes (2026-12-19)
 - [ ] **AC2** The behaviour described is corrected: reference-reconcile.md's reconcile triggers section no longer says `/sdlc-studio status` reads `.local/reconcile-state.json` or emits a 'Reconcile recommended because...' line, and no longer documents that file's schema; the triggers stand as operator guidance.
   - **Verify:** shell ! grep -qE 'reconcile-state|Reconcile recommended because' .claude/skills/sdlc-studio/reference-reconcile.md
+  - **Verified:** yes (2026-12-19)
 - [ ] **AC3** Following the recorded steps no longer reproduces the defect: reference-reconcile.md and help/status.md agree that status prints no reconcile recommendation and that the cadence triggers are advice for the operator.
   - **Verify:** shell grep -q 'prints no reconcile recommendation' .claude/skills/sdlc-studio/help/status.md && grep -qi 'operator' .claude/skills/sdlc-studio/reference-reconcile.md && ! grep -q 'reconcile-state' .claude/skills/sdlc-studio/reference-reconcile.md
+  - **Verified:** yes (2026-12-19)
 - [ ] **AC4** The proposed fix lands: the cadence triggers table (epic close, ship, CR action, more than 7 days) is kept in reference-reconcile.md as guidance.
   - **Verify:** shell grep -q 'More than 7 days since last reconcile' .claude/skills/sdlc-studio/reference-reconcile.md
+  - **Verified:** yes (2026-12-19)
 
 ## Revision History
 

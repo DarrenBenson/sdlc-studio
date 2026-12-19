@@ -1,0 +1,61 @@
+{
+  "unit": "BG2088",
+  "digest": "7941caffcf26b594 at d88ede98e737",
+  "report": "sdlc-studio/.local/lane/landed/agent-a3f3e186f3341800c/BG2088-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "M1 restore the INTEGRITY line in help/status.md",
+      "file": ".claude/skills/sdlc-studio/help/status.md",
+      "old": "`status.py dashboard` prints no section for these checks.",
+      "new": "If issues are found, add an INTEGRITY section to the dashboard.",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_status_dashboard.py::HelpPageTests::test_the_page_names_no_dashboard_section_status_py_does_not_print",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "M2 drop the reconcile pointer from help/status.md",
+      "file": ".claude/skills/sdlc-studio/help/status.md",
+      "old": "Run `/sdlc-studio reconcile` to",
+      "new": "Run reconciliation to",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_status_dashboard.py::HelpPageTests::test_the_page_names_no_dashboard_section_status_py_does_not_print",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "M3 drop the uncommitted-bug exception",
+      "file": ".claude/skills/sdlc-studio/reference-upgrade.md",
+      "old": "except a\nstripped bug no commit has added yet and a bug",
+      "new": "except a\nbug",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_status_dashboard.py::ShippedPageClaimTests::test_upgrade_reach_rule_names_both_exceptions",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "M4 drop the adopt_after exception",
+      "file": ".claude/skills/sdlc-studio/reference-upgrade.md",
+      "old": "added yet and a bug at or before `conformance.adopt_after`. A bug",
+      "new": "added yet. A bug",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_status_dashboard.py::ShippedPageClaimTests::test_upgrade_reach_rule_names_both_exceptions",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "M5 drop the Dollars column from the unpriced-unit table",
+      "file": ".claude/skills/sdlc-studio/templates/core/sprint-report.md",
+      "old": "| Unit | Dollars | Forecast minutes | Minutes | Forecast tokens | Tokens |\n",
+      "new": "| Unit | Forecast minutes | Minutes | Forecast tokens | Tokens |\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_status_dashboard.py::ShippedPageClaimTests::test_report_template_states_a_dollars_column_the_report_fills",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "M6 weaken the test: ignore the text-block section heads",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_status_dashboard.py",
+      "old": "                if m:\n                    claimed.add(m.group(1).strip())",
+      "new": "                if m:\n                    pass",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_status_dashboard.py::HelpPageTests::test_the_page_names_no_dashboard_section_status_py_does_not_print",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

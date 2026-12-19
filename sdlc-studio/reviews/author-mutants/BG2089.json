@@ -1,0 +1,70 @@
+{
+  "unit": "BG2089",
+  "digest": "08fb5cb71b2f9bae at 5ae500726e66",
+  "report": "sdlc-studio/.local/lane/landed/agent-a170e20e7043baa55/BG2089-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "layout line not read",
+      "file": ".claude/skills/sdlc-studio/scripts/release_cut.py",
+      "old": "    if _PACK_LAYOUT_RE.search(pack.split(\"\\n## \", 1)[0]):\n        return None\n",
+      "new": "",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_release_cut.py::EvidencePackVerbTests::test_a_signed_stamped_pack_is_never_reported_stale",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "layout line searched in the whole pack",
+      "file": ".claude/skills/sdlc-studio/scripts/release_cut.py",
+      "old": "_PACK_LAYOUT_RE.search(pack.split(\"\\n## \", 1)[0])",
+      "new": "_PACK_LAYOUT_RE.search(pack)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_release_cut.py::EvidencePackVerbTests::test_pack_refusal_reads_the_layout_stamp_and_leaves_a_signed_pack_alone",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "line-start anchor dropped",
+      "file": ".claude/skills/sdlc-studio/scripts/release_cut.py",
+      "old": "r\"(?m)^Layout: this pack",
+      "new": "r\"(?m)Layout: this pack",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_release_cut.py::EvidencePackVerbTests::test_pack_refusal_reads_the_layout_stamp_and_leaves_a_signed_pack_alone",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "every pack left alone",
+      "file": ".claude/skills/sdlc-studio/scripts/release_cut.py",
+      "old": "    if _PACK_LAYOUT_RE.search(pack.split(\"\\n## \", 1)[0]):\n",
+      "new": "    if True:\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_release_cut.py::EvidencePackVerbTests::test_an_unstamped_stale_pack_is_still_refused",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "test: the fixture's record never changes after the pack",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_release_cut.py",
+      "old": "\"# US0001: Widgets carry a colour and a size\"),\n            encoding=\"utf-8\")\n        return root, _commit",
+      "new": "\"# US0001: Widgets carry a colour\"),\n            encoding=\"utf-8\")\n        return root, _commit",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_release_cut.py::EvidencePackVerbTests::test_an_unstamped_stale_pack_is_still_refused",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "test: the fixture's layout line is not BG2066's",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_release_cut.py",
+      "old": "    LAYOUT = (\"Layout: this pack is the earlier layout,",
+      "new": "    LAYOUT = (\"Layout: this pack is an older layout,",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_release_cut.py::EvidencePackVerbTests::test_a_signed_stamped_pack_is_never_reported_stale",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "test: the stamped fixture is never stamped",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_release_cut.py",
+      "old": "        if stamped:\n            pack = root / PACK",
+      "new": "        if False:\n            pack = root / PACK",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_release_cut.py::EvidencePackVerbTests::test_a_signed_stamped_pack_is_never_reported_stale",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

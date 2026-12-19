@@ -1,0 +1,124 @@
+{
+  "unit": "BG2082",
+  "digest": "4ff454ea8dd0b974 at 902624e0796f",
+  "report": "sdlc-studio/.local/lane/landed/agent-a06f580b9679610ad/BG2082-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "drop html_block from the code tokens",
+      "file": ".claude/skills/sdlc-studio/scripts/gate.py",
+      "old": "_CODE_TOKENS = frozenset({\"fence\", \"code_block\", \"html_block\"})",
+      "new": "_CODE_TOKENS = frozenset({\"fence\", \"code_block\"})",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate.py::FencedLinesCommonMarkTests::test_code_lines_come_from_the_markdown_it_token_map",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "read with the default preset",
+      "file": ".claude/skills/sdlc-studio/scripts/gate.py",
+      "old": "MarkdownIt(\"commonmark\").parse(text)",
+      "new": "MarkdownIt(\"default\").parse(text)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate.py::FencedLinesCommonMarkTests::test_code_lines_come_from_the_markdown_it_token_map",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "drop the last line of each token map",
+      "file": ".claude/skills/sdlc-studio/scripts/gate.py",
+      "old": "lines.update(range(token.map[0] + 1, token.map[1] + 1))",
+      "new": "lines.update(range(token.map[0] + 1, token.map[1]))",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate.py::FencedLinesCommonMarkTests::test_code_lines_come_from_the_markdown_it_token_map",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "place a fence in any container",
+      "file": ".claude/skills/sdlc-studio/scripts/gate.py",
+      "old": "margin = prefix in (\"\", \" \")",
+      "new": "margin = True",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate.py::FencedLinesCommonMarkTests::test_without_markdown_it_the_reader_excuses_no_key_it_cannot_place",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a tab no longer marks indented code",
+      "file": ".claude/skills/sdlc-studio/scripts/gate.py",
+      "old": "if \"\\t\" in prefix or \"    \" in prefix:",
+      "new": "if \"    \" in prefix:",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate.py::FencedLinesCommonMarkTests::test_differential_fuzz_against_markdown_it_finds_no_fail_open_shape",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a fence in a blank-ended HTML block is placed",
+      "file": ".claude/skills/sdlc-studio/scripts/gate.py",
+      "old": "and (to_blank or not margin):",
+      "new": "and (not margin):",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate.py::FencedLinesCommonMarkTests::test_without_markdown_it_the_reader_excuses_no_key_it_cannot_place",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "no fallback: absent reads no code",
+      "file": ".claude/skills/sdlc-studio/scripts/gate.py",
+      "old": "return _stdlib_code_lines(text) if lines is None else lines",
+      "new": "return set() if lines is None else lines",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate.py::FencedLinesCommonMarkTests::test_without_markdown_it_the_reader_excuses_no_key_it_cannot_place",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "quote markers are not container prefix",
+      "file": ".claude/skills/sdlc-studio/scripts/gate.py",
+      "old": "_BLOCK_PREFIX = re.compile(r\"^(?:[ \\t>]|",
+      "new": "_BLOCK_PREFIX = re.compile(r\"^(?:[ \\t]|",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate.py::FencedLinesCommonMarkTests::test_without_markdown_it_the_reader_excuses_no_key_it_cannot_place",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a closing fence may be indented any amount",
+      "file": ".claude/skills/sdlc-studio/scripts/gate.py",
+      "old": "_FENCE_CLOSER = re.compile(r\"^ {0,3}",
+      "new": "_FENCE_CLOSER = re.compile(r\"^ {0,9}",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate.py::FencedLinesCommonMarkTests::test_differential_fuzz_against_markdown_it_finds_no_fail_open_shape",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a one-line HTML block runs to the blank",
+      "file": ".claude/skills/sdlc-studio/scripts/gate.py",
+      "old": "elif one_line:",
+      "new": "elif False:",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate.py::FencedLinesCommonMarkTests::test_without_markdown_it_the_reader_excuses_no_key_it_cannot_place",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "oracle code lines off by one",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_gate.py",
+      "old": "for n in range(a + 1, b + 1)}",
+      "new": "for n in range(a, b)}",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate.py::FencedLinesCommonMarkTests::test_the_shapes_of_bg1989_bg2000_bg2049_bg2057_bg2080_bg2081_are_closed",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "oracle drops html_block",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_gate.py",
+      "old": "_CODE_TOKEN_TYPES = (\"fence\", \"code_block\", \"html_block\")",
+      "new": "_CODE_TOKEN_TYPES = (\"fence\", \"code_block\")",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate.py::FencedLinesCommonMarkTests::test_code_lines_come_from_the_markdown_it_token_map",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "no key lines found",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_gate.py",
+      "old": "if gate._close_owned_key(line.strip())]",
+      "new": "if False]",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate.py::FencedLinesCommonMarkTests::test_every_excused_key_is_code_to_markdown_it",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

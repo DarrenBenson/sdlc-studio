@@ -1,0 +1,115 @@
+{
+  "unit": "BG2083",
+  "digest": "f341215183c11e7d at d24e106cc14c",
+  "report": "sdlc-studio/.local/lane/landed/agent-a4a1d30684ee7daf1/BG2083-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "M1 _reject_at_the_cap always False (AC1)",
+      "file": ".claude/skills/sdlc-studio/scripts/transition.py",
+      "old": "if not (rows and critic.rounds_spent(rows) >= critic.review_ceiling(root)",
+      "new": "if True or not (rows and critic.rounds_spent(rows) >= critic.review_ceiling(root)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_transition.py::RejectNeedsAnAnswerTests::test_fixed_is_refused_while_the_reject_stands_whatever_the_drop_reason",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "M2 _reject_at_the_cap always False (AC3)",
+      "file": ".claude/skills/sdlc-studio/scripts/transition.py",
+      "old": "if not (rows and critic.rounds_spent(rows) >= critic.review_ceiling(root)",
+      "new": "if True or not (rows and critic.rounds_spent(rows) >= critic.review_ceiling(root)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_transition.py::RejectNeedsAnAnswerTests::test_carry_drop_other_then_set_fixed_is_refused",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "M3 _reject_at_the_cap always False (AC2)",
+      "file": ".claude/skills/sdlc-studio/scripts/transition.py",
+      "old": "if not (rows and critic.rounds_spent(rows) >= critic.review_ceiling(root)",
+      "new": "if True or not (rows and critic.rounds_spent(rows) >= critic.review_ceiling(root)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint.py::DropVersusDeferredDoneGateTests::test_a_cap_carried_unit_dropped_for_another_reason_cannot_be_set_fixed",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "M4 cap reached only past the ceiling",
+      "file": ".claude/skills/sdlc-studio/scripts/transition.py",
+      "old": "if not (rows and critic.rounds_spent(rows) >= critic.review_ceiling(root)",
+      "new": "if not (rows and critic.rounds_spent(rows) > critic.review_ceiling(root)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_transition.py::RejectNeedsAnAnswerTests::test_fixed_is_refused_while_the_reject_stands_whatever_the_drop_reason",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "M5 cap check reads a non-REJECT last round",
+      "file": ".claude/skills/sdlc-studio/scripts/transition.py",
+      "old": ".upper() == critic.REJECT)",
+      "new": ".upper() != critic.REJECT)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_transition.py::RejectNeedsAnAnswerTests::test_fixed_is_refused_while_the_reject_stands_whatever_the_drop_reason",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "M6 refusal names the carry bug only when there is none",
+      "file": ".claude/skills/sdlc-studio/scripts/transition.py",
+      "old": "f\"is what closes\" if bug else",
+      "new": "f\"is what closes\" if not bug else",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint.py::DropVersusDeferredDoneGateTests::test_a_cap_carried_unit_drops_with_the_carry_reason",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "M7 drop notice ignores a real carry",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "or critic.carried_to(root, uid, change.get(\"reason\") or \"\")):",
+      "new": "or False):",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint.py::DropVersusDeferredDoneGateTests::test_a_cap_carried_unit_drops_with_the_carry_reason",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "M8 drop never prints the standing-REJECT notice",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "if action == \"drop\" and (standing := _standing_cap_reject(root, change)):",
+      "new": "if False and (standing := _standing_cap_reject(root, change)):",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint.py::DropVersusDeferredDoneGateTests::test_a_cap_carried_unit_dropped_for_another_reason_cannot_be_set_fixed",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "M9 test fixture stops below the cap (test mutant)",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_sprint.py",
+      "old": "for _ in range(critic.review_ceiling(root)):",
+      "new": "for _ in range(1):",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint.py::DropVersusDeferredDoneGateTests::test_a_cap_carried_unit_dropped_for_another_reason_cannot_be_set_fixed",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "M10 test fixture opens no run (test mutant)",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_transition.py",
+      "old": "run_state.open_run(root, batch=[\"BG0001\"], goal=\"g\")",
+      "new": "pass",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_transition.py::RejectNeedsAnAnswerTests::test_fixed_is_refused_while_the_reject_stands_whatever_the_drop_reason",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "M11 any cap REJECT stands, dropped or not",
+      "file": ".claude/skills/sdlc-studio/scripts/transition.py",
+      "old": "return any(isinstance(change, dict) and change.get(\"action\") == \"drop\"",
+      "new": "return True or any(isinstance(change, dict) and change.get(\"action\") == \"drop\"",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_transition.py::RejectNeedsAnAnswerTests::test_fixed_is_refused_while_the_reject_stands_whatever_the_drop_reason",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "M12 only a drop before the REJECT counts",
+      "file": ".claude/skills/sdlc-studio/scripts/transition.py",
+      "old": "[:10] >= since",
+      "new": "[:10] < since",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_transition.py::RejectNeedsAnAnswerTests::test_fixed_is_refused_while_the_reject_stands_whatever_the_drop_reason",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

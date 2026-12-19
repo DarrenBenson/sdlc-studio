@@ -1,0 +1,88 @@
+{
+  "unit": "BG2086",
+  "digest": "c27065f03e5a82a7 at 195811c580c5",
+  "report": "sdlc-studio/.local/lane/landed/agent-ace6b02a994bf6d66/BG2086-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "BRIEF line printed with a separate buffered line end (the defect)",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "    sys.stdout.write(f\"{text}\\n\\n\"\n                     f\"{verdict_file_section(path, sdlc_md.display_id(root, unit), path.stem)}\\n\")\n    sys.stdout.flush()\n",
+      "new": "    print(f\"{text}\\n\\n{verdict_file_section(path, sdlc_md.display_id(root, unit), path.stem)}\")\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_critic.py::RejoinderTests::test_rejoinder_brief_line_ends_with_a_newline",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "BRIEF line printed with a separate buffered line end, read by the carry flow",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "    sys.stdout.write(f\"{text}\\n\\n\"\n                     f\"{verdict_file_section(path, sdlc_md.display_id(root, unit), path.stem)}\\n\")\n    sys.stdout.flush()\n",
+      "new": "    print(f\"{text}\\n\\n{verdict_file_section(path, sdlc_md.display_id(root, unit), path.stem)}\")\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_critic.py::RejoinderTests::test_the_carry_flows_brief_and_bug_are_accepted_unedited",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "carry bug's invariant left with no Verify line",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "    _verify_the_invariant(res.get(\"path\"))\n",
+      "new": "",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_critic.py::CarryBugAffectsTests::test_the_carry_bugs_invariant_criterion_carries_a_verify_line",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "carry bug's invariant left with no Verify line, read by lane accept's run",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "    _verify_the_invariant(res.get(\"path\"))\n",
+      "new": "",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_critic.py::RejoinderTests::test_the_carry_flows_brief_and_bug_are_accepted_unedited",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "invariant Verify line not a manual check",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "CARRIED_INVARIANT_CHECK = (\"manual - ",
+      "new": "CARRIED_INVARIANT_CHECK = (\"shell false; manual - ",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_critic.py::RejoinderTests::test_the_carry_flows_brief_and_bug_are_accepted_unedited",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "rejoinder seat check dropped from cmd_brief",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "            if why := carried_rejoinder_refusal(args.root, args.unit, args.seat):\n                raise ValueError(why)\n",
+      "new": "",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_critic.py::RejoinderTests::test_rejoinder_brief_refuses_a_seat_other_than_the_carried_rejects",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "briefed seat compared against itself",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "or seat.strip().lower() in seats:",
+      "new": "or seat.strip().lower() in seats | {seat.strip().lower()}:",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_critic.py::RejoinderTests::test_rejoinder_brief_refuses_a_seat_other_than_the_carried_rejects",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "refusal for a unit not carried",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "    if not bug:\n        return None\n    owed = [",
+      "new": "    owed = [",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_critic.py::RejoinderTests::test_rejoinder_brief_refuses_a_seat_other_than_the_carried_rejects",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "TEST: the AC2 brief padded no further than one buffer",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_critic.py",
+      "old": "for n in range(2, 80)), encoding=",
+      "new": "for n in range(2, 2)), encoding=",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_critic.py::RejoinderTests::test_rejoinder_brief_line_ends_with_a_newline",
+      "result": "survived",
+      "answer": "equivalent: the base rejoinder brief already exceeds the 8 KiB buffer, so the padding is a margin, not the premise; the premise is asserted directly (len > 8192), and the code mutant restoring print's separate line end is killed by this test"
+    }
+  ]
+}
