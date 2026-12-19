@@ -6,9 +6,9 @@
 
 | Status | Count |
 | --- | --- |
-| Open | 17 |
+| Open | 16 |
 | In Progress | 0 |
-| Fixed | 1599 |
+| Fixed | 1600 |
 | Verified | 0 |
 | Closed | 88 |
 | Won't Fix | 334 |
@@ -338,7 +338,7 @@
 | [BG2083](BG2083-a-hand-batch-drop-of-a-unit-carried.md) | A hand batch drop of a unit carried at the review cap lets transition set Fixed move it without the carry reason | Open | Low | 2026-12-17 | 2026-12-17 |
 | [BG2084](BG2084-lane-run-and-lane-return-misread-a-unit.md) | lane run and lane return misread a unit's landing state | Open | Low | 2026-12-17 | 2026-12-17 |
 | [BG2085](BG2085-lane-run-cannot-run-a-repair-it-renders.md) | lane run cannot run a repair: it renders only the first-build brief, so repair cost is unmeasured | Open | Low | 2026-12-17 | 2026-12-17 |
-| [BG2086](BG2086-the-carry-and-rejoinder-paperwork-trips-its-own.md) | The carry and rejoinder paperwork trips its own refusals | Open | Low | 2026-12-17 | 2026-12-17 |
+| [BG2086](BG2086-the-carry-and-rejoinder-paperwork-trips-its-own.md) | The carry and rejoinder paperwork trips its own refusals | Fixed | Low | 2026-12-17 | 2026-12-17 |
 | [BG2087](BG2087-a-retired-config-key-or-a-new-test.md) | A retired config key or a new test module reaches only the push gate before its coupled edits are checked | Open | Low | 2026-12-17 | 2026-12-17 |
 | [BG2088](BG2088-three-shipped-pages-over-claim-status-integrity-section.md) | Three shipped pages over-claim: status INTEGRITY section, upgrade exceptions, report dollars | Fixed | Low | 2026-12-17 | 2026-12-17 |
 | [BG2089](BG2089-release-cut-py-calls-a-signed-6-6.md) | `release_cut.py` calls a signed 6.6.3 evidence pack stale and tells the operator to rebuild it | Open | Low | 2026-12-17 | 2026-12-17 |
