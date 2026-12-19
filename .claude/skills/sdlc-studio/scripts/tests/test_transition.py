@@ -4062,6 +4062,34 @@ class RejectNeedsAnAnswerTests(unittest.TestCase):
                     self.assertEqual(self._status(self._bug_path(root)), "In Progress")
                     self._assert_names_the_reject(out)
                     self.assertIn("review cap", self._refusal(out), out)
+                    # the uncarried remedy: the exact reason a carry takes
+                    self.assertIn("--reason 'carried at the review cap: <bug id>'",
+                                  self._refusal(out), out)
+        # The unit can also leave with its run, still in the batch: `sprint stop --force`, or
+        # a bare close and the next run opening (which archives the closed one). REVIEW
+        # MUTANT: `_run_held_at` reads drops only, and BG0001 lands Fixed on both routes.
+        def stop_forced(root: Path) -> None:
+            buf = io.StringIO()
+            with unittest.mock.patch.dict(sys.modules, {"transition": tr, "sprint": sprint}), \
+                    contextlib.redirect_stdout(buf), contextlib.redirect_stderr(buf):
+                self.assertEqual(sprint.main(["stop", "--reason", "x", "--force",
+                                              "--root", str(root)]), 0, buf.getvalue())
+
+        def closed_then_next(root: Path) -> None:
+            run_state.close_run(root, run_state.STOPPED)
+            run_state.open_run(root, batch=["BG0002"], goal="next")
+
+        for route in (stop_forced, closed_then_next):
+            with self.subTest(route=route.__name__):
+                root = self._root(bug_status="In Progress")
+                self._reject_at_the_cap_with_a_failed_carry(root, self.PRE_EXISTING)
+                route(root)
+                self.assertFalse(run_state.batch_holds(run_state.read(root) or {}, "BG0001"))
+                code, out = _cli(root, "set", "--id", "BG0001", "--status", "Fixed")
+                self.assertNotEqual(code, 0, out)
+                self.assertEqual(self._status(self._bug_path(root)), "In Progress")
+                self._assert_names_the_reject(out)
+                self.assertIn("review cap", self._refusal(out), out)
         import critic
         root = self._root(bug_status="In Progress")
         with unittest.mock.patch.object(critic.sdlc_md, "now_date",

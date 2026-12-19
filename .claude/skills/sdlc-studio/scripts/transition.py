@@ -1077,12 +1077,14 @@ def _reject_exits() -> str:
 
 
 def _reject_at_the_cap(root, uid: str) -> bool:
-    """True when `uid`'s current delivery ends in a REJECT at the review cap and a run's batch
-    dropped the unit on or after that REJECT's day. A run holding a unit at the cap
-    owes it a carry, which files the findings as a bug and leaves the unit refused, so leaving
-    the batch any other way answers nothing: a hand drop with another reason, after a carry
-    that failed, made `coverage_state` read an all-`[pre-existing]` cap REJECT as answered and
-    let the unit close. A cap REJECT no run held is left to `coverage_state`, as before."""
+    """True when `uid`'s current delivery ends in a REJECT at the review cap and a run held the
+    unit then: a run's batch dropped it on or after that REJECT's day, a run ended on or after
+    that day with the unit still in its batch, or the open run holds it now. A run holding a
+    unit at the cap owes it a carry, which files the findings as a bug and leaves the unit
+    refused. A hand drop with another reason, or a run ended with the unit held (`sprint stop
+    --force`, or a bare close), carries nothing, yet once no open run held the unit
+    `coverage_state` read an all-`[pre-existing]` cap REJECT as answered and let it close. A
+    cap REJECT no run held is left to `coverage_state`, as before."""
     import critic  # noqa: PLC0415 - deferred sibling; only a terminal transition pays for it
     from lib import run_state  # noqa: PLC0415 - the run records the drops live in
     rows = critic.delivery_rounds(root, uid)
@@ -1094,10 +1096,23 @@ def _reject_at_the_cap(root, uid: str) -> bool:
         records = [*run_state.archived(root), run_state.read(root) or {}]
     except run_state.RunStateError:
         return True  # unreadable: a REJECT is never read as answered on a guess
-    return any(isinstance(change, dict) and change.get("action") == "drop"
-               and sdlc_md.norm_id(str(change.get("id") or "")) == sdlc_md.norm_id(uid)
-               and str(change.get("at") or "")[:10] >= since
-               for record in records for change in record.get("batch_changes") or [])
+    return any(_run_held_at(record, sdlc_md.norm_id(uid), since) for record in records)
+
+
+def _run_held_at(record: dict, uid: str, since: str) -> bool:
+    """True when the run `record` held `uid` on or after the day `since`: it dropped the unit
+    from its batch that day or later, or it still names the unit in its batch and is open, or
+    ended that day or later."""
+    from lib import run_state  # noqa: PLC0415 - the outcome an open run carries
+    for change in record.get("batch_changes") or []:
+        if (isinstance(change, dict) and change.get("action") == "drop"
+                and sdlc_md.norm_id(str(change.get("id") or "")) == uid
+                and str(change.get("at") or "")[:10] >= since):
+            return True
+    if uid not in {sdlc_md.norm_id(str(b)) for b in record.get("batch") or []}:
+        return False
+    return (record.get("outcome") == run_state.RUNNING
+            or str(record.get("ended_at") or "")[:10] >= since)
 
 
 def _unanswered_delivery_reject(root, uid: str) -> str | None:
@@ -1134,8 +1149,8 @@ def _unanswered_delivery_reject(root, uid: str) -> str | None:
             bug = critic.carried_by(root, uid)
         except Exception:  # noqa: BLE001 - an unreadable run record only loses the remedy
             bug = None
-        detail += ("; it was recorded at the review cap, so it stands however the unit left "
-                   "the batch" + (f": {bug} carries its findings, and that bug, not this unit, "
+        detail += ("; it was recorded at the review cap, so leaving a run's batch without a "
+                   "carry, by a drop or with the run, does not answer it" + (f": {bug} carries its findings, and that bug, not this unit, "
                                   f"is what closes" if bug else f": {critic.carry_by_hand(uid)}"))
     # Named in its file's spelling: `uid` is the comparison key, which drops a v3 id's dash.
     return f"{sdlc_md.display_id(root, uid)} carries an {UNANSWERED_REJECT} ({who}): {detail}"
