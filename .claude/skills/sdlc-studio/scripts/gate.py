@@ -2952,6 +2952,40 @@ _REACHES = re.compile(r"^#[ \t]*test-selection:[ \t]*reaches\b([^\n]*)$", re.M)
 #: pays it, a docs-only one included, so a sweep too dear for it waits for the push gate.
 SWEEP_BUDGET_SECONDS = 30
 
+#: The inventory tests: each reads a list kept in step with the tree (the retired config keys
+#: and their paperwork, the noise budget's module entries), so a change to what the list
+#: describes refuses at the push gate however little it touches the test's own imports. Each
+#: entry is `{"paths": <regex over a changed repo-relative path>, "tests": <selectors the
+#: change selects>, "examples": <paths the regex matches, which its test pins>}`. A selector
+#: whose module the tree does not hold is left out, and a `path::name` node is dropped where
+#: its module already runs whole.
+INVENTORY_TESTS = (
+    # Retiring a shipped default needs its registry entry, a Breaking line and an upgrade row.
+    {"paths": re.compile(r"^\.claude/skills/sdlc-studio/templates/config-defaults\.yaml$"),
+     "tests": (".claude/skills/sdlc-studio/scripts/tests/test_lean_migrate_config.py",
+               "tools/tests/test_lean_breaking_inventory.py",
+               "tools/tests/test_lean_upgrade_page_docs.py"),
+     "examples": (".claude/skills/sdlc-studio/templates/config-defaults.yaml",)},
+    # Every skill test module needs a noise budget entry: an added or removed module (any
+    # change to one, since the path alone cannot say which) or the budget itself selects it.
+    {"paths": re.compile(r"^(?:\.claude/skills/sdlc-studio/scripts/tests/test_[^/]*\.py"
+                         r"|tools/test-noise-baseline\.json)$"),
+     "tests": ("tools/tests/test_test_noise.py::"
+               "test_every_collected_module_has_a_noise_budget_entry",),
+     "examples": (".claude/skills/sdlc-studio/scripts/tests/test_a_new_module.py",
+                  "tools/test-noise-baseline.json")},
+)
+
+
+def _inventory_selectors(paths: list[str], module_set: set) -> set[str]:
+    """The `INVENTORY_TESTS` selectors the changed `paths` reach, each whose module the tree
+    holds."""
+    out: set[str] = set()
+    for entry in INVENTORY_TESTS:
+        if any(entry["paths"].match(p) for p in paths):
+            out.update(s for s in entry["tests"] if s.split("::", 1)[0] in module_set)
+    return out
+
 
 def _imported_names(text: str) -> set[str]:
     """Every module-name component a source imports: `from lib import sdlc_md` yields both
@@ -3083,7 +3117,9 @@ def select_tests(root: str = ".", changed: "list[str] | None" = None) -> dict:
     file, and no module is a sweep, so
     the commit runs no unit suite and the push's full run is the check. Every sweep (a module or
     class marked `# test-selection: sweep`) joins the selectors whatever the change reaches, a
-    class as its `path::Class` node id unless its module already runs whole.
+    class as its `path::Class` node id unless its module already runs whole. A changed path an
+    `INVENTORY_TESTS` entry matches selects that entry's tests the same way, so a retired config
+    default or an added test module meets its inventory test at the commit, not the push.
     """
     result: dict = {"resolved": False, "selectors": [], "total": 0, "excluded": 0,
                     "reason": ""}
@@ -3109,13 +3145,19 @@ def select_tests(root: str = ".", changed: "list[str] | None" = None) -> dict:
         selected |= index.get(stem, set())
     for path in paths:
         selected |= census.get(path, set())
-    reached = len(selected)
-    # The sweeps join whatever the change reached. A class node is dropped where its module
-    # already runs whole, so no test runs twice.
+    inventory = _inventory_selectors(paths, module_set)
+    selected |= {s for s in inventory if "::" not in s}
+    reached = len(selected | {s.split("::", 1)[0] for s in inventory})
+    # The sweeps join whatever the change reached. A node is dropped where its module already
+    # runs whole, so no test runs twice.
     swept = [s for m in sweeps for s in m["selectors"] if s not in selected]
     selected.update(s for s in swept if "::" not in s)
-    nodes = sorted({s for s in swept if "::" in s and s.split("::", 1)[0] not in selected})
-    swept = sorted(s for s in swept if "::" not in s) + nodes
+    sweep_nodes = sorted({s for s in swept if "::" in s and s.split("::", 1)[0] not in selected})
+    nodes = sorted(set(sweep_nodes) | {s for s in inventory
+                                       if "::" in s and s.split("::", 1)[0] not in selected})
+    swept = sorted(s for s in swept if "::" not in s) + sweep_nodes
+    inventory_note = (f"; the inventory test(s) a changed list is checked by: "
+                      f"{', '.join(sorted(inventory))}") if inventory else ""
     result["resolved"] = True
     result["selectors"] = sorted(selected) + nodes
     result["excluded"] = len(modules) - len(selected | {n.split("::", 1)[0] for n in nodes})
@@ -3126,8 +3168,8 @@ def select_tests(root: str = ".", changed: "list[str] | None" = None) -> dict:
                             f"the {len(paths)} changed file(s): each is one of them, or imports, "
                             f"loads, is named for or declares as its census subject or reaches "
                             f"one of them (an import or load counts through one fixture test module too)"
-                            f"{sweep_note}; {result['excluded']} excluded, and the full suite "
-                            f"runs at push")
+                            f"{inventory_note}{sweep_note}; {result['excluded']} excluded, and "
+                            f"the full suite runs at push")
     elif swept:
         result["reason"] = (f"no test module imports, loads, is named for or declares as its "
                             f"census subject or reaches a changed file, so only the {len(swept)} sweep(s) "
