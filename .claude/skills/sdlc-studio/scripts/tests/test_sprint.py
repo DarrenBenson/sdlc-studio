@@ -19683,5 +19683,107 @@ class BatchReaddReviewBaseTests(unittest.TestCase):
             self.assertIn("US0001", mod.uncovered_units(root, ["US0001"]))
 
 
+class LaneRunLandingStateTests(unittest.TestCase):
+    """`sprint lane run` builds only a unit with no landed delivery outstanding in the open run,
+    and an Affects widening clears the answered question an earlier lane left in its worktree."""
+
+    UNIT = "BG0001"
+
+    def setUp(self) -> None:
+        from lib import run_state  # noqa: PLC0415
+        self.mod = _load()
+        self._tmp = tempfile.TemporaryDirectory()
+        self.root = Path(self._tmp.name).resolve()
+        self.patches = contextlib.ExitStack()
+        self.patches.enter_context(_no_transcript_store(self.root))
+        self.patches.enter_context(unittest.mock.patch.dict(os.environ, {
+            "HOME": str(self.root / "home"), "XDG_DATA_HOME": str(self.root / "home" / "share"),
+            "CLAUDE_CONFIG_DIR": str(self.root / "home" / "claude")}))
+        _bug(self.root, 1)
+        run_state.open_run(self.root, batch=[self.UNIT], goal="g")
+
+    def tearDown(self) -> None:
+        self.patches.close()
+        self._tmp.cleanup()
+
+    def land(self, name: str, log: str) -> None:
+        keep = self.root / "sdlc-studio" / ".local" / "lane" / "landed" / name
+        keep.mkdir(parents=True)
+        (keep / f"{self.UNIT}-claims.json").write_text("[]\n", encoding="utf-8")
+        (keep / "commit.log").write_text(log, encoding="utf-8")
+        stamp = time.time() + len(list(keep.parent.iterdir()))
+        os.utime(keep, (stamp, stamp))
+
+    def lane_run(self) -> tuple[int, str, list]:
+        from lib import lanes  # noqa: PLC0415
+        started: list = []
+        err = io.StringIO()
+        with unittest.mock.patch("shutil.which", return_value="/bin/true"), \
+                unittest.mock.patch.object(lanes, "run",
+                                           lambda *a, **kw: started.append(kw) or 0), \
+                contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(err):
+            rc = self.mod.main(["lane", "run", "--harness", "claude", "--units", self.UNIT,
+                                "--root", str(self.root)])
+        return rc, err.getvalue(), started
+
+    def test_lane_run_refuses_a_unit_landed_or_fixed_in_the_open_run(self) -> None:
+        """AC2. A unit whose landing committed in the open run, accepted or waiting on review,
+        is refused naming the landing; so is a Fixed one. A refused landing, a REJECT since the
+        landing and a landing before the run opened leave a build to start. MUTANTS: the landing
+        check removed (a build starts); the terminal check removed; a refused landing read as
+        landed; the REJECT not consulted; the run's start not consulted."""
+        self.land("lane-bg0001-a", "pre-commit: refused\n")
+        rc, err, started = self.lane_run()
+        self.assertEqual(0, rc, err)
+        self.assertEqual(1, len(started), err)
+        self.assertIs(self.mod.lane_question_path, started[0]["question"])
+        self.land("lane-bg0001-b", "[main 1a2b3c4] fix(BG0001): landed\n")
+        rc, err, started = self.lane_run()
+        self.assertEqual(2, rc, err)
+        self.assertEqual([], started)
+        self.assertIn("already landed in this run", err)
+        self.assertIn("lane-bg0001-b", err)
+        with unittest.mock.patch.object(self.mod, "_unanswered_reject",
+                                        return_value={"blocking": "x"}):
+            self.assertIsNone(self.mod._lane_landed_refusal(self.root, self.UNIT))
+        later = time.time() + 3600
+        from lib import run_state  # noqa: PLC0415
+        run_state.update(self.root, started_at=time.strftime("%Y-%m-%dT%H:%M:%SZ",
+                                                             time.gmtime(later)))
+        self.assertIsNone(self.mod._lane_landed_refusal(self.root, self.UNIT))
+        bug = next((self.root / "sdlc-studio" / "bugs").glob("BG0001-*.md"))
+        bug.write_text(bug.read_text(encoding="utf-8").replace("Open", "Fixed"), encoding="utf-8")
+        rc, err, started = self.lane_run()
+        self.assertEqual(2, rc, err)
+        self.assertEqual([], started)
+        self.assertIn(f"{self.UNIT} is already Fixed", err)
+
+    def test_widening_affects_clears_an_answered_question_file(self) -> None:
+        """AC5. A question file left in the lane's worktree is kept while unanswered and removed
+        once the unit's Affects is widened to hold its paths, so the next lane's builder builds.
+        MUTANTS: the file removed while unanswered; the answered file kept; the clear not wired
+        into `lanes.run`."""
+        from lib import lanes  # noqa: PLC0415
+        wt = self.root / "wt"
+        question = wt / self.mod.lane_question_path(self.UNIT)
+        question.parent.mkdir(parents=True)
+        question.write_text("Sibling: src/other.py:3 - the same defect\n"
+                            "Widen Affects: src/other.py\n", encoding="utf-8")
+        said = lanes.clear_answered_questions(self.root, wt, self.UNIT, self.mod.lane_question_path)
+        self.assertEqual([], said)
+        self.assertTrue(question.is_file())
+        _affect(self.root, "src/other.py")
+        bug = next((self.root / "sdlc-studio" / "bugs").glob("BG0001-*.md"))
+        bug.write_text(bug.read_text(encoding="utf-8").replace(
+            "> **Affects:** src/bg0001.py", "> **Affects:** src/bg0001.py, src/other.py"),
+            encoding="utf-8")
+        said = lanes.clear_answered_questions(self.root, wt, self.UNIT, self.mod.lane_question_path)
+        self.assertFalse(question.is_file())
+        self.assertEqual(1, len(said), said)
+        self.assertIn("widening", said[0])
+        self.assertIn("clear_answered_questions(root_top, wt, unit, question)",
+                      inspect.getsource(lanes._run))
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -1518,6 +1518,23 @@ def _question_refusal(root_top: Path, unit: str, text: str) -> tuple[str | None,
             f"`file_finding.py` and writing `Answered-by: <bug id>` in the question file", None)
 
 
+def clear_answered_questions(root_top: Path, top: Path, unit: str, question) -> list[str]:
+    """Remove each question file of `unit` under the builder's `top` that is now answered
+    (`_question_refusal`), and say so; an unanswered one is kept. `question` None reads
+    nothing."""
+    said = []
+    for isolated in (False, True) if question is not None else ():
+        file = top / question(unit, isolated)
+        if not file.is_file():
+            continue
+        refusal, answer = _question_refusal(
+            root_top, unit, file.read_text(encoding="utf-8", errors="replace"))
+        if answer and not refusal:
+            file.unlink()
+            said.append(f"removed its answered question file {file.name} ({answer})")
+    return said
+
+
 def _refuse_unanswered_questions(root_top: Path, lanes_: list[_Lane], units: list[str],
                                  question) -> None:
     """Before anything else is read or moved, a unit whose worktree holds a question file
@@ -2970,7 +2987,7 @@ def _text(raw) -> str:
 
 def run(root: Path | str, unit: str, harness: str, brief: str, model: str | None = None,
         worktree: Path | str | None = None, timeout: int = RUN_TIMEOUT,
-        run_id: str | None = None, on_start=None) -> int:
+        run_id: str | None = None, on_start=None, question=None) -> int:
     """Run one lane's `brief` headless in `harness` in the lane's worktree; the exit status.
 
     Writes this session's lane record `RUN_RECORDS/<unit>/<session>.json` (the session id, model
@@ -2984,17 +3001,21 @@ def run(root: Path | str, unit: str, harness: str, brief: str, model: str | None
     while the CLI runs, SIGKILL included. `on_start`, where given, is called once every refusal has passed and the
     CLI has started, so a CLI that cannot be executed is a refusal that calls no `on_start`.
     Exit 2 is a refusal before the CLI ran, 1 a CLI that exited non-zero or timed out, 0
-    otherwise."""
+    otherwise. `question` is `sprint.lane_question_path`: a question file an earlier lane left in
+    the worktree that is now answered (a widening of the unit's Affects, or a filed bug) is
+    removed before the CLI starts, so the builder builds rather than reading it as its own
+    question and staging nothing; an unanswered one is left."""
     try:
         return _run(Path(root), unit, harness, brief, model, worktree, timeout, run_id,
-                    on_start)
+                    on_start, question)
     except LandError as exc:
         _say(f"sprint lane run: {exc}", err=True)
         return exc.code
 
 
 def _run(root: Path, unit: str, harness: str, brief: str, model: str | None,
-         worktree: Path | str | None, timeout: int, run_id: str | None, on_start) -> int:
+         worktree: Path | str | None, timeout: int, run_id: str | None, on_start,
+         question=None) -> int:
     from lib import harness_usage  # noqa: PLC0415 - only a lane run reads usage
     if harness not in BINARIES:
         raise LandError(f"unknown harness {harness!r}; expected one of {', '.join(BINARIES)}", 2)
@@ -3007,6 +3028,8 @@ def _run(root: Path, unit: str, harness: str, brief: str, model: str | None,
     root_top = _top(root, "the root")
     wt = Path(worktree).resolve() if worktree else _lane_worktree(root_top, unit)
     _resolve(root_top, wt)
+    for cleared in clear_answered_questions(root_top, wt, unit, question):
+        _say(f"{unit}: {cleared}")
     stamp = stamped_effort(root_top, unit)
     _flag, carried, not_applied = effort_carried(harness, stamp)
     cmd = headless_command(harness, brief, model, wt, effort=stamp)
@@ -3079,9 +3102,23 @@ def run_readings(root: Path | str, unit: str,
     the unit ran (`run_reading`), in the order they ran, and [] where it has no lane record. Each
     reading's `source` is its own session's record, so returning the unit again replaces each
     session's delegated record rather than adding it twice, and a second session adds to the
-    first rather than replacing it."""
-    return [run_reading(path, unit, run_id)
-            for path in sorted((Path(root) / RUN_RECORDS / unit).glob("*.json"))]
+    first rather than replacing it. A session that staged nothing is passed over once a later
+    session of the unit staged work: that later session built what lands, and the no-op before
+    it is not the unit's build."""
+    paths = sorted((Path(root) / RUN_RECORDS / unit).glob("*.json"))
+    staged = [_staged_of(path) for path in paths]
+    return [run_reading(path, unit, run_id) for n, path in enumerate(paths)
+            if staged[n] is not False or not any(later is True for later in staged[n + 1:])]
+
+
+def _staged_of(path: Path) -> bool | None:
+    """Whether the lane record at `path` staged any work: None where it cannot be read or keeps
+    no `staged` list, so an unreadable record is never passed over as a no-op."""
+    try:
+        staged = json.loads(path.read_text(encoding="utf-8")).get("staged")
+    except (OSError, UnicodeDecodeError, ValueError, AttributeError):
+        return None
+    return bool(staged) if isinstance(staged, list) else None
 
 
 #: `sprint drive`'s review records, one `<unit>/<session>.json` each, kept apart from the lane

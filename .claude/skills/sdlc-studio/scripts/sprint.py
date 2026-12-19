@@ -3577,13 +3577,9 @@ _COMMIT_MADE_RE = re.compile(r"^\[[^\]\n]+ [0-9a-f]{7,40}\] ", re.M)
 _LANDED_REL = Path("sdlc-studio") / ".local" / "lane" / "landed"
 
 
-def _landing_refusal(root: Path, unit: str) -> dict | None:
-    """The commit hook's refusal of `unit`'s latest landing, or None.
-
-    The latest landing is the newest directory under `_LANDED_REL` whose hand-in names the unit,
-    by a `<unit>-claims.json` or by an id in its commit message's subject. It was refused when
-    its `commit.log` records no commit made; a landing with no `commit.log` committed nothing of
-    its own, and a later landing that committed answers an earlier refusal."""
+def _latest_landing(root: Path, unit: str) -> Path | None:
+    """The newest directory under `_LANDED_REL` whose hand-in names `unit`, by a
+    `<unit>-claims.json` or by an id in its commit message's subject, or None."""
     uid, latest = sdlc_md.norm_id(unit), None
     base = root / _LANDED_REL
     for d in sorted(base.iterdir()) if base.is_dir() else []:
@@ -3596,6 +3592,16 @@ def _landing_refusal(root: Path, unit: str) -> dict | None:
         named |= {sdlc_md.norm_id(t) for t in re.findall(r"[A-Za-z]{2,}-?[0-9A-Za-z]{4,}", subject)}
         if uid in named and (latest is None or d.stat().st_mtime >= latest.stat().st_mtime):
             latest = d
+    return latest
+
+
+def _landing_refusal(root: Path, unit: str) -> dict | None:
+    """The commit hook's refusal of `unit`'s latest landing (`_latest_landing`), or None.
+
+    It was refused when its `commit.log` records no commit made; a landing with no `commit.log`
+    committed nothing of its own, and a later landing that committed answers an earlier
+    refusal."""
+    latest = _latest_landing(root, unit)
     log = latest / "commit.log" if latest is not None else None
     if log is None or not log.is_file():
         return None
@@ -3603,6 +3609,27 @@ def _landing_refusal(root: Path, unit: str) -> dict | None:
     if _COMMIT_MADE_RE.search(output):
         return None
     return {"landing": latest.name, "log": log.relative_to(root).as_posix(), "output": output}
+
+
+def _landed_delivery(root: Path, unit: str) -> str | None:
+    """The name of `unit`'s landed delivery still outstanding in the open run, or None: its
+    latest landing committed (its `commit.log` records a commit made), was kept after the open
+    run started, and no REJECT recorded since answers it, so it waits on its review or was
+    accepted. With no run open, or its start unreadable, none is outstanding in it."""
+    latest = _latest_landing(root, unit)
+    log = latest / "commit.log" if latest is not None else None
+    if log is None or not log.is_file():
+        return None
+    if not _COMMIT_MADE_RE.search(log.read_text(encoding="utf-8", errors="replace")):
+        return None
+    try:
+        state = run_state.read(root)
+        started = sdlc_md.parse_iso8601(state.get("started_at") or "")
+    except (OSError, ValueError, TypeError, AttributeError):
+        return None
+    if started is None or state.get("ended_at") or latest.stat().st_mtime < started.timestamp():
+        return None
+    return None if _unanswered_reject(root, unit) else latest.name
 
 
 def _unanswered_reject(root: Path, unit: str) -> dict | None:
@@ -11184,6 +11211,24 @@ def _lane_run_refusal(args: argparse.Namespace, units: list[str]) -> str | None:
     if sdlc_md.norm_id(units[0]) in held:
         return (f"{units[0]} is held for a decision (`blocked_units`, shown by `sprint decision "
                 f"list`), so no build is started; resolve it first")
+    return _lane_landed_refusal(Path(args.root), units[0])
+
+
+def _lane_landed_refusal(root: Path, unit: str) -> str | None:
+    """Why `lane run` builds no fresh lane for `unit`, or None: it is already at a terminal
+    status, or its landed delivery in the open run (`_landed_delivery`) is still outstanding,
+    waiting on its review or accepted. A REJECT recorded since the landing, or a refused
+    landing, leaves a repair to build, so neither refuses."""
+    if _at_terminal_status(root, unit):
+        hit = sdlc_md.find_by_id(root, unit)
+        status = (sdlc_md.extract_field(sdlc_md.read_text_safe(hit[0]), "Status") or "").strip() \
+            if hit else ""
+        return (f"{unit} is already {status or 'at a terminal status'}, so no build is started; "
+                f"reopen it first if it needs more work")
+    if landing := _landed_delivery(root, unit):
+        return (f"{unit} already landed in this run ({_LANDED_REL.as_posix()}/{landing}) and no "
+                f"REJECT answers that landing, so no build is started; review it with `sprint "
+                f"lane accept`, or brief a repair once a REJECT is recorded")
     return None
 
 
@@ -12073,7 +12118,7 @@ def cmd_lane(args: argparse.Namespace) -> int:
                              model=args.model, worktree=(getattr(args, "worktree", None)
                                                          or [None])[0],
                              timeout=args.timeout or lanes.RUN_TIMEOUT, run_id=run_id,
-                             on_start=lambda: start_lane(brief))
+                             on_start=lambda: start_lane(brief), question=lane_question_path)
         for b in dispatch["briefs"]:
             start_lane(b)
             if repairs is not None:
@@ -12108,6 +12153,15 @@ def cmd_lane(args: argparse.Namespace) -> int:
         gaps = _lane_pairs(getattr(args, "gap", None), "--gap")
     except ValueError as exc:
         print(f"sprint lane return: {exc}", file=sys.stderr)
+        return 2
+    # A unit whose latest landing the commit hook refused has no landed delivery to return: its
+    # criteria would pass on the worktree's uncommitted work, and the return would accept it.
+    if refused := [(uid, got) for uid in units if (got := _landing_refusal(root, uid))]:
+        for uid, got in refused:
+            print(f"sprint lane return: {uid}'s latest landing ({got['landing']}) was refused by "
+                  f"the commit hook ({got['log']}), so it has no landed delivery to return; "
+                  f"repair it (`sprint lane brief --repair --units {uid}`) and land it first",
+                  file=sys.stderr)
         return 2
     results = [lane_return(root, uid, claimed=args.claimed, proof=proof, proof_gaps=gaps,
                            timeout=args.timeout or LANE_VERIFY_TIMEOUT) for uid in units]

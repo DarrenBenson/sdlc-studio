@@ -220,6 +220,7 @@
  "test_lane_land_resume": 0,
  "test_lane_land_self_check_paths": 0,
  "test_lane_priced": 0,
+ "test_lane_return": 0,
  "test_lane_return_agent_prefix": 0,
  "test_lane_return_once_per_transcript": 0,
  "test_lane_run": 0,
