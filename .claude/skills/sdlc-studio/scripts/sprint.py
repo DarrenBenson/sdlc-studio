@@ -10606,6 +10606,26 @@ def _promote_out_of_batch_base(root, unit_id) -> None:
         run_state._mutate(root, apply)
 
 
+def _standing_cap_reject(root: Path, change: dict) -> str | None:
+    """The notice a drop prints when the dropped unit's REJECT at the review cap still stands
+    because the drop's reason does not carry it, or None. The drop is recorded either
+    way; the notice says that `transition.py` still refuses the unit Done or Fixed, and names
+    the one reason that carries."""
+    import critic  # noqa: PLC0415 - deferred sibling, as elsewhere in this module
+    import transition  # noqa: PLC0415 - the cap reader its Fixed gate uses
+    uid = str(change.get("id") or "")
+    try:
+        if (not transition._reject_at_the_cap(root, uid)
+                or critic.carried_to(root, uid, change.get("reason") or "")):
+            return None
+    except run_state.RunStateError:
+        return None
+    return (f"warning: {uid}'s REJECT at the review cap still stands: this drop's reason does "
+            f"not carry it, so `transition.py` refuses {uid} Done or Fixed until that "
+            f"reviewer approves a later round. Only the reason "
+            f"`{critic.CARRIED_REASON}: <bug id>`, naming a bug on disk, carries it")
+
+
 def cmd_batch(args: argparse.Namespace) -> int:
     """`sprint batch drop/add`: mutate an OPEN run's approved batch.
 
@@ -10686,6 +10706,8 @@ def cmd_batch(args: argparse.Namespace) -> int:
             if it.get("undeclared"):
                 print(f"  warning: {it['id']}: targeted by its own Verify lines but undeclared - "
                       f"{', '.join(it['undeclared'])} - {anyway}")
+    if action == "drop" and (standing := _standing_cap_reject(root, change)):
+        print(standing, file=sys.stderr)
     if action == "add" and (missing := _unspecified_criteria(root, change["id"])):
         print(_unspecified_line(change["id"], missing),
               file=sys.stderr if getattr(args, "format", "text") == "json" else sys.stdout)

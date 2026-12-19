@@ -1076,6 +1076,30 @@ def _reject_exits() -> str:
             "the artefact's `Forced-override` field")
 
 
+def _reject_at_the_cap(root, uid: str) -> bool:
+    """True when `uid`'s current delivery ends in a REJECT at the review cap and a run's batch
+    dropped the unit on or after that REJECT's day. A run holding a unit at the cap
+    owes it a carry, which files the findings as a bug and leaves the unit refused, so leaving
+    the batch any other way answers nothing: a hand drop with another reason, after a carry
+    that failed, made `coverage_state` read an all-`[pre-existing]` cap REJECT as answered and
+    let the unit close. A cap REJECT no run held is left to `coverage_state`, as before."""
+    import critic  # noqa: PLC0415 - deferred sibling; only a terminal transition pays for it
+    from lib import run_state  # noqa: PLC0415 - the run records the drops live in
+    rows = critic.delivery_rounds(root, uid)
+    if not (rows and critic.rounds_spent(rows) >= critic.review_ceiling(root)
+            and str(rows[-1].get("verdict") or "").upper() == critic.REJECT):
+        return False
+    since = str(rows[-1].get("date") or "")
+    try:
+        records = [*run_state.archived(root), run_state.read(root) or {}]
+    except run_state.RunStateError:
+        return True  # unreadable: a REJECT is never read as answered on a guess
+    return any(isinstance(change, dict) and change.get("action") == "drop"
+               and sdlc_md.norm_id(str(change.get("id") or "")) == sdlc_md.norm_id(uid)
+               and str(change.get("at") or "")[:10] >= since
+               for record in records for change in record.get("batch_changes") or [])
+
+
 def _unanswered_delivery_reject(root, uid: str) -> str | None:
     """What stands against this unit's delivered close: its unanswered delivery REJECT, named by
     reviewer and date with its findings - or None when it carries none, or carries one that is
@@ -1092,7 +1116,8 @@ def _unanswered_delivery_reject(root, uid: str) -> str | None:
     standing = critic.standing_rejects(root, uid, "delivery")
     if not standing:
         return None
-    if critic.coverage_state(root, uid, "delivery") == critic.COVERAGE_APPROVED:
+    if (critic.coverage_state(root, uid, "delivery") == critic.COVERAGE_APPROVED
+            and not _reject_at_the_cap(root, uid)):
         return None
     who = "; ".join(f"{r.get('reviewer') or '(no reviewer)'}'s REJECT of "
                     f"{r.get('date') or '(undated)'}" for r in standing)
@@ -1104,6 +1129,14 @@ def _unanswered_delivery_reject(root, uid: str) -> str | None:
     else:
         detail = ("the REJECT itemises no findings, and its reviewer has not approved a later "
                   "round")
+    if _reject_at_the_cap(root, uid):
+        try:
+            bug = critic.carried_by(root, uid)
+        except Exception:  # noqa: BLE001 - an unreadable run record only loses the remedy
+            bug = None
+        detail += ("; it was recorded at the review cap, so it stands however the unit left "
+                   "the batch" + (f": {bug} carries its findings, and that bug, not this unit, "
+                                  f"is what closes" if bug else f": {critic.carry_by_hand(uid)}"))
     # Named in its file's spelling: `uid` is the comparison key, which drops a v3 id's dash.
     return f"{sdlc_md.display_id(root, uid)} carries an {UNANSWERED_REJECT} ({who}): {detail}"
 

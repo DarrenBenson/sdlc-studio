@@ -4021,6 +4021,88 @@ class RejectNeedsAnAnswerTests(unittest.TestCase):
         self.assertNotIn("carries a closure", said, f"a repair nobody recorded is claimed: {said}")
         self.assertIn("itemises no findings", said, said)
 
+    #: BG2083. All `[pre-existing]`: the one shape `coverage_state` reads as answered once the
+    #: unit is out of the batch, so the shape the hole let close.
+    PRE_EXISTING = "[pre-existing] the parser drops a trailing row"
+
+    def _reject_at_the_cap_with_a_failed_carry(self, root: Path, issues: str) -> None:
+        """BG0001 in an open run's batch, rejected by `qa` at the review cap (two rounds), the
+        carry raising so `CarryFailed` leaves the unit in the batch with the REJECT standing."""
+        import critic
+        from lib import run_state
+        run_state.open_run(root, batch=["BG0001"], goal="g")
+        for _ in range(critic.review_ceiling(root)):
+            with unittest.mock.patch.object(critic.sdlc_md, "now_date",
+                                            return_value=self.REJECTED_ON), \
+                    unittest.mock.patch.object(critic, "carry_at_cap",
+                                               side_effect=RuntimeError("carry broke")):
+                try:
+                    critic.record_verdict(root, "BG0001", "REJECT", reviewer="qa",
+                                          author="dev", brief=self.BRIEF, issues=issues)
+                except critic.CarryFailed:
+                    pass
+        self.assertTrue(critic.carry_owed_unmet(root, "BG0001"), "the fixture owes no carry")
+
+    def test_fixed_is_refused_while_the_reject_stands_whatever_the_drop_reason(self) -> None:
+        """BG2083 AC1. MUTANT: `_reject_at_the_cap` returns False (the all-`[pre-existing]` cap
+        REJECT reads answered once the drop takes the unit out of the batch, and BG0001 lands
+        Fixed). Every drop reason that is not a carry, a reason worded like a carry whose bug is
+        not on disk among them, leaves the unit refused, for both finding shapes. The control is
+        the same `[pre-existing]` REJECT below the cap, which answers itself and lands."""
+        from lib import run_state
+        for issues in (self.PRE_EXISTING, self.FINDINGS):
+            for reason in ("out of scope for this batch", "other",
+                           "carried at the review cap: BG0999"):
+                with self.subTest(issues=issues, reason=reason):
+                    root = self._root(bug_status="In Progress")
+                    self._reject_at_the_cap_with_a_failed_carry(root, issues)
+                    run_state.drop_from_batch(root, "BG0001", reason=reason)
+                    code, out = _cli(root, "set", "--id", "BG0001", "--status", "Fixed")
+                    self.assertNotEqual(code, 0, out)
+                    self.assertEqual(self._status(self._bug_path(root)), "In Progress")
+                    self._assert_names_the_reject(out)
+                    self.assertIn("review cap", self._refusal(out), out)
+        import critic
+        root = self._root(bug_status="In Progress")
+        with unittest.mock.patch.object(critic.sdlc_md, "now_date",
+                                        return_value=self.REJECTED_ON):
+            critic.record_verdict(root, "BG0001", "REJECT", reviewer="qa", author="dev",
+                                  brief=self.BRIEF, issues=self.PRE_EXISTING)
+        code, out = _cli(root, "set", "--id", "BG0001", "--status", "Fixed")
+        self.assertEqual(code, 0, f"a [pre-existing] REJECT below the cap was refused: {out}")
+        self.assertEqual(self._status(self._bug_path(root)), "Fixed")
+        # The second control: the same REJECT at the cap that no run's batch ever held or
+        # dropped is still `coverage_state`'s to answer, so it lands (CarriedAtCapTests).
+        root = self._root(bug_status="In Progress")
+        for _ in range(critic.review_ceiling(root)):
+            with unittest.mock.patch.object(critic.sdlc_md, "now_date",
+                                            return_value=self.REJECTED_ON):
+                critic.record_verdict(root, "BG0001", "REJECT", reviewer="qa", author="dev",
+                                      brief=self.BRIEF, issues=self.PRE_EXISTING)
+        code, out = _cli(root, "set", "--id", "BG0001", "--status", "Fixed")
+        self.assertEqual(code, 0, f"a cap REJECT no run held was refused: {out}")
+        self.assertEqual(self._status(self._bug_path(root)), "Fixed")
+
+    def test_carry_drop_other_then_set_fixed_is_refused(self) -> None:
+        """BG2083 AC3, the recorded steps through both shipped entry points: carry at the cap
+        (the carry failing), `sprint.py batch drop --reason other`, then `transition.py set
+        --status Fixed`. MUTANT: `_reject_at_the_cap` returns False, and BG0001 lands Fixed. The
+        drop itself says the REJECT still stands."""
+        root = self._root(bug_status="In Progress")
+        self._reject_at_the_cap_with_a_failed_carry(root, self.PRE_EXISTING)
+        out, err = io.StringIO(), io.StringIO()
+        with unittest.mock.patch.dict(sys.modules, {"transition": tr, "sprint": sprint}), \
+                contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+            rc_drop = sprint.main(["batch", "drop", "BG0001", "--reason", "other",
+                                   "--root", str(root)])
+        self.assertEqual(rc_drop, 0, err.getvalue())
+        self.assertIn("still stands", err.getvalue())
+        code, said = _cli(root, "set", "--id", "BG0001", "--status", "Fixed")
+        self.assertNotEqual(code, 0, said)
+        self.assertEqual(self._status(self._bug_path(root)), "In Progress",
+                         "the recorded steps still close a unit whose cap REJECT stands")
+        self._assert_names_the_reject(said)
+
 
 class SealedRunRefusesWritesTests(unittest.TestCase):
     """US0833 AC3. A run whose report has been signed is SEALED, and a status write to a unit

@@ -11431,6 +11431,98 @@ class DropVersusDeferredDoneGateTests(unittest.TestCase):
                 sprint._done_gate_preflight(root, run_state.read(root)))
         self.assertEqual(blocked, {"US0101", "US0102"})
 
+    # BG2083: a drop releases the batch, never the unit's REJECT at the review cap.
+    BUG = ("# {uid}: b\n\n> **Status:** {status}\n> **Severity:** medium\n"
+           "> **Verification depth:** conversational (walked through by hand)\n\n"
+           "## Acceptance Criteria\n\n- [x] the defect no longer reproduces\n")
+    CAP_FINDINGS = "[pre-existing] the parser drops a trailing row"
+
+    def _capped(self, d: str) -> Path:
+        """BG0001 In Progress in an open run's batch, rejected by `qa` at the review cap with
+        all-`[pre-existing]` findings and its carry failing (`CarryFailed`), and BG0002, an
+        Open bug on disk for a carry to name."""
+        import critic
+        from lib import run_state
+        root = Path(d)
+        bd = root / "sdlc-studio" / "bugs"
+        bd.mkdir(parents=True)
+        for uid, status in (("BG0001", "In Progress"), ("BG0002", "Open")):
+            (bd / f"{uid}-x.md").write_text(self.BUG.format(uid=uid, status=status),
+                                            encoding="utf-8")
+        run_state.open_run(root, batch=["BG0001"], goal="g")
+        for _ in range(critic.review_ceiling(root)):
+            with unittest.mock.patch.object(critic, "carry_at_cap",
+                                            side_effect=RuntimeError("carry broke")):
+                try:
+                    critic.record_verdict(root, "BG0001", "REJECT", reviewer="qa",
+                                          author="dev", brief="a1b2c3d4e5f6",
+                                          issues=self.CAP_FINDINGS)
+                except critic.CarryFailed:
+                    pass
+        return root
+
+    def _cli(self, mod, *argv: str) -> tuple[int, str, str]:
+        out, err = io.StringIO(), io.StringIO()
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+            rc = mod.main(list(argv))
+        return rc, out.getvalue(), err.getvalue()
+
+    def _status(self, root: Path, uid: str) -> str:
+        text = (root / "sdlc-studio" / "bugs" / f"{uid}-x.md").read_text(encoding="utf-8")
+        return re.search(r"\*\*Status:\*\* (.+)", text).group(1).strip()
+
+    def test_a_cap_carried_unit_dropped_for_another_reason_cannot_be_set_fixed(self) -> None:
+        """BG2083 AC2. MUTANT: `transition._reject_at_the_cap` returns False, and the drop's
+        other reason lets BG0001 land Fixed. The refusal names the standing REJECT and the cap;
+        the drop names it too, and says which reason carries."""
+        import transition
+        sprint = _load()
+        with tempfile.TemporaryDirectory() as d:
+            root = self._capped(d)
+            with unittest.mock.patch.dict(sys.modules, {"transition": transition}):
+                rc, _out, err = self._cli(sprint, "batch", "drop", "BG0001", "--reason",
+                                          "out of scope for this run", "--root", str(root))
+            self.assertEqual(rc, 0, err)
+            self.assertIn("REJECT at the review cap still stands", err)
+            self.assertIn("carried at the review cap: <bug id>", err)
+            rc, out, err = self._cli(transition, "--root", str(root), "set", "--id", "BG0001",
+                                     "--status", "Fixed")
+            self.assertNotEqual(rc, 0, out + err)
+            self.assertEqual(self._status(root, "BG0001"), "In Progress")
+            said = out + err
+            self.assertIn("unanswered delivery REJECT", said)
+            self.assertIn("qa's REJECT", said)
+            self.assertIn("review cap", said)
+
+    def test_a_cap_carried_unit_drops_with_the_carry_reason(self) -> None:
+        """BG2083 AC4, the positive control. The carry reason naming BG0002 on disk drops the
+        unit with no standing-REJECT notice, and carries it: BG0001 is still refused Fixed,
+        the refusal naming BG0002, while BG0002, the carry bug, lands Fixed. MUTANT: the notice
+        skips the `carried_to` check (it then prints on a real carry)."""
+        import critic
+        import transition
+        from lib import run_state
+        sprint = _load()
+        with tempfile.TemporaryDirectory() as d:
+            root = self._capped(d)
+            with unittest.mock.patch.dict(sys.modules, {"transition": transition}):
+                rc, out, err = self._cli(sprint, "batch", "drop", "BG0001", "--reason",
+                                         f"{critic.CARRIED_REASON}: BG0002", "--root", str(root))
+            self.assertEqual(rc, 0, err)
+            self.assertIn("dropped BG0001", out)
+            self.assertNotIn("still stands", err)
+            self.assertNotIn("BG0001", run_state.read(root)["batch"])
+            self.assertEqual(critic.carried_by(root, "BG0001"), "BG0002")
+            rc, out, err = self._cli(transition, "--root", str(root), "set", "--id", "BG0001",
+                                     "--status", "Fixed")
+            self.assertNotEqual(rc, 0, out + err)
+            self.assertEqual(self._status(root, "BG0001"), "In Progress")
+            self.assertIn("BG0002 carries its findings", out + err)
+            rc, out, err = self._cli(transition, "--root", str(root), "set", "--id", "BG0002",
+                                     "--status", "Fixed")
+            self.assertEqual(rc, 0, out + err)
+            self.assertEqual(self._status(root, "BG0002"), "Fixed")
+
 
 class LaneTrustBoundaryTests(unittest.TestCase):
     """The lane runner must not be more permissive than the authoritative one. It was: a story
