@@ -6,9 +6,9 @@
 
 | Status | Count |
 | --- | --- |
-| Open | 16 |
+| Open | 14 |
 | In Progress | 0 |
-| Fixed | 1600 |
+| Fixed | 1602 |
 | Verified | 0 |
 | Closed | 88 |
 | Won't Fix | 334 |
@@ -335,13 +335,13 @@
 | [BG2080](BG2080-bg2049-did-not-converge-in-review-round-2.md) | BG2049 did not converge in review: round 2 REJECT findings | Open | Low | 2026-12-17 | 2026-12-17 |
 | [BG2081](BG2081-bg2057-did-not-converge-in-review-round-2.md) | BG2057 did not converge in review: round 2 REJECT findings | Open | Low | 2026-12-17 | 2026-12-17 |
 | [BG2082](BG2082-the-close-s-carve-out-reader-is-a.md) | The close's carve-out reader is a hand-rolled CommonMark reader that does not converge: a fuzz still finds fail-open shapes | Open | Low | 2026-12-17 | 2026-12-17 |
-| [BG2083](BG2083-a-hand-batch-drop-of-a-unit-carried.md) | A hand batch drop of a unit carried at the review cap lets transition set Fixed move it without the carry reason | Open | Low | 2026-12-17 | 2026-12-17 |
+| [BG2083](BG2083-a-hand-batch-drop-of-a-unit-carried.md) | A hand batch drop of a unit carried at the review cap lets transition set Fixed move it without the carry reason | Fixed | Low | 2026-12-17 | 2026-12-17 |
 | [BG2084](BG2084-lane-run-and-lane-return-misread-a-unit.md) | lane run and lane return misread a unit's landing state | Open | Low | 2026-12-17 | 2026-12-17 |
 | [BG2085](BG2085-lane-run-cannot-run-a-repair-it-renders.md) | lane run cannot run a repair: it renders only the first-build brief, so repair cost is unmeasured | Open | Low | 2026-12-17 | 2026-12-17 |
 | [BG2086](BG2086-the-carry-and-rejoinder-paperwork-trips-its-own.md) | The carry and rejoinder paperwork trips its own refusals | Fixed | Low | 2026-12-17 | 2026-12-17 |
 | [BG2087](BG2087-a-retired-config-key-or-a-new-test.md) | A retired config key or a new test module reaches only the push gate before its coupled edits are checked | Open | Low | 2026-12-17 | 2026-12-17 |
 | [BG2088](BG2088-three-shipped-pages-over-claim-status-integrity-section.md) | Three shipped pages over-claim: status INTEGRITY section, upgrade exceptions, report dollars | Fixed | Low | 2026-12-17 | 2026-12-17 |
-| [BG2089](BG2089-release-cut-py-calls-a-signed-6-6.md) | `release_cut.py` calls a signed 6.6.3 evidence pack stale and tells the operator to rebuild it | Open | Low | 2026-12-17 | 2026-12-17 |
+| [BG2089](BG2089-release-cut-py-calls-a-signed-6-6.md) | `release_cut.py` calls a signed 6.6.3 evidence pack stale and tells the operator to rebuild it | Fixed | Low | 2026-12-17 | 2026-12-17 |
 | [BG2090](BG2090-the-blast-radius-note-in-lane-and-review.md) | The blast radius note in lane and review briefs reads a repo map nothing refreshes and never states its age | Fixed | Medium | 2026-12-17 | 2026-12-17 |
 | [BG2091](BG2091-the-prd-and-five-help-pages-lag-the.md) | The PRD and five help pages lag the v6.7 delta | Fixed | Low | 2026-12-17 | 2026-12-17 |
 | [BG2092](BG2092-the-trd-and-tsd-lag-the-v6-7.md) | The TRD and TSD lag the v6.7 delta: a shipped dollar ceiling is listed as not built | Fixed | Low | 2026-12-17 | 2026-12-17 |

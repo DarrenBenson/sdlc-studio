@@ -1,6 +1,6 @@
 # BG2083: A hand batch drop of a unit carried at the review cap lets transition set Fixed move it without the carry reason
 
-> **Status:** Open
+> **Status:** Fixed
 > **Severity:** Low
 > **Points:** 3
 > **Affects:** .claude/skills/sdlc-studio/scripts/sprint.py,.claude/skills/sdlc-studio/scripts/transition.py,.claude/skills/sdlc-studio/scripts/tests/test_transition.py, .claude/skills/sdlc-studio/scripts/tests/test_sprint.py, changelog.d/BG2083.md, .claude/skills/sdlc-studio/scripts/tests/test_gitutil_fixture_template.py
@@ -33,12 +33,16 @@ Make `batch drop` refuse a cap-carried unit without the carry reason, or make th
 
 - [ ] **AC1 (invariant)** A unit whose delivery REJECT stands never reaches Fixed, however it left the batch.
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_transition.py::RejectNeedsAnAnswerTests::test_fixed_is_refused_while_the_reject_stands_whatever_the_drop_reason
+  - **Verified:** yes (2026-12-19)
 - [ ] **AC2** The behaviour described is corrected: a CarryFailed cap-REJECT unit dropped from the batch with a reason other than `carried at the review cap: <bug>` can no longer be moved by `transition.py set --status Fixed`; either `batch drop` refuses that reason or the Fixed gate reads the standing REJECT, and the refusal names it.
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_sprint.py::DropVersusDeferredDoneGateTests::test_a_cap_carried_unit_dropped_for_another_reason_cannot_be_set_fixed
+  - **Verified:** yes (2026-12-19)
 - [ ] **AC3** Following the recorded steps no longer reproduces the defect: carry a unit at the cap, `sprint.py batch drop --reason other`, then `transition.py set --id <unit> --status Fixed`: the unit does not reach Fixed.
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_transition.py::RejectNeedsAnAnswerTests::test_carry_drop_other_then_set_fixed_is_refused
+  - **Verified:** yes (2026-12-19)
 - [ ] **AC4** The proposed fix lands, pinned by a test: a cap-carried unit dropped with the carry reason `carried at the review cap: <bug>` still drops (positive control), and the carry bug, not the unit, is what can later close.
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_sprint.py::DropVersusDeferredDoneGateTests::test_a_cap_carried_unit_drops_with_the_carry_reason
+  - **Verified:** yes (2026-12-19)
 
 ## Revision History
 

@@ -1,6 +1,6 @@
 {
   "unit": "BG2083",
-  "digest": "f341215183c11e7d at d24e106cc14c",
+  "digest": "362e8ac342fc53bc at e08dae3a2460",
   "report": "sdlc-studio/.local/lane/landed/agent-a4a1d30684ee7daf1/BG2083-mutation-edits.json",
   "mutants": [
     {
@@ -94,10 +94,10 @@
       "answer": ""
     },
     {
-      "mutant": "M11 any cap REJECT stands, dropped or not",
+      "mutant": "M11 a run that still names the unit never counts",
       "file": ".claude/skills/sdlc-studio/scripts/transition.py",
-      "old": "return any(isinstance(change, dict) and change.get(\"action\") == \"drop\"",
-      "new": "return True or any(isinstance(change, dict) and change.get(\"action\") == \"drop\"",
+      "old": "return (record.get(\"outcome\") == run_state.RUNNING",
+      "new": "return False and (record.get(\"outcome\") == run_state.RUNNING",
       "test": ".claude/skills/sdlc-studio/scripts/tests/test_transition.py::RejectNeedsAnAnswerTests::test_fixed_is_refused_while_the_reject_stands_whatever_the_drop_reason",
       "result": "killed",
       "answer": ""
@@ -105,8 +105,26 @@
     {
       "mutant": "M12 only a drop before the REJECT counts",
       "file": ".claude/skills/sdlc-studio/scripts/transition.py",
-      "old": "[:10] >= since",
-      "new": "[:10] < since",
+      "old": "and str(change.get(\"at\") or \"\")[:10] >= since):",
+      "new": "and str(change.get(\"at\") or \"\")[:10] < since):",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_transition.py::RejectNeedsAnAnswerTests::test_fixed_is_refused_while_the_reject_stands_whatever_the_drop_reason",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "M13 a run ended with the unit held never counts",
+      "file": ".claude/skills/sdlc-studio/scripts/transition.py",
+      "old": "or str(record.get(\"ended_at\") or \"\")[:10] >= since)",
+      "new": "or False)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_transition.py::RejectNeedsAnAnswerTests::test_fixed_is_refused_while_the_reject_stands_whatever_the_drop_reason",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "M14 the uncarried refusal drops its remedy",
+      "file": ".claude/skills/sdlc-studio/scripts/transition.py",
+      "old": "f\"is what closes\" if bug else f\": {critic.carry_by_hand(uid)}\"",
+      "new": "f\"is what closes\" if bug else \"\"",
       "test": ".claude/skills/sdlc-studio/scripts/tests/test_transition.py::RejectNeedsAnAnswerTests::test_fixed_is_refused_while_the_reject_stands_whatever_the_drop_reason",
       "result": "killed",
       "answer": ""

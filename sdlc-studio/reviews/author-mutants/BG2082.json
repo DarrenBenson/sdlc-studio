@@ -1,6 +1,6 @@
 {
   "unit": "BG2082",
-  "digest": "4ff454ea8dd0b974 at 902624e0796f",
+  "digest": "8df8a1e5e01e5eea at c4f45dfcad47",
   "report": "sdlc-studio/.local/lane/landed/agent-a06f580b9679610ad/BG2082-mutation-edits.json",
   "mutants": [
     {
@@ -58,15 +58,6 @@
       "answer": ""
     },
     {
-      "mutant": "no fallback: absent reads no code",
-      "file": ".claude/skills/sdlc-studio/scripts/gate.py",
-      "old": "return _stdlib_code_lines(text) if lines is None else lines",
-      "new": "return set() if lines is None else lines",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate.py::FencedLinesCommonMarkTests::test_without_markdown_it_the_reader_excuses_no_key_it_cannot_place",
-      "result": "killed",
-      "answer": ""
-    },
-    {
       "mutant": "quote markers are not container prefix",
       "file": ".claude/skills/sdlc-studio/scripts/gate.py",
       "old": "_BLOCK_PREFIX = re.compile(r\"^(?:[ \\t>]|",
@@ -117,6 +108,51 @@
       "old": "if gate._close_owned_key(line.strip())]",
       "new": "if False]",
       "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate.py::FencedLinesCommonMarkTests::test_every_excused_key_is_code_to_markdown_it",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "no fallback: absent reads no code",
+      "file": ".claude/skills/sdlc-studio/scripts/gate.py",
+      "old": "lines = _stdlib_code_lines(plain) if lines is None else lines",
+      "new": "lines = set() if lines is None else lines",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate.py::FencedLinesCommonMarkTests::test_without_markdown_it_the_reader_excuses_no_key_it_cannot_place",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "markdown-it lines not mapped back to line-feed lines",
+      "file": ".claude/skills/sdlc-studio/scripts/gate.py",
+      "old": "return {origins[min(n, len(origins)) - 1] for n in lines if n >= 1}",
+      "new": "return set(lines)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate.py::FencedLinesCommonMarkTests::test_a_line_break_markdown_it_reads_and_git_does_not_shifts_no_code_line",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a form feed line is blank",
+      "file": ".claude/skills/sdlc-studio/scripts/gate.py",
+      "old": "if not line.strip(\" \\t\"):",
+      "new": "if not line.strip():",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate.py::FencedLinesCommonMarkTests::test_a_line_break_markdown_it_reads_and_git_does_not_shifts_no_code_line",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a carriage return alone is no break",
+      "file": ".claude/skills/sdlc-studio/scripts/gate.py",
+      "old": "_MARKDOWN_BREAK = re.compile(r\"\\r\\n?|\\n\")",
+      "new": "_MARKDOWN_BREAK = re.compile(r\"\\r\\n|\\n\")",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate.py::FencedLinesCommonMarkTests::test_a_line_break_markdown_it_reads_and_git_does_not_shifts_no_code_line",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a carriage return before a line feed counts twice",
+      "file": ".claude/skills/sdlc-studio/scripts/gate.py",
+      "old": "paired = number < len(pieces) and line.endswith(\"\\r\")",
+      "new": "paired = False",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate.py::FencedLinesCommonMarkTests::test_a_line_break_markdown_it_reads_and_git_does_not_shifts_no_code_line",
       "result": "killed",
       "answer": ""
     }

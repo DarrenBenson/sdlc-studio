@@ -1,0 +1,61 @@
+{
+  "unit": "BG2087",
+  "digest": "aae18e48d9dbf4b2 at 19546e7857d3",
+  "report": "sdlc-studio/.local/lane/landed/agent-a80fa57ba3b76301b/BG2087-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "drop the upgrade-page module from the config-defaults entry",
+      "file": ".claude/skills/sdlc-studio/scripts/gate.py",
+      "old": "               \"tools/tests/test_lean_upgrade_page_docs.py\"),",
+      "new": "               ),",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate.py::TestSelectionTests::test_a_config_defaults_change_selects_the_retired_key_inventory_tests",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "match the defaults in another directory",
+      "file": ".claude/skills/sdlc-studio/scripts/gate.py",
+      "old": "r\"^\\.claude/skills/sdlc-studio/templates/config-defaults\\.yaml$\"",
+      "new": "r\"^\\.claude/skills/sdlc-studio/config-defaults\\.yaml$\"",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate.py::TestSelectionTests::test_removing_a_config_default_selects_what_the_push_gate_failed_on",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "noise entry matches tools test modules instead of skill ones",
+      "file": ".claude/skills/sdlc-studio/scripts/gate.py",
+      "old": "r\"^(?:\\.claude/skills/sdlc-studio/scripts/tests/test_[^/]*\\.py\"",
+      "new": "r\"^(?:tools/tests/test_[^/]*\\.py\"",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate.py::TestSelectionTests::test_adding_or_removing_a_test_module_selects_the_noise_inventory_test",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "keep an inventory node whose module already runs whole",
+      "file": ".claude/skills/sdlc-studio/scripts/gate.py",
+      "old": "{s for s in inventory\n                                       if \"::\" in s and s.split(\"::\", 1)[0] not in selected})",
+      "new": "{s for s in inventory\n                                       if \"::\" in s})",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate.py::TestSelectionTests::test_adding_or_removing_a_test_module_selects_the_noise_inventory_test",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the selection never reads the inventory table",
+      "file": ".claude/skills/sdlc-studio/scripts/gate.py",
+      "old": "        if any(entry[\"paths\"].match(p) for p in paths):",
+      "new": "        if False:",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate.py::TestSelectionTests::test_a_change_an_inventory_test_reads_selects_that_inventory_test",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "widen an inventory match to run-all",
+      "file": ".claude/skills/sdlc-studio/scripts/gate.py",
+      "old": "    result[\"resolved\"] = True\n    result[\"selectors\"] = sorted(selected) + nodes",
+      "new": "    result[\"resolved\"] = not inventory\n    result[\"selectors\"] = sorted(selected) + nodes",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate.py::TestSelectionTests::test_a_change_an_inventory_test_reads_selects_that_inventory_test",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}
