@@ -1,6 +1,6 @@
 # BG2088: Three shipped pages over-claim: status INTEGRITY section, upgrade exceptions, report dollars
 
-> **Status:** Open
+> **Status:** Fixed
 > **Severity:** Low
 > **Points:** 2
 > **Affects:** .claude/skills/sdlc-studio/help/status.md,.claude/skills/sdlc-studio/reference-upgrade.md,.claude/skills/sdlc-studio/templates/core/sprint-report.md,.claude/skills/sdlc-studio/scripts/tests/test_status_dashboard.py, changelog.d/BG2088.md
@@ -33,12 +33,16 @@ Correct each page and pin the corrected sentence with a test.
 
 - [ ] **AC1 (invariant)** Every sentence these pages state about a command's output is true of the command.
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_status_dashboard.py::HelpPageTests::test_the_page_names_no_dashboard_section_status_py_does_not_print
+  - **Verified:** yes (2026-12-19)
 - [ ] **AC2** The behaviour described is corrected: help/status.md no longer says the dashboard gains an INTEGRITY section (status.py has printed none since v1.4.0), so it no longer contradicts its own statement that index reconciliation is not part of `status.py dashboard`.
   - **Verify:** shell ! grep -q 'INTEGRITY' .claude/skills/sdlc-studio/help/status.md
+  - **Verified:** yes (2026-12-19)
 - [ ] **AC3** Following the recorded steps no longer reproduces the defect: reference-upgrade.md's bug reach rule, where it says stripping both later 'does not lift it out', names the exceptions changelog.d/BG2032.md shipped: a stripped bug no commit has added yet, and a bug at or before `conformance.adopt_after`.
   - **Verify:** shell grep -qiE 'no commit has (yet )?added|not yet (been )?committed' .claude/skills/sdlc-studio/reference-upgrade.md
+  - **Verified:** yes (2026-12-19)
 - [ ] **AC4** The proposed fix lands, pinned by a test: the sprint-report template and the shipped BG2071 changelog entry agree: the template states a Dollars column, as the entry claims.
   - **Verify:** shell grep -q '| Unit | Dollars |' .claude/skills/sdlc-studio/templates/core/sprint-report.md
+  - **Verified:** yes (2026-12-19)
 
 ## Revision History
 
