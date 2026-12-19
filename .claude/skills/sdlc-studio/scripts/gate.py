@@ -1427,7 +1427,7 @@ def _stdlib_code_lines(text: str) -> set[int]:
             if html_end.search(line):
                 html_end = None
             continue
-        if not line.strip():
+        if not line.strip(" \t"):   # only spaces and tabs make a line blank to CommonMark
             to_blank = False
             continue
         prefix = _BLOCK_PREFIX.match(line).group(0)
@@ -1458,17 +1458,42 @@ def _stdlib_code_lines(text: str) -> set[int]:
     return code
 
 
+#: A line break as CommonMark (and markdown-it) reads one: a line feed, a carriage return and
+#: line feed, or a carriage return alone. git numbers lines by the line feed only.
+_MARKDOWN_BREAK = re.compile(r"\r\n?|\n")
+
+
+def _line_origins(text: str) -> list[int]:
+    """For each line markdown-it reads in `text` (0-based), the 1-based number of the line
+    feed separated line it sits on, as git numbers it: a carriage return alone inside a line
+    breaks it in two for markdown-it and not for git, and one straight before a line feed is
+    part of that one break."""
+    origins: list[int] = []
+    pieces = text.split("\n")
+    for number, line in enumerate(pieces, start=1):
+        paired = number < len(pieces) and line.endswith("\r")
+        origins.extend([number] * (line.count("\r") - paired + 1))
+    return origins
+
+
 def _fenced_lines(text: str) -> set[int]:
     """The 1-based numbers of the lines of `text` read as inside code: a fenced code block
-    (its fence lines included), an indented one, or a raw HTML block.
+    (its fence lines included), an indented one, or a raw HTML block. Lines are numbered as
+    git numbers them, by the line feed.
 
     Where markdown-it-py is installed, the lines are the ones its commonmark preset reads as
     `_CODE_TOKENS`, taken from each token's `map`; no hand-rolled rule decides them. Where it is
     absent, `_stdlib_code_lines` reads a superset of those lines, failing closed: a key in a
-    shape it cannot place is read as code, so the close refuses it rather than excuse it.
+    shape it cannot place is read as code, so the close refuses it rather than excuse it. Both
+    read the text with each line break CommonMark reads (`_MARKDOWN_BREAK`) as a line feed, and
+    a line git numbers is code when any line markdown-it reads on it is (`_line_origins`), so a
+    carriage return alone cannot shift a code block off the line git reports.
     """
-    lines = _markdown_it_code_lines(text)
-    return _stdlib_code_lines(text) if lines is None else lines
+    origins = _line_origins(text)
+    plain = _MARKDOWN_BREAK.sub("\n", text)
+    lines = _markdown_it_code_lines(plain)
+    lines = _stdlib_code_lines(plain) if lines is None else lines
+    return {origins[min(n, len(origins)) - 1] for n in lines if n >= 1}
 
 #: The field whose carve-out is DIRECTIONAL. Every other close-owned field above is a stamp
 #: the close adds; `Status` is the one whose meaning depends entirely on which way it moved.
@@ -1744,18 +1769,21 @@ def _close_owned_change_only(root: Path, path: Path, since: str) -> bool:
         # change.
         proc = subprocess.run(["git", "diff", "--unified=0", "--no-color", "--no-ext-diff",
                                "--no-textconv", "--text", since, "--", str(path)],
-                              cwd=str(root), capture_output=True, text=True,
+                              cwd=str(root), capture_output=True,
                               timeout=30)  # nosec B603 B607
     except (OSError, subprocess.SubprocessError, ValueError):
         return False
     if proc.returncode != 0:
         return False
+    # Read as bytes and split on the line feed alone, as git numbers its hunks: text mode
+    # would turn a carriage return into a break, and `splitlines` breaks on more characters.
+    diff = proc.stdout.decode("utf-8", errors="replace")
     removed_status: list[str] = []
     added_status: list[str] = []
     fences: dict[str, set[int]] = {}   # "-" old text, "+" new text; read on first key
     old_no = new_no = 0
     in_hunk = False   # `+++` and `---` are headers only before the first `@@`; inside a
-    for line in proc.stdout.splitlines():   # hunk a line opening `++` or `--` is a change
+    for line in diff.split("\n"):   # hunk a line opening `++` or `--` is a change
         if line.startswith("@@"):
             in_hunk = True
             span = re.match(r"@@ -(\d+)(?:,\d+)? \+(\d+)", line)

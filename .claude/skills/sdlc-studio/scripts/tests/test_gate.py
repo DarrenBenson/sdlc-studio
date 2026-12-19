@@ -6874,6 +6874,9 @@ class _CommonMarkOracle:
         if _MARKDOWN_IT_PY:
             yield
             return
+        # the reader hands markdown-it the text with its line breaks made line feeds, which
+        # markdown-it reads the same as the original
+        tokens = {**tokens, **{re.sub(r"\r\n?", "\n", text): toks for text, toks in tokens.items()}}
         with mock.patch.dict(sys.modules, {"markdown_it": _markdown_it_module(tokens)}):
             yield
 
@@ -6999,6 +7002,44 @@ class FencedLinesCommonMarkTests(_CommonMarkOracle, unittest.TestCase):
         for bug in ("BG1989", "BG2049", "BG2057", "BG2080", "BG2081"):
             with self.subTest(oracle=bug):
                 self.assertTrue(any(set(_key_lines(s)) & _code_of(tokens[s]) for s in shapes[bug]))
+
+    def test_a_line_break_markdown_it_reads_and_git_does_not_shifts_no_code_line(self) -> None:
+        """BG2082 repair: markdown-it breaks a line at a carriage return alone, git only at a
+        line feed. A key is judged on git's line, so a code block below such a break must not
+        slide off it, with markdown-it-py installed or absent; the other break-like characters
+        markdown-it does not break at change nothing."""
+        import random  # noqa: PLC0415 - only this fuzz draws
+        rng = random.Random(20821)
+        seps = ("\n", "\r\n", "\r", "\n\x0c\n", "\n\x0b\n", "\n \n", "\n\x85\n", "\n\x1c\n",
+                "\x0c\n", "\r\r\n")
+        shapes = set()
+        for shape in _fuzz_shapes(count=3000)[::3]:
+            *body, key = shape.split("\n")
+            text = "".join(part + rng.choice(seps) for part in body) + key
+            shapes.add("a\rb\n\n" + text if rng.random() < 0.2 else text)
+        recorded = "a\rb\n\n    Verified: no\n    x\n"   # the REJECT's shape
+        head = CloseOwnedKeyTests.HEAD
+        shapes |= {recorded, "a\rb\r\n\r\n    Verified: no\r\n", "<div>\n\x0c\nVerified: no\n",
+                   head + recorded, head + recorded.replace("no", "yes")}
+        tokens = self._tokens(sorted(shapes))
+        for mode in ("installed", "absent"):
+            patch = (self._installed(tokens) if mode == "installed"
+                     else mock.patch.dict(sys.modules, {"markdown_it": None}))
+            with self.subTest(mode=mode), patch:
+                failed = []
+                for text, toks in tokens.items():
+                    # the key is the last line to both readers, whatever breaks sit above it
+                    last_markdown = len(re.split(r"\r\n?|\n", text))
+                    last_git = len(text.split("\n"))
+                    if last_markdown in _code_of(toks) and last_git not in gate._fenced_lines(text):
+                        failed.append(text)
+                self.assertEqual([], failed[:5])
+                self.assertEqual({3, 4}, gate._fenced_lines(recorded))
+                # end to end: the recorded key change is refused at the close
+                self.assertFalse(CloseOwnedKeyTests._changed(
+                    self, head + recorded, head + recorded.replace("no", "yes")))
+        self.assertTrue(any(len(re.split(r"\r\n?|\n", t)) in _code_of(k) and "\r" in t
+                            for t, k in tokens.items()), "no shape holds a carriage return over code")
 
 
 class FencedLinesContainerTests(_CommonMarkOracle, unittest.TestCase):
