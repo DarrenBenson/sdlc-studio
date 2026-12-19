@@ -2985,8 +2985,12 @@ SWEEP_BUDGET_SECONDS = 30
 #: describes refuses at the push gate however little it touches the test's own imports. Each
 #: entry is `{"paths": <regex over a changed repo-relative path>, "tests": <selectors the
 #: change selects>, "examples": <paths the regex matches, which its test pins>}`. A selector
-#: whose module the tree does not hold is left out, and a `path::name` node is dropped where
-#: its module already runs whole.
+#: whose module the tree does not hold is left out (a consuming project ships this script but
+#: not `tools/tests`). Every selector is a whole module, never a `path::name` node: the commit
+#: hook's no-pytest lane hands each to `unittest` by a dotted name, and `unittest` refuses a
+#: plain test function with a TypeError, failing the lane on every such commit. An entry
+#: marked `"needs_pytest"` checks through a plain function only pytest collects, in a module
+#: whose other tests drive pytest, so where pytest is absent it is left to the push's full run.
 INVENTORY_TESTS = (
     # Retiring a shipped default needs its registry entry, a Breaking line and an upgrade row.
     {"paths": re.compile(r"^\.claude/skills/sdlc-studio/templates/config-defaults\.yaml$"),
@@ -2998,21 +3002,37 @@ INVENTORY_TESTS = (
     # change to one, since the path alone cannot say which) or the budget itself selects it.
     {"paths": re.compile(r"^(?:\.claude/skills/sdlc-studio/scripts/tests/test_[^/]*\.py"
                          r"|tools/test-noise-baseline\.json)$"),
-     "tests": ("tools/tests/test_test_noise.py::"
-               "test_every_collected_module_has_a_noise_budget_entry",),
+     "tests": ("tools/tests/test_test_noise.py",),
+     "needs_pytest": True,
      "examples": (".claude/skills/sdlc-studio/scripts/tests/test_a_new_module.py",
                   "tools/test-noise-baseline.json")},
 )
 
 
-def _inventory_selectors(paths: list[str], module_set: set) -> set[str]:
-    """The `INVENTORY_TESTS` selectors the changed `paths` reach, each whose module the tree
-    holds."""
+def _pytest_available() -> bool:
+    """Whether this interpreter can import pytest, as the commit hook's test lanes ask."""
+    import importlib.util  # noqa: PLC0415
+    return importlib.util.find_spec("pytest") is not None
+
+
+def _inventory_selectors(paths: list[str], module_set: set) -> tuple[set[str], set[str]]:
+    """`(selected, deferred)`: the `INVENTORY_TESTS` modules the changed `paths` reach, each
+    one the tree holds, and those of them left to the push because they need pytest and this
+    interpreter has none."""
     out: set[str] = set()
+    deferred: set[str] = set()
+    pytest_here = None
     for entry in INVENTORY_TESTS:
         if any(entry["paths"].match(p) for p in paths):
-            out.update(s for s in entry["tests"] if s.split("::", 1)[0] in module_set)
-    return out
+            held = {s for s in entry["tests"] if s in module_set}
+            if held and entry.get("needs_pytest"):
+                if pytest_here is None:
+                    pytest_here = _pytest_available()
+                if not pytest_here:
+                    deferred |= held
+                    continue
+            out |= held
+    return out, deferred
 
 
 def _imported_names(text: str) -> set[str]:
@@ -3173,17 +3193,15 @@ def select_tests(root: str = ".", changed: "list[str] | None" = None) -> dict:
         selected |= index.get(stem, set())
     for path in paths:
         selected |= census.get(path, set())
-    inventory = _inventory_selectors(paths, module_set)
-    selected |= {s for s in inventory if "::" not in s}
-    reached = len(selected | {s.split("::", 1)[0] for s in inventory})
-    # The sweeps join whatever the change reached. A node is dropped where its module already
-    # runs whole, so no test runs twice.
+    inventory, deferred = _inventory_selectors(paths, module_set)
+    selected |= inventory
+    reached = len(selected)
+    # The sweeps join whatever the change reached. A class node is dropped where its module
+    # already runs whole, so no test runs twice.
     swept = [s for m in sweeps for s in m["selectors"] if s not in selected]
     selected.update(s for s in swept if "::" not in s)
-    sweep_nodes = sorted({s for s in swept if "::" in s and s.split("::", 1)[0] not in selected})
-    nodes = sorted(set(sweep_nodes) | {s for s in inventory
-                                       if "::" in s and s.split("::", 1)[0] not in selected})
-    swept = sorted(s for s in swept if "::" not in s) + sweep_nodes
+    nodes = sorted({s for s in swept if "::" in s and s.split("::", 1)[0] not in selected})
+    swept = sorted(s for s in swept if "::" not in s) + nodes
     inventory_note = (f"; the inventory test(s) a changed list is checked by: "
                       f"{', '.join(sorted(inventory))}") if inventory else ""
     result["resolved"] = True
@@ -3211,6 +3229,9 @@ def select_tests(root: str = ".", changed: "list[str] | None" = None) -> dict:
                             "Selection does not follow a script into the code it imports: a "
                             "library tests drive only through another script waits for the "
                             "full suite at push, which runs every module")
+    if deferred:
+        result["reason"] += (f"; the inventory test(s) the change reaches that need pytest, "
+                             f"absent here, are left to the push: {', '.join(sorted(deferred))}")
     return result
 
 
