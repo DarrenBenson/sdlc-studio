@@ -7728,11 +7728,44 @@ than edited when a figure moves.
 _STAMP_LINE = re.compile(r"^(\*\*Last Updated:\*\*\s*)(\d{4}-\d{2}-\d{2})\s*$")
 
 
+_INDEX_ROW_ID = re.compile(r"^\| \[([^\]]+)\]")
+
+
+def _report_id_key(rid: str) -> tuple:
+    """Order report ids by prefix, then by number, so RPT0100 follows RPT0099."""
+    m = re.fullmatch(r"([A-Za-z]*)(\d+)", rid)
+    return (m.group(1), int(m.group(2)), rid) if m else (rid, -1, rid)
+
+
+def _place_report_row(lines: list, rid: str, row: str) -> list:
+    """Put `row` among the index's report rows in report-id order.
+
+    `lines` already has this report's old row removed. The row goes before the first report
+    row whose id sorts after `rid`, or straight after the last report row, so a re-close of an
+    older report keeps its place above a newer one instead of dropping to the bottom. An index
+    with no report rows yet takes the row at its end, as it always did.
+    """
+    key = _report_id_key(rid)
+    last = None
+    for i, ln in enumerate(lines):
+        m = _INDEX_ROW_ID.match(ln)
+        if not m:
+            continue
+        if _report_id_key(m.group(1)) > key:
+            return lines[:i] + [row] + lines[i:]
+        last = i
+    if last is None:
+        return [*lines, row]
+    return lines[:last + 1] + [row] + lines[last + 1:]
+
+
 def _sync_report_index(root: Path, d: Path, rid: str, md: Path, report: dict) -> None:
     """Add or replace this report's row, keeping every other row already there.
 
     Re-filing a report REPLACES its own row rather than appending a second: PREPARE is
     rerunnable by contract, so a run that prepares three times must leave one row, not three.
+    The row is placed in report-id order, so the index reads in id order however late a
+    report is re-filed.
     """
     idx = d / "_index.md"
     head = report.get("header") or {}
@@ -7758,7 +7791,7 @@ def _sync_report_index(root: Path, d: Path, rid: str, md: Path, report: dict) ->
                 if re.fullmatch(r"\d{4}-\d{2}-\d{2}", day) and day > m.group(2):
                     kept[i] = f"{m.group(1)}{day}"
                 break
-        text = "\n".join(kept).rstrip("\n") + "\n" + row + "\n"
+        text = "\n".join(_place_report_row(kept, rid, row)).rstrip("\n") + "\n"
     else:
         text = _REPORT_INDEX_HEAD.format(updated=str(report.get("generated_at") or "")[:10]
                                          or "-") + row + "\n"

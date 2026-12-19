@@ -3265,6 +3265,63 @@ class ReportIndexTests(unittest.TestCase):
         idx = self._file_row("RPT0001", "2026-10-05T08:30:00Z")
         self.assertNotIn("Last Updated", idx.read_text(encoding="utf-8"))
 
+    def _row_ids(self, idx: pathlib.Path) -> list:
+        return re.findall(r"^\| \[([^\]]+)\]", idx.read_text(encoding="utf-8"), re.M)
+
+    def test_the_index_lists_each_report_once_in_id_order_after_any_refile(self) -> None:
+        """MUTANT: append the re-filed row at the end - any late re-file then breaks the
+        order, and a second copy of a row breaks the once."""
+        stamps = {"RPT0009": "2026-10-01T00:00:00Z", "RPT0010": "2026-10-02T00:00:00Z",
+                  "RPT0100": "2026-10-03T00:00:00Z"}
+        for rid in ("RPT0010", "RPT0100", "RPT0009"):
+            idx = self._file_row(rid, stamps[rid])
+        for rid in ("RPT0009", "RPT0100", "RPT0010", "RPT0009", "RPT0010"):
+            self._file_row(rid, stamps[rid])
+            self.assertEqual(self._row_ids(idx), ["RPT0009", "RPT0010", "RPT0100"],
+                             f"re-filing {rid} left the index out of id order or doubled")
+
+    def test_sync_replaces_an_existing_row_in_place(self) -> None:
+        """MUTANT: drop the old row and append the new one - the row then moves to the end."""
+        for rid in ("RPT0001", "RPT0002", "RPT0003"):
+            idx = self._file_row(rid, "2026-10-01T00:00:00Z")
+        before = idx.read_text(encoding="utf-8").splitlines()
+        self._file_row("RPT0002", "2026-11-11T11:11:11Z")
+        after = idx.read_text(encoding="utf-8").splitlines()
+        self.assertEqual(len(before), len(after), "the re-file added or lost a line")
+        # The freshness stamp moves with a newer row by design; every other line must not.
+        changed = [i for i, (a, b) in enumerate(zip(before, after))
+                   if a != b and not a.startswith("**Last Updated:**")]
+        self.assertEqual(len(changed), 1, f"more than the one row changed: {changed}")
+        self.assertIn("[RPT0002]", before[changed[0]])
+        self.assertIn("2026-11-11T11:11:11Z", after[changed[0]],
+                      "the row in RPT0002's place is not its new content")
+
+    def test_reclosing_an_older_report_keeps_its_row_before_a_newer_one(self) -> None:
+        """The recorded steps, through the shipped writer: file A, file B, re-close A.
+        MUTANT: append on re-file - A's row then follows B's."""
+        fixture_run(self.root)
+        rep = sr.build_report(self.root, FIX_RETRO)
+        sr.write_report(self.root, {**rep, "report_id": "RPT0066"})
+        sr.write_report(self.root, {**rep, "report_id": "RPT0067"})
+        sr.write_report(self.root, {**rep, "report_id": "RPT0066",
+                                    "generated_at": "2026-12-31T00:00:00Z"})
+        idx = self.root / "sdlc-studio" / "reports" / "_index.md"
+        self.assertEqual(self._row_ids(idx), ["RPT0066", "RPT0067"],
+                         "re-closing the older run moved its row below the newer report")
+
+    def test_a_new_report_is_added_in_id_order(self) -> None:
+        """Positive control: a first filing lands in id order, wherever that falls.
+        MUTANT: always append - a lower id filed late then sits at the bottom."""
+        idx = self._file_row("RPT0005", "2026-10-01T00:00:00Z")
+        self._file_row("RPT0007", "2026-10-02T00:00:00Z")
+        self._file_row("RPT0006", "2026-10-03T00:00:00Z")
+        self._file_row("RPT0002", "2026-10-04T00:00:00Z")
+        self._file_row("RPT0008", "2026-10-05T00:00:00Z")
+        self.assertEqual(self._row_ids(idx), ["RPT0002", "RPT0005", "RPT0006", "RPT0007",
+                                              "RPT0008"])
+        self.assertTrue(idx.read_text(encoding="utf-8").endswith("| unsigned |\n"),
+                        "the table no longer ends the index")
+
 
 class DocSurfaceRowTests(unittest.TestCase):
     """US0655 AC3: the close row is DERIVED, never a number somebody wrote down."""
