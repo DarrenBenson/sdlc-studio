@@ -38,8 +38,9 @@ import test_report_usd as usd  # noqa: E402 - US1123's typed table and priced ru
 #: Five earlier signed runs' dollars per point: median $2.00, mean $3.40.
 EARLIER = {"RUN-E1": "$1.00", "RUN-E2": "$1.50", "RUN-E3": "$2.00", "RUN-E4": "$2.50",
            "RUN-E5": "$10.00"}
-BASIS = ("the median of the dollars per point of the 5 most recent earlier signed run(s) whose "
-         "pages state one (RUN-E1, RUN-E2, RUN-E3, RUN-E4, RUN-E5)")
+BASIS = ("the median of the price-table dollars per point of the 5 most recent earlier signed run(s) whose "
+         "pages state one on the current cost basis (RUN-E1, RUN-E2, RUN-E3, RUN-E4, RUN-E5)"
+         "; complete: no counted page marks its figure a lower bound")
 OLD, NEW = "claude-opus-5", meter.MODEL
 #: Neither model's cache read is priced at the weights' tenth of its input price, so the dollars
 #: and the weighted total at the input price tell apart.
@@ -73,7 +74,7 @@ class DollarsPerPointTests(_Priced):
         whole = usd._dollars(usd.OPUS, meter._sum(cc.WORK, cc.WORK, cc.ORCHESTRATE))
         self.assertAlmostEqual(25.6, whole)
         line = next(ln for ln in out.splitlines() if "close: cost per point:" in ln)
-        self.assertIn("$6.40 per gate-cleared point ($25.60 over 4 point(s)), 3.20 x the "
+        self.assertIn("$6.40 per gate-cleared point ($25.60 over 4 point(s), price-table dollars, complete), 3.20 x the "
                       f"baseline $2.00 per point, {BASIS}: OVER 1.5 x", line)
         self.assertNotIn("priced input-equivalent", line)
         issue = self.issues(root)[0]
@@ -95,8 +96,9 @@ class DollarsPerPointTests(_Priced):
         rc, out = self.close(few)
         self.assertEqual(0, rc, out)
         self.assertEqual([], self.issues(few), out)
-        self.assertIn("$6.40 per gate-cleared point ($25.60 over 4 point(s)); against its "
-                      "baseline UNMEASURED - 2 earlier signed run(s) state a Dollars per point, "
+        self.assertIn("$6.40 per gate-cleared point ($25.60 over 4 point(s), price-table dollars, complete); against its "
+                      "baseline UNMEASURED - 2 earlier signed run(s) state a Dollars per point on the "
+                      "current cost basis, "
                       "and 3 are needed for a median", out)
 
     def test_plan_cost_budget_is_in_dollars_from_the_close_baseline(self) -> None:
@@ -122,7 +124,7 @@ class DollarsPerPointTests(_Priced):
         rc, out = self.plan(few)
         self.assertEqual(0, rc, out)
         self.assertIn("  cost budget: UNMEASURED - 2 earlier signed run(s) state a Dollars per "
-                      "point, and 3 are needed for a median", out)
+                      "point on the current cost basis, and 3 are needed for a median", out)
 
     workspace = meter._Case.workspace
     table = usd.ReportUsdTests.table

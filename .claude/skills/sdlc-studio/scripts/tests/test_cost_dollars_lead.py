@@ -90,8 +90,10 @@ class DollarsLeadTests(meter._Case):
         page = ws.page()
         whole = self._whole()
         dollars, per_point = usd._money(whole), usd._money(whole / 4)
-        line = (f"{dollars}, {per_point} per point; previous signed run {PRIOR_RUN}: "
-                f"{PRIOR_DOLLARS}, {PRIOR_PER_POINT} per point")
+        # each run's figures name their basis; the earlier page carries no cost basis mark
+        line = (f"{dollars}, {per_point} per point (price-table dollars, complete); previous "
+                f"signed run {PRIOR_RUN}: {PRIOR_DOLLARS}, {PRIOR_PER_POINT} per point "
+                f"(price-table dollars, complete; filed on another cost basis than this page's)")
         goal = next(s for s in page["sections"] if s["key"] == "goal")
         self.assertEqual(line, goal["figures"]["cost_line"]["value"])
         self.assertEqual("sdlc-studio/reports/RPT0001.json",

@@ -684,7 +684,7 @@ filed page, signed or not, re-derives at its own prices. A request-billed Copilo
 
 The close compares the run's dollars per gate-cleared point (each model's own components priced from the price table, as the
 page's Dollar cost row states them) with one baseline (`sprint_report.dollar_cost_baseline`): the median of the Dollars per
-point of the latest 5 earlier signed runs whose pages state one, once 3 exist, naming them; fewer prints UNMEASURED and why.
+point of the latest 5 earlier signed runs whose pages state one on the current cost basis (a page filed on another is named and left out), once 3 exist, naming them and whether any figure is a lower bound; fewer prints UNMEASURED and why.
 Over 1.5 x it is a `cost` known issue, with each unit's priced span cost (or NOT MEASURED) and the unattributed remainder. `sprint
 plan` prints a budget in dollars, points x 1.5 x that same baseline, beside the token forecast. A first close also reads the anatomy once, before its chain,
 and on one line sets each role's cache-read share, to one decimal, against its mean over up to 5 earlier signed pages stating

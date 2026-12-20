@@ -814,5 +814,41 @@ class CostAnatomyTests(meter._Case):
         self.assertTrue(got["window"]["whole_session"])
         self.assertIn("window: the whole session", anatomy.render(got))
 
+    def test_a_partly_priced_role_is_marked_partial_and_the_total_carries_the_mark(self) -> None:
+        """A role holding one model the price table prices and one it does not shows the priced
+        dollars marked partial (`$x.xx+`), in the role table and in the spend-by-model block,
+        and the total row's dollars cell sums the priced dollars with the same mark rather than
+        reading blank. The path beside: a wholly priced role carries no mark. MUTANTS: the mark
+        dropped from the role cell; the total cell left blank; the total marked when nothing is
+        unpriced."""
+        anatomy = meter._live("lib.cost_anatomy")
+        table, error = meter._live("lib.run_state").price_table(None)
+        self.assertIsNone(error)
+        known = sorted(m for m, p in table.models.items() if p.long_context is None
+                       and p.from_prompt_tokens is None)[0]
+        price = table.models[known]
+        comps = meter._sum(meter.MAIN_1)
+        # the expected dollars, formed here from the table's own per-million prices
+        want = sum(comps[c] * getattr(price, c) for c in comps) / 1_000_000
+        cell = f"${want:,.2f}"
+
+        def cells(got: dict) -> dict[str, str]:
+            text = anatomy.render(got)
+            return {ln.split()[0]: ln.split()[1] for ln in text.splitlines()
+                    if ln.split()[:1] in (["other"], ["total"])}, text
+
+        partly = anatomy.from_reading({"harness": "cursor", "components": comps, "by_model": {
+            known: comps, "no-such-model-in-any-table": comps}}, table)
+        got, text = cells(partly)
+        self.assertEqual(cell + "+", got["other"], text)
+        self.assertEqual(cell + "+", got["total"], text)
+        self.assertIn(f"dollars of other: {cell}+", text)
+        whole = anatomy.from_reading({"harness": "cursor", "components": comps,
+                                      "by_model": {known: comps}}, table)
+        got, text = cells(whole)
+        self.assertEqual(cell, got["other"], text)
+        self.assertEqual(cell, got["total"], text)
+
+
 if __name__ == "__main__":
     unittest.main()

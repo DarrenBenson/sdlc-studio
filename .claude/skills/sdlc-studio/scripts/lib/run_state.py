@@ -3058,7 +3058,8 @@ def record_appetite(repo_root: Path | str, *, accepted_units: int, accepted_minu
 
 def resize_appetite(repo_root: Path | str, *, units: int | None = None,
                     minutes: float | None = None, reason: str = "", spend: int | None = None,
-                    decision: str | None = None, recorded=None, spend_default: int = 0) -> dict:
+                    decision: str | None = None, recorded=None, spend_default: int = 0,
+                    spend_usd: float | None = None, spend_usd_default: float = 0.0) -> dict:
     """Resize the ACCEPTED appetite on an open run, keeping the STANDING pair untouched.
 
     A run that turns out bigger than planned has two honest endings and one dishonest one. It can
@@ -3078,12 +3079,22 @@ def resize_appetite(repo_root: Path | str, *, units: int | None = None,
     no spend unless one is set; one that did keeps it through a units or minutes resize. A
     recorded `standing_spend` is never moved, 0 (unbounded) included; a run that recorded none
     takes the pre-resize spend as its standing one.
+
+    `spend_usd` is the dollar ceiling (`appetite.spend_usd`, 0 unbounded) on the same rule: a
+    negative is refused, and a raise needs `decision`, measured against the run's stamped
+    ceiling, else `spend_usd_default`, the dollar ceiling the breaker would read from config.
+    That is the on-record route for a run at its dollar ceiling, since a re-plan may not raise it.
     """
-    if units is None and minutes is None and spend is None:
-        raise RunStateError("resize needs --units, --minutes or --spend - a resize that changes "
-                            "no number is not a decision")
+    if units is None and minutes is None and spend is None and spend_usd is None:
+        raise RunStateError("resize needs --units, --minutes, --spend or --spend-usd - a resize "
+                            "that changes no number is not a decision")
     if spend is not None and int(spend) < 0:
         raise RunStateError(negative_spend_text("--spend", spend))
+    if spend_usd is not None:
+        if spend_usd_value(spend_usd) is None:
+            raise RunStateError(f"--spend-usd is {spend_usd!r}, not a finite amount in US dollars")
+        if float(spend_usd) < 0:
+            raise RunStateError(negative_spend_usd_text("--spend-usd", spend_usd))
     if not (reason or "").strip():
         raise RunStateError("resize needs --reason - a ceiling that moved with no stated why is "
                             "a number nobody can audit at the close")
@@ -3122,11 +3133,23 @@ def resize_appetite(repo_root: Path | str, *, units: int | None = None,
             accepted_units=before["units"] if units is None else int(units),
             accepted_minutes=before["minutes"] if minutes is None else float(minutes),
             standing_units=std_u, standing_minutes=std_m, **spent)
-        if ap.get("spend_usd") is not None:    # US1398: the dollar ceiling survives a resize
-            new["spend_usd"] = ap["spend_usd"]
+        usd_before = None
+        if ap.get("spend_usd") is not None or spend_usd is not None:
+            usd_before = (float(ap["spend_usd"]) if ap.get("spend_usd") is not None
+                          else float(spend_usd_default or 0))
+            usd_after = usd_before if spend_usd is None else float(spend_usd)
+            if spend_usd is not None and _spend_over(usd_after, usd_before) and not decision:
+                money = lambda v: f"${v:,.2f}" if v else "unbounded"  # noqa: E731 - 0 is unbounded
+                raise RunStateError(
+                    f"a dollar spend raise ({money(usd_before)} to {money(usd_after)}) needs "
+                    f"--decision <id> naming a row sdlc-studio/decisions.md records")
+            # the dollar ceiling survives a units, minutes or token-spend resize
+            new["spend_usd"] = usd_after
         state["appetite"] = new
         entry = {"action": "resize", "at": sdlc_md.now_iso8601(), "reason": reason.strip(),
                  "from": before, "to": {k: new[k] for k in before}}
+        if usd_before is not None:
+            entry["from"]["spend_usd"], entry["to"]["spend_usd"] = usd_before, new["spend_usd"]
         if decision:
             entry["decision"] = decision
         state["appetite_changes"] = list(state.get("appetite_changes") or []) + [entry]

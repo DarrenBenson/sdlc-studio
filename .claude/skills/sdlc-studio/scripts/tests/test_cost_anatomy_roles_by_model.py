@@ -215,7 +215,9 @@ class RoleDollarsTests(meter._Case):
         self.assertEqual(["role", "dollars", "agents"], header.split()[:3])
         for row in got["roles"]:
             line = next(ln for ln in text.splitlines() if ln.startswith(f"{row['role']} "))
-            want = "not" if row["usd"] is None else f"${row['usd']:,.2f}"  # first word of "not available"
+            # first word of "not available"; a role leaving out an unpriced model is marked +
+            want = "not" if row["usd"] is None else f"${row['usd']:,.2f}" + (
+                "+" if any(m["usd"] is None for m in row["models"]) else "")
             self.assertEqual(want, line.split()[1], row["role"])
         builder = next(r for r in got["roles"] if r["role"] == "builder")
         self.assertAlmostEqual(_dollars(CHEAP, BUILD_B7), builder["usd"], 9)

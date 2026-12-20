@@ -791,6 +791,53 @@ class OverAppetiteTests(unittest.TestCase):
         self.assertTrue(over["minutes"]["over"])
         self.assertFalse(over["units"]["over"])
 
+    def test_resize_appetite_raises_the_dollar_ceiling_only_with_a_decision(self) -> None:
+        """A run at its dollar ceiling has an on-record route on: `resize_appetite` takes a dollar
+        ceiling, and a raise (a lifted ceiling, 0, among them) needs a recorded decision, as a
+        token-spend raise does; a lowering does not, and a negative is refused. `appetite resize
+        --spend-usd` carries it from the command line. MUTANTS: the decision check dropped; the
+        raise measured against the new figure; the new ceiling not written; the flag not passed."""
+        run_state.open_run(str(self.root), batch=["US0001"], goal="g")
+        run_state.update(str(self.root), appetite={"minutes": 60, "units": 3, "spend_usd": 5.0})
+        recorded = lambda did: did == "D0001"  # noqa: E731
+        for raise_to in (8.0, 0.0):
+            with self.assertRaises(run_state.RunStateError) as caught:
+                run_state.resize_appetite(self.root, spend_usd=raise_to, reason="more",
+                                          recorded=recorded)
+            self.assertIn("needs --decision", str(caught.exception))
+            self.assertEqual(5.0, run_state.read(self.root)["appetite"]["spend_usd"])
+        with self.assertRaises(run_state.RunStateError):
+            run_state.resize_appetite(self.root, spend_usd=-1, reason="x", decision="D0001",
+                                      recorded=recorded)
+        state = run_state.resize_appetite(self.root, spend_usd=8.0, reason="more",
+                                          decision="D0001", recorded=recorded)
+        self.assertEqual(8.0, state["appetite"]["spend_usd"])
+        change = state["appetite_changes"][-1]
+        self.assertEqual(("D0001", 5.0, 8.0), (change["decision"], change["from"]["spend_usd"],
+                                               change["to"]["spend_usd"]))
+        # a lowering is no raise, and needs no decision; a units resize keeps the ceiling
+        state = run_state.resize_appetite(self.root, spend_usd=6.0, reason="less")
+        self.assertEqual(6.0, state["appetite"]["spend_usd"])
+        state = run_state.resize_appetite(self.root, units=4, reason="more units")
+        self.assertEqual(6.0, state["appetite"]["spend_usd"])
+        # the command line: the flag reaches the same rule
+        import sprint  # noqa: PLC0415 - the entry point the operator runs
+        (self.root / "sdlc-studio" / "decisions.md").write_text(
+            "# Decisions\n\n| ID | Decision |\n| --- | --- |\n| D0001 | raise it |\n",
+            encoding="utf-8")
+        base = ["appetite", "resize", "--root", str(self.root), "--reason", "more"]
+        with contextlib.redirect_stdout(io.StringIO()), \
+                contextlib.redirect_stderr(io.StringIO()):
+            refused = sprint.main([*base, "--spend-usd", "9"])
+        self.assertEqual(2, refused)
+        self.assertEqual(6.0, run_state.read(self.root)["appetite"]["spend_usd"])
+        with contextlib.redirect_stdout(io.StringIO()) as out, \
+                contextlib.redirect_stderr(io.StringIO()) as err:
+            rc = sprint.main([*base, "--spend-usd", "9", "--decision", "D0001"])
+        self.assertEqual(0, rc, out.getvalue() + err.getvalue())
+        self.assertEqual(9.0, run_state.read(self.root)["appetite"]["spend_usd"])
+        self.assertIn("$9.00", out.getvalue())
+
 
 class BatchMutationTests(unittest.TestCase):
     """`sprint batch drop/add` mutate an OPEN run's approved batch (CR0421 AC1-3).

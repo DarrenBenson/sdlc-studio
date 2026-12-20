@@ -118,7 +118,9 @@ class _Case(unittest.TestCase):
             cell = lambda m, v: {"est_measure": {"key": "est_measure", "value": m, "source": "x"},
                                  "est_actual": {"key": "est_actual", "value": v, "source": "x"},
                                  "est_basis": {"key": "est_basis", "value": "", "source": "x"}}
-            page = {"schema": "x", "report_id": f"RPT{n + 8000:04d}", "run_id": run,
+            # filed on the current cost basis, so the dollars baseline counts the page
+            marks = dict(meter._live("sprint_report").COST_BASIS_MARKS)
+            page = {"schema": "x", "report_id": f"RPT{n + 8000:04d}", "run_id": run, **marks,
                     "generated_at": f"2020-01-0{n}T10:00:00Z",
                     "sections": [{"key": "estimates", "title": "Estimates", "figures": {},
                                   "rows": [cell("Dollar cost", "$99.00"),
@@ -238,10 +240,12 @@ class CloseCostRegressionTests(_Case):
         rc, out = self.close(root)
         self.assertEqual(0, rc, out)
         self.assertEqual([], self.issues(root), out)
-        self.assertIn("$6.00 per gate-cleared point ($24.00 over 4 point(s))", out)
-        self.assertIn("1.50 x the baseline $4.00 per point, the median of the dollars per point "
+        self.assertIn("$6.00 per gate-cleared point ($24.00 over 4 point(s), price-table dollars, complete)", out)
+        self.assertIn("1.50 x the baseline $4.00 per point, the median of the price-table dollars per point "
                       "of the 5 most recent earlier signed run(s) whose pages state one "
-                      "(RETRO0001, RETRO0002, RETRO0003, RETRO0004, RETRO0005): within 1.5 x", out)
+                      "on the current cost basis (RETRO0001, RETRO0002, RETRO0003, RETRO0004, "
+                      "RETRO0005); complete: no counted page marks its figure a lower bound: "
+                      "within 1.5 x", out)
 
 
 class RetroCostCauseTests(_Case):
@@ -304,15 +308,15 @@ class PlanBudgetTests(_Case):
         at = next(i for i, ln in enumerate(lines) if "cost budget:" in ln)
         self.assertLess(next(i for i, ln in enumerate(lines) if "token forecast:" in ln), at)
         self.assertEqual("  cost budget: $24.00 = 4 point(s) x 1.5 x $4.00 per point", lines[at])
-        self.assertIn("the median of the dollars per point of the 5 most recent earlier signed "
-                      "run(s) whose pages state one (RETRO0001, RETRO0002, RETRO0003, "
+        self.assertIn("the median of the price-table dollars per point of the 5 most recent earlier signed "
+                      "run(s) whose pages state one on the current cost basis (RETRO0001, RETRO0002, RETRO0003, "
                       "RETRO0004, RETRO0005)", lines[at + 1])
 
         few = self.tree(TWO_ROWS)
         rc, out = self.plan(few)
         self.assertEqual(0, rc, out)
         self.assertIn("cost budget: UNMEASURED - 2 earlier signed run(s) state a Dollars per "
-                      "point, and 3 are needed for a median", out)
+                      "point on the current cost basis, and 3 are needed for a median", out)
 
 
 class CloseCostBaselineTests(_Case):
@@ -320,8 +324,8 @@ class CloseCostBaselineTests(_Case):
         """AC5 (and BG2074: no configured key is left to stand in). MUTANTS: the configured token baseline standing in below three runs (the project's
         1,000,000 would flag a $6.40 run); a median over two pages; UNMEASURED left unexplained;
         a configured `off` changing the line."""
-        why = ("$6.40 per gate-cleared point ($25.60 over 4 point(s)); against its baseline "
-               "UNMEASURED - 2 earlier signed run(s) state a Dollars per point, and 3 are "
+        why = ("$6.40 per gate-cleared point ($25.60 over 4 point(s), price-table dollars, complete); against its baseline "
+               "UNMEASURED - 2 earlier signed run(s) state a Dollars per point on the current cost basis, and 3 are "
                "needed for a median, so no cost issue is recorded")
         for cfg in ("", "cost:\n  baseline_per_point: 1000000\n",
                     "cost:\n  baseline_per_point: off\n"):
@@ -393,7 +397,7 @@ class CostBaselineSeedTests(_Case):
         rc, out = PlanBudgetTests.plan(self, root)
         self.assertEqual(0, rc, out)
         self.assertIn("cost budget: UNMEASURED - 2 earlier signed run(s) state a Dollars per "
-                      "point, and 3 are needed for a median", out)
+                      "point on the current cost basis, and 3 are needed for a median", out)
 
 
 class CostIssueHandOverTests(_Case):

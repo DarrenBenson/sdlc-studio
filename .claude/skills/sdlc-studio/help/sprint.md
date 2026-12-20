@@ -580,6 +580,17 @@ the run and the plan as they were: raise it with `appetite resize`, whose appeti
 keeps. A re-plan keeps the run's `standing_spend` too, so an edited `capacity.spend` cannot
 hide an overage.
 
+The dollar ceiling moves the same way, with `--spend-usd`:
+
+```bash
+python3 <skill>/scripts/sprint.py appetite resize --spend-usd 40 --decision D0001 --reason "the epic grew"
+```
+
+A raise of `appetite.spend_usd`, 0 (unbounded) included, needs `--decision`; a lowering needs
+only `--reason`, a negative is refused (exit 2), and the change entry records the dollars
+before and after. A re-plan that would raise the dollar ceiling is refused and names this
+command.
+
 ### Rolling runs
 
 `--cycles N` runs N sprints back to back, and `--stop-on empty-backlog` ends the sequence early

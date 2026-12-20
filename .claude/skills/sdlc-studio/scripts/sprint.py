@@ -10118,7 +10118,8 @@ def close_cost_regression(root, state: dict, retro_id: str) -> dict:
     rid = sdlc_md.norm_id(retro_id).upper()
     base = sprint_report.dollar_cost_baseline(root, state.get("run_id"), sdlc_md.now_iso8601())
     per_point = dollars / points
-    figure = f"{money(per_point)} per gate-cleared point ({money(dollars)} over {points} point(s))"
+    figure = (f"{money(per_point)} per gate-cleared point ({money(dollars)} over {points} "
+              f"point(s), {got.get('basis') or 'price-table dollars'})")
     limit = retro.COST_REGRESSION_RATIO
     if base["per_point"] is None:
         return {"issue": None, "line": f"{head} {figure}; against its baseline UNMEASURED - "
@@ -10497,7 +10498,9 @@ def cmd_appetite(args: argparse.Namespace) -> int:
             root, units=args.units, minutes=args.minutes, reason=args.reason or "",
             spend=getattr(args, "spend", None), decision=getattr(args, "decision", None),
             recorded=lambda did: _decision_recorded(root, did),
-            spend_default=resolve_appetite(root)["spend"])
+            spend_default=resolve_appetite(root)["spend"],
+            spend_usd=getattr(args, "spend_usd", None),
+            spend_usd_default=resolve_appetite(root)["spend_usd"])
     except run_state.RunStateError as exc:
         print(f"sprint appetite resize REFUSED: {exc}", file=sys.stderr)
         return 2
@@ -10508,6 +10511,9 @@ def cmd_appetite(args: argparse.Namespace) -> int:
         return 0
     spend = ("" if ap.get("spend") is None else
              f", spend {ap['spend']:,} (standing {ap.get('standing_spend') or 0:,}; 0 is unbounded)")
+    if ap.get("spend_usd") is not None:
+        spend += (f", dollar ceiling ${ap['spend_usd']:,.2f}" if ap["spend_usd"] else
+                  ", dollar ceiling unbounded")
     print(f"appetite resized to {ap.get('minutes'):g}min/{ap.get('units')}units "
           f"(standing: {ap.get('standing_minutes'):g}min/{ap.get('standing_units')}units){spend}.")
     over = appetite_overage_line(root)
@@ -14604,8 +14610,10 @@ def cmd_plan(args: argparse.Namespace) -> int:
                 resolve_appetite(args.root)["spend_usd"]):
             usd = lambda v: f"${v:,.2f}" if v else "unbounded"   # 0 is unbounded, never $0.00
             print(f"plan refused: the re-plan raises the open run's dollar spend ({usd(raised[0])} "
-                  f"to {usd(raised[1])}) with no decision on the record. Re-plan within the "
-                  f"run's dollar ceiling, or start a fresh run", file=sys.stderr)
+                  f"to {usd(raised[1])}) with no decision on the record. Raise it with `sprint "
+                  f"appetite resize --spend-usd {raised[1]:g} --decision <id> --reason <why>`, "
+                  f"which the re-plan then keeps, or re-plan within the run's dollar ceiling",
+                  file=sys.stderr)
             return 2
     write = getattr(args, "write", False)
     out = Path(args.root) / "sdlc-studio" / ".local" / "sprint-plan.json"
@@ -16883,9 +16891,12 @@ def build_parser() -> argparse.ArgumentParser:
     ap_.add_argument("--spend", type=int, default=None,
                      help="the new accepted spend ceiling, in priced input-equivalent tokens "
                           "(0 = unbounded); a raise needs --decision, and a negative is refused")
+    ap_.add_argument("--spend-usd", type=float, default=None, dest="spend_usd",
+                     help="the new dollar spend ceiling, appetite.spend_usd (0 = unbounded); "
+                          "a raise needs --decision, and a negative is refused")
     ap_.add_argument("--decision", default=None,
                      help="the decision id (a row of sdlc-studio/decisions.md) behind the "
-                          "resize; required for a spend raise, recorded on the change")
+                          "resize; required for a spend or dollar raise, recorded on the change")
     ap_.add_argument("--reason", default=None, help="why the ceiling is moving - required")
     ap_.add_argument("--format", choices=("text", "json"), default="text")
     ap_.add_argument("--root", default=".", help="Repo root (default: .)")

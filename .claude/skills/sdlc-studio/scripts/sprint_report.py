@@ -5794,32 +5794,53 @@ def dollar_cost_baseline(root, run_id: str | None, before: str) -> dict:
     `{per_point, kind, runs, basis}`. With `DOLLAR_BASELINE_MIN_RUNS` or more runs, `per_point`
     their median in dollars, `kind` "median", and `runs` their run ids oldest first. With fewer,
     `per_point` None, `kind` "unmeasured" and `basis` saying how many there are and how many are
-    needed: no configured figure stands in, since the configured baseline is in weighted tokens."""
-    runs = []
+    needed: no configured figure stands in, since the configured baseline is in weighted tokens.
+
+    Only pages filed under the current cost basis (`CURRENT_COST_MARKS`, every mark of
+    `COST_BASIS_MARKS`) count, so a median never mixes figures priced by different rules; a page
+    on another basis is left out and named in `left_out` and in `basis`. `basis` also says
+    whether every counted figure is complete or some page marks its figure a lower bound
+    (`partial`, those runs' ids)."""
+    runs, left_out, partial = [], [], []
     for e in dollars_per_point_baseline(root, run_id, before):
         m = _DOLLAR_FIGURE.fullmatch(str(e["figure"].get("value") or "").strip())
-        if m:
-            runs.append({"run_id": e["run_id"], "per_point": float(m.group(1).replace(",", ""))})
+        if not m:
+            continue
+        if set(e["marks"]) != set(CURRENT_COST_MARKS):
+            left_out.append(e["run_id"])
+            continue
+        runs.append({"run_id": e["run_id"], "per_point": float(m.group(1).replace(",", ""))})
+        if "a lower bound" in e["qualifiers"]:
+            partial.append(e["run_id"])
     ids = [r["run_id"] for r in runs]
+    left = (f"; {len(left_out)} earlier run(s) filed on another cost basis left out "
+            f"({', '.join(left_out)})" if left_out else "")
+    out = {"runs": ids, "left_out": left_out, "partial": partial}
     if len(runs) >= DOLLAR_BASELINE_MIN_RUNS:
-        return {"per_point": statistics.median(r["per_point"] for r in runs), "kind": "median",
-                "runs": ids,
-                "basis": f"the median of the dollars per point of the {len(runs)} most recent "
-                         f"earlier signed run(s) whose pages state one ({', '.join(ids)})"}
-    return {"per_point": None, "kind": "unmeasured", "runs": ids,
-            "basis": f"{len(runs)} earlier signed run(s) state a Dollars per point, and "
-                     f"{DOLLAR_BASELINE_MIN_RUNS} are needed for a median"}
+        whole = (f"partial: {len(partial)} of those pages mark the figure a lower bound "
+                 f"({', '.join(partial)}), so the median may fall short" if partial else
+                 "complete: no counted page marks its figure a lower bound")
+        return {**out, "per_point": statistics.median(r["per_point"] for r in runs),
+                "kind": "median",
+                "basis": f"the median of the price-table dollars per point of the {len(runs)} "
+                         f"most recent earlier signed run(s) whose pages state one on the "
+                         f"current cost basis ({', '.join(ids)}); {whole}{left}"}
+    return {**out, "per_point": None, "kind": "unmeasured",
+            "basis": f"{len(runs)} earlier signed run(s) state a Dollars per point on the "
+                     f"current cost basis, and {DOLLAR_BASELINE_MIN_RUNS} are needed for a "
+                     f"median{left}"}
 
 
 def run_dollars(root, state: dict, run_tokens: dict, today=None) -> dict:
     """US1397. The run's estimated US dollars as its page's Dollar cost row prices them: the
     meter's per-model split priced component by component from the price table, with the lane
     runs' delegated totals folded in by the page's own rule (`_run_usd`, `_added_delegated`).
-    `{usd, reason}`, `usd` None with the reason when the table cannot be read or no model
-    prices; the figure the close checks, so it and the filed page state one figure."""
+    `{usd, reason, basis}`, `usd` None with the reason when the table cannot be read or no model
+    prices; the figure the close checks, so it and the filed page state one figure. `basis`
+    says the figure is price-table dollars and whether it is complete or a lower bound."""
     table, error = run_state.price_table(root)
     if error:
-        return {"usd": None, "reason": f"the price table cannot be read: {error}"}
+        return {"usd": None, "reason": f"the price table cannot be read: {error}", "basis": None}
     usd = {"table": table, "error": error, "today": today or datetime.now(timezone.utc).date(),
            "lane_dollars_rule": True, "unmeasured_reach_rule": True, "mixed_dollars_rule": True,
            "harness": _run_harness(state, run_tokens)}
@@ -5832,7 +5853,10 @@ def run_dollars(root, state: dict, run_tokens: dict, today=None) -> dict:
         delegated = {**run_state.delegated_split(held, readers),
                      run_state.BY_HARNESS: _delegated_parts(held, readers)}
     got = _run_usd(run_tokens, usd, delegated)
-    return {"usd": got["usd"], "reason": got["reason"]}
+    gone = got.get("unpriced") or (delegated or {}).get("unpriced")
+    whole = ("partial, a lower bound: a model or total is left unpriced or under-priced"
+             if gone or got.get("lower_bound") else "complete")
+    return {"usd": got["usd"], "reason": got["reason"], "basis": f"price-table dollars, {whole}"}
 
 
 def _dollars_over_points(rows: list[dict]) -> tuple[str, str] | None:
@@ -5850,17 +5874,33 @@ def _dollars_over_points(rows: list[dict]) -> tuple[str, str] | None:
     return got["Dollar cost"], got["Dollars per point"]
 
 
-def _cost_line(root, run_id: str | None, before: str, estimates: dict, state_rel: str) -> dict:
+def _dollars_basis(rows: list[dict]) -> str:
+    """On what basis a page's Estimates `rows` price their dollars and whether those are
+    complete: partial where the Dollar cost or Dollars per point basis names a lower bound or
+    a total left unpriced, else complete."""
+    said = " ".join(str(((r.get("est_basis") or {}).get("value")) or "") for r in rows
+                    if (r.get("est_measure") or {}).get("value") in DOLLAR_ROWS)
+    whole = ("partial, a lower bound: a model or total is left unpriced or under-priced"
+             if "a lower bound" in said or "not priced" in said else "complete")
+    return f"price-table dollars, {whole}"
+
+
+def _cost_line(root, run_id: str | None, before: str, estimates: dict, state_rel: str,
+               basis_rule: bool = False) -> dict:
     """US1396. The one-line Cost figure under the Goal's verdict: this run's dollars and dollars
     per point as its Estimates state them, beside the latest earlier signed run's, read from
     that page's own Dollar cost and Dollars per point rows (`_baseline_pages`, the look-back the
     Review yield uses, bounded by `before`). NOT MEASURED, with the reason, where the Estimates
-    state no dollars; the earlier run is named as absent where no signed page states them."""
+    state no dollars; the earlier run is named as absent where no signed page states them.
+    Under `basis_rule` (`DOLLAR_BASIS_RULE`) each run's figures carry `_dollars_basis`, and the
+    earlier run's say when its page was filed on another cost basis than the current one."""
     own = _dollars_over_points(estimates.get("rows") or [])
     if own is None:
         return unmeasured("cost_line", state_rel,
                           "this page's Estimates state no Dollar cost and Dollars per point")
     head = f"{own[0]}, {own[1]} per point"
+    if basis_rule:
+        head += f" ({_dollars_basis(estimates.get('rows') or [])})"
     earlier = _baseline_pages(root, run_id, before)
     prev = _dollars_over_points([
         {"est_measure": {"value": m}, "est_actual": (page_estimate_row(earlier[-1], m) or ({},))[0]}
@@ -5868,6 +5908,11 @@ def _cost_line(root, run_id: str | None, before: str, estimates: dict, state_rel
     if earlier and prev:
         last = earlier[-1]
         text = f"{head}; previous signed run {last.get('run_id')}: {prev[0]}, {prev[1]} per point"
+        if basis_rule:
+            rows = _section_of(last, "estimates").get("rows") or []
+            other = set(page_cost_marks(last)) != set(CURRENT_COST_MARKS)
+            text += (f" ({_dollars_basis(rows)}"
+                     + ("; filed on another cost basis than this page's" if other else "") + ")")
         source = f"{REPORTS_REL}/{last.get('report_id')}.json"
     else:
         text, source = f"{head}; no earlier signed run states its dollars", state_rel
@@ -6295,6 +6340,15 @@ COST_BASIS_MARKS = ((USD_RULE, USD_PER_MODEL),
                     (LANE_DOLLARS_RULE, LANE_DOLLARS_STATED),
                     (MIXED_DOLLARS_RULE, MIXED_DOLLARS_STATED),
                     (COST_LEAD_RULE, COST_LEAD_STATED))
+#: The marks a page filed under the current cost basis carries: the dollars baseline counts
+#: only such pages (`dollar_cost_baseline`).
+CURRENT_COST_MARKS = tuple(k for k, _stated in COST_BASIS_MARKS)
+#: The envelope mark of a page whose cost line under the verdict says, for each run's dollars,
+#: that they are price-table dollars and whether they are complete (`_dollars_basis`). A page
+#: filed before it re-derives its cost line as it was signed. Not a cost basis mark: it changes
+#: how a figure is described, not how it is priced.
+DOLLAR_BASIS_RULE = "dollar_basis"
+DOLLAR_BASIS_STATED = "every-dollar-figure-names-its-basis"
 NO_BASIS_CHANGE = "-"
 UNRECORDED_BASIS = "unrecorded basis: filed before any cost rule mark, figure as filed"
 #: The Estimates measures the cost line and the lead rule move or read.
@@ -6362,7 +6416,8 @@ def build_report(root, retro_id: str, as_of: str | None = None,
                  unit_id_rule: bool = True, harness_rule: bool = True,
                  origin_rule: bool = True, reject_rule: bool = True,
                  built_checklist: dict | None = None, cost_lead_rule: bool = True,
-                 trend_basis_rule: bool = True, yield_bugs_rule: bool = True) -> dict:
+                 trend_basis_rule: bool = True, yield_bugs_rule: bool = True,
+                 dollar_basis_rule: bool = True) -> dict:
     """The report of record for `retro_id`'s run: every figure derived, every figure sourced.
 
     Read-only. Raises `ReportError` when the run cannot be reported honestly - no sprint goal
@@ -6541,7 +6596,7 @@ def build_report(root, retro_id: str, as_of: str | None = None,
                                    harness_rule=harness_rule, cost_lead_rule=cost_lead_rule)
     if cost_lead_rule and usd_rule:
         goal_figs["cost_line"] = _cost_line(root, state.get("run_id"), generated_at, estimates,
-                                            state_rel)
+                                            state_rel, dollar_basis_rule)
     sections = [
         _section("goal", "Goal", goal_figs),
         estimates,
@@ -6641,7 +6696,9 @@ def build_report(root, retro_id: str, as_of: str | None = None,
               **({COST_LEAD_RULE: COST_LEAD_STATED} if cost_lead_rule else {}),
               **({TREND_BASIS_RULE: TREND_BASIS_STATED} if trend_basis_rule else {}),
               **({YIELD_BUGS_RULE: YIELD_BUGS_STATED}
-                 if yield_bugs_rule and review_yield_rule else {})}
+                 if yield_bugs_rule and review_yield_rule else {}),
+              **({DOLLAR_BASIS_RULE: DOLLAR_BASIS_STATED}
+                 if dollar_basis_rule and cost_lead_rule and usd_rule else {})}
     _refuse_sourceless(report, root)
     report["fingerprint"] = fingerprint(report)
     return report
@@ -8102,6 +8159,7 @@ def revalidate(root, report_id: str, record: dict | None = None) -> dict:
                          cost_lead_rule=basis.get(COST_LEAD_RULE) == COST_LEAD_STATED,
                          trend_basis_rule=basis.get(TREND_BASIS_RULE) == TREND_BASIS_STATED,
                          yield_bugs_rule=basis.get(YIELD_BUGS_RULE) == YIELD_BUGS_STATED,
+                         dollar_basis_rule=basis.get(DOLLAR_BASIS_RULE) == DOLLAR_BASIS_STATED,
                          cache_trend_rule=bool(_section_of(basis, "cache_read_trend")),
                          roles_models_rule="roles_models" in (
                              _section_of(basis, "cost_roles").get("figures") or {}

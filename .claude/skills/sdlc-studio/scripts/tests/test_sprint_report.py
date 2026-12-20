@@ -7429,5 +7429,108 @@ def test_report_names_a_unit_passed_on_a_pre_existing_reject() -> None:
         assert v["valid"], v
 
 
+class DollarBasisTests(unittest.TestCase):
+    """The dollars baseline behind the plan budget and the close's cost check counts only pages
+    on the current cost basis, and every dollar figure says how it was priced and whether it is
+    complete. Pages are written here in the filed shape; expected medians are formed here."""
+
+    def setUp(self) -> None:
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root = Path(tmp.name)
+        (self.root / "sdlc-studio" / "reports").mkdir(parents=True)
+        self.n = 0
+
+    def page(self, run: str, per_point: str, *, current: bool = True, basis: str = "") -> None:
+        self.n += 1
+        cell = lambda m, v, b="": {  # noqa: E731
+            "est_measure": {"key": "est_measure", "value": m, "source": "x"},
+            "est_actual": {"key": "est_actual", "value": v, "source": "x"},
+            "est_basis": {"key": "est_basis", "value": b, "source": "x"}}
+        rid = f"RPT{self.n + 8000:04d}"
+        page = {"schema": "x", "report_id": rid, "run_id": run,
+                **(dict(sr.COST_BASIS_MARKS) if current else {}),
+                "generated_at": f"2020-01-0{self.n}T10:00:00Z",
+                "sections": [{"key": "estimates", "title": "Estimates", "figures": {},
+                              "rows": [cell("Dollar cost", "$99.00"),
+                                       cell("Dollars per point", per_point, basis)],
+                              "not_measured": None}],
+                "signature": {"principal": "Operator <op@example.com>",
+                              "signed_at": f"2020-01-0{self.n}T12:00:00Z", "fingerprint": "f"}}
+        (self.root / "sdlc-studio" / "reports" / f"{rid}.json").write_text(
+            json.dumps(page), encoding="utf-8")
+
+    def base(self) -> dict:
+        return sr.dollar_cost_baseline(self.root, None, "2099-01-01T00:00:00Z")
+
+    def test_dollars_per_point_median_counts_only_pages_on_the_current_cost_marks(self) -> None:
+        """MUTANTS: the marks check dropped (the $100.00 page joins: median $2.50); a page on
+        another basis left out silently; the old-basis page counted toward the three needed."""
+        for run, fig in (("RUN-A", "$1.00"), ("RUN-B", "$2.00"), ("RUN-C", "$3.00")):
+            self.page(run, fig)
+        self.page("RUN-OLD", "$100.00", current=False)
+        got = self.base()
+        self.assertEqual((2.0, "median"), (got["per_point"], got["kind"]))
+        self.assertEqual((["RUN-A", "RUN-B", "RUN-C"], ["RUN-OLD"]),
+                         (got["runs"], got["left_out"]))
+        self.assertIn("on the current cost basis (RUN-A, RUN-B, RUN-C)", got["basis"])
+        self.assertIn("1 earlier run(s) filed on another cost basis left out (RUN-OLD)",
+                      got["basis"])
+        # two pages on the current basis are too few, whatever the older page states
+        fresh = DollarBasisTests("test_dollars_per_point_median_counts_only_pages_on_the_"
+                                 "current_cost_marks")
+        fresh.setUp()
+        self.addCleanup(fresh.doCleanups)
+        fresh.page("RUN-A", "$1.00")
+        fresh.page("RUN-OLD", "$9.00", current=False)
+        fresh.page("RUN-B", "$2.00")
+        few = fresh.base()
+        self.assertIsNone(few["per_point"])
+        self.assertIn("2 earlier signed run(s) state a Dollars per point on the current cost "
+                      "basis, and 3 are needed", few["basis"])
+        self.assertIn("left out (RUN-OLD)", few["basis"])
+
+    def test_every_dollar_figure_names_its_basis_and_completeness(self) -> None:
+        """The baseline the plan and the close print, the run's own figure the close prints and
+        each run's figures on the page's cost line say they are price-table dollars and whether
+        they are complete. MUTANTS: a lower-bound page read as complete; an unpriced total read
+        as complete; the cost line's basis clause dropped under the mark; the clause written
+        on a page filed before the mark."""
+        for run, fig in (("RUN-A", "$1.00"), ("RUN-B", "$2.00"), ("RUN-C", "$3.00")):
+            self.page(run, fig)
+        whole = self.base()["basis"]
+        self.assertIn("price-table dollars per point", whole)
+        self.assertIn("complete: no counted page marks its figure a lower bound", whole)
+        self.page("RUN-D", "$4.00", basis="the Dollar cost row over 4 point(s); a lower bound, "
+                                           "as the Dollar cost row says")
+        got = self.base()
+        self.assertIn("partial: 1 of those pages mark the figure a lower bound (RUN-D)",
+                      got["basis"])
+        self.assertEqual(["RUN-D"], got["partial"])
+        # the page's own figures: complete, then partial where a total is left unpriced
+        rows = lambda b: [  # noqa: E731
+            {"est_measure": {"value": "Dollar cost"}, "est_actual": {"value": "$8.00"},
+             "est_basis": {"value": b}},
+            {"est_measure": {"value": "Dollars per point"}, "est_actual": {"value": "$2.00"},
+             "est_basis": {"value": "the Dollar cost row over 4 point(s)"}}]
+        self.assertEqual("price-table dollars, complete", sr._dollars_basis(rows("each model")))
+        self.assertTrue(sr._dollars_basis(rows(
+            "each model; not priced, and never counted as $0: x")).startswith(
+                "price-table dollars, partial, a lower bound"))
+        est = {"rows": rows("each model")}
+        line = sr._cost_line(self.root, None, "2099-01-01T00:00:00Z", est, "s", True)["value"]
+        self.assertTrue(line.startswith("$8.00, $2.00 per point (price-table dollars, complete); "
+                                        "previous signed run RUN-D: $99.00, $4.00 per point "
+                                        "(price-table dollars, partial, a lower bound"), line)
+        filed = sr._cost_line(self.root, None, "2099-01-01T00:00:00Z", est, "s")["value"]
+        self.assertNotIn("price-table dollars", filed)
+        # the run's own dollars the close prints carry the same clause from `run_dollars`
+        with mock.patch.object(sr, "_run_usd", return_value={
+                "usd": 1.0, "reason": None, "unpriced": [{"model": "m"}], "lower_bound": None}), \
+                mock.patch.object(sr, "_run_tokens_actual", return_value=(0, [])):
+            got = sr.run_dollars(self.root, {}, {})
+        self.assertTrue(got["basis"].startswith("price-table dollars, partial"), got)
+
+
 if __name__ == "__main__":
     unittest.main()

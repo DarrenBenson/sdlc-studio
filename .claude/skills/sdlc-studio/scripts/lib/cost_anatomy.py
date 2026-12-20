@@ -825,6 +825,29 @@ def _usd(value) -> str:
     return NOT_AVAILABLE if value is None else f"${value:,.2f}"
 
 
+#: The mark a dollars cell carries when it sums some of its models and leaves out one the price
+#: table does not price: the figure is the priced part, a lower bound, never the whole.
+PARTIAL_MARK = "+"
+
+
+def _partial(row: dict) -> bool:
+    """Does a role's dollars leave out a model the price table does not price?"""
+    return any(m["usd"] is None for m in row.get("models") or [])
+
+
+def _usd_cell(value, partial: bool) -> str:
+    """A dollars cell: `NOT_AVAILABLE` when nothing is priced, else the figure, marked
+    `PARTIAL_MARK` when it is the priced part of a spend that holds an unpriced model."""
+    return _usd(value) + (PARTIAL_MARK if value is not None and partial else "")
+
+
+def _total_usd(roles: list[dict]) -> tuple[float | None, bool]:
+    """The total row's dollars: every role's priced dollars summed, None when no role has any,
+    and whether that sum is partial (a role holds a model the price table does not price)."""
+    got = [r["usd"] for r in roles if r.get("usd") is not None]
+    return (sum(got) if got else None), any(_partial(r) for r in roles)
+
+
 def _models_lines(got: dict) -> list[str]:
     """The block under the role table giving each role's spend on each model: tokens, priced
     tokens and dollars. Each line is indented, so a reader taking a line whose first word is a
@@ -834,7 +857,7 @@ def _models_lines(got: dict) -> list[str]:
              "all five components; priced is " + run_state.PRICED_COMPARISON + "):"]
     for row in got["roles"]:
         if row.get("models"):
-            lines.append(f"  dollars of {row['role']}: {_usd(row.get('usd'))}"
+            lines.append(f"  dollars of {row['role']}: {_usd_cell(row.get('usd'), _partial(row))}"
                          + ("" if all(m["usd"] is not None for m in row["models"]) else
                             "; a model the table does not price is left out, never $0"))
         for m in row.get("models") or []:
@@ -860,7 +883,9 @@ def render(got: dict) -> str:
              + (f" ({got['subagent_files']} subagent transcript(s))"
                 if got.get("subagent_files") is not None else ""),
              "  dollars come from the price table, each model at its own prices, priced models only "
-             "(a model it does not price is left out, never $0; spend by role and model, below); priced is input-equivalent tokens from TOKEN_WEIGHTS, "
+             "(a model it does not price is left out, never $0, and a cell that leaves one out "
+             "is marked " + PARTIAL_MARK + ": the priced part only; spend by role and model, "
+             "below); priced is input-equivalent tokens from TOKEN_WEIGHTS, "
              + run_state.PRICED_COMPARISON + ", each message counted once at its largest usage "
              "record; split is each part's share of the role's priced figure; context is input "
              "+ cache write + cache read per call",
@@ -876,7 +901,7 @@ def render(got: dict) -> str:
     lines += ["", f"{head[0]:<12}" + "".join(f"  {h:>{w}}" for h in head[1:])]
     for row in got["roles"]:
         split = row["split"] or {}
-        usd = NOT_AVAILABLE if row.get("usd") is None else f"${row['usd']:,.2f}"
+        usd = _usd_cell(row.get("usd"), _partial(row))
         cells = (usd, _cell(row["agents"]), _cell(row["calls"]), _cell(row["priced"]),
                  _cell(row["share"], "pct"), _cell(split.get("cache_read"), "pct"),
                  _cell(split.get("cache_write"), "pct"), _cell(split.get("output"), "pct"),
@@ -884,7 +909,8 @@ def render(got: dict) -> str:
         lines.append(f"{row['role']:<12}" + "".join(f"  {c:>{w}}" for c in cells))
     t = got["total"]
     lines.append(f"{'total':<12}" + "".join(f"  {c:>{w}}" for c in (
-        "", _cell(t["agents"]), _cell(t["calls"]), _cell(t["priced"]))))
+        _usd_cell(*_total_usd(got["roles"])), _cell(t["agents"]), _cell(t["calls"]),
+        _cell(t["priced"]))))
     lines.append(_orchestrator_line(got))
     lines += ["", *_models_lines(got)]
     lines += ["", *_cache_writes_lines(got)]
