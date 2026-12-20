@@ -14,11 +14,19 @@
 - Running three builders and a land at once on a 15 GB host: the container was killed twice (exit 137) under a load average of 93, and two hand-ins had to be recovered by hand from their worktrees.
 - Writing briefs whose Affects misses the tests a behaviour change touches: five lands (BG2082, BG2084, BG2094, BG2095, BG2096) were refused or widened by hand because an older test pinned the old behaviour outside Affects.
 
+- Accepting a round-2 APPROVE at the light tier on a full-band unit: sign refused RPT0069, and four units needed a third review at full depth under D0738 to D0741. BG2095's found a bypass through an alias and carried to BG2101. Filed as BG2102.
+
 ## Try
 
 - Cap concurrent lane work by host memory, not by unit count: one land at a time, and at most two agents beside it, on this host.
 - Have `sprint plan` widen a bug's Affects to the test modules that import or pin the files it names, so a behaviour change does not first meet its old tests at the land.
 - Keep a reviewer's scratch files in a private directory: two reviewers overwrote each other's mutant files in the shared scratchpad.
+
+## Cost
+
+- **Scope:** 20 units, 45 delivered points, $107.21 by the price table, $2.38 a point against a forecast of $2.03 and the $1.00 target in D0736.
+- **Cause:** builders re-read their 20,000 to 35,000 character briefs and tool outputs 56 to 143 times each (the heaviest single output cost 3.3M characters of re-reads), and seven REJECTs each bought a repair and a second review on Opus.
+- **Cache read:** the orchestrator's cache-read share fell to 54% from its 79% mean because two container kills (exit 137) and long waits on serial lands let its cache expire past the 1-hour lifetime, so it re-wrote about 1.06M tokens of context instead of reading it.
 
 ## Known issues carried
 
@@ -26,6 +34,8 @@
 | --- | --- | --- | --- |
 | BG2087 | deferred | Claude (orchestrator) | 2026-12-20 |
 | BG2100 | not-stop-ship | Claude (orchestrator) | 2026-12-20 |
+| BG2101 | deferred | Claude (orchestrator) | 2026-12-20 |
+| BG2102 | not-stop-ship | Claude (orchestrator) | 2026-12-20 |
 
 ## Estimate vs actual
 
@@ -57,15 +67,7 @@
 
 **0 of 20 unit(s) measured; 19 of 20 forecast at plan time.**
 
-**Cost per point: $2.38** ($107.21 estimated US dollars over the delivered points, each model's own components priced from the price table effective 2026-11-30); the weighted figure below is a fixed-weight comparison unit, not the run's cost.
-
-**Priced cost: 35,840,578 priced input-equivalent tokens**, 796,457 per point over 45 delivered points. Read once per message from the main thread and every subagent transcript. Estimated US dollars: $107.21, $2.38 per point, covering 100.0% of the priced tokens; price table effective 2026-11-30. Each component is its count times its weight, a fixed-weight comparison unit, not the run's cost.
-
-- input: 3,478 x1
-- output: 1,117,327 x5
-- cache write 5m: 7,598,942 x1.25
-- cache write 1h: 1,369,097 x2
-- cache read: 180,135,939 x0.1
+**Priced cost: not stated.** the token actual already recorded was reused, not re-captured, so no component was read again; the row keeps the Priced/pt it was recorded with
 
 **Sprint tokens/point: 224,197** (10,088,844 tokens over 45 delivered points, harness-tracked). The token count is deterministic (supply it with `accuracy --tokens N`) - not UNMEASURED. A descriptive velocity, never a target.
 

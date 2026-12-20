@@ -3,7 +3,7 @@
 > **Status:** Open
 > **Severity:** Low
 > **Points:** 1
-> **Affects:** requirements-dev.txt, CONTRIBUTING.md, AGENTS.md, changelog.d/{id}.md
+> **Affects:** requirements-dev.txt, CONTRIBUTING.md, AGENTS.md, changelog.d/BG2100.md
 > **Origin:** gap (BG2082)
 > **Created:** 2026-12-20
 > **Created-by:** sdlc-studio file

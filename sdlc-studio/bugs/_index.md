@@ -6,14 +6,14 @@
 
 | Status | Count |
 | --- | --- |
-| Open | 2 |
+| Open | 4 |
 | In Progress | 0 |
 | Fixed | 1616 |
 | Verified | 0 |
 | Closed | 88 |
 | Won't Fix | 334 |
 | Superseded | 59 |
-| **Total** | **2099** |
+| **Total** | **2101** |
 
 ## All Bugs
 
@@ -353,6 +353,8 @@
 | [BG2098](BG2098-re-closing-a-report-moves-its-row-to.md) | Re-closing a report moves its row to the end of the reports index, out of id order | Fixed | Low | 2026-12-17 | 2026-12-17 |
 | [BG2099](BG2099-bg2087-did-not-converge-in-review-round-2.md) | BG2087 did not converge in review: round 2 REJECT findings | Fixed | Low | 2026-12-20 | 2026-12-20 |
 | [BG2100](BG2100-markdown-it-py-is-a-soft-dependency-nobody.md) | markdown-it-py is a soft dependency nobody lists, so the commonmark reader never runs in CI or on the gate host | Open | Low | 2026-12-20 | 2026-12-20 |
+| [BG2101](BG2101-bg2095-did-not-converge-in-review-round-3.md) | BG2095 did not converge in review: round 3 REJECT findings | Open | Low | 2026-12-20 | 2026-12-20 |
+| [BG2102](BG2102-the-drive-s-round-2-handover-briefs-a.md) | The drive's round-2 handover briefs a full-band unit at the light tier, so sprint sign later refuses its APPROVE | Open | Low | 2026-12-20 | 2026-12-20 |
 
 ## Archived Releases
 

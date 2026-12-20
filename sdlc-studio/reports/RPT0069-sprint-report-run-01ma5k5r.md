@@ -1,19 +1,17 @@
 # Sprint Report: RUN-01MA5K5R
 
-NOT READY TO SIGN: 1 item(s): goal-judged
-
-Answer each, or waive it on the record: `decisions.py waive --subject rule:sprint-checklist:<item> --rationale '<why>' --authorised-by '<the operator>'`.
+READY TO SIGN
 
 ## Goal
 
 Every open bug is fixed, so v6.8 starts well under its bar of fewer than ten
 
-**Verdict: Judged partial** - 19 of 20 units Fixed and three Low bugs open, well under the bar of ten; BG2087 stays open, carried, its findings fixed by BG2099
+**Verdict: Judged partial** - 19 of 20 units Fixed and two Low bugs open, well under the bar of ten; BG2087 stays open, carried, its findings fixed by BG2099; three seats judged the clause partial
 
 **Cost:** $107.21, $2.38 per point (price-table dollars, complete); previous signed run RUN-01MA2AYC: $6.86, $2.29 per point (price-table dollars, complete)
 
 > **Run:** 2026-12-18T22:21:53Z to 2026-12-20T19:02:32Z (44.7h)
-> **Verified on:** 089fa40806d9fbe5002dc28d3eb888715e3d34d0   **Fingerprint:** 48f5992de9a92c9e
+> **Verified on:** 6bf3570ae5a6822946804e30456add673ebb08bc   **Fingerprint:** 069720b094ba818b
 
 ## Estimates
 
@@ -142,7 +140,7 @@ close refuses on none of them; they are here for the signer to weigh.
 
 | Item | Ruling | Detail |
 | --- | --- | --- |
-| sprint goal | goal panel | UNANSWERED over 1 clause(s), 3 seat(s), no seat matched the author; UNANSWERED (3 seat(s) silent): Every open bug is fixed, so v6.8 starts well under its bar of fewer than ten |
+| sprint goal | goal panel | partial over 1 clause(s), 3 seat(s), no seat matched the author; partial: Every open bug is fixed, so v6.8 starts well under its bar of fewer than ten |
 | open defects | defects vs goal | 0 BLOCKING, 2 leavable |
 | batch | caller-check | 18 unit(s) of 19 ship a mechanism with no named caller |
 
@@ -210,8 +208,8 @@ wrote no cache reads not available, never 0.
 
 | Key | This run | Mapping | Elite band | Derived from |
 | --- | --- | --- | --- | --- |
-| Deployment frequency | 37 | a push to main IS the deployment in this trunk-based repository: there is no separate deploy step, and CI on that commit is what decides whether the change stood up; with no forge run data a deployment is counted as a commit on main inside the run window | on demand | git history - 37 commit(s) on main inside the run window |
-| Lead time for changes | 44h 28m | the span from the run's first commit on main to its last - per-commit lead time is not derived, because the work is committed locally and pushed in batches | under a day | git history - first to last of 37 commit(s) |
+| Deployment frequency | 39 | a push to main IS the deployment in this trunk-based repository: there is no separate deploy step, and CI on that commit is what decides whether the change stood up; with no forge run data a deployment is counted as a commit on main inside the run window | on demand | git history - 39 commit(s) on main inside the run window |
+| Lead time for changes | 47h 35m | the span from the run's first commit on main to its last - per-commit lead time is not derived, because the work is committed locally and pushed in batches | under a day | git history - first to last of 39 commit(s) |
 | Change failure rate | NOT MEASURED - no forge run data | a push to main IS the deployment in this trunk-based repository: there is no separate deploy step, and CI on that commit is what decides whether the change stood up; the rate is the share of push-triggered CI runs on main that concluded failure or timed out - a cancelled or skipped run is not a failed deployment | 0-15% | no push-triggered CI run is readable for this run window |
 | Time to restore | NOT MEASURED - no forge run data | per red streak on main, in creation order, the span from its first failure's conclusion to the conclusion of the first push-triggered run created after it that concluded success, floored at zero; the median over the window's restored streaks, or not restored while the window's last streak is still red | under an hour | no push-triggered CI run is readable for this run window |
 

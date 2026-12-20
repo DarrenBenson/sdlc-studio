@@ -2079,7 +2079,7 @@
           "BG2100"
         ]
       },
-      "recorded_at": "2026-12-20T18:57:23Z"
+      "recorded_at": "2026-12-20T22:17:19Z"
     }
   ],
   "lanes_in_flight": [],
@@ -2261,7 +2261,7 @@
   },
   "sprint_goal_verdict": {
     "verdict": "partial",
-    "note": "19 of 20 units Fixed and three Low bugs open, well under the bar of ten; BG2087 stays open, carried, its findings fixed by BG2099"
+    "note": "19 of 20 units Fixed and two Low bugs open, well under the bar of ten; BG2087 stays open, carried, its findings fixed by BG2099; three seats judged the clause partial"
   },
   "close_attempts": [
     {
@@ -2269,6 +2269,22 @@
       "outstanding": 1,
       "stages": [
         "installed-copy"
+      ]
+    },
+    {
+      "at": "2026-12-20T22:02:54Z",
+      "outstanding": 3,
+      "stages": [
+        "gate",
+        "retro"
+      ]
+    },
+    {
+      "at": "2026-12-20T22:15:44Z",
+      "outstanding": 3,
+      "stages": [
+        "gate",
+        "retro"
       ]
     }
   ],
@@ -2372,7 +2388,7 @@
     }
   ],
   "close_goal_judgement": {
-    "panel": "UNANSWERED over 1 clause(s), 3 seat(s), no seat matched the author; UNANSWERED (3 seat(s) silent): Every open bug is fixed, so v6.8 starts well under its bar of fewer than ten",
+    "panel": "partial over 1 clause(s), 3 seat(s), no seat matched the author; partial: Every open bug is fixed, so v6.8 starts well under its bar of fewer than ten",
     "defects": "0 BLOCKING, 2 leavable",
     "blocking": [],
     "caller_check": "18 unit(s) of 19 ship a mechanism with no named caller"
@@ -2383,20 +2399,13 @@
   ],
   "close_not_measured": [],
   "close_readiness": {
-    "ready": false,
-    "items": [
-      {
-        "id": "goal-judged",
-        "state": "not-run"
-      }
-    ],
-    "ids": [
-      "goal-judged"
-    ],
-    "count": 1,
-    "line": "NOT READY TO SIGN: 1 item(s): goal-judged"
+    "ready": true,
+    "items": [],
+    "ids": [],
+    "count": 0,
+    "line": "READY TO SIGN"
   },
-  "close_tree": "8fcc5ef179a92cbba6bc1dd425277cabeb1a55ae",
+  "close_tree": "d2d0a81924f3ab296441d63983188dd6280a5016",
   "retro": "RETRO0183",
   "report_gate_clear": [
     "BG1989",
@@ -2419,7 +2428,7 @@
     "BG2098",
     "BG2099"
   ],
-  "verified_sha": "089fa40806d9fbe5002dc28d3eb888715e3d34d0",
+  "verified_sha": "6bf3570ae5a6822946804e30456add673ebb08bc",
   "ci_runs": {
     "source": "gh run list",
     "runs": []
@@ -2562,7 +2571,7 @@
     "skipped": 0
   },
   "report": "RPT0069",
-  "report_fingerprint": "48f5992de9a92c9e",
+  "report_fingerprint": "069720b094ba818b",
   "report_window_end": "2026-12-20T19:02:32Z",
   "evidence_schema": "1.11"
 }

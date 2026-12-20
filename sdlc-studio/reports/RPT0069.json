@@ -4,7 +4,7 @@
   "report_id": "RPT0069",
   "run_id": "RUN-01MA5K5R",
   "retro_id": "RETRO0183",
-  "generated_at": "2026-12-20T19:02:32Z",
+  "generated_at": "2026-12-20T22:21:48Z",
   "window_end": "2026-12-20T19:02:32Z",
   "signature": null,
   "sections": [
@@ -24,7 +24,7 @@
         },
         "goal_verdict_note": {
           "key": "goal_verdict_note",
-          "value": "19 of 20 units Fixed and three Low bugs open, well under the bar of ten; BG2087 stays open, carried, its findings fixed by BG2099",
+          "value": "19 of 20 units Fixed and two Low bugs open, well under the bar of ten; BG2087 stays open, carried, its findings fixed by BG2099; three seats judged the clause partial",
           "source": "sdlc-studio/reports/runs/RUN-01MA5K5R.json"
         },
         "run_id": {
@@ -49,7 +49,7 @@
         },
         "verified_sha": {
           "key": "verified_sha",
-          "value": "089fa40806d9fbe5002dc28d3eb888715e3d34d0",
+          "value": "6bf3570ae5a6822946804e30456add673ebb08bc",
           "source": "sdlc-studio/reports/runs/RUN-01MA5K5R.json"
         },
         "cost_line": {
@@ -1998,7 +1998,7 @@
           },
           "judged_detail": {
             "key": "judged_detail",
-            "value": "UNANSWERED over 1 clause(s), 3 seat(s), no seat matched the author; UNANSWERED (3 seat(s) silent): Every open bug is fixed, so v6.8 starts well under its bar of fewer than ten",
+            "value": "partial over 1 clause(s), 3 seat(s), no seat matched the author; partial: Every open bug is fixed, so v6.8 starts well under its bar of fewer than ten",
             "source": "sdlc-studio/reports/runs/RUN-01MA5K5R.json"
           }
         },
@@ -2835,7 +2835,7 @@
           },
           "dora_value": {
             "key": "dora_value",
-            "value": 37,
+            "value": 39,
             "source": "git log"
           },
           "dora_mapping": {
@@ -2850,7 +2850,7 @@
           },
           "dora_source": {
             "key": "dora_source",
-            "value": "git history - 37 commit(s) on main inside the run window",
+            "value": "git history - 39 commit(s) on main inside the run window",
             "source": "git log"
           }
         },
@@ -2862,7 +2862,7 @@
           },
           "dora_value": {
             "key": "dora_value",
-            "value": "44h 28m",
+            "value": "47h 35m",
             "source": "git log"
           },
           "dora_mapping": {
@@ -2877,7 +2877,7 @@
           },
           "dora_source": {
             "key": "dora_source",
-            "value": "git history - first to last of 37 commit(s)",
+            "value": "git history - first to last of 39 commit(s)",
             "source": "git log"
           }
         },
@@ -4843,6 +4843,7 @@
       "not_measured": null
     }
   ],
+  "findings_window_end": "2026-12-20T22:21:48Z",
   "record_paths": "portable",
   "token_ratio": "every-delivered-unit-delegated",
   "restore_pairing": "next-success-after-failure",
@@ -5313,19 +5314,12 @@
   "trend_basis": "marks-where-the-cost-basis-changed",
   "review_yield_bugs": "bugs-filed-per-judged-unit-and-gaps-recorded",
   "dollar_basis": "every-dollar-figure-names-its-basis",
-  "fingerprint": "48f5992de9a92c9e",
+  "fingerprint": "069720b094ba818b",
   "readiness": {
-    "ready": false,
-    "items": [
-      {
-        "id": "goal-judged",
-        "state": "not-run"
-      }
-    ],
-    "ids": [
-      "goal-judged"
-    ],
-    "count": 1,
-    "line": "NOT READY TO SIGN: 1 item(s): goal-judged"
+    "ready": true,
+    "items": [],
+    "ids": [],
+    "count": 0,
+    "line": "READY TO SIGN"
   }
 }
