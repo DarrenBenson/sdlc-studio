@@ -3734,6 +3734,20 @@ def lane_repair_text(scope: dict) -> str:
     return "\n".join(out)
 
 
+def lane_repair_brief_text(brief: dict, scope: dict | None, worktree: str | None) -> str:
+    """The brief a unit's builder is handed, as `lane brief` prints it and `lane run` passes it:
+    the unit's brief (`lane_brief_text`), then, for a repair, the repair section
+    (`lane_repair_text`), then the line saying where its kept worktree stands, set apart by a
+    blank line so the repair's BLOCKING findings end where they did and the line is never read
+    as one of them. With neither a scope nor a line it is the build brief alone."""
+    out = [lane_brief_text(brief)]
+    if scope:
+        out.append(lane_repair_text(scope))
+    if worktree:
+        out += ["", worktree]
+    return "\n".join(out)
+
+
 def _lane_agent_choice(root: Path | str, unit: str) -> dict:
     """Whether a repair of `unit` resumes the builder that built it or starts a fresh agent:
     `{state, line}` (`lanes.cache_decision`), the choice logged as a `resume` or `fresh` event
@@ -12143,11 +12157,29 @@ def cmd_lane(args: argparse.Namespace) -> int:
             run_id = _lane_run_state("lane_run_id", lambda: run_state.read(root).get("run_id"),
                                      None, "the run state could not be read, so the lane record "
                                            "names no run and its return will not price it")
-            return lanes.run(root, brief["id"], args.harness, lane_brief_text(brief),
-                             model=args.model, worktree=(getattr(args, "worktree", None)
-                                                         or [None])[0],
+            # A unit with a refused landing or an unanswered REJECT is a repair: the builder gets
+            # the repair brief, as `lane brief` prints it, and runs in the worktree that built
+            # the unit, put back where the landing removed it, so its cost is recorded beside the
+            # build's, marked as a repair. A named --worktree still wins.
+            worktree = (getattr(args, "worktree", None) or [None])[0]
+            scope = lane_repair_scope(root, brief["id"])
+            line = _lane_restore_worktree(root, brief["id"]) if scope else None
+            if scope and worktree is None:
+                try:
+                    worktree = lanes.repair_worktree(root, brief["id"])
+                except lanes.LandError:  # a root git cannot answer for: `lanes.run` says why
+                    worktree = None
+                if worktree is None:
+                    line += ("; no kept worktree is found, so the repair runs in the lane's own "
+                             "worktree")
+            if line:
+                print(line)
+            return lanes.run(root, brief["id"], args.harness,
+                             lane_repair_brief_text(brief, scope, line),
+                             model=args.model, worktree=worktree,
                              timeout=args.timeout or lanes.RUN_TIMEOUT, run_id=run_id,
-                             on_start=lambda: start_lane(brief), question=lane_question_path)
+                             on_start=lambda: start_lane(brief), question=lane_question_path,
+                             repair=scope is not None)
         for b in dispatch["briefs"]:
             start_lane(b)
             if repairs is not None:
@@ -12161,14 +12193,7 @@ def cmd_lane(args: argparse.Namespace) -> int:
             print(json.dumps(dispatch, indent=2))
         else:
             for brief in dispatch["briefs"]:
-                print(lane_brief_text(brief))
-                if brief.get("repair"):
-                    print(lane_repair_text(brief["repair"]))
-                if brief.get("worktree"):
-                    # Set apart by a blank line, so the repair's BLOCKING findings end where
-                    # they did and the line is never read as one of them.
-                    print("")
-                    print(brief["worktree"])
+                print(lane_repair_brief_text(brief, brief.get("repair"), brief.get("worktree")))
                 if brief.get("agent"):
                     print(brief["agent"]["line"])
                 print("")

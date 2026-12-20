@@ -751,6 +751,161 @@ class LaneRunTests(_LaneCase):
         for doc in (HELP, fragment if fragment.exists() else REPO / "CHANGELOG.md"):
             self.assertIn(f"`{created}`", " ".join(doc.read_text(encoding="utf-8").split()), doc)
 
+    # -- a repair runs through the lane runner ----------------------------------------------
+    #: The REJECT's finding, quoted into the repair brief from the ledger cell.
+    FINDING = "the refusal path has no pin"
+    #: The repair section's opening line, as `lane_repair_text` writes it.
+    REPAIR_HEAD = f"--- REPAIR: what this repair of {UNIT} answers, quoted verbatim ---"
+    #: A refused landing's commit output, quoted into the repair brief byte for byte.
+    REFUSAL = "pre-commit: lane conformance refused the commit\n"
+
+    def _reject(self) -> None:
+        import critic  # noqa: PLC0415 - a sibling script, on the path
+        with contextlib.redirect_stderr(io.StringIO()):
+            critic.record_verdict(self.root, UNIT, "REJECT", "qa-seat", "eng-seat",
+                                  issues=self.FINDING)
+
+    def _land_record(self, wt: Path, completed: list[str], commit: str | None,
+                     log: str) -> None:
+        """A land record naming `wt` as the worktree that built the unit, and the landing's kept
+        hand-in with its commit output `log`, newer than any before it."""
+        landed = self.root / lanes.LANDED
+        _write(landed, lanes.LAND_RECORD.format(name=wt.name), json.dumps({
+            "units": [UNIT], "worktrees": [wt.name], "paths": [str(wt)],
+            "branches": [f"lane-{wt.name}"], "commit": commit, "completed": completed,
+            "owners": {UNIT: wt.name}}))
+        _write(landed / wt.name, f"{UNIT}-claims.json", "[]\n")
+        _write(landed / wt.name, "commit.log", log)
+
+    def _landed_and_removed(self) -> tuple[Path, str]:
+        """The unit built in a worktree, committed and landed, and the worktree and its branch
+        removed as `lane land` removes them: the worktree's path and the landed commit."""
+        wt = self._worktree("wt-kept")
+        _write(wt, "src/a.py", "A = 2\n")
+        gitutil.git(["add", "-A"], wt)
+        gitutil.git(["commit", "-q", "-m", f"fix({UNIT}): the build"], wt)
+        sha = _git(wt, "rev-parse", "HEAD")
+        gitutil.git(["merge", "-q", "--ff-only", sha], self.root)
+        gitutil.git(["worktree", "remove", str(wt)], self.root)
+        gitutil.git(["branch", "-q", "-D", "lane-wt-kept"], self.root)
+        self._land_record(wt, ["commit", "remove"], sha,
+                          f"[main {sha[:9]}] fix({UNIT}): the build\n")
+        return wt, sha
+
+    def _briefed(self, *extra: str) -> tuple[int, str, str, list[str]]:
+        """A claude lane run of the unit: its exit, output, the one brief argument the CLI was
+        handed, and every text `lane_brief_text` rendered for it."""
+        seen: list[str] = []
+        real = sprint.lane_brief_text
+        with unittest.mock.patch.object(sprint, "lane_brief_text",
+                                        lambda b: seen.append(real(b)) or seen[-1]):
+            rc, out = self._run("claude", *extra)
+        if rc:
+            return rc, out, "", seen
+        [brief] = [a for a in self._called("claude")["argv"] if f"Unit: {UNIT}" in a]
+        return rc, out, brief, seen
+
+    def test_a_repair_run_writes_a_lane_run_record_like_a_build(self) -> None:
+        """AC1. A build, then a repair of the REJECT it drew, each run through `lane run`: the
+        repair's record carries exactly the build's fields, metered the same way, with `repair`
+        true where the build's is false, and `lane return` prices both sessions. MUTANTS: the
+        record's `repair` field dropped (the key sets match but no field marks the repair) or
+        always false; the repair passed to the runner as false; the repair run with no record
+        written."""
+        self._open_run()
+        self.assertEqual(0, self._run("claude")[0])
+        self._reject()
+        rc, out = self._run("claude")
+        self.assertEqual(0, rc, out)
+        paths = self._records()
+        self.assertEqual(2, len(paths), out)
+        build, repair = (json.loads(p.read_text("utf-8")) for p in paths)
+        self.assertEqual(sorted(build), sorted(repair))
+        self.assertIs(False, build["repair"])
+        self.assertIs(True, repair["repair"])
+        for rec in (build, repair):
+            self.assertTrue(rec["metered"], rec)
+            self.assertEqual(CLAUDE["session"], rec["session_id"])
+            self.assertEqual(CLAUDE["output"], rec["usage"]["output"])
+        self.assertIn("repair lane ran", out)
+        rc, out = self._lane("return", "--units", UNIT)
+        self.assertEqual(0, rc, out)
+        self.assertEqual(sorted(str(p) for p in paths),
+                         sorted(r["transcript"] for r in self._delegated()))
+
+    def test_lane_run_on_a_rejected_unit_renders_the_repair_brief_in_the_kept_worktree(
+            self) -> None:
+        """AC2. A landed unit with an unanswered REJECT: `lane run` renders the repair section
+        after the unit's brief, quoting the finding, and runs the CLI in the worktree that built
+        the unit, recreated at the landed commit on its branch. MUTANTS: the brief passed
+        without the repair section (`lane_brief_text` alone); the CLI run in the lane's default
+        worktree rather than the kept one; the kept worktree left unrecreated."""
+        wt, sha = self._landed_and_removed()
+        self._reject()
+        rendered = []
+        real = sprint.lane_repair_text
+        with unittest.mock.patch.object(sprint, "lane_repair_text",
+                                        lambda s: rendered.append(real(s)) or rendered[-1]):
+            rc, out, brief, seen = self._briefed()
+        self.assertEqual(0, rc, out)
+        self.assertEqual(1, len(rendered), out)
+        self.assertIn(rendered[0], brief)
+        self.assertIn(self.REPAIR_HEAD, brief)
+        self.assertIn(self.FINDING, brief)
+        self.assertNotEqual(seen[-1], brief)
+        self.assertEqual(wt, Path(self._called("claude")["cwd"]).resolve())
+        self.assertEqual(str(wt), self._record()["worktree"])
+        self.assertEqual(sha, _git(wt, "rev-parse", "HEAD"))
+        self.assertEqual("lane-wt-kept", _git(wt, "branch", "--show-current"))
+        self.assertIn(f"recreated the worktree {wt}", brief)
+
+    def test_lane_run_after_a_reject_does_not_send_the_first_build_brief(self) -> None:
+        """AC3, the recorded steps: a unit landed in the open run is refused a fresh build until
+        a REJECT is recorded; then `lane run --units <unit>` hands the builder the repair brief,
+        never the first-build brief alone. MUTANTS: the repair scope not read (the first-build
+        brief is sent); the brief rendered as the build brief and the repair printed only to
+        the operator."""
+        self._open_run()
+        self._landed_and_removed()
+        rc, out = self._run("claude")
+        self.assertEqual(2, rc, out)
+        self.assertIn("already landed in this run", out)
+        self._reject()
+        rc, out, brief, seen = self._briefed()
+        self.assertEqual(0, rc, out)
+        self.assertEqual(1, len(seen))
+        self.assertNotEqual(seen[0], brief, "the builder received the first-build brief")
+        self.assertTrue(brief.startswith(seen[0]))
+        self.assertIn(self.REPAIR_HEAD, brief)
+        self.assertIn(self.FINDING, brief)
+        self.assertIs(True, self._record()["repair"])
+
+    def test_lane_run_after_a_refused_landing_runs_the_repair_brief(self) -> None:
+        """AC4. A unit whose landing the commit hook refused runs on the repair brief, quoting
+        the refusal, in the worktree the refused landing left; a unit with neither a REJECT nor
+        a refused landing gets the build brief exactly, in the lane's own worktree, recorded as
+        a build (positive control). MUTANTS: only a REJECT read as a repair (the refusal is
+        built from the first-build brief); the refused landing's worktree passed over for the
+        default one; every run marked a repair, or the control handed a repair section."""
+        rc, out, brief, seen = self._briefed()
+        self.assertEqual(0, rc, out)
+        self.assertEqual(seen, [brief])
+        self.assertNotIn("--- REPAIR:", brief)
+        self.assertEqual(f"lane-{UNIT.lower()}",
+                         Path(self._called("claude")["cwd"]).name)
+        self.assertIs(False, self._record()["repair"])
+        wt = self._worktree("wt-refused")
+        self._land_record(wt, [], None, self.REFUSAL)
+        rc, out, brief, seen = self._briefed()
+        self.assertEqual(0, rc, out)
+        self.assertNotEqual(seen[-1], brief)
+        self.assertIn(self.REPAIR_HEAD, brief)
+        self.assertIn("The landing's refusal", brief)
+        self.assertIn(self.REFUSAL, brief)
+        self.assertNotIn("The REJECT this repair answers", brief)
+        self.assertEqual(wt, Path(self._called("claude")["cwd"]).resolve())
+        self.assertIs(True, self._record()["repair"])
+
 
 class LaneTimeoutTermsFirstTests(_LaneCase):
     """BG1262 AC1: a timed-out lane's group is sent SIGTERM, given its grace, then SIGKILL. A

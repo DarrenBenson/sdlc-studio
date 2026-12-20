@@ -19748,6 +19748,8 @@ class LaneRunLandingStateTests(unittest.TestCase):
         self.assertEqual(0, rc, err)
         self.assertEqual(1, len(started), err)
         self.assertIs(self.mod.lane_question_path, started[0]["question"])
+        # the refused landing is a repair, and a root git cannot answer for refuses nothing here
+        self.assertIs(True, started[0]["repair"])
         self.land("lane-bg0001-b", "[main 1a2b3c4] fix(BG0001): landed\n")
         rc, err, started = self.lane_run()
         self.assertEqual(2, rc, err)
@@ -19830,10 +19832,13 @@ class LaneRunLandingStateTests(unittest.TestCase):
         clears the answered file before the CLI starts. MUTANT: `run` handing `_run` None."""
         from lib import lanes  # noqa: PLC0415
         seen: list = []
-        with unittest.mock.patch.object(lanes, "_run", lambda *a: seen.append(a) or 0):
+        # `repair` travels by keyword, so the question reader stays the last positional argument
+        with unittest.mock.patch.object(lanes, "_run",
+                                        lambda *a, **kw: seen.append((a, kw)) or 0):
             lanes.run(self.root, self.UNIT, "claude", "brief",
                       question=self.mod.lane_question_path)
-        self.assertIs(self.mod.lane_question_path, seen[0][-1])
+        self.assertIs(self.mod.lane_question_path, seen[0][0][-1])
+        self.assertEqual({"repair": False}, seen[0][1])
 
     def test_a_filed_bug_answer_clears_the_question_file(self) -> None:
         """AC5, the second answer. `Answered-by:` naming a filed bug answers the question, so

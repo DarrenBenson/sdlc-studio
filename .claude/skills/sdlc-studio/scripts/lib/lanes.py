@@ -1271,6 +1271,48 @@ def _worktrees(root_top: Path) -> set[tuple[str, str]]:
     return out
 
 
+def _newest_land_record(root_top: Path, unit: str) -> tuple[dict | None, list[str]]:
+    """The newest land record naming `unit`, or None where none does, and the names of the
+    records that cannot be read and are as new as it or newer (any at all where none names the
+    unit), since one of them may be the unit's newest landing."""
+    uid = sdlc_md.norm_id(unit)
+    found, unread = [], []
+    for f in (root_top / LANDED).glob(LAND_RECORD.format(name="*")):
+        rec = _read_record(f)
+        if rec is None:
+            unread.append((f.stat().st_mtime, f.name))
+        elif uid in {sdlc_md.norm_id(u) for u in rec.get("units") or []}:
+            found.append((f.stat().st_mtime, f.name, rec))
+    newest = max(found)[0] if found else None
+    blind = sorted(name for at, name in unread if newest is None or at >= newest)
+    return (max(found)[2] if found else None), blind
+
+
+def _owner_index(rec: dict, unit: str) -> int:
+    """The index, in a land record's per-worktree lists, of the worktree that built `unit`: its
+    `owners` entry, or the first worktree where the record names no owner for it."""
+    uid, names = sdlc_md.norm_id(unit), rec["worktrees"]
+    owner = next((name for u, name in (rec.get("owners") or {}).items()
+                  if sdlc_md.norm_id(u) == uid), None)
+    return names.index(owner) if owner in names else 0
+
+
+def repair_worktree(root: Path | str, unit: str) -> Path | None:
+    """The worktree a repair of `unit` runs in: the one its newest land record says built it,
+    once `restore_for_repair` has put it back or where a refused landing left it, or None where
+    no readable land record names the unit, a newer record cannot be read, or the path holds no
+    directory. A record damaged past reading its paths reads as None, never raises."""
+    root_top = _top(Path(root), "the root")
+    rec, blind = _newest_land_record(root_top, unit)
+    if rec is None or blind:
+        return None
+    try:
+        path = Path(rec["paths"][_owner_index(rec, unit)])
+    except (KeyError, IndexError, TypeError, ValueError, AttributeError):
+        return None
+    return path.resolve() if path.is_dir() else None
+
+
 def restore_for_repair(root: Path | str, unit: str) -> str:
     """Recreate, for a repair of `unit`, the worktree its landing removed: at the path it was
     built in, on the branch it was built on, at the landed commit, so the builder that built it
@@ -1291,26 +1333,15 @@ def restore_for_repair(root: Path | str, unit: str) -> str:
     digest still binds; a unit whose
     landing kept no note is given none."""
     root_top = _top(Path(root), "the root")
-    uid = sdlc_md.norm_id(unit)
     none = f"no worktree was recreated for {unit}'s repair"
-    found, unread = [], []
-    for f in (root_top / LANDED).glob(LAND_RECORD.format(name="*")):
-        rec = _read_record(f)
-        if rec is None:
-            unread.append((f.stat().st_mtime, f.name))
-        elif uid in {sdlc_md.norm_id(u) for u in rec.get("units") or []}:
-            found.append((f.stat().st_mtime, f.name, rec))
-    newest = max(found)[0] if found else None
-    if blind := sorted(name for at, name in unread if newest is None or at >= newest):
+    rec, blind = _newest_land_record(root_top, unit)
+    if blind:
         return (f"{none}: the land record(s) {', '.join(blind)} under {LANDED.as_posix()} "
                 f"cannot be read, so the newest landing of {unit} is not known")
-    if not found:
+    if rec is None:
         return f"{none}: no land record under {LANDED.as_posix()} names it"
-    rec = max(found)[2]
     names = rec["worktrees"]
-    owner = next((name for u, name in (rec.get("owners") or {}).items()
-                  if sdlc_md.norm_id(u) == uid), None)
-    at = names.index(owner) if owner in names else 0
+    at = _owner_index(rec, unit)
     path, branches, commit = Path(rec["paths"][at]), rec.get("branches") or [], rec.get("commit")
     branch = branches[at] if branches else None
     if "remove" not in rec["completed"] or not commit:
@@ -3009,7 +3040,7 @@ def _text(raw) -> str:
 
 def run(root: Path | str, unit: str, harness: str, brief: str, model: str | None = None,
         worktree: Path | str | None = None, timeout: int = RUN_TIMEOUT,
-        run_id: str | None = None, on_start=None, question=None) -> int:
+        run_id: str | None = None, on_start=None, question=None, repair: bool = False) -> int:
     """Run one lane's `brief` headless in `harness` in the lane's worktree; the exit status.
 
     Writes this session's lane record `RUN_RECORDS/<unit>/<session>.json` (the session id, model
@@ -3026,10 +3057,12 @@ def run(root: Path | str, unit: str, harness: str, brief: str, model: str | None
     otherwise. `question` is `sprint.lane_question_path`: a question file an earlier lane left in
     the worktree that is now answered (a widening of the unit's Affects, or a filed bug) is
     removed before the CLI starts, so the builder builds rather than reading it as its own
-    question and staging nothing; an unanswered one is left."""
+    question and staging nothing; an unanswered one is left. `repair` marks a run of the unit's
+    repair brief: its record carries the same fields as a build's, with `repair` true where a
+    build's is false, so a repair's cost is read and priced the way a build's is."""
     try:
         return _run(Path(root), unit, harness, brief, model, worktree, timeout, run_id,
-                    on_start, question)
+                    on_start, question, repair=repair)
     except LandError as exc:
         _say(f"sprint lane run: {exc}", err=True)
         return exc.code
@@ -3037,7 +3070,7 @@ def run(root: Path | str, unit: str, harness: str, brief: str, model: str | None
 
 def _run(root: Path, unit: str, harness: str, brief: str, model: str | None,
          worktree: Path | str | None, timeout: int, run_id: str | None, on_start,
-         question=None) -> int:
+         question=None, repair: bool = False) -> int:
     from lib import harness_usage  # noqa: PLC0415 - only a lane run reads usage
     if harness not in BINARIES:
         raise LandError(f"unknown harness {harness!r}; expected one of {', '.join(BINARIES)}", 2)
@@ -3073,8 +3106,8 @@ def _run(root: Path, unit: str, harness: str, brief: str, model: str | None,
     out_path = root_top / RUN_RECORDS / unit / f"{session}.out"
     sdlc_md.atomic_write(out_path, stdout)
     record = {
-        "unit": unit, "run_id": run_id, "harness": harness, "model": model,
-        "effort": carried, "effort_stamped": stamp, "effort_reason": not_applied,
+        "unit": unit, "run_id": run_id, "repair": bool(repair), "harness": harness,
+        "model": model, "effort": carried, "effort_stamped": stamp, "effort_reason": not_applied,
         "command": ["<brief>" if a == brief else a for a in cmd], "worktree": str(wt),
         "started_at": started, "ended_at": sdlc_md.now_iso8601(), "timeout": timeout,
         "exit_code": code, "metered": usage.metered, "unmetered": usage.unmetered,
@@ -3088,7 +3121,8 @@ def _run(root: Path, unit: str, harness: str, brief: str, model: str | None,
         "output": str(out_path)}
     rec_path = root_top / RUN_RECORDS / unit / f"{session}.json"
     sdlc_md.atomic_write(rec_path, json.dumps(record, indent=2) + "\n")
-    _say(f"{unit}: {harness} lane ran in {wt} (exit {'none' if code is None else code})")
+    _say(f"{unit}: {harness} {'repair ' if repair else ''}lane ran in {wt} "
+         f"(exit {'none' if code is None else code})")
     if usage.metered:
         u = record["usage"]
         _say(f"  session {usage.session_id or 'not reported'}, model "
