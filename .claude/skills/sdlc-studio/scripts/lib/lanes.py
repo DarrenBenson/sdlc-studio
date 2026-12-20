@@ -1528,19 +1528,68 @@ def _question_fields(text: str) -> tuple[list[str], list[str], str | None]:
     return siblings, paths, answered
 
 
+def _reach_listed(text: str) -> list[str]:
+    """The paths a bug's `## Reach` section lists, one per bullet, backticks stripped; the
+    section ends at the next level-1 or level-2 heading."""
+    paths, inside = [], False
+    for line in text.splitlines():
+        if re.match(r"^#{1,2}\s", line):
+            inside = re.match(r"^##\s+Reach\s*$", line.rstrip()) is not None
+        elif inside and re.match(r"^\s*[-*+]\s+\S", line):
+            paths.append(re.sub(r"^\s*[-*+]\s+", "", line).strip().strip("`").strip())
+    return paths
+
+
+def _sibling_paths(siblings: list[str], paths: list[str]) -> list[str]:
+    """The path of each `Sibling: <path>:<line> - <why>` line, its line number dropped; the
+    `Widen Affects:` paths when the question names no sibling."""
+    out = []
+    for line in siblings:
+        where = line.split(" - ", 1)[0].strip().strip("`").strip()
+        out.append(re.sub(r":\d+$", "", where))
+    return out or paths
+
+
+def _answering_bug_gap(root_top: Path, unit: str, answered: str,
+                       siblings: list[str], paths: list[str]) -> str | None:
+    """Why the id an `Answered-by:` names cannot answer `unit`'s question, or None when it can:
+    it must be a bug the project holds, other than the unit, open, and its Affects or Reach
+    must name every sibling path (`_sibling_paths`)."""
+    if sdlc_md.norm_id(answered) == sdlc_md.norm_id(unit):
+        return f"is {unit} itself, and a unit cannot answer its own question"
+    hit = sdlc_md.find_by_id(root_top, answered)
+    if not hit:
+        return "is held by no artefact in the project"
+    if hit[1] != "bug":
+        return "is not a bug"
+    text = sdlc_md.read_text_safe(hit[0])
+    status = (sdlc_md.extract_field(text, "Status") or "").strip()
+    if status not in set(sdlc_md.STATUS_VOCAB["bug"]) - sdlc_md.terminal_statuses("bug"):
+        return f"is {status or 'of no status'}, not open"
+    wanted = _sibling_paths(siblings, paths)
+    if not wanted:
+        return "cannot be judged, as the question names no sibling path"
+    named = set(sdlc_md.affects_files(text)) | set(_reach_listed(text))
+    unnamed = [path for path in wanted if path not in named]
+    if unnamed:
+        return f"is open, but neither its Affects nor its Reach names {', '.join(unnamed)}"
+    return None
+
+
 def _question_refusal(root_top: Path, unit: str, text: str) -> tuple[str | None, str | None]:
     """(refusal, answer) for one question file: the refusal names what still holds the unit,
-    the answer says what released it; exactly one is set. A filed bug named by `Answered-by:`
-    answers it, an id that is no bug the project holds refuses; else a full widening of the
+    the answer says what released it; exactly one is set. `Answered-by:` answers it only with
+    an open bug, other than the unit, whose Affects or Reach names the sibling path
+    (`_answering_bug_gap`); any other id refuses and says why. Else a full widening of the
     unit's Affects at the root answers it and a partial one names the paths left."""
     siblings, paths, answered = _question_fields(text)
     if answered:
-        hit = sdlc_md.find_by_id(root_top, answered)
-        if hit and hit[1] == "bug":
+        why = _answering_bug_gap(root_top, unit, answered, siblings, paths)
+        if why is None:
             return None, f"the filed bug {answered} answered {unit}'s question"
-        why = ("is not a bug" if hit else "is held by no artefact in the project")
         return (f"{unit}: its question names `Answered-by: {answered}`, which {why}; file the "
-                f"sibling as a bug with `file_finding.py` and name that id", None)
+                f"sibling as a bug with `file_finding.py`, its Affects or Reach naming the "
+                f"sibling path, and name that id", None)
     found = sdlc_md.find_by_id(root_top, unit)
     held = set(sdlc_md.affects_files(sdlc_md.read_text_safe(found[0]))) if found else set()
     missing = [path for path in paths if path not in held]
@@ -1549,8 +1598,9 @@ def _question_refusal(root_top: Path, unit: str, text: str) -> tuple[str | None,
     seen = "".join(f"\n    Sibling: {line}" for line in siblings)
     return (f"{unit} has an unanswered QUESTION:{seen}\n    paths to widen: "
             f"{', '.join(missing or ['(the question names none)'])}\n    answer it by widening "
-            f"{unit}'s Affects to hold them, or by filing the sibling as a bug with "
-            f"`file_finding.py` and writing `Answered-by: <bug id>` in the question file", None)
+            f"{unit}'s Affects to hold them, or by filing the sibling as an open bug with "
+            f"`file_finding.py`, its Affects or Reach naming the sibling path, and writing "
+            f"`Answered-by: <bug id>` in the question file", None)
 
 
 def clear_answered_questions(root_top: Path, top: Path, unit: str, question) -> list[str]:

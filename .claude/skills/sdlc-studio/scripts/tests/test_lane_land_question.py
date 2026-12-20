@@ -2,8 +2,9 @@
 
 The builder's `.sdlc-hand-in/<unit>-question.md` names a sibling and the paths to widen. The
 land refuses it, staged change or none, until the unit's Affects at the root holds every path
-(a full widening), or the file carries `Answered-by: <id>` of a bug the project holds. Each
-case runs `sprint.py lane land` on `test_lane_land`'s throwaway repository.
+(a full widening), or the file carries `Answered-by: <id>` of an open bug, other than the unit,
+whose Affects or Reach names the sibling's path. Each case runs `sprint.py lane land` on
+`test_lane_land`'s throwaway repository.
 """
 # test-census-subject: .claude/skills/sdlc-studio/scripts/lib/lanes.py
 from __future__ import annotations
@@ -22,6 +23,20 @@ WIDEN = ("src/sibling.py", "src/other.py")
 BODY = (f"Sibling: src/sibling.py:12 - the same defect\n"
         f"Widen Affects: {', '.join(WIDEN)}\n")
 BASE_AFFECTS = f"src/a.py, tests/test_a.py, changelog.d/{A}.md"
+SIBLING_BUG = ("# BG0042: sibling\n\n> **Status:** Open\n"
+               "> **Affects:** src/sibling.py, changelog.d/BG0042.md\n")
+
+
+def _bug(ident: str, status: str = "Open", affects: str = "", reach: str = "") -> str:
+    """A bug file's text: its status, an optional Affects line and an optional Reach section,
+    followed by sections whose bullets name the sibling path outside the Reach."""
+    text = f"# {ident}: sibling\n\n> **Status:** {status}\n"
+    if affects:
+        text += f"> **Affects:** {affects}\n"
+    if reach:
+        text += f"\n## Reach\n\n- {reach}\n\n## Summary\n\n- src/sibling.py, outside the Reach\n"
+        text += "\n## Steps\n\n- src/sibling.py\n"
+    return text
 
 
 class LaneLandQuestionTests(base._LaneFixture):
@@ -78,7 +93,7 @@ class LaneLandQuestionTests(base._LaneFixture):
 
     def test_a_filed_bug_answers_the_question_and_an_unknown_id_does_not(self) -> None:
         base._write(self.root, "sdlc-studio/bugs/BG0042-sibling.md",
-                    "# BG0042: sibling\n\n> **Status:** Open\n")
+                    SIBLING_BUG)
         self._stage("src/a.py", "A = 2\n")
         self._hand_in()
         for ident, why in (("BG0999", "held by no artefact"), (base.B, "is not a bug")):
@@ -93,7 +108,7 @@ class LaneLandQuestionTests(base._LaneFixture):
 
     def test_answered_by_keeps_the_question_file(self) -> None:
         base._write(self.root, "sdlc-studio/bugs/BG0042-sibling.md",
-                    "# BG0042: sibling\n\n> **Status:** Open\n")
+                    SIBLING_BUG)
         self._stage("src/a.py", "A = 2\n")
         self._hand_in()
         body = BODY + "Answered-by: BG0042\n"
@@ -152,3 +167,59 @@ class LaneLandQuestionTests(base._LaneFixture):
         r = self._land(A)
         self.assertEqual(2, r.returncode, r.stdout + r.stderr)
         self.assertIn("unanswered QUESTION", r.stderr)
+
+    def _answered(self, ident: str, text: str) -> "base.subprocess.CompletedProcess":
+        """Land A with its question answered by `ident`, a bug written with `text`."""
+        base._write(self.root, f"sdlc-studio/bugs/{ident}-sibling.md", text)
+        self._ask(BODY + f"Answered-by: {ident}\n")
+        return self._land(A)
+
+    def test_answered_by_releases_only_an_open_other_bug_holding_the_sibling_path(self) -> None:
+        self._stage("src/a.py", "A = 2\n")
+        self._hand_in()
+        holds = {"BG0051": _bug("BG0051", "Fixed", affects="src/sibling.py"),
+                 "BG0052": _bug("BG0052", "Won't Fix", reach="src/sibling.py"),
+                 "BG0053": _bug("BG0053", affects="src/other.py, src/sibling.py.bak"),
+                 "BG0054": _bug("BG0054", reach="src/elsewhere.py")}
+        for ident, text in holds.items():
+            base._write(self.root, f"sdlc-studio/bugs/{ident}-sibling.md", text)
+            self._ask(BODY + f"Answered-by: {ident}\n")
+            self.assertIn(ident, self._refused(ident))
+        r = self._answered("BG0055", _bug("BG0055", "In Progress", reach="`src/sibling.py`"))
+        self.assertEqual(0, r.returncode, r.stdout + r.stderr)
+        self.assertIn("BG0055", r.stdout + r.stderr)
+
+    def test_answered_by_a_closed_or_unrelated_bug_keeps_the_hold(self) -> None:
+        self._stage("src/a.py", "A = 2\n")
+        self._hand_in()
+        base._write(self.root, "sdlc-studio/bugs/BG0061-sibling.md",
+                    _bug("BG0061", "Closed", affects="src/sibling.py"))
+        self._ask(BODY + "Answered-by: BG0061\n")
+        err = self._refused("closed")
+        self.assertIn("BG0061", err)
+        self.assertIn("is Closed, not open", err)
+        base._write(self.root, "sdlc-studio/bugs/BG0062-sibling.md",
+                    _bug("BG0062", affects="src/elsewhere.py", reach="src/other.py"))
+        self._ask(BODY + "Answered-by: BG0062\n")
+        err = self._refused("unrelated")
+        self.assertIn("BG0062", err)
+        self.assertIn("neither its Affects nor its Reach names src/sibling.py", err)
+        self.assertNotIn("not open", err)
+
+    def test_answered_by_the_units_own_id_keeps_the_hold(self) -> None:
+        (self.root / f"sdlc-studio/stories/{A}-lane.md").unlink()
+        base._write(self.root, f"sdlc-studio/bugs/{A}-lane.md",
+                    _bug(A, affects=f"{BASE_AFFECTS}, src/sibling.py", reach="src/sibling.py"))
+        self._stage("src/a.py", "A = 2\n")
+        self._hand_in()
+        self._ask(BODY + f"Answered-by: {A}\n")
+        err = self._refused("own id")
+        self.assertIn(f"is {A} itself", err)
+
+    def test_answered_by_an_open_bug_naming_the_sibling_path_releases_the_hold(self) -> None:
+        self._stage("src/a.py", "A = 2\n")
+        self._hand_in()
+        r = self._answered("BG0071", _bug("BG0071", reach="src/sibling.py"))
+        self.assertEqual(0, r.returncode, r.stdout + r.stderr)
+        self.assertIn("the filed bug BG0071 answered", r.stdout + r.stderr)
+        self.assertNotIn("Nothing was landed", r.stderr)

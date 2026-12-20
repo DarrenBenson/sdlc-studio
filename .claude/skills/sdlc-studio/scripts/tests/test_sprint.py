@@ -19842,9 +19842,14 @@ class LaneRunLandingStateTests(unittest.TestCase):
 
     def test_a_filed_bug_answer_clears_the_question_file(self) -> None:
         """AC5, the second answer. `Answered-by:` naming a filed bug answers the question, so
-        the file is removed; naming no artefact keeps it. MUTANT: only a widening clears."""
+        the file is removed; naming no artefact keeps it. MUTANT: only a widening clears.
+        The answering bug names the sibling path in its Affects, as an answer must."""
         from lib import lanes  # noqa: PLC0415
         _bug(self.root, 2)
+        bug2 = self.root / "sdlc-studio" / "bugs" / "BG0002-x.md"
+        bug2.write_text(bug2.read_text(encoding="utf-8").replace(
+            "> **Affects:** src/bg0002.py", "> **Affects:** src/bg0002.py, src/other.py"),
+            encoding="utf-8")
         wt = self.root / "wt"
         question = wt / self.mod.lane_question_path(self.UNIT)
         question.parent.mkdir(parents=True)
