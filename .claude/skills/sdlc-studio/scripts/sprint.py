@@ -3735,8 +3735,8 @@ def lane_repair_text(scope: dict) -> str:
 
 
 def lane_repair_brief_text(brief: dict, scope: dict | None, worktree: str | None) -> str:
-    """The brief a unit's builder is handed, as `lane brief` prints it and `lane run` passes it:
-    the unit's brief (`lane_brief_text`), then, for a repair, the repair section
+    """The brief a unit's builder is handed, as `lane brief` (with --repair for a repair) prints
+    it and `lane run` passes it: the unit's brief (`lane_brief_text`), then, for a repair, the repair section
     (`lane_repair_text`), then the line saying where its kept worktree stands, set apart by a
     blank line so the repair's BLOCKING findings end where they did and the line is never read
     as one of them. With neither a scope nor a line it is the build brief alone."""
@@ -12158,9 +12158,10 @@ def cmd_lane(args: argparse.Namespace) -> int:
                                      None, "the run state could not be read, so the lane record "
                                            "names no run and its return will not price it")
             # A unit with a refused landing or an unanswered REJECT is a repair: the builder gets
-            # the repair brief, as `lane brief` prints it, and runs in the worktree that built
-            # the unit, put back where the landing removed it, so its cost is recorded beside the
-            # build's, marked as a repair. A named --worktree still wins.
+            # the repair brief, as `lane brief --repair` prints it, and runs in the worktree that
+            # built the unit, put back where the landing removed it and only while it stands on
+            # its recorded branch, so its cost is recorded beside the build's, marked as a repair.
+            # A named --worktree still wins.
             worktree = (getattr(args, "worktree", None) or [None])[0]
             scope = lane_repair_scope(root, brief["id"])
             line = _lane_restore_worktree(root, brief["id"]) if scope else None

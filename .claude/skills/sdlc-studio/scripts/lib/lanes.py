@@ -1300,17 +1300,22 @@ def _owner_index(rec: dict, unit: str) -> int:
 def repair_worktree(root: Path | str, unit: str) -> Path | None:
     """The worktree a repair of `unit` runs in: the one its newest land record says built it,
     once `restore_for_repair` has put it back or where a refused landing left it, or None where
-    no readable land record names the unit, a newer record cannot be read, or the path holds no
-    directory. A record damaged past reading its paths reads as None, never raises."""
+    no readable land record names the unit, a newer record cannot be read, or the path is not a
+    worktree of the root on the branch the record names for it. Whatever else occupies the path,
+    a worktree on another branch or a plain directory, is never taken for the kept worktree. A
+    record damaged past reading its paths reads as None, never raises."""
     root_top = _top(Path(root), "the root")
     rec, blind = _newest_land_record(root_top, unit)
     if rec is None or blind:
         return None
     try:
-        path = Path(rec["paths"][_owner_index(rec, unit)])
+        at = _owner_index(rec, unit)
+        path, branch = Path(rec["paths"][at]), (rec.get("branches") or [])[at]
     except (KeyError, IndexError, TypeError, ValueError, AttributeError):
         return None
-    return path.resolve() if path.is_dir() else None
+    if not branch or (str(path), branch) not in _worktrees(root_top):
+        return None
+    return path.resolve()
 
 
 def restore_for_repair(root: Path | str, unit: str) -> str:

@@ -880,6 +880,32 @@ class LaneRunTests(_LaneCase):
         self.assertIn(self.FINDING, brief)
         self.assertIs(True, self._record()["repair"])
 
+    def test_an_occupied_kept_path_is_never_taken_for_the_kept_worktree(self) -> None:
+        """AC2. Where the landing removed the worktree and something else now stands at its
+        path, a worktree of the root on another branch or a plain directory, the restore leaves
+        it alone and the repair runs in the lane's own worktree, saying no kept worktree is
+        found, never in the occupant. MUTANTS: the kept path handed back whenever a directory
+        stands there; the branch not compared; a plain directory taken for a worktree."""
+        wt, _sha = self._landed_and_removed()
+        self._reject()
+        gitutil.git(["worktree", "add", "-q", "-b", "someone-else", str(wt), "main"], self.root)
+        for occupant in ("another branch", "a plain directory"):
+            with self.subTest(occupant=occupant):
+                if occupant == "a plain directory":
+                    gitutil.git(["worktree", "remove", "--force", str(wt)], self.root)
+                    wt.mkdir()
+                rc, out, brief, _seen = self._briefed()
+                self.assertEqual(0, rc, out)
+                cwd = Path(self._called("claude")["cwd"]).resolve()
+                self.assertNotEqual(wt, cwd)
+                self.assertEqual(f"lane-{UNIT.lower()}", cwd.name)
+                self.assertEqual(str(cwd), self._record()["worktree"])
+                self.assertIn("is occupied", brief)
+                self.assertIn("no kept worktree is found", brief)
+                self.assertIs(True, self._record()["repair"])
+        if wt.is_dir():
+            wt.rmdir()
+
     def test_lane_run_after_a_refused_landing_runs_the_repair_brief(self) -> None:
         """AC4. A unit whose landing the commit hook refused runs on the repair brief, quoting
         the refusal, in the worktree the refused landing left; a unit with neither a REJECT nor
