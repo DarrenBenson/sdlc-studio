@@ -1,0 +1,61 @@
+{
+  "unit": "BG2098",
+  "digest": "0bcd092fb984cb37 at 05d7f3ce4987",
+  "report": "sdlc-studio/.local/lane/landed/agent-a03975c220538c8a1/BG2098-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "append the row at the end, as before the fix (re-close order)",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
+      "old": "text = \"\\n\".join(_place_report_row(kept, rid, row)).rstrip(\"\\n\") + \"\\n\"",
+      "new": "text = \"\\n\".join(kept).rstrip(\"\\n\") + \"\\n\" + row + \"\\n\"",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py::ReportIndexTests::test_reclosing_an_older_report_keeps_its_row_before_a_newer_one",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "append the row at the end, as before the fix (in-place replace)",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
+      "old": "text = \"\\n\".join(_place_report_row(kept, rid, row)).rstrip(\"\\n\") + \"\\n\"",
+      "new": "text = \"\\n\".join(kept).rstrip(\"\\n\") + \"\\n\" + row + \"\\n\"",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py::ReportIndexTests::test_sync_replaces_an_existing_row_in_place",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "append the row at the end, as before the fix (any re-file)",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
+      "old": "text = \"\\n\".join(_place_report_row(kept, rid, row)).rstrip(\"\\n\") + \"\\n\"",
+      "new": "text = \"\\n\".join(kept).rstrip(\"\\n\") + \"\\n\" + row + \"\\n\"",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py::ReportIndexTests::test_the_index_lists_each_report_once_in_id_order_after_any_refile",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "reverse the comparison, so rows go in descending order",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
+      "old": "if _report_id_key(m.group(1)) > key:",
+      "new": "if _report_id_key(m.group(1)) < key:",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py::ReportIndexTests::test_a_new_report_is_added_in_id_order",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "insert before the last report row instead of after it",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
+      "old": "return lines[:last + 1] + [row] + lines[last + 1:]",
+      "new": "return lines[:last] + [row] + lines[last:]",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py::ReportIndexTests::test_a_new_report_is_added_in_id_order",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "keep the old row on a re-file, doubling it",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
+      "old": "if not (ln.startswith(\"| [\") and f\"[{rid}]\" in ln)]",
+      "new": "if True]",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py::ReportIndexTests::test_the_index_lists_each_report_once_in_id_order_after_any_refile",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

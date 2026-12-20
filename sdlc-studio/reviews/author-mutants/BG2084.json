@@ -1,0 +1,187 @@
+{
+  "unit": "BG2084",
+  "digest": "d70967c5c8e17a59 at 810c95737ef4",
+  "report": "sdlc-studio/.local/lane/landed/agent-a57f6a967bf3e6b33/BG2084-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "lane run landed refusal unwired",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "    return _lane_landed_refusal(Path(args.root), units[0])",
+      "new": "    return None",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint.py::LaneRunLandingStateTests::test_lane_run_refuses_a_unit_landed_or_fixed_in_the_open_run",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "terminal status check removed",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "    if _at_terminal_status(root, unit):\n        hit = sdlc_md.find_by_id(root, unit)",
+      "new": "    if False:\n        hit = sdlc_md.find_by_id(root, unit)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint.py::LaneRunLandingStateTests::test_lane_run_refuses_a_unit_landed_or_fixed_in_the_open_run",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "REJECT since landing not consulted",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "    return None if _unanswered_reject(root, unit) else latest.name",
+      "new": "    return latest.name",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint.py::LaneRunLandingStateTests::test_lane_run_refuses_a_unit_landed_or_fixed_in_the_open_run",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "run start not consulted",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": " or latest.stat().st_mtime < started.timestamp():",
+      "new": ":",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint.py::LaneRunLandingStateTests::test_lane_run_refuses_a_unit_landed_or_fixed_in_the_open_run",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "refused landing read as landed",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "    if not _COMMIT_MADE_RE.search(log.read_text(encoding=\"utf-8\", errors=\"replace\")):\n        return None\n    try:\n        state",
+      "new": "    if False:\n        return None\n    try:\n        state",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint.py::LaneRunLandingStateTests::test_lane_run_refuses_a_unit_landed_or_fixed_in_the_open_run",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "lane return refusal removed",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "    if refused := [(uid, got) for uid in units if (got := _landing_refusal(root, uid))]:",
+      "new": "    if refused := []:",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lane_return.py::LaneReturnLandingStateTests::test_lane_return_refuses_a_unit_whose_latest_repair_land_was_refused",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "lane return refusal removed, invariant",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "    if refused := [(uid, got) for uid in units if (got := _landing_refusal(root, uid))]:",
+      "new": "    if refused := [(uid, got) for uid in units if (got := None)]:",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lane_return.py::LaneReturnLandingStateTests::test_lane_return_reports_only_the_latest_briefs_landed_delivery",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "question path not passed to lanes.run",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "on_start=lambda: start_lane(brief), question=lane_question_path)",
+      "new": "on_start=lambda: start_lane(brief))",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint.py::LaneRunLandingStateTests::test_lane_run_refuses_a_unit_landed_or_fixed_in_the_open_run",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "no-op filter removed",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/lanes.py",
+      "old": "            if staged[n] is not False or not any(later is True for later in staged[n + 1:])]",
+      "new": "            ]",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lane_return.py::LaneReturnLandingStateTests::test_lane_return_prices_from_the_latest_lane_run_record",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "no-op filter removed, invariant",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/lanes.py",
+      "old": "            if staged[n] is not False or not any(later is True for later in staged[n + 1:])]",
+      "new": "            if True]",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lane_return.py::LaneReturnLandingStateTests::test_lane_return_reports_only_the_latest_briefs_landed_delivery",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "filter inverted",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/lanes.py",
+      "old": "staged[n] is not False or not any(later",
+      "new": "staged[n] is not False or any(later",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lane_return.py::LaneReturnLandingStateTests::test_lane_return_prices_from_the_latest_lane_run_record",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "staged read as always true",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/lanes.py",
+      "old": "    return bool(staged) if isinstance(staged, list) else None",
+      "new": "    return True",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lane_return.py::LaneReturnLandingStateTests::test_lane_return_prices_from_the_latest_lane_run_record",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "unanswered question removed too",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/lanes.py",
+      "old": "        if answer and not refusal:\n            file.unlink()",
+      "new": "        if True:\n            file.unlink()",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint.py::LaneRunLandingStateTests::test_widening_affects_clears_an_answered_question_file",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "answered question kept",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/lanes.py",
+      "old": "        if answer and not refusal:\n            file.unlink()",
+      "new": "        if False:\n            file.unlink()",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint.py::LaneRunLandingStateTests::test_widening_affects_clears_an_answered_question_file",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "clear not wired into lanes.run",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/lanes.py",
+      "old": "    for cleared in clear_answered_questions(root_top, wt, unit, question):",
+      "new": "    for cleared in []:",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint.py::LaneRunLandingStateTests::test_widening_affects_clears_an_answered_question_file",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "test fixture: first session stages work",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_lane_return.py",
+      "old": "        self.session(900, [])\n        self.session(2000, [\"src/fix.py\"])\n        rc, out",
+      "new": "        self.session(900, [\"src/fix.py\"])\n        self.session(2000, [\"src/fix.py\"])\n        rc, out",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lane_return.py::LaneReturnLandingStateTests::test_lane_return_prices_from_the_latest_lane_run_record",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "test fixture: landings swapped",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_lane_return.py",
+      "old": "        self.land(\"lane-bg0001-a\", COMMITTED)\n        self.land(\"lane-bg0001-b\", REFUSED)",
+      "new": "        self.land(\"lane-bg0001-a\", REFUSED)\n        self.land(\"lane-bg0001-b\", COMMITTED)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lane_return.py::LaneReturnLandingStateTests::test_lane_return_refuses_a_unit_whose_latest_repair_land_was_refused",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "test fixture: repair landing refused",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_lane_return.py",
+      "old": "        self.land(\"lane-bg0001-b\", COMMITTED)\n        rc, out = self.lane_return()",
+      "new": "        self.land(\"lane-bg0001-b\", REFUSED)\n        rc, out = self.lane_return()",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lane_return.py::LaneReturnLandingStateTests::test_lane_return_reports_only_the_latest_briefs_landed_delivery",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "test fixture: committed landing written as refused",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_sprint.py",
+      "old": "self.land(\"lane-bg0001-b\", \"[main 1a2b3c4] fix(BG0001): landed\\n\")",
+      "new": "self.land(\"lane-bg0001-b\", \"refused\\n\")",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint.py::LaneRunLandingStateTests::test_lane_run_refuses_a_unit_landed_or_fixed_in_the_open_run",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "test fixture: question already answered",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_sprint.py",
+      "old": "                            \"Widen Affects: src/other.py\\n\", encoding=\"utf-8\")",
+      "new": "                            \"Widen Affects: src/bg0001.py\\n\", encoding=\"utf-8\")",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint.py::LaneRunLandingStateTests::test_widening_affects_clears_an_answered_question_file",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

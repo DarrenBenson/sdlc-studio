@@ -1,14 +1,59 @@
 {
   "unit": "BG2087",
-  "digest": "aae18e48d9dbf4b2 at 19546e7857d3",
+  "digest": "215fe0d1f79b556d at 82df5ca547dd",
   "report": "sdlc-studio/.local/lane/landed/agent-a80fa57ba3b76301b/BG2087-mutation-edits.json",
   "mutants": [
+    {
+      "mutant": "name the noise check as a plain function node",
+      "file": ".claude/skills/sdlc-studio/scripts/gate.py",
+      "old": "     \"tests\": (\"tools/tests/test_test_noise.py\",),",
+      "new": "     \"tests\": (\"tools/tests/test_test_noise.py::test_every_collected_module_has_a_noise_budget_entry\",),",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate.py::TestSelectionTests::test_a_change_an_inventory_test_reads_selects_that_inventory_test",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "drop the needs_pytest mark from the noise entry",
+      "file": ".claude/skills/sdlc-studio/scripts/gate.py",
+      "old": "     \"needs_pytest\": True,\n",
+      "new": "",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate.py::TestSelectionTests::test_adding_or_removing_a_test_module_selects_the_noise_inventory_test",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "never defer where pytest is absent",
+      "file": ".claude/skills/sdlc-studio/scripts/gate.py",
+      "old": "                if not pytest_here:",
+      "new": "                if False:",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate.py::TestSelectionTests::test_adding_or_removing_a_test_module_selects_the_noise_inventory_test",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "drop the held-module filter",
+      "file": ".claude/skills/sdlc-studio/scripts/gate.py",
+      "old": "            held = {s for s in entry[\"tests\"] if s in module_set}",
+      "new": "            held = set(entry[\"tests\"])",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate.py::TestSelectionTests::test_adding_or_removing_a_test_module_selects_the_noise_inventory_test",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "unanchor the config-defaults path",
+      "file": ".claude/skills/sdlc-studio/scripts/gate.py",
+      "old": "r\"^\\.claude/skills/sdlc-studio/templates/config-defaults\\.yaml$\"",
+      "new": "r\"^.*config-defaults\\.yaml$\"",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate.py::TestSelectionTests::test_a_config_defaults_change_selects_the_retired_key_inventory_tests",
+      "result": "killed",
+      "answer": ""
+    },
     {
       "mutant": "drop the upgrade-page module from the config-defaults entry",
       "file": ".claude/skills/sdlc-studio/scripts/gate.py",
       "old": "               \"tools/tests/test_lean_upgrade_page_docs.py\"),",
       "new": "               ),",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate.py::TestSelectionTests::test_a_config_defaults_change_selects_the_retired_key_inventory_tests",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate.py::TestSelectionTests::test_a_change_an_inventory_test_reads_selects_that_inventory_test",
       "result": "killed",
       "answer": ""
     },
@@ -22,19 +67,10 @@
       "answer": ""
     },
     {
-      "mutant": "noise entry matches tools test modules instead of skill ones",
+      "mutant": "count the reach before the inventory joins it",
       "file": ".claude/skills/sdlc-studio/scripts/gate.py",
-      "old": "r\"^(?:\\.claude/skills/sdlc-studio/scripts/tests/test_[^/]*\\.py\"",
-      "new": "r\"^(?:tools/tests/test_[^/]*\\.py\"",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate.py::TestSelectionTests::test_adding_or_removing_a_test_module_selects_the_noise_inventory_test",
-      "result": "killed",
-      "answer": ""
-    },
-    {
-      "mutant": "keep an inventory node whose module already runs whole",
-      "file": ".claude/skills/sdlc-studio/scripts/gate.py",
-      "old": "{s for s in inventory\n                                       if \"::\" in s and s.split(\"::\", 1)[0] not in selected})",
-      "new": "{s for s in inventory\n                                       if \"::\" in s})",
+      "old": "    selected |= inventory\n    reached = len(selected)",
+      "new": "    reached = len(selected)\n    selected |= inventory",
       "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate.py::TestSelectionTests::test_adding_or_removing_a_test_module_selects_the_noise_inventory_test",
       "result": "killed",
       "answer": ""

@@ -6,9 +6,9 @@
 
 | Status | Count |
 | --- | --- |
-| Open | 14 |
+| Open | 12 |
 | In Progress | 0 |
-| Fixed | 1602 |
+| Fixed | 1604 |
 | Verified | 0 |
 | Closed | 88 |
 | Won't Fix | 334 |
@@ -334,7 +334,7 @@
 | [BG2079](BG2079-bg2064-did-not-converge-in-review-round-2.md) | BG2064 did not converge in review: round 2 REJECT findings | Fixed | Low | 2026-12-17 | 2026-12-17 |
 | [BG2080](BG2080-bg2049-did-not-converge-in-review-round-2.md) | BG2049 did not converge in review: round 2 REJECT findings | Open | Low | 2026-12-17 | 2026-12-17 |
 | [BG2081](BG2081-bg2057-did-not-converge-in-review-round-2.md) | BG2057 did not converge in review: round 2 REJECT findings | Open | Low | 2026-12-17 | 2026-12-17 |
-| [BG2082](BG2082-the-close-s-carve-out-reader-is-a.md) | The close's carve-out reader is a hand-rolled CommonMark reader that does not converge: a fuzz still finds fail-open shapes | Open | Low | 2026-12-17 | 2026-12-17 |
+| [BG2082](BG2082-the-close-s-carve-out-reader-is-a.md) | The close's carve-out reader is a hand-rolled CommonMark reader that does not converge: a fuzz still finds fail-open shapes | Fixed | Low | 2026-12-17 | 2026-12-17 |
 | [BG2083](BG2083-a-hand-batch-drop-of-a-unit-carried.md) | A hand batch drop of a unit carried at the review cap lets transition set Fixed move it without the carry reason | Fixed | Low | 2026-12-17 | 2026-12-17 |
 | [BG2084](BG2084-lane-run-and-lane-return-misread-a-unit.md) | lane run and lane return misread a unit's landing state | Open | Low | 2026-12-17 | 2026-12-17 |
 | [BG2085](BG2085-lane-run-cannot-run-a-repair-it-renders.md) | lane run cannot run a repair: it renders only the first-build brief, so repair cost is unmeasured | Open | Low | 2026-12-17 | 2026-12-17 |
@@ -350,7 +350,7 @@
 | [BG2095](BG2095-answered-by-releases-a-lane-question-on-any.md) | Answered-by releases a lane question on any bug id, the unit's own included | Open | Low | 2026-12-17 | 2026-12-17 |
 | [BG2096](BG2096-three-constants-are-copied-across-files-with-only.md) | Three constants are copied across files with only a comment to keep them in step | Open | Low | 2026-12-17 | 2026-12-17 |
 | [BG2097](BG2097-reference-reconcile-md-says-status-reads-reconcile-state.md) | reference-reconcile.md says status reads reconcile-state.json and prints a reconcile line, but no script reads that file | Fixed | Low | 2026-12-17 | 2026-12-17 |
-| [BG2098](BG2098-re-closing-a-report-moves-its-row-to.md) | Re-closing a report moves its row to the end of the reports index, out of id order | Open | Low | 2026-12-17 | 2026-12-17 |
+| [BG2098](BG2098-re-closing-a-report-moves-its-row-to.md) | Re-closing a report moves its row to the end of the reports index, out of id order | Fixed | Low | 2026-12-17 | 2026-12-17 |
 
 ## Archived Releases
 
