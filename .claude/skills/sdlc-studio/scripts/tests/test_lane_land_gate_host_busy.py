@@ -37,6 +37,20 @@ LAND = ("import runpy, sys\n"
 
 class LaneLandGateHostBusyTests(base._LaneFixture):
 
+    def test_gate_host_probe_dir_matches_remote_gate_sh_gate_dir(self) -> None:
+        """Mutants: the probe's directory spelt apart from remote-gate.sh's GATE_DIR; the probe
+        built from a literal rather than the shared name."""
+        import re  # noqa: PLC0415
+        sys.path.insert(0, str(base.SCRIPTS))
+        from lib import lanes  # noqa: PLC0415
+        script = base.SCRIPTS.parents[3] / "tools" / "remote-gate.sh"
+        found = re.findall(r'(?m)^GATE_DIR="([^"]+)"$', script.read_text(encoding="utf-8"))
+        self.assertEqual(len(found), 1, "remote-gate.sh assigns GATE_DIR once")
+        self.assertEqual(lanes.GATE_DIR, found[0])
+        for leaf in ("run.lock", "run.holder"):
+            self.assertIn(f"{found[0]}/{leaf}", lanes.GATE_HOST_PROBE)
+        self.assertEqual(lanes.GATE_HOST_PROBE.count("/run."), 2, "every probe path uses GATE_DIR")
+
     def _marker(self) -> Path:
         return self.root / ".git" / "sdlc-gate-busy"
 

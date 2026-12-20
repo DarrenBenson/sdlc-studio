@@ -179,9 +179,12 @@ GATE_MARKER_STALE = 6 * 3600
 #: GATE_HOST_HELD while another run holds it. Each probe is one connection bounded by
 #: GATE_PROBE_TIMEOUT seconds, made every GATE_HOST_POLL seconds while the lock is held.
 GATE_HOST_HELD = 75
-GATE_HOST_PROBE = ('f=sdlc-gate/run.lock; [ -e "$f" ] || exit 0; '
+#: The gate host's working directory under the remote home: tools/remote-gate.sh's `GATE_DIR`,
+#: which a test reads from the script so the two spellings cannot drift apart.
+GATE_DIR = "sdlc-gate"
+GATE_HOST_PROBE = (f'f={GATE_DIR}/run.lock; [ -e "$f" ] || exit 0; '
                    f'flock -n -E {GATE_HOST_HELD} "$f" true; rc=$?; '
-                   f'[ "$rc" -eq {GATE_HOST_HELD} ] && cat sdlc-gate/run.holder 2>/dev/null; '
+                   f'[ "$rc" -eq {GATE_HOST_HELD} ] && cat {GATE_DIR}/run.holder 2>/dev/null; '
                    'exit "$rc"')
 GATE_SSH = "ssh -o BatchMode=yes -o ConnectTimeout=10"
 GATE_PROBE_TIMEOUT = 30

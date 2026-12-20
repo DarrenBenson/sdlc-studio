@@ -240,24 +240,17 @@ class ReleaseGateCeilingTests(unittest.TestCase):
                                          if isinstance(n, ast.Name)],
                       "the measured constant is not the default the release lane reads")
 
-    def test_the_lane_land_ceiling_records_its_measurement(self) -> None:
-        """BG2052. sprint.py's LANE_VERIFY_TIMEOUT held lane criteria to 300 s with no measurement.
-        MUTANTS: drop its measured line; change the ceiling and leave the line; let it drift
-        from the gate's ceiling or measurement."""
-        gate_ceiling, gate_measured = _release_ceiling(GATE.read_text(encoding="utf-8"))
-        ceiling, measured = _release_ceiling(SPRINT.read_text(encoding="utf-8"),
-                                             "LANE_VERIFY_TIMEOUT")
-        self.assertEqual(len(measured), 1, "one `measured:` line sits beside LANE_VERIFY_TIMEOUT")
-        _, seconds, _, headroom = measured[0]
-        self.assertEqual(int(seconds) + int(headroom), ceiling)
-        self.assertGreaterEqual(int(headroom) * 4, int(seconds))
-        self.assertEqual(ceiling, gate_ceiling, "the lane ceiling is derived from the gate's")
-        self.assertEqual(measured, gate_measured)
+    def test_the_lane_land_ceiling_is_the_gates_own(self) -> None:
+        """sprint.py's lane ceiling is read from gate.py, so the measured default has one home.
+        MUTANT: sprint.py assigns a verifier ceiling of its own again."""
+        source = SPRINT.read_text(encoding="utf-8")
+        self.assertNotRegex(source, r"(?m)^\w*VERIFY_TIMEOUT\w* = \d+$")
+        self.assertIn("return gate._verify_timeout()", source)
 
     def test_every_default_verify_ceiling_records_its_measurement(self) -> None:
-        """BG2052. Each default per-verifier ceiling in the gate and the sprint lane carries one
-        measured line that its own seconds-plus-headroom sum equals."""
-        for path, name in ((GATE, "VERIFY_TIMEOUT"), (SPRINT, "LANE_VERIFY_TIMEOUT")):
+        """BG2052. Each default per-verifier ceiling carries one measured line that its own
+        seconds-plus-headroom sum equals; the sprint lane reads the gate's."""
+        for path, name in ((GATE, "VERIFY_TIMEOUT"),):
             ceiling, measured = _release_ceiling(path.read_text(encoding="utf-8"), name)
             self.assertEqual(len(measured), 1, f"{name} has no single measured line")
             self.assertEqual(int(measured[0][1]) + int(measured[0][3]), ceiling, name)

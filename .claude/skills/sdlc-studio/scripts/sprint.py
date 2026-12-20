@@ -10661,8 +10661,9 @@ def _promote_out_of_batch_base(root, unit_id) -> None:
     """Fix the REVIEW_BASE of a unit re-added to the batch at the row count `critic.py record`
     noted when it first wrote a verdict for the unit while the run did not hold it, so that
     verdict is the current delivery's. A no-op with no note, or a base already fixed."""
+    import critic  # noqa: PLC0415 - deferred sibling; it owns the key `record` notes under
     uid = sdlc_md.norm_id(unit_id)
-    key = "review_base_out_of_batch"
+    key = critic.OUT_OF_BATCH_BASE
 
     def apply(state: dict) -> dict:
         noted = (state.get(key) or {}).get(uid)
@@ -11224,12 +11225,13 @@ def _lane_land_price(root: Path, units: list[str], agent: str) -> dict[str, tupl
     return out
 
 
-#: `lane return` and `lane accept`'s per-verifier timeout in seconds when `--timeout` is not given.
-#: It is the release gate's ceiling (gate.py `VERIFY_TIMEOUT`) and records the same measurement,
-#: because a criterion that outlives a lane ceiling reads red like a regression. Re-measure and
-#: rewrite the line below with the gate's when either moves.
-#: measured: US1134::AC4 502 s in the v6.6.2 release gate, headroom 398 s
-LANE_VERIFY_TIMEOUT = 900
+def _lane_verify_timeout() -> int:
+    """`lane return` and `lane accept`'s per-verifier timeout in seconds when `--timeout` is not
+    given: the release gate's own ceiling, read through gate.py, so `SDLC_VERIFY_TIMEOUT`
+    raises it here as it does there and the measured default lives in gate.py alone. A
+    criterion that outlives a lane ceiling reads red like a regression."""
+    import gate  # noqa: PLC0415 - deferred so `plan` never pays for the gate import graph
+    return gate._verify_timeout()
 
 
 def _lane_run_refusal(args: argparse.Namespace, units: list[str]) -> str | None:
@@ -12015,7 +12017,7 @@ def cmd_lane(args: argparse.Namespace) -> int:
         if getattr(args, "verdict", None) is None:
             # no verdict to record: the close of an APPROVE held for its [gap] findings (US1355)
             return lanes.close_gaps(args.root, unit, _SIGNOFF_TERMINAL,
-                                    timeout=args.timeout or LANE_VERIFY_TIMEOUT,
+                                    timeout=args.timeout or _lane_verify_timeout(),
                                     passthrough=passthrough,
                                     unspecified=lambda: _unspecified_criteria(args.root, unit))
         given = getattr(args, "reviewer", None)
@@ -12034,7 +12036,7 @@ def cmd_lane(args: argparse.Namespace) -> int:
         if refusal:
             print(refusal, file=sys.stderr)
             return 2
-        timeout = args.timeout or LANE_VERIFY_TIMEOUT
+        timeout = args.timeout or _lane_verify_timeout()
         rc = lanes.accept(args.root, unit, getattr(args, "verdict", None), reviewer,
                           _SIGNOFF_TERMINAL, author=author, timeout=timeout,
                           passthrough=passthrough)
@@ -12219,7 +12221,7 @@ def cmd_lane(args: argparse.Namespace) -> int:
                   file=sys.stderr)
         return 2
     results = [lane_return(root, uid, claimed=args.claimed, proof=proof, proof_gaps=gaps,
-                           timeout=args.timeout or LANE_VERIFY_TIMEOUT) for uid in units]
+                           timeout=args.timeout or _lane_verify_timeout()) for uid in units]
     # Cleared on RETURN, whatever the outcome: a blocked return is still a lane that came back,
     # and leaving the marker set would warn about a unit nobody is mid-way through.
     for res in results:
@@ -16943,7 +16945,8 @@ def build_parser() -> argparse.ArgumentParser:
                          "session's subagents directory is read once per message and its priced "
                          "cost recorded on the unit's delegated record; optional")
     ln.add_argument("--timeout", type=_lane_positive_int, default=None,
-                    help=f"(return, accept) per-verifier timeout in seconds (default: {LANE_VERIFY_TIMEOUT}); "
+                    help="(return, accept) per-verifier timeout in seconds (default: gate.py's "
+                         "VERIFY_TIMEOUT, or SDLC_VERIFY_TIMEOUT when set); "
                          "(run) the CLI session's timeout in seconds (default: 3600)")
     ln.add_argument("--worktree", action="append", default=None,
                     help="(land) a builder's worktree, holding its staged change and the "

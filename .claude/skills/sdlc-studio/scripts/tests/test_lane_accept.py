@@ -520,7 +520,7 @@ class LaneAcceptTests(AcceptFixture, unittest.TestCase):
         self.assertEqual(shlex.split(hinted.group(1)),
                          ["lane", "return", "--units", GREEN, "--claimed",
                           "Done on an independent APPROVE (round 1)", "--timeout",
-                          str(sprint.LANE_VERIFY_TIMEOUT),
+                          str(sprint._lane_verify_timeout()),
                           "--tokens", "1200", "--minutes", "3.0", "--proof", "unit=pinned"])
         self.assertNotIn("sprint.py lane", self._scripts()[-1])
         # followed by hand after the hand transition, it records the builder's price

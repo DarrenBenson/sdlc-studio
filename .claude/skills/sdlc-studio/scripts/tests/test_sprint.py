@@ -388,14 +388,73 @@ def _tsd_with_levels(root: Path, *paths: str) -> None:
     (root / "sdlc-studio" / "tsd.md").write_text(body, encoding="utf-8")
 
 
+def _load_sibling(name: str):
+    """A sibling script loaded fresh, for a test that pins it in `sys.modules` itself."""
+    spec = importlib.util.spec_from_file_location(name, SCRIPT.parent / f"{name}.py")
+    assert spec and spec.loader
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+class SharedConstantsTests(unittest.TestCase):
+    """A value two scripts both need is defined once and read from its owner."""
+
+    def test_lane_verify_timeout_is_gates_and_honours_sdlc_verify_timeout(self) -> None:
+        """MUTANTS: a literal 900 in sprint.py; the env override not read; gate's constant not
+        the default (moving it leaves the lane behind)."""
+        mod, gate = _load(), _load_sibling("gate")
+        with unittest.mock.patch.dict(sys.modules, {"gate": gate}):
+            with unittest.mock.patch.dict(os.environ, {}, clear=False):
+                os.environ.pop("SDLC_VERIFY_TIMEOUT", None)
+                self.assertEqual(mod._lane_verify_timeout(), gate.VERIFY_TIMEOUT)
+                with unittest.mock.patch.object(gate, "VERIFY_TIMEOUT", 1234):
+                    self.assertEqual(mod._lane_verify_timeout(), 1234)
+                os.environ["SDLC_VERIFY_TIMEOUT"] = "77"
+                self.assertEqual(mod._lane_verify_timeout(), 77)
+                os.environ["SDLC_VERIFY_TIMEOUT"] = "nonsense"
+                self.assertEqual(mod._lane_verify_timeout(), gate.VERIFY_TIMEOUT)
+        self.assertFalse(hasattr(mod, "LANE_VERIFY_TIMEOUT"), "sprint.py keeps a second copy")
+        self.assertNotRegex(SCRIPT.read_text(encoding="utf-8"),
+                            r"(?m)^\w*VERIFY_TIMEOUT\w* = \d+$",
+                            "sprint.py assigns its own verifier ceiling")
+
+    def test_lane_commands_use_the_shared_timeout_when_none_is_given(self) -> None:
+        """MUTANT: one `--timeout` fallback left on a literal or a local constant."""
+        source = SCRIPT.read_text(encoding="utf-8")
+        self.assertEqual(len(re.findall(r"args\.timeout or _lane_verify_timeout\(\)", source)), 3)
+        self.assertEqual(re.findall(r"args\.timeout or (\S+)", source).count("lanes.RUN_TIMEOUT,"),
+                         1, "only `lane run` keeps a timeout of its own")
+        self.assertEqual(len(re.findall(r"args\.timeout or ", source)), 4)
+
+    def test_out_of_batch_base_key_is_critics_constant(self) -> None:
+        """MUTANTS: sprint.py spells the key itself; it reads a key other than critic's."""
+        mod, critic = _load(), _load_sibling("critic")
+        self.assertFalse(critic.OUT_OF_BATCH_BASE in SCRIPT.read_text(encoding="utf-8"),
+                         "sprint.py spells critic's key")
+        with tempfile.TemporaryDirectory() as d, \
+                unittest.mock.patch.dict(sys.modules, {"critic": critic}), \
+                unittest.mock.patch.object(critic, "OUT_OF_BATCH_BASE", "renamed_key"):
+            root = Path(d)
+            local = root / "sdlc-studio" / ".local"
+            local.mkdir(parents=True)
+            (local / "run-state.json").write_text(json.dumps(
+                {"run_id": "RUN-T", "batch": ["US0002"], "renamed_key": {"US0002": 3}}),
+                encoding="utf-8")
+            mod._promote_out_of_batch_base(root, "US0002")
+            state = json.loads((local / "run-state.json").read_text(encoding="utf-8"))
+            self.assertEqual(state[mod.run_state.REVIEW_BASE], {"US0002": 3})
+
+
 class CliTests(unittest.TestCase):
     def test_lane_help_states_the_lane_verify_timeout_it_uses(self) -> None:
-        """MUTANT: the help's default left at a literal that no longer matches the ceiling."""
-        mod = _load()
+        """MUTANT: the help names a literal that no longer matches the gate's ceiling."""
         out = subprocess.run([sys.executable, str(SCRIPT), "lane", "--help"],
                              capture_output=True, text=True, timeout=60, check=False).stdout
         flat = " ".join(out.split())
-        self.assertIn(f"per-verifier timeout in seconds (default: {mod.LANE_VERIFY_TIMEOUT})", flat)
+        self.assertIn("per-verifier timeout in seconds (default: gate.py's VERIFY_TIMEOUT, "
+                      "or SDLC_VERIFY_TIMEOUT when set)", flat)
+        self.assertNotRegex(flat, r"\(default: \d+\); \(run\)")
 
     def test_plan_json(self) -> None:
         with tempfile.TemporaryDirectory() as d:
