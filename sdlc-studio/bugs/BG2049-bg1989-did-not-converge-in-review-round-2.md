@@ -1,6 +1,6 @@
 # BG2049: BG1989 did not converge in review: round 2 REJECT findings
 
-> **Status:** Open
+> **Status:** Fixed
 > **Severity:** Low
 > **Points:** 1
 > **Affects:** .claude/skills/sdlc-studio/scripts/gate.py, .claude/skills/sdlc-studio/scripts/tests/test_gate.py, changelog.d/BG2049.md
@@ -32,6 +32,7 @@ Fix each finding above, then deliver BG1989 again in a later run.
 
 - [ ] **AC1 (invariant)** Every finding the round 2 REJECT of BG1989 raised is closed on every path listed under Reach, not only where the reviewer saw it; each finding is its own criterion below
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_gate.py::FencedLinesContainerTests
+  - **Verified:** yes (2026-12-20)
 - [ ] **AC2** The round 2 REJECT finding no longer holds: BLOCKING: [regression] the repair makes the carve-out excuse a key that markdown-it, the round-1 code (b95857b05) and the pre-BG1989 base (b95857b05^) all read as code: `- a\n  > - <3 backticks>\n    > >     Verified: {}\n` and `- a\n  >- <3 backticks>\n    >>     Verified: {}\n` (a fence opened on a list item inside a quote inside an outer item, then a line indented to the outer item's content that adds a second quote marker and four columns) are an indented code block in markdown-it commonmark (tokens: fence [1,2], blockquote [2,3], code\_block [2,3]), but at head `_fenced_lines` omits the key line and `_excused` returns True (fail-open)\, round 1 and the base return False. The same holds with an HTML comment opener (`- a\n  >- <!--\n    >>     Verified: {}\n`) and with `- >\n  >- <3 backticks>\n    >>     Verified: {}\n`. It comes from the new holding-stack handling, where a quote marker left of the inner item's content column pops back to the outer item (gate.py:1611-1623) and the next line no longer opens code. A 150,000-document differential against markdown-it found 5 such new under-reads (head wrong, round 1 right) against 69 fixed\, none of the 10 controls in the new test has a second quote marker on the line after the inner item
   - **Verify:** manual - the independent review of the redelivery re-checks this finding
 - [ ] **AC3** The round 2 REJECT finding no longer holds: BLOCKING: [regression] a second family, `>y\n    #\n    >~~~\n>Verified: {}\n` and `>->\n    -\n    >~~~\n>Verified: {}\n`, involves no list item in the input and is also excused at head but not at round 1 or the base. markdown-it reads the four-space-indented `>~~~` as a fence opener inside the quote, so the key is fence content\, this follows markdown-it's lazy-line handling (the AC names markdown-it as the oracle), and I did not check it against another CommonMark implementation

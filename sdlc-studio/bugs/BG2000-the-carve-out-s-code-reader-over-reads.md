@@ -1,6 +1,6 @@
 # BG2000: The carve-out's code reader over-reads a numbered heading item after a paragraph and a line after a nested item's fence
 
-> **Status:** Open
+> **Status:** Fixed
 > **Severity:** Low
 > **Points:** 1
 > **Affects:** .claude/skills/sdlc-studio/scripts/gate.py, .claude/skills/sdlc-studio/scripts/tests/test_gate.py, changelog.d/BG2000.md
@@ -29,8 +29,10 @@ Take an ordered item as interrupting a paragraph only when it starts at 1, and e
 
 - [ ] **AC1** Given `text`, then `2) ## h`, then a seven-column key line, when `_fenced_lines` reads it, then no line is code
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_gate.py::FencedLinesContainerTests::test_a_numbered_heading_item_does_not_interrupt_a_paragraph
+  - **Verified:** yes (2026-12-20)
 - [ ] **AC2** Given `- a`, a blank line, a three-space-indented `- ~~~` and a four-column key line, when `_fenced_lines` reads it, then the key line is not code
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_gate.py::FencedLinesContainerTests::test_a_nested_items_fence_ends_with_that_item
+  - **Verified:** yes (2026-12-20)
 
 ## Impact
 

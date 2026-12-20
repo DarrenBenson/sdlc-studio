@@ -1,6 +1,6 @@
 {
   "unit": "BG2084",
-  "digest": "d70967c5c8e17a59 at 810c95737ef4",
+  "digest": "36fb780c467490d2 at 06ad339d5345",
   "report": "sdlc-studio/.local/lane/landed/agent-a57f6a967bf3e6b33/BG2084-mutation-edits.json",
   "mutants": [
     {
@@ -22,11 +22,92 @@
       "answer": ""
     },
     {
-      "mutant": "REJECT since landing not consulted",
+      "mutant": "REJECT after landing not consulted",
       "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
-      "old": "    return None if _unanswered_reject(root, unit) else latest.name",
+      "old": "    return None if _reject_answers_landing(root, unit, latest) else latest.name",
       "new": "    return latest.name",
       "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint.py::LaneRunLandingStateTests::test_lane_run_refuses_a_unit_landed_or_fixed_in_the_open_run",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "any latest REJECT answers the landing",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "        return mine[-1] >= kept",
+      "new": "        return True",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint.py::LaneRunLandingStateTests::test_a_repair_landed_after_a_reject_is_an_outstanding_delivery",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "kept count ignored, date fallback used",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "    if isinstance(kept, int) and not isinstance(kept, bool):",
+      "new": "    if False:",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint.py::LaneRunLandingStateTests::test_a_repair_landed_after_a_reject_is_an_outstanding_delivery",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "date fallback removed",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "    return str(rows[mine[-1]].get(\"date\") or \"\") >= day",
+      "new": "    return True",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint.py::LaneRunLandingStateTests::test_a_landing_with_no_kept_count_is_ordered_by_date",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "ended run not consulted",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "    if started is None or state.get(\"ended_at\") or latest",
+      "new": "    if started is None or latest",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint.py::LaneRunLandingStateTests::test_an_ended_run_holds_no_outstanding_landing",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "run hands _run no question reader",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/lanes.py",
+      "old": "                    on_start, question)",
+      "new": "                    on_start, None)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint.py::LaneRunLandingStateTests::test_lane_run_hands_its_question_reader_to_the_cli_run",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "no staged list read as a no-op",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/lanes.py",
+      "old": "    return bool(staged) if isinstance(staged, list) else None",
+      "new": "    return bool(staged) if isinstance(staged, list) else False",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lane_return.py::LaneReturnLandingStateTests::test_a_record_keeping_no_staged_list_is_never_passed_over",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "return refusal checks only the first unit",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "    if refused := [(uid, got) for uid in units if (got := _landing_refusal(root, uid))]:",
+      "new": "    if refused := [(uid, got) for uid in units[:1] if (got := _landing_refusal(root, uid))]:",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lane_return.py::LaneReturnLandingStateTests::test_a_several_unit_return_refuses_any_unit_whose_landing_was_refused",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "landing keeps no row count",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/lanes.py",
+      "old": "        _keep_verdict_rows(root_top, keep)\n",
+      "new": "",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint.py::LaneRunLandingStateTests::test_a_repair_landed_after_a_reject_is_an_outstanding_delivery",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "filed bug answer not honoured",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/lanes.py",
+      "old": "        if answer and not refusal:\n            file.unlink()",
+      "new": "        if answer and not refusal and \"widening\" in answer:\n            file.unlink()",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint.py::LaneRunLandingStateTests::test_a_filed_bug_answer_clears_the_question_file",
       "result": "killed",
       "answer": ""
     },

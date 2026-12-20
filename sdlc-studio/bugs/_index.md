@@ -1,19 +1,19 @@
 # Bug Index
 
-**Last Updated:** 2026-12-17
+**Last Updated:** 2026-12-20
 
 ## Summary
 
 | Status | Count |
 | --- | --- |
-| Open | 12 |
+| Open | 6 |
 | In Progress | 0 |
-| Fixed | 1604 |
+| Fixed | 1611 |
 | Verified | 0 |
 | Closed | 88 |
 | Won't Fix | 334 |
 | Superseded | 59 |
-| **Total** | **2097** |
+| **Total** | **2098** |
 
 ## All Bugs
 
@@ -241,7 +241,7 @@
 | [BG1986](BG1986-the-v6-6-1-and-v6-6-2.md) | The v6.6.1 and v6.6.2 cut modules hard-code the 6.7 Coverage tail and will fail at the 6.7.0 cut | Fixed | Low | 2026-12-14 | 2026-12-14 |
 | [BG1987](BG1987-three-test-modules-are-never-selected-by-a.md) | Three test modules are never selected by a change to their subject and one is credited to the wrong script | Fixed | Low | 2026-12-14 | 2026-12-14 |
 | [BG1988](BG1988-four-6-6-2-commits-changed-tsd-prose.md) | Four 6.6.2 commits changed TSD prose with no revision row | Fixed | Low | 2026-12-14 | 2026-12-14 |
-| [BG1989](BG1989-the-carve-out-may-still-excuse-a-key.md) | The carve-out may still excuse a key in one deeply nested quote and fence shape recorded in BG1970's APPROVE | Open | Low | 2026-12-14 | 2026-12-14 |
+| [BG1989](BG1989-the-carve-out-may-still-excuse-a-key.md) | The carve-out may still excuse a key in one deeply nested quote and fence shape recorded in BG1970's APPROVE | Fixed | Low | 2026-12-14 | 2026-12-14 |
 | [BG1990](BG1990-a-test-gate-comment-says-an-item-comment.md) | A `test_gate` comment says an item comment ended by a blank line is CommonMark, where only markdown-it reads it so | Fixed | Low | 2026-12-14 | 2026-12-14 |
 | [BG1991](BG1991-review-prep-counts-a-persona-unused-when-its.md) | `review_prep` counts a persona unused when its display name wraps across a line or holds doubled spaces | Fixed | Low | 2026-12-14 | 2026-12-14 |
 | [BG1992](BG1992-us1362-and-us1438-still-cast-abena-osei-in.md) | US1362 and US1438 still cast Abena Osei in roles her card does not give her, and BG1977 item 1 is already met | Fixed | Low | 2026-12-14 | 2026-12-14 |
@@ -252,7 +252,7 @@
 | [BG1997](BG1997-us1427-ac5-s-stamps-staged-clause-is-pinned.md) | US1427 AC5's stamps-staged clause is pinned by no Verify | Fixed | Low | 2026-12-14 | 2026-12-14 |
 | [BG1998](BG1998-the-release-gate-s-per-verifier-ceiling-is.md) | The release gate's per-verifier ceiling is not measured on the gate host, so a slow criterion reads red | Fixed | Low | 2026-12-14 | 2026-12-14 |
 | [BG1999](BG1999-the-trd-s-local-state-table-omits-four.md) | The TRD's .local state table omits four files shipped code writes, and no test checks writer to row | Fixed | Low | 2026-12-14 | 2026-12-14 |
-| [BG2000](BG2000-the-carve-out-s-code-reader-over-reads.md) | The carve-out's code reader over-reads a numbered heading item after a paragraph and a line after a nested item's fence | Open | Low | 2026-12-14 | 2026-12-14 |
+| [BG2000](BG2000-the-carve-out-s-code-reader-over-reads.md) | The carve-out's code reader over-reads a numbered heading item after a paragraph and a line after a nested item's fence | Fixed | Low | 2026-12-14 | 2026-12-14 |
 | [BG2001](BG2001-the-ctrl-c-lane-land-test-s-timer.md) | The Ctrl-C lane-land test's timer.stop() call site is unpinned | Fixed | Low | 2026-12-14 | 2026-12-14 |
 | [BG2002](BG2002-the-prd-s-environment-variables-table-has-no.md) | The PRD's Environment Variables table has no row for PATH, which `command_audit` examples now extends, so the PRD refresh test is red | Fixed | Medium | 2026-12-14 | 2026-12-14 |
 | [BG2003](BG2003-the-examples-runner-writes-its-harness-stubs-at.md) | The examples runner writes its harness stubs at a site the shared-write sweep does not list | Fixed | Medium | 2026-12-14 | 2026-12-14 |
@@ -301,7 +301,7 @@
 | [BG2046](BG2046-lane-builders-omit-the-changelog-none-line-and.md) | lane builders omit the Changelog: none line and the Refs trailers, so their lands are refused on message-refs | Fixed | Low | 2026-12-16 | 2026-12-16 |
 | [BG2047](BG2047-critic-record-refuses-verdict-file-findings-in-the.md) | critic record refuses verdict-file findings in the forms reviewers write: a trailing origin tag, an escaped semicolon, a tag on a new line | Fixed | Low | 2026-12-16 | 2026-12-16 |
 | [BG2048](BG2048-bg1971-did-not-converge-in-review-round-2.md) | BG1971 did not converge in review: round 2 REJECT findings | Fixed | Low | 2026-12-16 | 2026-12-16 |
-| [BG2049](BG2049-bg1989-did-not-converge-in-review-round-2.md) | BG1989 did not converge in review: round 2 REJECT findings | Open | Low | 2026-12-16 | 2026-12-16 |
+| [BG2049](BG2049-bg1989-did-not-converge-in-review-round-2.md) | BG1989 did not converge in review: round 2 REJECT findings | Fixed | Low | 2026-12-16 | 2026-12-16 |
 | [BG2050](BG2050-the-review-currency-anchor-dates-a-commit-in.md) | The review-currency anchor dates a commit in git's own %cI form, so two tests read red under git 2.43 | Fixed | Low | 2026-12-16 | 2026-12-16 |
 | [BG2051](BG2051-bg0792-ac1-still-states-the-300-s-release.md) | BG0792 AC1 still states the 300 s release ceiling that BG1998 moved to 900 | Fixed | Low | 2026-12-16 | 2026-12-16 |
 | [BG2052](BG2052-the-lane-land-verify-ceiling-of-300-s.md) | The lane-land verify ceiling of 300 s records no measurement, so a slow criterion reads red at landing | Fixed | Low | 2026-12-16 | 2026-12-16 |
@@ -309,7 +309,7 @@
 | [BG2054](BG2054-sprint-breakdown-tracebacks-on-a-sprint-plan-json.md) | sprint breakdown tracebacks on a sprint-plan.json that is valid JSON but not an object | Fixed | Low | 2026-12-16 | 2026-12-16 |
 | [BG2055](BG2055-no-test-pins-an-sdlc-verify-timeout-override.md) | No test pins an `SDLC_VERIFY_TIMEOUT` override above the release gate's 900 s default | Fixed | Low | 2026-12-16 | 2026-12-16 |
 | [BG2056](BG2056-the-carve-out-reader-excuses-a-key-after.md) | The carve-out reader excuses a key after a non-1 item that follows a lazy line under an unclosed comment item | Fixed | Low | 2026-12-16 | 2026-12-16 |
-| [BG2057](BG2057-bg2000-did-not-converge-in-review-round-2.md) | BG2000 did not converge in review: round 2 REJECT findings | Open | Low | 2026-12-16 | 2026-12-16 |
+| [BG2057](BG2057-bg2000-did-not-converge-in-review-round-2.md) | BG2000 did not converge in review: round 2 REJECT findings | Fixed | Low | 2026-12-16 | 2026-12-16 |
 | [BG2058](BG2058-the-carve-out-reader-opens-a-non-1.md) | The carve-out reader opens a non-1 ordered list under paragraph text that does not start with a letter or digit | Fixed | Low | 2026-12-16 | 2026-12-16 |
 | [BG2059](BG2059-bg2031-did-not-converge-in-review-round-2.md) | BG2031 did not converge in review: round 2 REJECT findings | Fixed | Low | 2026-12-16 | 2026-12-16 |
 | [BG2060](BG2060-a-unit-reviewed-while-dropped-from-the-batch.md) | A unit reviewed while dropped from the batch and then re-added reads unreviewed at the close | Fixed | Low | 2026-12-16 | 2026-12-16 |
@@ -332,11 +332,11 @@
 | [BG2077](BG2077-bg2047-did-not-converge-in-review-round-2.md) | BG2047 did not converge in review: round 2 REJECT findings | Fixed | Low | 2026-12-17 | 2026-12-17 |
 | [BG2078](BG2078-bg2048-did-not-converge-in-review-round-2.md) | BG2048 did not converge in review: round 2 REJECT findings | Fixed | Low | 2026-12-17 | 2026-12-17 |
 | [BG2079](BG2079-bg2064-did-not-converge-in-review-round-2.md) | BG2064 did not converge in review: round 2 REJECT findings | Fixed | Low | 2026-12-17 | 2026-12-17 |
-| [BG2080](BG2080-bg2049-did-not-converge-in-review-round-2.md) | BG2049 did not converge in review: round 2 REJECT findings | Open | Low | 2026-12-17 | 2026-12-17 |
-| [BG2081](BG2081-bg2057-did-not-converge-in-review-round-2.md) | BG2057 did not converge in review: round 2 REJECT findings | Open | Low | 2026-12-17 | 2026-12-17 |
+| [BG2080](BG2080-bg2049-did-not-converge-in-review-round-2.md) | BG2049 did not converge in review: round 2 REJECT findings | Fixed | Low | 2026-12-17 | 2026-12-17 |
+| [BG2081](BG2081-bg2057-did-not-converge-in-review-round-2.md) | BG2057 did not converge in review: round 2 REJECT findings | Fixed | Low | 2026-12-17 | 2026-12-17 |
 | [BG2082](BG2082-the-close-s-carve-out-reader-is-a.md) | The close's carve-out reader is a hand-rolled CommonMark reader that does not converge: a fuzz still finds fail-open shapes | Fixed | Low | 2026-12-17 | 2026-12-17 |
 | [BG2083](BG2083-a-hand-batch-drop-of-a-unit-carried.md) | A hand batch drop of a unit carried at the review cap lets transition set Fixed move it without the carry reason | Fixed | Low | 2026-12-17 | 2026-12-17 |
-| [BG2084](BG2084-lane-run-and-lane-return-misread-a-unit.md) | lane run and lane return misread a unit's landing state | Open | Low | 2026-12-17 | 2026-12-17 |
+| [BG2084](BG2084-lane-run-and-lane-return-misread-a-unit.md) | lane run and lane return misread a unit's landing state | Fixed | Low | 2026-12-17 | 2026-12-17 |
 | [BG2085](BG2085-lane-run-cannot-run-a-repair-it-renders.md) | lane run cannot run a repair: it renders only the first-build brief, so repair cost is unmeasured | Open | Low | 2026-12-17 | 2026-12-17 |
 | [BG2086](BG2086-the-carry-and-rejoinder-paperwork-trips-its-own.md) | The carry and rejoinder paperwork trips its own refusals | Fixed | Low | 2026-12-17 | 2026-12-17 |
 | [BG2087](BG2087-a-retired-config-key-or-a-new-test.md) | A retired config key or a new test module reaches only the push gate before its coupled edits are checked | Open | Low | 2026-12-17 | 2026-12-17 |
@@ -351,6 +351,7 @@
 | [BG2096](BG2096-three-constants-are-copied-across-files-with-only.md) | Three constants are copied across files with only a comment to keep them in step | Open | Low | 2026-12-17 | 2026-12-17 |
 | [BG2097](BG2097-reference-reconcile-md-says-status-reads-reconcile-state.md) | reference-reconcile.md says status reads reconcile-state.json and prints a reconcile line, but no script reads that file | Fixed | Low | 2026-12-17 | 2026-12-17 |
 | [BG2098](BG2098-re-closing-a-report-moves-its-row-to.md) | Re-closing a report moves its row to the end of the reports index, out of id order | Fixed | Low | 2026-12-17 | 2026-12-17 |
+| [BG2099](BG2099-bg2087-did-not-converge-in-review-round-2.md) | BG2087 did not converge in review: round 2 REJECT findings | Open | Low | 2026-12-20 | 2026-12-20 |
 
 ## Archived Releases
 

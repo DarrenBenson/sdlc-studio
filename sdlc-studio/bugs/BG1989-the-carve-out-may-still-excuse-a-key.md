@@ -1,6 +1,6 @@
 # BG1989: The carve-out may still excuse a key in one deeply nested quote and fence shape recorded in BG1970's APPROVE
 
-> **Status:** Open
+> **Status:** Fixed
 > **Severity:** Low
 > **Points:** 1
 > **Affects:** .claude/skills/sdlc-studio/scripts/gate.py, .claude/skills/sdlc-studio/scripts/tests/test_gate.py, changelog.d/BG1989.md

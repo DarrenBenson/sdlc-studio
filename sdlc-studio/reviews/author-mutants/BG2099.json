@@ -1,0 +1,88 @@
+{
+  "unit": "BG2099",
+  "digest": "a6d2ca523cf0fc73 at 76ea857da993",
+  "report": "sdlc-studio/.local/lane/landed/agent-a130f9669c4736314/BG2099-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "select the whole noise module again, whose other tests drive pytest",
+      "file": ".claude/skills/sdlc-studio/scripts/gate.py",
+      "old": "\"tests\": (\"tools/tests/test_test_noise.py::NoiseBudgetEntryTests\",),",
+      "new": "\"tests\": (\"tools/tests/test_test_noise.py\",),",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate.py::TestSelectionTests::test_adding_or_removing_a_test_module_selects_the_noise_inventory_test",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "name the plain function node the unittest lane cannot load",
+      "file": ".claude/skills/sdlc-studio/scripts/gate.py",
+      "old": "\"tests\": (\"tools/tests/test_test_noise.py::NoiseBudgetEntryTests\",),",
+      "new": "\"tests\": (\"tools/tests/test_test_noise.py::test_every_collected_module_has_a_noise_budget_entry\",),",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate.py::TestSelectionTests::test_a_change_an_inventory_test_reads_selects_that_inventory_test",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "defer the inventory where the selecting interpreter has no pytest",
+      "file": ".claude/skills/sdlc-studio/scripts/gate.py",
+      "old": "        if any(entry[\"paths\"].match(p) for p in paths):\n            out |=",
+      "new": "        if any(entry[\"paths\"].match(p) for p in paths) and __import__(\"importlib.util\").util.find_spec(\"pytest\"):\n            out |=",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate.py::TestSelectionTests::test_adding_or_removing_a_test_module_selects_the_noise_inventory_test",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "drop the held-module filter",
+      "file": ".claude/skills/sdlc-studio/scripts/gate.py",
+      "old": "out |= {s for s in entry[\"tests\"] if s.split(\"::\", 1)[0] in module_set}",
+      "new": "out |= set(entry[\"tests\"])",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate.py::TestSelectionTests::test_adding_or_removing_a_test_module_selects_the_noise_inventory_test",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "leave an inventory class node out of the count the reason reads",
+      "file": ".claude/skills/sdlc-studio/scripts/gate.py",
+      "old": "reached = len(selected) + len(inventory_nodes)",
+      "new": "reached = len(selected)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate.py::TestSelectionTests::test_adding_or_removing_a_test_module_selects_the_noise_inventory_test",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "leave the inventory class node out of the selectors",
+      "file": ".claude/skills/sdlc-studio/scripts/gate.py",
+      "old": "nodes = sorted(swept_nodes | {s for s in inventory_nodes if s.split(\"::\", 1)[0] not in selected})",
+      "new": "nodes = sorted(swept_nodes)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate.py::TestSelectionTests::test_adding_or_removing_a_test_module_selects_the_noise_inventory_test",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "test: the fixture's noise stub names a class the selector does not, so the unittest run over the selection must fail",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_gate.py",
+      "old": "    NOISE_STUB = STUB + (\"\\n\\nclass NoiseBudgetEntryTests(unittest.TestCase):\\n\"",
+      "new": "    NOISE_STUB = STUB + (\"\\n\\nclass OtherName(unittest.TestCase):\\n\"",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate.py::TestSelectionTests::test_adding_or_removing_a_test_module_selects_the_noise_inventory_test",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "test: the TestCase check accepts any class name",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_gate.py",
+      "old": "and any(ast.unparse(b).endswith(\"TestCase\") for b in c.bases)}",
+      "new": "and any(ast.unparse(b).endswith(\"NoSuchBase\") for b in c.bases)}",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate.py::TestSelectionTests::test_a_change_an_inventory_test_reads_selects_that_inventory_test",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "test: the no-pytest child no longer blocks pytest",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_gate.py",
+      "old": "    _PYTEST_ABSENT = \"import sys; sys.modules['pytest'] = None\"",
+      "new": "    _PYTEST_ABSENT = \"import sys\"",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate.py::TestSelectionTests::test_adding_or_removing_a_test_module_selects_the_noise_inventory_test",
+      "result": "survived",
+      "answer": "Expected to survive on the unmutated code: the block only matters against a selection that consults pytest, which the code no longer does; the interpreter-deferral mutant above is killed with the block in place, and on a host with pytest this mutant would let that deferral pass, so the block is what makes the pin hold on the gate host."
+    }
+  ]
+}
