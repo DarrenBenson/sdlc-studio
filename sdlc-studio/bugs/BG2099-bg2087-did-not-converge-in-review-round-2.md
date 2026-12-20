@@ -1,6 +1,6 @@
 # BG2099: BG2087 did not converge in review: round 2 REJECT findings
 
-> **Status:** Open
+> **Status:** Fixed
 > **Severity:** Low
 > **Points:** 3
 > **Affects:** .claude/skills/sdlc-studio/scripts/gate.py,.claude/skills/sdlc-studio/scripts/tests/test_gate.py, changelog.d/BG2099.md, tools/tests/test_test_noise.py, changelog.d/BG2087.md
