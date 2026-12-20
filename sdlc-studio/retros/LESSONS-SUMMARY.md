@@ -2,6 +2,9 @@
 
 Rolling digest of still-valid project lessons, read at sprint start. The full log with closed entries lives in the project tier (`sdlc-studio/retros/LESSONS.md`); regenerate this with `lessons summary`.
 
+- **L-0516: Keep a reviewer's scratch files in a private directory: two reviewers overwrote each other's mutant files in the shared scratchpad**
+- **L-0515: Have `sprint plan` widen a bug's Affects to the test modules that import or pin the files it names, so a behaviour change does not first…**
+- **L-0514: Cap concurrent lane work by host memory, not by unit count: one land at a time, and at most two agents beside it, on this host**
 - **L-0513: Let the lane builder write version homes under `.claude/` for a cut unit, or have the cut brief name them as the orchestrator's edits, so…**
 - **L-0512: Answer the goal panel with the seats at close, before `sprint close --retro`, as part of the close checklist rather than at signing**
 - **L-0511: Pin each corrected TRD, TSD and help-page claim with a test that greps for the sentence, as LC-051 and LC-068 already ask; all three doc…**

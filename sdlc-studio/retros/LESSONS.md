@@ -1,10 +1,37 @@
 # Project Lessons
 
-**Last Updated:** 2026-12-17
+**Last Updated:** 2026-12-20
 
 <!-- Append new entries at the top. Keep each entry under 10 lines. -->
 <!-- Per-project tier (this repo only). Cross-project wisdom is promoted to the
      skill's lessons/ folder ONLY once it clearly generalises - see help/lessons.md. -->
+
+## L-0516: Keep a reviewer's scratch files in a private directory: two reviewers overwrote each other's mutant files in the shared scratchpad
+
+- **Added:** 2026-12-20
+- **Review-by:** 2027-03-20
+
+Keep a reviewer's scratch files in a private directory: two reviewers overwrote each other's mutant files in the shared scratchpad.
+
+Recorded from retro RETRO0183.
+
+## L-0515: Have `sprint plan` widen a bug's Affects to the test modules that import or pin the files it names, so a behaviour change does not first…
+
+- **Added:** 2026-12-20
+- **Review-by:** 2027-03-20
+
+Have `sprint plan` widen a bug's Affects to the test modules that import or pin the files it names, so a behaviour change does not first meet its old tests at the land.
+
+Recorded from retro RETRO0183.
+
+## L-0514: Cap concurrent lane work by host memory, not by unit count: one land at a time, and at most two agents beside it, on this host
+
+- **Added:** 2026-12-20
+- **Review-by:** 2027-03-20
+
+Cap concurrent lane work by host memory, not by unit count: one land at a time, and at most two agents beside it, on this host.
+
+Recorded from retro RETRO0183.
 
 ## L-0513: Let the lane builder write version homes under `.claude/` for a cut unit, or have the cut brief name them as the orchestrator's edits, so…
 
