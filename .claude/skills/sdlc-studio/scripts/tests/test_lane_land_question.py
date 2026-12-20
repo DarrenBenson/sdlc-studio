@@ -180,7 +180,13 @@ class LaneLandQuestionTests(base._LaneFixture):
         holds = {"BG0051": _bug("BG0051", "Fixed", affects="src/sibling.py"),
                  "BG0052": _bug("BG0052", "Won't Fix", reach="src/sibling.py"),
                  "BG0053": _bug("BG0053", affects="src/other.py, src/sibling.py.bak"),
-                 "BG0054": _bug("BG0054", reach="src/elsewhere.py")}
+                 "BG0054": _bug("BG0054", reach="src/elsewhere.py"),
+                 "BG0056": _bug("BG0056", affects="src/elsewhere.py")
+                 + "\n## Reach\n\n<!--\n- src/sibling.py\n-->\n- src/elsewhere.py\n",
+                 "BG0057": _bug("BG0057", affects="src/elsewhere.py")
+                 + "\n## Summary\n\n```markdown\n## Reach\n\n- src/sibling.py\n```\n",
+                 "BG0058": _bug("BG0058", affects="src/elsewhere.py")
+                 + "\n## Reach\n\n- src/elsewhere.py\n\n```\n- src/sibling.py\n```\n"}
         for ident, text in holds.items():
             base._write(self.root, f"sdlc-studio/bugs/{ident}-sibling.md", text)
             self._ask(BODY + f"Answered-by: {ident}\n")

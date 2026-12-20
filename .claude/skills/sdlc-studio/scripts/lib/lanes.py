@@ -1537,13 +1537,17 @@ def _question_fields(text: str) -> tuple[list[str], list[str], str | None]:
 
 
 def _reach_listed(text: str) -> list[str]:
-    """The paths a bug's `## Reach` section lists, one per bullet, backticks stripped; the
-    section ends at the next level-1 or level-2 heading."""
-    paths, inside = [], False
-    for line in text.splitlines():
-        if re.match(r"^#{1,2}\s", line):
-            inside = re.match(r"^##\s+Reach\s*$", line.rstrip()) is not None
-        elif inside and re.match(r"^\s*[-*+]\s+\S", line):
+    """The paths a bug's `## Reach` section lists, one per bullet, backticks stripped. The
+    section is read by `validate._reach_body`, the one reader of it, so a heading inside a
+    code fence opens no section and a bullet inside an HTML comment is no path; a bullet inside
+    a fence within the section is sample text and is skipped too."""
+    import validate  # noqa: PLC0415 - deferred sibling; the one reader of the Reach section
+    body = validate._reach_body(text)
+    paths, fenced = [], False
+    for line in (body or "").splitlines():
+        if re.match(r"^\s*(```|~~~)", line):
+            fenced = not fenced
+        elif not fenced and re.match(r"^\s*[-*+]\s+\S", line):
             paths.append(re.sub(r"^\s*[-*+]\s+", "", line).strip().strip("`").strip())
     return paths
 
