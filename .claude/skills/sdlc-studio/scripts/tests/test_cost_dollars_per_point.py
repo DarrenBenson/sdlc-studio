@@ -40,7 +40,7 @@ EARLIER = {"RUN-E1": "$1.00", "RUN-E2": "$1.50", "RUN-E3": "$2.00", "RUN-E4": "$
            "RUN-E5": "$10.00"}
 BASIS = ("the median of the price-table dollars per point of the 5 most recent earlier signed run(s) whose "
          "pages state one on the current cost basis (RUN-E1, RUN-E2, RUN-E3, RUN-E4, RUN-E5)"
-         "; complete: no counted page marks its figure a lower bound")
+         "; complete: no counted page states partial dollars")
 OLD, NEW = "claude-opus-5", meter.MODEL
 #: Neither model's cache read is priced at the weights' tenth of its input price, so the dollars
 #: and the weighted total at the input price tell apart.

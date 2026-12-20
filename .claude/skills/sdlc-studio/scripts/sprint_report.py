@@ -5764,7 +5764,8 @@ def _baseline_pages(root, run_id: str | None, before: str) -> list[dict]:
 
 def dollars_per_point_baseline(root, run_id: str | None, before: str) -> list[dict]:
     """The `YIELD_COST_RUNS` most recent earlier runs' dollars per point, oldest signature
-    first, each `{report_id, run_id, signed_at, figure, qualifiers, marks}`. Only pages signed before
+    first, each `{report_id, run_id, signed_at, figure, qualifiers, marks, partial}`, `partial`
+    by `_dollars_partial` over the page's Estimates rows. Only pages signed before
     `before`, and none of the run `run_id`, count: the bound and the exclusion
     `cache_read_baseline` uses. Then, a rule of this function's own, each run counts once, by
     its latest page left, and a run whose latest page states no dollars per point, or states
@@ -5776,7 +5777,8 @@ def dollars_per_point_baseline(root, run_id: str | None, before: str) -> list[di
         out.append({"report_id": str(rep.get("report_id")), "run_id": str(rep.get("run_id")),
                     "signed_at": str(rep["signature"]["signed_at"]), "figure": actual,
                     "qualifiers": _dollar_qualifiers(basis.get("value")),
-                    "marks": page_cost_marks(rep)})
+                    "marks": page_cost_marks(rep),
+                    "partial": _dollars_partial(_section_of(rep, "estimates").get("rows") or [])})
     return out
 
 
@@ -5799,7 +5801,7 @@ def dollar_cost_baseline(root, run_id: str | None, before: str) -> dict:
     Only pages filed under the current cost basis (`CURRENT_COST_MARKS`, every mark of
     `COST_BASIS_MARKS`) count, so a median never mixes figures priced by different rules; a page
     on another basis is left out and named in `left_out` and in `basis`. `basis` also says
-    whether every counted figure is complete or some page marks its figure a lower bound
+    whether every counted figure is complete or some page states partial dollars
     (`partial`, those runs' ids)."""
     runs, left_out, partial = [], [], []
     for e in dollars_per_point_baseline(root, run_id, before):
@@ -5810,16 +5812,16 @@ def dollar_cost_baseline(root, run_id: str | None, before: str) -> dict:
             left_out.append(e["run_id"])
             continue
         runs.append({"run_id": e["run_id"], "per_point": float(m.group(1).replace(",", ""))})
-        if "a lower bound" in e["qualifiers"]:
+        if e["partial"]:
             partial.append(e["run_id"])
     ids = [r["run_id"] for r in runs]
     left = (f"; {len(left_out)} earlier run(s) filed on another cost basis left out "
             f"({', '.join(left_out)})" if left_out else "")
     out = {"runs": ids, "left_out": left_out, "partial": partial}
     if len(runs) >= DOLLAR_BASELINE_MIN_RUNS:
-        whole = (f"partial: {len(partial)} of those pages mark the figure a lower bound "
+        whole = (f"partial: {len(partial)} of those pages state partial dollars, a lower bound "
                  f"({', '.join(partial)}), so the median may fall short" if partial else
-                 "complete: no counted page marks its figure a lower bound")
+                 "complete: no counted page states partial dollars")
         return {**out, "per_point": statistics.median(r["per_point"] for r in runs),
                 "kind": "median",
                 "basis": f"the median of the price-table dollars per point of the {len(runs)} "
@@ -5874,14 +5876,20 @@ def _dollars_over_points(rows: list[dict]) -> tuple[str, str] | None:
     return got["Dollar cost"], got["Dollars per point"]
 
 
-def _dollars_basis(rows: list[dict]) -> str:
-    """On what basis a page's Estimates `rows` price their dollars and whether those are
-    complete: partial where the Dollar cost or Dollars per point basis names a lower bound or
-    a total left unpriced, else complete."""
+def _dollars_partial(rows: list[dict]) -> bool:
+    """Are a page's dollars partial? True where its Estimates `rows`' Dollar cost or Dollars per
+    point basis names a lower bound or a total left unpriced. The one rule the cost line and
+    the dollars baseline both read."""
     said = " ".join(str(((r.get("est_basis") or {}).get("value")) or "") for r in rows
                     if (r.get("est_measure") or {}).get("value") in DOLLAR_ROWS)
+    return "a lower bound" in said or "not priced" in said
+
+
+def _dollars_basis(rows: list[dict]) -> str:
+    """On what basis a page's Estimates `rows` price their dollars and whether those are
+    complete (`_dollars_partial`)."""
     whole = ("partial, a lower bound: a model or total is left unpriced or under-priced"
-             if "a lower bound" in said or "not priced" in said else "complete")
+             if _dollars_partial(rows) else "complete")
     return f"price-table dollars, {whole}"
 
 

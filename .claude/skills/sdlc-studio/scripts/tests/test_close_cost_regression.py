@@ -244,7 +244,7 @@ class CloseCostRegressionTests(_Case):
         self.assertIn("1.50 x the baseline $4.00 per point, the median of the price-table dollars per point "
                       "of the 5 most recent earlier signed run(s) whose pages state one "
                       "on the current cost basis (RETRO0001, RETRO0002, RETRO0003, RETRO0004, "
-                      "RETRO0005); complete: no counted page marks its figure a lower bound: "
+                      "RETRO0005); complete: no counted page states partial dollars: "
                       "within 1.5 x", out)
 
 

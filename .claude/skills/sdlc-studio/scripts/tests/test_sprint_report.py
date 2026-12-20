@@ -7441,7 +7441,8 @@ class DollarBasisTests(unittest.TestCase):
         (self.root / "sdlc-studio" / "reports").mkdir(parents=True)
         self.n = 0
 
-    def page(self, run: str, per_point: str, *, current: bool = True, basis: str = "") -> None:
+    def page(self, run: str, per_point: str, *, current: bool = True, basis: str = "",
+             cost_basis: str = "") -> None:
         self.n += 1
         cell = lambda m, v, b="": {  # noqa: E731
             "est_measure": {"key": "est_measure", "value": m, "source": "x"},
@@ -7452,7 +7453,7 @@ class DollarBasisTests(unittest.TestCase):
                 **(dict(sr.COST_BASIS_MARKS) if current else {}),
                 "generated_at": f"2020-01-0{self.n}T10:00:00Z",
                 "sections": [{"key": "estimates", "title": "Estimates", "figures": {},
-                              "rows": [cell("Dollar cost", "$99.00"),
+                              "rows": [cell("Dollar cost", "$99.00", cost_basis),
                                        cell("Dollars per point", per_point, basis)],
                               "not_measured": None}],
                 "signature": {"principal": "Operator <op@example.com>",
@@ -7500,13 +7501,21 @@ class DollarBasisTests(unittest.TestCase):
             self.page(run, fig)
         whole = self.base()["basis"]
         self.assertIn("price-table dollars per point", whole)
-        self.assertIn("complete: no counted page marks its figure a lower bound", whole)
+        self.assertIn("complete: no counted page states partial dollars", whole)
         self.page("RUN-D", "$4.00", basis="the Dollar cost row over 4 point(s); a lower bound, "
                                            "as the Dollar cost row says")
         got = self.base()
-        self.assertIn("partial: 1 of those pages mark the figure a lower bound (RUN-D)",
+        self.assertIn("partial: 1 of those pages state partial dollars, a lower bound (RUN-D)",
                       got["basis"])
         self.assertEqual(["RUN-D"], got["partial"])
+        # a page whose Dollar cost leaves an unpriced model out is partial too, though its
+        # Dollars per point basis names no lower bound: the rule the cost line reads
+        self.page("RUN-E", "$5.00", cost_basis="each model's own components; not priced, and "
+                                               "never counted as $0: model m (9 tokens)")
+        got = self.base()
+        self.assertEqual(["RUN-D", "RUN-E"], got["partial"])
+        self.assertIn("partial: 2 of those pages state partial dollars, a lower bound "
+                      "(RUN-D, RUN-E)", got["basis"])
         # the page's own figures: complete, then partial where a total is left unpriced
         rows = lambda b: [  # noqa: E731
             {"est_measure": {"value": "Dollar cost"}, "est_actual": {"value": "$8.00"},
@@ -7520,7 +7529,7 @@ class DollarBasisTests(unittest.TestCase):
         est = {"rows": rows("each model")}
         line = sr._cost_line(self.root, None, "2099-01-01T00:00:00Z", est, "s", True)["value"]
         self.assertTrue(line.startswith("$8.00, $2.00 per point (price-table dollars, complete); "
-                                        "previous signed run RUN-D: $99.00, $4.00 per point "
+                                        "previous signed run RUN-E: $99.00, $5.00 per point "
                                         "(price-table dollars, partial, a lower bound"), line)
         filed = sr._cost_line(self.root, None, "2099-01-01T00:00:00Z", est, "s")["value"]
         self.assertNotIn("price-table dollars", filed)
