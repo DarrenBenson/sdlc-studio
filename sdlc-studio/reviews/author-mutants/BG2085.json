@@ -1,140 +1,68 @@
 {
   "unit": "BG2085",
-  "digest": "cca12be3728782b2 at fb147792c5f2",
+  "digest": "86af490c05ab3e52 at 9c94c9eed79d",
   "report": "sdlc-studio/.local/lane/landed/agent-a51e4950ecbc230fe/BG2085-mutation-edits.json",
   "mutants": [
     {
-      "mutant": "record repair field always false",
+      "mutant": "kept path handed back whenever a directory stands there",
       "file": ".claude/skills/sdlc-studio/scripts/lib/lanes.py",
-      "old": "\"repair\": bool(repair), \"harness\": harness,",
-      "new": "\"repair\": False, \"harness\": harness,",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lane_run.py::LaneRunTests::test_a_repair_run_writes_a_lane_run_record_like_a_build",
+      "old": "    if not branch or (str(path), branch) not in _worktrees(root_top):\n        return None\n    return path.resolve()\n",
+      "new": "    return path.resolve() if path.is_dir() else None\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lane_run.py::LaneRunTests::test_an_occupied_kept_path_is_never_taken_for_the_kept_worktree",
       "result": "killed",
       "answer": ""
     },
     {
-      "mutant": "record repair field dropped",
+      "mutant": "branch not compared, any worktree at the path taken",
       "file": ".claude/skills/sdlc-studio/scripts/lib/lanes.py",
-      "old": "\"repair\": bool(repair), \"harness\": harness,",
-      "new": "\"harness\": harness,",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lane_run.py::LaneRunTests::test_a_repair_run_writes_a_lane_run_record_like_a_build",
+      "old": "    if not branch or (str(path), branch) not in _worktrees(root_top):\n",
+      "new": "    if str(path) not in {p for p, _b in _worktrees(root_top)}:\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lane_run.py::LaneRunTests::test_an_occupied_kept_path_is_never_taken_for_the_kept_worktree",
       "result": "killed",
       "answer": ""
     },
     {
-      "mutant": "lane run passes repair as false",
-      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
-      "old": "repair=scope is not None)",
-      "new": "repair=False)",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lane_run.py::LaneRunTests::test_lane_run_after_a_reject_does_not_send_the_first_build_brief",
+      "mutant": "the worktree check dropped",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/lanes.py",
+      "old": "    if not branch or (str(path), branch) not in _worktrees(root_top):\n",
+      "new": "    if not branch:\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lane_run.py::LaneRunTests::test_an_occupied_kept_path_is_never_taken_for_the_kept_worktree",
       "result": "killed",
       "answer": ""
     },
     {
-      "mutant": "every lane run marked a repair",
-      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
-      "old": "repair=scope is not None)",
-      "new": "repair=True)",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lane_run.py::LaneRunTests::test_lane_run_after_a_refused_landing_runs_the_repair_brief",
-      "result": "killed",
-      "answer": ""
-    },
-    {
-      "mutant": "lane run sends the first-build brief",
-      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
-      "old": "                             lane_repair_brief_text(brief, scope, line),\n",
-      "new": "                             lane_brief_text(brief),\n",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lane_run.py::LaneRunTests::test_lane_run_after_a_reject_does_not_send_the_first_build_brief",
-      "result": "killed",
-      "answer": ""
-    },
-    {
-      "mutant": "repair section left out of the composed brief",
-      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
-      "old": "        out.append(lane_repair_text(scope))\n",
-      "new": "        pass\n",
+      "mutant": "a correctly restored worktree refused",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/lanes.py",
+      "old": "    if not branch or (str(path), branch) not in _worktrees(root_top):\n",
+      "new": "    if True:\n",
       "test": ".claude/skills/sdlc-studio/scripts/tests/test_lane_run.py::LaneRunTests::test_lane_run_on_a_rejected_unit_renders_the_repair_brief_in_the_kept_worktree",
       "result": "killed",
       "answer": ""
     },
     {
-      "mutant": "kept worktree not looked up",
-      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
-      "old": "            if scope and worktree is None:\n",
-      "new": "            if False:\n",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lane_run.py::LaneRunTests::test_lane_run_on_a_rejected_unit_renders_the_repair_brief_in_the_kept_worktree",
-      "result": "killed",
-      "answer": ""
-    },
-    {
-      "mutant": "kept worktree not recreated before the run",
-      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
-      "old": "            line = _lane_restore_worktree(root, brief[\"id\"]) if scope else None\n",
-      "new": "            line = \"no worktree was recreated\" if scope else None\n",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lane_run.py::LaneRunTests::test_lane_run_on_a_rejected_unit_renders_the_repair_brief_in_the_kept_worktree",
-      "result": "killed",
-      "answer": ""
-    },
-    {
-      "mutant": "repair scope never read",
-      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
-      "old": "            scope = lane_repair_scope(root, brief[\"id\"])\n",
-      "new": "            scope = None\n",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lane_run.py::LaneRunTests::test_lane_run_after_a_refused_landing_runs_the_repair_brief",
-      "result": "killed",
-      "answer": ""
-    },
-    {
-      "mutant": "repair_worktree ignores a refused landing's existing worktree",
+      "mutant": "a refused landing's kept worktree refused",
       "file": ".claude/skills/sdlc-studio/scripts/lib/lanes.py",
-      "old": "    return path.resolve() if path.is_dir() else None\n",
-      "new": "    return None\n",
+      "old": "    if not branch or (str(path), branch) not in _worktrees(root_top):\n",
+      "new": "    if True:\n",
       "test": ".claude/skills/sdlc-studio/scripts/tests/test_lane_run.py::LaneRunTests::test_lane_run_after_a_refused_landing_runs_the_repair_brief",
       "result": "killed",
       "answer": ""
     },
     {
-      "mutant": "test: AC3 records no REJECT before the repair run",
+      "mutant": "no-kept-worktree note dropped",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "                    line += (\"; no kept worktree is found",
+      "new": "                    line += (\"; \" or \"",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lane_run.py::LaneRunTests::test_an_occupied_kept_path_is_never_taken_for_the_kept_worktree",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "test: occupant put on the unit's own branch name",
       "file": ".claude/skills/sdlc-studio/scripts/tests/test_lane_run.py",
-      "old": "        self.assertIn(\"already landed in this run\", out)\n        self._reject()\n",
-      "new": "        self.assertIn(\"already landed in this run\", out)\n",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lane_run.py::LaneRunTests::test_lane_run_after_a_reject_does_not_send_the_first_build_brief",
-      "result": "killed",
-      "answer": ""
-    },
-    {
-      "mutant": "test: AC4 refused landing never recorded",
-      "file": ".claude/skills/sdlc-studio/scripts/tests/test_lane_run.py",
-      "old": "        self._land_record(wt, [], None, self.REFUSAL)\n",
-      "new": "        pass\n",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lane_run.py::LaneRunTests::test_lane_run_after_a_refused_landing_runs_the_repair_brief",
-      "result": "killed",
-      "answer": ""
-    },
-    {
-      "mutant": "a root git cannot answer for refuses the repair run",
-      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
-      "old": "                    worktree = None\n                if worktree is None:\n",
-      "new": "                    raise\n                if worktree is None:\n",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint.py::LaneRunLandingStateTests::test_lane_run_refuses_a_unit_landed_or_fixed_in_the_open_run",
-      "result": "killed",
-      "answer": ""
-    },
-    {
-      "mutant": "lane run passes repair as false (lane-level spy)",
-      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
-      "old": "repair=scope is not None)",
-      "new": "repair=False)",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint.py::LaneRunLandingStateTests::test_lane_run_refuses_a_unit_landed_or_fixed_in_the_open_run",
-      "result": "killed",
-      "answer": ""
-    },
-    {
-      "mutant": "repair passed to _run positionally after the question reader",
-      "file": ".claude/skills/sdlc-studio/scripts/lib/lanes.py",
-      "old": "on_start, question, repair=repair)",
-      "new": "on_start, question, repair)",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint.py::LaneRunLandingStateTests::test_lane_run_hands_its_question_reader_to_the_cli_run",
+      "old": "\"-b\", \"someone-else\", str(wt), \"main\"]",
+      "new": "\"-b\", \"lane-wt-kept\", str(wt), \"main\"]",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lane_run.py::LaneRunTests::test_an_occupied_kept_path_is_never_taken_for_the_kept_worktree",
       "result": "killed",
       "answer": ""
     }

@@ -1,0 +1,70 @@
+{
+  "unit": "BG2096",
+  "digest": "8ba7b8064b750ec6 at b291b64d5af8",
+  "report": "sdlc-studio/.local/lane/landed/agent-a773752953432f3c5/BG2096-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "lane timeout ignores SDLC_VERIFY_TIMEOUT",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "    return gate._verify_timeout()\n",
+      "new": "    return gate.VERIFY_TIMEOUT\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint.py::SharedConstantsTests::test_lane_verify_timeout_is_gates_and_honours_sdlc_verify_timeout",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "lane timeout a local literal",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "    return gate._verify_timeout()\n",
+      "new": "    return 900\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint.py::SharedConstantsTests::test_lane_verify_timeout_is_gates_and_honours_sdlc_verify_timeout",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "out-of-batch key spelt in sprint.py",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "    key = critic.OUT_OF_BATCH_BASE\n",
+      "new": "    key = \"review_base_out_of_batch\"\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint.py::SharedConstantsTests::test_out_of_batch_base_key_is_critics_constant",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "one lane fallback left on a literal",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "        timeout = args.timeout or _lane_verify_timeout()\n",
+      "new": "        timeout = args.timeout or 900\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint.py::SharedConstantsTests::test_lane_commands_use_the_shared_timeout_when_none_is_given",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "help names a number",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
+      "old": "(default: gate.py's \"\n",
+      "new": "(default: 900, gate.py's \"\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint.py::CliTests::test_lane_help_states_the_lane_verify_timeout_it_uses",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "probe dir drifts from remote-gate.sh",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/lanes.py",
+      "old": "GATE_DIR = \"sdlc-gate\"\n",
+      "new": "GATE_DIR = \"sdlc-gates\"\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lane_land_gate_host_busy.py::LaneLandGateHostBusyTests::test_gate_host_probe_dir_matches_remote_gate_sh_gate_dir",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "holder path spelt as a literal",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/lanes.py",
+      "old": "cat {GATE_DIR}/run.holder",
+      "new": "cat gate/run.holder",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lane_land_gate_host_busy.py::LaneLandGateHostBusyTests::test_gate_host_probe_dir_matches_remote_gate_sh_gate_dir",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

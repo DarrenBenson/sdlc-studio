@@ -1,0 +1,88 @@
+{
+  "unit": "BG2095",
+  "digest": "af0d07d19ea04d73 at be054e81c602",
+  "report": "sdlc-studio/.local/lane/landed/agent-af69872e7174584f0/BG2095-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "M1 self check removed",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/lanes.py",
+      "old": "    if sdlc_md.norm_id(answered) == sdlc_md.norm_id(unit):\n",
+      "new": "    if False:\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lane_land_question.py::LaneLandQuestionTests::test_answered_by_the_units_own_id_keeps_the_hold",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "M2 open check removed",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/lanes.py",
+      "old": "    if status not in set(sdlc_md.STATUS_VOCAB[\"bug\"]) - sdlc_md.terminal_statuses(\"bug\"):\n",
+      "new": "    if False:\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lane_land_question.py::LaneLandQuestionTests::test_answered_by_a_closed_or_unrelated_bug_keeps_the_hold",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "M3 path check removed",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/lanes.py",
+      "old": "    unnamed = [path for path in wanted if path not in named]\n",
+      "new": "    unnamed = []\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lane_land_question.py::LaneLandQuestionTests::test_answered_by_releases_only_an_open_other_bug_holding_the_sibling_path",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "M4 Reach not read",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/lanes.py",
+      "old": "    named = set(sdlc_md.affects_files(text)) | set(_reach_listed(text))\n",
+      "new": "    named = set(sdlc_md.affects_files(text))\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lane_land_question.py::LaneLandQuestionTests::test_answered_by_an_open_bug_naming_the_sibling_path_releases_the_hold",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "M5 Affects not read",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/lanes.py",
+      "old": "    named = set(sdlc_md.affects_files(text)) | set(_reach_listed(text))\n",
+      "new": "    named = set(_reach_listed(text))\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lane_land_question.py::LaneLandQuestionTests::test_a_filed_bug_answers_the_question_and_an_unknown_id_does_not",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "M6 line number kept on sibling path",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/lanes.py",
+      "old": "        out.append(re.sub(r\":\\d+$\", \"\", where))\n",
+      "new": "        out.append(where)\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lane_land_question.py::LaneLandQuestionTests::test_answered_by_an_open_bug_naming_the_sibling_path_releases_the_hold",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "M7 Reach section never closes",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/lanes.py",
+      "old": "            inside = re.match(r\"^##\\s+Reach\\s*$\", line.rstrip()) is not None\n",
+      "new": "            inside = inside or re.match(r\"^##\\s+Reach\\s*$\", line.rstrip()) is not None\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lane_land_question.py::LaneLandQuestionTests::test_answered_by_releases_only_an_open_other_bug_holding_the_sibling_path",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "M8 test: closed status made open",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_lane_land_question.py",
+      "old": "_bug(\"BG0061\", \"Closed\", affects=\"src/sibling.py\")",
+      "new": "_bug(\"BG0061\", \"Open\", affects=\"src/sibling.py\")",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lane_land_question.py::LaneLandQuestionTests::test_answered_by_a_closed_or_unrelated_bug_keeps_the_hold",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "M9 terminal set ignored",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/lanes.py",
+      "old": "set(sdlc_md.STATUS_VOCAB[\"bug\"]) - sdlc_md.terminal_statuses(\"bug\")",
+      "new": "set(sdlc_md.STATUS_VOCAB[\"bug\"])",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lane_land_question.py::LaneLandQuestionTests::test_answered_by_releases_only_an_open_other_bug_holding_the_sibling_path",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}
