@@ -19923,6 +19923,26 @@ class LaneRunLandingStateTests(unittest.TestCase):
         self.assertFalse(question.is_file())
         self.assertIn("BG0002", said[0])
 
+    def test_an_alias_of_the_unit_does_not_clear_its_question_file(self) -> None:
+        """BG2101: `Answered-by:` naming the unit by an alias or `GH<n>` answers nothing, so
+        the file stays. MUTANT: the resolved-file comparison in `_answering_bug_gap` removed."""
+        from lib import lanes  # noqa: PLC0415
+        _bug(self.root, 1)
+        unit = self.root / "sdlc-studio" / "bugs" / "BG0001-x.md"
+        unit.write_text(unit.read_text(encoding="utf-8").replace(
+            "> **Severity:", "> **Aliases:** BG0007\n> **GitHub Issue:** #42\n> **Severity:", 1),
+            encoding="utf-8")
+        wt = self.root / "wt-alias"
+        question = wt / self.mod.lane_question_path(self.UNIT)
+        question.parent.mkdir(parents=True)
+        for alias in ("BG0007", "GH42"):
+            question.write_text(f"Sibling: src/bg0001.py:3 - x\nAnswered-by: {alias}\n",
+                                encoding="utf-8")
+            lanes.clear_answered_questions(self.root, wt, self.UNIT,
+                                           self.mod.lane_question_path)
+            self.assertTrue(question.is_file(), alias)
+
+
     def test_widening_affects_clears_an_answered_question_file(self) -> None:
         """AC5. A question file left in the lane's worktree is kept while unanswered and removed
         once the unit's Affects is widened to hold its paths, so the next lane's builder builds.

@@ -18,6 +18,7 @@ import gitutil  # noqa: E402
 import test_lane_land as base  # noqa: E402 - the lane fixture every landing case shares
 
 A = base.A
+BGU = "BG0101"  # a bug unit, so the self-answer check meets a record find_by_id resolves
 QUESTION = f".sdlc-hand-in/{A}-question.md"
 WIDEN = ("src/sibling.py", "src/other.py")
 BODY = (f"Sibling: src/sibling.py:12 - the same defect\n"
@@ -212,15 +213,90 @@ class LaneLandQuestionTests(base._LaneFixture):
         self.assertIn("neither its Affects nor its Reach names src/sibling.py", err)
         self.assertNotIn("not open", err)
 
+    def _bug_unit(self, extra: str = "") -> str:
+        """Make a bug unit BG0101 (its own file under bugs/, In Progress, with `extra` metadata
+        lines) whose Affects and Reach name the sibling path, stage its lane and hand it in."""
+        text = _bug(BGU, "In Progress", affects=f"src/a.py, changelog.d/{BGU}.md, src/sibling.py",
+                    reach="src/sibling.py")
+        base._write(self.root, f"sdlc-studio/bugs/{BGU}-lane.md",
+                    text.replace("\n> **Affects:**", f"{extra}\n> **Affects:**", 1))
+        self._stage("src/a.py", "A = 2\n")
+        self._hand_in(units=(BGU,), message=f"fix({BGU}): a is two")
+        return f".sdlc-hand-in/{BGU}-question.md"
+
+    def _refused_bug(self, question: str, body: str) -> str:
+        base._write(self.wt, question, body)
+        r = self._land(BGU)
+        self.assertEqual(2, r.returncode, r.stdout + r.stderr)
+        self.assertTrue((self.wt / question).is_file())
+        return r.stderr
+
     def test_answered_by_the_units_own_id_keeps_the_hold(self) -> None:
-        (self.root / f"sdlc-studio/stories/{A}-lane.md").unlink()
-        base._write(self.root, f"sdlc-studio/bugs/{A}-lane.md",
-                    _bug(A, affects=f"{BASE_AFFECTS}, src/sibling.py", reach="src/sibling.py"))
+        question = self._bug_unit()
+        for typed in (BGU, BGU.lower()):
+            err = self._refused_bug(question, BODY + f"Answered-by: {typed}\n")
+            self.assertIn(f"is {BGU} itself, and a unit cannot answer", err)
+
+    def test_answered_by_an_alias_of_the_unit_keeps_the_hold(self) -> None:
+        question = self._bug_unit("\n> **Aliases:** BG0007\n> **GitHub Issue:** #42")
+        for alias in ("BG0007", "GH42", "gh42"):
+            err = self._refused_bug(question, BODY + f"Answered-by: {alias}\n")
+            self.assertIn(f"is {BGU} itself", err, alias)
+
+    def test_a_case_variant_own_id_of_a_story_unit_is_itself_not_a_non_bug(self) -> None:
         self._stage("src/a.py", "A = 2\n")
         self._hand_in()
-        self._ask(BODY + f"Answered-by: {A}\n")
-        err = self._refused("own id")
-        self.assertIn(f"is {A} itself", err)
+        self._ask(BODY + f"Answered-by: {A.lower()}\n")
+        err = self._refused("story unit")
+        self.assertIn(f"is {A} itself, and a unit cannot answer", err)
+        self.assertNotIn("not a bug", err)
+
+    def test_a_question_naming_no_sibling_path_is_not_released_by_a_bug(self) -> None:
+        self._stage("src/a.py", "A = 2\n")
+        self._hand_in()
+        base._write(self.root, "sdlc-studio/bugs/BG0081-sibling.md",
+                    _bug("BG0081", affects="src/sibling.py", reach="src/other.py"))
+        self._ask("Answered-by: BG0081\n")
+        self.assertIn("names no sibling path", self._refused("pathless"))
+
+    def test_every_sibling_path_must_be_named_and_widen_affects_stands_in(self) -> None:
+        self._stage("src/a.py", "A = 2\n")
+        self._hand_in()
+        base._write(self.root, "sdlc-studio/bugs/BG0082-sibling.md",
+                    _bug("BG0082", affects="src/sibling.py"))
+        self._ask("Sibling: src/sibling.py:1 - a\nSibling: src/other.py:2 - b\n"
+                  "Answered-by: BG0082\n")
+        self.assertIn("src/other.py", self._refused("one of two siblings"))
+        self._ask("Widen Affects: src/sibling.py, src/other.py\nAnswered-by: BG0082\n")
+        self.assertIn("src/other.py", self._refused("one of two widen paths"))
+        base._write(self.root, "sdlc-studio/bugs/BG0083-sibling.md",
+                    _bug("BG0083", affects="src/sibling.py, src/other.py"))
+        self._ask("Widen Affects: src/sibling.py, src/other.py\nAnswered-by: BG0083\n")
+        r = self._land(A)
+        self.assertEqual(0, r.returncode, r.stdout + r.stderr)
+        self.assertIn("BG0083", r.stdout + r.stderr)
+
+    def test_a_bug_with_no_status_or_an_unknown_one_is_not_open(self) -> None:
+        self._stage("src/a.py", "A = 2\n")
+        self._hand_in()
+        base._write(self.root, "sdlc-studio/bugs/BG0084-sibling.md",
+                    _bug("BG0084", "Bogus", affects="src/sibling.py"))
+        base._write(self.root, "sdlc-studio/bugs/BG0085-sibling.md",
+                    _bug("BG0085", affects="src/sibling.py").replace("> **Status:** Open\n", ""))
+        for ident in ("BG0084", "BG0085"):
+            self._ask(BODY + f"Answered-by: {ident}\n")
+            self.assertIn("not open", self._refused(ident))
+
+    def test_a_lower_case_status_reads_as_its_own_status(self) -> None:
+        self._stage("src/a.py", "A = 2\n")
+        self._hand_in()
+        text = _bug("BG0086", "fixed", affects="src/sibling.py")
+        base._write(self.root, "sdlc-studio/bugs/BG0086-sibling.md", text)
+        self._ask(BODY + "Answered-by: BG0086\n")
+        err = self._refused("lower-case closed")
+        self.assertIn("is fixed, not open", err)
+        r = self._answered("BG0087", _bug("BG0087", "open", affects="src/sibling.py"))
+        self.assertEqual(0, r.returncode, r.stdout + r.stderr)
 
     def test_answered_by_an_open_bug_naming_the_sibling_path_releases_the_hold(self) -> None:
         self._stage("src/a.py", "A = 2\n")
@@ -229,3 +305,23 @@ class LaneLandQuestionTests(base._LaneFixture):
         self.assertEqual(0, r.returncode, r.stdout + r.stderr)
         self.assertIn("the filed bug BG0071 answered", r.stdout + r.stderr)
         self.assertNotIn("Nothing was landed", r.stderr)
+
+    def test_real_reach_and_sibling_shapes_are_read_whole(self) -> None:
+        """A Reach bullet with a path then prose, a backticked Sibling before its line number
+        or a `:12-14` range each name the plain path."""
+        from lib import lanes  # noqa: PLC0415
+        reach = "\n## Reach\n\n- src/sibling.py - the formatter\n- `src/other.py` and prose\n"
+        self.assertEqual(["src/sibling.py", "src/other.py"], lanes._reach_listed(reach))
+        self.assertEqual(
+            ["src/sibling.py", "src/other.py", "src/x.py"],
+            lanes._sibling_paths(["`src/sibling.py`:12 - a", "src/other.py:12-14 - b",
+                                  "`src/x.py:3` - c"], []))
+
+    def test_a_failed_answered_by_does_not_override_a_full_widening(self) -> None:
+        self._stage("src/a.py", "A = 2\n")
+        self._hand_in()
+        self._widen(*WIDEN)
+        self._ask(BODY + "Answered-by: BG9999\n")
+        r = self._land(A)
+        self.assertEqual(0, r.returncode, r.stdout + r.stderr)
+        self.assertIn("widening", r.stdout + r.stderr)

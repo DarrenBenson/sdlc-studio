@@ -1548,7 +1548,9 @@ def _reach_listed(text: str) -> list[str]:
         if re.match(r"^\s*(```|~~~)", line):
             fenced = not fenced
         elif not fenced and re.match(r"^\s*[-*+]\s+\S", line):
-            paths.append(re.sub(r"^\s*[-*+]\s+", "", line).strip().strip("`").strip())
+            item = re.sub(r"^\s*[-*+]\s+", "", line).strip()
+            tick = re.match(r"`([^`]+)`", item)  # a backticked path, then any prose
+            paths.append(tick.group(1).strip() if tick else item.split()[0].strip("`"))
     return paths
 
 
@@ -1557,8 +1559,8 @@ def _sibling_paths(siblings: list[str], paths: list[str]) -> list[str]:
     `Widen Affects:` paths when the question names no sibling."""
     out = []
     for line in siblings:
-        where = line.split(" - ", 1)[0].strip().strip("`").strip()
-        out.append(re.sub(r":\d+$", "", where))
+        where = line.split(" - ", 1)[0].strip().replace("`", "").strip()
+        out.append(re.sub(r":\d+(-\d+)?$", "", where))
     return out or paths
 
 
@@ -1567,16 +1569,21 @@ def _answering_bug_gap(root_top: Path, unit: str, answered: str,
     """Why the id an `Answered-by:` names cannot answer `unit`'s question, or None when it can:
     it must be a bug the project holds, other than the unit, open, and its Affects or Reach
     must name every sibling path (`_sibling_paths`)."""
+    own = sdlc_md.find_by_id(root_top, unit)
     if sdlc_md.norm_id(answered) == sdlc_md.norm_id(unit):
         return f"is {unit} itself, and a unit cannot answer its own question"
     hit = sdlc_md.find_by_id(root_top, answered)
     if not hit:
         return "is held by no artefact in the project"
+    if own and hit[0] == own[0]:  # an alias or GH<n> that resolves to the unit's own file
+        return f"is {unit} itself (by an alias), and a unit cannot answer its own question"
     if hit[1] != "bug":
         return "is not a bug"
     text = sdlc_md.read_text_safe(hit[0])
     status = (sdlc_md.extract_field(text, "Status") or "").strip()
-    if status not in set(sdlc_md.STATUS_VOCAB["bug"]) - sdlc_md.terminal_statuses("bug"):
+    open_set = {s.lower() for s in sdlc_md.STATUS_VOCAB["bug"]
+                if s not in sdlc_md.terminal_statuses("bug")}
+    if status.lower() not in open_set:
         return f"is {status or 'of no status'}, not open"
     wanted = _sibling_paths(siblings, paths)
     if not wanted:
@@ -1595,16 +1602,17 @@ def _question_refusal(root_top: Path, unit: str, text: str) -> tuple[str | None,
     (`_answering_bug_gap`); any other id refuses and says why. Else a full widening of the
     unit's Affects at the root answers it and a partial one names the paths left."""
     siblings, paths, answered = _question_fields(text)
+    found = sdlc_md.find_by_id(root_top, unit)
+    held = set(sdlc_md.affects_files(sdlc_md.read_text_safe(found[0]))) if found else set()
+    missing = [path for path in paths if path not in held]
     if answered:
         why = _answering_bug_gap(root_top, unit, answered, siblings, paths)
         if why is None:
             return None, f"the filed bug {answered} answered {unit}'s question"
-        return (f"{unit}: its question names `Answered-by: {answered}`, which {why}; file the "
-                f"sibling as a bug with `file_finding.py`, its Affects or Reach naming the "
-                f"sibling path, and name that id", None)
-    found = sdlc_md.find_by_id(root_top, unit)
-    held = set(sdlc_md.affects_files(sdlc_md.read_text_safe(found[0]))) if found else set()
-    missing = [path for path in paths if path not in held]
+        if not (paths and not missing):  # a full widening still answers a failed `Answered-by:`
+            return (f"{unit}: its question names `Answered-by: {answered}`, which {why}; file "
+                    f"the sibling as a bug with `file_finding.py`, its Affects or Reach naming "
+                    f"the sibling path, and name that id", None)
     if paths and not missing:
         return None, f"the widening of {unit}'s Affects answered its question"
     seen = "".join(f"\n    Sibling: {line}" for line in siblings)
@@ -3117,7 +3125,8 @@ def run(root: Path | str, unit: str, harness: str, brief: str, model: str | None
     CLI has started, so a CLI that cannot be executed is a refusal that calls no `on_start`.
     Exit 2 is a refusal before the CLI ran, 1 a CLI that exited non-zero or timed out, 0
     otherwise. `question` is `sprint.lane_question_path`: a question file an earlier lane left in
-    the worktree that is now answered (a widening of the unit's Affects, or a filed bug) is
+    the worktree that is now answered (a widening of the unit's Affects, or an open bug other than the unit whose Affects or Reach
+    names the sibling path) is
     removed before the CLI starts, so the builder builds rather than reading it as its own
     question and staging nothing; an unanswered one is left. `repair` marks a run of the unit's
     repair brief: its record carries the same fields as a build's, with `repair` true where a
