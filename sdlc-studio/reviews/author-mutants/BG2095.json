@@ -1,6 +1,6 @@
 {
   "unit": "BG2095",
-  "digest": "af0d07d19ea04d73 at be054e81c602",
+  "digest": "88cb99290e362413 at 0eab8ec69d06",
   "report": "sdlc-studio/.local/lane/landed/agent-af69872e7174584f0/BG2095-mutation-edits.json",
   "mutants": [
     {
@@ -58,15 +58,6 @@
       "answer": ""
     },
     {
-      "mutant": "M7 Reach section never closes",
-      "file": ".claude/skills/sdlc-studio/scripts/lib/lanes.py",
-      "old": "            inside = re.match(r\"^##\\s+Reach\\s*$\", line.rstrip()) is not None\n",
-      "new": "            inside = inside or re.match(r\"^##\\s+Reach\\s*$\", line.rstrip()) is not None\n",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lane_land_question.py::LaneLandQuestionTests::test_answered_by_releases_only_an_open_other_bug_holding_the_sibling_path",
-      "result": "killed",
-      "answer": ""
-    },
-    {
       "mutant": "M8 test: closed status made open",
       "file": ".claude/skills/sdlc-studio/scripts/tests/test_lane_land_question.py",
       "old": "_bug(\"BG0061\", \"Closed\", affects=\"src/sibling.py\")",
@@ -80,6 +71,33 @@
       "file": ".claude/skills/sdlc-studio/scripts/lib/lanes.py",
       "old": "set(sdlc_md.STATUS_VOCAB[\"bug\"]) - sdlc_md.terminal_statuses(\"bug\")",
       "new": "set(sdlc_md.STATUS_VOCAB[\"bug\"])",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lane_land_question.py::LaneLandQuestionTests::test_answered_by_releases_only_an_open_other_bug_holding_the_sibling_path",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "M10 Reach read from the raw text after the first heading",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/lanes.py",
+      "old": "    body = validate._reach_body(text)\n",
+      "new": "    body = text.split(\"## Reach\", 1)[1] if \"## Reach\" in text else None\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lane_land_question.py::LaneLandQuestionTests::test_answered_by_releases_only_an_open_other_bug_holding_the_sibling_path",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "M11 HTML comments kept in the Reach body",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/lanes.py",
+      "old": "    body = validate._reach_body(text)\n",
+      "new": "    body = validate._reach_body(text.replace(\"<!--\", \"\").replace(\"-->\", \"\"))\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lane_land_question.py::LaneLandQuestionTests::test_answered_by_releases_only_an_open_other_bug_holding_the_sibling_path",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "M12 fence inside the Reach section not skipped",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/lanes.py",
+      "old": "            fenced = not fenced\n",
+      "new": "            fenced = False\n",
       "test": ".claude/skills/sdlc-studio/scripts/tests/test_lane_land_question.py::LaneLandQuestionTests::test_answered_by_releases_only_an_open_other_bug_holding_the_sibling_path",
       "result": "killed",
       "answer": ""
