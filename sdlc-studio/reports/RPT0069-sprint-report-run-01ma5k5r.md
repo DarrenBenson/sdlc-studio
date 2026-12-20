@@ -6,12 +6,12 @@ READY TO SIGN
 
 Every open bug is fixed, so v6.8 starts well under its bar of fewer than ten
 
-**Verdict: Judged partial** - 19 of 20 units Fixed and two Low bugs open, well under the bar of ten; BG2087 stays open, carried, its findings fixed by BG2099; three seats judged the clause partial
+**Verdict: Judged partial** - 18 of 20 units Fixed; BG2087 and BG2095 carried (to BG2099, Fixed, and BG2101); four Low bugs open, under the bar of ten; three seats judged the clause partial
 
-**Cost:** $107.21, $2.38 per point (price-table dollars, complete); previous signed run RUN-01MA2AYC: $6.86, $2.29 per point (price-table dollars, complete)
+**Cost:** $107.21, $2.49 per point (price-table dollars, complete); previous signed run RUN-01MA2AYC: $6.86, $2.29 per point (price-table dollars, complete)
 
 > **Run:** 2026-12-18T22:21:53Z to 2026-12-20T19:02:32Z (44.7h)
-> **Verified on:** 6bf3570ae5a6822946804e30456add673ebb08bc   **Fingerprint:** 069720b094ba818b
+> **Verified on:** 8d5eaac2f4041529a351d761ec2f3b60fd26bc08   **Fingerprint:** 996961371d5b60ae
 
 ## Estimates
 
@@ -22,14 +22,14 @@ line with no ratio. Ratio is actual over forecast.
 
 | Measure | Forecast | Actual | Ratio | Over |
 | --- | --- | --- | --- | --- |
-| Points | 45 | 45 | 1.0x | 19 of 19 delivered unit(s) |
-| Minutes | 1354.1 | 8202.9 | 6.06x | measured active minutes (spans or agent minutes) against their forecast, over the 14 of 19 unit(s) planned or added and not dropped that carry both |
-| Wall-clock span | 450.0 | 2680.7 | 5.96x | the run's minutes, start to end, so waiting counts; never compared with the Minutes row's active work; forecast: the plan's points over points per elapsed hour (measured: median points per elapsed hour of RPT0064, RPT0065, RPT0066, RPT0067, RPT0068), never the active-minutes forecast, which the Minutes row compares; forecasts are descriptive: each is the plan's points times a rate measured from earlier runs, and no ratio refuses or warns |
-| Dollar cost | $91.52 | $107.21 | 1.17x | estimated US dollars: each model's own components in the Priced (comparison unit) row times that model's list prices; price table effective 2026-11-30; covers 100.0% of the priced tokens; forecast: the plan's priced forecast at claude-opus-5-5's input price per million, price table effective 2026-11-30 |
-| Dollars per point | $2.03 | $2.38 | 1.17x | the Dollar cost row over the 45 point(s) of the 19 delivered unit(s); price table effective 2026-11-30; forecast: the plan's priced forecast at claude-opus-5-5's input price per million, price table effective 2026-11-30 |
-| Priced (comparison unit) | 22,880,700 | 35,840,578 | 1.57x | priced input-equivalent tokens, a fixed-weight comparison unit, not the run's cost, each component times its weight: input + output + cache write 10,088,844 (input 3,478 x1, output 1,117,327 x5, cache write 5m 7,598,942 x1.25, cache write 1h 1,369,097 x2, cache read 180,135,939 x0.1); the sum is the Tokens row; read from the main thread and every subagent transcript, once per message; forecast: the plan's points times its priced per point rate (measured: median priced per point of RETRO0177, RETRO0179, RETRO0180, RETRO0181, RETRO0182) |
-| Tokens | 9,241,920 | 10,088,844 | 1.09x | the whole run: forecast over 19 of 19 unit(s) planned or added and not dropped; actual is the run meter, which reads the main thread and every subagent transcript, so the subagents are already in the reading and the 14 delegated total(s) supplied are not added |
-| Priced per point | 508,460 | 796,457 | 1.57x | the Priced (comparison unit) row over the 45 point(s) of the 19 delivered unit(s), in priced input-equivalent tokens per point; forecast: the plan's points times its priced per point rate (measured: median priced per point of RETRO0177, RETRO0179, RETRO0180, RETRO0181, RETRO0182) |
+| Points | 43 | 43 | 1.0x | 18 of 18 delivered unit(s) |
+| Minutes | 1286.4 | 8039.6 | 6.25x | measured active minutes (spans or agent minutes) against their forecast, over the 13 of 18 unit(s) planned or added and not dropped that carry both |
+| Wall-clock span | 430.0 | 2680.7 | 6.23x | the run's minutes, start to end, so waiting counts; never compared with the Minutes row's active work; forecast: the plan's points over points per elapsed hour (measured: median points per elapsed hour of RPT0064, RPT0065, RPT0066, RPT0067, RPT0068), never the active-minutes forecast, which the Minutes row compares; forecasts are descriptive: each is the plan's points times a rate measured from earlier runs, and no ratio refuses or warns |
+| Dollar cost | $87.45 | $107.21 | 1.23x | estimated US dollars: each model's own components in the Priced (comparison unit) row times that model's list prices; price table effective 2026-11-30; covers 100.0% of the priced tokens; forecast: the plan's priced forecast at claude-opus-5-5's input price per million, price table effective 2026-11-30 |
+| Dollars per point | $2.03 | $2.49 | 1.23x | the Dollar cost row over the 43 point(s) of the 18 delivered unit(s); price table effective 2026-11-30; forecast: the plan's priced forecast at claude-opus-5-5's input price per million, price table effective 2026-11-30 |
+| Priced (comparison unit) | 21,863,780 | 35,840,578 | 1.64x | priced input-equivalent tokens, a fixed-weight comparison unit, not the run's cost, each component times its weight: input + output + cache write 10,088,844 (input 3,478 x1, output 1,117,327 x5, cache write 5m 7,598,942 x1.25, cache write 1h 1,369,097 x2, cache read 180,135,939 x0.1); the sum is the Tokens row; read from the main thread and every subagent transcript, once per message; forecast: the plan's points times its priced per point rate (measured: median priced per point of RETRO0177, RETRO0179, RETRO0180, RETRO0181, RETRO0182) |
+| Tokens | 8,831,168 | 10,088,844 | 1.14x | the whole run: forecast over 18 of 18 unit(s) planned or added and not dropped; actual is the run meter, which reads the main thread and every subagent transcript, so the subagents are already in the reading and the 14 delegated total(s) supplied are not added |
+| Priced per point | 508,460 | 833,502 | 1.64x | the Priced (comparison unit) row over the 43 point(s) of the 18 delivered unit(s), in priced input-equivalent tokens per point; forecast: the plan's points times its priced per point rate (measured: median priced per point of RETRO0177, RETRO0179, RETRO0180, RETRO0181, RETRO0182) |
 
 Each cell names its source. A figure labelled agent minutes or agent tokens sums the agent
 totals tagged to that unit; an unlabelled one is measured over the unit's own open span. The
@@ -48,7 +48,6 @@ spans of units open at the same time overlap, so that sum can exceed the wall-cl
 | BG2083 | $6.62 estimated | 101.6 | 752.6 agent minutes | 616,128 | 670,130 agent tokens | 2,229,710 priced |
 | BG2084 | $10.91 estimated | 169.2 | 2235.2 agent minutes | 1,026,880 | 1,386,022 agent tokens | 3,440,513 priced |
 | BG2085 | $5.79 estimated | 169.2 | 1784.8 agent minutes | 1,026,880 | 627,953 agent tokens | 1,898,123 priced |
-| BG2095 | $3.22 estimated | 67.7 | 163.3 agent minutes | 410,752 | 339,825 agent tokens | 1,037,861 priced |
 | BG2096 | $2.02 estimated | 67.7 | 101.0 agent minutes | 410,752 | 186,194 agent tokens | 675,557 priced |
 | BG2086 | $2.49 estimated | 101.6 | 45.5 agent minutes | 616,128 | 152,240 agent tokens | 919,409 priced |
 | BG2094 | $8.57 estimated | 169.2 | 174.8 agent minutes | 1,026,880 | 792,546 agent tokens | 3,013,199 priced |
@@ -63,15 +62,15 @@ spans of units open at the same time overlap, so that sum can exceed the wall-cl
 | Measure | Units | Points |
 | --- | --- | --- |
 | Planned | 19 | 45 |
-| Delivered of the plan | 18 | 42 |
+| Delivered of the plan | 17 | 40 |
 | Added mid-run and delivered | 1 of 1 added | 3 |
-| Dropped | 1 | 3 |
+| Dropped | 2 | 5 |
 | Carried undelivered | 0 | 0 |
 
 Points here are the sizes the plan recorded: a unit resized since keeps its planned size and
 shows its current size below, and an added unit is sized when it is added. Added units are work
 outside the plan and are never counted as delivering it. Points delivered at their current
-size, plan and added together: 45.
+size, plan and added together: 43.
 
 | Unit | Planned points | Points | Outcome | Review rounds |
 | --- | --- | --- | --- | --- |
@@ -84,12 +83,12 @@ size, plan and added together: 45.
 | BG2080 | 1 | 1 | delivered | 3 |
 | BG2081 | 1 | 1 | delivered | 3 |
 | BG2083 | 3 | 3 | delivered | 2 |
-| BG2084 | 5 | 5 | delivered | 2 |
-| BG2085 | 5 | 5 | delivered | 2 |
-| BG2095 | 2 | 2 | delivered | 2 |
+| BG2084 | 5 | 5 | delivered | 3 |
+| BG2085 | 5 | 5 | delivered | 3 |
+| BG2095 | 2 | 2 | dropped - carried at the review cap: BG2101 | 3 |
 | BG2096 | 2 | 2 | delivered | 1 |
 | BG2086 | 3 | 3 | delivered | 1 |
-| BG2094 | 5 | 5 | delivered | 2 |
+| BG2094 | 5 | 5 | delivered | 3 |
 | BG2098 | 1 | 1 | delivered | 1 |
 | BG2089 | 2 | 2 | delivered | 1 |
 | BG2088 | 2 | 2 | delivered | 1 |
@@ -98,17 +97,14 @@ size, plan and added together: 45.
 
 ## Known issues handed over
 
-1 open finding(s) raised in the run, 11 close gap(s), 0 carried unit(s); 11 handed to the next run, 1 Low left in the backlog for the next planned sweep. Filed bugs by origin: regression 0, gap 2, pre-existing 0, unrecorded 0.
+3 open finding(s) raised in the run, 8 close gap(s), 0 carried unit(s); 8 handed to the next run, 3 Low left in the backlog for the next planned sweep. Filed bugs by origin: regression 0, gap 3, pre-existing 1, unrecorded 0.
 
 ### For the next run
 
 | Issue | Priority | Detail |
 | --- | --- | --- |
-| cost | close gap | RETRO0183: $2.38 per gate-cleared point ($107.21 over 45 point(s), price-table dollars, complete) is 2.66 x the baseline $0.8942 per point, the median of the price-table dollars per point of the 4 most recent earlier signed run(s) whose pages state one on the current cost basis (RUN-01M9ZQN0, RUN-01MA245S, RUN-01MA0PHX, RUN-01MA2AYC); partial: 1 of those pages state partial dollars, a lower bound (RUN-01MA0PHX), so the median may fall short; 1 earlier run(s) filed on another cost basis left out (RUN-01M9Y2N9), over 1.5 x. Per unit (priced input-equivalent tokens, priced span): BG2082 18,743,710; BG1989 18,021,245; BG2000 NOT MEASURED; BG2049 NOT MEASURED; BG2057 NOT MEASURED; BG2080 NOT MEASURED; BG2081 NOT MEASURED; BG2083 14,740,764; BG2084 16,783,476; BG2085 23,033,478; BG2095 10,243,834; BG2096 8,306,448; BG2086 10,470,653; BG2094 10,758,355; BG2098 7,960,190; BG2089 11,516,699; BG2088 9,764,039; BG2097 8,926,768; BG2099 11,243,551; unattributed remainder 0, clamped from -144,672,632: the unit spans overlap, so their costs sum past the run's total. The retro names the cause under `## Cost` |
+| cost | close gap | RETRO0183: $2.49 per gate-cleared point ($107.21 over 43 point(s), price-table dollars, complete) is 2.79 x the baseline $0.8942 per point, the median of the price-table dollars per point of the 4 most recent earlier signed run(s) whose pages state one on the current cost basis (RUN-01M9ZQN0, RUN-01MA245S, RUN-01MA0PHX, RUN-01MA2AYC); partial: 1 of those pages state partial dollars, a lower bound (RUN-01MA0PHX), so the median may fall short; 1 earlier run(s) filed on another cost basis left out (RUN-01M9Y2N9), over 1.5 x. Per unit (priced input-equivalent tokens, priced span): BG2082 18,743,710; BG1989 18,021,245; BG2000 NOT MEASURED; BG2049 NOT MEASURED; BG2057 NOT MEASURED; BG2080 NOT MEASURED; BG2081 NOT MEASURED; BG2083 14,740,764; BG2084 16,783,476; BG2085 23,033,478; BG2096 8,306,448; BG2086 10,470,653; BG2094 10,758,355; BG2098 7,960,190; BG2089 11,516,699; BG2088 9,764,039; BG2097 8,926,768; BG2099 11,243,551; unattributed remainder 0, clamped from -134,428,798: the unit spans overlap, so their costs sum past the run's total. The retro names the cause under `## Cost` |
 | cache-read | close gap | RETRO0183: orchestrator's cache-read share 54.2% is 24.9 points below its mean 79.1% over 5 signed page(s) (RPT0064, RPT0065, RPT0067, RPT0066, RPT0068), more than 10. The retro names orchestrator under `## Cost` |
-| retro-validate | close gap | - missing cause - the close recorded this run's cost as a known issue (2.66 x its baseline per point), so '## Cost' must name the cause in at least one bullet that is not a {{placeholder}} |
-| retro-validate | close gap | - missing cache-read cause - the close recorded orchestrator's cache-read share 54.2%, -24.9 points against its mean 79.1% over 5 signed page(s), more than 10 down: add a `## Cost` bullet naming orchestrator that says why |
-| gate | close gap | retro: batch retro RETRO0183 incomplete - missing cause - the close recorded this run's cost as a known issue (2.66 x its baseline per point), so '## Cost' must name the cause in at least one bullet that is not a {{placeholder}}; missing cache-read cause - the close recorded orchestrator's cache-read share 54.2%, -24.9 points against its mean 79.1% over 5 signed page(s), more than 10 down: add a `## Cost` bullet naming orchestrator that says why |
 | unpriced | close gap | BG1989: its cost is NOT MEASURED - no agent returned for it was priced from its own transcript; price one with `sprint.py lane return --units BG1989 --agent A` |
 | unpriced | close gap | BG2000: its cost is NOT MEASURED - no agent returned for it was priced from its own transcript; price one with `sprint.py lane return --units BG2000 --agent A` |
 | unpriced | close gap | BG2049: its cost is NOT MEASURED - no agent returned for it was priced from its own transcript; price one with `sprint.py lane return --units BG2049 --agent A` |
@@ -121,12 +117,14 @@ size, plan and added together: 45.
 | Issue | Priority | Detail |
 | --- | --- | --- |
 | BG2100 | Low | markdown-it-py is a soft dependency nobody lists, so the commonmark reader never runs in CI or on the gate host - not-stop-ship, ruled by Claude (orchestrator) |
+| BG2101 | Low | BG2095 did not converge in review: round 3 REJECT findings - deferred, ruled by Claude (orchestrator) |
+| BG2102 | Low | The drive's round-2 handover briefs a full-band unit at the light tier, so sprint sign later refuses its APPROVE - not-stop-ship, ruled by Claude (orchestrator) |
 
 ## Sign-off
 
 | Signed by | Date | Fingerprint signed |
 | --- | --- | --- |
-| not yet signed | not yet signed | not yet signed |
+| Darren Benson (entered under delegation, authorised by decision D0737) | 2026-12-20T22:49:35Z | 996961371d5b60ae |
 
 Signing records the principal, the date and this report's fingerprint against RUN-01MA5K5R.
 
@@ -141,8 +139,8 @@ close refuses on none of them; they are here for the signer to weigh.
 | Item | Ruling | Detail |
 | --- | --- | --- |
 | sprint goal | goal panel | partial over 1 clause(s), 3 seat(s), no seat matched the author; partial: Every open bug is fixed, so v6.8 starts well under its bar of fewer than ten |
-| open defects | defects vs goal | 0 BLOCKING, 2 leavable |
-| batch | caller-check | 18 unit(s) of 19 ship a mechanism with no named caller |
+| open defects | defects vs goal | 0 BLOCKING, 4 leavable |
+| batch | caller-check | 17 unit(s) of 18 ship a mechanism with no named caller |
 
 ### Tokens by model
 
@@ -208,8 +206,8 @@ wrote no cache reads not available, never 0.
 
 | Key | This run | Mapping | Elite band | Derived from |
 | --- | --- | --- | --- | --- |
-| Deployment frequency | 39 | a push to main IS the deployment in this trunk-based repository: there is no separate deploy step, and CI on that commit is what decides whether the change stood up; with no forge run data a deployment is counted as a commit on main inside the run window | on demand | git history - 39 commit(s) on main inside the run window |
-| Lead time for changes | 47h 35m | the span from the run's first commit on main to its last - per-commit lead time is not derived, because the work is committed locally and pushed in batches | under a day | git history - first to last of 39 commit(s) |
+| Deployment frequency | 40 | a push to main IS the deployment in this trunk-based repository: there is no separate deploy step, and CI on that commit is what decides whether the change stood up; with no forge run data a deployment is counted as a commit on main inside the run window | on demand | git history - 40 commit(s) on main inside the run window |
+| Lead time for changes | 48h 13m | the span from the run's first commit on main to its last - per-commit lead time is not derived, because the work is committed locally and pushed in batches | under a day | git history - first to last of 40 commit(s) |
 | Change failure rate | NOT MEASURED - no forge run data | a push to main IS the deployment in this trunk-based repository: there is no separate deploy step, and CI on that commit is what decides whether the change stood up; the rate is the share of push-triggered CI runs on main that concluded failure or timed out - a cancelled or skipped run is not a failed deployment | 0-15% | no push-triggered CI run is readable for this run window |
 | Time to restore | NOT MEASURED - no forge run data | per red streak on main, in creation order, the span from its first failure's conclusion to the conclusion of the first push-triggered run created after it that concluded success, floored at zero; the median over the window's restored streaks, or not restored while the window's last streak is still red | under an hour | no push-triggered CI run is readable for this run window |
 
@@ -235,10 +233,10 @@ regression named again after a failed repair does not count twice.
 
 - Read from sdlc-studio/reviews/critic-verdicts.md
 - Units the delivery review judged: 20
-- Verdict rows per judged unit: 1.90
-- REJECTs: 8, of which 1 name a [regression], 7 a [new] marked BLOCKING and 7 a [gap]
+- Verdict rows per judged unit: 2.10
+- REJECTs: 9, of which 1 name a [regression], 8 a [new] marked BLOCKING and 8 a [gap]
 - Units whose REJECTs named a [regression]: 1 of 20, 5.0 per hundred judged units
-- Bugs the run filed: 2, 0.10 per judged unit; gaps left recorded rather than filed: 72
+- Bugs the run filed: 4, 0.20 per judged unit; gaps left recorded rather than filed: 86
 
 This run's dollars per point beside the 5 most recent runs signed before this page was generated whose latest such page states a dollars per point, the run's own pages left out. Each earlier figure is shown as its page
 filed it, under that run's own meter and price table, and is never re-priced, so part of a
@@ -251,7 +249,7 @@ difference can be measurement.
 | RUN-01MA245S | RPT0067 | 2026-12-17 | $0.6884 | price table effective 2026-11-30 | - | sdlc-studio/reports/RPT0067.json |
 | RUN-01MA0PHX | RPT0066 | 2026-12-17 | $0.2907 | price table effective 2026-11-30 | - | sdlc-studio/reports/RPT0066.json |
 | RUN-01MA2AYC | RPT0068 | 2026-12-17 | $2.29 | price table effective 2026-11-30 | - | sdlc-studio/reports/RPT0068.json |
-| this run | this page | not signed | $2.38 | price table effective 2026-11-30 | - | this page's Estimates |
+| this run | this page | not signed | $2.49 | price table effective 2026-11-30 | - | this page's Estimates |
 
 ### Rulings
 
@@ -260,7 +258,9 @@ precedent; the operator ruled 0 time(s).
 
 ### Waivers in force
 
-no gate stood down for this seal - the log was read and carries no accepted waiver dated inside this report's window
+1 gate(s) were not holding when this page was derived
+
+- **D0425** - rule:sprint-checklist:closing-review (2026-11-06T22:00:09+00:00): RUN-01M6RZQZ: the row reads each unit's latest verdict, and US1130 and US1133 end on correct round-2 REJECTs because each was carried at the review cap. Their findings were carried as BG1258 and BG1274, both in this batch and both Fixed on independent APPROVEs (BG1258 round 1; BG1274 round 2), so the defects the REJECTs found are fixed and independently reviewed. The row does not read a carry discharged through its carrying bug, filed as a bug at this close. Precedent: D0131. [kind: deliberate] [authorised by: Claude Opus 5.5 (orchestrator, under the operator's standing rule that sprints run autonomously; named for the operator at the sign)]
 
 ### Lane yield
 

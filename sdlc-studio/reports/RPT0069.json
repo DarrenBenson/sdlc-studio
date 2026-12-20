@@ -4,9 +4,16 @@
   "report_id": "RPT0069",
   "run_id": "RUN-01MA5K5R",
   "retro_id": "RETRO0183",
-  "generated_at": "2026-12-20T22:21:48Z",
+  "generated_at": "2026-12-20T22:47:25Z",
   "window_end": "2026-12-20T19:02:32Z",
-  "signature": null,
+  "signature": {
+    "principal": "Darren Benson",
+    "signed_at": "2026-12-20T22:49:35Z",
+    "report": "RPT0069",
+    "fingerprint": "996961371d5b60ae",
+    "delegated": true,
+    "decision": "D0737"
+  },
   "sections": [
     {
       "key": "goal",
@@ -24,7 +31,7 @@
         },
         "goal_verdict_note": {
           "key": "goal_verdict_note",
-          "value": "19 of 20 units Fixed and two Low bugs open, well under the bar of ten; BG2087 stays open, carried, its findings fixed by BG2099; three seats judged the clause partial",
+          "value": "18 of 20 units Fixed; BG2087 and BG2095 carried (to BG2099, Fixed, and BG2101); four Low bugs open, under the bar of ten; three seats judged the clause partial",
           "source": "sdlc-studio/reports/runs/RUN-01MA5K5R.json"
         },
         "run_id": {
@@ -49,12 +56,12 @@
         },
         "verified_sha": {
           "key": "verified_sha",
-          "value": "6bf3570ae5a6822946804e30456add673ebb08bc",
+          "value": "8d5eaac2f4041529a351d761ec2f3b60fd26bc08",
           "source": "sdlc-studio/reports/runs/RUN-01MA5K5R.json"
         },
         "cost_line": {
           "key": "cost_line",
-          "value": "$107.21, $2.38 per point (price-table dollars, complete); previous signed run RUN-01MA2AYC: $6.86, $2.29 per point (price-table dollars, complete)",
+          "value": "$107.21, $2.49 per point (price-table dollars, complete); previous signed run RUN-01MA2AYC: $6.86, $2.29 per point (price-table dollars, complete)",
           "source": "sdlc-studio/reports/RPT0068.json"
         }
       },
@@ -74,12 +81,12 @@
           },
           "est_forecast": {
             "key": "est_forecast",
-            "value": 45,
+            "value": 43,
             "source": "sdlc-studio/reports/runs/RUN-01MA5K5R.json"
           },
           "est_actual": {
             "key": "est_actual",
-            "value": 45,
+            "value": 43,
             "source": "sdlc-studio/reports/runs/RUN-01MA5K5R.json"
           },
           "est_ratio": {
@@ -89,7 +96,7 @@
           },
           "est_basis": {
             "key": "est_basis",
-            "value": "19 of 19 delivered unit(s)",
+            "value": "18 of 18 delivered unit(s)",
             "source": "sdlc-studio/reports/runs/RUN-01MA5K5R.json"
           }
         },
@@ -101,22 +108,22 @@
           },
           "est_forecast": {
             "key": "est_forecast",
-            "value": 1354.1,
+            "value": 1286.4,
             "source": "sdlc-studio/reports/runs/RUN-01MA5K5R.json"
           },
           "est_actual": {
             "key": "est_actual",
-            "value": 8202.9,
+            "value": 8039.6,
             "source": "sdlc-studio/reports/runs/RUN-01MA5K5R.json"
           },
           "est_ratio": {
             "key": "est_ratio",
-            "value": "6.06x",
+            "value": "6.25x",
             "source": "sdlc-studio/reports/runs/RUN-01MA5K5R.json"
           },
           "est_basis": {
             "key": "est_basis",
-            "value": "measured active minutes (spans or agent minutes) against their forecast, over the 14 of 19 unit(s) planned or added and not dropped that carry both",
+            "value": "measured active minutes (spans or agent minutes) against their forecast, over the 13 of 18 unit(s) planned or added and not dropped that carry both",
             "source": "sdlc-studio/reports/runs/RUN-01MA5K5R.json"
           }
         },
@@ -128,7 +135,7 @@
           },
           "est_forecast": {
             "key": "est_forecast",
-            "value": 450.0,
+            "value": 430.0,
             "source": "sdlc-studio/reports/runs/RUN-01MA5K5R.json"
           },
           "est_actual": {
@@ -138,7 +145,7 @@
           },
           "est_ratio": {
             "key": "est_ratio",
-            "value": "5.96x",
+            "value": "6.23x",
             "source": "sdlc-studio/reports/runs/RUN-01MA5K5R.json"
           },
           "est_basis": {
@@ -155,7 +162,7 @@
           },
           "est_forecast": {
             "key": "est_forecast",
-            "value": "$91.52",
+            "value": "$87.45",
             "source": "sdlc-studio/reports/runs/RUN-01MA5K5R.json"
           },
           "est_actual": {
@@ -165,7 +172,7 @@
           },
           "est_ratio": {
             "key": "est_ratio",
-            "value": "1.17x",
+            "value": "1.23x",
             "source": "sdlc-studio/reports/runs/RUN-01MA5K5R.json"
           },
           "est_basis": {
@@ -187,17 +194,17 @@
           },
           "est_actual": {
             "key": "est_actual",
-            "value": "$2.38",
+            "value": "$2.49",
             "source": "sdlc-studio/reports/runs/RUN-01MA5K5R.json"
           },
           "est_ratio": {
             "key": "est_ratio",
-            "value": "1.17x",
+            "value": "1.23x",
             "source": "sdlc-studio/reports/runs/RUN-01MA5K5R.json"
           },
           "est_basis": {
             "key": "est_basis",
-            "value": "the Dollar cost row over the 45 point(s) of the 19 delivered unit(s); price table effective 2026-11-30; forecast: the plan's priced forecast at claude-opus-5-5's input price per million, price table effective 2026-11-30",
+            "value": "the Dollar cost row over the 43 point(s) of the 18 delivered unit(s); price table effective 2026-11-30; forecast: the plan's priced forecast at claude-opus-5-5's input price per million, price table effective 2026-11-30",
             "source": "sdlc-studio/reports/runs/RUN-01MA5K5R.json"
           }
         },
@@ -210,7 +217,7 @@
           },
           "est_forecast": {
             "key": "est_forecast",
-            "value": 22880700,
+            "value": 21863780,
             "source": "sdlc-studio/reports/runs/RUN-01MA5K5R.json"
           },
           "est_actual": {
@@ -220,7 +227,7 @@
           },
           "est_ratio": {
             "key": "est_ratio",
-            "value": "1.57x",
+            "value": "1.64x",
             "source": "sdlc-studio/reports/runs/RUN-01MA5K5R.json"
           },
           "est_basis": {
@@ -237,7 +244,7 @@
           },
           "est_forecast": {
             "key": "est_forecast",
-            "value": 9241920,
+            "value": 8831168,
             "source": "sdlc-studio/reports/runs/RUN-01MA5K5R.json"
           },
           "est_actual": {
@@ -247,12 +254,12 @@
           },
           "est_ratio": {
             "key": "est_ratio",
-            "value": "1.09x",
+            "value": "1.14x",
             "source": "sdlc-studio/reports/runs/RUN-01MA5K5R.json"
           },
           "est_basis": {
             "key": "est_basis",
-            "value": "the whole run: forecast over 19 of 19 unit(s) planned or added and not dropped; actual is the run meter, which reads the main thread and every subagent transcript, so the subagents are already in the reading and the 14 delegated total(s) supplied are not added",
+            "value": "the whole run: forecast over 18 of 18 unit(s) planned or added and not dropped; actual is the run meter, which reads the main thread and every subagent transcript, so the subagents are already in the reading and the 14 delegated total(s) supplied are not added",
             "source": "sdlc-studio/reports/runs/RUN-01MA5K5R.json"
           }
         },
@@ -269,17 +276,17 @@
           },
           "est_actual": {
             "key": "est_actual",
-            "value": 796457,
+            "value": 833502,
             "source": "sdlc-studio/reports/runs/RUN-01MA5K5R.json"
           },
           "est_ratio": {
             "key": "est_ratio",
-            "value": "1.57x",
+            "value": "1.64x",
             "source": "sdlc-studio/reports/runs/RUN-01MA5K5R.json"
           },
           "est_basis": {
             "key": "est_basis",
-            "value": "the Priced (comparison unit) row over the 45 point(s) of the 19 delivered unit(s), in priced input-equivalent tokens per point; forecast: the plan's points times its priced per point rate (measured: median priced per point of RETRO0177, RETRO0179, RETRO0180, RETRO0181, RETRO0182)",
+            "value": "the Priced (comparison unit) row over the 43 point(s) of the 18 delivered unit(s), in priced input-equivalent tokens per point; forecast: the plan's points times its priced per point rate (measured: median priced per point of RETRO0177, RETRO0179, RETRO0180, RETRO0181, RETRO0182)",
             "source": "sdlc-studio/reports/runs/RUN-01MA5K5R.json"
           }
         }
@@ -697,47 +704,6 @@
         {
           "unit_id": {
             "key": "unit_id",
-            "value": "BG2095",
-            "source": "sdlc-studio/bugs/BG2095-answered-by-releases-a-lane-question-on-any.md"
-          },
-          "eu_forecast_minutes": {
-            "key": "eu_forecast_minutes",
-            "value": 67.7,
-            "source": "sdlc-studio/reports/runs/RUN-01MA5K5R.json"
-          },
-          "eu_minutes": {
-            "key": "eu_minutes",
-            "value": 163.3,
-            "source": "sdlc-studio/reports/runs/RUN-01MA5K5R.json",
-            "label": "agent minutes"
-          },
-          "eu_forecast_tokens": {
-            "key": "eu_forecast_tokens",
-            "value": 410752,
-            "source": "sdlc-studio/reports/runs/RUN-01MA5K5R.json"
-          },
-          "eu_tokens": {
-            "key": "eu_tokens",
-            "value": 339825,
-            "source": "sdlc-studio/reports/runs/RUN-01MA5K5R.json",
-            "label": "agent tokens"
-          },
-          "eu_priced": {
-            "key": "eu_priced",
-            "value": 1037861,
-            "source": "sdlc-studio/reports/runs/RUN-01MA5K5R.json",
-            "label": "priced"
-          },
-          "eu_usd": {
-            "key": "eu_usd",
-            "value": "$3.22",
-            "source": "sdlc-studio/bugs/BG2095-answered-by-releases-a-lane-question-on-any.md",
-            "label": "estimated"
-          }
-        },
-        {
-          "unit_id": {
-            "key": "unit_id",
             "value": "BG2096",
             "source": "sdlc-studio/bugs/BG2096-three-constants-are-copied-across-files-with-only.md"
           },
@@ -1081,12 +1047,12 @@
         },
         "plan_delivered_units": {
           "key": "plan_delivered_units",
-          "value": 18,
+          "value": 17,
           "source": "sdlc-studio/reports/runs/RUN-01MA5K5R.json"
         },
         "plan_delivered_points": {
           "key": "plan_delivered_points",
-          "value": 42,
+          "value": 40,
           "source": "sdlc-studio/reports/runs/RUN-01MA5K5R.json"
         },
         "added_delivered_units": {
@@ -1101,12 +1067,12 @@
         },
         "dropped_units": {
           "key": "dropped_units",
-          "value": 1,
+          "value": 2,
           "source": "sdlc-studio/reports/runs/RUN-01MA5K5R.json"
         },
         "dropped_points": {
           "key": "dropped_points",
-          "value": 3,
+          "value": 5,
           "source": "sdlc-studio/reports/runs/RUN-01MA5K5R.json"
         },
         "carried_units": {
@@ -1126,8 +1092,8 @@
         },
         "points_delivered": {
           "key": "points_delivered",
-          "value": 45,
-          "source": "sdlc-studio/bugs/BG2082-the-close-s-carve-out-reader-is-a.md, sdlc-studio/bugs/BG1989-the-carve-out-may-still-excuse-a-key.md, sdlc-studio/bugs/BG2000-the-carve-out-s-code-reader-over-reads.md, sdlc-studio/bugs/BG2049-bg1989-did-not-converge-in-review-round-2.md, sdlc-studio/bugs/BG2057-bg2000-did-not-converge-in-review-round-2.md, sdlc-studio/bugs/BG2080-bg2049-did-not-converge-in-review-round-2.md, sdlc-studio/bugs/BG2081-bg2057-did-not-converge-in-review-round-2.md, sdlc-studio/bugs/BG2083-a-hand-batch-drop-of-a-unit-carried.md, sdlc-studio/bugs/BG2084-lane-run-and-lane-return-misread-a-unit.md, sdlc-studio/bugs/BG2085-lane-run-cannot-run-a-repair-it-renders.md, sdlc-studio/bugs/BG2095-answered-by-releases-a-lane-question-on-any.md, sdlc-studio/bugs/BG2096-three-constants-are-copied-across-files-with-only.md, sdlc-studio/bugs/BG2086-the-carry-and-rejoinder-paperwork-trips-its-own.md, sdlc-studio/bugs/BG2094-dollar-cost-reporting-mixes-cost-bases-hides-a.md, sdlc-studio/bugs/BG2098-re-closing-a-report-moves-its-row-to.md, sdlc-studio/bugs/BG2089-release-cut-py-calls-a-signed-6-6.md, sdlc-studio/bugs/BG2088-three-shipped-pages-over-claim-status-integrity-section.md, sdlc-studio/bugs/BG2097-reference-reconcile-md-says-status-reads-reconcile-state.md, sdlc-studio/bugs/BG2099-bg2087-did-not-converge-in-review-round-2.md"
+          "value": 43,
+          "source": "sdlc-studio/bugs/BG2082-the-close-s-carve-out-reader-is-a.md, sdlc-studio/bugs/BG1989-the-carve-out-may-still-excuse-a-key.md, sdlc-studio/bugs/BG2000-the-carve-out-s-code-reader-over-reads.md, sdlc-studio/bugs/BG2049-bg1989-did-not-converge-in-review-round-2.md, sdlc-studio/bugs/BG2057-bg2000-did-not-converge-in-review-round-2.md, sdlc-studio/bugs/BG2080-bg2049-did-not-converge-in-review-round-2.md, sdlc-studio/bugs/BG2081-bg2057-did-not-converge-in-review-round-2.md, sdlc-studio/bugs/BG2083-a-hand-batch-drop-of-a-unit-carried.md, sdlc-studio/bugs/BG2084-lane-run-and-lane-return-misread-a-unit.md, sdlc-studio/bugs/BG2085-lane-run-cannot-run-a-repair-it-renders.md, sdlc-studio/bugs/BG2096-three-constants-are-copied-across-files-with-only.md, sdlc-studio/bugs/BG2086-the-carry-and-rejoinder-paperwork-trips-its-own.md, sdlc-studio/bugs/BG2094-dollar-cost-reporting-mixes-cost-bases-hides-a.md, sdlc-studio/bugs/BG2098-re-closing-a-report-moves-its-row-to.md, sdlc-studio/bugs/BG2089-release-cut-py-calls-a-signed-6-6.md, sdlc-studio/bugs/BG2088-three-shipped-pages-over-claim-status-integrity-section.md, sdlc-studio/bugs/BG2097-reference-reconcile-md-says-status-reads-reconcile-state.md, sdlc-studio/bugs/BG2099-bg2087-did-not-converge-in-review-round-2.md"
         }
       },
       "rows": [
@@ -1397,7 +1363,7 @@
           },
           "unit_rounds": {
             "key": "unit_rounds",
-            "value": 2,
+            "value": 3,
             "source": "sdlc-studio/reviews/critic-verdicts.md"
           }
         },
@@ -1424,7 +1390,7 @@
           },
           "unit_rounds": {
             "key": "unit_rounds",
-            "value": 2,
+            "value": 3,
             "source": "sdlc-studio/reviews/critic-verdicts.md"
           }
         },
@@ -1446,12 +1412,12 @@
           },
           "unit_outcome": {
             "key": "unit_outcome",
-            "value": "delivered",
+            "value": "dropped - carried at the review cap: BG2101",
             "source": "sdlc-studio/reports/runs/RUN-01MA5K5R.json"
           },
           "unit_rounds": {
             "key": "unit_rounds",
-            "value": 2,
+            "value": 3,
             "source": "sdlc-studio/reviews/critic-verdicts.md"
           }
         },
@@ -1532,7 +1498,7 @@
           },
           "unit_rounds": {
             "key": "unit_rounds",
-            "value": 2,
+            "value": 3,
             "source": "sdlc-studio/reviews/critic-verdicts.md"
           }
         },
@@ -1680,12 +1646,12 @@
       "figures": {
         "findings_scan": {
           "key": "findings_scan",
-          "value": "1 open finding(s) raised in the run, 11 close gap(s), 0 carried unit(s); 11 handed to the next run, 1 Low left in the backlog for the next planned sweep",
+          "value": "3 open finding(s) raised in the run, 8 close gap(s), 0 carried unit(s); 8 handed to the next run, 3 Low left in the backlog for the next planned sweep",
           "source": "sdlc-studio/reports/runs/RUN-01MA5K5R.json"
         },
         "filed_by_origin": {
           "key": "filed_by_origin",
-          "value": "regression 0, gap 2, pre-existing 0, unrecorded 0",
+          "value": "regression 0, gap 3, pre-existing 1, unrecorded 0",
           "source": "sdlc-studio/reports/runs/RUN-01MA5K5R.json"
         }
       },
@@ -1703,7 +1669,7 @@
           },
           "issue_detail": {
             "key": "issue_detail",
-            "value": "RETRO0183: $2.38 per gate-cleared point ($107.21 over 45 point(s), price-table dollars, complete) is 2.66 x the baseline $0.8942 per point, the median of the price-table dollars per point of the 4 most recent earlier signed run(s) whose pages state one on the current cost basis (RUN-01M9ZQN0, RUN-01MA245S, RUN-01MA0PHX, RUN-01MA2AYC); partial: 1 of those pages state partial dollars, a lower bound (RUN-01MA0PHX), so the median may fall short; 1 earlier run(s) filed on another cost basis left out (RUN-01M9Y2N9), over 1.5 x. Per unit (priced input-equivalent tokens, priced span): BG2082 18,743,710; BG1989 18,021,245; BG2000 NOT MEASURED; BG2049 NOT MEASURED; BG2057 NOT MEASURED; BG2080 NOT MEASURED; BG2081 NOT MEASURED; BG2083 14,740,764; BG2084 16,783,476; BG2085 23,033,478; BG2095 10,243,834; BG2096 8,306,448; BG2086 10,470,653; BG2094 10,758,355; BG2098 7,960,190; BG2089 11,516,699; BG2088 9,764,039; BG2097 8,926,768; BG2099 11,243,551; unattributed remainder 0, clamped from -144,672,632: the unit spans overlap, so their costs sum past the run's total. The retro names the cause under `## Cost`",
+            "value": "RETRO0183: $2.49 per gate-cleared point ($107.21 over 43 point(s), price-table dollars, complete) is 2.79 x the baseline $0.8942 per point, the median of the price-table dollars per point of the 4 most recent earlier signed run(s) whose pages state one on the current cost basis (RUN-01M9ZQN0, RUN-01MA245S, RUN-01MA0PHX, RUN-01MA2AYC); partial: 1 of those pages state partial dollars, a lower bound (RUN-01MA0PHX), so the median may fall short; 1 earlier run(s) filed on another cost basis left out (RUN-01M9Y2N9), over 1.5 x. Per unit (priced input-equivalent tokens, priced span): BG2082 18,743,710; BG1989 18,021,245; BG2000 NOT MEASURED; BG2049 NOT MEASURED; BG2057 NOT MEASURED; BG2080 NOT MEASURED; BG2081 NOT MEASURED; BG2083 14,740,764; BG2084 16,783,476; BG2085 23,033,478; BG2096 8,306,448; BG2086 10,470,653; BG2094 10,758,355; BG2098 7,960,190; BG2089 11,516,699; BG2088 9,764,039; BG2097 8,926,768; BG2099 11,243,551; unattributed remainder 0, clamped from -134,428,798: the unit spans overlap, so their costs sum past the run's total. The retro names the cause under `## Cost`",
             "source": "sdlc-studio/reports/runs/RUN-01MA5K5R.json"
           },
           "issue_handover": {
@@ -1726,72 +1692,6 @@
           "issue_detail": {
             "key": "issue_detail",
             "value": "RETRO0183: orchestrator's cache-read share 54.2% is 24.9 points below its mean 79.1% over 5 signed page(s) (RPT0064, RPT0065, RPT0067, RPT0066, RPT0068), more than 10. The retro names orchestrator under `## Cost`",
-            "source": "sdlc-studio/reports/runs/RUN-01MA5K5R.json"
-          },
-          "issue_handover": {
-            "key": "issue_handover",
-            "value": "next run",
-            "source": "sdlc-studio/reports/runs/RUN-01MA5K5R.json"
-          }
-        },
-        {
-          "issue_id": {
-            "key": "issue_id",
-            "value": "retro-validate",
-            "source": "sdlc-studio/reports/runs/RUN-01MA5K5R.json"
-          },
-          "issue_priority": {
-            "key": "issue_priority",
-            "value": "close gap",
-            "source": "sdlc-studio/reports/runs/RUN-01MA5K5R.json"
-          },
-          "issue_detail": {
-            "key": "issue_detail",
-            "value": "- missing cause - the close recorded this run's cost as a known issue (2.66 x its baseline per point), so '## Cost' must name the cause in at least one bullet that is not a {{placeholder}}",
-            "source": "sdlc-studio/reports/runs/RUN-01MA5K5R.json"
-          },
-          "issue_handover": {
-            "key": "issue_handover",
-            "value": "next run",
-            "source": "sdlc-studio/reports/runs/RUN-01MA5K5R.json"
-          }
-        },
-        {
-          "issue_id": {
-            "key": "issue_id",
-            "value": "retro-validate",
-            "source": "sdlc-studio/reports/runs/RUN-01MA5K5R.json"
-          },
-          "issue_priority": {
-            "key": "issue_priority",
-            "value": "close gap",
-            "source": "sdlc-studio/reports/runs/RUN-01MA5K5R.json"
-          },
-          "issue_detail": {
-            "key": "issue_detail",
-            "value": "- missing cache-read cause - the close recorded orchestrator's cache-read share 54.2%, -24.9 points against its mean 79.1% over 5 signed page(s), more than 10 down: add a `## Cost` bullet naming orchestrator that says why",
-            "source": "sdlc-studio/reports/runs/RUN-01MA5K5R.json"
-          },
-          "issue_handover": {
-            "key": "issue_handover",
-            "value": "next run",
-            "source": "sdlc-studio/reports/runs/RUN-01MA5K5R.json"
-          }
-        },
-        {
-          "issue_id": {
-            "key": "issue_id",
-            "value": "gate",
-            "source": "sdlc-studio/reports/runs/RUN-01MA5K5R.json"
-          },
-          "issue_priority": {
-            "key": "issue_priority",
-            "value": "close gap",
-            "source": "sdlc-studio/reports/runs/RUN-01MA5K5R.json"
-          },
-          "issue_detail": {
-            "key": "issue_detail",
-            "value": "retro: batch retro RETRO0183 incomplete - missing cause - the close recorded this run's cost as a known issue (2.66 x its baseline per point), so '## Cost' must name the cause in at least one bullet that is not a {{placeholder}}; missing cache-read cause - the close recorded orchestrator's cache-read share 54.2%, -24.9 points against its mean 79.1% over 5 signed page(s), more than 10 down: add a `## Cost` bullet naming orchestrator that says why",
             "source": "sdlc-studio/reports/runs/RUN-01MA5K5R.json"
           },
           "issue_handover": {
@@ -1953,6 +1853,50 @@
             "value": "backlog, next planned sweep",
             "source": "sdlc-studio/reports/runs/RUN-01MA5K5R.json"
           }
+        },
+        {
+          "issue_id": {
+            "key": "issue_id",
+            "value": "BG2101",
+            "source": "sdlc-studio/bugs/BG2101-bg2095-did-not-converge-in-review-round-3.md"
+          },
+          "issue_priority": {
+            "key": "issue_priority",
+            "value": "Low",
+            "source": "sdlc-studio/bugs/BG2101-bg2095-did-not-converge-in-review-round-3.md"
+          },
+          "issue_detail": {
+            "key": "issue_detail",
+            "value": "BG2095 did not converge in review: round 3 REJECT findings - deferred, ruled by Claude (orchestrator)",
+            "source": "sdlc-studio/bugs/BG2101-bg2095-did-not-converge-in-review-round-3.md"
+          },
+          "issue_handover": {
+            "key": "issue_handover",
+            "value": "backlog, next planned sweep",
+            "source": "sdlc-studio/reports/runs/RUN-01MA5K5R.json"
+          }
+        },
+        {
+          "issue_id": {
+            "key": "issue_id",
+            "value": "BG2102",
+            "source": "sdlc-studio/bugs/BG2102-the-drive-s-round-2-handover-briefs-a.md"
+          },
+          "issue_priority": {
+            "key": "issue_priority",
+            "value": "Low",
+            "source": "sdlc-studio/bugs/BG2102-the-drive-s-round-2-handover-briefs-a.md"
+          },
+          "issue_detail": {
+            "key": "issue_detail",
+            "value": "The drive's round-2 handover briefs a full-band unit at the light tier, so sprint sign later refuses its APPROVE - not-stop-ship, ruled by Claude (orchestrator)",
+            "source": "sdlc-studio/bugs/BG2102-the-drive-s-round-2-handover-briefs-a.md"
+          },
+          "issue_handover": {
+            "key": "issue_handover",
+            "value": "backlog, next planned sweep",
+            "source": "sdlc-studio/reports/runs/RUN-01MA5K5R.json"
+          }
         }
       ],
       "not_measured": null
@@ -2015,7 +1959,7 @@
           },
           "judged_detail": {
             "key": "judged_detail",
-            "value": "0 BLOCKING, 2 leavable",
+            "value": "0 BLOCKING, 4 leavable",
             "source": "sdlc-studio/reports/runs/RUN-01MA5K5R.json"
           }
         },
@@ -2032,7 +1976,7 @@
           },
           "judged_detail": {
             "key": "judged_detail",
-            "value": "18 unit(s) of 19 ship a mechanism with no named caller",
+            "value": "17 unit(s) of 18 ship a mechanism with no named caller",
             "source": "sdlc-studio/reports/runs/RUN-01MA5K5R.json"
           }
         }
@@ -2835,7 +2779,7 @@
           },
           "dora_value": {
             "key": "dora_value",
-            "value": 39,
+            "value": 40,
             "source": "git log"
           },
           "dora_mapping": {
@@ -2850,7 +2794,7 @@
           },
           "dora_source": {
             "key": "dora_source",
-            "value": "git history - 39 commit(s) on main inside the run window",
+            "value": "git history - 40 commit(s) on main inside the run window",
             "source": "git log"
           }
         },
@@ -2862,7 +2806,7 @@
           },
           "dora_value": {
             "key": "dora_value",
-            "value": "47h 35m",
+            "value": "48h 13m",
             "source": "git log"
           },
           "dora_mapping": {
@@ -2877,7 +2821,7 @@
           },
           "dora_source": {
             "key": "dora_source",
-            "value": "git history - first to last of 39 commit(s)",
+            "value": "git history - first to last of 40 commit(s)",
             "source": "git log"
           }
         },
@@ -3008,12 +2952,12 @@
         },
         "yield_rounds_per_unit": {
           "key": "yield_rounds_per_unit",
-          "value": "1.90",
+          "value": "2.10",
           "source": "sdlc-studio/reviews/critic-verdicts.md"
         },
         "yield_rejections": {
           "key": "yield_rejections",
-          "value": 8,
+          "value": 9,
           "source": "sdlc-studio/reviews/critic-verdicts.md"
         },
         "yield_rejections_regression": {
@@ -3023,12 +2967,12 @@
         },
         "yield_rejections_new": {
           "key": "yield_rejections_new",
-          "value": 7,
+          "value": 8,
           "source": "sdlc-studio/reviews/critic-verdicts.md"
         },
         "yield_rejections_gap": {
           "key": "yield_rejections_gap",
-          "value": 7,
+          "value": 8,
           "source": "sdlc-studio/reviews/critic-verdicts.md"
         },
         "yield_regressions_caught": {
@@ -3043,17 +2987,17 @@
         },
         "yield_gaps_recorded": {
           "key": "yield_gaps_recorded",
-          "value": 72,
+          "value": 86,
           "source": "sdlc-studio/reviews/critic-verdicts.md"
         },
         "yield_bugs_filed": {
           "key": "yield_bugs_filed",
-          "value": 2,
+          "value": 4,
           "source": "sdlc-studio/reports/runs/RUN-01MA5K5R.json"
         },
         "yield_bugs_per_unit": {
           "key": "yield_bugs_per_unit",
-          "value": "0.10",
+          "value": "0.20",
           "source": "sdlc-studio/reports/runs/RUN-01MA5K5R.json"
         },
         "yield_cost_basis": {
@@ -3271,7 +3215,7 @@
           },
           "yield_usd_per_point": {
             "key": "yield_usd_per_point",
-            "value": "$2.38",
+            "value": "$2.49",
             "source": "sdlc-studio/reports/runs/RUN-01MA5K5R.json"
           },
           "yield_qualifiers": {
@@ -3317,16 +3261,39 @@
       "figures": {
         "waivers_note": {
           "key": "waivers_note",
-          "value": "no gate stood down for this seal - the log was read and carries no accepted waiver dated inside this report's window",
+          "value": "1 gate(s) were not holding when this page was derived",
           "source": "sdlc-studio/decisions.md"
         },
         "waivers_count": {
           "key": "waivers_count",
-          "value": 0,
+          "value": 1,
           "source": "sdlc-studio/decisions.md"
         }
       },
-      "rows": [],
+      "rows": [
+        {
+          "waiver_id": {
+            "key": "waiver_id",
+            "value": "D0425",
+            "source": "sdlc-studio/decisions.md"
+          },
+          "waiver_subject": {
+            "key": "waiver_subject",
+            "value": "rule:sprint-checklist:closing-review",
+            "source": "sdlc-studio/decisions.md"
+          },
+          "waiver_reason": {
+            "key": "waiver_reason",
+            "value": "RUN-01M6RZQZ: the row reads each unit's latest verdict, and US1130 and US1133 end on correct round-2 REJECTs because each was carried at the review cap. Their findings were carried as BG1258 and BG1274, both in this batch and both Fixed on independent APPROVEs (BG1258 round 1; BG1274 round 2), so the defects the REJECTs found are fixed and independently reviewed. The row does not read a carry discharged through its carrying bug, filed as a bug at this close. Precedent: D0131. [kind: deliberate] [authorised by: Claude Opus 5.5 (orchestrator, under the operator's standing rule that sprints run autonomously; named for the operator at the sign)]",
+            "source": "sdlc-studio/decisions.md"
+          },
+          "waiver_date": {
+            "key": "waiver_date",
+            "value": "2026-11-06T22:00:09+00:00",
+            "source": "sdlc-studio/decisions.md"
+          }
+        }
+      ],
       "not_measured": null
     },
     {
@@ -4843,7 +4810,7 @@
       "not_measured": null
     }
   ],
-  "findings_window_end": "2026-12-20T22:21:48Z",
+  "findings_window_end": "2026-12-20T22:47:25Z",
   "record_paths": "portable",
   "token_ratio": "every-delivered-unit-delegated",
   "restore_pairing": "next-success-after-failure",
@@ -5314,7 +5281,7 @@
   "trend_basis": "marks-where-the-cost-basis-changed",
   "review_yield_bugs": "bugs-filed-per-judged-unit-and-gaps-recorded",
   "dollar_basis": "every-dollar-figure-names-its-basis",
-  "fingerprint": "069720b094ba818b",
+  "fingerprint": "996961371d5b60ae",
   "readiness": {
     "ready": true,
     "items": [],

@@ -2,8 +2,8 @@
   "schema": 1,
   "run_id": "RUN-01MA5K5R",
   "started_at": "2026-12-18T22:21:53Z",
-  "ended_at": null,
-  "outcome": "running",
+  "ended_at": "2026-12-20T22:49:35Z",
+  "outcome": "partial",
   "goal": "done",
   "batch": [
     "BG2082",
@@ -16,7 +16,6 @@
     "BG2083",
     "BG2084",
     "BG2085",
-    "BG2095",
     "BG2096",
     "BG2086",
     "BG2094",
@@ -1740,6 +1739,13 @@
       "id": "BG2099",
       "at": "2026-12-20T13:21:32Z",
       "reason": "BG2087's review-cap carry: the run's goal is every open bug fixed, so its carry is fixed in the same run"
+    },
+    {
+      "action": "drop",
+      "id": "BG2095",
+      "reason": "carried at the review cap: BG2101",
+      "at": "2026-12-20T22:31:27Z",
+      "review_base": "6bf3570ae5a6"
     }
   ],
   "rulings": [],
@@ -2071,15 +2077,17 @@
       "phase": "close",
       "goal": "Every open bug is fixed, so v6.8 starts well under its bar of fewer than ten",
       "answer": "partial",
-      "missing": "BG2087 is carried to run 2 for its closing review",
+      "missing": "BG2087 and BG2095 are carried to run 2",
       "shortfall": {
         "undelivered": [],
         "defects": [
           "BG2087",
-          "BG2100"
+          "BG2100",
+          "BG2101",
+          "BG2102"
         ]
       },
-      "recorded_at": "2026-12-20T22:17:19Z"
+      "recorded_at": "2026-12-20T22:43:00Z"
     }
   ],
   "lanes_in_flight": [],
@@ -2261,7 +2269,7 @@
   },
   "sprint_goal_verdict": {
     "verdict": "partial",
-    "note": "19 of 20 units Fixed and two Low bugs open, well under the bar of ten; BG2087 stays open, carried, its findings fixed by BG2099; three seats judged the clause partial"
+    "note": "18 of 20 units Fixed; BG2087 and BG2095 carried (to BG2099, Fixed, and BG2101); four Low bugs open, under the bar of ten; three seats judged the clause partial"
   },
   "close_attempts": [
     {
@@ -2286,14 +2294,19 @@
         "gate",
         "retro"
       ]
+    },
+    {
+      "at": "2026-12-20T22:41:24Z",
+      "outstanding": 0,
+      "stages": []
     }
   ],
   "close_known_issues": [
     {
       "source": "cost",
       "retro": "RETRO0183",
-      "detail": "RETRO0183: $2.38 per gate-cleared point ($107.21 over 45 point(s), price-table dollars, complete) is 2.66 x the baseline $0.8942 per point, the median of the price-table dollars per point of the 4 most recent earlier signed run(s) whose pages state one on the current cost basis (RUN-01M9ZQN0, RUN-01MA245S, RUN-01MA0PHX, RUN-01MA2AYC); partial: 1 of those pages state partial dollars, a lower bound (RUN-01MA0PHX), so the median may fall short; 1 earlier run(s) filed on another cost basis left out (RUN-01M9Y2N9), over 1.5 x. Per unit (priced input-equivalent tokens, priced span): BG2082 18,743,710; BG1989 18,021,245; BG2000 NOT MEASURED; BG2049 NOT MEASURED; BG2057 NOT MEASURED; BG2080 NOT MEASURED; BG2081 NOT MEASURED; BG2083 14,740,764; BG2084 16,783,476; BG2085 23,033,478; BG2095 10,243,834; BG2096 8,306,448; BG2086 10,470,653; BG2094 10,758,355; BG2098 7,960,190; BG2089 11,516,699; BG2088 9,764,039; BG2097 8,926,768; BG2099 11,243,551; unattributed remainder 0, clamped from -144,672,632: the unit spans overlap, so their costs sum past the run's total. The retro names the cause under `## Cost`",
-      "per_point": 2.3823,
+      "detail": "RETRO0183: $2.49 per gate-cleared point ($107.21 over 43 point(s), price-table dollars, complete) is 2.79 x the baseline $0.8942 per point, the median of the price-table dollars per point of the 4 most recent earlier signed run(s) whose pages state one on the current cost basis (RUN-01M9ZQN0, RUN-01MA245S, RUN-01MA0PHX, RUN-01MA2AYC); partial: 1 of those pages state partial dollars, a lower bound (RUN-01MA0PHX), so the median may fall short; 1 earlier run(s) filed on another cost basis left out (RUN-01M9Y2N9), over 1.5 x. Per unit (priced input-equivalent tokens, priced span): BG2082 18,743,710; BG1989 18,021,245; BG2000 NOT MEASURED; BG2049 NOT MEASURED; BG2057 NOT MEASURED; BG2080 NOT MEASURED; BG2081 NOT MEASURED; BG2083 14,740,764; BG2084 16,783,476; BG2085 23,033,478; BG2096 8,306,448; BG2086 10,470,653; BG2094 10,758,355; BG2098 7,960,190; BG2089 11,516,699; BG2088 9,764,039; BG2097 8,926,768; BG2099 11,243,551; unattributed remainder 0, clamped from -134,428,798: the unit spans overlap, so their costs sum past the run's total. The retro names the cause under `## Cost`",
+      "per_point": 2.4931,
       "baseline": 0.8942000000000001,
       "baseline_kind": "median",
       "runs": [
@@ -2309,7 +2322,7 @@
         "RUN-01MA2AYC"
       ],
       "unit": "usd",
-      "ratio": 2.66,
+      "ratio": 2.79,
       "units": {
         "BG2082": 18743710,
         "BG1989": 18021245,
@@ -2321,7 +2334,6 @@
         "BG2083": 14740764,
         "BG2084": 16783476,
         "BG2085": 23033478,
-        "BG2095": 10243834,
         "BG2096": 8306448,
         "BG2086": 10470653,
         "BG2094": 10758355,
@@ -2351,18 +2363,6 @@
       "detail": "RETRO0183: orchestrator's cache-read share 54.2% is 24.9 points below its mean 79.1% over 5 signed page(s) (RPT0064, RPT0065, RPT0067, RPT0066, RPT0068), more than 10. The retro names orchestrator under `## Cost`"
     },
     {
-      "source": "retro-validate",
-      "detail": "- missing cause - the close recorded this run's cost as a known issue (2.66 x its baseline per point), so '## Cost' must name the cause in at least one bullet that is not a {{placeholder}}"
-    },
-    {
-      "source": "retro-validate",
-      "detail": "- missing cache-read cause - the close recorded orchestrator's cache-read share 54.2%, -24.9 points against its mean 79.1% over 5 signed page(s), more than 10 down: add a `## Cost` bullet naming orchestrator that says why"
-    },
-    {
-      "source": "gate",
-      "detail": "retro: batch retro RETRO0183 incomplete - missing cause - the close recorded this run's cost as a known issue (2.66 x its baseline per point), so '## Cost' must name the cause in at least one bullet that is not a {{placeholder}}; missing cache-read cause - the close recorded orchestrator's cache-read share 54.2%, -24.9 points against its mean 79.1% over 5 signed page(s), more than 10 down: add a `## Cost` bullet naming orchestrator that says why"
-    },
-    {
       "source": "unpriced",
       "detail": "BG1989: its cost is NOT MEASURED - no agent returned for it was priced from its own transcript; price one with `sprint.py lane return --units BG1989 --agent A`"
     },
@@ -2389,9 +2389,9 @@
   ],
   "close_goal_judgement": {
     "panel": "partial over 1 clause(s), 3 seat(s), no seat matched the author; partial: Every open bug is fixed, so v6.8 starts well under its bar of fewer than ten",
-    "defects": "0 BLOCKING, 2 leavable",
+    "defects": "0 BLOCKING, 4 leavable",
     "blocking": [],
-    "caller_check": "18 unit(s) of 19 ship a mechanism with no named caller"
+    "caller_check": "17 unit(s) of 18 ship a mechanism with no named caller"
   },
   "persona_learnings_listed": [],
   "close_output": [
@@ -2405,7 +2405,7 @@
     "count": 0,
     "line": "READY TO SIGN"
   },
-  "close_tree": "d2d0a81924f3ab296441d63983188dd6280a5016",
+  "close_tree": "13c03b0e45c6eb27218bb441c977e8b29d8c6a25",
   "retro": "RETRO0183",
   "report_gate_clear": [
     "BG1989",
@@ -2422,13 +2422,12 @@
     "BG2088",
     "BG2089",
     "BG2094",
-    "BG2095",
     "BG2096",
     "BG2097",
     "BG2098",
     "BG2099"
   ],
-  "verified_sha": "6bf3570ae5a6822946804e30456add673ebb08bc",
+  "verified_sha": "8d5eaac2f4041529a351d761ec2f3b60fd26bc08",
   "ci_runs": {
     "source": "gh run list",
     "runs": []
@@ -2476,15 +2475,18 @@
     ],
     "BG2084": [
       "9dc1dbca68d6db4a",
-      "c1fe06e95bac7907"
+      "c1fe06e95bac7907",
+      "40910c5a04b36f6d"
     ],
     "BG2085": [
       "d148c3f4e5227d49",
-      "96a116e9ac92b2d5"
+      "96a116e9ac92b2d5",
+      "e3215088b39a8e6d"
     ],
     "BG2095": [
       "41b33ad0225a12ff",
-      "37985f8dcfef4b92"
+      "37985f8dcfef4b92",
+      "45a5ef6b839b70fd"
     ],
     "BG2096": [
       "8664165ddd2ea933"
@@ -2494,7 +2496,8 @@
     ],
     "BG2094": [
       "3456130f240e90ac",
-      "ca79cfa96bab5bec"
+      "ca79cfa96bab5bec",
+      "ff774f65601d432f"
     ],
     "BG2098": [
       "7c10b344222123c7"
@@ -2571,7 +2574,17 @@
     "skipped": 0
   },
   "report": "RPT0069",
-  "report_fingerprint": "069720b094ba818b",
+  "report_fingerprint": "996961371d5b60ae",
   "report_window_end": "2026-12-20T19:02:32Z",
+  "unanswered": [],
+  "unanswered_rulings_from": "RETRO0183",
+  "signature": {
+    "principal": "Darren Benson",
+    "signed_at": "2026-12-20T22:49:35Z",
+    "report": "RPT0069",
+    "fingerprint": "996961371d5b60ae",
+    "delegated": true,
+    "decision": "D0737"
+  },
   "evidence_schema": "1.11"
 }
