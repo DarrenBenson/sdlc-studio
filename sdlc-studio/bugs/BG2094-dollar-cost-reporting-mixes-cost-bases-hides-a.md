@@ -1,6 +1,6 @@
 # BG2094: Dollar cost reporting mixes cost bases, hides a partly priced role and offers no on-record raise of a dollar ceiling
 
-> **Status:** Open
+> **Status:** Fixed
 > **Severity:** Low
 > **Points:** 5
 > **Affects:** .claude/skills/sdlc-studio/scripts/sprint_report.py,.claude/skills/sdlc-studio/scripts/lib/run_state.py,.claude/skills/sdlc-studio/scripts/lib/cost_anatomy.py,.claude/skills/sdlc-studio/scripts/tests/test_cost_anatomy.py, .claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py, .claude/skills/sdlc-studio/scripts/tests/test_run_state.py, .claude/skills/sdlc-studio/scripts/sprint.py, .claude/skills/sdlc-studio/scripts/tests/test_cost_anatomy_roles_by_model.py, .claude/skills/sdlc-studio/scripts/tests/test_close_cost_regression.py, .claude/skills/sdlc-studio/scripts/tests/test_cost_dollars_per_point.py, .claude/skills/sdlc-studio/scripts/tests/test_cost_dollars_lead.py, .claude/skills/sdlc-studio/help/sprint.md, .claude/skills/sdlc-studio/reference-sprint.md, changelog.d/BG2094.md
@@ -34,12 +34,16 @@ Count only pages on the current `page_cost_marks` (or state the mix); add --spen
 
 - [ ] **AC1 (invariant)** Every dollar figure the plan, close and report state says on what basis it was priced and whether it is complete.
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py::DollarBasisTests::test_every_dollar_figure_names_its_basis_and_completeness
+  - **Verified:** yes (2026-12-20)
 - [ ] **AC2** The behaviour described is corrected: the dollars-per-point median behind the plan budget and the close's over-1.5x issue counts only pages filed under the current `page_cost_marks`, or states the mix of bases it counted (CODE-2).
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py::DollarBasisTests::test_dollars_per_point_median_counts_only_pages_on_the_current_cost_marks
+  - **Verified:** yes (2026-12-20)
 - [ ] **AC3** Following the recorded steps no longer reproduces the defect: a role with one unpriced model shows its priced dollars marked partial (`$x.xx+`), and the total row's dollars cell totals the priced dollars with the same mark instead of being blank (CODE-5).
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_cost_anatomy.py::CostAnatomyTests::test_a_partly_priced_role_is_marked_partial_and_the_total_carries_the_mark
+  - **Verified:** yes (2026-12-20)
 - [ ] **AC4** The proposed fix lands, pinned by a test: a run at its dollar ceiling has an on-record route on: `resize_appetite` (behind `appetite resize`) takes a dollar ceiling, and raising it requires `--decision` as a `--spend` raise does (CODE-3).
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_run_state.py::OverAppetiteTests::test_resize_appetite_raises_the_dollar_ceiling_only_with_a_decision
+  - **Verified:** yes (2026-12-20)
 
 ## Revision History
 

@@ -1,142 +1,43 @@
 {
   "unit": "BG2094",
-  "digest": "f48066a723ef8231 at 9ed0a4c0bb89",
+  "digest": "ca111e80e52104fa at f4e2d7306078",
   "report": "sdlc-studio/.local/lane/landed/agent-a51fbb51048c6a106/BG2094-mutation-edits.json",
   "mutants": [
     {
-      "mutant": "partial mark dropped from a dollars cell",
-      "file": ".claude/skills/sdlc-studio/scripts/lib/cost_anatomy.py",
-      "old": "return _usd(value) + (PARTIAL_MARK if value is not None and partial else \"\")",
-      "new": "return _usd(value)",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_cost_anatomy.py::CostAnatomyTests::test_a_partly_priced_role_is_marked_partial_and_the_total_carries_the_mark",
-      "result": "killed",
-      "answer": ""
-    },
-    {
-      "mutant": "total row dollars cell left blank",
-      "file": ".claude/skills/sdlc-studio/scripts/lib/cost_anatomy.py",
-      "old": "_usd_cell(*_total_usd(got[\"roles\"])), _cell(t[\"agents\"])",
-      "new": "\"\", _cell(t[\"agents\"])",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_cost_anatomy.py::CostAnatomyTests::test_a_partly_priced_role_is_marked_partial_and_the_total_carries_the_mark",
-      "result": "killed",
-      "answer": ""
-    },
-    {
-      "mutant": "total marked partial whatever is priced",
-      "file": ".claude/skills/sdlc-studio/scripts/lib/cost_anatomy.py",
-      "old": "return (sum(got) if got else None), any(_partial(r) for r in roles)",
-      "new": "return (sum(got) if got else None), True",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_cost_anatomy.py::CostAnatomyTests::test_a_partly_priced_role_is_marked_partial_and_the_total_carries_the_mark",
-      "result": "killed",
-      "answer": ""
-    },
-    {
-      "mutant": "dollar raise needs no decision",
-      "file": ".claude/skills/sdlc-studio/scripts/lib/run_state.py",
-      "old": "if spend_usd is not None and _spend_over(usd_after, usd_before) and not decision:",
-      "new": "if False:",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_run_state.py::OverAppetiteTests::test_resize_appetite_raises_the_dollar_ceiling_only_with_a_decision",
-      "result": "killed",
-      "answer": ""
-    },
-    {
-      "mutant": "new dollar ceiling not written",
-      "file": ".claude/skills/sdlc-studio/scripts/lib/run_state.py",
-      "old": "            new[\"spend_usd\"] = usd_after",
-      "new": "            new[\"spend_usd\"] = usd_before",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_run_state.py::OverAppetiteTests::test_resize_appetite_raises_the_dollar_ceiling_only_with_a_decision",
-      "result": "killed",
-      "answer": ""
-    },
-    {
-      "mutant": "negative dollar ceiling accepted",
-      "file": ".claude/skills/sdlc-studio/scripts/lib/run_state.py",
-      "old": "        if float(spend_usd) < 0:\n",
-      "new": "        if False:\n",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_run_state.py::OverAppetiteTests::test_resize_appetite_raises_the_dollar_ceiling_only_with_a_decision",
-      "result": "killed",
-      "answer": ""
-    },
-    {
-      "mutant": "the --spend-usd flag not passed to the resize",
-      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
-      "old": "            spend_usd=getattr(args, \"spend_usd\", None),",
-      "new": "            spend_usd=None,",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_run_state.py::OverAppetiteTests::test_resize_appetite_raises_the_dollar_ceiling_only_with_a_decision",
-      "result": "killed",
-      "answer": ""
-    },
-    {
-      "mutant": "baseline counts pages on another cost basis",
+      "mutant": "baseline partial read from the lower-bound qualifier alone",
       "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
-      "old": "        if set(e[\"marks\"]) != set(CURRENT_COST_MARKS):",
-      "new": "        if False:",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py::DollarBasisTests::test_dollars_per_point_median_counts_only_pages_on_the_current_cost_marks",
-      "result": "killed",
-      "answer": ""
-    },
-    {
-      "mutant": "left-out runs not named in the basis",
-      "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
-      "old": "            f\"({', '.join(left_out)})\" if left_out else \"\")",
-      "new": "            f\"\" if left_out else \"\")",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py::DollarBasisTests::test_dollars_per_point_median_counts_only_pages_on_the_current_cost_marks",
-      "result": "killed",
-      "answer": ""
-    },
-    {
-      "mutant": "lower-bound page read as complete",
-      "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
-      "old": "        if \"a lower bound\" in e[\"qualifiers\"]:",
-      "new": "        if False:",
+      "old": "        if e[\"partial\"]:",
+      "new": "        if \"a lower bound\" in e[\"qualifiers\"]:",
       "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py::DollarBasisTests::test_every_dollar_figure_names_its_basis_and_completeness",
       "result": "killed",
       "answer": ""
     },
     {
-      "mutant": "unpriced total read as complete on the page",
+      "mutant": "the shared partial rule ignores an unpriced total",
       "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
-      "old": "if \"a lower bound\" in said or \"not priced\" in said else \"complete\")",
-      "new": "if \"a lower bound\" in said else \"complete\")",
+      "old": "    return \"a lower bound\" in said or \"not priced\" in said",
+      "new": "    return \"a lower bound\" in said",
       "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py::DollarBasisTests::test_every_dollar_figure_names_its_basis_and_completeness",
       "result": "killed",
       "answer": ""
     },
     {
-      "mutant": "cost line basis clause dropped under the mark",
+      "mutant": "the shared partial rule ignores a lower bound",
       "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
-      "old": "    if basis_rule:\n        head += ",
-      "new": "    if False:\n        head += ",
+      "old": "    return \"a lower bound\" in said or \"not priced\" in said",
+      "new": "    return \"not priced\" in said",
       "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py::DollarBasisTests::test_every_dollar_figure_names_its_basis_and_completeness",
       "result": "killed",
       "answer": ""
     },
     {
-      "mutant": "cost line clause written without the mark",
+      "mutant": "the baseline never reads a page partial",
       "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
-      "old": "               basis_rule: bool = False) -> dict:",
-      "new": "               basis_rule: bool = True) -> dict:",
+      "old": "                    \"partial\": _dollars_partial(_section_of(rep, \"estimates\").get(\"rows\") or [])})",
+      "new": "                    \"partial\": False})",
       "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py::DollarBasisTests::test_every_dollar_figure_names_its_basis_and_completeness",
       "result": "killed",
       "answer": ""
-    },
-    {
-      "mutant": "run's own unpriced dollars read as complete",
-      "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
-      "old": "             if gone or got.get(\"lower_bound\") else \"complete\")",
-      "new": "             if got.get(\"lower_bound\") else \"complete\")",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py::DollarBasisTests::test_every_dollar_figure_names_its_basis_and_completeness",
-      "result": "killed",
-      "answer": ""
-    },
-    {
-      "mutant": "test weakened: the lifted-ceiling raise case dropped",
-      "file": ".claude/skills/sdlc-studio/scripts/tests/test_run_state.py",
-      "old": "        for raise_to in (8.0, 0.0):",
-      "new": "        for raise_to in (8.0,):",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_run_state.py::OverAppetiteTests::test_resize_appetite_raises_the_dollar_ceiling_only_with_a_decision",
-      "result": "survived",
-      "answer": "a weakened test is expected to pass: the dropped case is pinned by its own code mutant only through the 8.0 raise, and the 0.0 (lifted ceiling) case stays in the test as the stronger form"
     }
   ]
 }

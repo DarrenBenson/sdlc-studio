@@ -6,9 +6,9 @@
 
 | Status | Count |
 | --- | --- |
-| Open | 3 |
+| Open | 2 |
 | In Progress | 0 |
-| Fixed | 1615 |
+| Fixed | 1616 |
 | Verified | 0 |
 | Closed | 88 |
 | Won't Fix | 334 |
@@ -346,7 +346,7 @@
 | [BG2091](BG2091-the-prd-and-five-help-pages-lag-the.md) | The PRD and five help pages lag the v6.7 delta | Fixed | Low | 2026-12-17 | 2026-12-17 |
 | [BG2092](BG2092-the-trd-and-tsd-lag-the-v6-7.md) | The TRD and TSD lag the v6.7 delta: a shipped dollar ceiling is listed as not built | Fixed | Low | 2026-12-17 | 2026-12-17 |
 | [BG2093](BG2093-the-seat-cards-contradict-the-story-gap-route.md) | The seat cards contradict the story gap route, and no persona card has ever been reviewed | Fixed | Low | 2026-12-17 | 2026-12-17 |
-| [BG2094](BG2094-dollar-cost-reporting-mixes-cost-bases-hides-a.md) | Dollar cost reporting mixes cost bases, hides a partly priced role and offers no on-record raise of a dollar ceiling | Open | Low | 2026-12-17 | 2026-12-17 |
+| [BG2094](BG2094-dollar-cost-reporting-mixes-cost-bases-hides-a.md) | Dollar cost reporting mixes cost bases, hides a partly priced role and offers no on-record raise of a dollar ceiling | Fixed | Low | 2026-12-17 | 2026-12-17 |
 | [BG2095](BG2095-answered-by-releases-a-lane-question-on-any.md) | Answered-by releases a lane question on any bug id, the unit's own included | Fixed | Low | 2026-12-17 | 2026-12-17 |
 | [BG2096](BG2096-three-constants-are-copied-across-files-with-only.md) | Three constants are copied across files with only a comment to keep them in step | Fixed | Low | 2026-12-17 | 2026-12-17 |
 | [BG2097](BG2097-reference-reconcile-md-says-status-reads-reconcile-state.md) | reference-reconcile.md says status reads reconcile-state.json and prints a reconcile line, but no script reads that file | Fixed | Low | 2026-12-17 | 2026-12-17 |
