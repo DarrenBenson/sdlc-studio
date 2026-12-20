@@ -3,7 +3,7 @@
 > **Status:** Open
 > **Severity:** Low
 > **Points:** 2
-> **Affects:** .claude/skills/sdlc-studio/scripts/sprint.py,.claude/skills/sdlc-studio/scripts/lib/lanes.py,.claude/skills/sdlc-studio/scripts/tests/test_lane_land_gate_host_busy.py, .claude/skills/sdlc-studio/scripts/tests/test_sprint.py, changelog.d/BG2096.md
+> **Affects:** .claude/skills/sdlc-studio/scripts/sprint.py,.claude/skills/sdlc-studio/scripts/lib/lanes.py,.claude/skills/sdlc-studio/scripts/tests/test_lane_land_gate_host_busy.py, .claude/skills/sdlc-studio/scripts/tests/test_sprint.py, .claude/skills/sdlc-studio/scripts/tests/test_lane_accept.py, tools/tests/test_lint_workflow_coverage.py, changelog.d/BG2096.md
 > **Origin:** gap (BG2052, BG2060, US1461)
 > **Evidence:** sdlc-studio/reviews/RV0033 CODE-6
 > **Created:** 2026-12-17
