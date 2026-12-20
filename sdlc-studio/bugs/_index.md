@@ -6,9 +6,9 @@
 
 | Status | Count |
 | --- | --- |
-| Open | 5 |
+| Open | 4 |
 | In Progress | 0 |
-| Fixed | 1613 |
+| Fixed | 1614 |
 | Verified | 0 |
 | Closed | 88 |
 | Won't Fix | 334 |
@@ -348,7 +348,7 @@
 | [BG2093](BG2093-the-seat-cards-contradict-the-story-gap-route.md) | The seat cards contradict the story gap route, and no persona card has ever been reviewed | Fixed | Low | 2026-12-17 | 2026-12-17 |
 | [BG2094](BG2094-dollar-cost-reporting-mixes-cost-bases-hides-a.md) | Dollar cost reporting mixes cost bases, hides a partly priced role and offers no on-record raise of a dollar ceiling | Open | Low | 2026-12-17 | 2026-12-17 |
 | [BG2095](BG2095-answered-by-releases-a-lane-question-on-any.md) | Answered-by releases a lane question on any bug id, the unit's own included | Open | Low | 2026-12-17 | 2026-12-17 |
-| [BG2096](BG2096-three-constants-are-copied-across-files-with-only.md) | Three constants are copied across files with only a comment to keep them in step | Open | Low | 2026-12-17 | 2026-12-17 |
+| [BG2096](BG2096-three-constants-are-copied-across-files-with-only.md) | Three constants are copied across files with only a comment to keep them in step | Fixed | Low | 2026-12-17 | 2026-12-17 |
 | [BG2097](BG2097-reference-reconcile-md-says-status-reads-reconcile-state.md) | reference-reconcile.md says status reads reconcile-state.json and prints a reconcile line, but no script reads that file | Fixed | Low | 2026-12-17 | 2026-12-17 |
 | [BG2098](BG2098-re-closing-a-report-moves-its-row-to.md) | Re-closing a report moves its row to the end of the reports index, out of id order | Fixed | Low | 2026-12-17 | 2026-12-17 |
 | [BG2099](BG2099-bg2087-did-not-converge-in-review-round-2.md) | BG2087 did not converge in review: round 2 REJECT findings | Fixed | Low | 2026-12-20 | 2026-12-20 |
