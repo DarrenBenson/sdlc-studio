@@ -318,9 +318,39 @@ class HostScopeTests(_Fixture):
                 link = d / entry.name
                 if entry.name in names or os.path.lexists(link):
                     continue
-                if entry.is_file() and os.access(entry.path, os.X_OK):
+                try:
+                    usable = entry.is_file() and os.access(entry.path, os.X_OK)
+                except OSError:
+                    continue  # BG2104: a symlink into a directory this user cannot traverse
+                if usable:
                     link.symlink_to(entry.path)
         return str(d)
+
+    @unittest.skipIf(os.name == "nt" or (hasattr(os, "geteuid") and os.geteuid() == 0),
+                     "root traverses a mode-000 directory")
+    def test_path_without_skips_an_entry_it_cannot_stat(self) -> None:
+        """BG2104: a PATH entry that is a symlink into a directory this user cannot traverse
+        (agentbox01's /usr/local/bin/with-secrets) is left out, not raised on."""
+        tmp = self._tmp("prereqs_unstat_")
+        locked = tmp / "locked"
+        locked.mkdir()
+        (locked / "secret-tool").write_text("#!/bin/sh\n")
+        (locked / "secret-tool").chmod(0o755)
+        bindir = tmp / "bin"
+        bindir.mkdir()
+        (bindir / "with-secrets").symlink_to(locked / "secret-tool")
+        good = bindir / "plain-tool"
+        good.write_text("#!/bin/sh\n")
+        good.chmod(0o755)
+        locked.chmod(0)
+        self.addCleanup(locked.chmod, 0o755)
+        was = os.environ.get("PATH")
+        os.environ["PATH"] = str(bindir)
+        self.addCleanup(lambda: os.environ.__setitem__("PATH", was) if was is not None
+                        else os.environ.pop("PATH", None))
+        out = Path(self._path_without(tmp))
+        self.assertTrue((out / "plain-tool").is_symlink(), "a readable tool was dropped")
+        self.assertFalse((out / "with-secrets").is_symlink(), "an unstat-able entry was linked")
 
     def test_a_host_check_leaves_out_gh_and_nothing_else(self) -> None:
         clone = self._clone("")

@@ -618,6 +618,7 @@ and none is present in the suite.
 | Script unit / integration | `unittest` tests: the hooks, the push gate and CI run them under `pytest`, in parallel with `pytest-xdist`; CI splits the skill suite into six CI shards; `python3 -m unittest` still runs it through `tools/skill-tests.sh` in `npm run test:skill` and `npm test`, in the weekly `skill-unittest` job, and in the commit hook when `pytest` is absent or no test selection was handed over | Python 3.10+ |
 | Coverage | `coverage` (7.10 or later), measuring each CI shard's run, combined once for the floor | Python 3.10+ |
 | Config and workflow parsing | `PyYAML` | Python 3.10+ |
+| Markdown code-line reader (soft) | `markdown-it-py` (import `markdown_it`), read by `gate.py`; absent, a fail-closed stdlib reader runs | Python 3.10+ |
 | Mutation / assertion integrity | `scripts/mutation.py` | Python 3.10+ |
 | Flow conformance | `tools/eval_run.py` | Python 3.10+ |
 | Artefact and delivery gate | `scripts/gate.py` | Python 3.10+ |

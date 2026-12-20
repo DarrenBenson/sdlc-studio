@@ -6,7 +6,7 @@ the detail is in [CONTRIBUTING.md](CONTRIBUTING.md#agent-detail-moved-from-agent
 
 ## Start here, every session
 
-Do these four before acting, including after a context reset or compaction.
+Do these four before acting, and after a reset or compaction.
 
 1. `sdlc-studio/reviews/LATEST.md` - what the last run landed and left owed.
 2. `/sdlc-studio status` - pipeline state and the next step.
@@ -35,8 +35,7 @@ three tracked hooks and an ssh keepalive, and names any missing prerequisite
 `git push --no-verify`. **Integrate continuously.** Commit each unit to `main` when its gate
 passes and push `main`; open no PR and push no branch unless `release_strategy` is `pr-required`.
 Wait on the push's CI run with one blocking command under a timeout, never a polling loop, and
-read a red main before pushing again (D0181). pre-commit and commit-msg list their lanes (`--list` above); `.githooks/pre-push` runs the full suite
-once.
+read a red main before pushing again (D0181). `.githooks/pre-push` runs the full suite once.
 
 The operating doctrine is [reference-doctrine.md](.claude/skills/sdlc-studio/reference-doctrine.md);
 read it, do not restate it.
@@ -108,6 +107,7 @@ Give a commit a 10-minute timeout ([test budgets](CONTRIBUTING.md#test-budgets))
 | `cr sync`, `story sync`, `project sync` | `gh` CLI, authenticated |
 | `reconcile --verify` | the tools your Verify lines invoke |
 | `repo map build` | Python 3.10+ |
+| `gate.py` code lines | `markdown-it-py`; absent, a stdlib reader runs |
 | `verify_ac run --coverage`, `review.line_coverage` | `coverage` 7.10 or later ([soft dependencies](CONTRIBUTING.md#soft-dependencies-in-full)) |
 
 ## Style

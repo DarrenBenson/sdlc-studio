@@ -6,3 +6,4 @@ PyYAML
 pytest
 pytest-xdist
 coverage>=7.10
+markdown-it-py
