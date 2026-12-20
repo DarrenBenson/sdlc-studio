@@ -4040,13 +4040,6 @@ class BoundaryPolicyTests(unittest.TestCase):
 class TestSelectionTests(unittest.TestCase):
     """Selection must never claim resolved over a set that misses a real dependent."""
 
-    def setUp(self):
-        # The selection a pytest host makes, whichever runner reads this module; the deferral
-        # where pytest is absent is pinned by patching this back to False.
-        patcher = mock.patch.object(gate, "_pytest_available", return_value=True)
-        patcher.start()
-        self.addCleanup(patcher.stop)
-
     def test_selection_comes_from_the_import_graph(self):
         r = gate.select_tests(str(REPO), [".claude/skills/sdlc-studio/scripts/command_audit.py"])
         self.assertTrue(r["resolved"])
@@ -4082,11 +4075,20 @@ class TestSelectionTests(unittest.TestCase):
     RETIRED_KEY_TESTS = (".claude/skills/sdlc-studio/scripts/tests/test_lean_migrate_config.py",
                          "tools/tests/test_lean_breaking_inventory.py",
                          "tools/tests/test_lean_upgrade_page_docs.py")
-    NOISE_ENTRY_TEST = "tools/tests/test_test_noise.py"
+    NOISE_MODULE = "tools/tests/test_test_noise.py"
+    NOISE_ENTRY_TEST = f"{NOISE_MODULE}::NoiseBudgetEntryTests"
     SKILL_TESTS = ".claude/skills/sdlc-studio/scripts/tests"
     STUB = ("import unittest\n\n\nclass T(unittest.TestCase):\n    def test_x(self):\n"
             "        pass\n\n\ndef test_every_collected_module_has_a_noise_budget_entry():\n"
             "    pass\n")
+    NOISE_STUB = STUB + ("\n\nclass NoiseBudgetEntryTests(unittest.TestCase):\n"
+                         "    def test_every_collected_module_has_a_noise_budget_entry(self):\n"
+                         "        pass\n")
+    # Run first in a child interpreter, before any import: `absent` makes pytest unimportable,
+    # as on a clone with no pytest, and `present` puts a stub pytest on the path, as on a gate
+    # host, whatever the interpreter running this module has installed.
+    _PYTEST_ABSENT = "import sys; sys.modules['pytest'] = None"
+    _PYTEST_PRESENT = "import sys; sys.path.insert(0, sys.argv.pop(1))"
 
     def _inventory_fixture(self, root: Path, *, noise_module: bool = True) -> None:
         """A committed repository holding the config defaults, a skill test module, and a stub
@@ -4098,8 +4100,10 @@ class TestSelectionTests(unittest.TestCase):
                  f"{self.SKILL_TESTS}/test_existing.py": self.STUB,
                  f"{self.SKILL_TESTS}/test_gone.py": self.STUB,
                  "tools/tests/test_tools_side.py": self.STUB}
-        for rel in self.RETIRED_KEY_TESTS + ((self.NOISE_ENTRY_TEST,) if noise_module else ()):
+        for rel in self.RETIRED_KEY_TESTS:
             files[rel] = self.STUB
+        if noise_module:
+            files[self.NOISE_MODULE] = self.NOISE_STUB
         _git_fixture(root, files)
         env = {**os.environ, "GIT_CONFIG_GLOBAL": "/dev/null", "GIT_CONFIG_SYSTEM": "/dev/null"}
         subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q",
@@ -4113,17 +4117,31 @@ class TestSelectionTests(unittest.TestCase):
         path, _, node = selector.partition("::")
         dotted = Path(path).stem + ("." + node.replace("::", ".") if node else "")
         env = {**os.environ, "PYTHONPATH": str(root / Path(path).parent)}
-        return subprocess.run([sys.executable, "-m", "unittest", dotted], cwd=root, env=env,
-                              capture_output=True, text=True, timeout=60)
+        return subprocess.run([sys.executable, "-c",
+                               f"{TestSelectionTests._PYTEST_ABSENT}; import unittest; "
+                               f"unittest.main(module=None, argv=['unittest', {dotted!r}])"],
+                              cwd=root, env=env, capture_output=True, text=True, timeout=60)
+
+    @staticmethod
+    def _decision(root: Path, changed: str, preamble: str, *extra: str) -> list[str]:
+        """The commit hook's own selection call, `gate.py --suite-decision`, made by a child
+        interpreter whose pytest the `preamble` sets: its printed lines."""
+        code = (f"{preamble}; import runpy; sys.argv = ['gate.py'] + sys.argv[1:]; "
+                f"runpy.run_path({str(Path(gate.__file__))!r}, run_name='__main__')")
+        cp = subprocess.run([sys.executable, "-c", code, *extra, "--root", str(root),
+                             "--suite-decision", "--changed", changed],
+                            capture_output=True, text=True, timeout=120)
+        return cp.stdout.splitlines()
 
     def test_a_change_an_inventory_test_reads_selects_that_inventory_test(self):
         """AC1: every inventory the table names selects, through `select_tests` itself, the
         tests that read it, each a real module in this repository, and the selection stays
         resolved and narrow rather than widening to the whole suite. The table holds every
         inventory test the push gate refused a run 3 change on, and every selector is a whole
-        module, which the hook's no-pytest lane can load. A change no inventory test reads
-        selects none of them. MUTANTS: delete an entry or empty its tests; widen to run-all;
-        name a function node."""
+        module or a `unittest.TestCase` class in one, which the hook's no-pytest lane can load.
+        A change no inventory test reads selects none of them. MUTANTS: delete an entry or
+        empty its tests; widen to run-all; name a function node."""
+        import ast  # noqa: PLC0415
         self.assertTrue(gate.INVENTORY_TESTS, "premise: the inventory table is empty")
         named = {s for e in gate.INVENTORY_TESTS for s in e["tests"]}
         for module in self.RETIRED_KEY_TESTS + (self.NOISE_ENTRY_TEST,):
@@ -4131,8 +4149,14 @@ class TestSelectionTests(unittest.TestCase):
         for entry in gate.INVENTORY_TESTS:
             self.assertTrue(entry["tests"] and entry["examples"], entry)
             for selector in entry["tests"]:
-                self.assertNotIn("::", selector, "a node the no-pytest lane may not load")
-                self.assertTrue((REPO / selector).is_file(), f"{selector} is not a module")
+                path, _, node = selector.partition("::")
+                self.assertTrue((REPO / path).is_file(), f"{selector} is not in a module")
+                if node:
+                    tree = ast.parse((REPO / path).read_text(encoding="utf-8"))
+                    cases = {c.name for c in tree.body if isinstance(c, ast.ClassDef)
+                             and any(ast.unparse(b).endswith("TestCase") for b in c.bases)}
+                    self.assertIn(node, cases, f"{selector}: the no-pytest lane loads only a "
+                                               f"TestCase class by its dotted name")
             for example in entry["examples"]:
                 r = gate.select_tests(str(REPO), [example])
                 self.assertTrue(r["resolved"], example)
@@ -4183,8 +4207,12 @@ class TestSelectionTests(unittest.TestCase):
         module that checks every module's noise entry, as does a change to the noise baseline,
         and the hook's no-pytest lane loads that selection without error. A change to a tools
         test module, which the noise inventory does not cover, does not select it, and a tree
-        without the noise module (a consuming project) selects nothing for it. MUTANTS: match
-        only an added module; name the function node; drop the held-module filter."""
+        without the noise module (a consuming project) selects nothing for it. The selection is
+        the same whether the selecting interpreter has pytest or not, since the hook selects
+        with the local interpreter and the gate host runs it; and the real check runs, and
+        passes, under the unittest lane with pytest unimportable. MUTANTS: match only an added
+        module; name the function node or the whole module; drop the held-module filter; defer
+        the noise selector where pytest is absent."""
         with tempfile.TemporaryDirectory() as d:
             root = Path(d)
             self._inventory_fixture(root)
@@ -4193,6 +4221,7 @@ class TestSelectionTests(unittest.TestCase):
             r = gate.select_tests(str(root), gate.changed_paths(str(root)))
             self.assertIn(added, r["selectors"])
             self.assertIn(self.NOISE_ENTRY_TEST, r["selectors"], "an added module")
+            self.assertNotIn(self.NOISE_MODULE, r["selectors"], "the module drives pytest")
             (root / added).unlink()
             (root / f"{self.SKILL_TESTS}/test_gone.py").unlink()
             changed = gate.changed_paths(str(root))
@@ -4208,16 +4237,23 @@ class TestSelectionTests(unittest.TestCase):
                 self.assertEqual(run.returncode, 0, run.stderr[-600:])
             r = gate.select_tests(str(root), ["tools/tests/test_tools_side.py"])
             self.assertNotIn(self.NOISE_ENTRY_TEST, r["selectors"], "a tools test module")
-            # Where pytest is absent the hook's unittest lane cannot collect the plain check
-            # function and the module's other tests drive pytest, so the push runs it.
-            with mock.patch.object(gate, "_pytest_available", return_value=False):
-                r = gate.select_tests(str(root), ["tools/test-noise-baseline.json"])
-                self.assertTrue(r["resolved"])
-                self.assertEqual(r["selectors"], [], "selected where pytest is absent")
-                self.assertIn(f"left to the push: {self.NOISE_ENTRY_TEST}", r["reason"])
-                r = gate.select_tests(str(root), [self.CONFIG_DEFAULTS])
-                for module in self.RETIRED_KEY_TESTS:
-                    self.assertIn(module, r["selectors"], "a unittest inventory deferred")
+            # The hook's selection call, made with and without pytest: the same selectors.
+            stub = root / "stub-site"
+            (stub / "pytest").mkdir(parents=True)
+            (stub / "pytest" / "__init__.py").write_text("", encoding="utf-8")
+            for changed in ("tools/test-noise-baseline.json", f"{self.SKILL_TESTS}/test_x.py"):
+                absent = self._decision(root, changed, self._PYTEST_ABSENT)
+                present = self._decision(root, changed, self._PYTEST_PRESENT, str(stub))
+                want = f"suite-selector: {self.NOISE_ENTRY_TEST}"
+                self.assertIn(want, absent, f"{changed} without pytest: {absent}")
+                self.assertIn(want, present, f"{changed} with pytest: {present}")
+                self.assertTrue(absent[0].startswith("suite-decision: run"), absent)
+                self.assertEqual([x for x in absent if x.startswith("suite-selector")],
+                                 [x for x in present if x.startswith("suite-selector")])
+        # The real check, through the unittest lane with pytest unimportable, runs and passes.
+        run = self._unittest_fallback(REPO, self.NOISE_ENTRY_TEST)
+        self.assertEqual(run.returncode, 0, run.stderr[-600:])
+        self.assertRegex(run.stderr, r"Ran [1-9]\d* tests? in", "the check did not run")
         with tempfile.TemporaryDirectory() as d:
             root = Path(d)
             self._inventory_fixture(root, noise_module=False)

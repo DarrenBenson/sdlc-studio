@@ -2986,11 +2986,12 @@ SWEEP_BUDGET_SECONDS = 30
 #: entry is `{"paths": <regex over a changed repo-relative path>, "tests": <selectors the
 #: change selects>, "examples": <paths the regex matches, which its test pins>}`. A selector
 #: whose module the tree does not hold is left out (a consuming project ships this script but
-#: not `tools/tests`). Every selector is a whole module, never a `path::name` node: the commit
-#: hook's no-pytest lane hands each to `unittest` by a dotted name, and `unittest` refuses a
-#: plain test function with a TypeError, failing the lane on every such commit. An entry
-#: marked `"needs_pytest"` checks through a plain function only pytest collects, in a module
-#: whose other tests drive pytest, so where pytest is absent it is left to the push's full run.
+#: not `tools/tests`). A selector is a whole module or a `path::Class` node naming a
+#: `unittest.TestCase`, never a plain test function: the commit hook's no-pytest lane hands each
+#: to `unittest` by a dotted name, and `unittest` refuses a plain function with a TypeError,
+#: failing the lane on every such commit. The selection is the same whichever interpreter makes
+#: it, since the runner that judges it (the gate host when `sdlc.gateHost` names one) may have
+#: pytest where the selecting one has none, so every selector here runs under either runner.
 INVENTORY_TESTS = (
     # Retiring a shipped default needs its registry entry, a Breaking line and an upgrade row.
     {"paths": re.compile(r"^\.claude/skills/sdlc-studio/templates/config-defaults\.yaml$"),
@@ -3000,39 +3001,25 @@ INVENTORY_TESTS = (
      "examples": (".claude/skills/sdlc-studio/templates/config-defaults.yaml",)},
     # Every skill test module needs a noise budget entry: an added or removed module (any
     # change to one, since the path alone cannot say which) or the budget itself selects it.
+    # The class alone, not its module: the module's other tests drive pytest, which the
+    # unittest lane has not got, and the class holds the whole check.
     {"paths": re.compile(r"^(?:\.claude/skills/sdlc-studio/scripts/tests/test_[^/]*\.py"
                          r"|tools/test-noise-baseline\.json)$"),
-     "tests": ("tools/tests/test_test_noise.py",),
-     "needs_pytest": True,
+     "tests": ("tools/tests/test_test_noise.py::NoiseBudgetEntryTests",),
      "examples": (".claude/skills/sdlc-studio/scripts/tests/test_a_new_module.py",
                   "tools/test-noise-baseline.json")},
 )
 
 
-def _pytest_available() -> bool:
-    """Whether this interpreter can import pytest, as the commit hook's test lanes ask."""
-    import importlib.util  # noqa: PLC0415
-    return importlib.util.find_spec("pytest") is not None
-
-
-def _inventory_selectors(paths: list[str], module_set: set) -> tuple[set[str], set[str]]:
-    """`(selected, deferred)`: the `INVENTORY_TESTS` modules the changed `paths` reach, each
-    one the tree holds, and those of them left to the push because they need pytest and this
-    interpreter has none."""
+def _inventory_selectors(paths: list[str], module_set: set) -> set[str]:
+    """The `INVENTORY_TESTS` selectors the changed `paths` reach, each one whose module the tree
+    holds. Nothing here asks what the selecting interpreter has installed: the answer is the
+    same on every host."""
     out: set[str] = set()
-    deferred: set[str] = set()
-    pytest_here = None
     for entry in INVENTORY_TESTS:
         if any(entry["paths"].match(p) for p in paths):
-            held = {s for s in entry["tests"] if s in module_set}
-            if held and entry.get("needs_pytest"):
-                if pytest_here is None:
-                    pytest_here = _pytest_available()
-                if not pytest_here:
-                    deferred |= held
-                    continue
-            out |= held
-    return out, deferred
+            out |= {s for s in entry["tests"] if s.split("::", 1)[0] in module_set}
+    return out
 
 
 def _imported_names(text: str) -> set[str]:
@@ -3193,15 +3180,17 @@ def select_tests(root: str = ".", changed: "list[str] | None" = None) -> dict:
         selected |= index.get(stem, set())
     for path in paths:
         selected |= census.get(path, set())
-    inventory, deferred = _inventory_selectors(paths, module_set)
-    selected |= inventory
-    reached = len(selected)
+    inventory = _inventory_selectors(paths, module_set)
+    selected |= {s for s in inventory if "::" not in s}
+    inventory_nodes = {s for s in inventory if "::" in s and s.split("::", 1)[0] not in selected}
+    reached = len(selected) + len(inventory_nodes)
     # The sweeps join whatever the change reached. A class node is dropped where its module
     # already runs whole, so no test runs twice.
     swept = [s for m in sweeps for s in m["selectors"] if s not in selected]
     selected.update(s for s in swept if "::" not in s)
-    nodes = sorted({s for s in swept if "::" in s and s.split("::", 1)[0] not in selected})
-    swept = sorted(s for s in swept if "::" not in s) + nodes
+    swept_nodes = {s for s in swept if "::" in s and s.split("::", 1)[0] not in selected}
+    nodes = sorted(swept_nodes | {s for s in inventory_nodes if s.split("::", 1)[0] not in selected})
+    swept = sorted(s for s in swept if "::" not in s) + sorted(swept_nodes)
     inventory_note = (f"; the inventory test(s) a changed list is checked by: "
                       f"{', '.join(sorted(inventory))}") if inventory else ""
     result["resolved"] = True
@@ -3229,9 +3218,6 @@ def select_tests(root: str = ".", changed: "list[str] | None" = None) -> dict:
                             "Selection does not follow a script into the code it imports: a "
                             "library tests drive only through another script waits for the "
                             "full suite at push, which runs every module")
-    if deferred:
-        result["reason"] += (f"; the inventory test(s) the change reaches that need pytest, "
-                             f"absent here, are left to the push: {', '.join(sorted(deferred))}")
     return result
 
 
