@@ -153,6 +153,10 @@ REPAIR_BRIEF = "{unit}-{seat}-seat.txt"
 #: a builder agent's worktree as the harness names it, `agent-<id>`: the id names its transcript
 AGENT_WORKTREE = re.compile(r"agent-([A-Za-z0-9_-]+)")
 COMMIT_MSG = "commit-msg.txt"
+#: kept beside each landing's directory under LANDED, never in it (the directory holds the
+#: hand-in alone): how many delivery verdict rows the ledger held when the landing kept its
+#: hand-in, so a verdict at that index or later was recorded after the landing
+VERDICT_ROWS = "{name}.verdict-rows.json"
 SCRIPTS = Path(__file__).resolve().parent.parent
 CRITIC = SCRIPTS / "critic.py"
 #: The commit runs the repository's hooks, which may run test suites: minutes, not seconds.
@@ -1647,7 +1651,25 @@ def _keep_hand_ins(root_top: Path, lanes_: list[_Lane]) -> None:
         for unit in lane.units:
             if (note := approach_note(lane.top, unit)).is_file():
                 shutil.copy2(note, keep / note.name)
+        _keep_verdict_rows(root_top, keep)
         _say(f"hand-in copied to {keep.relative_to(root_top)}")
+
+
+def verdict_rows_file(keep: Path) -> Path:
+    """The `VERDICT_ROWS` file of the landing whose directory is `keep`, beside it."""
+    return keep.parent / VERDICT_ROWS.format(name=keep.name)
+
+
+def _keep_verdict_rows(root_top: Path, keep: Path) -> None:
+    """Write the landing's `VERDICT_ROWS` file beside its directory `keep`: the count of
+    delivery verdict rows the root's ledger holds now, before the landing commits. A ledger that
+    cannot be read writes nothing, and the reader falls back to the verdict's date."""
+    import critic  # noqa: PLC0415 - sibling; only a landing counts the ledger
+    try:
+        rows = len(critic.read_verdicts(root_top))
+    except (OSError, ValueError):
+        return
+    sdlc_md.atomic_write(verdict_rows_file(keep), json.dumps({"rows": rows}) + "\n")
 
 
 def _clear_approach_hand_in(lane: _Lane) -> str | None:

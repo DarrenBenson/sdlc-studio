@@ -163,6 +163,38 @@ class LaneReturnLandingStateTests(unittest.TestCase):
         self.assertEqual(0, rc, out)
         self.assertEqual([910], self.priced())
 
+    def test_a_record_keeping_no_staged_list_is_never_passed_over(self) -> None:
+        """A record with no `staged` list, one written before the list was kept, is priced
+        beside a later session that staged work: it cannot be shown a no-op. MUTANT: a record
+        with no list read as having staged nothing (only the later session priced)."""
+        old = self.session(900, [])
+        record = json.loads(old.read_text(encoding="utf-8"))
+        del record["staged"]
+        old.write_text(json.dumps(record), encoding="utf-8")
+        self.session(2000, ["src/fix.py"])
+        rc, out = self.lane_return()
+        self.assertEqual(0, rc, out)
+        self.assertEqual([910, 2010], self.priced())
+
+    def test_a_several_unit_return_refuses_any_unit_whose_landing_was_refused(self) -> None:
+        """AC3 across units. A return naming two units, the second's latest landing refused,
+        refuses and names that unit, whatever the first's state. MUTANT: only the first named
+        unit checked (exit 0)."""
+        _write(self.root, "sdlc-studio/bugs/BG0002-y.md",
+               "# BG0002: c\n\n> **Status:** Open\n> **Severity:** Low\n"
+               "> **Affects:** src/fix.py\n> **Points:** 2\n\n## Acceptance Criteria\n\n"
+               "### AC1: it behaves as recorded\n\n- **Verify:** shell true\n")
+        self.land("lane-bg0001-a", COMMITTED)
+        keep = self.root / "sdlc-studio" / ".local" / "lane" / "landed" / "lane-bg0002-a"
+        _write(keep, "BG0002-claims.json", "[]\n")
+        _write(keep, "commit.log", REFUSED)
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(out):
+            rc = sprint.main(["lane", "return", "--units", f"{UNIT},BG0002",
+                              "--root", str(self.root)])
+        self.assertEqual(2, rc, out.getvalue())
+        self.assertIn("BG0002's latest landing (lane-bg0002-a)", out.getvalue())
+
 
 if __name__ == "__main__":
     unittest.main()

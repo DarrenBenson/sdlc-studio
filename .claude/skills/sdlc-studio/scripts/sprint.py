@@ -3614,8 +3614,10 @@ def _landing_refusal(root: Path, unit: str) -> dict | None:
 def _landed_delivery(root: Path, unit: str) -> str | None:
     """The name of `unit`'s landed delivery still outstanding in the open run, or None: its
     latest landing committed (its `commit.log` records a commit made), was kept after the open
-    run started, and no REJECT recorded since answers it, so it waits on its review or was
-    accepted. With no run open, or its start unreadable, none is outstanding in it."""
+    run started, and its latest verdict is not a REJECT recorded after that landing
+    (`_reject_answers_landing`), so it waits on its review or was accepted. A REJECT recorded
+    before the landing does not answer it: the landing is the repair that REJECT asked for. With
+    no run open, the run ended, or its start unreadable, none is outstanding in it."""
     latest = _latest_landing(root, unit)
     log = latest / "commit.log" if latest is not None else None
     if log is None or not log.is_file():
@@ -3629,7 +3631,34 @@ def _landed_delivery(root: Path, unit: str) -> str | None:
         return None
     if started is None or state.get("ended_at") or latest.stat().st_mtime < started.timestamp():
         return None
-    return None if _unanswered_reject(root, unit) else latest.name
+    return None if _reject_answers_landing(root, unit, latest) else latest.name
+
+
+def _reject_answers_landing(root: Path, unit: str, landing: Path) -> bool:
+    """True when `unit`'s latest delivery verdict is a REJECT recorded after `landing`. The
+    order is read from the ledger row count kept beside the landing (`lanes.VERDICT_ROWS`):
+    the REJECT came after when its row's index is at or past that count. A landing that kept no
+    count, one made before the count was kept, falls back to dates: a REJECT dated on or after
+    the day the landing was kept answers it, an earlier one does not."""
+    import critic  # noqa: PLC0415 - deferred sibling, as elsewhere in this module
+    from lib import lanes  # noqa: PLC0415 - only a landing's state needs it
+    uid = sdlc_md.norm_id(unit)
+    rows = critic.read_verdicts(root)
+    mine = [n for n, r in enumerate(rows)
+            if sdlc_md.norm_id(str(r.get("unit") or "")) == uid and not r.get("superseded")]
+    if not mine or str(rows[mine[-1]].get("verdict") or "").upper() != critic.REJECT:
+        return False
+    try:
+        kept = json.loads(lanes.verdict_rows_file(landing).read_text(encoding="utf-8"))
+        kept = kept["rows"]
+    except (OSError, ValueError, TypeError, KeyError):
+        kept = None
+    if isinstance(kept, int) and not isinstance(kept, bool):
+        return mine[-1] >= kept
+    import datetime as _dt  # noqa: PLC0415 - only the date fallback reads a clock
+    kept_at = _dt.datetime.fromtimestamp(landing.stat().st_mtime, _dt.timezone.utc)
+    day = kept_at.strftime("%Y-%m-%d")
+    return str(rows[mine[-1]].get("date") or "") >= day
 
 
 def _unanswered_reject(root: Path, unit: str) -> dict | None:

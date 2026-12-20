@@ -19706,13 +19706,24 @@ class LaneRunLandingStateTests(unittest.TestCase):
         self.patches.close()
         self._tmp.cleanup()
 
-    def land(self, name: str, log: str) -> None:
+    def land(self, name: str, log: str, count: bool = True) -> Path:
+        """A landing kept as `name`, newer than the last, holding the ledger row count the
+        landing's own step writes (`lanes._keep_verdict_rows`) unless `count` is False."""
+        from lib import lanes  # noqa: PLC0415
         keep = self.root / "sdlc-studio" / ".local" / "lane" / "landed" / name
         keep.mkdir(parents=True)
         (keep / f"{self.UNIT}-claims.json").write_text("[]\n", encoding="utf-8")
         (keep / "commit.log").write_text(log, encoding="utf-8")
+        if count:
+            _load_critic()
+            lanes._keep_verdict_rows(self.root, keep)
         stamp = time.time() + len(list(keep.parent.iterdir()))
         os.utime(keep, (stamp, stamp))
+        return keep
+
+    def verdict(self, verdict: str) -> None:
+        _load_critic().record_verdict(self.root, self.UNIT, verdict, reviewer="qa-seat (qa)",
+                                      author="Dani (engineering)", issues="BLOCKING: x")
 
     def lane_run(self) -> tuple[int, str, list]:
         from lib import lanes  # noqa: PLC0415
@@ -19728,10 +19739,10 @@ class LaneRunLandingStateTests(unittest.TestCase):
 
     def test_lane_run_refuses_a_unit_landed_or_fixed_in_the_open_run(self) -> None:
         """AC2. A unit whose landing committed in the open run, accepted or waiting on review,
-        is refused naming the landing; so is a Fixed one. A refused landing, a REJECT since the
-        landing and a landing before the run opened leave a build to start. MUTANTS: the landing
+        is refused naming the landing; so is a Fixed one. A refused landing, a REJECT recorded
+        after the landing and a landing before the run opened leave a build to start. MUTANTS: the landing
         check removed (a build starts); the terminal check removed; a refused landing read as
-        landed; the REJECT not consulted; the run's start not consulted."""
+        landed; a REJECT after the landing not consulted; the run's start not consulted."""
         self.land("lane-bg0001-a", "pre-commit: refused\n")
         rc, err, started = self.lane_run()
         self.assertEqual(0, rc, err)
@@ -19743,9 +19754,19 @@ class LaneRunLandingStateTests(unittest.TestCase):
         self.assertEqual([], started)
         self.assertIn("already landed in this run", err)
         self.assertIn("lane-bg0001-b", err)
-        with unittest.mock.patch.object(self.mod, "_unanswered_reject",
-                                        return_value={"blocking": "x"}):
-            self.assertIsNone(self.mod._lane_landed_refusal(self.root, self.UNIT))
+        # reviewed APPROVE: still landed, still refused
+        self.verdict("APPROVE")
+        self.assertIn("lane-bg0001-b", self.mod._lane_landed_refusal(self.root, self.UNIT))
+        # a landing kept before the run opened is not this run's
+        from lib import run_state  # noqa: PLC0415
+        opened = run_state.read(self.root)["started_at"]
+        run_state.update(self.root, started_at=time.strftime(
+            "%Y-%m-%dT%H:%M:%SZ", time.gmtime(time.time() + 3600)))
+        self.assertIsNone(self.mod._lane_landed_refusal(self.root, self.UNIT))
+        run_state.update(self.root, started_at=opened)
+        # a REJECT recorded after the landing leaves a repair to build
+        self.verdict("REJECT")
+        self.assertIsNone(self.mod._lane_landed_refusal(self.root, self.UNIT))
         later = time.time() + 3600
         from lib import run_state  # noqa: PLC0415
         run_state.update(self.root, started_at=time.strftime("%Y-%m-%dT%H:%M:%SZ",
@@ -19757,6 +19778,81 @@ class LaneRunLandingStateTests(unittest.TestCase):
         self.assertEqual(2, rc, err)
         self.assertEqual([], started)
         self.assertIn(f"{self.UNIT} is already Fixed", err)
+
+    def test_a_repair_landed_after_a_reject_is_an_outstanding_delivery(self) -> None:
+        """AC1, the review round. A landing, its REJECT, then the repair landing with a commit:
+        the repair waits on its re-review, so `lane run` refuses naming it; a REJECT of the
+        repair then leaves a build to start. MUTANTS: any latest REJECT read as answering the
+        latest landing (a build starts); the kept row count ignored."""
+        self.land("lane-bg0001-a", "[main 1a2b3c4] fix(BG0001): landed\n")
+        self.verdict("REJECT")
+        self.assertIsNone(self.mod._lane_landed_refusal(self.root, self.UNIT))
+        self.land("lane-bg0001-b", "[main 5d6e7f8] fix(BG0001): the repair\n")
+        rc, err, started = self.lane_run()
+        self.assertEqual(2, rc, err)
+        self.assertEqual([], started)
+        self.assertIn("lane-bg0001-b", err)
+        self.verdict("REJECT")
+        rc, err, started = self.lane_run()
+        self.assertEqual(0, rc, err)
+        self.assertEqual(1, len(started), err)
+        # the count is kept beside the landing, never inside its hand-in directory
+        from lib import lanes  # noqa: PLC0415
+        self.assertEqual({"rows": 1}, json.loads(lanes.verdict_rows_file(
+            self.root / "sdlc-studio" / ".local" / "lane" / "landed" / "lane-bg0001-b")
+            .read_text(encoding="utf-8")))
+        self.assertIn("_keep_verdict_rows(root_top, keep)",
+                      inspect.getsource(lanes._keep_hand_ins))
+
+    def test_a_landing_with_no_kept_count_is_ordered_by_date(self) -> None:
+        """A landing made before the row count was kept: a REJECT dated before the day it was
+        kept does not answer it, one dated that day does. MUTANT: the date fallback removed."""
+        keep = self.land("lane-bg0001-a", "[main 1a2b3c4] fix(BG0001): landed\n", count=False)
+        self.verdict("REJECT")
+        self.assertIsNone(self.mod._lane_landed_refusal(self.root, self.UNIT))
+        ledger = self.root / "sdlc-studio" / "reviews" / "critic-verdicts.md"
+        today = time.strftime("%Y-%m-%d", time.gmtime(keep.stat().st_mtime))
+        ledger.write_text(ledger.read_text(encoding="utf-8").replace(today, "2000-01-01"),
+                          encoding="utf-8")
+        self.assertIn("lane-bg0001-a", self.mod._lane_landed_refusal(self.root, self.UNIT) or "")
+
+    def test_an_ended_run_holds_no_outstanding_landing(self) -> None:
+        """A landing kept in a run that has since ended is not this run's. MUTANT: the run's
+        `ended_at` not consulted."""
+        from lib import run_state  # noqa: PLC0415
+        self.land("lane-bg0001-a", "[main 1a2b3c4] fix(BG0001): landed\n")
+        self.assertIsNotNone(self.mod._landed_delivery(self.root, self.UNIT))
+        run_state.update(self.root, ended_at="2026-12-20T00:00:00Z")
+        self.assertIsNone(self.mod._landed_delivery(self.root, self.UNIT))
+
+    def test_lane_run_hands_its_question_reader_to_the_cli_run(self) -> None:
+        """AC5, the run's own hop. `lanes.run` passes the question reader on to `_run`, which
+        clears the answered file before the CLI starts. MUTANT: `run` handing `_run` None."""
+        from lib import lanes  # noqa: PLC0415
+        seen: list = []
+        with unittest.mock.patch.object(lanes, "_run", lambda *a: seen.append(a) or 0):
+            lanes.run(self.root, self.UNIT, "claude", "brief",
+                      question=self.mod.lane_question_path)
+        self.assertIs(self.mod.lane_question_path, seen[0][-1])
+
+    def test_a_filed_bug_answer_clears_the_question_file(self) -> None:
+        """AC5, the second answer. `Answered-by:` naming a filed bug answers the question, so
+        the file is removed; naming no artefact keeps it. MUTANT: only a widening clears."""
+        from lib import lanes  # noqa: PLC0415
+        _bug(self.root, 2)
+        wt = self.root / "wt"
+        question = wt / self.mod.lane_question_path(self.UNIT)
+        question.parent.mkdir(parents=True)
+        question.write_text("Sibling: src/other.py:3 - x\nAnswered-by: BG0009\n",
+                            encoding="utf-8")
+        lanes.clear_answered_questions(self.root, wt, self.UNIT, self.mod.lane_question_path)
+        self.assertTrue(question.is_file())
+        question.write_text("Sibling: src/other.py:3 - x\nAnswered-by: BG0002\n",
+                            encoding="utf-8")
+        said = lanes.clear_answered_questions(self.root, wt, self.UNIT,
+                                              self.mod.lane_question_path)
+        self.assertFalse(question.is_file())
+        self.assertIn("BG0002", said[0])
 
     def test_widening_affects_clears_an_answered_question_file(self) -> None:
         """AC5. A question file left in the lane's worktree is kept while unanswered and removed
