@@ -4202,6 +4202,21 @@ class TestSelectionTests(unittest.TestCase):
             self.assertIn("3 of", r["reason"])
             self.assertIn("inventory test(s) a changed list is checked by", r["reason"])
 
+    def test_the_fragment_answers_the_product_seat_reject(self):
+        """The run 1 product-seat REJECT, answered in the fragment as well as the code: the
+        noise selector is named as the class it is (the REJECT's deferral claim is gone, and
+        no sentence says the check waits for the push where pytest is absent), and the bug's
+        Reach line naming `tools/test_selection.py` is corrected, since that file exists in
+        no commit and the selection lives in gate.py."""
+        text = (REPO / "changelog.d" / "BG2087.md").read_text(encoding="utf-8")
+        flat = " ".join(text.split())
+        self.assertIn("tools/tests/test_test_noise.py::NoiseBudgetEntryTests", flat)
+        self.assertNotRegex(flat, r"(?i)left to the push|where pytest is absent|defer")
+        self.assertIn("`tools/test_selection.py`", flat)
+        self.assertRegex(flat, r"(?i)no such file|does not exist|exists in no commit")
+        self.assertFalse((REPO / "tools" / "test_selection.py").exists())
+        self.assertIn("def select_tests", (Path(gate.__file__)).read_text(encoding="utf-8"))
+
     def test_adding_or_removing_a_test_module_selects_the_noise_inventory_test(self):
         """AC4: adding a skill test module and removing one each select, at commit time, the
         module that checks every module's noise entry, as does a change to the noise baseline,
