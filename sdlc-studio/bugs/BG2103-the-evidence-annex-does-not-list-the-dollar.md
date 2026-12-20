@@ -1,6 +1,6 @@
 # BG2103: The evidence annex does not list the `dollar_basis` envelope mark BG2094 added, so the push gate is red
 
-> **Status:** Open
+> **Status:** Fixed
 > **Severity:** Low
 > **Points:** 1
 > **Affects:** .claude/skills/sdlc-studio/reference-evidence-schema.md, changelog.d/BG2103.md
@@ -32,8 +32,11 @@ Add a `dollar_basis` row (rule mark, `every-dollar-figure-names-its-basis`) to t
 ## Acceptance Criteria
 
 - [ ] **AC1 (invariant)** Every top-level key `build_report` can put on a filed report has a row in the annex's Report envelope keys table.
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_evidence_annex_report.py::ReportAnnexTests::test_a_filed_report_conforms_to_the_annex
+  - **Verified:** yes (2026-12-20)
 - [ ] **AC2** AC2: `test_evidence_annex_report` passes with a full fixture that carries `dollar_basis`, and fails again if the `dollar_basis` row is removed from the annex.
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_evidence_annex_report.py::ReportAnnexTests::test_a_filed_report_conforms_to_the_annex
+  - **Verified:** yes (2026-12-20)
 
 ## Revision History
 

@@ -1,6 +1,6 @@
 # BG2100: markdown-it-py is a soft dependency nobody lists, so the commonmark reader never runs in CI or on the gate host
 
-> **Status:** Open
+> **Status:** Fixed
 > **Severity:** Low
 > **Points:** 1
 > **Affects:** requirements-dev.txt, CONTRIBUTING.md, AGENTS.md, sdlc-studio/trd.md, sdlc-studio/tsd.md, changelog.d/BG2100.md
@@ -32,10 +32,14 @@ Add markdown-it-py to requirements-dev.txt so CI and the gate host run the commo
 ## Acceptance Criteria
 
 - [ ] **AC1 (invariant)** Every optional import a gate uses is named in the soft-dependency tables and installed where the boundary suite runs.
+  - **Verify:** shell python3 -c 'import markdown_it'
+  - **Verified:** yes (2026-12-20)
 - [ ] **AC2** The soft-dependency tables name markdown-it-py and the behaviour when it is absent, and requirements-dev.txt lists it.
   - **Verify:** shell grep -q markdown-it-py requirements-dev.txt && grep -q markdown-it-py CONTRIBUTING.md && grep -q markdown-it-py AGENTS.md
+  - **Verified:** yes (2026-12-20)
 - [ ] **AC3** The TRD's technology stack names markdown_it as a soft dependency of the shipped scripts, so the toolchain-docs guard passes.
   - **Verify:** pytest tools/tests/test_lean_gate_toolchain_docs.py
+  - **Verified:** yes (2026-12-20)
 
 ## Revision History
 

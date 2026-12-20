@@ -1,6 +1,6 @@
 # BG2104: `test_gate_prereqs`'s PATH-copy helper crashes on a PATH entry it cannot stat, so the push gate is red on a host with one
 
-> **Status:** Open
+> **Status:** Fixed
 > **Severity:** Low
 > **Points:** 1
 > **Affects:** tools/tests/test_gate_prereqs.py, changelog.d/BG2104.md
@@ -31,8 +31,11 @@ Skip a PATH entry whose stat raises OSError in `_path_without` (it cannot be exe
 ## Acceptance Criteria
 
 - [ ] **AC1 (invariant)** The gate-prerequisite tests reach their assertions on any host whose PATH holds an entry the running user cannot stat.
+  - **Verify:** pytest tools/tests/test_gate_prereqs.py
+  - **Verified:** yes (2026-12-20)
 - [ ] **AC2** AC2: with a PATH directory holding a symlink into a mode-000 directory, `_path_without` returns without raising and leaves that entry out; HostScope and ReleaseScope pass on agentbox01.
   - **Verify:** pytest tools/tests/test_gate_prereqs.py
+  - **Verified:** yes (2026-12-20)
 
 ## Revision History
 

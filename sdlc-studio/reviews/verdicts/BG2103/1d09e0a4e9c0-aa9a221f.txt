@@ -1,0 +1,6 @@
+UNIT: BG2103
+BRIEF: 1d09e0a4e9c0-aa9a221f
+VERDICT: APPROVE
+ISSUES: [pre-existing] the annex stays at 1.11 although Versioning (reference-evidence-schema.md:49) says a new envelope mark raises the minor version\; 1.11 shipped in v6.7.0 (077e12f7e) without dollar_basis, and BG2094 (9ed0a4c0b, not in any tag) added the mark with no bump to 1.12, so pages stamped 1.11 now differ in shape\; the omission is BG2094's, not this diff's, and no open bug records it, so a bug or a bump before the next cut is advised
+BLOCKING: none
+RULINGS: Executed: test_evidence_annex_report.py 3 passed at HEAD; in a detached worktree with the dollar_basis row deleted (exactly one row matched) test_a_filed_report_conforms_to_the_annex failed with "'dollar_basis' : envelope keys the annex lacks", so AC2 holds both ways. AC1 is carried by that test. verify_ac --dry-run: ac=2 pass=1 fail=0. The diff is one table row, regenerated reading-guide counts (803 lines) and the changelog fragment; nothing else. Worktree removed.

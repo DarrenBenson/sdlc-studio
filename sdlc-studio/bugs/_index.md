@@ -6,14 +6,14 @@
 
 | Status | Count |
 | --- | --- |
-| Open | 7 |
+| Open | 5 |
 | In Progress | 0 |
-| Fixed | 1616 |
+| Fixed | 1619 |
 | Verified | 0 |
 | Closed | 88 |
 | Won't Fix | 334 |
 | Superseded | 59 |
-| **Total** | **2104** |
+| **Total** | **2105** |
 
 ## All Bugs
 
@@ -352,12 +352,13 @@
 | [BG2097](BG2097-reference-reconcile-md-says-status-reads-reconcile-state.md) | reference-reconcile.md says status reads reconcile-state.json and prints a reconcile line, but no script reads that file | Fixed | Low | 2026-12-17 | 2026-12-17 |
 | [BG2098](BG2098-re-closing-a-report-moves-its-row-to.md) | Re-closing a report moves its row to the end of the reports index, out of id order | Fixed | Low | 2026-12-17 | 2026-12-17 |
 | [BG2099](BG2099-bg2087-did-not-converge-in-review-round-2.md) | BG2087 did not converge in review: round 2 REJECT findings | Fixed | Low | 2026-12-20 | 2026-12-20 |
-| [BG2100](BG2100-markdown-it-py-is-a-soft-dependency-nobody.md) | markdown-it-py is a soft dependency nobody lists, so the commonmark reader never runs in CI or on the gate host | Open | Low | 2026-12-20 | 2026-12-20 |
+| [BG2100](BG2100-markdown-it-py-is-a-soft-dependency-nobody.md) | markdown-it-py is a soft dependency nobody lists, so the commonmark reader never runs in CI or on the gate host | Fixed | Low | 2026-12-20 | 2026-12-20 |
 | [BG2101](BG2101-bg2095-did-not-converge-in-review-round-3.md) | BG2095 did not converge in review: round 3 REJECT findings | Open | Low | 2026-12-20 | 2026-12-20 |
 | [BG2102](BG2102-the-drive-s-round-2-handover-briefs-a.md) | The drive's round-2 handover briefs a full-band unit at the light tier, so sprint sign later refuses its APPROVE | Open | Low | 2026-12-20 | 2026-12-20 |
-| [BG2103](BG2103-the-evidence-annex-does-not-list-the-dollar.md) | The evidence annex does not list the `dollar_basis` envelope mark BG2094 added, so the push gate is red | Open | Low | 2026-12-20 | 2026-12-20 |
-| [BG2104](BG2104-test-gate-prereqs-s-path-copy-helper-crashes.md) | `test_gate_prereqs`'s PATH-copy helper crashes on a PATH entry it cannot stat, so the push gate is red on a host with one | Open | Low | 2026-12-20 | 2026-12-20 |
+| [BG2103](BG2103-the-evidence-annex-does-not-list-the-dollar.md) | The evidence annex does not list the `dollar_basis` envelope mark BG2094 added, so the push gate is red | Fixed | Low | 2026-12-20 | 2026-12-20 |
+| [BG2104](BG2104-test-gate-prereqs-s-path-copy-helper-crashes.md) | `test_gate_prereqs`'s PATH-copy helper crashes on a PATH entry it cannot stat, so the push gate is red on a host with one | Fixed | Low | 2026-12-20 | 2026-12-20 |
 | [BG2105](BG2105-a-lane-brief-carries-every-active-build-lesson.md) | A lane brief carries every active build lesson for every unit, so two thirds of a 28k-character brief is lessons and a three-unit lane repeats them three times | Open | Low | 2026-12-20 | 2026-12-20 |
+| [BG2106](BG2106-the-evidence-annex-stays-at-1-11-although.md) | The evidence annex stays at 1.11 although BG2094 added the `dollar_basis` envelope mark, which the Versioning rule says raises the minor version | Open | Low | 2026-12-20 | 2026-12-20 |
 
 ## Archived Releases
 

@@ -1,0 +1,34 @@
+{
+  "unit": "BG2104",
+  "digest": "e6039ff4a0424e9e at 203cfff58545",
+  "report": "sdlc-studio/.local/lane/landed/wt-lane1/BG2104-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "skip on OSError removed: re-raise",
+      "file": "tools/tests/test_gate_prereqs.py",
+      "old": "                except OSError:\n                    continue  # BG2104",
+      "new": "                except ZeroDivisionError:\n                    continue  # BG2104",
+      "test": "tools/tests/test_gate_prereqs.py::HostScopeTests::test_path_without_skips_an_entry_it_cannot_stat",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "unstat-able entry linked anyway",
+      "file": "tools/tests/test_gate_prereqs.py",
+      "old": "                except OSError:\n                    continue  # BG2104: a symlink into a directory this user cannot traverse",
+      "new": "                except OSError:\n                    usable = True  # BG2104: a symlink into a directory this user cannot traverse",
+      "test": "tools/tests/test_gate_prereqs.py::HostScopeTests::test_path_without_skips_an_entry_it_cannot_stat",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "readable tool dropped",
+      "file": "tools/tests/test_gate_prereqs.py",
+      "old": "                if usable:\n",
+      "new": "                if False:\n",
+      "test": "tools/tests/test_gate_prereqs.py::HostScopeTests::test_path_without_skips_an_entry_it_cannot_stat",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

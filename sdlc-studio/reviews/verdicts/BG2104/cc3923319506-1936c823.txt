@@ -1,0 +1,6 @@
+UNIT: BG2104
+BRIEF: cc3923319506-1936c823
+VERDICT: APPROVE
+ISSUES: [gap] the new test skips under root (test_gate_prereqs.py, skipIf geteuid()==0), so a root-run gate does not exercise the fix\; root can stat such entries, so the crash cannot occur there and the skip is sound
+BLOCKING: none
+RULINGS: Executed: pytest tools/tests/test_gate_prereqs.py -n 2 gave 18 passed on agentbox01 (as ops, where /usr/local/bin/with-secrets is a root symlink into untraversable /home/openclaw), so AC2's HostScope and ReleaseScope clause holds. Mutant: in a detached worktree I reverted the try/except in _path_without (replaced text matched once, pycache purged); 3 failed with PermissionError at test_gate_prereqs.py:321 (the new test, the gh-leave-out test and the release-route test), then I removed the worktree. The new test builds a symlink into a mode-000 directory as AC2 specifies. The diff is confined to the declared Affects. verify_ac --dry-run: ac=2 pass=1 fail=0. No system file was touched.
