@@ -3,7 +3,7 @@
 > **Status:** Open
 > **Severity:** Low
 > **Points:** 1
-> **Affects:** requirements-dev.txt, CONTRIBUTING.md, AGENTS.md, changelog.d/BG2100.md
+> **Affects:** requirements-dev.txt, CONTRIBUTING.md, AGENTS.md, sdlc-studio/trd.md, sdlc-studio/tsd.md, changelog.d/BG2100.md
 > **Origin:** gap (BG2082)
 > **Created:** 2026-12-20
 > **Created-by:** sdlc-studio file
@@ -33,7 +33,9 @@ Add markdown-it-py to requirements-dev.txt so CI and the gate host run the commo
 
 - [ ] **AC1 (invariant)** Every optional import a gate uses is named in the soft-dependency tables and installed where the boundary suite runs.
 - [ ] **AC2** The soft-dependency tables name markdown-it-py and the behaviour when it is absent, and requirements-dev.txt lists it.
-  - **Verify:** grep -q markdown-it-py requirements-dev.txt && grep -q markdown-it-py CONTRIBUTING.md && grep -q markdown-it-py AGENTS.md
+  - **Verify:** shell grep -q markdown-it-py requirements-dev.txt && grep -q markdown-it-py CONTRIBUTING.md && grep -q markdown-it-py AGENTS.md
+- [ ] **AC3** The TRD's technology stack names markdown_it as a soft dependency of the shipped scripts, so the toolchain-docs guard passes.
+  - **Verify:** pytest tools/tests/test_lean_gate_toolchain_docs.py
 
 ## Revision History
 

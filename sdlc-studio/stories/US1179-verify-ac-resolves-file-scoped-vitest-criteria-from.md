@@ -1,12 +1,12 @@
 # US1179: verify_ac resolves file-scoped vitest criteria from one batched vitest JSON run, with vitest stubbed in the test
 
-> **Status:** Draft
+> **Status:** Ready
 > **Risk-class:** high
 > **Delivers:** CR0638
 > **Created:** 2026-11-17
 > **Created-by:** sdlc-studio new
 > **Raised-by:** sdlc-studio; agent; v1
-> **Affects:** .claude/skills/sdlc-studio/scripts/verify_ac.py, .claude/skills/sdlc-studio/scripts/tests/test_verify_ac_vitest_batch.py
+> **Affects:** .claude/skills/sdlc-studio/scripts/verify_ac.py, .claude/skills/sdlc-studio/scripts/tests/test_verify_ac_vitest_batch.py, changelog.d/US1179.md
 > **Epic:** EP0319
 > **Points:** 3
 > **Persona:** Abena Osei

@@ -1,14 +1,14 @@
 # Story Index
 
-**Last Updated:** 2026-12-17
+**Last Updated:** 2026-12-20
 
 ## Summary
 
 | Status | Count |
 | --- | --- |
 | Proposed | 0 |
-| Draft | 168 |
-| Ready | 0 |
+| Draft | 164 |
+| Ready | 12 |
 | Planned | 0 |
 | In Progress | 0 |
 | Review | 0 |
@@ -17,7 +17,7 @@
 | Deferred | 0 |
 | Superseded | 97 |
 | Blocked | 0 |
-| **Total** | **1465** |
+| **Total** | **1473** |
 
 ## All Stories
 
@@ -57,8 +57,8 @@
 | [US1176](US1176-the-release-gate-lists-a-declared-non-completing.md) | The release gate lists a declared non-completing status's failing criteria as unbuilt, and an undeclared one still fails | Draft | EP0317 | 2026-11-17 | 2026-11-17 |
 | [US1177](US1177-with-tmpdir-unset-on-a-tmpfs-the-suite.md) | With TMPDIR unset on a tmpfs the suite's private root is made on disk and named, and an explicit TMPDIR is honoured | Draft | EP0318 | 2026-11-17 | 2026-11-17 |
 | [US1178](US1178-a-stale-private-root-left-by-a-killed.md) | A stale private root left by a killed run and owned by no live process is removed and named when the next run starts | Draft | EP0318 | 2026-11-17 | 2026-11-17 |
-| [US1179](US1179-verify-ac-resolves-file-scoped-vitest-criteria-from.md) | verify_ac resolves file-scoped vitest criteria from one batched vitest JSON run, with vitest stubbed in the test | Draft | EP0319 | 2026-11-17 | 2026-11-17 |
-| [US1180](US1180-the-release-verify-lane-reads-the-vitest-batch.md) | The release verify lane reads the vitest batch, falls back per criterion where it cannot answer, and the two agree | Draft | EP0319 | 2026-11-17 | 2026-11-17 |
+| [US1179](US1179-verify-ac-resolves-file-scoped-vitest-criteria-from.md) | verify_ac resolves file-scoped vitest criteria from one batched vitest JSON run, with vitest stubbed in the test | Ready | EP0319 | 2026-11-17 | 2026-11-17 |
+| [US1180](US1180-the-release-verify-lane-reads-the-vitest-batch.md) | The release verify lane reads the vitest batch, falls back per criterion where it cannot answer, and the two agree | Ready | EP0319 | 2026-11-17 | 2026-11-17 |
 | [US1181](US1181-recording-a-reject-says-the-rejecting-reviewer-is.md) | Recording a REJECT says the rejecting reviewer is needed for round 2, and the runbook row says how to keep it resumable | Won't Implement | EP0320 | 2026-11-17 | 2026-11-17 |
 | [US1182](US1182-the-self-check-record-accepts-each-non-test.md) | The self-check record accepts each non-test file in the unit's Affects as an optional surface and still requires the rest | Draft | EP0321 | 2026-11-17 | 2026-11-17 |
 | [US1183](US1183-a-delegated-token-record-says-whether-the-meter.md) | A delegated token record says whether the meter can see its agent, by transcript or by the harness that ran it | Draft | EP0322 | 2026-11-17 | 2026-11-17 |
@@ -190,9 +190,9 @@
 | [US1400](US1400-each-active-build-lesson-class-records-the-paths.md) | Each active build-lesson class records the paths or unit kind it applies to, filled from the Affects of the units it hit | Draft | EP0395 | 2026-12-06 | 2026-12-06 |
 | [US1401](US1401-a-repair-answering-a-second-reject-routes-one.md) | A repair answering a second REJECT routes one mapped tier up, stays on the session's model and says so when no higher tier is mapped, and `max_same_tier` is read or removed | Draft | EP0395 | 2026-12-06 | 2026-12-06 |
 | [US1402](US1402-a-reviewer-names-its-reproduction-script-in-the.md) | A reviewer names its reproduction script in the verdict, the record keeps it, and the repair brief prints it fenced as data | Draft | EP0395 | 2026-12-06 | 2026-12-06 |
-| [US1403](US1403-drive-step-reads-the-load-average-and-outside.md) | drive step reads the load average and outside test runs before it starts an agent, with a threshold and mode in config and a faked-load fixture for each branch | Draft | EP0396 | 2026-12-06 | 2026-12-06 |
+| [US1403](US1403-drive-step-reads-the-load-average-and-outside.md) | drive step reads the load average and outside test runs before it starts an agent, with a threshold and mode in config and a faked-load fixture for each branch | Ready | EP0396 | 2026-12-06 | 2026-12-06 |
 | [US1404](US1404-the-lane-brief-states-the-load-it-read.md) | The lane brief states the load it read and, over the threshold, tells the agent to run test modules one at a time | Draft | EP0396 | 2026-12-06 | 2026-12-06 |
-| [US1405](US1405-verify-ac-names-load-as-the-probable-cause.md) | `verify_ac` names load as the probable cause of a timeout under load and records it apart from a failure | Draft | EP0396 | 2026-12-06 | 2026-12-06 |
+| [US1405](US1405-verify-ac-names-load-as-the-probable-cause.md) | `verify_ac` names load as the probable cause of a timeout under load and records it apart from a failure | Ready | EP0396 | 2026-12-06 | 2026-12-06 |
 | [US1406](US1406-evidence-pack-writes-a-per-unit-ai-use.md) | `evidence_pack` writes a per-unit AI-use register naming the builder's and each reviewer's seat, model and verdict and the human decisions, with an unrecorded model listed as unknown, never human | Draft | EP0397 | 2026-12-06 | 2026-12-06 |
 | [US1407](US1407-the-register-maps-each-oversight-and-record-keeping.md) | The register maps each oversight and record-keeping obligation in the EU AI Act, ISO/IEC 42001 and NIST AI RMF to the record that answers it, and lists the ones nothing answers | Draft | EP0397 | 2026-12-06 | 2026-12-06 |
 | [US1408](US1408-the-register-is-described-in-the-versioned-evidence.md) | The register is described in the versioned evidence annex and docs/enterprise.md, so it reads without running the tool | Draft | EP0397 | 2026-12-06 | 2026-12-06 |
@@ -253,6 +253,14 @@
 | [US1463](US1463-a-story-review-routes-each-non-blocking-gap.md) | A story review routes each non-blocking gap: repaired in-round, recorded once, or filed only as a user-facing defect | Done | EP0415 | 2026-12-17 | 2026-12-17 |
 | [US1464](US1464-the-run-report-states-the-bugs-its-reviews.md) | The run report states the bugs its reviews filed per unit judged and the gaps left recorded | Done | EP0415 | 2026-12-17 | 2026-12-17 |
 | [US1465](US1465-cut-v6-7-0.md) | Cut v6.7.0 | Done | EP0416 | 2026-12-17 | 2026-12-17 |
+| [US1466](US1466-verify-ac-lint-warns-on-a-new-whole.md) | `verify_ac` lint warns on a new whole-suite Verify line, names the narrower form, and refuses it when armed unless an escape names why | Ready | EP0417 | 2026-12-20 | 2026-12-20 |
+| [US1467](US1467-the-story-template-and-the-testing-reference-steer.md) | The story template and the testing reference steer each executable criterion to a named test or tag | Ready | EP0417 | 2026-12-20 | 2026-12-20 |
+| [US1468](US1468-gate-py-release-verifies-only-the-criteria-reached.md) | gate.py --release verifies only the criteria reached by files changed since the last green full verify, always running a criterion whose test file changed | Ready | EP0417 | 2026-12-20 | 2026-12-20 |
+| [US1469](US1469-the-release-report-names-the-verify-mode-its.md) | The release report names the verify mode, its base commit and the count not run, and --full or the configured schedule runs the whole corpus | Ready | EP0417 | 2026-12-20 | 2026-12-20 |
+| [US1470](US1470-a-criterion-red-in-the-parallel-release-pass.md) | A criterion red in the parallel release pass is retried alone with a scaled timeout and reported as flaky under load, with the load read, instead of failing the lane | Ready | EP0417 | 2026-12-20 | 2026-12-20 |
+| [US1471](US1471-with-ci-reuse-configured-a-criterion-covered-by.md) | With CI reuse configured, a criterion covered by a green CI run on the same tree is recorded as verified by reference to that run, never as executed | Ready | EP0417 | 2026-12-20 | 2026-12-20 |
+| [US1472](US1472-the-testing-reference-and-the-builder-and-reviewer.md) | The testing reference and the builder and reviewer checklists state load tolerance and no live identifiers, and an armed lint refuses a test naming a forbidden identifier | Ready | EP0417 | 2026-12-20 | 2026-12-20 |
+| [US1473](US1473-the-release-verify-lane-is-measured-before-and.md) | The release verify lane is measured before and after CR0793 and the figures are recorded beside the CR's evidence | Ready | EP0417 | 2026-12-20 | 2026-12-20 |
 
 ## Archived Releases
 

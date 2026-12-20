@@ -1,6 +1,8 @@
 # CR-0793: Write tests that are cheap to run at release: narrow Verify selectors at authoring, a test budget at refine, a changed-only release verify with a periodic full run, solo retry of reds, CI reuse, and load-tolerant tests
 
-> **Status:** Proposed
+> **Status:** In Progress
+> **Unrefined:** AC2
+> **Decomposed-into:** EP0417
 > **Created:** 2026-12-17
 > **Created-by:** sdlc-studio new
 > **Raised-by:** claude; human; v1
