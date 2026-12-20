@@ -1,0 +1,6 @@
+UNIT: BG2087
+BRIEF: f122962b6590-64bc4d43
+VERDICT: APPROVE
+ISSUES: none
+BLOCKING: none
+RULINGS: Decided by execution in a detached worktree at 20112df9f. All 9 TestSelectionTests pass (AC1-AC4 Verify selectors included), and tools/tests/test_test_noise.py passes (24). Five mutants of gate.py were each applied and caught (held-module filter dropped\, class nodes folded into whole-module selection\, inventory nodes dropped from the node list\, reached count ignoring nodes\, noise path regex broken). The real `gate.py --suite-decision` over a config-defaults.yaml change selects the three retired-key modules\, and `python -m unittest tools.tests.test_test_noise.NoiseBudgetEntryTests` runs and passes. Claim inventory: the fragment's claims are TRUE\, including that `tools/test_selection.py` has no commit in any ref\, and the no-deferral claim holds since the pytest probe is removed and the selection is the same with and without pytest. Prior REJECT (deferral where pytest is absent\, Reach line) CLOSED. Worktree removed.

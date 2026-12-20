@@ -1,95 +1,41 @@
 {
   "unit": "BG2087",
-  "digest": "215fe0d1f79b556d at 82df5ca547dd",
-  "report": "sdlc-studio/.local/lane/landed/agent-a80fa57ba3b76301b/BG2087-mutation-edits.json",
+  "digest": "c0a5fa05710f61e0 at 20112df9f8b7",
+  "report": "sdlc-studio/.local/lane/landed/wt-bg2087/BG2087-mutation-edits.json",
   "mutants": [
     {
-      "mutant": "name the noise check as a plain function node",
+      "mutant": "drop upgrade-page module",
       "file": ".claude/skills/sdlc-studio/scripts/gate.py",
-      "old": "     \"tests\": (\"tools/tests/test_test_noise.py\",),",
-      "new": "     \"tests\": (\"tools/tests/test_test_noise.py::test_every_collected_module_has_a_noise_budget_entry\",),",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate.py::TestSelectionTests::test_a_change_an_inventory_test_reads_selects_that_inventory_test",
-      "result": "killed",
-      "answer": ""
-    },
-    {
-      "mutant": "drop the needs_pytest mark from the noise entry",
-      "file": ".claude/skills/sdlc-studio/scripts/gate.py",
-      "old": "     \"needs_pytest\": True,\n",
-      "new": "",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate.py::TestSelectionTests::test_adding_or_removing_a_test_module_selects_the_noise_inventory_test",
-      "result": "killed",
-      "answer": ""
-    },
-    {
-      "mutant": "never defer where pytest is absent",
-      "file": ".claude/skills/sdlc-studio/scripts/gate.py",
-      "old": "                if not pytest_here:",
-      "new": "                if False:",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate.py::TestSelectionTests::test_adding_or_removing_a_test_module_selects_the_noise_inventory_test",
-      "result": "killed",
-      "answer": ""
-    },
-    {
-      "mutant": "drop the held-module filter",
-      "file": ".claude/skills/sdlc-studio/scripts/gate.py",
-      "old": "            held = {s for s in entry[\"tests\"] if s in module_set}",
-      "new": "            held = set(entry[\"tests\"])",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate.py::TestSelectionTests::test_adding_or_removing_a_test_module_selects_the_noise_inventory_test",
-      "result": "killed",
-      "answer": ""
-    },
-    {
-      "mutant": "unanchor the config-defaults path",
-      "file": ".claude/skills/sdlc-studio/scripts/gate.py",
-      "old": "r\"^\\.claude/skills/sdlc-studio/templates/config-defaults\\.yaml$\"",
-      "new": "r\"^.*config-defaults\\.yaml$\"",
+      "old": "               \"tools/tests/test_lean_upgrade_page_docs.py\"),",
+      "new": "               ),",
       "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate.py::TestSelectionTests::test_a_config_defaults_change_selects_the_retired_key_inventory_tests",
       "result": "killed",
       "answer": ""
     },
     {
-      "mutant": "drop the upgrade-page module from the config-defaults entry",
+      "mutant": "unanchor config regex",
       "file": ".claude/skills/sdlc-studio/scripts/gate.py",
-      "old": "               \"tools/tests/test_lean_upgrade_page_docs.py\"),",
-      "new": "               ),",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate.py::TestSelectionTests::test_a_change_an_inventory_test_reads_selects_that_inventory_test",
+      "old": "re.compile(r\"^\\.claude/skills/sdlc-studio/templates/config-defaults\\.yaml$\")",
+      "new": "re.compile(r\"config-defaults\\.yaml\")",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate.py::TestSelectionTests::test_a_config_defaults_change_selects_the_retired_key_inventory_tests",
       "result": "killed",
       "answer": ""
     },
     {
-      "mutant": "match the defaults in another directory",
+      "mutant": "noise selector a function node",
       "file": ".claude/skills/sdlc-studio/scripts/gate.py",
-      "old": "r\"^\\.claude/skills/sdlc-studio/templates/config-defaults\\.yaml$\"",
-      "new": "r\"^\\.claude/skills/sdlc-studio/config-defaults\\.yaml$\"",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate.py::TestSelectionTests::test_removing_a_config_default_selects_what_the_push_gate_failed_on",
-      "result": "killed",
-      "answer": ""
-    },
-    {
-      "mutant": "count the reach before the inventory joins it",
-      "file": ".claude/skills/sdlc-studio/scripts/gate.py",
-      "old": "    selected |= inventory\n    reached = len(selected)",
-      "new": "    reached = len(selected)\n    selected |= inventory",
+      "old": "test_test_noise.py::NoiseBudgetEntryTests",
+      "new": "test_test_noise.py::test_every_collected_module_has_a_noise_budget_entry",
       "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate.py::TestSelectionTests::test_adding_or_removing_a_test_module_selects_the_noise_inventory_test",
       "result": "killed",
       "answer": ""
     },
     {
-      "mutant": "the selection never reads the inventory table",
+      "mutant": "drop held-module filter",
       "file": ".claude/skills/sdlc-studio/scripts/gate.py",
-      "old": "        if any(entry[\"paths\"].match(p) for p in paths):",
-      "new": "        if False:",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate.py::TestSelectionTests::test_a_change_an_inventory_test_reads_selects_that_inventory_test",
-      "result": "killed",
-      "answer": ""
-    },
-    {
-      "mutant": "widen an inventory match to run-all",
-      "file": ".claude/skills/sdlc-studio/scripts/gate.py",
-      "old": "    result[\"resolved\"] = True\n    result[\"selectors\"] = sorted(selected) + nodes",
-      "new": "    result[\"resolved\"] = not inventory\n    result[\"selectors\"] = sorted(selected) + nodes",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate.py::TestSelectionTests::test_a_change_an_inventory_test_reads_selects_that_inventory_test",
+      "old": "if s.split(\"::\", 1)[0] in module_set}",
+      "new": "}",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate.py::TestSelectionTests::test_adding_or_removing_a_test_module_selects_the_noise_inventory_test",
       "result": "killed",
       "answer": ""
     }

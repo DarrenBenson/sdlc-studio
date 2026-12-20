@@ -6,9 +6,9 @@
 
 | Status | Count |
 | --- | --- |
-| Open | 5 |
+| Open | 4 |
 | In Progress | 0 |
-| Fixed | 1619 |
+| Fixed | 1620 |
 | Verified | 0 |
 | Closed | 88 |
 | Won't Fix | 334 |
@@ -339,7 +339,7 @@
 | [BG2084](BG2084-lane-run-and-lane-return-misread-a-unit.md) | lane run and lane return misread a unit's landing state | Fixed | Low | 2026-12-17 | 2026-12-17 |
 | [BG2085](BG2085-lane-run-cannot-run-a-repair-it-renders.md) | lane run cannot run a repair: it renders only the first-build brief, so repair cost is unmeasured | Fixed | Low | 2026-12-17 | 2026-12-17 |
 | [BG2086](BG2086-the-carry-and-rejoinder-paperwork-trips-its-own.md) | The carry and rejoinder paperwork trips its own refusals | Fixed | Low | 2026-12-17 | 2026-12-17 |
-| [BG2087](BG2087-a-retired-config-key-or-a-new-test.md) | A retired config key or a new test module reaches only the push gate before its coupled edits are checked | Open | Low | 2026-12-17 | 2026-12-17 |
+| [BG2087](BG2087-a-retired-config-key-or-a-new-test.md) | A retired config key or a new test module reaches only the push gate before its coupled edits are checked | Fixed | Low | 2026-12-17 | 2026-12-17 |
 | [BG2088](BG2088-three-shipped-pages-over-claim-status-integrity-section.md) | Three shipped pages over-claim: status INTEGRITY section, upgrade exceptions, report dollars | Fixed | Low | 2026-12-17 | 2026-12-17 |
 | [BG2089](BG2089-release-cut-py-calls-a-signed-6-6.md) | `release_cut.py` calls a signed 6.6.3 evidence pack stale and tells the operator to rebuild it | Fixed | Low | 2026-12-17 | 2026-12-17 |
 | [BG2090](BG2090-the-blast-radius-note-in-lane-and-review.md) | The blast radius note in lane and review briefs reads a repo map nothing refreshes and never states its age | Fixed | Medium | 2026-12-17 | 2026-12-17 |
