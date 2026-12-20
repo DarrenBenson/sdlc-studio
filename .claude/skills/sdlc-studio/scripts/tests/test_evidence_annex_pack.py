@@ -150,8 +150,8 @@ class PackAnnexTests(unittest.TestCase):
         """AC3. MUTANTS: the version left at 1.8; the constant apart from the masthead."""
         annex = ANNEX.read_text(encoding="utf-8")
         masthead = re.search(r"> \*\*Annex version (\d+)\.(\d+)\.\*\*", annex)
-        self.assertEqual((masthead[1], masthead[2]), ("1", "11"))
-        self.assertEqual(sprint_report.EVIDENCE_SCHEMA_VERSION, "1.11")
+        self.assertEqual((masthead[1], masthead[2]), ("1", "12"))
+        self.assertEqual(sprint_report.EVIDENCE_SCHEMA_VERSION, "1.12")
         heading = annex[annex.index(HEADING):]
         heading = heading[:heading.index("\n| ")]
         self.assertRegex(" ".join(heading.split()),

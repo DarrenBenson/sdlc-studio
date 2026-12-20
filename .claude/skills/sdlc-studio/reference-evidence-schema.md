@@ -42,7 +42,7 @@
 
 The published shape of the evidence a run leaves behind, versioned apart from the skill so a parser can tell what an upgrade moved.
 
-> **Annex version 1.11.** The artefact format is contracted in [reference-schema.md](reference-schema.md); this annex contracts the evidence records that page leaves out. Each record type has its own heading below.
+> **Annex version 1.12.** The artefact format is contracted in [reference-schema.md](reference-schema.md); this annex contracts the evidence records that page leaves out. Each record type has its own heading below. Version 1.12 added the `dollar_basis` envelope mark, after 1.11 shipped without it.
 
 ## Versioning
 
@@ -108,7 +108,7 @@ before the rule and is re-derived without it; or `conditional`, with the conditi
 | `dollar_cost_lead` | rule mark | `dollars-lead-weighted-is-comparison` | The Dollar cost and Dollars per point rows stand before the Priced cost row, whose basis calls it a fixed-weight comparison unit, and the Goal carries `cost_line`. A page without it keeps its rows and basis as signed. |
 | `trend_basis` | rule mark | `marks-where-the-cost-basis-changed` | The Review yield rows carry `yield_basis`. A page without it keeps its rows as signed. |
 | `review_yield_bugs` | rule mark | `bugs-filed-per-judged-unit-and-gaps-recorded` | The Review yield states `yield_bugs_filed`, `yield_bugs_per_unit` and `yield_gaps_recorded`. A page without it keeps its figures as signed. |
-| `dollar_basis` | rule mark | `every-dollar-figure-names-its-basis` | The cost line under the verdict says, for each run's dollars, that they are price-table dollars and whether they are complete or a lower bound. A page without it re-derives its cost line as signed. |
+| `dollar_basis` | rule mark | `every-dollar-figure-names-its-basis` | The cost line under the verdict says, for each run's dollars, that they are price-table dollars and whether they are complete or a lower bound. A page without it re-derives its cost line as signed. Added in 1.12. |
 | `cost_forecast` | rule mark | `forecast-actual-ratio` | The Priced cost, Priced per point, Dollar cost, Dollars per point and Wall-clock span rows state the plan's forecast and actual over forecast, or why none was made. |
 | `unit_id_spelling` | rule mark | `as-the-file-spells-it` | A unit's id is written as its file spells it, not re-padded or re-cased. |
 | `harness_wording` | rule mark | `per-metering-harness` | The token and cost rows word the metering harness by what each run's meter reports. |

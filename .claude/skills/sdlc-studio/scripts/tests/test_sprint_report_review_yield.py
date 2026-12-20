@@ -163,7 +163,7 @@ class ReviewYieldTests(unittest.TestCase):
         with unittest.mock.patch.object(sr, "_estimates_section",
                                         priced_estimates(sr._estimates_section)):
             filed, md, html = self._file(self.root)
-        self.assertEqual("1.11", filed["evidence_schema"])
+        self.assertEqual("1.12", filed["evidence_schema"])
         keys = [s["key"] for s in filed["sections"]]
         self.assertEqual(keys.index("solution_review") + 1, keys.index("review_yield"))
         sec = section(filed)
@@ -425,7 +425,7 @@ class BugsFiledPerUnitTests(unittest.TestCase):
         check = sr.revalidate(self.root, old["report_id"])
         self.assertNotIn("yield_bugs", " ".join(map(str, check.get("changes") or [])))
         self.assertTrue(check["valid"], check.get("changes"))
-        self.assertEqual("1.11", sr.EVIDENCE_SCHEMA_VERSION)
+        self.assertEqual("1.12", sr.EVIDENCE_SCHEMA_VERSION)
         annex = (Path(sr.__file__).resolve().parents[1] / "reference-evidence-schema.md"
                  ).read_text(encoding="utf-8")
         for key in ("yield_bugs_filed", "yield_bugs_per_unit", "yield_gaps_recorded"):
