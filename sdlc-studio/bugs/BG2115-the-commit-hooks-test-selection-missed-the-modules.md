@@ -1,6 +1,6 @@
 # BG2115: The commit hooks' test selection missed the modules three regressions broke
 
-> **Status:** Open
+> **Status:** Fixed
 > **Severity:** Low
 > **Points:** 3
 > **Affects:** .claude/skills/sdlc-studio/scripts/gate.py,.claude/skills/sdlc-studio/scripts/tests/test_gate_selection_reaches_loaders.py, .claude/skills/sdlc-studio/scripts/tests/test_gate.py, changelog.d/BG2115.md
@@ -33,8 +33,10 @@ Teach the selection that these invariant modules watch whole classes of file: ag
 
 - [ ] **AC1 (invariant)** A staged change selects every test module whose invariant the change can break, including the repo-wide invariant modules.
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_gate_selection_reaches_loaders.py
+  - **Verified:** yes (2026-12-21)
 - [ ] **AC2** A staged agent card or agent template selects test_agent_definitions.py; a staged script that adds a config read selects test_lean_config_keys_read.py; a staged test module selects test_repo_hygiene.py, each pinned by a test through the selection the pre-commit hook calls.
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_gate_selection_reaches_loaders.py
+  - **Verified:** yes (2026-12-21)
 - [ ] **AC3** The watch list is one declared map the selection reads, so adding an invariant module is one entry, not a code change.
   - **Verify:** manual read the selection code and confirm the three modules come from one declared map
 

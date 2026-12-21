@@ -1,0 +1,6 @@
+UNIT: BG2116
+BRIEF: 8c1e39b28ddf-c346f714
+VERDICT: APPROVE
+ISSUES: none
+BLOCKING: none
+RULINGS: Pinned to f92a33504 in a detached worktree. AC2 and AC3: both named tests pass. Mutants: the critic.py:3713 holder-form wording changed and the file_finding.py:1786 no-verifier wording changed (each found exactly once, __pycache__ purged) both turned their test red, so each assert really reads the warning. AC1: both modules run uncaptured (pytest -s) printed no stray line (14 passed). The manual Verify, the devserver1 push gate's green-run noise lane, was not run from this host. The diff touches only the two tests and the fragment.

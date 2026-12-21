@@ -1,0 +1,6 @@
+UNIT: BG2110
+BRIEF: a9c78f3c1250-2527ae08
+VERDICT: APPROVE
+ISSUES: [gap] AC1 (invariant) carries no Verify line (verify_ac --dry-run reports unspecified=1 for BG2110); [pre-existing] an empty or YAML-false `gate.full_verify_every` (`""`, `no`, `false`) still reads as `never` with no report (gate.py:2226). This carries over the base's `or "never"` from 686c508bc (US1469) and can still be argued to break AC1's "never silently disables"
+BLOCKING: none
+RULINGS: Pinned to 9ee52f7c5 in a detached worktree. AC2 checked through gate._verify_acs, the release lane, in the test fixture: fortnightly, 0, -2 and 2.5 are each named in the report and fall back to weekly. Mutants, all killed: the fallback set to never, the report clause dropped, 0 accepted as valid, weekly reported as bad, verify_full_due reading a bad value as never, and the bad value not returned. test_gate_changed_only_release.py passes.

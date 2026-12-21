@@ -1,0 +1,43 @@
+{
+  "unit": "BG2110",
+  "digest": "d3637788ec25cd86 at 9ee52f7c5e0b",
+  "report": "sdlc-studio/.local/lane/landed/agent-ae2a89c934777f73f/BG2110-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "bad value read as never",
+      "file": ".claude/skills/sdlc-studio/scripts/gate.py",
+      "old": "return \"weekly\", str(raw)",
+      "new": "return \"never\", str(raw)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate_changed_only_release.py::ReleaseModeReportTests::test_an_unrecognised_schedule_is_named_and_falls_back_to_weekly",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "report omits the bad value",
+      "file": ".claude/skills/sdlc-studio/scripts/gate.py",
+      "old": "gate.full_verify_every {bad_every!r} is not recognised",
+      "new": "gate.full_verify_every is not recognised",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate_changed_only_release.py::ReleaseModeReportTests::test_an_unrecognised_schedule_is_named_and_falls_back_to_weekly",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "whole number below 1 accepted",
+      "file": ".claude/skills/sdlc-studio/scripts/gate.py",
+      "old": "if int(every) >= 1:",
+      "new": "if int(every) >= 0:",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate_changed_only_release.py::ReleaseModeReportTests::test_an_unrecognised_schedule_is_named_and_falls_back_to_weekly",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "report never warns",
+      "file": ".claude/skills/sdlc-studio/scripts/gate.py",
+      "old": "if bad_every is not None:",
+      "new": "if False:",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate_changed_only_release.py::ReleaseModeReportTests::test_an_unrecognised_schedule_is_named_and_falls_back_to_weekly",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

@@ -1,0 +1,25 @@
+{
+  "unit": "BG2116",
+  "digest": "838d1d3e621a188b at f92a3350471b",
+  "report": "sdlc-studio/.local/lane/landed/agent-a7bae154c4d4e61a6/BG2116-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "drive-step expects a different warning text",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_drive_step.py",
+      "old": "lacks the `<holder> (<role>)` form\", warned",
+      "new": "lacks the nothing form\", warned",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_drive_step.py::SprintDriveStepTests::test_a_reject_sharing_a_held_round_is_not_at_the_cap",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "lint test expects a different warning text",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_lean_close_writers_lint.py",
+      "old": "carry no verifier\", warned",
+      "new": "carry a verifier\", warned",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lean_close_writers_lint.py::CloseWritersLintTests::test_a_graduation_cr_has_a_blank_line_before_its_list",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

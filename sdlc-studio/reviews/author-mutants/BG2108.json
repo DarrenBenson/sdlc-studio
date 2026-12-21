@@ -1,0 +1,34 @@
+{
+  "unit": "BG2108",
+  "digest": "7e4ffef55a61d916 at 9ee52f7c5e0b",
+  "report": "sdlc-studio/.local/lane/landed/agent-ae2a89c934777f73f/BG2108-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "PRD entry never matches",
+      "file": ".claude/skills/sdlc-studio/scripts/gate.py",
+      "old": "re.compile(r\"^sdlc-studio/prd\\.md$\")",
+      "new": "re.compile(r\"^sdlc-studio/prdX\\.md$\")",
+      "test": "tools/tests/test_lean_prd_refresh.py::PrdCommitSelectionTests::test_a_prd_change_selects_this_module_and_another_page_does_not",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "PRD entry matches every path",
+      "file": ".claude/skills/sdlc-studio/scripts/gate.py",
+      "old": "re.compile(r\"^sdlc-studio/prd\\.md$\")",
+      "new": "re.compile(r\"^.*$\")",
+      "test": "tools/tests/test_lean_prd_refresh.py::PrdCommitSelectionTests::test_a_prd_change_selects_this_module_and_another_page_does_not",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "refusal drops the unit-id sentence",
+      "file": "tools/tests/test_lean_prd_refresh.py",
+      "old": "the row must name the \"\n                            f\"committing unit's own id\"",
+      "new": "\"\n                            f\"\"",
+      "test": "tools/tests/test_lean_prd_refresh.py::PrdCommitSelectionTests::test_the_failure_names_the_rule_a_row_must_meet",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

@@ -1,0 +1,43 @@
+{
+  "unit": "BG2115",
+  "digest": "eb4193d4809e7327 at 9ee52f7c5e0b",
+  "report": "sdlc-studio/.local/lane/landed/agent-ae2a89c934777f73f/BG2115-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "agent map entry loses .claude/agents",
+      "file": ".claude/skills/sdlc-studio/scripts/gate.py",
+      "old": "(?:agents|skills/sdlc-studio/templates/agents)",
+      "new": "(?:skills/sdlc-studio/templates/agents)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate_selection_reaches_loaders.py::InvariantModuleSelectionTests::test_each_invariant_module_is_selected_by_its_class_of_file",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "config-key module name wrong in map",
+      "file": ".claude/skills/sdlc-studio/scripts/gate.py",
+      "old": "scripts/tests/test_lean_config_keys_read.py\",),\n     \"examples\"",
+      "new": "scripts/tests/test_lean_config_keys_readX.py\",),\n     \"examples\"",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate_selection_reaches_loaders.py::InvariantModuleSelectionTests::test_each_invariant_module_is_selected_by_its_class_of_file",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "hygiene entry never matches a test module",
+      "file": ".claude/skills/sdlc-studio/scripts/gate.py",
+      "old": "r\"test_[^/]*\\.py$\"),\n     \"tests\": (\".claude/skills/sdlc-studio/scripts/tests/test_repo_hygiene.py\"",
+      "new": "r\"testX_[^/]*\\.py$\"),\n     \"tests\": (\".claude/skills/sdlc-studio/scripts/tests/test_repo_hygiene.py\"",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate_selection_reaches_loaders.py::InvariantModuleSelectionTests::test_each_invariant_module_is_selected_by_its_class_of_file",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "script entry matches every path",
+      "file": ".claude/skills/sdlc-studio/scripts/gate.py",
+      "old": "r\"^\\.claude/skills/sdlc-studio/scripts/(?:lib/)?[^/]+\\.py$\"),",
+      "new": "r\".*\"),",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate_selection_reaches_loaders.py::InvariantModuleSelectionTests::test_an_unrelated_change_selects_none_of_them",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

@@ -6,7 +6,7 @@
 > **Created:** 2026-12-21
 > **Created-by:** sdlc-studio new
 > **Raised-by:** sdlc-studio; agent; v1
-> **Affects:** .claude/skills/sdlc-studio/scripts/lib/agent_render.py, .claude/skills/sdlc-studio/templates/agents/sdlc-builder.md, .claude/skills/sdlc-studio/templates/agents/sdlc-reviewer.md, .claude/skills/sdlc-studio/scripts/tests/test_agent_render.py, changelog.d/US1477.md
+> **Affects:** .claude/skills/sdlc-studio/scripts/lib/agent_render.py, .claude/skills/sdlc-studio/templates/agents/sdlc-builder.md, .claude/skills/sdlc-studio/templates/agents/sdlc-reviewer.md, .claude/skills/sdlc-studio/scripts/tests/test_agent_render.py, tools/test-noise-baseline.json, changelog.d/US1477.md
 > **Epic:** EP0419
 > **Points:** 3
 > **Persona:** Abena Osei

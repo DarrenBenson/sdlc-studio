@@ -6,9 +6,9 @@
 
 | Status | Count |
 | --- | --- |
-| Open | 7 |
+| Open | 4 |
 | In Progress | 0 |
-| Fixed | 1627 |
+| Fixed | 1630 |
 | Verified | 0 |
 | Closed | 88 |
 | Won't Fix | 334 |
@@ -362,13 +362,13 @@
 | [BG2107](BG2107-bg2106-changed-the-prd-s-evidence-annex-version.md) | BG2106 changed the PRD's evidence annex version with no PRD Changelog row, so `test_lean_prd_refresh` is red on main | Fixed | Low | 2026-12-21 | 2026-12-21 |
 | [BG2108](BG2108-a-commit-that-changes-sdlc-studio-prd-md.md) | A commit that changes sdlc-studio/prd.md does not select `test_lean_prd_refresh`, so a PRD edit with no Changelog row passes the commit hook and reddens main | Open | Low | 2026-12-21 | 2026-12-21 |
 | [BG2109](BG2109-test-lean-release-verify-ceiling-fails-intermittently-inside.md) | `test_lean_release_verify_ceiling` fails intermittently inside the commit hook's parallel selection and passes alone | Open | Low | 2026-12-21 | 2026-12-21 |
-| [BG2110](BG2110-an-unrecognised-gate-full-verify-every-value-silently.md) | An unrecognised `gate.full_verify_every` value silently disables the scheduled full release verify | Open | Low | 2026-12-21 | 2026-12-21 |
+| [BG2110](BG2110-an-unrecognised-gate-full-verify-every-value-silently.md) | An unrecognised `gate.full_verify_every` value silently disables the scheduled full release verify | Fixed | Low | 2026-12-21 | 2026-12-21 |
 | [BG2111](BG2111-a-criterion-whose-second-verify-line-is-red.md) | A criterion whose second Verify line is red alone is still listed as flaky and counted in the flake history | Open | Low | 2026-12-21 | 2026-12-21 |
 | [BG2112](BG2112-the-builder-and-reviewer-agent-cards-drifted-from.md) | The builder and reviewer agent cards drifted from their shipped templates | Fixed | Low | 2026-12-21 | 2026-12-21 |
 | [BG2113](BG2113-test-sprint-py-has-a-main-guard-above.md) | `test_sprint.py` has a `__main__` guard above a test class | Fixed | Low | 2026-12-21 | 2026-12-21 |
 | [BG2114](BG2114-two-gate-config-keys-us1470-reads-are-missing.md) | Two gate config keys US1470 reads are missing from reference-config.md | Fixed | Low | 2026-12-21 | 2026-12-21 |
-| [BG2115](BG2115-the-commit-hooks-test-selection-missed-the-modules.md) | The commit hooks' test selection missed the modules three regressions broke | Open | Low | 2026-12-21 | 2026-12-21 |
-| [BG2116](BG2116-two-passing-tests-print-a-diagnostic-line-putting.md) | Two passing tests print a diagnostic line, putting the push gate's green-run noise one over its total | Open | Low | 2026-12-21 | 2026-12-21 |
+| [BG2115](BG2115-the-commit-hooks-test-selection-missed-the-modules.md) | The commit hooks' test selection missed the modules three regressions broke | Fixed | Low | 2026-12-21 | 2026-12-21 |
+| [BG2116](BG2116-two-passing-tests-print-a-diagnostic-line-putting.md) | Two passing tests print a diagnostic line, putting the push gate's green-run noise one over its total | Fixed | Low | 2026-12-21 | 2026-12-21 |
 
 ## Archived Releases
 
