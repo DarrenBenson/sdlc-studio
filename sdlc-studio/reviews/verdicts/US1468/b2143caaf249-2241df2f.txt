@@ -1,0 +1,6 @@
+UNIT: US1468
+BRIEF: b2143caaf249-2241df2f
+VERDICT: APPROVE
+ISSUES: [gap] the widening matches a changed file's basename in the text of the story's test file (gate.py _names_any and verify_scope unplaced): in a fixture where the test reads its data through a directory glob and never names the file\, an uncommitted data edit left both stories not in scope and the lane returned count 0 with 0 run\, so the lane itself can still pass over a red criterion\; the stamp\, not the lane\, is what stops it reaching a tag; [gap] the lane still returns count 0 when it ran nothing\, and only the SCOPE sentence and the recorded mode say so
+BLOCKING: none
+RULINGS: Finding 1 (non-code change passes green over a red criterion) CLOSED for the reported shape: at d7a4a15b7 the same data edit that read as 1/1 green before now runs the story and returns count 1. Finding 2 (the lane passes with nothing run and the green stamp carries no scope) CLOSED where it mattered: record_green copies verify_mode onto the stamp\, and tag_check refused a changed-only stamp and a stamp with no mode in a checkout that has a base\, each naming `gate.py --release --full`\; the --full flag exists (gate.py:4254) and 18 tests pass in the module. Two earlier gaps CLOSED: the flag to force a full run and the base never advancing are now stated in the changelog and a scheduled full verify exists.

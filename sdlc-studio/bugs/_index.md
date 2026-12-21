@@ -6,14 +6,14 @@
 
 | Status | Count |
 | --- | --- |
-| Open | 3 |
+| Open | 4 |
 | In Progress | 0 |
 | Fixed | 1624 |
 | Verified | 0 |
 | Closed | 88 |
 | Won't Fix | 334 |
 | Superseded | 59 |
-| **Total** | **2108** |
+| **Total** | **2109** |
 
 ## All Bugs
 
@@ -362,6 +362,7 @@
 | [BG2107](BG2107-bg2106-changed-the-prd-s-evidence-annex-version.md) | BG2106 changed the PRD's evidence annex version with no PRD Changelog row, so `test_lean_prd_refresh` is red on main | Fixed | Low | 2026-12-21 | 2026-12-21 |
 | [BG2108](BG2108-a-commit-that-changes-sdlc-studio-prd-md.md) | A commit that changes sdlc-studio/prd.md does not select `test_lean_prd_refresh`, so a PRD edit with no Changelog row passes the commit hook and reddens main | Open | Low | 2026-12-21 | 2026-12-21 |
 | [BG2109](BG2109-test-lean-release-verify-ceiling-fails-intermittently-inside.md) | `test_lean_release_verify_ceiling` fails intermittently inside the commit hook's parallel selection and passes alone | Open | Low | 2026-12-21 | 2026-12-21 |
+| [BG2110](BG2110-an-unrecognised-gate-full-verify-every-value-silently.md) | An unrecognised `gate.full_verify_every` value silently disables the scheduled full release verify | Open | Low | 2026-12-21 | 2026-12-21 |
 
 ## Archived Releases
 
