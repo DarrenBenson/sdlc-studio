@@ -3,7 +3,7 @@
 > **Status:** Open
 > **Severity:** Low
 > **Points:** 3
-> **Affects:** .claude/skills/sdlc-studio/scripts/lessons.py, .claude/skills/sdlc-studio/scripts/lib/lanes.py, changelog.d/BG2105.md
+> **Affects:** .claude/skills/sdlc-studio/scripts/lessons.py, .claude/skills/sdlc-studio/scripts/lib/lanes.py, .claude/skills/sdlc-studio/scripts/sprint.py, .claude/skills/sdlc-studio/scripts/tests/test_lane_brief_lessons.py, changelog.d/BG2105.md
 > **Origin:** gap (2026-12-20 v6.8 run 2 cost review)
 > **Created:** 2026-12-20
 > **Created-by:** sdlc-studio file
@@ -41,3 +41,4 @@ Rank build lessons by relevance to the unit (Affects paths, tags, hits) and cap 
 | Date | Author | Change |
 | --- | --- | --- |
 | 2026-12-20 | sdlc-studio | Filed |
+| 2026-12-21 | Claude (orchestrator) | Widened Affects to sprint.py and a new test_lane_brief_lessons.py on the builder QUESTION: the lane brief filters lessons at render in sprint.py; phase_digest and BG1482 AC1 (the build digest carries every live class) stay as they are |
