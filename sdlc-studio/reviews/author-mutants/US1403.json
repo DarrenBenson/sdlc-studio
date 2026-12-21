@@ -1,0 +1,106 @@
+{
+  "unit": "US1403",
+  "digest": "990855e5dd225d0a at a7bccbb909e4",
+  "report": "sdlc-studio/.local/lane/landed/wt-us1403/US1403-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "over-is-inclusive",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/drive.py",
+      "old": "    over = load > threshold\n",
+      "new": "    over = load >= threshold\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_drive_load_probe.py::DriveLoadProbeTests::test_under_threshold_prints_normally",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "wait-mode-swapped",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/drive.py",
+      "old": "if got[\"mode\"] == \"wait\":",
+      "new": "if got[\"mode\"] == \"warn\":",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_drive_load_probe.py::DriveLoadProbeTests::test_over_threshold_wait_withholds_the_start",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "wait-never-holds",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/drive.py",
+      "old": "load falls\"], True",
+      "new": "load falls\"], False",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_drive_load_probe.py::DriveLoadProbeTests::test_over_threshold_wait_withholds_the_start",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "load-unnamed",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/drive.py",
+      "old": "{got['load']:.2f}",
+      "new": "{got['threshold']:.2f}",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_drive_load_probe.py::DriveLoadProbeTests::test_over_threshold_wait_withholds_the_start",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "runs-unnamed",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/drive.py",
+      "old": "(\", \".join(got[\"runs\"]) if got[\"runs\"] else \"none found\")",
+      "new": "\"none found\"",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_drive_load_probe.py::DriveLoadProbeTests::test_over_threshold_warn_prints_with_a_warning",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "warn-withholds",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/drive.py",
+      "old": "the start follows\"], False",
+      "new": "the start follows\"], True",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_drive_load_probe.py::DriveLoadProbeTests::test_over_threshold_warn_prints_with_a_warning",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "warn-silent",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/drive.py",
+      "old": "return [f\"WARNING {said}; the start follows\"], False",
+      "new": "return [], False",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_drive_load_probe.py::DriveLoadProbeTests::test_over_threshold_warn_prints_with_a_warning",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "off-still-probes",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/drive.py",
+      "old": "    if mode == \"off\":\n        return",
+      "new": "    if mode == \"offx\":\n        return",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_drive_load_probe.py::DriveLoadProbeTests::test_off_skips_the_probe_and_the_keys_are_documented",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "yaml-false-not-off",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/drive.py",
+      "old": "mode = \"off\" if mode is False else mode",
+      "new": "mode = mode",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_drive_load_probe.py::DriveLoadProbeTests::test_off_skips_the_probe_and_the_keys_are_documented",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "second-load-reader",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/drive.py",
+      "old": "load = os.getloadavg()[0]\n        except OSError:\n            load = 0.0",
+      "new": "load = os.getloadavg()[0]\n            os.getloadavg()\n        except OSError:\n            load = 0.0",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_drive_load_probe.py::DriveLoadProbeTests::test_the_probe_is_a_single_importable_function",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "probe-result-keys",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/drive.py",
+      "old": "\"runs\": seen, \"over\": over}",
+      "new": "\"runs\": seen}",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_drive_load_probe.py::DriveLoadProbeTests::test_the_probe_is_a_single_importable_function",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}
