@@ -6,7 +6,7 @@
 > **Created:** 2026-12-21
 > **Created-by:** sdlc-studio new
 > **Raised-by:** sdlc-studio; agent; v1
-> **Affects:** .claude/skills/sdlc-studio/scripts/init.py, .claude/skills/sdlc-studio/reference-config.md, docs/harnesses.md, .claude/skills/sdlc-studio/scripts/tests/test_agent_definitions.py, changelog.d/US1478.md
+> **Affects:** .claude/skills/sdlc-studio/scripts/init.py, .claude/skills/sdlc-studio/reference-config.md, docs/harnesses.md, .claude/skills/sdlc-studio/scripts/tests/test_agent_definitions.py, .claude/skills/sdlc-studio/templates/config-defaults.yaml, changelog.d/US1478.md
 > **Epic:** EP0419
 > **Points:** 3
 > **Persona:** Abena Osei

@@ -6,7 +6,7 @@
 > **Created:** 2026-12-06
 > **Created-by:** sdlc-studio new
 > **Raised-by:** sdlc-studio; agent; v1
-> **Affects:** .claude/skills/sdlc-studio/scripts/sprint_report.py, docs/evidence.md, .claude/skills/sdlc-studio/scripts/tests/test_evidence_page.py, changelog.d/US1415.md
+> **Affects:** .claude/skills/sdlc-studio/scripts/sprint_report.py, docs/evidence.md, .claude/skills/sdlc-studio/scripts/tests/test_evidence_page.py, .claude/skills/sdlc-studio/scripts/tests/test_delegation_disclosure.py, changelog.d/US1415.md
 > **Epic:** EP0400
 > **Points:** 1
 > **Persona:** Abena Osei

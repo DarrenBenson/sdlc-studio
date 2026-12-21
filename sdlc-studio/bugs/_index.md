@@ -6,14 +6,14 @@
 
 | Status | Count |
 | --- | --- |
-| Open | 4 |
+| Open | 6 |
 | In Progress | 0 |
 | Fixed | 1630 |
 | Verified | 0 |
 | Closed | 88 |
 | Won't Fix | 334 |
 | Superseded | 59 |
-| **Total** | **2115** |
+| **Total** | **2117** |
 
 ## All Bugs
 
@@ -369,6 +369,8 @@
 | [BG2114](BG2114-two-gate-config-keys-us1470-reads-are-missing.md) | Two gate config keys US1470 reads are missing from reference-config.md | Fixed | Low | 2026-12-21 | 2026-12-21 |
 | [BG2115](BG2115-the-commit-hooks-test-selection-missed-the-modules.md) | The commit hooks' test selection missed the modules three regressions broke | Fixed | Low | 2026-12-21 | 2026-12-21 |
 | [BG2116](BG2116-two-passing-tests-print-a-diagnostic-line-putting.md) | Two passing tests print a diagnostic line, putting the push gate's green-run noise one over its total | Fixed | Low | 2026-12-21 | 2026-12-21 |
+| [BG2117](BG2117-us1444-ac2-s-verify-line-names-a-boundary.md) | US1444 AC2's Verify line names a boundary-only test, so the weekly corpus-verify reads it red | Open | Low | 2026-12-21 | 2026-12-21 |
+| [BG2118](BG2118-bg2108-did-not-converge-in-review-round-2.md) | BG2108 did not converge in review: round 2 REJECT findings | Open | Low | 2026-12-21 | 2026-12-21 |
 
 ## Archived Releases
 

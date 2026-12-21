@@ -8,11 +8,11 @@
 | --- | --- |
 | Proposed | 0 |
 | Draft | 154 |
-| Ready | 18 |
+| Ready | 14 |
 | Planned | 0 |
 | In Progress | 0 |
 | Review | 0 |
-| Done | 1096 |
+| Done | 1100 |
 | Won't Implement | 115 |
 | Deferred | 0 |
 | Superseded | 100 |
@@ -263,12 +263,12 @@
 | [US1473](US1473-the-release-verify-lane-is-measured-before-and.md) | The release verify lane is measured before and after CR0793 and the figures are recorded beside the CR's evidence | Ready | EP0417 | 2026-12-20 | 2026-12-20 |
 | [US1474](US1474-a-claude-code-plugin-manifest-and-marketplace-entry.md) | A Claude Code plugin manifest and marketplace entry install the skill | Ready | EP0418 | 2026-12-21 | 2026-12-21 |
 | [US1475](US1475-an-agent-plugins-1-0-plugin-json-and.md) | An Agent Plugins 1.0 plugin.json and a Gemini CLI extension manifest install the skill | Ready | EP0418 | 2026-12-21 | 2026-12-21 |
-| [US1476](US1476-one-check-refuses-a-manifest-that-disagrees-with.md) | One check refuses a manifest that disagrees with the skill's version, name or install.sh | Ready | EP0418 | 2026-12-21 | 2026-12-21 |
+| [US1476](US1476-one-check-refuses-a-manifest-that-disagrees-with.md) | One check refuses a manifest that disagrees with the skill's version, name or install.sh | Done | EP0418 | 2026-12-21 | 2026-12-21 |
 | [US1477](US1477-one-renderer-turns-each-markdown-agent-source-into.md) | One renderer turns each markdown agent source into the Codex, Gemini, Copilot and opencode formats | Ready | EP0419 | 2026-12-21 | 2026-12-21 |
 | [US1478](US1478-init-writes-the-rendered-agents-for-the-harnesses.md) | init writes the rendered agents for the harnesses a project selects and leaves a user-edited file alone | Ready | EP0419 | 2026-12-21 | 2026-12-21 |
-| [US1479](US1479-a-fixture-sprint-project-and-a-run-record.md) | A fixture sprint project and a run-record check that refuses an undated or faked evidence run | Ready | EP0420 | 2026-12-21 | 2026-12-21 |
-| [US1480](US1480-a-dated-fixture-sprint-in-copilot-cli-on.md) | A dated fixture sprint in Copilot CLI on Grok 4.7 is recorded on docs/harnesses.md | Ready | EP0420 | 2026-12-21 | 2026-12-21 |
-| [US1481](US1481-a-dated-fixture-sprint-in-codex-on-a.md) | A dated fixture sprint in Codex on a GPT model is recorded on docs/harnesses.md | Ready | EP0420 | 2026-12-21 | 2026-12-21 |
+| [US1479](US1479-a-fixture-sprint-project-and-a-run-record.md) | A fixture sprint project and a run-record check that refuses an undated or faked evidence run | Done | EP0420 | 2026-12-21 | 2026-12-21 |
+| [US1480](US1480-a-dated-fixture-sprint-in-copilot-cli-on.md) | A dated fixture sprint in Copilot CLI on Grok 4.7 is recorded on docs/harnesses.md | Done | EP0420 | 2026-12-21 | 2026-12-21 |
+| [US1481](US1481-a-dated-fixture-sprint-in-codex-on-a.md) | A dated fixture sprint in Codex on a GPT model is recorded on docs/harnesses.md | Done | EP0420 | 2026-12-21 | 2026-12-21 |
 | [US1482](US1482-the-cursor-row-of-docs-harnesses-md-becomes.md) | The Cursor row of docs/harnesses.md becomes Grok Build | Ready | EP0420 | 2026-12-21 | 2026-12-21 |
 | [US1483](US1483-review-reviewer-family-and-review-cross-family-share.md) | `review.reviewer_family` and `review.cross_family` share one family table and the stricter setting holds when both are set | Ready | EP0341 | 2026-12-21 | 2026-12-21 |
 

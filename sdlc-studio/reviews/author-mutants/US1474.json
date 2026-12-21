@@ -1,0 +1,34 @@
+{
+  "unit": "US1474",
+  "digest": "0f61ca4a9f7bd3b0 at cd3a82827e8e",
+  "report": "sdlc-studio/.local/lane/landed/agent-a45d73f8d1d01b68f/US1474-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "claude plugin version drifts",
+      "file": ".claude-plugin/plugin.json",
+      "old": "\"version\": \"6.7.0\"",
+      "new": "\"version\": \"6.7.1\"",
+      "test": "tools/tests/test_plugin_manifest_check.py::ClaudeManifestTests::test_manifests_match_the_skill_version_and_name",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "marketplace source not this repository",
+      "file": ".claude-plugin/marketplace.json",
+      "old": "\"source\": \"./\"",
+      "new": "\"source\": \"./other\"",
+      "test": "tools/tests/test_plugin_manifest_check.py::ClaudeManifestTests::test_manifests_match_the_skill_version_and_name",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "skills path names another folder",
+      "file": ".claude-plugin/plugin.json",
+      "old": "./.claude/skills/sdlc-studio",
+      "new": "./sdlc-studio",
+      "test": "tools/tests/test_plugin_manifest_check.py::ClaudeManifestTests::test_the_declared_skills_path_holds_skill_md",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

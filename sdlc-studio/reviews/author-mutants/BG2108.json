@@ -1,32 +1,32 @@
 {
   "unit": "BG2108",
-  "digest": "7e4ffef55a61d916 at 9ee52f7c5e0b",
-  "report": "sdlc-studio/.local/lane/landed/agent-ae2a89c934777f73f/BG2108-mutation-edits.json",
+  "digest": "e6467308e73c7605 at d1bf2427dcda",
+  "report": "sdlc-studio/.local/lane/landed/agent-aff5da282731064e1/BG2108-mutation-edits.json",
   "mutants": [
     {
-      "mutant": "PRD entry never matches",
-      "file": ".claude/skills/sdlc-studio/scripts/gate.py",
-      "old": "re.compile(r\"^sdlc-studio/prd\\.md$\")",
-      "new": "re.compile(r\"^sdlc-studio/prdX\\.md$\")",
-      "test": "tools/tests/test_lean_prd_refresh.py::PrdCommitSelectionTests::test_a_prd_change_selects_this_module_and_another_page_does_not",
-      "result": "killed",
-      "answer": ""
-    },
-    {
-      "mutant": "PRD entry matches every path",
-      "file": ".claude/skills/sdlc-studio/scripts/gate.py",
-      "old": "re.compile(r\"^sdlc-studio/prd\\.md$\")",
-      "new": "re.compile(r\"^.*$\")",
-      "test": "tools/tests/test_lean_prd_refresh.py::PrdCommitSelectionTests::test_a_prd_change_selects_this_module_and_another_page_does_not",
-      "result": "killed",
-      "answer": ""
-    },
-    {
-      "mutant": "refusal drops the unit-id sentence",
+      "mutant": "staged PRD read from HEAD instead of the index",
       "file": "tools/tests/test_lean_prd_refresh.py",
-      "old": "the row must name the \"\n                            f\"committing unit's own id\"",
-      "new": "\"\n                            f\"\"",
-      "test": "tools/tests/test_lean_prd_refresh.py::PrdCommitSelectionTests::test_the_failure_names_the_rule_a_row_must_meet",
+      "old": "prd = git(\"show\", \":sdlc-studio/prd.md\")",
+      "new": "prd = git(\"show\", \"HEAD:sdlc-studio/prd.md\")",
+      "test": "tools/tests/test_lean_prd_refresh.py::PrdCommitSelectionTests::test_a_staged_prd_change_with_no_row_for_its_unit_is_refused",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "staged check skipped",
+      "file": "tools/tests/test_lean_prd_refresh.py",
+      "old": "    if staged.returncode != 1:\n        return []",
+      "new": "    if True:\n        return []",
+      "test": "tools/tests/test_lean_prd_refresh.py::PrdCommitSelectionTests::test_a_staged_prd_change_with_no_row_for_its_unit_is_refused",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "unstaged PRD judged too",
+      "file": "tools/tests/test_lean_prd_refresh.py",
+      "old": "    if staged.returncode != 1:\n        return []",
+      "new": "    if staged.returncode not in (0, 1):\n        return []",
+      "test": "tools/tests/test_lean_prd_refresh.py::PrdCommitSelectionTests::test_a_staged_prd_change_with_no_row_for_its_unit_is_refused",
       "result": "killed",
       "answer": ""
     }

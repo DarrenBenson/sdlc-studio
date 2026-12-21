@@ -1,0 +1,52 @@
+{
+  "unit": "US1479",
+  "digest": "7f1eceb2ba9ed945 at 200d22acf220",
+  "report": "sdlc-studio/.local/lane/landed/agent-a6f1a1fd8be4a4a59/US1479-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "field check disabled",
+      "file": "tools/tests/test_harness_evidence_runs.py",
+      "old": "        if not record.get(name):\n            problems.append(f\"no {name}\")",
+      "new": "        if False:\n            problems.append(f\"no {name}\")",
+      "test": "tools/tests/test_harness_evidence_runs.py::RunRecordTests::test_each_record_has_its_six_fields_and_a_broken_copy_fails",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "date shape unchecked",
+      "file": "tools/tests/test_harness_evidence_runs.py",
+      "old": "        if not re.fullmatch(r\"\\d{4}-\\d{2}-\\d{2}\", stamp):\n            raise ValueError(stamp)\n",
+      "new": "",
+      "test": "tools/tests/test_harness_evidence_runs.py::RunRecordTests::test_each_record_has_its_six_fields_and_a_broken_copy_fails",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "invented version allowed",
+      "file": "tools/tests/test_harness_evidence_runs.py",
+      "old": "if record.get(name) and not record[name].lower().startswith(\"none\"):",
+      "new": "if False:",
+      "test": "tools/tests/test_harness_evidence_runs.py::RunRecordTests::test_an_unavailable_harness_is_not_run_with_a_reason_never_faked",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "evidence file unchecked",
+      "file": "tools/tests/test_harness_evidence_runs.py",
+      "old": "if not (REPO / path).is_file():",
+      "new": "if False:",
+      "test": "tools/tests/test_harness_evidence_runs.py::RunRecordTests::test_an_unavailable_harness_is_not_run_with_a_reason_never_faked",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "reason not required",
+      "file": "tools/tests/test_harness_evidence_runs.py",
+      "old": "        if not record.get(\"Reason\"):",
+      "new": "        if False:",
+      "test": "tools/tests/test_harness_evidence_runs.py::RunRecordTests::test_an_unavailable_harness_is_not_run_with_a_reason_never_faked",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

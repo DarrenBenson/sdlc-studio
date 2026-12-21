@@ -1,0 +1,61 @@
+{
+  "unit": "US1477",
+  "digest": "e5d7a536baa01839 at 824651ec67cc",
+  "report": "sdlc-studio/.local/lane/landed/agent-ab565e079604015f2/US1477-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "body stripped",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/agent_render.py",
+      "old": "\"body\": text[m.end():]}",
+      "new": "\"body\": text[m.end():].strip()}",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_agent_render.py::RoundTripTests::test_every_format_carries_the_source_body_unchanged",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "description replaced in gemini and copilot",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/agent_render.py",
+      "old": "return _frontmatter([(\"name\", name), (\"description\", description)], body)",
+      "new": "return _frontmatter([(\"name\", name), (\"description\", \"x\")], body)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_agent_render.py::RoundTripTests::test_every_format_carries_the_source_body_unchanged",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "codex body trailing newline dropped",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/agent_render.py",
+      "old": "f\"developer_instructions = {_toml_string(body)}\\n\")",
+      "new": "f\"developer_instructions = {_toml_string(body.rstrip())}\\n\")",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_agent_render.py::RoundTripTests::test_every_format_carries_the_source_body_unchanged",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "backslash not escaped",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/agent_render.py",
+      "old": "_TOML_ESCAPES = {\"\\\\\": \"\\\\\\\\\", ",
+      "new": "_TOML_ESCAPES = {",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_agent_render.py::CodexTests::test_toml_parses_and_escapes_the_body",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "DEL not escaped",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/agent_render.py",
+      "old": " or ord(ch) == 0x7F",
+      "new": "",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_agent_render.py::CodexTests::test_toml_parses_and_escapes_the_body",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "model field added to gemini and copilot",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/agent_render.py",
+      "old": "return _frontmatter([(\"name\", name), (\"description\", description)], body)",
+      "new": "return _frontmatter([(\"name\", name), (\"description\", description), (\"model\", \"claude-sonnet-5\")], body)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_agent_render.py::ModelTests::test_no_rendered_agent_carries_a_model_id",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

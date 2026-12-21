@@ -1,0 +1,34 @@
+{
+  "unit": "US1415",
+  "digest": "5a937f81f50f811a at 4923f071ee61",
+  "report": "sdlc-studio/.local/lane/landed/agent-a9e07ebe82b2daef6/US1415-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "row reads the wrong figure",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
+      "old": ".get(\"harnesses\") or {})",
+      "new": ".get(\"harness\") or {})",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_evidence_page.py::HarnessColumnTests::test_each_row_shows_its_harness",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "older report reads a guess",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
+      "old": "             _evidence_harness(rep), hours,",
+      "new": "             _evidence_harness(rep) or \"claude\", hours,",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_evidence_page.py::HarnessColumnTests::test_an_older_report_reads_not_recorded",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "harness shown as a vendor",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
+      "old": "             _evidence_harness(rep), hours,",
+      "new": "             _evidence_harness(rep).replace(\"copilot\", \"openai\"), hours,",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_evidence_page.py::HarnessColumnTests::test_a_single_model_harness_row_is_shown_as_run",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

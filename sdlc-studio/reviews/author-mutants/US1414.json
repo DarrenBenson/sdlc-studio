@@ -1,0 +1,34 @@
+{
+  "unit": "US1414",
+  "digest": "2bdcee3518817584 at 4923f071ee61",
+  "report": "sdlc-studio/.local/lane/landed/agent-a9e07ebe82b2daef6/US1414-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "only the first harness recorded",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
+      "old": "dict.fromkeys(named or [run_state.CLAUDE])",
+      "new": "dict.fromkeys((named or [run_state.CLAUDE])[:1])",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py::HarnessRecordTests::test_the_report_records_every_harness_the_meter_read",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "no reading still names claude",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
+      "old": "    if total.get(\"tokens\") is None:\n        return NOT_RECORDED",
+      "new": "    if False:\n        return NOT_RECORDED",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py::HarnessRecordTests::test_no_meter_reading_records_not_recorded",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a vendor harness substituted",
+      "file": ".claude/skills/sdlc-studio/scripts/sprint_report.py",
+      "old": "named = [str(m[run_state.HARNESS]) for m in",
+      "new": "named = [\"claude\" for m in",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint_report.py::HarnessRecordTests::test_a_single_model_harness_is_recorded_without_fallback",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

@@ -1,0 +1,43 @@
+{
+  "unit": "US1481",
+  "digest": "dd955f8a82f735f5 at 200d22acf220",
+  "report": "sdlc-studio/.local/lane/landed/agent-a6f1a1fd8be4a4a59/US1481-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "other vendor allowed beside GPT",
+      "file": "tools/tests/test_harness_evidence_runs.py",
+      "old": "        if OTHER_VENDOR.search(model):\n            problems.append(\"a vendor",
+      "new": "        if False:\n            problems.append(\"a vendor",
+      "test": "tools/tests/test_harness_evidence_runs.py::CodexRunTests::test_the_record_names_the_model_each_lane_ran_on",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "reviewer lane not required",
+      "file": "tools/tests/test_harness_evidence_runs.py",
+      "old": "for lane in (\"builder\", \"reviewer\"):",
+      "new": "for lane in (\"builder\",):",
+      "test": "tools/tests/test_harness_evidence_runs.py::CodexRunTests::test_the_record_names_the_model_each_lane_ran_on",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "codex record undated",
+      "file": "docs/harnesses.md",
+      "old": "- **Date:** 2026-12-21\n- **Harness version:** none: Codex",
+      "new": "- **Date:** soon\n- **Harness version:** none: Codex",
+      "test": "tools/tests/test_harness_evidence_runs.py::CodexRunTests::test_the_codex_record_is_dated_or_not_run_with_a_reason",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "codex cell moved on docs alone",
+      "file": "docs/harnesses.md",
+      "old": "([gate.md][gate]) | Untested |\n| Gemini CLI",
+      "new": "([gate.md][gate]) | Skills reload on edit ([install.sh][install]) |\n| Gemini CLI",
+      "test": "tools/tests/test_harness_evidence_runs.py::CodexRunTests::test_a_cell_moves_only_on_a_dated_run",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

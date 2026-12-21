@@ -1,6 +1,6 @@
 # US1481: A dated fixture sprint in Codex on a GPT model is recorded on docs/harnesses.md
 
-> **Status:** Ready
+> **Status:** Done
 > **Risk-class:** standard
 > **Delivers:** CR0796
 > **Created:** 2026-12-21
@@ -25,6 +25,7 @@
 - **When** the fixture sprint is run, or the host cannot run it
 - **Then** the record on docs/harnesses.md has the date, Codex version, the GPT model id, the commands that worked, what failed and the bugs filed; if Codex is not installed or signed in the record says `not run` with the reason, never faked. Fails on: an undated or invented record
 - **Verify:** pytest tools/tests/test_harness_evidence_runs.py::CodexRunTests::test_the_codex_record_is_dated_or_not_run_with_a_reason
+- **Verified:** yes (2026-12-21)
 
 ### AC2: A cell moves from Untested only on that dated run
 
@@ -32,6 +33,7 @@
 - **When** read after the record
 - **Then** each cell changed from Untested names the record that shows it; with a `not run` record every cell stays Untested. Fails on: a cell moved on documentation alone
 - **Verify:** pytest tools/tests/test_harness_evidence_runs.py::CodexRunTests::test_a_cell_moves_only_on_a_dated_run
+- **Verified:** yes (2026-12-21)
 
 ### AC3: Single-model harness (D0694): the record names the model the lanes used
 
@@ -39,6 +41,7 @@
 - **When** the record is read
 - **Then** it names the one GPT model each lane ran on, with no fallback to a vendor's model said or implied. Fails on: a lane with no model named
 - **Verify:** pytest tools/tests/test_harness_evidence_runs.py::CodexRunTests::test_the_record_names_the_model_each_lane_ran_on
+- **Verified:** yes (2026-12-21)
 
 ## Revision History
 

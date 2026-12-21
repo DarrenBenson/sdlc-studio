@@ -1,0 +1,43 @@
+{
+  "unit": "US1475",
+  "digest": "b2b91f0bd6f570d9 at cd3a82827e8e",
+  "report": "sdlc-studio/.local/lane/landed/agent-a45d73f8d1d01b68f/US1475-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "agent plugin version drifts",
+      "file": "plugin.json",
+      "old": "\"version\": \"6.7.0\"",
+      "new": "\"version\": \"6.7.1\"",
+      "test": "tools/tests/test_plugin_manifest_check.py::AgentPluginsTests::test_root_plugin_json_matches_the_skill",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "gemini name differs",
+      "file": "gemini-extension.json",
+      "old": "\"name\": \"sdlc-studio\"",
+      "new": "\"name\": \"sdlc\"",
+      "test": "tools/tests/test_plugin_manifest_check.py::GeminiExtensionTests::test_extension_manifest_matches_the_skill_and_names_no_model",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "gemini manifest names a model",
+      "file": "gemini-extension.json",
+      "old": "human in the lead.",
+      "new": "human in the lead. Uses claude-opus-4.",
+      "test": "tools/tests/test_plugin_manifest_check.py::GeminiExtensionTests::test_extension_manifest_matches_the_skill_and_names_no_model",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "agent plugin manifest names a model",
+      "file": "plugin.json",
+      "old": "human in the lead.",
+      "new": "human in the lead. Runs on grok-4.7.",
+      "test": "tools/tests/test_plugin_manifest_check.py::AgentPluginsTests::test_no_manifest_names_a_model",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

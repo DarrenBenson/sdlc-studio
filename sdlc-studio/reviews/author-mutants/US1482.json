@@ -1,0 +1,43 @@
+{
+  "unit": "US1482",
+  "digest": "b2e6c4a1c196a838 at 200d22acf220",
+  "report": "sdlc-studio/.local/lane/landed/agent-a6f1a1fd8be4a4a59/US1482-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "cursor note removed",
+      "file": "docs/harnesses.md",
+      "old": "The Grok Build row was the Cursor row",
+      "new": "The Grok Build row is new",
+      "test": "tools/tests/test_harness_matrix_doc.py::MatrixTests::test_the_grok_build_row_replaces_cursor",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "row renamed back",
+      "file": "docs/harnesses.md",
+      "old": "| Grok Build | `--target agents`",
+      "new": "| Cursor | `--target agents`",
+      "test": "tools/tests/test_harness_matrix_doc.py::MatrixTests::test_the_grok_build_row_replaces_cursor",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "fallbacks name Cursor",
+      "file": "docs/harnesses.md",
+      "old": "| Grok Build | The opt-in",
+      "new": "| Cursor | The opt-in",
+      "test": "tools/tests/test_harness_matrix_doc.py::MatrixTests::test_the_grok_build_row_replaces_cursor",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "install path changed",
+      "file": "docs/harnesses.md",
+      "old": "| Grok Build | `--target agents`: `~/.agents/skills`, `.agents/skills`",
+      "new": "| Grok Build | `--target agents`: `~/.agents/skills`, `.cursor/skills`",
+      "test": "tools/tests/test_harness_matrix_doc.py::HarnessMatrixDocTests::test_install_paths_match_the_installer",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

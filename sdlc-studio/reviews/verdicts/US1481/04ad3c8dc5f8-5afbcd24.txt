@@ -1,0 +1,6 @@
+UNIT: US1481
+BRIEF: 04ad3c8dc5f8-5afbcd24
+VERDICT: APPROVE
+ISSUES: [gap] lane_model_problems' vendor check omits Grok, so a Codex run Model "builder and reviewer ran on gpt-5.1-codex, falling back to grok-4.7" returns no problems though the changelog says a record naming another vendor's model beside the GPT one is refused (tools/tests/test_harness_evidence_runs.py:31, executed via a_run)\; harmless today because the record is an honest not-run; [gap] UNTESTED_BEFORE guards only the Codex Live reload cell, so the "in-session sub-agents untested" phrase in the Parallel cell is unguarded (tools/tests/test_harness_evidence_runs.py:28)
+BLOCKING: none
+RULINGS: No over-claim: the Codex record reads not run, Reason `which codex` finds nothing, Harness version, Commands and Model none (no lane ran), Bugs none filed, dated 2026-12-21\; Codex matrix cells unchanged, Live reload Untested. The lane-not-run branch mutant (always return []) is KILLED by the "a not-run record that names a model as used" case. verify_ac --dry-run 3/3 pass\; targeted suites green.

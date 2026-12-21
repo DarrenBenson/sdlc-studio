@@ -1,0 +1,43 @@
+{
+  "unit": "US1480",
+  "digest": "dad199a54761ea49 at 200d22acf220",
+  "report": "sdlc-studio/.local/lane/landed/agent-a6f1a1fd8be4a4a59/US1480-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "moved on a not-run record allowed",
+      "file": "tools/tests/test_harness_evidence_runs.py",
+      "old": "if record.get(\"Status\") != \"run\":",
+      "new": "if False:",
+      "test": "tools/tests/test_harness_evidence_runs.py::CopilotRunTests::test_a_cell_moves_only_on_a_dated_run",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "moved cell need not name the record",
+      "file": "tools/tests/test_harness_evidence_runs.py",
+      "old": "elif title not in now:",
+      "new": "elif False:",
+      "test": "tools/tests/test_harness_evidence_runs.py::CopilotRunTests::test_a_cell_moves_only_on_a_dated_run",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "record flipped to run without evidence",
+      "file": "docs/harnesses.md",
+      "old": "- **Status:** not run\n- **Reason:** `which copilot`",
+      "new": "- **Status:** run\n- **Reason:** `which copilot`",
+      "test": "tools/tests/test_harness_evidence_runs.py::CopilotRunTests::test_the_copilot_record_is_dated_or_not_run_with_a_reason",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "model substituted",
+      "file": "docs/harnesses.md",
+      "old": "grok-4.7 is the model this run is for",
+      "new": "grok-4.6 is the model this run is for",
+      "test": "tools/tests/test_harness_evidence_runs.py::CopilotRunTests::test_the_copilot_record_is_dated_or_not_run_with_a_reason",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

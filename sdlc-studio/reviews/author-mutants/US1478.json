@@ -1,0 +1,61 @@
+{
+  "unit": "US1478",
+  "digest": "8d02c20a820ebaee at 824651ec67cc",
+  "report": "sdlc-studio/.local/lane/landed/agent-ab565e079604015f2/US1478-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "every harness written",
+      "file": ".claude/skills/sdlc-studio/scripts/init.py",
+      "old": "return [h for h in agent_render.HARNESSES if h in names]",
+      "new": "return list(agent_render.HARNESSES)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_agent_definitions.py::RenderedAgentTests::test_only_selected_harnesses_are_written",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "selected harness skipped",
+      "file": ".claude/skills/sdlc-studio/scripts/init.py",
+      "old": "return [h for h in agent_render.HARNESSES if h in names]",
+      "new": "return [h for h in agent_render.HARNESSES if h in names and h != \"codex\"]",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_agent_definitions.py::RenderedAgentTests::test_only_selected_harnesses_are_written",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "edited file overwritten",
+      "file": ".claude/skills/sdlc-studio/scripts/init.py",
+      "old": "if not force and record.get(rel) != _sha(current):",
+      "new": "if False:",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_agent_definitions.py::RenderedAgentTests::test_rerun_refreshes_its_own_file_and_keeps_an_edited_one",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "untouched file never refreshed",
+      "file": ".claude/skills/sdlc-studio/scripts/init.py",
+      "old": "if not force and record.get(rel) != _sha(current):",
+      "new": "if True:",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_agent_definitions.py::RenderedAgentTests::test_rerun_refreshes_its_own_file_and_keeps_an_edited_one",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "kept file not named",
+      "file": ".claude/skills/sdlc-studio/scripts/init.py",
+      "old": "\"kept\": rendered[\"kept\"], \"scaffold\"",
+      "new": "\"kept\": [], \"scaffold\"",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_agent_definitions.py::RenderedAgentTests::test_rerun_refreshes_its_own_file_and_keeps_an_edited_one",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "reference-config sentence dropped",
+      "file": ".claude/skills/sdlc-studio/reference-config.md",
+      "old": "A rendered agent names no model and no tool list",
+      "new": "A rendered agent carries a lean definition",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_agent_definitions.py::RenderedAgentTests::test_single_model_harness_writes_agents_without_a_model",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

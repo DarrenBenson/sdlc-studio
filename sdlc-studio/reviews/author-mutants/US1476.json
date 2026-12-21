@@ -1,0 +1,43 @@
+{
+  "unit": "US1476",
+  "digest": "c71577cc253a6cb3 at cd3a82827e8e",
+  "report": "sdlc-studio/.local/lane/landed/agent-a45d73f8d1d01b68f/US1476-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "compare never reports",
+      "file": "tools/plugin_manifest_check.py",
+      "old": "        if found != expected:\n            problems.append(f\"{rel}: {field}",
+      "new": "        if False:\n            problems.append(f\"{rel}: {field}",
+      "test": "tools/tests/test_plugin_manifest_check.py::DriftTests::test_a_drifted_manifest_is_refused_and_a_clean_copy_passes",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "folder check inverted",
+      "file": "tools/plugin_manifest_check.py",
+      "old": "_norm(found) != folder:",
+      "new": "_norm(found) == folder:",
+      "test": "tools/tests/test_plugin_manifest_check.py::DriftTests::test_a_name_or_folder_that_install_sh_does_not_use_is_refused",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "install.sh name never read",
+      "file": "tools/plugin_manifest_check.py",
+      "old": "SKILL_NAME=\"([^\"]+)\"",
+      "new": "SKILL_NAME=\"(sdlc-studio)\"",
+      "test": "tools/tests/test_plugin_manifest_check.py::DriftTests::test_a_name_or_folder_that_install_sh_does_not_use_is_refused",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "model scan skips values",
+      "file": "tools/plugin_manifest_check.py",
+      "old": "elif isinstance(node, str) and _MODEL_VALUE.search(node):",
+      "new": "elif False:",
+      "test": "tools/tests/test_plugin_manifest_check.py::AgentPluginsTests::test_no_manifest_names_a_model",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}
