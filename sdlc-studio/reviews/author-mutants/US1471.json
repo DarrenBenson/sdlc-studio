@@ -1,0 +1,97 @@
+{
+  "unit": "US1471",
+  "digest": "e11569e2e3e7e2a8 at 42e95ed4f935",
+  "report": "sdlc-studio/.local/lane/landed/wt-us1471/US1471-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "default-on",
+      "file": ".claude/skills/sdlc-studio/scripts/gate.py",
+      "old": "is not True:\n        return list(stories), []",
+      "new": "is not False:\n        return list(stories), []",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate_ci_reuse.py::CiReuseTests::test_reuse_is_opt_in_and_needs_a_green_covering_job",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "tree-ignored",
+      "file": ".claude/skills/sdlc-studio/scripts/gate.py",
+      "old": "if run.get(\"tree\") != tree or run.get(\"conclusion\") != \"success\":",
+      "new": "if run.get(\"conclusion\") != \"success\":",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate_ci_reuse.py::CiReuseTests::test_a_different_tree_reuses_nothing",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "dirty-tree-ok",
+      "file": ".claude/skills/sdlc-studio/scripts/gate.py",
+      "old": "or changed_paths(root) != []:",
+      "new": "or False:",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate_ci_reuse.py::CiReuseTests::test_a_different_tree_reuses_nothing",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "red-job-ok",
+      "file": ".claude/skills/sdlc-studio/scripts/gate.py",
+      "old": "if job.get(\"conclusion\") == \"success\" and isinstance(prefixes, list):",
+      "new": "if isinstance(prefixes, list):",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate_ci_reuse.py::CiReuseTests::test_reuse_is_opt_in_and_needs_a_green_covering_job",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "red-run-ok",
+      "file": ".claude/skills/sdlc-studio/scripts/gate.py",
+      "old": "if run.get(\"tree\") != tree or run.get(\"conclusion\") != \"success\":",
+      "new": "if run.get(\"tree\") != tree:",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate_ci_reuse.py::CiReuseTests::test_reuse_is_opt_in_and_needs_a_green_covering_job",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "stale-ignored",
+      "file": ".claude/skills/sdlc-studio/scripts/gate.py",
+      "old": "!= ref[\"tree\"]:",
+      "new": "== ref[\"tree\"]:",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate_ci_reuse.py::CiReuseTests::test_reference_is_reported_apart_from_executed",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "reconcile-ignores",
+      "file": ".claude/skills/sdlc-studio/scripts/gate.py",
+      "old": "total += len(stale)",
+      "new": "total += 0",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate_ci_reuse.py::CiReuseTests::test_reference_is_reported_apart_from_executed",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "base-recorded",
+      "file": ".claude/skills/sdlc-studio/scripts/gate.py",
+      "old": "and not res.get(\"unbuilt\") and not referenced):",
+      "new": "and not res.get(\"unbuilt\")):",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate_ci_reuse.py::CiReuseTests::test_reference_is_reported_apart_from_executed",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "ref-counted-as-run",
+      "file": ".claude/skills/sdlc-studio/scripts/gate.py",
+      "old": "\"run\": len(stories), \"not_in_scope\"",
+      "new": "\"run\": len(stories) + len(referenced), \"not_in_scope\"",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate_ci_reuse.py::CiReuseTests::test_reference_is_reported_apart_from_executed",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "run-id-dropped",
+      "file": ".claude/skills/sdlc-studio/scripts/gate.py",
+      "old": "\"commit\": hit[0][\"commit\"],",
+      "new": "\"commit\": \"\",",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate_ci_reuse.py::CiReuseTests::test_covered_criterion_is_verified_by_reference_not_run",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}
