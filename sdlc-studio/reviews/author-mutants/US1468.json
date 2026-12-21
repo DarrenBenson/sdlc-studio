@@ -1,6 +1,6 @@
 {
   "unit": "US1468",
-  "digest": "8d5daa263ec02fc6 at d0e0e6dbe93d",
+  "digest": "f521d48af3a58e54 at d7a4a15b7a68",
   "report": "sdlc-studio/.local/lane/landed/wt-us1468/US1468-mutation-edits.json",
   "mutants": [
     {
@@ -19,7 +19,7 @@
       "new": "any(f in reached or f not in known for f in files)",
       "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate_changed_only_release.py::ChangedOnlyReleaseTests::test_a_changed_test_file_always_runs",
       "result": "survived",
-      "answer": "Equivalent: select_tests already selects a changed test module, so reached holds it; the explicit membership is a second route to the same answer (AC2) and removing it changes no verdict."
+      "answer": "Equivalent: select_tests already selects a changed test module, so reached holds it; the explicit membership is a second route to the same answer."
     },
     {
       "mutant": "reach by import ignored",
@@ -40,28 +40,10 @@
       "answer": ""
     },
     {
-      "mutant": "scope clause dropped",
-      "file": ".claude/skills/sdlc-studio/scripts/gate.py",
-      "old": "        if out_of_scope else \"\")\n\n    def _finish",
-      "new": "        if False else \"\")\n\n    def _finish",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate_changed_only_release.py::ChangedOnlyReleaseTests::test_not_in_scope_is_never_counted_as_ran_green",
-      "result": "killed",
-      "answer": ""
-    },
-    {
       "mutant": "no base runs nothing",
       "file": ".claude/skills/sdlc-studio/scripts/gate.py",
       "old": "    full = {\"mode\": \"full\", \"base\": None, \"run\": list(stories), \"not_in_scope\": []}",
       "new": "    full = {\"mode\": \"full\", \"base\": None, \"run\": [], \"not_in_scope\": list(stories)}",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate_changed_only_release.py::ChangedOnlyReleaseTests::test_no_base_means_a_full_run",
-      "result": "killed",
-      "answer": ""
-    },
-    {
-      "mutant": "unreadable base trusted",
-      "file": ".claude/skills/sdlc-studio/scripts/gate.py",
-      "old": "    if changed is None:\n        return {**full, \"base\": base,",
-      "new": "    if changed is None:\n        changed = []\n    if False:\n        return {**full, \"base\": base,",
       "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate_changed_only_release.py::ChangedOnlyReleaseTests::test_no_base_means_a_full_run",
       "result": "killed",
       "answer": ""
@@ -94,20 +76,47 @@
       "answer": ""
     },
     {
-      "mutant": "changed-only run records base",
-      "file": ".claude/skills/sdlc-studio/scripts/gate.py",
-      "old": "scope[\"mode\"] == \"full\" and not res[\"count\"]",
-      "new": "not res[\"count\"]",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate_changed_only_release.py::ChangedOnlyReleaseTests::test_a_full_green_run_records_the_base_and_a_dirty_tree_does_not",
-      "result": "killed",
-      "answer": ""
-    },
-    {
       "mutant": "flagged line read as pytest",
       "file": ".claude/skills/sdlc-studio/scripts/verify_ac.py",
       "old": "        if target is None:\n            return None\n        files.append",
       "new": "        if target is None:\n            continue\n        files.append",
       "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate_changed_only_release.py::ChangedOnlyReleaseTests::test_a_criterion_whose_reach_is_unknown_always_runs",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "unplaced file never widens",
+      "file": ".claude/skills/sdlc-studio/scripts/gate.py",
+      "old": "                or any(_names_any(rootp / f, unplaced) for f in files)):",
+      "new": "                ):",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate_changed_only_release.py::ChangedOnlySafetyTests::test_a_data_file_a_test_reads_widens_the_scope_to_that_story",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "widening runs for every unplaced file",
+      "file": ".claude/skills/sdlc-studio/scripts/gate.py",
+      "old": "    return text is None or any(n in text for n in names)",
+      "new": "    return bool(names)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate_changed_only_release.py::ChangedOnlySafetyTests::test_a_file_no_test_names_is_still_out_of_scope",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "unreadable test file ruled out",
+      "file": ".claude/skills/sdlc-studio/scripts/gate.py",
+      "old": "    return text is None or any(n in text for n in names)",
+      "new": "    return text is not None and any(n in text for n in names)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate_changed_only_release.py::ChangedOnlySafetyTests::test_an_unreadable_test_file_cannot_be_ruled_out",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "run record not written",
+      "file": ".claude/skills/sdlc-studio/scripts/gate.py",
+      "old": "        if record_base:\n            record_verify_run(str(rr), res)",
+      "new": "        if False:\n            record_verify_run(str(rr), res)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate_changed_only_release.py::ChangedOnlySafetyTests::test_a_run_that_ran_nothing_is_recorded_as_changed_only",
       "result": "killed",
       "answer": ""
     }

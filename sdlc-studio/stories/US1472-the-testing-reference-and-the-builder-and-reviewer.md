@@ -1,6 +1,6 @@
 # US1472: The testing reference and the builder and reviewer checklists state load tolerance and no live identifiers, and an armed lint refuses a test naming a forbidden identifier
 
-> **Status:** Ready
+> **Status:** Done
 > **Risk-class:** elevated
 > **Delivers:** CR0793
 > **Created:** 2026-12-20
@@ -25,6 +25,7 @@
 - **When** it is read
 - **Then** it forbids fixed sleeps and wall-clock assertions (fake timers or generous polling), asks for timeouts scaled by one environment factor, and says tests name fixture identifiers only. Fails on: any of the three missing
 - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_verify_ac_live_identifier_lint.py::LiveIdentifierLintTests::test_reference_states_the_load_and_identifier_rules
+- **Verified:** yes (2026-12-21)
 
 ### AC2: The builder and reviewer checklists carry the same rules
 
@@ -32,6 +33,7 @@
 - **When** each is read
 - **Then** each checklist names the load-tolerance and live-identifier rules. Fails on: one agent file silent
 - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_verify_ac_live_identifier_lint.py::LiveIdentifierLintTests::test_agent_checklists_carry_the_rules
+- **Verified:** yes (2026-12-21)
 
 ### AC3: An armed lint refuses a test file matching a forbidden live-identifier pattern
 
@@ -39,6 +41,7 @@
 - **When** the lint runs
 - **Then** it is refused naming the file, line and pattern. Fails on: a matching file passing
 - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_verify_ac_live_identifier_lint.py::LiveIdentifierLintTests::test_armed_lint_refuses_a_forbidden_identifier
+- **Verified:** yes (2026-12-21)
 
 ### AC4: The lint is off by default and passes clean files
 
@@ -46,6 +49,7 @@
 - **When** the lint runs
 - **Then** the first is not refused and the second passes. Fails on: a default-on lint or a false positive
 - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_verify_ac_live_identifier_lint.py::LiveIdentifierLintTests::test_lint_is_off_by_default_and_clean_files_pass
+- **Verified:** yes (2026-12-21)
 
 ## Revision History
 
