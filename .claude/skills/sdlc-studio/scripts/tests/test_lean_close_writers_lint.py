@@ -9,6 +9,8 @@ they run without npm. Each is driven through the writer the close calls, in a th
 """
 from __future__ import annotations
 
+import contextlib
+import io
 import json
 import sys
 import tempfile
@@ -64,7 +66,11 @@ class CloseWritersLintTests(unittest.TestCase):
         store.parent.mkdir(parents=True, exist_ok=True)
         store.write_text(json.dumps(row) + "\n", encoding="utf-8")
 
-        res = lessons.close_pass(self.root, "RUN-3", {})
+        err_buf = io.StringIO()
+        with contextlib.redirect_stderr(err_buf), contextlib.redirect_stdout(io.StringIO()) as out_buf:
+            res = lessons.close_pass(self.root, "RUN-3", {})
+        warned = err_buf.getvalue() + out_buf.getvalue()
+        self.assertIn("authored criterion/criteria carry no verifier", warned)
 
         self.assertEqual([], res["errors"])
         self.assertEqual(1, len(res["graduating"]), res)

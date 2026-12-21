@@ -11,6 +11,8 @@ writes its verdict to the file its prompt names. `lane land`, `critic.py`, `lane
 # test-census-subject: .claude/skills/sdlc-studio/scripts/lib/drive.py
 from __future__ import annotations
 
+import contextlib
+import io
 import json
 import re
 import sys
@@ -359,7 +361,11 @@ class SprintDriveStepTests(_StepFixture):
         self.builder("a1", A, "A = 2\n")
         rc, out, err = self.step("a1")
         self.assertEqual(0, rc, out + err)
-        walk.critic.record_verdict(self.root, A, "APPROVE", "dani (engineering)", "builder")
+        err_buf = io.StringIO()
+        with contextlib.redirect_stderr(err_buf), contextlib.redirect_stdout(io.StringIO()) as out_buf:
+            walk.critic.record_verdict(self.root, A, "APPROVE", "dani (engineering)", "builder")
+        warned = err_buf.getvalue() + out_buf.getvalue()
+        self.assertIn("WARNING: author 'builder' lacks the `<holder> (<role>)` form", warned)
         walk.critic.hold_for_second_seat(self.root, A)
         self.verdict(A, REJECT, by="ra")
         rc, out, err = self.step("ra")
