@@ -19,7 +19,7 @@ Decomposed from CR0793. Delivers the work CR0793 requested.
 - [x] [US1468: gate.py --release verifies only the criteria reached by files changed since the last green full verify, always running a criterion whose test file changed](../stories/US1468-gate-py-release-verifies-only-the-criteria-reached.md)
 - [x] [US1469: The release report names the verify mode, its base commit and the count not run, and --full or the configured schedule runs the whole corpus](../stories/US1469-the-release-report-names-the-verify-mode-its.md)
 - [ ] [US1470: A criterion red in the parallel release pass is retried alone with a scaled timeout and reported as flaky under load, with the load read, instead of failing the lane](../stories/US1470-a-criterion-red-in-the-parallel-release-pass.md)
-- [ ] [US1471: With CI reuse configured, a criterion covered by a green CI run on the same tree is recorded as verified by reference to that run, never as executed](../stories/US1471-with-ci-reuse-configured-a-criterion-covered-by.md)
+- [x] [US1471: With CI reuse configured, a criterion covered by a green CI run on the same tree is recorded as verified by reference to that run, never as executed](../stories/US1471-with-ci-reuse-configured-a-criterion-covered-by.md)
 - [x] [US1472: The testing reference and the builder and reviewer checklists state load tolerance and no live identifiers, and an armed lint refuses a test naming a forbidden identifier](../stories/US1472-the-testing-reference-and-the-builder-and-reviewer.md)
 - [ ] [US1473: The release verify lane is measured before and after CR0793 and the figures are recorded beside the CR's evidence](../stories/US1473-the-release-verify-lane-is-measured-before-and.md)
 

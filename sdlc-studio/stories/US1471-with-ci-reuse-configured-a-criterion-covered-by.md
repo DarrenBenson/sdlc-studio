@@ -1,6 +1,6 @@
 # US1471: With CI reuse configured, a criterion covered by a green CI run on the same tree is recorded as verified by reference to that run, never as executed
 
-> **Status:** Ready
+> **Status:** Done
 > **Risk-class:** high
 > **Delivers:** CR0793
 > **Created:** 2026-12-20
@@ -25,6 +25,7 @@
 - **When** the release lane runs
 - **Then** the criterion is recorded as verified by reference with the run id and commit, and its command is not executed. Fails on: it being run or recorded as executed
 - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_gate_ci_reuse.py::CiReuseTests::test_covered_criterion_is_verified_by_reference_not_run
+- **Verified:** yes (2026-12-21)
 
 ### AC2: A different tree turns reuse off
 
@@ -32,6 +33,7 @@
 - **When** the lane runs
 - **Then** every criterion is executed and none recorded by reference. Fails on: reuse across trees
 - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_gate_ci_reuse.py::CiReuseTests::test_a_different_tree_reuses_nothing
+- **Verified:** yes (2026-12-21)
 
 ### AC3: Verified by reference stays distinct from ran in the report and in reconcile
 
@@ -39,6 +41,7 @@
 - **When** the report is printed and `reconcile --verify` reads it
 - **Then** the two are counted separately, never summed into executed, and a missing or stale reference fails reconcile. Fails on: a reference counted as a run
 - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_gate_ci_reuse.py::CiReuseTests::test_reference_is_reported_apart_from_executed
+- **Verified:** yes (2026-12-21)
 
 ### AC4: Reuse is opt-in and an uncovered or red CI job reuses nothing
 
@@ -46,6 +49,7 @@
 - **When** the lane runs
 - **Then** default config reuses nothing, and a red or uncovered job leaves its criteria to run. The map from job to suites or tags is in config-defaults.yaml and reference-config.md. Fails on: reuse on by default
 - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_gate_ci_reuse.py::CiReuseTests::test_reuse_is_opt_in_and_needs_a_green_covering_job
+- **Verified:** yes (2026-12-21)
 
 ## Revision History
 
