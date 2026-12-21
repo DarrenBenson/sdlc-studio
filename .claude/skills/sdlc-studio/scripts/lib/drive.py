@@ -936,7 +936,7 @@ def _after_reviewer(root: Path, agent: str, unit: str | None, state: dict,
         entry["stage"] = "done"
         _save(root, record)
         return ([f"{unit} accept: recorded already; its paperwork is committed"]
-                + _next_prompt(root, unit, state, record, cannot_restart))
+                + _next_prompt(root, unit, state, record, cannot_restart, agent))
     if entry.get("stage") == GAPS_OWED:
         # held for its [gap] findings: the same stop until the close has moved it, then on as
         # an accepted unit is
@@ -947,7 +947,7 @@ def _after_reviewer(root: Path, agent: str, unit: str | None, state: dict,
         entry["stage"] = "done"
         _save(root, record)
         return ([f"{unit} accept: its [gap] findings are closed; its paperwork is committed"]
-                + _next_prompt(root, unit, state, record, cannot_restart))
+                + _next_prompt(root, unit, state, record, cannot_restart, agent))
     if not _written(verdict):
         raise _Refused(f"agent {agent} has written no verdict to {verdict}, so nothing was "
                        f"recorded")
@@ -976,7 +976,7 @@ def _after_reviewer(root: Path, agent: str, unit: str | None, state: dict,
         lines = [ln.strip() for ln in done.stdout.splitlines() if ln.strip()]
         out = [f"{unit} accept: {'; '.join(lines)}"[:WIDTH]]
         out.append(f"{unit} paperwork: {_paperwork_step(root, unit)}")
-        return out + _next_prompt(root, unit, state, record, cannot_restart)
+        return out + _next_prompt(root, unit, state, record, cannot_restart, agent)
     kept = keep(root, unit, "accept", done)
     entry["reviewer"] = agent
     # the round the REJECT took, which a second seat shares with an APPROVE held for it
@@ -1078,10 +1078,11 @@ def _is_pytest(words: list[str]) -> bool:
     return bool(head) and (head[0] in ("pytest", "py.test") or head[1:3] == ["-m", "pytest"])
 
 
-def _outside_test_runs() -> list[str]:
-    """`pid command` of each pytest process on the host that is not this process or one of its
-    ancestors; an unreadable /proc reads as none."""
-    mine, pid = set(), os.getpid()
+def _outside_test_runs(exclude=()) -> list[str]:
+    """`pid command` of each pytest process on the host that is not this process, one of its
+    ancestors or a pid in `exclude` (a caller inside a test run names its own siblings); an
+    unreadable /proc reads as none."""
+    mine, pid = set(exclude), os.getpid()
     while pid > 1 and pid not in mine:
         mine.add(pid)
         try:
@@ -1101,7 +1102,8 @@ def _outside_test_runs() -> list[str]:
 
 
 def load_probe(root: Path | str, mode: str | None = None, threshold: float | None = None,
-               *, load: float | None = None, runs: list[str] | None = None) -> dict:
+               *, load: float | None = None, runs: list[str] | None = None,
+               exclude=()) -> dict:
     """The one reading of the host's load, for every caller that gates on it (`drive step`; the
     verify_ac timeout label, US1405; the release gate's solo retry, US1470). `mode` and
     `threshold` default to `sprint.drive_load_mode` (wait | warn | off) and
@@ -1109,7 +1111,7 @@ def load_probe(root: Path | str, mode: str | None = None, threshold: float | Non
     as False, as off), a threshold that is not a
     positive number as 4.0. Returns {mode, threshold, load, runs, over}: `over` is True only when
     the one-minute load average is above the threshold. Mode `off` reads neither the load nor
-    the outside test runs (load None, runs []). `load` and `runs` inject a reading."""
+    the outside test runs (load None, runs []). `load` and `runs` inject a reading; `exclude` names pids the run scan leaves out."""
     root = Path(root)
     mode = mode if mode is not None else _configured(root, "sprint.drive_load_mode",
                                                      LOAD_MODE_DEFAULT)
@@ -1127,7 +1129,7 @@ def load_probe(root: Path | str, mode: str | None = None, threshold: float | Non
         except OSError:
             load = 0.0
     over = load > threshold
-    seen = list(runs) if runs is not None else (_outside_test_runs() if over else [])
+    seen = list(runs) if runs is not None else (_outside_test_runs(exclude) if over else [])
     return {"mode": mode, "threshold": threshold, "load": load, "runs": seen, "over": over}
 
 
@@ -1148,10 +1150,12 @@ def _load_lines(root: Path) -> tuple[list[str], bool]:
 
 
 def _next_prompt(root: Path, unit: str, state: dict, record: dict,
-                 cannot_restart: str | None = None) -> list[str]:
+                 cannot_restart: str | None = None, agent: str | None = None) -> list[str]:
     """After `unit` is accepted: the builder prompt of its wave's next unit not yet briefed,
     building or landed (one neither drive's lane record nor `_taken` names), or what the wave
-    waits on, or that it has ended."""
+    waits on, or that it has ended. Under `sprint.drive_load_mode` wait and a load over the
+    threshold the start is withheld, and `unit`'s entry goes back to `accepted` under `agent`,
+    so `drive step --after <agent>` run again takes it up and prints the start."""
     every = waves(root, state)
     key = sdlc_md.norm_id(unit)
     k = next((n for n, wave in enumerate(every)
@@ -1189,6 +1193,9 @@ def _next_prompt(root: Path, unit: str, state: dict, record: dict,
     nxt = fresh[0]
     said, held = _load_lines(root)
     if held:
+        if agent and sdlc_md.norm_id(unit) in record:
+            record[sdlc_md.norm_id(unit)].update(stage="accepted", reviewer=agent)
+            _save(root, record)
         return said
     brief = run_script(root, "sprint.py", "lane", "brief", "--units", nxt)
     if brief.returncode or not brief.stdout.strip():

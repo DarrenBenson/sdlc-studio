@@ -276,7 +276,7 @@ lessons:
 | `sprint.points_split_above` | `8` | The `Points:` value above which the gate refuses a unit and demands it be split. A point is a stable unit of cost up to here and breaks beyond it, so above it decomposition is a triage decision, not an estimation one. Tighten to `5` for smaller units. |
 | `sprint.fresh_session` | `warn` | What a session over 80,000 tokens of context (its newest call's input + cache write + cache read) does at `sprint resume` and `sprint plan --write`: `warn` names it on stderr with the re-read the next 100 calls would pay, and goes on; `block` also makes `resume` exit 2, while `plan --write` still only warns; `off` reads nothing. Any other value reads as `warn`. See `help/sprint.md` |
 | `sprint.orchestrator_context_budget` | `150000` | Tokens of orchestrator context past which `sprint drive step`, at a wave's end that is not the last, writes the resume brief and says to continue in a fresh context with `sprint.py resume`; below it nothing is asked. An unreadable context, or `--cannot-restart WHY`, skips the handover and records it in the run's `handover_skips`, which `sprint report` prints. Not a positive whole number reads as 150000 |
-| `sprint.drive_load_mode`, `sprint.drive_load_threshold` | `warn`, `4.0` | Mode `wait`, `warn` or `off` (anything else reads as `warn`). Over the threshold (one-minute load average, not a positive number reads as 4.0), `sprint drive step` names the load and the outside pytest runs before a builder start: `wait` withholds the start, `warn` prints it under a warning, `off` reads neither. Read by `lib/drive.py load_probe`, the one probe later callers share |
+| `sprint.drive_load_mode`, `sprint.drive_load_threshold` | `warn`, `4.0` | Mode `wait`, `warn` or `off` (anything else reads as `warn`). Over the threshold (one-minute load average, not a positive number reads as 4.0), `sprint drive step` names the load and the outside pytest runs before a builder start: `wait` withholds the start until `drive step --after <agent>` is run again under the threshold, `warn` prints it under a warning, `off` reads neither. Read by `lib/drive.py load_probe`, the one probe later callers share |
 | `sprint.wsjf_inputs_stale_days` | `7` | Days after which `sprint plan` reports the review seats' scores in `.local/wsjf-inputs.json` as stale, of the scores that apply to the batch; advisory, never a refusal |
 
 ---
@@ -722,4 +722,4 @@ Control behaviour of `/sdlc-studio project implement`.
 
 ## See Also
 
-- `templates/config-defaults.yaml` (defaults), `help/init.md`, `reference-upgrade.md`, `reference-project.md`
+- `templates/config-defaults.yaml` - default values; `help/init.md` - project initialisation; `reference-upgrade.md` - upgrading between versions; `reference-project.md` - project-level orchestration

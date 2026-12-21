@@ -11,11 +11,14 @@ import ast
 import subprocess
 import sys
 import tempfile
+import time
 import unittest
 import unittest.mock
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import test_sprint_drive_step as stepfx
 from lib import drive
 
 SKILL = Path(__file__).resolve().parents[2]
@@ -121,6 +124,80 @@ class DriveLoadProbeTests(unittest.TestCase):
         self.assertEqual({"mode", "threshold", "load", "runs", "over"}, set(got))
         self.assertFalse(got["over"])
         self.assertTrue(drive.load_probe(self.root, "wait", 4.0, load=4.5, runs=[])["over"])
+
+
+class LoadProbeExcludeTests(unittest.TestCase):
+    def test_the_probe_hands_its_exclusions_to_the_run_scan(self) -> None:
+        """MUTANT: the probe scans without the caller's `exclude`."""
+        seen = []
+        with unittest.mock.patch.object(drive, "_outside_test_runs",
+                                        lambda exclude=(): seen.append(set(exclude)) or []):
+            drive.load_probe(Path("."), "warn", 4.0, load=9.0, exclude={7, 8})
+        self.assertEqual([{7, 8}], seen)
+
+
+class DriveWaitResumeTests(stepfx._StepFixture):  # noqa: SLF001
+    """The real `sprint drive step`, run twice over one hand-back, under mode wait."""
+
+    def config(self) -> str:
+        return ("review:\n  author_self_check: block\n"
+                "sprint:\n  drive_load_mode: wait\n  drive_load_threshold: 4.0\n")
+
+    def step_under(self, load: float) -> tuple[int, str, str]:
+        with unittest.mock.patch.object(drive.os, "getloadavg", lambda: (load, 0.0, 0.0)), \
+                unittest.mock.patch.object(drive, "_outside_test_runs", lambda *a, **k: list(RUNS)):
+            return self.step("ra")
+
+    def accepted_and_waiting(self) -> None:
+        for agent, unit, body in (("a1", stepfx.A, "A = 2\n"), ("b1", stepfx.B, "B = 2\n")):
+            self.builder(agent, unit, body)
+            rc, out, err = self.step(agent)
+            self.assertEqual(0, rc, out + err)
+        self.verdict(stepfx.A, stepfx.APPROVE, by="ra")
+
+    def test_a_withheld_start_is_printed_by_the_same_step_run_again(self) -> None:
+        """MUTANTS: the hold leaves the unit done so the re-run is refused; the re-run holds
+        again under a quiet load."""
+        self.accepted_and_waiting()
+        rc, out, err = self.step_under(9.0)
+        self.assertEqual(0, rc, out + err)
+        self.assertIn("waiting:", out)
+        self.assertNotIn("builder prompt:", out)
+        self.assertEqual("Done", self.status_at(stepfx.A))
+        # still loaded: the re-run holds again, with the same words
+        rc, out, err = self.step_under(9.0)
+        self.assertEqual(0, rc, out + err)
+        self.assertIn("waiting:", out)
+        self.assertNotIn("builder prompt:", out)
+        # the load has fallen: the re-run starts the held agent, as the message says
+        rc, out, err = self.step_under(1.0)
+        self.assertEqual(0, rc, out + err)
+        self.assertNotIn("waiting:", out)
+        prompt = Path(self.last(out))
+        self.assertTrue(prompt.is_file(), out + err)
+        self.assertIn(f"Unit: {stepfx.C} ", prompt.read_text(encoding="utf-8"))
+
+    def test_a_quiet_load_starts_the_agent_at_the_first_run(self) -> None:
+        """Positive control: with no hold the first run prints the prompt, so the re-run test
+        reads the same prompt a hold only delays."""
+        self.accepted_and_waiting()
+        rc, out, err = self.step_under(1.0)
+        self.assertEqual(0, rc, out + err)
+        self.assertIn(f"Unit: {stepfx.C} ", Path(self.last(out)).read_text(encoding="utf-8"))
+
+    def test_the_probe_leaves_out_the_pids_a_caller_names(self) -> None:
+        """A caller inside a test run passes `exclude`, so a sibling run of its own is not
+        listed; a pytest the caller did not name still is."""
+        child = subprocess.Popen(["bash", "-c", "exec -a pytest sleep 30"])  # noqa: S603, S607
+        self.addCleanup(child.wait)
+        self.addCleanup(child.kill)
+        listed = lambda **kw: {int(r.split()[0]) for r in drive._outside_test_runs(**kw)}  # noqa: E731, SLF001
+        for _ in range(50):  # the exec has replaced the shell once its name reads pytest
+            if child.pid in listed():
+                break
+            time.sleep(0.02)
+        self.assertIn(child.pid, listed())
+        self.assertNotIn(child.pid, listed(exclude={child.pid}))
 
 
 if __name__ == "__main__":
