@@ -2216,6 +2216,24 @@ def _read_verify_record(root: str) -> dict:
     return data if isinstance(data, dict) else {}
 
 
+def full_verify_setting(root: str) -> tuple[str, str | None]:
+    """`(schedule, bad)` for `gate.full_verify_every`: the schedule to apply and, when the
+    configured value is none of `weekly`, `never`/`off`/`none` or a whole number of 1 or more,
+    that value as written. An unrecognised value falls back to the default `weekly` rather than
+    reading as `never`, so a typo never silently switches the scheduled full verify off."""
+    import config  # noqa: PLC0415 - local: only the release lane reads the schedule
+    raw = config.get(root, "gate.full_verify_every", "weekly")
+    every = str("never" if raw is None or raw is False or raw == "" else raw).strip().lower()
+    if every in ("never", "off", "none", "weekly"):
+        return every, None
+    try:
+        if int(every) >= 1:
+            return every, None
+    except ValueError:
+        pass
+    return "weekly", str(raw)
+
+
 def verify_full_due(root: str) -> str | None:
     """Why this release run must verify everything on schedule, or None when it need not.
 
@@ -2224,8 +2242,7 @@ def verify_full_due(root: str) -> str | None:
     changed-only), or `never`. A record with no readable time or count is not trusted: the
     schedule then counts as due, because an unanswered question is never a reason to skip.
     """
-    import config  # noqa: PLC0415 - local: only the release lane reads the schedule
-    every = str(config.get(root, "gate.full_verify_every", "weekly") or "never").strip().lower()
+    every = full_verify_setting(root)[0]
     if every in ("never", "off", "none"):
         return None
     record = _read_verify_record(root)
@@ -2242,7 +2259,7 @@ def verify_full_due(root: str) -> str | None:
         n = int(every)
         since = int(record.get("since_full", 0))
     except (TypeError, ValueError):
-        return None
+        return None     # `every` is a whole number here; only the record's count can fail
     return (f"scheduled full verify: every {n} release(s), {since} changed-only run(s) since the "
             f"last one" if n >= 1 and since + 1 >= n else None)
 
@@ -2588,6 +2605,11 @@ def _verify_acs(root: str, timeout: int | None = None, allow_external: bool = Fa
         f"NOT IN SCOPE, not run and not counted as green ({scope['reason']}); "
         f"the figures above judge the {len(stories)} story/stories that ran."
         if out_of_scope else "")
+    bad_every = full_verify_setting(str(rr))[1]
+    if bad_every is not None:
+        scope_clause += (f" CONFIG: gate.full_verify_every {bad_every!r} is not recognised "
+                         f"(weekly, never or a whole number of 1 or more), so the default "
+                         f"weekly schedule applies.")
     scope_clause += (f" VERIFY MODE: {scope['mode']}"
                      + (f" ({scope['reason']})" if scope["mode"] == "full" else "")
                      + (f", base {scope['base'][:9]}" if scope["base"] else "")
@@ -3457,6 +3479,28 @@ INVENTORY_TESTS = (
      "tests": ("tools/tests/test_test_noise.py::NoiseBudgetEntryTests",),
      "examples": (".claude/skills/sdlc-studio/scripts/tests/test_a_new_module.py",
                   "tools/test-noise-baseline.json")},
+    # The repo-wide invariant modules: each guards a whole class of file, so
+    # no import, load or census subject ties it to one change. Adding one is one entry here.
+    # An agent card or its template: every card is held to the same rules.
+    {"paths": re.compile(r"^\.claude/(?:agents|skills/sdlc-studio/templates/agents)/[^/]+\.md$"),
+     "tests": (".claude/skills/sdlc-studio/scripts/tests/test_agent_definitions.py",),
+     "examples": (".claude/agents/sdlc-builder.md",
+                  ".claude/skills/sdlc-studio/templates/agents/sdlc-reviewer.md")},
+    # A script (or its library) may add a config read the reference and defaults must name.
+    {"paths": re.compile(r"^\.claude/skills/sdlc-studio/scripts/(?:lib/)?[^/]+\.py$"),
+     "tests": (".claude/skills/sdlc-studio/scripts/tests/test_lean_config_keys_read.py",),
+     "examples": (".claude/skills/sdlc-studio/scripts/gate.py",
+                  ".claude/skills/sdlc-studio/scripts/lib/sdlc_md.py")},
+    # A test module's shape (a class below its `__main__` guard) is held by the hygiene test.
+    {"paths": re.compile(r"^(?:\.claude/skills/sdlc-studio/scripts/tests|tools/tests)/"
+                         r"test_[^/]*\.py$"),
+     "tests": (".claude/skills/sdlc-studio/scripts/tests/test_repo_hygiene.py",),
+     "examples": (".claude/skills/sdlc-studio/scripts/tests/test_a_new_module.py",
+                  "tools/tests/test_a_new_tool_module.py")},
+    # The PRD's Changelog must name the unit that changed it, and its outcomes stay readable.
+    {"paths": re.compile(r"^sdlc-studio/prd\.md$"),
+     "tests": ("tools/tests/test_lean_prd_refresh.py",),
+     "examples": ("sdlc-studio/prd.md",)},
 )
 
 

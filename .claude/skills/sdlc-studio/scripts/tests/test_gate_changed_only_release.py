@@ -246,6 +246,35 @@ class ReleaseModeReportTests(unittest.TestCase):
         modes = [_lane(root)[0]["scope"]["mode"] for _ in range(3)]
         self.assertEqual(modes, ["changed-only", "changed-only", "full"])
 
+    def test_an_unrecognised_schedule_is_named_and_falls_back_to_weekly(self) -> None:
+        """BG2110 AC2. Mutants: the unrecognised value read as `never` (a week-old record then
+        runs changed-only); the report not naming the bad value; a whole number below 1 read as
+        recognised; a recognised value (`weekly`, `3`, `never`) reported as bad."""
+        root = self._root()
+        gate.record_verify_base(str(root))
+        (root / "scripts" / "mod0.py").write_text("X = 2\n", encoding="utf-8")
+        for bad in ("fortnightly", "0", "-2", "2.5"):
+            with self.subTest(bad=bad):
+                self._config(root, bad)
+                self.assertEqual(("weekly", bad), gate.full_verify_setting(str(root)))
+                self._record_at(root, days_ago=8)
+                res, ran = _lane(root)
+                self.assertEqual(("full", 10), (res["scope"]["mode"], len(ran)))
+                self.assertIn(f"gate.full_verify_every '{bad}' is not recognised", res["detail"])
+                self._record_at(root, days_ago=1)
+                res, ran = _lane(root)
+                self.assertEqual("changed-only", res["scope"]["mode"])
+                self.assertIn(f"gate.full_verify_every '{bad}' is not recognised", res["detail"])
+        for good in ("weekly", "3", "never", "off"):
+            with self.subTest(good=good):
+                self._config(root, good)
+                self.assertIsNone(gate.full_verify_setting(str(root))[1])
+                self._record_at(root, days_ago=1)
+                self.assertNotIn("is not recognised", _lane(root)[0]["detail"])
+        self._config(root, "never")
+        self._record_at(root, days_ago=30)
+        self.assertEqual("changed-only", _lane(root)[0]["scope"]["mode"])
+
     def test_changed_only_green_does_not_advance_the_full_base(self) -> None:
         root = self._root()
         base = gate.read_verify_base(str(root))

@@ -301,5 +301,58 @@ class CensusSweepSelectionTests(unittest.TestCase):
         self.assertTrue(budget["within"], f"the sweeps cost {budget['seconds']}s per commit")
 
 
+class InvariantModuleSelectionTests(unittest.TestCase):
+    """BG2115: the repo-wide invariant modules are selected by the class of file they watch,
+    from the one declared map `gate.INVENTORY_TESTS`, through the entry point the hook calls."""
+
+    AGENTS = f"{SKILL_TESTS}/test_agent_definitions.py"
+    KEYS = f"{SKILL_TESTS}/test_lean_config_keys_read.py"
+    HYGIENE = f"{SKILL_TESTS}/test_repo_hygiene.py"
+
+    def test_each_invariant_module_is_selected_by_its_class_of_file(self) -> None:
+        """AC1, AC2. Mutants: the agent entry dropped from the map (the `.claude/agents` card
+        no longer selects the agent module); the script entry dropped (a script change selects
+        no config-key module); the test-module entry dropped (a changed test module selects no
+        hygiene module)."""
+        cases = {
+            ".claude/agents/sdlc-builder.md": self.AGENTS,
+            ".claude/skills/sdlc-studio/templates/agents/sdlc-reviewer.md": self.AGENTS,
+            f"{SKILL}/gate.py": self.KEYS,
+            f"{SKILL}/lib/sdlc_md.py": self.KEYS,
+            f"{SKILL_TESTS}/test_gate.py": self.HYGIENE,
+            f"{TOOLS_TESTS}/test_lean_prd_refresh.py": self.HYGIENE,
+        }
+        for changed, module in cases.items():
+            with self.subTest(changed=changed):
+                self.assertIn(module, _selected(REPO, changed))
+
+    def test_an_unrelated_change_selects_none_of_them(self) -> None:
+        """AC1 control: the map is not a sweep. Mutant: the entries' paths matched `.*`."""
+        got = _selected(REPO, "docs/harnesses.md")
+        for module in (self.AGENTS, self.KEYS, self.HYGIENE):
+            self.assertNotIn(module, got)
+
+    def test_the_watch_list_is_one_declared_map(self) -> None:
+        """AC3. Every entry's examples match its own regex and select its tests in this tree,
+        and the three modules come from entries of the map, so adding a module is one entry.
+        Mutant: an example outside its entry's regex."""
+        sys.path.insert(0, str(SCRIPTS))
+        try:
+            import gate
+        finally:
+            sys.path.remove(str(SCRIPTS))
+        wanted = {self.AGENTS, self.KEYS, self.HYGIENE}
+        held = {t for e in gate.INVENTORY_TESTS for t in e["tests"]}
+        self.assertLessEqual(wanted, held)
+        for entry in gate.INVENTORY_TESTS:
+            for example in entry["examples"]:
+                self.assertTrue(entry["paths"].match(example), example)
+        modules = set(gate.suite_modules(str(REPO)))
+        for module in wanted:
+            self.assertIn(module, modules)
+        picked = gate._inventory_selectors([".claude/agents/sdlc-reviewer.md"], modules)
+        self.assertEqual({self.AGENTS}, picked)
+
+
 if __name__ == "__main__":
     unittest.main()

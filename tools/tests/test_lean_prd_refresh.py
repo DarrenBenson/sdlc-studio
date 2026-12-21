@@ -1481,7 +1481,8 @@ def revision_problems(prd: str, commits: list[tuple[str, str]]) -> list[str]:
         units = _UNIT_ID_RE.findall(subject)
         if not any(re.search(rf"\b{u}\b", table) for u in units) and sha[:8] not in table:
             problems.append(f"{sha[:8]} ({subject[:60]}) changed the PRD and the Changelog table "
-                            f"names none of {units or 'its hash'}")
+                            f"names none of {units or 'its hash'}: the row must name the "
+                            f"committing unit's own id")
     return problems
 
 
@@ -2518,6 +2519,33 @@ class PrdCloseChainTests(unittest.TestCase):
             self.assertNotEqual(mutant, self.prd, step)
             self.assertIn(f"the account of the close does not name {step}",
                           chain_problems(mutant, chain), step)
+
+
+class PrdCommitSelectionTests(unittest.TestCase):
+    """BG2108: staging the PRD selects this module at the commit, through the entry point the
+    pre-commit hook calls, so a PRD change with no Changelog row is judged before it lands."""
+
+    def _selected(self, *changed: str) -> set[str]:
+        run = subprocess.run([sys.executable, str(SCRIPTS / "gate.py"), "--root", str(REPO),
+                              "--suite-decision", "--changed", *changed], cwd=REPO,
+                             env=gitutil.git_env(), capture_output=True, text=True, timeout=300,
+                             check=False)
+        self.assertIn(run.returncode, (0, 1), run.stdout + run.stderr)
+        return {line.split(": ", 1)[1] for line in run.stdout.splitlines()
+                if line.startswith("suite-selector: ")}
+
+    def test_a_prd_change_selects_this_module_and_another_page_does_not(self) -> None:
+        """AC2. Mutant: the PRD entry dropped from `gate.INVENTORY_TESTS`, or its path regex
+        widened to every page (the control)."""
+        self.assertIn("tools/tests/test_lean_prd_refresh.py", self._selected("sdlc-studio/prd.md"))
+        self.assertNotIn("tools/tests/test_lean_prd_refresh.py",
+                         self._selected("docs/harnesses.md"))
+
+    def test_the_failure_names_the_rule_a_row_must_meet(self) -> None:
+        """AC2. Mutant: the refusal text without the committing-unit sentence."""
+        problems = revision_problems("## Changelog\n\n| a |\n", [("abcdef0123", "BG9999 x")])
+        self.assertEqual(1, len(problems))
+        self.assertIn("the row must name the committing unit's own id", problems[0])
 
 
 if __name__ == "__main__":
