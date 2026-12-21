@@ -47,6 +47,13 @@ from lib import sdlc_md  # noqa: E402
 GREEN_MARKER = "release-gate-green.json"
 
 
+#: The release verify lane's record of the last run, which `record_green` reads. The same path as
+#: `gate.VERIFY_RUN_FILE`; a test holds the two equal.
+VERIFY_RUN_REL = "sdlc-studio/.local/last-release-verify.json"
+#: The base of the changed-only verify. Its presence says this checkout scopes its release verify.
+VERIFY_BASE_REL = "sdlc-studio/.local/last-green-verify.json"
+
+
 def _green_path(root: Path) -> Path:
     return Path(root) / "sdlc-studio" / ".local" / GREEN_MARKER
 
@@ -216,8 +223,28 @@ def record_green(root: Path | str, commit: str) -> Path:
                          f"repository - no stamp was written")
     p = _green_path(Path(root))
     p.parent.mkdir(parents=True, exist_ok=True)
-    p.write_text(json.dumps({"commit": sha}) + "\n", encoding="utf-8")
+    stamp: dict = {"commit": sha}
+    try:
+        run = json.loads((Path(root) / VERIFY_RUN_REL).read_text(encoding="utf-8"))
+    except (OSError, ValueError, UnicodeDecodeError):
+        run = None
+    if isinstance(run, dict) and run.get("commit") == sha and run.get("mode") in ("full",
+                                                                               "changed-only"):
+        stamp["verify_mode"] = run["mode"]
+        stamp["not_in_scope_acs"] = run.get("not_in_scope_acs", 0)
+        stamp["stories_run"] = run.get("stories_run", 0)
+    p.write_text(json.dumps(stamp) + "\n", encoding="utf-8")
     return p
+
+
+def green_stamp(root: Path | str) -> dict:
+    """The whole green stamp, or {} when none is readable."""
+    p = _green_path(Path(root))
+    try:
+        data = json.loads(p.read_text(encoding="utf-8")) if p.is_file() else {}
+    except (OSError, ValueError):
+        return {}
+    return data if isinstance(data, dict) else {}
 
 
 def green_commit(root: Path | str) -> str | None:
@@ -632,6 +659,18 @@ def tag_check(root: Path | str, commit: str) -> tuple[bool, str]:
         return False, (f"the gate was recorded green on {stamped}, not the commit being tagged "
                        f"({commit}) - a tag asserting a green measured on a different tree is "
                        f"refused; re-run the gate on {commit}")
+    # A changed-only verify judged the criteria the changed files reach and no others, so it is
+    # not the full green a tag asserts. A checkout that scopes its verify must also say which
+    # kind of green this is: a stamp with no mode is not read as a full one.
+    mode = green_stamp(root).get("verify_mode")
+    if mode == "changed-only":
+        return False, (f"the gate was recorded green on {commit} by a CHANGED-ONLY verify, which "
+                       f"ran only the criteria the changed files reach and is not a full green - "
+                       f"run `gate.py --release --full` on {commit} and record that")
+    if mode != "full" and (Path(root) / VERIFY_BASE_REL).is_file():
+        return False, (f"the release gate stamp on {commit} records no verify mode, so it is not "
+                       f"read as a full green - run `gate.py --release --full` on {commit} and "
+                       f"`release_cut.py record-green --commit {commit}` after it")
     # The generated release pages are claims about the records at this commit, so they are
     # judged before the forge is asked: a stale page fails the same way on every forge.
     try:

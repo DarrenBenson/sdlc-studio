@@ -2243,6 +2243,36 @@ def verify_full_due(root: str) -> str | None:
             f"last one" if n >= 1 and since + 1 >= n else None)
 
 
+#: What the last release verify run covered, kept beside the base. `release_cut.record_green`
+#: copies its mode onto the green stamp, so `tag-check` can tell a changed-only pass from a full
+#: one. `release_cut.VERIFY_RUN_REL` names the same file: one test pins them equal.
+VERIFY_RUN_FILE = "sdlc-studio/.local/last-release-verify.json"
+
+
+def record_verify_run(root: str, res: dict) -> None:
+    """Write the mode and size of this release verify run against the commit it ran on.
+
+    Written for every outcome; the stamp reader takes only the mode and the criteria counts, and
+    only for the commit it stamps. A changed-only run is recorded as changed-only whatever it
+    ran, and a run that executed nothing records `ran` as 0: neither is a full green."""
+    import subprocess
+    try:
+        head = subprocess.run(["git", "rev-parse", "HEAD"], cwd=root, capture_output=True,
+                              text=True, timeout=10)
+    except (OSError, subprocess.SubprocessError):
+        return
+    commit = head.stdout.strip()
+    scope = res.get("scope") or {}
+    if head.returncode != 0 or not commit or not scope:
+        return
+    path = Path(root) / VERIFY_RUN_FILE
+    path.parent.mkdir(parents=True, exist_ok=True)
+    sdlc_md.atomic_write(path, json.dumps({
+        "commit": commit, "mode": scope["mode"], "count": res.get("count"),
+        "stories_run": scope["run"], "not_in_scope_acs": scope["not_in_scope_acs"],
+        "recorded_at": sdlc_md.now_iso8601()}, indent=2))
+
+
 def note_changed_only_run(root: str) -> None:
     """Count one changed-only run against the schedule. The commit and the time of the last
     green full verify are left exactly as they were: this run is not a full green."""
@@ -2251,6 +2281,15 @@ def note_changed_only_run(root: str) -> None:
         return
     record["since_full"] = int(record.get("since_full", 0) or 0) + 1
     sdlc_md.atomic_write(Path(root) / VERIFY_BASE_FILE, json.dumps(record, indent=2))
+
+
+def _names_any(path: Path, names: list[str]) -> bool:
+    """Whether the text of the test file `path` names one of the file names `names`. An
+    unreadable file answers yes: a file that cannot be read cannot be ruled out."""
+    if not names:
+        return False
+    text = sdlc_md.read_text_safe(path, None)
+    return text is None or any(n in text for n in names)
 
 
 def verify_scope(root: str, stories: list) -> dict:
@@ -2262,7 +2301,9 @@ def verify_scope(root: str, stories: list) -> dict:
     runs when it changed itself, when a test file its criteria name changed or is reached by a
     changed file, or when its reach cannot be known (a verifier that is not one bare pytest
     node, or a test file outside the two suites). With no recorded base, or a probe that
-    cannot answer, every story runs: an unanswered question is never an empty scope.
+    cannot answer, every story runs: an unanswered question is never an empty scope. A changed
+    file the selection cannot place (not code, not a test, not a declared census file) also runs
+    each story whose test file names it.
     """
     import verify_ac
     full = {"mode": "full", "base": None, "run": list(stories), "not_in_scope": []}
@@ -2280,6 +2321,11 @@ def verify_scope(root: str, stories: list) -> dict:
     reached = {s.split("::", 1)[0] for s in selection["selectors"]}
     known = set(suite_modules(root))
     rootp = Path(root).resolve()
+    # The selection reaches code, test and census-declared files only. Any other changed file
+    # (a data file, a config, a document) it cannot place, so a story whose test file names it
+    # runs: the scope widens to what the change could reach and never narrows past it.
+    unplaced = sorted({os.path.basename(p) for p in changed_set
+                       if not p.endswith(_CODE_SUFFIXES) and p.rsplit("/", 1)[-1]})
     run, out = [], []
     for story in stories:
         try:
@@ -2288,7 +2334,8 @@ def verify_scope(root: str, stories: list) -> dict:
             rel = ""
         files = verify_ac.story_pytest_files(story)
         if (rel in changed_set or files is None
-                or any(f in changed_set or f in reached or f not in known for f in files)):
+                or any(f in changed_set or f in reached or f not in known for f in files)
+                or any(_names_any(rootp / f, unplaced) for f in files)):
             run.append(story)
         else:
             out.append(story)
@@ -2376,6 +2423,8 @@ def _verify_acs(root: str, timeout: int | None = None, allow_external: bool = Fa
         res["scope"] = {"mode": scope["mode"], "base": scope["base"],
                         "run": len(stories), "not_in_scope": len(out_of_scope),
                         "not_in_scope_acs": not_in_scope_acs, "reason": scope["reason"]}
+        if record_base:
+            record_verify_run(str(rr), res)
         if (record_base and scope["mode"] == "full" and not res["count"]
                 and not res.get("unbuilt")):
             record_verify_base(str(rr))

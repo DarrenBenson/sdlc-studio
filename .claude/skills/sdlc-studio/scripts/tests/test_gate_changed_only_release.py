@@ -7,6 +7,8 @@ Run from the repo root:
 """
 from __future__ import annotations
 
+import json
+import os
 import sys
 import tempfile
 import unittest
@@ -115,6 +117,11 @@ class ChangedOnlyReleaseTests(unittest.TestCase):
         self.assertEqual(res["scope"]["mode"], "full")
         self.assertEqual(res["scope"]["not_in_scope"], 0)
         self.assertNotIn("NOT IN SCOPE", res["detail"])
+        # the scope itself, asked directly: no base is a full scope, not an empty one
+        stories = sorted((root / "sdlc-studio" / "stories").glob("US*.md"))
+        scope = gate.verify_scope(str(root), stories)
+        self.assertEqual((scope["mode"], len(scope["run"]), scope["not_in_scope"]),
+                         ("full", 3, []))
         # a base the repository does not know is no base: the probe cannot answer, all run
         (root / ".local").mkdir(exist_ok=True)
         (root / "sdlc-studio" / ".local").mkdir(parents=True, exist_ok=True)
@@ -255,6 +262,101 @@ class ReleaseModeReportTests(unittest.TestCase):
         # only a full green run moves it
         _lane(root, full=True)
         self.assertNotEqual(gate.read_verify_base(str(root)), base)
+
+
+class ChangedOnlySafetyTests(unittest.TestCase):
+    """A change the scope cannot place widens it, and a changed-only pass is never a full green."""
+
+    def _root(self) -> Path:
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        root = Path(tmp.name)
+        _fixture(root, record=False)
+        # alpha's test reads a data file, which no import links to it
+        (root / "data").mkdir()
+        (root / "data" / "rules.txt").write_text("ok\n", encoding="utf-8")
+        (root / "docs").mkdir()
+        (root / "docs" / "notes.txt").write_text("n\n", encoding="utf-8")
+        (root / "tools" / "tests" / "test_alpha.py").write_text(
+            "from pathlib import Path\n\n\ndef test_ok():\n"
+            "    assert Path('data/rules.txt').read_text().strip() == 'ok'\n", encoding="utf-8")
+        _git(root, "add", "-A")
+        _git(root, "commit", "-q", "-m", "data")
+        self.assertIsNotNone(gate.record_verify_base(str(root)))
+        return root
+
+    def test_a_data_file_a_test_reads_widens_the_scope_to_that_story(self) -> None:
+        root = self._root()
+        (root / "data" / "rules.txt").write_text("broken\n", encoding="utf-8")
+        for committed in (False, True):
+            if committed:
+                _git(root, "commit", "-q", "-am", "edit the data")
+            res, ran = _lane(root)
+            self.assertEqual(ran, ["US0001"], f"committed={committed}")
+            self.assertEqual(res["count"], 1, res["detail"])
+
+    def test_a_file_no_test_names_is_still_out_of_scope(self) -> None:
+        root = self._root()
+        (root / "docs" / "notes.txt").write_text("changed\n", encoding="utf-8")
+        res, ran = _lane(root)
+        self.assertEqual(ran, [], "positive control: the widening is by name, not for everything")
+        self.assertEqual(res["count"], 0)
+
+    def test_an_unreadable_test_file_cannot_be_ruled_out(self) -> None:
+        self.assertTrue(gate._names_any(Path("/nonexistent/test_x.py"), ["rules.txt"]))
+        self.assertFalse(gate._names_any(Path("/nonexistent/test_x.py"), []))
+
+    def test_a_run_that_ran_nothing_is_recorded_as_changed_only(self) -> None:
+        root = self._root()
+        (root / "docs" / "notes.txt").write_text("changed\n", encoding="utf-8")
+        res, ran = _lane(root)
+        self.assertEqual((ran, res["count"], res["scope"]["run"]), ([], 0, 0))
+        record = json.loads((root / gate.VERIFY_RUN_FILE).read_text(encoding="utf-8"))
+        self.assertEqual((record["mode"], record["stories_run"]), ("changed-only", 0))
+
+    def test_tag_check_refuses_a_changed_only_green_and_allows_a_full_one(self) -> None:
+        cut = loader.load_script("release_cut")
+        root = self._root()
+        sha = gitutil.git(["rev-parse", "HEAD"], root, text=True).stdout.strip()
+        with mock.patch.dict(os.environ, gitutil.git_env(), clear=True):
+            (root / "docs" / "notes.txt").write_text("changed\n", encoding="utf-8")
+            _lane(root)
+            _git(root, "commit", "-q", "-am", "notes")
+            sha = gitutil.git(["rev-parse", "HEAD"], root, text=True).stdout.strip()
+            _lane(root)                                   # changed-only, on the commit to tag
+            cut.record_green(root, sha)
+            self.assertEqual(cut.green_stamp(root)["verify_mode"], "changed-only")
+            allowed, reason = cut.tag_check(root, sha)
+            self.assertFalse(allowed)
+            self.assertIn("CHANGED-ONLY", reason)
+            res, _ = _lane(root, full=True)               # the full run on the same commit
+            self.assertEqual(res["scope"]["mode"], "full")
+            cut.record_green(root, sha)
+            self.assertEqual(cut.green_stamp(root)["verify_mode"], "full")
+            allowed, reason = cut.tag_check(root, sha)
+            self.assertTrue(allowed, reason)
+
+    def test_a_stamp_with_no_mode_is_refused_only_where_the_verify_is_scoped(self) -> None:
+        cut = loader.load_script("release_cut")
+        root = self._root()
+        sha = gitutil.git(["rev-parse", "HEAD"], root, text=True).stdout.strip()
+        with mock.patch.dict(os.environ, gitutil.git_env(), clear=True):
+            _lane(root)                                   # a run recorded on the earlier commit
+            _git(root, "commit", "-q", "--allow-empty", "-m", "later")
+            sha = gitutil.git(["rev-parse", "HEAD"], root, text=True).stdout.strip()
+            cut.record_green(root, sha)                   # no verify run was recorded on this one
+            self.assertNotIn("verify_mode", cut.green_stamp(root))
+            allowed, reason = cut.tag_check(root, sha)
+            self.assertFalse(allowed)
+            self.assertIn("records no verify mode", reason)
+            (root / gate.VERIFY_BASE_FILE).unlink()       # a checkout that never scoped
+            allowed, reason = cut.tag_check(root, sha)
+            self.assertTrue(allowed, reason)
+
+    def test_the_run_record_has_one_path_in_both_scripts(self) -> None:
+        cut = loader.load_script("release_cut")
+        self.assertEqual(cut.VERIFY_RUN_REL, gate.VERIFY_RUN_FILE)
+        self.assertEqual(cut.VERIFY_BASE_REL, gate.VERIFY_BASE_FILE)
 
 
 if __name__ == "__main__":
