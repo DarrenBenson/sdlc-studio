@@ -1,6 +1,7 @@
 # CR-0795: init writes the sdlc-builder and sdlc-reviewer agents in each harness's native format from one source
 
-> **Status:** Proposed
+> **Status:** In Progress
+> **Decomposed-into:** EP0419
 > **Created:** 2026-12-18
 > **Created-by:** sdlc-studio new
 > **Raised-by:** claude; human; v1

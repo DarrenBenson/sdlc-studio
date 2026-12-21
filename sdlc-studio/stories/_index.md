@@ -1,14 +1,14 @@
 # Story Index
 
-**Last Updated:** 2026-12-20
+**Last Updated:** 2026-12-21
 
 ## Summary
 
 | Status | Count |
 | --- | --- |
 | Proposed | 0 |
-| Draft | 164 |
-| Ready | 1 |
+| Draft | 161 |
+| Ready | 14 |
 | Planned | 0 |
 | In Progress | 0 |
 | Review | 0 |
@@ -17,7 +17,7 @@
 | Deferred | 0 |
 | Superseded | 97 |
 | Blocked | 0 |
-| **Total** | **1473** |
+| **Total** | **1483** |
 
 ## All Stories
 
@@ -201,14 +201,14 @@
 | [US1411](US1411-adopting-on-a-repository-with-history-records-the.md) | Adopting on a repository with history records the DORA four keys and the escape rate from records on disk, each with its window, and a figure no record backs as not measurable | Draft | EP0399 | 2026-12-06 | 2026-12-06 |
 | [US1412](US1412-the-sprint-report-shows-each-baseline-figure-beside.md) | The sprint report shows each baseline figure beside the current window's | Draft | EP0399 | 2026-12-06 | 2026-12-06 |
 | [US1413](US1413-docs-enterprise-md-names-the-delivery-metrics-the.md) | docs/enterprise.md names the delivery metrics, the commands that derive them and the baseline | Draft | EP0399 | 2026-12-06 | 2026-12-06 |
-| [US1414](US1414-the-sprint-report-s-json-and-page-record.md) | The sprint report's JSON and page record the harnesses the meter read at the close | Draft | EP0400 | 2026-12-06 | 2026-12-06 |
-| [US1415](US1415-the-evidence-page-gains-a-harness-column-that.md) | The evidence page gains a Harness column that reads not recorded for older reports | Draft | EP0400 | 2026-12-06 | 2026-12-06 |
+| [US1414](US1414-the-sprint-report-s-json-and-page-record.md) | The sprint report's JSON and page record the harnesses the meter read at the close | Ready | EP0400 | 2026-12-06 | 2026-12-06 |
+| [US1415](US1415-the-evidence-page-gains-a-harness-column-that.md) | The evidence page gains a Harness column that reads not recorded for older reports | Ready | EP0400 | 2026-12-06 | 2026-12-06 |
 | [US1416](US1416-lane-accept-s-behaviour-when-a-criterion-goes.md) | lane accept's behaviour when a criterion goes red after the move to Fixed is stated and tested, and its output says which | Draft | EP0401 | 2026-12-06 | 2026-12-06 |
 | [US1417](US1417-every-reviewer-brief-names-a-private-scratch-directory.md) | Every reviewer brief names a private scratch directory, and lane brief --repair creates no worktree for a fresh start | Draft | EP0401 | 2026-12-06 | 2026-12-06 |
 | [US1418](US1418-a-criterion-that-runs-the-release-bar-inside.md) | A criterion that runs the release bar inside a unit the bar counts is refused, naming the self-reference | Draft | EP0401 | 2026-12-06 | 2026-12-06 |
 | [US1419](US1419-a-unit-that-corrects-a-release-notes-claim.md) | A unit that corrects a release-notes claim is briefed with every shipped page that states the same claim | Draft | EP0401 | 2026-12-06 | 2026-12-06 |
 | [US1420](US1420-abena-s-and-maya-s-end-goals-each.md) | Abena's and Maya's End goals each carry an executable Verify line the close can run, and validate personas checks it resolves | Draft | EP0287 | 2026-12-06 | 2026-12-06 |
-| [US1421](US1421-docs-harnesses-md-says-why-the-source-lives.md) | docs/harnesses.md says why the source lives under .claude/skills/, how each harness installs it, and that nothing requires Claude Code or a Claude model | Draft | EP0402 | 2026-12-06 | 2026-12-06 |
+| [US1421](US1421-docs-harnesses-md-says-why-the-source-lives.md) | docs/harnesses.md says why the source lives under .claude/skills/, how each harness installs it, and that nothing requires Claude Code or a Claude model | Ready | EP0402 | 2026-12-06 | 2026-12-06 |
 | [US1422](US1422-the-ci-coverage-run-uses-coverage-s-sysmon.md) | The CI coverage run uses coverage's sysmon core on Python 3.12 and later, and the 3.10 floor job prints no coverage warning | Done | EP0403 | 2026-12-06 | 2026-12-06 |
 | [US1423](US1423-the-ci-job-splits-into-parallel-jobs-for.md) | The ci job splits into parallel jobs for the skill suite with coverage and bandit, tools/tests, and lint with the portable gate and the 3.10 floor, each failing on its own status | Done | EP0403 | 2026-12-06 | 2026-12-06 |
 | [US1424](US1424-the-skill-suite-runs-as-a-sharded-matrix.md) | The skill suite runs as a sharded matrix in CI, and one combine job judges the noise gate and the coverage floor over every shard | Done | EP0403 | 2026-12-06 | 2026-12-06 |
@@ -261,6 +261,16 @@
 | [US1471](US1471-with-ci-reuse-configured-a-criterion-covered-by.md) | With CI reuse configured, a criterion covered by a green CI run on the same tree is recorded as verified by reference to that run, never as executed | Done | EP0417 | 2026-12-20 | 2026-12-20 |
 | [US1472](US1472-the-testing-reference-and-the-builder-and-reviewer.md) | The testing reference and the builder and reviewer checklists state load tolerance and no live identifiers, and an armed lint refuses a test naming a forbidden identifier | Done | EP0417 | 2026-12-20 | 2026-12-20 |
 | [US1473](US1473-the-release-verify-lane-is-measured-before-and.md) | The release verify lane is measured before and after CR0793 and the figures are recorded beside the CR's evidence | Ready | EP0417 | 2026-12-20 | 2026-12-20 |
+| [US1474](US1474-a-claude-code-plugin-manifest-and-marketplace-entry.md) | A Claude Code plugin manifest and marketplace entry install the skill | Ready | EP0418 | 2026-12-21 | 2026-12-21 |
+| [US1475](US1475-an-agent-plugins-1-0-plugin-json-and.md) | An Agent Plugins 1.0 plugin.json and a Gemini CLI extension manifest install the skill | Ready | EP0418 | 2026-12-21 | 2026-12-21 |
+| [US1476](US1476-one-check-refuses-a-manifest-that-disagrees-with.md) | One check refuses a manifest that disagrees with the skill's version, name or install.sh | Ready | EP0418 | 2026-12-21 | 2026-12-21 |
+| [US1477](US1477-one-renderer-turns-each-markdown-agent-source-into.md) | One renderer turns each markdown agent source into the Codex, Gemini, Copilot and opencode formats | Ready | EP0419 | 2026-12-21 | 2026-12-21 |
+| [US1478](US1478-init-writes-the-rendered-agents-for-the-harnesses.md) | init writes the rendered agents for the harnesses a project selects and leaves a user-edited file alone | Ready | EP0419 | 2026-12-21 | 2026-12-21 |
+| [US1479](US1479-a-fixture-sprint-project-and-a-run-record.md) | A fixture sprint project and a run-record check that refuses an undated or faked evidence run | Ready | EP0420 | 2026-12-21 | 2026-12-21 |
+| [US1480](US1480-a-dated-fixture-sprint-in-copilot-cli-on.md) | A dated fixture sprint in Copilot CLI on Grok 4.7 is recorded on docs/harnesses.md | Ready | EP0420 | 2026-12-21 | 2026-12-21 |
+| [US1481](US1481-a-dated-fixture-sprint-in-codex-on-a.md) | A dated fixture sprint in Codex on a GPT model is recorded on docs/harnesses.md | Ready | EP0420 | 2026-12-21 | 2026-12-21 |
+| [US1482](US1482-the-cursor-row-of-docs-harnesses-md-becomes.md) | The Cursor row of docs/harnesses.md becomes Grok Build | Ready | EP0420 | 2026-12-21 | 2026-12-21 |
+| [US1483](US1483-review-reviewer-family-and-review-cross-family-share.md) | `review.reviewer_family` and `review.cross_family` share one family table and the stricter setting holds when both are set | Ready | EP0341 | 2026-12-21 | 2026-12-21 |
 
 ## Archived Releases
 

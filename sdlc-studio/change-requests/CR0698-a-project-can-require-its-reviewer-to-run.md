@@ -33,3 +33,4 @@ Serves Graham Doyle's End goal 2 (trust that the evidence came from the process)
 | Date | Author | Change |
 | --- | --- | --- |
 | 2026-11-10 | Darren Benson (operator) | Raised |
+| 2026-12-21 | Claude Opus 5.5 (product seat, v6.8 run 3) | CR0732 merged into this request (D0736 run 3). Remaining scope refined as US1483 under EP0341; the rest was already decomposed (US1239 to US1242, and CR0732's US1300 to US1302 under EP0369). |

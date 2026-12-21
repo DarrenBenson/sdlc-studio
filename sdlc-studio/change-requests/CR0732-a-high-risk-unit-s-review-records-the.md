@@ -32,3 +32,4 @@ Any project running autonomous sprints on components it has classed high risk. T
 | Date | Author | Change |
 | --- | --- | --- |
 | 2026-11-17 | sdlc-studio | Raised |
+| 2026-12-21 | Claude Opus 5.5 (product seat, v6.8 run 3) | Merged into CR0698 (D0736 run 3): both ask for a recorded model per verdict and a setting requiring a different family. Their stories stay EP0369's US1300 to US1302 and EP0341's US1239 to US1242; US1483 reconciles the two settings. CR0698 is the surviving request. |

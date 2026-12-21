@@ -1,6 +1,7 @@
 # CR-0794: Package the skill for each harness's own plugin system: a Claude Code plugin marketplace entry, an Agent Plugins 1.0 plugin.json and a Gemini CLI extension
 
-> **Status:** Proposed
+> **Status:** In Progress
+> **Decomposed-into:** EP0418
 > **Created:** 2026-12-18
 > **Created-by:** sdlc-studio new
 > **Raised-by:** claude; human; v1
