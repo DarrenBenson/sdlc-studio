@@ -6,14 +6,14 @@
 
 | Status | Count |
 | --- | --- |
-| Open | 6 |
+| Open | 7 |
 | In Progress | 0 |
 | Fixed | 1627 |
 | Verified | 0 |
 | Closed | 88 |
 | Won't Fix | 334 |
 | Superseded | 59 |
-| **Total** | **2114** |
+| **Total** | **2115** |
 
 ## All Bugs
 
@@ -368,6 +368,7 @@
 | [BG2113](BG2113-test-sprint-py-has-a-main-guard-above.md) | `test_sprint.py` has a `__main__` guard above a test class | Fixed | Low | 2026-12-21 | 2026-12-21 |
 | [BG2114](BG2114-two-gate-config-keys-us1470-reads-are-missing.md) | Two gate config keys US1470 reads are missing from reference-config.md | Fixed | Low | 2026-12-21 | 2026-12-21 |
 | [BG2115](BG2115-the-commit-hooks-test-selection-missed-the-modules.md) | The commit hooks' test selection missed the modules three regressions broke | Open | Low | 2026-12-21 | 2026-12-21 |
+| [BG2116](BG2116-two-passing-tests-print-a-diagnostic-line-putting.md) | Two passing tests print a diagnostic line, putting the push gate's green-run noise one over its total | Open | Low | 2026-12-21 | 2026-12-21 |
 
 ## Archived Releases
 

@@ -3,7 +3,7 @@
 > **Status:** Open
 > **Severity:** Low
 > **Points:** 1
-> **Affects:** .claude/skills/sdlc-studio/scripts/gate.py, .claude/skills/sdlc-studio/scripts/tests/test_gate_changed_only_release.py, changelog.d/{id}.md, .claude/skills/sdlc-studio/scripts/tests/test_gate.py, changelog.d/BG2110.md
+> **Affects:** .claude/skills/sdlc-studio/scripts/gate.py, .claude/skills/sdlc-studio/scripts/tests/test_gate_changed_only_release.py, .claude/skills/sdlc-studio/scripts/tests/test_gate.py, changelog.d/BG2110.md
 > **Origin:** gap (US1469)
 > **Created:** 2026-12-21
 > **Created-by:** sdlc-studio file
