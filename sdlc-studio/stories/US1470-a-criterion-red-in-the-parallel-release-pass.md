@@ -1,6 +1,6 @@
 # US1470: A criterion red in the parallel release pass is retried alone with a scaled timeout and reported as flaky under load, with the load read, instead of failing the lane
 
-> **Status:** Ready
+> **Status:** Done
 > **Risk-class:** high
 > **Delivers:** CR0793
 > **Created:** 2026-12-20
@@ -25,6 +25,7 @@
 - **When** the lane runs
 - **Then** it is retried alone after the parallel pass, reported as flaky under load, and the lane stays green. Fails on: the lane failing for a retry-green criterion
 - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_gate_solo_retry.py::SoloRetryTests::test_a_retry_green_criterion_is_flaky_and_does_not_fail_the_lane
+- **Verified:** yes (2026-12-21)
 
 ### AC2: A criterion red when run alone still fails the lane
 
@@ -32,6 +33,7 @@
 - **When** the lane runs
 - **Then** it fails the lane as today. Fails on: a genuine red absorbed by the retry
 - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_gate_solo_retry.py::SoloRetryTests::test_a_criterion_red_alone_still_fails_the_lane
+- **Verified:** yes (2026-12-21)
 
 ### AC3: The retry scales the timeout by a config factor
 
@@ -39,6 +41,7 @@
 - **When** the solo retry is launched
 - **Then** it runs with a 300 s timeout, and the key and default are in config-defaults.yaml. Fails on: an unscaled retry
 - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_gate_solo_retry.py::SoloRetryTests::test_retry_timeout_is_scaled_by_the_config_factor
+- **Verified:** yes (2026-12-21)
 
 ### AC4: The flaky report carries the load read by the existing probe
 
@@ -46,6 +49,7 @@
 - **When** a flaky criterion is reported
 - **Then** the report quotes load 18 from that probe, and the module defines no second probe or threshold. Fails on: a duplicate load reader
 - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_gate_solo_retry.py::SoloRetryTests::test_flaky_report_uses_the_existing_load_probe
+- **Verified:** yes (2026-12-21)
 
 ### AC5: A criterion that flakes on N releases is listed for a bug
 
@@ -53,6 +57,7 @@
 - **When** the lane reports
 - **Then** the criterion is listed as a bug candidate, and one below N is not. Fails on: a flake never surfaced
 - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_gate_solo_retry.py::SoloRetryTests::test_repeat_flakes_are_listed_for_a_bug
+- **Verified:** yes (2026-12-21)
 
 ## Revision History
 

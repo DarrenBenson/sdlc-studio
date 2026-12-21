@@ -8,11 +8,11 @@
 | --- | --- |
 | Proposed | 0 |
 | Draft | 164 |
-| Ready | 2 |
+| Ready | 1 |
 | Planned | 0 |
 | In Progress | 0 |
 | Review | 0 |
-| Done | 1095 |
+| Done | 1096 |
 | Won't Implement | 115 |
 | Deferred | 0 |
 | Superseded | 97 |
@@ -257,7 +257,7 @@
 | [US1467](US1467-the-story-template-and-the-testing-reference-steer.md) | The story template and the testing reference steer each executable criterion to a named test or tag | Done | EP0417 | 2026-12-20 | 2026-12-20 |
 | [US1468](US1468-gate-py-release-verifies-only-the-criteria-reached.md) | gate.py --release verifies only the criteria reached by files changed since the last green full verify, always running a criterion whose test file changed | Done | EP0417 | 2026-12-20 | 2026-12-20 |
 | [US1469](US1469-the-release-report-names-the-verify-mode-its.md) | The release report names the verify mode, its base commit and the count not run, and --full or the configured schedule runs the whole corpus | Done | EP0417 | 2026-12-20 | 2026-12-20 |
-| [US1470](US1470-a-criterion-red-in-the-parallel-release-pass.md) | A criterion red in the parallel release pass is retried alone with a scaled timeout and reported as flaky under load, with the load read, instead of failing the lane | Ready | EP0417 | 2026-12-20 | 2026-12-20 |
+| [US1470](US1470-a-criterion-red-in-the-parallel-release-pass.md) | A criterion red in the parallel release pass is retried alone with a scaled timeout and reported as flaky under load, with the load read, instead of failing the lane | Done | EP0417 | 2026-12-20 | 2026-12-20 |
 | [US1471](US1471-with-ci-reuse-configured-a-criterion-covered-by.md) | With CI reuse configured, a criterion covered by a green CI run on the same tree is recorded as verified by reference to that run, never as executed | Done | EP0417 | 2026-12-20 | 2026-12-20 |
 | [US1472](US1472-the-testing-reference-and-the-builder-and-reviewer.md) | The testing reference and the builder and reviewer checklists state load tolerance and no live identifiers, and an armed lint refuses a test naming a forbidden identifier | Done | EP0417 | 2026-12-20 | 2026-12-20 |
 | [US1473](US1473-the-release-verify-lane-is-measured-before-and.md) | The release verify lane is measured before and after CR0793 and the figures are recorded beside the CR's evidence | Ready | EP0417 | 2026-12-20 | 2026-12-20 |
