@@ -2200,8 +2200,57 @@ def record_verify_base(root: str) -> Path | None:
     path = Path(root) / VERIFY_BASE_FILE
     path.parent.mkdir(parents=True, exist_ok=True)
     sdlc_md.atomic_write(path, json.dumps({"commit": commit, "recorded_at":
-                                           sdlc_md.now_iso8601()}, indent=2))
+                                           sdlc_md.now_iso8601(), "since_full": 0}, indent=2))
     return path
+
+
+def _read_verify_record(root: str) -> dict:
+    try:
+        data = json.loads((Path(root) / VERIFY_BASE_FILE).read_text(encoding="utf-8"))
+    except (OSError, ValueError, UnicodeDecodeError):
+        return {}
+    return data if isinstance(data, dict) else {}
+
+
+def verify_full_due(root: str) -> str | None:
+    """Why this release run must verify everything on schedule, or None when it need not.
+
+    `gate.full_verify_every` is `weekly` (a full run when the last green one is seven days old
+    or more), a whole number N (every Nth release run is full, so the N-1 before it are
+    changed-only), or `never`. A record with no readable time or count is not trusted: the
+    schedule then counts as due, because an unanswered question is never a reason to skip.
+    """
+    import config  # noqa: PLC0415 - local: only the release lane reads the schedule
+    every = str(config.get(root, "gate.full_verify_every", "weekly") or "never").strip().lower()
+    if every in ("never", "off", "none"):
+        return None
+    record = _read_verify_record(root)
+    if every == "weekly":
+        try:
+            then = datetime.strptime(record["recorded_at"], "%Y-%m-%dT%H:%M:%SZ").replace(
+                tzinfo=timezone.utc)
+        except (KeyError, TypeError, ValueError):
+            return "scheduled full verify: the last full verify has no readable time"
+        days = (datetime.now(timezone.utc) - then).days
+        return (f"scheduled full verify: the last one was {days} day(s) ago (weekly)"
+                if days >= 7 else None)
+    try:
+        n = int(every)
+        since = int(record.get("since_full", 0))
+    except (TypeError, ValueError):
+        return None
+    return (f"scheduled full verify: every {n} release(s), {since} changed-only run(s) since the "
+            f"last one" if n >= 1 and since + 1 >= n else None)
+
+
+def note_changed_only_run(root: str) -> None:
+    """Count one changed-only run against the schedule. The commit and the time of the last
+    green full verify are left exactly as they were: this run is not a full green."""
+    record = _read_verify_record(root)
+    if not record:
+        return
+    record["since_full"] = int(record.get("since_full", 0) or 0) + 1
+    sdlc_md.atomic_write(Path(root) / VERIFY_BASE_FILE, json.dumps(record, indent=2))
 
 
 def verify_scope(root: str, stories: list) -> dict:
@@ -2250,7 +2299,7 @@ def verify_scope(root: str, stories: list) -> dict:
 
 def _verify_acs(root: str, timeout: int | None = None, allow_external: bool = False,
                 batch: bool = False, changed_only: bool | None = None,
-                record_base: bool | None = None) -> dict:
+                record_base: bool | None = None, full: bool = False) -> dict:
     """Blocking release-gate lane: EXECUTE every story's `Verify:` expression now, and fail
     on any AC that is red OR unproven, naming each one.
 
@@ -2282,7 +2331,10 @@ def _verify_acs(root: str, timeout: int | None = None, allow_external: bool = Fa
       reached by a changed file. The rest are NOT IN SCOPE: counted apart, never as executed
       or green, and named in the verdict. No recorded base runs everything. Scope is per
       story, so a story's other criteria run beside the one that was reached. `record_base`
-      records HEAD as the new base after a full, green, clean-tree run.
+      records HEAD as the new base after a full, green, clean-tree run. `full` (or a due
+      `gate.full_verify_every` schedule) runs every criterion instead. Every verdict names its
+      mode, its base commit and the count of criteria not run, and a changed-only green never
+      moves the recorded full base.
     * It runs stories on a bounded pool and REPORTS in path order. At most `SDLC_VERIFY_WORKERS`
       stories run at once; a story naming a test module that carries `serial_only` runs after
       the pool has drained, one at a time; each clause lists its criteria in the order one story at
@@ -2300,9 +2352,12 @@ def _verify_acs(root: str, timeout: int | None = None, allow_external: bool = Fa
     # a full run on demand passes `changed_only=False`.
     changed_only = batch if changed_only is None else changed_only
     record_base = batch if record_base is None else record_base
+    forced = "--full" if full else (verify_full_due(str(rr)) if changed_only else None)
+    if forced:
+        changed_only = False
     scope = (verify_scope(str(rr), stories) if changed_only else
              {"mode": "full", "base": None, "run": stories, "not_in_scope": [],
-              "reason": "every criterion runs"})
+              "reason": forced or "every criterion runs"})
     out_of_scope = scope["not_in_scope"]
     stories = scope["run"]
     not_in_scope_acs = sum(
@@ -2312,6 +2367,10 @@ def _verify_acs(root: str, timeout: int | None = None, allow_external: bool = Fa
         f"NOT IN SCOPE, not run and not counted as green ({scope['reason']}); "
         f"the figures above judge the {len(stories)} story/stories that ran."
         if out_of_scope else "")
+    scope_clause += (f" VERIFY MODE: {scope['mode']}"
+                     + (f" ({scope['reason']})" if scope["mode"] == "full" else "")
+                     + (f", base {scope['base'][:9]}" if scope["base"] else "")
+                     + f", {not_in_scope_acs} AC(s) not run.")
 
     def _finish(res: dict) -> dict:
         res["scope"] = {"mode": scope["mode"], "base": scope["base"],
@@ -2320,6 +2379,8 @@ def _verify_acs(root: str, timeout: int | None = None, allow_external: bool = Fa
         if (record_base and scope["mode"] == "full" and not res["count"]
                 and not res.get("unbuilt")):
             record_verify_base(str(rr))
+        elif record_base and scope["mode"] == "changed-only" and not res["count"]:
+            note_changed_only_run(str(rr))
         return res
     # THE SCOPE, STATED. This lane walks `sdlc-studio/stories` and nothing else, so no bug's
     # acceptance criteria has entered the release gate in any version - 534 bug files, 55% of
@@ -2702,7 +2763,7 @@ def run_gate(root: str = ".", only: list[str] | None = None,
              require_review: bool = False,
              conformance_scope: "set[str] | None" = None,
              record_cost: bool = False, boundary: str | None = None,
-             validate_scope: "set[str] | None" = None) -> dict:
+             validate_scope: "set[str] | None" = None, full: bool = False) -> dict:
     """Run the selected checks and report. `ok` is False only when a BLOCKING check
     fails; a non-blocking failure is reported but does not fail the gate. `require_retro`
     is the SPRINT-CLOSE gate: it binds a blocking check that the named batch retro exists,
@@ -2769,8 +2830,9 @@ def run_gate(root: str = ".", only: list[str] | None = None,
         # workspace, so it is the one run where a cold start per criterion is unaffordable -
         # a measured ~15 minutes of process spawns alone made the lane unrunnable
         # and therefore unrun. A scoped run keeps the per-criterion path.
-        registry["verify"] = (lambda r, _x=allow_external:
-                              _verify_acs(r, allow_external=_x, batch=True))
+        registry["verify"] = (lambda r, _x=allow_external, _f=full:
+                              _verify_acs(r, allow_external=_x, batch=True,
+                                          **({"full": True} if _f else {})))
         bound.append("verify")
         # ...and every required document leg must be present or explicitly waived: a tag over a
         # silently-missing required artefact is the BG0110 hole this refuses to leave open.
@@ -4069,6 +4131,7 @@ def cmd_gate(args: argparse.Namespace) -> int:
                       boundary=boundary,
                       require_retro=getattr(args, "require_retro", None), release=release,
                       allow_external=getattr(args, "allow_external", False),
+                      full=getattr(args, "full", False),
                       require_lessons=getattr(args, "require_lessons", False),
                       require_review=getattr(args, "require_review", False),
                       record_cost=True)
@@ -4126,8 +4189,9 @@ def build_parser() -> argparse.ArgumentParser:
                         "was green on the tagged commit and CI passed on the forge; "
                         "`status` still reports an owed close as an advisory")
     p.add_argument("--release", action="store_true",
-                   help="Pre-tag gate: also EXECUTE every story's Verify: expression and fail "
-                        "on any red or unproven AC (read-only - no Verified: back-annotation, "
+                   help="Pre-tag gate: also EXECUTE the Verify: expressions of the stories the "
+                        "files changed since the last green full verify reach (changed-only; "
+                        "see --full) and fail on any red or unproven AC (read-only - no Verified: back-annotation, "
                         "no report rewrite). One command, one exit code, before you tag. "
                         "Deselecting the `verify` lane under --release is refused. The bare "
                         "`pytest <node>` verifiers run as one batch, on every core when the "
@@ -4138,6 +4202,10 @@ def build_parser() -> argparse.ArgumentParser:
                         f"{VERIFY_WORKERS_ENV} stories run at once (default the cores, at most "
                         f"{_VERIFY_WORKERS_CAP}), and a story whose Verify line names a test "
                         "module carrying `serial_only` runs alone after them")
+    p.add_argument("--full", action="store_true",
+                   help="--release: verify the whole corpus, not only what changed since the "
+                        "last green full verify. The report names the mode either way, and "
+                        "`gate.full_verify_every` forces it on a schedule")
     p.add_argument("--allow-external", dest="allow_external", action="store_true",
                    help="--release: run shell-backed verifiers on stories stamped "
                         "`Provenance: external` too (off by default - the trust boundary; "

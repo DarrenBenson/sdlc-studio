@@ -27,19 +27,19 @@ def _git(root: Path, *args: str) -> None:
     gitutil.git(list(args), cwd=root)
 
 
-def _fixture(root: Path, record: bool = True) -> None:
+def _fixture(root: Path, record: bool = True, names: tuple = NAMES) -> None:
     """Three stories, one per module: each names `tools/tests/test_<name>.py`, which holds one
     passing test, and `scripts/<name>.py` is the source it is named for."""
     (root / "tools" / "tests").mkdir(parents=True)
     (root / "scripts").mkdir()
     (root / "sdlc-studio" / "stories").mkdir(parents=True)
     (root / ".gitignore").write_text(".local/\n__pycache__/\n.pytest_cache/\n", encoding="utf-8")
-    for i, name in enumerate(NAMES, 1):
+    for i, name in enumerate(names, 1):
         (root / "scripts" / f"{name}.py").write_text("X = 1\n", encoding="utf-8")
         (root / "tools" / "tests" / f"test_{name}.py").write_text(
             "def test_ok():\n    assert True\n", encoding="utf-8")
-        (root / "sdlc-studio" / "stories" / f"US000{i}-{name}.md").write_text(
-            f"# US000{i}: {name}\n\n> **Status:** Done\n\n## Acceptance Criteria\n\n"
+        (root / "sdlc-studio" / "stories" / f"US{i:04d}-{name}.md").write_text(
+            f"# US{i:04d}: {name}\n\n> **Status:** Done\n\n## Acceptance Criteria\n\n"
             f"### AC1: {name} works\n\n"
             f"- **Verify:** pytest tools/tests/test_{name}.py::test_ok\n", encoding="utf-8")
     _git(root, "init", "-q", "-b", "main")
@@ -49,7 +49,7 @@ def _fixture(root: Path, record: bool = True) -> None:
         assert gate.record_verify_base(str(root)) is not None
 
 
-def _lane(root: Path) -> tuple[dict, list[str]]:
+def _lane(root: Path, **kwargs) -> tuple[dict, list[str]]:
     """The lane's verdict and the stories it actually ran, by id."""
     ran: list[str] = []
     real = verify_ac.verify_story
@@ -60,7 +60,8 @@ def _lane(root: Path) -> tuple[dict, list[str]]:
 
     with mock.patch.object(verify_ac, "verify_story", spy), \
             mock.patch.dict(sys.modules, {"verify_ac": verify_ac}):
-        return gate._verify_acs(str(root), batch=False, changed_only=True, record_base=True), sorted(ran)
+        opts = {"batch": False, "changed_only": True, "record_base": True, **kwargs}
+        return gate._verify_acs(str(root), **opts), sorted(ran)
 
 
 class ChangedOnlyReleaseTests(unittest.TestCase):
@@ -158,6 +159,102 @@ class ChangedOnlyReleaseTests(unittest.TestCase):
         _git(root, "commit", "-q", "-am", "edit again")
         _lane(root)
         self.assertEqual(gate.read_verify_base(str(root)), base)
+
+
+TEN = tuple(f"mod{i}" for i in range(10))
+
+
+class ReleaseModeReportTests(unittest.TestCase):
+    def _root(self, names: tuple = TEN, record: bool = True) -> Path:
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        root = Path(tmp.name)
+        _fixture(root, record, names)
+        return root
+
+    def _config(self, root: Path, value: str) -> None:
+        (root / "sdlc-studio" / ".config.yaml").write_text(
+            f"gate:\n  full_verify_every: {value}\n", encoding="utf-8")
+        _git(root, "add", "-A")
+        _git(root, "commit", "-q", "-m", "config")
+
+    def _record_at(self, root: Path, days_ago: int, since_full: int = 0) -> None:
+        import json
+        from datetime import datetime, timedelta, timezone
+        path = root / gate.VERIFY_BASE_FILE
+        data = json.loads(path.read_text(encoding="utf-8"))
+        then = datetime.now(timezone.utc) - timedelta(days=days_ago)
+        data.update(recorded_at=then.strftime("%Y-%m-%dT%H:%M:%SZ"), since_full=since_full)
+        path.write_text(json.dumps(data), encoding="utf-8")
+
+    def test_report_names_mode_base_and_count_not_run(self) -> None:
+        root = self._root()
+        base = gate.read_verify_base(str(root))
+        for name in TEN[:3]:
+            (root / "scripts" / f"{name}.py").write_text("X = 2\n", encoding="utf-8")
+        res, ran = _lane(root)
+        self.assertEqual(len(ran), 3)
+        self.assertIn(f"VERIFY MODE: changed-only, base {base[:9]}, 7 AC(s) not run", res["detail"])
+        self.assertNotIn("VERIFY MODE: full", res["detail"])
+        self.assertEqual(res["scope"]["not_in_scope_acs"], 7)
+
+    def test_full_flag_runs_every_criterion(self) -> None:
+        root = self._root()
+        (root / "scripts" / "mod0.py").write_text("X = 2\n", encoding="utf-8")
+        res, ran = _lane(root, full=True)
+        self.assertEqual(len(ran), 10)
+        self.assertEqual(res["scope"]["mode"], "full")
+        self.assertIn("VERIFY MODE: full (--full), 0 AC(s) not run", res["detail"])
+        self.assertNotIn("NOT IN SCOPE", res["detail"])
+        # the flag is wired from the command line through the gate to the lane
+        self.assertTrue(gate.build_parser().parse_args(["--release", "--full"]).full)
+        seen: dict = {}
+        ok = lambda *a, **kw: {"count": 0, "detail": "", "blocking": True}  # noqa: E731
+        with mock.patch.object(gate, "_verify_acs", lambda r, **kw: seen.update(kw) or ok()), \
+                mock.patch.object(gate, "_review_legs", ok), \
+                mock.patch.object(gate, "_versions_strict", ok), \
+                mock.patch.object(gate, "_changelog_fragments", ok):
+            gate.run_gate(str(root), release=True, full=True, checks={},
+                          only=["verify", "review-legs", "versions", "changelog-fragments"])
+        self.assertIs(seen.get("full"), True)
+        helptext = " ".join(gate.build_parser().format_help().split())
+        self.assertNotIn("EXECUTE every story's Verify", helptext)
+        self.assertIn("changed-only", helptext)
+
+    def test_schedule_forces_a_full_run_when_due(self) -> None:
+        root = self._root()
+        self._config(root, "weekly")
+        gate.record_verify_base(str(root))
+        (root / "scripts" / "mod0.py").write_text("X = 2\n", encoding="utf-8")
+        self._record_at(root, days_ago=1)
+        res, ran = _lane(root)
+        self.assertEqual((res["scope"]["mode"], len(ran)), ("changed-only", 1))
+        self._record_at(root, days_ago=8)
+        res, ran = _lane(root)
+        self.assertEqual((res["scope"]["mode"], len(ran)), ("full", 10))
+        self.assertIn("scheduled", res["detail"])
+        # every N releases: the Nth run since the last full one runs the whole corpus
+        self._config(root, "3")
+        self._record_at(root, days_ago=0, since_full=0)
+        modes = [_lane(root)[0]["scope"]["mode"] for _ in range(3)]
+        self.assertEqual(modes, ["changed-only", "changed-only", "full"])
+
+    def test_changed_only_green_does_not_advance_the_full_base(self) -> None:
+        root = self._root()
+        base = gate.read_verify_base(str(root))
+        path = root / gate.VERIFY_BASE_FILE
+        import json
+        self._record_at(root, days_ago=1)
+        stamp = json.loads(path.read_text(encoding="utf-8"))["recorded_at"]
+        (root / "scripts" / "mod1.py").write_text("X = 2\n", encoding="utf-8")
+        _git(root, "commit", "-q", "-am", "edit")
+        res, ran = _lane(root)
+        self.assertEqual((res["count"], res["scope"]["mode"]), (0, "changed-only"))
+        self.assertEqual(gate.read_verify_base(str(root)), base)
+        self.assertEqual(json.loads(path.read_text(encoding="utf-8"))["recorded_at"], stamp)
+        # only a full green run moves it
+        _lane(root, full=True)
+        self.assertNotEqual(gate.read_verify_base(str(root)), base)
 
 
 if __name__ == "__main__":

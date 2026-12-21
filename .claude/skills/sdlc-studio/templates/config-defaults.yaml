@@ -509,6 +509,7 @@ engagement_floor:          # a bare `engagement_floor: judgement` sets the mode 
   adopt_after: null        # forward-only id cutoff: units up to it are exempt
 gate:
   budget_seconds: 45       # the gate cost report's budget for the standard lanes
+  full_verify_every: weekly  # weekly | N (every Nth release) | never: when `--release` verifies every criterion
 indexes:
   archive_after: 30        # terminal rows a live index carries before reconcile advises archive.py
 instructions:
