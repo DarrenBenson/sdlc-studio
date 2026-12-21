@@ -1,6 +1,6 @@
 # EP0319: The release verify lane answers a vitest project's criteria from one batched vitest run
 
-> **Status:** In Progress
+> **Status:** Done
 > **Derived Point Total:** 6
 > **Parent:** CR0638
 > **Created:** 2026-11-17
@@ -14,7 +14,7 @@ Decomposed from CR0638. Delivers the work CR0638 requested.
 
 ## Story Breakdown
 
-- [ ] [US1179: verify_ac resolves file-scoped vitest criteria from one batched vitest JSON run, with vitest stubbed in the test](../stories/US1179-verify-ac-resolves-file-scoped-vitest-criteria-from.md)
+- [x] [US1179: verify_ac resolves file-scoped vitest criteria from one batched vitest JSON run, with vitest stubbed in the test](../stories/US1179-verify-ac-resolves-file-scoped-vitest-criteria-from.md)
 - [x] [US1180: The release verify lane reads the vitest batch, falls back per criterion where it cannot answer, and the two agree](../stories/US1180-the-release-verify-lane-reads-the-vitest-batch.md)
 
 ## Acceptance Criteria (Epic Level)

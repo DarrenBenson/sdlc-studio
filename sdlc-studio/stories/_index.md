@@ -8,11 +8,11 @@
 | --- | --- |
 | Proposed | 0 |
 | Draft | 164 |
-| Ready | 8 |
+| Ready | 6 |
 | Planned | 0 |
 | In Progress | 0 |
 | Review | 0 |
-| Done | 1089 |
+| Done | 1091 |
 | Won't Implement | 115 |
 | Deferred | 0 |
 | Superseded | 97 |
@@ -57,7 +57,7 @@
 | [US1176](US1176-the-release-gate-lists-a-declared-non-completing.md) | The release gate lists a declared non-completing status's failing criteria as unbuilt, and an undeclared one still fails | Draft | EP0317 | 2026-11-17 | 2026-11-17 |
 | [US1177](US1177-with-tmpdir-unset-on-a-tmpfs-the-suite.md) | With TMPDIR unset on a tmpfs the suite's private root is made on disk and named, and an explicit TMPDIR is honoured | Draft | EP0318 | 2026-11-17 | 2026-11-17 |
 | [US1178](US1178-a-stale-private-root-left-by-a-killed.md) | A stale private root left by a killed run and owned by no live process is removed and named when the next run starts | Draft | EP0318 | 2026-11-17 | 2026-11-17 |
-| [US1179](US1179-verify-ac-resolves-file-scoped-vitest-criteria-from.md) | verify_ac resolves file-scoped vitest criteria from one batched vitest JSON run, with vitest stubbed in the test | Ready | EP0319 | 2026-11-17 | 2026-11-17 |
+| [US1179](US1179-verify-ac-resolves-file-scoped-vitest-criteria-from.md) | verify_ac resolves file-scoped vitest criteria from one batched vitest JSON run, with vitest stubbed in the test | Done | EP0319 | 2026-11-17 | 2026-11-17 |
 | [US1180](US1180-the-release-verify-lane-reads-the-vitest-batch.md) | The release verify lane reads the vitest batch, falls back per criterion where it cannot answer, and the two agree | Done | EP0319 | 2026-11-17 | 2026-11-17 |
 | [US1181](US1181-recording-a-reject-says-the-rejecting-reviewer-is.md) | Recording a REJECT says the rejecting reviewer is needed for round 2, and the runbook row says how to keep it resumable | Won't Implement | EP0320 | 2026-11-17 | 2026-11-17 |
 | [US1182](US1182-the-self-check-record-accepts-each-non-test.md) | The self-check record accepts each non-test file in the unit's Affects as an optional surface and still requires the rest | Draft | EP0321 | 2026-11-17 | 2026-11-17 |
@@ -192,7 +192,7 @@
 | [US1402](US1402-a-reviewer-names-its-reproduction-script-in-the.md) | A reviewer names its reproduction script in the verdict, the record keeps it, and the repair brief prints it fenced as data | Draft | EP0395 | 2026-12-06 | 2026-12-06 |
 | [US1403](US1403-drive-step-reads-the-load-average-and-outside.md) | drive step reads the load average and outside test runs before it starts an agent, with a threshold and mode in config and a faked-load fixture for each branch | Done | EP0396 | 2026-12-06 | 2026-12-06 |
 | [US1404](US1404-the-lane-brief-states-the-load-it-read.md) | The lane brief states the load it read and, over the threshold, tells the agent to run test modules one at a time | Draft | EP0396 | 2026-12-06 | 2026-12-06 |
-| [US1405](US1405-verify-ac-names-load-as-the-probable-cause.md) | `verify_ac` names load as the probable cause of a timeout under load and records it apart from a failure | Ready | EP0396 | 2026-12-06 | 2026-12-06 |
+| [US1405](US1405-verify-ac-names-load-as-the-probable-cause.md) | `verify_ac` names load as the probable cause of a timeout under load and records it apart from a failure | Done | EP0396 | 2026-12-06 | 2026-12-06 |
 | [US1406](US1406-evidence-pack-writes-a-per-unit-ai-use.md) | `evidence_pack` writes a per-unit AI-use register naming the builder's and each reviewer's seat, model and verdict and the human decisions, with an unrecorded model listed as unknown, never human | Draft | EP0397 | 2026-12-06 | 2026-12-06 |
 | [US1407](US1407-the-register-maps-each-oversight-and-record-keeping.md) | The register maps each oversight and record-keeping obligation in the EU AI Act, ISO/IEC 42001 and NIST AI RMF to the record that answers it, and lists the ones nothing answers | Draft | EP0397 | 2026-12-06 | 2026-12-06 |
 | [US1408](US1408-the-register-is-described-in-the-versioned-evidence.md) | The register is described in the versioned evidence annex and docs/enterprise.md, so it reads without running the tool | Draft | EP0397 | 2026-12-06 | 2026-12-06 |

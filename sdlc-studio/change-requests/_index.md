@@ -8,8 +8,8 @@
 | --- | --- |
 | Proposed | 12 |
 | Approved | 0 |
-| In Progress | 63 |
-| Complete | 592 |
+| In Progress | 62 |
+| Complete | 593 |
 | Rejected | 37 |
 | Deferred | 16 |
 | Superseded | 76 |
@@ -36,7 +36,7 @@
 | [CR-0634](CR0634-user-personas-learn-from-usage-and-a-generalisable.md) | User personas learn from usage, and a generalisable persona learning can be promoted to the shipped amigos | In Progress | Medium | Feature | 2026-10-09 | EP0287 |
 | [CR-0636](CR0636-a-project-declared-story-status-such-as-partially.md) | A project-declared story status such as `Partially Done` is always read by the release gate as a completion claim, and no config can declare it non-terminal, so a project must misdescribe a partly-built story as `In Progress` to get its unbuilt criteria out of the red count | In Progress | Low | Improvement | 2026-10-12 | EP0317 |
 | [CR-0637](CR0637-the-test-suite-s-private-temp-root-follows.md) | The test suite's private temp root follows TMPDIR, so on a tmpfs /tmp every fixture repository copy is held in RAM and a killed run's tree is never freed | In Progress | Medium | Improvement | 2026-10-12 | EP0318 |
-| [CR-0638](CR0638-the-release-verify-lane-has-no-vitest-batch.md) | The release verify lane has no vitest batch path, so in a vitest project every criterion is a cold `npx vitest run` spawn and the lane runs at three times its declared 600 s budget | In Progress | Medium | Improvement | 2026-10-12 | EP0319 |
+| [CR-0638](CR0638-the-release-verify-lane-has-no-vitest-batch.md) | The release verify lane has no vitest batch path, so in a vitest project every criterion is a cold `npx vitest run` spawn and the lane runs at three times its declared 600 s budget | Complete | Medium | Improvement | 2026-10-12 | EP0319 |
 | [CR-0639](CR0639-a-worktree-isolated-reviewer-that-rejects-cannot-be.md) | A worktree-isolated reviewer that REJECTs cannot be resumed for its round 2 once its worktree is removed, and nothing says to keep it until the review converges | Superseded | Low | Improvement | 2026-10-13 | EP0320 |
 | [CR-0652](CR0652-critic-py-self-check-record-has-no-surface.md) | critic.py self-check record has no surface for a documentation unit's own prose, so the claims a doc unit makes in the file it changes cannot be recorded under that file | In Progress | Low | Feature | 2026-10-22 | EP0321 |
 | [CR-0653](CR0653-a-delegated-token-total-supplied-for-an-agent.md) | A delegated token total supplied for an agent outside this session is dropped whenever the session ran any subagent, because the reading's 'subagents included' flag is per session, not per agent | Deferred | Low | Feature | 2026-10-22 | EP0322 |

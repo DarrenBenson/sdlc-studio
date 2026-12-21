@@ -1,0 +1,6 @@
+UNIT: US1179
+BRIEF: 1533ff387a0c-827536c6
+VERDICT: APPROVE
+ISSUES: [gap] resolve_vitest_from_cache (verify_ac.py, name in r["name"]) reads the -t name as a literal substring while vitest reads it as a regex, so a name with regex characters such as "regex (x)" is answered green from the batch where its own run would match nothing\; the base gate lane read names the same way, and no test pins a regex-character name
+BLOCKING: none
+RULINGS: Judged from a consuming project's side with a stub npx and a story of five criteria. One `--batch` run made exactly one vitest JSON call and stderr said "batch: cached 4 vitest assertion(s) from one run". The failed assertion was red, the skipped and absent ones fell back to their own per-criterion call, and the passed ones were green. Under `--no-shell` the shell-spelled line was refused rather than answered from the cache. Compound shell lines (and, pipe, redirect, cd prefix, semicolon) are not read and run on their own. The vitest batch tests, test_gate_vitest_batch, test_verify_lane_batch and test_verify_lane_workers all passed (-n 2). In a detached worktree, a mutant reading skipped as pass failed 3 tests, and a mutant ignoring `--no-shell` failed the no-shell test. The worktree is removed.

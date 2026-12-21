@@ -16,7 +16,7 @@ Decomposed from CR0769. Delivers the work CR0769 requested.
 
 - [x] [US1403: drive step reads the load average and outside test runs before it starts an agent, with a threshold and mode in config and a faked-load fixture for each branch](../stories/US1403-drive-step-reads-the-load-average-and-outside.md)
 - [ ] [US1404: The lane brief states the load it read and, over the threshold, tells the agent to run test modules one at a time](../stories/US1404-the-lane-brief-states-the-load-it-read.md)
-- [ ] [US1405: `verify_ac` names load as the probable cause of a timeout under load and records it apart from a failure](../stories/US1405-verify-ac-names-load-as-the-probable-cause.md)
+- [x] [US1405: `verify_ac` names load as the probable cause of a timeout under load and records it apart from a failure](../stories/US1405-verify-ac-names-load-as-the-probable-cause.md)
 
 ## Acceptance Criteria (Epic Level)
 
