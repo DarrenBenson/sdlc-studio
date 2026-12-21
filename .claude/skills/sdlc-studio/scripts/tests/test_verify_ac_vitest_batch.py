@@ -23,6 +23,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent))
+import gate  # noqa: E402
 import verify_ac  # noqa: E402
 
 STUB = ("#!/bin/sh\n"
@@ -68,11 +69,11 @@ class VitestBatchTests(unittest.TestCase):
                                           encoding="utf-8")
         return bins
 
-    def _run(self, root: Path, bins: Path) -> tuple[int, str, str]:
+    def _run(self, root: Path, bins: Path, *extra: str) -> tuple[int, str, str]:
         out, err = io.StringIO(), io.StringIO()
         with unittest.mock.patch.dict(os.environ, {"PATH": str(bins)}), \
                 contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
-            rc = verify_ac.main(["run", "--id", "US9001", "--root", str(root), "--batch"])
+            rc = verify_ac.main(["run", "--id", "US9001", "--root", str(root), "--batch", *extra])
         return rc, out.getvalue(), err.getvalue()
 
     @staticmethod
@@ -183,6 +184,41 @@ class VitestBatchTests(unittest.TestCase):
             calls = self._vitest_calls(bins)[before:]
             self.assertEqual(len(calls), 2, calls)  # the batch, then the criterion's own run
             self.assertIn("-t present", calls[1])
+
+    def test_a_shell_line_is_not_answered_from_the_batch_when_shell_is_off(self) -> None:
+        dsl = 'vitest tests/a.test.ts -t "dsl one"'
+        shell = 'shell npx vitest run tests/a.test.ts -t "shell one"'
+        rows = [("tests/a.test.ts", "dsl one", "passed"), ("tests/a.test.ts", "shell one", "passed")]
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            bins = self._project(root, [dsl, shell], rows)
+            rc, out, err = self._run(root, bins, "--no-shell")
+            # The shell line may not run, so the batch may not stand in for running it.
+            self.assertEqual(rc, 1, out + err)
+            self.assertIn("pass=1 fail=1", out)
+            self.assertIn("FAIL AC2", out)
+        # Positive control: with shell allowed both are answered from the one run.
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            bins = self._project(root, [dsl, shell], rows)
+            rc, out, err = self._run(root, bins)
+            self.assertEqual(rc, 0, out + err)
+            self.assertEqual(len(self._vitest_calls(bins)), 1)
+        self.assertIsNone(verify_ac.resolve_vitest_from_cache(shell, [
+            {"file": "/p/tests/a.test.ts", "name": "shell one", "status": "passed"}],
+            allow_shell=False))
+
+    def test_the_release_lane_reads_the_spellings_the_command_reads(self) -> None:
+        crit = [f'shell npx vitest run tests/a.test.ts -t "case {n}"' if n % 2
+                else f'vitest tests/a.test.ts -t "case {n}"' for n in range(4)]
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            bins = self._project(root, crit, [("tests/a.test.ts", f"case {n}", "passed")
+                                              for n in range(4)])
+            with unittest.mock.patch.dict(os.environ, {"PATH": str(bins)}):
+                res = gate._verify_acs(str(root), batch=True)
+            self.assertEqual(len(self._vitest_calls(bins)), 1, self._vitest_calls(bins))
+            self.assertIn("vitest batch resolved 4 of 4", res["detail"])
 
 
 if __name__ == "__main__":

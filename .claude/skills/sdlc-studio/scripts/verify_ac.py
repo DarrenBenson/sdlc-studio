@@ -3151,13 +3151,29 @@ def vitest_batch_cache(repo_root: Path, files: list[str], timeout: float) -> lis
     return rows
 
 
-def resolve_vitest_from_cache(verifier: str, rows: list[dict]) -> VerifierResult | None:
+class VitestBatch(list):
+    """The rows of one vitest run, with `resolved` counting the criteria answered from them.
+    `view()` gives each story its own count over the same rows, so workers never share one
+    counter; the caller adds the views' counts."""
+
+    resolved = 0
+
+    def view(self) -> "VitestBatch":
+        return VitestBatch(self)
+
+
+def resolve_vitest_from_cache(verifier: str, rows: list[dict],
+                              allow_shell: bool = True) -> VerifierResult | None:
     """The verdict the batch gives a one-file, one-name vitest line, or None where the caller
     must run it alone: the line is not that form, no test of that file holds the name, or every
     test that does was skipped or left todo. A failed assertion is red; a pass needs at least one
-    assertion that passed, and a skip is never read as one."""
+    assertion that passed, and a skip is never read as one. A `shell` line is answered only
+    where shell lines may run (`allow_shell`), because the cache must not stand in for a run
+    the trust boundary would refuse."""
     crit = vitest_criterion(verifier)
     if crit is None:
+        return None
+    if not allow_shell and verifier.strip().partition(" ")[0].lower() == "shell":
         return None
     file, name = crit
     hits = [r for r in rows if (r["file"] == file or r["file"].endswith("/" + file))
@@ -3348,7 +3364,10 @@ def verify_story(
         if jest_cache is not None:
             result = resolve_jest_from_cache(verifier, jest_cache)
         if result is None and vitest_cache:
-            result = resolve_vitest_from_cache(verifier, vitest_cache)
+            result = resolve_vitest_from_cache(verifier, vitest_cache,
+                                               allow_shell=story_allow_shell)
+            if result is not None and isinstance(vitest_cache, VitestBatch):
+                vitest_cache.resolved += 1
         if result is None and pytest_cache is not None:
             result = resolve_pytest_from_cache(verifier, pytest_cache, pytest_collected)
         if result is None:
