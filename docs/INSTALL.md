@@ -153,6 +153,24 @@ gemini skills install https://github.com/DarrenBenson/sdlc-studio   # Gemini CLI
 Codex auto-discovers skills placed in its skills directory; you can also use its
 in-session `$skill-installer`.
 
+## Plugin manifests
+
+The repository carries three plugin manifests beside the installer. Each names the skill
+folder `.claude/skills/sdlc-studio` and carries the skill's version:
+
+| Route | Manifest |
+| --- | --- |
+| Claude Code plugin | `.claude-plugin/plugin.json` and `.claude-plugin/marketplace.json` |
+| Agent Plugins 1.0 | `plugin.json` at the repository root |
+| Gemini CLI extension | `gemini-extension.json` at the repository root |
+
+`install.sh` still works for every harness and stays the supported path. No marketplace
+listing exists yet: submitting to one waits for Darren Benson's go-ahead, and nothing in this
+repository submits. `python3 tools/plugin_manifest_check.py` refuses a manifest whose name or
+version differs from the skill's, or whose folder differs from the one `install.sh` copies.
+The manifests read no model, tier or effort, so a harness on one model installs the skill
+unchanged.
+
 ## Manual install
 
 Clone and copy the skill folder into whichever directory from the

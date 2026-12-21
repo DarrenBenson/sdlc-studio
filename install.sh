@@ -8,6 +8,8 @@ set -e
 # Configuration
 REPO="DarrenBenson/sdlc-studio"
 BRANCH="main"
+# The plugin manifests are held to this name and to .claude/skills/$SKILL_NAME by
+# tools/plugin_manifest_check.py; rename the skill there too.
 SKILL_NAME="sdlc-studio"
 ALL_TARGETS="claude codex gemini opencode copilot agents"
 

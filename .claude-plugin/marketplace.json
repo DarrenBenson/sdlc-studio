@@ -1,0 +1,13 @@
+{
+  "name": "sdlc-studio",
+  "owner": { "name": "Darren Benson" },
+  "plugins": [
+    {
+      "name": "sdlc-studio",
+      "source": "./",
+      "version": "6.7.0",
+      "description": "Harness-agnostic Agent Skill for governed software delivery, human in the lead.",
+      "skills": ["./.claude/skills/sdlc-studio"]
+    }
+  ]
+}

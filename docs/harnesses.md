@@ -39,6 +39,16 @@ Copilot CLI.
 | The Stop hook that flags an owed sprint close | Claude Code | `status` reports an owed close as an advisory ([gate.md][gate]) |
 | The `afterAgentResponse` usage hook | Cursor CLI | The opt-in cloud usage API reading; with neither, no figure, as for the token meter ([meter_cursor.py][cursor]) |
 
+## Plugin routes
+
+Three plugin manifests sit at the repository root: `.claude-plugin/plugin.json` with
+`.claude-plugin/marketplace.json` for Claude Code, `plugin.json` for Agent Plugins 1.0, and
+`gemini-extension.json` for the Gemini CLI. `install.sh` still works for every harness
+([INSTALL.md](INSTALL.md#plugin-manifests)). No manifest names a model, a tier or an effort
+setting, so a harness on a single model with no tier map installs and loads the skill with no
+refusal and no fallback to another vendor's model. `tools/plugin_manifest_check.py` holds each
+manifest to the skill's name and version and to the folder `install.sh` copies.
+
 ## How each cell was verified
 
 - **Install path.** The folders in `install.sh`'s `target_dir` and `install.ps1`'s target map.
