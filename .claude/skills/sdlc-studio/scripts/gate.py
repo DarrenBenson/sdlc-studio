@@ -2279,6 +2279,62 @@ def record_verify_run(root: str, res: dict) -> None:
         "recorded_at": sdlc_md.now_iso8601()}, indent=2))
 
 
+#: Where the release lane keeps how many consecutive releases each criterion has flaked on.
+FLAKE_HISTORY_FILE = "sdlc-studio/.local/verify-flakes.json"
+FLAKE_BUG_AFTER_DEFAULT = 3
+
+
+def _flake_history(root) -> dict:
+    """`{criterion: consecutive releases flaked}` as last recorded; unreadable reads as empty."""
+    try:
+        data = json.loads((Path(root) / FLAKE_HISTORY_FILE).read_text(encoding="utf-8"))  # bare-read-ok: not an artefact body; the lane's own JSON record
+    except (OSError, ValueError):
+        return {}
+    return {k: v for k, v in data.items() if isinstance(v, int)} if isinstance(data, dict) else {}
+
+
+def _flake_history_update(root, flaky: list[str], ran: set[str]) -> dict:
+    """The history after one release: each criterion in `flaky` one release longer, each other
+    criterion that `ran` back to nothing, and one that did not run left as it was."""
+    before = _flake_history(root)
+    history = {k: v for k, v in before.items() if k not in ran}
+    for key in flaky:
+        history[key] = before.get(key, 0) + 1
+    return history
+
+
+def _write_flake_history(root, history: dict) -> None:
+    path = Path(root) / FLAKE_HISTORY_FILE
+    path.parent.mkdir(parents=True, exist_ok=True)
+    sdlc_md.atomic_write(path, json.dumps(history, indent=2, sort_keys=True))
+
+
+def _bug_candidates(root, history: dict | None = None) -> list[str]:
+    """The criteria whose recorded flake run is `gate.flake_bug_after` releases or more."""
+    import config  # noqa: PLC0415 - local: only the release lane reads the threshold
+    raw = config.get(root, "gate.flake_bug_after", FLAKE_BUG_AFTER_DEFAULT)
+    limit = raw if isinstance(raw, int) and not isinstance(raw, bool) and raw >= 1 \
+        else FLAKE_BUG_AFTER_DEFAULT
+    history = _flake_history(root) if history is None else history
+    return sorted(k for k, v in history.items() if v >= limit)
+
+
+def _flaky_clause(flaky: list[dict], candidates: list[str]) -> str:
+    """The sentence the release verdict carries for criteria that were red in the parallel pass
+    and green alone, with the load the shared probe read, and for those that keep flaking."""
+    parts = []
+    if flaky:
+        shown = "; ".join(
+            f"{f['story']}::{f['ac']} (load "
+            f"{'unread' if f.get('load') is None else format(f['load'], '.0f')})" for f in flaky)
+        parts.append(f" FLAKY UNDER LOAD: {len(flaky)} criterion/criteria red in the parallel "
+                     f"pass and green alone, not counted red: {shown}.")
+    if candidates:
+        parts.append(f" BUG CANDIDATE: {', '.join(candidates)} flaked on repeated consecutive "
+                     f"releases; file a bug for each.")
+    return "".join(parts)
+
+
 def note_changed_only_run(root: str) -> None:
     """Count one changed-only run against the schedule. The commit and the time of the last
     green full verify are left exactly as they were: this run is not a full green."""
@@ -2545,7 +2601,13 @@ def _verify_acs(root: str, timeout: int | None = None, allow_external: bool = Fa
                          f"REFERENCE to green CI run {run_ids} on this tree: not executed here "
                          f"and not counted in the figures above.")
 
+    flaky: list[dict] = []        # criteria red in the parallel pass and green alone
+    ran_ids: set[str] = set()     # every criterion this run judged, for the flake history
+    flake_ids: list[str] = []
+
     def _finish(res: dict) -> dict:
+        if record_base:
+            _write_flake_history(str(rr), _flake_history_update(str(rr), flake_ids, ran_ids))
         res["scope"] = {"by_reference": referenced, "by_reference_acs": ref_acs, "mode": scope["mode"], "base": scope["base"],
                         "run": len(stories), "not_in_scope": len(out_of_scope),
                         "not_in_scope_acs": not_in_scope_acs, "reason": scope["reason"]}
@@ -2654,6 +2716,9 @@ def _verify_acs(root: str, timeout: int | None = None, allow_external: bool = Fa
             pytest_cache.resolved += resolved
         story_id = sdlc_md.extract_record_id(path.stem) or path.stem
         acs += report.ac_count
+        flaky.extend({**f, "story": story_id} for f in report.flaky)
+        flake_ids.extend(f"{story_id}::{f['ac']}" for f in report.flaky)
+        ran_ids.update(f"{story_id}::{ac}" for ac in report.passed)
         manual += report.manual
         unspec += report.unspecified
         if report.unspecified:
@@ -2682,6 +2747,8 @@ def _verify_acs(root: str, timeout: int | None = None, allow_external: bool = Fa
                 unbuilt.append(f"{name} [{status or '?'}]")
     executable = acs - manual - unspec
     elapsed = int(time.time() - started)
+    scope_note += _flaky_clause(flaky, _bug_candidates(
+        str(rr), _flake_history_update(str(rr), flake_ids, ran_ids)))
     # State the cost and the scope. A `--release` run that got fast by judging less
     # is the exact defect `--release` exists to catch, so a reader must be able to tell the two
     # apart without rerunning it.

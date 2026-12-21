@@ -73,6 +73,13 @@ def _workspace(root: Path, files: dict[str, list]) -> list[str]:
     return nodes
 
 
+def _unscaled_retry(root: Path) -> None:
+    """Keep the lone retry of a red batched node on the same timeout, so a node slower than
+    its ceiling still reads red there."""
+    (root / "sdlc-studio" / ".config.yaml").write_text(
+        "gate:\n  solo_retry_timeout_factor: 1\n", encoding="utf-8")
+
+
 def _stories(root: Path, nodes: list[str]) -> None:
     """One Done story per node, US9101 upwards, whose one criterion is `pytest <node>`."""
     stories = root / "sdlc-studio" / "stories"
@@ -209,6 +216,7 @@ class VerifyLaneBatchTests(unittest.TestCase):
         ceiling's variable and default are named in the lane's detail and in `gate.py --help`."""
         _workspace(self.root, {"tests/test_t.py": [("test_slow", 3, True, False),
                                                    ("test_fast", 0, True, False)]})
+        _unscaled_retry(self.root)
         story = next((self.root / "sdlc-studio" / "stories").glob("US9101-*.md"))
         with mock.patch.dict(os.environ, _env(**{gate.VERIFY_BATCH_TIMEOUT_ENV: "120"}),
                              clear=True):
@@ -220,8 +228,9 @@ class VerifyLaneBatchTests(unittest.TestCase):
                                                 repo_root=self.root, pytest_cache=cache)
             own_spawn = verify_ac.verify_story(story, dry_run=True, timeout=2,
                                                repo_root=self.root)
-        self.assertEqual([("test_fast", "batch"), ("test_slow", "batch")], sorted(ran_in_lane),
-                         "both resolve from the batch; neither spawns on its own")
+        self.assertEqual([("test_fast", "batch"), ("test_slow", "batch"), ("test_slow", "spawn")],
+                         sorted(ran_in_lane),
+                         "both resolve from the batch; only the slow one runs again, alone")
         self.assertEqual(1, res["count"], res["detail"])
         self.assertIn("US9101::AC1", res["detail"])
         self.assertNotIn("US9102::AC1", res["detail"], "the fast test is the positive control")
@@ -245,15 +254,16 @@ class VerifyLaneBatchTests(unittest.TestCase):
         slow node is answered by the batch alone and the file holds one block for it."""
         _workspace(self.root, {"tests/test_t.py": [("test_slow", 2, True, False),
                                                    ("test_fast", 0, True, False)]})
+        _unscaled_retry(self.root)
         detail = self.root / "detail.txt"
         with mock.patch.dict(os.environ, _env(**{gate.VERIFY_BATCH_TIMEOUT_ENV: "120",
                                                  verify_ac.RED_DETAIL_ENV: str(detail)}),
                              clear=True):
             res = gate._verify_acs(str(self.root), timeout=1, batch=True)
         self.assertEqual(1, res["count"], res["detail"])
-        self.assertEqual([("test_fast", "batch"), ("test_slow", "batch")],
+        self.assertEqual([("test_fast", "batch"), ("test_slow", "batch"), ("test_slow", "spawn")],
                          sorted((name, where) for name, _, where in _ran(self.root)),
-                         "the slow node was spawned on its own for the record")
+                         "the slow node ran alone once, as the retry, and not again for the record")
         text = detail.read_text(encoding="utf-8")
         self.assertEqual(1, text.count("red: US9101::AC1"), text)
         self.assertNotIn("US9102", text, "the fast test is the positive control")

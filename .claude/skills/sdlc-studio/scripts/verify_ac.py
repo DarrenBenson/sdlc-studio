@@ -2604,6 +2604,39 @@ class StoryReport:
     #: Per criterion, a hash of the Verify expression(s) it was last verified under. Written to
     #: the report so the next run can tell a pass under a changed expression from a re-run.
     verifier_fingerprints: dict[str, str] = field(default_factory=dict)
+    #: Criteria red in the batched pass and green when run alone: `{ac, verifier, load,
+    #: threshold, over}`, the load being the one shared probe's reading when the retry went green.
+    flaky: list[dict] = field(default_factory=list)
+
+
+#: The default factor a lone retry scales the per-verifier timeout by, and the config key that
+#: sets it (`gate.solo_retry_timeout_factor`).
+SOLO_RETRY_FACTOR_DEFAULT = 3
+
+
+def solo_retry_factor(repo_root: Path) -> float:
+    """The factor a lone retry multiplies the timeout by: `gate.solo_retry_timeout_factor`, a
+    number above zero; anything else, or an unreadable config, reads as the default."""
+    try:
+        import config  # noqa: PLC0415 - sibling script, read only when a retry is launched
+        raw = config.get(repo_root, "gate.solo_retry_timeout_factor", SOLO_RETRY_FACTOR_DEFAULT)
+    except Exception:  # noqa: BLE001 - an unreadable config must not change a verdict
+        return SOLO_RETRY_FACTOR_DEFAULT
+    if isinstance(raw, bool) or not isinstance(raw, (int, float)) or raw <= 0:
+        return SOLO_RETRY_FACTOR_DEFAULT
+    return raw
+
+
+def _load_reading(repo_root: Path) -> dict:
+    """The host's load as `lib/drive.py load_probe` reads it, the one probe every caller shares;
+    a probe that cannot run reads as no load."""
+    try:
+        from lib import drive  # noqa: PLC0415 - read only when a retry has gone green
+        got = drive.load_probe(repo_root)
+    except Exception:  # noqa: BLE001 - an unreadable probe must not change a verdict
+        return {"load": None, "threshold": None, "over": False}
+    return {"load": got.get("load"), "threshold": got.get("threshold"),
+            "over": bool(got.get("over"))}
 
 
 def verifier_fingerprint(block: ACBlock) -> str:
@@ -3433,6 +3466,7 @@ def verify_story(
     pending: list = []  # (block, new_state) - applied bottom-up after the loop
     restamped: set[int] = set()  # heading lines whose evidence goes with the old stamp
     batched: set[str] = set()  # the verifier lines a batch answered, not their own run
+    retried: list[dict] = []  # lines red in the batch and green alone, until a criterion owns them
 
     def run_alone(verifier: str) -> VerifierResult:
         return run_verifier(verifier, timeout, repo_root,
@@ -3447,12 +3481,26 @@ def verify_story(
                                                allow_shell=story_allow_shell)
             if result is not None and isinstance(vitest_cache, VitestBatch):
                 vitest_cache.resolved += 1
+        parallel = False
         if result is None and pytest_cache is not None:
             result = resolve_pytest_from_cache(verifier, pytest_cache, pytest_collected)
+            parallel = result is not None
         if result is None:
             result = run_alone(verifier)
         else:
             batched.add(verifier)
+            if parallel and not result.ok:
+                # Red in the parallel pass: run it alone, on a longer timeout, before it counts.
+                # Green alone is a flake under load, reported and not failed; red alone leaves
+                # the batch's verdict standing, as it always has.
+                factor = solo_retry_factor(repo_root)
+                again = run_verifier(verifier, max(1, int(timeout * factor)), repo_root,
+                                     allow_shell=story_allow_shell,
+                                     allow_fallback=allow_fallback)
+                if again.ok:
+                    batched.discard(verifier)
+                    retried.append({"verifier": verifier, **_load_reading(repo_root)})
+                    result = again
         return result
 
     for block in blocks:
@@ -3475,6 +3523,8 @@ def verify_story(
         # in two environments was green while its second line failed.
         verifier, result = first_red(run_lines(block.verifiers, run_one))
         fingerprint = verifier_fingerprint(block)
+        report.flaky.extend({"ac": block.ac_id, **found} for found in retried)
+        retried.clear()
 
         if result.ok:
             recorded = (block.verified_state or "").strip().lower()

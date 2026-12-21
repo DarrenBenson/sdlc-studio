@@ -175,6 +175,7 @@
  "test_gate_reads_once": 0,
  "test_gate_run_tests_paths": 0,
  "test_gate_selection_reaches_loaders": 0,
+ "test_gate_solo_retry": 0,
  "test_gate_suite_durations": 0,
  "test_gate_vitest_batch": 0,
  "test_gate_changed_only_release": 0,
