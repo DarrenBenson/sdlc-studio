@@ -1,0 +1,79 @@
+{
+  "unit": "US1470",
+  "digest": "3f67c66d79723042 at e07761a211d2",
+  "report": "sdlc-studio/.local/lane/landed/wt-us1470/US1470-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "batched red is not retried",
+      "file": ".claude/skills/sdlc-studio/scripts/verify_ac.py",
+      "old": "            if parallel and not result.ok:",
+      "new": "            if parallel and result.ok:",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate_solo_retry.py::SoloRetryTests::test_a_retry_green_criterion_is_flaky_and_does_not_fail_the_lane",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "retry timeout not scaled",
+      "file": ".claude/skills/sdlc-studio/scripts/verify_ac.py",
+      "old": "max(1, int(timeout * factor))",
+      "new": "max(1, int(timeout))",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate_solo_retry.py::SoloRetryTests::test_retry_timeout_is_scaled_by_the_config_factor",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "default factor 1",
+      "file": ".claude/skills/sdlc-studio/scripts/verify_ac.py",
+      "old": "SOLO_RETRY_FACTOR_DEFAULT = 3",
+      "new": "SOLO_RETRY_FACTOR_DEFAULT = 1",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate_solo_retry.py::SoloRetryTests::test_retry_timeout_is_scaled_by_the_config_factor",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "load not carried",
+      "file": ".claude/skills/sdlc-studio/scripts/verify_ac.py",
+      "old": "return {\"load\": got.get(\"load\"), \"threshold\"",
+      "new": "return {\"load\": None, \"threshold\"",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate_solo_retry.py::SoloRetryTests::test_flaky_report_uses_the_existing_load_probe",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "retry green recorded for a red retry",
+      "file": ".claude/skills/sdlc-studio/scripts/verify_ac.py",
+      "old": "                if again.ok:\n                    batched.discard",
+      "new": "                if True:\n                    batched.discard",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate_solo_retry.py::SoloRetryTests::test_a_criterion_red_alone_still_fails_the_lane",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "bug threshold off by one",
+      "file": ".claude/skills/sdlc-studio/scripts/gate.py",
+      "old": "sorted(k for k, v in history.items() if v >= limit)",
+      "new": "sorted(k for k, v in history.items() if v > limit)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate_solo_retry.py::SoloRetryTests::test_repeat_flakes_are_listed_for_a_bug",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "green release does not reset the count",
+      "file": ".claude/skills/sdlc-studio/scripts/gate.py",
+      "old": "if k not in ran}",
+      "new": "if True}",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate_solo_retry.py::SoloRetryTests::test_repeat_flakes_are_listed_for_a_bug",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "count does not accumulate",
+      "file": ".claude/skills/sdlc-studio/scripts/gate.py",
+      "old": "history[key] = before.get(key, 0) + 1",
+      "new": "history[key] = 1",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate_solo_retry.py::SoloRetryTests::test_repeat_flakes_are_listed_for_a_bug",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}
