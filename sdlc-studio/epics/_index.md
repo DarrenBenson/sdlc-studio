@@ -6,10 +6,10 @@
 
 | Status | Count |
 | --- | --- |
-| Draft | 62 |
+| Draft | 61 |
 | Ready | 0 |
 | Approved | 0 |
-| In Progress | 5 |
+| In Progress | 6 |
 | Done | 311 |
 | Superseded | 39 |
 | **Total** | **417** |
@@ -92,7 +92,7 @@
 | [EP0393](EP0393-a-backlog-pair-judged-distinct-stops-reporting-as.md) | A backlog pair judged distinct stops reporting as a duplicate | Draft | 1 | -- | 2026-12-06 | 2026-12-06 |
 | [EP0394](EP0394-every-cost-figure-is-in-price-table-dollars.md) | Every cost figure is in price-table dollars | Done | 6 | -- | 2026-12-06 | 2026-12-06 |
 | [EP0395](EP0395-a-brief-carries-only-the-lessons-that-apply.md) | A brief carries only the lessons that apply, and a repair that keeps failing can step up a tier | Draft | 3 | -- | 2026-12-06 | 2026-12-06 |
-| [EP0396](EP0396-drive-and-the-verifier-read-the-machine-s.md) | Drive and the verifier read the machine's load before they start or judge work | Draft | 3 | -- | 2026-12-06 | 2026-12-06 |
+| [EP0396](EP0396-drive-and-the-verifier-read-the-machine-s.md) | Drive and the verifier read the machine's load before they start or judge work | In Progress | 3 | -- | 2026-12-06 | 2026-12-06 |
 | [EP0397](EP0397-the-evidence-pack-carries-an-ai-use-register.md) | The evidence pack carries an AI-use register a change board can read | Draft | 3 | -- | 2026-12-06 | 2026-12-06 |
 | [EP0398](EP0398-the-gate-runs-a-project-s-own-security.md) | The gate runs a project's own security scanners at commit and at push | Draft | 2 | -- | 2026-12-06 | 2026-12-06 |
 | [EP0399](EP0399-a-delivery-baseline-is-frozen-before-the-first.md) | A delivery baseline is frozen before the first sprint and shown beside every later run | Draft | 3 | -- | 2026-12-06 | 2026-12-06 |
