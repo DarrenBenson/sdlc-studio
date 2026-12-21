@@ -6,14 +6,14 @@
 
 | Status | Count |
 | --- | --- |
-| Open | 2 |
+| Open | 3 |
 | In Progress | 0 |
 | Fixed | 1624 |
 | Verified | 0 |
 | Closed | 88 |
 | Won't Fix | 334 |
 | Superseded | 59 |
-| **Total** | **2107** |
+| **Total** | **2108** |
 
 ## All Bugs
 
@@ -361,6 +361,7 @@
 | [BG2106](BG2106-the-evidence-annex-stays-at-1-11-although.md) | The evidence annex stays at 1.11 although BG2094 added the `dollar_basis` envelope mark, which the Versioning rule says raises the minor version | Fixed | Low | 2026-12-20 | 2026-12-20 |
 | [BG2107](BG2107-bg2106-changed-the-prd-s-evidence-annex-version.md) | BG2106 changed the PRD's evidence annex version with no PRD Changelog row, so `test_lean_prd_refresh` is red on main | Fixed | Low | 2026-12-21 | 2026-12-21 |
 | [BG2108](BG2108-a-commit-that-changes-sdlc-studio-prd-md.md) | A commit that changes sdlc-studio/prd.md does not select `test_lean_prd_refresh`, so a PRD edit with no Changelog row passes the commit hook and reddens main | Open | Low | 2026-12-21 | 2026-12-21 |
+| [BG2109](BG2109-test-lean-release-verify-ceiling-fails-intermittently-inside.md) | `test_lean_release_verify_ceiling` fails intermittently inside the commit hook's parallel selection and passes alone | Open | Low | 2026-12-21 | 2026-12-21 |
 
 ## Archived Releases
 

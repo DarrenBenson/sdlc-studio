@@ -1,0 +1,79 @@
+{
+  "unit": "US1466",
+  "digest": "0e79baf5a6a0efe6 at d451f8dc8cfc",
+  "report": "sdlc-studio/.local/lane/landed/wt-us1466/US1466-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "armed-key-ignored",
+      "file": ".claude/skills/sdlc-studio/scripts/verify_ac.py",
+      "old": "    return val\n    print(f\"warning: {WHOLE_SUITE_KEY}",
+      "new": "    return False\n    print(f\"warning: {WHOLE_SUITE_KEY}",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_verify_ac_whole_suite_lint.py::WholeSuiteLintTests::test_armed_key_refuses_whole_suite_lines",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "closed-judged",
+      "file": ".claude/skills/sdlc-studio/scripts/verify_ac.py",
+      "old": "whole = lint_whole_suite(expr) if authoring else None",
+      "new": "whole = lint_whole_suite(expr)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_verify_ac_whole_suite_lint.py::WholeSuiteLintTests::test_closed_stories_are_not_judged",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "empty-escape-passes",
+      "file": ".claude/skills/sdlc-studio/scripts/verify_ac.py",
+      "old": "if whole and not escape:",
+      "new": "if whole and escape is None:",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_verify_ac_whole_suite_lint.py::WholeSuiteLintTests::test_a_named_escape_passes_and_an_empty_one_does_not",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "pytest-node-flagged",
+      "file": ".claude/skills/sdlc-studio/scripts/verify_ac.py",
+      "old": "if any(\"::\" in t for t in rest) or \"-k\" in rest",
+      "new": "if \"-k\" in rest",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_verify_ac_whole_suite_lint.py::WholeSuiteLintTests::test_narrowed_lines_are_not_flagged",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "playwright-grep-flagged",
+      "file": ".claude/skills/sdlc-studio/scripts/verify_ac.py",
+      "old": "or t.startswith(\"--grep=\") for t in rest) or positional[1:]",
+      "new": "for t in rest) or positional[1:]",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_verify_ac_whole_suite_lint.py::WholeSuiteLintTests::test_narrowed_lines_are_not_flagged",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "vitest-bare-passes",
+      "file": ".claude/skills/sdlc-studio/scripts/verify_ac.py",
+      "old": "        if names or [t for t in positional if t != \"run\"]:\n            return None\n        kind = \"vitest\"",
+      "new": "        if True:\n            return None\n        kind = \"vitest\"",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_verify_ac_whole_suite_lint.py::WholeSuiteLintTests::test_whole_suite_lines_warn_and_name_the_narrower_form",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "npm-test-passes",
+      "file": ".claude/skills/sdlc-studio/scripts/verify_ac.py",
+      "old": "rest[:1] in ([\"test\"], [\"t\"])",
+      "new": "rest[:1] in ([\"tst\"], [\"t\"])",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_verify_ac_whole_suite_lint.py::WholeSuiteLintTests::test_whole_suite_lines_warn_and_name_the_narrower_form",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "refusal-exit-zero",
+      "file": ".claude/skills/sdlc-studio/scripts/verify_ac.py",
+      "old": "return 1 if (refused or whole_refused) else 0",
+      "new": "return 1 if refused else 0",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_verify_ac_whole_suite_lint.py::WholeSuiteLintTests::test_armed_key_refuses_whole_suite_lines",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

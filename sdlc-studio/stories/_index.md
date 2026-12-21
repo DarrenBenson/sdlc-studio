@@ -8,11 +8,11 @@
 | --- | --- |
 | Proposed | 0 |
 | Draft | 164 |
-| Ready | 9 |
+| Ready | 8 |
 | Planned | 0 |
 | In Progress | 0 |
 | Review | 0 |
-| Done | 1088 |
+| Done | 1089 |
 | Won't Implement | 115 |
 | Deferred | 0 |
 | Superseded | 97 |
@@ -253,7 +253,7 @@
 | [US1463](US1463-a-story-review-routes-each-non-blocking-gap.md) | A story review routes each non-blocking gap: repaired in-round, recorded once, or filed only as a user-facing defect | Done | EP0415 | 2026-12-17 | 2026-12-17 |
 | [US1464](US1464-the-run-report-states-the-bugs-its-reviews.md) | The run report states the bugs its reviews filed per unit judged and the gaps left recorded | Done | EP0415 | 2026-12-17 | 2026-12-17 |
 | [US1465](US1465-cut-v6-7-0.md) | Cut v6.7.0 | Done | EP0416 | 2026-12-17 | 2026-12-17 |
-| [US1466](US1466-verify-ac-lint-warns-on-a-new-whole.md) | `verify_ac` lint warns on a new whole-suite Verify line, names the narrower form, and refuses it when armed unless an escape names why | Ready | EP0417 | 2026-12-20 | 2026-12-20 |
+| [US1466](US1466-verify-ac-lint-warns-on-a-new-whole.md) | `verify_ac` lint warns on a new whole-suite Verify line, names the narrower form, and refuses it when armed unless an escape names why | Done | EP0417 | 2026-12-20 | 2026-12-20 |
 | [US1467](US1467-the-story-template-and-the-testing-reference-steer.md) | The story template and the testing reference steer each executable criterion to a named test or tag | Done | EP0417 | 2026-12-20 | 2026-12-20 |
 | [US1468](US1468-gate-py-release-verifies-only-the-criteria-reached.md) | gate.py --release verifies only the criteria reached by files changed since the last green full verify, always running a criterion whose test file changed | Ready | EP0417 | 2026-12-20 | 2026-12-20 |
 | [US1469](US1469-the-release-report-names-the-verify-mode-its.md) | The release report names the verify mode, its base commit and the count not run, and --full or the configured schedule runs the whole corpus | Ready | EP0417 | 2026-12-20 | 2026-12-20 |
