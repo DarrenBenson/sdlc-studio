@@ -757,6 +757,22 @@ def _agent_worktree(root: Path, agent: str) -> Path | None:
     return None
 
 
+def _rejoinder_tier(root: Path, unit: str) -> str:
+    """The tier the round-2 handover brief is taken at: the deeper of the unit's risk
+    band and the tier its standing REJECT was recorded at, never the lighter one
+    `critic.rejoinder_tier` derives for a bounded repair, which `sprint sign` later refuses on a
+    full-band unit. An unreadable or unrecorded REJECT tier leaves the band's."""
+    import critic  # noqa: PLC0415 - sibling; the band's tier and the REJECT's
+    tier = critic.tier_for(root, unit)
+    try:
+        taken = str(critic.seat_standing_reject(root, unit, "qa").get("tier") or "").split(" ", 1)[0]
+    except (OSError, ValueError):
+        return tier
+    if taken in critic.TIERS and critic.TIERS.index(taken) < critic.TIERS.index(tier):
+        return taken
+    return tier
+
+
 def _after_builder(root: Path, agent: str, wt: Path, state: dict, record: dict) -> list[str]:
     """A builder's hand-back landed: a landing of its worktree that stopped after its commit is
     resumed with `lane land --resume` for the units its land record names."""
@@ -789,12 +805,8 @@ def _after_builder(root: Path, agent: str, wt: Path, state: dict, record: dict) 
         entry = record.get(key) or {}
         if entry.get("stage") == "repair":
             rnd, reviewer = int(entry.get("round") or 1) + 1, entry.get("reviewer")
-            # BG2102: the round is briefed at the depth the unit's risk band demands, never the
-            # lighter one `critic.py brief --rejoinder` derives for a bounded repair, which
-            # `sprint sign` later refuses on a full-band unit
-            import critic  # noqa: PLC0415 - sibling; the band's tier
             brief = run_script(root, "critic.py", "brief", "--unit", unit, "--seat", "qa",
-                               "--rejoinder", "--tier", critic.tier_for(root, unit))
+                               "--rejoinder", "--tier", _rejoinder_tier(root, unit))
             kept = keep(root, unit, "rejoinder", brief)
             if brief.returncode or not brief.stdout.strip():
                 raise _Stop(decision_record(

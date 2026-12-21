@@ -19979,7 +19979,7 @@ class RoundTwoHandoverBriefTierTests(unittest.TestCase):
 
     UNIT = "US0001"
 
-    def _rejoinder_args(self, band: str) -> list[str]:
+    def _rejoinder_args(self, band: str, reject: object = "full") -> list[str]:
         drive = sys.modules.get("lib.drive") or importlib.import_module("lib.drive")
         lanes = sys.modules.get("lib.lanes") or importlib.import_module("lib.lanes")
         run_state = sys.modules.get("lib.run_state") or importlib.import_module("lib.run_state")
@@ -20006,6 +20006,10 @@ class RoundTwoHandoverBriefTierTests(unittest.TestCase):
                 unittest.mock.patch.object(lanes, "cache_decision", return_value=warm), \
                 unittest.mock.patch.object(lanes, "record_agent"), \
                 unittest.mock.patch.object(critic, "tier_for", return_value=band), \
+                unittest.mock.patch.object(
+                    critic, "seat_standing_reject",
+                    **({"side_effect": ValueError("none")} if reject is None
+                       else {"return_value": {"tier": f"{reject} (derived)"}})), \
                 unittest.mock.patch.dict(sys.modules, {"critic": critic}):
             drive._after_builder(root, "abc123", wt, {"batch": [self.UNIT]}, record)
         del run_state
@@ -20018,5 +20022,19 @@ class RoundTwoHandoverBriefTierTests(unittest.TestCase):
         args = self._rejoinder_args("full")
         self.assertIn("--rejoinder", args)
         self.assertEqual("full", args[args.index("--tier") + 1], args)
-        light = self._rejoinder_args("light")
+        light = self._rejoinder_args("light", "light")
         self.assertEqual("light", light[light.index("--tier") + 1], light)
+
+    def _tier(self, band: str, reject: object) -> str:
+        args = self._rejoinder_args(band, reject)
+        return args[args.index("--tier") + 1]
+
+    def test_the_round_two_brief_is_no_shallower_than_the_reject_it_answers(self) -> None:
+        """AC1. MUTANT: the REJECT's tier ignored, so the band's alone is passed. The
+        controls: full over light and light over light keep their tier, and a REJECT that
+        cannot be read leaves the band's."""
+        self.assertEqual("full", self._tier("light", "full"))
+        self.assertEqual("full", self._tier("full", "light"))
+        self.assertEqual("light", self._tier("light", "light"))
+        self.assertEqual("light", self._tier("light", None))
+        self.assertEqual("full", self._tier("full", None))
