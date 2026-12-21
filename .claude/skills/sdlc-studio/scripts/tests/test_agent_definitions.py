@@ -422,5 +422,86 @@ class SpawnSiteTests(unittest.TestCase):
         self.assertEqual([], missing, "the lane brief's lessons block omits these builder traps")
 
 
+class RenderedAgentTests(unittest.TestCase):
+    """`init` writes the agents in each selected harness's native format, keeps a file the user
+    edited, and names no model."""
+
+    def _project(self, config_text: str) -> Path:
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        root = Path(tmp.name)
+        (root / "sdlc-studio").mkdir()
+        (root / "sdlc-studio" / ".config.yaml").write_text(config_text, encoding="utf-8")
+        return root
+
+    def _init(self, root: Path) -> dict:
+        sys.path.insert(0, str(SKILL / "scripts"))
+        import init  # noqa: PLC0415
+        return init.init(root)
+
+    def test_only_selected_harnesses_are_written(self) -> None:
+        """US1478 AC1. A project selecting Codex and Copilot gets both agents under
+        `.codex/agents/` and `.github/agents/`, no other harness folder, and `.claude/agents`
+        as before; a project selecting none gets none. MUTANTS: every harness written; a
+        selected harness skipped."""
+        root = self._project("agents:\n  harnesses: [codex, copilot]\n")
+        self._init(root)
+        for name in ("sdlc-builder", "sdlc-reviewer"):
+            self.assertTrue((root / ".codex" / "agents" / f"{name}.toml").is_file())
+            self.assertTrue((root / ".github" / "agents" / f"{name}.agent.md").is_file())
+            self.assertTrue((root / ".claude" / "agents" / f"{name}.md").is_file())
+        for folder in (".gemini", ".opencode"):
+            self.assertFalse((root / folder).exists(), folder)
+        bare = self._project("{}\n")
+        self._init(bare)
+        for folder in (".codex", ".gemini", ".opencode", ".github"):
+            self.assertFalse((bare / folder).exists(), folder)
+
+    def test_rerun_refreshes_its_own_file_and_keeps_an_edited_one(self) -> None:
+        """US1478 AC2. After a second run a file init wrote and nobody touched is rewritten
+        from the source, and an edited one is unchanged and named as kept. MUTANTS: the edited
+        file overwritten; the untouched file never refreshed; the kept file not named."""
+        root = self._project("agents:\n  harnesses: [gemini, opencode]\n")
+        self._init(root)
+        untouched = root / ".gemini" / "agents" / "sdlc-builder.md"
+        edited = root / ".opencode" / "agents" / "sdlc-reviewer.md"
+        sibling = root / ".opencode" / "agents" / "sdlc-builder.md"
+        # Make the untouched file stale as an older init would have left it, then edit another.
+        record_path = root / "sdlc-studio" / ".local" / "rendered-agents.json"
+        stale = untouched.read_text(encoding="utf-8") + "old\n"
+        untouched.write_text(stale, encoding="utf-8")
+        import hashlib
+        import json
+        record = json.loads(record_path.read_text(encoding="utf-8"))
+        record[".gemini/agents/sdlc-builder.md"] = hashlib.sha256(stale.encode()).hexdigest()
+        record_path.write_text(json.dumps(record), encoding="utf-8")
+        mine = "my own reviewer\n"
+        edited.write_text(mine, encoding="utf-8")
+        before = sibling.read_text(encoding="utf-8")
+        result = self._init(root)
+        self.assertNotIn("old", untouched.read_text(encoding="utf-8"))
+        self.assertEqual(mine, edited.read_text(encoding="utf-8"))
+        self.assertEqual([".opencode/agents/sdlc-reviewer.md"], result["kept"])
+        self.assertEqual(before, sibling.read_text(encoding="utf-8"))
+
+    def test_single_model_harness_writes_agents_without_a_model(self) -> None:
+        """US1478 AC3. Copilot on grok-4.7 with routing off and no tier map: init returns,
+        writes the agents with no model field and no vendor model id, and the two pages say so.
+        MUTANTS: a model field written; a refusal raised for want of a tier map; a page's
+        sentence dropped."""
+        root = self._project("agents:\n  harnesses: [copilot]\nmodel: grok-4.7\n")
+        result = self._init(root)
+        self.assertEqual([], result["unwritable"])
+        for name in ("sdlc-builder", "sdlc-reviewer"):
+            text = (root / ".github" / "agents" / f"{name}.agent.md").read_text(encoding="utf-8")
+            head = text.split("\n---\n")[0]
+            self.assertNotRegex(head, r"(?im)^model\s*:")
+            self.assertNotRegex(text, r"claude-(opus|sonnet|haiku|fable)|gpt-\d|gemini-\d")
+        for page in ("reference-config.md", "docs/harnesses.md"):
+            base = SKILL if page.startswith("reference") else REPO
+            body = " ".join((base / page).read_text(encoding="utf-8").split())
+            self.assertIn("names no model", body, page)
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -16,6 +16,7 @@ non-judgement steps (tree, indexes, agent-instructions) need no confirmation. Pu
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import os
 import re
@@ -24,7 +25,7 @@ from datetime import date
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from lib import sdlc_md  # noqa: E402
+from lib import agent_render, sdlc_md  # noqa: E402
 import config  # noqa: E402  (the merged project config a seeded singleton states)
 import file_finding  # noqa: E402  (reuse ensure_index - the index helper)
 
@@ -90,6 +91,89 @@ def _write_definition(path: Path, text: str) -> str | None:
     except OSError as exc:
         return f"{type(exc).__name__}: {exc.strerror or exc}"
     return None
+# What init last wrote for each rendered agent file: path -> sha256 of the text. A file whose
+# hash still matches is init's own and is refreshed; any other is the user's and is kept.
+RENDERED_RECORD = "sdlc-studio/.local/rendered-agents.json"
+
+
+def selected_harnesses(root: Path | str) -> list[str]:
+    """The harnesses the project's `agents.harnesses` config names that agents can be rendered
+    for, in the renderer's order. Unset or empty selects none; a name that is not a known
+    harness is ignored, never refused."""
+    chosen = config.get(root, "agents.harnesses", [])
+    if isinstance(chosen, str):
+        chosen = [chosen]
+    if not isinstance(chosen, list):
+        return []
+    names = {str(c).strip().lower() for c in chosen}
+    return [h for h in agent_render.HARNESSES if h in names]
+
+
+def _sha(text: str) -> str:
+    return hashlib.sha256(text.encode("utf-8")).hexdigest()
+
+
+def write_rendered_agents(root: Path | str, force: bool = False,
+                          dry_run: bool = False) -> dict:
+    """Render the shipped agent sources for each selected harness and write them under the
+    harness's own folder. A file init wrote and the user has not touched is refreshed; a file
+    that differs from what init last wrote, or that init has no record of, is kept and named.
+    No model or tool field is written, so nothing depends on a tier map. Returns `created`,
+    `refreshed`, `kept` and `unwritable` lists."""
+    root = Path(root)
+    out: dict = {"created": [], "refreshed": [], "kept": [], "unwritable": []}
+    harnesses = selected_harnesses(root)
+    if not harnesses:
+        return out
+    record_path = root / RENDERED_RECORD
+    try:
+        record = json.loads(record_path.read_text(encoding="utf-8"))
+        record = record if isinstance(record, dict) else {}
+    except (OSError, ValueError):
+        record = {}
+    fields = seed_fields(root, date.today().isoformat())
+    changed = False
+    for src, _dst in AGENT_DEFINITIONS:
+        template = SKILL / "templates" / src
+        if not template.is_file():
+            continue
+        agent = agent_render.parse_source(seed_text(template, fields, root))
+        for harness in harnesses:
+            rel = agent_render.target_path(harness, agent["name"])
+            text = agent_render.render(agent, harness)
+            path = root / rel
+            if path.exists():
+                try:
+                    current = path.read_text(encoding="utf-8")
+                except (OSError, UnicodeDecodeError):
+                    out["kept"].append(rel)
+                    continue
+                if current == text:
+                    record[rel] = _sha(text)
+                    continue
+                if not force and record.get(rel) != _sha(current):
+                    out["kept"].append(rel)
+                    continue
+                bucket = "refreshed"
+            else:
+                bucket = "created"
+            if not dry_run:
+                if why := _write_definition(path, text):
+                    out["unwritable"].append({"path": rel, "reason": why})
+                    continue
+                record[rel] = _sha(text)
+                changed = True
+            out[bucket].append(rel)
+    if changed:
+        try:
+            record_path.parent.mkdir(parents=True, exist_ok=True)
+            record_path.write_text(json.dumps(record, indent=2, sort_keys=True) + "\n",
+                                   encoding="utf-8")
+        except OSError:
+            pass
+    return out
+
+
 # The placeholders init can derive without judgement. Everything else is left visibly
 # unfilled - see `_fill_known`, which owns the substitution and its postcondition.
 KNOWN_FIELDS = ("project_name", "language", "date", "last_updated")
@@ -581,7 +665,12 @@ def stage_agents(root: Path | str, force: bool = False) -> dict:
     if "AGENTS.md" not in unreadable and not _authored(root, root / "AGENTS.md", starters[0][0]):
         todo.append("fill in the {{placeholders}} in AGENTS.md - the project specifics an agent "
                     "cannot infer")
+    rendered = write_rendered_agents(root, force=force)
+    created += rendered["created"] + rendered["refreshed"]
+    skipped += rendered["kept"]
+    unwritable += rendered["unwritable"]
     return {"created": created, "skipped": skipped, "unwritable": unwritable,
+            "kept": rendered["kept"],
             **({"directive": "; ".join(todo)} if todo else {})}
 
 
@@ -827,6 +916,12 @@ def init(repo_root: Path | str, detect: bool = False, scaffold: bool = False,
         if st.exists():
             _write(dst, seed_text(st, fields, root))
 
+    # 4a. the same agents in each selected harness's native format
+    rendered = write_rendered_agents(root, force=force, dry_run=dry_run)
+    created += rendered["created"] + rendered["refreshed"]
+    skipped += rendered["kept"]
+    unwritable += rendered["unwritable"]
+
     # 5. decisions log (project infrastructure, always seeded empty)
     dec_tmpl = SKILL / "templates" / "decisions.md"
     if dec_tmpl.exists():
@@ -864,7 +959,7 @@ def init(repo_root: Path | str, detect: bool = False, scaffold: bool = False,
                 _write(rel, seed_text(st, fields, root))
 
     return {"created": created, "skipped": skipped, "unwritable": unwritable, "language": lang,
-            "scaffold": scaffold, "dry_run": dry_run,
+            "kept": rendered["kept"], "scaffold": scaffold, "dry_run": dry_run,
             "tailoring": {"suggestions": suggestions, "applied": applied,
                           "written": written,
                           "accepted": bool(accept_tailoring and not dry_run)}}
@@ -884,6 +979,8 @@ def cmd_run(args: argparse.Namespace) -> int:
         print(f"  + {c}")
     for u in r["unwritable"]:
         print(f"  ! {u['path']} skipped - cannot be written ({u['reason']})")
+    for k in r.get("kept", []):
+        print(f"  = {k} kept - you edited it")
     if r["skipped"]:
         print(f"  ({len(r['skipped'])} existing left untouched)")
     tailoring = r.get("tailoring") or {}

@@ -28,6 +28,19 @@ in an editor is untested. The install path is the folder each installer writes, 
 then the one `--local` writes; one `--target agents` install also serves Codex, Gemini CLI and
 Copilot CLI.
 
+## Agents in each harness
+
+`init` writes the `sdlc-builder` and `sdlc-reviewer` agents for each harness a project lists under
+`agents.harnesses` in `sdlc-studio/.config.yaml`: Codex as `.codex/agents/<name>.toml`, Gemini CLI
+as `.gemini/agents/<name>.md`, GitHub Copilot as `.github/agents/<name>.agent.md` and opencode as
+`.opencode/agents/<name>.md`, all from one markdown source ([agent_render.py][render]). A harness
+not listed gets no folder. A re-run refreshes a file `init` wrote and keeps one you edited,
+naming it as kept. A rendered agent names no model and no tool list, so it uses the session's
+model: a project on a single model with no tier map, such as Copilot on grok-4.7, gets the agents
+with no refusal and no fallback to a vendor's model. Each format's fields were read from the
+harness's own documentation; only name, description and instructions are written until more are
+confirmed.
+
 ## Fallbacks
 
 | Feature | Works in | Without it |
@@ -112,6 +125,7 @@ fallback.", "Nothing." or "not available".
 
 [install]: ../install.sh
 [init]: ../.claude/skills/sdlc-studio/scripts/init.py
+[render]: ../.claude/skills/sdlc-studio/scripts/lib/agent_render.py
 [usage]: ../.claude/skills/sdlc-studio/scripts/lib/harness_usage.py
 [meters]: ../.claude/skills/sdlc-studio/scripts/lib/token_meters.py
 [codex]: ../.claude/skills/sdlc-studio/scripts/lib/meter_codex.py

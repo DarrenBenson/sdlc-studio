@@ -504,6 +504,8 @@ test_execution:
 # its script falls back to when the key is unset. See reference-config.md#other-settings.
 profile: full              # full | lite - see reference-config.md#profile
 serves_coverage: false     # true turns the Serves: persona-coverage check on before any tag
+agents:
+  harnesses: []            # codex | gemini | copilot | opencode: the harnesses init writes the builder and reviewer agents for
 batch_size:                # the advisory batch-size lane; off while both are unset
   max_lines: null
   max_files: null
