@@ -20,7 +20,10 @@ reviewer, and the Build step's reason for the difference.
 # test-census-subject: .claude/skills/sdlc-studio/reference-sprint.md
 from __future__ import annotations
 
+import contextlib
+import io
 import re
+import shutil
 import sys
 import tempfile
 import unittest
@@ -457,32 +460,106 @@ class RenderedAgentTests(unittest.TestCase):
         for folder in (".codex", ".gemini", ".opencode", ".github"):
             self.assertFalse((bare / folder).exists(), folder)
 
+    def _rerun(self, root: Path) -> dict:
+        import init  # noqa: PLC0415
+        return init.write_rendered_agents(root)
+
+    def _stale(self, path: Path) -> None:
+        """Make `path` an older render: body changed, marker re-hashed to match as an older
+        init would have left it."""
+        import init  # noqa: PLC0415
+        text = path.read_text(encoding="utf-8")
+        m = init._MARKER_RE.search(text)
+        body = text[:m.start()] + text[m.end():] + "old\n"
+        harness = "codex" if path.suffix == ".toml" else "md"
+        path.write_text(init._stamp(body, harness), encoding="utf-8")
+
     def test_rerun_refreshes_its_own_file_and_keeps_an_edited_one(self) -> None:
         """US1478 AC2. After a second run a file init wrote and nobody touched is rewritten
         from the source, and an edited one is unchanged and named as kept. MUTANTS: the edited
-        file overwritten; the untouched file never refreshed; the kept file not named."""
-        root = self._project("agents:\n  harnesses: [gemini, opencode]\n")
+        file overwritten; the untouched file never refreshed; the kept file not named; no
+        marker written after a write."""
+        root = self._project("agents:\n  harnesses: [gemini, opencode, codex]\n")
         self._init(root)
         untouched = root / ".gemini" / "agents" / "sdlc-builder.md"
+        stale_toml = root / ".codex" / "agents" / "sdlc-builder.toml"
         edited = root / ".opencode" / "agents" / "sdlc-reviewer.md"
         sibling = root / ".opencode" / "agents" / "sdlc-builder.md"
-        # Make the untouched file stale as an older init would have left it, then edit another.
-        record_path = root / "sdlc-studio" / ".local" / "rendered-agents.json"
-        stale = untouched.read_text(encoding="utf-8") + "old\n"
-        untouched.write_text(stale, encoding="utf-8")
-        import hashlib
-        import json
-        record = json.loads(record_path.read_text(encoding="utf-8"))
-        record[".gemini/agents/sdlc-builder.md"] = hashlib.sha256(stale.encode()).hexdigest()
-        record_path.write_text(json.dumps(record), encoding="utf-8")
-        mine = "my own reviewer\n"
-        edited.write_text(mine, encoding="utf-8")
+        for path in (untouched, stale_toml, sibling, edited):
+            self.assertRegex(path.read_text(encoding="utf-8"),
+                             r"sdlc-studio:generated sha256=[0-9a-f]{64}")
+        self.assertFalse((root / "sdlc-studio" / ".local" / "rendered-agents.json").exists())
+        self._stale(untouched)
+        self._stale(stale_toml)
+        edited.write_text(edited.read_text(encoding="utf-8") + "my own line\n", encoding="utf-8")
+        mine = edited.read_text(encoding="utf-8")
         before = sibling.read_text(encoding="utf-8")
-        result = self._init(root)
+        result = self._rerun(root)
         self.assertNotIn("old", untouched.read_text(encoding="utf-8"))
+        self.assertNotIn("old", stale_toml.read_text(encoding="utf-8"))
         self.assertEqual(mine, edited.read_text(encoding="utf-8"))
         self.assertEqual([".opencode/agents/sdlc-reviewer.md"], result["kept"])
+        self.assertIn(".gemini/agents/sdlc-builder.md", result["refreshed"])
         self.assertEqual(before, sibling.read_text(encoding="utf-8"))
+
+    def test_fresh_clone_with_no_local_state_still_refreshes_and_keeps(self) -> None:
+        """A checkout with no `.local` at all refreshes an outdated generated file and keeps an
+        edited or unmarked one, because each file carries its own marker. MUTANTS: the
+        decision read from `.local`; a markerless file refreshed; an edit under a valid marker
+        refreshed."""
+        root = self._project("agents:\n  harnesses: [gemini, copilot, opencode]\n")
+        self._init(root)
+        shutil.rmtree(root / "sdlc-studio" / ".local", ignore_errors=True)
+        outdated = root / ".gemini" / "agents" / "sdlc-builder.md"
+        self._stale(outdated)
+        edited = root / ".github" / "agents" / "sdlc-builder.agent.md"
+        edited.write_text(edited.read_text(encoding="utf-8") + "mine\n", encoding="utf-8")
+        unmarked = root / ".opencode" / "agents" / "sdlc-builder.md"
+        unmarked.write_text("no marker here\n", encoding="utf-8")
+        result = self._rerun(root)
+        self.assertNotIn("old", outdated.read_text(encoding="utf-8"))
+        self.assertIn(".gemini/agents/sdlc-builder.md", result["refreshed"])
+        self.assertEqual({".github/agents/sdlc-builder.agent.md",
+                          ".opencode/agents/sdlc-builder.md"}, set(result["kept"]))
+        self.assertEqual("no marker here\n", unmarked.read_text(encoding="utf-8"))
+        self.assertFalse((root / "sdlc-studio" / ".local" / "rendered-agents.json").exists())
+
+    def test_a_rerun_with_nothing_changed_writes_nothing_and_names_nothing(self) -> None:
+        """Positive control: an untouched, current file is neither refreshed nor kept."""
+        root = self._project("agents:\n  harnesses: [codex]\n")
+        self._init(root)
+        result = self._rerun(root)
+        self.assertEqual([], result["created"] + result["refreshed"] + result["kept"])
+
+    def test_cmd_run_names_a_kept_file_in_its_output(self) -> None:
+        """The text a user sees names the kept file. MUTANT: the kept line dropped."""
+        root = self._project("agents:\n  harnesses: [codex]\n")
+        self._init(root)
+        path = root / ".codex" / "agents" / "sdlc-reviewer.toml"
+        path.write_text(path.read_text(encoding="utf-8") + "# mine\n", encoding="utf-8")
+        sys.path.insert(0, str(SKILL / "scripts"))
+        import init  # noqa: PLC0415
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            init.main(["run", "--root", str(root)])
+        self.assertIn(".codex/agents/sdlc-reviewer.toml kept - you edited it", out.getvalue())
+
+    def test_a_bare_string_harness_selects_that_harness_and_a_scalar_none(self) -> None:
+        """`agents.harnesses: codex` selects codex; a non-list, non-string value selects none.
+        MUTANT: the bare-string branch treated as none."""
+        sys.path.insert(0, str(SKILL / "scripts"))
+        import init  # noqa: PLC0415
+        self.assertEqual(["codex"], init.selected_harnesses(self._project("agents:\n  harnesses: codex\n")))
+        self.assertEqual([], init.selected_harnesses(self._project("agents:\n  harnesses: 7\n")))
+
+    def test_dry_run_writes_no_rendered_file(self) -> None:
+        """A dry run reports the file as created and writes none. MUTANT: dry run writes."""
+        root = self._project("agents:\n  harnesses: [codex]\n")
+        sys.path.insert(0, str(SKILL / "scripts"))
+        import init  # noqa: PLC0415
+        result = init.write_rendered_agents(root, dry_run=True)
+        self.assertEqual(2, len(result["created"]))
+        self.assertFalse((root / ".codex").exists())
 
     def test_single_model_harness_writes_agents_without_a_model(self) -> None:
         """US1478 AC3. Copilot on grok-4.7 with routing off and no tier map: init returns,

@@ -34,8 +34,9 @@ Copilot CLI.
 `agents.harnesses` in `sdlc-studio/.config.yaml`: Codex as `.codex/agents/<name>.toml`, Gemini CLI
 as `.gemini/agents/<name>.md`, GitHub Copilot as `.github/agents/<name>.agent.md` and opencode as
 `.opencode/agents/<name>.md`, all from one markdown source ([agent_render.py][render]). A harness
-not listed gets no folder. A re-run refreshes a file `init` wrote and keeps one you edited,
-naming it as kept. A rendered agent names no model and no tool list, so it uses the session's
+not listed gets no folder. Each file carries a generated marker holding a hash of its own text, so a re-run on any
+checkout refreshes a file whose text still matches it and keeps one you edited or that has no
+marker, naming it as kept. A rendered agent names no model and no tool list, so it uses the session's
 model: a project on a single model with no tier map, such as Copilot on grok-4.7, gets the agents
 with no refusal and no fallback to a vendor's model. Each format's fields were read from the
 harness's own documentation; only name, description and instructions are written until more are

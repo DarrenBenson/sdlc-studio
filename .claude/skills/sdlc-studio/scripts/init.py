@@ -91,9 +91,11 @@ def _write_definition(path: Path, text: str) -> str | None:
     except OSError as exc:
         return f"{type(exc).__name__}: {exc.strerror or exc}"
     return None
-# What init last wrote for each rendered agent file: path -> sha256 of the text. A file whose
-# hash still matches is init's own and is refreshed; any other is the user's and is kept.
-RENDERED_RECORD = "sdlc-studio/.local/rendered-agents.json"
+# Each rendered agent file carries its own generated marker: a comment line holding the sha256 of
+# the file's text without that line. A file whose text still matches its marker is init's own and is
+# refreshed; one that no longer matches it, or has none, is the user's and is kept.
+_MARKER_RE = re.compile(r"^(?:# |<!-- )sdlc-studio:generated sha256=([0-9a-f]{64})(?: -->)?\n",
+                        re.MULTILINE)
 
 
 def selected_harnesses(root: Path | str) -> list[str]:
@@ -113,11 +115,26 @@ def _sha(text: str) -> str:
     return hashlib.sha256(text.encode("utf-8")).hexdigest()
 
 
+def _stamp(text: str, harness: str) -> str:
+    """`text` with the generated marker of its own hash: first line of a TOML file, the first
+    line after the frontmatter of a markdown one. Both are comments the harness ignores."""
+    if harness == "codex":
+        return f"# sdlc-studio:generated sha256={_sha(text)}\n" + text
+    end = text.index("\n---\n", 3) + len("\n---\n")
+    return text[:end] + f"<!-- sdlc-studio:generated sha256={_sha(text)} -->\n" + text[end:]
+
+
+def _is_own(current: str) -> bool:
+    """True when `current` carries a marker and the text without it still matches the hash."""
+    m = _MARKER_RE.search(current)
+    return bool(m) and _sha(current[:m.start()] + current[m.end():]) == m.group(1)
+
+
 def write_rendered_agents(root: Path | str, force: bool = False,
                           dry_run: bool = False) -> dict:
     """Render the shipped agent sources for each selected harness and write them under the
-    harness's own folder. A file init wrote and the user has not touched is refreshed; a file
-    that differs from what init last wrote, or that init has no record of, is kept and named.
+    harness's own folder. A file whose text still matches the hash in its own marker is refreshed;
+    one that no longer matches it, or carries no marker, is kept and named.
     No model or tool field is written, so nothing depends on a tier map. Returns `created`,
     `refreshed`, `kept` and `unwritable` lists."""
     root = Path(root)
@@ -125,14 +142,7 @@ def write_rendered_agents(root: Path | str, force: bool = False,
     harnesses = selected_harnesses(root)
     if not harnesses:
         return out
-    record_path = root / RENDERED_RECORD
-    try:
-        record = json.loads(record_path.read_text(encoding="utf-8"))
-        record = record if isinstance(record, dict) else {}
-    except (OSError, ValueError):
-        record = {}
     fields = seed_fields(root, date.today().isoformat())
-    changed = False
     for src, _dst in AGENT_DEFINITIONS:
         template = SKILL / "templates" / src
         if not template.is_file():
@@ -140,7 +150,7 @@ def write_rendered_agents(root: Path | str, force: bool = False,
         agent = agent_render.parse_source(seed_text(template, fields, root))
         for harness in harnesses:
             rel = agent_render.target_path(harness, agent["name"])
-            text = agent_render.render(agent, harness)
+            text = _stamp(agent_render.render(agent, harness), harness)
             path = root / rel
             if path.exists():
                 try:
@@ -149,9 +159,8 @@ def write_rendered_agents(root: Path | str, force: bool = False,
                     out["kept"].append(rel)
                     continue
                 if current == text:
-                    record[rel] = _sha(text)
                     continue
-                if not force and record.get(rel) != _sha(current):
+                if not force and not _is_own(current):
                     out["kept"].append(rel)
                     continue
                 bucket = "refreshed"
@@ -161,16 +170,7 @@ def write_rendered_agents(root: Path | str, force: bool = False,
                 if why := _write_definition(path, text):
                     out["unwritable"].append({"path": rel, "reason": why})
                     continue
-                record[rel] = _sha(text)
-                changed = True
             out[bucket].append(rel)
-    if changed:
-        try:
-            record_path.parent.mkdir(parents=True, exist_ok=True)
-            record_path.write_text(json.dumps(record, indent=2, sort_keys=True) + "\n",
-                                   encoding="utf-8")
-        except OSError:
-            pass
     return out
 
 
