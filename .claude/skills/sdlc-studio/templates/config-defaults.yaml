@@ -515,6 +515,9 @@ engagement_floor:          # a bare `engagement_floor: judgement` sets the mode 
 gate:
   budget_seconds: 45       # the gate cost report's budget for the standard lanes
   full_verify_every: weekly  # weekly | N (every Nth release) | never: when `--release` verifies every criterion
+  ci_reuse:                # off by default; see reference-config.md
+    enabled: false         # true records a criterion a green same-tree CI job covers as verified by reference
+    jobs: {}               # CI job name -> test files or folders it runs, e.g. unit: [tests/unit]
 indexes:
   archive_after: 30        # terminal rows a live index carries before reconcile advises archive.py
 instructions:

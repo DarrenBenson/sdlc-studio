@@ -106,6 +106,10 @@ def _reconcile(root: str) -> dict:
         kinds = ", ".join(f"{k} x{n}" for k, n in sorted(settled.items()))
         detail += (f" (+{sum(settled.values())} mechanical, not blocking: {kinds} - "
                    f"`reconcile.py settle` applies them)")
+    stale = reference_drift(root)
+    if stale:
+        total += len(stale)
+        detail += f"; {len(stale)} CI reference problem(s): {'; '.join(stale)}"
     return {"count": total, "blocking": True, "detail": detail}
 
 
@@ -2270,6 +2274,8 @@ def record_verify_run(root: str, res: dict) -> None:
     sdlc_md.atomic_write(path, json.dumps({
         "commit": commit, "mode": scope["mode"], "count": res.get("count"),
         "stories_run": scope["run"], "not_in_scope_acs": scope["not_in_scope_acs"],
+        "by_reference": scope.get("by_reference", []),
+        "by_reference_count": len(scope.get("by_reference", [])),
         "recorded_at": sdlc_md.now_iso8601()}, indent=2))
 
 
@@ -2344,6 +2350,118 @@ def verify_scope(root: str, stories: list) -> dict:
                       f"at {base[:9]}"}
 
 
+def _ci_runs(root: str) -> list[dict]:
+    """Recent CI runs as `{id, commit, tree, conclusion, jobs: [{name, conclusion}]}`.
+
+    Read through the forge reader `sprint_report.fetch_ci_runs`, one job per run, named for its
+    workflow. Any failure answers an empty list, which reuses nothing: a run that cannot be read
+    is never taken on trust. A run whose commit is not in this clone has no tree here and never
+    matches one."""
+    import sprint_report  # noqa: PLC0415 - local: only the reuse lane reads CI
+    try:
+        rows, _source = sprint_report.fetch_ci_runs(Path(root))
+    except Exception:  # noqa: BLE001 - an unreadable forge reuses nothing
+        return []
+    runs = []
+    for item in rows:
+        tree = _git_out(root, "rev-parse", f"{item.get('headSha')}^{{tree}}")
+        if tree and item.get("databaseId") is not None:
+            runs.append({"id": str(item["databaseId"]), "commit": item.get("headSha"),
+                         "tree": tree, "conclusion": item.get("conclusion"),
+                         "jobs": [{"name": item.get("workflowName"),
+                                   "conclusion": item.get("conclusion")}]})
+    return runs
+
+
+def _git_out(root: str, *args: str) -> str | None:
+    import subprocess  # noqa: PLC0415
+    try:
+        out = subprocess.run(["git", *args], cwd=root, capture_output=True, text=True, timeout=10)
+    except (OSError, subprocess.SubprocessError):
+        return None
+    return out.stdout.strip() if out.returncode == 0 and out.stdout.strip() else None
+
+
+def ci_reuse_split(root: str, stories: list) -> tuple[list, list[dict]]:
+    """Split `stories` into those still to execute and the references that replace a run.
+
+    `(to_run, by_reference)`. Reuse is opt-in (`gate.ci_reuse.enabled`) and needs a clean tree,
+    a CI run that is green on exactly this tree, and a green job in that run which the config
+    maps (`gate.ci_reuse.jobs`: job name to the test files or folders it runs) to every test
+    file the story's criteria name. A story with any criterion that is not one bare pytest
+    node, or any file no green job covers, executes in full. Each reference names the run id,
+    its commit, the job and the tree, and lists the criteria it stands for.
+    """
+    import config  # noqa: PLC0415 - local: only the release lane reads the reuse settings
+    import verify_ac  # noqa: PLC0415
+    if config.get(root, "gate.ci_reuse.enabled", False) is not True:
+        return list(stories), []
+    jobs = config.get(root, "gate.ci_reuse.jobs", {})
+    if not isinstance(jobs, dict) or not jobs or changed_paths(root) != []:
+        return list(stories), []
+    tree = _git_out(root, "rev-parse", "HEAD^{tree}")
+    if tree is None:
+        return list(stories), []
+    covers = []
+    for run in _ci_runs(root):
+        if run.get("tree") != tree or run.get("conclusion") != "success":
+            continue
+        for job in run.get("jobs") or []:
+            prefixes = jobs.get(job.get("name"))
+            if job.get("conclusion") == "success" and isinstance(prefixes, list):
+                covers.append((run, job["name"], [str(p) for p in prefixes]))
+    to_run, refs = [], []
+    for story in stories:
+        files = verify_ac.story_pytest_files(story)
+        hit = None
+        for run, name, prefixes in covers:
+            if files and all(any(f == p or f.startswith(p.rstrip("/") + "/") for p in prefixes)
+                             for f in files):
+                hit = (run, name)
+                break
+        if hit is None:
+            to_run.append(story)
+            continue
+        sid = sdlc_md.extract_record_id(Path(story).stem) or Path(story).stem
+        blocks = verify_ac.criteria_blocks(sdlc_md.read_text_safe(story) or "")
+        refs.append({"story": sid, "run": hit[0]["id"], "commit": hit[0]["commit"],
+                     "job": hit[1], "tree": tree,
+                     "criteria": [f"{sid}::AC{i}" for i in range(1, len(blocks) + 1)]})
+    return to_run, refs
+
+
+def reference_drift(root: str) -> list[str]:
+    """What is wrong with the references the last release verify recorded, one line each.
+
+    A reference is missing when it names no run id, commit, job or tree, or the recorded count
+    disagrees with the rows; it is stale when its tree is not the tree of the commit the verify
+    ran on. A record with no references answers nothing."""
+    record = _read_json_file(Path(root) / VERIFY_RUN_FILE)
+    refs = record.get("by_reference")
+    if not isinstance(refs, list) or not refs:
+        return []
+    problems = []
+    if record.get("by_reference_count") != len(refs):
+        problems.append("the recorded reference count does not match its rows")
+    for ref in refs:
+        who = ref.get("story", "?") if isinstance(ref, dict) else "?"
+        if not isinstance(ref, dict) or not all(ref.get(k) for k in
+                                                ("story", "run", "commit", "job", "tree")):
+            problems.append(f"{who}: a reference names no run, commit, job or tree")
+        elif _git_out(root, "rev-parse", f"{record.get('commit')}^{{tree}}") != ref["tree"]:
+            problems.append(f"{who}: reference to run {ref['run']} is stale (its tree is not "
+                            f"the tree the verify ran on)")
+    return problems
+
+
+def _read_json_file(path: Path) -> dict:
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError, UnicodeDecodeError):
+        return {}
+    return data if isinstance(data, dict) else {}
+
+
 def _verify_acs(root: str, timeout: int | None = None, allow_external: bool = False,
                 batch: bool = False, changed_only: bool | None = None,
                 record_base: bool | None = None, full: bool = False) -> dict:
@@ -2406,7 +2524,7 @@ def _verify_acs(root: str, timeout: int | None = None, allow_external: bool = Fa
              {"mode": "full", "base": None, "run": stories, "not_in_scope": [],
               "reason": forced or "every criterion runs"})
     out_of_scope = scope["not_in_scope"]
-    stories = scope["run"]
+    stories, referenced = ci_reuse_split(str(rr), scope["run"])
     not_in_scope_acs = sum(
         1 for p in out_of_scope for b in verify_ac.criteria_blocks(sdlc_md.read_text_safe(p) or ""))
     scope_clause = (
@@ -2419,14 +2537,22 @@ def _verify_acs(root: str, timeout: int | None = None, allow_external: bool = Fa
                      + (f", base {scope['base'][:9]}" if scope["base"] else "")
                      + f", {not_in_scope_acs} AC(s) not run.")
 
+    ref_acs = sum(len(r["criteria"]) for r in referenced)
+    if referenced:
+        run_ids = ", ".join(sorted({f"{r['run']} ({r['commit'][:9]}, job {r['job']})"
+                                    for r in referenced}))
+        scope_clause += (f" {ref_acs} AC(s) in {len(referenced)} story/stories VERIFIED BY "
+                         f"REFERENCE to green CI run {run_ids} on this tree: not executed here "
+                         f"and not counted in the figures above.")
+
     def _finish(res: dict) -> dict:
-        res["scope"] = {"mode": scope["mode"], "base": scope["base"],
+        res["scope"] = {"by_reference": referenced, "by_reference_acs": ref_acs, "mode": scope["mode"], "base": scope["base"],
                         "run": len(stories), "not_in_scope": len(out_of_scope),
                         "not_in_scope_acs": not_in_scope_acs, "reason": scope["reason"]}
         if record_base:
             record_verify_run(str(rr), res)
         if (record_base and scope["mode"] == "full" and not res["count"]
-                and not res.get("unbuilt")):
+                and not res.get("unbuilt") and not referenced):
             record_verify_base(str(rr))
         elif record_base and scope["mode"] == "changed-only" and not res["count"]:
             note_changed_only_run(str(rr))
@@ -2616,10 +2742,11 @@ def _verify_acs(root: str, timeout: int | None = None, allow_external: bool = Fa
         return _finish({"count": count, "blocking": True, "unbuilt": len(unbuilt),
                         "detail": "; ".join(parts) + f" [{cost}]" + green + scope_note
                         + scope_clause})
-    if acs == 0 and out_of_scope:
+    if acs == 0 and (out_of_scope or referenced):
         return _finish({"count": 0, "blocking": True,
                         "detail": f"0 criteria ran: nothing is reached by the files changed "
-                                  f"since the last green full verify [{cost}]" + scope_note
+                                  f"since the last green full verify, or CI covers the rest "
+                                  f"[{cost}]" + scope_note
                                   + scope_clause})
     if acs == 0:
         return {"count": 1, "blocking": True,
