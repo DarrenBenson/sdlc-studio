@@ -614,6 +614,7 @@
  "test_status_vocab_doc": 0,
  "test_story_gap_route": 0,
  "test_story_template_verified": 0,
+ "test_story_template_selector_steer": 0,
  "test_supersede_by_brief": 0,
  "test_surface": 0,
  "test_sweep_selection": 0,

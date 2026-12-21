@@ -90,6 +90,12 @@ Related: help/story.md, reference-story.md
 > criterion whose subject IS the call site (a hook, a CLI verb, a page). Check a written unit with
 > `critic.py caller-check --unit US{{story_id}}`: it reports a unit that adds a mechanism and names
 > no consumer, and a named consumer that resolves to nothing in the tree.
+>
+> **Verify** names the narrowest selector that proves the criterion: a pytest node
+> (`pytest path/to/test_file.py::Class::test_name`), a vitest name filter
+> (`npx vitest run path/to/file.test.ts -t "name"`) or a Playwright tag
+> (`npx playwright test --grep @tag`). A whole-suite command is the exception, kept for a criterion
+> about the suite itself. This applies to new criteria only, with no rewrite of closed stories.
 
 ---
 
