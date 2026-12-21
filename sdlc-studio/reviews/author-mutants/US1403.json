@@ -1,6 +1,6 @@
 {
   "unit": "US1403",
-  "digest": "990855e5dd225d0a at a7bccbb909e4",
+  "digest": "418b3cdb99d1c199 at 86b5b90d384f",
   "report": "sdlc-studio/.local/lane/landed/wt-us1403/US1403-mutation-edits.json",
   "mutants": [
     {
@@ -99,6 +99,42 @@
       "old": "\"runs\": seen, \"over\": over}",
       "new": "\"runs\": seen}",
       "test": ".claude/skills/sdlc-studio/scripts/tests/test_drive_load_probe.py::DriveLoadProbeTests::test_the_probe_is_a_single_importable_function",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "hold-leaves-unit-done",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/drive.py",
+      "old": "record[sdlc_md.norm_id(unit)].update(stage=\"accepted\", reviewer=agent)",
+      "new": "record[sdlc_md.norm_id(unit)].update(stage=\"done\")",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_drive_load_probe.py::DriveWaitResumeTests::test_a_withheld_start_is_printed_by_the_same_step_run_again",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "hold-not-saved",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/drive.py",
+      "old": ".update(stage=\"accepted\", reviewer=agent)\n            _save(root, record)\n        return said",
+      "new": ".update(stage=\"accepted\", reviewer=agent)\n        return said",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_drive_load_probe.py::DriveWaitResumeTests::test_a_withheld_start_is_printed_by_the_same_step_run_again",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "exclude-ignored",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/drive.py",
+      "old": "mine, pid = set(exclude), os.getpid()",
+      "new": "mine, pid = set(), os.getpid()",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_drive_load_probe.py::DriveWaitResumeTests::test_the_probe_leaves_out_the_pids_a_caller_names",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "exclude-not-passed",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/drive.py",
+      "old": "_outside_test_runs(exclude) if over",
+      "new": "_outside_test_runs() if over",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_drive_load_probe.py::LoadProbeExcludeTests::test_the_probe_hands_its_exclusions_to_the_run_scan",
       "result": "killed",
       "answer": ""
     }

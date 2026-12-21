@@ -1,0 +1,6 @@
+UNIT: US1403
+BRIEF: 9b37003cc044-c8b2550c
+VERDICT: APPROVE
+ISSUES: [gap] the repair and review prompts (drive.py:828-851, 1003) still start agents with no load probe, which the changelog fragment and commit now state plainly\; the AC names only the builder start, so it is recorded once and not filed
+BLOCKING: none
+RULINGS: "wait mode dead-ends" CLOSED: at 86b5b90d3 I drove the real `drive.step` twice with faked load (9.5 then 1.0), mode wait: the first run exits 0, prints the waiting line and leaves the entry at accepted under the reviewer\; the second run, same command, prints "recorded already" and the builder prompt path and ends at done. "only the next-builder start is gated" MOVED to the [gap] above (recorded once, not blocking). "reference-config See Also descriptions lost" CLOSED (descriptions back on one line). "probe reusability, own-run siblings listed" CLOSED: load_probe and _outside_test_runs take `exclude`. test_drive_load_probe.py 9 passed with -n 2.

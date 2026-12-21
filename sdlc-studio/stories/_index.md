@@ -8,11 +8,11 @@
 | --- | --- |
 | Proposed | 0 |
 | Draft | 164 |
-| Ready | 11 |
+| Ready | 10 |
 | Planned | 0 |
 | In Progress | 0 |
 | Review | 0 |
-| Done | 1086 |
+| Done | 1087 |
 | Won't Implement | 115 |
 | Deferred | 0 |
 | Superseded | 97 |
@@ -190,7 +190,7 @@
 | [US1400](US1400-each-active-build-lesson-class-records-the-paths.md) | Each active build-lesson class records the paths or unit kind it applies to, filled from the Affects of the units it hit | Draft | EP0395 | 2026-12-06 | 2026-12-06 |
 | [US1401](US1401-a-repair-answering-a-second-reject-routes-one.md) | A repair answering a second REJECT routes one mapped tier up, stays on the session's model and says so when no higher tier is mapped, and `max_same_tier` is read or removed | Draft | EP0395 | 2026-12-06 | 2026-12-06 |
 | [US1402](US1402-a-reviewer-names-its-reproduction-script-in-the.md) | A reviewer names its reproduction script in the verdict, the record keeps it, and the repair brief prints it fenced as data | Draft | EP0395 | 2026-12-06 | 2026-12-06 |
-| [US1403](US1403-drive-step-reads-the-load-average-and-outside.md) | drive step reads the load average and outside test runs before it starts an agent, with a threshold and mode in config and a faked-load fixture for each branch | Ready | EP0396 | 2026-12-06 | 2026-12-06 |
+| [US1403](US1403-drive-step-reads-the-load-average-and-outside.md) | drive step reads the load average and outside test runs before it starts an agent, with a threshold and mode in config and a faked-load fixture for each branch | Done | EP0396 | 2026-12-06 | 2026-12-06 |
 | [US1404](US1404-the-lane-brief-states-the-load-it-read.md) | The lane brief states the load it read and, over the threshold, tells the agent to run test modules one at a time | Draft | EP0396 | 2026-12-06 | 2026-12-06 |
 | [US1405](US1405-verify-ac-names-load-as-the-probable-cause.md) | `verify_ac` names load as the probable cause of a timeout under load and records it apart from a failure | Ready | EP0396 | 2026-12-06 | 2026-12-06 |
 | [US1406](US1406-evidence-pack-writes-a-per-unit-ai-use.md) | `evidence_pack` writes a per-unit AI-use register naming the builder's and each reviewer's seat, model and verdict and the human decisions, with an unrecorded model listed as unknown, never human | Draft | EP0397 | 2026-12-06 | 2026-12-06 |
