@@ -19970,10 +19970,6 @@ class LaneRunLandingStateTests(unittest.TestCase):
                       inspect.getsource(lanes._run))
 
 
-if __name__ == "__main__":
-    unittest.main()
-
-
 class RoundTwoHandoverBriefTierTests(unittest.TestCase):
     """BG2102: the drive's round-2 handover brief is taken at the unit's risk-band tier."""
 
@@ -20038,3 +20034,7 @@ class RoundTwoHandoverBriefTierTests(unittest.TestCase):
         self.assertEqual("light", self._tier("light", "light"))
         self.assertEqual("light", self._tier("light", None))
         self.assertEqual("full", self._tier("full", None))
+
+
+if __name__ == "__main__":
+    unittest.main()
