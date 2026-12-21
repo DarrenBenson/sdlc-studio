@@ -646,6 +646,7 @@
  "test_verify_ac_partial_skip": 0,
  "test_verify_ac_section_boundary": 0,
  "test_verify_ac_vitest_file_and_name": 0,
+ "test_verify_ac_whole_suite_lint": 0,
  "test_verify_help_example": 0,
  "test_verify_lane_batch": 0,
  "test_verify_lane_workers": 0,

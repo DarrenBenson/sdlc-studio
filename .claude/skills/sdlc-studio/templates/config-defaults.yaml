@@ -440,6 +440,10 @@ quality:
   epic_requires_test_spec: true
   mutation_max: 25
   require_full_sections: false
+  # `verify_ac lint` always warns on a whole-suite Verify line (`npm test`, a bare `npx vitest run`,
+  # a bare `npx playwright test`, a whole pytest module) in a story still being authored; true also
+  # refuses it, unless a `- **Whole-suite:** <why>` line under it names why the suite is the subject.
+  refuse_whole_suite_verify: false
 
 # Estimate attribution. `default` names the estimator a unit with no `Estimated-by` is credited
 # to (unset: unattributed). `compulsory_after` maps an id prefix to the first id whose size was

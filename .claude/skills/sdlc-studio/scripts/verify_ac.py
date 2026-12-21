@@ -1280,6 +1280,101 @@ def lint_stacked_verifiers(block: "ACBlock") -> str | None:
             f"needing two checks is two criteria - split the block")
 
 
+#: The key that arms the whole-suite refusal. Off by default: the lint only warns.
+WHOLE_SUITE_KEY = "quality.refuse_whole_suite_verify"
+#: A line that records why a Verify line's subject really is the whole suite, in the same
+#: criterion and after the Verify line: `- **Whole-suite:** <reason>`.
+WHOLE_SUITE_ESCAPE_RE = re.compile(r"^\s*-?\s*\*\*Whole-suite:\*\*\s*(.*?)\s*$", re.IGNORECASE)
+_WHOLE_SUITE_NARROWER = {
+    "pytest": "name a pytest node id (`pytest path/test_x.py::Class::test_name`) or select with `-k`",
+    "vitest": "name the file and the test (`npx vitest run <file> -t \"name\"`)",
+    "playwright": "name the spec or select with `--grep` (`npx playwright test --grep @tag`)",
+    "npm": "run one file and one test directly (`npx vitest run <file> -t \"name\"`, or a pytest node id)",
+}
+
+
+def lint_whole_suite(expr: str) -> str | None:
+    """Advice: a Verify line that runs a whole suite - `npm test`, `npx vitest run` with no file
+    or `-t`, `npx playwright test` with no spec or `--grep`, or a pytest module with no node id
+    or `-k` - when it should run the one test the criterion is about. Returns the narrower form
+    to use, or None for a line that is already narrow or runs something else.
+
+    Whether the line is judged at all is the caller's decision: only a story still being
+    authored is, so a closed story is never rewritten or refused."""
+    try:
+        toks = shlex.split(expr)
+    except ValueError:
+        return None
+    if toks and toks[0].lower() == "shell":
+        toks = toks[1:]
+    while toks and "=" in toks[0] and not toks[0].startswith("-"):
+        toks = toks[1:]            # leading VAR=value assignments
+    if toks[:1] and toks[0] in ("npx", "pnpm", "yarn"):
+        if toks[0] != "npx" and toks[1:2] in (["test"], ["run"]):
+            toks = ["npm"] + toks[1:]
+        else:
+            toks = toks[1:]
+    if toks[:3] == ["python", "-m", "pytest"] or toks[:3] == ["python3", "-m", "pytest"]:
+        toks = toks[2:]
+    if not toks:
+        return None
+    head, rest = toks[0], toks[1:]
+    if any(t in ("&&", "||", ";", "|") for t in rest):
+        return None                # a compound line is a judgement this check cannot make
+    positional = [t for t in rest if not t.startswith("-")]
+    if head == "pytest":
+        if any("::" in t for t in rest) or "-k" in rest or any(t.startswith("-k") for t in rest):
+            return None
+        kind = "pytest"
+    elif head in ("vitest", "jest"):
+        if rest[:1] != ["run"] and head == "vitest" and rest:
+            return None
+        names = [t for t in rest if t in ("-t", "--testNamePattern") or t.startswith("--testNamePattern=")]
+        if names or [t for t in positional if t != "run"]:
+            return None
+        kind = "vitest"
+    elif head == "playwright":
+        if rest[:1] != ["test"]:
+            return None
+        if any(t in ("--grep", "-g") or t.startswith("--grep=") for t in rest) or positional[1:]:
+            return None
+        kind = "playwright"
+    elif head == "npm" and (rest[:1] in (["test"], ["t"]) or rest[:2] == ["run", "test"]):
+        if "--" in rest:
+            return None
+        kind = "npm"
+    else:
+        return None
+    return (f"this line runs a whole suite, so any failure anywhere fails the criterion and a run "
+            f"costs the whole suite: {_WHOLE_SUITE_NARROWER[kind]}. If the whole suite really is "
+            f"the subject, add `- **Whole-suite:** <why>` under the Verify line")
+
+
+def whole_suite_refused(repo_root: Path | str) -> bool:
+    """Is the whole-suite refusal armed? `quality.refuse_whole_suite_verify` in the project's
+    `.config.yaml`, default false. Only a real boolean arms it; anything else warns on stderr
+    and leaves the lint advisory, since a typo must not turn into a refusal."""
+    val = sdlc_md.project_override(repo_root, WHOLE_SUITE_KEY, False)
+    if isinstance(val, bool):
+        return val
+    print(f"warning: {WHOLE_SUITE_KEY}: {val!r} is not true or false; whole-suite Verify lines "
+          "stay advisory (set the key to a boolean to change it)", file=sys.stderr)
+    return False
+
+
+def whole_suite_escape(lines: list[str], idx: int) -> str | None:
+    """The reason recorded for the Verify line at `lines[idx]`: the text of a `Whole-suite:`
+    line after it and before the next Verify line or heading. None when there is no such line;
+    an empty string when the line names no reason."""
+    for line in lines[idx + 1:]:
+        if VERIFY_RE.match(line) or line.lstrip().startswith("#"):
+            return None
+        m = WHOLE_SUITE_ESCAPE_RE.match(line)
+        if m:
+            return m.group(1)
+    return None
+
+
 #: Verbs whose selector can be resolved by COLLECTION - asking the runner what a selector
 #: would select, without executing a single test body.
 _COLLECTABLE = {"pytest"}
@@ -4895,6 +4990,8 @@ def cmd_lint(args: argparse.Namespace) -> int:
         paths += list(walk_stories(under_root(repo_root, "sdlc-studio/bugs"), prefixes=("BG",)))
     flagged = 0
     refused = 0
+    whole_refused = 0
+    refuse_whole = whole_suite_refused(repo_root)
     for p in paths:
         if not p.exists():
             continue
@@ -4915,11 +5012,22 @@ def cmd_lint(args: argparse.Namespace) -> int:
             if stacked:
                 refused += 1
                 print(f"{p.name} {block.ac_id}: REFUSED: {stacked}")
-        for line in text.splitlines():
+        text_lines = text.splitlines()
+        for line_idx, line in enumerate(text_lines):
             m = VERIFY_RE.match(line)
             if not m:
                 continue
             expr = m.group(2).strip()
+            whole = lint_whole_suite(expr) if authoring else None
+            escape = whole_suite_escape(text_lines, line_idx) if whole else None
+            if whole and not escape:
+                why = whole if escape is None else f"the `Whole-suite:` line names no reason; {whole}"
+                if refuse_whole:
+                    whole_refused += 1
+                    print(f"{p.name}: {expr!r}\n    -> REFUSED: whole-suite: {why}")
+                else:
+                    flagged += 1
+                    print(f"{p.name}: {expr!r}\n    -> whole-suite: {why}")
             markdown_only = lint_markdown_evidence(expr, repo_root) if authoring else None
             if markdown_only:
                 refused += 1
@@ -4964,12 +5072,15 @@ def cmd_lint(args: argparse.Namespace) -> int:
             print(f"    [{verb}] {d['verifier']!r}\n"
                   f"        claimed by: {', '.join(d['acs'])}")
     print(f"verify-lint: {flagged} suspicious Verify line(s) (advisory)")
+    if whole_refused:
+        print(f"verify-lint: {whole_refused} whole-suite Verify line(s) REFUSED on a story still "
+              f"being authored ({WHOLE_SUITE_KEY} is on): narrow each one, or record why the "
+              f"whole suite is the subject", file=sys.stderr)
     if refused:
         print(f"verify-lint: {refused} markdown-only verifier(s) REFUSED on a story still "
               f"being authored - each proves a sentence was written, not that the behaviour "
               f"exists", file=sys.stderr)
-        return 1
-    return 0
+    return 1 if (refused or whole_refused) else 0
 
 
 class StagedGitError(RuntimeError):
