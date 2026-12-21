@@ -1,0 +1,70 @@
+{
+  "unit": "US1180",
+  "digest": "8e6835c483df3270 at caa7a2a767f7",
+  "report": "sdlc-studio/.local/lane/landed/wt-us1180/US1180-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "a skipped test counts as a pass",
+      "file": ".claude/skills/sdlc-studio/scripts/gate.py",
+      "old": "if any(r[\"status\"] == \"passed\" for r in hits):",
+      "new": "if True:",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate_vitest_batch.py::GateVitestBatchTests::test_the_batch_and_the_per_criterion_verdicts_agree",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a name the batch does not hold counts green",
+      "file": ".claude/skills/sdlc-studio/scripts/gate.py",
+      "old": "    if not hits:\n        return None\n    if any(r[\"status\"] == \"failed\"",
+      "new": "    if not hits:\n        return verify_ac.VerifierResult(True, \"vitest\", 0, \"\", \"\", 0)\n    if any(r[\"status\"] == \"failed\"",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate_vitest_batch.py::GateVitestBatchTests::test_an_unanswered_criterion_falls_back_to_its_own_run",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the name filter is dropped",
+      "file": ".claude/skills/sdlc-studio/scripts/gate.py",
+      "old": "\n            and name in r[\"name\"]]",
+      "new": "]",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate_vitest_batch.py::GateVitestBatchTests::test_the_batch_and_the_per_criterion_verdicts_agree",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "batching off still runs the vitest batch",
+      "file": ".claude/skills/sdlc-studio/scripts/gate.py",
+      "old": "_vitest_batch_targets(stories) if batch else []",
+      "new": "_vitest_batch_targets(stories)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate_vitest_batch.py::GateVitestBatchTests::test_the_batch_and_the_per_criterion_verdicts_agree",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a failed answer is not read as red",
+      "file": ".claude/skills/sdlc-studio/scripts/gate.py",
+      "old": "if any(r[\"status\"] == \"failed\" for r in hits):",
+      "new": "if False:",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate_vitest_batch.py::GateVitestBatchTests::test_the_release_lane_runs_vitest_once_for_what_the_batch_answers",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the cost line leaves out the vitest batch",
+      "file": ".claude/skills/sdlc-studio/scripts/gate.py",
+      "old": "    how += _vitest_batch_clause(vitest_seam, len(vitest_targets))\n",
+      "new": "",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate_vitest_batch.py::GateVitestBatchTests::test_the_release_lane_runs_vitest_once_for_what_the_batch_answers",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the stub's red per-criterion run reads green",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_gate_vitest_batch.py",
+      "old": "*red*) echo \" Tests  1 failed (1)\"; exit 1 ;;",
+      "new": "*red*) echo \" Tests  1 passed (1)\"; exit 0 ;;",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate_vitest_batch.py::GateVitestBatchTests::test_an_unanswered_criterion_falls_back_to_its_own_run",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

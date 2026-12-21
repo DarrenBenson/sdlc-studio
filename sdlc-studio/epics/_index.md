@@ -6,10 +6,10 @@
 
 | Status | Count |
 | --- | --- |
-| Draft | 61 |
+| Draft | 60 |
 | Ready | 0 |
 | Approved | 0 |
-| In Progress | 6 |
+| In Progress | 7 |
 | Done | 311 |
 | Superseded | 39 |
 | **Total** | **417** |
@@ -36,7 +36,7 @@
 | [EP0316](EP0316-the-yield-of-revert-check-over-the-last.md) | The yield of revert-check over the last signed runs is counted before doctrine rule 21 is ruled on | Draft | 1 | -- | 2026-11-17 | 2026-11-17 |
 | [EP0317](EP0317-a-project-can-declare-an-extended-story-status.md) | A project can declare an extended story status that does not claim completion at the release gate | Draft | 1 | -- | 2026-11-17 | 2026-11-17 |
 | [EP0318](EP0318-the-test-suite-keeps-its-private-temp-root.md) | The test suite keeps its private temp root on disk when the system temp is RAM, and clears stale roots | Draft | 2 | -- | 2026-11-17 | 2026-11-17 |
-| [EP0319](EP0319-the-release-verify-lane-answers-a-vitest-project.md) | The release verify lane answers a vitest project's criteria from one batched vitest run | Draft | 2 | -- | 2026-11-17 | 2026-11-17 |
+| [EP0319](EP0319-the-release-verify-lane-answers-a-vitest-project.md) | The release verify lane answers a vitest project's criteria from one batched vitest run | In Progress | 2 | -- | 2026-11-17 | 2026-11-17 |
 | [EP0320](EP0320-a-rejecting-reviewer-stays-resumable-for-round-2.md) | A rejecting reviewer stays resumable for round 2, and the record command says it is needed | Superseded | 1 | -- | 2026-11-17 | 2026-11-17 |
 | [EP0321](EP0321-a-documentation-unit-s-self-check-records-each.md) | A documentation unit's self-check records each claim against the prose file that makes it | Draft | 1 | -- | 2026-11-17 | 2026-11-17 |
 | [EP0322](EP0322-a-delegated-total-for-an-agent-the-meter.md) | A delegated total for an agent the meter cannot see is added to the run's spend, whatever else the session ran | Draft | 2 | -- | 2026-11-17 | 2026-11-17 |

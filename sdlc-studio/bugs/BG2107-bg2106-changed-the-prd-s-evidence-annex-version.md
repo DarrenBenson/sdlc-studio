@@ -1,6 +1,6 @@
 # BG2107: BG2106 changed the PRD's evidence annex version with no PRD Changelog row, so `test_lean_prd_refresh` is red on main
 
-> **Status:** Open
+> **Status:** Fixed
 > **Severity:** Low
 > **Points:** 1
 > **Affects:** sdlc-studio/prd.md, changelog.d/BG2107.md
@@ -31,8 +31,10 @@ Add a PRD Changelog row naming BG2106 for the annex version 1.12 change.
 
 - [ ] **AC1 (invariant)** Every commit since 6.1.0 that changes the PRD is named by a row of the PRD's Changelog table.
   - **Verify:** pytest tools/tests/test_lean_prd_refresh.py
+  - **Verified:** yes (2026-12-21)
 - [ ] **AC2** AC2: `test_lean_prd_refresh` and `test_lean_release_notes` pass on main.
   - **Verify:** pytest tools/tests/test_lean_prd_refresh.py::PrdRulesTests::test_every_prd_change_since_6_1_0_has_a_changelog_row
+  - **Verified:** yes (2026-12-21)
 
 ## Revision History
 

@@ -1,0 +1,6 @@
+UNIT: BG2107
+BRIEF: 70bde3a9b809-47d594b4
+VERDICT: APPROVE
+ISSUES: [gap] the first commit 707717051 alone leaves test_every_prd_change_since_6_1_0_has_a_changelog_row red (its own commit is not named) and only bd7308522 greens it\; intermediate commit is not bisect-clean (sdlc-studio/prd.md:931), no blocking effect
+BLOCKING: none
+RULINGS: Pinned by sha 707717051 and bd7308522 (HEAD caa7a2a76). By execution at HEAD: pytest tools/tests/test_lean_prd_refresh.py 32 passed, test_lean_release_notes.py 7 passed; verify_ac --dry-run ac=2 pass=2 fail=0. Mutant: the PRD restored to base 427f189 with the fragment kept turned the named AC2 test red (1 failed, 31 passed), so the row is what pins the invariant. Diff is one PRD Changelog row naming BG2106 and BG2107 plus a changelog.d fragment, nothing else.

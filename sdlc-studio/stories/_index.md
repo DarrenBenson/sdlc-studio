@@ -8,11 +8,11 @@
 | --- | --- |
 | Proposed | 0 |
 | Draft | 164 |
-| Ready | 10 |
+| Ready | 9 |
 | Planned | 0 |
 | In Progress | 0 |
 | Review | 0 |
-| Done | 1087 |
+| Done | 1088 |
 | Won't Implement | 115 |
 | Deferred | 0 |
 | Superseded | 97 |
@@ -58,7 +58,7 @@
 | [US1177](US1177-with-tmpdir-unset-on-a-tmpfs-the-suite.md) | With TMPDIR unset on a tmpfs the suite's private root is made on disk and named, and an explicit TMPDIR is honoured | Draft | EP0318 | 2026-11-17 | 2026-11-17 |
 | [US1178](US1178-a-stale-private-root-left-by-a-killed.md) | A stale private root left by a killed run and owned by no live process is removed and named when the next run starts | Draft | EP0318 | 2026-11-17 | 2026-11-17 |
 | [US1179](US1179-verify-ac-resolves-file-scoped-vitest-criteria-from.md) | verify_ac resolves file-scoped vitest criteria from one batched vitest JSON run, with vitest stubbed in the test | Ready | EP0319 | 2026-11-17 | 2026-11-17 |
-| [US1180](US1180-the-release-verify-lane-reads-the-vitest-batch.md) | The release verify lane reads the vitest batch, falls back per criterion where it cannot answer, and the two agree | Ready | EP0319 | 2026-11-17 | 2026-11-17 |
+| [US1180](US1180-the-release-verify-lane-reads-the-vitest-batch.md) | The release verify lane reads the vitest batch, falls back per criterion where it cannot answer, and the two agree | Done | EP0319 | 2026-11-17 | 2026-11-17 |
 | [US1181](US1181-recording-a-reject-says-the-rejecting-reviewer-is.md) | Recording a REJECT says the rejecting reviewer is needed for round 2, and the runbook row says how to keep it resumable | Won't Implement | EP0320 | 2026-11-17 | 2026-11-17 |
 | [US1182](US1182-the-self-check-record-accepts-each-non-test.md) | The self-check record accepts each non-test file in the unit's Affects as an optional surface and still requires the rest | Draft | EP0321 | 2026-11-17 | 2026-11-17 |
 | [US1183](US1183-a-delegated-token-record-says-whether-the-meter.md) | A delegated token record says whether the meter can see its agent, by transcript or by the harness that ran it | Draft | EP0322 | 2026-11-17 | 2026-11-17 |
