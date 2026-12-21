@@ -1,14 +1,16 @@
 # US1242: The sprint report states reviews, upheld rejections and traced escapes for each reviewer model family
 
-> **Status:** Draft
+> **Status:** Ready
 > **Risk-class:** elevated
 > **Delivers:** CR0698
+> **Depends on:** US1239
+> **Supersedes:** US1302
 > **Created:** 2026-11-17
 > **Created-by:** sdlc-studio new
 > **Raised-by:** sdlc-studio; agent; v1
 > **Affects:** .claude/skills/sdlc-studio/scripts/sprint_report.py, .claude/skills/sdlc-studio/scripts/tests/test_report_reviewer_family.py, .claude/skills/sdlc-studio/reference-evidence-schema.md, .claude/skills/sdlc-studio/templates/core/sprint-report.md, .claude/skills/sdlc-studio/templates/reports/sprint-report.html, changelog.d/US1242.md
 > **Epic:** EP0341
-> **Points:** 3
+> **Points:** 5
 > **Persona:** Abena Osei
 
 ## User Story
@@ -40,8 +42,27 @@
 - **Then** the annex lists the section, its placement, when it is emitted and every row key it carries, and the annex's minor version is raised. Fails on: a section or row key the page carries and the annex does not, or an unchanged annex version
 - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_report_reviewer_family.py::ReviewerFamilyReportTests::test_the_annex_catalogues_the_reviewer_family_section
 
+### AC4: The report counts the high-risk units reviewed by a different family, out of how many
+
+- **Given** a closed run whose batch holds three high-risk units: one reviewed by a different family, one by the same family, one with a model recorded as unknown
+- **When** the sprint report is built
+- **Then** it states that 1 of 3 high-risk units was reviewed by a different model family, names the same-family unit and the unknown unit separately, counts only each unit's latest delivery verdict, and reads the family through `lib/model_family.py`; a run with no high-risk unit prints no figure. Fails on: an unknown family counted as different, a unit counted once per review round, or a `0 of 0` line read as a measured result
+- **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_report_reviewer_family.py::ReviewerFamilyReportTests::test_the_report_counts_cross_family_reviews_of_high_risk_units_and_no_figure_without_any
+
+### AC5: Single-model harness (D0694): its verdicts are unknown, never a guessed family
+
+- **Given** a run on a harness with one model and no tier map (Copilot on grok-4.7) whose model id the table does not list
+- **When** the report is built
+- **Then** its verdicts are counted under `unknown` in the family table and as unknown in the high-risk line, with no refusal and no fallback to a vendor's family, said plainly in the section. Fails on: a guessed family, or the report refusing to build
+- **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_report_reviewer_family.py::ReviewerFamilyReportTests::test_a_single_model_harness_reads_unknown_and_the_report_still_builds
+
+## Notes
+
+- Merged per D0736: US1302 (CR0732) is superseded by this story; its ACs 1 and 2 are AC4 here. Read the family through `lib/model_family.py` (US1239), never a second table.
+
 ## Revision History
 
 | Date | Author | Change |
 | --- | --- | --- |
 | 2026-11-17 | sdlc-studio | Created via `new` (deterministic) |
+| 2026-12-21 | Claude Opus 5.5 (product seat, v6.8 run 3) | Groomed for run 3 (D0736): folded US1302 (CR0732) in as AC4, added D0694 single-model AC5, 3 to 5 points |

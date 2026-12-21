@@ -6,12 +6,12 @@
 
 | Status | Count |
 | --- | --- |
-| Draft | 63 |
+| Draft | 62 |
 | Ready | 0 |
 | Approved | 0 |
 | In Progress | 6 |
 | Done | 312 |
-| Superseded | 39 |
+| Superseded | 40 |
 | **Total** | **420** |
 
 > History: these epics were extracted in Generate mode as **Ready** (spec
@@ -78,7 +78,7 @@
 | [EP0363](EP0363-the-disclosure-lint-lane-fails-when-a-finding.md) | The disclosure lint lane fails when a finding appears that its committed baseline does not hold | Draft | 2 | -- | 2026-11-17 | 2026-11-17 |
 | [EP0364](EP0364-no-persona-prompt-template-ships-that-nothing-loads.md) | No persona prompt template ships that nothing loads or that teaches the retired persona model | Draft | 1 | -- | 2026-11-17 | 2026-11-17 |
 | [EP0365](EP0365-every-composed-changelog-entry-names-the-unit-its.md) | Every composed CHANGELOG entry names the unit its fragment was filed for | Draft | 2 | -- | 2026-11-17 | 2026-11-17 |
-| [EP0369](EP0369-a-high-risk-unit-s-review-records-who.md) | A high-risk unit's review records who wrote and who judged it by model family, and a project can require the two to differ | Draft | 3 | -- | 2026-11-17 | 2026-11-17 |
+| [EP0369](EP0369-a-high-risk-unit-s-review-records-who.md) | A high-risk unit's review records who wrote and who judged it by model family, and a project can require the two to differ | Superseded | 3 | -- | 2026-11-17 | 2026-11-17 |
 | [EP0370](EP0370-the-handoff-says-how-much-work-remains-and.md) | The handoff says how much work remains and which seat it needs | Draft | 1 | -- | 2026-11-17 | 2026-11-17 |
 | [EP0371](EP0371-the-sprint-report-prices-a-run-per-delivered.md) | The sprint report prices a run per delivered line as well as per point | Superseded | 1 | -- | 2026-11-17 | 2026-11-17 |
 | [EP0372](EP0372-refine-shows-what-a-request-touches-before-it.md) | Refine shows what a request touches before it becomes stories | Draft | 2 | -- | 2026-11-17 | 2026-11-17 |

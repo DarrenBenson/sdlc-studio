@@ -1,6 +1,6 @@
 # CR-0732: A high-risk unit's review records the model family of its author and its reviewer, and a project can require the two to differ
 
-> **Status:** In Progress
+> **Status:** Complete
 > **Decomposed-into:** EP0369
 > **Priority:** Medium
 > **Type:** Feature

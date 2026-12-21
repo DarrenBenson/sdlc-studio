@@ -1,14 +1,15 @@
 # US1241: The review brief names the harness and model to dispatch the reviewer to when the family setting is on
 
-> **Status:** Draft
+> **Status:** Ready
 > **Risk-class:** high
 > **Delivers:** CR0698
+> **Depends on:** US1240
 > **Created:** 2026-11-17
 > **Created-by:** sdlc-studio new
 > **Raised-by:** sdlc-studio; agent; v1
 > **Affects:** .claude/skills/sdlc-studio/scripts/critic.py, .claude/skills/sdlc-studio/scripts/lib/lanes.py, .claude/skills/sdlc-studio/reference-review.md, .claude/skills/sdlc-studio/scripts/tests/test_reviewer_family_dispatch.py, changelog.d/US1241.md
 > **Epic:** EP0341
-> **Points:** 2
+> **Points:** 3
 > **Persona:** Abena Osei
 
 ## User Story
@@ -40,8 +41,16 @@
 - **Then** the brief says no reviewer of a different family can be named and why, and names no harness or model. Fails on: a harness and model named on a guess, which `record` would then refuse
 - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_reviewer_family_dispatch.py::ReviewerFamilyDispatchTests::test_an_unknown_builder_family_names_no_dispatch
 
+### AC4: Single-model harness (D0694): no other model to name
+
+- **Given** a harness with one model and no tier map (Copilot on grok-4.7) and `review.reviewer_family: different`
+- **When** `critic.py brief --unit <id> --seat qa` is printed
+- **Then** the brief says plainly that this harness offers one model so no reviewer of a different family can be named, names no model and falls back to no vendor's model, and the brief is not refused. Fails on: a vendor model named as a fallback, or a refused brief
+- **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_reviewer_family_dispatch.py::ReviewerFamilyDispatchTests::test_a_single_model_harness_names_no_dispatch_and_falls_back_to_nothing
+
 ## Revision History
 
 | Date | Author | Change |
 | --- | --- | --- |
 | 2026-11-17 | sdlc-studio | Created via `new` (deterministic) |
+| 2026-12-21 | Claude Opus 5.5 (product seat, v6.8 run 3) | Groomed for run 3 (D0736): added D0694 single-model AC4, 2 to 3 points |

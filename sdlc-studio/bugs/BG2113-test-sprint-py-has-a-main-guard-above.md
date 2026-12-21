@@ -1,9 +1,9 @@
 # BG2113: `test_sprint.py` has a `__main__` guard above a test class
 
-> **Status:** Open
+> **Status:** Fixed
 > **Severity:** Low
 > **Points:** 1
-> **Affects:** .claude/skills/sdlc-studio/scripts/tests/test_sprint.py, changelog.d/BG2113.md
+> **Affects:** .claude/skills/sdlc-studio/scripts/tests/test_sprint.py, .claude/skills/sdlc-studio/scripts/tests/test_repo_hygiene.py, changelog.d/BG2113.md
 > **Origin:** regression (BG2102)
 > **Evidence:** devserver1 push gate red on `test_repo_hygiene`; reproduced on agentbox01 21/12.
 > **Created:** 2026-12-21
@@ -31,8 +31,10 @@ Move the `__main__` guard to the true end of `.claude/skills/sdlc-studio/scripts
 
 - [ ] **AC1 (invariant)** Every test module's `__main__` guard is its last statement.
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_repo_hygiene.py::GuardAtEofTests
+  - **Verified:** yes (2026-12-21)
 - [ ] **AC2** RoundTwoHandoverBriefTierTests still runs and passes after the guard moves.
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_sprint.py::RoundTwoHandoverBriefTierTests
+  - **Verified:** yes (2026-12-21)
 
 ## Revision History
 

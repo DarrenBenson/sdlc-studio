@@ -7,15 +7,15 @@
 | Status | Count |
 | --- | --- |
 | Proposed | 0 |
-| Draft | 161 |
-| Ready | 14 |
+| Draft | 154 |
+| Ready | 18 |
 | Planned | 0 |
 | In Progress | 0 |
 | Review | 0 |
 | Done | 1096 |
 | Won't Implement | 115 |
 | Deferred | 0 |
-| Superseded | 97 |
+| Superseded | 100 |
 | Blocked | 0 |
 | **Total** | **1483** |
 
@@ -99,10 +99,10 @@
 | [US1230](US1230-the-trd-template-gains-a-reliability-and-observability.md) | The TRD template gains a Reliability and Observability section for dependency failure and required signals | Draft | EP0338 | 2026-11-17 | 2026-11-17 |
 | [US1231](US1231-the-engineering-brief-carries-the-trd-s-failure.md) | The engineering brief carries the TRD's failure and observability checks for touched components, under a cap | Draft | EP0338 | 2026-11-17 | 2026-11-17 |
 | [US1232](US1232-the-engineering-seat-charter-asks-for-a-finding.md) | The engineering seat charter asks for a finding on an undeclared failure path and a note on a missing section | Draft | EP0338 | 2026-11-17 | 2026-11-17 |
-| [US1239](US1239-each-recorded-verdict-states-the-reviewer-s-model.md) | Each recorded verdict states the reviewer's model and harness, or unknown where the store gives neither | Draft | EP0341 | 2026-11-17 | 2026-11-17 |
-| [US1240](US1240-with-review-reviewer-family-set-to-different-a.md) | With review.reviewer_family set to different, a same-family verdict is refused and an unknown needs a waiver | Draft | EP0341 | 2026-11-17 | 2026-11-17 |
-| [US1241](US1241-the-review-brief-names-the-harness-and-model.md) | The review brief names the harness and model to dispatch the reviewer to when the family setting is on | Draft | EP0341 | 2026-11-17 | 2026-11-17 |
-| [US1242](US1242-the-sprint-report-states-reviews-upheld-rejections-and.md) | The sprint report states reviews, upheld rejections and traced escapes for each reviewer model family | Draft | EP0341 | 2026-11-17 | 2026-11-17 |
+| [US1239](US1239-each-recorded-verdict-states-the-reviewer-s-model.md) | Each recorded verdict states the reviewer's model and harness, or unknown where the store gives neither | Ready | EP0341 | 2026-11-17 | 2026-11-17 |
+| [US1240](US1240-with-review-reviewer-family-set-to-different-a.md) | With review.reviewer_family set to different, a same-family verdict is refused and an unknown needs a waiver | Ready | EP0341 | 2026-11-17 | 2026-11-17 |
+| [US1241](US1241-the-review-brief-names-the-harness-and-model.md) | The review brief names the harness and model to dispatch the reviewer to when the family setting is on | Ready | EP0341 | 2026-11-17 | 2026-11-17 |
+| [US1242](US1242-the-sprint-report-states-reviews-upheld-rejections-and.md) | The sprint report states reviews, upheld rejections and traced escapes for each reviewer model family | Ready | EP0341 | 2026-11-17 | 2026-11-17 |
 | [US1243](US1243-the-prompt-audit-of-the-instruction-files-is.md) | The prompt audit of the instruction files is committed, each finding dispositioned and each kept gate named | Draft | EP0342 | 2026-11-17 | 2026-11-17 |
 | [US1244](US1244-this-repository-s-always-loaded-instruction-files-take.md) | This repository's always-loaded instruction files take the accepted cuts, sizes reported before and after | Draft | EP0342 | 2026-11-17 | 2026-11-17 |
 | [US1245](US1245-the-shipped-instruction-templates-and-skill-md-take.md) | The shipped instruction templates and SKILL.md take the accepted cuts and reach projects on project upgrade | Draft | EP0342 | 2026-11-17 | 2026-11-17 |
@@ -148,9 +148,9 @@
 | [US1287](US1287-the-three-unreferenced-persona-prompt-templates-are-retired.md) | The three unreferenced persona prompt templates are retired or rewired, and a test fails on an unnamed persona template | Draft | EP0364 | 2026-11-17 | 2026-11-17 |
 | [US1288](US1288-compose-writes-each-fragment-s-unit-id-into.md) | Compose writes each fragment's unit id into its entry exactly once, and the dry run reports the same ids | Draft | EP0365 | 2026-11-17 | 2026-11-17 |
 | [US1289](US1289-the-release-cut-reports-every-fragment-folded-without.md) | The release cut reports every fragment folded without a unit id, and the script catalogue describes the id carry | Draft | EP0365 | 2026-11-17 | 2026-11-17 |
-| [US1300](US1300-critic-py-record-stores-the-author-s-and.md) | `critic.py record` stores the author's and reviewer's model ids on the verdict and derives each family from one shipped table, reporting an unknown id as unknown | Draft | EP0369 | 2026-11-17 | 2026-11-17 |
-| [US1301](US1301-review-cross-family-off-by-default-warn-block.md) | `review.cross_family` (off by default, warn, block) decides whether a same-family verdict counts as a high-risk unit's independent review | Draft | EP0369 | 2026-11-17 | 2026-11-17 |
-| [US1302](US1302-the-sprint-report-counts-the-high-risk-units.md) | The sprint report counts the high-risk units reviewed by a different model family, out of how many | Draft | EP0369 | 2026-11-17 | 2026-11-17 |
+| [US1300](US1300-critic-py-record-stores-the-author-s-and.md) | `critic.py record` stores the author's and reviewer's model ids on the verdict and derives each family from one shipped table, reporting an unknown id as unknown | Superseded | EP0369 | 2026-11-17 | 2026-11-17 |
+| [US1301](US1301-review-cross-family-off-by-default-warn-block.md) | `review.cross_family` (off by default, warn, block) decides whether a same-family verdict counts as a high-risk unit's independent review | Superseded | EP0369 | 2026-11-17 | 2026-11-17 |
+| [US1302](US1302-the-sprint-report-counts-the-high-risk-units.md) | The sprint report counts the high-risk units reviewed by a different model family, out of how many | Superseded | EP0369 | 2026-11-17 | 2026-11-17 |
 | [US1303](US1303-handoff-show-prints-each-remaining-item-s-points.md) | `handoff show` prints each remaining item's Points and seat, and totals remaining points by suitability tag and by seat | Draft | EP0370 | 2026-11-17 | 2026-11-17 |
 | [US1304](US1304-the-sprint-report-counts-lines-added-and-removed.md) | The sprint report counts lines added and removed in the batch's declared files over a named commit range, and states priced cost per delivered line beside cost per point | Won't Implement | EP0371 | 2026-11-17 | 2026-11-17 |
 | [US1305](US1305-the-repo-map-answers-which-files-import-a.md) | The repo map answers which files import a given file and which symbols closely match a given symbol, by a stated rule | Draft | EP0372 | 2026-11-17 | 2026-11-17 |

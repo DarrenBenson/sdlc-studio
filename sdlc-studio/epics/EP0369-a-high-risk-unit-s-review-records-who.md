@@ -1,6 +1,6 @@
 # EP0369: A high-risk unit's review records who wrote and who judged it by model family, and a project can require the two to differ
 
-> **Status:** Draft
+> **Status:** Superseded
 > **Derived Point Total:** 8
 > **Parent:** CR0732
 > **Created:** 2026-11-17
@@ -14,9 +14,9 @@ Decomposed from CR0732. Delivers the work CR0732 requested.
 
 ## Story Breakdown
 
-- [ ] [US1300: `critic.py record` stores the author's and reviewer's model ids on the verdict and derives each family from one shipped table, reporting an unknown id as unknown](../stories/US1300-critic-py-record-stores-the-author-s-and.md)
-- [ ] [US1301: `review.cross_family` (off by default, warn, block) decides whether a same-family verdict counts as a high-risk unit's independent review](../stories/US1301-review-cross-family-off-by-default-warn-block.md)
-- [ ] [US1302: The sprint report counts the high-risk units reviewed by a different model family, out of how many](../stories/US1302-the-sprint-report-counts-the-high-risk-units.md)
+- [x] [US1300: `critic.py record` stores the author's and reviewer's model ids on the verdict and derives each family from one shipped table, reporting an unknown id as unknown](../stories/US1300-critic-py-record-stores-the-author-s-and.md)
+- [x] [US1301: `review.cross_family` (off by default, warn, block) decides whether a same-family verdict counts as a high-risk unit's independent review](../stories/US1301-review-cross-family-off-by-default-warn-block.md)
+- [x] [US1302: The sprint report counts the high-risk units reviewed by a different model family, out of how many](../stories/US1302-the-sprint-report-counts-the-high-risk-units.md)
 
 ## Acceptance Criteria (Epic Level)
 

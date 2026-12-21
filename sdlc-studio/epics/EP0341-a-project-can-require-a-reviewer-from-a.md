@@ -1,7 +1,7 @@
 # EP0341: A project can require a reviewer from a different model family, and reads what that buys
 
 > **Status:** Draft
-> **Derived Point Total:** 15
+> **Derived Point Total:** 20
 > **Parent:** CR0698
 > **Created:** 2026-11-17
 > **Created-by:** sdlc-studio new

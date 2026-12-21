@@ -1,0 +1,6 @@
+UNIT: BG2112
+BRIEF: fb60ccdd5402-650b2ea1
+VERDICT: APPROVE
+ISSUES: none
+BLOCKING: none
+RULINGS: Pinned at bd2cfd368 in a detached worktree. AC1: test_agent_definitions.py 14 passed\; cmp shows both .claude/agents cards byte-identical to templates/agents. AC2: grep wall-clock in the builder template holds, and the reviewer template carries the matching line. Mutant (builder template reverted to base 4bd07fb2e) killed: test_this_repository_s_copies_match_the_templates fails along with 3 others. verify_ac --dry-run: 2/2 pass. Changelog fragment claim TRUE. Reach paths .claude/agents/*.md need no change and are covered by the byte-identity test.

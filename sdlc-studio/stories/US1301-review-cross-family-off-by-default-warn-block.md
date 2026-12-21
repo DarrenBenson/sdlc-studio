@@ -1,6 +1,7 @@
 # US1301: `review.cross_family` (off by default, warn, block) decides whether a same-family verdict counts as a high-risk unit's independent review
 
-> **Status:** Draft
+> **Status:** Superseded
+> **Superseded by:** US1240
 > **Depends on:** US1300
 > **Risk-class:** high
 > **Delivers:** CR0732

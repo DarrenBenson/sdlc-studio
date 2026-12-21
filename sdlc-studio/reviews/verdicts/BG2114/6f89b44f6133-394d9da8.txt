@@ -1,0 +1,6 @@
+UNIT: BG2114
+BRIEF: 6f89b44f6133-394d9da8
+VERDICT: APPROVE
+ISSUES: none
+BLOCKING: none
+RULINGS: Pinned at bd2cfd368 in a detached worktree. AC1 test_lean_config_keys_read.py 9 passed, 311 subtests\; mutant (flake_bug_after row removed) killed. AC2 grep holds. Both rows match the code: gate.py FLAKE_BUG_AFTER_DEFAULT = 3, whole number >= 1 else default, counted over consecutive releases (_flake_history_update resets a criterion that ran clean)\; verify_ac.py SOLO_RETRY_FACTOR_DEFAULT = 3, a number above zero else default. Reading guide regenerated: docgen reading-guides reports 0 drift. verify_ac --dry-run 2/2. Changelog claim (default 3 for both) TRUE.

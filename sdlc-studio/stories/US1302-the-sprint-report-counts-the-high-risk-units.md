@@ -1,6 +1,7 @@
 # US1302: The sprint report counts the high-risk units reviewed by a different model family, out of how many
 
-> **Status:** Draft
+> **Status:** Superseded
+> **Superseded by:** US1242
 > **Depends on:** US1301
 > **Risk-class:** elevated
 > **Delivers:** CR0732

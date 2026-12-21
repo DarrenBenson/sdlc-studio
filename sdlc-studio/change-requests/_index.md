@@ -8,8 +8,8 @@
 | --- | --- |
 | Proposed | 9 |
 | Approved | 0 |
-| In Progress | 65 |
-| Complete | 593 |
+| In Progress | 64 |
+| Complete | 594 |
 | Rejected | 37 |
 | Deferred | 16 |
 | Superseded | 76 |
@@ -81,7 +81,7 @@
 | [CR-0726](CR0726-retire-or-rewire-the-three-unreferenced-persona-prompt.md) | Retire or rewire the three unreferenced persona prompt templates that teach the pre-Cooper persona model | In Progress | Low | Improvement | 2026-11-17 | EP0364 |
 | [CR-0727](CR0727-remove-the-superseded-review-seat-charter-template-now.md) | Remove the superseded review-seat-charter template now that nothing references it | In Progress | Low | Improvement | 2026-11-17 | EP0315 |
 | [CR-0728](CR0728-carry-each-changelog-fragment-s-unit-id-into.md) | Carry each changelog fragment's unit id into the composed CHANGELOG entry at the release cut | In Progress | Low | Improvement | 2026-11-17 | EP0365 |
-| [CR-0732](CR0732-a-high-risk-unit-s-review-records-the.md) | A high-risk unit's review records the model family of its author and its reviewer, and a project can require the two to differ | In Progress | Medium | Feature | 2026-11-17 | EP0369 |
+| [CR-0732](CR0732-a-high-risk-unit-s-review-records-the.md) | A high-risk unit's review records the model family of its author and its reviewer, and a project can require the two to differ | Complete | Medium | Feature | 2026-11-17 | EP0369 |
 | [CR-0733](CR0733-the-handoff-states-each-remaining-item-s-points.md) | The handoff states each remaining item's points and the seat it needs, and totals them | In Progress | Low | Improvement | 2026-11-17 | EP0370 |
 | [CR-0734](CR0734-the-sprint-report-states-priced-cost-per-delivered.md) | The sprint report states priced cost per delivered line beside cost per point | Rejected | Low | Improvement | 2026-11-17 | EP0371 |
 | [CR-0735](CR0735-refine-reports-each-proposed-story-s-uncovered-dependants.md) | Refine reports each proposed story's uncovered dependants and near-duplicate symbols before it decomposes | In Progress | Medium | Feature | 2026-11-17 | EP0372 |

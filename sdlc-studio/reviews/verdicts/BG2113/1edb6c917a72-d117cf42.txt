@@ -1,0 +1,6 @@
+UNIT: BG2113
+BRIEF: 1edb6c917a72-d117cf42
+VERDICT: APPROVE
+ISSUES: [gap] deleting the guard from test_sprint.py entirely leaves AC1 and AC2 green (GuardAtEofTests 3 passed, RoundTwoHandoverBriefTierTests 2 passed with no `if __name__` in the file): the repo-wide sweep passes vacuously for a guardless file and only test_status_brief.py is pinned by name (test_repo_hygiene.py:57), so a by-name pin for test_sprint.py would close it
+BLOCKING: none
+RULINGS: Pinned at bd2cfd368 in a detached worktree. Claim inventory: changelog fragment says the guard sat above RoundTwoHandoverBriefTierTests and a direct run never ran that class - TRUE (at base the guard was statement 334 followed by a ClassDef, and `python test_sprint.py RoundTwoHandoverBriefTierTests` errored)\; says it is now the last statement - TRUE (line 20039, direct run executes 2 tests OK). AC1 GuardAtEofTests 3 passed\; AC2 2 passed\; verify_ac --dry-run 2/2. Mutant (base test_sprint.py restored) killed by GuardAtEofTests. test_repo_hygiene.py is in Affects but untouched\; GuardAtEofTests predates this unit (b923bcd74).

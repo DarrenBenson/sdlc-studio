@@ -1,6 +1,6 @@
 # BG2112: The builder and reviewer agent cards drifted from their shipped templates
 
-> **Status:** Open
+> **Status:** Fixed
 > **Severity:** Low
 > **Points:** 1
 > **Affects:** .claude/skills/sdlc-studio/templates/agents/sdlc-builder.md,.claude/skills/sdlc-studio/templates/agents/sdlc-reviewer.md, changelog.d/BG2112.md
@@ -34,8 +34,10 @@ Carry US1472's load-tolerance and no-live-identifier lines into .claude/skills/s
 
 - [ ] **AC1 (invariant)** Every agent card this repo installs under .claude/agents/ is byte-identical to its shipped template under templates/agents/.
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_agent_definitions.py
+  - **Verified:** yes (2026-12-21)
 - [ ] **AC2** The shipped builder and reviewer templates carry US1472's load-tolerance and no-live-identifier lines, so a fresh install gets them.
   - **Verify:** grep -q "wall-clock" .claude/skills/sdlc-studio/templates/agents/sdlc-builder.md
+  - **Verified:** yes (2026-12-21)
 
 ## Revision History
 

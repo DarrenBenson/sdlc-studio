@@ -1,0 +1,16 @@
+{
+  "unit": "BG2113",
+  "digest": "d131456979471483 at bd2cfd368f2c",
+  "report": "sdlc-studio/.local/lane/landed/agent-a47e89c6309f73b2c/BG2113-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "a statement follows the __main__ guard",
+      "file": ".claude/skills/sdlc-studio/scripts/tests/test_sprint.py",
+      "old": "\n\nif __name__ == \"__main__\":\n    unittest.main()\n",
+      "new": "\n\nif __name__ == \"__main__\":\n    unittest.main()\n\n\nTRAILING = 1\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_repo_hygiene.py::GuardAtEofTests",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}
