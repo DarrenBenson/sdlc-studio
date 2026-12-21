@@ -6,7 +6,7 @@
 > **Created:** 2026-12-21
 > **Created-by:** sdlc-studio new
 > **Raised-by:** sdlc-studio; agent; v1
-> **Affects:** docs/harnesses.md, tools/tests/test_harness_matrix_doc.py, README.md, changelog.d/US1482.md
+> **Affects:** docs/harnesses.md, tools/tests/test_harness_matrix_doc.py, README.md, tools/tests/test_readme_front_door.py, changelog.d/US1482.md
 > **Epic:** EP0420
 > **Points:** 1
 > **Persona:** Abena Osei

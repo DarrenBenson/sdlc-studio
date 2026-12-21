@@ -1,6 +1,6 @@
 # US1477: One renderer turns each markdown agent source into the Codex, Gemini, Copilot and opencode formats
 
-> **Status:** Ready
+> **Status:** Done
 > **Risk-class:** elevated
 > **Delivers:** CR0795
 > **Created:** 2026-12-21
@@ -25,6 +25,7 @@
 - **When** `agent_render` renders the Codex TOML, Gemini, Copilot and opencode formats and each is parsed back
 - **Then** the instruction body is byte-identical to the source's and in the same order, and the name and description survive. Fails on: a dropped, reordered or re-wrapped instruction
 - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_agent_render.py::RoundTripTests::test_every_format_carries_the_source_body_unchanged
+- **Verified:** yes (2026-12-21)
 
 ### AC2: The Codex file is valid TOML with the three fields it reads
 
@@ -32,6 +33,7 @@
 - **When** parsed with `tomllib`
 - **Then** it holds `name`, `description` and `developer_instructions`, including a body with quotes and backslashes. Fails on: invalid TOML or an escaped body that reads back different
 - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_agent_render.py::CodexTests::test_toml_parses_and_escapes_the_body
+- **Verified:** yes (2026-12-21)
 
 ### AC3: Single-model harness (D0694): a rendered agent names no vendor model
 
@@ -39,6 +41,7 @@
 - **When** its model field is read
 - **Then** there is none, so the agent inherits the session model or takes the project's tier map, and a harness on one model with no tier map (Copilot on grok-4.7) gets the agent with no refusal and no fallback to a vendor's model. Fails on: a vendor model id in any rendered file
 - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_agent_render.py::ModelTests::test_no_rendered_agent_carries_a_model_id
+- **Verified:** yes (2026-12-21)
 
 ## Revision History
 

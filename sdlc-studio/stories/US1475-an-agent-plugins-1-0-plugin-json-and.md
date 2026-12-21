@@ -6,7 +6,7 @@
 > **Created:** 2026-12-21
 > **Created-by:** sdlc-studio new
 > **Raised-by:** sdlc-studio; agent; v1
-> **Affects:** plugin.json, gemini-extension.json, tools/plugin_manifest_check.py, tools/tests/test_plugin_manifest_check.py, changelog.d/US1475.md
+> **Affects:** plugin.json, gemini-extension.json, tools/plugin_manifest_check.py, tools/tests/test_plugin_manifest_check.py, skills/sdlc-studio, docs/harnesses.md, docs/INSTALL.md, changelog.d/US1475.md
 > **Epic:** EP0418
 > **Points:** 3
 > **Persona:** Abena Osei

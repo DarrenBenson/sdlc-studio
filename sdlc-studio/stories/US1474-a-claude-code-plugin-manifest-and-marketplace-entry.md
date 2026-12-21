@@ -6,7 +6,7 @@
 > **Created:** 2026-12-21
 > **Created-by:** sdlc-studio new
 > **Raised-by:** sdlc-studio; agent; v1
-> **Affects:** docs/INSTALL.md, .claude-plugin/plugin.json, .claude-plugin/marketplace.json, tools/plugin_manifest_check.py, tools/tests/test_plugin_manifest_check.py, changelog.d/US1474.md
+> **Affects:** docs/INSTALL.md, .claude-plugin/plugin.json, .claude-plugin/marketplace.json, tools/plugin_manifest_check.py, tools/tests/test_plugin_manifest_check.py, plugin/skills/sdlc-studio, changelog.d/US1474.md
 > **Epic:** EP0418
 > **Points:** 2
 > **Persona:** Abena Osei
