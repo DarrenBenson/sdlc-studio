@@ -1,6 +1,6 @@
 # BG2101: BG2095 did not converge in review: round 3 REJECT findings
 
-> **Status:** Open
+> **Status:** Fixed
 > **Severity:** Low
 > **Points:** 2
 > **Affects:** .claude/skills/sdlc-studio/scripts/lib/lanes.py,.claude/skills/sdlc-studio/scripts/tests/test_lane_land_question.py, .claude/skills/sdlc-studio/scripts/tests/test_sprint.py, changelog.d/BG2101.md
@@ -51,12 +51,16 @@ Fix each finding above, then deliver BG2095 again in a later run.
   - **Verify:** manual - the independent review of the redelivery re-checks this finding
 - [ ] **AC10** BG2095 AC1 still passes: A lane question is released only by a widened Affects or by an open bug, other than the unit, whose Affects or Reach names the sibling path.
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_lane_land_question.py::LaneLandQuestionTests::test_answered_by_releases_only_an_open_other_bug_holding_the_sibling_path
+  - **Verified:** yes (2026-12-21)
 - [ ] **AC11** BG2095 AC2 still passes: The behaviour described is corrected: `_question_refusal` refuses an `Answered-by:` naming a bug that is not open, or whose Affects and Reach do not name the sibling path, and the refusal says which.
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_lane_land_question.py::LaneLandQuestionTests::test_answered_by_a_closed_or_unrelated_bug_keeps_the_hold
+  - **Verified:** yes (2026-12-21)
 - [ ] **AC12** BG2095 AC3 still passes: Following the recorded steps no longer reproduces the defect: raise a lane QUESTION, write `Answered-by: <the unit's own id>` in the question file, and land: the hold stands.
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_lane_land_question.py::LaneLandQuestionTests::test_answered_by_the_units_own_id_keeps_the_hold
+  - **Verified:** yes (2026-12-21)
 - [ ] **AC13** BG2095 AC4 still passes: The proposed fix lands, pinned by a test: an open bug other than the unit whose Affects or Reach names the sibling path still releases the hold (positive control).
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_lane_land_question.py::LaneLandQuestionTests::test_answered_by_an_open_bug_naming_the_sibling_path_releases_the_hold
+  - **Verified:** yes (2026-12-21)
 
 ## Revision History
 

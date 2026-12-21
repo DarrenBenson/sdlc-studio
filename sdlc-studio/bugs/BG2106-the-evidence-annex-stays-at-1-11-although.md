@@ -1,9 +1,9 @@
 # BG2106: The evidence annex stays at 1.11 although BG2094 added the `dollar_basis` envelope mark, which the Versioning rule says raises the minor version
 
-> **Status:** Open
+> **Status:** Fixed
 > **Severity:** Low
 > **Points:** 1
-> **Affects:** .claude/skills/sdlc-studio/reference-evidence-schema.md, .claude/skills/sdlc-studio/scripts/sprint_report.py, changelog.d/BG2106.md
+> **Affects:** .claude/skills/sdlc-studio/reference-evidence-schema.md, .claude/skills/sdlc-studio/scripts/sprint_report.py, .claude/skills/sdlc-studio/scripts/tests/test_cost_dollars_lead.py, .claude/skills/sdlc-studio/scripts/tests/test_evidence_annex_pack.py, .claude/skills/sdlc-studio/scripts/tests/test_report_trend_basis.py, .claude/skills/sdlc-studio/scripts/tests/test_sprint_report_review_yield.py, sdlc-studio/prd.md, sdlc-studio/trd.md, changelog.d/BG2106.md
 > **Origin:** regression (BG2094)
 > **Distinct-from:** BG2103, BG1844, BG1900
 > **Created:** 2026-12-20
@@ -33,8 +33,10 @@ Raise the annex and `sprint_report.EVIDENCE_SCHEMA_VERSION` to 1.12 with a versi
 
 - [ ] **AC1 (invariant)** Every envelope mark added since a released annex version is covered by a later annex version than the one that release shipped.
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_evidence_annex_report.py
+  - **Verified:** yes (2026-12-21)
 - [ ] **AC2** AC2: The annex and `EVIDENCE_SCHEMA_VERSION` read 1.12, the version history names `dollar_basis`, and the annex tests pass.
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_evidence_annex_report.py
+  - **Verified:** yes (2026-12-21)
 
 ## Revision History
 

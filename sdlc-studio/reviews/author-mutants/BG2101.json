@@ -1,0 +1,97 @@
+{
+  "unit": "BG2101",
+  "digest": "576c3768ceaad193 at 0526db17c65e",
+  "report": "sdlc-studio/.local/lane/landed/wt-bg2101/BG2101-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "alias route: resolved-file self check removed",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/lanes.py",
+      "old": "    if own and hit[0] == own[0]:",
+      "new": "    if False and hit[0] == own[0]:",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lane_land_question.py::LaneLandQuestionTests::test_answered_by_an_alias_of_the_unit_keeps_the_hold",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "MA: the if not wanted guard deleted",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/lanes.py",
+      "old": "    if not wanted:\n",
+      "new": "    if False:\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lane_land_question.py::LaneLandQuestionTests::test_a_question_naming_no_sibling_path_is_not_released_by_a_bug",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "M6: all-to-any on the sibling paths",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/lanes.py",
+      "old": "unnamed = [path for path in wanted if path not in named]",
+      "new": "unnamed = [] if any(p in named for p in wanted) else wanted",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lane_land_question.py::LaneLandQuestionTests::test_every_sibling_path_must_be_named_and_widen_affects_stands_in",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "M14: Widen Affects fallback dropped",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/lanes.py",
+      "old": "    return out or paths\n",
+      "new": "    return out\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lane_land_question.py::LaneLandQuestionTests::test_every_sibling_path_must_be_named_and_widen_affects_stands_in",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "M11: terminal set instead of the open set",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/lanes.py",
+      "old": "    if status.lower() not in open_set:",
+      "new": "    if status.lower() in {s.lower() for s in sdlc_md.terminal_statuses(\"bug\")}:",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lane_land_question.py::LaneLandQuestionTests::test_a_bug_with_no_status_or_an_unknown_one_is_not_open",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "M15: raw id comparison instead of norm_id",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/lanes.py",
+      "old": "    if sdlc_md.norm_id(answered) == sdlc_md.norm_id(unit):",
+      "new": "    if answered == unit:",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lane_land_question.py::LaneLandQuestionTests::test_answered_by_the_units_own_id_keeps_the_hold",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "case-sensitive status match",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/lanes.py",
+      "old": "status.lower() not in open_set",
+      "new": "status not in {s for s in sdlc_md.STATUS_VOCAB[\"bug\"]} - sdlc_md.terminal_statuses(\"bug\")",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lane_land_question.py::LaneLandQuestionTests::test_a_lower_case_status_reads_as_its_own_status",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "AC9: failed answer overrides a full widening",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/lanes.py",
+      "old": "        if not (paths and not missing):",
+      "new": "        if True:",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lane_land_question.py::LaneLandQuestionTests::test_a_failed_answered_by_does_not_override_a_full_widening",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "AC8: path then prose read as the whole line",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/lanes.py",
+      "old": "paths.append(tick.group(1).strip() if tick else item.split()[0].strip(\"`\"))",
+      "new": "paths.append(item.strip(\"`\"))",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lane_land_question.py::LaneLandQuestionTests::test_real_reach_and_sibling_shapes_are_read_whole",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "AC8: range suffix not dropped",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/lanes.py",
+      "old": "r\":\\d+(-\\d+)?$\"",
+      "new": "r\":\\d+$\"",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_lane_land_question.py::LaneLandQuestionTests::test_real_reach_and_sibling_shapes_are_read_whole",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

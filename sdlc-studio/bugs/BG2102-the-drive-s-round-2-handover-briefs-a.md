@@ -31,6 +31,7 @@ Derive the handover brief's tier from the unit's risk band as critic.py brief do
 ## Acceptance Criteria
 
 - [ ] **AC1 (invariant)** Every brief a review round is taken from is at least as deep as the unit's risk band demands.
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_sprint.py::RoundTwoHandoverBriefTierTests::test_a_full_band_unit_is_briefed_for_round_two_at_the_full_tier
 - [ ] **AC2** A round-2 handover brief for a unit whose risk band tiers full is taken at the full tier.
   - **Verify:** manual - drive a full-band unit through a REJECT and a repair, and read the tier its round-2 handover brief reports
 
