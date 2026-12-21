@@ -411,6 +411,8 @@ sprint:
   affects_check: warn    # warn | block - what an Affects the unit's own content contradicts does
   fresh_session: warn    # warn | block | off - a session over 80,000 tokens at `sprint resume` or `plan --write`: warn names its re-read cost, block also refuses resume, off reads nothing
   orchestrator_context_budget: 150000  # tokens of orchestrator context past which `drive step` writes the resume brief at a wave's end and asks for a fresh context; an unreadable size or a harness that cannot restart skips it and is recorded
+  drive_load_mode: warn  # wait | warn | off - over drive_load_threshold, `drive step` names the load and the outside test runs: wait also withholds the next builder start, warn prints it with a warning, off reads neither the load nor the runs
+  drive_load_threshold: 4.0  # one-minute load average above which `drive step` acts on drive_load_mode; the same probe (`lib/drive.py load_probe`) serves later callers
   wsjf_inputs_stale_days: 7  # days before the seats' scores in .local/wsjf-inputs.json read as stale (advisory)
 
 # Project lessons - how long a lesson stays valid before it must be re-validated. `lessons add`

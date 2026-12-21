@@ -1063,6 +1063,90 @@ def _handover(root: Path, wave: int, cannot_restart: str | None = None) -> tuple
             f"`sprint.py resume`"], True
 
 
+LOAD_MODES = ("wait", "warn", "off")
+LOAD_MODE_DEFAULT, LOAD_THRESHOLD_DEFAULT = "warn", 4.0
+
+
+def _configured(root: Path, key: str, default=None):
+    import config  # noqa: PLC0415 - sibling script; only the load probe reads the config here
+    return config.get(root, key, default)
+
+
+def _is_pytest(words: list[str]) -> bool:
+    """True when a command line runs pytest: `pytest ...` or `python -m pytest ...`."""
+    head = [w.rsplit("/", 1)[-1] for w in words[:3]]
+    return bool(head) and (head[0] in ("pytest", "py.test") or head[1:3] == ["-m", "pytest"])
+
+
+def _outside_test_runs() -> list[str]:
+    """`pid command` of each pytest process on the host that is not this process or one of its
+    ancestors; an unreadable /proc reads as none."""
+    mine, pid = set(), os.getpid()
+    while pid > 1 and pid not in mine:
+        mine.add(pid)
+        try:
+            pid = int(Path(f"/proc/{pid}/stat").read_text().rsplit(")", 1)[1].split()[1])
+        except (OSError, ValueError, IndexError):
+            break
+    found = []
+    for entry in Path("/proc").glob("[0-9]*"):
+        try:
+            argv = entry.joinpath("cmdline").read_bytes().split(b"\0")
+        except OSError:
+            continue
+        words = [a.decode("utf-8", "replace") for a in argv if a]
+        if int(entry.name) not in mine and _is_pytest(words):
+            found.append(f"{entry.name} {' '.join(words)[:120]}")
+    return sorted(found)
+
+
+def load_probe(root: Path | str, mode: str | None = None, threshold: float | None = None,
+               *, load: float | None = None, runs: list[str] | None = None) -> dict:
+    """The one reading of the host's load, for every caller that gates on it (`drive step`; the
+    verify_ac timeout label, US1405; the release gate's solo retry, US1470). `mode` and
+    `threshold` default to `sprint.drive_load_mode` (wait | warn | off) and
+    `sprint.drive_load_threshold`; an unknown mode reads as warn (an unquoted YAML `off`, loaded
+    as False, as off), a threshold that is not a
+    positive number as 4.0. Returns {mode, threshold, load, runs, over}: `over` is True only when
+    the one-minute load average is above the threshold. Mode `off` reads neither the load nor
+    the outside test runs (load None, runs []). `load` and `runs` inject a reading."""
+    root = Path(root)
+    mode = mode if mode is not None else _configured(root, "sprint.drive_load_mode",
+                                                     LOAD_MODE_DEFAULT)
+    mode = "off" if mode is False else mode  # an unquoted YAML `off` loads as False
+    mode = mode if mode in LOAD_MODES else LOAD_MODE_DEFAULT
+    raw = threshold if threshold is not None else _configured(
+        root, "sprint.drive_load_threshold", LOAD_THRESHOLD_DEFAULT)
+    ok = isinstance(raw, (int, float)) and not isinstance(raw, bool) and raw > 0
+    threshold = float(raw) if ok else LOAD_THRESHOLD_DEFAULT
+    if mode == "off":
+        return {"mode": mode, "threshold": threshold, "load": None, "runs": [], "over": False}
+    if load is None:
+        try:
+            load = os.getloadavg()[0]
+        except OSError:
+            load = 0.0
+    over = load > threshold
+    seen = list(runs) if runs is not None else (_outside_test_runs() if over else [])
+    return {"mode": mode, "threshold": threshold, "load": load, "runs": seen, "over": over}
+
+
+def _load_lines(root: Path) -> tuple[list[str], bool]:
+    """What `drive step` says before it prints a builder start: ([], False) under the threshold
+    or with the probe off; over it, the warning lines and False under `warn`, or the waiting
+    lines and True under `wait`, which withholds the start."""
+    got = load_probe(root)
+    if not got["over"]:
+        return [], False
+    said = (f"the one-minute load average is {got['load']:.2f}, over the "
+            f"{got['threshold']:g} threshold; outside test runs: "
+            + (", ".join(got["runs"]) if got["runs"] else "none found"))
+    if got["mode"] == "wait":
+        return [f"waiting: {said}; no builder is started. Run the step again once the "
+                f"load falls"], True
+    return [f"WARNING {said}; the start follows"], False
+
+
 def _next_prompt(root: Path, unit: str, state: dict, record: dict,
                  cannot_restart: str | None = None) -> list[str]:
     """After `unit` is accepted: the builder prompt of its wave's next unit not yet briefed,
@@ -1103,6 +1187,9 @@ def _next_prompt(root: Path, unit: str, state: dict, record: dict,
                 + ", ".join(f"{u} ({said[sdlc_md.norm_id(u)]})" for u in left)
                 + "; no unit is left to brief now"]
     nxt = fresh[0]
+    said, held = _load_lines(root)
+    if held:
+        return said
     brief = run_script(root, "sprint.py", "lane", "brief", "--units", nxt)
     if brief.returncode or not brief.stdout.strip():
         raise _Stop(decision_record(nxt, "builder brief", REFUSAL, brief.returncode,
@@ -1114,7 +1201,7 @@ def _next_prompt(root: Path, unit: str, state: dict, record: dict,
     record[sdlc_md.norm_id(nxt)] = {"unit": nxt, "stage": "build",
                                     "prompt": str(path.relative_to(root))}
     _save(root, record)
-    return [f"{nxt}: the next unit's builder prompt:", str(path)]
+    return said + [f"{nxt}: the next unit's builder prompt:", str(path)]
 
 
 def step(root: Path | str, after: str, unit: str | None = None,
