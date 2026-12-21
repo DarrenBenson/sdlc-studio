@@ -6651,6 +6651,77 @@ class VerifiedFieldIsReadTests(unittest.TestCase):
         out = self._run(root)
         self.assertIn("fail=1", out.stdout + out.stderr)
 
+class VerifyAcLoadTimeoutTests(unittest.TestCase):
+    """A timeout on a loaded host names load as the probable cause and is recorded apart from a
+    failure; the load reading is the drive module's one probe."""
+
+    STORY = (
+        "# US0900: Timeout\n\n## Acceptance Criteria\n\n"
+        "### AC1: Slow\n- **Given** x\n- **When** y\n- **Then** z\n"
+        "- **Verify:** shell sleep 100\n\n"
+        "### AC2: Broken\n- **Given** x\n- **When** y\n- **Then** z\n"
+        "- **Verify:** file does-not-exist.txt\n")
+
+    def setUp(self) -> None:
+        self.fixture = FixtureRoot()
+        self.addCleanup(self.fixture.cleanup)
+        self.story = self.fixture.tmp / "sdlc-studio/stories/US0900-timeout.md"
+        self.story.write_text(self.STORY)
+
+    def _report(self, load: float, threshold: float = 4.0):
+        from lib import drive
+        timed_out = verify_ac.VerifierResult(False, "shell", 124, "", "timeout", 100)
+        real = verify_ac.run_verifier
+
+        def fake(expression, *a, **k):
+            return timed_out if "sleep" in expression else real(expression, *a, **k)
+
+        probe = {"mode": "warn", "threshold": threshold, "load": load, "runs": [],
+                 "over": load > threshold}
+        with unittest.mock.patch.object(verify_ac, "run_verifier", fake), \
+                unittest.mock.patch.object(drive, "load_probe", return_value=probe) as called:
+            report = verify_ac.verify_story(self.story, dry_run=True, timeout=1,
+                                            repo_root=self.fixture.tmp)
+        return report, called
+
+    @staticmethod
+    def _by_ac(report, ac: str) -> dict:
+        return next(f for f in report.failures if f["ac"] == ac)
+
+    def test_timeout_under_load_names_load_and_quotes_it(self) -> None:
+        report, called = self._report(load=9.25)
+        said = self._by_ac(report, "AC1")["probable_cause"]
+        self.assertIn("load", said.lower())
+        self.assertIn("probable", said)
+        self.assertIn("9.25", said)
+        self.assertIn("4.0", said)
+        called.assert_called_once()
+
+    def test_timeout_with_low_load_is_not_blamed_on_load(self) -> None:
+        report, _ = self._report(load=0.5)
+        failure = self._by_ac(report, "AC1")
+        self.assertEqual("timeout", failure["stderr"])
+        self.assertNotIn("probable_cause", failure)
+        self.assertNotIn("load", json.dumps(failure).lower())
+        self.assertEqual("fail", failure["status"])
+
+    def test_recorded_run_keeps_timeout_under_load_apart_from_failure(self) -> None:
+        report, called = self._report(load=9.25)
+        self.assertEqual("timeout-under-load", self._by_ac(report, "AC1")["status"])
+        self.assertEqual("fail", self._by_ac(report, "AC2")["status"])
+        self.assertEqual(1, called.call_count)  # an ordinary failure is never probed
+        self.assertEqual(2, report.failed)
+
+    def test_verify_ac_uses_the_drive_load_probe(self) -> None:
+        source = SCRIPT_PATH.read_text(encoding="utf-8")
+        self.assertNotIn("getloadavg", source)
+        self.assertNotIn("def load_probe", source)
+        self.assertNotIn("drive_load_threshold", source)
+        self.assertIn("drive.load_probe(", source)
+        _, called = self._report(load=9.25)
+        self.assertEqual(self.fixture.tmp, Path(called.call_args.args[0]))
+
+
 if __name__ == "__main__":
     unittest.main()
 

@@ -3304,6 +3304,24 @@ def _record_red(story_path: Path, text: str, ac: str, verifier: str, result: Ver
         os.close(fd)
 
 
+def _timeout_under_load(result: VerifierResult, repo_root: Path) -> str | None:
+    """The sentence naming load as the probable cause when `result` is a timeout (exit 124) and
+    the host's one-minute load average is over the threshold, else None. The reading is
+    `drive.load_probe`, the one probe `drive step` gates on, with its configured threshold; a
+    failure that is not a timeout is never probed, and a probe that cannot run reads as no load."""
+    if result.exit_code != BATCH_TIMEOUT_EXIT or "timeout" not in result.stderr:
+        return None
+    try:
+        from lib import drive  # noqa: PLC0415 - read only when a timeout needs explaining
+        got = drive.load_probe(repo_root)
+    except Exception:  # noqa: BLE001 - an unreadable probe must not change a verdict
+        return None
+    if not got.get("over"):
+        return None
+    return (f"load is the probable cause: the one-minute load average is {got['load']:.2f}, "
+            f"over the {got['threshold']} threshold")
+
+
 def verify_story(
     story_path: Path,
     dry_run: bool,
@@ -3470,12 +3488,15 @@ def verify_story(
                 # the evidence on file belongs to an older expression.
                 report.verifier_fingerprints[block.ac_id] = prior_fingerprints[block.ac_id]
             report.failed += 1
+            loaded = _timeout_under_load(result, repo_root)
             report.failures.append(
                 {
                     "ac": block.ac_id,
                     "verifier": verifier,     # the red line, not necessarily the first
                     "kind": result.kind,
                     "exit_code": result.exit_code,
+                    "status": "timeout-under-load" if loaded else "fail",
+                    **({"probable_cause": loaded} if loaded else {}),
                     "stderr": result.stderr.strip()[:500],
                     "duration_ms": result.duration_ms,
                     "score": result.score,
@@ -4367,6 +4388,8 @@ def cmd_run(args: argparse.Namespace) -> int:
         )
         for fail in report.failures:
             print(f"        FAIL {fail['ac']}: {fail['verifier']}")
+            if fail.get("probable_cause"):
+                print(f"          cause: {fail['probable_cause']}")
             if fail["stderr"]:
                 stderr_lines = fail["stderr"].splitlines()
                 for line in stderr_lines[:3]:
