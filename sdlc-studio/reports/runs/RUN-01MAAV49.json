@@ -2,8 +2,8 @@
   "schema": 1,
   "run_id": "RUN-01MAAV49",
   "started_at": "2026-12-20T23:15:11Z",
-  "ended_at": null,
-  "outcome": "running",
+  "ended_at": "2026-12-21T09:03:55Z",
+  "outcome": "partial",
   "goal": "done",
   "batch": [
     "BG2103",
@@ -2192,6 +2192,11 @@
       "stages": [
         "installed-copy"
       ]
+    },
+    {
+      "at": "2026-12-21T08:56:24Z",
+      "outstanding": 0,
+      "stages": []
     }
   ],
   "close_known_issues": [
@@ -2273,7 +2278,7 @@
     }
   ],
   "close_goal_judgement": {
-    "panel": "UNANSWERED over 1 clause(s), 3 seat(s), no seat matched the author; UNANSWERED (3 seat(s) silent): Cheaper tests and load-aware drives land on a green push gate, with every open bug fixed",
+    "panel": "partial over 1 clause(s), 3 seat(s), no seat matched the author; partial: Cheaper tests and load-aware drives land on a green push gate, with every open bug fixed",
     "defects": "0 BLOCKING, 5 leavable",
     "blocking": [],
     "caller_check": "17 unit(s) of 19 ship a mechanism with no named caller"
@@ -2284,20 +2289,13 @@
   ],
   "close_not_measured": [],
   "close_readiness": {
-    "ready": false,
-    "items": [
-      {
-        "id": "goal-judged",
-        "state": "not-run"
-      }
-    ],
-    "ids": [
-      "goal-judged"
-    ],
-    "count": 1,
-    "line": "NOT READY TO SIGN: 1 item(s): goal-judged"
+    "ready": true,
+    "items": [],
+    "ids": [],
+    "count": 0,
+    "line": "READY TO SIGN"
   },
-  "close_tree": "6302cc6ecbb4035771d1878c1cd5685348ddba75",
+  "close_tree": "ca7b6ae915672860a977bc3c85d62801e73cf8c1",
   "retro": "RETRO0184",
   "report_gate_clear": [
     "BG2087",
@@ -2320,7 +2318,7 @@
     "US1471",
     "US1472"
   ],
-  "verified_sha": "5708396c54ce331234362d1b18ae48b6036dd23c",
+  "verified_sha": "61e588057a2a5f39030409ed21eedd44312f8284",
   "ci_runs": {
     "source": "gh run list",
     "runs": []
@@ -2462,7 +2460,15 @@
     "skipped": 0
   },
   "report": "RPT0070",
-  "report_fingerprint": "069f069c199cc68f",
+  "report_fingerprint": "c47de8d21a3e148f",
   "report_window_end": "2026-12-21T04:13:36Z",
+  "unanswered": [],
+  "unanswered_rulings_from": "RETRO0184",
+  "signature": {
+    "principal": "Darren Benson",
+    "signed_at": "2026-12-21T09:03:55Z",
+    "report": "RPT0070",
+    "fingerprint": "c47de8d21a3e148f"
+  },
   "evidence_schema": "1.12"
 }

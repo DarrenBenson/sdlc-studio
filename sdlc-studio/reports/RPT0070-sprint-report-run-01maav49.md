@@ -1,8 +1,6 @@
 # Sprint Report: RUN-01MAAV49
 
-NOT READY TO SIGN: 1 item(s): goal-judged
-
-Answer each, or waive it on the record: `decisions.py waive --subject rule:sprint-checklist:<item> --rationale '<why>' --authorised-by '<the operator>'`.
+READY TO SIGN
 
 ## Goal
 
@@ -13,7 +11,7 @@ Cheaper tests and load-aware drives land on a green push gate, with every open b
 **Cost:** $43.32, $0.8331 per point (price-table dollars, complete); previous signed run RUN-01MA5K5R: $107.21, $2.49 per point (price-table dollars, complete)
 
 > **Run:** 2026-12-20T23:15:11Z to 2026-12-21T04:13:36Z (5.0h)
-> **Verified on:** 5708396c54ce331234362d1b18ae48b6036dd23c   **Fingerprint:** 069f069c199cc68f
+> **Verified on:** 61e588057a2a5f39030409ed21eedd44312f8284   **Fingerprint:** c47de8d21a3e148f
 
 ## Estimates
 
@@ -140,7 +138,7 @@ size, plan and added together: 52.
 
 | Signed by | Date | Fingerprint signed |
 | --- | --- | --- |
-| not yet signed | not yet signed | not yet signed |
+| Darren Benson | 2026-12-21T09:03:55Z | c47de8d21a3e148f |
 
 Signing records the principal, the date and this report's fingerprint against RUN-01MAAV49.
 
@@ -154,7 +152,7 @@ close refuses on none of them; they are here for the signer to weigh.
 
 | Item | Ruling | Detail |
 | --- | --- | --- |
-| sprint goal | goal panel | UNANSWERED over 1 clause(s), 3 seat(s), no seat matched the author; UNANSWERED (3 seat(s) silent): Cheaper tests and load-aware drives land on a green push gate, with every open bug fixed |
+| sprint goal | goal panel | partial over 1 clause(s), 3 seat(s), no seat matched the author; partial: Cheaper tests and load-aware drives land on a green push gate, with every open bug fixed |
 | open defects | defects vs goal | 0 BLOCKING, 5 leavable |
 | batch | caller-check | 17 unit(s) of 19 ship a mechanism with no named caller |
 
@@ -222,8 +220,8 @@ wrote no cache reads not available, never 0.
 
 | Key | This run | Mapping | Elite band | Derived from |
 | --- | --- | --- | --- | --- |
-| Deployment frequency | 44 | a push to main IS the deployment in this trunk-based repository: there is no separate deploy step, and CI on that commit is what decides whether the change stood up; with no forge run data a deployment is counted as a commit on main inside the run window | on demand | git history - 44 commit(s) on main inside the run window |
-| Lead time for changes | 4h 30m | the span from the run's first commit on main to its last - per-commit lead time is not derived, because the work is committed locally and pushed in batches | under a day | git history - first to last of 44 commit(s) |
+| Deployment frequency | 46 | a push to main IS the deployment in this trunk-based repository: there is no separate deploy step, and CI on that commit is what decides whether the change stood up; with no forge run data a deployment is counted as a commit on main inside the run window | on demand | git history - 46 commit(s) on main inside the run window |
+| Lead time for changes | 9h 27m | the span from the run's first commit on main to its last - per-commit lead time is not derived, because the work is committed locally and pushed in batches | under a day | git history - first to last of 46 commit(s) |
 | Change failure rate | NOT MEASURED - no forge run data | a push to main IS the deployment in this trunk-based repository: there is no separate deploy step, and CI on that commit is what decides whether the change stood up; the rate is the share of push-triggered CI runs on main that concluded failure or timed out - a cancelled or skipped run is not a failed deployment | 0-15% | no push-triggered CI run is readable for this run window |
 | Time to restore | NOT MEASURED - no forge run data | per red streak on main, in creation order, the span from its first failure's conclusion to the conclusion of the first push-triggered run created after it that concluded success, floored at zero; the median over the window's restored streaks, or not restored while the window's last streak is still red | under an hour | no push-triggered CI run is readable for this run window |
 
@@ -274,9 +272,7 @@ precedent; the operator ruled 0 time(s).
 
 ### Waivers in force
 
-1 gate(s) were not holding when this page was derived
-
-- **D0533** - rule:sprint-checklist:goal-seat-reviewed (2026-11-18T19:22:52+00:00): Run seventeen's goal was never seat-reviewed before the plan: the review on record was of an earlier run's goal, and sprint plan printed advice and opened the run (BG1601). The window closed at the plan, so the operator authorised this waiver on 2026-11-18 to record the process failure; it is not a judgement that the review was unneeded. [kind: expired] [authorised by: Darren Benson]
+no gate stood down for this seal - the log was read and carries no accepted waiver dated inside this report's window
 
 ### Lane yield
 

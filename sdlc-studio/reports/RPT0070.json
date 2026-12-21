@@ -4,9 +4,14 @@
   "report_id": "RPT0070",
   "run_id": "RUN-01MAAV49",
   "retro_id": "RETRO0184",
-  "generated_at": "2026-12-21T04:13:36Z",
+  "generated_at": "2026-12-21T09:02:05Z",
   "window_end": "2026-12-21T04:13:36Z",
-  "signature": null,
+  "signature": {
+    "principal": "Darren Benson",
+    "signed_at": "2026-12-21T09:03:55Z",
+    "report": "RPT0070",
+    "fingerprint": "c47de8d21a3e148f"
+  },
   "sections": [
     {
       "key": "goal",
@@ -49,7 +54,7 @@
         },
         "verified_sha": {
           "key": "verified_sha",
-          "value": "5708396c54ce331234362d1b18ae48b6036dd23c",
+          "value": "61e588057a2a5f39030409ed21eedd44312f8284",
           "source": "sdlc-studio/reports/runs/RUN-01MAAV49.json"
         },
         "cost_line": {
@@ -2226,7 +2231,7 @@
           },
           "judged_detail": {
             "key": "judged_detail",
-            "value": "UNANSWERED over 1 clause(s), 3 seat(s), no seat matched the author; UNANSWERED (3 seat(s) silent): Cheaper tests and load-aware drives land on a green push gate, with every open bug fixed",
+            "value": "partial over 1 clause(s), 3 seat(s), no seat matched the author; partial: Cheaper tests and load-aware drives land on a green push gate, with every open bug fixed",
             "source": "sdlc-studio/reports/runs/RUN-01MAAV49.json"
           }
         },
@@ -3064,7 +3069,7 @@
           },
           "dora_value": {
             "key": "dora_value",
-            "value": 44,
+            "value": 46,
             "source": "git log"
           },
           "dora_mapping": {
@@ -3079,7 +3084,7 @@
           },
           "dora_source": {
             "key": "dora_source",
-            "value": "git history - 44 commit(s) on main inside the run window",
+            "value": "git history - 46 commit(s) on main inside the run window",
             "source": "git log"
           }
         },
@@ -3091,7 +3096,7 @@
           },
           "dora_value": {
             "key": "dora_value",
-            "value": "4h 30m",
+            "value": "9h 27m",
             "source": "git log"
           },
           "dora_mapping": {
@@ -3106,7 +3111,7 @@
           },
           "dora_source": {
             "key": "dora_source",
-            "value": "git history - first to last of 44 commit(s)",
+            "value": "git history - first to last of 46 commit(s)",
             "source": "git log"
           }
         },
@@ -3546,39 +3551,16 @@
       "figures": {
         "waivers_note": {
           "key": "waivers_note",
-          "value": "1 gate(s) were not holding when this page was derived",
+          "value": "no gate stood down for this seal - the log was read and carries no accepted waiver dated inside this report's window",
           "source": "sdlc-studio/decisions.md"
         },
         "waivers_count": {
           "key": "waivers_count",
-          "value": 1,
+          "value": 0,
           "source": "sdlc-studio/decisions.md"
         }
       },
-      "rows": [
-        {
-          "waiver_id": {
-            "key": "waiver_id",
-            "value": "D0533",
-            "source": "sdlc-studio/decisions.md"
-          },
-          "waiver_subject": {
-            "key": "waiver_subject",
-            "value": "rule:sprint-checklist:goal-seat-reviewed",
-            "source": "sdlc-studio/decisions.md"
-          },
-          "waiver_reason": {
-            "key": "waiver_reason",
-            "value": "Run seventeen's goal was never seat-reviewed before the plan: the review on record was of an earlier run's goal, and sprint plan printed advice and opened the run (BG1601). The window closed at the plan, so the operator authorised this waiver on 2026-11-18 to record the process failure; it is not a judgement that the review was unneeded. [kind: expired] [authorised by: Darren Benson]",
-            "source": "sdlc-studio/decisions.md"
-          },
-          "waiver_date": {
-            "key": "waiver_date",
-            "value": "2026-11-18T19:22:52+00:00",
-            "source": "sdlc-studio/decisions.md"
-          }
-        }
-      ],
+      "rows": [],
       "not_measured": null
     },
     {
@@ -5122,6 +5104,7 @@
       "not_measured": null
     }
   ],
+  "findings_window_end": "2026-12-21T09:02:05Z",
   "record_paths": "portable",
   "token_ratio": "every-delivered-unit-delegated",
   "restore_pairing": "next-success-after-failure",
@@ -5592,19 +5575,12 @@
   "trend_basis": "marks-where-the-cost-basis-changed",
   "review_yield_bugs": "bugs-filed-per-judged-unit-and-gaps-recorded",
   "dollar_basis": "every-dollar-figure-names-its-basis",
-  "fingerprint": "069f069c199cc68f",
+  "fingerprint": "c47de8d21a3e148f",
   "readiness": {
-    "ready": false,
-    "items": [
-      {
-        "id": "goal-judged",
-        "state": "not-run"
-      }
-    ],
-    "ids": [
-      "goal-judged"
-    ],
-    "count": 1,
-    "line": "NOT READY TO SIGN: 1 item(s): goal-judged"
+    "ready": true,
+    "items": [],
+    "ids": [],
+    "count": 0,
+    "line": "READY TO SIGN"
   }
 }
