@@ -3451,6 +3451,14 @@ def lane_dispatch(repo_root: Path | str, unit_ids: list[str],
     # corpus is walked once per dispatch rather than once per lane; opened here and nowhere
     # wider, because nothing else in the dispatch was written to read a memoised tree.
     import reconcile  # noqa: PLC0415 - sibling; the corpus walk is the already-delivered lane's
+    # The lessons a lane brief carries: those relevant to that unit, capped. Each unit's brief
+    # carries its own block, since each can go to a separate agent. The dispatch's own
+    # `lessons` stays the full digest.
+    for b in briefs:
+        text = "\n".join([*b["affects"], *(c["title"] for c in b["criteria"]),
+                          *(c["verifier"] or "" for c in b["criteria"]),
+                          *(b.get("reach") or [])])
+        b["lessons"] = lessons.lane_digest(injected, [text])
     with sdlc_md.corpus_cache():
         for b in briefs:
             b["history"] = reconcile.file_history_section(root, b["id"], list(b["affects"]))
@@ -3856,7 +3864,7 @@ def lane_brief_text(brief: dict) -> str:
     lines.append("Obligations on this lane:")
     lines.extend(f"  - {ob}" for ob in brief.get("obligations", ()))
     lines.append(f"  - {lane_question_line(brief['id'], bool(brief.get('home_isolated')))}")
-    lines.extend(lessons.render_phase(brief.get("lessons") or {"phase": "build"}))
+    lines.extend(lessons.render_lane(brief.get("lessons") or {"phase": "build"}))
     # A unit the solution review setting names writes its approach note before any build step.
     if review := brief.get("solution_review"):
         lines += ["", *_solution_review_lines(brief["id"], review)]

@@ -211,6 +211,7 @@
  "test_lane_accept_reject_stale": 0,
  "test_lane_accept_second_seat_brief": 0,
  "test_lane_brief_budget": 0,
+ "test_lane_brief_lessons": 0,
  "test_lane_brief_hand_back_checks": 0,
  "test_lane_builder_brief": 0,
  "test_lane_critic": 0,

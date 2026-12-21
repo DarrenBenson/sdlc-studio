@@ -2174,6 +2174,9 @@ QUIET_RUNS = 5
 #: The lane brief is not capped: a build class leaves only when its graduation CR closes, so a cap
 #: would drop the oldest builder traps from the brief while they are still live.
 INJECT_MAX = 5
+#: How many build lessons a lane brief carries: the classes with hits are about seven, so
+#: a brief that fits them all is kept whole and a store that has grown is cut to the most relevant.
+LANE_MAX = 8
 CLASS_CODE_RE = re.compile(r"^LC-(\d{3,})$")
 
 
@@ -2318,6 +2321,53 @@ def render_phase(digest: dict) -> list[str]:
         # What turns a review into a hit: the close counts a REJECT that cites the code.
         lines.append("  A finding that repeats one of these cites its code after the origin "
                      "tag, `[new] ... [LC-NNN]`, and the close counts it as a hit.")
+    return lines
+
+
+_TOKEN_RE = re.compile(r"`([^`\s]{4,})`")
+
+
+def _lesson_tokens(row: dict) -> set:
+    """The backticked names a lesson's own text uses (`sprint.py`, `changelog.d/<id>.md`), the
+    words that tie it to the files and commands a unit touches."""
+    text = f"{row.get('rule', '')} {row.get('behaviour', '')}"
+    return {t.strip(".,;:()").lower() for t in _TOKEN_RE.findall(text)}
+
+
+def lane_digest(digest: dict, units: list, cap: int = LANE_MAX) -> dict:
+    """The build digest narrowed to what a lane's units bear on, for the lane brief only
+    (`phase_digest` still carries every live class, BG1482). `units` is one text per unit: its
+    Affects paths and criteria. Classes are ranked by how many of their own backticked names occur
+    in a unit's text, then by hits, then newest, and at most `cap` are carried, so a store that
+    fits the cap is carried whole. The rest are named in `rest`, so a class whose graduation CR
+    is open stays reachable by id. A digest with an error is returned as it is."""
+    rows = list(digest.get("lessons") or [])
+    if digest.get("error") or not rows:
+        return digest
+    blob = "\n".join(units).lower()
+
+    def match(r: dict) -> int:
+        return sum(1 for t in _lesson_tokens(r) if t in blob)
+
+    scored = [(match(r), len(r.get("hits") or ()), int(r["id"][3:]), r) for r in rows]
+    scored.sort(key=lambda x: (-x[0], -x[1], -x[2]))
+    kept = [x[3] for x in scored[:cap]]
+    keep_ids = {r["id"] for r in kept}
+    return {**digest, "lessons": kept, "lane": True,
+            "rest": [r["id"] for r in rows if r["id"] not in keep_ids]}
+
+
+def render_lane(digest: dict) -> list[str]:
+    """A lane brief's lesson block: the narrowed digest and a pointer naming the rest. Any other
+    digest renders as `render_phase` does."""
+    lines = render_phase(digest)
+    if digest.get("lane"):
+        lines = [ln for ln in lines if not ln.startswith("  (+")]
+    if digest.get("lane") and digest.get("rest"):
+        rest = digest["rest"]
+        lines.append(f"  Not shown ({len(rest)}, ranked below the cap for this unit's files"
+                     f"): {', '.join(rest)}. `lessons.py classes` lists every one with "
+                     f"its rule.")
     return lines
 
 
