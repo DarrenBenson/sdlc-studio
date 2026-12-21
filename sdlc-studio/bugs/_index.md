@@ -6,14 +6,14 @@
 
 | Status | Count |
 | --- | --- |
-| Open | 4 |
+| Open | 5 |
 | In Progress | 0 |
 | Fixed | 1624 |
 | Verified | 0 |
 | Closed | 88 |
 | Won't Fix | 334 |
 | Superseded | 59 |
-| **Total** | **2109** |
+| **Total** | **2110** |
 
 ## All Bugs
 
@@ -363,6 +363,7 @@
 | [BG2108](BG2108-a-commit-that-changes-sdlc-studio-prd-md.md) | A commit that changes sdlc-studio/prd.md does not select `test_lean_prd_refresh`, so a PRD edit with no Changelog row passes the commit hook and reddens main | Open | Low | 2026-12-21 | 2026-12-21 |
 | [BG2109](BG2109-test-lean-release-verify-ceiling-fails-intermittently-inside.md) | `test_lean_release_verify_ceiling` fails intermittently inside the commit hook's parallel selection and passes alone | Open | Low | 2026-12-21 | 2026-12-21 |
 | [BG2110](BG2110-an-unrecognised-gate-full-verify-every-value-silently.md) | An unrecognised `gate.full_verify_every` value silently disables the scheduled full release verify | Open | Low | 2026-12-21 | 2026-12-21 |
+| [BG2111](BG2111-a-criterion-whose-second-verify-line-is-red.md) | A criterion whose second Verify line is red alone is still listed as flaky and counted in the flake history | Open | Low | 2026-12-21 | 2026-12-21 |
 
 ## Archived Releases
 

@@ -2,6 +2,9 @@
 
 Rolling digest of still-valid project lessons, read at sprint start. The full log with closed entries lives in the project tier (`sdlc-studio/retros/LESSONS.md`); regenerate this with `lessons summary`.
 
+- **L-0519: Order lanes that share a file (US1470 and US1471 in gate.py) one after the other, or brief them to touch disjoint functions: the parallel…**
+- **L-0518: Have the commit selection pick test_lean_prd_refresh when the PRD changes (BG2108), and pin the flaky ceiling test (BG2109): both cost a…**
+- **L-0517: Cut lane briefs: the lessons block is 18,219 of a 28,067 character brief (65%) and a three-unit brief reached 85,420 characters (BG2105)…**
 - **L-0516: Keep a reviewer's scratch files in a private directory: two reviewers overwrote each other's mutant files in the shared scratchpad**
 - **L-0515: Have `sprint plan` widen a bug's Affects to the test modules that import or pin the files it names, so a behaviour change does not first…**
 - **L-0514: Cap concurrent lane work by host memory, not by unit count: one land at a time, and at most two agents beside it, on this host**

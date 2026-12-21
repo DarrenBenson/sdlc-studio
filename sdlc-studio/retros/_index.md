@@ -1,6 +1,6 @@
 # Retro Index
 
-**Last Updated:** 2026-12-20
+**Last Updated:** 2026-12-21
 
 Sprint retrospectives, one per work batch (a manual sprint, a `review`, or an
 `autosprint`). Written at the close (the sprint review + retro), read at the start
@@ -193,3 +193,4 @@ lessons are promoted to the skill tier via `lessons add --global`. Template:
 | [RETRO-0181](RETRO0181-v6-7-ships-with-no-medium-bugs-blast.md) | v6.7 ships with no Medium bugs: blast-radius notes admit a stale map, and the docs match the release | 2026-12-17 | -- | -- |
 | [RETRO-0182](RETRO0182-v6-7-0-is-cut-every-upgrading-project.md) | v6.7.0 is cut: every upgrading project gets the v6.7 fixes, notes and known issues | 2026-12-17 | -- | -- |
 | [RETRO-0183](RETRO0183-v6-8-run-1-every-open-bug-fixed.md) | v6.8 run 1: every open bug fixed | 2026-12-20 | -- | -- |
+| [RETRO-0184](RETRO0184-v6-8-run-2-cr0793-lean-tests-cr0638.md) | v6.8 run 2: CR0793 lean tests, CR0638 and CR0769 stories, bug lane | 2026-12-21 | -- | -- |

@@ -1,10 +1,37 @@
 # Project Lessons
 
-**Last Updated:** 2026-12-20
+**Last Updated:** 2026-12-21
 
 <!-- Append new entries at the top. Keep each entry under 10 lines. -->
 <!-- Per-project tier (this repo only). Cross-project wisdom is promoted to the
      skill's lessons/ folder ONLY once it clearly generalises - see help/lessons.md. -->
+
+## L-0519: Order lanes that share a file (US1470 and US1471 in gate.py) one after the other, or brief them to touch disjoint functions: the parallel…
+
+- **Added:** 2026-12-21
+- **Review-by:** 2027-03-21
+
+Order lanes that share a file (US1470 and US1471 in gate.py) one after the other, or brief them to touch disjoint functions: the parallel pair cost two hand-resolved rebases at land.
+
+Recorded from retro RETRO0184.
+
+## L-0518: Have the commit selection pick test_lean_prd_refresh when the PRD changes (BG2108), and pin the flaky ceiling test (BG2109): both cost a…
+
+- **Added:** 2026-12-21
+- **Review-by:** 2027-03-21
+
+Have the commit selection pick test_lean_prd_refresh when the PRD changes (BG2108), and pin the flaky ceiling test (BG2109): both cost a retried land.
+
+Recorded from retro RETRO0184.
+
+## L-0517: Cut lane briefs: the lessons block is 18,219 of a 28,067 character brief (65%) and a three-unit brief reached 85,420 characters (BG2105)…
+
+- **Added:** 2026-12-21
+- **Review-by:** 2027-03-21
+
+Cut lane briefs: the lessons block is 18,219 of a 28,067 character brief (65%) and a three-unit brief reached 85,420 characters (BG2105); brief the lessons by reference, not inline.
+
+Recorded from retro RETRO0184.
 
 ## L-0516: Keep a reviewer's scratch files in a private directory: two reviewers overwrote each other's mutant files in the shared scratchpad
 
