@@ -1,6 +1,6 @@
 {
   "unit": "US1179",
-  "digest": "ef214f2915225fa6 at 5ab076916856",
+  "digest": "8ab903996a67d640 at 3c36bab4f88b",
   "report": "sdlc-studio/.local/lane/landed/wt-us1179/US1179-mutation-edits.json",
   "mutants": [
     {
@@ -126,6 +126,33 @@
       "old": "list(dict.fromkeys(f for f, _ in vitest_targets)),\n                                       args.timeout)",
       "new": "[f for f, _ in vitest_targets],\n                                       args.timeout)",
       "test": ".claude/skills/sdlc-studio/scripts/tests/test_verify_ac_vitest_batch.py::VitestBatchTests::test_fifty_criteria_resolve_from_one_run",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "shell answered with shell off",
+      "file": ".claude/skills/sdlc-studio/scripts/verify_ac.py",
+      "old": "    if not allow_shell and verifier.strip().partition(\" \")[0].lower() == \"shell\":\n        return None\n",
+      "new": "",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_verify_ac_vitest_batch.py::VitestBatchTests::test_a_shell_line_is_not_answered_from_the_batch_when_shell_is_off",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "story shell ruling not passed",
+      "file": ".claude/skills/sdlc-studio/scripts/verify_ac.py",
+      "old": "allow_shell=story_allow_shell)\n            if result is not None and isinstance(vitest_cache",
+      "new": ")\n            if result is not None and isinstance(vitest_cache",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_verify_ac_vitest_batch.py::VitestBatchTests::test_a_shell_line_is_not_answered_from_the_batch_when_shell_is_off",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "resolved count dropped",
+      "file": ".claude/skills/sdlc-studio/scripts/verify_ac.py",
+      "old": "                vitest_cache.resolved += 1\n",
+      "new": "                pass\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_verify_ac_vitest_batch.py::VitestBatchTests::test_the_release_lane_reads_the_spellings_the_command_reads",
       "result": "killed",
       "answer": ""
     }

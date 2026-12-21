@@ -1,0 +1,79 @@
+{
+  "unit": "US1405",
+  "digest": "09aea35b39733a5f at 888d7a785b99",
+  "report": "sdlc-studio/.local/lane/landed/wt-us1405/US1405-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "gate on over flips to never",
+      "file": ".claude/skills/sdlc-studio/scripts/verify_ac.py",
+      "old": "    if not got.get(\"over\"):\n        return None",
+      "new": "    if got.get(\"over\"):\n        return None",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_verify_ac.py::VerifyAcLoadTimeoutTests::test_timeout_under_load_names_load_and_quotes_it",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "low load blamed always",
+      "file": ".claude/skills/sdlc-studio/scripts/verify_ac.py",
+      "old": "    if not got.get(\"over\"):\n        return None",
+      "new": "    if False:\n        return None",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_verify_ac.py::VerifyAcLoadTimeoutTests::test_timeout_with_low_load_is_not_blamed_on_load",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "status always fail",
+      "file": ".claude/skills/sdlc-studio/scripts/verify_ac.py",
+      "old": "\"timeout-under-load\" if loaded else \"fail\"",
+      "new": "\"fail\"",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_verify_ac.py::VerifyAcLoadTimeoutTests::test_recorded_run_keeps_timeout_under_load_apart_from_failure",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "non-timeout probed",
+      "file": ".claude/skills/sdlc-studio/scripts/verify_ac.py",
+      "old": "    if result.exit_code != BATCH_TIMEOUT_EXIT or \"timeout\" not in result.stderr:\n        return None",
+      "new": "    if False:\n        return None",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_verify_ac.py::VerifyAcLoadTimeoutTests::test_recorded_run_keeps_timeout_under_load_apart_from_failure",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "second probe via getloadavg",
+      "file": ".claude/skills/sdlc-studio/scripts/verify_ac.py",
+      "old": "        got = drive.load_probe(repo_root)",
+      "new": "        got = {'over': os.getloadavg()[0] > 4.0, 'load': os.getloadavg()[0], 'threshold': 4.0}",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_verify_ac.py::VerifyAcLoadTimeoutTests::test_verify_ac_uses_the_drive_load_probe",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "load reading not quoted",
+      "file": ".claude/skills/sdlc-studio/scripts/verify_ac.py",
+      "old": "is {got['load']:.2f}, \"\n            f\"over",
+      "new": "is high, \"\n            f\"over",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_verify_ac.py::VerifyAcLoadTimeoutTests::test_timeout_under_load_names_load_and_quotes_it",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "probe root dropped",
+      "file": ".claude/skills/sdlc-studio/scripts/verify_ac.py",
+      "old": "drive.load_probe(repo_root)",
+      "new": "drive.load_probe(Path('.'))",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_verify_ac.py::VerifyAcLoadTimeoutTests::test_verify_ac_uses_the_drive_load_probe",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "cause line not recorded",
+      "file": ".claude/skills/sdlc-studio/scripts/verify_ac.py",
+      "old": "**({\"probable_cause\": loaded} if loaded else {}),",
+      "new": "",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_verify_ac.py::VerifyAcLoadTimeoutTests::test_timeout_under_load_names_load_and_quotes_it",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

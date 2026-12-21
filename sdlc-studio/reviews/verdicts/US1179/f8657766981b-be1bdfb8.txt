@@ -1,0 +1,6 @@
+UNIT: US1179
+BRIEF: f8657766981b-be1bdfb8
+VERDICT: APPROVE
+ISSUES: none
+BLOCKING: none
+RULINGS: CLOSED [new] resolve_vitest_from_cache answers a `shell npx vitest run`: re-ran the probe at 3c36bab4f, --batch alone gives pass=1\, --batch --no-shell gives fail=1 (the line is refused on its own path\, not answered from the cache). CLOSED [gap] LL0016 two halves disagree: gate.py no longer holds _vitest_criterion\, _resolve_vitest\, _vitest_batch_cache or _VitestSeam\; the release lane builds a verify_ac.VitestBatch and passes vitest_cache= to verify_story\, so one parser reads both spellings in both lanes. CLOSED [gap] two copies of the status logic: only verify_ac.resolve_vitest_from_cache remains. CLOSED [gap] changelog silent on the shell form: changelog.d/US1179.md now names the shared parser and the --no-shell rule. Execution: test_verify_ac_vitest_batch.py plus test_gate_vitest_batch.py, 9 passed and 13 subtests (-n 2), so US1180's own tests still hold.
