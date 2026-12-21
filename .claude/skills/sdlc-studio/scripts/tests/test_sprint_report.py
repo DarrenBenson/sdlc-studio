@@ -5395,8 +5395,9 @@ class HarnessBasisReportTests(ReportOfRecordBase):
                 rep = sr.build_report(self.root, FIX_RETRO, cost_lead_rule=False)
                 # The dispatch effort is a later rule's figure (`EFFORT_RULE`), not the basis.
                 effort = {key for _role, key in sr.EFFORT_FIGURES}
+                # The harnesses the meter read are a later figure, outside the digest.
                 cost = [(k, f.get("value")) for s, k, f in sr.leaf_figures(rep)
-                        if s == "cost" and k not in effort]
+                        if s == "cost" and k not in effort and k != "harnesses"]
                 est = {s["key"]: s for s in rep["sections"]}["estimates"]["rows"]
                 rows = [(r["est_measure"]["value"], r["est_actual"]["value"],
                          r["est_ratio"]["value"], r["est_basis"]["value"]) for r in est
@@ -7539,6 +7540,38 @@ class DollarBasisTests(unittest.TestCase):
                 mock.patch.object(sr, "_run_tokens_actual", return_value=(0, [])):
             got = sr.run_dollars(self.root, {}, {})
         self.assertTrue(got["basis"].startswith("price-table dollars, partial"), got)
+
+
+class HarnessRecordTests(unittest.TestCase):
+    """The cost section's `harnesses` figure names each harness the meter read."""
+
+    def _figure(self, total: dict) -> dict:
+        sec = sr._cost_section({}, "state.json", total)
+        return sec["figures"]["harnesses"]
+
+    def test_the_report_records_every_harness_the_meter_read(self) -> None:
+        meters = [{"harness": "claude", "includes_subagents": True, "basis": "b"},
+                  {"harness": "codex", "includes_subagents": False, "basis": "b"}]
+        got = self._figure({"tokens": 10, "meters": meters, "session_count": 2, "uncovered": [],
+                            "shape": "s"})
+        self.assertEqual("claude, codex", got["value"])
+        self.assertEqual("claude", self._figure({"tokens": 10, "meters": [], "session_count": 1,
+                                                 "uncovered": [], "shape": "s"})["value"])
+
+    def test_no_meter_reading_records_not_recorded(self) -> None:
+        got = self._figure({"tokens": None, "meters": [], "reason": "no reading"})
+        self.assertEqual("not recorded", got["value"])
+        self.assertEqual("no reading", got["reason"])
+
+    def test_a_single_model_harness_is_recorded_without_fallback(self) -> None:
+        meters = [{"harness": "copilot", "includes_subagents": False, "basis": "b"}]
+        total = {"tokens": 5, "meters": meters, "session_count": 1, "uncovered": [],
+                 "shape": "s", "model": "grok-4.7"}
+        self.assertEqual("copilot", self._figure(total)["value"])
+        rows = sr._cost_section({}, "state.json", total)["rows"]
+        self.assertEqual(["grok-4.7"], [r["model_name"]["value"] for r in rows])
+        self.assertNotIn("harnesses", sr._cost_section({}, "state.json", total,
+                                                       harnesses=False)["figures"])
 
 
 if __name__ == "__main__":

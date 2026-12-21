@@ -5300,7 +5300,24 @@ def _dispatch_effort(root: Path, state: dict, state_rel: str, replay: dict | Non
                      source) for role, key in EFFORT_FIGURES}
 
 
-def _cost_section(state: dict, state_rel: str, total: dict, effort: dict | None = None) -> dict:
+#: What the `harnesses` figure and the evidence page's Harness cell read when no meter read.
+NOT_RECORDED = "not recorded"
+
+
+def _harnesses_read(total: dict) -> str:
+    """The harnesses the run's meter read, comma separated in the order the meter names them:
+    each of the total's `meters`, or Claude alone where the total has none (a run Claude alone
+    metered). `not recorded` where the meter read nothing, never a harness guessed from the
+    environment."""
+    if total.get("tokens") is None:
+        return NOT_RECORDED
+    named = [str(m[run_state.HARNESS]) for m in total.get("meters") or []
+             if m.get(run_state.HARNESS)]
+    return ", ".join(dict.fromkeys(named or [run_state.CLAUDE]))
+
+
+def _cost_section(state: dict, state_rel: str, total: dict, effort: dict | None = None,
+                  harnesses: bool = True) -> dict:
     """Tokens by model, from the meter stamps, and the delegated spend beside them; under
     `EFFORT_RULE`, `effort` (`_dispatch_effort`) is stated whether or not the meter read."""
     delegated = run_state.delegated_total(state)
@@ -5308,7 +5325,10 @@ def _cost_section(state: dict, state_rel: str, total: dict, effort: dict | None 
         fig("tokens_delegated", delegated, state_rel) if delegated else
         unmeasured("tokens_delegated", state_rel,
                    "no delegated agent supplied a total, which is not the same fact as no "
-                   "work having been delegated")), **(effort or {})}
+                   "work having been delegated")), **(effort or {}),
+        **({"harnesses": fig("harnesses", _harnesses_read(total), state_rel,
+                             total.get("reason") if total.get("tokens") is None else None)}
+           if harnesses else {})}
     if total.get("tokens") is None:
         return _section("cost", "Tokens by model", figures, not_measured=unmeasured(
             "cost", state_rel, total.get("reason") or "the session meter could not be read"))
@@ -6200,7 +6220,7 @@ PORTABLE_PATHS = "record_paths"
 #: The evidence annex version a page is filed under, as `reference-evidence-schema.md`'s masthead
 #: states it, stamped on the envelope as `run_state.EVIDENCE_SCHEMA`. A page filed before the
 #: stamp carries none and is re-derived without one. An envelope field, never a figure.
-EVIDENCE_SCHEMA_VERSION = "1.12"
+EVIDENCE_SCHEMA_VERSION = "1.13"
 
 #: The envelope mark of a page whose tokens ratio is withheld unless every delivered unit's
 #: delegated spend was supplied (`_tokens_ratio_withheld`). A page filed before the rule carries
@@ -6389,6 +6409,11 @@ UNIT_ID_AS_FILED = "as-the-file-spells-it"
 HARNESS_RULE = "harness_wording"
 HARNESS_WORDED = "per-metering-harness"
 
+#: The envelope mark of a page whose Cost section states `harnesses`, the harnesses the run's
+#: meter read (`_harnesses_read`). A page filed before it re-derives without the figure.
+HARNESSES_RULE = "harnesses_read"
+HARNESSES_STATED = "meter-harnesses-recorded"
+
 #: The envelope mark of a page whose DORA figures count only a run that concluded failure or
 #: timed out as a failed deployment (`_dora_rows`). A page filed before it re-derives as signed.
 CANCELLED_RULE = "dora_failures"
@@ -6425,7 +6450,7 @@ def build_report(root, retro_id: str, as_of: str | None = None,
                  origin_rule: bool = True, reject_rule: bool = True,
                  built_checklist: dict | None = None, cost_lead_rule: bool = True,
                  trend_basis_rule: bool = True, yield_bugs_rule: bool = True,
-                 dollar_basis_rule: bool = True) -> dict:
+                 dollar_basis_rule: bool = True, harnesses_rule: bool = True) -> dict:
     """The report of record for `retro_id`'s run: every figure derived, every figure sourced.
 
     Read-only. Raises `ReportError` when the run cannot be reported honestly - no sprint goal
@@ -6620,7 +6645,7 @@ def build_report(root, retro_id: str, as_of: str | None = None,
         _cost_section(metered, state_rel, tokens,
                       _dispatch_effort(root, state, state_rel, readings["effort"]
                                        if filed is not None else filed_effort)
-                      if effort_rule else None),
+                      if effort_rule else None, harnesses_rule),
         _prices_section(table_rec, usd, state_rel) if usd_rule and prices_rule else None,
         roles := (_cost_roles_section(metered, state_rel, readings["roles"], roles_models_rule,
                                          tokens if harness_rule else None)
@@ -6682,6 +6707,7 @@ def build_report(root, retro_id: str, as_of: str | None = None,
               **({AGENT_MINUTES_RULE: AGENT_MINUTES_ANY} if agent_minutes_rule else {}),
               **({UNIT_ID_RULE: UNIT_ID_AS_FILED} if unit_id_rule else {}),
               **({HARNESS_RULE: HARNESS_WORDED} if harness_rule else {}),
+              **({HARNESSES_RULE: HARNESSES_STATED} if harnesses_rule else {}),
               **({CANCELLED_RULE: CANCELLED_NOT_FAILED} if cancelled_rule else {}),
               **({PRICED_RULE: PRICED_HEADLINE} if priced_rule else {}),
               **({PRICED_UNIT_RULE: PRICED_PER_POINT} if priced_unit_rule else {}),
@@ -7529,6 +7555,9 @@ def render_context(report: dict, revalidation: dict | None = None,
     flags["trend_basis_rule"] = report.get(TREND_BASIS_RULE) == TREND_BASIS_STATED
     # The yield's bugs and gaps line follows the page's own mark.
     flags["yield_bugs_rule"] = report.get(YIELD_BUGS_RULE) == YIELD_BUGS_STATED
+    # The harnesses line under the tokens table follows the page's own mark.
+    flags["harnesses_rule"] = (report.get(HARNESSES_RULE) == HARNESSES_STATED
+                               and "harnesses" in (_section_of(report, "cost").get("figures") or {}))
     scope["report_fingerprint"] = report.get("fingerprint") or "unsigned"
     sig = report.get("signature") or {}
     if sig.get("principal"):
@@ -8168,6 +8197,7 @@ def revalidate(root, report_id: str, record: dict | None = None) -> dict:
                          trend_basis_rule=basis.get(TREND_BASIS_RULE) == TREND_BASIS_STATED,
                          yield_bugs_rule=basis.get(YIELD_BUGS_RULE) == YIELD_BUGS_STATED,
                          dollar_basis_rule=basis.get(DOLLAR_BASIS_RULE) == DOLLAR_BASIS_STATED,
+                         harnesses_rule=basis.get(HARNESSES_RULE) == HARNESSES_STATED,
                          cache_trend_rule=bool(_section_of(basis, "cache_read_trend")),
                          roles_models_rule="roles_models" in (
                              _section_of(basis, "cost_roles").get("figures") or {}
@@ -8672,6 +8702,8 @@ EVIDENCE_COLUMNS = (
               "`model_name` of each `cost` row that names one rather than mixed or unrecorded, "
               "or, where it has neither, the `model` figure of the `cost` section when that "
               "names one, or not recorded where none of these names a model"),
+    ("Harness", "`harnesses` of the `cost` section, the harnesses the run's meter read, or not "
+                "recorded where the report holds no such figure"),
     ("Hours to signature", "the hours from `generated_at` to `signature.signed_at`"),
     ("Signed by", "`signature.principal`, followed where `signature.delegated` is true by the "
                   "statement that the signature was entered under delegation and the decision "
@@ -8733,6 +8765,13 @@ def _evidence_models(rep: dict) -> str:
     return ", ".join(names("cost_prices", "price_model") or names("cost", "model_name") or older)
 
 
+def _evidence_harness(rep: dict) -> str:
+    """The `harnesses` figure of `rep`'s Cost section as filed; empty for a report filed before
+    the figure existed, which the cell reads as not recorded."""
+    return str((((_section_of(rep, "cost").get("figures") or {}).get("harnesses") or {})
+                .get("value")) or "")
+
+
 def _evidence_row(rep: dict) -> tuple[str, str]:
     """`(run, table line)` for one report, each cell read from the field its column names."""
     goal = _section_of(rep, "goal")
@@ -8744,7 +8783,8 @@ def _evidence_row(rep: dict) -> tuple[str, str]:
     built, signed = _at(rep.get("generated_at")), _at(rep["signature"]["signed_at"])
     hours = f"{(signed - built).total_seconds() / 3600:.1f}" if built else "not recorded"
     cells = (rep.get("run_id"), rep.get("report_id"), verdict,
-             "-" if verdict == _ACHIEVED else note, dollars, _evidence_models(rep), hours,
+             "-" if verdict == _ACHIEVED else note, dollars, _evidence_models(rep),
+             _evidence_harness(rep), hours,
              signed_by(rep["signature"]))
     return str(rep.get("run_id")), "| " + " | ".join(_evidence_cell(c) for c in cells) + " |"
 

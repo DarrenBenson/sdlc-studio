@@ -182,6 +182,10 @@ close refuses on none of them; they are here for the signer to weigh.
 
 Total {{tokens_total}}, of which delegated {{tokens_delegated}}. Coverage: {{token_coverage}};
 {{token_shape}}.
+<!-- when: harnesses_rule -->
+
+Harnesses the meter read: {{harnesses}}.
+<!-- end -->
 <!-- end -->
 <!-- unless: cost_measured -->
 NOT MEASURED - {{cost_reason}}

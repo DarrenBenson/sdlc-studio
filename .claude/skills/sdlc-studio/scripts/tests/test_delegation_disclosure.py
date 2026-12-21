@@ -321,7 +321,7 @@ class DelegationDisclosureTests(unittest.TestCase):
         head = _cells(table[0])
         self.assertEqual([c for c, _ in sr.EVIDENCE_COLUMNS], head)
         self.assertEqual(["Run", "Report", "Goal verdict", "Verdict note", "Dollars per point",
-                          "Model", "Hours to signature", "Signed by"], head)
+                          "Model", "Harness", "Hours to signature", "Signed by"], head)
         rows = {r["Report"]: r for r in (dict(zip(head, _cells(ln))) for ln in table[2:])}
         self.assertEqual({"RPT0001": delegated("D0001"), "RPT0002": delegated("D0002"),
                           "RPT0003": PRINCIPAL}, {k: r["Signed by"] for k, r in rows.items()})

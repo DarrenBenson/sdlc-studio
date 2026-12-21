@@ -308,10 +308,10 @@ class EvidencePageTests(unittest.TestCase):
         self.assertNotIn("differs", out)
         fresh = self.page.read_text(encoding="utf-8")
         # A hand-edited cell is drift, named by its run: RUN-BBB's Dollars per point, the one
-        # not recorded beside a Model cell that is not recorded too.
-        self.assertEqual(1, fresh.count("| not recorded | not recorded |"), fresh)
-        self.page.write_text(fresh.replace("| not recorded | not recorded |",
-                                           "| $1.00 | not recorded |"), encoding="utf-8")
+        # not recorded beside a Model and a Harness cell that are not recorded too.
+        self.assertEqual(1, fresh.count("| not recorded | not recorded | not recorded |"), fresh)
+        self.page.write_text(fresh.replace("| not recorded | not recorded | not recorded |",
+                                           "| $1.00 | not recorded | not recorded |"), encoding="utf-8")
         code, out = self._run("--check")
         self.assertEqual(1, code, out)
         self.assertIn("RUN-BBB", out)
@@ -329,8 +329,8 @@ class EvidencePageTests(unittest.TestCase):
         self.assertRegex(out, r"RUN-AAA.*not yet on the page")
         self.assertEqual(fresh, self.page.read_text(encoding="utf-8"), "--check writes nothing")
         # The note never masks drift beside it, and the newer reports are not called drift.
-        self.page.write_text(fresh.replace("| not recorded | not recorded |",
-                                           "| $1.00 | not recorded |"), encoding="utf-8")
+        self.page.write_text(fresh.replace("| not recorded | not recorded | not recorded |",
+                                           "| $1.00 | not recorded | not recorded |"), encoding="utf-8")
         code, out = self._run("--check")
         self.assertEqual(1, code, out)
         differs = [line for line in out.splitlines() if "differs" in line]
@@ -400,6 +400,57 @@ class EvidencePageTests(unittest.TestCase):
         domain = (_SKILL / "reference-scripts-domain.md").read_text(encoding="utf-8")
         section = domain.split("### `sprint_report.py`", 1)[1].split("\n### ", 1)[0]
         self.assertIn("evidence --out", section)
+
+
+def _with_harnesses(rep: dict, value: str) -> dict:
+    """`rep` with the `harnesses` figure the Cost section files."""
+    rep["sections"].append({"key": "cost", "title": "Tokens by model", "rows": [],
+                            "not_measured": None,
+                            "figures": {"harnesses": _figure("harnesses", value)}})
+    return rep
+
+
+class HarnessColumnTests(unittest.TestCase):
+    def setUp(self) -> None:
+        self.root = Path(tempfile.mkdtemp(prefix="evidence_harness_"))
+        self.addCleanup(shutil.rmtree, self.root, True)
+        (self.root / "sdlc-studio" / "reports").mkdir(parents=True)
+        (self.root / "docs").mkdir()
+        (self.root / "docs" / "evidence.md").write_text(f"{BEGIN}\nstale\n{END}\n",
+                                                        encoding="utf-8")
+
+    def _rows(self, *reports: dict) -> dict[str, dict]:
+        for rep in reports:
+            (self.root / "sdlc-studio" / "reports" / f"{rep['report_id']}.json").write_text(
+                json.dumps(rep), encoding="utf-8")
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(out):
+            code = sr.main(["--root", str(self.root), "evidence", "--out", "docs/evidence.md"])
+        self.assertEqual(0, code, out.getvalue())
+        text = (self.root / "docs" / "evidence.md").read_text(encoding="utf-8")
+        return {r["Run"]: r for r in _table(text[text.index(BEGIN):text.index(END)])}
+
+    def _signed(self, rid: str, run: str) -> dict:
+        return _report(rid, run, "2026-01-01T00:00:00Z", "2026-01-01T02:00:00Z",
+                       "Judged achieved", "n", "$1.00")
+
+    def test_each_row_shows_its_harness(self) -> None:
+        rows = self._rows(_with_harnesses(self._signed("RPT0201", "RUN-A"), "claude, codex"),
+                          _with_harnesses(self._signed("RPT0202", "RUN-B"), "claude"))
+        self.assertEqual("claude, codex", rows["RUN-A"]["Harness"])
+        self.assertEqual("claude", rows["RUN-B"]["Harness"])
+        self.assertIn("Harness", [c for c, _ in sr.EVIDENCE_COLUMNS])
+
+    def test_an_older_report_reads_not_recorded(self) -> None:
+        rows = self._rows(self._signed("RPT0203", "RUN-OLD"))
+        self.assertEqual("not recorded", rows["RUN-OLD"]["Harness"])
+
+    def test_a_single_model_harness_row_is_shown_as_run(self) -> None:
+        rep = _models(_with_harnesses(self._signed("RPT0204", "RUN-G"), "copilot"),
+                      priced=("grok-4.7",))
+        row = self._rows(rep)["RUN-G"]
+        self.assertEqual("copilot", row["Harness"])
+        self.assertEqual("grok-4.7", row["Model"])
 
 
 if __name__ == "__main__":
