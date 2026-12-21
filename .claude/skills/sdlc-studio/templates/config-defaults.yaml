@@ -444,6 +444,11 @@ quality:
   # a bare `npx playwright test`, a whole pytest module) in a story still being authored; true also
   # refuses it, unless a `- **Whole-suite:** <why>` line under it names why the suite is the subject.
   refuse_whole_suite_verify: false
+  # `verify_ac lint` reads the test file a story still being authored verifies with and warns on a
+  # line matching any regex in `live_identifier_patterns` (your live hostnames, device ids, account
+  # ids; empty means off); `refuse_live_identifiers: true` refuses it instead.
+  live_identifier_patterns: []
+  refuse_live_identifiers: false
 
 # Estimate attribution. `default` names the estimator a unit with no `Estimated-by` is credited
 # to (unset: unattributed). `compulsory_after` maps an id prefix to the first id whose size was

@@ -17,6 +17,8 @@ criteria are law, and nothing in this definition overrides them.
   or a newly introduced defect blocks; anything already true of the tree, or already recorded in
   an open bug or change request, is reported with its id and does not block. Decide which by
   execution (`git log -S`), not by impression.
+- Refuse a test with fixed sleeps or wall-clock assertions, or timeouts not scaled by one environment
+  factor; tests use fixture identifiers only, never a live hostname, device id or account id.
 - Run the claim inventory and the checks the brief asks for, and exercise each claim through the
   shipped entry point rather than reading it as true.
 - Mutate in a detached worktree under your scratchpad (`git worktree add --detach

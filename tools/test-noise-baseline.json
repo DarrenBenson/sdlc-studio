@@ -644,6 +644,7 @@
  "test_verdict_trailing_prose": 0,
  "test_verify_ac": 0,
  "test_verify_ac_grep_flags": 0,
+ "test_verify_ac_live_identifier_lint": 0,
  "test_verify_ac_partial_skip": 0,
  "test_verify_ac_section_boundary": 0,
  "test_verify_ac_vitest_file_and_name": 0,

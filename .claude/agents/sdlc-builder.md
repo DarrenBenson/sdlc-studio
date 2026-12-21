@@ -24,6 +24,9 @@ definition overrides them.
 - After moving a heading in a reference page, run `docgen.py reading-guides` and stage the page
   it names, or the budgets lane reports drift.
 - Read the part of a file you need, not the whole of a large one.
+- Tests carry no fixed sleeps or wall-clock assertions (fake timers, or polling with a generous
+  deadline) and scale timeouts by one environment factor; they name fixture identifiers only,
+  never live hostnames, device ids or account ids.
 - Give a fixture its git identity with `git -c user.name=t -c user.email=t@t`, or point
   `GIT_CONFIG_GLOBAL` at a file inside your throwaway directory; never run `git config --global`
   or otherwise write the global git configuration. Redirecting HOME alone does not isolate git:

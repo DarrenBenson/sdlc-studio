@@ -1375,6 +1375,67 @@ def whole_suite_escape(lines: list[str], idx: int) -> str | None:
     return None
 
 
+#: The keys that arm the live-identifier refusal: the project's own pattern list, and the switch.
+LIVE_ID_PATTERNS_KEY = "quality.live_identifier_patterns"
+LIVE_ID_KEY = "quality.refuse_live_identifiers"
+_TEST_FILE_RE = re.compile(r"\.(?:py|[cm]?[jt]sx?)$")
+
+
+def live_identifier_patterns(repo_root: Path | str) -> list["re.Pattern[str]"]:
+    """The project's forbidden live-identifier patterns, compiled. Empty when the project
+    supplies none, which is the default and leaves the lint off. A pattern that is not a valid
+    regular expression warns on stderr and is skipped, so a typo never turns into a refusal."""
+    raw = sdlc_md.project_override(repo_root, LIVE_ID_PATTERNS_KEY, [])
+    if not isinstance(raw, list):
+        return []
+    out = []
+    for item in raw:
+        try:
+            out.append(re.compile(str(item)))
+        except re.error as exc:
+            print(f"warning: {LIVE_ID_PATTERNS_KEY}: {item!r} is not a regular expression ({exc}); "
+                  "skipped", file=sys.stderr)
+    return out
+
+
+def live_identifier_refused(repo_root: Path | str) -> bool:
+    """Is the live-identifier refusal armed? `quality.refuse_live_identifiers` in the project's
+    `.config.yaml`, default false; only a real boolean arms it."""
+    val = sdlc_md.project_override(repo_root, LIVE_ID_KEY, False)
+    if isinstance(val, bool):
+        return val
+    print(f"warning: {LIVE_ID_KEY}: {val!r} is not true or false; live identifiers stay "
+          "advisory (set the key to a boolean to change it)", file=sys.stderr)
+    return False
+
+
+def lint_live_identifiers(expr: str, repo_root: Path | str,
+                          patterns: list["re.Pattern[str]"]) -> list[str]:
+    """Each `<file>:<line>` hit, with its pattern, where the test file a Verify line names
+    matches a forbidden live-identifier pattern. Empty when there are no patterns, the line names
+    no readable test file, or the file names only fixtures."""
+    if not patterns:
+        return []
+    try:
+        toks = shlex.split(expr)
+    except ValueError:
+        return []
+    root = Path(repo_root).resolve()
+    hits: list[str] = []
+    for tok in toks:
+        name = tok.split("::", 1)[0]
+        if not _TEST_FILE_RE.search(name):
+            continue
+        path = (root / name).resolve()
+        if root not in path.parents or not path.is_file():
+            continue
+        for lineno, line in enumerate(sdlc_md.read_text_safe(path).splitlines(), 1):
+            for pat in patterns:
+                if pat.search(line):
+                    hits.append(f"{name}:{lineno} matches {pat.pattern!r}")
+    return hits
+
+
 #: Verbs whose selector can be resolved by COLLECTION - asking the runner what a selector
 #: would select, without executing a single test body.
 _COLLECTABLE = {"pytest"}
@@ -5158,6 +5219,9 @@ def cmd_lint(args: argparse.Namespace) -> int:
     refused = 0
     whole_refused = 0
     refuse_whole = whole_suite_refused(repo_root)
+    live_patterns = live_identifier_patterns(repo_root)
+    live_refused = 0
+    refuse_live = live_identifier_refused(repo_root) if live_patterns else False
     for p in paths:
         if not p.exists():
             continue
@@ -5194,6 +5258,13 @@ def cmd_lint(args: argparse.Namespace) -> int:
                 else:
                     flagged += 1
                     print(f"{p.name}: {expr!r}\n    -> whole-suite: {why}")
+            for hit in (lint_live_identifiers(expr, repo_root, live_patterns) if authoring else []):
+                if refuse_live:
+                    live_refused += 1
+                    print(f"{p.name}: {expr!r}\n    -> REFUSED: live-identifier: {hit}")
+                else:
+                    flagged += 1
+                    print(f"{p.name}: {expr!r}\n    -> live-identifier: {hit}")
             markdown_only = lint_markdown_evidence(expr, repo_root) if authoring else None
             if markdown_only:
                 refused += 1
@@ -5242,11 +5313,15 @@ def cmd_lint(args: argparse.Namespace) -> int:
         print(f"verify-lint: {whole_refused} whole-suite Verify line(s) REFUSED on a story still "
               f"being authored ({WHOLE_SUITE_KEY} is on): narrow each one, or record why the "
               f"whole suite is the subject", file=sys.stderr)
+    if live_refused:
+        print(f"verify-lint: {live_refused} live-identifier hit(s) REFUSED in a test file a story "
+              f"still being authored verifies with ({LIVE_ID_KEY} is on): use a fixture identifier",
+              file=sys.stderr)
     if refused:
         print(f"verify-lint: {refused} markdown-only verifier(s) REFUSED on a story still "
               f"being authored - each proves a sentence was written, not that the behaviour "
               f"exists", file=sys.stderr)
-    return 1 if (refused or whole_refused) else 0
+    return 1 if (refused or whole_refused or live_refused) else 0
 
 
 class StagedGitError(RuntimeError):
