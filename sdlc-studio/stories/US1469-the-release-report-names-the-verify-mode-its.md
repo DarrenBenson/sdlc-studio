@@ -1,6 +1,6 @@
 # US1469: The release report names the verify mode, its base commit and the count not run, and --full or the configured schedule runs the whole corpus
 
-> **Status:** Ready
+> **Status:** Done
 > **Risk-class:** high
 > **Delivers:** CR0793
 > **Created:** 2026-12-20
@@ -25,6 +25,7 @@
 - **When** the report is printed
 - **Then** it states mode changed-only, the base commit and 7 not run. Fails on: a report that reads like a full green
 - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_gate_changed_only_release.py::ReleaseModeReportTests::test_report_names_mode_base_and_count_not_run
+- **Verified:** yes (2026-12-21)
 
 ### AC2: --full runs the whole corpus
 
@@ -32,6 +33,7 @@
 - **When** `gate.py --release --full` runs
 - **Then** all 10 criteria run and the report names mode full. Fails on: --full honouring the changed-only selection
 - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_gate_changed_only_release.py::ReleaseModeReportTests::test_full_flag_runs_every_criterion
+- **Verified:** yes (2026-12-21)
 
 ### AC3: The configured schedule forces a full run
 
@@ -39,6 +41,7 @@
 - **When** the release lane runs without --full
 - **Then** it runs full, and within the interval it stays changed-only. The key and default are in config-defaults.yaml and reference-config.md. Fails on: a schedule that never fires
 - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_gate_changed_only_release.py::ReleaseModeReportTests::test_schedule_forces_a_full_run_when_due
+- **Verified:** yes (2026-12-21)
 
 ### AC4: A changed-only green is never recorded as a full green
 
@@ -46,6 +49,7 @@
 - **When** the last-green-full base is read afterwards
 - **Then** it is unchanged, and `reconcile --verify` still fails on no or stale verification. Fails on: a changed-only run advancing the full-verify base
 - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_gate_changed_only_release.py::ReleaseModeReportTests::test_changed_only_green_does_not_advance_the_full_base
+- **Verified:** yes (2026-12-21)
 
 ## Revision History
 

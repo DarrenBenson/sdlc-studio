@@ -1,0 +1,88 @@
+{
+  "unit": "US1469",
+  "digest": "6ff1636c2fe2e709 at 686c508bc811",
+  "report": "sdlc-studio/.local/lane/landed/wt-us1469/US1469-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "mode line drops not-run count",
+      "file": ".claude/skills/sdlc-studio/scripts/gate.py",
+      "old": "f\", {not_in_scope_acs} AC(s) not run.\")",
+      "new": "f\", 0 AC(s) not run.\")",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate_changed_only_release.py::ReleaseModeReportTests::test_report_names_mode_base_and_count_not_run",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "mode line drops base",
+      "file": ".claude/skills/sdlc-studio/scripts/gate.py",
+      "old": "+ (f\", base {scope['base'][:9]}\" if scope[\"base\"] else \"\")",
+      "new": "+ \"\"",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate_changed_only_release.py::ReleaseModeReportTests::test_report_names_mode_base_and_count_not_run",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "full flag ignored",
+      "file": ".claude/skills/sdlc-studio/scripts/gate.py",
+      "old": "forced = \"--full\" if full else",
+      "new": "forced = None if full else",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate_changed_only_release.py::ReleaseModeReportTests::test_full_flag_runs_every_criterion",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "full not wired from run_gate",
+      "file": ".claude/skills/sdlc-studio/scripts/gate.py",
+      "old": "**({\"full\": True} if _f else {})",
+      "new": "**({})",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate_changed_only_release.py::ReleaseModeReportTests::test_full_flag_runs_every_criterion",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "weekly never fires",
+      "file": ".claude/skills/sdlc-studio/scripts/gate.py",
+      "old": "if days >= 7 else None)",
+      "new": "if days >= 70000 else None)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate_changed_only_release.py::ReleaseModeReportTests::test_schedule_forces_a_full_run_when_due",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "every N off by one",
+      "file": ".claude/skills/sdlc-studio/scripts/gate.py",
+      "old": "since + 1 >= n else None",
+      "new": "since >= n else None",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate_changed_only_release.py::ReleaseModeReportTests::test_schedule_forces_a_full_run_when_due",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "changed-only run not counted",
+      "file": ".claude/skills/sdlc-studio/scripts/gate.py",
+      "old": "record[\"since_full\"] = int(record.get(\"since_full\", 0) or 0) + 1",
+      "new": "record[\"since_full\"] = 0",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate_changed_only_release.py::ReleaseModeReportTests::test_schedule_forces_a_full_run_when_due",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "changed-only advances the base",
+      "file": ".claude/skills/sdlc-studio/scripts/gate.py",
+      "old": "elif record_base and scope[\"mode\"] == \"changed-only\" and not res[\"count\"]:\n            note_changed_only_run(str(rr))",
+      "new": "elif record_base and scope[\"mode\"] == \"changed-only\" and not res[\"count\"]:\n            record_verify_base(str(rr))",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate_changed_only_release.py::ReleaseModeReportTests::test_changed_only_green_does_not_advance_the_full_base",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "changed-only run restamps time",
+      "file": ".claude/skills/sdlc-studio/scripts/gate.py",
+      "old": "    record[\"since_full\"] = int(record.get(\"since_full\", 0) or 0) + 1\n",
+      "new": "    record[\"since_full\"] = int(record.get(\"since_full\", 0) or 0) + 1\n    record[\"recorded_at\"] = sdlc_md.now_iso8601()\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate_changed_only_release.py::ReleaseModeReportTests::test_changed_only_green_does_not_advance_the_full_base",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}
