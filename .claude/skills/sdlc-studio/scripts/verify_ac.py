@@ -3055,6 +3055,103 @@ def resolve_jest_from_cache(verifier: str, asserts: list[dict]) -> VerifierResul
                           "" if ok else f"cached jest failure for {pat!r}", 0)
 
 
+def vitest_criterion(verifier: str) -> tuple[str, str] | None:
+    """`(file, name)` for a Verify line that runs one named test of one vitest file, else None.
+
+    Two spellings are read: `vitest <file> -t "<name>"` and the shell line
+    `shell npx vitest run <file> -t "<name>"`. Anything else, such as the bare form, a line with
+    flags, several files, a pipe or a variable, is not read, so it runs on its own."""
+    head, _, tail = verifier.strip().partition(" ")
+    head = head.lower()
+    if head == "vitest":
+        words = tail
+    elif head == "shell":
+        if re.search(r"[$`\\]", tail):
+            return None
+        lexer = shlex.shlex(tail, posix=True, punctuation_chars=True)
+        lexer.whitespace_split = True
+        try:
+            tokens = list(lexer)
+        except ValueError:
+            return None
+        if tokens[:1] == ["npx"]:
+            tokens = tokens[1:]
+            if tokens[:1] == ["--no-install"]:
+                tokens = tokens[1:]
+        if tokens[:2] != ["vitest", "run"]:
+            return None
+        words = shlex.join(tokens[2:])
+    else:
+        return None
+    if not words:
+        return None
+    try:
+        named = _node_runner_args("vitest", words)
+    except ValueError:
+        return None
+    if named is None:
+        return None
+    rest, name = named
+    if len(rest) != 1 or rest[0].startswith("-"):
+        return None
+    return rest[0].removeprefix("./"), name
+
+
+def vitest_batch_targets(paths: list[Path]) -> list[tuple[str, str]]:
+    """Every `(file, name)` the vitest batch can answer in these stories, once per Verify line."""
+    out: list[tuple[str, str]] = []
+    for path in paths:
+        for block in criteria_blocks(_read_body(path)):
+            out.extend(c for c in map(vitest_criterion, block.verifiers) if c)
+    return out
+
+
+def vitest_batch_cache(repo_root: Path, files: list[str], timeout: float) -> list[dict]:
+    """One `vitest run --reporter=json` over the named test files, flattened to
+    `{file, name, status}` rows. Empty on any failure (no runner, a timeout, output that is not
+    JSON), so every criterion then runs on its own. A red run still prints its JSON, so the
+    exit code is not read; each assertion's own status is."""
+    if not files:
+        return []
+    argv = _node_runner_argv(["vitest", "run", "--reporter=json", *files], repo_root)
+    try:
+        done = subprocess.run(argv, cwd=str(repo_root), capture_output=True, text=True,
+                              timeout=timeout)  # nosec B603
+    except (OSError, subprocess.TimeoutExpired) as exc:
+        sdlc_md.debug("vitest_batch_cache", exc)  # advisory: fall back to the per-AC path
+        return []
+    start = done.stdout.find("{")
+    try:
+        data = json.loads(done.stdout[start:]) if start >= 0 else {}
+    except ValueError:
+        return []
+    rows: list[dict] = []
+    for result in data.get("testResults", []) if isinstance(data, dict) else []:
+        for a in result.get("assertionResults", []):
+            rows.append({"file": str(result.get("name") or "").replace("\\", "/"),
+                         "name": a.get("fullName") or a.get("title") or "",
+                         "status": a.get("status")})
+    return rows
+
+
+def resolve_vitest_from_cache(verifier: str, rows: list[dict]) -> VerifierResult | None:
+    """The verdict the batch gives a one-file, one-name vitest line, or None where the caller
+    must run it alone: the line is not that form, no test of that file holds the name, or every
+    test that does was skipped or left todo. A failed assertion is red; a pass needs at least one
+    assertion that passed, and a skip is never read as one."""
+    crit = vitest_criterion(verifier)
+    if crit is None:
+        return None
+    file, name = crit
+    hits = [r for r in rows if (r["file"] == file or r["file"].endswith("/" + file))
+            and name in r["name"]]
+    if any(r["status"] == "failed" for r in hits):
+        return VerifierResult(False, "vitest", 1, "", f"batched vitest run: {name!r} failed", 0)
+    if any(r["status"] == "passed" for r in hits):
+        return VerifierResult(True, "vitest", 0, "", "", 0)
+    return None
+
+
 def _read_body(path: Path | str) -> str:
     """An artefact body, defaulted to empty when the file is unreadable or not valid UTF-8, so
     one wreck cannot abort a whole pass - and NAMED on stderr when that happens. A body that
@@ -3186,6 +3283,7 @@ def verify_story(
     allow_external: bool = False,
     allow_fallback: bool = False,
     prior_fingerprints: dict[str, str] | None = None,
+    vitest_cache: list[dict] | None = None,
 ) -> StoryReport:
     """Run every AC verifier in one story and update its Verified state. With `jest_cache`
     (batch mode) a jest verifier resolves against the cached single run; anything not
@@ -3232,6 +3330,8 @@ def verify_story(
         result = None
         if jest_cache is not None:
             result = resolve_jest_from_cache(verifier, jest_cache)
+        if result is None and vitest_cache:
+            result = resolve_vitest_from_cache(verifier, vitest_cache)
         if result is None and pytest_cache is not None:
             result = resolve_pytest_from_cache(verifier, pytest_cache, pytest_collected)
         if result is None:
@@ -4194,6 +4294,12 @@ def cmd_run(args: argparse.Namespace) -> int:
               + (f" - {pytest_cache.reason}" if pytest_cache.reason else ""), file=sys.stderr)
     if getattr(args, "batch", False):
         print(f"batch: cached {len(jest_cache)} jest assertion(s) from one run", file=sys.stderr)
+    vitest_targets = vitest_batch_targets(paths) if batch_on else []
+    vitest_cache = (vitest_batch_cache(repo_root, list(dict.fromkeys(f for f, _ in vitest_targets)),
+                                       args.timeout) if vitest_targets else None)
+    if vitest_cache is not None:
+        print(f"batch: cached {len(vitest_cache)} vitest assertion(s) from one run",
+              file=sys.stderr)
 
     reports: list[StoryReport] = []
     overall_fail = 0
@@ -4207,6 +4313,7 @@ def cmd_run(args: argparse.Namespace) -> int:
             p, args.dry_run, args.timeout, repo_root, jest_cache=jest_cache,
             prior_fingerprints=prior_report.get(p.stem),
             pytest_cache=pytest_cache, pytest_collected=pytest_collected,
+            vitest_cache=vitest_cache,
             allow_shell=not getattr(args, "no_shell", False),
             allow_external=getattr(args, "allow_external", False),
             allow_fallback=getattr(args, "allow_shell_fallback", False),
