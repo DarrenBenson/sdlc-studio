@@ -19972,3 +19972,51 @@ class LaneRunLandingStateTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class RoundTwoHandoverBriefTierTests(unittest.TestCase):
+    """BG2102: the drive's round-2 handover brief is taken at the unit's risk-band tier."""
+
+    UNIT = "US0001"
+
+    def _rejoinder_args(self, band: str) -> list[str]:
+        drive = sys.modules.get("lib.drive") or importlib.import_module("lib.drive")
+        lanes = sys.modules.get("lib.lanes") or importlib.import_module("lib.lanes")
+        run_state = sys.modules.get("lib.run_state") or importlib.import_module("lib.run_state")
+        critic = _load_critic()
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        root = Path(tmp.name).resolve()
+        wt = root / "wt" / "agent-abc123"
+        claims = wt / lanes.HAND_IN / f"{self.UNIT}-claims.json"
+        claims.parent.mkdir(parents=True)
+        claims.write_text("[]\n", encoding="utf-8")
+        record = {self.UNIT: {"unit": self.UNIT, "stage": "repair", "round": 1,
+                              "reviewer": "r1"}}
+        seen: list[list[str]] = []
+
+        def fake(_root, script, *args, **_kw):
+            seen.append([script, *args])
+            return subprocess.CompletedProcess([], 0, "the brief\n", "")
+
+        warm = {"state": lanes.WARM}
+        with unittest.mock.patch.object(drive, "run_script", side_effect=fake), \
+                unittest.mock.patch.object(drive, "keep", return_value=None), \
+                unittest.mock.patch.object(drive, "_save"), \
+                unittest.mock.patch.object(lanes, "cache_decision", return_value=warm), \
+                unittest.mock.patch.object(lanes, "record_agent"), \
+                unittest.mock.patch.object(critic, "tier_for", return_value=band), \
+                unittest.mock.patch.dict(sys.modules, {"critic": critic}):
+            drive._after_builder(root, "abc123", wt, {"batch": [self.UNIT]}, record)
+        del run_state
+        [args] = [a for a in seen if a[0] == "critic.py"]
+        return args
+
+    def test_a_full_band_unit_is_briefed_for_round_two_at_the_full_tier(self) -> None:
+        """AC2 and AC1. MUTANT: the `--tier` argument dropped from the rejoinder brief. The
+        control: a light-band unit is briefed at light."""
+        args = self._rejoinder_args("full")
+        self.assertIn("--rejoinder", args)
+        self.assertEqual("full", args[args.index("--tier") + 1], args)
+        light = self._rejoinder_args("light")
+        self.assertEqual("light", light[light.index("--tier") + 1], light)
