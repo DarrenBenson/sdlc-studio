@@ -17,12 +17,13 @@ nothing in the repository exercises it yet. It does not mean the feature fails.
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | Claude Code | `--target claude`: `~/.claude/skills`, `.claude/skills` ([install.sh][install]) | `/sdlc-studio`, or chosen by the model ([install.sh][install]) | `.claude/skills` only; it does not read `.agents/skills` ([install.sh][install]) | `sdlc-builder` and `sdlc-reviewer` subagents that `init` installs ([init.py][init]); headless lanes ([harness_usage.py][usage]) | Session and subagent transcripts ([token_meters.py][meters]) | `gate.py`, and git hooks a project wires ([gate.md][gate]); optional Stop hook ([close_guard.py][closeguard]) | Skill edits take effect mid-session ([CLAUDE.md][claudemd]) |
 | Codex | `--target codex`: `~/.agents/skills`, `.agents/skills` ([install.sh][install]) | `$sdlc-studio`, `/skills`, or chosen by its description ([install.sh][install]) | `.agents/skills`, `.codex/skills` ([install.sh][install]) | Headless lanes, `sprint lane run --harness codex` ([harness_usage.py][usage]); in-session sub-agents untested | Codex state store under `CODEX_HOME` ([meter_codex.py][codex]) | `gate.py`, and git hooks a project wires ([gate.md][gate]) | Untested |
-| Cursor | `--target agents`: `~/.agents/skills`, `.agents/skills` ([install.sh][install]) | Untested | `.agents/skills`, `.cursor/skills`, `.claude/skills`, `.codex/skills` ([install.sh][install]) | Headless lanes, `sprint lane run --harness cursor` ([harness_usage.py][usage]); in-session sub-agents untested | Cloud usage API (opt-in) or the CLI hook's ledger ([meter_cursor.py][cursor]) | `gate.py`, and git hooks a project wires ([gate.md][gate]); `afterAgentResponse` usage hook ([cursor_usage_hook.py][cursorhook]) | Untested |
 | Gemini CLI | `--target gemini`: `~/.gemini/skills`, `.gemini/skills` ([install.sh][install]) | `/skills` confirms it is found, then it is used automatically ([install.sh][install]) | `.gemini/skills`, `.agents/skills` ([install.sh][install]) | Untested | Untested: no reader | `gate.py`, and git hooks a project wires ([gate.md][gate]) | Untested |
 | GitHub Copilot | `--target copilot`: `~/.agents/skills`, `.github/skills` ([install.sh][install]) | `copilot skill list` confirms it, then ask in chat ([install.sh][install]) | `~/.copilot/skills`, `~/.agents/skills`; in a repository `.github/skills`, `.agents/skills`, `.claude/skills` ([install.sh][install]) | Headless lanes, `sprint lane run --harness copilot` ([harness_usage.py][usage]); in-session sub-agents untested | Session events under `COPILOT_HOME` ([meter_copilot.py][copilot]) | `gate.py`, and git hooks a project wires ([gate.md][gate]) | Untested |
+| Grok Build | `--target agents`: `~/.agents/skills`, `.agents/skills` ([install.sh][install]) | Untested | `.agents/skills`, `.cursor/skills`, `.claude/skills`, `.codex/skills` ([install.sh][install]) | Headless lanes, `sprint lane run --harness cursor` ([harness_usage.py][usage]); in-session sub-agents untested | Cloud usage API (opt-in) or the CLI hook's ledger ([meter_cursor.py][cursor]) | `gate.py`, and git hooks a project wires ([gate.md][gate]); `afterAgentResponse` usage hook ([cursor_usage_hook.py][cursorhook]) | Untested |
 | opencode | `--target opencode`: `~/.config/opencode/skills`, `.opencode/skills` ([install.sh][install]) | Found by its skill tool ([install.sh][install]) | `.opencode/skills`, `.claude/skills`, `.agents/skills` ([install.sh][install]) | Headless lanes, `sprint lane run --harness opencode` ([harness_usage.py][usage]); in-session sub-agents untested | `opencode.db`, or the file `OPENCODE_DB` names ([meter_opencode.py][opencode]) | `gate.py`, and git hooks a project wires ([gate.md][gate]) | Untested |
 
-The GitHub Copilot row is Copilot CLI, the client the installer and the token meter read; Copilot
+The Grok Build row was the Cursor row: the folders, the `--harness cursor` lanes and the
+Cursor meter and hook scripts it names are unchanged. The GitHub Copilot row is Copilot CLI, the client the installer and the token meter read; Copilot
 in an editor is untested. The install path is the folder each installer writes, global first,
 then the one `--local` writes; one `--target agents` install also serves Codex, Gemini CLI and
 Copilot CLI.
@@ -32,12 +33,47 @@ Copilot CLI.
 | Feature | Works in | Without it |
 | --- | --- | --- |
 | `epic implement --agentic` (concurrent waves of stories) | Claude Code, through its Agent tool with worktree isolation | Plain `epic implement`: the same stories run one at a time in dependency order, through the same gates ([epic.md][epic]) |
-| Sub-agents for sprint lanes | Claude Code | `sprint lane run --harness <h>` runs each lane as one fresh headless session in Cursor, Codex, Copilot CLI or opencode; in any other harness, start a fresh session per unit from the brief `sprint lane brief` prints ([sprint.md][sprint]) |
-| The token meter | Claude Code, Codex, Cursor, GitHub Copilot, opencode | A run with no reading reports no figure, never zero; give the total read from your harness with `sprint report --tokens N` ([sprint.md][sprint]) |
+| Sub-agents for sprint lanes | Claude Code | `sprint lane run --harness <h>` runs each lane as one fresh headless session in Grok Build, Codex, Copilot CLI or opencode; in any other harness, start a fresh session per unit from the brief `sprint lane brief` prints ([sprint.md][sprint]) |
+| The token meter | Claude Code, Codex, GitHub Copilot, Grok Build, opencode | A run with no reading reports no figure, never zero; give the total read from your harness with `sprint report --tokens N` ([sprint.md][sprint]) |
 | Git hooks a project wires from the gate help's examples (`pre-commit`, `commit-msg`) | Every harness: git runs them, not the harness | Where a project wires none, or they are off, run `gate.py --root .` in CI or any shell; the help shows CI jobs, a pre-commit hook and a commit-msg hook ([gate.md][gate]) |
 | Live reload of skill edits | Claude Code | Start a new session after an install, upgrade or edit; `skill-update` tells you to reload when it installs ([skill-update.md][skillupdate]) |
 | The Stop hook that flags an owed sprint close | Claude Code | `status` reports an owed close as an advisory ([gate.md][gate]) |
-| The `afterAgentResponse` usage hook | Cursor CLI | The opt-in cloud usage API reading; with neither, no figure, as for the token meter ([meter_cursor.py][cursor]) |
+| The `afterAgentResponse` usage hook | Grok Build | The opt-in cloud usage API reading; with neither, no figure, as for the token meter ([meter_cursor.py][cursor]) |
+
+## Run records
+
+One record for each dated run of the [fixture sprint](../evals/fixture-sprint/README.md) in a
+harness. A record states its Status (`run` or `not run`) and six fields: Date, Harness version,
+Model, Commands, Failures and Bugs. A `not run` record adds the Reason, and invents no version,
+command or timing: its version, commands and bugs read `none`. A `run` record adds the Evidence,
+a file in this repository that holds the session transcript, and its version, model and commands
+are the ones that session printed. A matrix cell moves off Untested only when a `run` record
+shows it and the cell names that record; with a `not run` record every cell stays Untested.
+
+### Copilot CLI on Grok 4.7
+
+- **Status:** not run
+- **Reason:** `which copilot` finds nothing on the build host, and `gh copilot` is not an
+  installed extension, so the fixture sprint could not start.
+- **Date:** 2026-12-21
+- **Harness version:** none: Copilot CLI is not installed
+- **Model:** grok-4.7 is the model this run is for; no lane ran on it, and no other model was
+  substituted
+- **Commands:** none: nothing ran
+- **Failures:** the run did not start, for the reason above
+- **Bugs:** none filed
+
+### Codex on a GPT model
+
+- **Status:** not run
+- **Reason:** `which codex` finds nothing on the build host, so the fixture sprint could not
+  start.
+- **Date:** 2026-12-21
+- **Harness version:** none: Codex is not installed
+- **Model:** none: no lane ran, so no builder or reviewer used a model
+- **Commands:** none: nothing ran
+- **Failures:** the run did not start, for the reason above
+- **Bugs:** none filed
 
 ## Plugin routes
 
@@ -54,8 +90,8 @@ manifest to the skill's name and version and to the folder `install.sh` copies.
 - **Install path.** The folders in `install.sh`'s `target_dir` and `install.ps1`'s target map.
   `tools/tests/test_harness_matrix_doc.py` reads both installers and fails when a path on this
   page differs from them, or when the two installers differ from each other.
-- **Invocation.** The note each installer prints after an install, per target. Cursor gets none,
-  so its cell is untested.
+- **Invocation.** The note each installer prints after an install, per target. Grok Build gets
+  none, so its cell is untested.
 - **Skill discovery.** The folders `install.sh`'s `read_dirs` records for each tool, which its
   next-step hint reads to tell whether a tool already has a copy.
 - **Parallel or sub-agents.** The agent definitions `init` installs into `.claude/agents/`, and

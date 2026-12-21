@@ -22,14 +22,14 @@ INSTALL_SH = REPO / "install.sh"
 INSTALL_PS1 = REPO / "install.ps1"
 
 #: The rows, in the order the page gives them: alphabetical, without regard to case.
-HARNESSES = ("Claude Code", "Codex", "Cursor", "Gemini CLI", "GitHub Copilot", "opencode")
+HARNESSES = ("Claude Code", "Codex", "Gemini CLI", "GitHub Copilot", "Grok Build", "opencode")
 #: The columns after the first, which names the harness.
 CAPABILITIES = ("Install path", "Invocation", "Skill discovery", "Parallel or sub-agents",
                 "Token and cost reporting", "Hooks and gates", "Live reload")
-#: The installer target each harness installs through. Cursor has no target of its own: it reads
-#: the generic `.agents/skills` folder the `agents` target writes.
-TARGET = {"Claude Code": "claude", "Codex": "codex", "Cursor": "agents", "Gemini CLI": "gemini",
-          "GitHub Copilot": "copilot", "opencode": "opencode"}
+#: The installer target each harness installs through. Grok Build (formerly Cursor) has no target
+#: of its own: it reads the generic `.agents/skills` folder the `agents` target writes.
+TARGET = {"Claude Code": "claude", "Codex": "codex", "Gemini CLI": "gemini",
+          "GitHub Copilot": "copilot", "Grok Build": "agents", "opencode": "opencode"}
 #: The harness-specific features the fallbacks table must cover, at least, each found by a
 #: pattern over the table's Feature cells.
 FEATURES = {"epic implement --agentic": r"epic implement --agentic",
@@ -255,13 +255,13 @@ class HarnessMatrixDocTests(unittest.TestCase):
         self.assertEqual(list(HARNESSES), sorted(HARNESSES, key=str.casefold),
                          "the expected rows are not alphabetical")
         self.assertEqual(matrix_problems(self.page), [])
-        cursor = _row_line(self.page, MATRIX_HEADING, "Cursor")
+        grok = _row_line(self.page, MATRIX_HEADING, "Grok Build")
         codex = _row_line(self.page, MATRIX_HEADING, "Codex")
-        swapped = self.page.replace(codex, "\0").replace(cursor, codex).replace("\0", cursor)
+        swapped = self.page.replace(codex, "\0").replace(grok, codex).replace("\0", grok)
         gemini = _row_line(self.page, MATRIX_HEADING, "Gemini CLI")
         short = "|".join(gemini.rstrip().rstrip("|").split("|")[:-1]) + "|"
         broken = {
-            "a harness missing": _replace_row(self.page, MATRIX_HEADING, "Cursor", None),
+            "a harness missing": _replace_row(self.page, MATRIX_HEADING, "Grok Build", None),
             "rows out of order": swapped,
             "a column missing from the whole table": _drop_last_column(self.page, MATRIX_HEADING),
             "a cell missing from one row": self.page.replace(gemini, short),
@@ -359,6 +359,29 @@ class HarnessMatrixDocTests(unittest.TestCase):
         with self.subTest(case="an --agentic fallback that drops the dependency order"):
             copy = self.page.replace(line, line.replace("dependency order", "any order"))
             self.assertNotEqual(fallback_problems(copy), [])
+
+
+class MatrixTests(unittest.TestCase):
+
+    def test_the_grok_build_row_replaces_cursor(self):
+        page = PAGE.read_text(encoding="utf-8")
+        names = [row[0] for row in table(page, MATRIX_HEADING)[1]]
+        self.assertIn("Grok Build", names)
+        self.assertNotIn("Cursor", names, "a Cursor row is left beside the Grok Build row")
+        self.assertEqual(names, sorted(names, key=str.casefold), "the rows are not alphabetical")
+        self.assertRegex(page, r"(?s)Grok Build row was the Cursor row",
+                         "no note says the row was Cursor")
+        for heading in (FALLBACK_HEADING,):
+            cells = " ".join(" ".join(row) for row in table(page, heading)[1])
+            self.assertNotRegex(cells, r"\bCursor\b", "the fallbacks table still names Cursor")
+        # Each broken copy is refused.
+        grok = _row_line(page, MATRIX_HEADING, "Grok Build")
+        beside = page.replace(grok, grok + "\n" + grok.replace("Grok Build", "Cursor", 1))
+        renamed = page.replace(grok, grok.replace("Grok Build", "Cursor", 1))
+        for case, copy in {"a Cursor row beside it": beside, "the row left as Cursor": renamed}.items():
+            with self.subTest(case=case):
+                self.assertNotEqual(copy, page)
+                self.assertNotEqual(matrix_problems(copy), [], case)
 
 
 if __name__ == "__main__":
