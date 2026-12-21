@@ -928,6 +928,7 @@ none.
 | 2026-12-17 | 6.7.0 | Evidence annex version (US1464): the Evidence annex and committed run record row cites the annex at version 1.11, which lists the Review yield figures `yield_bugs_filed`, `yield_bugs_per_unit` and `yield_gaps_recorded` |
 | 2026-12-17 | 6.7.0 | PRD truth repairs (BG2091, RV0033 PRD-1 to PRD-8): the Feature Inventory gains rows for the session-start digest, the blast-radius note and the lane QUESTION, GAP ROUTE and hand-back; the run appetite, capacity and configuration rows name the dollar spend axis (`--appetite-spend-usd`, `appetite.spend_usd`); the help pages for sprint, status, repo map and start state what the commands print |
 | 2026-12-17 | 6.7.0 | Release cut (US1465): the Version field, the Coverage note and the Feature Inventory baseline read v6.7.0 as cut, plus the 6.8 work on `main` |
+| 2026-12-21 | 6.8.0 | Evidence annex version (BG2106): the Evidence annex and committed run record row cites the annex at version 1.12, which adds the `dollar_basis` envelope mark |
 
 ---
 
