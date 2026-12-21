@@ -1,0 +1,133 @@
+{
+  "unit": "US1179",
+  "digest": "ef214f2915225fa6 at 5ab076916856",
+  "report": "sdlc-studio/.local/lane/landed/wt-us1179/US1179-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "failed read as green",
+      "file": ".claude/skills/sdlc-studio/scripts/verify_ac.py",
+      "old": "    if any(r[\"status\"] == \"failed\" for r in hits):\n        return VerifierResult(False, \"vitest\", 1,",
+      "new": "    if any(r[\"status\"] == \"failed\" for r in hits) and False:\n        return VerifierResult(False, \"vitest\", 1,",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_verify_ac_vitest_batch.py::VitestBatchTests::test_a_failed_or_skipped_assertion_is_not_a_pass",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "any record is a pass",
+      "file": ".claude/skills/sdlc-studio/scripts/verify_ac.py",
+      "old": "    if any(r[\"status\"] == \"passed\" for r in hits):\n        return VerifierResult(True, \"vitest\", 0, \"\", \"\", 0)",
+      "new": "    if hits:\n        return VerifierResult(True, \"vitest\", 0, \"\", \"\", 0)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_verify_ac_vitest_batch.py::VitestBatchTests::test_a_failed_or_skipped_assertion_is_not_a_pass",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "absent test is a pass",
+      "file": ".claude/skills/sdlc-studio/scripts/verify_ac.py",
+      "old": "    if any(r[\"status\"] == \"passed\" for r in hits):\n        return VerifierResult(True, \"vitest\", 0, \"\", \"\", 0)\n    return None",
+      "new": "    if any(r[\"status\"] == \"passed\" for r in hits) or not hits:\n        return VerifierResult(True, \"vitest\", 0, \"\", \"\", 0)\n    return None",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_verify_ac_vitest_batch.py::VitestBatchTests::test_an_absent_test_or_a_failed_batch_resolves_nothing",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "file ignored",
+      "file": ".claude/skills/sdlc-studio/scripts/verify_ac.py",
+      "old": "(r[\"file\"] == file or r[\"file\"].endswith(\"/\" + file))\n            and name in r[\"name\"]]",
+      "new": "name in r[\"name\"]]",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_verify_ac_vitest_batch.py::VitestBatchTests::test_an_absent_test_or_a_failed_batch_resolves_nothing",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "shell expansion allowed",
+      "file": ".claude/skills/sdlc-studio/scripts/verify_ac.py",
+      "old": "        if re.search(r\"[$`\\\\]\", tail):\n            return None\n        lexer",
+      "new": "        lexer",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_verify_ac_vitest_batch.py::VitestBatchTests::test_an_absent_test_or_a_failed_batch_resolves_nothing",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "several files read as one",
+      "file": ".claude/skills/sdlc-studio/scripts/verify_ac.py",
+      "old": "    if len(rest) != 1 or rest[0].startswith(\"-\"):\n        return None\n    return rest[0].removeprefix(\"./\"), name\n\n\ndef vitest_batch_targets",
+      "new": "    if not rest or rest[0].startswith(\"-\"):\n        return None\n    return rest[0].removeprefix(\"./\"), name\n\n\ndef vitest_batch_targets",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_verify_ac_vitest_batch.py::VitestBatchTests::test_an_absent_test_or_a_failed_batch_resolves_nothing",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "shell line not read",
+      "file": ".claude/skills/sdlc-studio/scripts/verify_ac.py",
+      "old": "    elif head == \"shell\":\n        if re.search",
+      "new": "    elif head == \"shell\" and False:\n        if re.search",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_verify_ac_vitest_batch.py::VitestBatchTests::test_fifty_criteria_resolve_from_one_run",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "dsl line not read",
+      "file": ".claude/skills/sdlc-studio/scripts/verify_ac.py",
+      "old": "    if head == \"vitest\":\n        words = tail",
+      "new": "    if head == \"vitest\" and False:\n        words = tail",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_verify_ac_vitest_batch.py::VitestBatchTests::test_fifty_criteria_resolve_from_one_run",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "timeout not caught",
+      "file": ".claude/skills/sdlc-studio/scripts/verify_ac.py",
+      "old": "except (OSError, subprocess.TimeoutExpired) as exc:\n        sdlc_md.debug(\"vitest_batch_cache\"",
+      "new": "except OSError as exc:\n        sdlc_md.debug(\"vitest_batch_cache\"",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_verify_ac_vitest_batch.py::VitestBatchTests::test_an_absent_test_or_a_failed_batch_resolves_nothing",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "bad json not caught",
+      "file": ".claude/skills/sdlc-studio/scripts/verify_ac.py",
+      "old": "    except ValueError:\n        return []\n    rows: list[dict] = []",
+      "new": "    except TypeError:\n        return []\n    rows: list[dict] = []",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_verify_ac_vitest_batch.py::VitestBatchTests::test_an_absent_test_or_a_failed_batch_resolves_nothing",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "cache not passed to the story",
+      "file": ".claude/skills/sdlc-studio/scripts/verify_ac.py",
+      "old": "            vitest_cache=vitest_cache,\n            allow_shell=not",
+      "new": "            allow_shell=not",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_verify_ac_vitest_batch.py::VitestBatchTests::test_fifty_criteria_resolve_from_one_run",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "cache not consulted",
+      "file": ".claude/skills/sdlc-studio/scripts/verify_ac.py",
+      "old": "        if result is None and vitest_cache:",
+      "new": "        if result is None and vitest_cache and False:",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_verify_ac_vitest_batch.py::VitestBatchTests::test_fifty_criteria_resolve_from_one_run",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "stderr count dropped",
+      "file": ".claude/skills/sdlc-studio/scripts/verify_ac.py",
+      "old": "f\"batch: cached {len(vitest_cache)} vitest assertion(s) from one run\"",
+      "new": "f\"batch: cached vitest assertion(s) from one run\"",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_verify_ac_vitest_batch.py::VitestBatchTests::test_fifty_criteria_resolve_from_one_run",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "per-file batch",
+      "file": ".claude/skills/sdlc-studio/scripts/verify_ac.py",
+      "old": "list(dict.fromkeys(f for f, _ in vitest_targets)),\n                                       args.timeout)",
+      "new": "[f for f, _ in vitest_targets],\n                                       args.timeout)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_verify_ac_vitest_batch.py::VitestBatchTests::test_fifty_criteria_resolve_from_one_run",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

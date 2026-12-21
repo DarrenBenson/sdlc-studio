@@ -6,7 +6,7 @@
 > **Created:** 2026-11-17
 > **Created-by:** sdlc-studio new
 > **Raised-by:** sdlc-studio; agent; v1
-> **Affects:** .claude/skills/sdlc-studio/scripts/verify_ac.py, .claude/skills/sdlc-studio/scripts/tests/test_verify_ac_vitest_batch.py, changelog.d/US1179.md
+> **Affects:** .claude/skills/sdlc-studio/scripts/verify_ac.py, .claude/skills/sdlc-studio/scripts/tests/test_verify_ac_vitest_batch.py, changelog.d/US1179.md, tools/test-noise-baseline.json, .claude/skills/sdlc-studio/scripts/gate.py
 > **Epic:** EP0319
 > **Points:** 3
 > **Persona:** Abena Osei

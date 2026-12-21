@@ -1,0 +1,115 @@
+{
+  "unit": "US1468",
+  "digest": "8d5daa263ec02fc6 at d0e0e6dbe93d",
+  "report": "sdlc-studio/.local/lane/landed/wt-us1468/US1468-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "every story runs under changed-only",
+      "file": ".claude/skills/sdlc-studio/scripts/gate.py",
+      "old": "        if (rel in changed_set or files is None\n",
+      "new": "        if (True or rel in changed_set or files is None\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate_changed_only_release.py::ChangedOnlyReleaseTests::test_only_reached_criteria_run",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "changed test file not counted",
+      "file": ".claude/skills/sdlc-studio/scripts/gate.py",
+      "old": "any(f in changed_set or f in reached or f not in known for f in files)",
+      "new": "any(f in reached or f not in known for f in files)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate_changed_only_release.py::ChangedOnlyReleaseTests::test_a_changed_test_file_always_runs",
+      "result": "survived",
+      "answer": "Equivalent: select_tests already selects a changed test module, so reached holds it; the explicit membership is a second route to the same answer (AC2) and removing it changes no verdict."
+    },
+    {
+      "mutant": "reach by import ignored",
+      "file": ".claude/skills/sdlc-studio/scripts/gate.py",
+      "old": "any(f in changed_set or f in reached or f not in known for f in files)",
+      "new": "any(f in changed_set or f not in known for f in files)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate_changed_only_release.py::ChangedOnlyReleaseTests::test_only_reached_criteria_run",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "out of scope counted as ran",
+      "file": ".claude/skills/sdlc-studio/scripts/gate.py",
+      "old": "not_in_scope_acs = sum(\n        1 for p in out_of_scope",
+      "new": "not_in_scope_acs = 0 * sum(\n        1 for p in out_of_scope",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate_changed_only_release.py::ChangedOnlyReleaseTests::test_not_in_scope_is_never_counted_as_ran_green",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "scope clause dropped",
+      "file": ".claude/skills/sdlc-studio/scripts/gate.py",
+      "old": "        if out_of_scope else \"\")\n\n    def _finish",
+      "new": "        if False else \"\")\n\n    def _finish",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate_changed_only_release.py::ChangedOnlyReleaseTests::test_not_in_scope_is_never_counted_as_ran_green",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "no base runs nothing",
+      "file": ".claude/skills/sdlc-studio/scripts/gate.py",
+      "old": "    full = {\"mode\": \"full\", \"base\": None, \"run\": list(stories), \"not_in_scope\": []}",
+      "new": "    full = {\"mode\": \"full\", \"base\": None, \"run\": [], \"not_in_scope\": list(stories)}",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate_changed_only_release.py::ChangedOnlyReleaseTests::test_no_base_means_a_full_run",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "unreadable base trusted",
+      "file": ".claude/skills/sdlc-studio/scripts/gate.py",
+      "old": "    if changed is None:\n        return {**full, \"base\": base,",
+      "new": "    if changed is None:\n        changed = []\n    if False:\n        return {**full, \"base\": base,",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate_changed_only_release.py::ChangedOnlyReleaseTests::test_no_base_means_a_full_run",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "unknown reach skipped",
+      "file": ".claude/skills/sdlc-studio/scripts/gate.py",
+      "old": "rel in changed_set or files is None\n",
+      "new": "rel in changed_set or files is None and False\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate_changed_only_release.py::ChangedOnlyReleaseTests::test_a_criterion_whose_reach_is_unknown_always_runs",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "story file change ignored",
+      "file": ".claude/skills/sdlc-studio/scripts/gate.py",
+      "old": "rel in changed_set or files is None",
+      "new": "files is None",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate_changed_only_release.py::ChangedOnlyReleaseTests::test_a_changed_story_file_always_runs",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "dirty tree recorded",
+      "file": ".claude/skills/sdlc-studio/scripts/gate.py",
+      "old": "    if changed_paths(root) != []:\n        return None",
+      "new": "    if False:\n        return None",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate_changed_only_release.py::ChangedOnlyReleaseTests::test_a_full_green_run_records_the_base_and_a_dirty_tree_does_not",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "changed-only run records base",
+      "file": ".claude/skills/sdlc-studio/scripts/gate.py",
+      "old": "scope[\"mode\"] == \"full\" and not res[\"count\"]",
+      "new": "not res[\"count\"]",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate_changed_only_release.py::ChangedOnlyReleaseTests::test_a_full_green_run_records_the_base_and_a_dirty_tree_does_not",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "flagged line read as pytest",
+      "file": ".claude/skills/sdlc-studio/scripts/verify_ac.py",
+      "old": "        if target is None:\n            return None\n        files.append",
+      "new": "        if target is None:\n            continue\n        files.append",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate_changed_only_release.py::ChangedOnlyReleaseTests::test_a_criterion_whose_reach_is_unknown_always_runs",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}
