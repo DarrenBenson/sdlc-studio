@@ -6,14 +6,14 @@
 
 | Status | Count |
 | --- | --- |
-| Open | 5 |
+| Open | 9 |
 | In Progress | 0 |
 | Fixed | 1624 |
 | Verified | 0 |
 | Closed | 88 |
 | Won't Fix | 334 |
 | Superseded | 59 |
-| **Total** | **2110** |
+| **Total** | **2114** |
 
 ## All Bugs
 
@@ -364,6 +364,10 @@
 | [BG2109](BG2109-test-lean-release-verify-ceiling-fails-intermittently-inside.md) | `test_lean_release_verify_ceiling` fails intermittently inside the commit hook's parallel selection and passes alone | Open | Low | 2026-12-21 | 2026-12-21 |
 | [BG2110](BG2110-an-unrecognised-gate-full-verify-every-value-silently.md) | An unrecognised `gate.full_verify_every` value silently disables the scheduled full release verify | Open | Low | 2026-12-21 | 2026-12-21 |
 | [BG2111](BG2111-a-criterion-whose-second-verify-line-is-red.md) | A criterion whose second Verify line is red alone is still listed as flaky and counted in the flake history | Open | Low | 2026-12-21 | 2026-12-21 |
+| [BG2112](BG2112-the-builder-and-reviewer-agent-cards-drifted-from.md) | The builder and reviewer agent cards drifted from their shipped templates | Open | Low | 2026-12-21 | 2026-12-21 |
+| [BG2113](BG2113-test-sprint-py-has-a-main-guard-above.md) | `test_sprint.py` has a `__main__` guard above a test class | Open | Low | 2026-12-21 | 2026-12-21 |
+| [BG2114](BG2114-two-gate-config-keys-us1470-reads-are-missing.md) | Two gate config keys US1470 reads are missing from reference-config.md | Open | Low | 2026-12-21 | 2026-12-21 |
+| [BG2115](BG2115-the-commit-hooks-test-selection-missed-the-modules.md) | The commit hooks' test selection missed the modules three regressions broke | Open | Low | 2026-12-21 | 2026-12-21 |
 
 ## Archived Releases
 

@@ -3,7 +3,7 @@
 > **Status:** Open
 > **Severity:** Low
 > **Points:** 1
-> **Affects:** .claude/skills/sdlc-studio/scripts/verify_ac.py, .claude/skills/sdlc-studio/scripts/tests/test_gate_solo_retry.py, changelog.d/{id}.md, .claude/skills/sdlc-studio/scripts/tests/test_verify_ac.py
+> **Affects:** .claude/skills/sdlc-studio/scripts/verify_ac.py, .claude/skills/sdlc-studio/scripts/tests/test_gate_solo_retry.py, changelog.d/{id}.md, .claude/skills/sdlc-studio/scripts/tests/test_verify_ac.py, changelog.d/BG2111.md
 > **Origin:** gap (US1470)
 > **Created:** 2026-12-21
 > **Created-by:** sdlc-studio file
