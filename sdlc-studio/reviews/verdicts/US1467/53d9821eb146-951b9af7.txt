@@ -1,0 +1,6 @@
+UNIT: US1467
+BRIEF: 53d9821eb146-951b9af7
+VERDICT: APPROVE
+ISSUES: [gap] the story template's Verify note and the e2e "One Spec Per User Flow" section are pinned by sentence in test_story_template_selector_steer.py\, but the vitest and playwright forms are matched after stripping "npx " and lowercasing\, so a dropped quote or changed flag order is not pinned (test_story_template_selector_steer.py:28-33)
+BLOCKING: none
+RULINGS: Ran the named suite at 26967f955 in a detached worktree (-n 2): 3 passed. All three ACs met by the diff: template Verify note names pytest node, vitest -t and Playwright --grep @tag and calls a whole-suite command the exception; best-practices has "Select a named test"; e2e has "One Spec Per User Flow" (tagged per criterion); each of the three says "applies to new criteria only, with no rewrite of closed stories". docgen reading-guides --check reports 0 drift. Worktree removed.

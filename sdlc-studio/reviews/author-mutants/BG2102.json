@@ -1,0 +1,16 @@
+{
+  "unit": "BG2102",
+  "digest": "d32eb0e662263d60 at b01341b33c95",
+  "report": "sdlc-studio/.local/lane/landed/wt-bg2102/BG2102-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "drop --tier from the rejoinder brief",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/drive.py",
+      "old": "\"--rejoinder\", \"--tier\", critic.tier_for(root, unit))",
+      "new": "\"--rejoinder\")",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_sprint.py::RoundTwoHandoverBriefTierTests::test_a_full_band_unit_is_briefed_for_round_two_at_the_full_tier",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

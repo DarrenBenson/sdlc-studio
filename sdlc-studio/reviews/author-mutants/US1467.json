@@ -1,0 +1,61 @@
+{
+  "unit": "US1467",
+  "digest": "230d06b03cf28078 at 26967f9551b7",
+  "report": "sdlc-studio/.local/lane/landed/wt-us1467/US1467-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "template drops vitest -t form",
+      "file": ".claude/skills/sdlc-studio/templates/core/story.md",
+      "old": "a vitest name filter\n> (`npx vitest run path/to/file.test.ts -t \"name\"`)",
+      "new": "a vitest filter\n> (`npx vitest run path/to/file.test.ts`)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_story_template_selector_steer.py::SelectorSteerTests::test_template_names_the_narrow_selector_forms",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "template drops whole-suite exception",
+      "file": ".claude/skills/sdlc-studio/templates/core/story.md",
+      "old": "A whole-suite command is the exception",
+      "new": "A whole-suite command is fine",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_story_template_selector_steer.py::SelectorSteerTests::test_template_names_the_narrow_selector_forms",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "best-practices drops select-a-named-test",
+      "file": ".claude/skills/sdlc-studio/reference-test-best-practices.md",
+      "old": "Select a named test for each",
+      "new": "Run the tests for each",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_story_template_selector_steer.py::SelectorSteerTests::test_references_state_selector_and_journey_rules",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "e2e drops per-criterion tagging",
+      "file": ".claude/skills/sdlc-studio/reference-test-e2e-guidelines.md",
+      "old": "tagged per criterion",
+      "new": "tagged",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_story_template_selector_steer.py::SelectorSteerTests::test_references_state_selector_and_journey_rules",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "e2e drops forward-only",
+      "file": ".claude/skills/sdlc-studio/reference-test-e2e-guidelines.md",
+      "old": "applies to new criteria only",
+      "new": "applies to criteria",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_story_template_selector_steer.py::SelectorSteerTests::test_guidance_is_forward_only",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "best-practices drops no-rewrite",
+      "file": ".claude/skills/sdlc-studio/reference-test-best-practices.md",
+      "old": "no rewrite of closed stories",
+      "new": "rewrite closed stories",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_story_template_selector_steer.py::SelectorSteerTests::test_guidance_is_forward_only",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}
