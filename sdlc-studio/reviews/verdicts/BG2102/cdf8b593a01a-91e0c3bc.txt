@@ -1,0 +1,6 @@
+UNIT: BG2102
+BRIEF: cdf8b593a01a-91e0c3bc
+VERDICT: APPROVE
+ISSUES: [gap] the tier is still passed as `--tier`\, so critic.py records the round-2 brief as explicit ("chosen"/"(explicit)" suffix\, critic.py:7026) though the drive derived it\; wording only\, no tier effect; [gap] the tier-picking test mocks `critic.tier_for` and `seat_standing_reject` and so never runs the real `critic.py brief --rejoinder`; [gap] `_rejoinder_tier` (drive.py:760) catches only OSError and ValueError\, as `rejoinder_tier` does\, so any other error from the REJECT read would stop the step
+BLOCKING: none
+RULINGS: CLOSED - "drive.py:796-797 passes --tier critic.tier_for(...)" (the no-shallower rule). Executed at 6b1a5873e with mocked band and REJECT tiers: light/full gives full\, full/light gives full\, full/full gives full\, light/light gives light\, light/no tier gives light. The deeper-of rule (smaller TIERS index wins) keeps the no-shallower rule and also drops the bounded-repair light shortcut that caused BG2102. Targeted tests: 2 passed.

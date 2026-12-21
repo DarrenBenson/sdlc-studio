@@ -1,6 +1,6 @@
 # BG2102: The drive's round-2 handover briefs a full-band unit at the light tier, so sprint sign later refuses its APPROVE
 
-> **Status:** Open
+> **Status:** Fixed
 > **Severity:** Low
 > **Points:** 2
 > **Affects:** .claude/skills/sdlc-studio/scripts/sprint.py, .claude/skills/sdlc-studio/scripts/lib/lanes.py, .claude/skills/sdlc-studio/scripts/lib/drive.py, changelog.d/BG2102.md, .claude/skills/sdlc-studio/scripts/tests/test_sprint.py
@@ -32,6 +32,7 @@ Derive the handover brief's tier from the unit's risk band as critic.py brief do
 
 - [ ] **AC1 (invariant)** Every brief a review round is taken from is at least as deep as the unit's risk band demands.
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_sprint.py::RoundTwoHandoverBriefTierTests::test_a_full_band_unit_is_briefed_for_round_two_at_the_full_tier
+  - **Verified:** yes (2026-12-21)
 - [ ] **AC2** A round-2 handover brief for a unit whose risk band tiers full is taken at the full tier.
   - **Verify:** manual - drive a full-band unit through a REJECT and a repair, and read the tier its round-2 handover brief reports
 
