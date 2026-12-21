@@ -1,0 +1,61 @@
+{
+  "unit": "US1472",
+  "digest": "23c1d8c5c9c03a79 at 1a857cf814bc",
+  "report": "sdlc-studio/.local/lane/landed/wt-us1472/US1472-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "empty pattern list still judges",
+      "file": ".claude/skills/sdlc-studio/scripts/verify_ac.py",
+      "old": "    if not patterns:\n        return []\n    try:\n        toks = shlex.split(expr)",
+      "new": "    try:\n        toks = shlex.split(expr)\n    except ValueError:\n        return []\n    if not patterns:\n        patterns = [re.compile('dev-')]\n    try:\n        toks = shlex.split(expr)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_verify_ac_live_identifier_lint.py::LiveIdentifierLintTests::test_lint_is_off_by_default_and_clean_files_pass",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "armed key ignored",
+      "file": ".claude/skills/sdlc-studio/scripts/verify_ac.py",
+      "old": "                if refuse_live:\n                    live_refused += 1",
+      "new": "                if False:\n                    live_refused += 1",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_verify_ac_live_identifier_lint.py::LiveIdentifierLintTests::test_armed_lint_refuses_a_forbidden_identifier",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "line number off by one",
+      "file": ".claude/skills/sdlc-studio/scripts/verify_ac.py",
+      "old": "enumerate(sdlc_md.read_text_safe(path).splitlines(), 1)",
+      "new": "enumerate(sdlc_md.read_text_safe(path).splitlines(), 0)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_verify_ac_live_identifier_lint.py::LiveIdentifierLintTests::test_armed_lint_refuses_a_forbidden_identifier",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "closed story judged",
+      "file": ".claude/skills/sdlc-studio/scripts/verify_ac.py",
+      "old": "lint_live_identifiers(expr, repo_root, live_patterns) if authoring else []",
+      "new": "lint_live_identifiers(expr, repo_root, live_patterns)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_verify_ac_live_identifier_lint.py::LiveIdentifierLintTests::test_armed_lint_refuses_a_forbidden_identifier",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "reference drops the load rule",
+      "file": ".claude/skills/sdlc-studio/reference-test-best-practices.md",
+      "old": "no fixed sleeps and no wall-clock assertions",
+      "new": "some sleeps are fine",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_verify_ac_live_identifier_lint.py::LiveIdentifierLintTests::test_reference_states_the_load_and_identifier_rules",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "reviewer silent on identifiers",
+      "file": ".claude/agents/sdlc-reviewer.md",
+      "old": "fixture identifiers only",
+      "new": "fixtures",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_verify_ac_live_identifier_lint.py::LiveIdentifierLintTests::test_agent_checklists_carry_the_rules",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}
