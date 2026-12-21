@@ -177,6 +177,7 @@
  "test_gate_selection_reaches_loaders": 0,
  "test_gate_suite_durations": 0,
  "test_gate_vitest_batch": 0,
+ "test_gate_changed_only_release": 0,
  "test_git_identity_guard": 0,
  "test_github_sync": 26,
  "test_gitutil": 0,

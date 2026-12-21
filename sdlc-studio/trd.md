@@ -189,6 +189,7 @@ tree it judges:
 
 - `gate-cost.json`: the last run's cost, so the next run can state a direction of travel.
 - `gate-suite-verdict.json`: the last suite verdict, reused only for an identical surface.
+- `last-green-verify.json`: the commit of the last green full release verify, from which `gate.py --release` runs only the criteria the changed files reach; absent, every criterion runs.
 - `boundary-suite-last.log`: a red boundary suite's full output, removed by the next green.
 - `suite-durations.json`: each test's measured seconds (setup, call and teardown together) from the full-suite lane and `gate.py --run-tests`; the full-suite lane writes what it measured and any other run refreshes the tests it measured and keeps the rest, and CI uploads it as an artifact.
 - `gate-timings.json`, through `tools/gate_timing.py`: each suite's recent durations, which
@@ -1883,6 +1884,7 @@ touches the component. The constraints below span components.
 | 2026-12-16 | 6.6.3 | BG1999: the `.local` table adds `seat-holds.jsonl`, `seat-parallel.jsonl`, `review-runs/<unit>/<session>.json`, the seat repair briefs `briefs/<unit>-<seat>-seat.txt`, the `.out` beside each lane record, and the other paths shipped scripts write there with no row: `drive/lanes.json`, `drive/prompts/<name>`, `run-archive/<run>.json`, `agents.jsonl`, `digests.json`, `github-sync-state.json`, `lesson-violations.jsonl`, `migrate-map.json`, `reconcile-report.json`, `epic-state.json`, `reports/<report>.html`, `test-execution.json`, `triage-session.json`, `lane-check-yield.json`, `onboarding.json`, `mutation-window.json`, `release-gate-green.json` and `allocation.lock`; the list below it adds `loop-state.json`, `mutation-inflight.json`, `coverage/<unit>.coverage`, `worktrees/lane-<unit>/`, `verify-report.dry-run.json` and both report `.lock` files; the paragraph below names the writer-to-row check, its exemptions and what it cannot find |
 | 2026-12-17 | 6.6.3 | BG2092: ADR-015 and §13 record the dollar spend axis (US1396 to US1398), §10 the price table and cost anatomy, §6 the run-state fields, the lane QUESTION hold, validate's first-commit shape rule, `repo_map.py blast`, the dashboard and start, and the report's new marks and rows (RV0033 TRD-1 to TRD-8); the Version stays 6.6.3 until the cut moves it |
 | 2026-12-17 | 6.7.0 | US1465: the release cut. The Version field reads 6.7.0 and the Coverage line v6.7.0 as cut, plus the 6.8 work on `main`; 6.7.0's design change is ADR-015's dollar spend axis, recorded under BG2092 |
+| 2026-12-21 | 6.7.0 | US1468: the `.local/` state list names `last-green-verify.json`, the base the release verify lane scopes to. |
 
 ---
 

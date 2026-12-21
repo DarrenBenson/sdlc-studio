@@ -292,9 +292,9 @@ def _engagement_floor(root: str) -> dict:
             "detail": engagement_floor.remedy_detail(result)}
 
 
-def changed_paths(root: str) -> list[str] | None:
-    """Repo-relative paths this working tree has changed against HEAD - staged, unstaged or
-    untracked. The ONE git changed-file idiom the script family shares: every lane that scopes
+def changed_paths(root: str, base: str = "HEAD") -> list[str] | None:
+    """Repo-relative paths this working tree has changed against `base` (HEAD unless a caller
+    names a commit) - committed since, staged, unstaged or untracked. The ONE git changed-file idiom the script family shares: every lane that scopes
     itself to a diff reads it from here, because two idioms drift and then two lanes disagree
     about what "changed" means.
 
@@ -318,7 +318,7 @@ def changed_paths(root: str) -> list[str] | None:
             return None
         if Path(top.stdout.strip() or ".").resolve() != rootp.resolve():
             return None
-        for cmd in (("diff", "--name-only", "HEAD"),
+        for cmd in (("diff", "--name-only", base),
                     ("ls-files", "--others", "--exclude-standard")):
             proc = _git(*cmd)
             if proc.returncode != 0:
@@ -2282,8 +2282,94 @@ def _identities(ids: list[str]) -> str:
 VERIFY_LANE_BUDGET_S = 600
 
 
+#: Where the commit of the last green full verify is kept. Untracked, like the suite verdict: it
+#: is a fact about one checkout's last run, not a part of the project.
+VERIFY_BASE_FILE = "sdlc-studio/.local/last-green-verify.json"
+
+
+def read_verify_base(root: str) -> str | None:
+    """The commit of the last green full verify recorded here, or None when none is trustworthy
+    (absent, unreadable, malformed). None means nothing is known, so the caller verifies all."""
+    try:
+        data = json.loads((Path(root) / VERIFY_BASE_FILE).read_text(encoding="utf-8"))
+    except (OSError, ValueError, UnicodeDecodeError):
+        return None
+    commit = data.get("commit") if isinstance(data, dict) else None
+    return commit if isinstance(commit, str) and re.fullmatch(r"[0-9a-f]{7,64}", commit) else None
+
+
+def record_verify_base(root: str) -> Path | None:
+    """Record HEAD as the last green full verify, only when the tree is clean at HEAD.
+
+    A tree with uncommitted changes was verified with edits no commit names, so a later diff
+    from HEAD would miss them: nothing is recorded then, and the next run verifies everything.
+    Returns the record's path, or None when nothing was recorded.
+    """
+    import subprocess
+    if changed_paths(root) != []:
+        return None
+    try:
+        head = subprocess.run(["git", "rev-parse", "HEAD"], cwd=root, capture_output=True,
+                              text=True, timeout=10)
+    except (OSError, subprocess.SubprocessError):
+        return None
+    commit = head.stdout.strip()
+    if head.returncode != 0 or not commit:
+        return None
+    path = Path(root) / VERIFY_BASE_FILE
+    path.parent.mkdir(parents=True, exist_ok=True)
+    sdlc_md.atomic_write(path, json.dumps({"commit": commit, "recorded_at":
+                                           sdlc_md.now_iso8601()}, indent=2))
+    return path
+
+
+def verify_scope(root: str, stories: list) -> dict:
+    """Which of `stories` the release verify runs, and which are not in scope.
+
+    `{"mode": "full"|"changed-only", "base", "reason", "run", "not_in_scope"}`. The scope is
+    the files changed since the last green full verify, read through the selection the commit
+    hook already uses (`select_tests`, the import reach) and the `changed_paths` probe. A story
+    runs when it changed itself, when a test file its criteria name changed or is reached by a
+    changed file, or when its reach cannot be known (a verifier that is not one bare pytest
+    node, or a test file outside the two suites). With no recorded base, or a probe that
+    cannot answer, every story runs: an unanswered question is never an empty scope.
+    """
+    import verify_ac
+    full = {"mode": "full", "base": None, "run": list(stories), "not_in_scope": []}
+    base = read_verify_base(root)
+    if base is None:
+        return {**full, "reason": "no recorded green full verify, so every criterion runs"}
+    changed = changed_paths(root, base)
+    if changed is None:
+        return {**full, "base": base, "reason": "git could not name the files changed since "
+                f"{base[:9]}, so every criterion runs"}
+    selection = select_tests(root, changed)
+    if not selection["resolved"]:
+        return {**full, "base": base, "reason": selection["reason"]}
+    changed_set = set(_normalise(changed))
+    reached = {s.split("::", 1)[0] for s in selection["selectors"]}
+    known = set(suite_modules(root))
+    rootp = Path(root).resolve()
+    run, out = [], []
+    for story in stories:
+        try:
+            rel = Path(story).resolve().relative_to(rootp).as_posix()
+        except ValueError:
+            rel = ""
+        files = verify_ac.story_pytest_files(story)
+        if (rel in changed_set or files is None
+                or any(f in changed_set or f in reached or f not in known for f in files)):
+            run.append(story)
+        else:
+            out.append(story)
+    return {"mode": "changed-only", "base": base, "run": run, "not_in_scope": out,
+            "reason": f"{len(changed_set)} file(s) changed since the last green full verify "
+                      f"at {base[:9]}"}
+
+
 def _verify_acs(root: str, timeout: int | None = None, allow_external: bool = False,
-                batch: bool = False) -> dict:
+                batch: bool = False, changed_only: bool | None = None,
+                record_base: bool | None = None) -> dict:
     """Blocking release-gate lane: EXECUTE every story's `Verify:` expression now, and fail
     on any AC that is red OR unproven, naming each one.
 
@@ -2310,6 +2396,12 @@ def _verify_acs(root: str, timeout: int | None = None, allow_external: bool = Fa
       a rotted `Verify:` line reached a green gate. A story whose ACs are ALL declared
       `Verify: manual` is honestly declaring human verification and PASSES - the guard fires on
       omission, never on a declared judgement call.
+    * With `changed_only` (the default for a batched run, which is the release lane) it runs only the stories `verify_scope` reaches: those whose own file,
+      or a test file their criteria name, changed since the last green full verify, or is
+      reached by a changed file. The rest are NOT IN SCOPE: counted apart, never as executed
+      or green, and named in the verdict. No recorded base runs everything. Scope is per
+      story, so a story's other criteria run beside the one that was reached. `record_base`
+      records HEAD as the new base after a full, green, clean-tree run.
     * It runs stories on a bounded pool and REPORTS in path order. At most `SDLC_VERIFY_WORKERS`
       stories run at once; a story naming a test module that carries `serial_only` runs after
       the pool has drained, one at a time; each clause lists its criteria in the order one story at
@@ -2323,6 +2415,31 @@ def _verify_acs(root: str, timeout: int | None = None, allow_external: bool = Fa
         return {"count": 1, "blocking": True,
                 "detail": "no stories under sdlc-studio/stories - the verify lane proved "
                           "nothing about the AC layer (wrong --root?)"}
+    # The release lane is the batched one, so both follow `batch` unless a caller says otherwise;
+    # a full run on demand passes `changed_only=False`.
+    changed_only = batch if changed_only is None else changed_only
+    record_base = batch if record_base is None else record_base
+    scope = (verify_scope(str(rr), stories) if changed_only else
+             {"mode": "full", "base": None, "run": stories, "not_in_scope": [],
+              "reason": "every criterion runs"})
+    out_of_scope = scope["not_in_scope"]
+    stories = scope["run"]
+    not_in_scope_acs = sum(
+        1 for p in out_of_scope for b in verify_ac.criteria_blocks(sdlc_md.read_text_safe(p) or ""))
+    scope_clause = (
+        f" SCOPE: changed-only - {not_in_scope_acs} AC(s) in {len(out_of_scope)} story/stories "
+        f"NOT IN SCOPE, not run and not counted as green ({scope['reason']}); "
+        f"the figures above judge the {len(stories)} story/stories that ran."
+        if out_of_scope else "")
+
+    def _finish(res: dict) -> dict:
+        res["scope"] = {"mode": scope["mode"], "base": scope["base"],
+                        "run": len(stories), "not_in_scope": len(out_of_scope),
+                        "not_in_scope_acs": not_in_scope_acs, "reason": scope["reason"]}
+        if (record_base and scope["mode"] == "full" and not res["count"]
+                and not res.get("unbuilt")):
+            record_verify_base(str(rr))
+        return res
     # THE SCOPE, STATED. This lane walks `sdlc-studio/stories` and nothing else, so no bug's
     # acceptance criteria has entered the release gate in any version - 534 bug files, 55% of
     # the delivery corpus, silently outside a pass this lane reports. Naming it is the whole of
@@ -2501,17 +2618,23 @@ def _verify_acs(root: str, timeout: int | None = None, allow_external: bool = Fa
         green = ("" if count else
                  f" {passing}/{acs} executable AC(s) green across "
                  f"{len(stories)} story/stories ({manual} manual).")
-        return {"count": count, "blocking": True,
-                "detail": "; ".join(parts) + f" [{cost}]" + green + scope_note}
+        return _finish({"count": count, "blocking": True, "unbuilt": len(unbuilt),
+                        "detail": "; ".join(parts) + f" [{cost}]" + green + scope_note
+                        + scope_clause})
+    if acs == 0 and out_of_scope:
+        return _finish({"count": 0, "blocking": True,
+                        "detail": f"0 criteria ran: nothing is reached by the files changed "
+                                  f"since the last green full verify [{cost}]" + scope_note
+                                  + scope_clause})
     if acs == 0:
         return {"count": 1, "blocking": True,
                 "detail": f"no acceptance criteria across {len(stories)} story/stories - the "
                           f"verify lane proved nothing about the AC layer (wrong --root?)"
                           + scope_note}
-    return {"count": 0, "blocking": True,
-            "detail": f"{passing}/{acs} executable AC(s) green across "
-                      f"{len(stories)} story/stories ({manual} manual) [{cost}]"
-                      + scope_note}
+    return _finish({"count": 0, "blocking": True,
+                    "detail": f"{passing}/{acs} executable AC(s) green across "
+                              f"{len(stories)} story/stories ({manual} manual) [{cost}]"
+                              + scope_note + scope_clause})
 
 
 def _review_legs(root: str) -> dict:

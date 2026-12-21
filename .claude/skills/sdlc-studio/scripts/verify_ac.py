@@ -2700,6 +2700,23 @@ def pytest_batch_targets(paths: list[Path]) -> list[str]:
             for target in map(_batchable_pytest_target, block.verifiers) if target]
 
 
+def story_pytest_files(path: Path) -> list[str] | None:
+    """The test files a story's criteria name, or None when its reach cannot be known.
+
+    None covers a story with no Verify line and any Verify line that is not one bare
+    `pytest <node>`: a flagged run, another verb or a shell line names no file this can trust,
+    so a scope that depends on the answer must run the story rather than skip it.
+    """
+    files: list[str] = []
+    verifiers = [v for block in criteria_blocks(_read_body(path)) for v in block.verifiers]
+    for line in verifiers:
+        target = _batchable_pytest_target(line)
+        if target is None:
+            return None
+        files.append(target.split("::", 1)[0])
+    return list(dict.fromkeys(files)) or None
+
+
 def pytest_verifier_files(paths: list[Path]) -> list[str]:
     """The distinct test FILES the `pytest` verifiers in `paths` name.
 
