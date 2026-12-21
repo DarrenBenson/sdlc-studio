@@ -2101,6 +2101,136 @@ def _names_serial_only(verifiers: list[str], root: Path, memo: dict) -> bool:
     return False
 
 
+def _vitest_criterion(verifier: str) -> tuple[str, str] | None:
+    """`(file, name)` for a `vitest <file> -t "<name>"` verifier, else None.
+
+    That is the one form the batch reads: a single test file and a single literal name. The bare
+    form, a line with flags, or several files each run as their own subprocess."""
+    import verify_ac
+    head, _, tail = verifier.strip().partition(" ")
+    if head.lower() != "vitest" or not tail:
+        return None
+    try:
+        named = verify_ac._node_runner_args("vitest", tail)
+    except ValueError:
+        return None
+    if named is None:
+        return None
+    rest, name = named
+    if len(rest) != 1 or rest[0].startswith("-"):
+        return None
+    return rest[0].removeprefix("./"), name
+
+
+def _vitest_batch_targets(stories: list[Path]) -> list[tuple[str, str]]:
+    """Every `(file, name)` the batch can answer, once per Verify line."""
+    import verify_ac
+    out = []
+    for path in stories:
+        for block in verify_ac.criteria_blocks(sdlc_md.read_text_safe(path) or ""):
+            out.extend(c for c in map(_vitest_criterion, block.verifiers) if c)
+    return out
+
+
+def _vitest_batch_cache(root: Path, files: list[str], timeout: int) -> list[dict]:
+    """One `vitest run --reporter=json` over the named test files, flattened to
+    `{file, name, status}` rows. Empty on any failure (no runner, a timeout, output that is not
+    JSON): every criterion then runs on its own. A red run still prints its JSON, so the exit
+    code is not read; the verdicts are."""
+    import subprocess  # noqa: PLC0415
+    import verify_ac
+    if not files:
+        return []
+    argv = verify_ac._node_runner_argv(["vitest", "run", "--reporter=json", *files], root)
+    try:
+        done = subprocess.run(argv, cwd=str(root), capture_output=True, text=True,
+                              timeout=timeout)  # nosec B603
+    except (OSError, subprocess.TimeoutExpired) as exc:
+        sdlc_md.debug("gate._vitest_batch_cache", exc)
+        return []
+    out = done.stdout
+    start = out.find("{")
+    try:
+        data = json.loads(out[start:]) if start >= 0 else {}
+    except ValueError:
+        return []
+    rows = []
+    for tr in data.get("testResults", []) if isinstance(data, dict) else []:
+        for a in tr.get("assertionResults", []):
+            rows.append({"file": str(tr.get("name") or "").replace("\\", "/"),
+                         "name": a.get("fullName") or a.get("title") or "",
+                         "status": a.get("status")})
+    return rows
+
+
+def _resolve_vitest(verifier: str, rows: list[dict]):
+    """The verdict the batch gives a `vitest <file> -t "<name>"` line, or None where the batch
+    cannot answer it and the line must run alone: no test of that file holds the name, or every
+    test that does was skipped. A skip is not a pass, and the run on its own judges it."""
+    import verify_ac
+    crit = _vitest_criterion(verifier)
+    if crit is None:
+        return None
+    file, name = crit
+    hits = [r for r in rows if (r["file"] == file or r["file"].endswith("/" + file))
+            and name in r["name"]]
+    if not hits:
+        return None
+    if any(r["status"] == "failed" for r in hits):
+        return verify_ac.VerifierResult(False, "vitest", 1, "",
+                                        f"batched vitest run: {name!r} failed", 0)
+    if any(r["status"] == "passed" for r in hits):
+        return verify_ac.VerifierResult(True, "vitest", 0, "", "", 0)
+    return None
+
+
+class _VitestSeam:
+    """The one seam between this lane and the verifier runner for the vitest batch: while it is
+    open, a vitest line the batch answers is read from the batch, and any other line goes to the
+    runner it would have gone to. `verify_story` has no vitest cache argument yet, so the seam
+    wraps `verify_ac.run_verifier`; when it grows one, this class is what that argument replaces.
+    The wrapper only reads the rows, so the pool's workers share it safely."""
+
+    def __init__(self, rows: list[dict]):
+        self.rows = rows
+        self.resolved = 0
+        self._real = None
+
+    def __enter__(self):
+        import verify_ac
+        if not self.rows:
+            return self
+        self._real = verify_ac.run_verifier
+        real = self._real
+
+        def run_verifier(expression, *args, **kwargs):
+            got = _resolve_vitest(expression, self.rows)
+            if got is None:
+                return real(expression, *args, **kwargs)
+            self.resolved += 1
+            return got
+
+        verify_ac.run_verifier = run_verifier
+        return self
+
+    def __exit__(self, *exc):
+        import verify_ac
+        if self._real is not None:
+            verify_ac.run_verifier = self._real
+        return False
+
+
+def _vitest_batch_clause(seam, targets: int) -> str:
+    """The cost clause's vitest half, empty when no criterion names the batched form."""
+    if not targets:
+        return ""
+    if not seam.rows:
+        return (f" (vitest batch resolved 0 of {targets} vitest criteria: it gave no answer, "
+                f"so each ran on its own)")
+    return (f" (vitest batch resolved {seam.resolved} of {targets} vitest criteria in one run, "
+            f"the other {targets - seam.resolved} on their own)")
+
+
 def _pytest_batch_clause(cache, verifiers: int) -> str:
     """The cost clause's batch half: how many pytest verifiers the batch answered, of the
     `verifiers` it could, and why it answered none: its own reason when it failed, and when it
@@ -2228,6 +2358,10 @@ def _verify_acs(root: str, timeout: int | None = None, allow_external: bool = Fa
         if batch else None)
     pytest_collected = (verify_ac.pytest_batch_collected(pytest_cache)
                         if pytest_cache else None)
+    vitest_targets = _vitest_batch_targets(stories) if batch else []
+    vitest_files = list(dict.fromkeys(f for f, _ in vitest_targets))
+    vitest_seam = _VitestSeam(_vitest_batch_cache(
+        rr, vitest_files, _ceiling(VERIFY_BATCH_TIMEOUT_ENV, VERIFY_BATCH_TIMEOUT)))
     red: list[str] = []
     # The same failures as `red`, stripped to the bare `<record>::<AC>` address. The human list
     # carries each verifier expression beside the id, which is what a reader needs and what a
@@ -2264,17 +2398,18 @@ def _verify_acs(root: str, timeout: int | None = None, allow_external: bool = Fa
          for line in block.verifiers], rr, memo)]
     alone = set(serial)
     pool = ThreadPoolExecutor(max_workers=workers)
-    try:
-        futures = {p: pool.submit(run, p) for p in stories if p not in alone}
-        pool.shutdown(wait=True)
-    except BaseException:
-        # An interrupt cancels the stories still queued; without it the interpreter's exit
-        # would wait for every one of them to run.
-        pool.shutdown(wait=False, cancel_futures=True)
-        raise
-    results = {p: f.result() for p, f in futures.items()}
-    for p in serial:
-        results[p] = run(p)
+    with vitest_seam:
+        try:
+            futures = {p: pool.submit(run, p) for p in stories if p not in alone}
+            pool.shutdown(wait=True)
+        except BaseException:
+            # An interrupt cancels the stories still queued; without it the interpreter's exit
+            # would wait for every one of them to run.
+            pool.shutdown(wait=False, cancel_futures=True)
+            raise
+        results = {p: f.result() for p, f in futures.items()}
+        for p in serial:
+            results[p] = run(p)
     for path in stories:
         report, resolved = results[path]
         if isinstance(pytest_cache, verify_ac.PytestBatch):
@@ -2314,6 +2449,7 @@ def _verify_acs(root: str, timeout: int | None = None, allow_external: bool = Fa
     # apart without rerunning it.
     how = (_pytest_batch_clause(pytest_cache, len(pytest_targets)) if batch
            else " (per-AC subprocess)")
+    how += _vitest_batch_clause(vitest_seam, len(vitest_targets))
     how += (f", stories on {workers} worker(s) ({VERIFY_WORKERS_ENV}, default {default_workers})"
             + (f", then {len(serial)} naming a serial_only test module, one at a time"
                if serial else ""))

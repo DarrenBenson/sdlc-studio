@@ -166,6 +166,12 @@ pre-commit run reported as advisory is judged here - and adds a blocking `verify
   something re-runs it - and a stale green is exactly how a rotted verify layer reaches a tag.
 - **It writes nothing.** No `- **Verified:**` back-annotation, no report rewrite. The gate stays
   read-only, so it is safe from a hook and safe to run twice.
+- **It batches vitest.** In a vitest project the file-scoped criteria, written
+  `vitest <file> -t "<name>"`, are resolved from one batched vitest run (JSON reporter) over the
+  named files, beside the jest and pytest batches. A criterion the batch cannot answer (no test
+  of that name, or only skipped ones) falls back to its own subprocess, and so does every
+  criterion when the batch run itself fails; a red one stays red either way. The cost line says
+  how many the batch answered.
 - **It names the failures.** `2 red AC(s): US0001::AC3 (pytest tests/test_x.py::test_y), ...` -
   and the whole thing is one exit code, so tagging over a red AC layer means *ignoring a failing
   command* rather than misreading a passing-looking one.
