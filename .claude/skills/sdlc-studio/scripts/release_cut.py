@@ -678,6 +678,15 @@ def tag_check(root: Path | str, commit: str) -> tuple[bool, str]:
         return False, (f"the release gate stamp on {commit} records no verify mode, so it is not "
                        f"read as a full green - run `gate.py --release --full` on {commit} and "
                        f"`release_cut.py record-green --commit {commit}` after it")
+    # A reference says a CI job ran the test's file, not that it ran the test: CI may have skipped
+    # it in a way no reading of the source finds. So a green that took one is not a tag's green.
+    acs, runs = (green_stamp(root).get(k) for k in ("by_reference_acs", "by_reference_runs"))
+    if acs:     # an older stamp holds no count, and reads as it did
+        return False, (f"the gate was recorded green on {commit} with {acs} AC(s) verified by "
+                       f"reference to CI run {', '.join(map(str, runs or ['unnamed']))}, not "
+                       f"executed - a CI job can pass with a test skipped, so run "
+                       f"`gate.py --release --full` on {commit}, which executes every one, and "
+                       f"record that")
     # The generated release pages are claims about the records at this commit, so they are
     # judged before the forge is asked: a stale page fails the same way on every forge.
     try:
@@ -701,13 +710,7 @@ def tag_check(root: Path | str, commit: str) -> tuple[bool, str]:
                   "unsupported": "this clone's forge cannot be queried from here, so its CI was "
                                  "NOT consulted",
                   "success": "CI green on the forge"}[state]
-    stamp = green_stamp(root)
-    acs, runs = stamp.get("by_reference_acs"), stamp.get("by_reference_runs")
-    by_reference = (f"; {acs} AC(s) verified by reference to CI run "
-                    f"{', '.join(map(str, runs or ['unnamed']))}, not executed by the gate"
-                    if acs else "")   # an older stamp holds no count and says nothing of it
-    return True, (f"gate green on {commit} matches the tagged commit, and {forge_note}"
-                  f"{by_reference}")
+    return True, f"gate green on {commit} matches the tagged commit, and {forge_note}"
 
 
 def _cmd_cut(args: argparse.Namespace) -> int:

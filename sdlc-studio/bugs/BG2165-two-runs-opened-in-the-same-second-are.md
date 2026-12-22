@@ -31,9 +31,8 @@ Record the start to the microsecond, or an ordinal written when the run is archi
 
 ## Acceptance Criteria
 
-- [ ] **AC1 (invariant)** Archived runs read back in the order they were opened, however close together
-- [ ] **AC2** The behaviour described is corrected: `run_state.archived` sorts runs by start time to the second, then the cycle index, then the run id, and the random part of a run id does not follow time.
-- [ ] **AC3** The proposed fix lands, pinned by a test: Record the start to the microsecond, or an ordinal written when the run is archived, and sort on it before the run id.
+- [ ] **AC1 (invariant)** Archived runs read back in the order they were opened, however close together: a tie on the start second goes to the run archived first
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_small_change_base_ref.py::LatestDeliveryBaseTests::test_runs_opened_in_one_second_are_read_in_the_order_they_were_archived
 
 ## Revision History
 

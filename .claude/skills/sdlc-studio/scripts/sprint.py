@@ -15049,9 +15049,6 @@ def cmd_plan(args: argparse.Namespace) -> int:
     # sibling artefacts now match that guarantee: a refused plan leaves NO trace.
     state = None
     if write:
-        # Opening the run takes these units off the small-change path; a torn-down run puts
-        # them back.
-        on_path = run_state.small_change_bases(args.root, [u["id"] for u in data["batch"]])
         try:
             # No `plan=`: the path is under `.local/`, so the record names the plan by the
             # digest recorded after the write below instead (US0998).
@@ -15093,7 +15090,6 @@ def cmd_plan(args: argparse.Namespace) -> int:
             out.write_text(json.dumps(data, indent=2), encoding="utf-8")
         except OSError as exc:
             _abandon_open_run(args.root, state)
-            run_state.back_on_small_change(args.root, on_path)
             print(f"plan refused: the sprint plan could not be written ({exc}). The run that "
                   f"had just been opened was removed, so nothing is left half-opened and the "
                   f"next plan is not refused against it.", file=sys.stderr)

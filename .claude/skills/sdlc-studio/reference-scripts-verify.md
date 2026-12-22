@@ -60,8 +60,8 @@ records go under `sdlc-studio/.local/` (`last-release-verify.json`, `last-green-
 `verify-flakes.json`). Without `--full` the lane is changed-only: it leaves out the stories the
 files changed since the last green full verify do not reach, says how many criteria it did not run,
 and `release_cut.py tag-check` refuses that green. A criterion red in the parallel pass runs again
-alone before it counts, and `gate.ci_reuse` (off by default) takes a story from a green CI run on
-the same tree by reference; `help/gate.md` has both. The lane is absent without `--release` - the standard gate does not
+alone before it counts, and `gate.ci_reuse` (off by default, and never under `--full`) takes a story from a green CI run
+on the same tree by reference; `help/gate.md` has both. The lane is absent without `--release` - the standard gate does not
 run test suites.
 
 `--release` binds a second lane, `review-legs`: every required document leg (PRD/TRD/TSD/Persona)

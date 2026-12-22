@@ -675,10 +675,10 @@ def _small_state(text: str | None, type_: str, config_root: Path) -> tuple[bool,
 
 
 def _closed_since(root: Path, sha: str, since: str | None, unit: str, type_: str,
-                  config_root: Path) -> tuple[str, str, str] | None:
-    """The last delivery of `unit` on the path after `since` (from the start of history when
-    None), as `(commit, base, the unit's text there)`: the commit at which, carrying the field, it
-    reached a delivered terminal. None when there is none. What happened to the unit afterwards
+                  config_root: Path) -> list[tuple[str, str, str]]:
+    """Each delivery of `unit` on the path after `since` (from the start of history when
+    None), oldest first, as `(commit, base, the unit's text there)`: a commit at which, carrying the
+    field, it reached a delivered terminal. What happened to the unit afterwards
     does not undo it, and a move from one delivered terminal to another (Fixed to Verified) is not
     a second one."""
     span = f"{since}..{sha}" if since else sha
@@ -687,12 +687,12 @@ def _closed_since(root: Path, sha: str, since: str | None, unit: str, type_: str
     if listed is None:
         raise PackError(f"the history of {unit} cannot be read over {span}")
     was = _small_state(_unit_text(root, since, unit, {}) if since else None, type_, config_root)
-    closed = None
+    closed = []
     for commit in listed.split():
         text = _unit_text(root, commit, unit, {})
         now = _small_state(text, type_, config_root)
         if now[0] and now[1] is not None and now != was:
-            closed = (commit, now[1], text or "")
+            closed.append((commit, now[1], text or ""))
         was = now
     return closed
 
@@ -718,20 +718,21 @@ def _small_changes(root: Path, sha: str, version: str, scratch: Path,
         found = type_ and _closed_since(root, sha, since_sha, unit, type_, scratch)
         if not found:
             continue
-        closed, base, then = found
         reviews = _independent_reviews(scratch, sdlc_md.norm_id(unit))
         text = _unit_text(root, sha, unit, {})
-        entries += [f"### {unit}: {_title(unit, text or then)}", "",
-                    f"- Commit: closed at `{closed[:12]}`, its change measured from "
-                    + (f"`{base[:12]}`." if base else "no recorded base."),
+        entries += [f"### {unit}: {_title(unit, text or found[-1][2])}", "",
+                    *(f"- Commit: closed at `{closed[:12]}`, its change measured from "
+                      + (f"`{base[:12]}`." if base else "no recorded base.")
+                      for closed, base, _then in found),
                     f"- Independent review: {_seen(reviews) or 'none recorded'}."]
         if sdlc_md.norm_id(unit) in reported:
             entries.append("- A run named above also delivered this unit: its signature covers "
                            "that delivery, not this change.")
-        if text is None or not _small_state(text, type_, scratch)[0]:
-            now = sdlc_md.extract_field(text, "Status") if text else None
-            entries.append(f"- Since that close the unit was reopened: it is {now or 'gone'} in "
-                           f"this release.")
+        if text is None:
+            entries.append("- Since that close the unit's file was removed.")
+        elif not _small_state(text, type_, scratch)[0]:
+            entries.append(f"- Since that close the unit was reopened: it is "
+                           f"{sdlc_md.extract_field(text, 'Status')} in this release.")
         entries.append("")
     span = f"since release {since}" if since else "in the project's history"
     if not entries:

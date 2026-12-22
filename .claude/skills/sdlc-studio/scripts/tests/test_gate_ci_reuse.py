@@ -58,7 +58,7 @@ def _run(commit: str, tree: str, conclusion: str = "success", job: str = "unit",
             "jobs": [{"name": job, "conclusion": job_conclusion}]}
 
 
-def _lane(root: Path, runs: list[dict]) -> tuple[dict, list[str]]:
+def _lane(root: Path, runs: list[dict], full: bool = False) -> tuple[dict, list[str]]:
     """The lane's verdict and the stories it actually executed, by id."""
     ran: list[str] = []
     real = verify_ac.verify_story
@@ -70,7 +70,7 @@ def _lane(root: Path, runs: list[dict]) -> tuple[dict, list[str]]:
     with mock.patch.object(verify_ac, "verify_story", spy), \
             mock.patch.object(gate, "_ci_runs", lambda _root: runs), \
             mock.patch.dict(sys.modules, {"verify_ac": verify_ac}):
-        res = gate._verify_acs(str(root), batch=False, changed_only=False, record_base=True)
+        res = gate._verify_acs(str(root), batch=False, changed_only=False, record_base=True, full=full)
     return res, sorted(ran)
 
 
@@ -222,27 +222,21 @@ class ReuseNeverHidesARedTests(unittest.TestCase):
         "US0034": "class Shape:\n    def test_in(self):\n        assert False\n",
         "US0035": "class TestIn:\n    def __init__(self):\n        pass\n\n    def test_in(self):\n"
                   "        assert False\n",
-        "US0036": "from needs import live\n\n\n@live\ndef test_in():\n    assert False\n",
-        "US0037": "from pkg.deep import live\n\n\n@live\ndef test_in():\n    assert False\n",
+        "US0036": "from needs import SKIP_SLOW\n\n\n@SKIP_SLOW\ndef test_in():\n    assert False\n",
     }
     NODE = {"US0032": "::TestIn", "US0033": "::TestIn", "US0034": "::Shape::test_in",
             "US0035": "::TestIn::test_in"}
 
-    def test_a_test_ci_could_have_skipped_or_not_collected_is_run(self) -> None:
+    def test_a_test_whose_file_shows_a_skip_is_run(self) -> None:
         stories = {sid: [f"- **Verify:** pytest tools/tests/test_{sid.lower()}.py"
                          f"{self.NODE.get(sid, '::test_in')}\n"] for sid in self.PASSED_OVER}
+        stories["US0038"] = ["- **Verify:** pytest tools/tests/checks.py::test_in\n"]
         stories["US0040"] = ["- **Verify:** pytest tools/tests/test_plain.py::TestPlain::test_in\n"]
         root, _runs = self._root(stories)
         tests = root / "tools" / "tests"
         for sid, text in self.PASSED_OVER.items():
             (tests / f"test_{sid.lower()}.py").write_text(text, encoding="utf-8")
-        (tests / "needs.py").write_text("import pytest\n\nlive = pytest.mark.skipif(True, reason='x')\n",
-                                        encoding="utf-8")
-        (tests / "pkg").mkdir()
-        (tests / "pkg" / "__init__.py").write_text("", encoding="utf-8")
-        (tests / "pkg" / "deep.py").write_text("from .inner import live\n", encoding="utf-8")
-        (tests / "pkg" / "inner.py").write_text("import unittest\n\n\ndef live(f):\n"
-                                                "    raise unittest.SkipTest('x')\n", encoding="utf-8")
+        (tests / "checks.py").write_text("def test_in():\n    assert False\n", encoding="utf-8")
         (tests / "lists.py").write_text("def skip_blank(rows):\n    return [r for r in rows if r]\n",
                                         encoding="utf-8")
         (tests / "test_plain.py").write_text(
@@ -259,19 +253,19 @@ class ReuseNeverHidesARedTests(unittest.TestCase):
                     str(root), sorted((root / "sdlc-studio" / "stories").glob("US*.md")))
             return [p.name[:6] for p in run], [r["story"] for r in refs]
         run, referred = split()
-        self.assertEqual(run, sorted(self.PASSED_OVER))
+        self.assertEqual(run, [*sorted(self.PASSED_OVER), "US0038"], "checks.py is no name pytest collects")
         self.assertEqual(referred, ["US0001", "US0002", "US0040"], "the positive controls are "
                          "referred, one importing a helper that only names the word skip")
         for name, text in (("tools/tests/conftest.py", "def pytest_collection_modifyitems(items):\n    pass\n"),
-                           ("conftest.py", "collect_ignore = ['tools']\n"),
-                           ("pytest.ini", "[pytest]\naddopts = -q -k ok\n"),
-                           ("pytest.ini", "[pytest]\npython_classes = Check*\n")):
+                           ("conftest.py", "collect_ignore = ['tools']\n")):
             with self.subTest(settings=text):
                 (root / name).write_text(text, encoding="utf-8")
                 self.assertEqual(split()[1], [], f"{name} can keep a test from running")
                 (root / name).unlink()
-        (root / "pytest.ini").write_text("[pytest]\naddopts = -q\n", encoding="utf-8")
-        self.assertEqual(split()[1], ["US0001", "US0002", "US0040"], "a harmless setting")
+        # Settings that a filter could read as narrowing, and that narrow nothing.
+        (root / "pytest.ini").write_text("[pytest]\npython_files = test_*.py\n", encoding="utf-8")
+        (root / "tox.ini").write_text("[testenv]\ncommands = python -m pytest\n", encoding="utf-8")
+        self.assertEqual(split()[1], ["US0001", "US0002", "US0040"], "a plain project keeps reuse")
 
     def test_a_file_that_cannot_be_read_as_python_is_run(self) -> None:
         root, runs = self._root({})
@@ -282,6 +276,33 @@ class ReuseNeverHidesARedTests(unittest.TestCase):
                 root / "sdlc-studio" / "stories" / "US0002-beta.md", root), repr(text))
         self.assertTrue(verify_ac.story_tests_defined(
             root / "sdlc-studio" / "stories" / "US0001-alpha.md", root), "positive control")
+
+    #: Skips no reading of the test file finds, by story: (file under the root, its text).
+    HIDDEN = {
+        "US0050": ("tools/tests/test_us0050.py",
+                   "from needs import live\n\n\n@live\ndef test_in():\n    assert False\n"),
+        "US0051": ("tools/tests/test_us0051.py", "def test_in():\n    assert False\n\n\ndel test_in\n"),
+        "US0052": ("tools/tests/build/test_us0052.py", "def test_in():\n    assert False\n"),
+        "US0053": ("tools/tests/test_us0053.py",
+                   "import pytest\n\n\n@pytest.mark.slow\ndef test_in():\n    assert False\n"),
+    }
+
+    def test_a_full_verify_takes_nothing_by_reference(self) -> None:
+        root, _runs = self._root({sid: [f"- **Verify:** pytest {rel}::test_in\n"]
+                                  for sid, (rel, _text) in self.HIDDEN.items()})
+        for rel, text in (*self.HIDDEN.values(), ("tools/tests/pytest.ini", "[pytest]\naddopts=-m 'not slow'\n"),
+                          ("tools/tests/needs.py", "import pytest\n\nlive = pytest.mark.skipif(True, reason='x')\n")):
+            (root / rel).parent.mkdir(exist_ok=True)
+            (root / rel).write_text(text, encoding="utf-8")
+        _git(root, "add", "-A")
+        _git(root, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "-m", "hidden")
+        runs = [_run(_git(root, "rev-parse", "HEAD"), _git(root, "rev-parse", "HEAD^{tree}"))]
+        res, ran = _lane(root, runs)
+        self.assertEqual(ran, [], "positive control: without --full CI's word is taken for all")
+        res, ran = _lane(root, runs, full=True)
+        self.assertEqual(ran, ["US0001", "US0002", *sorted(self.HIDDEN)])
+        self.assertEqual(res["scope"]["by_reference"], [])
+        self.assertEqual(res["count"], len(self.HIDDEN), res["detail"])
 
     def test_the_stamp_carries_the_reference_count(self) -> None:
         def tag(root: Path) -> tuple[bool, str]:
@@ -297,13 +318,16 @@ class ReuseNeverHidesARedTests(unittest.TestCase):
         self.assertEqual((stamp["by_reference_acs"], stamp["by_reference_runs"]), (4, ["9001"]),
                          "criteria are counted, not the three stories")
         allowed, reason = tag(root)
-        self.assertTrue(allowed, reason)
+        self.assertFalse(allowed, "CI may have skipped a test it took by reference")
         self.assertIn("4 AC(s) verified by reference to CI run 9001, not executed", reason)
+        self.assertIn("gate.py --release --full", reason)
         # An older stamp holds no count: the verdict is the one it always gave.
         for key in ("by_reference_acs", "by_reference_runs"):
             del stamp[key]
         release_cut._green_path(root).write_text(gate.json.dumps(stamp), encoding="utf-8")
-        self.assertEqual(tag(root), (True, reason.split("; 4 AC(s)")[0]))
+        allowed, reason = tag(root)
+        self.assertTrue(allowed, reason)
+        self.assertNotIn("by reference", reason)
         # A run that executed everything stamps a zero, and the verdict names no reference.
         res, ran = _lane(root, [])
         self.assertEqual((res["count"], len(ran)), (0, 3), res["detail"])

@@ -1205,6 +1205,17 @@ class SmallChangeSectionTests(unittest.TestCase):
         sha = self._commit("a pack that hides the section")
         self.assertIn("reads differently", release_cut._pack_refusal(self.root, sha, "6.4.0"))
 
+    def test_a_projects_own_status_is_read_from_its_committed_config(self) -> None:
+        """A unit that moves from a status only this project declares to Fixed closes there.
+        MUTANT: the config is not read, so the declared status is unknown and `Done` is not."""
+        write(self.root, "sdlc-studio/.config.yaml", "status_vocab:\n  bug: [Fixed in lab]\n")
+        self._release("6.3.0", None, "v6.3.0")
+        base, _first = self._small("BG0010", status="Fixed in lab")
+        closed = self._small("BG0010")[1]
+        said = section(self._pack(), "BG0010")
+        self.assertEqual(1, sum(ln.startswith("- Commit:") for ln in said), said)
+        self.assertIn(closed[:12], "\n".join(said))
+
     def test_the_pack_reads_the_same_before_and_after_the_cut_records_it(self) -> None:
         """MUTANT: the newest record is always the previous release, so a pack built before the
         cut goes stale when the cut records its own version."""
@@ -1228,6 +1239,13 @@ class SmallChangeSectionTests(unittest.TestCase):
         said = self._section(self._pack())
         self.assertIn("### BG0011", said)
         self.assertNotIn("BG0010", said)
+        # a tag with no leading v is the release's own, so a change after its record and before
+        # its tag shipped in it. MUTANT: only `v6.2.0` is looked for.
+        gitutil.git(["tag", "6.2.0"], self.root)
+        self._small("BG0012")
+        said = self._section(self._pack())
+        self.assertIn("### BG0012", said)
+        self.assertNotIn("BG0011", said)
         kept = (self.root / self.RELEASES).read_text(encoding="utf-8")
         for text, says in ((kept + '{"version": "6.4.0", "previous": "v9.9.9"}\n', "9.9.9"),
                            (kept + "not json\n", "cannot be read")):
@@ -1239,16 +1257,23 @@ class SmallChangeSectionTests(unittest.TestCase):
             self.assertIn(says, proc.stderr)
             self.assertFalse((self.root / PACK_REL).exists())
 
-    def test_a_unit_delivered_again_is_listed_once_by_its_last_close(self) -> None:
-        """A bug closed before the release, reopened and closed on the path after it, is listed
-        at the later close. MUTANT: the first close answers, or the unit is skipped as old."""
+    def test_every_close_since_the_release_is_named_and_none_before_it(self) -> None:
+        """A bug closed before the release, then reopened and closed on the path twice after it:
+        one entry that names both later closes. MUTANTS: only the last, or the first, close is
+        named; the unit is skipped as old; the close before the release is named."""
         self._small("BG0010")
         self._release("6.3.0", None, "v6.3.0")
-        base, closed = self._small("BG0010")
-        pack = self._pack()
-        self.assertIn(f"- Commit: closed at `{closed[:12]}`, its change measured from "
-                      f"`{base[:12]}`.", section(pack, "BG0010"))
-        self.assertNotIn("reopened", section(pack, "BG0010"))
+        twice = [self._small("BG0010"), self._small("BG0010")]
+        said = section(self._pack(), "BG0010")
+        self.assertEqual([f"- Commit: closed at `{closed[:12]}`, its change measured from "
+                          f"`{base[:12]}`." for base, closed in twice],
+                         [ln for ln in said if ln.startswith("- Commit:")])
+        self.assertNotIn("reopened", "\n".join(said))
+        next((self.root / "sdlc-studio/bugs").glob("BG0010*")).unlink()
+        self._commit("remove BG0010's file")
+        said = "\n".join(section(self._pack(), "BG0010"))
+        self.assertIn("the unit's file was removed", said)
+        self.assertNotIn("reopened", said)
 
     def test_a_small_change_after_a_signed_run_is_listed_as_unsigned(self) -> None:
         """MUTANT: a unit in a named report is left out, so the change made after its signature

@@ -1310,7 +1310,11 @@ def rounds_to_cap(repo_root: Path | str, unit: str, reviewer: str,
                   parallel: bool = False) -> tuple[int, int, str | None]:
     """`(spent, next, seat)`: the rounds that count against `review.max_rounds` for a further
     delivery verdict on `unit` by `reviewer`, those already spent and that verdict's own, and the
-    seat they are counted for, or None when the unit's rounds are counted together.
+    seat they are counted for ("" for a reviewer who names none), or None in a run and for a
+    carried unit, whose rounds are counted together.
+
+    A reviewer who names no seat has no rounds of their own: every row counts against them, and
+    theirs count against every seat, so a new name is never a fresh start.
 
     Outside a run the cap holds each seat to its own rounds (`_seat_rounds`): no lane holds the
     first seat's APPROVE there for the second to share, so one sequence for the unit left the
@@ -1321,25 +1325,34 @@ def rounds_to_cap(repo_root: Path | str, unit: str, reviewer: str,
     if not (run_state.batch_holds(run_state.read(repo_root) or {}, uid)
             or carried_by(repo_root, uid)):
         seat = verdict_seat(repo_root, reviewer or "")
+        seat = seat if _is_seat(repo_root, seat) else None
         own = _seat_rounds(repo_root, uid, seat)
-        return rounds_spent(own), next_round(repo_root, uid, reviewer, own, tier), seat
+        return rounds_spent(own), next_round(repo_root, uid, reviewer, own, tier), seat or ""
     prior = delivery_rounds(repo_root, uid) if prior is None else prior
     spent = rounds_spent(prior)
     return spent, spent if parallel else next_round(repo_root, uid, reviewer, prior, tier), None
 
 
-def _seat_rounds(repo_root: Path | str, unit: str, seat: str) -> list[dict]:
-    """The live delivery rows of `unit` that `seat` recorded since the APPROVE that closed its own
-    previous review, numbered from 1: `delivery_rounds` as it reads outside a run, over one
-    seat's rows. Another seat's verdict in between closes nothing here, so two seats taking
-    turns do not hand each other fresh rounds."""
+def _is_seat(repo_root: Path | str, name: str) -> bool:
+    """Whether `name` is a review seat, the project's or a shipped one, not a reviewer's own id."""
+    import persona_resolve  # noqa: PLC0415 - sibling; the seat vocabulary
+    return name in persona_resolve.SEATS or name in {r for r, _n in _declared_reviewers(repo_root)}
+
+
+def _seat_rounds(repo_root: Path | str, unit: str, seat: str | None) -> list[dict]:
+    """The live delivery rows of `unit` that `seat`, or a reviewer who names no seat, recorded
+    (every row for a `seat` of None) since the APPROVE that closed its own previous review,
+    numbered from 1: `delivery_rounds` as it reads outside a run, over one seat's rows. Another
+    seat's verdict in between closes nothing here, so two seats taking turns do not hand each
+    other fresh rounds."""
     uid = sdlc_md.norm_id(unit)
     rows = [r for r in read_verdicts(repo_root) if sdlc_md.norm_id(r.get("unit", "")) == uid]
     depth_held = depth_held_rows(repo_root, uid)
     rows = [{**r, "depth_held": True} if key in depth_held else r
             for key, r in zip(_row_keys(rows), rows)]
-    rows = [r for r in rows if not is_superseded(r)
-            and verdict_seat(repo_root, r.get("reviewer") or "") == seat]
+    rows = [r for r in rows if not is_superseded(r) and (
+        seat is None or (at := verdict_seat(repo_root, r.get("reviewer") or "")) == seat
+        or not _is_seat(repo_root, at))]
     numbered = _numbered_rounds(repo_root, rows)
     closed = [i for i, r in enumerate(rows[:-1])
               if str(r.get("verdict") or "").upper() == APPROVE
@@ -2866,10 +2879,16 @@ def round_refusal(repo_root: Path | str, unit: str, reviewer: str,
         if ruling:
             return f"{at_cap}. {ruling_refusal(repo_root, uid, ruling)}"
         if own_seat is not None:
-            return (f"{at_cap}. Outside a run each seat has its own rounds, and this one has none "
-                    f"left. A unit still rejected at the cap is not reviewed again unless an "
-                    f"accepted decision naming it grants one more round: record that with "
-                    f"`--ruling <decision id>`")
+            why = ("each seat has its own rounds, and this one has none left" if own_seat else
+                   "each seat has its own rounds, and a reviewer who names no seat has only what "
+                   "the unit has left: record the verdict with a reviewer that names its seat")
+            capped = (f"{at_cap}. Outside a run {why}. A unit still rejected at the cap is not "
+                      f"reviewed again unless an accepted decision naming it grants one more "
+                      f"round: record that with `--ruling <decision id>`")
+            # A name of no seat is told whose REJECT the round answers, where one stands: naming
+            # a seat would not let it in.
+            return capped if own_seat else _rejector_refusal(
+                repo_root, uid, reviewer, author, prior, bool(parallel)) or capped
         bug = carried_by(repo_root, uid)
         owed = [r.get("reviewer") or "" for r in
                 _unanswered_rejects(_live_verdict_rows(repo_root, uid, "delivery"), repo_root)]
@@ -2890,6 +2909,12 @@ def round_refusal(repo_root: Path | str, unit: str, reviewer: str,
                     f"carried at the cap")
         return (f"{at_cap}. A unit still rejected at the cap is carried as a known issue, not "
                 f"reviewed again")
+    return _rejector_refusal(repo_root, uid, reviewer, author, prior, bool(parallel))
+
+
+def _rejector_refusal(repo_root: Path | str, uid: str, reviewer: str, author: str,
+                      prior: list[dict], parallel: bool) -> str | None:
+    """Why `reviewer` may not record the next round of `uid` while another's REJECT stands."""
     last = prior[-1] if prior else None
     # A parallel round holds each seat's REJECT of one delivery, and any of those seats may judge
     # the repair; the round's last row alone names no one else. Whichever row was written last,
@@ -2927,8 +2952,8 @@ def round_refusal(repo_root: Path | str, unit: str, reviewer: str,
             and not _owed_parallel(repo_root, prior, reviewer)):
         named = last if last_rejects else standing[-1]
         who = named.get("reviewer")
-        return (f"round {spent + 1} of {uid} re-checks the fixes to {who}'s REJECT, so it must "
-                f"be recorded by {who}, not {reviewer}")
+        return (f"round {rounds_spent(prior) + 1} of {uid} re-checks the fixes to {who}'s "
+                f"REJECT, so it must be recorded by {who}, not {reviewer}")
     return None
 
 
@@ -5812,7 +5837,8 @@ _UNSPACED = (r"[\u0e01-\u0e30\u0e32\u0e33\u0e40-\u0e46\u0e81-\u0eb0\u0eb2\u0eb3\
 _UNSPACED_WORD = re.compile(_UNSPACED)
 _WORD_PIECE = re.compile(rf"{_UNSPACED}|(?:(?!{_UNSPACED}).)+", re.S)
 #: What opens a Python string with a prefix, which stands between the halves of a split sentence.
-_STRING_PREFIX = re.compile(r"\b(?:[bfru]|[bf]r|r[bf])(?=[\"'])")
+#: Only before the opening quote: in `plan B"` the letter is a word of the copy.
+_STRING_PREFIX = re.compile(r"\b(?:[bfrtu]|[bft]r|r[bft])(?=[\"']+[\w{])")
 #: A field's name, on a metadata line or on the `Verified` line a run of the criteria writes.
 _FIELD_NAME = re.compile(r">?\s*(?:\*\*[A-Za-z][A-Za-z -]*|- \*\*Verified):\*\*")
 _HEADING_MARK = re.compile(r"#+\s*(?:\S+:\s)?")

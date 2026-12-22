@@ -4,10 +4,10 @@ Each test drives the shipped CLIs against a throwaway git tree."""
 from __future__ import annotations
 
 import json
+import os
 import subprocess
 import sys
 import tempfile
-import time
 import unittest
 from pathlib import Path
 
@@ -18,9 +18,9 @@ import gitutil  # noqa: E402
 SCRIPTS = Path(__file__).resolve().parent.parent
 
 
-def _bug(base: str | None) -> str:
+def _bug(base: str | None, status: str = "In Progress") -> str:
     field = f"> **Small-change:** {base}\n" if base else ""
-    return ("# BG0001: a small fix\n\n> **Status:** In Progress\n> **Severity:** Low\n"
+    return (f"# BG0001: a small fix\n\n> **Status:** {status}\n> **Severity:** Low\n"
             f"{field}> **Affects:** src/app.py\n\n## Acceptance Criteria\n\n"
             "- **AC1:** the app says fixed\n  - **Verify:** shell grep -q fixed src/app.py\n")
 
@@ -44,8 +44,8 @@ class _BaseFixture(unittest.TestCase):
     def _head(self) -> str:
         return gitutil.git(["rev-parse", "HEAD"], self.root).stdout.decode().strip()
 
-    def _write_bug(self, base: str | None) -> None:
-        self.bug.write_text(_bug(base), encoding="utf-8")
+    def _write_bug(self, base: str | None, status: str = "In Progress") -> None:
+        self.bug.write_text(_bug(base, status), encoding="utf-8")
 
     def _open_run(self, batch: list[str]) -> None:
         state = self.root / "sdlc-studio" / ".local" / "run-state.json"
@@ -158,11 +158,14 @@ class SmallChangeBaseRefTests(_BaseFixture):
 
     def test_a_run_that_redelivered_the_unit_overrides_a_stale_recorded_base(self) -> None:
         """A run opened after the field was recorded, whose uncovered edit is beneath no
-        criterion, has ended: its later base is the unit's. MUTANT: the field always wins."""
+        criterion, has ended: its later base is the unit's, once delivered. MUTANT: the field
+        always wins. Control: undelivered, the unit is on the path still, and its field answers."""
         (self.root / "src" / "app.py").write_text("fixed\nuncovered\n", encoding="utf-8")
         gitutil.git(["add", "-A"], self.root)
         gitutil.git(["commit", "-q", "-m", "an uncovered edit"], self.root)
         self._end_run(["BG0001"], self.head)
+        self.assertIn(f"git diff {self.base} -- src/app.py", self._brief().stdout)
+        self._write_bug(self.base, "Fixed")
         brief = self._brief()
         self.assertIn(f"git diff {self.head} -- src/app.py", brief.stdout)
         self.assertIn(f"revert-check --unit BG0001 --base {self.head}", brief.stdout)
@@ -214,9 +217,8 @@ class LatestDeliveryBaseTests(_BaseFixture):
                 gitutil.git(["add", "src"], self.root)
                 gitutil.git(["commit", "-q", "-m", "an uncovered edit"], self.root)
                 lib(close)
+                self._write_bug(self.base if left else None, "Fixed")   # an old version left it
                 lib(code, "BG0002")
-                if left:
-                    self._write_bug(self.base)
                 proc = self._revert()
                 self.assertEqual(1, proc.returncode, proc.stdout + proc.stderr)
                 brief = self._brief().stdout
@@ -225,9 +227,6 @@ class LatestDeliveryBaseTests(_BaseFixture):
                 proc = self._revert("--base", self.base)
                 self.assertEqual(0, proc.returncode, proc.stdout + proc.stderr)
                 lib(close)
-                # `started_at` is to the second and orders the archive: the next pass's run must
-                # not tie with this one's, or its random id decides which is newer.
-                time.sleep(1.1)
 
     def test_the_newest_archived_run_that_held_the_unit_answers(self) -> None:
         """MUTANTS: the oldest archived run answers; a run about other work does; an archived
@@ -240,6 +239,19 @@ class LatestDeliveryBaseTests(_BaseFixture):
         self.assertIn(f"git diff {self.base} -- src/app.py", self._brief().stdout)
         self._write_bug(self.head)
         self.assertIn(f"git diff {self.head} -- src/app.py", self._brief().stdout)
+
+    def test_runs_opened_in_one_second_are_read_in_the_order_they_were_archived(self) -> None:
+        """BG2165. MUTANT: the random run id breaks the tie, so the older run's base answers."""
+        self._write_bug(None)
+        for first, second in (("RUN-A", "RUN-Z"), ("RUN-Y", "RUN-B")):
+            for at, (run, base) in enumerate(((first, self.first), (second, self.base)), 1):
+                self._archive(run, 1, ["BG0001"], base)
+                os.utime(self.root / "sdlc-studio" / ".local" / "run-archive" / f"{run}.json",
+                         ns=(at, at))
+            with self.subTest(newest=second):
+                self.assertEqual(self.base, self._lib("unit_run_base_ref", "BG0001"))
+            for run in (first, second):
+                (self.root / "sdlc-studio" / ".local" / "run-archive" / f"{run}.json").unlink()
 
     #: One call into the shipped library: `<function> <root> <arguments>`.
     LIB = ("import sys; sys.path.insert(0, sys.argv[1]); from lib import run_state as r; "
@@ -255,7 +267,7 @@ class LatestDeliveryBaseTests(_BaseFixture):
 
     def test_a_unit_taken_and_dropped_is_measured_from_the_base_it_had(self) -> None:
         """BG2150 AC3. The run that took the unit and dropped it answers for it no longer,
-        whether or not work on it landed meanwhile; the field it gets back does, and covers that
+        whether or not work on it landed meanwhile; the field it kept does, and covers that
         work. Reopening the run after a close leaves its archived copy naming the unit, which
         answers nothing either. MUTANTS: a run that dropped the unit still answers; the archived
         copy of the live run does. Control: while the run holds the unit its base answers."""

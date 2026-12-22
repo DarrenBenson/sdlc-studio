@@ -128,8 +128,8 @@ may contain is part of the contract:
 - **`Small-change`** is `> **Small-change:** <sha>`: the marker that the unit took the
   small-change path and the commit its change is measured against. `small_change.py start`
   writes it once and a re-run keeps it; name it as `--base` to `verify_ac.py revert-check`.
-  A run that takes the unit into its batch clears it: the unit's base is then the run's. A
-  unit dropped from that batch undelivered gets it back, with the base it held.
+  A run that delivers the unit clears it: the unit's base is then the run's. A unit a run held
+  and did not deliver keeps it.
 
 Fields are additive: a consumer must tolerate an unknown field rather than reject the
 artefact, because a new optional field is a minor-version change (see Compatibility Policy).

@@ -45,3 +45,4 @@ Count rounds for each seat outside a run, as the cap's purpose is to stop one ar
 | --- | --- | --- |
 | 2026-12-22 | sdlc-studio | Filed |
 | 2026-12-22 | Claude (v6.8 run 5) | Raised to Medium: the review of BG2149 reproduced it, and any high-risk small fix rejected once meets it. AC3 takes that review's wrong-reason finding |
+| 2026-12-22 | Claude (v6.8 run 5) | Round 1 REJECT answered: a reviewer who names no seat shares every seat's rounds |

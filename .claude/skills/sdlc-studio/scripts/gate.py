@@ -2463,9 +2463,10 @@ def ci_reuse_split(root: str, stories: list) -> tuple[list, list[dict]]:
     maps (`gate.ci_reuse.jobs`: job name to the test files or folders it runs) to every test
     file the story's criteria name. A story with any criterion that is not one bare pytest
     node, or any file no green job covers, executes in full. So does one with a criterion that
-    has no verifier, or names a test that is gone or that the job may have skipped or not
-    collected (`verify_ac.story_tests_defined`): the job shows that the files ran, not that each
-    criterion's test did. Each reference names the run id, its commit, the job and the tree, and
+    has no verifier, or names a test that is gone or whose file shows a skip
+    (`verify_ac.story_tests_defined`). The job shows that the files ran, not that each criterion's
+    test did, so a `--full` verify never comes here, and `tag-check` refuses a green that took a
+    reference. Each reference names the run id, its commit, the job and the tree, and
     lists the criteria it stands for.
     """
     import config  # noqa: PLC0415 - local: only the release lane reads the reuse settings
@@ -2574,7 +2575,8 @@ def _verify_acs(root: str, timeout: int | None = None, allow_external: bool = Fa
       or green, and named in the verdict. No recorded base runs everything. Scope is per
       story, so a story's other criteria run beside the one that was reached. `record_base`
       records HEAD as the new base after a full, green, clean-tree run. `full` (or a due
-      `gate.full_verify_every` schedule) runs every criterion instead. Every verdict names its
+      `gate.full_verify_every` schedule) runs every criterion instead; under `full` none is taken
+      from a CI run by reference. Every verdict names its
       mode, its base commit and the count of criteria not run, and a changed-only green never
       moves the recorded full base.
     * It runs stories on a bounded pool and REPORTS in path order. At most `SDLC_VERIFY_WORKERS`
@@ -2601,7 +2603,7 @@ def _verify_acs(root: str, timeout: int | None = None, allow_external: bool = Fa
              {"mode": "full", "base": None, "run": stories, "not_in_scope": [],
               "reason": forced or "every criterion runs"})
     out_of_scope = scope["not_in_scope"]
-    stories, referenced = ci_reuse_split(str(rr), scope["run"])
+    stories, referenced = (scope["run"], []) if full else ci_reuse_split(str(rr), scope["run"])
     not_in_scope_acs = sum(
         1 for p in out_of_scope for b in verify_ac.criteria_blocks(sdlc_md.read_text_safe(p) or ""))
     scope_clause = (
@@ -4497,7 +4499,8 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--full", action="store_true",
                    help="--release: verify the whole corpus, not only what changed since the "
                         "last green full verify. The form to run before a tag: "
-                        "`release_cut.py tag-check` refuses a changed-only green. The report names the mode either way, and "
+                        "`release_cut.py tag-check` refuses a changed-only green, "
+                        "and one that took a criterion from a CI run, which this never does. The report names the mode either way, and "
                         "`gate.full_verify_every` forces it on a schedule")
     p.add_argument("--allow-external", dest="allow_external", action="store_true",
                    help="--release: run shell-backed verifiers on stories stamped "

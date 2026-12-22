@@ -46,8 +46,8 @@ Related: reference-reconcile.md (drift check), reference-verify.md (AC verificat
       green forward and a stale green is exactly how a rotted verify layer reaches a tag.
       It writes no tracked file (no `Verified:` back-annotation, no report rewrite), only its
       records under `sdlc-studio/.local/`, so it is safe to run repeatedly. A criterion red in
-      the parallel pass runs again alone before it counts, and with `gate.ci_reuse` on a story a
-      green CI run on this tree covers is counted as verified by reference, not executed. Each verifier runs under a 900 s ceiling, so no
+      the parallel pass runs again alone before it counts, and nothing is taken from a CI run
+      by reference (`gate.ci_reuse` applies only without `--full`). Each verifier runs under a 900 s ceiling, so no
       override is needed for a criterion that takes minutes; a timeout reads as a
       red AC, so on a slower machine set `SDLC_VERIFY_TIMEOUT=<seconds>` higher rather than
       chase a regression that is not there. It fails on a red AC carried by a story that claims

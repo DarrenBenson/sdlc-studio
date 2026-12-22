@@ -783,6 +783,25 @@ class SecondSeatRoundTests(_Fixture):
             self.assertEqual(2, proc.returncode, self._out(proc))
             self.assertIn(f"recorded by the {seat} seat", self._out(proc))
 
+    def test_a_reviewer_who_names_no_seat_is_no_fresh_start(self) -> None:
+        """AC2. MUTANTS: an id that names no seat is a seat of its own, so each new name brings
+        two more rounds; its rounds count against no seat."""
+        self._config()
+        self._recorded(("sam (qa)", "REJECT"), ("sam (qa)", "APPROVE"))
+        for name in ("sam", "alex", "bo (reviewer)"):
+            proc = self._record(name)
+            self.assertEqual(2, proc.returncode, self._out(proc))
+            self.assertIn("a reviewer who names no seat", self._out(proc))
+        self._recorded(("lee (product)", "APPROVE"))
+
+    def test_rounds_with_no_seat_count_against_every_seat(self) -> None:
+        """AC2. MUTANT: a seat is not held to the rounds a seatless id recorded."""
+        self._config()
+        self._recorded(("alex", "REJECT"), ("alex", "APPROVE"))
+        proc = self._record("sam (qa)")
+        self.assertEqual(2, proc.returncode, self._out(proc))
+        self.assertIn("recorded by the qa seat", self._out(proc))
+
     def test_a_run_and_a_carried_unit_count_both_seats_together(self) -> None:
         """AC2. The same verdicts in a run refuse the second seat; so do they for a unit once
         carried at the cap, outside a run. MUTANTS: either is counted per seat."""
@@ -880,11 +899,11 @@ class SecondSeatRoundTests(_Fixture):
 
 
 class RunTakesTheUnitTests(_Fixture):
-    """A run that takes a unit into its batch takes it off the small-change path: the unit owes
-    that run's close and its base is the run's."""
+    """A run that delivers a unit takes it off the small-change path: the unit owes that run's
+    close and its base is the run's. Until then the field stays, so a unit that leaves a run
+    undelivered, by any route, is still held to the path's review."""
 
-    CLEARED = "was on the small-change path"
-    BACK = "is back on the small-change path"
+    CLEARED = "its `Small-change` field (base"
 
     def setUp(self) -> None:
         super().setUp()
@@ -924,84 +943,95 @@ class RunTakesTheUnitTests(_Fixture):
         return self._sprint("plan", "--worklist", str(work), "--no-fetch", "--skip-personas",
                             "--sprint-goal", "every fix is in", "--write", *extra)
 
-    def _taken(self, path: Path, said: str, uid: str) -> None:
+    def _delivered(self, uid: str, path: Path, status: str) -> None:
+        """The open run delivers `uid`: its field goes, once, and the move says so with the base."""
+        self.assertIn(self.head, path.read_text(encoding="utf-8"), "the run left the field alone")
+        proc = self._run("transition.py", "set", uid, status, "--force")
+        said = self._out(proc)
+        self.assertEqual(0, proc.returncode, said)
         text = path.read_text(encoding="utf-8")
         self.assertNotIn("**Small-change:**", text)
         self.assertIn("**Severity:** Low", text)
         self.assertIn("The `Small-change` field.", text)
-        lines = [ln for ln in said.splitlines() if self.CLEARED in ln and uid in ln]
-        self.assertEqual(1, len(lines), said)
-        self.assertIn(self.head, lines[0])
+        self.assertEqual(1, said.count(f"the open run delivers {uid}, so {self.CLEARED} {self.head})"),
+                         said)
 
-    def test_every_route_into_a_batch_clears_the_field(self) -> None:
-        """AC1. MUTANTS: any one of the plan, the added unit or the reopened run leaves the
-        field; the field is read only on a line of its own. Control: a unit no run took keeps
-        its field, and a unit that never took the path is not spoken of."""
-        kept = self._unit("BG0099")
+    def test_a_run_that_delivers_the_unit_clears_the_field(self) -> None:
+        """AC1, by every route into a batch. MUTANTS: the field is left, or read only on a line of
+        its own, or a story keeps it. Controls: a unit no run holds keeps its field when it is
+        delivered, and one that never took the path is not spoken of."""
         plain = self._unit("BG0002", field="")
-        one = self._unit("BG0003")
-        said = self._plan("BG0002", "BG0003")
-        self._taken(one, said, "BG0003")
-        self.assertNotIn("BG0002 " + self.CLEARED, said)
-        self.assertNotIn("Small-change:**", plain.read_text(encoding="utf-8"))
+        planned = self._unit("BG0003")
+        self._plan("BG0002", "BG0003")
         again = self._unit("BG0004", field=" \u00b7 **Small-change:** {base} \u00b7 **Priority:** P2")
-        self._taken(again, self._plan("BG0002", "BG0004"), "BG0004")
-        self.assertIn("**Priority:** P2", again.read_text(encoding="utf-8"))
-        added = self._unit("BG0005")
-        self._taken(added, self._sprint("batch", "add", "BG0005", "--reason", "r"), "BG0005")
-        swapped = self._unit("BG0006")
-        self._taken(swapped, self._sprint("batch", "swap", "--out", "BG0005", "--in", "BG0006",
-                                          "--reason", "r"), "BG0006")
+        self._plan("BG0002", "BG0004")
+        added, swapped = self._unit("BG0005"), self._unit("BG0006")
+        self._sprint("batch", "add", "BG0005", "--reason", "r")
+        self._delivered("BG0005", added, "Fixed")
+        self._sprint("batch", "swap", "--out", "BG0002", "--in", "BG0006", "--reason", "r")
         story = self._unit("US0001", status="Ready")
-        self._taken(story, self._sprint("batch", "add-epic", "--epic", "EP0001"), "US0001")
+        self._sprint("batch", "add-epic", "--epic", "EP0001")
+        for uid, path, status in (("BG0003", planned, "Fixed"), ("BG0004", again, "Verified"),
+                                  ("BG0006", swapped, "Fixed"), ("US0001", story, "Done")):
+            self._delivered(uid, path, status)
+        self.assertIn("**Priority:** P2", again.read_text(encoding="utf-8"))
+        kept = self._unit("BG0099")
+        for uid in ("BG0002", "BG0099"):
+            proc = self._run("transition.py", "set", uid, "Fixed", "--force")
+            self.assertNotIn(self.CLEARED, self._out(proc))
         self.assertIn(self.head, kept.read_text(encoding="utf-8"))
+        self.assertIn("**Status:** Fixed", plain.read_text(encoding="utf-8"))
 
-    def test_a_boundary_and_a_reopened_run_clear_the_field(self) -> None:
-        """AC1, the routes with no open run before them. MUTANT: only a plan clears."""
-        self._unit("US0001", field="", status="Ready")
-        self._sprint("plan", "--stories", "Ready", "--no-fetch", "--write", "--skip-personas",
-                     "--cycles", "2", "--sprint-goal", "every story")
-        self.assertEqual(0, self._run("transition.py", "set", "US0001", "Done",
-                                      "--force").returncode)
-        nxt = self._unit("US0002", status="Ready")
-        self._taken(nxt, self._sprint("boundary", "--retro", "RETRO0001", "--no-fetch"), "US0002")
-        run_state = self.sprint.run_state
-        run_state.close_run(self.root, run_state.STOPPED)
-        self._unit("US0002", status="In Progress")
-        err = io.StringIO()
-        with contextlib.redirect_stderr(err):
-            run_state.reopen_run(self.root, "evidence owed")
-        self._taken(nxt, err.getvalue(), "US0002")
+    def test_a_dry_run_and_an_abandonment_leave_the_field(self) -> None:
+        """MUTANTS: any terminal clears it; a preview writes. Won't Fix delivers nothing."""
+        unit = self._unit("BG0003")
+        self._plan("BG0001", "BG0003")
+        for args in (("Fixed", "--force", "--dry-run"), ("Won't Fix", "--force")):
+            self.assertEqual(0, self._run("transition.py", "set", "BG0003", *args).returncode)
+            self.assertIn(self.head, unit.read_text(encoding="utf-8"))
 
-    def test_a_carry_that_rejoins_clears_the_field(self) -> None:
-        """AC1. The APPROVE that discharges a carry returns the unit to the batch, which takes
-        it off the path. MUTANT: the rejoin adds the unit without clearing."""
+    def _still_on_the_path(self, uid: str, base: str, file: str) -> None:
+        """`uid` holds its field, its brief diffs from it, and Fixed is refused for its review."""
+        self.assertIn(f"git diff {base} -- {file}", self._out(self._run(
+            "critic.py", "brief", "--unit", uid, "--seat", "qa")))
+        proc = self._run("transition.py", "set", uid, "Fixed")
+        self.assertEqual(1, proc.returncode, self._out(proc))
+        self.assertIn("small-change path", self._out(proc))
+
+    def test_every_route_out_of_a_run_leaves_the_unit_on_the_path(self) -> None:
+        """AC2 and AC3. A drop, a swap, a carry at the review cap, a called sprint, a stopped run,
+        a second run that drops the unit after that stop, and a plan that is torn down. MUTANTS:
+        entering a batch clears the field; an ended run's base beats the field of a unit it did
+        not deliver."""
         self._unit("BG0002", field="")
-        self._unit("BG0009", field="")
+        self._unit("BG0003", field="")
+        for uid in ("BG0004", "BG0005", "BG0006", "BG0007"):
+            self._unit(uid)
         base = self._field("Small-change")
-        self._plan("BG0001", "BG0002")
-        self.assertEqual("", self._field("Small-change"))
-        self._sprint("batch", "drop", "BG0001", "--reason", "carried at the review cap: BG0009")
+        self._commit("chore(BG0002): the run opens at a later commit than the field's")
+        self._plan("BG0001", "BG0002", "BG0004", "BG0005", "BG0006")
+        self._sprint("batch", "swap", "--out", "BG0004", "--in", "BG0003", "--reason", "r")
+        self._still_on_the_path("BG0004", self.head, "src/BG0004.py")
+        self._sprint("batch", "drop", "BG0005", "--reason", "r")
+        self._still_on_the_path("BG0005", self.head, "src/BG0005.py")
+        for _ in range(2):
+            proc = self._run("critic.py", "record", "--unit", "BG0001", "--verdict", "REJECT",
+                             "--reviewer", "sam (qa)", "--author", "dev", "--tier", "full",
+                             "--issues", "[new] it is wrong")
+            self.assertEqual(0, proc.returncode, self._out(proc))
+        self.assertIn("carried at the review cap", self._out(proc))
         self.assertEqual(base, self._field("Small-change"))
-        proc = self._run("critic.py", "record", "--unit", "BG0001", "--verdict", "APPROVE",
-                         "--reviewer", "sam (qa)", "--author", "dev", "--tier", "full")
-        self.assertIn("rejoins", self._out(proc))
-        self.assertEqual("", self._field("Small-change"))
-        self.assertIn("BG0001 " + self.CLEARED, self._out(proc))
+        self.assertEqual(1, self._set().returncode)
+        self._sprint("stop", "--reason", "out of time", "--force")
+        self._still_on_the_path("BG0006", self.head, "src/BG0006.py")
+        self._plan("BG0002", "BG0006", "BG0007")
+        self._sprint("batch", "drop", "BG0006", "--reason", "r")
+        self._still_on_the_path("BG0006", self.head, "src/BG0006.py")
+        with contextlib.redirect_stderr(io.StringIO()):
+            self.sprint.call_it_here(self.root, "enough")
+        self._still_on_the_path("BG0007", self.head, "src/BG0007.py")
 
-    def test_a_field_that_cannot_be_cleared_is_said_and_the_plan_stands(self) -> None:
-        """MUTANT: the failed write refuses the plan, or is not said."""
-        self._unit("BG0003")
-        transition = loader.load_script("transition")
-        with unittest.mock.patch.object(transition, "unannotate",
-                                        side_effect=OSError("read-only")):
-            said = self._plan("BG0003")
-        self.assertRegex(said, r"WARNING BG0003 .*could not be cleared \(read-only\)")
-        self.assertIn("BG0003", self.sprint.run_state.read(self.root)["batch"])
-
-    def test_a_run_torn_down_puts_the_field_back(self) -> None:
-        """A plan whose artefact cannot be written removes its run, so the unit is on the path
-        again. MUTANT: the base is lost with the run."""
+    def test_a_plan_torn_down_leaves_the_field(self) -> None:
         unit = self._unit("BG0003")
         (self.root / "sdlc-studio" / ".local" / "sprint-plan.json").mkdir(parents=True)
         with self.assertRaises(AssertionError) as failed:
@@ -1009,105 +1039,8 @@ class RunTakesTheUnitTests(_Fixture):
         self.assertIn("the sprint plan could not be written", str(failed.exception))
         self.assertIn(f"> **Small-change:** {self.head}", unit.read_text(encoding="utf-8"))
 
-    def _back(self, path: Path, said: str, uid: str, base: str) -> None:
-        """`path`'s unit holds its field again, once, and one line says so with the base."""
-        self.assertEqual(1, path.read_text(encoding="utf-8").count(f"**Small-change:** {base}"))
-        lines = [ln for ln in said.splitlines() if ln.startswith(f"{uid} {self.BACK}")]
-        self.assertEqual([f"{uid} {self.BACK} (base {base})"], lines, said)
-
-    def test_a_unit_dropped_undelivered_goes_back_on_the_path(self) -> None:
-        """AC3, by the REJECT's own steps. MUTANTS: the drop leaves the field off, so an
-        unreviewed Fixed goes through; the base is not kept on the run. The brief's diff is
-        asserted, then a review closes the unit: the control."""
-        base = self._field("Small-change")
-        self._unit("BG0002", field="")
-        self._plan("BG0001", "BG0002")
-        self.assertEqual("", self._field("Small-change"))
-        said = self._sprint("batch", "drop", "BG0001", "--reason", "not now")
-        self._back(self.bug, said, "BG0001", base)
-        self._commit("chore(BG0002): its own file")
-        proc = self._set()
-        self.assertEqual(1, proc.returncode, self._out(proc))
-        self.assertIn("still owes", self._out(proc))
-        brief = self._out(self._cut_brief("qa"))
-        self.assertIn(f"git diff {base} -- src/app.py", brief)
-        self.assertIn("+fixed", brief)
-        self._verdict("APPROVE", "qa", "dev", "full")
-        proc = self._set()
-        self.assertEqual(0, proc.returncode, self._out(proc))
-
-    def test_every_route_out_of_a_batch_puts_the_field_back(self) -> None:
-        """AC3. A swap, a carry at the review cap and a called sprint each drop the unit; a unit
-        re-added is taken again and put back again; one that never took the path is not spoken
-        of. The dropped unit is refused Fixed and its brief diffs from the base. MUTANTS: only
-        the `batch drop` verb puts the field back; no route does."""
-        self._unit("BG0002", field="")
-        self._unit("BG0003", field="")
-        one, two = self._unit("BG0004"), self._unit("BG0005")
-        base = self._field("Small-change")
-        self._plan("BG0001", "BG0002", "BG0004", "BG0005")
-        self._back(one, self._sprint("batch", "swap", "--out", "BG0004", "--in", "BG0003",
-                                     "--reason", "r"), "BG0004", self.head)
-        self._taken(one, self._sprint("batch", "add", "BG0004", "--reason", "r"), "BG0004")
-        self._back(one, self._sprint("batch", "drop", "BG0004", "--reason", "r"), "BG0004",
-                   self.head)
-        proc = self._run("transition.py", "set", "BG0004", "Fixed")
-        self.assertEqual(1, proc.returncode, self._out(proc))
-        self.assertIn("small-change path", self._out(proc))
-        brief = self._out(self._run("critic.py", "brief", "--unit", "BG0004", "--seat", "qa"))
-        self.assertIn(f"git diff {self.head} -- src/BG0004.py", brief)
-        for _ in range(2):
-            proc = self._run("critic.py", "record", "--unit", "BG0001", "--verdict", "REJECT",
-                             "--reviewer", "sam (qa)", "--author", "dev", "--tier", "full",
-                             "--issues", "[new] it is wrong")
-            self.assertEqual(0, proc.returncode, self._out(proc))
-        self.assertIn("carried at the review cap", self._out(proc))
-        self._back(self.bug, self._out(proc), "BG0001", base)
-        err = io.StringIO()
-        with contextlib.redirect_stderr(err):
-            self.sprint.call_it_here(self.root, "enough")
-        self._back(two, err.getvalue(), "BG0005", self.head)
-        self.assertNotIn("BG0002", err.getvalue())
-
-    def test_a_delivered_unit_is_not_put_back(self) -> None:
-        """AC3. MUTANT: every dropped unit is put back, so a unit the run delivered is excused
-        its close. Control: Won't Fix delivers nothing, so that unit does go back."""
-        done, wont = self._unit("BG0003"), self._unit("BG0004")
-        self._plan("BG0001", "BG0003", "BG0004")
-        for uid, status in (("BG0003", "Fixed"), ("BG0004", "Won't Fix")):
-            proc = self._run("transition.py", "set", uid, status, "--force")
-            self.assertEqual(0, proc.returncode, self._out(proc))
-        said = self._sprint("batch", "drop", "BG0003", "--reason", "r")
-        self.assertNotIn("**Small-change:**", done.read_text(encoding="utf-8"))
-        self.assertNotIn(self.BACK, said)
-        self._back(wont, self._sprint("batch", "drop", "BG0004", "--reason", "r"), "BG0004",
-                   self.head)
-
-    def test_a_field_that_cannot_be_put_back_is_said_and_the_drop_stands(self) -> None:
-        """AC3. MUTANTS: the failed write stops the drop, or is not said; a damaged record of the
-        bases does. An empty base goes back empty, which the gate refuses."""
-        self._unit("BG0003")
-        empty = self._unit("BG0004", field="\n> **Small-change:** ")
-        self._plan("BG0001", "BG0003", "BG0004")
-        transition, run_state = loader.load_script("transition"), self.sprint.run_state
-        for failure in (OSError("read-only"), RuntimeError("unforeseen")):
-            with self.subTest(failure=failure), \
-                    unittest.mock.patch.object(transition, "annotate", side_effect=failure):
-                said = self._sprint("batch", "drop", "BG0003", "--reason", "r")
-                self.assertRegex(said, rf"WARNING BG0003.*{self.head} could not be put back "
-                                       rf"\({failure}\)")
-                self.assertNotIn("BG0003", run_state.read(self.root)["batch"])
-            self._sprint("batch", "add", "BG0003", "--reason", "r")
-        said = self._sprint("batch", "drop", "BG0004", "--reason", "r")
-        self.assertIn(f"BG0004 {self.BACK} (base not recorded)", said)
-        self.assertIn("**Small-change:**", empty.read_text(encoding="utf-8"))
-        run_state.update(self.root, small_change_bases=["damaged"])
-        said = self._sprint("batch", "drop", "BG0003", "--reason", "r")
-        self.assertIn("WARNING whether BG0003 goes back", said)
-        self.assertNotIn("BG0003", run_state.read(self.root)["batch"])
-
     def test_a_stopped_run_leaves_the_unit_owed(self) -> None:
-        """AC2, by the bug's own steps. MUTANT: the field outlives the plan, so the stopped run's
+        """AC1, by the bug's own steps. MUTANT: the field outlives the delivery, so the stopped run's
         unit reads as accounted for. Control: the same review and close with no run owe nothing."""
         self.assertEqual(0, self._run("close_owed.py", "baseline").returncode)
         before = self.bug.read_text(encoding="utf-8")

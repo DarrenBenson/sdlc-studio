@@ -815,7 +815,7 @@ What 6.8 adds, each with the module that holds it:
 | --- | --- | --- |
 | Release verify modes | The release verify runs only the stories the changed files reach and names its mode; `--full` or `gate.full_verify_every` runs them all, and `tag-check` refuses a changed-only green | `test_gate_changed_only_release.py` |
 | Lone retry and flake count | A criterion red in the parallel pass runs again alone; one that passes is flaky under load, counted in `verify-flakes.json` and listed as a bug candidate at `gate.flake_bug_after` | `test_gate_solo_retry.py` |
-| CI reuse | A story is taken by reference only from a CI run green on exactly this clean tree, with a job that covers every test file it names | `test_gate_ci_reuse.py` |
+| CI reuse | A story is taken by reference only from a CI run green on exactly this clean tree, with a job that covers every test file it names, and never under `--full` | `test_gate_ci_reuse.py` |
 | Small-change close gate | The transition refuses a change that outgrew the path, was not approved as it stands, or has no recorded green run over its code | `test_small_change_terminal.py` |
 | Outside-text fence | A brief prints external text only inside a fence that the text cannot close | `test_external_text_fence.py` |
 
@@ -953,6 +953,7 @@ one is set (see Pipeline Stages), whose `full-suite` lane runs both suites once,
 | 2026-12-17 | US1465 | The release cut: the header's Version moves to 6.7.0 and its Coverage baseline to v6.7.0, with the 6.8 work on `main` beside it |
 | 2026-12-22 | BG2151 | The release gate is named as `gate.py --release --full` wherever it is the manual pre-tag step, and the `--release` row says what the default leaves out |
 | 2026-12-22 | BG2156 | The differential tests' oracle is `markdown-it-py` first and `node` second. The section gains the release verify modes, the lone retry, CI reuse, the small-change close gate and the outside-text fence, and the tools table the plugin manifest and PRD Changelog row checkers (TSD-1) |
+| 2026-12-22 | BG2162 | The CI reuse row says it never applies under `--full` |
 
 ---
 

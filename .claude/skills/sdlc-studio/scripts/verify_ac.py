@@ -42,7 +42,6 @@ import doctest
 import glob
 import tempfile
 import hashlib
-import itertools
 import json
 import os
 import re
@@ -2815,67 +2814,26 @@ def story_pytest_files(path: Path) -> list[str] | None:
     return list(dict.fromkeys(files)) or None
 
 
-#: What can make pytest skip, deselect or never collect a test, wherever the code sits.
+#: The usual ways a test module or a conftest.py skips, deselects or does not collect a test.
 _MAY_NOT_RUN = re.compile(r"SkipTest|skipTest|importorskip|\bskip(?:if|If|Unless)?\s*\(|\.skip\b"
                           r"|import[^\n]*\bskip\b|\b__test__\b|\bcollect_ignore|\bpytest_(?:collect"
                           r"|ignore|runtest|pycollect|deselected|configure|generate)|\bpytest_plugins\b")
-#: Pytest settings that narrow what a run of a whole folder collects or selects.
-_NARROWED = re.compile(r"python_(?:files|classes|functions)|--ignore|--deselect|norecursedirs"
-                       r"|collect_ignore|[\s\"'](?:-k|-m)[\s\"'=]")
-_PYTEST_SETTINGS = ("pytest.ini", ".pytest.ini", "pyproject.toml", "tox.ini", "setup.cfg")
 
 
-def _local_imports(text: str, at: Path, root: Path) -> list[Path]:
-    """The project files a Python file's import statements name, looked for beside it and from
-    the root; [] for what is not found there, such as the standard library."""
-    out = []
-    for node in ast.walk(ast.parse(text)):
-        if isinstance(node, ast.Import):
-            names, bases = [a.name for a in node.names], (at.parent, root)
-        elif isinstance(node, ast.ImportFrom):
-            module = node.module or ""
-            names = [module] * bool(module) + [f"{module}.{a.name}".lstrip(".") for a in node.names]
-            bases = (at.parent, *at.parents)[node.level:][:1] if node.level else (at.parent, root)
-        else:
-            continue
-        for name, base in itertools.product(names, bases):
-            stem = base.joinpath(*name.split("."))
-            out += [f for f in (stem.with_name(stem.name + ".py"), stem / "__init__.py")
-                    if f.is_file()]
-    return out
-
-
-def _always_runs(test_file: str, root: Path) -> bool:
-    """Whether a pytest run over `test_file`'s folder is certain to run each test it defines.
-
-    False when the name is not one pytest collects, when a pytest setting narrows the collection,
-    or when the file, a `conftest.py` above it, or any project file one of them imports holds a
-    way to skip, deselect or not collect a test (`_MAY_NOT_RUN`). The test file itself is held to
-    the bare word `skip`. Unreadable or unparsable reads as False. It errs towards False: the
-    cost is a test run here that CI also ran."""
+def _skip_in_sight(test_file: str, root: Path) -> bool:
+    """Whether the test file or a `conftest.py` above it shows a way CI could have passed over a
+    test: a file name pytest does not collect, the bare word `skip` in the file, or one of
+    `_MAY_NOT_RUN` in a `conftest.py`. Unreadable reads as True. A False proves nothing: a skip in
+    an imported helper, a pytest setting or the job's own flags is not looked for."""
     path = root / test_file
     if not re.fullmatch(r"test_.*\.py|.*_test\.py", path.name):
-        return False
-    if any(_NARROWED.search(sdlc_md.read_text_safe(root / name, None) or "")
-           for name in _PYTEST_SETTINGS):
-        return False
-    if re.search("skip", sdlc_md.read_text_safe(path, None) or "skip", re.I):
-        return False
-    folders = [d for d in path.parents if d == root or root in d.parents]
-    todo, seen = [path, *(d / "conftest.py" for d in folders if (d / "conftest.py").is_file())], set()
-    while todo:
-        file = todo.pop()
-        if file in seen:
-            continue
-        seen.add(file)
-        text = sdlc_md.read_text_safe(file, None)
-        if text is None or _MAY_NOT_RUN.search(text):
-            return False
-        try:
-            todo += _local_imports(text, file, root)
-        except (SyntaxError, ValueError):
-            return False
-    return True
+        return True
+    text = sdlc_md.read_text_safe(path, None)
+    if text is None or re.search("skip", text, re.I) or _MAY_NOT_RUN.search(text):
+        return True
+    return any(_MAY_NOT_RUN.search(sdlc_md.read_text_safe(d / "conftest.py", None) or "skip(")
+               for d in path.parents if (d == root or root in d.parents)
+               and (d / "conftest.py").is_file())
 
 
 def _collected_classes(text: str) -> set[str]:
@@ -2893,13 +2851,13 @@ def _collected_classes(text: str) -> set[str]:
     return out
 
 
-def _tests_ci_ran(test_file: str, root: Path) -> set[str]:
-    """The addresses of the tests a green run over `test_file` is certain to have run: `name` or
-    `Class::name`; empty when that cannot be known from the files (`_always_runs`)."""
+def _tests_ci_names(test_file: str, root: Path) -> set[str]:
+    """The addresses of the tests a default pytest run collects from `test_file`: `name` or
+    `Class::name`; empty when a skip is in sight (`_skip_in_sight`) or the file does not parse."""
     text = sdlc_md.read_text_safe(root / test_file, None) or ""
     try:
         nodes = _ast_nodes(text) or {}
-        if not nodes or not _always_runs(test_file, root):
+        if not nodes or _skip_in_sight(test_file, root):
             return set()
         classes = _collected_classes(text)
     except ValueError:   # a NUL byte, which some Python versions refuse this way
@@ -2909,15 +2867,16 @@ def _tests_ci_ran(test_file: str, root: Path) -> set[str]:
 
 
 def story_tests_defined(path: Path, root, nodes: dict | None = None) -> bool:
-    """Whether a green run of the test files `path` names can stand for its criteria.
+    """Whether the criteria of `path` can be taken from a green run of the test files they name.
 
     True only when every criterion has a Verify line, every line is one bare `pytest <node>`,
-    each node holds a test a green run of its file is certain to have run (`_tests_ci_ran`), and
+    each node holds a test a default run of its file collects (`_tests_ci_names`), and
     no criterion records an author's `Verified:` value that is not a positive one. The files are
     parsed and never collected, so anything only pytest could resolve answers False: an inherited
-    method, a parametrised id, a file that does not parse, a test that might be skipped. What
-    cannot be seen is a test that asserts less when it finds itself in CI, and a job that runs
-    only part of the files the project maps to it. `nodes` keeps each file's tests across calls."""
+    method, a parametrised id, a file that does not parse. It is no proof that CI ran the test:
+    a skip can sit where this does not look. That is why no tag passes on a reference
+    (`gate.py --release --full` takes none, and `release_cut.tag_check` refuses a green that did).
+    `nodes` keeps each file's tests across calls."""
     nodes = {} if nodes is None else nodes
     blocks = criteria_blocks(_read_body(path))
     for block in blocks:
@@ -2930,7 +2889,7 @@ def story_tests_defined(path: Path, root, nodes: dict | None = None) -> bool:
                 return False
             test_file, _, address = target.partition("::")
             if test_file not in nodes:
-                nodes[test_file] = _tests_ci_ran(test_file, Path(root).resolve())
+                nodes[test_file] = _tests_ci_names(test_file, Path(root).resolve())
             # A node selects itself and, for a class, its methods; a bare file selects them all.
             if not any(not address or name == address or name.startswith(address + "::")
                        for name in nodes[test_file]):

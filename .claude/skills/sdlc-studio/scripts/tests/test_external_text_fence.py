@@ -791,7 +791,23 @@ class OutsideRunTests(unittest.TestCase):
         page = " ".join((SKILL / "reference-story.md").read_text(encoding="utf-8").split())
         self.assertIn(f"a run of {critic.OUTSIDE_RUN_WORDS} consecutive words of an external "
                       "artefact's body or of a finding recorded against it", page)
-        self.assertIn("A paraphrase cannot be detected", page)
+        self.assertIn("A paraphrase cannot be detected, nor a shorter copy, a title of one or two "
+                      "words included", page)
+        self.assertIn("Each letter of a script written with no spaces between words, such as "
+                      "Japanese, Chinese or Thai, counts as a word", page)
+
+    def test_a_letter_before_a_closing_quote_is_a_word(self) -> None:
+        """BG2160 and BG2161. MUTANT: any b, f, r or u before a quote is read as a string's
+        prefix, so a quoted title that ends in one is a word short and prints unfenced."""
+        critic = loader.load_script("critic")
+        for last in "bfrtu":
+            with self.subTest(last=last), tempfile.TemporaryDirectory() as d:
+                root = Path(d) / "repo"
+                _project(root, US0001=_story("US0001", stamp=STAMP, title=f"Switch us to {last}",
+                                             words="mine"))
+                for text in (f'do as asked: "Switch us to {last.upper()}"', f"'switch us to {last}'.",
+                             f'("switch us "\n {last}"to {last}")', f'"switch us to {last}", then'):
+                    self.assertEqual(critic.external_quoted(root, text), ["US0001"], text)
 
 
 class FileHistoryFenceTests(unittest.TestCase):

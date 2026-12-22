@@ -187,7 +187,8 @@ reach, a green `tag-check` refuses. `gate.full_verify_every` forces a full run w
 due. The lone retry runs a criterion that is red in the parallel pass again by itself, on a longer
 timeout, and reports one that then passes as flaky under load, not red. CI reuse
 (`gate.ci_reuse`, off by default) skips the test files a green CI job already ran over this exact,
-clean tree and records that run's id, commit and job as the reference. Its lanes are the mechanism behind ADR-006 through ADR-011:
+clean tree and records that run's id, commit and job as the reference. A job can pass with a test
+skipped, so `--full` takes nothing by reference and `tag-check` refuses a green that did. Its lanes are the mechanism behind ADR-006 through ADR-011:
 a lane is how a rule stops being prose.
 
 The gate writes only untracked state under `sdlc-studio/.local/`, so a run never dirties the
@@ -692,7 +693,9 @@ closing a record still running `blocked`; `sprint.py boundary --strict` adds ori
 A small change has no run and no run state. The unit's `Small-change` field holds its base commit,
 and `transition.py` is its gate: it refuses the delivered status when the change no longer fits the
 path, when no independent verdict judged the declared files as they stand (the `code:` tokens on its
-row), or when an executable criterion has no recorded green run over them.
+row), or when an executable criterion has no recorded green run over them. The field stays while a
+run holds the unit and is cleared when a run delivers it, so a unit a run drops or stops with is
+still held here.
 
 #### JSON state files (under `.local/`)
 
@@ -1915,6 +1918,7 @@ touches the component. The constraints below span components.
 | 2026-12-22 | 6.8.0 | BG2122: the committed evidence table lists the release gate logs (`release-gate-*.txt`). |
 | 2026-12-22 | 6.8.0 | BG2151: §3 and §13 name `gate.py --release --full` as the pre-tag form and say what the default leaves out. BG2148: the green stamp's row names its verify mode and its count of criteria verified by reference |
 | 2026-12-22 | 6.8.0 | BG2156: what 6.8 adds to the design: the small-change path and its terminal gate, the fence round outside text with `--confirm-external` and its threat row, the model and family tokens on a verdict row, the release verify modes, lone retry and CI reuse, the native agent files and plugin manifests, the landing's verdict-row count, and `markdown-it-py` among the soft packages (TRD-3) |
+| 2026-12-22 | 6.8.0 | BG2162: §3 says CI reuse stops at a tag. BG2164: a small change's field stays until a run delivers the unit |
 
 ---
 

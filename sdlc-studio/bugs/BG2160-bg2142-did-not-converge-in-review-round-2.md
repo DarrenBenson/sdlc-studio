@@ -54,3 +54,4 @@ Fix each finding above, then deliver BG2142 again in a later run.
 | --- | --- | --- |
 | 2026-12-22 | sdlc-studio | Filed |
 | 2026-12-22 | Claude (v6.8 run 5) | Groomed in the same run: each finding names the test that holds it; the one or two word title stays a limit, stated on the page |
+| 2026-12-22 | Claude (v6.8 run 5) | Round 1 REJECT answered: a letter before a closing quote is a word of the copy |

@@ -1925,6 +1925,17 @@ def transition(repo_root: Path | str, artifact_id: str, new_status: str,
         if bypassed:
             new_text, result["forced_override"] = _record_force_override(
                 new_text, bypassed, result["id"], new_status)
+    # A run delivers this unit, so the run accounts for it: its close is owed (`close_owed`) and
+    # its base is the run's (`run_state.unit_base_ref`). Until that moment the field stays, so a
+    # unit a run drops, or stops with undelivered, is still held to the path's own review.
+    if (type_ in ("story", "bug") and carries_small_change(new_text)
+            and sdlc_md.is_delivered_terminal(type_, target_canon or "")
+            and _open_run_holds(root, sdlc_md.norm_id(artifact_id))):
+        base = (sdlc_md.extract_field(new_text, "Small-change") or "").strip()
+        new_text = _without_field(new_text, "Small-change")
+        said = (f"the open run delivers {result['id']}, so its `Small-change` field (base "
+                f"{base or 'not recorded'}) is cleared and the run's close accounts for it")
+        gate_warn = result["warning"] = f"{gate_warn}; {said}" if gate_warn else said
     out = _post_write_sync_and_record(root, type_, path, new_text, result, current,
                                       new_status, vocab, gate_warn, metrics)
     # The unit's measured time and tokens, for a batch unit of an open run. Never a reason for
