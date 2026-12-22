@@ -1,0 +1,34 @@
+{
+  "unit": "BG2169",
+  "digest": "d86cf15b112ca011 at eb4aa4fbd0c8",
+  "report": "sdlc-studio/.local/lane/landed/lane-r5cap/BG2169-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "a prefix letter is a word of the text",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "                        and (prefixes or not _PREFIX_WORD.fullmatch(word))):",
+      "new": "                        ):",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::OutsideRunTests::test_a_letter_a_string_can_open_with_is_no_word_on_either_side",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a run is counted without its prefix letters",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "_words(text, prefixes=True)]",
+      "new": "_words(text)]",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::OutsideRunTests::test_a_letter_a_string_can_open_with_is_no_word_on_either_side",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a held run keeps its prefix letters",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "tuple(w for w in words[i:i + size] if not _PREFIX_WORD.fullmatch(w))",
+      "new": "tuple(words[i:i + size])",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::OutsideRunTests::test_a_letter_a_string_can_open_with_is_no_word_on_either_side",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

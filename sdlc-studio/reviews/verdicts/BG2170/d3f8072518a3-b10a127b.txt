@@ -1,0 +1,9 @@
+UNIT: BG2170
+BRIEF: d3f8072518a3-b10a127b
+VERDICT: REJECT
+ISSUES: [regression] AC9 is not met in the UNIT DIFF for a short title that holds a dropped letter beside a number: `_runs` tests for prose after the letters are gone (critic.py:5891), so `Upgrade R 4.2` is thrown away as mostly numbers. Executed: README.md gaining `- Upgrade R 4.2`, the external title whole, prints outside any fence in US0002's full brief. At 43bde1091 and 2489cb68d it is fenced;
+[regression] AC9 is not met in the UNIT DIFF for a short title whose remaining words are common: `Move T to B` is held as `move to`, then discarded as text the tools ship (critic.py:5969-5972). Executed: README.md gaining `- Move T to B` prints outside any fence, where 43bde1091 and 2489cb68d fence it;
+[gap] no test copies a short title holding such a letter into a file, or one holding a number
+BLOCKING: [regression] AC9 is not met in the UNIT DIFF for a short title that holds a dropped letter beside a number;
+[regression] AC9 is not met in the UNIT DIFF for a short title whose remaining words are common
+RULINGS: Claude (qa). The three carried findings are answered: AC2, AC3 and AC4 hold, executed with double and single quotes, `f` and `rb`, a leading space and a leading mark. A half that opens with a placeholder, `f'{k}stored key...`, is not matched at any commit, since the placeholder joins the word, and I do not count it. The way out I ran is on BG2169's verdict.

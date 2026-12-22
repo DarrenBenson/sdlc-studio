@@ -1,7 +1,7 @@
 {
   "unit": "BG2162",
-  "digest": "7f8b33c56167c70c at 43bde1091e6b",
-  "report": "sdlc-studio/.local/lane/landed/lane-r5twin/BG2162-mutation-edits.json",
+  "digest": "6d55c0662d2a7464 at eb4aa4fbd0c8",
+  "report": "sdlc-studio/.local/lane/landed/lane-r5cap/BG2162-mutation-edits.json",
   "mutants": [
     {
       "mutant": "--full takes a CI job's word",
@@ -40,11 +40,38 @@
       "answer": ""
     },
     {
-      "mutant": "a conftest.py is not read",
+      "mutant": "an empty conftest reads as a skip",
       "file": ".claude/skills/sdlc-studio/scripts/verify_ac.py",
-      "old": "\"conftest.py\", None) or \"skip(\")",
-      "new": "\"conftest.py\", None) and \"\")",
+      "old": "any(text is None or _MAY_NOT_RUN.search(text) for text in above)",
+      "new": "any(not text or _MAY_NOT_RUN.search(text) for text in above)",
       "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate_ci_reuse.py::ReuseNeverHidesARedTests::test_a_test_whose_file_shows_a_skip_is_run",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "an unreadable conftest shows no skip",
+      "file": ".claude/skills/sdlc-studio/scripts/verify_ac.py",
+      "old": "any(text is None or _MAY_NOT_RUN.search(text) for text in above)",
+      "new": "any(_MAY_NOT_RUN.search(text or \"\") for text in above)",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate_ci_reuse.py::ReuseNeverHidesARedTests::test_a_test_whose_file_shows_a_skip_is_run",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a story with no criteria can be referred",
+      "file": ".claude/skills/sdlc-studio/scripts/verify_ac.py",
+      "old": "    return bool(blocks)\n",
+      "new": "    return True\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate_ci_reuse.py::ReuseNeverHidesARedTests::test_a_file_that_cannot_be_read_as_python_is_run",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a red verify is stamped green",
+      "file": ".claude/skills/sdlc-studio/scripts/release_cut.py",
+      "old": "run.get(\"commit\") == sha and run.get(\"count\"):",
+      "new": "run.get(\"commit\") == sha and False:",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate_ci_reuse.py::ReuseNeverHidesARedTests::test_the_stamp_carries_the_reference_count",
       "result": "killed",
       "answer": ""
     }

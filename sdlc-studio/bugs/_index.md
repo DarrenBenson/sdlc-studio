@@ -6,14 +6,14 @@
 
 | Status | Count |
 | --- | --- |
-| Open | 21 |
+| Open | 23 |
 | In Progress | 0 |
 | Fixed | 1667 |
 | Verified | 0 |
 | Closed | 88 |
 | Won't Fix | 334 |
 | Superseded | 59 |
-| **Total** | **2169** |
+| **Total** | **2171** |
 
 ## All Bugs
 
@@ -423,6 +423,8 @@
 | [BG2168](BG2168-bg2158-did-not-converge-in-review-round-2.md) | BG2158 did not converge in review: round 2 REJECT findings | Open | Low | 2026-12-22 | 2026-12-22 |
 | [BG2169](BG2169-bg2160-did-not-converge-in-review-round-2.md) | BG2160 did not converge in review: round 2 REJECT findings | Open | Low | 2026-12-22 | 2026-12-22 |
 | [BG2170](BG2170-bg2161-did-not-converge-in-review-round-2.md) | BG2161 did not converge in review: round 2 REJECT findings | Open | Low | 2026-12-22 | 2026-12-22 |
+| [BG2171](BG2171-bg2164-did-not-converge-in-review-round-2.md) | BG2164 did not converge in review: round 2 REJECT findings | Open | Low | 2026-12-22 | 2026-12-22 |
+| [BG2172](BG2172-bg2162-did-not-converge-in-review-round-2.md) | BG2162 did not converge in review: round 2 REJECT findings | Open | Low | 2026-12-22 | 2026-12-22 |
 
 ## Archived Releases
 

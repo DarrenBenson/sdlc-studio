@@ -1,0 +1,34 @@
+{
+  "unit": "BG2170",
+  "digest": "5c0bfb3aff5b9844 at eb4aa4fbd0c8",
+  "report": "sdlc-studio/.local/lane/landed/lane-r5cap/BG2170-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "a prefix before a single quote joins the word",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "_PREFIX_QUOTE.sub(\"\", piece)",
+      "new": "piece",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::OutsideRunTests::test_a_letter_a_string_can_open_with_is_no_word_on_either_side",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a letter inside a path is read as a prefix",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "rf\"(?:^[^\\w']*|(?<='))\\b{_PREFIX}(?=')\"",
+      "new": "rf\"\\b{_PREFIX}(?=')\"",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::OutsideRunTests::test_a_letter_a_string_can_open_with_is_no_word_on_either_side",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "two-letter prefixes are words",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "r\"(?:[bfrtu]|[bft]r|r[bft])\"",
+      "new": "r\"[bfrtu]\"",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::OutsideRunTests::test_a_letter_a_string_can_open_with_is_no_word_on_either_side",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}
