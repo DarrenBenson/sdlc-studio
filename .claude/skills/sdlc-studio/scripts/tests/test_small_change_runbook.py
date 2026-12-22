@@ -190,7 +190,9 @@ class SmallChangeRunbookTests(unittest.TestCase):
                 "It skips the run, the goal review, the report, the retro and the signature.",
                 "No sprint close runs, so what the review finds is recorded in the verdict "
                 "ledger and reaches no lessons pass.",
-                "The terminal transition re-checks every reason except the four that name a run.",
+                "The transition into a delivered terminal re-checks every reason except the four "
+                "that name a run; a later move between two (Fixed to Verified or Closed) asks only "
+                "the review.",
                 "The author's own red run is not enough alone."):
             self.assertIn(sentence, page, sentence)
         runbook = (SKILL / "reference-sprint-toolchain.md").read_text(encoding="utf-8")

@@ -802,7 +802,7 @@ One story or bug that declares one production file can skip the run; section 0 o
 
 It skips the run, the goal review, the report, the retro and the signature. No sprint close runs, so what the review finds is recorded in the verdict ledger and reaches no lessons pass. `small_change.py check` names every reason a change is ruled out: `production-files` (more than `small_change.max_production_files`), `protected-path` (a `small_change.protected` glob), `spec-path` (a `review.spec_paths` glob), `production-runtime` (`Affects production runtime` is yes), `run-holds-unit` (an open run holds the unit), `run-shares-file` (an open run's other unit declares the same file), `run-awaiting-signature` (a run awaits signature), `run-unreadable` (the run record cannot be read) and `outgrew-declaration` (files outside `Affects` changed since the base).
 
-The terminal transition re-checks every reason except the four that name a run. A docs-only change stays on the path: `revert-check` reverts no markdown and reports that nothing was measured, so the reviewer runs the criterion at the recorded base and sees it fail there. The author's own red run is not enough alone.
+The transition into a delivered terminal re-checks every reason except the four that name a run; a later move between two (Fixed to Verified or Closed) asks only the review. A docs-only change stays on the path: `revert-check` reverts no markdown and reports that nothing was measured, so the reviewer runs the criterion at the recorded base and sees it fail there. The author's own red run is not enough alone.
 
 ## Scripts
 

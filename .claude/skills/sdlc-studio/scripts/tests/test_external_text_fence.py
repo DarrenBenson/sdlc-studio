@@ -339,6 +339,47 @@ class ExternalTextFenceTests(unittest.TestCase):
             self.assertIn(f"+revised: {SENTENCE}", out)
             self.assertIn(f"notes/{SENTENCE}.txt", out)
 
+    def test_a_declared_directory_holding_the_artefact_prints_no_outside_text(self) -> None:
+        stamp = "> **Provenance:** external\n"
+        for spelling in ("sdlc-studio/stories", "sdlc-studio/", "./sdlc-studio/stories/", ".",
+                         "sdlc-studio/stories/*.md", "sdlc-studio/**", "sdlc-studio/stor[i]es",
+                         ":/sdlc-studio"):
+            with self.subTest(spelling), tempfile.TemporaryDirectory() as d:
+                root = Path(d) / "repo"
+                self._based(root, stamp=stamp, affects=f"src/widget.py, {spelling}")
+                for tier in ("full", "light"):
+                    out = review(root, "US0001", "--tier", tier)
+                    assert_only_fenced(self, out, SENTENCE, "US0001")
+                    self.assertNotIn("revised:", "\n".join(blocks(out)[1]))
+                    self.assertIn("+    return 2  # changed", out)
+        # control: a directory holding neither the unit nor its request is still diffed
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d) / "repo"
+            self._based(root, stamp=stamp, affects="src/")
+            self.assertIn("+    return 2  # changed", review(root, "US0001"))
+        # the request's own directory, for a unit refined from it
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d) / "repo"
+            ask = "sdlc-studio/change-requests/CR0001-ask.md"
+            self._based(root, stamp="> **Delivers:** CR0001\n",
+                        affects="src/widget.py, sdlc-studio/change-requests")
+            _write(root, ask, f"# CR0001: ask\n\n> **Provenance:** external\n\n{SENTENCE}\n")
+            gitutil.git(["add", "-A"], root)
+            gitutil.git(["commit", "-q", "--no-verify", "-m", "docs(US0001): ask"], root)
+            out = review(root, "US0001")
+            assert_only_fenced(self, out, SENTENCE, "CR0001")
+            self.assertIn("+    return 2  # changed", out)
+        # the artefact renamed since the base: the diff of its old name prints it as removed
+        old = "sdlc-studio/stories/US0001-x.md"
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d) / "repo"
+            self._based(root, stamp=stamp, affects=f"src/widget.py, {old}")
+            gitutil.git(["mv", old, old.replace("-x", "-renamed")], root)
+            gitutil.git(["commit", "-q", "--no-verify", "-m", "docs(US0001): rename"], root)
+            out = review(root, "US0001")
+            assert_only_fenced(self, out, SENTENCE, "US0001")
+            self.assertIn("+    return 2  # changed", out)
+
     def test_an_uncommitted_path_a_refusal_and_an_approach_brief_print_no_outside_text(
             self) -> None:
         stamp = "> **Provenance:** external\n"

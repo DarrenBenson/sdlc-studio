@@ -1176,7 +1176,8 @@ def _open_run_holds(root, uid: str) -> bool:
     return state.get("outcome") == run_state.RUNNING and run_state.batch_holds(state, uid)
 
 
-def small_change_standing(root, uid: str, text: str, *, closed: bool = False) -> list[str]:
+def small_change_standing(root, uid: str, text: str, *, closed: bool = False,
+                          review_only: bool = False) -> list[str]:
     """What stops a unit that took the small-change path from counting as a reviewed one: empty
     when it still qualifies and is covered, else one sentence per reason. Reads only.
 
@@ -1188,28 +1189,33 @@ def small_change_standing(root, uid: str, text: str, *, closed: bool = False) ->
     `closed=True` is for a reader judging a unit after it closed (`close_owed`): it drops the
     `outgrew-declaration` reason only, because the transition enforced that rule at the moment of
     closing and later unrelated commits must not reopen it. Every other reason still applies. The
-    limit: a change that outgrew its declaration after closing goes unnoticed here."""
+    limit: a change that outgrew its declaration after closing goes unnoticed here.
+
+    `review_only=True` is for the move of a unit already at a delivered terminal to another
+    (Fixed to Verified): the path's limits, and the base they are measured from, were judged when
+    it got there, by this gate or by a run that delivered it, so only the review is asked."""
     import conformance  # noqa: PLC0415 - call time: both import this module
     import small_change  # noqa: PLC0415
     import critic  # noqa: PLC0415
     shown = sdlc_md.display_id(root, uid)
-    base = (sdlc_md.extract_field(text, small_change.FIELD) or "").strip()
-    if not base:
-        return [f"{shown}'s `Small-change` field holds no base commit, so what it changed cannot "
-                f"be read; start it again with `small_change.py start --unit {shown}`"]
-    try:
-        small_change._base_from_ref(Path(root), base)
-        reasons = [f"[{k}] {sentence}" for k, sentence in
-                   small_change.disqualifiers(root, uid, text) if not k.startswith("run-")
-                   and not (closed and k == "outgrew-declaration")]
-    except small_change.Refusal as exc:
-        return [f"{shown}'s recorded base cannot be read ({exc})"]
-    except Exception as exc:  # noqa: BLE001 - a check that could not run is a refusal, never a pass
-        return [f"{shown} could not be checked against the small-change path ({exc})"]
-    if reasons:
-        return [f"{shown} no longer qualifies for the small-change path: " + "; ".join(reasons)
-                + ". Plan it as ordinary work with `sprint plan`: a unit an open run holds "
-                + "is closed as ordinary work"]
+    if not review_only:
+        base = (sdlc_md.extract_field(text, small_change.FIELD) or "").strip()
+        if not base:
+            return [f"{shown}'s `Small-change` field holds no base commit, so what it changed cannot "
+                    f"be read; start it again with `small_change.py start --unit {shown}`"]
+        try:
+            small_change._base_from_ref(Path(root), base)
+            reasons = [f"[{k}] {sentence}" for k, sentence in
+                       small_change.disqualifiers(root, uid, text) if not k.startswith("run-")
+                       and not (closed and k == "outgrew-declaration")]
+        except small_change.Refusal as exc:
+            return [f"{shown}'s recorded base cannot be read ({exc})"]
+        except Exception as exc:  # noqa: BLE001 - a check that could not run is a refusal, never a pass
+            return [f"{shown} could not be checked against the small-change path ({exc})"]
+        if reasons:
+            return [f"{shown} no longer qualifies for the small-change path: " + "; ".join(reasons)
+                    + ". Plan it as ordinary work with `sprint plan`: a unit an open run holds "
+                    + "is closed as ordinary work"]
     try:
         owed = conformance.critiqued_unmet(root, uid)
         verdict = critic.verdict_for(root, uid)
@@ -1358,13 +1364,13 @@ def _pre_write_gates(root, artifact_id, new_status, type_, path, text,
     # still closes one, and every other unit's transition is as it was.
     # A unit an OPEN run holds is ordinary work, judged by the run's review, so the remedy the
     # refusal names (`sprint plan`) works; and a unit already at a delivered terminal moving on
-    # (Fixed to Verified) is judged as a closed one, as `close_owed` judges it.
+    # (Fixed to Verified) is held to the independent review only, not to the path's limits.
     if (not force and type_ in ("story", "bug") and carries_small_change(text)
             and sdlc_md.is_delivered_terminal(type_, target_canon or "")
             and not _open_run_holds(root, sdlc_md.norm_id(artifact_id))):
         already = sdlc_md.is_delivered_terminal(type_, from_canon or "")
         for reason in small_change_standing(root, sdlc_md.norm_id(artifact_id), text,
-                                            closed=already):
+                                            review_only=already):
             blocks.append(f"{reason}. Override with --force")
     # AN UNANSWERED DELIVERY REJECT holds every DELIVERED terminal - Done, Fixed, Verified,
     # Closed - by whatever route, and whatever status is being left: a bug reaches Verified or

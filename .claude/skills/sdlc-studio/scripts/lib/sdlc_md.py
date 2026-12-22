@@ -1257,6 +1257,9 @@ def row_from_header(header: list[str], link: str, title: str, status: str, f: di
 _FIELD_ANCHOR = r"(?:^>?\s*|·\s*)"
 #: Where a field's value ends: the next `·`, the next `**Field:**`, or the end of the line.
 _FIELD_VALUE_END = r"(?=·|\s\*\*[^*\n]+:\*\*|$)"
+#: Where a list-valued field's value ends: the next `**Field:**`, after a `·` or a space, or
+#: the end of the line.
+_LIST_VALUE_END = r"(?=(?:\s*·\s*|\s)\*\*[^*\n]+:\*\*|$)"
 #: A field's name at an anchor, for `metadata_fields` to read each one by.
 _FIELD_NAME_RE = re.compile(_FIELD_ANCHOR + r"\*\*([A-Za-z][A-Za-z -]*?):\*\*", re.M)
 
@@ -1280,12 +1283,13 @@ def extract_field(text: str, name: str) -> str | None:
 
 
 def field_values(text: str, name: str) -> list[str]:
-    """Every value of the `**Name:** value` field in `text`, in order: `extract_field`'s own
-    pattern (a `>` line, a line with no `>`, or a run after a `·`; the value ends at the next
-    `·`, the next `**Field:**` or the line's end) applied to each place it matches, not the first
-    alone. A match with nothing after its name is left out, as `extract_field` reads it as None."""
+    """Every value of the list-valued `**Name:** value` field in `text`, in order. A field is
+    found where `extract_field` finds one (a `>` line, a line with no `>`, or a run after a `·`),
+    but its value ends only at the next `**Field:**` (with or without a `·` before it) or the
+    line's end, so a `·` that no field follows stays part of the list. A match with nothing
+    after its name is left out."""
     return [m.group(1) for m in re.finditer(
-        rf"{_FIELD_ANCHOR}\*\*{re.escape(name)}:\*\*[^\S\n]*(.*?)\s*{_FIELD_VALUE_END}",
+        rf"{_FIELD_ANCHOR}\*\*{re.escape(name)}:\*\*[^\S\n]*(.*?)\s*{_LIST_VALUE_END}",
         text, re.M) if m.group(1)]
 
 

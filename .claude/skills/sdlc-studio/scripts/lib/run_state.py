@@ -2767,12 +2767,14 @@ SMALL_CHANGE_FIELD = "Small-change"
 
 def unit_base_ref(repo_root: Path | str, unit: str) -> str:
     """The commit `unit`'s change is measured against, or "": the base of the OPEN run whose batch
-    names it (that run wins over the unit's own field), else the unit's `Small-change` field, else
-    the base of an ended run that named it (the terminal transitions fire after the run ends).
-    A run that has ended never overrides a newer `Small-change` base, and a run about other work
-    is never read. The brief, revert-check and the line-coverage report read it here, so they
-    agree about a unit's base, except a unit carried at the review cap, whose brief diffs from the
-    commit the capping REJECT judged and prints that commit in its revert-check command."""
+    names it (that run wins over the unit's own field), else the later of the unit's `Small-change`
+    field and the base of an ended run that named it (the terminal transitions fire after the run
+    ends), or whichever one of the two there is. The run's base is the later only when the field's
+    commit is its ancestor and differs from it; unrelated, unreadable or with no git, the field
+    stands. A run about other work is never read. The brief, revert-check and the line-coverage
+    report read it here, so they agree about a unit's base, except a unit carried at the review cap,
+    whose brief diffs from the commit the capping REJECT judged and prints that commit in its
+    revert-check command."""
     try:
         state = read(repo_root) or {}
     except RunStateError:
@@ -2786,7 +2788,27 @@ def unit_base_ref(repo_root: Path | str, unit: str) -> str:
     if found:
         field = (sdlc_md.extract_field(sdlc_md.read_text_safe(found[0]), SMALL_CHANGE_FIELD)
                  or "").strip()
-    return field or unit_run_base_ref(repo_root, unit)
+    run = unit_run_base_ref(repo_root, unit)
+    if field and not (run and _strictly_precedes(Path(repo_root), field, run)):
+        return field
+    return run
+
+
+def _strictly_precedes(root: Path, older: str, newer: str) -> bool:
+    """True when both refs read as commits, they differ, and `older` is an ancestor of `newer`."""
+    import subprocess  # noqa: PLC0415 - only this path shells out
+
+    def git(*args: str) -> subprocess.CompletedProcess:
+        return subprocess.run(["git", "-C", str(root), *args], capture_output=True, text=True,
+                              check=False, timeout=60)
+
+    try:
+        shas = [git("rev-parse", "--verify", "--quiet", "--end-of-options",
+                    f"{ref}^{{commit}}").stdout.strip() for ref in (older, newer)]
+        return (all(shas) and shas[0] != shas[1]
+                and git("merge-base", "--is-ancestor", *shas).returncode == 0)
+    except (OSError, subprocess.SubprocessError):
+        return False
 
 
 #: The operator's global git identity when the run opened: {"name", "email", "file", "route"}.

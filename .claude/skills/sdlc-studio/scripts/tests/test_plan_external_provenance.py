@@ -302,10 +302,47 @@ class PlanExternalProvenanceTests(unittest.TestCase):
             self.assertEqual(rc, 0, out + err)
             (self.root / _STATE).unlink()
 
+    def test_a_middle_dot_list_in_delivers_names_every_request(self) -> None:
+        _cr(self.root, 2, external=False)
+        one, two = (f"[CR{n:04d}](../change-requests/CR{n:04d}-x.md)" for n in (1, 2))
+        for n, value in enumerate(("CR0002 · CR0001", "CR0001 · CR0002", f"{two} · {one}",
+                                   f"{one} · {two}"), 60):
+            uid = self._with_field(n, f"> **Delivers:** {value}\n")
+            self.work.write_text(f"{uid}\n", encoding="utf-8")
+            rc, out, err = self._plan()
+            self.assertNotEqual(rc, 0, f"{value}: {out}{err}")
+            self.assertIn(f"{uid} - external through CR0001", out + err, value)
+            self.assertFalse((self.root / _STATE).exists())
+
+    def test_an_id_in_a_note_is_no_missing_request_but_an_external_one_still_counts(self) -> None:
+        _cr(self.root, 2, external=False)
+        for n, value in enumerate(("CR0002 (absorbing CR0050, see US0044)",
+                                   "CR0002 (see [CR0099](../change-requests/CR0099-x.md))"), 70):
+            uid = self._with_field(n, f"> **Delivers:** {value}\n")
+            self.work.write_text(f"{uid}\n", encoding="utf-8")
+            rc, out, err = self._plan()
+            self.assertEqual(rc, 0, f"{value}: {out}{err}")
+            (self.root / _STATE).unlink()
+        uid = self._with_field(72, "> **Delivers:** CR0002 (absorbing CR0001)\n")
+        self.work.write_text(f"{uid}\n", encoding="utf-8")
+        rc, out, err = self._plan()
+        self.assertNotEqual(rc, 0, out + err)
+        self.assertIn(f"{uid} - external through CR0001", out + err)
+        # outside a note an unresolved id is still refused: a link target's parentheses are no
+        # note, nor is one never closed, and an id written both in and outside a note counts
+        for n, value in enumerate(("[r](../change-requests/CR0099-x.md)", "CR0002 (and CR0099",
+                                   "CR0099 (was CR0099)"), 73):
+            uid = self._with_field(n, f"> **Delivers:** {value}\n")
+            self.work.write_text(f"{uid}\n", encoding="utf-8")
+            rc, out, err = self._plan()
+            self.assertNotEqual(rc, 0, f"{value}: {out}{err}")
+            self.assertIn("CR0099, a request no file carries", err, value)
+
     def test_a_delivers_value_ends_at_the_next_field_and_a_note_is_not_a_request(self) -> None:
         _cr(self.root, 2, external=False)
         for n, field in enumerate(("> **Delivers:** CR0002 · **Epic:** EP0077\n",
-                                   "> **Delivers:** CR0002 **Epic:** EP0077\n"), 50):
+                                   "> **Delivers:** CR0002 **Epic:** EP0077\n",
+                                   "> **Delivers:** CR0002 (see CR0050) · **Epic:** EP0077\n"), 53):
             uid = self._with_field(n, field)
             self.work.write_text(f"{uid}\n", encoding="utf-8")
             rc, out, err = self._plan()

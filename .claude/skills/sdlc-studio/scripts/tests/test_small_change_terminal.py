@@ -236,6 +236,35 @@ class SmallChangeTerminalTests(unittest.TestCase):
         self.assertEqual(1, proc.returncode, self._out(proc))
         self.assertIn("critic.py brief", self._out(proc))
 
+    def test_a_unit_delivered_through_a_run_moves_on_after_the_run_closes(self) -> None:
+        """It outgrew the path, a run held it to Fixed and ended: Verified and Closed ask for the
+        review only. MUTANT: the move is held to the path's limits. Control: the same unit forced
+        to Fixed with no review is refused Verified."""
+        self._outgrow()
+        self.bug.write_text(self.bug.read_text(encoding="utf-8").replace(
+            "> **Affects:** src/app.py", "> **Affects:** src/app.py, src/other.py"),
+            encoding="utf-8")
+        self._open_run(["BG0001"])
+        self._verdict("APPROVE", "qa", "dev", "full")
+        self.assertEqual(0, self._set().returncode)
+        state = self.root / "sdlc-studio" / ".local" / "run-state.json"
+        state.write_text(state.read_text(encoding="utf-8").replace('"running"', '"goal-reached"'),
+                         encoding="utf-8")
+        for status in ("Verified", "Closed"):
+            proc = self._set(status)
+            self.assertEqual(0, proc.returncode, self._out(proc))
+            self.assertEqual(status, self._status())
+        forced = self.root / "sdlc-studio" / "bugs" / "BG0002-forced.md"
+        forced.write_text(_BUG.replace("BG0001", "BG0002").replace("Open", "In Progress")
+                          .replace("> **Severity:** Low\n",
+                                   f"> **Severity:** Low\n> **Small-change:** {self._base()}\n"),
+                          encoding="utf-8")
+        proc = self._run("transition.py", "set", "BG0002", "Fixed", "--force")
+        self.assertEqual(0, proc.returncode, self._out(proc))
+        proc = self._run("transition.py", "set", "BG0002", "Verified")
+        self.assertEqual(1, proc.returncode, self._out(proc))
+        self.assertIn("critic.py brief", self._out(proc))
+
     def test_a_unit_an_open_run_holds_closes_as_ordinary_work(self) -> None:
         """The refusal's remedy works: a unit that outgrew the path, once an open run holds it,
         is not held to the small-change gate. MUTANT: the gate ignores the run. Control: the same

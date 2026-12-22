@@ -3,7 +3,7 @@
 > **Status:** Open
 > **Severity:** Low
 > **Points:** 1
-> **Affects:** .claude/skills/sdlc-studio/scripts/transition.py, .claude/skills/sdlc-studio/scripts/close_owed.py, .claude/skills/sdlc-studio/scripts/tests/test_small_change_terminal.py, changelog.d/BG2137.md, tools/test-noise-baseline.json, .claude/skills/sdlc-studio/scripts/tests/test_transition.py, .claude/skills/sdlc-studio/scripts/tests/test_close_owed.py
+> **Affects:** .claude/skills/sdlc-studio/scripts/transition.py, .claude/skills/sdlc-studio/scripts/close_owed.py, .claude/skills/sdlc-studio/scripts/tests/test_small_change_terminal.py, changelog.d/BG2137.md, tools/test-noise-baseline.json, .claude/skills/sdlc-studio/scripts/tests/test_transition.py, .claude/skills/sdlc-studio/scripts/tests/test_close_owed.py, changelog.d/US1050.md, .claude/skills/sdlc-studio/reference-sprint.md, .claude/skills/sdlc-studio/scripts/tests/test_small_change_runbook.py
 > **Origin:** gap (US1050)
 > **Created:** 2026-12-22
 > **Created-by:** sdlc-studio file
@@ -35,7 +35,7 @@ Fix each finding above, then deliver US1050 again in a later run.
 - [ ] **AC1 (invariant)** Every finding the round 2 REJECT of US1050 raised is closed on every path listed under Reach, not only where the reviewer saw it; each finding is its own criterion below
   - **Verify:** manual - the independent review of the redelivery re-checks every finding on every Reach path
 - [ ] **AC2** The round 2 REJECT finding no longer holds: BLOCKING: [new] a unit that outgrew the path and was delivered through a run as the refusal advises is stuck at Fixed once that run closes: the open-run exemption ends and `closed=already` drops only `outgrew-declaration`, so Verified and Closed are refused again (transition.py:1363, transition.py:1215). Executed in the unit's own fixture: a second declared production file, run holds BG0001, full-tier independent APPROVE, Fixed exits 0, set the run outcome to goal-reached, then `transition.py set BG0001 Verified` or `Closed` exits 1 with `production-files` and the same `sprint plan` advice, leaving only `--force`
-  - **Verify:** manual - the independent review of the redelivery re-checks this finding
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_small_change_terminal.py::SmallChangeTerminalTests::test_a_unit_delivered_through_a_run_moves_on_after_the_run_closes
 - [ ] **AC3** US1050 AC1 still passes: Given a started small-change bug whose criteria pass and which has no delivery verdict, when `transition.py set --status Fixed` runs, then it exits non-zero naming `critic.py brief`, and the status is unchanged.
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_small_change_terminal.py::SmallChangeTerminalTests::test_an_unreviewed_small_change_is_refused_its_terminal_status
 - [ ] **AC4** US1050 AC2 still passes: Given two started small-change bugs, one approved by its own author and one with an independent light-tier APPROVE whose risk band tiers full, when `transition.py set --status Fixed` runs on each, then each is refused, naming the self-review or the depth the band demands.

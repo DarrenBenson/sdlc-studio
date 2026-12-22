@@ -29,6 +29,8 @@ class SmallChangeBaseRefTests(unittest.TestCase):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         self.root = gitutil.committed_repo(tmp.name, {"src/app.py": "broken\n"})
+        self.first = self._head()
+        gitutil.git(["commit", "-q", "--allow-empty", "-m", "before the fix"], self.root)
         self.base = self._head()
         (self.root / "src" / "app.py").write_text("fixed\n", encoding="utf-8")
         (self.root / "sdlc-studio" / "bugs").mkdir(parents=True)
@@ -130,13 +132,14 @@ class SmallChangeBaseRefTests(unittest.TestCase):
 
     def test_an_ended_run_does_not_override_a_newer_recorded_base(self) -> None:
         """An ended run that held the unit must not beat the base a later small change recorded;
-        only an open run holding it does. MUTANT: the ended run's ref is read before the field.
+        only an open run holding it does. MUTANT: the ended run's ref beats the field whatever
+        their order.
         Every reader is asserted. Control: with no field, the ended run's base still answers."""
-        self._end_run(["BG0001"], self.head)
+        self._end_run(["BG0001"], self.first)
         brief = self._brief()
         self.assertIn(f"git diff {self.base} -- src/app.py", brief.stdout)
         self.assertIn(f"revert-check --unit BG0001 --base {self.base}", brief.stdout)
-        self.assertNotIn(f"git diff {self.head} ", brief.stdout)
+        self.assertNotIn(f"git diff {self.first} ", brief.stdout)
         self.assertIn("`Small-change` field recorded", brief.stdout)
         proc = self._cli("verify_ac.py", "revert-check", "--unit", "BG0001")
         self.assertEqual(0, proc.returncode, proc.stdout + proc.stderr)
@@ -147,8 +150,22 @@ class SmallChangeBaseRefTests(unittest.TestCase):
         # control: no recorded base, so the ended run's base is the unit's
         self._write_bug(None)
         brief = self._brief()
-        self.assertIn(f"git diff {self.head} -- src/app.py", brief.stdout)
+        self.assertIn(f"git diff {self.first} -- src/app.py", brief.stdout)
         self.assertIn("the run's base commit", brief.stdout)
+
+    def test_a_run_that_redelivered_the_unit_overrides_a_stale_recorded_base(self) -> None:
+        """A run opened after the field was recorded, whose uncovered edit is beneath no
+        criterion, has ended: its later base is the unit's. MUTANT: the field always wins."""
+        (self.root / "src" / "app.py").write_text("fixed\nuncovered\n", encoding="utf-8")
+        gitutil.git(["add", "-A"], self.root)
+        gitutil.git(["commit", "-q", "-m", "an uncovered edit"], self.root)
+        self._end_run(["BG0001"], self.head)
+        brief = self._brief()
+        self.assertIn(f"git diff {self.head} -- src/app.py", brief.stdout)
+        self.assertIn(f"revert-check --unit BG0001 --base {self.head}", brief.stdout)
+        self.assertIn("the run's base commit", brief.stdout)
+        proc = self._cli("verify_ac.py", "revert-check", "--unit", "BG0001")
+        self.assertEqual(1, proc.returncode, proc.stdout + proc.stderr)
 
     def test_a_unit_with_no_base_does_not_blame_only_a_missing_run(self) -> None:
         """The no-base line says the unit's own field records none either."""

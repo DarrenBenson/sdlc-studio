@@ -5607,26 +5607,50 @@ def _dispatch_block(root: Path, unit: str) -> str:
             f"{lanes.reviewer_dispatch(root, harness, model)[1]}\n\n")
 
 
-def _delivered_requests(text: str) -> list[str]:
-    """Every request id the unit's `Delivers` fields name, in order, once each. Every field is
-    read the way `sdlc_md.extract_field` reads one (`sdlc_md.field_values`: on a `>` line, on a
-    line with no `>`, or in a `·` run after another field) and only up to the next field, so
+def _note_spans(value: str) -> list[tuple[int, int]]:
+    """The `(open, close)` positions of each closed parenthesised note in `value`. The
+    parentheses of a markdown link target, `](...)`, are not a note."""
+    spans: list[tuple[int, int]] = []
+    opened: list[tuple[int, bool]] = []
+    for i, ch in enumerate(value):
+        if ch == "(":
+            opened.append((i, value[:i].endswith("]")))
+        elif ch == ")" and opened:
+            start, link = opened.pop()
+            if not link:
+                spans.append((start, i))
+    return spans
+
+
+def _delivered_requests(text: str) -> tuple[list[str], set[str]]:
+    """`(ids, noted)`: every request id the unit's `Delivers` fields name, in order, once each,
+    and those of them written only inside a parenthesised note, as `norm_id` keys. Every field
+    is read by `sdlc_md.field_values` (on a `>` line, on a line with no `>`, or in a `·` run
+    after another field) up to the next field, so `CR0002 · CR0001` names both and
     `CR0002 · **Epic:** EP0077` names CR0002 alone. Ids are searched in the value in each
     spelling `LINK_ID_SEARCH_RE` reads (v2, dashed v3 and the dashless v3 id), so a link to the
     request's file, a `/` list or a `#` anchor still names it."""
     out: list[str] = []
+    named: set[str] = set()
+    noted: set[str] = set()
     for value in sdlc_md.field_values(text, "Delivers"):
+        notes = _note_spans(value)
         for m in sdlc_md.LINK_ID_SEARCH_RE.finditer(value):
-            if (rid := m.group(0)) not in out:
+            rid = m.group(0)
+            inside = any(a < m.start() < b for a, b in notes)
+            (noted if inside else named).add(sdlc_md.norm_id(rid))
+            if rid not in out:
                 out.append(rid)
-    return out
+    return out, noted - named
 
 
 def external_provenance(repo_root: Path | str, unit: str) -> tuple[list[str], list[str]]:
     """`(sources, unresolved)` for a unit: `sources` are the ids its text comes from outside the
     project - the unit's own id when it is stamped `Provenance: external`, else each request its
     `Delivers` lines name that is stamped so - and `unresolved` are the request ids its `Delivers`
-    names that no file carries, whose provenance nobody can read. The stamp is read by
+    names that no file carries, whose provenance nobody can read (an id written only in a
+    parenthesised note is no such request, though one that resolves to an external artefact
+    still counts as a source). The stamp is read by
     `verify_ac.shell_allowed_for`, the one reader that decides a story's provenance for the shell
     verifiers, never a second. Ids come from file names (`sdlc_md.extract_record_id`), so a
     Delivers line cannot name a source it does not resolve to."""
@@ -5644,10 +5668,11 @@ def external_provenance(repo_root: Path | str, unit: str) -> tuple[list[str], li
         return [shown(Path(found[0]), unit)], []
     out: list[str] = []
     missing: list[str] = []
-    for rid in _delivered_requests(text):
+    named, noted = _delivered_requests(text)
+    for rid in named:
         hit = sdlc_md.find_by_id(root, rid)
         if not hit:
-            if sdlc_md.norm_id(rid) not in {sdlc_md.norm_id(m) for m in missing}:
+            if sdlc_md.norm_id(rid) not in noted | {sdlc_md.norm_id(m) for m in missing}:
                 missing.append(rid)
         elif not verify_ac.shell_allowed_for(sdlc_md.read_text_safe(hit[0])):
             if (sid := shown(Path(hit[0]), rid)) not in out:
@@ -6277,14 +6302,23 @@ def checked_brief(repo_root: Path | str, unit: str, seat: str,
         return _brief(repo_root, unit, seat, tier, since)
 
 
-def _holds_outside_text(root: Path, rel: str, unit_path: Path, sources: list[str]) -> bool:
-    """True when the declared path `rel` is the unit's own artefact, or the artefact of one of
-    the `sources` its text comes from: a diff of either would print the outside text itself."""
-    here = (root / rel).resolve()
-    if here == Path(unit_path).resolve():
+def _holds_outside_text(root: Path, rel: str, base: str, ids: set[str]) -> bool:
+    """True when the declared path `rel` matches the artefact of one of `ids` (norm_id keys),
+    so a diff of it could print the outside text itself. Git does the matching, as it does for
+    the diff: a file, a directory holding one or a pathspec pattern, over the files tracked now
+    and those the commits since `base` changed (so a renamed artefact's old name counts). Git
+    unable to say is read as yes."""
+    try:
+        names = _git_text(root, "ls-files", "-z", "--", rel) + b"\0" + _git_text(
+            root, "log", "-m", "--full-history", "--no-renames", "--relative", "--name-only",
+            "-z", "--format=", f"{base}..HEAD", "--", rel)
+    except ValueError:
         return True
-    return any((hit := sdlc_md.find_by_id(root, s)) and Path(hit[0]).resolve() == here
-               for s in sources)
+    for name in re.split("[\0\n]", os.fsdecode(names)):
+        rid = sdlc_md.extract_record_id(PurePosixPath(name).stem)
+        if name.startswith(_WORKSPACE) and rid and sdlc_md.norm_id(rid) in ids:
+            return True
+    return False
 
 
 def _unit_parts(repo_root: Path | str, unit: str, seat: str, tier: str,
@@ -6385,9 +6419,11 @@ def _unit_parts(repo_root: Path | str, unit: str, seat: str, tier: str,
     # it. Bounded to the Affects: with none declared there is no bound, so no diff.
     diff_paths, withheld = affects, []
     if ext:
-        # A path of outside text is a command's argument only as a plain token, and a file that
+        # A path of outside text is a command's argument only as a plain token, and a path that
         # holds the unit's own words (its artefact, or a request it delivers) is not diffed.
-        diff_paths = [a for a in plain if not _holds_outside_text(root, a, path, ext)]
+        own = {sdlc_md.norm_id(i) for i in
+               [sdlc_md.extract_record_id(path.stem) or unit, *ext, *_delivered_requests(text)[0]]}
+        diff_paths = [a for a in plain if base and not _holds_outside_text(root, a, base, own)]
         withheld = [a for a in affects if a not in diff_paths]
     diff = (f"{_unit_diff_section(root, base, diff_paths, tier, shown)}\n\n"
             if base and diff_paths and "UNIT DIFF" in sections else
