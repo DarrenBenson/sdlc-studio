@@ -539,3 +539,6 @@ conventions:               # the tolerant convention layer (lib/conventions.py)
     repro: [Steps to Reproduce, Reproduction Steps, [Symptom, Root cause]]
     fix: [Proposed Fix, Fix Description, Fix (proposed)]
   templates: {}
+small_change:
+  max_production_files: 1  # production files a unit may declare and still take the small-change path
+  protected: []            # globs that never take it, matched as review.spec_paths is

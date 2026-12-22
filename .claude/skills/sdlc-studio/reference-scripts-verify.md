@@ -261,3 +261,9 @@ Advisory freshness check for `sdlc-studio/reviews/LATEST.md` - the state anchor 
 ### `integrity.py`
 
 Referential integrity. `detect_integrity` flags missing required links (e.g. a story with no epic) and dangling references across the artifact graph; errors vs advisories.
+
+### `small_change.py`
+
+Takes a small fix outside a run. `start --unit ID [--base REF]` moves a story or bug to In Progress and records the commit its change is measured against as `> **Small-change:** <sha>`, written through `transition.annotate`; a re-run keeps the first base, and `--base` (an ancestor of HEAD) replaces it. It refuses a change request (`refine.py apply` first), a finished unit, a unit with no executable criterion, and a fix already committed: before recording HEAD it runs the unit's criteria as `verify_ac`'s dry run, and if every one passes it names `--base <ref>`. Nothing is written on a refusal.
+
+`check --unit ID` is read-only and prints every reason the unit does not fit, in one pass; `start` runs the same predicate. The reasons are the `DISQUALIFIERS` table in the script: more production files than `small_change.max_production_files` (a declared file not yet created counts; tests and markdown do not), a path matching `small_change.protected` or `review.spec_paths`, a story whose `Affects production runtime` is true, a run that holds the unit, a run holding a unit that declares the same file, a run awaiting signature, and, once started, an edit since the base to a production file the unit does not declare. A bug has no runtime field, so only the globs apply. With `small_change.protected` empty, `check` says no protected surfaces are configured.

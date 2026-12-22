@@ -5,7 +5,7 @@
 > **Created:** 2026-10-09
 > **Created-by:** sdlc-studio new
 > **Raised-by:** sdlc-studio; agent; v1
-> **Affects:** .claude/skills/sdlc-studio/scripts/small_change.py, .claude/skills/sdlc-studio/reference-scripts.md, .claude/skills/sdlc-studio/reference-scripts-surface.md, .claude/skills/sdlc-studio/reference-schema.md, .claude/skills/sdlc-studio/scripts/tests/test_small_change_start.py, changelog.d/US1047.md, tools/test-noise-baseline.json
+> **Affects:** .claude/skills/sdlc-studio/scripts/small_change.py, .claude/skills/sdlc-studio/reference-scripts.md, .claude/skills/sdlc-studio/reference-scripts-surface.md, .claude/skills/sdlc-studio/reference-schema.md, .claude/skills/sdlc-studio/scripts/tests/test_small_change_start.py, changelog.d/US1047.md, tools/test-noise-baseline.json, .claude/skills/sdlc-studio/reference-scripts-verify.md, sdlc-studio/reviews/command-audit.md, sdlc-studio/reviews/root-census.md
 > **Epic:** EP0286
 > **Points:** 3
 > **Persona:** Maya Okafor

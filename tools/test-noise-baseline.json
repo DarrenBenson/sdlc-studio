@@ -6,6 +6,8 @@
  "test_prd_changelog_row": 0,
  "test_affects_resolvable": 0,
  "test_agent_render": 0,
+ "test_small_change_disqualifiers": 0,
+ "test_small_change_start": 0,
  "test_verdict_reviewer_model": 0,
  "test_critic_cross_family": 0,
  "test_reviewer_family_merge": 0,

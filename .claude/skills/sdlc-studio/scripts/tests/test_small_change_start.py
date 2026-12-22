@@ -1,0 +1,133 @@
+"""`small_change.py start` moves a unit to In Progress outside a run and records the commit the
+change is measured against as one `Small-change` field, refusing what the path cannot hold."""
+from __future__ import annotations
+
+import contextlib
+import io
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+SCR = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(SCR))
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import gitutil  # noqa: E402
+import small_change  # noqa: E402
+
+# test-census-subject: .claude/skills/sdlc-studio/scripts/small_change.py
+
+
+def _cli(argv: list[str]) -> tuple[int, str, str]:
+    out, err = io.StringIO(), io.StringIO()
+    with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+        rc = small_change.main(argv)
+    return rc, out.getvalue(), err.getvalue()
+
+
+def _unit(kind: str, uid: str, verify: str | None, affects: str = "src/app.py",
+          status: str = "Open") -> str:
+    ac = ("## Acceptance Criteria\n\n- **AC1:** the app says fixed\n"
+          + (f"  - **Verify:** {verify}\n" if verify else ""))
+    return (f"# {uid}: a small fix\n\n> **Status:** {status}\n> **Severity:** Low\n"
+            f"> **Affects:** {affects}\n\n## Summary\n\nsmall\n\n{ac}")
+
+
+def _commit(root: Path, message: str) -> str:
+    gitutil.git(["add", "-A"], root)
+    gitutil.git(["commit", "-q", "-m", message], root)
+    return gitutil.git(["rev-parse", "HEAD"], root).stdout.decode().strip()
+
+
+def _project(d: str, verify: str | None = "grep -q fixed src/app.py") -> Path:
+    """One commit holding an unfixed app and an Open bug whose criterion fails on it."""
+    root = gitutil.committed_repo(d, {"src/app.py": "broken\n"})
+    (root / "sdlc-studio" / "bugs").mkdir(parents=True)
+    (root / "sdlc-studio" / "bugs" / "BG0001-a-small-fix.md").write_text(
+        _unit("bug", "BG0001", verify), encoding="utf-8")
+    _commit(root, "chore: a bug is filed")
+    return root
+
+
+def _bug(root: Path) -> str:
+    return (root / "sdlc-studio" / "bugs" / "BG0001-a-small-fix.md").read_text(encoding="utf-8")
+
+
+def _tree(root: Path) -> dict[str, bytes]:
+    return {str(p.relative_to(root)): p.read_bytes() for p in sorted(root.rglob("*"))
+            if p.is_file() and ".git" not in p.relative_to(root).parts}
+
+
+class SmallChangeStartTests(unittest.TestCase):
+
+    def setUp(self) -> None:
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.tmp = tmp.name
+
+    def test_start_moves_the_unit_and_records_its_base(self) -> None:
+        root = _project(self.tmp)
+        head = gitutil.git(["rev-parse", "HEAD"], root).stdout.decode().strip()
+        rc, out, err = _cli(["start", "--unit", "BG0001", "--root", str(root)])
+        self.assertEqual(rc, 0, err)
+        text = _bug(root)
+        self.assertIn("> **Status:** In Progress", text)
+        self.assertIn(f"> **Small-change:** {head}", text)
+        for command in ("small_change.py check", "verify_ac.py run", "verify_ac.py revert-check",
+                        "transition.py set"):
+            self.assertIn(command, out)
+
+    def test_a_request_is_refused_until_refined(self) -> None:
+        root = _project(self.tmp)
+        cr = root / "sdlc-studio" / "change-requests"
+        cr.mkdir(parents=True)
+        (cr / "CR0001-a-request.md").write_text(
+            "# CR0001: a request\n\n> **Status:** Proposed\n> **Affects:** src/app.py\n",
+            encoding="utf-8")
+        before = _tree(root)
+        rc, _out, err = _cli(["start", "--unit", "CR0001", "--root", str(root)])
+        self.assertNotEqual(rc, 0)
+        self.assertIn("refine.py apply", err)
+        self.assertEqual(_tree(root), before)
+
+    def test_a_unit_without_an_executable_criterion_is_refused(self) -> None:
+        for verify in (None, "manual check the page by eye"):
+            with self.subTest(verify=verify):
+                with tempfile.TemporaryDirectory() as d:
+                    root = _project(d, verify)
+                    before = _tree(root)
+                    rc, _out, err = _cli(["start", "--unit", "BG0001", "--root", str(root)])
+                    self.assertNotEqual(rc, 0)
+                    self.assertIn("executable criterion", err)
+                    self.assertEqual(_tree(root), before)
+
+    def test_a_second_start_keeps_the_first_base(self) -> None:
+        root = _project(self.tmp)
+        first = gitutil.git(["rev-parse", "HEAD"], root).stdout.decode().strip()
+        self.assertEqual(_cli(["start", "--unit", "BG0001", "--root", str(root)])[0], 0)
+        (root / "src" / "app.py").write_text("fixed\n", encoding="utf-8")
+        later = _commit(root, "fix: the app")
+        self.assertNotEqual(first, later)
+        rc, _out, err = _cli(["start", "--unit", "BG0001", "--root", str(root)])
+        self.assertEqual(rc, 0, err)
+        self.assertIn(f"> **Small-change:** {first}", _bug(root))
+        self.assertNotIn(later, _bug(root))
+
+    def test_a_base_that_already_holds_the_change_is_refused(self) -> None:
+        root = _project(self.tmp)
+        base = gitutil.git(["rev-parse", "HEAD"], root).stdout.decode().strip()
+        (root / "src" / "app.py").write_text("fixed\n", encoding="utf-8")
+        _commit(root, "fix: the app")
+        before = _tree(root)
+        rc, _out, err = _cli(["start", "--unit", "BG0001", "--root", str(root)])
+        self.assertNotEqual(rc, 0)
+        self.assertIn("--base <ref>", err)
+        self.assertEqual(_tree(root), before)
+        # positive control: naming the commit before the fix starts it from there
+        rc, _out, err = _cli(["start", "--unit", "BG0001", "--base", base, "--root", str(root)])
+        self.assertEqual(rc, 0, err)
+        self.assertIn(f"> **Small-change:** {base}", _bug(root))
+
+
+if __name__ == "__main__":
+    unittest.main()
