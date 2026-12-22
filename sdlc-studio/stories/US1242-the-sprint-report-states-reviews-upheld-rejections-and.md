@@ -3,12 +3,12 @@
 > **Status:** Ready
 > **Risk-class:** elevated
 > **Delivers:** CR0698
-> **Depends on:** US1239
+> **Depends on:** --
 > **Supersedes:** US1302
 > **Created:** 2026-11-17
 > **Created-by:** sdlc-studio new
 > **Raised-by:** sdlc-studio; agent; v1
-> **Affects:** .claude/skills/sdlc-studio/scripts/sprint_report.py, .claude/skills/sdlc-studio/scripts/tests/test_report_reviewer_family.py, .claude/skills/sdlc-studio/reference-evidence-schema.md, .claude/skills/sdlc-studio/templates/core/sprint-report.md, .claude/skills/sdlc-studio/templates/reports/sprint-report.html, changelog.d/US1242.md
+> **Affects:** .claude/skills/sdlc-studio/scripts/sprint_report.py, .claude/skills/sdlc-studio/scripts/tests/test_report_reviewer_family.py, .claude/skills/sdlc-studio/reference-evidence-schema.md, .claude/skills/sdlc-studio/templates/core/sprint-report.md, .claude/skills/sdlc-studio/templates/reports/sprint-report.html, changelog.d/US1242.md, tools/test-noise-baseline.json
 > **Epic:** EP0341
 > **Points:** 5
 > **Persona:** Abena Osei

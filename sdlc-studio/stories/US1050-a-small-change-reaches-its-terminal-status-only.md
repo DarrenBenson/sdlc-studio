@@ -1,11 +1,11 @@
 # US1050: A small change reaches its terminal status only on an independent approval at the derived depth while it still qualifies, and then owes no sprint close
 
-> **Status:** Draft
+> **Status:** Ready
 > **Delivers:** CR0626
 > **Created:** 2026-10-09
 > **Created-by:** sdlc-studio new
 > **Raised-by:** sdlc-studio; agent; v1
-> **Affects:** .claude/skills/sdlc-studio/scripts/transition.py, .claude/skills/sdlc-studio/scripts/close_owed.py, .claude/skills/sdlc-studio/scripts/tests/test_small_change_terminal.py, changelog.d/US1050.md
+> **Affects:** .claude/skills/sdlc-studio/scripts/transition.py, .claude/skills/sdlc-studio/scripts/close_owed.py, .claude/skills/sdlc-studio/scripts/tests/test_small_change_terminal.py, changelog.d/US1050.md, tools/test-noise-baseline.json
 > **Epic:** EP0286
 > **Points:** 5
 > **Depends on:** US1047, US1048

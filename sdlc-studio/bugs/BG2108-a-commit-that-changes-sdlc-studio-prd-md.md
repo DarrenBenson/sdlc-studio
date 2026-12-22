@@ -3,7 +3,7 @@
 > **Status:** Open
 > **Severity:** Low
 > **Points:** 2
-> **Affects:** .claude/skills/sdlc-studio/scripts/gate.py, tools/tests/test_lean_prd_refresh.py, changelog.d/BG2108.md
+> **Affects:** .githooks/commit-msg, tools/prd_changelog_row.py, tools/tests/test_prd_changelog_row.py, tools/tests/test_lean_prd_refresh.py, .claude/skills/sdlc-studio/scripts/gate.py, changelog.d/BG2108.md
 > **Origin:** gap (2026-12-21 v6.8 run 2)
 > **Created:** 2026-12-21
 > **Created-by:** sdlc-studio file
@@ -31,13 +31,14 @@ Make the commit selection pick `test_lean_prd_refresh` (and the TRD and TSD refr
 
 ## Acceptance Criteria
 
-- [ ] **AC1 (invariant)** A commit that changes a page a refresh rule guards runs that rule before it lands.
-  - **Verify:** manual a PRD edit with no Changelog row is refused at commit in a throwaway clone
-- [ ] **AC2** AC2: Staging a PRD change selects `test_lean_prd_refresh` in gate.py --suite-decision --staged, and the commit is refused when the Changelog does not name its unit.
-  - **Verify:** manual stage a PRD edit in a throwaway clone and read the --suite-decision output and the commit's refusal
+- [ ] **AC1 (invariant)** A commit that changes `sdlc-studio/prd.md` with no Changelog row naming its unit is refused by the commit-msg hook itself, on this machine, before any suite is sent to the gate host; the same commit with the row lands. Fails on: a refusal that only a suite run gives
+  - **Verify:** pytest tools/tests/test_prd_changelog_row.py::PrdChangelogRowHookTests::test_the_hook_refuses_a_prd_change_with_no_row_and_takes_one_with_it
+- [ ] **AC2** The refusal names the unit id the row must carry, read from the commit message being judged
+  - **Verify:** pytest tools/tests/test_prd_changelog_row.py::PrdChangelogRowTests::test_the_refusal_names_the_committing_unit
 
 ## Revision History
 
 | Date | Author | Change |
 | --- | --- | --- |
 | 2026-12-21 | sdlc-studio | Filed |
+| 2026-12-22 | Claude (v6.8 run 4) | Groomed for run 4: the rule moves into the commit-msg hook, delivered with BG2118 |

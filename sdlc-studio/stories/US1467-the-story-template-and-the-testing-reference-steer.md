@@ -1,6 +1,7 @@
 # US1467: The story template and the testing reference steer each executable criterion to a named test or tag
 
-> **Status:** Done
+> **Status:** In Progress
+> **Forced-override:** 2026-12-22: --force waived 1 gate(s) on In Progress - US1467 is Done: moving it back to In Progress would reopen it, which only an explicit ask does
 > **Risk-class:** elevated
 > **Delivers:** CR0793
 > **Created:** 2026-12-20
@@ -48,3 +49,4 @@
 | Date | Author | Change |
 | --- | --- | --- |
 | 2026-12-20 | sdlc-studio | Created via `new` (deterministic) |
+| 2026-12-22 | transition set --force | forced US1467 -> In Progress, waiving 1 gate(s): US1467 is Done: moving it back to In Progress would reopen it, which only an explicit ask does |

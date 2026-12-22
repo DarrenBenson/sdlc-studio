@@ -3,7 +3,7 @@
 > **Status:** Open
 > **Severity:** Low
 > **Points:** 1
-> **Affects:** sdlc-studio/change-requests/CR0793-write-tests-that-are-cheap-to-run-at.md
+> **Affects:** sdlc-studio/change-requests/CR0793-write-tests-that-are-cheap-to-run-at.md, changelog.d/BG2122.md
 > **Origin:** regression (US1473 (2b5773bd8))
 > **Evidence:** critic-verdicts.md: US1473 REJECT round 2, brief fc446aa4cd04.
 > **Created:** 2026-12-22
@@ -29,13 +29,14 @@ An independent reviewer re-counts the Before row by the named method and checks 
 
 ## Acceptance Criteria
 
-- [ ] **AC1 (invariant)** Every figure in a CR's measurement table reproduces from the source it names.
-- [ ] **AC2** The behaviour described is corrected: US1473's round-two qa REJECT (fc446aa4cd04-618f15f8) found CR0793's release-lane Before row claimed 6381 executable criteria over 2770 Done stories and Fixed...
-- [ ] **AC3** Following the recorded steps no longer reproduces the defect: Read CR0793's Release verify lane: before and after section and re-count the Before row's criteria by the method it names.
-- [ ] **AC4** The proposed fix lands, pinned by a test: An independent reviewer re-counts the Before row by the named method and checks each figure against its source; on agreement US1473's criteria are met under...
+- [ ] **AC1 (invariant)** Every figure in CR0793's release-lane Before row reproduces from the source and method the CR names
+  - **Verify:** manual - an independent reviewer re-counts the row with `verify_ac.parse_story` over the Done stories and Fixed bugs of 5b5e27ce0 and checks the seconds, date and host against their source
+- [ ] **AC2** The CR names the method precisely enough to repeat: the commit, the parser, and which statuses are counted
+  - **Verify:** manual - the same reviewer repeats the count from the CR's text alone
 
 ## Revision History
 
 | Date | Author | Change |
 | --- | --- | --- |
 | 2026-12-22 | sdlc-studio | Filed |
+| 2026-12-22 | Claude (v6.8 run 4) | Groomed for run 4: the review it asks for is the work |

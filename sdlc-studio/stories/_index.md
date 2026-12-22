@@ -7,12 +7,12 @@
 | Status | Count |
 | --- | --- |
 | Proposed | 0 |
-| Draft | 155 |
-| Ready | 5 |
+| Draft | 145 |
+| Ready | 15 |
 | Planned | 0 |
-| In Progress | 2 |
+| In Progress | 3 |
 | Review | 0 |
-| Done | 1107 |
+| Done | 1106 |
 | Won't Implement | 115 |
 | Deferred | 0 |
 | Superseded | 100 |
@@ -38,11 +38,11 @@
 | [US1026](US1026-refine-apply-breakdown-mints-each-story-with-the.md) | refine apply --breakdown mints each story with the persona, user story and criteria its entry carries | Draft | EP0283 | 2026-10-09 | 2026-10-09 |
 | [US1027](US1027-a-breakdown-entry-artifact-py-new-would-refuse.md) | A breakdown entry artifact.py new would refuse is refused before anything is minted, naming the story | Draft | EP0283 | 2026-10-09 | 2026-10-09 |
 | [US1028](US1028-a-breakdown-entry-s-depends-on-and-notes.md) | A breakdown entry's depends_on and notes land on the story refine mints | Draft | EP0283 | 2026-10-09 | 2026-10-09 |
-| [US1047](US1047-start-a-small-change-outside-a-run-with.md) | Start a small change outside a run with one command that records its base commit | Draft | EP0286 | 2026-10-09 | 2026-10-09 |
-| [US1048](US1048-the-small-change-check-refuses-a-change-the.md) | The small-change check refuses a change the path does not fit, naming every reason at once | Draft | EP0286 | 2026-10-09 | 2026-10-09 |
-| [US1049](US1049-the-review-brief-and-revert-check-diff-against.md) | The review brief and revert-check diff against the base a small change recorded | Draft | EP0286 | 2026-10-09 | 2026-10-09 |
-| [US1050](US1050-a-small-change-reaches-its-terminal-status-only.md) | A small change reaches its terminal status only on an independent approval at the derived depth while it still qualifies, and then owes no sprint close | Draft | EP0286 | 2026-10-09 | 2026-10-09 |
-| [US1051](US1051-the-small-change-path-is-written-down-once.md) | The small-change path is written down once, and every step is a runbook command that runs end to end | Draft | EP0286 | 2026-10-09 | 2026-10-09 |
+| [US1047](US1047-start-a-small-change-outside-a-run-with.md) | Start a small change outside a run with one command that records its base commit | Ready | EP0286 | 2026-10-09 | 2026-10-09 |
+| [US1048](US1048-the-small-change-check-refuses-a-change-the.md) | The small-change check refuses a change the path does not fit, naming every reason at once | Ready | EP0286 | 2026-10-09 | 2026-10-09 |
+| [US1049](US1049-the-review-brief-and-revert-check-diff-against.md) | The review brief and revert-check diff against the base a small change recorded | Ready | EP0286 | 2026-10-09 | 2026-10-09 |
+| [US1050](US1050-a-small-change-reaches-its-terminal-status-only.md) | A small change reaches its terminal status only on an independent approval at the derived depth while it still qualifies, and then owes no sprint close | Ready | EP0286 | 2026-10-09 | 2026-10-09 |
+| [US1051](US1051-the-small-change-path-is-written-down-once.md) | The small-change path is written down once, and every step is a runbook command that runs end to end | Ready | EP0286 | 2026-10-09 | 2026-10-09 |
 | [US1060](US1060-a-learning-past-its-horizon-is-reported-at.md) | A learning past its horizon is reported at the close until it is revalidated or retired, and the persona review reports memory problems | Draft | EP0287 | 2026-10-12 | 2026-10-12 |
 | [US1063](US1063-the-seat-record-reads-each-verdict-s-source.md) | The seat record reads each verdict's source and the operator rulings that name the seat | Draft | EP0287 | 2026-10-12 | 2026-10-12 |
 | [US1069](US1069-the-close-runs-each-traced-persona-s-executable.md) | The close runs each traced persona's executable End goal Verify and records the result beside the goal verdict | Draft | EP0287 | 2026-10-12 | 2026-10-12 |
@@ -84,8 +84,8 @@
 | [US1214](US1214-a-verify-stamp-records-the-affects-digest-and.md) | A verify stamp records the Affects digest, and a transition accepts a current stamp without a re-run | Draft | EP0331 | 2026-11-17 | 2026-11-17 |
 | [US1215](US1215-a-rejoinder-brief-diffs-from-the-round-one.md) | A rejoinder brief diffs from the round one verdict's commit and leaves out the file history | Draft | EP0331 | 2026-11-17 | 2026-11-17 |
 | [US1216](US1216-each-recorded-verdict-says-whether-it-cites-the.md) | Each recorded verdict says whether it cites the file history | Draft | EP0331 | 2026-11-17 | 2026-11-17 |
-| [US1218](US1218-critic-brief-given-several-units-prints-the-stable.md) | Critic brief given several units prints the stable blocks once and each unit's scope, criteria and diff apart | Draft | EP0332 | 2026-11-17 | 2026-11-17 |
-| [US1219](US1219-the-review-dispatch-groups-a-wave-s-units.md) | The review dispatch groups a wave's units of at most 3 points into reviewer batches of at most three | Draft | EP0332 | 2026-11-17 | 2026-11-17 |
+| [US1218](US1218-critic-brief-given-several-units-prints-the-stable.md) | Critic brief given several units prints the stable blocks once and each unit's scope, criteria and diff apart | Ready | EP0332 | 2026-11-17 | 2026-11-17 |
+| [US1219](US1219-the-review-dispatch-groups-a-wave-s-units.md) | The review dispatch groups a wave's units of at most 3 points into reviewer batches of at most three | Ready | EP0332 | 2026-11-17 | 2026-11-17 |
 | [US1220](US1220-self-check-record-runs-one-shipped-command-for.md) | Self-check record runs one shipped command for each criterion and stores its exit and an output digest | Draft | EP0333 | 2026-11-17 | 2026-11-17 |
 | [US1221](US1221-the-self-check-lists-the-documents-outside-affects.md) | The self-check lists the documents outside Affects that name what the diff changed and needs a ruling on each | Draft | EP0333 | 2026-11-17 | 2026-11-17 |
 | [US1222](US1222-story-and-bug-templates-take-a-capture-line.md) | Story and bug templates take a Capture line, and a lint flags a reader of another tool's output without one | Draft | EP0333 | 2026-11-17 | 2026-11-17 |
@@ -178,9 +178,9 @@
 | [US1388](US1388-the-review-brief-s-verdict-contract-shows-a.md) | The review brief's verdict contract shows a BLOCKING item with its tag first, by example | Draft | EP0390 | 2026-12-06 | 2026-12-06 |
 | [US1389](US1389-file-finding-py-s-shell-hazard-check-reads.md) | `file_finding.py`'s shell-hazard check reads the acs and options fields | Draft | EP0390 | 2026-12-06 | 2026-12-06 |
 | [US1390](US1390-sprint-cost-anatomy-and-the-sprint-report-price.md) | sprint cost --anatomy and the sprint report price every session of a run handed over under D0682 | Draft | EP0390 | 2026-12-06 | 2026-12-06 |
-| [US1391](US1391-lane-brief-and-critic-brief-print-a-unit.md) | lane brief and critic brief print a unit's externally sourced text inside a fence that names its source and says it is data | Draft | EP0391 | 2026-12-06 | 2026-12-06 |
-| [US1392](US1392-sprint-plan-names-each-unit-of-external-provenance.md) | sprint plan names each unit of external provenance and refuses it until the operator confirms it | Draft | EP0391 | 2026-12-06 | 2026-12-06 |
-| [US1393](US1393-refine-carries-the-external-provenance-stamp-from-a.md) | refine carries the external provenance stamp from a CR to every story it decomposes into | Draft | EP0391 | 2026-12-06 | 2026-12-06 |
+| [US1391](US1391-lane-brief-and-critic-brief-print-a-unit.md) | lane brief and critic brief print a unit's externally sourced text inside a fence that names its source and says it is data | Ready | EP0391 | 2026-12-06 | 2026-12-06 |
+| [US1392](US1392-sprint-plan-names-each-unit-of-external-provenance.md) | sprint plan names each unit of external provenance and refuses it until the operator confirms it | Ready | EP0391 | 2026-12-06 | 2026-12-06 |
+| [US1393](US1393-refine-carries-the-external-provenance-stamp-from-a.md) | refine carries the external provenance stamp from a CR to every story it decomposes into | Ready | EP0391 | 2026-12-06 | 2026-12-06 |
 | [US1394](US1394-the-shipped-routing-effort-default-for-docs-units.md) | The shipped routing.effort default for docs units is set from run thirty's measurement, or stays inherit | Draft | EP0392 | 2026-12-06 | 2026-12-06 |
 | [US1395](US1395-backlog-triage-s-duplicate-lens-skips-a-pair.md) | `backlog_triage`'s duplicate lens skips a pair one side rules distinct, by a Distinct-from line or a dated audit ruling naming the other | Draft | EP0393 | 2026-12-06 | 2026-12-06 |
 | [US1396](US1396-the-close-the-report-the-retro-and-sprint.md) | The close and the report lead with price-table dollars per model and component, label the weighted figure as a comparison unit, and put a one-line cost under the verdict | Done | EP0394 | 2026-12-06 | 2026-12-06 |
@@ -254,7 +254,7 @@
 | [US1464](US1464-the-run-report-states-the-bugs-its-reviews.md) | The run report states the bugs its reviews filed per unit judged and the gaps left recorded | Done | EP0415 | 2026-12-17 | 2026-12-17 |
 | [US1465](US1465-cut-v6-7-0.md) | Cut v6.7.0 | Done | EP0416 | 2026-12-17 | 2026-12-17 |
 | [US1466](US1466-verify-ac-lint-warns-on-a-new-whole.md) | `verify_ac` lint warns on a new whole-suite Verify line, names the narrower form, and refuses it when armed unless an escape names why | Done | EP0417 | 2026-12-20 | 2026-12-20 |
-| [US1467](US1467-the-story-template-and-the-testing-reference-steer.md) | The story template and the testing reference steer each executable criterion to a named test or tag | Done | EP0417 | 2026-12-20 | 2026-12-20 |
+| [US1467](US1467-the-story-template-and-the-testing-reference-steer.md) | The story template and the testing reference steer each executable criterion to a named test or tag | In Progress | EP0417 | 2026-12-20 | 2026-12-20 |
 | [US1468](US1468-gate-py-release-verifies-only-the-criteria-reached.md) | gate.py --release verifies only the criteria reached by files changed since the last green full verify, always running a criterion whose test file changed | Done | EP0417 | 2026-12-20 | 2026-12-20 |
 | [US1469](US1469-the-release-report-names-the-verify-mode-its.md) | The release report names the verify mode, its base commit and the count not run, and --full or the configured schedule runs the whole corpus | Done | EP0417 | 2026-12-20 | 2026-12-20 |
 | [US1470](US1470-a-criterion-red-in-the-parallel-release-pass.md) | A criterion red in the parallel release pass is retried alone with a scaled timeout and reported as flaky under load, with the load read, instead of failing the lane | Done | EP0417 | 2026-12-20 | 2026-12-20 |

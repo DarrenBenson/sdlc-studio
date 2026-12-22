@@ -1,12 +1,12 @@
 # US1219: The review dispatch groups a wave's units of at most 3 points into reviewer batches of at most three
 
-> **Status:** Draft
+> **Status:** Ready
 > **Risk-class:** high
 > **Delivers:** CR0680
 > **Created:** 2026-11-17
 > **Created-by:** sdlc-studio new
 > **Raised-by:** sdlc-studio; agent; v1
-> **Affects:** .claude/skills/sdlc-studio/scripts/sprint.py, .claude/skills/sdlc-studio/reference-sprint-toolchain.md, .claude/skills/sdlc-studio/reference-sprint.md, .claude/skills/sdlc-studio/scripts/tests/test_sprint.py
+> **Affects:** .claude/skills/sdlc-studio/scripts/sprint.py, .claude/skills/sdlc-studio/reference-sprint-toolchain.md, .claude/skills/sdlc-studio/reference-sprint.md, .claude/skills/sdlc-studio/scripts/tests/test_sprint.py, changelog.d/US1219.md
 > **Epic:** EP0332
 > **Points:** 3
 > **Persona:** Abena Osei

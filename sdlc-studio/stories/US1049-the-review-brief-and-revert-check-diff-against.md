@@ -1,11 +1,11 @@
 # US1049: The review brief and revert-check diff against the base a small change recorded
 
-> **Status:** Draft
+> **Status:** Ready
 > **Delivers:** CR0626
 > **Created:** 2026-10-09
 > **Created-by:** sdlc-studio new
 > **Raised-by:** sdlc-studio; agent; v1
-> **Affects:** .claude/skills/sdlc-studio/scripts/lib/run_state.py, .claude/skills/sdlc-studio/scripts/critic.py, .claude/skills/sdlc-studio/scripts/verify_ac.py, .claude/skills/sdlc-studio/scripts/tests/test_small_change_base_ref.py, changelog.d/US1049.md
+> **Affects:** .claude/skills/sdlc-studio/scripts/lib/run_state.py, .claude/skills/sdlc-studio/scripts/critic.py, .claude/skills/sdlc-studio/scripts/verify_ac.py, .claude/skills/sdlc-studio/scripts/tests/test_small_change_base_ref.py, changelog.d/US1049.md, tools/test-noise-baseline.json
 > **Epic:** EP0286
 > **Points:** 3
 > **Depends on:** US1047

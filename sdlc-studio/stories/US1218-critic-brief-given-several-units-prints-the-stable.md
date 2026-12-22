@@ -1,12 +1,12 @@
 # US1218: Critic brief given several units prints the stable blocks once and each unit's scope, criteria and diff apart
 
-> **Status:** Draft
+> **Status:** Ready
 > **Risk-class:** high
 > **Delivers:** CR0680
 > **Created:** 2026-11-17
 > **Created-by:** sdlc-studio new
 > **Raised-by:** sdlc-studio; agent; v1
-> **Affects:** .claude/skills/sdlc-studio/scripts/critic.py, .claude/skills/sdlc-studio/scripts/tests/test_critic_brief_several_units.py
+> **Affects:** .claude/skills/sdlc-studio/scripts/critic.py, .claude/skills/sdlc-studio/scripts/tests/test_critic_brief_several_units.py, tools/test-noise-baseline.json, changelog.d/US1218.md
 > **Epic:** EP0332
 > **Points:** 3
 > **Persona:** Abena Osei

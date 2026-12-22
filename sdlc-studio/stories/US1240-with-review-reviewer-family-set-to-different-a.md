@@ -3,12 +3,12 @@
 > **Status:** Ready
 > **Risk-class:** high
 > **Delivers:** CR0698
-> **Depends on:** US1239
+> **Depends on:** --
 > **Supersedes:** US1301
 > **Created:** 2026-11-17
 > **Created-by:** sdlc-studio new
 > **Raised-by:** sdlc-studio; agent; v1
-> **Affects:** .claude/skills/sdlc-studio/scripts/critic.py, .claude/skills/sdlc-studio/templates/config-defaults.yaml, .claude/skills/sdlc-studio/reference-config.md, .claude/skills/sdlc-studio/scripts/tests/test_reviewer_family_setting.py, .claude/skills/sdlc-studio/scripts/tests/test_critic_cross_family_gate.py, .claude/skills/sdlc-studio/scripts/tests/test_lean_config_keys_read.py, changelog.d/US1240.md
+> **Affects:** .claude/skills/sdlc-studio/scripts/critic.py, .claude/skills/sdlc-studio/templates/config-defaults.yaml, .claude/skills/sdlc-studio/reference-config.md, .claude/skills/sdlc-studio/scripts/tests/test_reviewer_family_setting.py, .claude/skills/sdlc-studio/scripts/tests/test_critic_cross_family_gate.py, .claude/skills/sdlc-studio/scripts/tests/test_lean_config_keys_read.py, changelog.d/US1240.md, tools/test-noise-baseline.json
 > **Epic:** EP0341
 > **Points:** 5
 > **Persona:** Abena Osei
