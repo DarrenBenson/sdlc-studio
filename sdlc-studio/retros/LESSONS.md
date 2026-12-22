@@ -1,10 +1,37 @@
 # Project Lessons
 
-**Last Updated:** 2026-12-21
+**Last Updated:** 2026-12-22
 
 <!-- Append new entries at the top. Keep each entry under 10 lines. -->
 <!-- Per-project tier (this repo only). Cross-project wisdom is promoted to the
      skill's lessons/ folder ONLY once it clearly generalises - see help/lessons.md. -->
+
+## L-0522: Trust this repository for worktree isolation on agentbox01 before run 4, so builder subagents can run again
+
+- **Added:** 2026-12-22
+- **Review-by:** 2027-03-22
+
+Trust this repository for worktree isolation on agentbox01 before run 4, so builder subagents can run again.
+
+Recorded from retro RETRO0185.
+
+## L-0521: Brief a repair round at the tier conformance requires, not the tier the repair diff suggests (BG2121), so an APPROVE that moves a unit Done…
+
+- **Added:** 2026-12-22
+- **Review-by:** 2027-03-22
+
+Brief a repair round at the tier conformance requires, not the tier the repair diff suggests (BG2121), so an APPROVE that moves a unit Done does not then block every commit.
+
+Recorded from retro RETRO0185.
+
+## L-0520: Check a builder's hand-in against the land's rules before running land (claims, mutants within Affects, noise baseline, config docs), so a…
+
+- **Added:** 2026-12-22
+- **Review-by:** 2027-03-22
+
+Check a builder's hand-in against the land's rules before running land (claims, mutants within Affects, noise baseline, config docs), so a refusal costs seconds, not a commit gate.
+
+Recorded from retro RETRO0185.
 
 ## L-0519: Order lanes that share a file (US1470 and US1471 in gate.py) one after the other, or brief them to touch disjoint functions: the parallel…
 
