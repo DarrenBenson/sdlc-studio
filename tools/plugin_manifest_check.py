@@ -5,11 +5,12 @@ Four manifests install the skill as a plugin: `.claude-plugin/plugin.json`,
 `.claude-plugin/marketplace.json`, the Agent Plugins `plugin.json` and the Gemini CLI
 `gemini-extension.json`. Each must carry the skill's name and version (`package.json` is the
 version home). Agent Plugins and the Gemini CLI find a skill only at `skills/<name>/SKILL.md`
-under the plugin root, so the repository root holds `skills/<name>`, and the Claude Code
-marketplace entry is sourced from `plugin/`, a root holding only `skills/<name>`, so a consumer
-is not given the whole repository. Both are symlinks to `.claude/skills/<SKILL_NAME>`, the
-folder `install.sh` copies, which must hold a `SKILL.md`. No manifest may name a model, a tier
-or an effort setting.
+under the plugin root, so the repository root holds `skills/<name>`, a symlink to
+`.claude/skills/<SKILL_NAME>`, the folder `install.sh` copies, which must hold a `SKILL.md`.
+That route needs a checkout that keeps symlinks (`core.symlinks`), and the check refuses a
+plain file there. The Claude Code marketplace entry is sourced from that skill folder itself
+(`strict` false, `skills` `["./"]`), so no symlink lies on its path and a consumer is not given
+the whole repository. No manifest may name a model, a tier or an effort setting.
 
 Usage:
     python3 tools/plugin_manifest_check.py [--root DIR]
@@ -28,8 +29,7 @@ CLAUDE_PLUGIN = ".claude-plugin/plugin.json"
 CLAUDE_MARKETPLACE = ".claude-plugin/marketplace.json"
 AGENT_PLUGIN = "plugin.json"
 GEMINI_EXTENSION = "gemini-extension.json"
-PLUGIN_ROOT = "plugin"
-CLAUDE_SOURCE = "./plugin"
+OLD_PLUGIN_ROOT = "plugin"
 MANIFESTS = (CLAUDE_PLUGIN, CLAUDE_MARKETPLACE, AGENT_PLUGIN, GEMINI_EXTENSION)
 
 _MODEL_KEYS = {"model", "models", "tier", "tiers", "effort", "reasoning", "reasoningeffort"}
@@ -101,19 +101,20 @@ def check(root: Path) -> list[str]:
             problems.append(f"{rel}: {field} {found!r}, expected {expected!r}")
 
     def link_target(rel: str) -> None:
-        """`rel/<name>` must be a symlink that resolves to the skill folder install.sh copies."""
+        """`rel/<name>` must be a symlink to the skill folder install.sh copies, and a directory."""
         link = root / rel / name
-        if not link.is_symlink():
+        if link.is_file():
+            problems.append(f"{rel}/{name}: a plain file, not a directory holding SKILL.md; the "
+                            "checkout does not keep symlinks (core.symlinks)")
+        elif not link.is_symlink():
             problems.append(f"{rel}/{name}: not a symlink to {folder!r}")
         elif link.resolve() != (root / folder).resolve():
             problems.append(f"{rel}/{name}: resolves to {link.resolve()}, install.sh copies {folder!r}")
 
     link_target("skills")
-    link_target(f"{PLUGIN_ROOT}/skills")
-    plugin_dir = root / PLUGIN_ROOT
-    held = sorted(p.name for p in plugin_dir.iterdir()) if plugin_dir.is_dir() else []
-    if held != ["skills"]:
-        problems.append(f"{PLUGIN_ROOT}/: holds {held!r}, expected only 'skills'")
+    if (root / OLD_PLUGIN_ROOT).exists():
+        problems.append(f"{OLD_PLUGIN_ROOT}/: present, the Claude Code plugin root is {folder}, "
+                        "reached through no symlink")
 
     docs = {rel: _read_json(root, rel, problems) for rel in MANIFESTS}
 
@@ -132,9 +133,21 @@ def check(root: Path) -> list[str]:
             compare(CLAUDE_MARKETPLACE, "name", entry.get("name"), name)
             compare(CLAUDE_MARKETPLACE, "version", entry.get("version"), version)
             source = entry.get("source")
-            if source != CLAUDE_SOURCE:
-                problems.append(f"{CLAUDE_MARKETPLACE}: source {source!r}, expected {CLAUDE_SOURCE!r}, "
-                                "a root holding only the skill")
+            if source != f"./{folder}":
+                problems.append(f"{CLAUDE_MARKETPLACE}: source {source!r}, expected './{folder}', "
+                                "the skill folder itself")
+            else:
+                skills = entry.get("skills")
+                if entry.get("strict") is not False or skills != ["./"]:
+                    problems.append(f"{CLAUDE_MARKETPLACE}: needs strict false and skills ['./'], "
+                                    f"found strict {entry.get('strict')!r}, skills {skills!r}")
+                parts = Path(folder).parts
+                for i in range(1, len(parts) + 1):
+                    step = root.joinpath(*parts[:i])
+                    if step.is_symlink() or not step.is_dir():
+                        problems.append(f"{CLAUDE_MARKETPLACE}: plugin root {source} reaches "
+                                        f"{'/'.join(parts[:i])}, which is not a real directory")
+                        break
 
     agent = docs[AGENT_PLUGIN]
     if isinstance(agent, dict):

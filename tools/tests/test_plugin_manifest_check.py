@@ -3,6 +3,8 @@ from __future__ import annotations
 
 import importlib.util
 import json
+import os
+import re
 import shutil
 import subprocess
 import sys
@@ -39,18 +41,18 @@ class ClaudeManifestTests(unittest.TestCase):
         entry = market["plugins"][0]
         self.assertEqual(entry["name"], pkg["name"])
         self.assertEqual(entry["version"], pkg["version"])
-        self.assertEqual(entry["source"], "./plugin")
+        self.assertEqual(entry["source"], "./.claude/skills/sdlc-studio")
+        self.assertIs(entry["strict"], False)
+        self.assertEqual(entry["skills"], ["./"])
 
     def test_the_declared_skills_path_holds_skill_md(self):
         entry = _load(".claude-plugin/marketplace.json")["plugins"][0]
         root = ROOT / entry["source"]
-        self.assertEqual(sorted(p.name for p in root.iterdir()), ["skills"])
-        link = root / "skills" / "sdlc-studio"
-        self.assertTrue(link.is_symlink())
-        self.assertEqual(link.resolve(), (ROOT / SKILL).resolve())
-        self.assertTrue((link / "SKILL.md").is_file())
-        for manifest in (_load(".claude-plugin/plugin.json"), entry):
-            self.assertNotIn("skills", manifest)
+        self.assertEqual(root, ROOT / SKILL)
+        self.assertFalse(root.is_symlink())
+        self.assertTrue((root / "SKILL.md").is_file())
+        self.assertFalse((ROOT / "plugin").exists())
+        self.assertNotIn("skills", _load(".claude-plugin/plugin.json"))
 
 
 class AgentPluginsTests(unittest.TestCase):
@@ -100,10 +102,8 @@ class DriftTests(unittest.TestCase):
         skill = self.copy / SKILL
         skill.mkdir(parents=True)
         (skill / "SKILL.md").write_text("---\nname: sdlc-studio\n---\n", encoding="utf-8")
-        for where, target in (("skills", "../.claude/skills/sdlc-studio"),
-                              ("plugin/skills", "../../.claude/skills/sdlc-studio")):
-            (self.copy / where).mkdir(parents=True)
-            (self.copy / where / "sdlc-studio").symlink_to(target)
+        (self.copy / "skills").mkdir(parents=True)
+        (self.copy / "skills" / "sdlc-studio").symlink_to("../.claude/skills/sdlc-studio")
 
     def _run(self):
         return subprocess.run(
@@ -153,21 +153,33 @@ class DriftTests(unittest.TestCase):
         self._refused(market, lambda d: d["plugins"][0].update(name="other"), "name 'other'")
         self._refused(market, lambda d: d["plugins"][0].update(version="0.0.1"), "version '0.0.1'")
         self._refused(market, lambda d: d["plugins"].append(dict(d["plugins"][0])), "exactly one plugin")
-        self._refused(market, lambda d: d["plugins"][0].update(source="./"), "source './'", "'./plugin'")
+        self._refused(market, lambda d: d["plugins"][0].update(source="./"), "source './'",
+                      "'./.claude/skills/sdlc-studio'")
+        self._refused(market, lambda d: d["plugins"][0].update(strict=True), "strict True")
+        self._refused(market, lambda d: d["plugins"][0].pop("skills"), "skills ['./']")
 
     def test_each_other_manifest_refuses_its_own_name_and_version(self):
         for rel in ("plugin.json", "gemini-extension.json"):
             self._refused(rel, lambda d: d.update(name="other"), "name 'other'")
             self._refused(rel, lambda d: d.update(version="0.0.1"), "version '0.0.1'")
 
-    def test_a_plugin_root_that_ships_more_than_the_skill_is_refused(self):
-        (self.copy / "plugin" / "docs").mkdir()
+    def test_a_leftover_plugin_folder_is_refused(self):
+        (self.copy / "plugin" / "docs").mkdir(parents=True)
         extra = self._run()
         self.assertEqual(extra.returncode, 1)
-        self.assertIn("plugin/: holds ['docs', 'skills']", extra.stderr)
+        self.assertIn("plugin/: present", extra.stderr)
+
+    def test_a_plugin_root_reached_through_a_symlink_is_refused(self):
+        real = self.copy / SKILL
+        moved = self.copy / "elsewhere"
+        real.rename(moved)
+        real.symlink_to("../../elsewhere")
+        result = self._run()
+        self.assertEqual(result.returncode, 1)
+        self.assertIn(".claude/skills/sdlc-studio, which is not a real directory", result.stderr)
 
     def test_a_skills_entry_that_is_not_the_skill_symlink_is_refused(self):
-        for where in ("skills", "plugin/skills"):
+        for where in ("skills",):
             link = self.copy / where / "sdlc-studio"
             link.unlink()
             link.mkdir()
@@ -175,13 +187,87 @@ class DriftTests(unittest.TestCase):
             self.assertEqual(copied.returncode, 1, where)
             self.assertIn(f"{where}/sdlc-studio: not a symlink", copied.stderr)
             link.rmdir()
-            link.symlink_to("../.claude/skills" if where == "skills" else "../../.claude/skills")
+            link.symlink_to("../.claude/skills")
             elsewhere = self._run()
             self.assertEqual(elsewhere.returncode, 1, where)
             self.assertIn(f"{where}/sdlc-studio: resolves to", elsewhere.stderr)
             link.unlink()
-            link.symlink_to(("../" if where == "skills" else "../../") + ".claude/skills/sdlc-studio")
+            link.symlink_to("../.claude/skills/sdlc-studio")
         self.assertEqual(self._run().returncode, 0)
+
+
+def _symlinks_in(*rels: str) -> dict[str, str]:
+    """Every symlink at or under the given repository paths, with its target."""
+    found: dict[str, str] = {}
+    for rel in rels:
+        top = ROOT / rel
+        if top.is_symlink():
+            found[rel] = top.readlink().as_posix()
+        for where, dirs, files in os.walk(top):
+            for entry in (*dirs, *files):
+                path = Path(where) / entry
+                if path.is_symlink():
+                    found[path.relative_to(ROOT).as_posix()] = path.readlink().as_posix()
+    return found
+
+
+class SymlinkFreeInstallTests(unittest.TestCase):
+    """A checkout that keeps no symlinks (Git for Windows default) holds each as a text file of its target."""
+
+    def setUp(self):
+        self._tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self._tmp.cleanup)
+        self.copy = Path(self._tmp.name) / "repo"
+        for rel in (*pmc.MANIFESTS, "package.json", "install.sh", f"{SKILL}/SKILL.md"):
+            dest = self.copy / rel
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(ROOT / rel, dest)
+        for rel, target in _symlinks_in("skills").items():
+            dest = self.copy / rel
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            dest.write_text(target, encoding="utf-8")
+
+    def _run(self):
+        return subprocess.run(
+            [sys.executable, str(ROOT / "tools" / "plugin_manifest_check.py"), "--root", str(self.copy)],
+            capture_output=True, text=True)
+
+    def test_the_claude_plugin_root_holds_the_skill_without_symlinks(self):
+        entry = json.loads((self.copy / ".claude-plugin/marketplace.json").read_text())["plugins"][0]
+        root = self.copy / entry["source"]
+        self.assertTrue(root.is_dir())
+        self.assertEqual(root.resolve(), (self.copy / SKILL).resolve())
+        step = self.copy
+        for part in Path(entry["source"]).parts:
+            step = step / part
+            self.assertFalse(step.is_symlink(), step)
+            self.assertTrue(step.is_dir(), step)
+        for declared in entry["skills"]:
+            self.assertTrue((root / declared / "SKILL.md").is_file(), declared)
+        # the skill folder is the whole root: no project records or repository files beside SKILL.md
+        self.assertEqual(root.relative_to(self.copy).as_posix(), SKILL)
+        self.assertFalse((root / "sdlc-studio").exists())
+        self.assertFalse((root / "package.json").exists())
+        self.assertFalse((self.copy / "plugin").exists())
+        # the real tree has no symlink under the skill folder to turn into a file
+        self.assertEqual(_symlinks_in(SKILL), {})
+        # and the Claude route does not read the text-file symlink the other routes keep
+        self.assertTrue((self.copy / "skills" / "sdlc-studio").is_file())
+
+    def test_a_skill_entry_that_is_a_file_is_refused(self):
+        self.assertEqual(pmc.check(ROOT), [])
+        refused = self._run()
+        self.assertEqual(refused.returncode, 1)
+        self.assertIn("skills/sdlc-studio: a plain file", refused.stderr)
+        self.assertIn("core.symlinks", refused.stderr)
+        # the Claude route alone is installable from that checkout
+        self.assertNotIn(".claude-plugin/marketplace.json", refused.stderr)
+
+    def test_install_page_names_the_symlink_requirement(self):
+        text = " ".join((ROOT / "docs" / "INSTALL.md").read_text(encoding="utf-8").split())
+        match = re.search(r"Agent Plugins and Gemini routes need a checkout that keeps symlinks "
+                          r"\(`core\.symlinks`[^.]*\)[^.]*\.[^.]*`install\.sh` needs none", text)
+        self.assertIsNotNone(match, "INSTALL.md must state the symlink requirement and that install.sh needs none")
 
 
 if __name__ == "__main__":

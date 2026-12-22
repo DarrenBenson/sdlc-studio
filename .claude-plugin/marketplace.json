@@ -6,7 +6,9 @@
   "plugins": [
     {
       "name": "sdlc-studio",
-      "source": "./plugin",
+      "source": "./.claude/skills/sdlc-studio",
+      "strict": false,
+      "skills": ["./"],
       "version": "6.7.0",
       "description": "Harness-agnostic Agent Skill for governed software delivery, human in the lead."
     }
