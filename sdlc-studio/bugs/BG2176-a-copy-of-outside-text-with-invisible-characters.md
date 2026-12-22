@@ -3,7 +3,7 @@
 > **Status:** Open
 > **Severity:** Low
 > **Points:** 1
-> **Affects:** .claude/skills/sdlc-studio/scripts/critic.py, .claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py, changelog.d/BG2142.md, .claude/skills/sdlc-studio/scripts/tests/test_critic.py
+> **Affects:** .claude/skills/sdlc-studio/scripts/critic.py, .claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py, .claude/skills/sdlc-studio/scripts/tests/test_critic.py, changelog.d/BG2176.md, .claude/skills/sdlc-studio/reference-story.md
 > **Origin:** gap (BG2142)
 > **Evidence:** product seat's goal judgement at the close of RUN-01MAESWE
 > **Created:** 2026-12-22
@@ -27,16 +27,21 @@
 
 ## Proposed Fix
 
-Drop the characters of Unicode category Cf from both sides before the words are compared.
+Drop the characters that print as nothing from both sides, and store accented letters one way, before the words are compared.
 
 ## Acceptance Criteria
 
-- [ ] **AC1 (invariant)** A copy that reads the same as its source is fenced, whatever invisible characters it holds
-- [ ] **AC2** The behaviour described is corrected: `critic._words` compares a copy word by word and keeps characters that print as nothing, such as a zero-width space or a soft hyphen.
-- [ ] **AC3** The proposed fix lands, pinned by a test: Drop the characters of Unicode category Cf from both sides before the words are compared.
+- [ ] **AC1 (invariant)** A copy that differs from its source only in characters that print as nothing, or in how an accented letter is stored, is fenced as its source is. A letter swapped for a look-alike of another alphabet is outside this
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::OutsideRunTests::test_a_copy_with_characters_nobody_sees_is_fenced
+- [ ] **AC2** A copy or its source marked up another way is fenced too: an emphasis, code or inline HTML mark inside a word, or a link on some of its words. What a link's title says is still compared
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::OutsideRunTests::test_a_copy_marked_up_another_way_is_fenced
+- [ ] **AC3** The proposed fix lands, pinned by a test: Drop the characters that print as nothing from both sides, and store accented letters one way, before the words are compared.
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::OutsideRunTests::test_a_copy_with_characters_nobody_sees_is_fenced
 
 ## Revision History
 
 | Date | Author | Change |
 | --- | --- | --- |
 | 2026-12-22 | sdlc-studio | Filed |
+| 2026-12-22 | Claude (v6.8 run 5) | Groomed: the promise covers characters that print as nothing and the two ways an accented letter is stored, and says look-alike letters are outside it |
+| 2026-12-22 | Claude (v6.8 run 5) | AC2 widened to the markdown cases the qa goal seat drove: marks inside a word, and links |

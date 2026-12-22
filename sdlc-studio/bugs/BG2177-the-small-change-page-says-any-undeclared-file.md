@@ -3,7 +3,7 @@
 > **Status:** Open
 > **Severity:** Low
 > **Points:** 1
-> **Affects:** .claude/skills/sdlc-studio/reference-sprint.md, .claude/skills/sdlc-studio/scripts/tests/test_small_change_disqualifiers.py
+> **Affects:** .claude/skills/sdlc-studio/reference-sprint.md, .claude/skills/sdlc-studio/scripts/tests/test_small_change_disqualifiers.py, changelog.d/BG2177.md
 > **Origin:** gap (US1048)
 > **Evidence:** qa seat's goal judgement at the close of RUN-01MAESWE
 > **Created:** 2026-12-22
@@ -31,11 +31,15 @@ Say on the page which files rule a change out, which the brief names, and which 
 ## Acceptance Criteria
 
 - [ ] **AC1 (invariant)** The page claims no check of an undeclared file that the path does not make
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_small_change_disqualifiers.py::SmallChangeDisqualifierTests::test_the_page_says_which_undeclared_files_are_caught
 - [ ] **AC2** The behaviour described is corrected: `reference-sprint.md` gives `outgrew-declaration` as files outside `Affects` changed since the base.
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_small_change_disqualifiers.py::SmallChangeDisqualifierTests::test_the_page_says_which_undeclared_files_are_caught
 - [ ] **AC3** The proposed fix lands, pinned by a test: Say on the page which files rule a change out, which the brief names, and which nothing shows.
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_small_change_disqualifiers.py::SmallChangeDisqualifierTests::test_the_page_says_which_undeclared_files_are_caught
 
 ## Revision History
 
 | Date | Author | Change |
 | --- | --- | --- |
 | 2026-12-22 | sdlc-studio | Filed |
+| 2026-12-22 | Claude (v6.8 run 5) | Groomed: each criterion given its test |

@@ -27,6 +27,7 @@ import re
 import shlex
 import sys
 import tempfile
+import unicodedata
 from pathlib import Path, PurePosixPath
 from typing import NamedTuple
 
@@ -5860,6 +5861,17 @@ _PREFIX = r"(?:[bfrtu]|[bft]r|r[bft])"
 _PREFIX_WORD = re.compile(_PREFIX)
 #: Not the end of a path or an id, nor the `t` of `don't`.
 _PREFIX_QUOTE = re.compile(rf"(?<!\w)(?<!\w[/.\-:@#~])(?!(?<=\w['\u2019])t[\"'])({_PREFIX})(?=[\"'])")
+#: What prints as nothing: Unicode's default-ignorable characters, the annotation marks and the
+#: controls that are no white space. A copy may hold one its source does not.
+_UNSEEN = re.compile("[\x00-\x08\x0e-\x1b\x7f-\x84\x86-\x9f\u00ad\u034f\u061c\u115f\u1160\u17b4\u17b5"
+                     "\u180b-\u180f\u200b-\u200f\u202a-\u202e\u2060-\u206f\u3164\ufe00-\ufe0f\ufeff"
+                     "\uffa0\ufff0-\ufffb\U0001bca0-\U0001bca3\U0001d173-\U0001d17a"
+                     "\U000e0000-\U000e0fff]")
+#: Markdown that stands inside a sentence and is not in what it says: an emphasis or inline HTML
+#: mark between two letters, and a link's address, which is one piece with no space in it. Words
+#: in a link's title stay, so nothing said there is lost.
+_IN_WORD = re.compile(r"(?<=\w)(?:\*+|~~|`+|</?(?:b|i|u|s|em|strong|del|mark|span|sub|sup)>)+(?=\w)")
+_LINK_ADDRESS = re.compile(r"\](?:\((?:<[^\s<>]*>|(?:[^\s()]|\([^\s()]*\))*)|\[[^\s\[\]]*\])")
 #: Follows such a letter that a quote follows, so `_words` can tell it.
 _QUOTED = "\x01"
 #: A field's name, on a metadata line or on the `Verified` line a run of the criteria writes.
@@ -5880,13 +5892,18 @@ class _Outside(NamedTuple):
 
 def _words(text: str) -> list[tuple[str, int, bool]]:
     """The words of `text` as copies of it are compared, each with the number of its line and
-    whether it is a letter a string can open with and a quote follows: lower case, less markdown,
+    whether it is a letter a string can open with and a quote follows: lower case, less what
+    prints as nothing (`_UNSEEN`), an accented letter spelt one way (NFKC), less markdown, inside
+    a word too (`_IN_WORD`), and a link's address (`_LINK_ADDRESS`), less
     punctuation, and diff and comment markers, a path or an id one word, a number `0`, an `AC1`
     label or a `:12` line reference left out, and each letter of a script written with no spaces
     a word of its own."""
     out: list[tuple[str, int, bool]] = []
     for n, line in enumerate(text.split("\n")):
-        plain = html.unescape(line).replace("\\n", " ").replace("\\", "").casefold()
+        plain = html.unescape(line).replace("\\n", " ").replace("\\", "")
+        if not (plain.isascii() and plain.isprintable()):
+            plain = unicodedata.normalize("NFKC", _UNSEEN.sub("", plain))
+        plain = _IN_WORD.sub("", _LINK_ADDRESS.sub("] ", plain.casefold()))
         for part in _WORD_BREAK.split(_PREFIX_QUOTE.sub(rf" \1{_QUOTED} ", plain)):
             for piece in (part,) if part.isascii() else _WORD_PIECE.findall(part):
                 word = re.sub(r":\d+(?:-\d+)?$", "", _WORD_EDGE.sub("", piece))

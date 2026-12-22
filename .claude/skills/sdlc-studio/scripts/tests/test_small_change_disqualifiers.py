@@ -15,6 +15,7 @@ SCR = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(SCR))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import gitutil  # noqa: E402
+import loader  # noqa: E402
 import small_change  # noqa: E402
 from lib import run_state  # noqa: E402
 
@@ -159,6 +160,31 @@ class SmallChangeDisqualifierTests(unittest.TestCase):
         self.assertIn("no longer qualifies", out)
         self.assertIn("src/c.py", out)
         self.assertNotIn("src/b.py", out)
+
+    def test_the_page_says_which_undeclared_files_are_caught(self) -> None:
+        """BG2177. MUTANT: the page says every undeclared file rules the change out. Each clause of
+        its sentence is run: a test and a document do not, and the brief names them only from a
+        commit that names the unit."""
+        page = (SCR.parent / "reference-sprint.md").read_text(encoding="utf-8")
+        self.assertIn("`outgrew-declaration` (production files outside `Affects` changed since the base). A test "
+                      "or a markdown file outside `Affects` does not rule the change out: the review brief names "
+                      "it when the commit's subject or `Refs:` line names the unit, and nothing shows one in a "
+                      "commit that names no unit", page)
+        critic = loader.load_script("critic")
+        for message, named in (("tidy up", False), ("fix(BG0001): tidy up", True)):
+            with self.subTest(message), tempfile.TemporaryDirectory() as d:
+                root = _project(Path(d))
+                _unit(root, "BG0001", "src/a.py")
+                base = self.started(root)
+                (root / "tests").mkdir(exist_ok=True)
+                for name in ("tests/test_z.py", "README.md"):
+                    (root / name).write_text("edited\n", encoding="utf-8")
+                gitutil.git(["add", "-A"], root)
+                gitutil.git(["commit", "-q", "-m", message], root)
+                self.assertEqual(self.check(root, "BG0001")[0], 0)
+                block = critic._undeclared_block(root, "BG0001", "BG0001", base, ["src/a.py"])
+                for name in ("tests/test_z.py", "README.md"):
+                    self.assertEqual(named, name in block, block)
 
     def started(self, root: Path, uid: str = "BG0001") -> str:
         _commit(root)
