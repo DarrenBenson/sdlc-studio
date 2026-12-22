@@ -211,7 +211,7 @@ class GateDocsTests(unittest.TestCase):
         steps = set(re.findall(r"`((?:release_cut|gate)\.py [\w-]+)", runbook))
         for row in _read(SKILL / "SKILL.md").splitlines():
             if "release tag" in row:
-                steps |= {m.replace("scripts/", "") for m in re.findall(r"`(scripts/gate\.py --release)`", row)}
+                steps |= {m.replace("scripts/", "") for m in re.findall(r"`(scripts/gate\.py --release)(?: --full)?`", row)}
         callers = "\n".join(_read(p) for p in [*HOOKS.iterdir(), *(REPO / ".github" / "workflows").glob("*.yml")]
                             if p.is_file())
 

@@ -19,6 +19,7 @@ import loader  # noqa: E402
 
 gate = loader.load_script("gate")
 verify_ac = loader.load_script("verify_ac")
+release_cut = loader.load_script("release_cut")
 
 NAMES = ("alpha", "beta")
 
@@ -147,6 +148,107 @@ class CiReuseTests(unittest.TestCase):
             self.assertEqual(res["scope"]["by_reference"], [])
         res, ran = _lane(root, [_run(head, tree)])
         self.assertEqual(ran, ["US0002"], "positive control: the green covering job reuses")
+
+
+class ReuseNeverHidesARedTests(unittest.TestCase):
+    """A story is referred to CI only when each criterion has a verifier and each test it names
+    is still defined, and the green stamp says how much of the green was taken by reference."""
+
+    FOLDER = "gate:\n  ci_reuse:\n    enabled: true\n    jobs:\n      unit: [tools/tests]\n"
+    MODULE = ("import unittest\n\n\ndef helper():\n    return 1\n\n\n"
+              "class ShapeTests(unittest.TestCase):\n    def test_in(self):\n        pass\n\n\n"
+              "class Empty:\n    pass\n")
+
+    def _root(self, stories: dict[str, list[str]]) -> tuple[Path, list[dict]]:
+        """The two-story fixture plus one Done story per entry, each criterion body as given."""
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        root = Path(tmp.name)
+        _fixture(root, self.FOLDER)
+        (root / "tools" / "tests" / "test_shapes.py").write_text(self.MODULE, encoding="utf-8")
+        for sid, bodies in stories.items():
+            blocks = "\n".join(f"### AC{n}: part {n}\n\n- **Then** it holds\n{body}"
+                               for n, body in enumerate(bodies, 1))
+            (root / "sdlc-studio" / "stories" / f"{sid}-extra.md").write_text(
+                f"# {sid}: extra\n\n> **Status:** Done\n\n## Acceptance Criteria\n\n{blocks}",
+                encoding="utf-8")
+        _git(root, "add", "-A")
+        _git(root, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "-m", "stories")
+        return root, [_run(_git(root, "rev-parse", "HEAD"), _git(root, "rev-parse", "HEAD^{tree}"))]
+
+    def test_a_missing_verifier_or_test_is_run_not_referred(self) -> None:
+        def verify(node: str) -> str:
+            return f"- **Verify:** pytest tools/tests/{node}\n"
+        ok = verify("test_alpha.py::test_ok")
+        bad = {
+            "US0010": [ok, ""],                                    # a criterion with no verifier
+            "US0011": [ok, verify("test_alpha.py::test_gone")],    # a deleted function
+            "US0012": [verify("test_gone.py::test_ok")],           # a deleted file
+            "US0013": [verify("test_shapes.py::ShapeTests::test_gone")],
+            "US0014": [verify("test_shapes.py::GoneTests::test_in")],
+            "US0015": [verify("test_shapes.py::helper")],          # defined, but not a test
+            "US0016": [verify("test_shapes.py::Empty")],           # a class holding no test
+            "US0017": [ok + "- **Verified:** no - the author says it is not met\n"],
+        }
+        good = {
+            "US0020": [ok, verify("test_beta.py::test_ok")],
+            "US0021": [verify("test_shapes.py::ShapeTests::test_in")],
+            "US0022": [verify("test_shapes.py::ShapeTests")],
+            "US0023": [verify("test_shapes.py")],
+        }
+        root, runs = self._root({**bad, **good})
+        with_reuse, ran = _lane(root, runs)
+        self.assertEqual(ran, sorted(bad), with_reuse["detail"])
+        self.assertEqual([r["story"] for r in with_reuse["scope"]["by_reference"]],
+                         ["US0001", "US0002", *sorted(good)], "the positive controls are referred")
+        without, ran = _lane(root, [])
+        self.assertEqual(ran, sorted(["US0001", "US0002", *bad, *good]))
+        self.assertGreater(without["count"], 0)
+        self.assertEqual(with_reuse["count"], without["count"],
+                         "reuse leaves every red the run without it finds")
+        for sid in bad:
+            self.assertIn(sid, without["detail"], "each bad story is red with reuse off")
+            self.assertIn(sid, with_reuse["detail"], "and still red with it on")
+
+    def test_a_file_that_cannot_be_read_as_python_is_run(self) -> None:
+        root, runs = self._root({})
+        path = root / "tools" / "tests" / "test_beta.py"
+        for text in ("def test_ok(:\n", "def test_ok():\n    pass\n\0"):
+            path.write_text(text, encoding="utf-8")
+            self.assertFalse(verify_ac.story_tests_defined(
+                root / "sdlc-studio" / "stories" / "US0002-beta.md", root), repr(text))
+        self.assertTrue(verify_ac.story_tests_defined(
+            root / "sdlc-studio" / "stories" / "US0001-alpha.md", root), "positive control")
+
+    def test_the_stamp_carries_the_reference_count(self) -> None:
+        def tag(root: Path) -> tuple[bool, str]:
+            with mock.patch.object(release_cut, "forge_ci_state",
+                                   lambda _r, _c: ("success", "CI passed")):
+                return release_cut.tag_check(root, "HEAD")
+        ok = "- **Verify:** pytest tools/tests/test_alpha.py::test_ok\n"
+        root, runs = self._root({"US0010": [ok, ok]})
+        res, ran = _lane(root, runs)
+        self.assertEqual((res["count"], ran), (0, []), res["detail"])
+        release_cut.record_green(root, "HEAD")
+        stamp = release_cut.green_stamp(root)
+        self.assertEqual((stamp["by_reference_acs"], stamp["by_reference_runs"]), (4, ["9001"]),
+                         "criteria are counted, not the three stories")
+        allowed, reason = tag(root)
+        self.assertTrue(allowed, reason)
+        self.assertIn("4 AC(s) verified by reference to CI run 9001, not executed", reason)
+        # An older stamp holds no count: the verdict is the one it always gave.
+        for key in ("by_reference_acs", "by_reference_runs"):
+            del stamp[key]
+        release_cut._green_path(root).write_text(gate.json.dumps(stamp), encoding="utf-8")
+        self.assertEqual(tag(root), (True, reason.split("; 4 AC(s)")[0]))
+        # A run that executed everything stamps a zero, and the verdict names no reference.
+        res, ran = _lane(root, [])
+        self.assertEqual((res["count"], len(ran)), (0, 3), res["detail"])
+        release_cut.record_green(root, "HEAD")
+        self.assertEqual(release_cut.green_stamp(root)["by_reference_acs"], 0)
+        allowed, reason = tag(root)
+        self.assertTrue(allowed, reason)
+        self.assertNotIn("by reference", reason)
 
 
 if __name__ == "__main__":

@@ -35,15 +35,19 @@ Related: reference-reconcile.md (drift check), reference-verify.md (AC verificat
       render, such as one that does not carry the latest signature, and, once the cut version
       has a signed report to summarise, an evidence pack that is missing or was built before
       the records it summarises last changed, naming the command that regenerates each.
-- [ ] `python3 "$CLAUDE_SKILL_DIR/scripts/gate.py" --root . --release` – **exit 0**.
+- [ ] `python3 "$CLAUDE_SKILL_DIR/scripts/gate.py" --root . --release --full` – **exit 0**.
+      Keep `--full`: without it the verify pass leaves out the stories the files changed since the
+      last green full verify do not reach, and `tag-check` refuses a changed-only green.
       This is the mechanical half of the whole checklist in a single command with a single
       exit code: every standard gate check (conformance, drift, validate, integrity,
       duplicate-id, doc-coverage, ...) **plus** an executing pass over every story's
       `Verify:` expression, naming each red AC. It executes the verifiers rather than
       reading the stored verify-report, because a merged report carries a story's last
       green forward and a stale green is exactly how a rotted verify layer reaches a tag.
-      It writes nothing (no `Verified:` back-annotation, no report rewrite), so it is safe
-      to run repeatedly and from a hook. Each verifier runs under a 900 s ceiling, so no
+      It writes no tracked file (no `Verified:` back-annotation, no report rewrite), only its
+      records under `sdlc-studio/.local/`, so it is safe to run repeatedly. A criterion red in
+      the parallel pass runs again alone before it counts, and with `gate.ci_reuse` on a story a
+      green CI run on this tree covers is counted as verified by reference, not executed. Each verifier runs under a 900 s ceiling, so no
       override is needed for a criterion that takes minutes; a timeout reads as a
       red AC, so on a slower machine set `SDLC_VERIFY_TIMEOUT=<seconds>` higher rather than
       chase a regression that is not there. It fails on a red AC carried by a story that claims

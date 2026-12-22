@@ -4,7 +4,7 @@
 > **Created:** 2026-12-22
 > **Created-by:** sdlc-studio new
 > **Raised-by:** sdlc-studio; agent; v1
-> **Affects:** .claude/skills/sdlc-studio/scripts/reconcile.py, .claude/skills/sdlc-studio/scripts/critic.py, .claude/skills/sdlc-studio/scripts/sprint.py, .claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py, changelog.d/BG2142.md
+> **Affects:** .claude/skills/sdlc-studio/scripts/reconcile.py, .claude/skills/sdlc-studio/scripts/critic.py, .claude/skills/sdlc-studio/scripts/sprint.py, .claude/skills/sdlc-studio/reference-story.md, .claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py, changelog.d/BG2142.md
 > **Origin:** gap (US1391)
 > **Severity:** Medium
 > **Points:** 1
@@ -32,7 +32,7 @@ Ask `external_sources` for each unit the history section names, and print an ext
 
 ## Acceptance Criteria
 
-- [ ] **AC1 (invariant)** Text of an external unit, its request, its verdicts or a file that copies them is never printed outside a fence in any brief (`sprint.py lane brief`, `critic.py brief` at each tier and seat, a joint brief, a re-review, an approach brief), whichever unit the brief is for. One test plants a marked phrase in every such source and searches every brief for it
+- [ ] **AC1 (invariant)** Text of an external unit, its request, its verdicts or a file that copies them is never printed outside a fence in any brief (`sprint.py lane brief`, `critic.py brief` at each tier and seat, a joint brief, a re-review, an approach brief), whichever unit the brief is for. One test plants a marked phrase in every such source and searches every brief for it. A copy is a run of 6 consecutive words of an external artefact's body or of a finding recorded against it, compared without case, markdown, punctuation or line breaks, or a title or finding of three to five words whole; a run mostly of paths, ids or numbers, or one the tools write into every artefact, is not one, and a paraphrase cannot be detected
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::NoLeakSweepTests::test_no_brief_prints_an_external_phrase_outside_a_fence
 - [ ] **AC2** Both briefs of an ordinary unit that shares a file with a delivered external unit print that unit's title and findings only inside the fence
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::FileHistoryFenceTests::test_an_external_units_history_is_fenced_in_an_ordinary_units_briefs
@@ -45,3 +45,4 @@ Ask `external_sources` for each unit the history section names, and print an ext
 | --- | --- | --- |
 | 2026-12-22 | sdlc-studio | Created via `new` (deterministic) |
 | 2026-12-22 | Claude (v6.8 run 5) | Groomed for run 5: each criterion names its test |
+| 2026-12-22 | Claude (v6.8 run 5) | AC1 states the rule that decides a copy, after the round 1 REJECT |

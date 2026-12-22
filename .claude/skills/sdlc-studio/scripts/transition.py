@@ -791,6 +791,40 @@ def annotate(repo_root: Path | str, artifact_id: str, field: str, value: str) ->
             "changed": new_text != text, "path": str(path)}
 
 
+def _without_field(text: str, name: str) -> str:
+    """`text` with the metadata field `name` taken out of its head (everything above the first
+    `## ` heading), in each shape `sdlc_md.extract_field` reads: a line of its own goes with its
+    line, and a field sharing a line goes with one `·`. Text below the head is left alone."""
+    cut = re.search(r"^## ", text, re.M)
+    head, rest = (text[:cut.start()], text[cut.start():]) if cut else (text, "")
+    lines = []
+    for line in head.splitlines(keepends=True):
+        kept = re.sub(rf"[ \t]*·[ \t]*\*\*{re.escape(name)}:\*\*.*?(?=[ \t]*{_VALUE_END})", "", line)
+        opening = re.match(rf"([ \t]*>?[ \t]*)\*\*{re.escape(name)}:\*\*.*?{_VALUE_END}"
+                           rf"[ \t]*·?[ \t]*", kept)
+        if opening:
+            kept = opening[1] + kept[opening.end():]
+            if not kept.strip(" \t>\n"):
+                continue
+        lines.append(kept)
+    return "".join(lines) + rest
+
+
+def unannotate(repo_root: Path | str, artifact_id: str, field: str) -> bool:
+    """Take one metadata field off an artefact: the inverse of `annotate`, refusing the same
+    gate-protected fields. True when the file changed, False when it did not carry the field."""
+    if field.strip().lower() in _ANNOTATE_DENYLIST:
+        raise ValueError(f"unannotate refuses the gate-protected field {field!r}")
+    path, _type = _find(Path(repo_root), artifact_id)
+    if path is None:
+        raise FileNotFoundError(f"cannot clear {field} on {artifact_id}: artifact not found")
+    text = path.read_text(encoding="utf-8")
+    new_text = _without_field(text, field)
+    if new_text != text:
+        sdlc_md.atomic_write(path, new_text)
+    return new_text != text
+
+
 _REVISION_HEAD_RE = re.compile(r"^##\s+Revision History\s*$", re.MULTILINE)
 
 
@@ -1200,7 +1234,12 @@ def _small_change_code_reasons(root: Path, shown: str, text: str, verdict: dict 
     judged = small_change.recorded_code(str((verdict or {}).get("source") or ""))
     if not judged and small_change.code_state(root, text):
         out.append(f"{shown}'s approval holds no record of the code it judged, so whether that "
-                   f"code has changed since cannot be read: {again}")
+                   f"code has changed since cannot be read. Only a brief cut here after "
+                   f"`small_change.py start` records it, so one cut before the start must be cut "
+                   f"again: {again}")
+    elif not small_change.holds_modes(judged):
+        out.append(f"{shown}'s approval was recorded without the file modes of the code it "
+                   f"judged, so whether one has changed since cannot be read: {again}")
     elif moved := small_change.moved_since(root, text, judged):
         out.append(f"{shown}'s approving reviewer did not read the code it would close on: "
                    f"{', '.join(moved)} changed since the approval. Put the approved content "
@@ -1214,12 +1253,59 @@ def _small_change_code_reasons(root: Path, shown: str, text: str, verdict: dict 
              if b.ac_id not in (entry.get("passed") or [])]
     if unrun:
         out.append(f"{shown} has no recorded green run of {', '.join(unrun)}: {rerun}")
-    elif not isinstance(entry.get("code"), dict):
-        out.append(f"{shown}'s recorded green run does not say what code it ran over: {rerun}")
+    elif not isinstance(entry.get("code"), dict) or not small_change.holds_modes(entry["code"]):
+        out.append(f"{shown}'s recorded green run does not say what code, file modes included, "
+                   f"it ran over: {rerun}")
     elif moved := small_change.moved_since(root, text, entry["code"], tree_only=True):
         out.append(f"{shown}'s recorded green run was over other code: {', '.join(moved)} changed "
                    f"since it: {rerun}")
     return out
+
+
+def _small_change_seat_owed(root, uid: str) -> tuple[str, str] | None:
+    """`(seat owed, why)` for a top-risk-class unit on the small-change path that fewer than two
+    independent seats have approved, else None. A seat counts by its latest verdict since the
+    last REJECT, when that passed over the same code as the unit's latest verdict (the `code:`
+    tokens of the ledger row). `critic.second_seat_owed` is not the reader here: outside a run
+    it ends a delivery at an APPROVE unless `lane accept` held it, and no lane runs on this
+    path. It still answers for a row that recorded no code."""
+    import critic  # noqa: PLC0415 - call time: it imports this module
+    import small_change  # noqa: PLC0415
+    if not critic._top_class(root, uid):
+        return None
+    rows = critic.unit_review_rounds(root, uid)
+    repaired = max((i for i, r in enumerate(rows)
+                    if str(r.get("verdict") or "").upper() == critic.REJECT
+                    and not critic.seat_passed(root, uid, r)), default=-1)
+    latest = {critic.verdict_seat(root, r.get("reviewer") or ""): r for r in rows[repaired + 1:]}
+
+    def judged(row: dict) -> dict[str, str]:
+        code = small_change.recorded_code(str(row.get("source") or ""))
+        return {name: blobs[0] for name, blobs in code.items()}
+
+    code = judged(rows[-1]) if rows else {}
+    if not code:
+        why = critic.second_seat_owed(root, uid)
+        if not why:
+            return None
+    seats, notes = [], ""
+    for seat, row in sorted(latest.items()):
+        counts, because = critic.independence(row.get("reviewer", ""), row.get("author", ""),
+                                              row.get("source", ""))
+        if not counts:
+            notes += f"; the {seat} seat's APPROVE does not count: {because}"
+        elif judged(row) != code:
+            notes += f"; the {seat} seat's APPROVE was of other code"
+        else:
+            seats.append(seat)
+    if code:
+        if len(seats) >= 2:
+            return None
+        why = f"only the {' and '.join(seats) or 'no'} seat has approved{notes}"
+    import sprint  # noqa: PLC0415 - deferred: only a refusal names the seat a lane would brief
+    author = critic.verdict_seat(root, rows[-1].get("author") or "") if rows else None
+    second = sprint.second_review_seat(root, author)
+    return (second if second not in seats else sprint.FIRST_REVIEW_SEAT), why
 
 
 def small_change_standing(root, uid: str, text: str, *, closed: bool = False,
@@ -1229,8 +1315,9 @@ def small_change_standing(root, uid: str, text: str, *, closed: bool = False,
 
     The predicate is `small_change.disqualifiers` less its run arms (a run holding the unit
     matters only when the path starts), and "covered" is `conformance.critiqued_unmet`: an
-    independent APPROVE at the depth the unit's risk band demands. A base or a read that cannot
-    be taken is a reason, never a pass. A covered unit must also stand on the code its approving
+    independent APPROVE at the depth the unit's risk band demands, and a second seat's over the
+    same code in the top risk class (`_small_change_seat_owed`). A base or a read that cannot be taken is a
+    reason, never a pass. A covered unit must also stand on the code its approving
     verdict judged, with a recorded green run over it (`_small_change_code_reasons`).
 
     `closed=True` is for a reader judging a unit after it closed (`close_owed`): it drops the
@@ -1269,6 +1356,16 @@ def small_change_standing(root, uid: str, text: str, *, closed: bool = False,
     except Exception as exc:  # noqa: BLE001
         return [f"{shown}'s review could not be read ({exc})"]
     if not owed:
+        try:
+            second = _small_change_seat_owed(root, uid)
+        except Exception as exc:  # noqa: BLE001 - an unread seat is a refusal, never a pass
+            return [f"whether {shown} still owes a second seat could not be read ({exc})"]
+        if second:
+            seat, why = second
+            return [f"{shown} is in the top risk class, which takes two independent seats, and "
+                    f"{why}, so the {seat} seat is owed: run `python3 scripts/critic.py brief "
+                    f"--unit {shown} --seat {seat}`, have that seat judge it, and record the "
+                    f"verdict"]
         if closed or review_only:
             return []
         try:
@@ -1277,7 +1374,9 @@ def small_change_standing(root, uid: str, text: str, *, closed: bool = False,
             return [f"{shown}'s code could not be compared with what was approved ({exc})"]
     why = ""
     if verdict and verdict.get("verdict") == critic.APPROVE and not critic.is_independent(verdict):
-        why = " (its APPROVE is a self-review: the reviewer is the author)"
+        why = " (its APPROVE does not count: " + critic.independence(
+            verdict.get("reviewer", ""), verdict.get("author", ""),
+            verdict.get("source", ""))[1] + ")"
     elif owed[0] == conformance.HALF_TIER:
         why = " (the recorded review is lighter than its risk band demands)"
     return [f"{shown} took the small-change path and still owes {owed[0]}{why}: run "

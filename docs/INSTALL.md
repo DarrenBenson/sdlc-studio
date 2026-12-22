@@ -143,7 +143,9 @@ Note: opencode's Windows global skills path follows its cross-platform
 
 ## Native installers
 
-Because SDLC Studio is a standard skill, each tool's own installer also works:
+`install.sh` (`install.ps1` on Windows) is the one supported path. Because SDLC Studio is a
+standard skill, a tool's own installer may also take it, but neither command below has a recorded
+test with this repository, so treat both as untested:
 
 ```bash
 gh skills install DarrenBenson/sdlc-studio sdlc-studio          # GitHub Copilot (gh >= 2.90)
@@ -182,8 +184,8 @@ Agent Plugins and the Gemini CLI follow their published layout (a `skills/` fold
 but nothing was installed with either. The Gemini CLI documents installing an extension from a
 repository or a local path and requires `gemini-extension.json` in the extension root; it
 documents no subfolder install and no symlink handling, so an install from this repository
-copies the whole repository, not only the skill. Use `gemini skills install` or `install.sh`
-for the supported path.
+copies the whole repository, not only the skill. `gemini skills install` is untested too; use
+`install.sh --target gemini`, the supported path.
 
 `install.sh` still works for every harness and stays the supported path. No marketplace
 listing exists yet: submitting to one waits for Darren Benson's go-ahead, and nothing in this

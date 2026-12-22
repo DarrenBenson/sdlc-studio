@@ -2743,21 +2743,26 @@ def base_ref(repo_root: Path | str) -> str:
 
 
 def unit_run_base_ref(repo_root: Path | str, unit: str) -> str:
-    """The base ref of the run whose APPROVED BATCH names `unit`, open or CLOSED, or "".
+    """The base ref of the latest run whose APPROVED BATCH names `unit`, open or CLOSED, or "".
 
     The ref belongs to the unit's run, not to whether that run is still open: the terminal
     transitions fire at `sprint close --apply-signoff`, after the run is stamped ended, and a
-    reader that took only an open run's ref would refuse every story at its own close. A run
-    whose batch does not name the unit is never read - its ref is about other work.
+    reader that took only an open run's ref would refuse every story at its own close. The
+    current record answers first; once a later run has replaced it, the newest archived run
+    naming the unit does (`archived`). A run whose batch does not name the unit is never read -
+    its ref is about other work.
     """
+    want = sdlc_md.norm_id(unit)
+
+    def names(state: dict) -> bool:
+        return want in {sdlc_md.norm_id(str(u)) for u in (state.get("batch") or [])}
+
     try:
         state = read(repo_root) or {}
     except RunStateError:
         return ""     # unreadable is reported by the run's own readers; here it is "no run names it"
-    want = sdlc_md.norm_id(unit)
-    batch = [sdlc_md.norm_id(str(u)) for u in (state.get("batch") or [])]
-    if want not in batch:
-        return ""
+    if not names(state):
+        state = next((rec for rec in reversed(archived(repo_root)) if names(rec)), {})
     return str(state.get(BASE_REF) or "")
 
 
@@ -2768,8 +2773,9 @@ SMALL_CHANGE_FIELD = "Small-change"
 def unit_base_ref(repo_root: Path | str, unit: str) -> str:
     """The commit `unit`'s change is measured against, or "": the base of the OPEN run whose batch
     names it (that run wins over the unit's own field), else the later of the unit's `Small-change`
-    field and the base of an ended run that named it (the terminal transitions fire after the run
-    ends), or whichever one of the two there is. The run's base is the later only when the field's
+    field and the base of the latest ended run that named it (`unit_run_base_ref`: the terminal
+    transitions fire after the run ends, and a later run may have replaced its record), or
+    whichever one of the two there is. The run's base is the later only when the field's
     commit is its ancestor and differs from it; unrelated, unreadable or with no git, the field
     stands. A run about other work is never read. The brief, revert-check and the line-coverage
     report read it here, so they agree about a unit's base, except a unit carried at the review cap,
@@ -2792,6 +2798,50 @@ def unit_base_ref(repo_root: Path | str, unit: str) -> str:
     if field and not (run and _strictly_precedes(Path(repo_root), field, run)):
         return field
     return run
+
+
+def small_change_bases(repo_root: Path | str, units) -> dict[str, str]:
+    """`{unit: value}` for each of `units` whose file carries the `Small-change` field."""
+    import transition  # noqa: PLC0415 - call time: the field's one reader, and it imports this
+    out = {}
+    for unit in units or []:
+        found = sdlc_md.find_by_id(Path(repo_root), str(unit))
+        text = sdlc_md.read_text_safe(found[0]) if found else ""
+        if transition.carries_small_change(text):
+            out[str(unit)] = (sdlc_md.extract_field(text, SMALL_CHANGE_FIELD) or "").strip()
+    return out
+
+
+def _take_from_small_change(repo_root: Path | str, state: dict) -> None:
+    """Take the `Small-change` field off every unit the open run `state` holds, each named on
+    stderr in one line with the base it held: the run delivers the unit now, so its base is the
+    run's and its close is the run's to owe (`close_owed`). Every route into a batch ends here
+    (`open_run`, `add_to_batch`, `reopen_run`). It never refuses the run: a field that could not
+    be taken off is said, with the unit."""
+    try:
+        import transition  # noqa: PLC0415 - call time: it imports this module
+        held = small_change_bases(repo_root, state.get("batch"))
+    except Exception as exc:  # noqa: BLE001 - said, never a reason to refuse the run
+        print(f"WARNING whether run {state.get('run_id')} took a unit from the small-change path "
+              f"could not be read ({exc}): {', '.join(map(str, state.get('batch') or []))}",
+              file=sys.stderr)
+        return
+    for unit, base in held.items():
+        shown = sdlc_md.display_id(repo_root, unit)
+        was = f"{shown} was on the small-change path (base {base or 'not recorded'})"
+        try:
+            transition.unannotate(repo_root, unit, SMALL_CHANGE_FIELD)
+            left = small_change_bases(repo_root, [unit])
+            why = "the field is still in the file" if left else ""
+        except Exception as exc:  # noqa: BLE001 - as above
+            why = str(exc)
+        if why:
+            print(f"WARNING {was} and run {state.get('run_id')} takes it, but its "
+                  f"`{SMALL_CHANGE_FIELD}` field could not be cleared ({why}): delete that line "
+                  f"by hand, or the run's close is not owed for {shown}", file=sys.stderr)
+        else:
+            print(f"{was}: run {state.get('run_id')} takes it, so its `{SMALL_CHANGE_FIELD}` "
+                  f"field is cleared and its base is the run's", file=sys.stderr)
 
 
 def _strictly_precedes(root: Path, older: str, newer: str) -> bool:
@@ -2970,7 +3020,9 @@ def open_run(repo_root: Path | str, batch: list[str] | None = None, goal: str | 
             state["plan"] = plan
         return state
 
-    return _mutate(repo_root, apply)
+    state = _mutate(repo_root, apply)
+    _take_from_small_change(repo_root, state)
+    return state
 
 
 def update(repo_root: Path | str, **fields) -> dict:
@@ -3053,7 +3105,9 @@ def add_to_batch(repo_root: Path | str, unit_id: str, reason: str = "") -> dict:
         state["batch_changes"] = list(state.get("batch_changes") or []) + [entry]
         return state
 
-    return _mutate(repo_root, apply)
+    state = _mutate(repo_root, apply)
+    _take_from_small_change(repo_root, state)
+    return state
 
 
 def appetite_record(*, accepted_units: int, accepted_minutes: float,
@@ -3779,7 +3833,9 @@ def reopen_run(repo_root: Path | str, reason: str) -> dict:
         state["ended_at"] = None
         return state
 
-    return _mutate(repo_root, apply)
+    state = _mutate(repo_root, apply)
+    _take_from_small_change(repo_root, state)
+    return state
 
 
 def close_run(repo_root: Path | str, outcome: str, handoff: str | None = None) -> dict:

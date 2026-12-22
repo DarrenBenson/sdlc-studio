@@ -16,6 +16,7 @@ A fix that fits one production file needs no run. The rows run in order; `refere
 | Do | Command | Instead of |
 | --- | --- | --- |
 | File the bug (a story: `artifact.py new`) | `file_finding.py file --fields-file <doc>` | writing the bug file by hand |
+| Triage a bug filed at `inbox`, as a schema 3 project files it: `start` refuses it untriaged | `transition.py set <id> Open --triaged-by "<name>; <human, persona or agent>; <version>" --triage-severity <severity>` | editing the Status line, or triaging your own finding |
 | Ask whether it fits the path | `small_change.py check --unit <id>` | judging the size by eye |
 | Take the path and record the base commit | `small_change.py start --unit <id>` | noting `git rev-parse HEAD` yourself |
 | Run the criterion before the fix: it must fail | `verify_ac.py run --id <id>` | claiming the test fails without it |

@@ -3,7 +3,7 @@
 > **Status:** Open
 > **Severity:** Medium
 > **Points:** 1
-> **Affects:** .claude/skills/sdlc-studio/scripts/transition.py, .claude/skills/sdlc-studio/scripts/tests/test_small_change_terminal.py, .claude/skills/sdlc-studio/scripts/tests/test_transition.py, changelog.d/BG2149.md
+> **Affects:** .claude/skills/sdlc-studio/scripts/transition.py, .claude/skills/sdlc-studio/scripts/tests/test_small_change_terminal.py, .claude/skills/sdlc-studio/scripts/tests/test_transition.py, changelog.d/BG2149.md, .claude/skills/sdlc-studio/reference-sprint.md
 > **Origin:** gap (US1050)
 > **Evidence:** five-leg review before v6.8.0, CODE-2
 > **Created:** 2026-12-22

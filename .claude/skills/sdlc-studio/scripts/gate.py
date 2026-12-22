@@ -5,8 +5,8 @@ One command that runs the deterministic checks (conformance, reconcile drift, va
 constitution, integrity) over the artifact graph, prints a consolidated pass/fail, and
 exits non-zero only when a *blocking* check fails. No network, no CI/cloud assumption -
 runnable as a bare shell step in any CI (GitHub Actions, GitLab, Jenkins, a pre-commit
-hook). `--only` / `--skip` select checks. `--release` is the pre-tag form: the same gate plus
-an EXECUTING acceptance-criteria verify pass, as one exit code. Every route refuses first,
+hook). `--only` / `--skip` select checks. `--release --full` is the pre-tag form: the same gate
+plus an EXECUTING acceptance-criteria verify pass, as one exit code. Every route refuses first,
 with exit 2 and before any verb or lane, where PyYAML cannot be imported (`pyyaml_refusal`).
 
 Each check is a callable `fn(root) -> {"count": int, "blocking": bool, "detail": str}`;
@@ -2265,15 +2265,15 @@ def verify_full_due(root: str) -> str | None:
 
 
 #: What the last release verify run covered, kept beside the base. `release_cut.record_green`
-#: copies its mode onto the green stamp, so `tag-check` can tell a changed-only pass from a full
-#: one. `release_cut.VERIFY_RUN_REL` names the same file: one test pins them equal.
+#: copies its mode and its count of criteria verified by reference onto the green stamp, so
+#: `tag-check` can tell a changed-only pass from a full one and say what was not executed. `release_cut.VERIFY_RUN_REL` names the same file: one test pins them equal.
 VERIFY_RUN_FILE = "sdlc-studio/.local/last-release-verify.json"
 
 
 def record_verify_run(root: str, res: dict) -> None:
     """Write the mode and size of this release verify run against the commit it ran on.
 
-    Written for every outcome; the stamp reader takes only the mode and the criteria counts, and
+    Written for every outcome; the stamp reader takes only the mode, the counts and the references, and
     only for the commit it stamps. A changed-only run is recorded as changed-only whatever it
     ran, and a run that executed nothing records `ran` as 0: neither is a full green."""
     import subprocess
@@ -2462,7 +2462,9 @@ def ci_reuse_split(root: str, stories: list) -> tuple[list, list[dict]]:
     a CI run that is green on exactly this tree, and a green job in that run which the config
     maps (`gate.ci_reuse.jobs`: job name to the test files or folders it runs) to every test
     file the story's criteria name. A story with any criterion that is not one bare pytest
-    node, or any file no green job covers, executes in full. Each reference names the run id,
+    node, or any file no green job covers, executes in full. So does one with a criterion that
+    has no verifier or names a test its file no longer defines (`verify_ac.story_tests_defined`):
+    the job shows that the files ran, not that each criterion has a test in them. Each reference names the run id,
     its commit, the job and the tree, and lists the criteria it stands for.
     """
     import config  # noqa: PLC0415 - local: only the release lane reads the reuse settings
@@ -2484,6 +2486,7 @@ def ci_reuse_split(root: str, stories: list) -> tuple[list, list[dict]]:
             if job.get("conclusion") == "success" and isinstance(prefixes, list):
                 covers.append((run, job["name"], [str(p) for p in prefixes]))
     to_run, refs = [], []
+    nodes: dict = {}
     for story in stories:
         files = verify_ac.story_pytest_files(story)
         hit = None
@@ -2492,7 +2495,7 @@ def ci_reuse_split(root: str, stories: list) -> tuple[list, list[dict]]:
                              for f in files):
                 hit = (run, name)
                 break
-        if hit is None:
+        if hit is None or not verify_ac.story_tests_defined(story, root, nodes):
             to_run.append(story)
             continue
         sid = sdlc_md.extract_record_id(Path(story).stem) or Path(story).stem
@@ -4478,8 +4481,9 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--release", action="store_true",
                    help="Pre-tag gate: also EXECUTE the Verify: expressions of the stories the "
                         "files changed since the last green full verify reach (changed-only; "
-                        "see --full) and fail on any red or unproven AC (read-only - no Verified: back-annotation, "
-                        "no report rewrite). One command, one exit code, before you tag. "
+                        "see --full) and fail on any red or unproven AC (no tracked file is written: no "
+                        "Verified: back-annotation, no report rewrite). Before you tag, run "
+                        "--release --full: one command, one exit code. "
                         "Deselecting the `verify` lane under --release is refused. The bare "
                         "`pytest <node>` verifiers run as one batch, on every core when the "
                         "`pytest` on PATH takes pytest-xdist's -n, under its own ceiling "
@@ -4491,7 +4495,8 @@ def build_parser() -> argparse.ArgumentParser:
                         "module carrying `serial_only` runs alone after them")
     p.add_argument("--full", action="store_true",
                    help="--release: verify the whole corpus, not only what changed since the "
-                        "last green full verify. The report names the mode either way, and "
+                        "last green full verify. The form to run before a tag: "
+                        "`release_cut.py tag-check` refuses a changed-only green. The report names the mode either way, and "
                         "`gate.full_verify_every` forces it on a schedule")
     p.add_argument("--allow-external", dest="allow_external", action="store_true",
                    help="--release: run shell-backed verifiers on stories stamped "

@@ -304,6 +304,16 @@ python3 "$CLAUDE_SKILL_DIR/scripts/verify_ac.py" lint --bugs
 The pair is judged within one artefact only. A bug naming the selector of the story that fixed it
 is correct sharing - the bug's fix is the story's criteria - and is never reported.
 
+## Whole suites and live identifiers
+
+For a story still being authored, `lint` also warns on:
+
+- a `Verify:` line that runs a whole suite, naming the narrower form.
+  `quality.refuse_whole_suite_verify: true` refuses it, unless a `- **Whole-suite:** <why>` line
+  under it says why the suite is the subject.
+- a test file that matches a pattern in `quality.live_identifier_patterns` (your live hostnames,
+  device ids or account ids). `quality.refuse_live_identifiers: true` refuses it.
+
 ## See Also
 
 - `reference-verify.md` - Full design, DSL table, gated completion

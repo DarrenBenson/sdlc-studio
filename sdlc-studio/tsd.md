@@ -54,8 +54,8 @@ a pass.
 - Hold the markdown corpus to its house style (British English, no em dashes, no
   banned jargon, no private project names) and structural invariants (resolvable
   links, valid frontmatter, line budgets, version consistency) on every commit.
-- Keep the release gate honest: `gate.py --release` EXECUTES every story's `Verify:`
-  expression rather than reading a report that could carry a stale green, and refuses
+- Keep the release gate honest: `gate.py --release --full` EXECUTES every story's `Verify:`
+  expression (without `--full`, only the stories the changed files reach) rather than reading a report that could carry a stale green, and refuses
   to print a release verdict over an unexamined AC layer.
 - Make the markdown-behaviour test gap explicit rather than implicit, so a future
   test backlog can close it.
@@ -469,7 +469,7 @@ Additional gates that back the NFRs but sit outside the four PRD headings:
 | Skill frontmatter | `validate_skill.py`: valid against Agent Skills standard | Yes |
 | Version consistency | `check_versions.py`: all homes agree (CHANGELOG advisory between releases, required at release) | Yes, on every commit (the pre-commit `versions` lane), and strictly at release |
 | Release tag guard | `release_cut.py tag-check --commit <sha>` refuses unless the release gate was recorded green on that commit and the forge reports CI passed on it. It does not ask whether a close is owed: `sprint sign` seals each run, and an owed close is reported by the `status`/`hint` advisory. | Yes (tag) |
-| Release version lane | `gate.py --release` binds a blocking `versions` lane that runs `check_versions --strict`, so the pre-tag obligation is ONE command with ONE exit code rather than a gate plus a separate check whose exit code can be dropped. Invoked as a subprocess: `check_versions.py` is a repo-only development tool, so a consuming project reports the lane N/A rather than failing on a tool it never had. A manual pre-tag step (D0375). | Yes (release) |
+| Release version lane | `gate.py --release` binds a blocking `versions` lane that runs `check_versions --strict`, so the pre-tag obligation is ONE command (`gate.py --release --full`) with ONE exit code rather than a gate plus a separate check whose exit code can be dropped. Invoked as a subprocess: `check_versions.py` is a repo-only development tool, so a consuming project reports the lane N/A rather than failing on a tool it never had. A manual pre-tag step (D0375). | Yes (release) |
 | Neutrality | `check_neutrality.py`: no private consuming-project name in a tracked file | Yes |
 | Coverage floor | `coverage report --omit='*/tests/*' --fail-under=80`: statement coverage of the script tier at or above the 80% floor | Yes |
 | Security scan | `bandit -r .claude/skills/sdlc-studio/scripts -ll -x '*/tests/*' -q`: no medium-or-high severity finding in the shipped script tier | Yes |
@@ -521,7 +521,7 @@ route by which `--skip retro` once silently voided the retro gate:
 | `--require-retro RETROxxxx` | Sprint close | The retro's **content** (required sections, at least one real lesson, every finding dispositioned) - not its existence, because a gate that tests for a file is satisfied by `touch`, and this one once was. Implies the lessons half |
 | `--require-lessons` | Sprint close | `LESSONS-SUMMARY.md` is the **recomputed** digest of the current lessons log (not a stamp, a count or an mtime - there is nothing to forge), and no open lesson is past its validity horizon |
 | `--require-review` | Sprint close | `reviews/LATEST.md` is at least as new as every artefact. Currency, not presence |
-| `--release` | The pre-tag gate | Binds the `versions` lane, the release form of `changelog-fragments` (which also refuses a stray fragment, unless the release Definition of Done drops `release.changelog`), and two more. **verify**: EXECUTES every story's `Verify:` expression for real, rather than reading a report that could carry a stale green. Deselecting the verify lane under `--release` is **refused** - no release verdict is printed over an unexamined AC layer. A story with an *unspecified* AC (no `Verify:` line) fails and is named; a story whose ACs are all declared `manual` passes. A story set with no executable verifier at all fails, because a lane with nothing to prove must not read as proof. A verifier blocked by the external-provenance trust boundary reports as **unproven**, never as a red AC. **review-legs** (the BG0110 fix): every required DOCUMENT leg (PRD/TRD/TSD/Persona) must be present or explicitly waived against a recorded decision id, so a tag over a silently-missing required artefact is refused; the CODE leg is out of scope (D0022) and every verdict states that exclusion |
+| `--release` | The pre-tag gate | Binds the `versions` lane, the release form of `changelog-fragments` (which also refuses a stray fragment, unless the release Definition of Done drops `release.changelog`), and two more. **verify**: with `--release --full`, the pre-tag form, EXECUTES every story's `Verify:` expression for real, rather than reading a report that could carry a stale green; without `--full` it runs only the stories the files changed since the last green full verify reach, and `tag-check` refuses that green. Deselecting the verify lane under `--release` is **refused** - no release verdict is printed over an unexamined AC layer. A story with an *unspecified* AC (no `Verify:` line) fails and is named; a story whose ACs are all declared `manual` passes. A story set with no executable verifier at all fails, because a lane with nothing to prove must not read as proof. A verifier blocked by the external-provenance trust boundary reports as **unproven**, never as a red AC. **review-legs** (the BG0110 fix): every required DOCUMENT leg (PRD/TRD/TSD/Persona) must be present or explicitly waived against a recorded decision id, so a tag over a silently-missing required artefact is refused; the CODE leg is out of scope (D0022) and every verdict states that exclusion |
 
 ---
 
@@ -599,7 +599,7 @@ and none is present in the suite.
 - All markdown structural and style invariants (already automated by the lint
   chain).
 - The artefact and delivery invariants (already automated as the `gate.py` lanes).
-- The release gate composition (suite, full lint, `gate.py --release`).
+- The release gate composition (suite, full lint, `gate.py --release --full`).
 
 ### Manual Testing
 
@@ -697,7 +697,7 @@ the Node one from `package.json`.
    stopped being true, which is why currency and not presence is the test.
 6. **Before a release tag (manual, D0375):** No hook or workflow runs these steps, and a tag
    push does not. `release_cut.py changelog-cut --version <v>` composes the changelog section.
-   `gate.py --release` runs the standard gate plus an executing pass over every story's
+   `gate.py --release --full` runs the standard gate plus an executing pass over every story's
    `Verify:` DSL, as ONE exit code. `release_cut.py record-green --commit <sha>` stamps the
    commit the gate passed on, and `release_cut.py tag-check --commit <sha>` refuses a tag the
    gate never covered. The weekly corpus-verify job is the automated run of every `Verify:`
@@ -753,7 +753,7 @@ the same commit.
 | Coverage floor | `coverage report --fail-under=80`: script-tier statement coverage at or above the 80% floor | Yes |
 | Security scan (bandit) | `bandit -r .claude/skills/sdlc-studio/scripts -ll -x '*/tests/*' -q`: no medium-or-high severity finding | Yes |
 | Artefact gate (`gate.py`) | Every blocking lane PASSes | Yes |
-| Release gate (`gate.py --release`) | Every story `Verify:` expression executes green; no unspecified AC; no unexamined AC layer | Yes, as a manual pre-tag step (D0375): no hook or workflow runs it |
+| Release gate (`gate.py --release --full`) | Every story `Verify:` expression executes green; no unspecified AC; no unexamined AC layer | Yes, as a manual pre-tag step (D0375): no hook or workflow runs it |
 | Weekly `corpus-verify` (the scheduled Lint run) | Every `Verify:` line in the corpus executes, within `tools/verify-corpus-baseline.txt` | Yes, at the next push: the `.githooks/pre-push` red-main read refuses while the latest scheduled Lint run on main is red, until its run id is acknowledged once with `SDLC_PUSH_ACK_RED=<run id>` |
 
 ---
@@ -807,7 +807,17 @@ all its rows, and from the sprint report's DORA row, which counts push-triggered
 
 ## Differential and push-stage mechanisms
 
-`test_gate.py` holds differential tests that judge `_fenced_lines` against markdown-it (CommonMark preset) as an oracle. They need `node` and `node_modules/markdown-it`, which CI's `npm ci` supplies, and they `skipTest` when either is absent, so a clone without `node_modules` runs them as skipped, not failed. `verify_ac.py` bounds each criterion command by `SDLC_VERIFY_TIMEOUT` (120 seconds by default; the gate's release verify lane defaults it to 900, BG1998, BG2055). `sprint.py lane land` asks the gate host for its own lock before it commits (BG2006). The census head of `test_command_examples.py` (17 subject lines and 16 `reaches` lines) sits at the 40-line head BG1972 pinned, so the next help page with an example needs the head widened first.
+`test_gate.py` holds differential tests that judge `_fenced_lines` against markdown-it (CommonMark preset) as an oracle. The oracle is `markdown-it-py` where it is installed, as `requirements-dev.txt` installs it, and `node` with `node_modules/markdown-it` where it is not; they `skipTest` only when neither is present. `verify_ac.py` bounds each criterion command by `SDLC_VERIFY_TIMEOUT` (120 seconds by default; the gate's release verify lane defaults it to 900, BG1998, BG2055). `sprint.py lane land` asks the gate host for its own lock before it commits (BG2006). The census head of `test_command_examples.py` (17 subject lines and 16 `reaches` lines) sits at the 40-line head BG1972 pinned, so the next help page with an example needs the head widened first.
+
+What 6.8 adds, each with the module that holds it:
+
+| Mechanism | What is tested | Module |
+| --- | --- | --- |
+| Release verify modes | The release verify runs only the stories the changed files reach and names its mode; `--full` or `gate.full_verify_every` runs them all, and `tag-check` refuses a changed-only green | `test_gate_changed_only_release.py` |
+| Lone retry and flake count | A criterion red in the parallel pass runs again alone; one that passes is flaky under load, counted in `verify-flakes.json` and listed as a bug candidate at `gate.flake_bug_after` | `test_gate_solo_retry.py` |
+| CI reuse | A story is taken by reference only from a CI run green on exactly this clean tree, with a job that covers every test file it names | `test_gate_ci_reuse.py` |
+| Small-change close gate | The transition refuses a change that outgrew the path, was not approved as it stands, or has no recorded green run over its code | `test_small_change_terminal.py` |
+| Outside-text fence | A brief prints external text only inside a fence that the text cannot close | `test_external_text_fence.py` |
 
 ## Tools and Infrastructure
 
@@ -819,7 +829,7 @@ all its rows, and from the sprint report's DORA row, which counts push-triggered
 | Flow conformance (eval scenarios) | `tools/eval_run.py` |
 | Coverage gate (blocking, 80% floor) | `coverage.py` (`coverage report --omit='*/tests/*' --fail-under=80` in CI) |
 | Security scan (blocking) | `bandit` (`bandit -r .claude/skills/sdlc-studio/scripts -ll -x '*/tests/*' -q` in CI) |
-| Differential oracle | `node` with `node_modules/markdown-it` (`npm ci`) |
+| Differential oracle | `markdown-it-py`, else `node` with `node_modules/markdown-it` (`npm ci`) |
 | Markdown lint | markdownlint-cli (devDependency; `npm install` provides it locally) |
 | Prose style guard | `tools/lint-style.sh` |
 | Link checker | `tools/check_links.py` |
@@ -827,6 +837,8 @@ all its rows, and from the sprint report's DORA row, which counts push-triggered
 | Version checker | `tools/check_versions.py` |
 | Budget checker | `tools/check_budgets.py` |
 | Neutrality checker | `tools/check_neutrality.py` |
+| Plugin manifest checker | `tools/plugin_manifest_check.py`, run by `test_plugin_manifest_check.py` |
+| PRD Changelog row checker | `tools/prd_changelog_row.py`, run by the commit-msg hook |
 | Pre-commit hook installer | `tools/enable-hooks.sh` |
 | Task runner | `npm` (lint and test scripts in `package.json`); every check except markdownlint also runs without it |
 
@@ -939,6 +951,8 @@ one is set (see Pipeline Stages), whose `full-suite` lane runs both suites once,
 | 2026-12-16 | BG1988 | Records the 6.6.2 changes no row named: BG1874 named the per-behaviour module convention in Test Organisation and the census's attribution order, the file-name match before a unit's Affects; BG1878 said the file-name match wins even where a unit's Affects names the file beside another script; BG1955 added the `test-selection: reaches` header to the commit-message stage's test selection and said the census's attribution does not read it; BG1961 reworded what the `reaches` header names: a script a module drives through a helper of its own that is not a loader pattern the selector reads, in place of a subprocess named in a variable |
 | 2026-12-17 | BG2092 | Records the markdown-it differential tests and their node dependency, `SDLC_VERIFY_TIMEOUT`, the gate-host lock, the noise guard's every-module rule and the census head's limit; the orphan `test_handoff_line` noise entry is dropped (RV0033 TSD-1, TSD-4, TSD-5) |
 | 2026-12-17 | US1465 | The release cut: the header's Version moves to 6.7.0 and its Coverage baseline to v6.7.0, with the 6.8 work on `main` beside it |
+| 2026-12-22 | BG2151 | The release gate is named as `gate.py --release --full` wherever it is the manual pre-tag step, and the `--release` row says what the default leaves out |
+| 2026-12-22 | BG2156 | The differential tests' oracle is `markdown-it-py` first and `node` second. The section gains the release verify modes, the lone retry, CI reuse, the small-change close gate and the outside-text fence, and the tools table the plugin manifest and PRD Changelog row checkers (TSD-1) |
 
 ---
 

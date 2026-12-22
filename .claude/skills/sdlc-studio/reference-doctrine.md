@@ -46,13 +46,15 @@ rules, the agents/services) live in that project's agent-instructions file
    backstop. Cutting this corner costs more downstream (it always surfaces as a
    same-day drift discovery).
 
-5. **One command before every release tag: `scripts/gate.py --release`.** The standard gate
+5. **One command before every release tag: `scripts/gate.py --release --full`.** The standard gate
    PLUS an executing pass over every story's `Verify:` DSL, failing as ONE exit code and
    naming every red AC. So tagging over a rotted verify layer means ignoring a failing
    command, rather than misreading a passing-looking one - the gate and the verify run are
    no longer two exit codes an operator has to remember to read. The lane **executes** the
    verifiers rather than reading the stored report (a merged report carries a stale green
-   forward), and writes nothing back. **Nothing to prove is not proof:** no stories, no
+   forward), and writes no tracked file. Without `--full` it is changed-only: it leaves out the
+   stories the changes since the last green full verify do not reach, and
+   `release_cut.py tag-check` refuses that green. **Nothing to prove is not proof:** no stories, no
    executable `Verify:` line, or a verifier the trust boundary refused to run all FAIL the
    lane, and deselecting it under `--release` is refused rather than honoured. A red AC blocks
    when its story CLAIMS completion - a failing criterion on `Ready`, `Superseded` or

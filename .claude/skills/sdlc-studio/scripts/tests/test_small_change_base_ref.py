@@ -24,7 +24,7 @@ def _bug(base: str | None) -> str:
             "- **AC1:** the app says fixed\n  - **Verify:** shell grep -q fixed src/app.py\n")
 
 
-class SmallChangeBaseRefTests(unittest.TestCase):
+class _BaseFixture(unittest.TestCase):
     def setUp(self) -> None:
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
@@ -70,6 +70,8 @@ class SmallChangeBaseRefTests(unittest.TestCase):
     def _brief(self) -> subprocess.CompletedProcess:
         return self._cli("critic.py", "brief", "--unit", "BG0001", "--seat", "qa")
 
+
+class SmallChangeBaseRefTests(_BaseFixture):
     def test_the_brief_names_the_recorded_base(self) -> None:
         """AC1. MUTANT: the brief reads only the run's ref, so a unit no run names gets no
         base line."""
@@ -171,6 +173,69 @@ class SmallChangeBaseRefTests(unittest.TestCase):
         """The no-base line says the unit's own field records none either."""
         self._write_bug(None)
         self.assertIn("Its `Small-change` field records none either.", self._brief().stdout)
+
+
+class LatestDeliveryBaseTests(_BaseFixture):
+    """BG2140: the base of the run that redelivered a unit outlives that run's record."""
+
+    def _archive(self, run_id: str, day: int, batch: list[str], base: str) -> None:
+        path = self.root / "sdlc-studio" / ".local" / "run-archive" / f"{run_id}.json"
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps({"run_id": run_id, "outcome": "goal-reached", "batch": batch,
+                                    "started_at": f"2026-09-{day:02d}T08:00:00Z",
+                                    "base_ref": base}), encoding="utf-8")
+
+    def _revert(self, *extra: str) -> subprocess.CompletedProcess:
+        return self._cli("verify_ac.py", "revert-check", "--unit", "BG0001", *extra)
+
+    def test_a_later_run_does_not_bring_back_a_stale_base(self) -> None:
+        """AC1, by the bug's own steps, the runs opened by the shipped library: a small change
+        at A, a redelivery in a run opened at B with an uncovered edit, a run about BG0002.
+        MUTANTS: only the current record is read; the field is left on the unit and wins; an
+        archived run that never held the unit answers. Control: `--base A` still passes."""
+        code = ("import sys; sys.path.insert(0, sys.argv[1]); from lib import run_state as r; "
+                "r.open_run(sys.argv[2], batch=[sys.argv[3]])")
+        close = ("import sys; sys.path.insert(0, sys.argv[1]); from lib import run_state as r; "
+                 "r.close_run(sys.argv[2], r.GOAL_REACHED)")
+
+        def lib(src: str, *args: str) -> None:
+            subprocess.run([sys.executable, "-B", "-c", src, str(SCRIPTS), str(self.root), *args],
+                           check=True, capture_output=True, timeout=120)
+
+        for left in (False, True):
+            with self.subTest(field_left_on_the_unit=left):
+                self._write_bug(self.base)
+                gitutil.git(["checkout", "-q", "--", "src/app.py"], self.root)
+                opened = self._head()
+                lib(code, "BG0001")
+                (self.root / "src" / "app.py").write_text(
+                    f"fixed\nuncovered {left}\n", encoding="utf-8")
+                gitutil.git(["add", "src"], self.root)
+                gitutil.git(["commit", "-q", "-m", "an uncovered edit"], self.root)
+                lib(close)
+                lib(code, "BG0002")
+                if left:
+                    self._write_bug(self.base)
+                proc = self._revert()
+                self.assertEqual(1, proc.returncode, proc.stdout + proc.stderr)
+                brief = self._brief().stdout
+                self.assertIn(f"git diff {opened} -- src/app.py", brief)
+                self.assertIn("the run's base commit", brief)
+                proc = self._revert("--base", self.base)
+                self.assertEqual(0, proc.returncode, proc.stdout + proc.stderr)
+                lib(close)
+
+    def test_the_newest_archived_run_that_held_the_unit_answers(self) -> None:
+        """MUTANTS: the oldest archived run answers; a run about other work does; an archived
+        base beats a small change recorded after it."""
+        self._write_bug(None)
+        self._archive("RUN-B", 1, ["BG0001"], self.first)
+        self._archive("RUN-A", 2, ["BG0001"], self.base)
+        self._archive("RUN-C", 3, ["BG0002"], self.head)
+        self._open_run(["BG0002"])
+        self.assertIn(f"git diff {self.base} -- src/app.py", self._brief().stdout)
+        self._write_bug(self.head)
+        self.assertIn(f"git diff {self.head} -- src/app.py", self._brief().stdout)
 
 
 if __name__ == "__main__":

@@ -10,7 +10,7 @@ SDLC Studio is model-invoked - say it in plain language:
 | --- | --- |
 | "Are we clear to commit this?" | `/sdlc-studio gate` |
 | "Run the quality checks before I push" | `/sdlc-studio gate` |
-| "Are we clear to tag?" | `/sdlc-studio gate --release` |
+| "Are we clear to tag?" | `/sdlc-studio gate --release --full` |
 | "Can we close this sprint?" | `/sdlc-studio gate --require-retro RETRO0021` |
 | "Is a sprint close still owed?" | `/sdlc-studio status` (the close-owed advisory) |
 | "Just check the index and drift, nothing else" | `/sdlc-studio gate --only reconcile,duplicate-id` |
@@ -24,7 +24,7 @@ any CI (or a pre-commit hook) to enforce the discipline on a consuming project's
 
 ```bash
 python3 "$CLAUDE_SKILL_DIR/scripts/gate.py" --root .          # run all checks, exit 1 on a blocking failure
-python3 "$CLAUDE_SKILL_DIR/scripts/gate.py" --root . --release  # pre-tag: the same gate + an executing AC verify pass
+python3 "$CLAUDE_SKILL_DIR/scripts/gate.py" --root . --release --full  # pre-tag: the same gate + an executing AC verify pass
 python3 "$CLAUDE_SKILL_DIR/scripts/gate.py" --only conformance,reconcile
 python3 "$CLAUDE_SKILL_DIR/scripts/gate.py" --skip constitution --format json
 ```
@@ -149,23 +149,42 @@ git common directory before the remote run starts and removes it on every exit. 
 before its commit hooks start and waits for it to clear (see `help/sprint.md`). A project's own push gate script may write
 the same file; a commit's selection through the host does not.
 
-## `--release`: the one command before a tag
+## `--release --full`: the one command before a tag
 
 The pre-tag ritual is otherwise two commands - the gate, plus a separate verify run whose exit
-code you have to remember not to discard. `--release` makes it one:
+code you have to remember not to discard. `--release --full` makes it one:
 
 ```bash
-python3 "$CLAUDE_SKILL_DIR/scripts/gate.py" --root . --release || exit 1   # do not tag on a red exit
+python3 "$CLAUDE_SKILL_DIR/scripts/gate.py" --root . --release --full || exit 1   # do not tag on a red exit
 ```
 
-It restores the `conformance` and `validate` lanes to the **whole workspace** - the debt a
+Without `--full` the lane is **changed-only**: once this checkout holds a green full verify, it
+runs only the stories the files changed since then reach, and the rest are left out: counted as
+not in scope, not run and never as green. That is a quick check between releases, not a green to tag on, and
+`release_cut.py tag-check` refuses a changed-only green. With no full verify recorded every story
+runs, and `gate.full_verify_every` (weekly by default) makes a due run full. The verdict's
+`VERIFY MODE` names the mode, the base commit and the count not run.
+
+`--release` restores the `conformance` and `validate` lanes to the **whole workspace** - the debt a
 pre-commit run reported as advisory is judged here - and adds a blocking `verify` lane:
 
-- **It executes.** Every story's `Verify:` expression is run *now*. It does not read the stored
+- **It executes.** Each story in scope has its `Verify:` expressions run *now*. It does not read the stored
   `verify-report.json`, because a merged report carries a story's last green forward until
   something re-runs it - and a stale green is exactly how a rotted verify layer reaches a tag.
-- **It writes nothing.** No `- **Verified:**` back-annotation, no report rewrite. The gate stays
-  read-only, so it is safe from a hook and safe to run twice.
+- **It writes no tracked file.** No `- **Verified:**` back-annotation, no report rewrite, so it is
+  safe to run twice. Its own records go under `sdlc-studio/.local/`: `last-release-verify.json`
+  (this run's commit, mode and counts, which `release_cut.py record-green` copies onto the green
+  stamp), `last-green-verify.json` (the base a changed-only run starts from, moved only by a green
+  full run on a clean tree that executed every story) and `verify-flakes.json` (the criteria that
+  keep flaking).
+- **It retries a red alone.** A criterion red in the parallel pass runs again on its own with a
+  longer timeout (`gate.solo_retry_timeout_factor`). Green alone, it is reported as
+  `FLAKY UNDER LOAD` and not counted red; red alone, it stays red.
+- **It can take a green CI run's word, when told to.** With `gate.ci_reuse` on (off by default) a
+  story is verified by reference, not executed, when a CI job green on exactly this tree ran its
+  test files. `--full` does not turn that off. A story with a criterion that has no `Verify:`
+  line, or that names a test its file no longer defines, is executed. The verdict counts the
+  references apart, and the green stamp carries their count and CI run, which `tag-check` prints.
 - **It batches vitest.** In a vitest project the file-scoped criteria, written
   `vitest <file> -t "<name>"`, are resolved from one batched vitest run (JSON reporter) over the
   named files, beside the jest and pytest batches. A criterion the batch cannot answer (no test
@@ -235,7 +254,7 @@ failing AC sends you to debug a verifier that works. Unproven still fails the ga
 `--allow-external` to run them once you trust the content; the AC then goes green or red on its
 own merits.
 
-A green `--release` is the *mechanical* half of the pre-tag checklist. The judgement items still
+A green `--release --full` is the *mechanical* half of the pre-tag checklist. The judgement items still
 belong to the operator - see `templates/workflows/release-gate.md`.
 
 ## `--require-retro`: the one command that closes a sprint
@@ -313,7 +332,7 @@ A sprint is complete only when the close gate is green and shown, **never at "de
 | **Skill docs (skill repo only)** | `doc-coverage` (every command/script documented) | yes |
 | **Enforced by the project** | `constitution` (project principles), `provenance` (tool-created stamps) | yes, and in the plain gate, when `constitution.enforce` / `provenance.enforce` is set; otherwise on demand and advisory |
 | **On demand (`--only <lane>`)** | `doc-surface`, `disclosure` (progressive-disclosure hygiene), `doc-freshness` (LATEST.md vs reality), `hook-enabled`, `batch-size` | never |
-| **Executable ACs (`--release` only)** | `verify` (executes every story's `Verify:` expression) | yes |
+| **Executable ACs (`--release` only)** | `verify` (executes every story's `Verify:` expression with `--release --full`; without `--full`, only the stories the changed files reach) | yes |
 | **Required legs (`--release` only)** | `review-legs` (every required document leg present or waived; CODE out of scope) | yes |
 | **Sprint close (`--require-retro` / `--require-lessons` only)** | `retro` (the batch retro exists), `lessons-summary` (LESSONS-SUMMARY.md is current), `lessons-validity` (no expired or horizon-less open lesson) | yes |
 

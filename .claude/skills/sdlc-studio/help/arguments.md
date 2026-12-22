@@ -53,7 +53,7 @@ Full command-line argument reference. For the common subset, see `help/help.md`
 | `--focus` | Review focus area (patterns, security, performance, testing, all) | all |
 | `--severity` | Minimum severity to report (for review) | all |
 | `--quick` | Use cached status results (for status), skip cascade (for epic review) | varies |
-| `--full` | Run fresh status analysis | false |
+| `--full` | Status: run fresh status analysis. Gate `--release`: verify every story, not only those the changed files reach. Run `--release --full` before a tag | false |
 | `--resume` | Resume cascading review from pause point | false |
 
 ## Artifact creation (artifact.py)
@@ -107,7 +107,7 @@ re-runnable, so a refusal at the transition never loses the recorded verdict.
 | `--stop-on` | Sprint `--cycles`: end the sequence early on a named condition (`empty-backlog`) | none |
 | `--only` | Gate: run only these checks (comma-separated) | all |
 | `--skip` | Gate: skip these checks (comma-separated) | none |
-| `--release` | Gate: the pre-tag form - the standard gate plus an executing pass over every story's `Verify:` expression, as one exit code (read-only: no back-annotation, no report rewrite). Deselecting the `verify` lane under it is refused | off |
+| `--release` | Gate: the standard gate plus an executing pass over the stories' `Verify:` expressions, as one exit code. Alone it runs only the stories the files changed since the last green full verify reach; the pre-tag form is `--release --full`, and `release_cut.py tag-check` refuses a changed-only green. No tracked file is written (no back-annotation, no report rewrite), only its records under `sdlc-studio/.local/`. Deselecting the `verify` lane under it is refused | off |
 | `--allow-external` | Gate `--release`: also run shell-backed verifiers on stories stamped `Provenance: external` (otherwise reported BLOCKED and unproven, never green) | off |
 | `--root` | Repo root for scripts (gate, reconcile, doc_coverage, ...); a global flag accepted **before** the subcommand on every root-dealing script (`transition --root X set ...`), and **after** the verb wherever the subcommand itself takes a root (`transition set ... --root X`) | . |
 | `--format` | Output format where supported: `text` or `json` | text |

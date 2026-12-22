@@ -730,7 +730,7 @@ class DocsV65Tests(unittest.TestCase):
         `escape.py failure-rate` figure, and the `sign` paragraph silent on what a refused or
         repeated disclosure writes. AC3."""
         gate_page = _flat(_section(_read(HELP / "gate.md"),
-                                   "## `--release`: the one command before a tag"))
+                                   "## `--release --full`: the one command before a tag"))
         for needle in ("`release_cut.py changelog-cut --version X.Y.Z`",
                        "one committed release record per version", f"`{release_cut.RELEASES_REL}`",
                        "the date of the cut", "the signed reports since the previous release",

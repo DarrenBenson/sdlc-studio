@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import sys
 import tempfile
 import unittest
@@ -386,6 +387,102 @@ class ChangedOnlySafetyTests(unittest.TestCase):
         cut = loader.load_script("release_cut")
         self.assertEqual(cut.VERIFY_RUN_REL, gate.VERIFY_RUN_FILE)
         self.assertEqual(cut.VERIFY_BASE_REL, gate.VERIFY_BASE_FILE)
+
+
+SKILL = Path(__file__).resolve().parents[2]
+REPO = SKILL.parents[2]
+#: A block that sends the reader to a tag, or says what the gate's verify covers.
+_PRE_TAG = re.compile(r"(?i)pre-tag|one command|only command|clear to tag|release tag|"
+                      r"(?:before|do not|cut) (?:a |every |any |the )?(?:release )?(?:is )?tag|"
+                      r"every (?:story's|story) `Verify:|executing")
+#: The gate's own `--release`; `archive.py`, `known_issues.py` and `remote-gate.sh` have others.
+_GATE_RELEASE = re.compile(r"`--release\b|gate(?:\.py\"?)?(?: --root \S+)? --release\b")
+
+
+def _blocks(text: str) -> list[str]:
+    """A page as the units a reader takes in one go: each fenced line, table row and heading on
+    its own, each list item or paragraph joined to one line. The revision history is left out:
+    it records what was true at each date."""
+    out: list[str] = []
+    fenced = open_block = False
+    for line in text.split("\n## Revision History", 1)[0].splitlines():
+        if line.lstrip().startswith("```"):
+            fenced, open_block = not fenced, False
+        elif fenced or line.startswith(("|", "#")):
+            out.append(line)
+            open_block = False
+        elif not line.strip():
+            open_block = False
+        elif open_block and not re.match(r"\s*(?:[-*]|\d+\.)\s", line):
+            out[-1] += " " + line.strip()
+        else:
+            out.append(line.strip())
+            open_block = True
+    return out
+
+
+def _bare_pre_tag(text: str) -> list[str]:
+    """The blocks naming the gate's `--release` before a tag without giving `--release --full`."""
+    return [b for b in _blocks(text) if _GATE_RELEASE.search(b) and _PRE_TAG.search(b)
+            and "--release --full" not in b]
+
+
+class PreTagPagesTests(unittest.TestCase):
+    """`gate.py --release` leaves criteria out by default, so a page that sends a reader to a tag
+    names `--release --full`."""
+
+    #: The pages that name the pre-tag gate, each of which must give the full form.
+    NAMING = ("SKILL.md", "help/gate.md", "help/arguments.md", "reference-doctrine.md",
+              "reference-scripts.md", "reference-scripts-verify.md", "reference-config.md",
+              "templates/workflows/release-gate.md")
+
+    def test_every_page_gives_the_full_form_before_a_tag(self) -> None:
+        pages = sorted(SKILL.rglob("*.md"))
+        pages = [p for p in pages if "tests" not in p.relative_to(SKILL).parts]
+        self.assertGreater(len(pages), 100, "the shipped pages were not read")
+        # The skill's own repository holds more pages; an installed skill has none of them.
+        pages += [p for p in (REPO / "AGENTS.md", REPO / "README.md", REPO / "sdlc-studio/trd.md",
+                              REPO / "sdlc-studio/tsd.md", *sorted((REPO / "docs").glob("*.md")))
+                  if p.is_file() and not p.name.startswith("release-notes-")]
+        for page in pages:
+            with self.subTest(page=page.name):
+                self.assertEqual(_bare_pre_tag(page.read_text(encoding="utf-8")), [])
+        for name in self.NAMING:
+            with self.subTest(page=name):
+                self.assertIn("--release --full", (SKILL / name).read_text(encoding="utf-8"))
+
+    def test_the_reader_finds_each_shape_the_pages_held(self) -> None:
+        """The scan above passes on a page it cannot read, so each old form must be caught."""
+        for old in ("| Gate a release tag (one exit code) | `scripts/gate.py --release` |",
+                    "| \"Are we clear to tag?\" | `/sdlc-studio gate --release` |",
+                    "## `--release`: the one command before a tag",
+                    "```bash\npython3 \"$X/scripts/gate.py\" --root . --release || exit 1   "
+                    "# do not tag on a red exit\n```",
+                    "5. **One command before every release\n   tag: `scripts/gate.py --release`.**",
+                    "- `gate.py --release` passes before a release is tagged.",
+                    "- Honest: `gate.py --release` EXECUTES every story's `Verify:`\n  expression."):
+            with self.subTest(old=old):
+                self.assertEqual(len(_bare_pre_tag(old)), 1)
+                self.assertEqual(_bare_pre_tag(old.replace("--release", "--release --full")), [])
+        self.assertEqual(_bare_pre_tag("`gate.py --release` fails on a missing leg."), [])
+
+    def test_the_gate_page_states_the_default(self) -> None:
+        text = (SKILL / "help" / "gate.md").read_text(encoding="utf-8")
+        section = " ".join(text.split("\n## `--release --full`", 1)[1].split("\n## ", 1)[0].split())
+        for claim in ("Without `--full` the lane is **changed-only**",
+                      "the rest are left out: counted as not in scope, not run and never as green",
+                      "`release_cut.py tag-check` refuses a changed-only green",
+                      "**It writes no tracked file.**",
+                      "`gate.solo_retry_timeout_factor`", "`gate.ci_reuse`"):
+            with self.subTest(claim=claim):
+                self.assertIn(claim, section)
+        self.assertNotIn("writes nothing.", section)
+        # Each record the lane writes is named, read from the paths the gate itself uses.
+        for path in (gate.VERIFY_BASE_FILE, gate.VERIFY_RUN_FILE, gate.FLAKE_HISTORY_FILE):
+            with self.subTest(path=path):
+                self.assertTrue(path.startswith("sdlc-studio/.local/"))
+                self.assertIn(f"`{Path(path).name}`", section)
+        self.assertIn("`sdlc-studio/.local/`", section)
 
 
 if __name__ == "__main__":

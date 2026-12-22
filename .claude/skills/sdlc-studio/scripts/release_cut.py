@@ -214,6 +214,9 @@ def cut_changelog(root: Path | str, version: str) -> str:
 def record_green(root: Path | str, commit: str) -> Path:
     """Stamp the commit the pre-tag gate passed on, as the full sha `commit` resolves to.
 
+    When the release verify's own record is for that commit, the stamp also carries its mode, its
+    counts, and how many criteria it took by reference to a green CI run with that run's id.
+
     A name such as HEAD or a branch moves with every commit, so a stamp holding it would match
     whatever commit it names when the tag is checked, a tree the gate never ran on. Raises
     ValueError, writing nothing, when git cannot resolve `commit` to a commit."""
@@ -233,6 +236,9 @@ def record_green(root: Path | str, commit: str) -> Path:
         stamp["verify_mode"] = run["mode"]
         stamp["not_in_scope_acs"] = run.get("not_in_scope_acs", 0)
         stamp["stories_run"] = run.get("stories_run", 0)
+        refs = [r for r in run.get("by_reference") or [] if isinstance(r, dict)]
+        stamp["by_reference_acs"] = sum(len(r.get("criteria") or []) for r in refs)
+        stamp["by_reference_runs"] = sorted({str(r.get("run")) for r in refs})
     p.write_text(json.dumps(stamp) + "\n", encoding="utf-8")
     return p
 
@@ -502,7 +508,8 @@ def _pack_refusal(root: Path, sha: str, version: str) -> str | None:
     reports = evidence_pack.parse_reports(named[1])
     write = f"`release_cut.py evidence-pack --version {version} --reports {','.join(reports)}`"
     try:
-        rebuilt = evidence_pack.build_pack(root, version, reports, sha)
+        rebuilt = evidence_pack.build_pack(root, version, reports, sha,
+                                           evidence_pack.written_under(pack))
     except evidence_pack.PackError as exc:
         return (f"{rel} cannot be rebuilt from the records committed at {sha[:12]} ({exc}) - "
                 f"write it again with {write} once they allow it")
@@ -694,7 +701,13 @@ def tag_check(root: Path | str, commit: str) -> tuple[bool, str]:
                   "unsupported": "this clone's forge cannot be queried from here, so its CI was "
                                  "NOT consulted",
                   "success": "CI green on the forge"}[state]
-    return True, f"gate green on {commit} matches the tagged commit, and {forge_note}"
+    stamp = green_stamp(root)
+    acs, runs = stamp.get("by_reference_acs"), stamp.get("by_reference_runs")
+    by_reference = (f"; {acs} AC(s) verified by reference to CI run "
+                    f"{', '.join(map(str, runs or ['unnamed']))}, not executed by the gate"
+                    if acs else "")   # an older stamp holds no count and says nothing of it
+    return True, (f"gate green on {commit} matches the tagged commit, and {forge_note}"
+                  f"{by_reference}")
 
 
 def _cmd_cut(args: argparse.Namespace) -> int:

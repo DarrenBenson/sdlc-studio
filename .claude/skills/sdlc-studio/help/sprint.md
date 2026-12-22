@@ -275,6 +275,7 @@ next sprint" resolves to `--goal design` (the goals are cumulative stop-points).
 | `--order` | `priority` / `wsjf` (priority over complexity) / `manual` | `priority` |
 | `--epic EPxxxx` | (with `--stories`, repeatable) scope a story plan to one or more epics, not the whole status class | all epics |
 | `--write` | (with `plan`) persist the sprint plan to `.local/sprint-plan.json`; the run record names it by `plan_digest` (`sha256:` and 64 hex), never by that path | off |
+| `--confirm-external ID` | (with `plan --write`, `batch add`, `batch swap`, `batch add-epic` and `boundary`, repeatable) admit a unit whose text came from outside the project; without it each such unit is refused by name | none |
 | `--strict` | (with `plan`) refuse to plan when the index has drift (reconcile-before-plan) | off |
 | `--autonomous` | unattended mode: the deterministic guardrails (cap, repetition-breaker, completion oracle) enforce stop/stall instead of model discretion | off |
 

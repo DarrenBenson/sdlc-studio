@@ -3479,8 +3479,18 @@ def lane_dispatch(repo_root: Path | str, unit_ids: list[str],
             if quoted := {ln: found for ln in [*_trd_lines(b), *lessons.render_lane(b["lessons"])]
                           if (found := critic.external_quoted(root, ln))}:
                 b["quoted"] = quoted
+            # a seat's changes to the unit's approach are fenced when they repeat outside text
+            if (review := b.get("solution_review")) and (found := critic.external_quoted(
+                    root, "\n".join(_review_changes(review)))):
+                review["sources"] = found
     return {"briefs": briefs, "refused": refused, "seams": seams, "lessons": injected,
             "scope_note": scope_note}
+
+
+def _review_changes(review: dict) -> list[str]:
+    """The Changes cell of each latest reply the solution review section quotes."""
+    rows = [review.get("latest"), *(s["row"] for s in (review.get("panel") or {}).get("seats", ()))]
+    return [str(row.get("changes") or "") for row in rows if row]
 
 
 def _trd_lines(brief: dict) -> list[str]:
@@ -3946,7 +3956,8 @@ def lane_brief_text(brief: dict) -> str:
         lines.extend(own(lessons.render_lane(brief.get("lessons") or {"phase": "build"})))
     # A unit the solution review setting names writes its approach note before any build step.
     if review := brief.get("solution_review"):
-        lines += ["", *_solution_review_lines(brief["id"], review, ext)]
+        lines += ["", *_solution_review_lines(brief["id"], review,
+                                               ext or review.get("sources"))]
     if brief.get("self_check"):
         lines += ["", brief["self_check"]]
     lines += ["", *_lane_builder_commands(brief["id"], affects, brief.get("points"),
@@ -14390,6 +14401,20 @@ def _abandon_open_run(root, state) -> None:
         sdlc_md.debug("sprint._abandon_open_run", exc)
 
 
+def _back_on_small_change(root, bases: dict[str, str]) -> None:
+    """Record the `Small-change` base each unit in `bases` held before a run that was then torn
+    down took it, and say so. Said, not raised, when a file cannot be written: the caller is
+    already reporting the failure that tore the run down."""
+    import transition  # noqa: PLC0415 - deferred sibling; it writes the field
+    for unit, base in bases.items():
+        try:
+            transition.annotate(root, unit, run_state.SMALL_CHANGE_FIELD, base)
+            print(f"{unit} is back on the small-change path (base {base})", file=sys.stderr)
+        except (OSError, ValueError) as exc:
+            print(f"WARNING {unit}'s `{run_state.SMALL_CHANGE_FIELD}` base {base} could not be "
+                  f"put back ({exc})", file=sys.stderr)
+
+
 #: A Sprint Goal is one sentence somebody can say back. Inclusive: 20 words plans, 21 is refused.
 GOAL_WORD_LIMIT = 20
 
@@ -15038,6 +15063,9 @@ def cmd_plan(args: argparse.Namespace) -> int:
     # sibling artefacts now match that guarantee: a refused plan leaves NO trace.
     state = None
     if write:
+        # Opening the run takes these units off the small-change path; a torn-down run puts
+        # them back.
+        on_path = run_state.small_change_bases(args.root, [u["id"] for u in data["batch"]])
         try:
             # No `plan=`: the path is under `.local/`, so the record names the plan by the
             # digest recorded after the write below instead (US0998).
@@ -15079,6 +15107,7 @@ def cmd_plan(args: argparse.Namespace) -> int:
             out.write_text(json.dumps(data, indent=2), encoding="utf-8")
         except OSError as exc:
             _abandon_open_run(args.root, state)
+            _back_on_small_change(args.root, on_path)
             print(f"plan refused: the sprint plan could not be written ({exc}). The run that "
                   f"had just been opened was removed, so nothing is left half-opened and the "
                   f"next plan is not refused against it.", file=sys.stderr)

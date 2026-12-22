@@ -14,6 +14,14 @@ The changes are grouped under one heading per risk class, high then elevated the
 whose file records none is listed under standard and says so. A high-risk change names its first
 seat's verdict on the review line and its second seat's on a line of its own, or says none is recorded.
 
+After the risk groups, one section lists each story or bug that took the small-change path
+(`small_change.py`) and reached a delivered terminal since the previous release: no run report
+names it and no signature covers it, so it would otherwise ship unsaid. Each entry gives its
+title, the commit that closed it, the base its change is measured from and its independent
+review; with none, the section says so. The previous release is read from the committed
+`sdlc-studio/reports/releases.jsonl`. A pack written under an annex version before the section
+(`SMALL_CHANGES_SINCE`) is rebuilt without it, so it still passes the tag check.
+
 The head states `evidence_schema`, the evidence annex version the pack was written under
 (`sprint_report.EVIDENCE_SCHEMA_VERSION`), and the annex's evidence pack heading lists every
 heading and entry label the pack carries (US1252).
@@ -60,6 +68,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import critic  # noqa: E402
 import sprint_report  # noqa: E402
+import transition  # noqa: E402
 import verify_ac  # noqa: E402
 from lib import risk_class, run_state, sdlc_md  # noqa: E402
 
@@ -75,6 +84,11 @@ SELF_CHECKS_REL = f"sdlc-studio/reviews/{critic.SELF_CHECK_FILE}"
 #: pack's file, so nothing that could leave the reports folder is accepted.
 _VERSION_RE = re.compile(r"^\d+\.\d+\.\d+(?:[-+][0-9A-Za-z.-]+)?$")
 _REPORT_RE = re.compile(r"^RPT\d{4,}$")
+RELEASES_REL = f"{REPORTS_REL}/releases.jsonl"
+CONFIG_REL = "sdlc-studio/.config.yaml"
+#: The annex version that added the small-change section, as (major, minor).
+SMALL_CHANGES_SINCE = (1, 15)
+_STAMP_RE = re.compile(r"(?m)^evidence_schema: (\d+)\.(\d+)$")
 #: A principal that reads as an agent rather than a person: the word agent (or subagent) anywhere
 #: in it, as in `the agent`, `sub-agent`, `an AI agent`, `Agent (builder)`, `agent-<id>` and the
 #: typed authorship `name; agent; v1`. A letter on either side is not the word, so a person whose
@@ -589,8 +603,132 @@ def _entry(unit: str, rid: str, row: dict, text: str | None, reviews: list[dict]
     return out + [""]
 
 
-def build_pack(root: Path | str, version: str, reports: list[str], rev: str = "HEAD") -> str:
-    """The pack's markdown, from the records committed at `rev`; raises PackError to refuse."""
+def written_under(pack: str) -> tuple[int, int]:
+    """The annex version the head of a written pack states, (0, 0) for one that states none."""
+    stamp = _STAMP_RE.search(pack.split("\n## ", 1)[0])
+    return (int(stamp[1]), int(stamp[2])) if stamp else (0, 0)
+
+
+def _previous_release(root: Path, sha: str, version: str) -> str | None:
+    """The release before `version` in the release record committed at `sha`: the one `version`'s
+    own record names, or the newest record when it has none yet, with no leading `v`, so a pack
+    reads the same built before the cut records the release or after. None when the project has
+    recorded none before it; a record that cannot be read refuses the pack."""
+    try:
+        records = [json.loads(line) for line in (_show(root, sha, RELEASES_REL) or "").splitlines()
+                   if line.strip()]
+        own = next((rec for rec in records if rec["version"] == version), None)
+        name = (own.get("previous") if own else records[-1]["version"] if records else None)
+    except (ValueError, KeyError, TypeError, AttributeError) as exc:
+        raise PackError(f"{RELEASES_REL} cannot be read at {sha[:12]} ({exc!r}), so the changes "
+                        f"since the previous release cannot be listed") from exc
+    return re.sub(r"^v(?=\d)", "", str(name)) if name else None
+
+
+def _release_commit(root: Path, sha: str, name: str) -> str:
+    """The commit of release `name`: its tag's, or with no such tag the commit that added its
+    release record. Refuses the pack when neither can be read."""
+    for tag in (f"v{name}", name):
+        if at := (_git(root, "rev-parse", "--verify", "--quiet", "--end-of-options",
+                       f"refs/tags/{tag}^{{commit}}") or "").strip():
+            return at
+    added = (_git(root, "log", "--format=%H", "--reverse", f'-S"version": "{name}"', sha, "--",
+                  RELEASES_REL) or "").split()
+    if not added:
+        raise PackError(f"the previous release {name} has no tag here and no commit that recorded "
+                        f"it, so the changes since it cannot be listed: fetch its tag")
+    return added[0]
+
+
+def _holding(root: Path, sha: str) -> list[str]:
+    """The story and bug files committed at `sha` that name the `Small-change` field."""
+    try:
+        done = subprocess.run(
+            ["git", "grep", "-l", "-z", "-F", f"**{run_state.SMALL_CHANGE_FIELD}:**", sha, "--",
+             "sdlc-studio"], cwd=str(root), capture_output=True, text=True, encoding="utf-8",
+            timeout=60)
+    except (OSError, subprocess.SubprocessError) as exc:
+        raise PackError(f"the committed units could not be searched ({exc!r})") from exc
+    if done.returncode not in (0, 1):
+        raise PackError(f"the committed units could not be searched: {done.stderr.strip()}")
+    return [name.partition(":")[2] for name in done.stdout.split("\0") if name]
+
+
+def _small_state(text: str | None, type_: str, config_root: Path) -> tuple[bool, str | None]:
+    """(delivered, base) of a unit's text: whether its status is a delivered terminal, and its
+    `Small-change` value, None when it carries no such field."""
+    if text is None:
+        return False, None
+    canon = sdlc_md.canonical_status(sdlc_md.extract_field(text, "Status"),
+                                     sdlc_md.status_vocab(type_, config_root))
+    base = ((sdlc_md.extract_field(text, run_state.SMALL_CHANGE_FIELD) or "").strip()
+            if transition.carries_small_change(text) else None)
+    return sdlc_md.is_delivered_terminal(type_, canon or ""), base
+
+
+def _closed_since(root: Path, sha: str, since: str | None, unit: str, type_: str,
+                  config_root: Path) -> str | None:
+    """The commit after `since` (from the start of history when None) at which `unit`, carrying
+    the field, last reached a delivered terminal, or None when it was there already. A move from
+    one delivered terminal to another (Fixed to Verified) is not a second delivery."""
+    span = f"{since}..{sha}" if since else sha
+    listed = _git(root, "log", "--format=%H", "--reverse", "--topo-order", span, "--",
+                  f":(glob)sdlc-studio/**/{unit}-*.md")
+    if listed is None:
+        raise PackError(f"the history of {unit} cannot be read over {span}")
+    was = _small_state(_unit_text(root, since, unit, {}) if since else None, type_, config_root)
+    closed = None
+    for commit in listed.split():
+        now = _small_state(_unit_text(root, commit, unit, {}), type_, config_root)
+        if not now[0]:
+            closed = None
+        elif now[1] is not None and now != was:
+            closed = commit
+        was = now
+    return closed
+
+
+def _small_changes(root: Path, sha: str, version: str, scratch: Path,
+                   reported: set[str]) -> list[str]:
+    """The section naming every unit that took the small-change path and reached a delivered
+    terminal since the previous release, less the `reported` ones a named report delivered."""
+    since = _previous_release(root, sha, version)
+    since_sha: str | None = None
+    entries: list[str] = []
+    for rel in sorted(_holding(root, sha), key=lambda p: Path(p).name):
+        unit = sdlc_md.extract_record_id(Path(rel).stem) or ""
+        type_ = {"US": "story", "BG": "bug"}.get(unit[:2].upper())
+        if not type_ or sdlc_md.norm_id(unit) in reported:
+            continue
+        text = _show(root, sha, rel)
+        delivered, base = _small_state(text, type_, scratch)
+        if not delivered or base is None:
+            continue
+        if since and since_sha is None:
+            since_sha = _release_commit(root, sha, since)
+        closed = _closed_since(root, sha, since_sha, unit, type_, scratch)
+        if not closed:
+            continue
+        reviews = _independent_reviews(scratch, sdlc_md.norm_id(unit))
+        entries += [f"### {unit}: {_title(unit, text)}", "",
+                    f"- Commit: closed at `{closed[:12]}`, its change measured from "
+                    + (f"`{base[:12]}`." if base else "no recorded base."),
+                    f"- Independent review: {_seen(reviews) or 'none recorded'}.", ""]
+    span = f"since release {since}" if since else "in the project's history"
+    if not entries:
+        return ["## Small changes, outside a run", "",
+                f"None: no change took the small-change path to a delivered status {span}.", ""]
+    return ["## Small changes, outside a run", "",
+            f"Each change below took the small-change path and reached a delivered status {span}. "
+            "No run report names it and no signature covers it: its independent review is the "
+            "record behind it.", "", *entries]
+
+
+def build_pack(root: Path | str, version: str, reports: list[str], rev: str = "HEAD",
+               annex: tuple[int, int] | None = None) -> str:
+    """The pack's markdown, from the records committed at `rev`; raises PackError to refuse.
+    `annex` is the version a pack already written states (`written_under`), so the tag check
+    rebuilds it with the sections that version had; None builds it as the current one."""
     root = Path(root)
     if not _VERSION_RE.match(version or ""):
         raise PackError(f"version {version!r} is not a release version such as 6.4.0")
@@ -602,7 +740,7 @@ def build_pack(root: Path | str, version: str, reports: list[str], rev: str = "H
         # The ledgers' one reader takes a project root, so it is handed the COMMITTED ledgers in
         # a scratch root of its own, so a superseded row is dropped by the reader the review
         # rounds are counted with (`critic.unit_review_rounds`).
-        for rel in (LEDGER_REL, SELF_CHECKS_REL):
+        for rel in (LEDGER_REL, SELF_CHECKS_REL, CONFIG_REL):
             sdlc_md.atomic_write(Path(tmp) / rel, _show(root, sha, rel) or "")
         data = _read_reports(root, sha, reports, Path(tmp))
         changes = [(str(rep["report_id"]).upper(), rep["signature"], row,
@@ -621,6 +759,8 @@ def build_pack(root: Path | str, version: str, reports: list[str], rev: str = "H
                     body += [heading, ""]
                 body += _entry(unit, rid, row, text, _independent_reviews(Path(tmp), unit),
                                [i for i in issues if _names(unit, i)], sig, klass, recorded)
+        small = ([] if annex is not None and annex < SMALL_CHANGES_SINCE else
+                 _small_changes(root, sha, version, Path(tmp), {u for _, _, _, u in changes}))
     head = [
         f"# Evidence pack: release {version}", "",
         f"evidence_schema: {sprint_report.EVIDENCE_SCHEMA_VERSION}", "",
@@ -653,7 +793,7 @@ def build_pack(root: Path | str, version: str, reports: list[str], rev: str = "H
             "report names that report's signer; a blank principal, one that reads as an agent or one the "
             "review ledgers record as an author of that report's own units refuses the pack.",
             ""]
-    return "\n".join(head + body + tail).rstrip("\n") + "\n"
+    return "\n".join(head + body + small + tail).rstrip("\n") + "\n"
 
 
 def write_pack(root: Path | str, version: str, reports: list[str], rev: str = "HEAD") -> Path:

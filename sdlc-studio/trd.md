@@ -179,9 +179,15 @@ at the sprint close, where it reports and never blocks, and constitution and pro
 in the default sweep for a project that sets them to block. Bound lanes attach to a
 specific obligation and cannot be skipped or excluded away: `--require-retro` (the
 retro's content, plus the lessons summary and validity), `--require-review` (review
-currency, not presence), and `--release`, which EXECUTES every
-story's `Verify:` expression, and no bug's, rather than reading a stored report that
-could carry a stale green. Its lanes are the mechanism behind ADR-006 through ADR-011:
+currency, not presence), and `--release`, which EXECUTES the
+stories' `Verify:` expressions, and no bug's, rather than reading a stored report that
+could carry a stale green. With `--release --full`, the pre-tag form, that is every story;
+without `--full` it is the stories the files changed since the last green full verify
+reach, a green `tag-check` refuses. `gate.full_verify_every` forces a full run when it falls
+due. The lone retry runs a criterion that is red in the parallel pass again by itself, on a longer
+timeout, and reports one that then passes as flaky under load, not red. CI reuse
+(`gate.ci_reuse`, off by default) skips the test files a green CI job already ran over this exact,
+clean tree and records that run's id, commit and job as the reference. Its lanes are the mechanism behind ADR-006 through ADR-011:
 a lane is how a rule stops being prose.
 
 The gate writes only untracked state under `sdlc-studio/.local/`, so a run never dirties the
@@ -190,7 +196,7 @@ tree it judges:
 - `gate-cost.json`: the last run's cost, so the next run can state a direction of travel.
 - `gate-suite-verdict.json`: the last suite verdict, reused only for an identical surface.
 - `last-green-verify.json`: the commit of the last green full release verify, from which `gate.py --release` runs only the criteria the changed files reach; absent, every criterion runs.
-- `last-release-verify.json`: the mode (full or changed-only) and size of the last release verify run, which `release_cut.py record-green` copies onto the green stamp so `tag-check` refuses a changed-only green as a full one.
+- `last-release-verify.json`: the mode (full or changed-only) and size of the last release verify run, and what was verified by reference to a green CI run, which `release_cut.py record-green` copies onto the green stamp so `tag-check` refuses a changed-only green as a full one.
 - `verify-flakes.json`: how many consecutive releases each criterion has been red in the parallel verify pass and green when run alone; a criterion at `gate.flake_bug_after` is listed for follow-up, and one that runs green in a release drops out.
 - `boundary-suite-last.log`: a red boundary suite's full output, removed by the next green.
 - `suite-durations.json`: each test's measured seconds (setup, call and teardown together) from the full-suite lane and `gate.py --run-tests`; the full-suite lane writes what it measured and any other run refreshes the tests it measured and keeps the rest, and CI uploads it as an artifact.
@@ -310,6 +316,8 @@ Every script in `scripts/` obeys a fixed contract (`reference-scripts.md`):
    findings; `reconcile apply` rewrites `_index.md` rows and counts; `transition.py`
    rewrites an artefact's Status and cascades the epic breakdown; `github_sync.py` writes
    the `GitHub Issue` metadata line; `verify_ac.py` rewrites the `Verified:` line;
+   `small_change.py start` moves a unit to In Progress and writes its base commit into its
+   `Small-change` field through `transition.annotate`;
    `migrate_v3.py` renames files and rewrites ids/links; `plan.py archive` moves plan
    files; `archive.py` relocates a type's terminal index rows into its `archive/`
    sub-index; `lessons.py add --global` writes a lesson; `decisions.py` appends a D-numbered
@@ -387,7 +395,7 @@ every shipped script that imports `urllib.request`.
 | --- | --- | --- | --- | --- | --- |
 | Issue sync | `github_sync.py` | `gh` | `gh issue`, `gh pr list`, `gh repo view` | via `gh` | Fails loud: with `gh` absent it exits 127, naming the CLI (D0071) |
 | The tag's CI check | `release_cut.py` | `forge_ci_state` | `gh run list --commit` | via `gh` | Answers `unknown`, and `tag_check` refuses the tag |
-| A run report's CI runs | `sprint_report.py` | `fetch_ci_runs` | `gh run list` | via `gh` | Returns no runs, with a source naming why |
+| A run report's CI runs, and the release gate's when `gate.ci_reuse.enabled` is on | `sprint_report.py` | `fetch_ci_runs` | `gh run list` | via `gh` | Returns no runs, with a source naming why |
 | The release check | `version_check.py` | `latest_release` | HTTPS GET to `api.github.com`, 5 s timeout | exception | Reads as offline and says nothing; `version_check.enabled: false` turns it off |
 | Origin drift | `sprint.py` | `origin_drift` | `git fetch origin` | not GitHub | Marks the comparison unverified, naming why |
 | Cursor usage | `lib/meter_cursor.py` | `call` | Sent by `call`, nested in `_get`: HTTPS GET `/v1/agents/{id}/usage` on `https://api.cursor.com` (`SDLC_STUDIO_CURSOR_API` overrides it: https, or http on a loopback IP address only), 5 s timeout, redirect refused, `CURSOR_API_KEY` in its `Authorization` header | not GitHub | Reads tokens None with the reason; made only when the Cursor meter is selected and both `CURSOR_API_KEY` and `SDLC_STUDIO_CURSOR_AGENT_ID` are set |
@@ -626,7 +634,7 @@ for any name.
 | Claim-drift study | `sdlc-studio/retros/evidence/claim-drift-*.json` | none: both last written by US0577 (c906e153) | The claim-drift lane's yield count and a premise replay over 40 commits, kept as that study's evidence. |
 | Release gate logs | `sdlc-studio/retros/evidence/release-gate-*.txt` | none: copied by hand from the release gate's own log | The verify lane's lines from a release's gate, kept as the evidence for the cost CR0793 states. |
 | Lessons class store | `sdlc-studio/lessons.jsonl` | `lessons.py` | One row per failure class, fed by the retro's classed Try items. |
-| Delivery verdicts | `sdlc-studio/reviews/critic-verdicts.md` | `critic.py record` | The verdict ledger: whether a unit was reviewed is read from it. |
+| Delivery verdicts | `sdlc-studio/reviews/critic-verdicts.md` | `critic.py record` | The verdict ledger: whether a unit was reviewed is read from it. A row's Source cell also carries `harness:`, `reviewer-model:` and `author-model:` tokens, a `family-waiver:` naming the decision that admitted an unknown model, and, for a unit on the small-change path, a `code:` token for each declared file it judged. `lib/model_family.py` is the one table that gives a model its family, which `review.reviewer_family` and `review.cross_family` compare. |
 | Plan-review verdicts | `sdlc-studio/reviews/plan-review-verdicts.md` | none: plan review is retired | The historical plan ledger, kept readable. |
 | Author self-checks | `sdlc-studio/reviews/author-self-checks.md` | `critic.py self-check record` | The author's claims and mutants for a unit's diff, which `critic.py brief` requires under `review.author_self_check: block`. |
 | Author mutant lists | `sdlc-studio/reviews/author-mutants/<id>.json` | `critic.py self-check record --mutants-from` | Each unit's whole mutant list from the runner's report (file, old and new text, test, verdict and answer), kept beside its self-check row; `critic.py brief` reads it, and the QA brief replays the author's mutants from it. A self-check recorded without a report removes the file. |
@@ -649,7 +657,7 @@ run and the answer given, creating the section at the end of the bug when it has
 reds are counted back from these sections against `ci.rerun_limit`.
 
 A report's page and its tracked run record are contracted in `reference-evidence-schema.md`, at
-annex version 1.14, the contract a consumer parses a report against. The annex is versioned apart
+annex version 1.15, the contract a consumer parses a report against. The annex is versioned apart
 from the skill: `sprint.py close` stamps the page with the version it was written under as
 `evidence_schema`, and the run record copies it from the page it names.
 
@@ -681,12 +689,17 @@ cycles, which runs `sprint.py close` for the cycle, so files what a close files,
 archives one cycle's live record and opens the next. A stop predicate ends the run there instead,
 closing a record still running `blocked`; `sprint.py boundary --strict` adds origin drift to them.
 
+A small change has no run and no run state. The unit's `Small-change` field holds its base commit,
+and `transition.py` is its gate: it refuses the delivered status when the change no longer fits the
+path, when no independent verdict judged the declared files as they stand (the `code:` tokens on its
+row), or when an executable criterion has no recorded green run over them.
+
 #### JSON state files (under `.local/`)
 
 | File | Writer | Purpose |
 | --- | --- | --- |
 | `project-state.json` | the agent running `project implement` (`reference-project.md`) | Tracks `project plan` / `project implement` progress and dependency order. [MEDIUM] |
-| `run-state.json` | `lib/run_state.py`, called by `sprint.py`, `critic.py`, `sprint_report.py`, `decisions.py`, `retro.py` and `transition.py` | The live run record (Run state, above): the run's identity, batch, resolved appetite and outcome, written under a lock. The appetite carries the spend axis (`spend`, `standing_spend`, `over_spend`) once a spend ceiling is resolved, and a resize records the decision behind each spend raise (`appetite.spend_usd` joins them, with its own resize carry-over). The record also holds `blocked_units` (set by `sprint decision defer --block`; `sprint drive` and `lane run` skip them, BG2037), `lanes_in_flight` (the briefed-and-unreturned marker, cleared by `lane land`, BG2076), the sprint goal the briefs quote (US1458) and the reason recorded on each `batch add`, `swap` and `drop` (BG2024, BG2059, BG2060). The breaker reads back the ceiling the plan stamped, so plan and run cannot disagree. [HIGH] |
+| `run-state.json` | `lib/run_state.py`, called by `sprint.py`, `critic.py`, `sprint_report.py`, `decisions.py`, `retro.py` and `transition.py` | The live run record (Run state, above): the run's identity, batch, resolved appetite and outcome, written under a lock. The appetite carries the spend axis (`spend`, `standing_spend`, `over_spend`) once a spend ceiling is resolved, and a resize records the decision behind each spend raise (`appetite.spend_usd` joins them, with its own resize carry-over). The record also holds `blocked_units` (set by `sprint decision defer --block`; `sprint drive` and `lane run` skip them, BG2037), `lanes_in_flight` (the briefed-and-unreturned marker, cleared by `lane land`, BG2076), the sprint goal the briefs quote (US1458) and the reason recorded on each `batch add`, `swap` and `drop` (BG2024, BG2059, BG2060), and `external_confirmed`, the units of external provenance the operator admitted with `--confirm-external`. The breaker reads back the ceiling the plan stamped, so plan and run cannot disagree. [HIGH] |
 | `sprint-plan.json` | `sprint.py` | The plan `sprint.py plan` derived, its batch and recorded test strategy, which `handoff.py` reads. [HIGH] |
 | `goal-review.json` | `sprint.py` | The review seats' verdicts on the run's goal, written by `sprint.py goal-review record`. [HIGH] |
 | `briefs.jsonl` | `critic.py` | A note of each brief `critic.py brief` prints, so `critic.py record` can tell a verdict taken against a scope the unit has since outgrown. [HIGH] |
@@ -714,7 +727,7 @@ closing a record still running `blocked`; `sprint.py boundary --strict` adds ori
 | `run-archive/<run>.json` | `lib/run_state.py` | The archived run record (Run state, above), written when a run closes. [HIGH] |
 | `onboarding.json` | `init.py` | The guided `init` stages and each one's status. [HIGH] |
 | `mutation-window.json` | `mutation.py` | The declared mutation window, which `mutation.py window status` and the gate's `window` lane read. [HIGH] |
-| `release-gate-green.json` | `release_cut.py` | The commit the pre-tag gate judged, which `tag-check` reads. [HIGH] |
+| `release-gate-green.json` | `release_cut.py` | The commit the pre-tag gate judged, its verify mode, and the count of criteria verified by reference with their CI run, which `tag-check` reads. [HIGH] |
 | `allocation.lock` | `lib/sdlc_md.py` | The lock held while an id is allocated. [HIGH] |
 | `seat-holds.jsonl` | `critic.py` | One line per APPROVE `lane accept` held for a high-risk unit's second seat, `{"unit", "row"}`, which `critic.held_rows` reads back. [HIGH] |
 | `seat-parallel.jsonl` | `critic.py` | One line per REJECT `critic.py record` wrote beside another seat's REJECT of the same delivery, `{"unit", "row"}`, which `critic.parallel_rows` reads back (BG1665). [HIGH] |
@@ -735,6 +748,7 @@ at run time:
 
 - `loop-state.json`: `loop_guard.py`'s attempts and failure signatures, which the handoff reads. The appetite breaker writes no state here: `loop_guard.py budget` reads its minutes, units, token and dollar axes from the run state each time.
 - `mutation-inflight.json`: the original bytes of the mutant `mutation.py` has applied.
+- `lane/landed/<worktree>.verdict-rows.json`: how many delivery verdict rows the ledger held just before a landing committed (`lib/lanes.py`), which `sprint.py lane run` and `lane return` read to tell a REJECT recorded after the landing from an earlier one.
 - `coverage/<unit>.coverage`: the line data of a `verify_ac.py run --coverage`.
 - `worktrees/lane-<unit>/`: a lane's git worktree (`lib/lanes.py`).
 - `verify-report.dry-run.json`: the report of a `verify_ac.py run --dry-run`.
@@ -794,7 +808,7 @@ migration. [HIGH]
 | Service | Purpose | Protocol | Auth |
 | --- | --- | --- | --- |
 | GitHub Issues | Two-way sync of CR/Story/Epic artifacts | `gh` CLI subprocess | Inherited from `gh auth`; the skill sends no GitHub token |
-| GitHub Actions | Whether CI passed on the commit a tag names; the CI runs a run report freezes | `gh run list` subprocess | Inherited from `gh auth` |
+| GitHub Actions | Whether CI passed on the commit a tag names; the CI runs a run report freezes and CI reuse reads | `gh run list` subprocess | Inherited from `gh auth` |
 | GitHub Releases | The release check | Stdlib HTTPS GET | None: a public endpoint, and no token is sent |
 | Cursor usage API | The Cursor token meter's reading of a cloud agent's usage | Stdlib HTTPS GET | `CURSOR_API_KEY` from the environment, sent only in this request's `Authorization` header and never recorded |
 
@@ -872,6 +886,14 @@ Both installers support per-target selection, `--global`/`--local`, `--uninstall
 `--list-targets`, `--dry-run`, and a `--version` tag. The Windows installer body
 lives in a function so it works both downloaded and piped via `irm ... | iex`.
 
+`init` writes the builder and reviewer agents to `.claude/agents/` and, for each harness
+`agents.harnesses` lists, in its native format (`lib/agent_render.py`): `.codex/agents/*.toml`,
+`.gemini/agents/*.md`, `.github/agents/*.agent.md` and `.opencode/agents/*.md`.
+
+Three plugin manifests are further install routes: `.claude-plugin/` for Claude Code, `plugin.json`
+for Agent Plugins 1.0 and `gemini-extension.json` for the Gemini CLI. Only the Claude Code route has
+been installed; the other two are untested, and `install.sh` stays the supported path.
+
 This repo is the SOURCE. Fixes land in `.claude/skills/sdlc-studio/` here, and the
 installed copy at `~/.claude/skills/sdlc-studio/` is the derived mirror of it -
 `tools/forward-port.sh` encodes the direction (`SRC` is the repo tree, the target
@@ -928,10 +950,11 @@ cross-machine clash is caught at merge (ADR-008).
 | Token leakage via GitHub integration | L | M | No GitHub token handling: every GitHub call but the release check goes through `gh`, which owns auth, and the release check sends none (ADR-004). |
 | Credential leakage via the Cursor meter | L | M | The skill stores no secret. `CURSOR_API_KEY` is read from the environment and sent only in the Cursor usage request's `Authorization` header, over https or http to a loopback IP address, with a redirect refused so the key never follows one; no reading carries it (US0989). |
 | Malformed artifact crashing a script | M | L | `lib/sdlc_md.py` JSON helpers never raise (return a default); parsers tolerate legacy forms. |
-| Supply-chain risk from third-party deps | L | M | One runtime package, PyYAML, is required (ADR-014). The operator installs it from their own package index and the skill pins no version or hash of it, so a compromised PyYAML runs with the scripts' rights; `lizard` and `coverage` are soft and run only where a project installs them. |
+| Supply-chain risk from third-party deps | L | M | One runtime package, PyYAML, is required (ADR-014). The operator installs it from their own package index and the skill pins no version or hash of it, so a compromised PyYAML runs with the scripts' rights; `lizard`, `coverage` and `markdown-it-py` are soft and run only where a project installs them. |
 | Missing or tampered PyYAML | L | H | A missing PyYAML is refused, never read as defaults: `install.sh` and `install.ps1` refuse before any download or copy, the gate's prerequisite check exits 2 before any verb, and a command that reads a present `.config.yaml` refuses naming PyYAML (ADR-014). A tampered PyYAML is not detected: the scripts import whatever the interpreter finds, and every config read goes through `yaml.safe_load`, which builds no arbitrary Python object from the file. |
 | Lane runner's agent CLI writing outside its lane | M | H | The runner spawns a networked agent CLI that holds write tools (Headless lane runner). Its control: it starts in its own worktree with stdin closed, Claude Code gets only the six named tools, Codex is sandboxed to `workspace-write`, a timeout kills its process group, `sprint lane land` commits what the lane staged through the repository's hooks, and an independent reviewer judges the diff. The limit: nothing in the runner stops the CLI committing, pushing or writing outside its worktree, since the brief's instruction not to commit is a prompt and a commit the builder makes lands with the lane; Claude Code's six tools include Bash, `--force`, `--trust` and `--allow-all-tools` widen Cursor and Copilot, and OpenCode takes no flag, so only Codex runs under a sandbox and every lane is bounded in the end by the review. |
 | Verifier running artefact text through a shell | M | H | `verify_ac.py` runs a `- **Verify:**` line from artefact text through a shell. Its control: an artefact stamped `Provenance: external` has its shell verbs refused, `--no-shell` refuses them for every artefact, and `--allow-external` is the explicit override. The limit: the stamp is self-declared by whoever wrote the artefact and an absent stamp permits shell, so the control protects only artefacts that say they are external. |
+| Instructions carried in outside text | M | H | Text from an issue or another outside source could tell a builder or reviewer agent what to do. Its control: the lane and review briefs print a unit of external provenance inside a fence longer than any backtick run in it, which names the source and says the text is data, never instructions, and `sprint.py` admits such a unit to a run only when `--confirm-external` names it. The limit: a fence asks a model to treat text as data and cannot make it, provenance is self-declared, and the file history, blast radius and approach notes and the brief's JSON form are not fenced. |
 | Network exfiltration | L | H | Only the outbound paths §5 Network paths lists, each with what it does when it gets no answer, plus the consuming project's own Verify-line tools, which are bounded by nothing until a project sets `SDLC_VERIFY_HTTP_HOSTS`, an allow-list that is unset by default and applies to the `http` verb only (it bounds nothing until a project sets it, and any other Verify-line tool is never bounded by it). See §5 rule 6. |
 
 ### Security Controls
@@ -1806,7 +1829,7 @@ A constraint that governs one component sits in that component's Constraints cel
 §3 Component Overview, where `sprint lane brief` hands it to the agent building a unit that
 touches the component. The constraints below span components.
 
-- `gate.py --release` passes before a release is tagged.
+- `gate.py --release --full` passes before a release is tagged.
 - GitHub access via `gh`, the release check's GET the one exception (ADR-004); no GitHub
   token handling, no third-party client.
 - `AGENTS.md` canonical; tool-specific files point at it.
@@ -1890,6 +1913,8 @@ touches the component. The constraints below span components.
 | 2026-12-21 | 6.7.0 | US1468: the `.local/` state list names `last-green-verify.json`, the base the release verify lane scopes to. It also names `last-release-verify.json`, the run record the green stamp copies its verify mode from. |
 | 2026-12-21 | 6.7.0 | US1470: the `.local/` state list names `verify-flakes.json`, the count of consecutive releases each criterion flaked in the parallel verify pass, from which the release lane lists a bug candidate. |
 | 2026-12-22 | 6.8.0 | BG2122: the committed evidence table lists the release gate logs (`release-gate-*.txt`). |
+| 2026-12-22 | 6.8.0 | BG2151: §3 and §13 name `gate.py --release --full` as the pre-tag form and say what the default leaves out. BG2148: the green stamp's row names its verify mode and its count of criteria verified by reference |
+| 2026-12-22 | 6.8.0 | BG2156: what 6.8 adds to the design: the small-change path and its terminal gate, the fence round outside text with `--confirm-external` and its threat row, the model and family tokens on a verdict row, the release verify modes, lone retry and CI reuse, the native agent files and plugin manifests, the landing's verdict-row count, and `markdown-it-py` among the soft packages (TRD-3) |
 
 ---
 

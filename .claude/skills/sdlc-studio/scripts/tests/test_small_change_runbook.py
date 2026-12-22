@@ -108,8 +108,9 @@ class SmallChangeRunbookTests(unittest.TestCase):
             doc = outside / "finding.json"
             doc.write_text(json.dumps(_FINDING), encoding="utf-8")
             fill: dict[str, str] = {"<doc>": str(doc), "<seat>": "engineering",
-                                    "<status>": "Fixed"}
-            people = {"--reviewer": "Quinn Reviewer (qa)", "--author": "Dani Okafor (engineering)"}
+                                    "<status>": "Fixed", "<severity>": "Low"}
+            people = {"--reviewer": "Quinn Reviewer (qa)", "--author": "Dani Okafor (engineering)",
+                      "--triaged-by": "Quinn Reviewer; persona; v1"}
             verify_runs = 0
             for do, command in rows:
                 tokens = shlex.split(command)

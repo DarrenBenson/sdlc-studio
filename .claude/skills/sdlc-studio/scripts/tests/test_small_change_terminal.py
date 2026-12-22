@@ -3,6 +3,8 @@ fitting the path, and `close_owed` excuses it only then. Each test drives the sh
 real git fixture, with a positive control beside each refusal."""
 from __future__ import annotations
 
+import contextlib
+import io
 import json
 import re
 import shlex
@@ -10,10 +12,12 @@ import subprocess
 import sys
 import tempfile
 import unittest
+import unittest.mock
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import gitutil  # noqa: E402
+import loader  # noqa: E402
 
 # test-census-subject: .claude/skills/sdlc-studio/scripts/transition.py
 SCRIPTS = Path(__file__).resolve().parent.parent
@@ -55,7 +59,15 @@ class _Fixture(unittest.TestCase):
         return subprocess.run([sys.executable, "-B", str(SCRIPTS / script), *argv],
                               capture_output=True, text=True, check=False, timeout=300)
 
+    def _cut_brief(self, reviewer: str) -> subprocess.CompletedProcess:
+        """The shipped brief at the reviewer's seat: its note is the code a verdict judged."""
+        seat = next((s for s in ("product", "engineering") if s in reviewer), "qa")
+        proc = self._run("critic.py", "brief", "--unit", "BG0001", "--seat", seat)
+        self.assertEqual(0, proc.returncode, self._out(proc))
+        return proc
+
     def _verdict(self, verdict: str, reviewer: str, author: str, tier: str) -> None:
+        self._cut_brief(reviewer)
         code = ("import sys; sys.path.insert(0, sys.argv[1]); import critic; "
                 "critic.record_verdict(sys.argv[2], 'BG0001', sys.argv[3], reviewer=sys.argv[4], "
                 "author=sys.argv[5], tier=sys.argv[6])")
@@ -449,15 +461,14 @@ class ApprovedCodeTests(_Fixture):
         self.assertEqual(0, self._set().returncode)
 
     def _brief(self) -> list[str]:
-        proc = self._run("critic.py", "brief", "--unit", "BG0001", "--seat", "qa")
-        self.assertEqual(0, proc.returncode, self._out(proc))
+        proc = self._cut_brief("qa")
         line = next(ln for ln in proc.stderr.splitlines() if "record the verdict with:" in ln)
         return shlex.split(line.split("critic.py", 1)[1])
 
-    def _record(self, argv: list[str]) -> None:
+    def _record(self, argv: list[str], more: str = "") -> None:
         path = Path(argv[argv.index("--from-verdict") + 1])
         path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text("VERDICT: APPROVE\nISSUES: none\nBLOCKING: none\n", encoding="utf-8")
+        path.write_text(f"VERDICT: APPROVE\nISSUES: none\nBLOCKING: none\n{more}", encoding="utf-8")
         proc = self._run("critic.py", *argv)
         self.assertEqual(0, proc.returncode, self._out(proc))
 
@@ -471,6 +482,117 @@ class ApprovedCodeTests(_Fixture):
         self._refused("holds no record of the code it judged", "critic.py brief --unit BG0001")
         self._approve()
         self._closes()
+
+    def _transcribe(self) -> None:
+        proc = self._run("critic.py", "record", "--unit", "BG0001", "--verdict", "APPROVE",
+                         "--reviewer", "sam (qa)", "--author", "dev", "--tier", "full")
+        self.assertEqual(0, proc.returncode, self._out(proc))
+
+    def test_a_brief_cut_before_the_start_records_no_code(self) -> None:
+        """AC1, by the reviewer's steps: briefed before the unit took the path, then edited,
+        started and recorded from the issued file. MUTANT: a note holding no code falls back to
+        the files as they stand at the record. Control: a brief cut again closes it."""
+        base = self._field("Small-change")
+        text = self.bug.read_text(encoding="utf-8")
+        self.bug.write_text(text.replace(f"> **Small-change:** {base}\n", ""), encoding="utf-8")
+        brief = self._brief()
+        self._write(self.APP, "fixed, unread\n")
+        self._commit("fix(BG0001): an edit nobody read")
+        proc = self._run("small_change.py", "start", "--unit", "BG0001", "--base", base)
+        self.assertEqual(0, proc.returncode, self._out(proc))
+        self._verify()
+        self._record(brief)
+        self._refused("holds no record of the code it judged",
+                      "one cut before the start must be cut again", "critic.py brief --unit BG0001")
+        self._record(self._brief(), "RULINGS: read again\n")
+        self._closes()
+
+    def test_a_transcribed_verdict_is_held_to_the_brief_cut_for_its_seat(self) -> None:
+        """AC1, a verdict recorded with no `--brief`. MUTANTS: the files as they stand are taken
+        as read, with a brief here or with none; another seat's later brief answers. Control: a
+        brief cut over the files as they stand closes it."""
+        self._transcribe()
+        self._refused("holds no record of the code it judged")
+        self._cut_brief("qa")
+        self._write(self.APP, "fixed while the reviewer read\n")
+        self._verify()
+        self._cut_brief("product")
+        self._transcribe()
+        self._refused("did not read the code", self.APP)
+        self._cut_brief("qa")
+        self._transcribe()
+        self._closes()
+
+    def _mode_unit(self) -> Path:
+        """BG0001 declares an executable script its criterion runs, committed as 100755."""
+        tool = self.root / "src" / "run"
+        tool.write_text("#!/bin/sh\nexit 0\n", encoding="utf-8")
+        tool.chmod(0o755)
+        self._write(self.APP, "broken\n")
+        self.bug.write_text(self.bug.read_text(encoding="utf-8").replace(
+            "> **Affects:** src/app.py, tests/", "> **Affects:** src/run").replace(
+            "grep -q fixed src/app.py", "shell ./src/run"), encoding="utf-8")
+        self._commit("fix(BG0001): a script")
+        self._verify()
+        self._approve()
+        self._commit("the review is recorded")
+        self._closes()
+        return tool
+
+    def test_a_file_mode_changed_after_approval_is_refused(self) -> None:
+        """AC1, by the reviewer's steps: the mode alone is committed, edited or staged. MUTANTS:
+        the approval, or the green run, compares content only. Control after each: the approved
+        mode back closes."""
+        tool = self._mode_unit()
+        after = gitutil.git(["rev-parse", "HEAD"], self.root).stdout.decode().strip()
+
+        def committed() -> None:
+            tool.chmod(0o644)
+            self._commit("fix(BG0001): the mode")
+
+        ways = {"committed": committed, "edited": lambda: tool.chmod(0o644),
+                "staged, the old mode on disk":
+                    lambda: self._git("update-index", "--chmod=-x", "src/run")}
+        for way, move in ways.items():
+            with self.subTest(way=way):
+                move()
+                self._refused("did not read the code", "src/run")
+                self._git("reset", "-q", "--hard", after)
+                self.assertTrue(tool.stat().st_mode & 0o100)
+                self._closes()
+        # a fresh approval of the new mode does not stand in for a green run over it
+        tool.chmod(0o644)
+        self._approve()
+        said = self._refused("green run was over other code", "src/run")
+        self.assertNotIn("did not read", said)
+
+    def test_an_untrusted_file_mode_is_the_index_s(self) -> None:
+        """Under `core.fileMode` false git ignores the disk's mode, so the check does too, and a
+        mode changed in the index is still refused. MUTANT: the setting is not read."""
+        tool = self._mode_unit()
+        self._git("config", "core.fileMode", "false")
+        tool.chmod(0o644)
+        self._closes()
+        self._git("update-index", "--chmod=-x", "src/run")
+        self._refused("did not read the code", "src/run")
+
+    def test_a_record_kept_without_modes_is_refused_with_its_remedy(self) -> None:
+        """An approval or a green run written before modes were kept cannot say whether one
+        changed. MUTANT: it is read as a change to every file. Control: the kept record closes."""
+        self._approve()
+        self._closes()
+        ledger = self.root / "sdlc-studio" / "reviews" / "critic-verdicts.md"
+        report = self.root / "sdlc-studio" / ".local" / "verify-report.json"
+        for path, says in ((ledger, "recorded without the file modes"),
+                           (report, "does not say what code, file modes included")):
+            kept = path.read_text(encoding="utf-8")
+            self.assertIn(".100644", kept)
+            path.write_text(kept.replace(".100644", ""), encoding="utf-8")
+            said = self._refused(says)
+            self.assertNotIn("did not read", said)
+            self.assertNotIn("over other code", said)
+            path.write_text(kept, encoding="utf-8")
+            self._closes()
 
     def test_no_recorded_green_run_is_refused(self) -> None:
         """AC3. Refused with no run, with a run over other code, and with a red one. MUTANTS:
@@ -516,3 +638,251 @@ class ApprovedCodeTests(_Fixture):
         self.assertEqual(0, proc.returncode, self._out(proc))
         proc = self._set("Verified")
         self.assertEqual(0, proc.returncode, self._out(proc))
+
+
+class SecondSeatTests(_Fixture):
+    """A unit in the top risk class takes two independent seats on this path too."""
+
+    def _config(self, extra: str = "") -> None:
+        (self.root / "sdlc-studio" / ".config.yaml").write_text(
+            f"{extra}risk:\n  components:\n    src: high\n", encoding="utf-8")
+
+    def _record(self, reviewer: str, *extra: str, verdict: str = "APPROVE"
+                ) -> subprocess.CompletedProcess:
+        """The shipped `critic.py brief`, then `record` of a transcribed verdict."""
+        self._cut_brief(reviewer)
+        proc = self._run("critic.py", "record", "--unit", "BG0001", "--verdict", verdict,
+                         "--reviewer", reviewer, "--author", "builder (engineering)",
+                         "--tier", "full", *extra)
+        self.assertEqual(0, proc.returncode, self._out(proc))
+        return proc
+
+    def _refused(self, *needles: str) -> str:
+        proc = self._set()
+        said = self._out(proc)
+        self.assertEqual(1, proc.returncode, said)
+        self.assertEqual("In Progress", self._status())
+        for needle in needles:
+            self.assertIn(needle, said)
+        return said
+
+    def test_a_high_risk_fix_needs_both_seats(self) -> None:
+        """AC1. MUTANTS: the second seat is never asked for; the seat reader that ends a delivery
+        at an APPROVE no lane held is used, so two seats never close it; one seat approving twice
+        counts as two. Controls: two seats close it, and a standard unit closes on one."""
+        self._record("sam (qa)")
+        proc = self._set("Fixed")
+        self.assertEqual(0, proc.returncode, "control: a standard unit closes on one seat: "
+                         + self._out(proc))
+        self.bug.write_text(self.bug.read_text(encoding="utf-8").replace(
+            "**Status:** Fixed", "**Status:** In Progress"), encoding="utf-8")
+        self._config()
+        self._refused("only the qa seat has approved", "the product seat is owed",
+                      "critic.py brief --unit BG0001 --seat product")
+        self._record("sam (qa)")
+        self._refused("only the qa seat has approved", "the product seat is owed")
+        self._record("lee (product)")
+        proc = self._set()
+        self.assertEqual(0, proc.returncode, self._out(proc))
+        self.assertEqual("Fixed", self._status())
+
+    def test_both_seats_must_judge_the_same_code_after_the_last_reject(self) -> None:
+        """MUTANTS: a seat's APPROVE of older code counts; an APPROVE given before the REJECT
+        counts. Control: the stale seat approves again and the unit closes."""
+        self._config("review:\n  max_rounds: 9\n")
+        self._record("sam (qa)")
+        (self.root / "src" / "app.py").write_text("fixed again\n", encoding="utf-8")
+        self._commit("fix(BG0001): again")
+        self._verify()
+        self._record("lee (product)")
+        self._refused("only the product seat has approved",
+                      "the qa seat's APPROVE was of other code", "the qa seat is owed")
+        self._record("sam (qa)", "--issues", "[new] it is wrong", verdict="REJECT")
+        self._record("sam (qa)")
+        self._refused("only the qa seat has approved")
+        self._record("lee (product)")
+        proc = self._set()
+        self.assertEqual(0, proc.returncode, self._out(proc))
+
+    def test_a_forced_one_seat_close_still_owes_a_sprint_close(self) -> None:
+        """MUTANT: the reader of closed units skips the second seat. Control: two seats, and the
+        same closed unit owes nothing."""
+        self.assertEqual(0, self._run("close_owed.py", "baseline").returncode)
+        self._config()
+        self._record("sam (qa)")
+        self.assertEqual(0, self._run("transition.py", "set", "BG0001", "Fixed",
+                                      "--force").returncode)
+        proc = self._run("close_owed.py", "detect")
+        self.assertNotEqual(0, proc.returncode, self._out(proc))
+        self.assertIn("BG0001", self._out(proc))
+        self._record("lee (product)")
+        proc = self._run("close_owed.py", "detect")
+        self.assertEqual(0, proc.returncode, self._out(proc))
+
+    def test_a_same_family_approval_is_refused_for_its_family(self) -> None:
+        """AC2. MUTANT: every approval that does not count is called a self-review. Controls: a
+        true self-review is still called one, and two seats of other families close the unit."""
+        self._config("review:\n  cross_family: block\n")
+        claude = ("--author-model", "claude-opus-5-5", "--reviewer-model")
+        self._record("sam (qa)", *claude, "claude-sonnet-5.5")
+        said = self._refused("review.cross_family: block", "of one family")
+        self.assertNotIn("self-review", said)
+        self._record("builder (engineering)", *claude, "gpt-5.4")
+        said = self._refused("self-review")
+        self.assertNotIn("cross_family", said)
+        self._record("sam (qa)", *claude, "gpt-5.4")
+        self._record("lee (product)", *claude, "gemini-3-pro")
+        proc = self._set()
+        self.assertEqual(0, proc.returncode, self._out(proc))
+
+
+class RunTakesTheUnitTests(_Fixture):
+    """A run that takes a unit into its batch takes it off the small-change path: the unit owes
+    that run's close and its base is the run's."""
+
+    CLEARED = "was on the small-change path"
+
+    def setUp(self) -> None:
+        super().setUp()
+        self.sprint = loader.load_script("sprint")
+        self.bug.write_text(self.bug.read_text(encoding="utf-8").replace(
+            "> **Severity:** Low", "> **Severity:** Low\n> **Points:** 1"), encoding="utf-8")
+        self.head = gitutil.git(["rev-parse", "HEAD"], self.root).stdout.decode().strip()
+
+    def _unit(self, uid: str, field: str = "\n> **Small-change:** {base}",
+              status: str = "Open") -> Path:
+        """A plannable unit on the path, `field` its `Small-change` as the file spells it."""
+        kind = "stories" if uid.startswith("US") else "bugs"
+        (self.root / "src" / f"{uid}.py").write_text("x = 1\n", encoding="utf-8")
+        path = self.root / "sdlc-studio" / kind / f"{uid}-x.md"
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(
+            f"# {uid}: x\n\n> **Status:** {status}{field.format(base=self.head)}\n"
+            f"> **Severity:** Low\n> **Points:** 1\n> **Epic:** EP0001\n"
+            f"> **Affects:** src/{uid}.py\n\n## Summary\n\nThe `Small-change` field.\n\n"
+            f"## Acceptance Criteria\n\n- **AC1:** x is set\n"
+            f"  - **Verify:** grep -q x src/{uid}.py\n", encoding="utf-8")
+        return path
+
+    def _sprint(self, *args: str) -> str:
+        out, err = io.StringIO(), io.StringIO()
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err), \
+                unittest.mock.patch.object(sys, "stdin", io.StringIO("")), \
+                unittest.mock.patch.object(self.sprint, "_boundary_close_down",
+                                           lambda *a, **k: (0, "")):
+            rc = self.sprint.main([*args, "--root", str(self.root)])
+        self.assertEqual(0, rc, out.getvalue() + err.getvalue())
+        return out.getvalue() + err.getvalue()
+
+    def _plan(self, *units: str, extra: tuple = ()) -> str:
+        work = self.root / "work.txt"
+        work.write_text("\n".join(units) + "\n", encoding="utf-8")
+        return self._sprint("plan", "--worklist", str(work), "--no-fetch", "--skip-personas",
+                            "--sprint-goal", "every fix is in", "--write", *extra)
+
+    def _taken(self, path: Path, said: str, uid: str) -> None:
+        text = path.read_text(encoding="utf-8")
+        self.assertNotIn("**Small-change:**", text)
+        self.assertIn("**Severity:** Low", text)
+        self.assertIn("The `Small-change` field.", text)
+        lines = [ln for ln in said.splitlines() if self.CLEARED in ln and uid in ln]
+        self.assertEqual(1, len(lines), said)
+        self.assertIn(self.head, lines[0])
+
+    def test_every_route_into_a_batch_clears_the_field(self) -> None:
+        """AC1. MUTANTS: any one of the plan, the added unit or the reopened run leaves the
+        field; the field is read only on a line of its own. Control: a unit no run took keeps
+        its field, and a unit that never took the path is not spoken of."""
+        kept = self._unit("BG0099")
+        plain = self._unit("BG0002", field="")
+        one = self._unit("BG0003")
+        said = self._plan("BG0002", "BG0003")
+        self._taken(one, said, "BG0003")
+        self.assertNotIn("BG0002 " + self.CLEARED, said)
+        self.assertNotIn("Small-change:**", plain.read_text(encoding="utf-8"))
+        again = self._unit("BG0004", field=" \u00b7 **Small-change:** {base} \u00b7 **Priority:** P2")
+        self._taken(again, self._plan("BG0002", "BG0004"), "BG0004")
+        self.assertIn("**Priority:** P2", again.read_text(encoding="utf-8"))
+        added = self._unit("BG0005")
+        self._taken(added, self._sprint("batch", "add", "BG0005", "--reason", "r"), "BG0005")
+        swapped = self._unit("BG0006")
+        self._taken(swapped, self._sprint("batch", "swap", "--out", "BG0005", "--in", "BG0006",
+                                          "--reason", "r"), "BG0006")
+        story = self._unit("US0001", status="Ready")
+        self._taken(story, self._sprint("batch", "add-epic", "--epic", "EP0001"), "US0001")
+        self.assertIn(self.head, kept.read_text(encoding="utf-8"))
+
+    def test_a_boundary_and_a_reopened_run_clear_the_field(self) -> None:
+        """AC1, the routes with no open run before them. MUTANT: only a plan clears."""
+        self._unit("US0001", field="", status="Ready")
+        self._sprint("plan", "--stories", "Ready", "--no-fetch", "--write", "--skip-personas",
+                     "--cycles", "2", "--sprint-goal", "every story")
+        self.assertEqual(0, self._run("transition.py", "set", "US0001", "Done",
+                                      "--force").returncode)
+        nxt = self._unit("US0002", status="Ready")
+        self._taken(nxt, self._sprint("boundary", "--retro", "RETRO0001", "--no-fetch"), "US0002")
+        run_state = self.sprint.run_state
+        run_state.close_run(self.root, run_state.STOPPED)
+        self._unit("US0002", status="In Progress")
+        err = io.StringIO()
+        with contextlib.redirect_stderr(err):
+            run_state.reopen_run(self.root, "evidence owed")
+        self._taken(nxt, err.getvalue(), "US0002")
+
+    def test_a_carry_that_rejoins_clears_the_field(self) -> None:
+        """AC1. The APPROVE that discharges a carry returns the unit to the batch, which takes
+        it off the path. MUTANT: the rejoin adds the unit without clearing."""
+        self._unit("BG0002", field="")
+        self._unit("BG0009", field="")
+        self._plan("BG0001", "BG0002")
+        self._sprint("batch", "drop", "BG0001", "--reason", "carried at the review cap: BG0009")
+        self.bug.write_text(self.bug.read_text(encoding="utf-8").replace(
+            "> **Severity:** Low", f"> **Small-change:** {self.head}\n> **Severity:** Low"),
+            encoding="utf-8")
+        proc = self._run("critic.py", "record", "--unit", "BG0001", "--verdict", "APPROVE",
+                         "--reviewer", "sam (qa)", "--author", "dev", "--tier", "full")
+        self.assertIn("rejoins", self._out(proc))
+        self.assertEqual("", self._field("Small-change"))
+        self.assertIn("BG0001 " + self.CLEARED, self._out(proc))
+
+    def test_a_field_that_cannot_be_cleared_is_said_and_the_plan_stands(self) -> None:
+        """MUTANT: the failed write refuses the plan, or is not said."""
+        self._unit("BG0003")
+        transition = loader.load_script("transition")
+        with unittest.mock.patch.object(transition, "unannotate",
+                                        side_effect=OSError("read-only")):
+            said = self._plan("BG0003")
+        self.assertRegex(said, r"WARNING BG0003 .*could not be cleared \(read-only\)")
+        self.assertIn("BG0003", self.sprint.run_state.read(self.root)["batch"])
+
+    def test_a_run_torn_down_puts_the_field_back(self) -> None:
+        """A plan whose artefact cannot be written removes its run, so the unit is on the path
+        again. MUTANT: the base is lost with the run."""
+        unit = self._unit("BG0003")
+        (self.root / "sdlc-studio" / ".local" / "sprint-plan.json").mkdir(parents=True)
+        with self.assertRaises(AssertionError) as failed:
+            self._plan("BG0003")
+        self.assertIn("the sprint plan could not be written", str(failed.exception))
+        self.assertIn(f"> **Small-change:** {self.head}", unit.read_text(encoding="utf-8"))
+
+    def test_a_stopped_run_leaves_the_unit_owed(self) -> None:
+        """AC2, by the bug's own steps. MUTANT: the field outlives the plan, so the stopped run's
+        unit reads as accounted for. Control: the same review and close with no run owe nothing."""
+        self.assertEqual(0, self._run("close_owed.py", "baseline").returncode)
+        before = self.bug.read_text(encoding="utf-8")
+        self._verdict("APPROVE", "qa", "dev", "light")
+        self.assertEqual(0, self._set().returncode)
+        proc = self._run("close_owed.py", "detect")
+        self.assertEqual(0, proc.returncode, self._out(proc))
+        self.bug.write_text(before, encoding="utf-8")
+        self._plan("BG0001")
+        self._verdict("APPROVE", "qa", "dev", "full")
+        self.assertEqual(0, self._set().returncode)
+        self._sprint("stop", "--reason", "out of time", "--force")
+        proc = self._run("close_owed.py", "detect")
+        self.assertNotEqual(0, proc.returncode, self._out(proc))
+        self.assertIn("BG0001", self._out(proc))
+
+
+if __name__ == "__main__":
+    unittest.main()

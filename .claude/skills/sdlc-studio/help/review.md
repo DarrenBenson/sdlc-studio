@@ -89,6 +89,16 @@ charter, the criteria and the return contract it carries:
 
 **The verdict is recorded from that file.** The footer's record command, `critic.py record --unit <id> --from-verdict <file>`, binds the row to the file's exact bytes in the ledger's `Source` column (the hash and the file's name), and refuses, with exit 2 and nothing written, a file whose bytes an earlier row's `Source` already carries; a verdict given any other way is recorded as transcribed. A verdict written by the context that edited the unit, as the session's Claude Code transcripts show, is recorded as a self-review whatever reviewer it names: `critic.py record`, `transition.py set --verdict` and `artifact.py close --verdict` each add `self-review:<path>` to its `Source`, and the close's review coverage and `sprint sign` do not count it. After a REJECT, `--rejoinder`, with no value, quotes the seat's unanswered REJECT from the ledger ([the verdict log](../reference-review.md#superseding-a-verdict)).
 
+**Several units in one brief.** Repeat `--unit` (`critic.py brief --unit <id> --unit <id> --seat <seat>`)
+and the shared blocks print once; each unit keeps its own section, tier, verdict file and record
+command. One refused unit refuses the whole brief.
+
+**The reviewer's model family.** `review.reviewer_family: different` makes `critic.py record` refuse
+a verdict whose reviewer and author models share a family. `review.cross_family` (`warn` or `block`)
+acts on high-risk units only: `block` records such a verdict without counting it as the independent
+review. A model whose family is unknown is admitted by `--family-waiver <decision id>`. See
+[the review settings](../reference-config.md#review-configuration).
+
 The light tier drops the files' history, the claim inventory and the two mutation practices,
 and is refused only for a practice it carries. See
 [the standing review practices](../reference-review.md#the-standing-review-practices).

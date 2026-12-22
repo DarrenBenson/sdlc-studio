@@ -13,6 +13,10 @@ independently, what is known to be wrong, and the accountable person, who is the
 signed the run's report ([evidence_pack.py](../.claude/skills/sdlc-studio/scripts/evidence_pack.py),
 [how the pack is built](../.claude/skills/sdlc-studio/reference-scripts-domain.md#evidence_packpy)).
 
+A fix shipped outside a run, covered by no report or signature, is
+[listed apart](../.claude/skills/sdlc-studio/scripts/evidence_pack.py) with its commit and
+review; with none, the pack says so.
+
 The pack refuses a report nobody has signed, and a signer it can see is not a person: a blank
 principal, one that reads as an agent by name (the word agent or subagent in it), and one the
 committed review ledgers record as an author of the report's own units, unless the ledger records

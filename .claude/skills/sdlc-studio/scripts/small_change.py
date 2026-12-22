@@ -22,7 +22,7 @@ untracked, outside `sdlc-studio/`) is also read, so a change that grew past its 
 qualifying. A committed file is left out only when every commit since the base that touched it names
 other units and not this one, in its subject or a `Refs:` trailer (`_others_only`).
 
-`code_state` is the content of a unit's declared files. A verdict row (`critic.py`) and a recorded
+`code_state` is the content and mode of a unit's declared files. A verdict row (`critic.py`) and a recorded
 criteria run (`verify_ac.py`) keep it for a unit on the path, and `moved_since` compares the kept
 one with the files as they stand, so the terminal transition can tell whether the code moved.
 """
@@ -217,17 +217,19 @@ def _since_base(root: Path, base: str, uid: str) -> list[str]:
 ABSENT = "-"
 #: The `Source` token of a verdict row holding one file of the code it judged:
 #: `code:<path, percent-encoded>=<working tree>[,<index or HEAD, where different>]`, each a git
-#: blob id cut to `_BLOB` digits, or `ABSENT`.
+#: blob id cut to `_BLOB` digits, a `.` and git's file mode (`100755`), or `ABSENT`.
 CODE = "code"
 _BLOB = 12
 
 
 def code_state(root, text: str, also=()) -> dict[str, list[str]]:
     """The content of each file the unit's text declares, and of each path in `also`: path to
-    `[working tree, index, HEAD]`, git blob ids cut short or `ABSENT`. A declared directory or
+    `[working tree, index, HEAD]`, git blob ids cut short, each with git's file mode after
+    a `.`, or `ABSENT`. A declared directory or
     git pathspec stands for the tracked and unignored files it matches. Paths under
     `sdlc-studio/` are left out: recording a review and closing a unit write there. Raises
-    `Refusal` where git cannot answer. Content only: a file's mode is not read."""
+    `Refusal` where git cannot answer. The working tree's mode is the one git would
+    commit (`_file_mode`)."""
     root = Path(root)
     scope = [p for p in _declared(text, strict=False)
              if p != "sdlc-studio" and not p.startswith("sdlc-studio/")]
@@ -243,13 +245,37 @@ def code_state(root, text: str, also=()) -> dict[str, list[str]]:
     index = _blobs(_git_names(root, "--literal-pathspecs", "ls-files", "-s", "-z", "--", *names),
                    1)
     head = _blobs(_git_names(root, "ls-tree", "-r", "-z", "HEAD", "--", *names), 2)
-    return {n: [_file_blob(root, n), index.get(n, ABSENT), head.get(n, ABSENT)] for n in names}
+    trusted = _git(root, "config", "--type=bool", "--get", "core.fileMode").stdout.strip()
+    out = {}
+    for name in names:
+        staged, blob = index.get(name, ABSENT), _file_blob(root, name)
+        if blob != ABSENT:
+            blob += f".{_file_mode(root / name, staged, trusted != 'false')}"
+        out[name] = [blob, staged, head.get(name, ABSENT)]
+    return out
+
+
+def _file_mode(path: Path, staged: str, trusted: bool) -> str:
+    """The mode git would commit a file with: read from the file, or, where `core.fileMode` is
+    false (not `trusted`), the index's, `100644` for a file the index does not hold."""
+    if path.is_symlink():
+        return "120000"
+    if not trusted:
+        return staged.partition(".")[2] or "100644"
+    return "100755" if path.stat().st_mode & 0o100 else "100644"
+
+
+def holds_modes(kept: dict[str, list[str]]) -> bool:
+    """Does every file in `kept` carry its mode? A record written before modes were kept does
+    not, so it cannot say whether one changed."""
+    return all(blob == ABSENT or "." in blob for blobs in kept.values() for blob in blobs)
 
 
 def _blobs(rows: list[str], column: int) -> dict[str, str]:
-    """`<fields>\\t<path>` rows of `ls-files -s` or `ls-tree` as path to blob id."""
+    """`<fields>\\t<path>` rows of `ls-files -s` or `ls-tree` as path to `<blob id>.<mode>`."""
     split = (row.partition("\t") for row in rows)
-    return {_norm(path): fields.split()[column][:_BLOB] for fields, _tab, path in split}
+    return {_norm(path): f"{fields.split()[column][:_BLOB]}.{fields.split()[0]}"
+            for fields, _tab, path in split}
 
 
 def _file_blob(root: Path, name: str) -> str:
@@ -294,7 +320,7 @@ def recorded_code(source: str) -> dict[str, list[str]]:
 
 
 def moved_since(root, text: str, kept: dict[str, list[str]], tree_only: bool = False) -> list[str]:
-    """The files whose content is not what `kept` holds, by name: every file the unit declares
+    """The files whose content or mode is not what `kept` holds, by name: every file the unit declares
     now and every file in `kept`. The working tree must hold the first kept id, and the index and
     HEAD one of the kept ids, so committing the very content that was judged moves nothing. A
     file `kept` does not name was absent then. `tree_only` compares the working tree alone."""

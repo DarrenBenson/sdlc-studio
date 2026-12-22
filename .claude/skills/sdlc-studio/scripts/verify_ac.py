@@ -2814,6 +2814,40 @@ def story_pytest_files(path: Path) -> list[str] | None:
     return list(dict.fromkeys(files)) or None
 
 
+def story_tests_defined(path: Path, root, nodes: dict | None = None) -> bool:
+    """Whether a green run of the test files `path` names can stand for its criteria.
+
+    True only when every criterion has a Verify line, every line is one bare `pytest <node>`,
+    each node is still defined in its file and holds a test, and no criterion records an author's
+    `Verified:` value that is not a positive one. The files are parsed and never collected
+    (`_ast_nodes`, the reader of the staged-stamp check), so anything only pytest could resolve
+    answers False: an inherited method, a parametrised id, a file that does not parse. What a
+    parse cannot see is not judged: a test that skips itself, or a class pytest would not
+    collect, still counts as defined. `nodes` keeps each parsed file across calls."""
+    nodes = {} if nodes is None else nodes
+    blocks = criteria_blocks(_read_body(path))
+    for block in blocks:
+        recorded = (block.verified_state or "").strip().lower()
+        if not block.verifiers or (recorded and recorded not in sdlc_md.VERIFIED_POSITIVE):
+            return False
+        for line in block.verifiers:
+            target = _batchable_pytest_target(line)
+            if target is None:
+                return False
+            test_file, _, address = target.partition("::")
+            if test_file not in nodes:
+                try:
+                    nodes[test_file] = _ast_nodes(
+                        sdlc_md.read_text_safe(Path(root) / test_file, None) or "") or {}
+                except ValueError:   # a NUL byte, which some Python versions refuse this way
+                    nodes[test_file] = {}
+            # A node selects itself and, for a class, its methods; a bare file selects them all.
+            if not any(name.rsplit("::", 1)[-1].startswith("test") for name in nodes[test_file]
+                       if not address or name == address or name.startswith(address + "::")):
+                return False
+    return bool(blocks)
+
+
 def pytest_verifier_files(paths: list[Path]) -> list[str]:
     """The distinct test FILES the `pytest` verifiers in `paths` name.
 

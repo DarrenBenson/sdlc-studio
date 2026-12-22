@@ -139,6 +139,8 @@ class PackAnnexTests(unittest.TestCase):
             sha = head(root)
             self.assertIsNone(release_cut._pack_refusal(root, sha, "6.4.0"), "a fresh pack")
             old = re.sub(r"(?m)^evidence_schema: \d+\.\d+\n\n", "", pack)
+            # a pack that old held no small-change section either
+            old = re.sub(r"(?ms)^## Small changes, outside a run\n.*?(?=^## )", "", old)
             self.assertNotEqual(old, pack)
             (root / rel).write_text(old, encoding="utf-8")
             gitutil.git(["commit", "-qam", "older pack"], root)
@@ -150,8 +152,8 @@ class PackAnnexTests(unittest.TestCase):
         """AC3. MUTANTS: the version left at 1.8; the constant apart from the masthead."""
         annex = ANNEX.read_text(encoding="utf-8")
         masthead = re.search(r"> \*\*Annex version (\d+)\.(\d+)\.\*\*", annex)
-        self.assertEqual((masthead[1], masthead[2]), ("1", "14"))
-        self.assertEqual(sprint_report.EVIDENCE_SCHEMA_VERSION, "1.14")
+        self.assertEqual((masthead[1], masthead[2]), ("1", "15"))
+        self.assertEqual(sprint_report.EVIDENCE_SCHEMA_VERSION, "1.15")
         heading = annex[annex.index(HEADING):]
         heading = heading[:heading.index("\n| ")]
         self.assertRegex(" ".join(heading.split()),

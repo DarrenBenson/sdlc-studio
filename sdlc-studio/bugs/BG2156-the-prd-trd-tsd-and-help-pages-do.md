@@ -3,7 +3,7 @@
 > **Status:** Open
 > **Severity:** Low
 > **Points:** 3
-> **Affects:** sdlc-studio/prd.md, sdlc-studio/trd.md, sdlc-studio/tsd.md, docs/INSTALL.md, .claude/skills/sdlc-studio/help/init.md, .claude/skills/sdlc-studio/help/sprint.md, .claude/skills/sdlc-studio/help/review.md, .claude/skills/sdlc-studio/help/verify.md, .claude/skills/sdlc-studio/reference-sprint-toolchain.md, .claude/skills/sdlc-studio/reference-scripts-verify.md, tools/tests/test_lean_docs_v68.py, tools/test-noise-baseline.json, changelog.d/BG2156.md
+> **Affects:** sdlc-studio/prd.md, sdlc-studio/trd.md, sdlc-studio/tsd.md, docs/INSTALL.md, .claude/skills/sdlc-studio/help/init.md, .claude/skills/sdlc-studio/help/sprint.md, .claude/skills/sdlc-studio/help/review.md, .claude/skills/sdlc-studio/help/verify.md, .claude/skills/sdlc-studio/reference-sprint-toolchain.md, .claude/skills/sdlc-studio/reference-scripts-verify.md, tools/tests/test_lean_docs_v68.py, tools/test-noise-baseline.json, changelog.d/BG2156.md, .claude/skills/sdlc-studio/scripts/tests/test_small_change_runbook.py
 > **Origin:** gap (v6.8 runs 2 to 4)
 > **Evidence:** five-leg review before v6.8.0, PRD-1, PRD-3, PRD-4, PRD-5, TRD-3 and TSD-1
 > **Created:** 2026-12-22

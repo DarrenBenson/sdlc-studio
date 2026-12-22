@@ -33,7 +33,7 @@ import test_report_usd as usd  # noqa: E402 - US1123's priced fixture run
 SKILL = Path(__file__).resolve().parents[2]
 ANNEX = SKILL / "reference-evidence-schema.md"
 #: The annex version the unit started from, and the one it states.
-WAS, NOW = "1.13", "1.14"
+WAS, NOW = "1.14", "1.15"
 PRIOR_RUN, PRIOR_DOLLARS, PRIOR_PER_POINT = "RUN-PRIOR", "$10.00", "$2.50"
 
 

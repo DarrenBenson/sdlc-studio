@@ -110,6 +110,9 @@ Initialises SDLC Studio for a project by:
      `templates/agent-instructions.CLAUDE.md` → `CLAUDE.md`, then fill placeholders.
    - Seed the subagent definitions if absent: `templates/agents/sdlc-builder.md` and
      `templates/agents/sdlc-reviewer.md` → `.claude/agents/`, verbatim.
+   - Write the same two agents for each harness that `agents.harnesses` in
+     `sdlc-studio/.config.yaml` lists (`codex`, `gemini`, `copilot`, `opencode`), in that harness's
+     own folder and format. A re-run refreshes a file it wrote and keeps one you have edited.
    - Write the default `definition-of-ready.md` / `definition-of-done.md` (the
      project's editable ready/done bars - see `reference-decisions.md#dor-dod`)
 

@@ -175,7 +175,7 @@ lists every script with a one-line summary; open the linked page for the full en
 ### Reconcile, verify & checks - [reference-scripts-verify.md](reference-scripts-verify.md)
 
 - `gate.py` - Portable, ecosystem-neutral CI quality gate. Aggregates the deterministic checks;
-  `--release` is the pre-tag form (the same gate plus an executing AC-verify pass, one exit code);
+  `--release --full` is the pre-tag form (the same gate plus an executing AC-verify pass, one exit code);
   `--require-retro` is the sprint-close form (retro present + lessons re-validated + summary current)
 - `verify_ac.py` - Executes AC verifiers defined in story files and updates each AC's
   `Verified:` stamp in place. `stamps --staged` judges only the stamped selectors naming a test

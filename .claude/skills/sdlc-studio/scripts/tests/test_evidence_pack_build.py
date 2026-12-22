@@ -1097,5 +1097,163 @@ class UnreadablePlaceTests(unittest.TestCase):
                 self.assertEqual(evidence_pack._unreadable_place(report), f"section {key}")
 
 
+class SmallChangeSectionTests(unittest.TestCase):
+    """BG2147: a fix that took the small-change path is on no report, so the pack lists it in a
+    section of its own."""
+
+    HEADING = "## Small changes, outside a run"
+    UNCOVERED = "No run report names it and no signature covers it"
+    RELEASES = "sdlc-studio/reports/releases.jsonl"
+
+    def setUp(self) -> None:
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root = Path(tmp.name)
+        project(self.root)
+
+    def _commit(self, message: str) -> str:
+        gitutil.git(["add", "-A"], self.root)
+        gitutil.git(["commit", "-q", "--allow-empty", "-m", message], self.root)
+        return head(self.root)
+
+    def _bug(self, uid: str, status: str, base: str | None, extra: str = "") -> None:
+        field = f"> **Small-change:** {base}\n" if base else ""
+        write(self.root, f"sdlc-studio/bugs/{uid}-a-small-fix.md",
+              f"# {uid}: A small fix\n\n> **Status:** {status}\n{field}\n## Summary\n\n"
+              f"s{extra}\n")
+
+    def _small(self, uid: str, status: str = "Fixed", review: bool = True) -> tuple[str, str]:
+        """Take `uid` down the path to `status` in its own commits: `(base, closing commit)`."""
+        base = head(self.root)
+        self._bug(uid, "In Progress", base)
+        self._commit(f"start {uid}")
+        if review:
+            ledger = self.root / "sdlc-studio/reviews/critic-verdicts.md"
+            ledger.write_text(ledger.read_text(encoding="utf-8") + verdict_row(
+                uid, "APPROVE", "qa-seat", "builder-a", "2026-11-20"), encoding="utf-8")
+        self._bug(uid, status, base)
+        return base, self._commit(f"close {uid}")
+
+    def _release(self, version: str, previous: str | None, tag: str | None = None) -> None:
+        path = self.root / self.RELEASES
+        old = path.read_text(encoding="utf-8") if path.exists() else ""
+        write(self.root, self.RELEASES, old + json.dumps(
+            {"version": version, "date": "2026-11-15", "previous": previous, "reports": []}) + "\n")
+        self._commit(f"release {version}")
+        if tag:
+            gitutil.git(["tag", tag], self.root)
+
+    def _pack(self) -> str:
+        proc = run_pack(self.root, "RPT0001", "RPT0002")
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        return (self.root / PACK_REL).read_text(encoding="utf-8")
+
+    def _section(self, pack: str) -> str:
+        self.assertEqual(1, pack.count(self.HEADING), pack)
+        return pack.split(self.HEADING, 1)[1].split("\n## ", 1)[0]
+
+    def test_a_small_change_since_the_last_release_is_listed(self) -> None:
+        """AC1. MUTANTS: no section; the closing commit is the newest one to touch the file; the
+        working tree is read; a unit a run delivered, or one not yet closed, is listed."""
+        self._release("6.3.0", None, "v6.3.0")
+        base, closed = self._small("BG0010")
+        self._small("BG0011", review=False)
+        self._small("BG0012", status="In Progress")
+        self._small("BG0013", status="Won't Fix")
+        self._bug("BG0014", "Fixed", None)
+        self._bug("BG0010", "Verified", base, extra=" and a later note")
+        self._commit("verify BG0010")
+        self._bug("BG0012", "Fixed", base)      # an uncommitted close is not read
+        pack = self._pack()
+        said = self._section(pack)
+        self.assertIn(self.UNCOVERED, said)
+        self.assertIn("since release 6.3.0", said)
+        self.assertEqual(["### BG0010: A small fix", "### BG0011: A small fix"],
+                         [ln for ln in said.splitlines() if ln.startswith("### ")])
+        self.assertEqual(section(pack, "BG0010")[2:4], [
+            f"- Commit: closed at `{closed[:12]}`, its change measured from `{base[:12]}`.",
+            "- Independent review: qa-seat APPROVE (2026-11-20)."])
+        self.assertIn("- Independent review: none recorded.", section(pack, "BG0011"))
+        self.assertLess(pack.index("-risk changes\n"), pack.index(self.HEADING))
+        self.assertLess(pack.index(self.HEADING), pack.index("## Known issues not tied"))
+
+    def test_none_an_older_one_and_an_older_pack(self) -> None:
+        """AC2. MUTANTS: an empty section is left out; every small change ever closed is listed;
+        an older pack is compared with the section in it; the check drops the section for a
+        current pack too."""
+        import release_cut  # noqa: PLC0415 - the tag check's own reader of the pack
+
+        base, _closed = self._small("BG0010")
+        self._release("6.3.0", None, "v6.3.0")
+        self._bug("BG0010", "Verified", base)
+        self._commit("verify BG0010")
+        pack = self._pack()
+        self.assertIn("None: no change took the small-change path to a delivered status since "
+                      "release 6.3.0.", self._section(pack))
+        self.assertNotIn("BG0010", pack)
+        sha = self._commit("the pack")
+        self.assertIsNone(release_cut._pack_refusal(self.root, sha, "6.4.0"), "a fresh pack")
+        whole = f"{self.HEADING}{self._section(pack)}\n"
+        self.assertIn(whole, pack)
+        for stamp in ("evidence_schema: 1.14\n\n", ""):
+            older = re.sub(r"evidence_schema: \d+\.\d+\n\n", stamp, pack).replace(whole, "")
+            write(self.root, PACK_REL, older)
+            sha = self._commit("an earlier pack")
+            self.assertIsNone(release_cut._pack_refusal(self.root, sha, "6.4.0"), stamp)
+        # control: a pack under the current annex with the section cut out is stale
+        write(self.root, PACK_REL, pack.replace(whole, ""))
+        sha = self._commit("a pack that hides the section")
+        self.assertIn("reads differently", release_cut._pack_refusal(self.root, sha, "6.4.0"))
+
+    def test_the_pack_reads_the_same_before_and_after_the_cut_records_it(self) -> None:
+        """MUTANT: the newest record is always the previous release, so a pack built before the
+        cut goes stale when the cut records its own version."""
+        import release_cut  # noqa: PLC0415
+
+        self._release("6.3.0", None, "v6.3.0")
+        self._small("BG0010")
+        self.assertIn("### BG0010", self._section(self._pack()))
+        self._commit("the pack")
+        self._release("6.4.0", "v6.3.0")
+        self.assertIsNone(release_cut._pack_refusal(self.root, head(self.root), "6.4.0"))
+
+    def test_an_untagged_or_unreadable_previous_release(self) -> None:
+        """MUTANTS: a release with no tag is read as no release; one that cannot be placed, or a
+        damaged record, builds a pack that leaves the changes unsaid. Control: no release record
+        at all lists the change over the whole history."""
+        self._small("BG0010")
+        self.assertIn("in the project's history", self._section(self._pack()))
+        self._release("6.2.0", None)
+        self._small("BG0011")
+        said = self._section(self._pack())
+        self.assertIn("### BG0011", said)
+        self.assertNotIn("BG0010", said)
+        kept = (self.root / self.RELEASES).read_text(encoding="utf-8")
+        for text, says in ((kept + '{"version": "6.4.0", "previous": "v9.9.9"}\n', "9.9.9"),
+                           (kept + "not json\n", "cannot be read")):
+            write(self.root, self.RELEASES, text)
+            self._commit("a record")
+            (self.root / PACK_REL).unlink(missing_ok=True)
+            proc = run_pack(self.root, "RPT0001")
+            self.assertNotEqual(proc.returncode, 0, proc.stdout)
+            self.assertIn(says, proc.stderr)
+            self.assertFalse((self.root / PACK_REL).exists())
+
+    def test_a_unit_delivered_again_is_listed_once_by_its_last_close(self) -> None:
+        """A bug closed before the release, reopened and closed on the path after it, is listed
+        at the later close. MUTANT: the first close answers, or the unit is skipped as old."""
+        self._small("BG0010")
+        self._release("6.3.0", None, "v6.3.0")
+        base, closed = self._small("BG0010")
+        pack = self._pack()
+        self.assertIn(f"- Commit: closed at `{closed[:12]}`, its change measured from "
+                      f"`{base[:12]}`.", section(pack, "BG0010"))
+        # a unit a named report delivered is a signed change, so it is not listed here as well
+        write(self.root, S2, US0002.replace("> **Points:** 2",
+                                            f"> **Points:** 2\n> **Small-change:** {base}"))
+        self._commit("a delivered unit carrying the field")
+        self.assertNotIn("US0002", self._section(self._pack()))
+
+
 if __name__ == "__main__":
     unittest.main()

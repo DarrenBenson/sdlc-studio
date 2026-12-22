@@ -3,7 +3,7 @@
 > **Status:** Open
 > **Severity:** Medium
 > **Points:** 2
-> **Affects:** .claude/skills/sdlc-studio/help/gate.md, .claude/skills/sdlc-studio/help/arguments.md, .claude/skills/sdlc-studio/reference-doctrine.md, .claude/skills/sdlc-studio/reference-scripts-verify.md, .claude/skills/sdlc-studio/reference-config.md, .claude/skills/sdlc-studio/templates/workflows/release-gate.md, sdlc-studio/trd.md, sdlc-studio/tsd.md, .claude/skills/sdlc-studio/scripts/tests/test_gate_changed_only_release.py, changelog.d/BG2151.md
+> **Affects:** .claude/skills/sdlc-studio/help/gate.md, .claude/skills/sdlc-studio/help/arguments.md, .claude/skills/sdlc-studio/reference-doctrine.md, .claude/skills/sdlc-studio/reference-scripts-verify.md, .claude/skills/sdlc-studio/reference-config.md, .claude/skills/sdlc-studio/templates/workflows/release-gate.md, sdlc-studio/trd.md, sdlc-studio/tsd.md, .claude/skills/sdlc-studio/SKILL.md, .claude/skills/sdlc-studio/reference-scripts.md, tools/tests/test_lean_docs_v65.py, tools/tests/test_lean_gate_docs.py, .claude/skills/sdlc-studio/scripts/tests/test_gate_changed_only_release.py, changelog.d/BG2151.md
 > **Origin:** gap (US1468)
 > **Evidence:** five-leg review before v6.8.0, TRD-1 and PRD-2
 > **Created:** 2026-12-22

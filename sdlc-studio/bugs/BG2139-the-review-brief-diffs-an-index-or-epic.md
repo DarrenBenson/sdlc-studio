@@ -31,7 +31,7 @@ Fence the UNIT DIFF of an external unit's workspace files, or leave out every de
 
 ## Acceptance Criteria
 
-- [ ] **AC1 (invariant)** No text copied from an external unit or its request prints outside the fence in a review brief's UNIT DIFF: an index row or an epic breakdown line that quotes the title is fenced, or left out by name, in the external unit's own brief and in an ordinary unit's
+- [ ] **AC1 (invariant)** No text copied from an external unit or its request prints outside the fence in a review brief's UNIT DIFF: an index row or an epic breakdown line that quotes the title is fenced, or left out by name, in the external unit's own brief and in an ordinary unit's. A copy is a run of 6 consecutive words of an external artefact's body or of a finding recorded against it, compared without case, markdown, punctuation or line breaks, or a title or finding of three to five words whole; a run mostly of paths, ids or numbers, or one the tools write into every artefact, is not one, and a paraphrase cannot be detected
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::UnitDiffWorkspaceTests::test_an_index_row_quoting_an_external_title_is_never_unfenced
 - [ ] **AC2** In a workspace that holds no external unit the UNIT DIFF is byte-identical to the one printed before the change
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::UnitDiffWorkspaceTests::test_a_workspace_with_no_external_unit_has_the_same_diff
@@ -43,3 +43,4 @@ Fence the UNIT DIFF of an external unit's workspace files, or leave out every de
 | 2026-12-22 | sdlc-studio | Created via `new` (deterministic) |
 | 2026-12-22 | Claude (orchestrator) | Widened: an ordinary unit's brief shows the same leak |
 | 2026-12-22 | Claude (v6.8 run 5) | Groomed for run 5: each criterion names its test |
+| 2026-12-22 | Claude (v6.8 run 5) | AC1 states the rule that decides a copy, after the round 1 REJECT |
