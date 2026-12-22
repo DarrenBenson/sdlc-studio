@@ -27,6 +27,9 @@
 # trailer - a guard that named the hole it was leaving, and left it. Now the behaviour
 # matches the words.
 #
+# The same lane refuses a commit that changes sdlc-studio/prd.md when the PRD's Changelog has no row
+# naming a unit its subject names (tools/prd_changelog_row.py), before any suite is run or sent.
+#
 # The same lane refuses a unit's commit that stages code with no `changelog.d/<ID>.md` staged or
 # tracked, once the trailers are settled: it is one more rule of the message, and a commit runs
 # at most a fixed number of lanes, so it takes no lane of its own.
@@ -81,6 +84,7 @@ cd "$repo_root" || exit 0
 skill=".claude/skills/sdlc-studio/scripts"
 script="$repo_root/$skill/engagement_floor.py"
 changelog="$repo_root/$skill/changelog.py"
+prd_row="$repo_root/tools/prd_changelog_row.py"
 # The repo-writes snapshot pre-commit took: checked by the lane below, dropped on a refusal.
 writes_snapshot="$(git rev-parse --git-path sdlc-repo-writes 2>/dev/null || true)"
 [ -n "$writes_snapshot" ] || writes_snapshot="$git_dir/sdlc-repo-writes"
@@ -217,6 +221,14 @@ message_lane() {
     if grep -q 'add_parser("required"' "$changelog" 2>/dev/null \
        && ! frag="$(python3 "$changelog" required --root "$repo_root" "$msg_file" 2>&1)"; then
       printf '%s\n%s\n' "$out" "$frag"
+      return 1
+    fi
+    # A commit that changes sdlc-studio/prd.md owes the PRD's Changelog a row naming a unit the
+    # subject names. Judged here, on this machine, from the real message and the staged PRD: a
+    # gate host sees neither (it judges a wrapped commit), so the rule cannot live in a suite.
+    # Absent script: skipped, like the fragment rule above.
+    if [ -f "$prd_row" ] && ! prd_out="$(python3 "$prd_row" check --root "$repo_root" "$msg_file" 2>&1)"; then
+      printf '%s\n%s\n' "$out" "$prd_out"
       return 1
     fi
     printf '%s' "$out"

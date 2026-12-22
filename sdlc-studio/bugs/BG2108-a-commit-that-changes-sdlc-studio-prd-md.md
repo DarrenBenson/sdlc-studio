@@ -3,7 +3,7 @@
 > **Status:** Open
 > **Severity:** Low
 > **Points:** 2
-> **Affects:** .githooks/commit-msg, tools/prd_changelog_row.py, tools/tests/test_prd_changelog_row.py, tools/tests/test_lean_prd_refresh.py, .claude/skills/sdlc-studio/scripts/gate.py, changelog.d/BG2108.md
+> **Affects:** .githooks/commit-msg, tools/prd_changelog_row.py, tools/tests/test_prd_changelog_row.py, tools/tests/test_lean_prd_refresh.py, .claude/skills/sdlc-studio/scripts/gate.py, changelog.d/BG2108.md, tools/test-noise-baseline.json
 > **Origin:** gap (2026-12-21 v6.8 run 2)
 > **Created:** 2026-12-21
 > **Created-by:** sdlc-studio file

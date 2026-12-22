@@ -44,6 +44,12 @@ _spec = importlib.util.spec_from_file_location("check_versions",
                                                REPO / "tools" / "check_versions.py")
 check_versions = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(check_versions)
+#: The Changelog-row rule, defined once in the tool the commit-msg hook runs on the staged PRD.
+_row_spec = importlib.util.spec_from_file_location("prd_changelog_row",
+                                                   REPO / "tools" / "prd_changelog_row.py")
+prd_changelog_row = importlib.util.module_from_spec(_row_spec)
+sys.modules[_row_spec.name] = prd_changelog_row
+_row_spec.loader.exec_module(prd_changelog_row)
 #: The shipped git-fixture helper, loaded rather than copied (LC-020): the plan the O10 check
 #: runs gets its confined environment.
 _gitutil_spec = importlib.util.spec_from_file_location("_lean_prd_refresh_gitutil",
@@ -209,12 +215,7 @@ def end_goals_text(card: str) -> str:
     return body[m.start():].rstrip() if m else ""
 
 
-def section(text: str, heading: str) -> str:
-    """The body under `heading` (a whole heading line), up to the next heading of its level or
-    above; empty when the heading is absent."""
-    level = len(heading) - len(heading.lstrip("#"))
-    m = re.search(rf"^{re.escape(heading)}\s*$(.*?)(?=^#{{1,{level}}}\s|\Z)", text, re.M | re.S)
-    return m.group(1) if m else ""
+section = prd_changelog_row.section  # one definition, in the tool the commit hook calls
 
 
 @functools.lru_cache(maxsize=None)
@@ -1435,7 +1436,7 @@ def tick_problems(prd: str, status_of=bug_status) -> list[str]:
 #: The commit that cut v6.1.0, after which every commit that changed the PRD owes the Changelog
 #: table a row naming its unit (BG1168).
 SINCE_6_1_0 = "ddc3cda0"
-_UNIT_ID_RE = re.compile(r"\b(?:US|BG|CR|RFC|EP|D)\d{4}\b")
+_UNIT_ID_RE = prd_changelog_row.UNIT_ID_RE
 
 
 #: The author `tools/remote-gate.sh` gives the commit it wraps a staged tree in, on HEAD, to send
@@ -1472,48 +1473,7 @@ def prd_commits(since: str = SINCE_6_1_0, root: Path = REPO) -> list[tuple[str, 
     return judged_commits(rows, head.stdout.strip())
 
 
-def revision_problems(prd: str, commits: list[tuple[str, str]]) -> list[str]:
-    """Each commit whose subject names no unit that the PRD's Changelog table names, and whose
-    hash it does not name either; empty when every content change has its row."""
-    table = section(prd, "## Changelog")
-    problems = []
-    for sha, subject in commits:
-        units = _UNIT_ID_RE.findall(subject)
-        if not any(re.search(rf"\b{u}\b", table) for u in units) and sha[:8] not in table:
-            problems.append(f"{sha[:8]} ({subject[:60]}) changed the PRD and the Changelog table "
-                            f"names none of {units or 'its hash'}: the row must name the "
-                            f"committing unit's own id")
-    return problems
-
-
-def staged_prd_problems(root: Path = REPO) -> list[str]:
-    """Why the PRD change staged in `root`, committed under the message git has written to
-    COMMIT_EDITMSG, would owe a Changelog row it lacks. The commit-msg hook runs the selected
-    modules once that message exists, so this is where a commit still being made is judged;
-    `prd_commits` reads only commits already made. Empty when the PRD is not staged, the staged
-    PRD is the one at HEAD, or no message can be read."""
-    env = gitutil.git_env()
-
-    def git(*args: str) -> subprocess.CompletedProcess:
-        return subprocess.run(["git", *args], cwd=root, capture_output=True, text=True, env=env,
-                              check=False)
-
-    staged = git("diff", "--cached", "--quiet", "--", "sdlc-studio/prd.md")
-    if staged.returncode != 1:
-        return []
-    prd = git("show", ":sdlc-studio/prd.md")
-    path = git("rev-parse", "--git-path", "COMMIT_EDITMSG")
-    if prd.returncode or path.returncode:
-        return []
-    msg = Path(root, path.stdout.strip())
-    try:
-        lines = [ln for ln in msg.read_text(encoding="utf-8").splitlines()
-                 if ln.strip() and not ln.startswith("#")]
-    except OSError:
-        return []
-    if not lines:
-        return []
-    return revision_problems(prd.stdout, [("0" * 40, lines[0])])
+revision_problems = prd_changelog_row.revision_problems
 
 
 class PrdRulesTests(unittest.TestCase):
@@ -2553,8 +2513,8 @@ class PrdCloseChainTests(unittest.TestCase):
 
 class PrdCommitSelectionTests(unittest.TestCase):
     """BG2108: staging the PRD selects this module at the commit, through the entry point the
-    pre-commit hook calls, and the module then judges the staged PRD against the message being
-    committed, so a PRD change with no Changelog row naming its unit is refused."""
+    pre-commit hook calls. The module judges committed history only; the staged change is judged
+    by the commit-msg hook (tools/prd_changelog_row.py)."""
 
     def _selected(self, *changed: str) -> set[str]:
         run = subprocess.run([sys.executable, str(SCRIPTS / "gate.py"), "--root", str(REPO),
@@ -2577,51 +2537,6 @@ class PrdCommitSelectionTests(unittest.TestCase):
         problems = revision_problems("## Changelog\n\n| a |\n", [("abcdef0123", "BG9999 x")])
         self.assertEqual(1, len(problems))
         self.assertIn("the row must name the committing unit's own id", problems[0])
-
-
-    def _fixture(self, root: Path, row: str) -> None:
-        gitutil.git(["init", "-q", "-b", "main"], root)
-        prd = root / "sdlc-studio" / "prd.md"
-        prd.parent.mkdir(parents=True)
-        prd.write_text("# PRD\n\n## Changelog\n\n| Change |\n| --- |\n", encoding="utf-8")
-        gitutil.git(["add", "-A"], root)
-        gitutil.git(["-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "-m",
-                     "chore: base"], root)
-        prd.write_text(f"# PRD\n\n## Changelog\n\n| Change |\n| --- |\n{row}\n\n## Other\n",
-                       encoding="utf-8")
-        gitutil.git(["add", "sdlc-studio/prd.md"], root)
-
-    def _message(self, root: Path, text: str) -> None:
-        (root / ".git" / "COMMIT_EDITMSG").write_text(text, encoding="utf-8")
-
-    def test_a_staged_prd_change_with_no_row_for_its_unit_is_refused(self) -> None:
-        """AC1, AC2. Mutants: the staged PRD not read (HEAD's read instead); the message's
-        subject not read; the check skipped when the PRD is staged. Controls: a row naming the
-        unit passes, and an unstaged PRD is not judged."""
-        with tempfile.TemporaryDirectory() as d:
-            root = Path(d)
-            self._fixture(root, "| x |")
-            self._message(root, "fix(BG9999): a PRD edit\n\n# comment\n")
-            problems = staged_prd_problems(root)
-            self.assertEqual(1, len(problems), problems)
-            self.assertIn("BG9999", problems[0])
-            self.assertIn("the row must name the committing unit's own id", problems[0])
-        with tempfile.TemporaryDirectory() as d:
-            root = Path(d)
-            self._fixture(root, "| BG9999 row |")
-            self._message(root, "fix(BG9999): a PRD edit\n")
-            self.assertEqual([], staged_prd_problems(root))
-        with tempfile.TemporaryDirectory() as d:
-            root = Path(d)
-            self._fixture(root, "| x |")
-            gitutil.git(["reset", "-q", "sdlc-studio/prd.md"], root)
-            self._message(root, "fix(BG9999): a PRD edit\n")
-            self.assertEqual([], staged_prd_problems(root))
-
-    def test_the_staged_prd_in_this_commit_has_a_row_for_its_unit(self) -> None:
-        """AC1. Run by the commit-msg hook, this is the refusal: it reads the index and the
-        message of the commit being made, and is empty when no PRD change is staged."""
-        self.assertEqual([], staged_prd_problems(REPO))
 
 
 if __name__ == "__main__":
