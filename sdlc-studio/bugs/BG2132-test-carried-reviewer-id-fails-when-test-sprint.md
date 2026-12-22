@@ -3,7 +3,7 @@
 > **Status:** Open
 > **Severity:** Low
 > **Points:** 1
-> **Affects:** .claude/skills/sdlc-studio/scripts/tests/test_sprint.py, .claude/skills/sdlc-studio/scripts/tests/test_carried_reviewer_id.py
+> **Affects:** .claude/skills/sdlc-studio/scripts/tests/test_sprint.py, .claude/skills/sdlc-studio/scripts/tests/test_carried_reviewer_id.py, changelog.d/BG2132.md
 > **Origin:** pre-existing (before 2026-12)
 > **Evidence:** run 4 (RUN-01MAE0K0) wide local runs, 2026-12-22
 > **Created:** 2026-12-22
@@ -32,12 +32,14 @@ Restore `sys.modules` after each `_load_critic`, as the class-level loader in `t
 
 ## Acceptance Criteria
 
-- [ ] **AC1 (invariant)** No test's result depends on which test module ran before it in the same worker
-- [ ] **AC2** The behaviour described is corrected: `_load_critic` in `test_sprint.py` registers a fresh `critic` module in `sys.modules` and leaves it there.
-- [ ] **AC3** The proposed fix lands, pinned by a test: Restore `sys.modules` after each `_load_critic`, as the class-level loader in `test_sprint.py` already does with `patch.dict`, and patch the module `sprint`...
+- [ ] **AC1 (invariant)** No loader in `test_sprint.py` leaves a second `critic` module behind in `sys.modules`
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_carried_reviewer_id.py::ModuleIdentityTests::test_the_sprint_tests_critic_loader_leaves_sys_modules_as_it_found_it
+- [ ] **AC2** The carried-reviewer test passes after `test_sprint` has run in the same worker
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_carried_reviewer_id.py::ModuleIdentityTests::test_the_default_holds_after_the_sprint_tests_loader_ran
 
 ## Revision History
 
 | Date | Author | Change |
 | --- | --- | --- |
 | 2026-12-22 | sdlc-studio | Filed |
+| 2026-12-22 | Claude (v6.8 run 5) | Groomed for run 5: each criterion names its test |

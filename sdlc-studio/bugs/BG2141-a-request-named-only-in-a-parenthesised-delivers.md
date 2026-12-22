@@ -4,7 +4,7 @@
 > **Created:** 2026-12-22
 > **Created-by:** sdlc-studio new
 > **Raised-by:** sdlc-studio; agent; v1
-> **Affects:** .claude/skills/sdlc-studio/scripts/critic.py, .claude/skills/sdlc-studio/scripts/sprint.py, .claude/skills/sdlc-studio/reference-story.md, .claude/skills/sdlc-studio/scripts/tests/test_plan_external_provenance.py
+> **Affects:** .claude/skills/sdlc-studio/scripts/critic.py, .claude/skills/sdlc-studio/scripts/sprint.py, .claude/skills/sdlc-studio/reference-story.md, .claude/skills/sdlc-studio/scripts/tests/test_plan_external_provenance.py, changelog.d/BG2141.md
 > **Origin:** gap (BG2129)
 > **Severity:** Low
 > **Points:** 1
@@ -29,12 +29,14 @@ Ignore an unresolved id in a note only when the field also names a request outsi
 
 ## Acceptance Criteria
 
-- [ ] **AC1 (invariant)** A unit whose only named request cannot be read is never admitted without saying so
-
-No acceptance criterion could be derived from this finding's evidence: `summary`, `steps`, `fix` carries fewer than 5 words of substance, so nothing here states what fixed would look like. Whoever picks this up agrees the contract with the author before starting - this is a stated gap, not a criterion to tick.
+- [ ] **AC1 (invariant)** A unit whose only named request cannot be read is never admitted without saying so: `Delivers: the login change (CR0099)` with no CR0099 on disk is named by `sprint plan`
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_plan_external_provenance.py::PlanExternalProvenanceTests::test_a_request_named_only_in_a_note_and_missing_is_named
+- [ ] **AC2** An unresolved id in a note beside a request named outside one is still no missing request
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_plan_external_provenance.py::PlanExternalProvenanceTests::test_an_id_in_a_note_is_no_missing_request_but_an_external_one_still_counts
 
 ## Revision History
 
 | Date | Author | Change |
 | --- | --- | --- |
 | 2026-12-22 | sdlc-studio | Created via `new` (deterministic) |
+| 2026-12-22 | Claude (v6.8 run 5) | Groomed for run 5: each criterion names its test |

@@ -4,7 +4,7 @@
 > **Created:** 2026-12-22
 > **Created-by:** sdlc-studio new
 > **Raised-by:** sdlc-studio; agent; v1
-> **Affects:** .claude/skills/sdlc-studio/scripts/lib/verdict_provenance.py, .claude/skills/sdlc-studio/scripts/critic.py, .claude/skills/sdlc-studio/scripts/tests/test_verdict_reviewer_model.py
+> **Affects:** .claude/skills/sdlc-studio/scripts/lib/verdict_provenance.py, .claude/skills/sdlc-studio/scripts/critic.py, .claude/skills/sdlc-studio/scripts/tests/test_verdict_reviewer_model.py, changelog.d/BG2144.md
 > **Origin:** gap (US1242)
 > **Severity:** Low
 > **Points:** 1
@@ -30,12 +30,16 @@ Print a warning naming `--reviewer-model` when a recorded verdict's model is unk
 
 ## Acceptance Criteria
 
-- [ ] **AC1 (invariant)** An unknown reviewer model is never recorded without a warning
-- [ ] **AC2** Recording a verdict whose model cannot be read prints a warning that names `--reviewer-model`
+- [ ] **AC1 (invariant)** An unknown reviewer model is never recorded without a warning, by `critic.py record` or `sprint.py lane accept`
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_verdict_reviewer_model.py::UnknownModelWarningTests::test_every_recording_route_warns_when_the_model_is_unknown
+- [ ] **AC2** The warning names `--reviewer-model`, and a verdict whose model is read or given prints none
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_verdict_reviewer_model.py::UnknownModelWarningTests::test_the_warning_names_the_flag_and_a_known_model_is_silent
 - [ ] **AC3** The record command a brief prints carries `--reviewer-model`
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_verdict_reviewer_model.py::UnknownModelWarningTests::test_the_briefs_record_command_carries_the_flag
 
 ## Revision History
 
 | Date | Author | Change |
 | --- | --- | --- |
 | 2026-12-22 | sdlc-studio | Created via `new` (deterministic) |
+| 2026-12-22 | Claude (v6.8 run 5) | Groomed for run 5: each criterion names its test |

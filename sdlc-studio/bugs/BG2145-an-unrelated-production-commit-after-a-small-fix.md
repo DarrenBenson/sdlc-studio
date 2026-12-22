@@ -4,7 +4,7 @@
 > **Created:** 2026-12-22
 > **Created-by:** sdlc-studio new
 > **Raised-by:** sdlc-studio; agent; v1
-> **Affects:** .claude/skills/sdlc-studio/scripts/small_change.py, .claude/skills/sdlc-studio/scripts/transition.py, .claude/skills/sdlc-studio/scripts/tests/test_small_change_disqualifiers.py
+> **Affects:** .claude/skills/sdlc-studio/scripts/small_change.py, .claude/skills/sdlc-studio/scripts/transition.py, .claude/skills/sdlc-studio/scripts/tests/test_small_change_disqualifiers.py, changelog.d/BG2145.md
 > **Origin:** gap (US1047)
 > **Severity:** Low
 > **Points:** 1
@@ -29,12 +29,16 @@ Leave out a commit whose subject names only other units, and keep counting a com
 
 ## Acceptance Criteria
 
-- [ ] **AC1 (invariant)** A commit that names no unit still counts against the small fix
+- [ ] **AC1 (invariant)** A commit that names no unit still counts against the small fix, as do uncommitted and untracked files
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_small_change_disqualifiers.py::OtherUnitsCommitTests::test_unattributed_and_uncommitted_changes_still_count
 - [ ] **AC2** A production commit naming only another unit leaves the small fix qualified
-- [ ] **AC3** A production commit naming no unit, or this unit, still disqualifies it when it leaves the declared files
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_small_change_disqualifiers.py::OtherUnitsCommitTests::test_another_units_commit_leaves_the_fix_qualified
+- [ ] **AC3** A production commit naming no unit, or this unit, still disqualifies it when it leaves the declared files, and so does a file both this unit and another touched
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_small_change_disqualifiers.py::OtherUnitsCommitTests::test_a_commit_naming_this_unit_or_none_disqualifies
 
 ## Revision History
 
 | Date | Author | Change |
 | --- | --- | --- |
 | 2026-12-22 | sdlc-studio | Created via `new` (deterministic) |
+| 2026-12-22 | Claude (v6.8 run 5) | Groomed for run 5: each criterion names its test |

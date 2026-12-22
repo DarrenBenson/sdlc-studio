@@ -3,7 +3,7 @@
 > **Status:** Open
 > **Severity:** Low
 > **Points:** 1
-> **Affects:** .claude/skills/sdlc-studio/scripts/verify_ac.py, .claude/skills/sdlc-studio/scripts/critic.py, .claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py, .claude/skills/sdlc-studio/scripts/tests/test_verify_ac.py, .claude/skills/sdlc-studio/scripts/tests/test_critic.py
+> **Affects:** .claude/skills/sdlc-studio/scripts/verify_ac.py, .claude/skills/sdlc-studio/scripts/critic.py, .claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py, .claude/skills/sdlc-studio/scripts/tests/test_verify_ac.py, .claude/skills/sdlc-studio/scripts/tests/test_critic.py, changelog.d/BG2134.md
 > **Origin:** pre-existing (before 2026-12)
 > **Evidence:** qa reviews of US1392 and US1391, 2026-12-22
 > **Created:** 2026-12-22
@@ -32,12 +32,14 @@ Read the stamp in one place, by its first word with any backticks removed, and r
 
 ## Acceptance Criteria
 
-- [ ] **AC1 (invariant)** A Provenance value that says external is treated as external by every reader, whatever follows the word
-- [ ] **AC2** The behaviour described is corrected: Only the exact value `external` counts.
-- [ ] **AC3** The proposed fix lands, pinned by a test: Read the stamp in one place, by its first word with any backticks removed, and refuse a value the vocabulary does not hold.
+- [ ] **AC1 (invariant)** A Provenance value whose first word is external, in any case and with or without backticks or emphasis, is treated as external by every reader (shell verifiers, both briefs, `sprint plan`), whatever follows the word
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::DecoratedStampTests::test_a_decorated_external_stamp_is_external_to_every_reader
+- [ ] **AC2** A value that is not external (absent, `internal`, `externalised docs`) reads as it did before
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_verify_ac.py::ProvenanceStampTests::test_a_value_that_does_not_say_external_reads_as_before
 
 ## Revision History
 
 | Date | Author | Change |
 | --- | --- | --- |
 | 2026-12-22 | sdlc-studio | Filed |
+| 2026-12-22 | Claude (v6.8 run 5) | Groomed for run 5: each criterion names its test |
