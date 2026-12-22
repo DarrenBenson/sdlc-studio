@@ -159,6 +159,162 @@ class SmallChangeDisqualifierTests(unittest.TestCase):
         self.assertIn("src/c.py", out)
         self.assertNotIn("src/b.py", out)
 
+    def started(self, root: Path, uid: str = "BG0001") -> str:
+        _commit(root)
+        rc, _out, err = _cli(["start", "--unit", uid, "--root", str(root)])
+        self.assertEqual(rc, 0, err)
+        return gitutil.git(["rev-parse", "HEAD"], root).stdout.decode().strip()
+
+    def test_a_base_missing_from_the_clone_is_a_refusal_not_a_pass(self) -> None:
+        root = _project(self.tmp)
+        _unit(root, "BG0001", "src/a.py")
+        self.started(root)
+        path = root / "sdlc-studio" / "bugs" / "BG0001-a-unit.md"
+        path.write_text(path.read_text().replace("> **Small-change:** ",
+                                                 "> **Small-change:** deadbeef"), encoding="utf-8")
+        (root / "src" / "c.py").write_text("edited\n", encoding="utf-8")
+        rc, out = self.check(root, "BG0001")
+        self.assertNotEqual(rc, 0)
+        self.assertIn("not a commit in this clone", out)
+        self.assertNotIn("fits the small-change path", out)
+
+    def test_a_rename_onto_a_declared_path_counts_the_old_file_as_changed(self) -> None:
+        root = _project(self.tmp)
+        _unit(root, "BG0001", "src/new.py")
+        self.started(root)
+        gitutil.git(["mv", "src/b.py", "src/new.py"], root)
+        _commit(root)
+        rc, out = self.check(root, "BG0001")
+        self.assertNotEqual(rc, 0)
+        self.assertIn("src/b.py", out)
+
+    def test_protected_given_as_one_string_is_one_glob_and_a_bad_value_is_refused(self) -> None:
+        root = _project(self.tmp, 'small_change:\n  protected: "src/a.py"\n')
+        _unit(root, "BG0001", "src/a.py")
+        rc, out = self.check(root, "BG0001")
+        self.assertNotEqual(rc, 0)
+        self.assertIn("matches the protected glob src/a.py", out)
+        self.assertNotIn("is empty", out)
+        for bad in ("5", "[1, 2]", "{a: b}"):
+            with self.subTest(value=bad), tempfile.TemporaryDirectory() as d:
+                root = _project(d, f"small_change:\n  protected: {bad}\n")
+                _unit(root, "BG0001", "src/a.py")
+                rc, out = self.check(root, "BG0001")
+                self.assertNotEqual(rc, 0)
+                self.assertIn("small_change.protected", out)
+                rc, _out, err = _cli(["start", "--unit", "BG0001", "--root", str(root)])
+                self.assertNotEqual(rc, 0)
+                self.assertIn("small_change.protected", err)
+
+    def test_a_bad_file_limit_is_refused_and_a_larger_one_is_honoured(self) -> None:
+        root = _project(self.tmp, "small_change:\n  max_production_files: 2\n")
+        _unit(root, "BG0001", "src/a.py, src/b.py")
+        self.assertEqual(self.check(root, "BG0001")[0], 0)
+        with tempfile.TemporaryDirectory() as d:
+            root = _project(d, "small_change:\n  max_production_files: many\n")
+            _unit(root, "BG0001", "src/a.py")
+            rc, out = self.check(root, "BG0001")
+            self.assertNotEqual(rc, 0)
+            self.assertIn("small_change.max_production_files", out)
+
+    def test_spaces_non_ascii_and_dot_slash_names_compare_as_declared(self) -> None:
+        root = _project(self.tmp, "small_change:\n  max_production_files: 3\n")
+        (root / "src" / "a b.py").write_text("x\n", encoding="utf-8")
+        (root / "src" / "caf\u00e9.py").write_text("x\n", encoding="utf-8")
+        _unit(root, "BG0001", "src/a b.py, src/caf\u00e9.py, ./src/a.py")
+        self.started(root)
+        for name in ("a b.py", "caf\u00e9.py", "a.py"):
+            (root / "src" / name).write_text("edited\n", encoding="utf-8")
+        rc, out = self.check(root, "BG0001")
+        self.assertEqual(rc, 0, out)
+        (root / "src" / "other b.py").write_text("x\n", encoding="utf-8")
+        rc, out = self.check(root, "BG0001")
+        self.assertNotEqual(rc, 0)
+        self.assertIn("src/other b.py", out)
+
+    def test_check_refuses_the_units_start_refuses(self) -> None:
+        root = _project(self.tmp)
+        _write(root, "sdlc-studio/change-requests/CR0001-a-request.md",
+               "# CR0001: a request\n\n> **Status:** Proposed\n> **Affects:** src/a.py\n")
+        rc, out = self.check(root, "CR0001")
+        self.assertNotEqual(rc, 0)
+        self.assertIn("refine.py apply", out)
+        _unit(root, "BG0001", "src/a.py")
+        path = root / "sdlc-studio" / "bugs" / "BG0001-a-unit.md"
+        text = path.read_text()
+        path.write_text(text.replace("Status:** Open", "Status:** Fixed"), encoding="utf-8")
+        rc, out = self.check(root, "BG0001")
+        self.assertNotEqual(rc, 0)
+        self.assertIn("finished", out)
+        path.write_text(text.replace("  - **Verify:** grep -q fixed src/a.py\n", ""),
+                        encoding="utf-8")
+        rc, out = self.check(root, "BG0001")
+        self.assertNotEqual(rc, 0)
+        self.assertIn("executable criterion", out)
+
+    def test_a_started_unit_may_be_finished_when_checked(self) -> None:
+        root = _project(self.tmp)
+        _unit(root, "BG0001", "src/a.py")
+        self.started(root)
+        path = root / "sdlc-studio" / "bugs" / "BG0001-a-unit.md"
+        path.write_text(path.read_text().replace("Status:** In Progress", "Status:** Fixed"),
+                        encoding="utf-8")
+        self.assertEqual(self.check(root, "BG0001")[0], 0)
+
+    def test_what_is_read_since_the_base(self) -> None:
+        for name, content, fits in (
+                ("src/new_untracked.py", "x\n", False), ("src/tests/test_x.py", "x\n", True),
+                ("docs/page.md", "x\n", True)):
+            with self.subTest(name=name), tempfile.TemporaryDirectory() as d:
+                root = _project(d)
+                _unit(root, "BG0001", "src/a.py")
+                self.started(root)
+                _write(root, name, content)
+                self.assertEqual(self.check(root, "BG0001")[0] == 0, fits)
+                _commit(root)
+                self.assertEqual(self.check(root, "BG0001")[0] == 0, fits)
+
+    def test_an_unreadable_run_record_is_a_reason(self) -> None:
+        root = _project(self.tmp)
+        _unit(root, "BG0001", "src/a.py")
+        _write(root, "sdlc-studio/.local/run-state.json", "{not json")
+        self.assertTrue(run_state.path(root).exists())
+        rc, out = self.check(root, "BG0001")
+        self.assertNotEqual(rc, 0)
+        self.assertIn("[run-unreadable]", out)
+
+    def test_the_empty_protected_note_is_printed_only_when_nothing_is_configured(self) -> None:
+        root = _project(self.tmp)
+        _unit(root, "BG0001", "src/a.py")
+        self.assertIn("no protected surfaces are configured", self.check(root, "BG0001")[1])
+        with tempfile.TemporaryDirectory() as d:
+            root = _project(d, "small_change:\n  protected: ['nothing/*']\n")
+            _unit(root, "BG0001", "src/a.py")
+            self.assertNotIn("no protected surfaces", self.check(root, "BG0001")[1])
+
+    def test_each_changed_name_is_read_whole_even_with_spaces_and_accents(self) -> None:
+        root = _project(self.tmp)
+        (root / "src" / "other b.py").write_text("x\n", encoding="utf-8")
+        (root / "src" / "caf\u00e9.py").write_text("x\n", encoding="utf-8")
+        _unit(root, "BG0001", "src/a.py")
+        self.started(root)
+        for name in ("other b.py", "caf\u00e9.py", "c.py"):
+            (root / "src" / name).write_text("edited\n", encoding="utf-8")
+        rc, out = self.check(root, "BG0001")
+        self.assertNotEqual(rc, 0)
+        self.assertIn("src/c.py, src/caf\u00e9.py, src/other b.py changed", out)
+
+    def test_a_diff_git_cannot_read_is_a_refusal_naming_git(self) -> None:
+        root = _project(self.tmp)
+        _unit(root, "BG0001", "src/a.py")
+        self.started(root)
+        (root / ".git" / "index").write_bytes(b"not an index")
+        rc, out = self.check(root, "BG0001")
+        self.assertNotEqual(rc, 0)
+        self.assertIn("git diff", out)
+        self.assertIn("not read as fitting", out)
+        self.assertNotIn("fits the small-change path", out)
+
 
 if __name__ == "__main__":
     unittest.main()

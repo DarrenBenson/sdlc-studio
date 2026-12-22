@@ -24,7 +24,7 @@ def _section(path: Path, marker: str) -> str:
     text = _flat(path)
     assert text.count(marker) == 1, f"{path.name}: {marker!r} must occur once"
     start = text.index(marker)
-    return text[start:start + 700]
+    return text[start:start + 1000]
 
 
 _SPAN = re.compile(r"`([^`]+)`")
@@ -65,19 +65,22 @@ class SelectorSteerTests(unittest.TestCase):
         e2e = _section(E2E, "## One Spec Per User Flow")
         self.assertIn("Prefer one spec per user flow, walking the flow once with shared setup, "
                       "with each criterion's assertion tagged per criterion", e2e)
-        self.assertIn("That beats one spec per criterion, which repeats the setup and the "
-                      "browser start for every criterion.", e2e)
+        self.assertIn("One spec per flow beats one spec per criterion, which repeats the setup "
+                      "and the browser start for every criterion.", e2e)
         self.assertIn("Playwright reads `--grep` as a regular expression, so "
-                      "`--grep @US0001-AC2` also selects `@US0001-AC20`: anchor it, as in "
-                      "`shell npx playwright test --grep '@US0001-AC2$'`.", e2e)
+                      "`--grep @US0001-AC2` also selects `@US0001-AC20`: end it "
+                      "with a word boundary, as in "
+                      "`shell npx playwright test --grep '@US0001-AC2\\b'`. A `$` anchor finds "
+                      "a tag only when it is the last one on the test.", e2e)
 
     def test_guidance_is_forward_only(self) -> None:
         for path, marker in ((TEMPLATE, "**Verify** names"),
                              (BEST, "### Select a named test"),
                              (E2E, "## One Spec Per User Flow")):
             text = _section(path, marker)
-            self.assertIn("applies to new criteria", text, path.name)
-            self.assertIn("no rewrite of closed stories", text, path.name)
+            # The sentence must close its section, so nothing after it can widen the rule.
+            self.assertRegex(text, r"This applies to new criteria only, with no rewrite of "
+                                   r"closed stories\. (?:---|#)", path.name)
 
 
 class AdvisedFormsTests(unittest.TestCase):

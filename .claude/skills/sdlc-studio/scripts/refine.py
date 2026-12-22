@@ -419,6 +419,14 @@ def _add_fragment_to_affects(root: Path, story_path: Path, story_id: str) -> Non
         sdlc_md.atomic_write(story_path, new)
 
 
+def _is_external(rpath: Path) -> bool:
+    """Is this request stamped `Provenance: external`? Asks `verify_ac.shell_allowed_for`, the one
+    definition of that reading, so a story is stamped exactly when the verifier would refuse the
+    request's shell verifiers."""
+    import verify_ac  # noqa: PLC0415 - deferred sibling, as sprint.py does
+    return not verify_ac.shell_allowed_for(rpath.read_text(encoding="utf-8"))
+
+
 def _decompose(repo_root, rid: str, rpath: Path, epic_title: str,
                stories: list[tuple[str, int, str | None]], total: int,
                existing_children: list[str],
@@ -430,6 +438,7 @@ def _decompose(repo_root, rid: str, rpath: Path, epic_title: str,
     epics): a single atomic mint, so a mid-create failure leaves the backlog untouched. Returns
     (epic_id, story_ids)."""
     root = Path(repo_root)
+    external = _is_external(rpath)
     minted: list[Path] = []
     try:
         ep = artifact.new(root, "epic", epic_title,
@@ -443,6 +452,8 @@ def _decompose(repo_root, rid: str, rpath: Path, epic_title: str,
             fields = {"epic": epic_id, "points": points}
             if affects:
                 fields["affects"] = affects
+            if external:
+                fields["provenance"] = "external"   # the stamp verify_ac's shell gate reads
             s = artifact.new(root, "story", title, fields)
             minted.append(Path(s["path"]))
             story_ids.append(s["id"])
@@ -533,6 +544,7 @@ def _decompose_into(repo_root, rid: str, rpath: Path, epic_id: str,
     backlog untouched. The target epic is validated by the caller BEFORE anything is minted."""
     root = Path(repo_root)
     epic_path = sdlc_md.find_by_id(root, epic_id)[0]
+    external = _is_external(rpath)
     minted: list[Path] = []
     try:
         story_ids: list[str] = []
@@ -540,6 +552,8 @@ def _decompose_into(repo_root, rid: str, rpath: Path, epic_id: str,
             fields = {"epic": epic_id, "points": points}
             if affects:
                 fields["affects"] = affects
+            if external:
+                fields["provenance"] = "external"   # the stamp verify_ac's shell gate reads
             s = artifact.new(root, "story", title, fields)
             minted.append(Path(s["path"]))
             story_ids.append(s["id"])

@@ -68,9 +68,9 @@ class PrdChangelogRowTests(unittest.TestCase):
         self.root = self.tmp / "repo"
         self.root.mkdir()
 
-    def check(self, message: str) -> subprocess.CompletedProcess:
+    def check(self, message: str | bytes) -> subprocess.CompletedProcess:
         msg = self.tmp / "MSG"
-        msg.write_text(message, encoding="utf-8")
+        msg.write_bytes(message if isinstance(message, bytes) else message.encode("utf-8"))
         return subprocess.run([sys.executable, str(TOOL), "check", "--root", str(self.root),
                                str(msg)], capture_output=True, text=True, env=_env(), timeout=60)
 
@@ -137,6 +137,44 @@ class PrdChangelogRowTests(unittest.TestCase):
         named = self.check("fix(BG9999): edit the PRD\n")
         self.assertNotIn("name the unit in the subject", named.stdout)
 
+    def test_the_row_must_sit_in_the_changelog_and_one_named_unit_is_enough(self) -> None:
+        """BG2108 AC1, AC2. Mutants: the whole PRD searched for the unit id; a row required
+        for every named unit; the PRD read from the working tree in place of the index; the
+        unit id read from the message body. Controls beside each."""
+        _repo(self.root, "| x |")
+        prd = self.root / PRD
+        _git(self.root, "reset", "-q", PRD)
+        prd.write_text(BASE + "| x |\n\n## Other\n\nBG9999 is named here only.\n",
+                       encoding="utf-8")
+        _git(self.root, "add", PRD)
+        outside = self.check("fix(BG9999): edit\n")
+        self.assertEqual(1, outside.returncode, outside.stdout)
+        _git(self.root, "reset", "-q", PRD)
+        prd.write_text(BASE + "| BG1111 row |\n", encoding="utf-8")
+        _git(self.root, "add", PRD)
+        self.assertEqual(0, self.check("fix(BG1111, BG2222): edit\n").returncode)
+        both = self.check("fix(BG3333, BG2222): edit\n")
+        self.assertEqual(1, both.returncode, both.stdout)
+        # The working tree gains the row after staging: the index is what is committed.
+        prd.write_text(BASE + "| BG1111 row |\n| BG4444 row |\n", encoding="utf-8")
+        tree = self.check("fix(BG4444): edit\n")
+        self.assertEqual(1, tree.returncode, tree.stdout)
+        body = self.check("fix: edit\n\nBG1111 is named in the body only.\n")
+        self.assertEqual(1, body.returncode, body.stdout)
+        self.assertIn("names no unit", body.stdout)
+
+    def test_a_message_that_is_not_utf8_is_judged_not_refused_with_a_traceback(self) -> None:
+        """BG2108 AC1. A latin-1 subject with its row lands; without the row it is refused
+        with the reason, never a traceback. Mutant: a strict UTF-8 read."""
+        _repo(self.root, "| BG2108 row |")
+        message = "fix(BG2108): caf\xe9\n".encode("latin-1")
+        landed = self.check(message)
+        self.assertEqual((0, ""), (landed.returncode, landed.stdout + landed.stderr))
+        refused = self.check("fix(BG9999): caf\xe9\n".encode("latin-1"))
+        self.assertEqual(1, refused.returncode)
+        self.assertNotIn("Traceback", refused.stdout + refused.stderr)
+        self.assertIn("BG9999", refused.stdout)
+
     def test_the_parser_names_check(self) -> None:
         self.assertEqual("check", row.build_parser().parse_args(["check", "m"]).command)
 
@@ -150,7 +188,7 @@ exit 0
 class PrdChangelogRowHookTests(unittest.TestCase):
     """The real hook, in a throwaway repository, with and without a gate host."""
 
-    def run_hook(self, rows: str, message: str, *, host: bool, tool: bool = True,
+    def run_hook(self, rows: str, message: str | bytes, *, host: bool, tool: bool = True,
                  mid: str | None = None, suites: bool = True) -> tuple[subprocess.CompletedProcess, list[str]]:
         with tempfile.TemporaryDirectory(prefix="prd_row_hook_") as d:
             tmp = Path(d)
@@ -174,7 +212,7 @@ class PrdChangelogRowHookTests(unittest.TestCase):
             if mid:
                 (root / ".git" / mid).write_text("x\n", encoding="utf-8")
             msg = root / ".git" / "COMMIT_EDITMSG"
-            msg.write_text(message, encoding="utf-8")
+            msg.write_bytes(message if isinstance(message, bytes) else message.encode("utf-8"))
             run = subprocess.run(["bash", str(HOOK), str(msg)], cwd=root,
                                  env=_env(STUB_LOG=str(log), TMPDIR=str(tmp)),
                                  capture_output=True, text=True, timeout=120)
@@ -207,6 +245,23 @@ class PrdChangelogRowHookTests(unittest.TestCase):
         landed, calls = self.run_hook("| BG9999 row |", "fix(BG9999): a PRD edit\n", host=True)
         self.assertEqual(0, landed.returncode, landed.stdout + landed.stderr)
         self.assertEqual(1, len(calls), calls)
+
+    def test_a_non_utf8_message_with_its_row_lands_and_a_prd_refusal_gives_the_prd_remedy(
+            self) -> None:
+        """BG2108 AC1. The real hook lands a latin-1 message whose row is there, and a refusal
+        ends with the PRD remedy, not only advice about Refs: lines. Mutant: a strict read."""
+        landed, _ = self.run_hook("| BG2108 row |", "fix(BG2108): caf\xe9\n".encode("latin-1"),
+                                  host=False, suites=False)
+        out = landed.stdout + landed.stderr
+        self.assertEqual(0, landed.returncode, out)
+        self.assertNotIn("Traceback", out)
+        refused, _ = self.run_hook("| x |", "fix(BG2108): caf\xe9\n".encode("latin-1"),
+                                   host=False, suites=False)
+        out = refused.stdout + refused.stderr
+        self.assertEqual(1, refused.returncode, out)
+        self.assertNotIn("Traceback", out)
+        self.assertIn("for a PRD refusal, name the unit in the subject and add a Changelog row",
+                      out)
 
     def test_pass_throughs_and_an_absent_script_degrade_honestly(self) -> None:
         """A merge subject, a mid-merge marker and a missing tool let the commit through, as the

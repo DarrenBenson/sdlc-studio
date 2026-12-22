@@ -24,6 +24,7 @@ qualifying.
 from __future__ import annotations
 
 import argparse
+import posixpath
 import re
 import subprocess
 import sys
@@ -80,15 +81,25 @@ def _reason(key: str, **fields) -> tuple[str, str]:
 
 
 def _protected_globs(root: Path) -> list[str]:
+    """`small_change.protected`: a list of globs, or one string read as one glob. Any other
+    value is refused naming the key, never read as an empty list."""
     raw = config.get(root, "small_change.protected", [])
-    return [str(g) for g in raw] if isinstance(raw, list) else []
+    if raw is None:
+        return []
+    if isinstance(raw, str):
+        return [raw]
+    if isinstance(raw, list) and all(isinstance(g, str) for g in raw):
+        return list(raw)
+    raise Refusal("small_change.protected must be a glob or a list of globs, "
+                  f"got {raw!r}")
 
 
 def _max_files(root: Path) -> int:
-    try:
-        return int(config.get(root, "small_change.max_production_files", 1))
-    except (TypeError, ValueError):
-        return 1
+    raw = config.get(root, "small_change.max_production_files", 1)
+    if isinstance(raw, bool) or not isinstance(raw, int) or raw < 0:
+        raise Refusal("small_change.max_production_files must be a whole number of files "
+                      f"(0 or more), got {raw!r}")
+    return raw
 
 
 def _glob_hits(path: str, globs: list[str]) -> str | None:
@@ -98,12 +109,37 @@ def _glob_hits(path: str, globs: list[str]) -> str | None:
     return None
 
 
+def _norm(path: str) -> str:
+    """One spelling of a repository path, so `./src/a.py` and `src/a.py` compare equal."""
+    return posixpath.normpath(path.strip().strip("`").replace("\\", "/"))
+
+
+def _git_names(root: Path, *args: str) -> list[str]:
+    """NUL-separated names from a git command; a failed command is a refusal naming git's own
+    words, never an empty answer."""
+    out = _git_bytes(root, *args)
+    return [n.decode("utf-8", "surrogateescape") for n in out.split(b"\0") if n]
+
+
+def _git_bytes(root: Path, *args: str) -> bytes:
+    done = subprocess.run(["git", "-C", str(root), *args], capture_output=True)
+    if done.returncode != 0:
+        why = done.stderr.decode("utf-8", "replace").strip() or f"exit {done.returncode}"
+        raise Refusal(f"git {' '.join(args[:2])} failed ({why}): the change cannot be "
+                      f"measured, so it is not read as fitting")
+    return done.stdout
+
+
 def _since_base(root: Path, base: str) -> list[str]:
-    """Files changed since `base`: committed and uncommitted edits to tracked files, and untracked
-    files that are not ignored."""
-    changed = _git(root, "diff", "--name-only", base).stdout.split()
-    changed += _git(root, "ls-files", "--others", "--exclude-standard").stdout.split()
-    return sorted(set(changed))
+    """Files changed since `base`, normalised: committed and uncommitted edits to tracked files
+    (a rename counts as the old name gone and the new one added) and untracked files that are
+    not ignored. A base that is not a commit in this clone is a refusal."""
+    if _git(root, "cat-file", "-e", f"{base}^{{commit}}").returncode != 0:
+        raise Refusal(f"the recorded base {base} is not a commit in this clone, so the change "
+                      f"cannot be measured against it (fetch it, or `start --base <ref>`)")
+    changed = _git_names(root, "diff", "--name-only", "-z", "--no-renames", base)
+    changed += _git_names(root, "ls-files", "-z", "--others", "--exclude-standard")
+    return sorted({_norm(n) for n in changed})
 
 
 def _is_production(path: str) -> bool:
@@ -111,10 +147,13 @@ def _is_production(path: str) -> bool:
                 or path.startswith("sdlc-studio/"))
 
 
-def disqualifiers(root, unit_id: str, text: str) -> list[tuple[str, str]]:
+def disqualifiers(root, unit_id: str, text: str,
+                  base: str | None = None) -> list[tuple[str, str]]:
     """Every reason `unit_id` (whose file reads `text`) does not fit the small-change path, as
     (key, sentence) rows in `DISQUALIFIERS` order. Empty when it fits. Reads only; `start` and
-    `check` both call it, so the two verbs cannot hold different predicates."""
+    `check` both call it, so the two verbs cannot hold different predicates. `base` is the commit
+    the change is measured against; by default the unit's recorded `Small-change`. Raises
+    `Refusal` where the answer cannot be read (a malformed setting, an unreadable diff)."""
     root = Path(root)
     out: list[tuple[str, str]] = []
     declared = _declared(text)
@@ -137,10 +176,10 @@ def disqualifiers(root, unit_id: str, text: str) -> list[tuple[str, str]]:
     runtime = _RUNTIME_RE.search(text)
     if runtime and runtime.group(1).strip("`*.,").lower() in _TRUE:
         out.append(_reason("production-runtime", value=runtime.group(1).strip("`*.,")))
-    out.extend(_run_reasons(root, unit_id, set(declared)))
-    base = (sdlc_md.extract_field(text, FIELD) or "").strip()
+    out.extend(_run_reasons(root, unit_id, {_norm(d) for d in declared}))
+    base = (base or sdlc_md.extract_field(text, FIELD) or "").strip()
     if base:
-        named = set(declared)
+        named = {_norm(d) for d in declared}
         outgrown = [p for p in _since_base(root, base) if _is_production(p) and p not in named]
         if outgrown:
             out.append(_reason("outgrew-declaration", files=", ".join(outgrown)))
@@ -164,7 +203,8 @@ def _run_reasons(root: Path, unit_id: str, declared: set[str]) -> list[tuple[str
             found = sdlc_md.find_by_id(root, other)
             if not found:
                 continue
-            shared = sorted(declared & set(_declared(sdlc_md.read_text_safe(found[0]))))
+            shared = sorted(declared & {_norm(d) for d in
+                                        _declared(sdlc_md.read_text_safe(found[0]))})
             if shared:
                 out.append(_reason("run-shares-file", run=run, other=sdlc_md.norm_id(other),
                                    files=", ".join(shared)))
@@ -200,6 +240,24 @@ def _executable(text: str) -> list:
             if (b.verifier or "").strip() and not verify_ac._is_manual(b.verifier)]
 
 
+def _unit_refusals(root: Path, unit: str, type_: str, text: str,
+                   checking: bool = False) -> None:
+    """The refusals of the unit itself, shared by `start` and `check` so the two verbs cannot
+    differ: not a story or bug, already finished, no executable criterion. One exception, in
+    `check` only: a unit that already carries a `Small-change` base may be finished, because
+    the terminal step re-runs `check` on a unit it is about to close or has closed, and
+    refusing it as finished would be wrong. `start` refuses a finished unit whatever it carries."""
+    _refusals_of_kind(type_, unit)
+    vocab = sdlc_md.status_vocab(type_, root)
+    canon = sdlc_md.canonical_status(sdlc_md.extract_field(text, "Status"), vocab)
+    started = bool((sdlc_md.extract_field(text, FIELD) or "").strip())
+    if sdlc_md.is_terminal_status(type_, canon or "") and not (started and checking):
+        raise Refusal(f"{unit} is {canon}: a finished unit does not start again")
+    if not _executable(text):
+        raise Refusal(f"{unit} has no executable criterion: the small-change path keeps one, "
+                      f"because the terminal transition refuses a unit with only manual criteria")
+
+
 def _base_from_ref(root: Path, ref: str) -> str:
     sha = _rev(root, ref)
     if not sha:
@@ -210,44 +268,55 @@ def _base_from_ref(root: Path, ref: str) -> str:
 
 
 def _already_passing(path: Path, root: Path, timeout: int) -> bool:
-    """Do all of the unit's executable criteria pass at HEAD? Verify's own dry run: nothing is
-    stamped and no report is written."""
+    """Do all of the unit's executable criteria pass in the working tree? Verify's own dry run:
+    nothing is stamped and no report is written."""
     rep = verify_ac.verify_story(path, True, timeout, root)
     return rep.failed == 0 and rep.verified > 0
+
+
+def _uncommitted(root: Path, declared: list[str]) -> list[str]:
+    """Declared files with a change HEAD does not hold: edited, deleted or untracked."""
+    named = {_norm(d) for d in declared}
+    changed = _git_names(root, "diff", "--name-only", "-z", "--no-renames", "HEAD")
+    changed += _git_names(root, "ls-files", "-z", "--others", "--exclude-standard")
+    return sorted({_norm(c) for c in changed} & named)
 
 
 def start(root, unit: str, base: str | None = None, timeout: int | None = None) -> dict:
     """Start `unit` on the small-change path. Returns {unit, base, moved, kept}. Raises `Refusal`,
     having written nothing, when the unit does not fit; the status move runs its own gates first
-    as a dry run so a refusal there writes nothing either."""
+    as a dry run so a refusal there writes nothing either.
+
+    The base is settled first (`--base`, else the one already recorded, else HEAD) and the
+    predicate is measured against it, so `--base` replaces an old base without the old base's
+    diff in the way, and a first `--base` whose diff does not fit is refused, not recorded."""
     root = Path(root)
     path, type_, text = _load(root, unit)
     uid = sdlc_md.norm_id(unit)
-    _refusals_of_kind(type_, uid)
-    vocab = sdlc_md.status_vocab(type_, root)
-    canon = sdlc_md.canonical_status(sdlc_md.extract_field(text, "Status"), vocab)
-    if sdlc_md.is_terminal_status(type_, canon or ""):
-        raise Refusal(f"{uid} is {canon}: a finished unit does not start again")
-    reasons = disqualifiers(root, uid, text)
-    if reasons:
-        raise Refusal("\n".join(f"not eligible: [{k}] {s}" for k, s in reasons))
-    if not _executable(text):
-        raise Refusal(f"{uid} has no executable criterion: the small-change path keeps one, "
-                      f"because the terminal transition refuses a unit with only manual criteria")
+    _unit_refusals(root, uid, type_, text)
     if _git(root, "rev-parse", "--git-dir").returncode != 0 or not _rev(root, "HEAD"):
         raise Refusal("start needs a git tree with at least one commit to record a base from")
+    vocab = sdlc_md.status_vocab(type_, root)
+    canon = sdlc_md.canonical_status(sdlc_md.extract_field(text, "Status"), vocab)
     recorded = (sdlc_md.extract_field(text, FIELD) or "").strip()
-    if base:
-        sha = _base_from_ref(root, base)
-    elif recorded:
-        sha = recorded
-    else:
+    head = _rev(root, "HEAD")
+    sha = _base_from_ref(root, base) if base else (recorded or head)
+    reasons = disqualifiers(root, uid, text, base=sha)
+    if reasons:
+        raise Refusal("\n".join(f"not eligible: [{k}] {s}" for k, s in reasons))
+    if not base and not recorded:
         if _already_passing(path, root, verify_ac._run_timeout(timeout)):
+            dirty = _uncommitted(root, _declared(text))
+            if dirty:
+                raise Refusal(
+                    f"every executable criterion of {uid} passes in the working tree, but the "
+                    f"fix is not committed yet ({', '.join(dirty)}): HEAD does not hold it. "
+                    f"Start from HEAD with `--base HEAD`, or from an earlier commit with "
+                    f"`--base <ref>`")
             raise Refusal(
                 f"every executable criterion of {uid} already passes at HEAD, so HEAD holds the "
                 f"change and a revert-check would revert nothing: name the commit before the fix "
                 f"with `--base <ref>`")
-        sha = _rev(root, "HEAD")
     moved = canon != "In Progress"
     if moved:
         transition.transition(root, uid, "In Progress", dry_run=True)
@@ -260,13 +329,13 @@ def start(root, unit: str, base: str | None = None, timeout: int | None = None) 
 def cmd_start(args: argparse.Namespace) -> int:
     try:
         res = start(args.root, args.unit, args.base, args.timeout)
+        note = _protected_note(Path(args.root))
     except (Refusal, ValueError) as exc:
         print(f"start refused: {exc}", file=sys.stderr)
         return 1
     uid, sha = res["unit"], res["base"]
     print(f"{uid} {'started' if res['moved'] else 'is already In Progress'}; "
           f"base {sha}{' (kept)' if res['kept'] else ''}")
-    note = _protected_note(Path(args.root))
     if note:
         print(note)
     print("Next:\n"
@@ -278,15 +347,18 @@ def cmd_start(args: argparse.Namespace) -> int:
 
 
 def cmd_check(args: argparse.Namespace) -> int:
+    """Read-only. Refuses what `start` refuses (a kind, a finished unit, no executable
+    criterion) and prints every disqualifier. Exception: a unit already started may be finished."""
     root = Path(args.root)
-    try:
-        _path, _type, text = _load(root, args.unit)
-    except Refusal as exc:
-        print(f"check: {exc}", file=sys.stderr)
-        return 1
     uid = sdlc_md.norm_id(args.unit)
-    reasons = disqualifiers(root, uid, text)
-    note = _protected_note(root)
+    try:
+        _path, type_, text = _load(root, args.unit)
+        _unit_refusals(root, uid, type_, text, checking=True)
+        reasons = disqualifiers(root, uid, text)
+        note = _protected_note(root)
+    except Refusal as exc:
+        print(f"check refused: {exc}", file=sys.stderr)
+        return 1
     for key, sentence in reasons:
         print(f"not eligible: [{key}] {sentence}")
     if note:

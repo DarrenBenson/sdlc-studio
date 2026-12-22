@@ -14435,6 +14435,51 @@ def _resolve_sprint_goal(args: argparse.Namespace) -> str | None:
     return None
 
 
+def _external_units(root: Path | str, batch: list[dict]) -> dict[str, str]:
+    """Each unit of the batch whose provenance is external, as `{id: source}`: the source is the
+    unit itself when it is stamped `Provenance: external`, else the request its `Delivers` names
+    that is. The stamp is read by `verify_ac.shell_allowed_for`, the one reader the shell gate
+    asks, so the plan and the gate cannot disagree about what is external."""
+    import verify_ac  # noqa: PLC0415 - deferred sibling, as elsewhere in this module
+    found: dict[str, str] = {}
+    for unit in batch:
+        hit = sdlc_md.find_by_id(root, unit["id"])
+        if not hit:
+            continue
+        text = sdlc_md.read_text_safe(hit[0])
+        if not verify_ac.shell_allowed_for(text):
+            found[unit["id"]] = "the unit itself"
+            continue
+        for token in re.split(r"[\s,;]+", sdlc_md.extract_field(text, "Delivers") or ""):
+            token = token.strip("[]()`*")
+            via = sdlc_md.find_by_id(root, token) if token else None
+            if via and not verify_ac.shell_allowed_for(sdlc_md.read_text_safe(via[0])):
+                found[unit["id"]] = f"{sdlc_md.norm_id(token)}, the request it delivers"
+                break
+    return found
+
+
+def _external_refusal(external: dict[str, str], confirmed: list[str]) -> str:
+    """Why this batch may not open a run while it holds external units nobody confirmed, or a
+    confirmation names a unit that is not one of them; "" when it may."""
+    wanted = [sdlc_md.norm_id(c) for raw in confirmed for c in raw.split(",") if c.strip()]
+    stray = [c for c in wanted if c not in external]
+    lines = []
+    if stray:
+        lines.append(f"--confirm-external names {', '.join(stray)}, which "
+                     f"{'is' if len(stray) == 1 else 'are'} not external unit(s) of this batch"
+                     + (f" (the external units are {', '.join(external)})" if external
+                        else " (it has none)"))
+    owed = [u for u in external if u not in wanted]
+    if owed:
+        lines.append(f"{len(owed)} unit(s) of external provenance need the operator's "
+                     "confirmation before a run opens, because their text came from "
+                     "outside the project:")
+        lines += [f"  {u} - external through {external[u]}; admit it with "
+                  f"--confirm-external {u}" for u in owed]
+    return "\n".join(lines)
+
+
 def cmd_plan(args: argparse.Namespace) -> int:
     """Print the ordered batch the operator approves before a run."""
     #: Why the queue did not advance, or "" when it did. A run whose charter stayed Queued has
@@ -14592,6 +14637,19 @@ def cmd_plan(args: argparse.Namespace) -> int:
     rc = _origin_drift_preflight(args, data)
     if rc is not None:
         return rc
+    # THE EXTERNAL-PROVENANCE GATE. A unit stamped external, or delivering a request so stamped,
+    # opens a run only once the operator names it with `--confirm-external`; a preview says what
+    # `--write` would refuse. Refused here, ahead of every write, so a refusal leaves no trace.
+    confirm = list(getattr(args, "confirm_external", None) or [])
+    external = _external_units(args.root, data["batch"])
+    if external or confirm:
+        refusal = _external_refusal(external, confirm)
+        if refusal and getattr(args, "write", False):
+            print(f"plan refused: {refusal}", file=sys.stderr)
+            return 2
+        if refusal:
+            print(f"external provenance (a preview; --write would refuse):\n{refusal}",
+                  file=sys.stderr if args.format == "json" else sys.stdout)
     data["sprint_goal"] = sprint_goal
     # THE SEAT READ ADVISES. What the seats said is recorded beside the goal and printed with the
     # plan; an objection is advice for the operator approving the plan, never a refusal.
@@ -14739,6 +14797,8 @@ def cmd_plan(args: argparse.Namespace) -> int:
         # The digest of the plan this write left, on every write: a re-plan rewrites the file,
         # so a digest kept from the open would name a plan that no longer exists.
         extra: dict = {"appetite": appetite, run_state.PLAN_DIGEST: run_state.content_digest(out)}
+        if external:   # the units the operator admitted by name, kept on the run
+            extra["external_confirmed"] = sorted(external)
         # Never erase a recorded goal on a mid-run re-cut: like open_run's rung goal,
         # an absent value preserves, only a stated one writes (run_state never-discard).
         if data.get("sprint_goal") is not None:
@@ -16537,6 +16597,11 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--charter", default="",
                    help="The charter this batch was materialised from. With --write, opening the "
                         "run marks it Spent - the queue's only exit.")
+    p.add_argument("--confirm-external", action="append", metavar="ID", dest="confirm_external",
+                   help="admit one unit of external provenance (stamped `Provenance: external`, "
+                        "or delivering a request so stamped) into the run; repeatable, one id "
+                        "each. `--write` refuses until every such unit is named, and an id that "
+                        "is not one of them is refused")
     p.add_argument("--write", action="store_true",
                    help="persist the sprint plan to sdlc-studio/.local/sprint-plan.json AND "
                         "open the run (id, start time, approved batch, goal) in "

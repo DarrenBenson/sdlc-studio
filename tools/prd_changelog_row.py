@@ -11,6 +11,13 @@ rule, so there is one definition of it.
 Exit codes of `check`: 0 when the PRD is not changed in the index or the Changelog has the row,
 1 with the reason when it has not. A message or index that cannot be read exits 0: this check
 never blocks a commit it cannot judge.
+
+Only the subject names the unit: a unit id in the message body alone does not count. The index is
+judged against HEAD, and a commit-msg hook has no reliable signal that the commit is an amend
+(git passes it only the message file), so `git commit --amend` is judged as a new commit on top
+of HEAD: renaming a landed PRD commit to a unit with no row is let through, and an amend that
+drops the PRD change from the commit is refused although nothing is left to judge. The
+committed-history check in test_lean_prd_refresh.py, run at push, judges the final commit.
 """
 from __future__ import annotations
 
@@ -85,7 +92,9 @@ def check(root: Path, message_file: Path) -> list[str]:
         return []
     staged = _git(root, "show", f":{PRD}")
     try:
-        message = message_file.read_text(encoding="utf-8")
+        # Replace what is not UTF-8: a message in another encoding (i18n.commitEncoding) still
+        # carries its ASCII unit id, and a decode error must never refuse a commit.
+        message = message_file.read_bytes().decode("utf-8", errors="replace")
     except OSError:
         return []
     if staged.returncode:

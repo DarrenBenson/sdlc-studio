@@ -555,6 +555,34 @@ def _scope_not_widened(root, rid, verdict: dict) -> bool:
     return set(sdlc_md.affects_files(sdlc_md.read_text_safe(found[0]))) <= set(then)
 
 
+def repair_stays_light(root, rid, since: str) -> bool:
+    """Whether a repair's re-review may be briefed at the light tier: the unit's band is not
+    full, or every file it declares today was declared at `since`, the commit its full-tier
+    REJECT's brief was cut at. The brief's reading of the same widening rule
+    `_answers_full_reject` applies to a recorded light APPROVE, so the depth a repair is briefed
+    at is the depth `tier_covers` will count. Git that cannot say fails towards full."""
+    if critic.tier_for(root, rid) != "full":
+        return True
+    found = sdlc_md.find_by_id(Path(root), rid)
+    if not found or not since:
+        return False
+    try:
+        blob = critic._rev_blob(Path(root), since,  # noqa: SLF001 - the one blob reader
+                                found[0].resolve().relative_to(Path(root).resolve()).as_posix())
+    except (ValueError, critic._GitUnreadable):  # noqa: SLF001
+        return False
+    if blob is None:
+        return False
+    then = sdlc_md.affects_files(blob.decode("utf-8", "replace"))
+    return set(sdlc_md.affects_files(sdlc_md.read_text_safe(found[0]))) <= set(then)
+
+
+def depth_owed(root, rid) -> bool:
+    """Whether `rid`'s latest verdict is an independent APPROVE owing only review depth, the
+    one reading `critiqued_unmet` makes (`HALF_TIER`): `lane accept` holds such a unit."""
+    return critiqued_unmet(root, rid) == [HALF_TIER]
+
+
 def _owed_half(root, rid) -> str:
     """WHICH half an unmet `critiqued` owes, so the remedy fits: HALF_TIER for an independent
     (or grandfathered) APPROVE that fails only on depth, else HALF_VERDICT. The one reading for

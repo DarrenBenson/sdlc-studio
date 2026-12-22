@@ -1620,7 +1620,7 @@ class PrdRulesTests(unittest.TestCase):
         as the old shapes (`52 \\`reference-*.md\\``, a `six-module` lib); a band the tree sits
         outside (`about 40 templates`, `SKILL.md ~100 lines`); per-ship history put back in
         §10, or the changelog table losing what moved into it. Near misses that must pass: a
-        floor the tree sits inside (`60+ scripts`). The census reads the PRD's three counts
+        floor the tree sits inside (`70+ scripts`). The census reads the PRD's three counts
         and finds them current."""
         self.assertEqual([], count_problems(self.prd))
         self.assertEqual([], history_problems(self.prd))
@@ -1644,7 +1644,8 @@ class PrdRulesTests(unittest.TestCase):
             problems = count_problems(self.mutate(old, new))
             self.assertEqual(1, len(problems), (new, problems))
             self.assertIn(says, problems[0])
-        self.assertEqual([], count_problems(self.mutate("about 70 scripts", "60+ scripts")))
+        floor = f"{scripts // 10 * 10}+ scripts"   # taken from the tree, so a new script keeps it
+        self.assertEqual([], count_problems(self.mutate("about 70 scripts", floor)))
 
         cost = section(self.prd, "### The cost model: a falsified predictor, then Fibonacci points")
         put_back = self.mutate(cost, cost + "The two loop defects this section used to list as "

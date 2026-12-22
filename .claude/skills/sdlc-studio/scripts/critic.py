@@ -561,11 +561,11 @@ def _write_verdict(repo_root, unit, verdict, reviewer, author, issues, phase, br
         _mark_review_base(repo_root, unit)
     with _ledger_lock(path):
         past_cap = (phase == "delivery" and bool(ruling)
-                    and next_round(repo_root, unit, reviewer) > review_ceiling(repo_root))
+                    and next_round(repo_root, unit, reviewer, tier=tier) > review_ceiling(repo_root))
         extends = (phase == "delivery" and bool(ruling)
                    and _ruled_extension(repo_root, unit, reviewer, ruling))
         if phase == "delivery" and (why := round_refusal(repo_root, unit, reviewer, verdict,
-                                                         ruling, author, brief)):
+                                                         ruling, author, brief, tier)):
             raise ValueError(why)
         joined = (phase == "delivery" and _parallel_join(
             repo_root, unit, reviewer, verdict, brief, delivery_rounds(repo_root, unit)))
@@ -1063,9 +1063,47 @@ def held_rows(repo_root: Path | str, unit: str) -> set[str]:
         except ValueError:
             continue
         if (isinstance(note, dict) and isinstance(note.get("row"), str)
+                and isinstance(note.get("unit"), str) and sdlc_md.norm_id(note["unit"]) == uid
+                and not note.get("depth")):
+            out.add(note["row"])
+    return out
+
+
+def depth_held_rows(repo_root: Path | str, unit: str) -> set[str]:
+    """The keys of `unit`'s delivery rows `lane accept` held for review depth
+    (`hold_for_depth`), read from the seat-holds file's `depth` notes."""
+    try:
+        text = (Path(repo_root) / SEAT_HOLDS_REL).read_text(encoding="utf-8", errors="replace")
+    except OSError:
+        return set()
+    uid, out = sdlc_md.norm_id(unit), set()
+    for line in text.splitlines():
+        try:
+            note = json.loads(line)
+        except ValueError:
+            continue
+        if (isinstance(note, dict) and note.get("depth") and isinstance(note.get("row"), str)
                 and isinstance(note.get("unit"), str) and sdlc_md.norm_id(note["unit"]) == uid):
             out.add(note["row"])
     return out
+
+
+def hold_for_depth(repo_root: Path | str, unit: str) -> str:
+    """Hold `unit`'s latest delivery row, an independent APPROVE `lane accept` recorded below
+    the depth conformance demands (`conformance.depth_owed`), for the full-tier review that
+    answers it: that verdict shares the held row's round (`_answers_depth_hold`), so the review
+    cap, which would refuse it as a further round, does not. The row's key; raises ValueError
+    with no row and OSError when the note cannot be written."""
+    uid = sdlc_md.norm_id(unit)
+    rows = [r for r in read_verdicts(repo_root) if sdlc_md.norm_id(r.get("unit", "")) == uid]
+    if not rows:
+        raise ValueError(f"{uid} has no delivery verdict to hold")
+    key = _row_keys(rows)[-1]
+    path = Path(repo_root) / SEAT_HOLDS_REL
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.open("a", encoding="utf-8") as fh:
+        fh.write(json.dumps({"unit": uid, "row": key, "depth": True}) + "\n")
+    return key
 
 
 def hold_for_second_seat(repo_root: Path | str, unit: str) -> str:
@@ -1204,6 +1242,15 @@ def _shares_round(repo_root: Path | str, prev: dict | None, reviewer: str) -> bo
                 != verdict_seat(repo_root, prev.get("reviewer") or ""))
 
 
+def _answers_depth_hold(prev: dict | None, tier: str | None) -> bool:
+    """Whether a verdict at `tier` answers the APPROVE `prev` that `lane accept` held for depth:
+    only a `full` one does, so a further light verdict spends a round as ever, and a REJECT at
+    that review is recorded in the held round and stands."""
+    return bool(prev and prev.get("depth_held")
+                and str(prev.get("verdict") or "").upper() == APPROVE
+                and str(tier or "").strip().split(" ")[0] == "full")
+
+
 def rounds_spent(rows: list[dict]) -> int:
     """How many review rounds `delivery_rounds` rows have spent: the last row's round, so a
     second seat's verdict sharing a held round spends none of its own."""
@@ -1211,11 +1258,13 @@ def rounds_spent(rows: list[dict]) -> int:
 
 
 def next_round(repo_root: Path | str, unit: str, reviewer: str,
-               prior: list[dict] | None = None) -> int:
-    """The round a further delivery verdict on `unit` by `reviewer` would take."""
+               prior: list[dict] | None = None, tier: str | None = None) -> int:
+    """The round a further delivery verdict on `unit` by `reviewer`, taken at `tier`, would
+    take."""
     prior = delivery_rounds(repo_root, unit) if prior is None else prior
     spent = rounds_spent(prior)
     joins = (_shares_round(repo_root, prior[-1] if prior else None, reviewer)
+             or _answers_depth_hold(prior[-1] if prior else None, tier)
              or _owed_parallel(repo_root, prior, reviewer))
     return spent if joins else spent + 1
 
@@ -1311,6 +1360,10 @@ def delivery_rounds(repo_root: Path | str, unit: str, state: dict | None = None)
     held = held_rows(repo_root, uid)
     if held:
         rows = [{**r, "held": True} if key in held else r for key, r in zip(_row_keys(rows), rows)]
+    depth_held = depth_held_rows(repo_root, uid)
+    if depth_held:
+        rows = [{**r, "depth_held": True} if key in depth_held else r
+                for key, r in zip(_row_keys(rows), rows)]
     parallel = parallel_rows(repo_root, uid)
     if parallel:
         rows = [{**r, "parallel": True} if key in parallel else r
@@ -1350,7 +1403,8 @@ def _numbered_rounds(repo_root: Path | str, rows: list[dict], ruled: bool = Fals
         shares = (_shares_round(repo_root, prev, row.get("reviewer") or "")
                   or bool(row.get("parallel") and prev
                           and str(prev.get("verdict") or "").upper() == REJECT)
-                  or _owed_parallel(repo_root, out, row.get("reviewer") or ""))
+                  or _owed_parallel(repo_root, out, row.get("reviewer") or "")
+                  or _answers_depth_hold(prev, row.get("tier")))
         number = prev["round"] if shares else (prev["round"] + 1 if prev else 1)
         recorded = str(row.get("ruled_round") or "")
         if ruled and recorded.isdigit():
@@ -2669,7 +2723,8 @@ def review_ceiling(repo_root: Path | str) -> int:
 
 def round_refusal(repo_root: Path | str, unit: str, reviewer: str,
                   verdict: str | None = None, ruling: str | None = None,
-                  author: str | None = "", brief: str = "") -> str | None:
+                  author: str | None = "", brief: str = "",
+                  tier: str | None = None) -> str | None:
     """Why a further delivery `verdict` on `unit` by `reviewer` must not be written, or None.
 
     Two rules: no round past the cap, and a round after a REJECT comes from the reviewer who
@@ -2690,14 +2745,17 @@ def round_refusal(repo_root: Path | str, unit: str, reviewer: str,
     the cause: rounds are one sequence per unit, so a second seat shares the first's cap. A
     verdict from another seat after an APPROVE `lane accept` held for it takes that APPROVE's
     round (`next_round`), so it is past the cap only when the held round is.
-    Every writer of a delivery verdict asks here, so the rules cannot differ between
-    them; only `critic.py record` passes a ruling, so a round past the cap is written there."""
+    A verdict at the `full` tier after an independent APPROVE `lane accept` held for depth
+    (`hold_for_depth`) takes that APPROVE's round and so is past the cap only when the held
+    round is not: the review conformance owes the unit has a route at the cap, and a REJECT there
+    is recorded and stands. Every writer of a delivery verdict asks here, so the rules cannot
+    differ between them; only `critic.py record` passes a ruling, so a round past the cap is written there."""
     prior = delivery_rounds(repo_root, unit)
     cap = review_ceiling(repo_root)
     uid = sdlc_md.norm_id(unit)
     spent = rounds_spent(prior)
     parallel = _parallel_join(repo_root, uid, reviewer, verdict, brief, prior)
-    over = (spent if parallel else next_round(repo_root, uid, reviewer, prior)) > cap
+    over = (spent if parallel else next_round(repo_root, uid, reviewer, prior, tier)) > cap
     authorised = bool(ruling) and over and ruling_refusal(repo_root, uid, ruling) is None
     if over and not authorised:
         at_cap = (f"{uid} has {spent} review round(s) recorded, at the cap of {cap} "
@@ -6471,8 +6529,10 @@ def rejoinder_tier(root: Path | str, unit: str, seat: str) -> tuple[str, str | N
     taken = str(row.get("tier") or "").split(" ", 1)[0]
     named = f"{row.get('reviewer')}'s REJECT of {sdlc_md.norm_id(unit)} ({row.get('date')})"
     scope = repair_scope(root, unit, seat)
+    import conformance  # noqa: PLC0415 - sibling; imports this module, so only here
     if (scope and not scope["regression"] and taken in TIERS
-            and TIERS.index(taken) <= TIERS.index(band)):
+            and TIERS.index(taken) <= TIERS.index(band)
+            and conformance.repair_stays_light(root, unit, scope["since"])):
         return "light", f"a re-review of the repair: no blocking finding of {named} is a [regression]"
     if taken in TIERS and TIERS.index(taken) < TIERS.index(band):
         return taken, f"inherited from {named}, the verdict this re-review answers"
@@ -7639,7 +7699,8 @@ def _dry_run_verdict(args: argparse.Namespace, unit: str, brief: str,
     if why := git_user_author_refusal(args.root, args.author):
         raise ValueError(why)
     if why := round_refusal(args.root, unit, args.reviewer, verdict,
-                            getattr(args, "ruling", None), args.author, brief):
+                            getattr(args, "ruling", None), args.author, brief,
+                            getattr(args, "tier", None)):
         raise ValueError(why)
     bound = bool(read_from) and issued_by_brief(args.root, unit, read_from[0])
     source = (" ".join([source_cell(*read_from),

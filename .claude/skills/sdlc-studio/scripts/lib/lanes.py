@@ -2330,6 +2330,20 @@ def _accept(root: Path, unit: str, verdict: Path, reviewer: str, author: str | N
              f"independent seats and a second seat is owed ({owed}). Its APPROVE, accepted "
              f"here, moves the unit; {rejected}")
         return 1
+    import conformance  # noqa: PLC0415 - sibling; imports critic, so it is read late
+    if conformance.depth_owed(root, unit):
+        # The APPROVE is recorded, but conformance counts it for no review at the depth this
+        # unit's band demands, so moving the unit would only fail every later commit's gate.
+        try:
+            critic.hold_for_depth(root, unit)
+        except (OSError, ValueError) as exc:
+            _say(f"  WARNING the APPROVE could not be held for depth ({exc}), so the full "
+                 f"review takes a round of its own", err=True)
+        _say(f"{unit}: NOT moved to {target}: its APPROVE was taken at the {tier} tier and "
+             f"conformance demands the full tier for this unit. Run the full-tier brief, "
+             f"`critic.py brief --unit {unit} --seat <seat> --tier full`, and accept its "
+             f"verdict here: that review shares round {rnd} and is not refused by the review cap")
+        return 1
     gaps = gaps_owed(root, unit)
     if gaps and gap_hold_on(root):
         # US1355, opted into: the builder fixes a [gap] inside the unit, so the APPROVE holds it
