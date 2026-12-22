@@ -36,7 +36,6 @@ Rank build lessons by relevance to the unit (Affects paths, tags, hits) and cap 
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_lane_brief_lessons.py
 - [ ] **AC2** AC2: A one-point unit's lane brief is at least a third shorter than at 427f18980, and a three-unit lane prints the lesson block once.
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_lane_brief_lessons.py
-  - **Verify:** manual compare `sprint.py lane brief` sizes for BG2103 alone and BG2103 BG2104 BG2100 at 427f18980 and after the fix
 
 ## Revision History
 
