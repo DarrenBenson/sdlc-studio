@@ -31,6 +31,7 @@ Add a retried criterion to the flaky list only when the criterion as a whole is 
 ## Acceptance Criteria
 
 - [ ] **AC1 (invariant)** A criterion the lane judges red is never reported or counted as flaky.
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_gate_solo_retry.py::SoloRetryTests::test_a_criterion_red_alone_on_a_second_line_is_not_flaky
 - [ ] **AC2** AC2: A criterion red alone on any Verify line is absent from the report's flaky list and from the flake history.
   - **Verify:** manual run the release verify lane on a fixture criterion with one parallel-only red line and one always-red line and read the flaky list
 

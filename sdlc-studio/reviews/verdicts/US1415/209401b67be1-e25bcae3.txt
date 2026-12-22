@@ -1,0 +1,6 @@
+UNIT: US1415
+BRIEF: 209401b67be1-e25bcae3
+VERDICT: APPROVE
+ISSUES: [gap] the hand-written introduction of docs/evidence.md still says "The reports do not yet record the harness each run ran in, so the table cannot show it\; CR0743 adds that record." (docs/evidence.md:12-13), which this diff makes contradict the Harness column and its column note beneath it, a wording repair inside the unit's own Affects
+BLOCKING: none
+RULINGS: Claim inventory: changelog.d/US1415.md every claim TRUE by execution (each row's Harness cell is read from the `harnesses` figure, N1 empty cell killed, an older report reads not recorded, N2 default to claude killed, a Copilot run on grok-4.7 shows copilot beside its own model). Filed rows do not read as edited: comparing docs/evidence.md at 4923f071e~1 and 4923f071e, every one of the 65 existing rows is unchanged except for the inserted Harness cell reading not recorded, the only new rows are RPT0069 and RPT0070, and `sprint_report.py evidence --out docs/evidence.md --check` reports the page matches the signed reports. An empty figure value falls to not recorded through `_evidence_cell`, never a blank cell. verify_ac --dry-run 3/3 pass. Targeted modules (test_evidence_page.py, test_delegation_disclosure.py) green.

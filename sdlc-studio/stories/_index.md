@@ -8,11 +8,11 @@
 | --- | --- |
 | Proposed | 0 |
 | Draft | 154 |
-| Ready | 13 |
+| Ready | 11 |
 | Planned | 0 |
 | In Progress | 0 |
 | Review | 0 |
-| Done | 1101 |
+| Done | 1103 |
 | Won't Implement | 115 |
 | Deferred | 0 |
 | Superseded | 100 |
@@ -201,8 +201,8 @@
 | [US1411](US1411-adopting-on-a-repository-with-history-records-the.md) | Adopting on a repository with history records the DORA four keys and the escape rate from records on disk, each with its window, and a figure no record backs as not measurable | Draft | EP0399 | 2026-12-06 | 2026-12-06 |
 | [US1412](US1412-the-sprint-report-shows-each-baseline-figure-beside.md) | The sprint report shows each baseline figure beside the current window's | Draft | EP0399 | 2026-12-06 | 2026-12-06 |
 | [US1413](US1413-docs-enterprise-md-names-the-delivery-metrics-the.md) | docs/enterprise.md names the delivery metrics, the commands that derive them and the baseline | Draft | EP0399 | 2026-12-06 | 2026-12-06 |
-| [US1414](US1414-the-sprint-report-s-json-and-page-record.md) | The sprint report's JSON and page record the harnesses the meter read at the close | Ready | EP0400 | 2026-12-06 | 2026-12-06 |
-| [US1415](US1415-the-evidence-page-gains-a-harness-column-that.md) | The evidence page gains a Harness column that reads not recorded for older reports | Ready | EP0400 | 2026-12-06 | 2026-12-06 |
+| [US1414](US1414-the-sprint-report-s-json-and-page-record.md) | The sprint report's JSON and page record the harnesses the meter read at the close | Done | EP0400 | 2026-12-06 | 2026-12-06 |
+| [US1415](US1415-the-evidence-page-gains-a-harness-column-that.md) | The evidence page gains a Harness column that reads not recorded for older reports | Done | EP0400 | 2026-12-06 | 2026-12-06 |
 | [US1416](US1416-lane-accept-s-behaviour-when-a-criterion-goes.md) | lane accept's behaviour when a criterion goes red after the move to Fixed is stated and tested, and its output says which | Draft | EP0401 | 2026-12-06 | 2026-12-06 |
 | [US1417](US1417-every-reviewer-brief-names-a-private-scratch-directory.md) | Every reviewer brief names a private scratch directory, and lane brief --repair creates no worktree for a fresh start | Draft | EP0401 | 2026-12-06 | 2026-12-06 |
 | [US1418](US1418-a-criterion-that-runs-the-release-bar-inside.md) | A criterion that runs the release bar inside a unit the bar counts is refused, naming the self-reference | Draft | EP0401 | 2026-12-06 | 2026-12-06 |

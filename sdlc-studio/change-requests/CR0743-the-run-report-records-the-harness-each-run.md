@@ -1,6 +1,6 @@
 # CR-0743: The run report records the harness each run ran in, beside the models it priced
 
-> **Status:** In Progress
+> **Status:** Complete
 > **Decomposed-into:** EP0400
 > **Priority:** Medium
 > **Type:** Improvement

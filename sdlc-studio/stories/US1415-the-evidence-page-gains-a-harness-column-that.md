@@ -1,6 +1,6 @@
 # US1415: The evidence page gains a Harness column that reads not recorded for older reports
 
-> **Status:** Ready
+> **Status:** Done
 > **Risk-class:** elevated
 > **Delivers:** CR0743
 > **Created:** 2026-12-06
@@ -25,6 +25,7 @@
 - **When** it renders docs/evidence.md
 - **Then** each report row carries a Harness cell from the report's `harnesses`. Fails on: a row with no cell
 - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_evidence_page.py::HarnessColumnTests::test_each_row_shows_its_harness
+- **Verified:** yes (2026-12-22)
 
 ### AC2: A report filed before the field existed reads not recorded
 
@@ -32,6 +33,7 @@
 - **When** the page is rendered
 - **Then** its Harness cell reads `not recorded`, with no error and no guess. Fails on: a blank cell or a crash
 - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_evidence_page.py::HarnessColumnTests::test_an_older_report_reads_not_recorded
+- **Verified:** yes (2026-12-22)
 
 ### AC3: Single-model harness (D0694): the column names the harness, not a vendor
 
@@ -39,6 +41,7 @@
 - **When** the page is rendered
 - **Then** the cell names Copilot, the model column shows grok-4.7, and nothing is substituted. Fails on: a vendor's model shown in its place
 - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_evidence_page.py::HarnessColumnTests::test_a_single_model_harness_row_is_shown_as_run
+- **Verified:** yes (2026-12-22)
 
 ## Revision History
 

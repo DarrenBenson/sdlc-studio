@@ -1,19 +1,19 @@
 # Bug Index
 
-**Last Updated:** 2026-12-21
+**Last Updated:** 2026-12-22
 
 ## Summary
 
 | Status | Count |
 | --- | --- |
-| Open | 6 |
+| Open | 7 |
 | In Progress | 0 |
 | Fixed | 1630 |
 | Verified | 0 |
 | Closed | 88 |
 | Won't Fix | 334 |
 | Superseded | 59 |
-| **Total** | **2117** |
+| **Total** | **2118** |
 
 ## All Bugs
 
@@ -371,6 +371,7 @@
 | [BG2116](BG2116-two-passing-tests-print-a-diagnostic-line-putting.md) | Two passing tests print a diagnostic line, putting the push gate's green-run noise one over its total | Fixed | Low | 2026-12-21 | 2026-12-21 |
 | [BG2117](BG2117-us1444-ac2-s-verify-line-names-a-boundary.md) | US1444 AC2's Verify line names a boundary-only test, so the weekly corpus-verify reads it red | Open | Low | 2026-12-21 | 2026-12-21 |
 | [BG2118](BG2118-bg2108-did-not-converge-in-review-round-2.md) | BG2108 did not converge in review: round 2 REJECT findings | Open | Low | 2026-12-21 | 2026-12-21 |
+| [BG2119](BG2119-us1480-and-us1481-stamp-a-test-their-class.md) | US1480 and US1481 stamp a test their class inherits, so the retired-surface check reads it as deleted | Open | Low | 2026-12-22 | 2026-12-22 |
 
 ## Archived Releases
 

@@ -8,8 +8,8 @@
 | --- | --- |
 | Proposed | 9 |
 | Approved | 0 |
-| In Progress | 64 |
-| Complete | 594 |
+| In Progress | 63 |
+| Complete | 595 |
 | Rejected | 37 |
 | Deferred | 16 |
 | Superseded | 76 |
@@ -90,7 +90,7 @@
 | [CR-0738](CR0738-a-criterion-can-name-a-project-supplied-app.md) | A criterion can name a project-supplied app command, and the review records the evidence it produced | In Progress | Low | Feature | 2026-11-17 | EP0375 |
 | [CR-0740](CR0740-prevent-or-retire-lesson-lc-021-lane-paperwork.md) | Prevent or retire lesson LC-021 (lane paperwork the landing refuses) | Deferred | Medium | Improvement | 2026-11-18 | -- |
 | [CR-0741](CR0741-the-sprint-report-gives-no-one-line-actual.md) | The sprint report gives no one-line actual cost, and its Estimates table puts the forecast before the actual, so a reader quotes the forecast as the run's cost | Superseded | Medium | Enhancement | 2026-11-18 | EP0378 |
-| [CR-0743](CR0743-the-run-report-records-the-harness-each-run.md) | The run report records the harness each run ran in, beside the models it priced | In Progress | Medium | Improvement | 2026-11-18 | EP0400 |
+| [CR-0743](CR0743-the-run-report-records-the-harness-each-run.md) | The run report records the harness each run ran in, beside the models it priced | Complete | Medium | Improvement | 2026-11-18 | EP0400 |
 | [CR-0745](CR0745-file-finding-asks-the-filer-to-rule-on.md) | file_finding asks the filer to rule on a close duplicate before it writes, instead of warning after | In Progress | Medium | Improvement | 2026-11-19 | EP0378 |
 | [CR-0746](CR0746-the-session-meter-finds-a-claude-code-session.md) | The session meter finds a Claude Code session's transcript store from the session id the harness exports, so a run driven from another repository is priced without SDLC_STUDIO_TRANSCRIPTS | Deferred | Medium | Feature | 2026-11-19 | -- |
 | [CR-0748](CR0748-every-subagent-brief-the-skill-ships-carries-a.md) | Every subagent brief the skill ships carries a persona seat, not only the builder and reviewer briefs | In Progress | Medium | Feature | 2026-11-19 | EP0378 |

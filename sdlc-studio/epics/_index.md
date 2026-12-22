@@ -6,11 +6,11 @@
 
 | Status | Count |
 | --- | --- |
-| Draft | 59 |
+| Draft | 58 |
 | Ready | 0 |
 | Approved | 0 |
 | In Progress | 9 |
-| Done | 312 |
+| Done | 313 |
 | Superseded | 40 |
 | **Total** | **420** |
 
@@ -96,7 +96,7 @@
 | [EP0397](EP0397-the-evidence-pack-carries-an-ai-use-register.md) | The evidence pack carries an AI-use register a change board can read | Draft | 3 | -- | 2026-12-06 | 2026-12-06 |
 | [EP0398](EP0398-the-gate-runs-a-project-s-own-security.md) | The gate runs a project's own security scanners at commit and at push | Draft | 2 | -- | 2026-12-06 | 2026-12-06 |
 | [EP0399](EP0399-a-delivery-baseline-is-frozen-before-the-first.md) | A delivery baseline is frozen before the first sprint and shown beside every later run | Draft | 3 | -- | 2026-12-06 | 2026-12-06 |
-| [EP0400](EP0400-the-report-records-which-harness-s-meter-it.md) | The report records which harness's meter it read | Draft | 2 | -- | 2026-12-06 | 2026-12-06 |
+| [EP0400](EP0400-the-report-records-which-harness-s-meter-it.md) | The report records which harness's meter it read | Done | 2 | -- | 2026-12-06 | 2026-12-06 |
 | [EP0401](EP0401-the-v6-6-0-tag-run-s-frictions.md) | The v6.6.0 tag run's frictions that CR0762 does not cover | Draft | 4 | -- | 2026-12-06 | 2026-12-06 |
 | [EP0402](EP0402-the-harness-page-says-why-the-skill-source.md) | The harness page says why the skill source lives where it does | Draft | 1 | -- | 2026-12-06 | 2026-12-06 |
 | [EP0403](EP0403-ci-runs-the-full-suite-on-every-push.md) | CI runs the full suite on every push in about ten minutes, with every check it makes today still made | In Progress | 11 | -- | 2026-12-06 | 2026-12-06 |
