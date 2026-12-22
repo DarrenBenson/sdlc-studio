@@ -8,8 +8,8 @@
 | --- | --- |
 | Proposed | 9 |
 | Approved | 0 |
-| In Progress | 59 |
-| Complete | 599 |
+| In Progress | 57 |
+| Complete | 601 |
 | Rejected | 37 |
 | Deferred | 16 |
 | Superseded | 76 |
@@ -26,7 +26,7 @@
 | [CR-0617](CR0617-run-the-repository-corpus-tests-on-a-commit.md) | Run the repository-corpus tests on a commit that changes artefacts, not only at push | Superseded | Medium | Improvement | 2026-10-07 | EP0282 |
 | [CR-0618](CR0618-refine-discards-the-request-s-own-verify-lines.md) | refine discards the request's own Verify lines when it seeds the story, so grooming done on the CR is lost and redone | In Progress | Low | Improvement | 2026-10-08 | EP0283 |
 | [CR-0624](CR0624-run-revert-check-at-the-terminal-gate-so.md) | Run revert-check at the terminal gate, so a test that passes with the change removed is caught by the tool, not by a reviewer breaking the code by hand | Deferred | Medium | Improvement | 2026-10-08 | EP0281 |
-| [CR-0626](CR0626-a-documented-tooled-proportional-path-for-a-small.md) | A documented, tooled proportional path for a small change, so a one-file fix keeps the parts that catch defects and drops the rest | In Progress | Medium | Improvement | 2026-10-08 | EP0286 |
+| [CR-0626](CR0626-a-documented-tooled-proportional-path-for-a-small.md) | A documented, tooled proportional path for a small change, so a one-file fix keeps the parts that catch defects and drops the rest | Complete | Medium | Improvement | 2026-10-08 | EP0286 |
 | [CR-0628](CR0628-refine-apply-breakdown-takes-only-title-points-and.md) | refine apply --breakdown takes only title, points and affects, so every story's persona, criteria and Verify lines are re-typed by hand after minting | In Progress | Medium | Improvement | 2026-10-09 | EP0283 |
 | [CR-0629](CR0629-a-served-persona-s-testable-end-goal-is.md) | A served persona's testable End goal is run at the close as evidence for the goal verdict | In Progress | Medium | Feature | 2026-10-09 | EP0287 |
 | [CR-0630](CR0630-count-revert-check-s-yield-over-the-last.md) | Count revert-check's yield over the last several signed runs before doctrine rule 21 is ruled on | In Progress | Medium | Improvement | 2026-10-09 | EP0316 |
@@ -98,7 +98,7 @@
 | [CR-0751](CR0751-prevent-or-retire-lesson-lc-001-mutant-never.md) | Prevent or retire lesson LC-001 (mutant never applied) | Deferred | Medium | Improvement | 2026-11-24 | -- |
 | [CR-0761](CR0761-a-sprint-costs-less-per-point-in-any.md) | A sprint costs less per point in any harness and with any model: builders on a cheaper tier, a fresh agent rather than a cold resume, an orchestrator handover, and a measured docs effort default | In Progress | High | Improvement | 2026-12-01 | EP0389, EP0392 |
 | [CR-0762](CR0762-a-lane-s-state-after-a-refusal-a.md) | A lane's state after a refusal, a cap or a stale brief is answered by a command, not a hand fix: run thirty's drive, accept and land frictions | In Progress | High | Improvement | 2026-12-03 | EP0390 |
-| [CR-0763](CR0763-a-brief-for-a-unit-of-external-provenance.md) | A brief for a unit of external provenance fences the externally sourced text as data and names its source, so an ingested issue cannot instruct a builder or reviewer | In Progress | High | Improvement | 2026-12-03 | EP0391 |
+| [CR-0763](CR0763-a-brief-for-a-unit-of-external-provenance.md) | A brief for a unit of external provenance fences the externally sourced text as data and names its source, so an ingested issue cannot instruct a builder or reviewer | Complete | High | Improvement | 2026-12-03 | EP0391 |
 | [CR-0764](CR0764-the-change-evidence-pack-carries-an-ai-use.md) | The change evidence pack carries an AI-use register: the model tier that built and reviewed each unit and every point a human decided, mapped to the EU AI Act, ISO/IEC 42001 and the NIST AI RMF | In Progress | Medium | Feature | 2026-12-03 | EP0397 |
 | [CR-0765](CR0765-a-project-freezes-its-delivery-baseline-before-its.md) | A project freezes its delivery baseline before its first sprint, and the sprint report and the enterprise page show later runs against it | In Progress | Medium | Feature | 2026-12-03 | EP0399 |
 | [CR-0766](CR0766-the-gate-runs-a-project-s-own-security.md) | The gate runs a project's own security scanner as a lane, so code an agent wrote meets the same SAST and secret checks at commit and at push | In Progress | Medium | Feature | 2026-12-03 | EP0398 |

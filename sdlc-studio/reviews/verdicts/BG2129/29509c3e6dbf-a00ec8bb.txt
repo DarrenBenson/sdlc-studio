@@ -1,0 +1,6 @@
+UNIT: BG2129
+BRIEF: 29509c3e6dbf-a00ec8bb
+VERDICT: APPROVE
+ISSUES: [gap] a request no file carries, written only in parentheses with no other naming of it, is now admitted silently: `plan --write` on `> **Delivers:** the login change (CR0099)` exits 0 (critic.py:5675), which the changelog fragment states is intended, while sprint.py:14701 (`never passed in silence`) and reference-story.md:222 (`one no file carries`) still claim the refusal
+BLOCKING: none
+RULINGS: CLOSED: a request named after a `·` in one `Delivers` value is no longer read. CLOSED: AC3's second form still holds (the note form now plans). Ran at 16d0b918e: verify_ac 7 pass 1 manual, revert-check AC2-AC4 red at 165c764dc, five mutants on the list end and note handling all killed, no story or bug in this repo is newly refused.

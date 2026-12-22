@@ -1,6 +1,6 @@
 # CR-0763: A brief for a unit of external provenance fences the externally sourced text as data and names its source, so an ingested issue cannot instruct a builder or reviewer
 
-> **Status:** In Progress
+> **Status:** Complete
 > **Decomposed-into:** EP0391
 > **Priority:** High
 > **Type:** Improvement

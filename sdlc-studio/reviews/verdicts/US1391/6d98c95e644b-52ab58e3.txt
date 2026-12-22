@@ -1,0 +1,6 @@
+UNIT: US1391
+BRIEF: 6d98c95e644b-52ab58e3
+VERDICT: APPROVE
+ISSUES: [pre-existing] a declared file that only copies the outside title is still diffed unfenced: Affects `src/widget.py, sdlc-studio/stories/_index.md` or `src/widget.py, sdlc-studio/epics`, with a row or breakdown line quoting the stamped US0001's title committed after the base, prints that line outside the fence in `critic.py brief --unit US0001 --seat qa --tier light` (critic.py:6305, `_holds_outside_text` matches artefact ids only), and the diff printed it before US1391 too, no open bug known; [gap] four parts of the repair survive mutation with test_external_text_fence.py green (11 passed each): dropping the `ls-files` listing, dropping `log -m`, reading a git failure as False, and dropping the Delivers ids from `own` (critic.py:6305 and 6425)
+BLOCKING: none
+RULINGS: "the review brief's UNIT DIFF still prints an external unit's criteria" CLOSED: `sdlc-studio/stories`, `sdlc-studio/`, `./sdlc-studio/stories/`, `.`, a `[1]` pattern, `:/` and the file itself give 0 unfenced lines with src/widget.py still diffed, the equality-only and no-log mutants are killed, 11 tests pass at 16d0b918e and the tree was clean after the mutants.

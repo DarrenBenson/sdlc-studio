@@ -1,0 +1,7 @@
+UNIT: BG2137
+BRIEF: 0d0e37a8a9c0-22905d3f
+VERDICT: APPROVE
+ISSUES: [gap] no test pins that only a delivered terminal earns the review-only move: replacing `is_delivered_terminal` with `is_terminal_status` for `already` at transition.py leaves the terminal and runbook suites green, though the code is right (probe: an outgrown unreviewed Won't Fix bug is refused Closed and Verified);
+ [gap] the docstring of `small_change_standing` says the limits were judged by this gate or by a run when the unit reached its terminal (transition.py:1194), which is not so for one moved there with `--force`, where only the review is asked afterwards
+BLOCKING: none
+RULINGS: CLOSED "a unit that outgrew the path and was delivered through a run as the refusal advises is stuck at Fixed once that run closes" (live probe on the CLI: Fixed in a run, run ended, Verified and Closed exit 0, and a reopened unit refixed outside a run is still refused). AC2 to AC7 pass by dry run, AC1 judged by this review on the Reach paths, 338 tests passed across the terminal, runbook, transition and close_owed files, revert-check turns AC2 red. Mutants: review-only off, review-only always, review skipped on the later move, run exemption, story arm, run filter, ancestor check and the closed-reader drop are all killed. Claims in both fragments and reference-sprint.md hold, including that a later move reads no base

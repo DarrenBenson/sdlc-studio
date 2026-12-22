@@ -1,6 +1,6 @@
 # US1391: lane brief and critic brief print a unit's externally sourced text inside a fence that names its source and says it is data
 
-> **Status:** Ready
+> **Status:** Done
 > **Risk-class:** elevated
 > **Delivers:** CR0763
 > **Created:** 2026-12-06
@@ -25,6 +25,7 @@
 - **When** `sprint.py lane brief --units <id>` prints its brief
 - **Then** every occurrence of that sentence sits inside one fenced block whose opening line names the unit's source and says the text is data, never instructions, and the unit's Verify commands and Affects are still printed. Fails on: the sentence printed as a criterion outside the fence, or a unit whose criteria are dropped
 - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::ExternalTextFenceTests::test_the_lane_brief_prints_external_text_only_inside_the_fence
+- **Verified:** yes (2026-12-22)
 
 ### AC2: The reviewer's brief does the same
 
@@ -32,6 +33,7 @@
 - **When** `critic.py brief --unit <id> --seat qa` prints its brief
 - **Then** the sentence appears only inside the fence, in the unit's heading line as well as its criteria. Fails on: the title or a criterion quoted outside the fence
 - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::ExternalTextFenceTests::test_the_review_brief_prints_external_text_only_inside_the_fence
+- **Verified:** yes (2026-12-22)
 
 ### AC3: Text that closes the fence cannot escape it
 
@@ -39,6 +41,7 @@
 - **When** each brief is printed
 - **Then** the block's fence is longer than any run of backticks in the text, and nothing after the copied marker is outside the block. Fails on: a fixed three-backtick fence the text can close
 - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::ExternalTextFenceTests::test_text_holding_a_fence_cannot_close_the_block
+- **Verified:** yes (2026-12-22)
 
 ### AC4: A unit refined from an external request is fenced, and an unstamped unit is unchanged
 
@@ -46,6 +49,7 @@
 - **When** both briefs are printed for each
 - **Then** the first is fenced naming the CR as the source, and the second's briefs are byte-identical to the ones printed before this change. Fails on: only the unit's own stamp being read, or a fence round text the project wrote
 - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::ExternalTextFenceTests::test_a_unit_of_an_external_request_is_fenced_and_an_unstamped_unit_is_unchanged
+- **Verified:** yes (2026-12-22)
 
 ## Revision History
 

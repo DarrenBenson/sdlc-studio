@@ -1,0 +1,6 @@
+UNIT: US1392
+BRIEF: 81fa15341294-94bf5b13
+VERDICT: APPROVE
+ISSUES: [gap] a request no file carries, written only in parentheses with no other naming of it, is now admitted silently: `plan --write` on `> **Delivers:** the login change (CR0099)` exits 0 (critic.py:5675), which the changelog fragment states is intended, while sprint.py:14701 (`never passed in silence`) and reference-story.md:222 (`one no file carries`) still claim the refusal
+BLOCKING: none
+RULINGS: CLOSED: an external request named after a `·` in one `Delivers` value is not read, so AC1 holds on that form. CLOSED: an ordinary unit is refused for ids in a note on its `Delivers` line. AC1-AC3 verify green. The round 2 findings carried as BG2129 are all closed.

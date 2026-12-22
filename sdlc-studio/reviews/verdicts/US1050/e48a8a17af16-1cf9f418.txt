@@ -1,0 +1,7 @@
+UNIT: US1050
+BRIEF: e48a8a17af16-1cf9f418
+VERDICT: APPROVE
+ISSUES: [gap] no test pins that only a delivered terminal earns the review-only move: replacing `is_delivered_terminal` with `is_terminal_status` for `already` at transition.py leaves the terminal and runbook suites green, though the code is right (probe: an outgrown unreviewed Won't Fix bug is refused Closed and Verified);
+ [gap] the docstring of `small_change_standing` says the limits were judged by this gate or by a run when the unit reached its terminal (transition.py:1194), which is not so for one moved there with `--force`, where only the review is asked afterwards
+BLOCKING: none
+RULINGS: CLOSED "a unit that outgrew the path and was delivered through a run as the refusal advises is stuck at Fixed once that run closes" (re-run live at 16d0b918e: Verified and Closed exit 0 after the run ends, and test_a_unit_delivered_through_a_run_moves_on_after_the_run_closes fails under the review-only-off mutant). The forced unreviewed control is still refused, and a later REJECT still holds Verified. AC1 to AC5 pass by dry run. revert-check at 5616aa2e3 leaves all five green, as expected since the repair changes only the move between delivered terminals

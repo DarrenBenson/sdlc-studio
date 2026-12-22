@@ -8,11 +8,11 @@
 | --- | --- |
 | Proposed | 0 |
 | Draft | 145 |
-| Ready | 8 |
+| Ready | 4 |
 | Planned | 0 |
 | In Progress | 0 |
 | Review | 0 |
-| Done | 1116 |
+| Done | 1120 |
 | Won't Implement | 115 |
 | Deferred | 0 |
 | Superseded | 100 |
@@ -40,8 +40,8 @@
 | [US1028](US1028-a-breakdown-entry-s-depends-on-and-notes.md) | A breakdown entry's depends_on and notes land on the story refine mints | Draft | EP0283 | 2026-10-09 | 2026-10-09 |
 | [US1047](US1047-start-a-small-change-outside-a-run-with.md) | Start a small change outside a run with one command that records its base commit | Done | EP0286 | 2026-10-09 | 2026-10-09 |
 | [US1048](US1048-the-small-change-check-refuses-a-change-the.md) | The small-change check refuses a change the path does not fit, naming every reason at once | Done | EP0286 | 2026-10-09 | 2026-10-09 |
-| [US1049](US1049-the-review-brief-and-revert-check-diff-against.md) | The review brief and revert-check diff against the base a small change recorded | Ready | EP0286 | 2026-10-09 | 2026-10-09 |
-| [US1050](US1050-a-small-change-reaches-its-terminal-status-only.md) | A small change reaches its terminal status only on an independent approval at the derived depth while it still qualifies, and then owes no sprint close | Ready | EP0286 | 2026-10-09 | 2026-10-09 |
+| [US1049](US1049-the-review-brief-and-revert-check-diff-against.md) | The review brief and revert-check diff against the base a small change recorded | Done | EP0286 | 2026-10-09 | 2026-10-09 |
+| [US1050](US1050-a-small-change-reaches-its-terminal-status-only.md) | A small change reaches its terminal status only on an independent approval at the derived depth while it still qualifies, and then owes no sprint close | Done | EP0286 | 2026-10-09 | 2026-10-09 |
 | [US1051](US1051-the-small-change-path-is-written-down-once.md) | The small-change path is written down once, and every step is a runbook command that runs end to end | Done | EP0286 | 2026-10-09 | 2026-10-09 |
 | [US1060](US1060-a-learning-past-its-horizon-is-reported-at.md) | A learning past its horizon is reported at the close until it is revalidated or retired, and the persona review reports memory problems | Draft | EP0287 | 2026-10-12 | 2026-10-12 |
 | [US1063](US1063-the-seat-record-reads-each-verdict-s-source.md) | The seat record reads each verdict's source and the operator rulings that name the seat | Draft | EP0287 | 2026-10-12 | 2026-10-12 |
@@ -178,8 +178,8 @@
 | [US1388](US1388-the-review-brief-s-verdict-contract-shows-a.md) | The review brief's verdict contract shows a BLOCKING item with its tag first, by example | Draft | EP0390 | 2026-12-06 | 2026-12-06 |
 | [US1389](US1389-file-finding-py-s-shell-hazard-check-reads.md) | `file_finding.py`'s shell-hazard check reads the acs and options fields | Draft | EP0390 | 2026-12-06 | 2026-12-06 |
 | [US1390](US1390-sprint-cost-anatomy-and-the-sprint-report-price.md) | sprint cost --anatomy and the sprint report price every session of a run handed over under D0682 | Draft | EP0390 | 2026-12-06 | 2026-12-06 |
-| [US1391](US1391-lane-brief-and-critic-brief-print-a-unit.md) | lane brief and critic brief print a unit's externally sourced text inside a fence that names its source and says it is data | Ready | EP0391 | 2026-12-06 | 2026-12-06 |
-| [US1392](US1392-sprint-plan-names-each-unit-of-external-provenance.md) | sprint plan names each unit of external provenance and refuses it until the operator confirms it | Ready | EP0391 | 2026-12-06 | 2026-12-06 |
+| [US1391](US1391-lane-brief-and-critic-brief-print-a-unit.md) | lane brief and critic brief print a unit's externally sourced text inside a fence that names its source and says it is data | Done | EP0391 | 2026-12-06 | 2026-12-06 |
+| [US1392](US1392-sprint-plan-names-each-unit-of-external-provenance.md) | sprint plan names each unit of external provenance and refuses it until the operator confirms it | Done | EP0391 | 2026-12-06 | 2026-12-06 |
 | [US1393](US1393-refine-carries-the-external-provenance-stamp-from-a.md) | refine carries the external provenance stamp from a CR to every story it decomposes into | Done | EP0391 | 2026-12-06 | 2026-12-06 |
 | [US1394](US1394-the-shipped-routing-effort-default-for-docs-units.md) | The shipped routing.effort default for docs units is set from run thirty's measurement, or stays inherit | Draft | EP0392 | 2026-12-06 | 2026-12-06 |
 | [US1395](US1395-backlog-triage-s-duplicate-lens-skips-a-pair.md) | `backlog_triage`'s duplicate lens skips a pair one side rules distinct, by a Distinct-from line or a dated audit ruling naming the other | Draft | EP0393 | 2026-12-06 | 2026-12-06 |

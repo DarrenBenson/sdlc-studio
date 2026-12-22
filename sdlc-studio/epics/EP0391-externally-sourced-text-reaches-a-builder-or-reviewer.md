@@ -1,6 +1,6 @@
 # EP0391: Externally sourced text reaches a builder or reviewer only as fenced data, naming its source
 
-> **Status:** In Progress
+> **Status:** Done
 > **Derived Point Total:** 10
 > **Parent:** CR0763
 > **Created:** 2026-12-06
@@ -14,8 +14,8 @@ Decomposed from CR0763. Delivers the work CR0763 requested.
 
 ## Story Breakdown
 
-- [ ] [US1391: lane brief and critic brief print a unit's externally sourced text inside a fence that names its source and says it is data](../stories/US1391-lane-brief-and-critic-brief-print-a-unit.md)
-- [ ] [US1392: sprint plan names each unit of external provenance and refuses it until the operator confirms it](../stories/US1392-sprint-plan-names-each-unit-of-external-provenance.md)
+- [x] [US1391: lane brief and critic brief print a unit's externally sourced text inside a fence that names its source and says it is data](../stories/US1391-lane-brief-and-critic-brief-print-a-unit.md)
+- [x] [US1392: sprint plan names each unit of external provenance and refuses it until the operator confirms it](../stories/US1392-sprint-plan-names-each-unit-of-external-provenance.md)
 - [x] [US1393: refine carries the external provenance stamp from a CR to every story it decomposes into](../stories/US1393-refine-carries-the-external-provenance-stamp-from-a.md)
 
 ## Acceptance Criteria (Epic Level)

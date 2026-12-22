@@ -1,41 +1,32 @@
 {
   "unit": "BG2129",
-  "digest": "9eff6b2ad6459844 at 5616aa2e3507",
-  "report": "sdlc-studio/.local/lane/landed/lane-l6/BG2129-mutation-edits.json",
+  "digest": "a5759ffbef183a5c at 16d0b918ef11",
+  "report": "sdlc-studio/.local/lane/landed/lane-repair/BG2129-mutation-edits.json",
   "mutants": [
     {
-      "mutant": "Delivers read from a `>` line only",
+      "mutant": "a bare middle dot ends the list value",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/sdlc_md.py",
+      "old": "_LIST_VALUE_END = r\"(?=(?:\\s*\u00b7\\s*|\\s)\\*\\*[^*\\n]+:\\*\\*|$)\"",
+      "new": "_LIST_VALUE_END = r\"(?=\u00b7|\\s\\*\\*[^*\\n]+:\\*\\*|$)\"",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_plan_external_provenance.py::PlanExternalProvenanceTests::test_a_middle_dot_list_in_delivers_names_every_request",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a noted id is refused as missing",
       "file": ".claude/skills/sdlc-studio/scripts/critic.py",
-      "old": "for value in sdlc_md.field_values(text, \"Delivers\"):",
-      "new": "for value in re.findall(r\"(?m)^>[ \\t]*\\*\\*Delivers:\\*\\*(.*)$\", text):",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_plan_external_provenance.py::PlanExternalProvenanceTests::test_delivers_on_a_metadata_run_or_with_no_mark_or_dashless_names_its_request",
+      "old": "return out, noted - named",
+      "new": "return out, set()",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_plan_external_provenance.py::PlanExternalProvenanceTests::test_an_id_in_a_note_is_no_missing_request_but_an_external_one_still_counts",
       "result": "killed",
       "answer": ""
     },
     {
-      "mutant": "Delivers value runs to the line end",
+      "mutant": "a link target counts as a note",
       "file": ".claude/skills/sdlc-studio/scripts/critic.py",
-      "old": "for value in sdlc_md.field_values(text, \"Delivers\"):",
-      "new": "for value in re.findall(r\"(?m)^>?[ \\t]*\\*\\*Delivers:\\*\\*(.*)$\", text):",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_plan_external_provenance.py::PlanExternalProvenanceTests::test_a_delivers_value_ends_at_the_next_field_and_a_note_is_not_a_request",
-      "result": "killed",
-      "answer": ""
-    },
-    {
-      "mutant": "boundary stop lists a confirmed unit",
-      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
-      "old": "u not in external_held and u not in said]",
-      "new": "u not in external_held]",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_plan_external_provenance.py::PlanExternalProvenanceTests::test_the_boundary_stop_does_not_list_a_unit_this_call_confirms",
-      "result": "killed",
-      "answer": ""
-    },
-    {
-      "mutant": "refusal ignores held units",
-      "file": ".claude/skills/sdlc-studio/scripts/sprint.py",
-      "old": "u not in wanted and u not in (held or set())]",
-      "new": "u not in wanted]",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_plan_external_provenance.py::PlanExternalProvenanceTests::test_a_re_plan_of_a_unit_the_run_holds_needs_no_second_confirmation",
+      "old": "opened.append((i, value[:i].endswith(\"]\")))",
+      "new": "opened.append((i, False))",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_plan_external_provenance.py::PlanExternalProvenanceTests::test_an_id_in_a_note_is_no_missing_request_but_an_external_one_still_counts",
       "result": "killed",
       "answer": ""
     }

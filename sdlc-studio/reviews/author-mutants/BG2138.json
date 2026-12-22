@@ -1,0 +1,34 @@
+{
+  "unit": "BG2138",
+  "digest": "8ccc1c5888766475 at 16d0b918ef11",
+  "report": "sdlc-studio/.local/lane/landed/lane-repair/BG2138-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "history is not searched, so a renamed artefact's old name is diffed",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "if name.startswith(_WORKSPACE) and rid",
+      "new": "if (root / name).exists() and name.startswith(_WORKSPACE) and rid",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::ExternalTextFenceTests::test_a_declared_directory_holding_the_artefact_prints_no_outside_text",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "only the exact path is held",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "if name.startswith(_WORKSPACE) and rid",
+      "new": "if name == rel and rid",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::ExternalTextFenceTests::test_a_declared_directory_holding_the_artefact_prints_no_outside_text",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a delivered request of a stamped unit or an unstamped one is not held",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "[sdlc_md.extract_record_id(path.stem) or unit, *ext, *_delivered_requests(text)[0]]}",
+      "new": "[sdlc_md.extract_record_id(path.stem) or unit]}",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::ExternalTextFenceTests::test_a_declared_directory_holding_the_artefact_prints_no_outside_text",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

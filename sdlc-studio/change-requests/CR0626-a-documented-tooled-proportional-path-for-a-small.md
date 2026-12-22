@@ -1,6 +1,6 @@
 # CR-0626: A documented, tooled proportional path for a small change, so a one-file fix keeps the parts that catch defects and drops the rest
 
-> **Status:** In Progress
+> **Status:** Complete
 > **Consulted:** Dani Okafor, Lena Marsh, Sam Eriksson (2026-10-09)
 > **Decomposed-into:** EP0286
 > **Priority:** Medium

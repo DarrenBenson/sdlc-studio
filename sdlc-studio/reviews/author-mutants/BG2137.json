@@ -1,0 +1,25 @@
+{
+  "unit": "BG2137",
+  "digest": "256c74ebdd391819 at 16d0b918ef11",
+  "report": "sdlc-studio/.local/lane/landed/lane-repair/BG2137-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "the move is held to the path's limits",
+      "file": ".claude/skills/sdlc-studio/scripts/transition.py",
+      "old": "review_only=already):",
+      "new": "review_only=False):",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_small_change_terminal.py::SmallChangeTerminalTests::test_a_unit_delivered_through_a_run_moves_on_after_the_run_closes",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "every move is held to the review only",
+      "file": ".claude/skills/sdlc-studio/scripts/transition.py",
+      "old": "review_only=already):",
+      "new": "review_only=True):",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_small_change_terminal.py::SmallChangeTerminalTests::test_a_change_that_no_longer_qualifies_is_refused_its_terminal_status",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

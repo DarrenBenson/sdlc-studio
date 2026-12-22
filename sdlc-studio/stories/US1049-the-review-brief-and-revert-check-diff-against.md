@@ -1,6 +1,6 @@
 # US1049: The review brief and revert-check diff against the base a small change recorded
 
-> **Status:** Ready
+> **Status:** Done
 > **Delivers:** CR0626
 > **Created:** 2026-10-09
 > **Created-by:** sdlc-studio new
@@ -21,14 +21,19 @@
 
 - **AC1:** Given a small-change unit with a recorded base that no run names, when `critic.py brief --unit` runs, then the brief prints `git diff <base> -- <Affects>` with that base and the `verify_ac.py revert-check --unit <id>` command.
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_small_change_base_ref.py::SmallChangeBaseRefTests::test_the_brief_names_the_recorded_base
+  - **Verified:** yes (2026-12-22)
 - **AC2:** Given the same unit, when `verify_ac.py revert-check --unit` runs with no `--base`, then it reverts the production change to the recorded base and reports which criteria go red.
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_small_change_base_ref.py::SmallChangeBaseRefTests::test_revert_check_uses_the_recorded_base
+  - **Verified:** yes (2026-12-22)
 - **AC3:** Given a unit that an open run's batch names and that also carries a recorded small-change base, when `critic.py brief` runs, then the brief prints the run's base.
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_small_change_base_ref.py::SmallChangeBaseRefTests::test_a_run_that_holds_the_unit_keeps_its_base
+  - **Verified:** yes (2026-12-22)
 - **AC4:** Given an open run whose batch does not name the unit, and no recorded base, when `verify_ac.py revert-check --unit` runs with no `--base`, then it refuses naming `small_change.py start`, rather than reverting to that run's base.
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_small_change_base_ref.py::SmallChangeBaseRefTests::test_another_runs_base_is_not_this_units
+  - **Verified:** yes (2026-12-22)
 - **AC5:** Given `review.line_coverage: block` and a small-change unit with a recorded base, when `verify_ac.py run --id <unit> --coverage` runs, then it does not refuse because no run's approved batch names the unit, and the output names the recorded base.
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_small_change_base_ref.py::SmallChangeBaseRefTests::test_line_coverage_measures_against_the_recorded_base
+  - **Verified:** yes (2026-12-22)
 
 ## Notes
 

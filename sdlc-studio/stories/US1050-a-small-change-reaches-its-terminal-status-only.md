@@ -1,6 +1,6 @@
 # US1050: A small change reaches its terminal status only on an independent approval at the derived depth while it still qualifies, and then owes no sprint close
 
-> **Status:** Ready
+> **Status:** Done
 > **Delivers:** CR0626
 > **Created:** 2026-10-09
 > **Created-by:** sdlc-studio new
@@ -21,14 +21,19 @@
 
 - **AC1:** Given a started small-change bug whose criteria pass and which has no delivery verdict, when `transition.py set --status Fixed` runs, then it exits non-zero naming `critic.py brief`, and the status is unchanged.
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_small_change_terminal.py::SmallChangeTerminalTests::test_an_unreviewed_small_change_is_refused_its_terminal_status
+  - **Verified:** yes (2026-12-22)
 - **AC2:** Given two started small-change bugs, one approved by its own author and one with an independent light-tier APPROVE whose risk band tiers full, when `transition.py set --status Fixed` runs on each, then each is refused, naming the self-review or the depth the band demands.
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_small_change_terminal.py::SmallChangeTerminalTests::test_an_approval_that_does_not_cover_the_unit_is_refused
+  - **Verified:** yes (2026-12-22)
 - **AC3:** Given a started small-change bug independently approved at its derived depth whose diff since its base now touches a second production file, when `transition.py set --status Fixed` runs, then it exits non-zero naming the check's reason and `sprint plan`, and the status is unchanged.
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_small_change_terminal.py::SmallChangeTerminalTests::test_a_change_that_no_longer_qualifies_is_refused_its_terminal_status
+  - **Verified:** yes (2026-12-22)
 - **AC4:** Given a started small-change bug that still qualifies and is independently approved at its derived depth, when it moves to Fixed and `close_owed.py detect` runs after a baseline, then detect exits 0 with nothing owed, and `status.py` prints no close-owed advisory for it.
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_small_change_terminal.py::SmallChangeTerminalTests::test_a_reviewed_small_change_owes_no_sprint_close
+  - **Verified:** yes (2026-12-22)
 - **AC5:** Given a bug moved to Fixed outside any run without starting the small path, when `close_owed.py detect` runs after a baseline, then the bug is still owed.
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_small_change_terminal.py::SmallChangeTerminalTests::test_a_runless_fix_off_the_path_still_owes_a_close
+  - **Verified:** yes (2026-12-22)
 
 ## Notes
 

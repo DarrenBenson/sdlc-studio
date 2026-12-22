@@ -9,8 +9,8 @@
 | Draft | 53 |
 | Ready | 0 |
 | Approved | 0 |
-| In Progress | 10 |
-| Done | 317 |
+| In Progress | 8 |
+| Done | 319 |
 | Superseded | 40 |
 | **Total** | **420** |
 
@@ -29,7 +29,7 @@
 | [EP0281](EP0281-a-unit-s-criteria-are-shown-by-the.md) | A unit's criteria are shown by the tool to fail without its change before it closes | Draft | 4 | -- | 2026-10-09 | 2026-10-09 |
 | [EP0282](EP0282-an-artefact-commit-runs-the-cheap-tests-that.md) | An artefact commit runs the cheap tests that read this repository's artefacts before it lands | Superseded | 4 | -- | 2026-10-09 | 2026-10-09 |
 | [EP0283](EP0283-grooming-done-before-minting-survives-onto-the-stories.md) | Grooming done before minting survives onto the stories refine mints | Draft | 4 | -- | 2026-10-09 | 2026-10-09 |
-| [EP0286](EP0286-a-small-change-takes-a-documented-tooled-path.md) | A small change takes a documented, tooled path: an executable criterion, an independent review and the terminal transition, without a run | In Progress | 5 | -- | 2026-10-09 | 2026-10-09 |
+| [EP0286](EP0286-a-small-change-takes-a-documented-tooled-path.md) | A small change takes a documented, tooled path: an executable criterion, an independent review and the terminal transition, without a run | Done | 5 | -- | 2026-10-09 | 2026-10-09 |
 | [EP0287](EP0287-personas-become-accountable-team-members-a-review-standard.md) | Personas become accountable team members: a review standard that blocks a failing card, a committed memory, a learning loop from the verdict ledger, and End goals checked at the close | In Progress | 25 | -- | 2026-10-12 | 2026-10-12 |
 | [EP0312](EP0312-the-commit-hook-runs-the-cheap-repo-wide.md) | The commit hook runs the cheap repo-wide sweeps on every commit and refuses a new test module with no census marker | Done | 2 | -- | 2026-11-15 | 2026-11-15 |
 | [EP0315](EP0315-the-superseded-review-seat-charter-pointer-no-longer.md) | The superseded review seat charter pointer no longer ships with the skill | Draft | 1 | -- | 2026-11-17 | 2026-11-17 |
@@ -87,7 +87,7 @@
 | [EP0375](EP0375-a-review-can-see-the-running-application.md) | A review can see the running application | Draft | 2 | -- | 2026-11-17 | 2026-11-17 |
 | [EP0378](EP0378-guards-against-the-costs-runs-keep-paying-a.md) | Guards against the costs runs keep paying: a misread cost line, duplicate filings, generic subagents and tests outside Affects | In Progress | 4 | -- | 2026-11-23 | 2026-11-23 |
 | [EP0390](EP0390-a-lane-s-state-after-a-refusal-a.md) | A lane's state after a refusal, a cap or a stale brief is answered by a shipped command, not a hand fix | Draft | 15 | -- | 2026-12-06 | 2026-12-06 |
-| [EP0391](EP0391-externally-sourced-text-reaches-a-builder-or-reviewer.md) | Externally sourced text reaches a builder or reviewer only as fenced data, naming its source | In Progress | 3 | -- | 2026-12-06 | 2026-12-06 |
+| [EP0391](EP0391-externally-sourced-text-reaches-a-builder-or-reviewer.md) | Externally sourced text reaches a builder or reviewer only as fenced data, naming its source | Done | 3 | -- | 2026-12-06 | 2026-12-06 |
 | [EP0392](EP0392-the-shipped-docs-unit-effort-default-is-set.md) | The shipped docs-unit effort default is set from a measured run | Draft | 1 | -- | 2026-12-06 | 2026-12-06 |
 | [EP0393](EP0393-a-backlog-pair-judged-distinct-stops-reporting-as.md) | A backlog pair judged distinct stops reporting as a duplicate | Draft | 1 | -- | 2026-12-06 | 2026-12-06 |
 | [EP0394](EP0394-every-cost-figure-is-in-price-table-dollars.md) | Every cost figure is in price-table dollars | Done | 6 | -- | 2026-12-06 | 2026-12-06 |

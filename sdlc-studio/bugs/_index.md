@@ -6,14 +6,14 @@
 
 | Status | Count |
 | --- | --- |
-| Open | 8 |
+| Open | 7 |
 | In Progress | 0 |
-| Fixed | 1648 |
+| Fixed | 1652 |
 | Verified | 0 |
 | Closed | 88 |
 | Won't Fix | 334 |
 | Superseded | 59 |
-| **Total** | **2137** |
+| **Total** | **2140** |
 
 ## All Bugs
 
@@ -381,16 +381,19 @@
 | [BG2126](BG2126-bg2108-did-not-converge-in-review-round-2.md) | BG2108 did not converge in review: round 2 REJECT findings | Fixed | Low | 2026-12-22 | 2026-12-22 |
 | [BG2127](BG2127-us1219-did-not-converge-in-review-round-2.md) | US1219 did not converge in review: round 2 REJECT findings | Fixed | Low | 2026-12-22 | 2026-12-22 |
 | [BG2128](BG2128-bg2121-did-not-converge-in-review-round-2.md) | BG2121 did not converge in review: round 2 REJECT findings | Fixed | Low | 2026-12-22 | 2026-12-22 |
-| [BG2129](BG2129-us1392-did-not-converge-in-review-round-2.md) | US1392 did not converge in review: round 2 REJECT findings | Open | Low | 2026-12-22 | 2026-12-22 |
+| [BG2129](BG2129-us1392-did-not-converge-in-review-round-2.md) | US1392 did not converge in review: round 2 REJECT findings | Fixed | Low | 2026-12-22 | 2026-12-22 |
 | [BG2130](BG2130-us1240-did-not-converge-in-review-round-2.md) | US1240 did not converge in review: round 2 REJECT findings | Fixed | Low | 2026-12-22 | 2026-12-22 |
 | [BG2131](BG2131-us1241-did-not-converge-in-review-round-2.md) | US1241 did not converge in review: round 2 REJECT findings | Fixed | Low | 2026-12-22 | 2026-12-22 |
 | [BG2132](BG2132-test-carried-reviewer-id-fails-when-test-sprint.md) | `test_carried_reviewer_id` fails when `test_sprint` runs before it in the same worker | Open | Low | 2026-12-22 | 2026-12-22 |
 | [BG2133](BG2133-an-epic-closed-after-its-story-took-the.md) | An epic closed after its story took the small-change path is reported as owing a sprint close | Open | Low | 2026-12-22 | 2026-12-22 |
 | [BG2134](BG2134-a-decorated-external-stamp-such-as-external-github.md) | A decorated external stamp such as external (github #12) reads as not external | Open | Low | 2026-12-22 | 2026-12-22 |
 | [BG2135](BG2135-the-shipped-price-table-lacks-claude-opus-5.md) | The shipped price table lacks Claude Opus 5.6 and Claude Sonnet 5.6, so a run on either has no dollar cost | Fixed | Low | 2026-12-22 | -- |
-| [BG2136](BG2136-us1049-did-not-converge-in-review-round-2.md) | US1049 did not converge in review: round 2 REJECT findings | Open | Low | 2026-12-22 | 2026-12-22 |
-| [BG2137](BG2137-us1050-did-not-converge-in-review-round-2.md) | US1050 did not converge in review: round 2 REJECT findings | Open | Low | 2026-12-22 | 2026-12-22 |
-| [BG2138](BG2138-us1391-did-not-converge-in-review-round-2.md) | US1391 did not converge in review: round 2 REJECT findings | Open | Low | 2026-12-22 | 2026-12-22 |
+| [BG2136](BG2136-us1049-did-not-converge-in-review-round-2.md) | US1049 did not converge in review: round 2 REJECT findings | Fixed | Low | 2026-12-22 | 2026-12-22 |
+| [BG2137](BG2137-us1050-did-not-converge-in-review-round-2.md) | US1050 did not converge in review: round 2 REJECT findings | Fixed | Low | 2026-12-22 | 2026-12-22 |
+| [BG2138](BG2138-us1391-did-not-converge-in-review-round-2.md) | US1391 did not converge in review: round 2 REJECT findings | Fixed | Low | 2026-12-22 | 2026-12-22 |
+| [BG2139](BG2139-the-review-brief-diffs-an-index-or-epic.md) | The review brief diffs an index or epic that quotes an external unit's title outside the fence | Open | Low | 2026-12-22 | 2026-12-22 |
+| [BG2140](BG2140-a-later-run-makes-a-stale-small-change.md) | A later run makes a stale small-change base the unit's base again, so revert-check falsely passes | Open | Low | 2026-12-22 | 2026-12-22 |
+| [BG2141](BG2141-a-request-named-only-in-a-parenthesised-delivers.md) | A request named only in a parenthesised Delivers note is admitted in silence when no file carries it | Open | Low | 2026-12-22 | 2026-12-22 |
 
 ## Archived Releases
 

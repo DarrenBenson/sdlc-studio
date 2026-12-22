@@ -1,0 +1,25 @@
+{
+  "unit": "BG2136",
+  "digest": "366c190f5a7ab72b at 16d0b918ef11",
+  "report": "sdlc-studio/.local/lane/landed/lane-repair/BG2136-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "the field always wins",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/run_state.py",
+      "old": "if field and not (run and _strictly_precedes(Path(repo_root), field, run)):",
+      "new": "if field:",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_small_change_base_ref.py::SmallChangeBaseRefTests::test_a_run_that_redelivered_the_unit_overrides_a_stale_recorded_base",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "an ended run always wins",
+      "file": ".claude/skills/sdlc-studio/scripts/lib/run_state.py",
+      "old": "if field and not (run and _strictly_precedes(Path(repo_root), field, run)):",
+      "new": "if field and not run:",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_small_change_base_ref.py::SmallChangeBaseRefTests::test_an_ended_run_does_not_override_a_newer_recorded_base",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

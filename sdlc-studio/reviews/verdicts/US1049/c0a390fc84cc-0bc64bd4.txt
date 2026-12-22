@@ -1,0 +1,6 @@
+UNIT: US1049
+BRIEF: c0a390fc84cc-0bc64bd4
+VERDICT: APPROVE
+ISSUES: [pre-existing] the redelivering run's base is lost once a later run about other work replaces run-state, so the stale field wins again (lib/run_state.py:2745 reads only the current run): field at A, a run at B delivers an uncovered edit, a run on BG0002 follows, and `revert-check --unit BG0001` picks A and exits 0 where `--base B` exits 1
+BLOCKING: none
+RULINGS: CLOSED: a stale `Small-change` base now overrides the newer base of an ended run. All 5 criteria verify green and the brief and base-ref test files pass.
