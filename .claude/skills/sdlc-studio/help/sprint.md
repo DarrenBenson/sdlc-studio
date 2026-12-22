@@ -882,7 +882,9 @@ takes the qa brief.
 `sprint lane review [--units <ids>]` reads only and prints the review dispatch: at most three units
 of at most 3 points each to a reviewer, a larger unit or one with no Points alone, each unit's saved
 brief and verdict file, every author the reviewer must not be, and the seats a high-risk unit
-still owes, with the brief each is to read.
+still owes: each with the saved brief that opens at that seat, or the `critic.py brief` command where
+none is saved, and a note that both approvals are held where nothing is owed. With no `--units` it
+takes the whole run batch, so name the wave's units.
 Where the project sets `sdlc.gateHost` and a push gate is running on it, `lane land` says the gate host is
 held by a push gate before it starts the commit's hooks, waits for the gate's marker to clear for up to 1500 s, then
 stops with a message naming that wait, so the hooks are not left to run into the 1800 s commit timeout. The marker

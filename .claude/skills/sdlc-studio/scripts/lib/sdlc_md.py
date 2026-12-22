@@ -1279,6 +1279,16 @@ def extract_field(text: str, name: str) -> str | None:
     return (m.group(1) or None) if m else None
 
 
+def field_values(text: str, name: str) -> list[str]:
+    """Every value of the `**Name:** value` field in `text`, in order: `extract_field`'s own
+    pattern (a `>` line, a line with no `>`, or a run after a `·`; the value ends at the next
+    `·`, the next `**Field:**` or the line's end) applied to each place it matches, not the first
+    alone. A match with nothing after its name is left out, as `extract_field` reads it as None."""
+    return [m.group(1) for m in re.finditer(
+        rf"{_FIELD_ANCHOR}\*\*{re.escape(name)}:\*\*[^\S\n]*(.*?)\s*{_FIELD_VALUE_END}",
+        text, re.M) if m.group(1)]
+
+
 def metadata_fields(text: str) -> dict[str, str]:
     """Every `**Name:** value` field in `text`, keyed by its lower-cased name, each valued as
     `extract_field` reads it, so every field on an inline `·` run gets its own value rather

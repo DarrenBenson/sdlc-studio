@@ -206,7 +206,7 @@ def _single_oracle(root: Path, uid: str, tier: str, base: str) -> str:
                if full else "")
     scope = (f"{', '.join(affects)}\nDiff against the run's base commit: git diff {base} -- "
              f"{' '.join(affects)}\nSee the criteria fail without the change: python3 "
-             f"scripts/verify_ac.py revert-check --unit {uid}")
+             f"scripts/verify_ac.py revert-check --unit {uid} --base {base}")
     if undeclared := critic._undeclared_block(root, uid, uid, base, affects):
         scope += f"\n\n{undeclared}"
     verify = critic._verify_section(uid)

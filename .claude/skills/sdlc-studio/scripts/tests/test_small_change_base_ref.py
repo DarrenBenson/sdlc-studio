@@ -51,6 +51,15 @@ class SmallChangeBaseRefTests(unittest.TestCase):
                                      "started_at": "2026-10-01T08:00:00Z", "batch": batch,
                                      "base_ref": self.head}), encoding="utf-8")
 
+    def _end_run(self, batch: list[str], base: str) -> None:
+        """A run that delivered `batch` has ended; its state still names the units."""
+        state = self.root / "sdlc-studio" / ".local" / "run-state.json"
+        state.parent.mkdir(parents=True, exist_ok=True)
+        state.write_text(json.dumps({"schema": 1, "run_id": "RUN-A", "outcome": "goal-reached",
+                                     "started_at": "2026-10-01T08:00:00Z",
+                                     "ended_at": "2026-10-02T08:00:00Z", "batch": batch,
+                                     "base_ref": base}), encoding="utf-8")
+
     def _cli(self, script: str, *args: str) -> subprocess.CompletedProcess:
         return subprocess.run([sys.executable, "-B", str(SCRIPTS / script), *args,
                                "--root", str(self.root)],
@@ -118,6 +127,33 @@ class SmallChangeBaseRefTests(unittest.TestCase):
         self._write_bug(None)
         proc = self._cli("verify_ac.py", "run", "--id", "BG0001", "--coverage")
         self.assertIn("no base ref", proc.stdout + proc.stderr)
+
+    def test_an_ended_run_does_not_override_a_newer_recorded_base(self) -> None:
+        """An ended run that held the unit must not beat the base a later small change recorded;
+        only an open run holding it does. MUTANT: the ended run's ref is read before the field.
+        Every reader is asserted. Control: with no field, the ended run's base still answers."""
+        self._end_run(["BG0001"], self.head)
+        brief = self._brief()
+        self.assertIn(f"git diff {self.base} -- src/app.py", brief.stdout)
+        self.assertIn(f"revert-check --unit BG0001 --base {self.base}", brief.stdout)
+        self.assertNotIn(f"git diff {self.head} ", brief.stdout)
+        self.assertIn("`Small-change` field recorded", brief.stdout)
+        proc = self._cli("verify_ac.py", "revert-check", "--unit", "BG0001")
+        self.assertEqual(0, proc.returncode, proc.stdout + proc.stderr)
+        (self.root / "sdlc-studio" / ".config.yaml").write_text(
+            "review:\n  line_coverage: block\n", encoding="utf-8")
+        cov = self._cli("verify_ac.py", "run", "--id", "BG0001", "--coverage")
+        self.assertIn(f"base {self.base[:12]}", cov.stdout + cov.stderr)
+        # control: no recorded base, so the ended run's base is the unit's
+        self._write_bug(None)
+        brief = self._brief()
+        self.assertIn(f"git diff {self.head} -- src/app.py", brief.stdout)
+        self.assertIn("the run's base commit", brief.stdout)
+
+    def test_a_unit_with_no_base_does_not_blame_only_a_missing_run(self) -> None:
+        """The no-base line says the unit's own field records none either."""
+        self._write_bug(None)
+        self.assertIn("Its `Small-change` field records none either.", self._brief().stdout)
 
 
 if __name__ == "__main__":

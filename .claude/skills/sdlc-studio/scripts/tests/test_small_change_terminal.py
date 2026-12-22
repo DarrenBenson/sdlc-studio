@@ -3,6 +3,7 @@ fitting the path, and `close_owed` excuses it only then. Each test drives the sh
 real git fixture, with a positive control beside each refusal."""
 from __future__ import annotations
 
+import json
 import subprocess
 import sys
 import tempfile
@@ -201,3 +202,95 @@ class SmallChangeTerminalTests(unittest.TestCase):
             if line.startswith("> **Small-change:**"):
                 return line.split(":**")[1].strip()
         return ""
+
+    def _open_run(self, batch: list[str]) -> None:
+        state = self.root / "sdlc-studio" / ".local" / "run-state.json"
+        state.parent.mkdir(parents=True, exist_ok=True)
+        state.write_text(json.dumps({"schema": 1, "run_id": "RUN-A", "outcome": "running",
+                                     "started_at": "2026-10-01T08:00:00Z", "batch": batch,
+                                     "base_ref": self._base()}), encoding="utf-8")
+
+    def _outgrow(self) -> None:
+        (self.root / "src" / "other.py").write_text("x = 9\n", encoding="utf-8")
+        self._commit("unrelated production work")
+
+    def test_a_fixed_unit_moves_on_after_unrelated_commits(self) -> None:
+        """A unit already at a delivered terminal moves to Verified or Closed without --force
+        after an unrelated production commit. MUTANT: the move is judged as a first close.
+        Control: an unreviewed unit forced to Fixed is still refused Verified."""
+        self._verdict("APPROVE", "qa", "dev", "light")
+        self.assertEqual(0, self._set().returncode)
+        self._commit("close and record the review")
+        self._outgrow()
+        proc = self._set("Verified")
+        self.assertEqual(0, proc.returncode, self._out(proc))
+        self.assertEqual("Verified", self._status())
+        proc = self._set("Closed")
+        self.assertEqual(0, proc.returncode, self._out(proc))
+        forced = self.root / "sdlc-studio" / "bugs" / "BG0002-forced.md"
+        forced.write_text(_BUG.replace("BG0001", "BG0002").replace("Open", "Fixed")
+                          .replace("> **Severity:** Low\n",
+                                   f"> **Severity:** Low\n> **Small-change:** {self._base()}\n"),
+                          encoding="utf-8")
+        proc = self._run("transition.py", "set", "BG0002", "Verified")
+        self.assertEqual(1, proc.returncode, self._out(proc))
+        self.assertIn("critic.py brief", self._out(proc))
+
+    def test_a_unit_an_open_run_holds_closes_as_ordinary_work(self) -> None:
+        """The refusal's remedy works: a unit that outgrew the path, once an open run holds it,
+        is not held to the small-change gate. MUTANT: the gate ignores the run. Control: the same
+        unit with no run is refused, and the refusal says an open run's unit closes as ordinary."""
+        self._outgrow()
+        proc = self._set()
+        self.assertEqual(1, proc.returncode, self._out(proc))
+        self.assertIn("open run holds is closed as ordinary work", self._out(proc))
+        self._open_run(["BG0001"])
+        proc = self._set()
+        self.assertEqual(0, proc.returncode, self._out(proc))
+        self.assertEqual("Fixed", self._status())
+
+    def test_a_story_is_held_to_the_gate_too(self) -> None:
+        """MUTANT: the gate narrowed to bugs. A story at the path is refused Done unreviewed."""
+        stories = self.root / "sdlc-studio" / "stories"
+        stories.mkdir(parents=True)
+        (stories / "US0001-a-fix.md").write_text(
+            "# US0001: a fix\n\n> **Status:** In Progress\n"
+            f"> **Small-change:** {self._base()}\n> **Affects:** src/app.py\n\n"
+            "## Acceptance Criteria\n\n- **AC1:** fixed\n  - **Verify:** grep -q fixed "
+            "src/app.py\n", encoding="utf-8")
+        proc = self._run("transition.py", "set", "US0001", "Done")
+        self.assertEqual(1, proc.returncode, self._out(proc))
+        self.assertIn("critic.py brief --unit US0001", self._out(proc))
+
+    def test_a_run_holding_other_work_does_not_refuse_this_unit(self) -> None:
+        """The run arms of the predicate are skipped at the transition. MUTANT: they are kept, so
+        a run holding another unit that declares the same file refuses this one. Control: the
+        unit is refused without a review in the same state."""
+        other = self.root / "sdlc-studio" / "bugs" / "BG0002-other.md"
+        other.write_text(_BUG.replace("BG0001", "BG0002"), encoding="utf-8")
+        self._commit("another bug declares the same file")
+        self._open_run(["BG0002"])
+        proc = self._set()
+        self.assertEqual(1, proc.returncode, self._out(proc))
+        self.assertIn("critic.py brief", self._out(proc))
+        self._verdict("APPROVE", "qa", "dev", "light")
+        proc = self._set()
+        self.assertEqual(0, proc.returncode, self._out(proc))
+
+    def test_a_base_off_the_line_of_history_is_refused(self) -> None:
+        """A recorded commit that is not an ancestor of HEAD is refused naming that, though the
+        diff against it reads. MUTANT: the ancestor check is dropped."""
+        self._verdict("APPROVE", "qa", "dev", "light")
+        self._commit("the review is recorded")
+        gitutil.git(["checkout", "-q", "--detach", self._base()], self.root)
+        (self.root / "side.txt").write_text("side\n", encoding="utf-8")
+        self._commit("a side commit")
+        side = gitutil.git(["rev-parse", "HEAD"], self.root).stdout.decode().strip()
+        gitutil.git(["checkout", "-q", "-"], self.root)
+        original = self.bug.read_text(encoding="utf-8")
+        self.bug.write_text(original.replace(self._base(), side), encoding="utf-8")
+        proc = self._set()
+        self.assertEqual(1, proc.returncode, self._out(proc))
+        self.assertIn("not an ancestor", self._out(proc))
+        self.bug.write_text(original, encoding="utf-8")
+        self.assertEqual(0, self._set().returncode)

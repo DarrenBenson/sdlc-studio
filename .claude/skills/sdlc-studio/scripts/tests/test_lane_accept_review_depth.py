@@ -162,6 +162,40 @@ class RepairLightReReviewTests(FullBandFixture, unittest.TestCase):
             self.root, GREEN, critic.verdict_for(self.root, GREEN)))
         self.assertIn("no deeper review is owed", critic.under_depth_notice(self.root, GREEN) or "")
 
+    def _widened_light_repair(self, widen: bool) -> tuple[int, str, str]:
+        """The steps of `_reject_then_light_repair`, with a file added to the unit's Affects and
+        left uncommitted before the light APPROVE when `widen`."""
+        _write(self.root, "sdlc-studio/.config.yaml", "review:\n  max_rounds: 3\n")
+        self._note_tier("full")
+        self._accept(GREEN, _verdict(GREEN, "REJECT", "a").replace(
+            "BLOCKING: none", "BLOCKING: [new] the gate lets a red unit through"))
+        self._note_tier("light")
+        if widen:
+            path = next((self.root / "sdlc-studio").glob(f"*/{GREEN}-lane.md"))
+            path.write_text(path.read_text().replace("> **Affects:** ",
+                                                     "> **Affects:** src/b.py, ", 1))
+            _write(self.root, "src/b.py", "B = 1\n")
+        return self._accept(GREEN, _verdict(GREEN, "APPROVE", "b"))
+
+    def test_a_repair_that_added_an_uncommitted_file_to_its_affects_is_held_for_depth(self) -> None:
+        """BG2128. The control is the existing case above: no file added, the unit moves."""
+        for widen in (False, True):
+            with self.subTest(widen=widen):
+                self.setUp()
+                rc, out, err = self._widened_light_repair(widen)
+                self.assertEqual(0 if not widen else 1, rc, out + err)
+                self.assertEqual("Done" if not widen else "Review", _status(self.root, GREEN))
+                if widen:
+                    self.assertIn("--tier full", out + err)
+                    self.assertNotIn("no deeper review is owed",
+                                     critic.under_depth_notice(self.root, GREEN) or "")
+                # after the paperwork commit conformance agrees with what accept did
+                gitutil.git(["add", "-A"], self.root)
+                gitutil.git(["commit", "-q", "-m", f"docs({GREEN}): record the review"], self.root)
+                owed = conformance.critiqued_unmet(self.root, GREEN)
+                self.assertEqual([conformance.HALF_TIER] if widen else [], owed)
+                self.tearDown()
+
 
 class GapCloseDepthTests(FullBandFixture, unittest.TestCase):
     """`lane accept --unit` with no verdict closes a held APPROVE's gaps and moves the unit, so it

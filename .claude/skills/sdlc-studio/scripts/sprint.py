@@ -12092,31 +12092,51 @@ def _lane_authors(root, unit: str) -> list[str]:
     return out
 
 
-def _owed_seats(root, uid: str, build_role: str | None) -> list[dict]:
-    """The seats a high-risk unit's review still needs, each `{seat, brief}` (`brief` the saved
-    brief's path, or None where no file is saved and `critic.py brief --seat` writes it).
+_BRIEF_SEAT_RE = re.compile(r"^You are the (\S+) review seat", re.M)
 
-    On a repair the seat whose REJECT stands is first, at `<unit>-qa.txt`, then each other seat
-    `lane land` briefed again at `<unit>-<seat>-seat.txt` (`critic.repair_seat`); a seat still
-    owed that no landing briefed fills the pair, since two seats are owed
-    (`critic.second_seat_owed`). The second seat is never the seat that built the unit."""
+
+def _saved_brief(root, uid: str, seat: str) -> tuple[str | None, str | None]:
+    """`(brief, verdict file)` for the brief saved for `seat` on `uid`, or `(None, None)`.
+
+    The seat a saved brief briefs is read from the file ("You are the <seat> review seat"),
+    never from the ledger: `<unit>-qa.txt` holds the rejecting seat's brief on a repair and each
+    other seat's is at `<unit>-<seat>-seat.txt`. A brief counts only when its file exists, names
+    `seat`, and names a verdict file not yet written."""
+    from lib import drive, lanes  # noqa: PLC0415 - only the review dispatch needs them
+    base = Path(root) / lanes.BRIEFS
+    for path in [base / f"{uid}-qa.txt", *sorted(base.glob(f"{uid}-*-seat.txt"))]:
+        text = sdlc_md.read_text_safe(path)
+        named = _BRIEF_SEAT_RE.search(text or "")
+        verdict = drive._verdict_file(text)  # noqa: SLF001 - the one reader of a brief's verdict path
+        if named and named.group(1) == seat and verdict and not drive._written(verdict):  # noqa: SLF001
+            return path.relative_to(root).as_posix(), str(verdict)
+    return None, None
+
+
+def _owed_seats(root, uid: str, build_role: str | None) -> list[dict]:
+    """The seats a high-risk unit's review still owes, each `{seat, brief, verdict}` (`brief` and
+    `verdict` None where no brief is saved for that seat and `critic.py brief --seat` writes
+    it). Empty when both seats' approvals still count.
+
+    The seats that judged the current delivery come first, the one whose REJECT stands then the
+    others in the order `critic.repair_seat` gives, then the first-delivery pair until there are
+    two; never the seat that built the unit. A seat whose APPROVE still counts
+    (`critic.seat_standing`, the reading `critic.second_seat_owed` makes) is left out."""
     import critic  # noqa: PLC0415 - deferred sibling, as elsewhere in this module
-    from lib import lanes  # noqa: PLC0415 - only the review dispatch needs it
-    qa_file = (lanes.BRIEFS / f"{uid}-qa.txt").as_posix()
+    latest, _blocked = critic.seat_standing(root, uid)
     first, others = critic.repair_seat(root, uid)
-    pair = [FIRST_REVIEW_SEAT, second_review_seat(root, build_role)]
-    if not first:
-        return [{"seat": pair[0], "brief": qa_file}, {"seat": pair[1], "brief": None}]
-    seats = [{"seat": first, "brief": qa_file}]
-    for row in others:
-        other = critic.verdict_seat(root, row.get("reviewer") or "")
-        if other not in {x["seat"] for x in seats}:
-            seats.append({"seat": other, "brief": (lanes.BRIEFS / lanes.REPAIR_BRIEF.format(
-                unit=uid, seat=other)).as_posix()})
-    for seat in pair:
-        if len(seats) < 2 and seat not in {x["seat"] for x in seats}:
-            seats.append({"seat": seat, "brief": None})
-    return seats
+    judged = [first, *(critic.verdict_seat(root, r.get("reviewer") or "") for r in others)]
+    judged = [x for x in dict.fromkeys([*judged, *latest]) if x]
+    seats = [x for x in judged if x != build_role]
+    for seat in (FIRST_REVIEW_SEAT, second_review_seat(root, build_role)):
+        if len(seats) < 2 and seat not in seats and seat != build_role:
+            seats.append(seat)
+    owed = []
+    for seat in seats:
+        if latest.get(seat) != "APPROVE":
+            brief, verdict = _saved_brief(root, uid, seat)
+            owed.append({"seat": seat, "brief": brief, "verdict": verdict})
+    return owed
 
 
 #: The review batch rule: at most this many units to a reviewer, each of at most this many points.
@@ -12134,25 +12154,32 @@ def review_batches(root, units: list[str]) -> list[dict]:
     A repeated id is one unit and an id in another case is the unit it names. Each row of a
     batch is `{unit, found, points, brief, verdict, author, authors, seats}`: `author` the
     latest self-check's, `authors` every one, `seats` a high-risk unit's owed seats
-    (`_owed_seats`) or None."""
+    (`_owed_seats`; empty when none is owed) or None, and `brief` and `verdict` of a high-risk
+    unit those of its first owed seat. Ids are compared through `sdlc_md.norm_id` and printed
+    through `sdlc_md.display_id`."""
     import critic  # noqa: PLC0415 - deferred sibling, as elsewhere in this module
     from lib import drive, lanes, risk_class  # noqa: PLC0415 - only the review dispatch needs them
     rows = []
-    for uid in dict.fromkeys(u.strip().upper() for u in units):
-        hit = sdlc_md.find_by_id(Path(root), uid)
+    named = {sdlc_md.norm_id(u): u.strip() for u in reversed(units) if u.strip()}
+    for key in dict.fromkeys(sdlc_md.norm_id(u) for u in units if u.strip()):
+        hit = sdlc_md.find_by_id(Path(root), key)
+        uid = sdlc_md.display_id(root, key) if hit else named[key].upper()
         text = sdlc_md.read_text_safe(Path(hit[0])) if hit else ""
-        brief = lanes.BRIEFS / f"{uid}-qa.txt"
-        saved = sdlc_md.read_text_safe(Path(root) / brief)
-        verdict = drive._verdict_file(saved)  # noqa: SLF001 - the one reader of a brief's verdict path
         from lib import run_state  # noqa: PLC0415 - the seat the unit's lane was briefed at
         high = bool(hit) and critic.unit_risk_class(root, text) == risk_class.CLASSES[-1]
+        seats = _owed_seats(root, uid, run_state.lane_seat(root, uid)) if high else None
+        brief = verdict = None
+        if seats:  # a high-risk unit's own line is its first owed seat's brief
+            brief, verdict = seats[0]["brief"], seats[0]["verdict"]
+        elif seats is None:
+            qa = lanes.BRIEFS / f"{uid}-qa.txt"
+            saved = sdlc_md.read_text_safe(Path(root) / qa)
+            found = drive._verdict_file(saved)  # noqa: SLF001 - the one reader of a brief's verdict path
+            brief, verdict = (qa.as_posix() if saved else None), (str(found) if found else None)
         rows.append({"unit": uid, "found": bool(hit), "points": sdlc_md.read_points(text),
-                     "brief": brief.as_posix() if saved else None,
-                     "verdict": str(verdict) if verdict else None,
+                     "brief": brief, "verdict": verdict,
                      "author": _lane_author(root, uid, None),
-                     "authors": _lane_authors(root, uid),
-                     "seats": (_owed_seats(root, uid, run_state.lane_seat(root, uid))
-                               if high else None)})
+                     "authors": _lane_authors(root, uid), "seats": seats})
     batches: list[list[dict]] = []
     open_batch: list[dict] | None = None
     for row in rows:
@@ -12200,13 +12227,18 @@ def _lane_review(args: argparse.Namespace, units: list[str]) -> int:
             authors.append(f"{r['unit']} by {who}")
         print(f"  the reviewer must be none of: {'; '.join(authors)}")
         for r in rows:
-            print(f"  {r['unit']}: brief {r['brief'] or 'NOT WRITTEN (`lane land` writes it)'}; "
+            nobrief = ("NOT SAVED (see the seats below)" if r["seats"]
+                       else "none owed" if r["seats"] == [] else "NOT WRITTEN (`lane land` writes it)")
+            print(f"  {r['unit']}: brief {r['brief'] or nobrief}; "
                   f"verdict file {r['verdict'] or 'NONE NAMED'}; record it against its own "
                   f"author ({r['author'] or 'UNKNOWN'})")
-            if r["seats"]:
+            if r["seats"] == []:
+                print("    high-risk: both seats' approvals are held; no review is owed")
+            elif r["seats"]:
                 print("    high-risk: needs two independent seats, one reviewer for each:")
                 for st in r["seats"]:
-                    how = (f"saved brief {st['brief']}" if st["brief"] else
+                    how = (f"saved brief {st['brief']}; verdict file {st['verdict']}"
+                           if st["brief"] else
                            f"brief it with `critic.py brief --unit {r['unit']} --seat "
                            f"{st['seat']}`")
                     print(f"      {st['seat']} seat: {how}")
@@ -15521,14 +15553,18 @@ def cmd_boundary(args: argparse.Namespace) -> int:
     # its own: only what the run already held, or this call's `--confirm-external`, is admitted.
     external = _external_units(root, [u["id"] for u in data["batch"]])
     external_held = {sdlc_md.norm_id(u) for u in carried}
+    # the units this call's --confirm-external names are confirmed, so the stop does not list them
+    said = {sdlc_md.norm_id(c) for raw in (getattr(args, "confirm_external", None) or [])
+            for c in raw.split(",") if c.strip()}
     if refusal := _external_refusal(root, external, list(getattr(args, "confirm_external", None)
                                                          or []), external_held):
+        owed = [u for u in external if u not in external_held and u not in said]
         for line in refusal.splitlines():
             print(f"cycle {index + 1} | {line}", file=sys.stderr)
         return _boundary_stop(
             root, "refused-plan",
             f"the regenerated batch holds external unit(s) nobody confirmed: "
-            f"{', '.join(sdlc_md.display_id(root, u) for u in external if u not in external_held)}",
+            f"{', '.join(sdlc_md.display_id(root, u) for u in owed)}",
             "admit each by name with `sprint.py boundary --retro <RETROxxxx> --confirm-external "
             "<id>`, or take it out of the backlog, then re-run the boundary")
     print(f"boundary [4/4] {BOUNDARY_STEPS[3]}: cycle {index + 1}")

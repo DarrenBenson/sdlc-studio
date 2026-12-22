@@ -1166,6 +1166,16 @@ def carries_small_change(text: str) -> bool:
     return bool(_SMALL_CHANGE_LINE.search(text))
 
 
+def _open_run_holds(root, uid: str) -> bool:
+    """Does an open run's batch name `uid`? An unreadable run record answers no, so the gate holds."""
+    from lib import run_state  # noqa: PLC0415
+    try:
+        state = run_state.read(root) or {}
+    except run_state.RunStateError:
+        return False
+    return state.get("outcome") == run_state.RUNNING and run_state.batch_holds(state, uid)
+
+
 def small_change_standing(root, uid: str, text: str, *, closed: bool = False) -> list[str]:
     """What stops a unit that took the small-change path from counting as a reviewed one: empty
     when it still qualifies and is covered, else one sentence per reason. Reads only.
@@ -1198,7 +1208,8 @@ def small_change_standing(root, uid: str, text: str, *, closed: bool = False) ->
         return [f"{shown} could not be checked against the small-change path ({exc})"]
     if reasons:
         return [f"{shown} no longer qualifies for the small-change path: " + "; ".join(reasons)
-                + ". Plan it as ordinary work with `sprint plan`"]
+                + ". Plan it as ordinary work with `sprint plan`: a unit an open run holds "
+                + "is closed as ordinary work"]
     try:
         owed = conformance.critiqued_unmet(root, uid)
         verdict = critic.verdict_for(root, uid)
@@ -1345,9 +1356,15 @@ def _pre_write_gates(root, artifact_id, new_status, type_, path, text,
     # held to a review here, and to the path's own limits, which the change may have outgrown since
     # `small_change.py start`. Only units carrying the field, only delivered terminals: Won't Fix
     # still closes one, and every other unit's transition is as it was.
+    # A unit an OPEN run holds is ordinary work, judged by the run's review, so the remedy the
+    # refusal names (`sprint plan`) works; and a unit already at a delivered terminal moving on
+    # (Fixed to Verified) is judged as a closed one, as `close_owed` judges it.
     if (not force and type_ in ("story", "bug") and carries_small_change(text)
-            and sdlc_md.is_delivered_terminal(type_, target_canon or "")):
-        for reason in small_change_standing(root, sdlc_md.norm_id(artifact_id), text):
+            and sdlc_md.is_delivered_terminal(type_, target_canon or "")
+            and not _open_run_holds(root, sdlc_md.norm_id(artifact_id))):
+        already = sdlc_md.is_delivered_terminal(type_, from_canon or "")
+        for reason in small_change_standing(root, sdlc_md.norm_id(artifact_id), text,
+                                            closed=already):
             blocks.append(f"{reason}. Override with --force")
     # AN UNANSWERED DELIVERY REJECT holds every DELIVERED terminal - Done, Fixed, Verified,
     # Closed - by whatever route, and whatever status is being left: a bug reaches Verified or

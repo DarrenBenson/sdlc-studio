@@ -199,6 +199,44 @@ class BlockAcceptTests(AcceptFixture, unittest.TestCase):
         self.assertEqual(0, rc, out + err)
         self.assertEqual("Done", _status(self.root, GREEN))
 
+    def _only_codex(self, staged: list[str]) -> None:
+        """The unit's one lane run is a codex run on gpt-5.4 holding `staged`."""
+        (self.root / lanes.RUN_RECORDS / GREEN / "s1.json").unlink()
+        _write(self.root, f"{lanes.RUN_RECORDS}/{GREEN}/s2.json", json.dumps(
+            {"unit": GREEN, "harness": "codex", "model": "gpt-5.4",
+             "started_at": "2026-12-22T01:00:00Z", "staged": staged}))
+
+    def _two_claude_seats(self, staged: list[str]) -> tuple[int, str]:
+        self._only_codex(staged)
+        self._seat("qa-seat", "claude-opus-5-5")
+        rc, out, err = self._seat("eng-seat (engineering)", "claude-opus-5-5")
+        return rc, out + err
+
+    def test_a_run_that_staged_nothing_names_no_builder_to_the_record(self) -> None:
+        """BG2130. Both claude seats' APPROVEs are blocked as an unknown author while the only
+        run staged nothing."""
+        rc, said = self._two_claude_seats([])
+        self.assertNotEqual(0, rc, said)
+        self.assertEqual("Review", _status(self.root, GREEN))
+
+    def test_the_same_run_holding_staged_work_names_gpt_and_moves_the_unit(self) -> None:
+        """The control: staged work makes the codex run the builder, and claude is another family."""
+        rc, said = self._two_claude_seats(["src/a.py"])
+        self.assertEqual(0, rc, said)
+        self.assertEqual("Done", _status(self.root, GREEN))
+
+    def test_a_misspelt_family_setting_is_a_refusal_naming_the_key(self) -> None:
+        for value, want in (("blok", 2), ("block", 1)):
+            with self.subTest(value=value):
+                _write(self.root, "sdlc-studio/.config.yaml",
+                       f"review:\n  cross_family: {value}\nrisk:\n  components:\n    src: high\n")
+                rc, out, err = self._seat("qa-seat", None)
+                self.assertEqual(want, rc, out + err)
+                if want == 2:
+                    self.assertIn("cross_family", out + err)
+                    self.assertNotIn("Traceback", out + err)
+                    self.assertEqual("Review", _status(self.root, GREEN))
+
 
 class WarnTests(unittest.TestCase):
 

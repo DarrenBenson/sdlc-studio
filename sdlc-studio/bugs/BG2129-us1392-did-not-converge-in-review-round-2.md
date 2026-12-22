@@ -3,7 +3,7 @@
 > **Status:** Open
 > **Severity:** Low
 > **Points:** 1
-> **Affects:** .claude/skills/sdlc-studio/scripts/sprint.py, .claude/skills/sdlc-studio/scripts/critic.py, .claude/skills/sdlc-studio/reference-story.md, .claude/skills/sdlc-studio/reference-scripts-surface.md, .claude/skills/sdlc-studio/scripts/tests/test_plan_external_provenance.py, tools/test-noise-baseline.json, changelog.d/BG2129.md, .claude/skills/sdlc-studio/scripts/tests/test_sprint.py, .claude/skills/sdlc-studio/scripts/tests/test_critic.py
+> **Affects:** .claude/skills/sdlc-studio/scripts/sprint.py, .claude/skills/sdlc-studio/scripts/critic.py, .claude/skills/sdlc-studio/reference-story.md, .claude/skills/sdlc-studio/reference-scripts-surface.md, .claude/skills/sdlc-studio/scripts/tests/test_plan_external_provenance.py, tools/test-noise-baseline.json, changelog.d/BG2129.md, .claude/skills/sdlc-studio/scripts/lib/sdlc_md.py, .claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py, .claude/skills/sdlc-studio/scripts/tests/test_sprint.py, .claude/skills/sdlc-studio/scripts/tests/test_critic.py
 > **Origin:** regression (US1392)
 > **Created:** 2026-12-22
 > **Created-by:** sdlc-studio file
@@ -37,13 +37,13 @@ Fix each finding above, then deliver US1392 again in a later run.
 - [ ] **AC1 (invariant)** Every finding the round 2 REJECT of US1392 raised is closed on every path listed under Reach, not only where the reviewer saw it; each finding is its own criterion below
   - **Verify:** manual - the independent review of the redelivery re-checks every finding on every Reach path
 - [ ] **AC2** The round 2 REJECT finding no longer holds: BLOCKING: [regression] an external unit whose `Delivers` sits on an inline metadata run, or on a line with no blockquote mark, now enters a run unnamed (critic.py:5601, `_delivered_requests` matches only a line opening with the mark and the field). Executed with `> **Points:** 2 · **Delivers:** CR0001` and with `**Delivers:** CR0001`, CR0001 stamped external: `plan --write` refuses both at 16a729ef6 and opens the run at 165c764dc, and `batch add` admits the unit too. `sdlc_md.extract_field`, the project's field reader, documents both shapes and still reads CR0001 from them, so AC1 fails on a supported form
-  - **Verify:** manual - the independent review of the redelivery re-checks this finding
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_plan_external_provenance.py::PlanExternalProvenanceTests::test_delivers_on_a_metadata_run_or_with_no_mark_or_dashless_names_its_request
 - [ ] **AC3** The round 2 REJECT finding no longer holds: [new] an ordinary unit is refused as external when its `Delivers` line holds another id no file carries (critic.py:5601). `CR0002 · **Epic:** EP0077` is refused for EP0077, and `CR0002 (absorbing CR0050, see US0044)` for CR0050 and US0044, though CR0002 is on disk and unstamped. It fails closed, so it does not block, and reading each value up to the next field fixes the first form
-  - **Verify:** manual - the independent review of the redelivery re-checks this finding
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_plan_external_provenance.py::PlanExternalProvenanceTests::test_a_delivers_value_ends_at_the_next_field_and_a_note_is_not_a_request
 - [ ] **AC4** The round 2 REJECT finding no longer holds: [gap] after `boundary --confirm-external US0002` the stop still lists US0002 among units nobody confirmed (sprint.py:15530), though the lines above it name only US0003
-  - **Verify:** manual - the independent review of the redelivery re-checks this finding
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_plan_external_provenance.py::PlanExternalProvenanceTests::test_the_boundary_stop_does_not_list_a_unit_this_call_confirms
 - [ ] **AC5** The round 2 REJECT finding no longer holds: [gap] a mutant that makes `_external_refusal` ignore `held` survives, so no test pins that a re-plan needs no second confirmation. The code does this correctly when run
-  - **Verify:** manual - the independent review of the redelivery re-checks this finding
+  - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_plan_external_provenance.py::PlanExternalProvenanceTests::test_a_re_plan_of_a_unit_the_run_holds_needs_no_second_confirmation
 - [ ] **AC6** US1392 AC1 still passes: The plan names and refuses each unit of external provenance
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_plan_external_provenance.py::PlanExternalProvenanceTests::test_the_plan_names_and_refuses_each_external_unit
 - [ ] **AC7** US1392 AC2 still passes: Confirming admits only the units named, and the run records it

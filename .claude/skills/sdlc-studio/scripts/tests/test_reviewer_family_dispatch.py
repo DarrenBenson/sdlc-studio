@@ -153,6 +153,33 @@ class ReviewerFamilyDispatchTests(unittest.TestCase):
             self.assertIn("--harness codex --model gpt-5.4",
                           r.stdout.split("REVIEWER DISPATCH")[1].split("---")[1])
 
+    def test_a_run_that_staged_nothing_leaves_the_recorded_author_model_to_stand(self) -> None:
+        """BG2131. Mutant: a run holding `staged: []` read as the builder. The only run is a
+        codex one that staged nothing, and the verdict row records a claude author."""
+        models = "    xlarge: claude-sonnet-5.5\n    large: gpt-5.4\n"
+        run = ("a", "codex", "gpt-5.4", [], "2026-12-22T01:00:00Z")
+        with tempfile.TemporaryDirectory() as d:
+            root = _tree(d, "  reviewer_family: different\n", models)
+            self._runs(root, run)
+            rec = _critic(root.parent, "record", "--unit", "US0001", "--verdict", "REJECT",
+                          "--reviewer", "qa-seat", "--author", "builder (engineering)",
+                          "--issues", "[new] x", "--author-model", "claude-opus-5-5",
+                          "--reviewer-model", "gpt-5.4", "--root", str(root))
+            self.assertEqual(0, rec.returncode, rec.stdout + rec.stderr)
+            block = _brief(root).stdout.split("REVIEWER DISPATCH")[1].split("---")[1]
+            self.assertIn("--harness codex --model gpt-5.4", block)
+            self.assertNotIn("--harness claude", block)
+        # with no author model recorded either, the brief says so
+        with tempfile.TemporaryDirectory() as d:
+            block = self._named(d, models, run)
+            self.assertIn("the builder's model is not recorded", block)
+            self.assertIsNone(LINE.search(block))
+        # control: the same run holding staged work is the builder, so claude is named
+        with tempfile.TemporaryDirectory() as d:
+            block = self._named(d, models, ("a", "codex", "gpt-5.4", ["x.py"],
+                                            "2026-12-22T01:00:00Z"))
+            self.assertIn("--harness claude --model claude-sonnet-5.5", block)
+
     def test_an_unlisted_builder_with_a_tier_map_and_unharnessed_families_name_nothing(self) -> None:
         """US1241 repair. Mutants: the unlisted-builder branch removed (a model named on a
         guess); a family with no harness (google) mapped to one; the smaller tier named first."""

@@ -517,7 +517,10 @@ def repair_count_pending(root, rid, verdict: dict) -> str | None:
     `git show HEAD:<ledger>`), as in drive's order, which commits a REJECT's row only with the
     APPROVE that answers it (the commit hook's count, `_affects_at_head_if_committing`, comes
     after `record`). A row HEAD's ledger holds (a shallow clone), a REJECT with no
-    fingerprint, or no HEAD, is None. Read by `critic.under_depth_notice` alone, so the census
+    fingerprint, or no HEAD, is None; so is a unit that declares a file today that its own file
+    at HEAD does not declare (or a unit file git cannot read there), since the commit hook
+    judges the widening against HEAD's Affects and the paperwork commit does not make that file
+    declared. Read by `critic.under_depth_notice` alone, so the census
     never pays for it."""
     reject = _answered_full_reject(root, rid, verdict)
     fp = critic._brief_key(reject) if reject else ""
@@ -532,6 +535,17 @@ def repair_count_pending(root, rid, verdict: dict) -> str | None:
         return None
     shown = critic._git(rootp, "show", f"HEAD:./{rel}")
     if shown is not None and shown.returncode == 0 and fp.encode() in shown.stdout:
+        return None
+    found = sdlc_md.find_by_id(rootp, rid)
+    if not found:
+        return None
+    try:
+        unit_rel = Path(found[0]).resolve().relative_to(rootp.resolve()).as_posix()
+        at_head = critic._rev_blob(rootp, "HEAD", unit_rel)
+    except (ValueError, critic._GitUnreadable):
+        return None
+    if at_head is None or not (set(sdlc_md.affects_files(sdlc_md.read_text_safe(found[0])))
+                               <= set(sdlc_md.affects_files(at_head.decode("utf-8", "replace")))):
         return None
     return f"{reject.get('reviewer')}'s REJECT of {sdlc_md.norm_id(rid)} ({reject.get('date')})"
 
@@ -582,7 +596,8 @@ def depth_owed(root, rid) -> bool:
     one reading `critiqued_unmet` makes (`HALF_TIER`): `lane accept` holds such a unit. Not a
     repair's light re-review that will count once its full REJECT's row is committed
     (`repair_count_pending`), the reading `critic.under_depth_notice` makes too, so the hold and
-    the notice cannot disagree: no deeper review is owed there."""
+    the notice cannot disagree: no deeper review is owed there, and one that declares a file
+    HEAD's unit file does not is held for it."""
     if critiqued_unmet(root, rid) != [HALF_TIER]:
         return False
     verdict = critic.verdict_for(root, rid)

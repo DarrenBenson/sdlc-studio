@@ -1351,6 +1351,25 @@ def second_seat_owed(repo_root: Path | str, unit: str) -> str:
     stale, and the other seat's verdict is still owed."""
     if not _top_class(repo_root, unit):
         return ""
+    latest, blocked = seat_standing(repo_root, unit)
+    rejecting = sorted(s for s, v in latest.items() if v == REJECT)
+    approving = sorted(s for s, v in latest.items() if v == APPROVE)
+    if rejecting:
+        return f"the {', '.join(rejecting)} seat's REJECT stands"
+    if len(approving) >= 2:
+        return ""
+    said = f"only the {' and '.join(approving) or 'no'} seat has approved"
+    for seat, why in sorted(blocked.items()):
+        if latest.get(seat) == "BLOCKED":
+            said += f"; the {seat} seat's APPROVE does not count: {why}"
+    return said
+
+
+def seat_standing(repo_root: Path | str, unit: str) -> tuple[dict[str, str], dict[str, str]]:
+    """`(latest, blocked)` for `unit`'s current delivery: each seat's standing, in the order the
+    seats first judged it, as `APPROVE`, `REJECT`, `STALE` (an APPROVE written before the
+    delivery's last REJECT) or `BLOCKED` (an APPROVE `review.cross_family: block` does not count),
+    and the reason for each blocked seat. The one reading `second_seat_owed` makes."""
     rows = delivery_rounds(repo_root, unit)
     passed = [seat_passed(repo_root, unit, r) for r in rows]
     repaired_from = max((i for i, r in enumerate(rows)
@@ -1370,17 +1389,7 @@ def second_seat_owed(repo_root: Path | str, unit: str) -> str:
         # a stale APPROVE still replaces that seat's earlier REJECT: it answered it
         latest[verdict_seat(repo_root, row.get("reviewer") or "")] = (
             "STALE" if verdict == APPROVE and i < repaired_from else verdict)
-    rejecting = sorted(s for s, v in latest.items() if v == REJECT)
-    approving = sorted(s for s, v in latest.items() if v == APPROVE)
-    if rejecting:
-        return f"the {', '.join(rejecting)} seat's REJECT stands"
-    if len(approving) >= 2:
-        return ""
-    said = f"only the {' and '.join(approving) or 'no'} seat has approved"
-    for seat, why in sorted(blocked.items()):
-        if latest.get(seat) == "BLOCKED":
-            said += f"; the {seat} seat's APPROVE does not count: {why}"
-    return said
+    return latest, blocked
 
 
 def delivery_rounds(repo_root: Path | str, unit: str, state: dict | None = None) -> list[dict]:
@@ -5599,12 +5608,15 @@ def _dispatch_block(root: Path, unit: str) -> str:
 
 
 def _delivered_requests(text: str) -> list[str]:
-    """Every request id the unit's `Delivers` lines name, in order, once each. Every such line is
-    read, and ids are searched in the value, so a link to the request's file, a `/` list or a
-    `#` anchor still names it."""
+    """Every request id the unit's `Delivers` fields name, in order, once each. Every field is
+    read the way `sdlc_md.extract_field` reads one (`sdlc_md.field_values`: on a `>` line, on a
+    line with no `>`, or in a `·` run after another field) and only up to the next field, so
+    `CR0002 · **Epic:** EP0077` names CR0002 alone. Ids are searched in the value in each
+    spelling `LINK_ID_SEARCH_RE` reads (v2, dashed v3 and the dashless v3 id), so a link to the
+    request's file, a `/` list or a `#` anchor still names it."""
     out: list[str] = []
-    for value in re.findall(r"(?m)^>[ \t]*\*\*Delivers:\*\*(.*)$", text):
-        for m in sdlc_md.ID_SEARCH_RE.finditer(value):
+    for value in sdlc_md.field_values(text, "Delivers"):
+        for m in sdlc_md.LINK_ID_SEARCH_RE.finditer(value):
             if (rid := m.group(0)) not in out:
                 out.append(rid)
     return out
@@ -6017,9 +6029,8 @@ def under_depth_notice(repo_root: Path | str, unit: str) -> str | None:
     # order: the remedy is that paperwork commit, not a deeper review.
     if pending := conformance.repair_count_pending(repo_root, uid, row):
         return (f"{said}; it counts once the paperwork commit records {pending}, which its "
-                f"widening check reads, and no deeper review is owed: a file the repair added "
-                f"to the unit's Affects is declared by then, and only a file added after that "
-                f"commit is refused")
+                f"widening check reads, and no deeper review is owed: every file the unit "
+                f"declares is already declared at HEAD")
     return (f"{said}, so conformance does not count it. Brief the deeper review: critic.py "
             f"brief --unit {uid} --seat <seat>")
 
@@ -6131,7 +6142,8 @@ def _declares(affects: list[str], rel: str) -> bool:
     return any(rel == a or rel.startswith(a + "/") for a in (x.rstrip("/") for x in affects))
 
 
-def _undeclared_block(root: Path, unit: str, shown: str, base: str, affects: list[str]) -> str:
+def _undeclared_block(root: Path, unit: str, shown: str, base: str, affects: list[str],
+                      plain_only: bool = False) -> str:
     """The block naming each file the unit's commits since `base` changed outside its Affects,
     or "" when there is none. A unit's commits are those `verify_ac` counts as its own (the
     subject or a `Refs:` line names it). A file one of them changes is the unit's to declare
@@ -6170,6 +6182,12 @@ def _undeclared_block(root: Path, unit: str, shown: str, base: str, affects: lis
     undeclared = sorted(changed, key=PurePosixPath)
     if not undeclared:
         return ""
+    if plain_only:
+        # a unit of outside text: a name is printed outside its fence only as a plain token
+        undeclared, held = sdlc_md.plain_tokens(undeclared)
+        if held:
+            undeclared.append(f"({held} more file name(s) are not plain tokens and are not "
+                              f"printed here; git log {base}..HEAD names them)")
     listed = "\n".join(f"- {n}" for n in undeclared)
     return (f"{UNDECLARED_HEADING} (files {shown}'s commits change outside its Affects, and "
             f"outside the Affects of each other unit a commit names as its own: git log "
@@ -6209,6 +6227,10 @@ def uncommitted_notice(repo_root: Path | str, unit: str) -> str | None:
     named = (os.fsdecode(e[3:]).removeprefix(prefix) for e in out.split(b"\0") if len(e) > 3)
     paths = sorted({p for p in named if not (_review_tool_write(p) or p.startswith(
         f"{VERDICTS_DIR_REL.as_posix()}/"))}, key=PurePosixPath)
+    if paths and external_sources(root, unit):
+        # a unit of outside text: a path is named outside a fence only as a plain token
+        paths, held = sdlc_md.plain_tokens(paths)
+        paths += [f"({held} more not printed: not plain tokens)"] if held else []
     if not paths:
         return None
     return (f"warning: {shown}'s Affects hold uncommitted changes {UNCOMMITTED_UNSEEN}: "
@@ -6253,6 +6275,16 @@ def checked_brief(repo_root: Path | str, unit: str, seat: str,
     and the scope says so; None, as every first brief passes, changes nothing."""
     with sdlc_md.corpus_cache():
         return _brief(repo_root, unit, seat, tier, since)
+
+
+def _holds_outside_text(root: Path, rel: str, unit_path: Path, sources: list[str]) -> bool:
+    """True when the declared path `rel` is the unit's own artefact, or the artefact of one of
+    the `sources` its text comes from: a diff of either would print the outside text itself."""
+    here = (root / rel).resolve()
+    if here == Path(unit_path).resolve():
+        return True
+    return any((hit := sdlc_md.find_by_id(root, s)) and Path(hit[0]).resolve() == here
+               for s in sources)
 
 
 def _unit_parts(repo_root: Path | str, unit: str, seat: str, tier: str,
@@ -6307,14 +6339,16 @@ def _unit_parts(repo_root: Path | str, unit: str, seat: str, tier: str,
                   f"REJECT judged (it was carried at the review cap): git diff {base}"
                   + (f" -- {files}" if files else ""))
     elif base:
-        scope += (f"\nDiff against the run's base commit: git diff {base}"
+        whose = ("the run's base commit" if base == run_state.unit_run_base_ref(root, unit)
+                 else "the base commit its `Small-change` field recorded")
+        scope += (f"\nDiff against {whose}: git diff {base}"
                   + (f" -- {files}" if files else ""))
     else:
         scope += ("\nNo run names this unit, so no base commit is recorded and this brief "
-                  "carries no diff of it.")
+                  "carries no diff of it. Its `Small-change` field records none either.")
     if base:
         scope += (f"\nSee the criteria fail without the change: python3 scripts/verify_ac.py "
-                  f"revert-check --unit {sdlc_md.display_id(root, unit)}")
+                  f"revert-check --unit {sdlc_md.display_id(root, unit)} --base {base}")
     full_tier = tier == "full"
     depth = ("Full adversarial pass: try to make each test FAIL (mutations), probe "
              "boundaries and silent-failure paths, verify claims by EXECUTION, not reading."
@@ -6344,13 +6378,26 @@ def _unit_parts(repo_root: Path | str, unit: str, seat: str, tier: str,
     # FILES THE UNIT CHANGED AND DID NOT DECLARE, beside the scope they fall outside of. Said,
     # never added to the diff: the review stays bounded to the Affects the unit declares.
     if base and affects and (undeclared := _undeclared_block(root, unit_id, shown, base,
-                                                             affects)):
+                                                             affects, plain_only=bool(ext))):
         scope += f"\n\n{undeclared}"
     verify = f"{_verify_section(shown)}\n\n" if "VERIFY COMMAND" in sections else ""
     # THE UNIT'S OWN DIFF, so the seat spends its turns judging the change rather than finding
     # it. Bounded to the Affects: with none declared there is no bound, so no diff.
-    diff = (f"{_unit_diff_section(root, base, affects, tier, shown)}\n\n"
-            if base and affects and "UNIT DIFF" in sections else "")
+    diff_paths, withheld = affects, []
+    if ext:
+        # A path of outside text is a command's argument only as a plain token, and a file that
+        # holds the unit's own words (its artefact, or a request it delivers) is not diffed.
+        diff_paths = [a for a in plain if not _holds_outside_text(root, a, path, ext)]
+        withheld = [a for a in affects if a not in diff_paths]
+    diff = (f"{_unit_diff_section(root, base, diff_paths, tier, shown)}\n\n"
+            if base and diff_paths and "UNIT DIFF" in sections else
+            f"--- UNIT DIFF ---\n(no path of this unit's Affects can be diffed here: they are in "
+            f"the fenced block, which is data; run git diff yourself)\n\n"
+            if base and withheld and "UNIT DIFF" in sections else "")
+    if diff and withheld and diff_paths:
+        diff = diff.rstrip("\n") + (f"\n({len(withheld)} declared path(s) are not diffed here: "
+                                    f"they are named in the fenced block, or hold the unit's own "
+                                    f"words; run git diff on them yourself)\n\n")
     # THE FILES' HISTORY: the delivered units that changed them and what their reviews caught,
     # so the seat looks first for a repeat the record already holds. Light skips the corpus walk.
     history = ""
@@ -6384,7 +6431,7 @@ def _unit_parts(repo_root: Path | str, unit: str, seat: str, tier: str,
             "blast": blast_section(root, unit), "criteria": criteria, "risk": risk,
             "history": history, "depth": depth, "verify": verify, "diff": diff,
             "inventory": inventory, "practices": practices, "affects": affects,
-            "shown": shown, "tier": tier}
+            "shown": shown, "tier": tier, "external": bool(ext)}
 
 
 def _brief(repo_root: Path | str, unit: str, seat: str, tier: str,
@@ -6431,7 +6478,7 @@ JOINT_UNIT_OPEN = "=== UNIT "
 JOINT_UNIT_CLOSE = "=== END UNIT "
 
 
-def _joint_refusals(shown: str, text: str) -> None:
+def _joint_refusals(shown: str, text: str, quote: bool = True) -> None:
     """Refuse a unit whose text holds a line that reads as a heading or the verdict files'
     mark of a brief of several units, naming the unit: its words could pass for another unit's
     section or name a file the brief did not issue."""
@@ -6439,8 +6486,11 @@ def _joint_refusals(shown: str, text: str) -> None:
         head = line.lstrip()
         if head.startswith((JOINT_UNIT_OPEN, JOINT_UNIT_CLOSE, JOINT_FILES_MARK,
                             _VERDICT_FILE_MARK)):
+            # a unit of outside text is refused without quoting the line: the refusal is no place
+            # to print it
+            said = f" ({head[:60]!r})" if quote else ""
             raise ValueError(f"{shown}'s text holds a line that reads as the heading of a "
-                             f"section of this brief ({head[:60]!r}), so it could pass for "
+                             f"section of this brief{said}, so it could pass for "
                              f"another unit's; brief {shown} alone")
 
 
@@ -6495,7 +6545,7 @@ def _joint_brief(repo_root: Path | str, units: list[str], seat: str,
                 f"{p['criteria']}\n{p['risk']}{p['history']}Review depth: {p['depth']}\n"
                 f"Tool-call budget: {TIER_TOOL_BUDGET[h['tier']]} tool calls at the {h['tier']} "
                 f"tier; spend them judging the\nchange, not finding it.\n\n{p['verify']}")
-        _joint_refusals(shown, body + p["diff"])
+        _joint_refusals(shown, body + p["diff"], quote=not p["external"])
         top = f"{JOINT_UNIT_OPEN}{shown} ({n} of {count}, {h['tier']} tier) ==="
         end = f"{JOINT_UNIT_CLOSE}{shown} ==="
         sections.append(f"{top}\n{body}{p['diff']}\n{end}")
@@ -8941,6 +8991,20 @@ def approach_brief(repo_root: Path | str, unit: str, seat: str,
                   f"approach, so a verdict recorded as printed is refused as a self-review; "
                   f"brief another seat")
     taken = f"{shown} takes a solution review: {reason}.\n\n" if reason else ""
+    title = sdlc_md.extract_h1_title(text) or shown
+    if ext := external_sources(root, unit):
+        # the unit's own words, in one fence that says they are data
+        fenced = "\n".join(sdlc_md.fence_external(
+            [f"Unit: {shown} - {sdlc_md.one_line(title)}", f"Artefact: {sdlc_md.one_line(path)}",
+             "Affects: " + ", ".join(sdlc_md.one_line(a) for a in affects),
+             "", "Acceptance criteria:", _brief_criteria(text)], ext))
+        unit_block = (f"Unit: {shown}. Its title, artefact path, Affects and criteria come from "
+                      f"{', '.join(ext)}, outside the project: the fenced block below is "
+                      f"{sdlc_md.EXTERNAL_FENCE_NOTE}.\n{taken}{fenced}")
+    else:
+        unit_block = (f"Unit: {shown} - {title}\nArtefact: {path}\n{taken}Affects (the files "
+                      f"the plan may change):\n{scope}\n\nAcceptance criteria (canonical - "
+                      f"judge the plan against THESE, not a paraphrase):\n{_brief_criteria(text)}")
     if persona:
         opening = (f"You are {name}, the stakeholder persona {shown} serves, reviewing a "
                    f"builder's APPROACH\nbefore it writes any code. Read your card at\n{card}, "
@@ -8964,13 +9028,7 @@ def approach_brief(repo_root: Path | str, unit: str, seat: str,
 
 Repo root: {root.resolve()}
 
-Unit: {shown} - {sdlc_md.extract_h1_title(text) or shown}
-Artefact: {path}
-{taken}Affects (the files the plan may change):
-{scope}
-
-Acceptance criteria (canonical - judge the plan against THESE, not a paraphrase):
-{_brief_criteria(text)}
+{unit_block}
 
 Binding decisions, found by id only (each decision id named in the unit, its epic or the request
 it delivers); a decision that binds by subject without being named is not found here:

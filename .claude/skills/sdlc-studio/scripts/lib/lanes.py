@@ -2287,7 +2287,11 @@ def _accept(root: Path, unit: str, verdict: Path, reviewer: str, author: str | N
         raise LandError(f"name --author: {unit} has no recorded self-check to name its author, "
                         f"and a verdict is recorded against the author it reviews", 2)
     models = []
-    if critic._family_settings(root) != ("any", "off") and (
+    try:
+        settings = critic._family_settings(root)
+    except ValueError as exc:  # a misspelt family setting: reported as `critic.py record` reports it
+        raise LandError(f"{exc}\n{unit} was not moved", 2) from exc
+    if settings != ("any", "off") and (
             built := builder_of(root, unit)[1]) and critic.model_family.ID_RE.fullmatch(built):
         # the builder's own record names its model, so a family setting can compare it
         models = ["--author-model", built]
@@ -2727,7 +2731,10 @@ _TIERS_LARGEST_FIRST = ("xlarge", "large", "medium", "small", "tiny")
 def builder_of(root: Path | str, unit: str) -> tuple[str | None, str | None]:
     """`(harness, model)` of the latest lane run of `unit` that staged work (the model the CLI
     reported, else the one `lane run --model` named), as `run_readings` passes over a run that
-    staged nothing; the latest run when none staged, `(None, None)` with no record."""
+    staged nothing; else the latest run whose record carries no `staged` key (or a null one),
+    which is read as it was written before the key existed. A run whose record says
+    `staged: []` built nothing and names no builder, so `(None, None)` when every run says so
+    and with no record."""
     runs = []
     for path in (Path(root) / RUN_RECORDS / sdlc_md.norm_id(unit)).glob("*.json"):
         try:
@@ -2736,8 +2743,10 @@ def builder_of(root: Path | str, unit: str) -> tuple[str | None, str | None]:
             continue
         if isinstance(rec, dict):
             runs.append((str(rec.get("started_at") or ""), path.name, rec))
-    built = [r for r in sorted(runs, key=lambda r: r[:2]) if r[2].get("staged")]
-    pick = (built or sorted(runs, key=lambda r: r[:2]))[-1:]
+    ordered = sorted(runs, key=lambda r: r[:2])
+    built = [r for r in ordered if r[2].get("staged")]
+    unkeyed = [r for r in ordered if r[2].get("staged") is None]
+    pick = (built or unkeyed)[-1:]
     if not pick:
         return None, None
     rec = pick[0][2]

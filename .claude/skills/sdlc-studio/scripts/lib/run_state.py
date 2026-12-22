@@ -2766,18 +2766,27 @@ SMALL_CHANGE_FIELD = "Small-change"
 
 
 def unit_base_ref(repo_root: Path | str, unit: str) -> str:
-    """The commit `unit`'s change is measured against, or "": the base of the run whose batch
-    names it (that run wins over the unit's own field), else the unit's `Small-change` field.
-    A run about other work is never read. The brief, revert-check and the line-coverage report
-    all read it here, so they cannot disagree about a unit's base."""
-    held = unit_run_base_ref(repo_root, unit)
-    if held:
-        return held
+    """The commit `unit`'s change is measured against, or "": the base of the OPEN run whose batch
+    names it (that run wins over the unit's own field), else the unit's `Small-change` field, else
+    the base of an ended run that named it (the terminal transitions fire after the run ends).
+    A run that has ended never overrides a newer `Small-change` base, and a run about other work
+    is never read. The brief, revert-check and the line-coverage report read it here, so they
+    agree about a unit's base, except a unit carried at the review cap, whose brief diffs from the
+    commit the capping REJECT judged and prints that commit in its revert-check command."""
+    try:
+        state = read(repo_root) or {}
+    except RunStateError:
+        state = {}
+    if state.get("outcome") == RUNNING and batch_holds(state, unit):
+        held = str(state.get(BASE_REF) or "")
+        if held:
+            return held
     found = sdlc_md.find_by_id(Path(repo_root), unit)
-    if not found:
-        return ""
-    return (sdlc_md.extract_field(sdlc_md.read_text_safe(found[0]), SMALL_CHANGE_FIELD)
-            or "").strip()
+    field = ""
+    if found:
+        field = (sdlc_md.extract_field(sdlc_md.read_text_safe(found[0]), SMALL_CHANGE_FIELD)
+                 or "").strip()
+    return field or unit_run_base_ref(repo_root, unit)
 
 
 #: The operator's global git identity when the run opened: {"name", "email", "file", "route"}.

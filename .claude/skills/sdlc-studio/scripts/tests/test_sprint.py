@@ -20063,8 +20063,7 @@ class ReviewBatchDispatchTests(unittest.TestCase):
             story.write_text(text, encoding="utf-8")
             brief = root / "sdlc-studio" / ".local" / "briefs" / f"{uid}-qa.txt"
             brief.parent.mkdir(parents=True, exist_ok=True)
-            brief.write_text(f"{root}/sdlc-studio/reviews/verdicts/{uid}/qa-r1.txt\n"
-                             f"UNIT: {uid}\nBRIEF: abc\n", encoding="utf-8")
+            self._brief(root, uid, "qa", f"{uid}-qa.txt")
             if author:
                 ledger += f"| {uid} | {author} | 2026-12-22 | c | m | d |\n"
         (root / "sdlc-studio" / "reviews" / critic.SELF_CHECK_FILE).write_text(
@@ -20167,20 +20166,31 @@ class ReviewBatchDispatchTests(unittest.TestCase):
         helped = (skill / "help" / "sprint.md").read_text(encoding="utf-8")
         self.assertIn("`sprint lane review [--units <ids>]` reads only", helped)
 
+    def _brief(self, root: Path, unit: str, seat: str, name: str, written: bool = False) -> Path:
+        """A saved brief as `critic.py brief` writes one: it opens at its seat and names the
+        verdict file the reviewer writes, which exists once `written`."""
+        verdict = root / "sdlc-studio" / "reviews" / "verdicts" / unit / f"{seat}-r1.txt"
+        path = root / "sdlc-studio" / ".local" / "briefs" / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(f"Sprint goal: x\nYou are the {seat} review seat. Read the charter.\n\n"
+                        f"{verdict}\nUNIT: {unit}\nBRIEF: abc\n", encoding="utf-8")
+        if written:
+            verdict.parent.mkdir(parents=True, exist_ok=True)
+            verdict.write_text("VERDICT: APPROVE\n", encoding="utf-8")
+        return path
+
     def _verdicts(self, root: Path, unit: str, *rows: tuple[str, str]) -> None:
-        """The unit's delivery verdict rows `(verdict, reviewer)`, oldest first."""
+        """The unit's delivery verdict rows `(verdict, reviewer)`, oldest first, each written as
+        `lane accept` writes it: an APPROVE a second seat is still owed is held."""
         critic = _load_critic()
-        body = "".join(f"| {unit} | {v} | {who} | builder | 2026-12-22 | {'a' * 12} | full | - "
-                       f"| {'[new] a defect' if v == 'REJECT' else 'none'} |\n"
-                       for v, who in rows)
-        (root / "sdlc-studio" / "reviews" / "critic-verdicts.md").write_text(
-            critic.HEADER + body, encoding="utf-8")
-        if rows and rows[-1][0] == "REJECT" and len(rows) > 1:  # `lane accept` held the APPROVE
-            (root / "sdlc-studio" / "reviews" / "critic-verdicts.md").write_text(
-                critic.HEADER + body.rsplit("\n", 2)[0] + "\n", encoding="utf-8")
-            critic.hold_for_second_seat(root, unit)
-            (root / "sdlc-studio" / "reviews" / "critic-verdicts.md").write_text(
-                critic.HEADER + body, encoding="utf-8")
+        ledger = root / "sdlc-studio" / "reviews" / "critic-verdicts.md"
+        body = ""
+        for verdict, who in rows:
+            body += (f"| {unit} | {verdict} | {who} | builder | 2026-12-22 | {'a' * 12} | full | - "
+                     f"| {'[new] a defect' if verdict == 'REJECT' else 'none'} |\n")
+            ledger.write_text(critic.HEADER + body, encoding="utf-8")
+            if verdict == "APPROVE" and critic.second_seat_owed(root, unit):
+                critic.hold_for_second_seat(root, unit)
 
     def test_every_recorded_author_of_a_unit_is_excluded(self) -> None:
         critic = _load_critic()
@@ -20200,28 +20210,62 @@ class ReviewBatchDispatchTests(unittest.TestCase):
                         root, "US0901", who, "Claude (orchestrator)")))
 
     def test_a_high_risk_repair_names_the_seats_the_landing_saved(self) -> None:
+        """Each state of a high-risk unit's review, driven with the files on disk: every brief
+        the dispatch names exists and opens at the seat it is named for."""
         qa, prod = "agent-q (qa)", "agent-p (product)"
+        B = "sdlc-studio/.local/briefs/US0901-"
+        cmd = "brief it with `critic.py brief --unit US0901 --seat "
+        # (name, ledger rows, briefs as (seat, file, verdict written), wanted seat lines)
         cases = (
-            ("held qa APPROVE then a product REJECT", [("APPROVE", qa), ("REJECT", prod)],
-             ["product seat: saved brief sdlc-studio/.local/briefs/US0901-qa.txt",
-              "qa seat: saved brief sdlc-studio/.local/briefs/US0901-qa-seat.txt"]),
-            ("a product-only REJECT", [("REJECT", prod)],
-             ["product seat: saved brief sdlc-studio/.local/briefs/US0901-qa.txt",
-              "qa seat: brief it with `critic.py brief --unit US0901 --seat qa`"]),
-            ("a qa-only REJECT", [("REJECT", qa)],
-             ["qa seat: saved brief sdlc-studio/.local/briefs/US0901-qa.txt",
-              "product seat: brief it with `critic.py brief --unit US0901 --seat product`"]),
-            ("a first delivery", [],
-             ["qa seat: saved brief sdlc-studio/.local/briefs/US0901-qa.txt",
-              "product seat: brief it with `critic.py brief --unit US0901 --seat product`"]))
-        for name, rows, want in cases:
+            ("a first delivery", [], [("qa", "qa.txt", False)],
+             [f"qa seat: saved brief {B}qa.txt", f"product seat: {cmd}product`"]),
+            ("a held qa APPROVE", [("APPROVE", qa)], [("qa", "qa.txt", True)],
+             [f"product seat: {cmd}product`"]),
+            ("a held qa APPROVE then a product REJECT, before the repair lands",
+             [("APPROVE", qa), ("REJECT", prod)], [("qa", "qa.txt", True)],
+             [f"product seat: {cmd}product`", f"qa seat: {cmd}qa`"]),
+            ("the same, once the landing saved both briefs",
+             [("APPROVE", qa), ("REJECT", prod)],
+             [("product", "qa.txt", False), ("qa", "qa-seat.txt", False)],
+             [f"product seat: saved brief {B}qa.txt", f"qa seat: saved brief {B}qa-seat.txt"]),
+            ("then the product APPROVE recorded",
+             [("APPROVE", qa), ("REJECT", prod), ("APPROVE", prod)],
+             [("product", "qa.txt", True), ("qa", "qa-seat.txt", False)],
+             [f"qa seat: saved brief {B}qa-seat.txt"]),
+            ("a product-only REJECT", [("REJECT", prod)], [("product", "qa.txt", False)],
+             [f"product seat: saved brief {B}qa.txt", f"qa seat: {cmd}qa`"]),
+            ("both approved", [("APPROVE", qa), ("REJECT", prod), ("APPROVE", prod),
+                               ("APPROVE", qa)],
+             [("product", "qa.txt", True), ("qa", "qa-seat.txt", True)], []))
+        for name, rows, briefs, want in cases:
             with self.subTest(name), tempfile.TemporaryDirectory() as d:
                 root = Path(d)
                 [uid] = self._wave(root, [(901, 1, "A (engineering)", True)])
+                (root / "sdlc-studio/.local/briefs/US0901-qa.txt").unlink()
+                for seat, fname, written in briefs:
+                    self._brief(root, uid, seat, f"US0901-{fname}", written)
                 self._verdicts(root, uid, *rows)
                 out = self._review(root, [uid]).stdout
-                seats = [ln.strip() for ln in out.splitlines() if " seat: " in ln]
+                full = [ln.strip() for ln in out.splitlines() if " seat: " in ln]
+                seats = [ln.split("; verdict file ")[0] for ln in full]
                 self.assertEqual(want, seats, out)
+                for ln in full:  # the verdict file is the one that seat's brief names
+                    if "; verdict file " in ln:
+                        self.assertTrue(ln.endswith(f"/{ln.split(' seat:')[0]}-r1.txt"), ln)
+                if not want:
+                    self.assertIn("both seats' approvals are held", out)
+                for ln in seats:
+                    if "saved brief" in ln:
+                        seat, rel = ln.split(" seat: saved brief ")[0], ln.split("brief ")[1].split(";")[0]
+                        text = (root / rel).read_text(encoding="utf-8")
+                        self.assertIn(f"You are the {seat} review seat", text)
+                if want:  # the unit's own line is its first owed seat's brief
+                    first = seats[0]
+                    line = next(ln for ln in out.splitlines() if ln.startswith("  US0901: brief"))
+                    if "saved brief" in first:
+                        self.assertIn(first.split("saved brief ")[1].split(";")[0], line)
+                    else:
+                        self.assertIn("NOT SAVED", line)
 
     def test_a_unit_built_at_the_product_seat_is_not_sent_to_it(self) -> None:
         for built, second in (("product", "engineering"), ("engineering", "product")):
@@ -20245,6 +20289,18 @@ class ReviewBatchDispatchTests(unittest.TestCase):
             self.assertIn("1 reviewer(s) for 2 unit(s)", out)
             self.assertIn("reviewer 1: US0901, US0902\n", out)
             self.assertIn("US0902: brief sdlc-studio/.local/briefs/US0902-qa.txt;", out)
+            dashed = self._review(root, [ids[0], "US-0901", "us0901"]).stdout
+            self.assertIn("1 reviewer(s) for 1 unit(s)", dashed)
+
+    def test_the_reviewer_definition_names_each_unit_of_a_batch(self) -> None:
+        skill = Path(__file__).resolve().parents[2]
+        texts = [(skill / "templates/agents/sdlc-reviewer.md").read_text(encoding="utf-8"),
+                 (skill.parents[1] / "agents/sdlc-reviewer.md").read_text(encoding="utf-8")]
+        self.assertEqual(texts[0], texts[1])
+        for text in texts:
+            self.assertIn("each unit of an SDLC Studio sprint your prompt names", text)
+            self.assertIn("A batch of units returns those three lines for each unit.", text)
+            self.assertNotIn("You review one unit", text)
 
 
 if __name__ == "__main__":

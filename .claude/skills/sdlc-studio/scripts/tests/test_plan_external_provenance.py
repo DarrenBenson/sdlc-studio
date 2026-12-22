@@ -260,6 +260,108 @@ class PlanExternalProvenanceTests(unittest.TestCase):
         self.assertNotEqual(rc, 0, out + err)
         self.assertIn("CR0099, a request no file carries, so its provenance is unknown", err)
 
+    def _with_field(self, num: int, field: str) -> str:
+        """Story `num` with `field` (raw metadata text) after its Status line."""
+        uid = _story(self.root, num)
+        path = self.root / "sdlc-studio" / "stories" / f"{uid}-x.md"
+        path.write_text(path.read_text().replace("\n> **Affects:**", f"\n{field}> **Affects:**", 1),
+                        encoding="utf-8")
+        return uid
+
+    def test_delivers_on_a_metadata_run_or_with_no_mark_or_dashless_names_its_request(self) -> None:
+        d = self.root / "sdlc-studio" / "change-requests"
+        (d / "CR-01M3CVPV-x.md").write_text(
+            "# CR-01M3CVPV: r\n\n> **Status:** Approved\n> **Provenance:** external\n",
+            encoding="utf-8")
+        shapes = {
+            "inline": ("> **Points:** 2 · **Delivers:** CR0001\n", "CR0001"),
+            "no mark": ("**Delivers:** CR0001\n", "CR0001"),
+            "run, then another field": ("> **Delivers:** CR0001 · **Epic:** EP0077\n", "CR0001"),
+            "dashless v3": ("> **Delivers:** CR01M3CVPV\n", "CR-01M3CVPV"),
+        }
+        for n, (name, (field, source)) in enumerate(shapes.items(), 30):
+            uid = self._with_field(n, field)
+            self.work.write_text(f"{uid}\n", encoding="utf-8")
+            rc, out, err = self._plan()
+            self.assertNotEqual(rc, 0, f"{name}: {out}{err}")
+            self.assertIn(f"{uid} - external through {source}", err, name)
+            self.assertFalse((self.root / _STATE).exists(), name)
+            # batch add reads the same field
+            self._open_ordinary()
+            rc, out, err = self._batch("add", uid, "--reason", "r")
+            self.assertEqual(rc, 2, f"{name}: {out}{err}")
+            self.assertEqual(self._state()["batch"], ["US0001"], name)
+            (self.root / _STATE).unlink()
+        # Positive control: the same shapes naming an unstamped request are admitted.
+        _cr(self.root, 2, external=False)
+        for n, field in enumerate(("> **Points:** 2 · **Delivers:** CR0002\n",
+                                   "**Delivers:** CR0002\n"), 40):
+            uid = self._with_field(n, field)
+            self.work.write_text(f"{uid}\n", encoding="utf-8")
+            rc, out, err = self._plan()
+            self.assertEqual(rc, 0, out + err)
+            (self.root / _STATE).unlink()
+
+    def test_a_delivers_value_ends_at_the_next_field_and_a_note_is_not_a_request(self) -> None:
+        _cr(self.root, 2, external=False)
+        for n, field in enumerate(("> **Delivers:** CR0002 · **Epic:** EP0077\n",
+                                   "> **Delivers:** CR0002 **Epic:** EP0077\n"), 50):
+            uid = self._with_field(n, field)
+            self.work.write_text(f"{uid}\n", encoding="utf-8")
+            rc, out, err = self._plan()
+            self.assertEqual(rc, 0, f"{field}: {out}{err}")
+            self.assertNotIn("EP0077", out + err)
+            (self.root / _STATE).unlink()
+        # Positive control: the next field is where the value ends, so a request named AFTER
+        # it on a `·` run is a different field's value and a missing one in the Delivers is named.
+        uid = self._with_field(52, "> **Delivers:** CR0099 · **Epic:** EP0077\n")
+        self.work.write_text(f"{uid}\n", encoding="utf-8")
+        rc, out, err = self._plan()
+        self.assertNotEqual(rc, 0, out + err)
+        self.assertIn("CR0099, a request no file carries", err)
+        self.assertNotIn("EP0077", err)
+
+    def test_the_boundary_stop_does_not_list_a_unit_this_call_confirms(self) -> None:
+        for n in (1, 2, 3):
+            self.root.joinpath("sdlc-studio", "stories", f"US000{n}-x.md").unlink()
+        _story(self.root, 1)
+        rc, out, err = _run(self.root, "plan", "--stories", "Ready", "--no-fetch", "--write",
+                            "--skip-personas", "--cycles", "2", "--sprint-goal", "every story")
+        self.assertEqual(rc, 0, out + err)
+        _story(self.root, 2, stamp=True)
+        _story(self.root, 3, delivers="CR0001")
+        stub = unittest.mock.patch.object(sprint, "_boundary_close_down", lambda *a, **k: (0, ""))
+
+        def listed(text: str) -> str:
+            return " ".join(ln for ln in text.splitlines() if "nobody confirmed" in ln)
+
+        with stub:
+            rc, out, err = _run(self.root, "boundary", "--retro", "RETRO0001", "--no-fetch",
+                                "--confirm-external", "US0002")
+        self.assertEqual(rc, 1, out + err)
+        stop = listed(out + err)
+        self.assertIn("US0003", stop)
+        self.assertNotIn("US0002", stop)
+        # Positive control: with no confirmation the stop lists both.
+        with stub:
+            rc, out, err = _run(self.root, "boundary", "--retro", "RETRO0001", "--no-fetch")
+        self.assertIn("US0002", listed(out + err))
+        self.assertIn("US0003", listed(out + err))
+
+    def test_a_re_plan_of_a_unit_the_run_holds_needs_no_second_confirmation(self) -> None:
+        self.work.write_text("US0001\nUS0002\n", encoding="utf-8")
+        rc, out, err = self._plan("--confirm-external", "US0002")
+        self.assertEqual(rc, 0, out + err)
+        rc, out, err = self._plan()
+        self.assertEqual(rc, 0, "the run already holds US0002's confirmation: " + out + err)
+        self.assertEqual(self._confirmed(), ["US0002"])
+        # Positive control: a unit the run does not hold is still refused.
+        self.work.write_text("US0001\nUS0002\nUS0003\n", encoding="utf-8")
+        rc, out, err = self._plan()
+        self.assertNotEqual(rc, 0, out + err)
+        self.assertIn("--confirm-external US0003", err)
+        self.assertNotIn("--confirm-external US0002", err)
+
     def test_a_json_preview_keeps_stdout_one_document(self) -> None:
         rc, out, err = self._plan("--format", "json", write=False)
         self.assertEqual(rc, 0, out + err)
