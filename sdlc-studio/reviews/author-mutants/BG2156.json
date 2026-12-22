@@ -1,7 +1,7 @@
 {
   "unit": "BG2156",
-  "digest": "77d4d7dacc693dc1 at 2489cb68d8a9",
-  "report": "sdlc-studio/.local/lane/landed/lane-r5all/BG2156-mutation-edits.json",
+  "digest": "00e6d78ffdecdb92 at c7d48b1b21c9",
+  "report": "sdlc-studio/.local/lane/landed/lane-r5ci/BG2156-mutation-edits.json",
   "mutants": [
     {
       "mutant": "the PRD drops CI reuse from its row",
@@ -45,6 +45,15 @@
       "old": "`gemini skills install` is untested too; use\n`install.sh --target gemini`, the supported path.",
       "new": "Use `gemini skills install` or `install.sh`\nfor the supported path.",
       "test": "tools/tests/test_lean_docs_v68.py::SpecsNameTheReleaseTests::test_the_runbook_help_and_install_pages",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the threat row calls the fenced sections unfenced",
+      "file": "sdlc-studio/trd.md",
+      "old": "is fenced by one rule",
+      "new": "is not fenced by one rule",
+      "test": "tools/tests/test_lean_docs_v68.py::SpecsNameTheReleaseTests::test_the_specs_state_the_limits_as_they_are",
       "result": "killed",
       "answer": ""
     }

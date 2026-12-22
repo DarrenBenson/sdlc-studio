@@ -1,0 +1,25 @@
+{
+  "unit": "BG2160",
+  "digest": "5159d4a40f94e758 at c7d48b1b21c9",
+  "report": "sdlc-studio/.local/lane/landed/lane-r5ci/BG2160-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "a sentence with no spaces is one word",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "_WORD_PIECE.findall(part):",
+      "new": "(part,):",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::NoLeakSweepTests::test_a_copy_in_a_script_without_spaces_is_fenced",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the old side of a diff is not read",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "if ln[:1] != mark) for mark in \"-+\")",
+      "new": "if ln[:1] != mark) for mark in \"-\")",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_external_text_fence.py::NoLeakSweepTests::test_a_copy_in_a_script_without_spaces_is_fenced",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

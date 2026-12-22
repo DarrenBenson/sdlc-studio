@@ -1,6 +1,6 @@
 # BG2140: A later run makes a stale small-change base the unit's base again, so revert-check falsely passes
 
-> **Status:** Open
+> **Status:** Fixed
 > **Created:** 2026-12-22
 > **Created-by:** sdlc-studio new
 > **Raised-by:** sdlc-studio; agent; v1
@@ -32,6 +32,7 @@ Clear or replace the `Small-change` field when a run delivers the unit, so the b
 
 - [ ] **AC1 (invariant)** A unit's base is the one its latest delivery started from, whatever run is open now: after a small change, a redelivery in a run and a later run about other work, `revert-check` measures from the redelivering run's base
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_small_change_base_ref.py::LatestDeliveryBaseTests::test_a_later_run_does_not_bring_back_a_stale_base
+  - **Verified:** yes (2026-12-22)
 
 ## Revision History
 

@@ -1,6 +1,6 @@
 # BG2143: A small fix closes on an approval given before its code changed again, with its criterion never run
 
-> **Status:** Open
+> **Status:** Fixed
 > **Created:** 2026-12-22
 > **Created-by:** sdlc-studio new
 > **Raised-by:** sdlc-studio; agent; v1
@@ -33,12 +33,16 @@ Refuse the terminal when a file the unit declares changed after the commit its a
 
 - [ ] **AC1 (invariant)** A small fix never closes over code its approving reviewer did not read: a declared file committed, edited, staged or deleted after the approval refuses the move
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_small_change_terminal.py::ApprovedCodeTests::test_every_way_a_declared_file_moves_after_approval_is_refused
+  - **Verified:** yes (2026-12-22)
 - [ ] **AC2** A declared file changed after the approval makes the move to Fixed exit non-zero and name that file
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_small_change_terminal.py::ApprovedCodeTests::test_a_file_changed_after_approval_is_named
+  - **Verified:** yes (2026-12-22)
 - [ ] **AC3** A small fix whose executable criterion has no recorded green run is refused at Fixed
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_small_change_terminal.py::ApprovedCodeTests::test_no_recorded_green_run_is_refused
+  - **Verified:** yes (2026-12-22)
 - [ ] **AC4** An approved small fix that is unchanged since its approval and has a green recorded run closes as before, and one already closed stays accounted after later work changes the same file
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_small_change_terminal.py::ApprovedCodeTests::test_an_unchanged_approved_fix_closes_and_stays_accounted
+  - **Verified:** yes (2026-12-22)
 
 ## Revision History
 

@@ -1,0 +1,25 @@
+{
+  "unit": "BG2159",
+  "digest": "94558c53a726cad2 at c7d48b1b21c9",
+  "report": "sdlc-studio/.local/lane/landed/lane-r5ci/BG2159-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "the host's gate is left changed-only",
+      "file": "tools/remote-gate.sh",
+      "old": "scripts/gate.py --release --full)",
+      "new": "scripts/gate.py --release)",
+      "test": "tools/tests/test_remote_gate_release.py::RemoteReleaseGateTests::test_every_release_gate_on_the_host_is_a_full_verify",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "the host runs the boundary gate instead",
+      "file": "tools/remote-gate.sh",
+      "old": "scripts/gate.py --release --full)",
+      "new": "scripts/gate.py --boundary release)",
+      "test": "tools/tests/test_remote_gate_release.py::RemoteReleaseGateTests::test_the_host_runs_the_commits_own_release_gate",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

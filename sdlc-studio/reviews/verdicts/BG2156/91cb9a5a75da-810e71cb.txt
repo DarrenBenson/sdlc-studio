@@ -1,0 +1,6 @@
+UNIT: BG2156
+BRIEF: 91cb9a5a75da-810e71cb
+VERDICT: APPROVE
+ISSUES: [gap] sdlc-studio/prd.md:301 says `--release` without `--full` runs those the changed files reach once a full verify is on record, and leaves out that a due `gate.full_verify_every` also makes the run full, which prd.md:368 does state
+BLOCKING: none
+RULINGS: "The TRD's new threat row states a false limit" is CLOSED: in a scratch project holding a delivered external unit, its title was printed inside an `external-text` fence in the file history, in an approach note that quoted it, and in the unit diff of a page and of a code comment, and the lane brief's JSON form carried an `external` key, as the row now says. The blast note's fencing was read in the code, not driven. "No test pins the substance of that row or of the PRD's" is CLOSED: three mutants reversing those sentences are killed. "Dropping `--triage-severity <severity>`" is CLOSED: that mutant is killed. The named suite passes.

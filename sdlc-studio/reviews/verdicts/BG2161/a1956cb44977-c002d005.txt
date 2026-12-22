@@ -1,0 +1,8 @@
+UNIT: BG2161
+BRIEF: a1956cb44977-c002d005
+VERDICT: REJECT
+ISSUES: [regression] the fix for split f-strings unfences a quoted copy in the UNIT DIFF whose last word is a single b, f, r or u, so AC5 is not met: `_STRING_PREFIX` (critic.py:5815) deletes such a letter before a closing quote as well as an opening one. Executed: README.md gaining the line `note "Switch us to plan B"`, the external US0001's title whole, prints it outside any fence in US0002's full brief. At 2489cb68d it is fenced. Matching the prefix only where a word character follows the quote restores it, and the repair's own tests still pass with that change;
+[new] not blocking: a diff line of the project's own Japanese is now fenced when it shares one six-letter word with external text. Executed with `データベース` in README.md, unfenced at 2489cb68d. It errs on the safe side and the text is still printed;
+[gap] a sentence split over adjacent strings with a prefix outside Python's older set, such as `t` or a C `L`, still prints unfenced. The fragment claims Python prefixes "such as `f`", and `t` is one
+BLOCKING: [regression] the fix for split f-strings unfences a quoted copy in the UNIT DIFF whose last word is a single b, f, r or u
+RULINGS: The three carried findings are answered: Japanese, Chinese and Thai copies in the diff are fenced, the two-part f-string is fenced, and the old side of a diff is read. Mutants of each are killed. AC6 holds. The review-round changes in critic.py belong to BG2158 and were not judged.

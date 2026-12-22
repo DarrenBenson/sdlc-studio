@@ -1,6 +1,6 @@
 # BG2159: The gate host's release gate can run changed-only, and its green is recorded with no mode
 
-> **Status:** Open
+> **Status:** Fixed
 > **Severity:** Medium
 > **Points:** 1
 > **Affects:** tools/remote-gate.sh, tools/tests/test_remote_gate_release.py, changelog.d/BG2159.md
@@ -33,8 +33,10 @@ Run `gate.py --release --full` on the host: this route exists only to judge a co
 
 - [ ] **AC1 (invariant)** Every release gate run on the gate host verifies every criterion, a second one on a host that kept the first one's record included
   - **Verify:** pytest tools/tests/test_remote_gate_release.py::RemoteReleaseGateTests::test_every_release_gate_on_the_host_is_a_full_verify
+  - **Verified:** yes (2026-12-22)
 - [ ] **AC2** The gate judges exactly the commit named, and its refusals and faults exit as before
   - **Verify:** pytest tools/tests/test_remote_gate_release.py::RemoteReleaseGateTests::test_the_host_runs_the_commits_own_release_gate
+  - **Verified:** yes (2026-12-22)
 
 ## Revision History
 

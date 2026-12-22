@@ -1,0 +1,43 @@
+{
+  "unit": "BG2158",
+  "digest": "c1e67368c2195d2e at c7d48b1b21c9",
+  "report": "sdlc-studio/.local/lane/landed/lane-r5ci/BG2158-mutation-edits.json",
+  "mutants": [
+    {
+      "mutant": "the cap counts the unit outside a run",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "    if not (run_state.batch_holds(run_state.read(repo_root) or {}, uid)\n            or carried_by(repo_root, uid)):\n",
+      "new": "    if False:\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_small_change_terminal.py::SecondSeatRoundTests::test_a_second_seat_records_after_the_first_used_both_rounds",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "another seat's verdict gives the first fresh rounds",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "        own = _seat_rounds(repo_root, uid, seat)\n",
+      "new": "        own = [r for r in delivery_rounds(repo_root, uid)\n               if verdict_seat(repo_root, r.get(\"reviewer\") or \"\") == seat]\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_small_change_terminal.py::SecondSeatRoundTests::test_each_seat_keeps_its_own_cap_and_a_run_counts_as_before",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a unit carried at the cap is counted per seat",
+      "file": ".claude/skills/sdlc-studio/scripts/critic.py",
+      "old": "uid)\n            or carried_by(repo_root, uid)):\n",
+      "new": "uid)):\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_small_change_terminal.py::SecondSeatRoundTests::test_a_run_and_a_carried_unit_count_both_seats_together",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "an approval with no code record reads as no approval",
+      "file": ".claude/skills/sdlc-studio/scripts/transition.py",
+      "old": "            bare.append(seat)\n",
+      "new": "            continue\n",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_small_change_terminal.py::SecondSeatRoundTests::test_two_seats_with_no_recorded_code_are_named_for_that",
+      "result": "killed",
+      "answer": ""
+    }
+  ]
+}

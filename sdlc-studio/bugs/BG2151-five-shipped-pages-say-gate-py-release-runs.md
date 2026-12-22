@@ -1,6 +1,6 @@
 # BG2151: Five shipped pages say gate.py --release runs every story, but it is changed-only by default
 
-> **Status:** Open
+> **Status:** Fixed
 > **Severity:** Medium
 > **Points:** 2
 > **Affects:** .claude/skills/sdlc-studio/help/gate.md, .claude/skills/sdlc-studio/help/arguments.md, .claude/skills/sdlc-studio/reference-doctrine.md, .claude/skills/sdlc-studio/reference-scripts-verify.md, .claude/skills/sdlc-studio/reference-config.md, .claude/skills/sdlc-studio/templates/workflows/release-gate.md, sdlc-studio/trd.md, sdlc-studio/tsd.md, .claude/skills/sdlc-studio/SKILL.md, .claude/skills/sdlc-studio/reference-scripts.md, tools/tests/test_lean_docs_v65.py, tools/tests/test_lean_gate_docs.py, .claude/skills/sdlc-studio/scripts/tests/test_gate_changed_only_release.py, changelog.d/BG2151.md
@@ -37,8 +37,10 @@ Name `gate.py --release --full` as the pre-tag form everywhere, say what the def
 
 - [ ] **AC1 (invariant)** No shipped page tells a reader to tag on a command that may have left criteria out: each page that names the pre-tag release gate gives `--release --full`
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_gate_changed_only_release.py::PreTagPagesTests::test_every_page_gives_the_full_form_before_a_tag
+  - **Verified:** yes (2026-12-22)
 - [ ] **AC2** `help/gate.md` says what the default leaves out, what it writes and that `tag-check` refuses a changed-only green
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_gate_changed_only_release.py::PreTagPagesTests::test_the_gate_page_states_the_default
+  - **Verified:** yes (2026-12-22)
 
 ## Revision History
 

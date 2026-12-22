@@ -1,0 +1,6 @@
+UNIT: BG2159
+BRIEF: 840b43758740-d2f74d9b
+VERDICT: APPROVE
+ISSUES: [gap] "always verifies every criterion" (changelog.d/BG2159.md) has one exception it does not name: with `gate.ci_reuse` on, `--full` still takes a green CI job's word for a story instead of running it, as help/gate.md says. It is off by default and this repository's config does not set it, so every criterion is run here
+BLOCKING: none
+RULINGS: AC1 and AC2 are met, and revert-check shows both red without the change. Read, not run against the real host: the release job is the only release path in tools/remote-gate.sh and it passes `--full` whatever the host kept (line 487). The exit mapping and the commit judged are unchanged, and the test covers the gate's own exits 1, 2, 4 and 255. The new test plants a base in the state folder the host keeps and asserts it is still there at the end. Dropping `--full` from the job was applied once and killed. tools/tests/test_remote_gate_release.py passes, 10 tests. The test asserts the arguments against a stub gate, so that `--full` runs every criterion rests on the gate's own tests.

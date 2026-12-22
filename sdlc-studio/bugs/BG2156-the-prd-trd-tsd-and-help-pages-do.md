@@ -1,6 +1,6 @@
 # BG2156: The PRD, TRD, TSD and help pages do not describe what 6.8 ships
 
-> **Status:** Open
+> **Status:** Fixed
 > **Severity:** Low
 > **Points:** 3
 > **Affects:** sdlc-studio/prd.md, sdlc-studio/trd.md, sdlc-studio/tsd.md, docs/INSTALL.md, .claude/skills/sdlc-studio/help/init.md, .claude/skills/sdlc-studio/help/sprint.md, .claude/skills/sdlc-studio/help/review.md, .claude/skills/sdlc-studio/help/verify.md, .claude/skills/sdlc-studio/reference-sprint-toolchain.md, .claude/skills/sdlc-studio/reference-scripts-verify.md, tools/tests/test_lean_docs_v68.py, tools/test-noise-baseline.json, changelog.d/BG2156.md, .claude/skills/sdlc-studio/scripts/tests/test_small_change_runbook.py
@@ -36,10 +36,13 @@ One refresh of the three specifications and the help pages against the fragments
 
 - [ ] **AC1 (invariant)** Each capability v6.8 ships is named in the specification that owns it: the PRD, TRD and TSD each name every item of a listed set drawn from the fragments
   - **Verify:** pytest tools/tests/test_lean_docs_v68.py::SpecsNameTheReleaseTests::test_each_spec_names_what_it_owns
+  - **Verified:** yes (2026-12-22)
 - [ ] **AC2** The small-change runbook carries the triage row, the help pages name their new flags, and no page calls the Gemini CLI or Agent Plugins route tested or supported
   - **Verify:** pytest tools/tests/test_lean_docs_v68.py::SpecsNameTheReleaseTests::test_the_runbook_help_and_install_pages
+  - **Verified:** yes (2026-12-22)
 - [ ] **AC3** The threat row for outside text and the PRD's release-gate rows state the limits the code has
   - **Verify:** pytest tools/tests/test_lean_docs_v68.py::SpecsNameTheReleaseTests::test_the_specs_state_the_limits_as_they_are
+  - **Verified:** yes (2026-12-22)
 
 ## Revision History
 

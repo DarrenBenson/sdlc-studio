@@ -1,7 +1,7 @@
 {
   "unit": "BG2148",
-  "digest": "c2b2a8a3abc9ec12 at 2489cb68d8a9",
-  "report": "sdlc-studio/.local/lane/landed/lane-r5all/BG2148-mutation-edits.json",
+  "digest": "0ddddfadd8ad9c1d at c7d48b1b21c9",
+  "report": "sdlc-studio/.local/lane/landed/lane-r5ci/BG2148-mutation-edits.json",
   "mutants": [
     {
       "mutant": "the split refers without asking whether the tests are defined",
@@ -31,20 +31,56 @@
       "answer": ""
     },
     {
-      "mutant": "any defined name counts as a test",
-      "file": ".claude/skills/sdlc-studio/scripts/verify_ac.py",
-      "old": "if not any(name.rsplit(\"::\", 1)[-1].startswith(\"test\") for name",
-      "new": "if not any(True for name",
-      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate_ci_reuse.py::ReuseNeverHidesARedTests::test_a_missing_verifier_or_test_is_run_not_referred",
-      "result": "killed",
-      "answer": ""
-    },
-    {
       "mutant": "the stamp counts stories, not criteria",
       "file": ".claude/skills/sdlc-studio/scripts/release_cut.py",
       "old": "sum(len(r.get(\"criteria\") or []) for r in refs)",
       "new": "len(refs)",
       "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate_ci_reuse.py::ReuseNeverHidesARedTests::test_the_stamp_carries_the_reference_count",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "any defined name counts as a test",
+      "file": ".claude/skills/sdlc-studio/scripts/verify_ac.py",
+      "old": "if n.rsplit(\"::\", 1)[-1].startswith(\"test\")\n            and",
+      "new": "if True\n            and",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate_ci_reuse.py::ReuseNeverHidesARedTests::test_a_missing_verifier_or_test_is_run_not_referred",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a file is taken as always running",
+      "file": ".claude/skills/sdlc-studio/scripts/verify_ac.py",
+      "old": "if not nodes or not _always_runs(test_file, root):",
+      "new": "if not nodes:",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate_ci_reuse.py::ReuseNeverHidesARedTests::test_a_test_ci_could_have_skipped_or_not_collected_is_run",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "imported files are not followed",
+      "file": ".claude/skills/sdlc-studio/scripts/verify_ac.py",
+      "old": "todo += _local_imports(text, file, root)",
+      "new": "pass",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate_ci_reuse.py::ReuseNeverHidesARedTests::test_a_test_ci_could_have_skipped_or_not_collected_is_run",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "a class pytest does not collect counts",
+      "file": ".claude/skills/sdlc-studio/scripts/verify_ac.py",
+      "old": "and (\"::\" not in n or n.split(\"::\", 1)[0] in classes)}",
+      "new": "}",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate_ci_reuse.py::ReuseNeverHidesARedTests::test_a_test_ci_could_have_skipped_or_not_collected_is_run",
+      "result": "killed",
+      "answer": ""
+    },
+    {
+      "mutant": "pytest settings are not read",
+      "file": ".claude/skills/sdlc-studio/scripts/verify_ac.py",
+      "old": "for name in _PYTEST_SETTINGS):",
+      "new": "for name in ()):",
+      "test": ".claude/skills/sdlc-studio/scripts/tests/test_gate_ci_reuse.py::ReuseNeverHidesARedTests::test_a_test_ci_could_have_skipped_or_not_collected_is_run",
       "result": "killed",
       "answer": ""
     }

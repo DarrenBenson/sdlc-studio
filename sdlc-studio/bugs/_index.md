@@ -8,12 +8,12 @@
 | --- | --- |
 | Open | 21 |
 | In Progress | 0 |
-| Fixed | 1658 |
+| Fixed | 1664 |
 | Verified | 0 |
 | Closed | 88 |
 | Won't Fix | 334 |
 | Superseded | 59 |
-| **Total** | **2160** |
+| **Total** | **2166** |
 
 ## All Bugs
 
@@ -392,28 +392,34 @@
 | [BG2137](BG2137-us1050-did-not-converge-in-review-round-2.md) | US1050 did not converge in review: round 2 REJECT findings | Fixed | Low | 2026-12-22 | 2026-12-22 |
 | [BG2138](BG2138-us1391-did-not-converge-in-review-round-2.md) | US1391 did not converge in review: round 2 REJECT findings | Fixed | Low | 2026-12-22 | 2026-12-22 |
 | [BG2139](BG2139-the-review-brief-diffs-an-index-or-epic.md) | The review brief diffs an index or epic that quotes an external unit's title outside the fence | Open | Low | 2026-12-22 | 2026-12-22 |
-| [BG2140](BG2140-a-later-run-makes-a-stale-small-change.md) | A later run makes a stale small-change base the unit's base again, so revert-check falsely passes | Open | Low | 2026-12-22 | 2026-12-22 |
+| [BG2140](BG2140-a-later-run-makes-a-stale-small-change.md) | A later run makes a stale small-change base the unit's base again, so revert-check falsely passes | Fixed | Low | 2026-12-22 | 2026-12-22 |
 | [BG2141](BG2141-a-request-named-only-in-a-parenthesised-delivers.md) | A request named only in a parenthesised Delivers note is admitted in silence when no file carries it | Fixed | Low | 2026-12-22 | 2026-12-22 |
 | [BG2142](BG2142-the-file-history-section-prints-another-unit-s.md) | The FILE HISTORY section prints another unit's external title and findings outside the fence | Open | Medium | 2026-12-22 | 2026-12-22 |
-| [BG2143](BG2143-a-small-fix-closes-on-an-approval-given.md) | A small fix closes on an approval given before its code changed again, with its criterion never run | Open | Medium | 2026-12-22 | 2026-12-22 |
+| [BG2143](BG2143-a-small-fix-closes-on-an-approval-given.md) | A small fix closes on an approval given before its code changed again, with its criterion never run | Fixed | Medium | 2026-12-22 | 2026-12-22 |
 | [BG2144](BG2144-a-verdict-file-written-from-a-script-records.md) | A verdict file written from a script records its reviewer model as unknown | Fixed | Low | 2026-12-22 | 2026-12-22 |
 | [BG2145](BG2145-an-unrelated-production-commit-after-a-small-fix.md) | An unrelated production commit after a small fix starts pushes the fix off the short path | Fixed | Low | 2026-12-22 | 2026-12-22 |
 | [BG2146](BG2146-the-review-dispatch-misstates-which-seats-a-high.md) | The review dispatch misstates which seats a high-risk unit still owes in two rare states | Open | Low | 2026-12-22 | 2026-12-22 |
 | [BG2147](BG2147-a-release-s-evidence-pack-leaves-out-every.md) | A release's evidence pack leaves out every fix that took the small-change path, and does not say so | Open | Medium | 2026-12-22 | 2026-12-22 |
 | [BG2148](BG2148-ci-reuse-lets-the-release-verify-pass-a.md) | CI reuse lets the release verify pass a story with no verifier or a deleted test | Open | Medium | 2026-12-22 | 2026-12-22 |
-| [BG2149](BG2149-a-high-risk-unit-closes-on-one-review.md) | A high-risk unit closes on one review seat through the small-change path | Open | Medium | 2026-12-22 | 2026-12-22 |
+| [BG2149](BG2149-a-high-risk-unit-closes-on-one-review.md) | A high-risk unit closes on one review seat through the small-change path | Fixed | Medium | 2026-12-22 | 2026-12-22 |
 | [BG2150](BG2150-a-unit-a-run-delivered-is-excused-from.md) | A unit a run delivered is excused from its sprint close by an old Small-change field | Open | Medium | 2026-12-22 | 2026-12-22 |
-| [BG2151](BG2151-five-shipped-pages-say-gate-py-release-runs.md) | Five shipped pages say gate.py --release runs every story, but it is changed-only by default | Open | Medium | 2026-12-22 | 2026-12-22 |
+| [BG2151](BG2151-five-shipped-pages-say-gate-py-release-runs.md) | Five shipped pages say gate.py --release runs every story, but it is changed-only by default | Fixed | Medium | 2026-12-22 | 2026-12-22 |
 | [BG2152](BG2152-the-changed-only-release-verify-leaves-out-stories.md) | The changed-only release verify leaves out stories that a change does reach | Open | Low | 2026-12-22 | 2026-12-22 |
 | [BG2153](BG2153-an-upgrade-leaves-a-project-s-agent-cards.md) | An upgrade leaves a project's agent cards at their old text and says nothing | Open | Low | 2026-12-22 | 2026-12-22 |
 | [BG2154](BG2154-three-refusals-on-an-unreadable-record-have-no.md) | Three refusals on an unreadable record have no test that fails without them | Open | Low | 2026-12-22 | 2026-12-22 |
 | [BG2155](BG2155-no-persona-or-seat-card-has-a-recorded.md) | No persona or seat card has a recorded review, and nothing records that they were deferred | Open | Low | 2026-12-22 | 2026-12-22 |
-| [BG2156](BG2156-the-prd-trd-tsd-and-help-pages-do.md) | The PRD, TRD, TSD and help pages do not describe what 6.8 ships | Open | Low | 2026-12-22 | 2026-12-22 |
+| [BG2156](BG2156-the-prd-trd-tsd-and-help-pages-do.md) | The PRD, TRD, TSD and help pages do not describe what 6.8 ships | Fixed | Low | 2026-12-22 | 2026-12-22 |
 | [BG2157](BG2157-the-unknown-reviewer-model-warning-names-a-remedy.md) | The unknown reviewer model warning names a remedy that cannot correct the row | Open | Low | 2026-12-22 | 2026-12-22 |
 | [BG2158](BG2158-a-rejected-small-change-that-is-repaired-and.md) | A rejected small change that is repaired and approved has no review round left for a second seat | Open | Medium | 2026-12-22 | 2026-12-22 |
-| [BG2159](BG2159-the-gate-host-s-release-gate-can-run.md) | The gate host's release gate can run changed-only, and its green is recorded with no mode | Open | Medium | 2026-12-22 | 2026-12-22 |
+| [BG2159](BG2159-the-gate-host-s-release-gate-can-run.md) | The gate host's release gate can run changed-only, and its green is recorded with no mode | Fixed | Medium | 2026-12-22 | 2026-12-22 |
 | [BG2160](BG2160-bg2142-did-not-converge-in-review-round-2.md) | BG2142 did not converge in review: round 2 REJECT findings | Open | Low | 2026-12-22 | 2026-12-22 |
 | [BG2161](BG2161-bg2139-did-not-converge-in-review-round-2.md) | BG2139 did not converge in review: round 2 REJECT findings | Open | Low | 2026-12-22 | 2026-12-22 |
+| [BG2162](BG2162-bg2148-did-not-converge-in-review-round-2.md) | BG2148 did not converge in review: round 2 REJECT findings | Open | Low | 2026-12-22 | 2026-12-22 |
+| [BG2163](BG2163-bg2147-did-not-converge-in-review-round-2.md) | BG2147 did not converge in review: round 2 REJECT findings | Open | Low | 2026-12-22 | 2026-12-22 |
+| [BG2164](BG2164-bg2150-did-not-converge-in-review-round-2.md) | BG2150 did not converge in review: round 2 REJECT findings | Open | Low | 2026-12-22 | 2026-12-22 |
+| [BG2165](BG2165-two-runs-opened-in-the-same-second-are.md) | Two runs opened in the same second are read back in a random order | Open | Low | 2026-12-22 | 2026-12-22 |
+| [BG2166](BG2166-a-high-risk-small-fix-that-both-seats.md) | A high-risk small fix that both seats reject once cannot close without a ruling | Open | Low | 2026-12-22 | 2026-12-22 |
+| [BG2167](BG2167-a-brief-fences-the-project-s-own-japanese.md) | A brief fences the project's own Japanese text when it shares one six-letter word with outside text | Open | Low | 2026-12-22 | 2026-12-22 |
 
 ## Archived Releases
 

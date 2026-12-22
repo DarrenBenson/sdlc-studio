@@ -1,6 +1,6 @@
 # BG2149: A high-risk unit closes on one review seat through the small-change path
 
-> **Status:** Open
+> **Status:** Fixed
 > **Severity:** Medium
 > **Points:** 1
 > **Affects:** .claude/skills/sdlc-studio/scripts/transition.py, .claude/skills/sdlc-studio/scripts/tests/test_small_change_terminal.py, .claude/skills/sdlc-studio/scripts/tests/test_transition.py, changelog.d/BG2149.md, .claude/skills/sdlc-studio/reference-sprint.md
@@ -33,8 +33,10 @@ Ask `second_seat_owed` in `small_change_standing` and print its reason, and prin
 
 - [ ] **AC1 (invariant)** A high-risk unit never reaches a delivered terminal on fewer seats than its risk class demands: on the small-change path one approval is refused naming the seat owed, and two close it
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_small_change_terminal.py::SecondSeatTests::test_a_high_risk_fix_needs_both_seats
+  - **Verified:** yes (2026-12-22)
 - [ ] **AC2** Under `review.cross_family: block` a same-family approval is refused for its family, not as a self-review
   - **Verify:** pytest .claude/skills/sdlc-studio/scripts/tests/test_small_change_terminal.py::SecondSeatTests::test_a_same_family_approval_is_refused_for_its_family
+  - **Verified:** yes (2026-12-22)
 
 ## Revision History
 
