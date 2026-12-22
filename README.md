@@ -71,7 +71,7 @@ the author, and drops the ceremony around each unit that caught nothing.
   wall-clock forecasts beside the actuals.
 - **New in 6.3: a cost you can read.** The signed report states estimated US dollars per point,
   priced per model from the running harness's store: Claude Code, Codex CLI, Copilot CLI,
-  OpenCode or Grok Build. `sprint lane run --harness <h>` runs one unit headless in any of them.
+  OpenCode or Cursor. `sprint lane run --harness <h>` runs one unit headless in any of them.
 
 People and agents work side by side: a new project mints ids that never clash, so several people
 and agents on different machines can file work at once, and `persona generate --team` grows the

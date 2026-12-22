@@ -1572,3 +1572,4 @@
 | US1473 | Dani Okafor (engineering) | 2026-12-22 | TRUE 3, FALSE 0, UNVERIFIABLE 0 | none - no test declared | b7a7e3a0f9464b35 at 9092c936c518 |
 | US1483 | Claude (orchestrator) | 2026-12-22 | TRUE 2, FALSE 0, UNVERIFIABLE 0 | killed 2, survived 0 | 84db1dc36f091aa9 at 82ce24539dd5 |
 | US1473 | Claude (orchestrator) | 2026-12-22 | TRUE 2, FALSE 0, UNVERIFIABLE 0 | none - no test declared | 5674ecbeaacd9e83 at 833e81f6a583 |
+| BG2123 | Claude (orchestrator) | 2026-12-22 | TRUE 2, FALSE 0, UNVERIFIABLE 0 | none - no test declared | 0445483080883da6 at 4a227e009cee |
