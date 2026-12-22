@@ -7416,7 +7416,8 @@ def cmd_record(args: argparse.Namespace) -> int:
         return 2
 
     if getattr(args, "dry_run", False):
-        return _run_batch(args, "record", lambda unit: _dry_run_verdict(args, unit, brief),
+        return _run_batch(args, "record",
+                          lambda unit: _dry_run_verdict(args, unit, brief, read_from),
                           done="checked")
     carry_failed: list[str] = []
     # Who wrote the file, read from the harness's transcripts once, for the first bound unit.
@@ -7525,11 +7526,13 @@ def leftover_scratch_worktrees(repo_root: Path | str) -> list[str]:
     return found
 
 
-def _dry_run_verdict(args: argparse.Namespace, unit: str, brief: str) -> None:
+def _dry_run_verdict(args: argparse.Namespace, unit: str, brief: str,
+                     read_from: tuple[Path, bytes] | None = None) -> None:
     """`record --dry-run` for one unit: the checks `_write_verdict` makes before it writes that
     the parser has not already made (it takes only a known verdict word and tier, from the flags
-    or the verdict block) - every cell `_clean` would write and the review round
-    (`round_refusal`) - raising ValueError on the first refusal, and writing nothing."""
+    or the verdict block) - every cell `_clean` would write, the review round
+    (`round_refusal`) and the model-family settings (`family_refusal`, on the `Source` cell the
+    write would build) - raising ValueError on the first refusal, and writing nothing."""
     verdict = str(args.verdict or "").upper()
     for value in (args.reviewer, args.author, brief, _code_urls(args.issues)):
         _clean(value)
@@ -7537,6 +7540,15 @@ def _dry_run_verdict(args: argparse.Namespace, unit: str, brief: str) -> None:
         raise ValueError(why)
     if why := round_refusal(args.root, unit, args.reviewer, verdict,
                             getattr(args, "ruling", None), args.author, brief):
+        raise ValueError(why)
+    bound = bool(read_from) and issued_by_brief(args.root, unit, read_from[0])
+    source = (" ".join([source_cell(*read_from),
+                        *verdict_provenance.read(args.root, *read_from)["tokens"]])
+              if bound else "-")
+    source = _with_models(source, getattr(args, "author_model", None),
+                          getattr(args, "reviewer_model", None),
+                          getattr(args, "family_waiver", None))
+    if why := family_refusal(args.root, source):
         raise ValueError(why)
     print(f"dry run: {sdlc_md.norm_id(unit)} {verdict} would be recorded [delivery]; "
           f"nothing was written")

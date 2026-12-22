@@ -104,5 +104,25 @@ class MergeTests(unittest.TestCase):
                              (got["reviewer_model"], got["reviewer_family"], got["waiver"]))
 
 
+    def test_a_dry_run_refuses_what_the_record_refuses(self) -> None:
+        """A dry run checks the family settings as the record does. Mutant: the dry run skips
+        `family_refusal`, so it reports "would be recorded" for a verdict the record refuses.
+        Control: another family passes the dry run."""
+        with tempfile.TemporaryDirectory() as d:
+            base = Path(d)
+            root = base / "proj"
+            root.mkdir()
+            _project(root, "US0001")
+            _configure(root, "different", "off")
+            dry = _record(base, root, "US0001", "claude-opus-5-5", "claude-sonnet-5.5",
+                          "--dry-run")
+            self.assertNotEqual(0, dry.returncode, dry.stdout + dry.stderr)
+            self.assertNotIn("would be recorded", dry.stdout)
+            self.assertIn("review.reviewer_family: different", dry.stdout + dry.stderr)
+            ok = _record(base, root, "US0001", "claude-opus-5-5", "gpt-5.4", "--dry-run")
+            self.assertEqual(0, ok.returncode, ok.stdout + ok.stderr)
+            self.assertIn("would be recorded", ok.stdout)
+            self.assertEqual([], [v for v in critic.read_verdicts(root) if v["unit"] == "US0001"])
+
 if __name__ == "__main__":
     unittest.main()
